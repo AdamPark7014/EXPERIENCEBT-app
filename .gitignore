@@ -1,0 +1,32 @@
+node_modules/
+dist/
+.next/
+.env
+.env.local
+.env.staging
+*.log
+coverage/
+.turbo/
+apps/api/prisma/*.db
+uploads/
+gafetes_output/
+.DS_Store
+*.pyc
+__pycache__/
+.venv/
+
+# Ad-hoc operator scratch (never commit; often held live host credentials)
+scripts/_tmp_*
+*_ssh*
+**/*_ssh*
+
+# Legacy Flask tree (removed from monorepo — do not re-add)
+/backend/
+/frontend/
+/css/
+/gafetes_guardados/
+/gafetes_elisa_guardados/
+/qrs_para_imprimir/
+/temp_print/
+/legacy/
+/requirements.txt
