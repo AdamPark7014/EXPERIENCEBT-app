@@ -1,0 +1,20 @@
+# Temporary local smoke override — host ports 5432/6379 were already allocated
+# by other containers (nexara-db-dev, boletera-redis). Not for production.
+# Do not combine with docker-compose.dev.yml for db/redis (Compose merges ports).
+services:
+  db:
+    ports:
+      - "5435:5432"
+  redis:
+    ports:
+      - "6381:6379"
+  api:
+    ports:
+      - "4000:4000"
+    environment:
+      NODE_ENV: development
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:3000}
+      DATABASE_URL: postgresql://postgres:diego@db:5432/bd_pruebas
+      REDIS_URL: redis://redis:6379
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-change-me}

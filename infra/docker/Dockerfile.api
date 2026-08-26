@@ -1,0 +1,58 @@
+# syntax=docker/dockerfile:1
+# Build context: monorepo root
+FROM node:20-alpine AS deps
+RUN apk add --no-cache libc6-compat openssl
+WORKDIR /app
+
+COPY package.json package-lock.json* ./
+COPY apps/api/package.json ./apps/api/
+COPY apps/web/package.json ./apps/web/
+COPY packages/shared/package.json ./packages/shared/
+
+# Prefer lockfile when present; fall back for fresh clones without package-lock.json
+RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+FROM node:20-alpine AS build
+RUN apk add --no-cache libc6-compat openssl
+WORKDIR /app
+
+# Restore workspace install layout (root + nested node_modules / symlinks)
+COPY --from=deps /app/ ./
+
+COPY packages/shared ./packages/shared
+COPY apps/api ./apps/api
+
+# prisma generate does not need a live DB
+ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/bd_pruebas"
+
+RUN npm run build --workspace=@registro/shared \
+  && npm run prisma:generate --workspace=apps/api \
+  && npm run build --workspace=apps/api \
+  && (test -f apps/api/dist/main.js || (echo "FATAL: apps/api/dist/main.js missing after nest build (check rootDir/outDir; expected dist/main.js not dist/src/main.js)" >&2; exit 1)) \
+  && (test -f apps/api/dist/worker.js || (echo "FATAL: apps/api/dist/worker.js missing after nest build" >&2; exit 1))
+
+FROM node:20-alpine AS runner
+RUN apk add --no-cache libc6-compat openssl
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=4000
+
+COPY --from=build /app/package.json ./
+COPY --from=build /app/package-lock.json* ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/packages/shared ./packages/shared
+COPY --from=build /app/apps/api/package.json ./apps/api/
+COPY --from=build /app/apps/api/dist ./apps/api/dist
+COPY --from=build /app/apps/api/prisma ./apps/api/prisma
+# Static badge cartel / brand images (PDF gafetes)
+COPY --from=build /app/apps/api/assets ./apps/api/assets
+
+# Badge / PDF / upload output dirs (mounted as volumes in compose)
+RUN mkdir -p /app/apps/api/gafetes_output /app/apps/api/uploads
+
+WORKDIR /app/apps/api
+
+EXPOSE 4000
+# Image layout: /app/apps/api/dist/{main,worker}.js — worker compose uses the same path
+CMD ["node", "dist/main.js"]

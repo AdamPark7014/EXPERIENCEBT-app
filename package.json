@@ -1,0 +1,23 @@
+{
+  "name": "experiencebt-app",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web",
+    "packages/shared"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=apps/api & npm run dev --workspace=apps/web",
+    "dev:api": "npm run dev --workspace=apps/api",
+    "dev:web": "npm run dev --workspace=apps/web",
+    "dev:worker": "npm run start:worker --workspace=apps/api",
+    "build": "npm run build --workspace=@registro/shared && npm run build --workspace=apps/api && npm run build --workspace=apps/web",
+    "prisma:generate": "npm run prisma:generate --workspace=apps/api",
+    "prisma:migrate": "npm run prisma:migrate --workspace=apps/api",
+    "prisma:deploy": "npm run prisma:deploy --workspace=apps/api",
+    "migrate:status": "prisma migrate status --schema=apps/api/prisma/schema.prisma"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

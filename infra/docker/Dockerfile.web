@@ -1,0 +1,53 @@
+# syntax=docker/dockerfile:1
+# Build context: monorepo root
+FROM node:20-alpine AS deps
+RUN apk add --no-cache libc6-compat
+WORKDIR /app
+
+COPY package.json package-lock.json* ./
+COPY apps/api/package.json ./apps/api/
+COPY apps/web/package.json ./apps/web/
+COPY packages/shared/package.json ./packages/shared/
+
+# Prefer lockfile when present; fall back for fresh clones without package-lock.json
+RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+FROM node:20-alpine AS build
+RUN apk add --no-cache libc6-compat
+WORKDIR /app
+
+# Restore workspace install layout (root + nested node_modules / symlinks)
+COPY --from=deps /app/ ./
+
+COPY packages/shared ./packages/shared
+COPY apps/web ./apps/web
+
+# Empty = browser uses relative /api via nginx
+ARG NEXT_PUBLIC_API_URL=
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+# Kill-switch UI: default closed. Set true only when reopening inserts.
+ARG NEXT_PUBLIC_ALLOW_NEW_REGISTRATIONS=false
+ENV NEXT_PUBLIC_ALLOW_NEW_REGISTRATIONS=$NEXT_PUBLIC_ALLOW_NEW_REGISTRATIONS
+
+RUN npm run build --workspace=@registro/shared \
+  && npm run build --workspace=@registro/web
+
+FROM node:20-alpine AS runner
+RUN apk add --no-cache libc6-compat
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=3000
+ENV NEXT_PUBLIC_API_URL=
+ENV NEXT_PUBLIC_ALLOW_NEW_REGISTRATIONS=false
+
+COPY --from=build /app/package.json ./
+COPY --from=build /app/package-lock.json* ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/packages/shared ./packages/shared
+COPY --from=build /app/apps/web ./apps/web
+
+WORKDIR /app/apps/web
+
+EXPOSE 3000
+CMD ["npm", "run", "start"]

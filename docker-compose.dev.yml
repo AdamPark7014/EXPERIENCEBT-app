@@ -1,0 +1,49 @@
+# Local development override — use with:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+#
+# Host ports avoid nexara/boletera (5432/6379): Postgres 5435, Redis 6381.
+# Local-only weak defaults ("diego") live HERE — never on shared hosts.
+
+services:
+  db:
+    ports:
+      - "5435:5432"
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-diego}
+
+  redis:
+    ports:
+      - "6381:6379"
+
+  api:
+    ports:
+      - "4000:4000"
+    environment:
+      NODE_ENV: development
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:3000}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:diego@db:5432/bd_pruebas}
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-change-me}
+
+  worker:
+    environment:
+      NODE_ENV: development
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:3000}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:diego@db:5432/bd_pruebas}
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-change-me}
+
+  web:
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.web
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+
+  nginx:
+    profiles:
+      - with-nginx

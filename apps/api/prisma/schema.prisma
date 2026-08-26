@@ -1,0 +1,56 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Closed set of registration channels (legacy tables + new Nest forms).
+enum RegistrationKind {
+  empresa
+  estudiante
+  elisa
+}
+
+model Registration {
+  id                  String           @id @default(cuid())
+  uuid                String           @unique @default(uuid())
+  kind                RegistrationKind
+  /// Old Flask integer PK (idAlumno / idEmpresario / idUsuario) for printed-badge scan fallback.
+  legacyNumericId     Int?
+  email               String
+  nombre              String
+  apellidoPaterno     String?
+  apellidoMaterno     String?
+  telefono            String?
+  cargo               String?
+  empresa             String?
+  ciudad              String?
+  estado              String?
+  codigoPostal        String?
+  posicionEmpresa     String?
+  posicionOtro        String?
+  areaResponsabilidad String?
+  productosInteres    String[]         @default([])
+  institucionEducativa String?
+  grado               String?
+  confirmado          Boolean          @default(false)
+  confirmationToken   String?          @unique
+  qrPayload           String?
+  asistencias         Int              @default(0)
+  lastScanAt          DateTime?
+  /// Soft bag for dropped legacy columns that new forms no longer collect
+  /// (empresa CRM/address; alumno multi-email leftovers; source provenance).
+  /// Binary `qr_code` images are intentionally omitted (regenerable).
+  legacyPayload       Json?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  @@unique([kind, legacyNumericId])
+  @@index([email, kind])
+  @@index([kind, confirmado])
+  @@index([createdAt])
+  @@map("registrations")
+}

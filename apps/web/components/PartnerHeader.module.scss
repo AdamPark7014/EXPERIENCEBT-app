@@ -1,0 +1,25 @@
+.row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 4.5rem;
+  flex-wrap: wrap;
+}
+
+.logo {
+  display: block;
+  height: 4.5rem;
+  width: auto;
+  max-width: 16rem;
+  object-fit: contain;
+  object-position: left center;
+  /* PNGs ship on solid black — knock out black on dark UI */
+  mix-blend-mode: lighten;
+}
+
+@media (max-width: 640px) {
+  .logo {
+    height: 3.5rem;
+    max-width: 11rem;
+  }
+}

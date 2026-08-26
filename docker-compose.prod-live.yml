@@ -1,0 +1,166 @@
+# Promote Nest staging data volumes to public 80/443 (Flask nginx stopped).
+# Same project/volumes as docker-compose.staging.yml — NO new empty Postgres.
+#
+# Usage (after Flask nginx stopped; never down -v):
+#   docker compose -f docker-compose.prod-live.yml --env-file .env.prod up -d
+
+name: registro-staging
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: registro_staging_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-bd_pruebas}
+    volumes:
+      - registro_staging_pg:/var/lib/postgresql/data
+    networks:
+      - registro-staging-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: registro_staging_redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - registro_staging_redis:/data
+    networks:
+      - registro-staging-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  api:
+    image: registro-staging-api:latest
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.api
+    container_name: registro_staging_api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      WEB_ORIGIN: ${WEB_ORIGIN:-https://experiencebt.com.mx}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-https://experiencebt.com.mx}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY}
+      API_KEYY: ${API_KEYY:-}
+      SCAN_API_KEY: ${SCAN_API_KEY:-}
+      BREVO_SENDER_EMAIL: ${BREVO_SENDER_EMAIL:-myticket@experiencebt.com.mx}
+      BREVO_SENDER_NAME: ${BREVO_SENDER_NAME:-Registro Eventos}
+      # Kill-switch: NEW registration inserts. Default closed (false).
+      ALLOW_NEW_REGISTRATIONS: ${ALLOW_NEW_REGISTRATIONS:-false}
+      REGISTRATIONS_OPEN: ${REGISTRATIONS_OPEN:-false}
+    volumes:
+      - registro_staging_gafetes:/app/apps/api/gafetes_output
+      - registro_staging_uploads:/app/apps/api/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    expose:
+      - "4000"
+    networks:
+      - registro-staging-net
+
+  worker:
+    image: registro-staging-api:latest
+    container_name: registro_staging_worker
+    restart: unless-stopped
+    working_dir: /app/apps/api
+    command: ["node", "dist/worker.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      WEB_ORIGIN: ${WEB_ORIGIN:-https://experiencebt.com.mx}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-https://experiencebt.com.mx}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY}
+      API_KEYY: ${API_KEYY:-}
+      BREVO_SENDER_EMAIL: ${BREVO_SENDER_EMAIL:-myticket@experiencebt.com.mx}
+      BREVO_SENDER_NAME: ${BREVO_SENDER_NAME:-Registro Eventos}
+    volumes:
+      - registro_staging_gafetes:/app/apps/api/gafetes_output
+      - registro_staging_uploads:/app/apps/api/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started
+    networks:
+      - registro-staging-net
+
+  web:
+    image: registro-staging-web:latest
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.web
+      args:
+        NEXT_PUBLIC_API_URL: ""
+        NEXT_PUBLIC_ALLOW_NEW_REGISTRATIONS: ${NEXT_PUBLIC_ALLOW_NEW_REGISTRATIONS:-false}
+    container_name: registro_staging_web
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      NEXT_PUBLIC_API_URL: ""
+      NEXT_PUBLIC_ALLOW_NEW_REGISTRATIONS: ${NEXT_PUBLIC_ALLOW_NEW_REGISTRATIONS:-false}
+    depends_on:
+      - api
+    expose:
+      - "3000"
+    networks:
+      - registro-staging-net
+
+  nginx:
+    image: nginx:alpine
+    container_name: registro_staging_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - live_certbot_etc:/etc/letsencrypt:ro
+      - live_certbot_var:/var/lib/letsencrypt:ro
+      - /var/www/certbot:/var/www/certbot
+    depends_on:
+      - api
+      - web
+    networks:
+      - registro-staging-net
+
+volumes:
+  registro_staging_pg:
+    name: registro_staging_pg
+  registro_staging_redis:
+    name: registro_staging_redis
+  registro_staging_gafetes:
+    name: registro_staging_gafetes
+  registro_staging_uploads:
+    name: registro_staging_uploads
+  live_certbot_etc:
+    external: true
+    name: sistema-registro-eventos_certbot_etc
+  live_certbot_var:
+    external: true
+    name: sistema-registro-eventos_certbot_var
+
+networks:
+  registro-staging-net:
+    name: registro-staging-net
+    driver: bridge
