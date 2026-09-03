@@ -15,11 +15,15 @@ export function loadEnvFiles() {
     resolve(__dirname, '../../../.env'),
   ];
 
+  // Production containers inject DATABASE_URL/etc via Compose. Never let a
+  // baked .env.local (smoke leftovers) override those. Locally, files win so
+  // a stale user/machine env does not pin the wrong Postgres port.
+  const override = process.env.NODE_ENV !== 'production';
+
   const loaded: string[] = [];
   for (const file of candidates) {
     if (!existsSync(file)) continue;
-    // Prefer file values over stale machine/user env (e.g. wrong Postgres port).
-    const result = config({ path: file, override: true });
+    const result = config({ path: file, override });
     if (!result.error) loaded.push(file);
   }
 

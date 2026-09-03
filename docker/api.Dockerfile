@@ -109,6 +109,8 @@ ENV NODE_ENV=production \
     API_PORT=4000 \
     API_HOST=0.0.0.0
 COPY --from=builder --chown=boletera:boletera /deploy/ ./
+# Never ship local smoke env into production containers.
+RUN rm -f .env .env.local .env.* 2>/dev/null; true
 USER boletera
 EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \

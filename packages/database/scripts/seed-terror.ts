@@ -4,7 +4,7 @@
  * A diferencia de `seed-pumpkin.ts` (un solo evento GA), esto siembra:
  *
  *   1 Organization  (Casa del Terror)         slug: terror
- *   1 TenantTheme   subdomain terror / terror.experiencebt.com
+ *   1 TenantTheme   subdomain terror / terror.experiencebt.com.mx
  *   1 Venue         (Casa Terror Puebla)      slug: casa-terror-puebla
  *   1 EventSeries   (temporada turnos)        slug: terror-2026
  *   N Events        un Event por slot Fri–Sun 19/20/21/22h
@@ -67,8 +67,8 @@ const NIGHT_END = '2026-11-01';
 /** TODO(placeholder): ventana de venta — confirmar con ops. */
 const SALES_START = new Date('2026-09-15T09:00:00-06:00');
 
-const ADMIN_EMAIL = 'admin@terror.experiencebt.com';
-const CASHIER_EMAIL = 'taquilla@terror.experiencebt.com';
+const ADMIN_EMAIL = 'admin@terror.experiencebt.com.mx';
+const CASHIER_EMAIL = 'taquilla@terror.experiencebt.com.mx';
 
 /**
  * Contraseña inicial de ambos usuarios.
@@ -174,19 +174,19 @@ async function main(): Promise<void> {
     where: { organizationId: org.id },
     update: {
       subdomain: 'terror',
-      customDomain: 'terror.experiencebt.com',
+      customDomain: 'terror.experiencebt.com.mx',
       primaryColor: '#111111',
       secondaryColor: '#c0c0c0',
     },
     create: {
       organizationId: org.id,
       subdomain: 'terror',
-      customDomain: 'terror.experiencebt.com',
+      customDomain: 'terror.experiencebt.com.mx',
       primaryColor: '#111111',
       secondaryColor: '#c0c0c0',
     },
   });
-  console.log('TenantTheme  terror / terror.experiencebt.com');
+  console.log('TenantTheme  terror / terror.experiencebt.com.mx');
 
   // 2. Usuarios ---------------------------------------------------------------
   // update no toca password (igual que seed-pumpkin).

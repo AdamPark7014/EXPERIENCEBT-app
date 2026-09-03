@@ -5,20 +5,29 @@
 - **Rama:** main
 
 ## 3 líneas
-Traefik ya tiene `letsencrypt-staging` (prod intacto). api+worker imágenes OK; web/admin/taquilla reconstruyendo. `.env` Hetzner listo. Push imágenes pendiente de ALL_OK.
+Stack EBT **live en Hetzner** sobre **`.com.mx`** (no `.com`). Smoke HTTPS 200 + cert LE staging. Seed terror 44×32. Falta rebuild API limpia, flip certs a prod, MP, passwords seed, dump DO.
 
 ## Hecho
-- Resolver LE staging en `/opt/traefik` (backup compose).
-- Compose EBT empujado (7 refs staging).
-- `deploy/scripts/push-images-to-hetzner.ps1`
-- pumpkin-api + pumpkin-worker built.
+- Imágenes pumpkin-* cargadas; `remote-up` OK (db/redis/api/web/manager/taquilla/worker).
+- Bugs de boot: `DATABASE_URL` con password URL-encoded; API sin `/app/.env.local` (patch en VPS + `load-env` prod guard en repo).
+- `prisma migrate deploy` + `seed-terror` (1408 boletos).
+- Traefik labels corregidos a `*.experiencebt.com.mx` (DNS real; `.com` = NXDOMAIN).
+- Smoke: health/tenant/web/taquilla/manager → **200**; storefront title Casa del Terror; cert `(STAGING) Dastardly Durum YR1`.
+- Docs: `PLATAFORMA.md` mapa DNS aclara `.com.mx`; compose/env.example; `push-images` sin gzip.
 
 ## A medias
-- Build web→admin→taquilla en curso (768001).
-- Dump DO: solo llave Hetzner en disco hasta ahora.
+- Imagen `pumpkin-api` en VPS = patch overlay (entrypoint-clean); falta rebuild+push con Dockerfile/`load-env` del repo.
+- Títulos taquilla/manager siguen “Pumpkin Zone” (branding).
+- Health API reporta `payments: BANORTE` pese a compose MP — revisar env efectivo.
+- Credenciales seed default (`Terror.2026` / PIN `4826`) — **cambiar** antes de venta.
+- Dump DO: sin llave SSH DO.
+- Web/admin/taquilla buildadas con `NEXT_PUBLIC_*` en `.com` (same-origin mitiga; conviene rebuild `.com.mx`).
 
 ## Siguiente
-ALL_OK → push-images → remote-up.sh → smoke HTTPS terror (cert staging).
+1. Rebuild+push `pumpkin-api` (y opcional frontends `.com.mx`).
+2. Flip EBT `certresolver` → `letsencrypt` (prod) tras smoke OK.
+3. MP tokens + checklist venta; rotar passwords seed.
+4. Adam: llave DO → dump gafetes. **No** cutover apex/admin.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA
+apex/admin/demo/panel DNS; EVENTO-ELISA; Traefik resolver `letsencrypt` prod de nexara

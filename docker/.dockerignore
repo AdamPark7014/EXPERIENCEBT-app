@@ -37,7 +37,12 @@ docs
 # Secrets / local env (build args supply NEXT_PUBLIC_* when needed)
 .env
 .env.*
+**/.env
+**/.env.*
 !.env.example
+!**/.env.example
+apps/api/.env.local
+apps/api/.env
 
 # Heavy / non-runtime docs (keep package READMEs if any)
 *.md

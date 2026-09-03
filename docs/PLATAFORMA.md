@@ -29,6 +29,8 @@ Fecha de este documento: 2026-09-03.
 
 ## Mapa DNS real (2026-09-03)
 
+Zona viva: **`experiencebt.com.mx`** (GoDaddy). `experiencebt.com` **no resuelve** (NXDOMAIN) — no usarlo en Traefik.
+
 | Host | IP | Debe servir |
 |------|-----|-------------|
 | `@` `www` | DO 147.182.128.128 | Sitio corporativo (hoy Flask gafetes — se apaga en cutover) |
