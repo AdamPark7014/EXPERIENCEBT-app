@@ -176,3 +176,27 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+/* Casa del Terror / ExperienceBT event chrome — sin naranja Pumpkin */
+html[data-brand='terror'] {
+  --ink-950: #f4f4f5;
+  --ink-900: #e4e4e7;
+  --ink-800: #d4d4d8;
+  --ink-700: #a1a1aa;
+  --ink-600: #a1a1aa;
+  --ink-500: #a1a1aa;
+  --ink-400: #71717a;
+  --ink-300: #52525b;
+  --ink-200: rgba(192, 192, 192, 0.2);
+  --ink-100: rgba(192, 192, 192, 0.12);
+
+  --paper-50: #050505;
+  --paper-100: #0a0a0a;
+  --paper-0: #111111;
+
+  --accent: #c0c0c0;
+  --accent-muted: #a8a8a8;
+  --accent-soft: #e8e8e8;
+  --accent-tint: rgba(192, 192, 192, 0.14);
+  --focus-ring: rgba(192, 192, 192, 0.35);
+}

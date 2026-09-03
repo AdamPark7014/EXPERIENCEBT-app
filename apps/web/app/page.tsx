@@ -35,7 +35,7 @@ export default async function Home() {
   const event = await tenantEvent();
 
   return (
-    <div className={styles.root}>
+    <div className={styles.root} data-brand={event.brand}>
       <a className={styles.skipLink} href="#boletos">
         Saltar a boletos
       </a>
@@ -58,13 +58,18 @@ export default async function Home() {
  * CTAs en HTML para que siempre sean clicables y legibles.
  */
 function Hero({ event }: { event: EventConfig }) {
+  const isTerror = event.brand === 'terror';
   return (
     <header className={styles.hero}>
       <div className={styles.heroMedia} aria-hidden>
-        <HeroVideo
-          className={styles.heroVideo}
-          label={`${event.name} ${event.edition}`}
-        />
+        {isTerror ? (
+          <div className={styles.heroAtmosphere} />
+        ) : (
+          <HeroVideo
+            className={styles.heroVideo}
+            label={`${event.name} ${event.edition}`}
+          />
+        )}
         <div className={styles.heroScrim} />
       </div>
 
@@ -82,7 +87,10 @@ function Hero({ event }: { event: EventConfig }) {
               <p className={styles.heroZone}>zone</p>
             </>
           ) : (
-            <p className={styles.heroZone}>{event.name}</p>
+            <>
+              <p className={styles.heroScript}>Casa del</p>
+              <p className={styles.heroZone}>Terror</p>
+            </>
           )}
         </div>
 
@@ -200,7 +208,7 @@ function Tickets({ event }: { event: EventConfig }) {
           note={
             pumpkinCopy
               ? 'Entrada general para todas las edades. Pasaje Siniestro, talleres de tallado y juegos mecánicos se pagan dentro del festival.'
-              : 'Elige horario en la siguiente pantalla. TODO confirmar operador.'
+              : 'Elige tu horario en la siguiente pantalla. Cupo limitado por turno · acceso con QR.'
           }
         />
 

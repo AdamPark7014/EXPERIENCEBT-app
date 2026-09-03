@@ -696,4 +696,90 @@
 @media (prefers-reduced-motion: reduce) {
   .tierCtaPrimary,
   .attractionCard { transition: none; }
+
+  .heroAtmosphere::before,
+  .heroAtmosphere::after {
+    animation: none;
+  }
+}
+
+/* ============ Casa del Terror — negro / blanco / plata ============ */
+
+.heroAtmosphere {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 55% at 70% 35%, rgba(192, 192, 192, 0.14), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 20% 80%, rgba(255, 255, 255, 0.06), transparent 50%),
+    linear-gradient(165deg, #050505 0%, #0a0a0a 40%, #141414 100%);
+  overflow: hidden;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -20%;
+    background:
+      radial-gradient(circle at 30% 40%, rgba(192, 192, 192, 0.08), transparent 35%),
+      radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.05), transparent 40%);
+    animation: terrorMist 18s ease-in-out infinite alternate;
+  }
+
+  &::after {
+    animation-duration: 26s;
+    animation-direction: alternate-reverse;
+    opacity: 0.7;
+  }
+}
+
+@keyframes terrorMist {
+  from { transform: translate3d(-2%, 1%, 0) scale(1); }
+  to { transform: translate3d(3%, -2%, 0) scale(1.08); }
+}
+
+.root[data-brand='terror'] {
+  --pz-night: #050505;
+  --pz-soot: #0a0a0a;
+  --pz-panel: #111111;
+  --pz-hairline: rgba(192, 192, 192, 0.22);
+  --pz-pumpkin: #c0c0c0; /* plata como acento */
+  --pz-ember: #a8a8a8;
+  --pz-candle: #e8e8e8;
+  --pz-bone: #f4f4f5;
+  --pz-dim: #a1a1aa;
+  --pz-moss: #d4d4d8;
+
+  .heroScrim {
+    background:
+      linear-gradient(90deg, rgba(5, 5, 5, 0.92) 0%, rgba(5, 5, 5, 0.65) 45%, rgba(5, 5, 5, 0.2) 75%, transparent 100%),
+      linear-gradient(180deg, rgba(5, 5, 5, 0.45) 0%, transparent 30%, transparent 60%, rgba(5, 5, 5, 0.75) 100%);
+  }
+
+  .heroScript {
+    color: #c0c0c0;
+    letter-spacing: 0.04em;
+  }
+
+  .heroZone {
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .ctaPrimary,
+  .tierCtaPrimary {
+    color: #0a0a0a;
+    background: linear-gradient(180deg, #e8e8e8, #c0c0c0 55%, #a8a8a8);
+    box-shadow: 0 8px 28px rgba(192, 192, 192, 0.22);
+
+    &:hover {
+      box-shadow: 0 12px 36px rgba(192, 192, 192, 0.35);
+    }
+  }
+
+  .yearSpark {
+    background-image:
+      linear-gradient(135deg, transparent 42%, #c0c0c0 42% 58%, transparent 58%),
+      linear-gradient(45deg, transparent 42%, #c0c0c0 42% 58%, transparent 58%),
+      linear-gradient(90deg, transparent 46%, #c0c0c0 46% 54%, transparent 54%);
+  }
 }

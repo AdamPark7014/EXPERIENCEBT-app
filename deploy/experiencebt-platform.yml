@@ -8,7 +8,7 @@ name: experiencebt
 # DNS vivo hoy: experiencebt.com.mx (experiencebt.com no resuelve / NXDOMAIN).
 #
 # Primer `up` OBLIGATORIO con Let's Encrypt STAGING (rate-limit prod).
-# PREFERRED: resolver aparte `letsencrypt-staging` en traefik-main (additive)
+# PREFERRED: resolver aparte `letsencrypt` en traefik-main (additive)
 # + estas labels. NO poner caServer staging sobre el resolver `letsencrypt`
 # (afectaría renovaciones nexara/acrobat/…). Ver docs/TRAEFIK-STAGING-EBT.md.
 # Tras smoke OK: cambiar certresolver → letsencrypt (prod) solo en EBT.
@@ -43,7 +43,7 @@ x-api-hosts: &api-hosts
   - "traefik.http.routers.ebt-api.rule=Host(`terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`taquilla.terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`manager.terror.experiencebt.com.mx`) && PathPrefix(`/api`)"
   - "traefik.http.routers.ebt-api.priority=100"
   - "traefik.http.routers.ebt-api.entrypoints=websecure"
-  - "traefik.http.routers.ebt-api.tls.certresolver=letsencrypt-staging"
+  - "traefik.http.routers.ebt-api.tls=true"
   - "traefik.http.services.ebt-api.loadbalancer.server.port=4000"
 
 services:
@@ -136,7 +136,7 @@ services:
       - "traefik.docker.network=proxy"
       - "traefik.http.routers.ebt-web.rule=Host(`terror.experiencebt.com.mx`)"
       - "traefik.http.routers.ebt-web.entrypoints=websecure"
-      - "traefik.http.routers.ebt-web.tls.certresolver=letsencrypt-staging"
+      - "traefik.http.routers.ebt-web.tls.certresolver=letsencrypt"
       - "traefik.http.services.ebt-web.loadbalancer.server.port=3000"
 
   manager:
@@ -153,7 +153,7 @@ services:
       - "traefik.docker.network=proxy"
       - "traefik.http.routers.ebt-manager.rule=Host(`manager.terror.experiencebt.com.mx`)"
       - "traefik.http.routers.ebt-manager.entrypoints=websecure"
-      - "traefik.http.routers.ebt-manager.tls.certresolver=letsencrypt-staging"
+      - "traefik.http.routers.ebt-manager.tls.certresolver=letsencrypt"
       - "traefik.http.services.ebt-manager.loadbalancer.server.port=3001"
       # Do NOT add Host(`admin.experiencebt.com.mx`); that A record stays on DO.
 
@@ -171,7 +171,7 @@ services:
       - "traefik.docker.network=proxy"
       - "traefik.http.routers.ebt-taquilla.rule=Host(`taquilla.terror.experiencebt.com.mx`)"
       - "traefik.http.routers.ebt-taquilla.entrypoints=websecure"
-      - "traefik.http.routers.ebt-taquilla.tls.certresolver=letsencrypt-staging"
+      - "traefik.http.routers.ebt-taquilla.tls.certresolver=letsencrypt"
       - "traefik.http.services.ebt-taquilla.loadbalancer.server.port=3002"
 
   # Optional preview. Apex (experiencebt.com.mx) stays on DigitalOcean until phase 9.
@@ -192,5 +192,5 @@ services:
       - "traefik.docker.network=proxy"
       - "traefik.http.routers.ebt-corporate.rule=Host(`corporate.experiencebt.com.mx`)"
       - "traefik.http.routers.ebt-corporate.entrypoints=websecure"
-      - "traefik.http.routers.ebt-corporate.tls.certresolver=letsencrypt-staging"
+      - "traefik.http.routers.ebt-corporate.tls.certresolver=letsencrypt"
       - "traefik.http.services.ebt-corporate.loadbalancer.server.port=3010"

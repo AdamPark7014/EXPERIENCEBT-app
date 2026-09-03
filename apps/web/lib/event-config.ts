@@ -178,7 +178,7 @@ const TERROR: EventConfig = {
   // TODO(confirmar operador): fechas reales de temporada.
   startsAt: '2026-10-01T19:00:00-06:00',
   endsAt: '2026-11-02T23:00:00-06:00',
-  scheduleLabel: 'Turnos · vie–dom',
+  scheduleLabel: 'vie–dom · oct–nov 2026',
   hoursLabel: '19:00 — 22:00',
 
   venue: {
@@ -196,7 +196,7 @@ const TERROR: EventConfig = {
     {
       id: 'pasaje',
       name: 'Recorrido guiado',
-      blurb: 'Entrada por turno con cupo limitado. TODO confirmar operador.',
+      blurb: 'Entrada por turno con cupo limitado. Llega a tu horario y sigue al grupo.',
       icon: 'ghost',
     },
     {
@@ -205,18 +205,22 @@ const TERROR: EventConfig = {
       blurb: 'Escenografía y efectos para una noche de terror en Puebla.',
       icon: 'flame',
     },
+    {
+      id: 'qr',
+      name: 'Acceso con QR',
+      blurb: 'Tu boleto digital es tu pase. Sin filas de reimpresión en taquilla.',
+      icon: 'axe',
+    },
   ],
 
-  // TODO(confirmar operador): precio General $180 alineado al seed local.
   tickets: [
     {
       id: 'general',
       zone: 'General',
       name: 'General',
       price: 180,
-      featured: false,
-      blurb:
-        'Acceso a un turno guiado. Cupo limitado por horario. TODO confirmar operador.',
+      featured: true,
+      blurb: 'Acceso a un turno guiado. Cupo limitado por horario.',
       perks: [
         'Entrada General por turno',
         'Cupo controlado',

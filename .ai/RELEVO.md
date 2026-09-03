@@ -5,24 +5,27 @@
 - **Rama:** main
 
 ## 3 líneas
-Branding Casa del Terror en manager/taquilla/web live (`.com.mx`). Shared `surface-brand`. Cert sigue staging. Falta flip LE prod, MP, rotar seed, dump DO, rebuild API limpia.
+Storefront terror ya **sin video/naranja Pumpkin** (hero atmósfera B/N/plata). Certs LE **prod** (YR1/YR2) en terror/taquilla/manager. Falta apex/admin cutover, MP, dump DO, UI manager/taquilla aún genérica PUMPKIN-shell.
 
 ## Hecho
-- `@boletera/shared` `surface-brand` (terror vs pumpkin por Host / `NEXT_PUBLIC_EVENT_SLUG`).
-- Admin login/shell/metadata + taquilla login/print/corte/manifest + web rebuild con slug terror.
-- Imágenes admin/taquilla/web empujadas; titles smoke: **Casa del Terror · Panel/Taquilla** / storefront OK; sin literal PUMPKIN.
-- Login manager: wordmark CASA DEL TERROR, CTA plata (data-brand=terror).
+- Web: `data-brand=terror`, hero sin `/pumpkin/*.mp4`, wordmark Casa del / Terror, tokens plata.
+- Compose: certresolver `letsencrypt` prod; API router `tls=true` (sin certresolver multi-host — evita race ACME).
+- Quitado cert terror de `acme-staging.json` (backup en VPS); emitidos prod.
+- Smoke: storefront HTML sin Pumpkin Zone / sin `/pumpkin/`; openssl issuer YR1/YR2.
 
-## A medias
-- Cert LE staging (“No es seguro” en Chrome) — flip a `letsencrypt` prod pendiente.
-- API imagen VPS aún con patch overlay; rebuild limpia pendiente.
-- Health `payments: BANORTE` vs compose MP — revisar.
-- Seed passwords default; dump DO sin llave.
+## A medias / falta vs pedido original
+- Apex corporativo EXPERIENCEBT (negro/plata) — sigue Flask en DO.
+- `admin.` plataforma — sigue DO.
+- Manager/taquilla: copy Casa del Terror OK, pero shell/layout siguen siendo el admin Pumpkin (naranja en otras pantallas post-login).
+- Mercado Pago / venta real.
+- Dump gafetes DO (sin llave).
+- Rebuild API limpia (overlay entrypoint).
+- Credenciales seed default.
 
 ## Siguiente
-1. Flip certresolver EBT → prod (Adam OK).
-2. Rebuild+push API; MP tokens; rotar `Terror.2026`.
-3. No cutover apex/admin.
+1. Adam: hard refresh + decir qué pantalla sigue “Pumpkin” (login vs home vs dashboard).
+2. Tema B/N/plata en shell admin/taquilla post-login.
+3. MP + rotar passwords. No cutover apex sin pedir.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; Traefik `letsencrypt` de nexara
+apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME

@@ -77,13 +77,18 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const headerList = await headers();
+  const tenantSlug =
+    headerList.get('x-ebt-tenant') || process.env.NEXT_PUBLIC_EVENT_SLUG || null;
+  const event = resolveEventConfig(tenantSlug);
+
   return (
-    <html lang="es-MX">
+    <html lang="es-MX" data-brand={event.brand}>
       <body className={`${headingFont.variable} ${bodyFont.variable} ${scriptFont.variable}`}>
         <a href="#contenido" className="skip-link">
           Saltar al contenido
