@@ -17,6 +17,7 @@ import {
   IconMicrosoft,
 } from './_lib/icons';
 import { oauthStartUrl, type OauthProvider } from './_lib/oauth';
+import { useSurfaceBrand } from '@/lib/surface-brand';
 import styles from './login.module.scss';
 
 type LoginResponse = {
@@ -29,6 +30,7 @@ function homeForRole(role: string | null | undefined): string {
 
 export default function LoginPage() {
   const router = useRouter();
+  const brand = useSurfaceBrand();
   const { status, refresh, setToken, role } = useSession();
   const errorId = useId();
   const emailErrorId = useId();
@@ -164,7 +166,7 @@ export default function LoginPage() {
                 if (emailError) setEmailError('');
                 if (error) setError('');
               }}
-              placeholder="tu@pumpkinzone.mx"
+              placeholder={brand.emailPlaceholder}
               required
               disabled={busy}
               aria-invalid={emailError ? true : undefined}
@@ -294,7 +296,7 @@ export default function LoginPage() {
 
       <p className={styles.footer}>
         ¿Eres organizador nuevo?{' '}
-        <a href="mailto:admin@pumpkinzone.mx">Solicita acceso al equipo</a>
+        <a href={`mailto:${brand.supportEmail}`}>Solicita acceso al equipo</a>
       </p>
     </AuthShell>
   );

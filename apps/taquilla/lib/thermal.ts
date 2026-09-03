@@ -1,3 +1,5 @@
+import { resolveSurfaceBrand } from '@boletera/shared';
+
 /** ESC/POS + Web Serial thermal printer adapter */
 
 export type PrintErrorCode =
@@ -38,7 +40,8 @@ export function buildEscPosReceipt(lines: string[]): string {
   const boldOff = `${ESC}E\x00`;
   const cut = `${GS}V\x00`;
   const body = lines.join('\n');
-  return `${init}${center}${boldOn}PUMPKIN ZONE${boldOff}\n${left}${body}\n\n${cut}`;
+  const brand = resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
+  return `${init}${center}${boldOn}${brand.printHeader}${boldOff}\n${left}${body}\n\n${cut}`;
 }
 
 /** Cash drawer kick (pin 2, 50ms on / 50ms off) */

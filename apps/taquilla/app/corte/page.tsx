@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { resolveSurfaceBrand } from '@boletera/shared';
 import {
   getTaquillaToken,
   getTaquillaUser,
@@ -168,7 +169,7 @@ export default function CortePage() {
     (data: SessionSummary | ClosedSessionReport) => {
       const printable = asPrintable(data);
       const lines = [
-        'CORTE DE CAJA — PUMPKIN ZONE',
+        `CORTE DE CAJA — ${resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null).printHeader}`,
         `Terminal: ${getTerminalLabel()}`,
         `Cajero: ${getCashierId()}`,
         `Inicio: ${formatDateTimeMx(printable.startTime)}`,

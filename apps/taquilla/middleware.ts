@@ -15,9 +15,12 @@ function isLocalDev(hostname: string): boolean {
 export function middleware(req: NextRequest) {
   const host = readHost(req);
   const parsed = parseExperienceHost(host);
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set('x-ebt-surface', parsed.surface);
+  requestHeaders.set('x-ebt-tenant', parsed.tenantSlug ?? '');
 
   if (isLocalDev(parsed.hostname)) {
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
   const allowed =
@@ -28,7 +31,7 @@ export function middleware(req: NextRequest) {
     return new NextResponse('Not Found', { status: 404 });
   }
 
-  return NextResponse.next();
+  return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
 export const config = {

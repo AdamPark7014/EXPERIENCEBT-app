@@ -740,6 +740,41 @@
   }
 }
 
+/* Casa del Terror — negro / blanco / plata (sin naranja Pumpkin). */
+.page[data-brand='terror'] {
+  background: #0a0a0a;
+  color: #f4f4f5;
+
+  .aurora {
+    background: linear-gradient(180deg, #050505 0%, #0a0a0a 55%, #111111 100%);
+  }
+
+  .shell {
+    background: #111111;
+    border-color: rgba(192, 192, 192, 0.22);
+  }
+
+  .brand {
+    background: #f4f4f5;
+    color: #0a0a0a;
+    border-right-color: #d4d4d8;
+  }
+
+  .submit {
+    color: #0a0a0a;
+    background: linear-gradient(180deg, #e8e8e8, #c0c0c0 55%, #a8a8a8);
+    box-shadow: 0 6px 22px rgba(192, 192, 192, 0.25);
+
+    &:hover:not(:disabled) {
+      box-shadow: 0 10px 30px rgba(192, 192, 192, 0.4);
+    }
+  }
+
+  .footer a {
+    color: #e4e4e7;
+  }
+}
+
 .footer {
   margin: 1.75rem 0 0;
   font-size: 0.8125rem;

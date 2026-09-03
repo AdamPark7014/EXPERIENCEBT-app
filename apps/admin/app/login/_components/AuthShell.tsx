@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { brandFooter, useSurfaceBrand } from '@/lib/surface-brand';
 import { LogoMark } from '../_lib/icons';
 import styles from '../login.module.scss';
 
@@ -9,8 +10,8 @@ function Sparkline() {
     <svg className={styles.spark} viewBox="0 0 320 100" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id="sparkGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fafafa" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="#fafafa" stopOpacity="0" />
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path
@@ -20,7 +21,7 @@ function Sparkline() {
       <path
         d="M0,80 C40,70 60,40 100,45 C140,50 160,20 200,28 C240,36 260,55 320,30"
         fill="none"
-        stroke="#fafafa"
+        stroke="currentColor"
         strokeOpacity="0.85"
         strokeWidth="1.5"
       />
@@ -34,6 +35,7 @@ type AuthShellProps = {
 };
 
 export function AuthShell({ children, compact = false }: AuthShellProps) {
+  const brand = useSurfaceBrand();
   const [time, setTime] = useState('');
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export function AuthShell({ children, compact = false }: AuthShellProps) {
   }, []);
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-brand={brand.dataBrand}>
       <div className={styles.aurora} aria-hidden="true">
         <div className={styles.blob1} />
         <div className={styles.blob2} />
@@ -66,8 +68,8 @@ export function AuthShell({ children, compact = false }: AuthShellProps) {
                 <LogoMark />
               </div>
               <div>
-                <p className={styles.logoText}>PUMPKIN ZONE</p>
-                <p className={styles.logoSub}>Administración</p>
+                <p className={styles.logoText}>{brand.wordmark}</p>
+                <p className={styles.logoSub}>{brand.adminSubtitle}</p>
               </div>
             </div>
             <span className={styles.badgeLive} aria-label={`Hora local ${time}`}>
@@ -79,37 +81,73 @@ export function AuthShell({ children, compact = false }: AuthShellProps) {
           <div className={styles.brandHero}>
             <p className={styles.brandKicker}>Panel de organizador</p>
             <h2 className={styles.brandTitle}>
-              Eventos, ventas
-              <br />
-              y liquidaciones.
+              {brand.id === 'terror' ? (
+                <>
+                  Turnos, ventas
+                  <br />
+                  y control de acceso.
+                </>
+              ) : (
+                <>
+                  Eventos, ventas
+                  <br />
+                  y liquidaciones.
+                </>
+              )}
             </h2>
             <p className={styles.brandCopy}>
-              Inventario, taquilla, Banorte y reportes en un solo lugar.
+              {brand.id === 'terror'
+                ? 'Inventario por horario, taquilla, Mercado Pago y reportes en un solo lugar.'
+                : 'Inventario, taquilla, Banorte y reportes en un solo lugar.'}
             </p>
           </div>
 
-          <div className={styles.statCards}>
-            <div className={styles.statCard}>
-              <span>Ventas hoy</span>
-              <strong>$284,930</strong>
-              <small className={styles.up}>▲ 12.4% vs ayer</small>
-              <Sparkline />
+          {brand.id === 'terror' ? (
+            <div className={styles.statCards}>
+              <div className={styles.statCard}>
+                <span>Temporada</span>
+                <strong>2026</strong>
+                <small>vie–dom · turnos 19–22 h</small>
+              </div>
+              <div className={styles.statRow}>
+                <div className={styles.miniStat}>
+                  <span>Cupo / turno</span>
+                  <strong>32</strong>
+                </div>
+                <div className={styles.miniStat}>
+                  <span>General</span>
+                  <strong>$180</strong>
+                </div>
+                <div className={styles.miniStat}>
+                  <span>Acceso</span>
+                  <strong>QR</strong>
+                </div>
+              </div>
             </div>
-            <div className={styles.statRow}>
-              <div className={styles.miniStat}>
-                <span>Órdenes</span>
-                <strong>1,283</strong>
+          ) : (
+            <div className={styles.statCards}>
+              <div className={styles.statCard}>
+                <span>Ventas hoy</span>
+                <strong>$284,930</strong>
+                <small className={styles.up}>▲ 12.4% vs ayer</small>
+                <Sparkline />
               </div>
-              <div className={styles.miniStat}>
-                <span>Terminales</span>
-                <strong>24/26</strong>
-              </div>
-              <div className={styles.miniStat}>
-                <span>Scan rate</span>
-                <strong>98.7%</strong>
+              <div className={styles.statRow}>
+                <div className={styles.miniStat}>
+                  <span>Órdenes</span>
+                  <strong>1,283</strong>
+                </div>
+                <div className={styles.miniStat}>
+                  <span>Terminales</span>
+                  <strong>24/26</strong>
+                </div>
+                <div className={styles.miniStat}>
+                  <span>Scan rate</span>
+                  <strong>98.7%</strong>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           <ul className={styles.features}>
             <li>
@@ -118,7 +156,9 @@ export function AuthShell({ children, compact = false }: AuthShellProps) {
             </li>
             <li>
               <span className={styles.featDot} />
-              Mapas 3D y holds en tiempo real
+              {brand.id === 'terror'
+                ? 'Turnos con cupo y holds en tiempo real'
+                : 'Mapas 3D y holds en tiempo real'}
             </li>
             <li>
               <span className={styles.featDot} />
@@ -126,9 +166,7 @@ export function AuthShell({ children, compact = false }: AuthShellProps) {
             </li>
           </ul>
 
-          <p className={styles.brandFooter}>
-            © {new Date().getFullYear()} Pumpkin Zone · Ricordi × Murad
-          </p>
+          <p className={styles.brandFooter}>{brandFooter(brand)}</p>
         </aside>
 
         <section className={styles.panel}>
@@ -140,14 +178,15 @@ export function AuthShell({ children, compact = false }: AuthShellProps) {
 }
 
 export function MobileBrand() {
+  const brand = useSurfaceBrand();
   return (
-    <div className={styles.mobileBrand}>
+    <div className={styles.mobileBrand} data-brand={brand.dataBrand}>
       <div className={styles.logoMark}>
         <LogoMark inverted />
       </div>
       <div>
-        <p className={styles.logoTextDark}>PUMPKIN ZONE</p>
-        <p className={styles.logoSubDark}>Administración</p>
+        <p className={styles.logoTextDark}>{brand.wordmark}</p>
+        <p className={styles.logoSubDark}>{brand.adminSubtitle}</p>
       </div>
     </div>
   );

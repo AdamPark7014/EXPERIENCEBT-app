@@ -6,6 +6,7 @@ import { http } from '@/lib/http';
 import { AuthShell, MobileBrand, StatusBanner } from '../_components/AuthShell';
 import { authErrorMessage, isValidEmail } from '../_lib/errors';
 import { IconMail } from '../_lib/icons';
+import { useSurfaceBrand } from '@/lib/surface-brand';
 import styles from '../login.module.scss';
 
 type ForgotResponse = {
@@ -14,6 +15,7 @@ type ForgotResponse = {
 };
 
 export default function AdminForgotPasswordPage() {
+  const brand = useSurfaceBrand();
   const errorId = useId();
   const emailErrorId = useId();
   const [email, setEmail] = useState('');
@@ -124,7 +126,7 @@ export default function AdminForgotPasswordPage() {
                   if (emailError) setEmailError('');
                   if (error) setError('');
                 }}
-                placeholder="tu@pumpkinzone.mx"
+                placeholder={brand.emailPlaceholder}
                 required
                 disabled={loading}
                 aria-invalid={emailError ? true : undefined}

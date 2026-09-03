@@ -1,10 +1,10 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { PumpkinMark } from '@boletera/ui';
 import { useRouter } from 'next/navigation';
 import { apiFetch, saveTaquillaSession, type TaquillaUser } from '@/lib/auth';
 import { openShift } from '@/lib/pos';
+import { useSurfaceBrand } from '@/lib/surface-brand';
 import styles from './login.module.scss';
 
 function IconTerminal() {
@@ -36,6 +36,7 @@ function IconLock() {
 
 export default function TaquillaLoginPage() {
   const router = useRouter();
+  const brand = useSurfaceBrand();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [terminalId, setTerminalId] = useState('TAQ-01');
@@ -109,15 +110,19 @@ export default function TaquillaLoginPage() {
   }
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-brand={brand.dataBrand}>
       <div className={styles.bg} aria-hidden="true" />
       <div className={styles.scan} aria-hidden="true" />
 
       <header className={styles.topbar}>
         <div className={styles.topLeft}>
           <span className={styles.brand}>
-            <PumpkinMark size={24} aria-hidden="true" />
-            PUMPKIN ZONE · TAQUILLA
+            <svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <rect width="32" height="32" rx="9" fill="#f4f4f5" />
+              <path d="M9 11h14M9 16h14M9 21h9" stroke="#0a0a0a" strokeWidth="2.2" strokeLinecap="round" />
+              <circle cx="22" cy="21" r="2.5" fill="#0a0a0a" />
+            </svg>
+            {brand.wordmark} · {brand.boxofficeSubtitle.toUpperCase()}
           </span>
         </div>
         <div className={styles.topRight}>
@@ -185,7 +190,11 @@ export default function TaquillaLoginPage() {
                     autoComplete="username"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="cajero@pumpkinzone.mx"
+                    placeholder={
+                      brand.id === 'terror'
+                        ? 'taquilla@terror.experiencebt.com.mx'
+                        : 'cajero@pumpkinzone.mx'
+                    }
                     required
                   />
                 </div>

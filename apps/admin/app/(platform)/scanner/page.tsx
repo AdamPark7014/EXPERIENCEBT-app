@@ -189,7 +189,7 @@ export default function ScannerPage() {
       <PageHeader
         eyebrow="Puerta"
         title="Escáner de accesos"
-        description="Valida entradas y salidas · Pumpkin Zone"
+        description="Valida entradas y salidas · Casa del Terror"
         actions={
           <div className={styles.headerActions}>
             <Button

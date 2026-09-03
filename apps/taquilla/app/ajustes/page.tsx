@@ -14,12 +14,14 @@ import {
   setBridgeUrl,
 } from '@/lib/thermal';
 import { buildTicketsJob } from '@/lib/ticket-print';
+import { resolveSurfaceBrand } from '@boletera/shared';
 import styles from './ajustes.module.scss';
 
-/** Boleto de prueba: layout 80×148 estilo arte Pumpkin (sin venta real). */
+/** Boleto de prueba: layout 80×148 (sin venta real). */
 function buildTestJob() {
-  const start = new Date('2026-10-29T11:00:00-06:00').toISOString();
-  const end = new Date('2026-11-02T00:00:00-06:00').toISOString();
+  const brand = resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
+  const start = new Date('2026-10-10T19:00:00-06:00').toISOString();
+  const end = new Date('2026-10-10T19:45:00-06:00').toISOString();
   return buildTicketsJob(
     {
       receiptNumber: 'RCP-PRUEBA',
@@ -27,11 +29,14 @@ function buildTestJob() {
       localizador: 'ORD-PRUEBA',
       timestamp: new Date().toISOString(),
       terminalId: 'test',
-      eventName: 'Pumpkin Zone',
+      eventName: brand.name,
       eventStartsAt: start,
       eventEndsAt: end,
-      hoursLabel: '11:00 am — Medianoche',
-      venueLabel: 'Downtown Lomas de Angelopolis · Puebla',
+      hoursLabel: brand.id === 'terror' ? '19:00 — 19:45' : '11:00 am — Medianoche',
+      venueLabel:
+        brand.id === 'terror'
+          ? 'Casa del Terror Puebla'
+          : 'Downtown Lomas de Angelopolis · Puebla',
       quantity: 1,
       subtotal: 0,
       fees: 0,

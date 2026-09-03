@@ -15,9 +15,12 @@ function isLocalDev(hostname: string): boolean {
 export function middleware(req: NextRequest) {
   const host = readHost(req);
   const parsed = parseExperienceHost(host);
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set('x-ebt-surface', parsed.surface);
+  requestHeaders.set('x-ebt-tenant', parsed.tenantSlug ?? '');
 
   if (isLocalDev(parsed.hostname)) {
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
   // Belt-and-suspenders: parser maps admin-preview → platform_admin; also allow by hostname prefix.
@@ -27,7 +30,7 @@ export function middleware(req: NextRequest) {
     parsed.surface === 'platform_admin' ||
     parsed.surface === 'legacy_pumpkin'
   ) {
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
   if (parsed.surface === 'event_boxoffice') {
@@ -37,7 +40,7 @@ export function middleware(req: NextRequest) {
         302,
       );
     }
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
   if (parsed.surface === 'event_storefront') {
@@ -47,7 +50,7 @@ export function middleware(req: NextRequest) {
         302,
       );
     }
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
   return new NextResponse('Not Found', { status: 404 });

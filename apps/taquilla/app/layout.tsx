@@ -1,42 +1,59 @@
 import type { Metadata, Viewport } from 'next';
 import { Space_Grotesk } from 'next/font/google';
+import { headers } from 'next/headers';
+import { resolveSurfaceBrand, resolveSurfaceBrandFromHost } from '@boletera/shared';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { InstallAppPrompt } from '@/components/InstallAppPrompt';
 import './globals.scss';
 
 const body = Space_Grotesk({ subsets: ['latin'], variable: '--font-body' });
 
-export const metadata: Metadata = {
-  title: 'Pumpkin Zone · Taquilla',
-  description: 'POS de taquilla Pumpkin Zone',
-  applicationName: 'Pumpkin Zone Taquilla',
-  manifest: '/manifest.json',
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: 'black-translucent',
-    title: 'Taquilla',
-  },
-  icons: {
-    icon: [
-      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
-    ],
-    apple: [{ url: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
-  },
-};
+async function brandFromRequest() {
+  const h = await headers();
+  const host = h.get('x-forwarded-host') ?? h.get('host');
+  const tenant = h.get('x-ebt-tenant');
+  if (tenant) return resolveSurfaceBrand(tenant);
+  return resolveSurfaceBrandFromHost(host);
+}
 
-export const viewport: Viewport = {
-  themeColor: '#ff6a13',
-  width: 'device-width',
-  initialScale: 1,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = await brandFromRequest();
+  return {
+    title: brand.boxofficeTitle,
+    description: brand.description,
+    applicationName: brand.boxofficeTitle,
+    manifest: '/manifest.json',
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: 'black-translucent',
+      title: brand.boxofficeSubtitle,
+    },
+    icons: {
+      icon: [
+        { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+      ],
+      apple: [{ url: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
+    },
+  };
+}
 
-export default function TaquillaLayout({ children }: { children: React.ReactNode }) {
+export async function generateViewport(): Promise<Viewport> {
+  const brand = await brandFromRequest();
+  return {
+    themeColor: brand.themeColor,
+    width: 'device-width',
+    initialScale: 1,
+  };
+}
+
+export default async function TaquillaLayout({ children }: { children: React.ReactNode }) {
+  const brand = await brandFromRequest();
   return (
-    <html lang="es">
+    <html lang="es" data-brand={brand.dataBrand}>
       <body className={body.variable}>
         <ServiceWorkerRegister />
-        <InstallAppPrompt appLabel="Taquilla" />
+        <InstallAppPrompt appLabel={brand.boxofficeSubtitle} />
         {children}
       </body>
     </html>

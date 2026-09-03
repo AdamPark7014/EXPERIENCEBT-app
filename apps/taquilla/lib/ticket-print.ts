@@ -13,6 +13,7 @@
 
 import { escpos, padBetween, padCenter } from './escpos';
 import type { PosReceipt } from './pos/types';
+import { resolveSurfaceBrand } from '@boletera/shared';
 
 /** Columnas Font A en papel 80 mm (Epson TM). */
 export const TICKET_COLS = 42;
@@ -109,14 +110,18 @@ export function buildTicketsJob(
     }
 
     // —— Cabecera (arte: marca + tagline) ——
+    const brand = resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
     b.align('center')
       .bold(true)
       .size(2, 2)
-      .line('PUMPKIN ZONE')
+      .line(brand.printHeader)
       .size(1, 1)
       .bold(false)
-      .line('DISFRUTA LA TEMPORADA');
-    fallback.push(padCenter('PUMPKIN ZONE', TICKET_COLS), padCenter('DISFRUTA LA TEMPORADA', TICKET_COLS));
+      .line(brand.printTagline);
+    fallback.push(
+      padCenter(brand.printHeader, TICKET_COLS),
+      padCenter(brand.printTagline, TICKET_COLS),
+    );
     dashed(b, fallback);
 
     // —— Datos del evento ——

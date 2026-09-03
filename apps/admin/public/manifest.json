@@ -1,43 +1,21 @@
 {
-  "name": "Pumpkin Zone · Panel",
-  "short_name": "Pumpkin",
-  "description": "Panel y escáner de acceso Pumpkin Zone",
+  "name": "Casa del Terror · Panel",
+  "short_name": "Terror",
+  "description": "Panel y escáner de acceso Casa del Terror",
   "start_url": "/",
-  "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
-  "orientation": "any",
-  "background_color": "#0b0709",
-  "theme_color": "#ff6a13",
-  "lang": "es-MX",
-  "categories": ["business", "productivity"],
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
   "icons": [
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "Escáner de acceso",
-      "short_name": "Escáner",
-      "description": "Abrir control de puerta",
-      "url": "/scanner",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+      "type": "image/png"
     }
   ]
 }

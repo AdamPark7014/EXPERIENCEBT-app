@@ -5,29 +5,24 @@
 - **Rama:** main
 
 ## 3 líneas
-Stack EBT **live en Hetzner** sobre **`.com.mx`** (no `.com`). Smoke HTTPS 200 + cert LE staging. Seed terror 44×32. Falta rebuild API limpia, flip certs a prod, MP, passwords seed, dump DO.
+Branding Casa del Terror en manager/taquilla/web live (`.com.mx`). Shared `surface-brand`. Cert sigue staging. Falta flip LE prod, MP, rotar seed, dump DO, rebuild API limpia.
 
 ## Hecho
-- Imágenes pumpkin-* cargadas; `remote-up` OK (db/redis/api/web/manager/taquilla/worker).
-- Bugs de boot: `DATABASE_URL` con password URL-encoded; API sin `/app/.env.local` (patch en VPS + `load-env` prod guard en repo).
-- `prisma migrate deploy` + `seed-terror` (1408 boletos).
-- Traefik labels corregidos a `*.experiencebt.com.mx` (DNS real; `.com` = NXDOMAIN).
-- Smoke: health/tenant/web/taquilla/manager → **200**; storefront title Casa del Terror; cert `(STAGING) Dastardly Durum YR1`.
-- Docs: `PLATAFORMA.md` mapa DNS aclara `.com.mx`; compose/env.example; `push-images` sin gzip.
+- `@boletera/shared` `surface-brand` (terror vs pumpkin por Host / `NEXT_PUBLIC_EVENT_SLUG`).
+- Admin login/shell/metadata + taquilla login/print/corte/manifest + web rebuild con slug terror.
+- Imágenes admin/taquilla/web empujadas; titles smoke: **Casa del Terror · Panel/Taquilla** / storefront OK; sin literal PUMPKIN.
+- Login manager: wordmark CASA DEL TERROR, CTA plata (data-brand=terror).
 
 ## A medias
-- Imagen `pumpkin-api` en VPS = patch overlay (entrypoint-clean); falta rebuild+push con Dockerfile/`load-env` del repo.
-- Títulos taquilla/manager siguen “Pumpkin Zone” (branding).
-- Health API reporta `payments: BANORTE` pese a compose MP — revisar env efectivo.
-- Credenciales seed default (`Terror.2026` / PIN `4826`) — **cambiar** antes de venta.
-- Dump DO: sin llave SSH DO.
-- Web/admin/taquilla buildadas con `NEXT_PUBLIC_*` en `.com` (same-origin mitiga; conviene rebuild `.com.mx`).
+- Cert LE staging (“No es seguro” en Chrome) — flip a `letsencrypt` prod pendiente.
+- API imagen VPS aún con patch overlay; rebuild limpia pendiente.
+- Health `payments: BANORTE` vs compose MP — revisar.
+- Seed passwords default; dump DO sin llave.
 
 ## Siguiente
-1. Rebuild+push `pumpkin-api` (y opcional frontends `.com.mx`).
-2. Flip EBT `certresolver` → `letsencrypt` (prod) tras smoke OK.
-3. MP tokens + checklist venta; rotar passwords seed.
-4. Adam: llave DO → dump gafetes. **No** cutover apex/admin.
+1. Flip certresolver EBT → prod (Adam OK).
+2. Rebuild+push API; MP tokens; rotar `Terror.2026`.
+3. No cutover apex/admin.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; Traefik resolver `letsencrypt` prod de nexara
+apex/admin/demo/panel DNS; EVENTO-ELISA; Traefik `letsencrypt` de nexara

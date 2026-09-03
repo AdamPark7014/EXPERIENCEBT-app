@@ -32,10 +32,12 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 
 FROM base AS builder
 ARG NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1
+ARG NEXT_PUBLIC_EVENT_SLUG=terror
 ENV CI=true \
     NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
-    NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+    NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
+    NEXT_PUBLIC_EVENT_SLUG=${NEXT_PUBLIC_EVENT_SLUG}
 COPY --from=deps /app/ .
 COPY --from=pruner /app/out/full/ .
 COPY turbo.json tsconfig.json tsconfig.packages.json ./

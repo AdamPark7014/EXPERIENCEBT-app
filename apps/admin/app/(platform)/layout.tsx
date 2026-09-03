@@ -27,6 +27,7 @@ import { useShellPrefs, type ShellPrefs } from '@/components/shell/use-shell-pre
 import { usePrefetchNavigation } from '@/lib/prefetch';
 import { useVenues } from '@/lib/queries';
 import { useSession } from '@/lib/use-session';
+import { useSurfaceBrand } from '@/lib/surface-brand';
 import styles from './shell.module.scss';
 
 /* -------------------------------------------------------------------------- */
@@ -203,6 +204,7 @@ function AdminSidebar({
   onOpenCommand: () => void;
   onOpenShortcuts: () => void;
 }) {
+  const brand = useSurfaceBrand();
   const { data: venues = [] } = useVenues();
   const [localCollapsed, setLocalCollapsed] = useState<ReadonlySet<string>>(() => {
     return new Set(
@@ -262,8 +264,8 @@ function AdminSidebar({
           </div>
           {!prefs.compact ? (
             <div>
-              <p className={styles.logoText}>Pumpkin Zone</p>
-              <p className={styles.logoSub}>Administración</p>
+              <p className={styles.logoText}>{brand.name}</p>
+              <p className={styles.logoSub}>{brand.adminSubtitle}</p>
             </div>
           ) : null}
         </Link>

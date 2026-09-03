@@ -26,7 +26,9 @@ foreach ($img in $Images) {
 $tar = Join-Path $env:TEMP "ebt-images.tar"
 if (Test-Path $tar) { Remove-Item $tar -Force }
 Write-Host "Saving $($Images.Count) images → $tar" -ForegroundColor Cyan
-docker save @Images -o $tar
+# Explicit array expansion: avoid PowerShell eating -Images @(...) into a single arg.
+$imageList = @($Images | ForEach-Object { "$_" })
+docker save -o $tar @imageList
 if ($LASTEXITCODE -ne 0) { throw "docker save failed" }
 $size = (Get-Item $tar).Length / 1MB
 Write-Host ("Archive {0:N1} MB — scp…" -f $size) -ForegroundColor Cyan

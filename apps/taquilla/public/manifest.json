@@ -1,14 +1,14 @@
 {
-  "name": "Pumpkin Zone · Taquilla",
+  "name": "Casa del Terror · Taquilla",
   "short_name": "Taquilla",
-  "description": "POS de taquilla Pumpkin Zone — venta e impresión térmica",
+  "description": "POS de taquilla Casa del Terror — venta e impresión térmica",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#0b0709",
-  "theme_color": "#ff6a13",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
   "lang": "es-MX",
   "categories": ["business", "productivity"],
   "icons": [
