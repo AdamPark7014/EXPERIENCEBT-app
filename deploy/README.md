@@ -24,16 +24,14 @@ docker compose -f experiencebt-platform.yml --profile preview up -d
 
 Production ACME rate-limits will lock the domain if the first Traefik start fails HTTP-01.
 
-**First bring-up must use the staging CA.** That setting is Traefik **static** config (`traefik-main`), not Docker labels in this compose. **Do not edit `traefik-main` as part of this PREP** unless you are doing the real first `up` on the VPS.
+**Preferred:** separate Traefik resolver `letsencrypt-staging` + EBT router labels
+`tls.certresolver=letsencrypt-staging` (this compose). Do **not** put staging
+`caServer` on the shared `letsencrypt` resolver.
 
-Documented knob (do not paste into compose labels):
+Exact Traefik flags, `/acme-staging.json`, and how to flip to prod:
+[`docs/TRAEFIK-STAGING-EBT.md`](../docs/TRAEFIK-STAGING-EBT.md).
 
-```yaml
-# Traefik static (certificatesResolvers.letsencrypt.acme)
-caServer: https://acme-staging-v02.api.letsencrypt.org/directory
-```
-
-Browsers will warn on staging certs; that is expected. After routers and HTTP-01 work, remove `caServer` (default production directory) and restart Traefik so real certificates can be issued.
+Do not recreate `traefik-main` until Adam approves. Browsers warn on staging certs — expected.
 
 ## Out of scope here
 

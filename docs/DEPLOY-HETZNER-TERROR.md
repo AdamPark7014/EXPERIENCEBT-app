@@ -113,14 +113,11 @@ nano .env   # POSTGRES_PASSWORD, JWT_SECRET, TICKET_QR_SECRET, INTERNAL_API_SECR
 
 ### 4) ACME staging **antes** del primer `up` que pida certs
 
-Traefik hoy usa LE **producción**. Para el primer HTTP-01 de hosts nuevos, añade temporalmente en `traefik-main` (compose `/opt/traefik/docker-compose.yml`):
+**Do not** set `caServer` on the shared `letsencrypt` resolver (nexara renewals would hit staging).
 
-```text
---certificatesresolvers.letsencrypt.acme.caServer=https://acme-staging-v02.api.letsencrypt.org/directory
-```
+Preferred: add resolver `letsencrypt-staging` on Traefik + EBT labels already point there in `experiencebt-platform.yml`. Full exact flags, storage file, and revert: [`TRAEFIK-STAGING-EBT.md`](./TRAEFIK-STAGING-EBT.md).
 
-Reinicia Traefik, verifica routers, **luego** quita `caServer` para certs reales.  
-**No** editar ACME “a ciegas” a prod en el primer intento. Los browsers avisarán con certs staging — esperado.
+Browsers warn on staging certs — expected. After smoke, flip EBT labels to `letsencrypt` for prod certs.
 
 `remote-up.sh` **no** toca Traefik.
 

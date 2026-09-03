@@ -5,19 +5,21 @@
 - **Rama:** main
 
 ## 3 líneas
-Builds Docker pumpkin-* en curso (laptop). En paralelo: .env Hetzner, resolver LE staging aislado, búsqueda llave DO. Sin cutover apex.
+Documentado LE staging aislado (`letsencrypt-staging`) + labels EBT en compose.
+Traefik en Hetzner NO tocado. Builds Docker siguen a medias en paralelo.
 
 ## Hecho
-- Oleada anterior integrada; `relevo salvar` del RELEVO.
-- Arrancado build secuencial api→worker→web→admin→taquilla (log `deploy/build-images.log`).
+- Inspección read-only `traefik-main`: ACME solo CLI en `/opt/traefik/docker-compose.yml`, resolver único `letsencrypt` (prod), storage `/acme.json`.
+- Doc `docs/TRAEFIK-STAGING-EBT.md` (opción b preferred: resolver aparte + `acme-staging.json`).
+- Local: 6 routers EBT → `tls.certresolver=letsencrypt-staging`; cross-refs en DEPLOY/README/remote-up/checklist.
 
 ## A medias — CUIDADO
-- Build Docker largo; no correr otro `build.ps1` en paralelo (compiten por `.dockerignore`).
-- Solo existe llave Hetzner en `.ssh`; dump DO sigue bloqueado hasta otra llave.
-- No `compose up` hasta imágenes + staging resolver.
+- Build Docker pumpkin-* en laptop (no otro `build.ps1` paralelo).
+- Resolver `letsencrypt-staging` **aún no** añadido en el VPS (falta OK de Adam + recreate Traefik).
+- Dump DO bloqueado sin llave; sin `compose up` hasta imágenes + resolver.
 
 ## Siguiente paso
-Tras ALL_OK: save|scp|load → remote-up con certresolver staging EBT-only.
+Adam aprueba flags staging en `/opt/traefik/docker-compose.yml` → recreate Traefik → tras ALL_OK imágenes: remote-up EBT.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; volúmenes DO
+apex/admin/demo/panel DNS; EVENTO-ELISA; volúmenes DO; no reiniciar Traefik sin OK

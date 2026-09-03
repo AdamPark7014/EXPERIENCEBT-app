@@ -8,12 +8,9 @@
 # - Do NOT run full `compose up` if required images are missing.
 #
 # STAGING CA NOTE (first HTTP-01 for new hosts):
-#   Traefik static config currently uses production Let's Encrypt by default
-#   (certificatesResolvers.letsencrypt — no caServer override on this VPS).
-#   Before the first `up` that requests certs for terror.* / manager.* / etc.,
-#   Adam should temporarily set:
-#     --certificatesresolvers.letsencrypt.acme.caServer=https://acme-staging-v02.api.letsencrypt.org/directory
-#   on traefik-main, restart Traefik, verify routers, THEN remove caServer for prod.
+#   Prefer resolver letsencrypt-staging (additive on traefik-main) + EBT labels
+#   tls.certresolver=letsencrypt-staging. Do NOT set caServer on shared
+#   letsencrypt (nexara renewals). See docs/TRAEFIK-STAGING-EBT.md.
 #   This script does NOT edit Traefik.
 #
 # IMAGES:

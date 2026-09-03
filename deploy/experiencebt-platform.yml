@@ -6,12 +6,10 @@ name: experiencebt
 # Tampoco apuntar demo. / panel. desde este compose.
 #
 # Primer `up` OBLIGATORIO con Let's Encrypt STAGING (rate-limit prod).
-# Eso vive en Traefik estático (traefik-main), NO en estas labels.
-# No editar traefik-main en este PREP. Documentar / aplicar a mano:
-#   certificatesResolvers.letsencrypt.acme.caServer=
-#     https://acme-staging-v02.api.letsencrypt.org/directory
-# Quitar caServer (prod ACME) solo cuando el stack responda bien en staging.
-# Ver deploy/README.md.
+# PREFERRED: resolver aparte `letsencrypt-staging` en traefik-main (additive)
+# + estas labels. NO poner caServer staging sobre el resolver `letsencrypt`
+# (afectaría renovaciones nexara/acrobat/…). Ver docs/TRAEFIK-STAGING-EBT.md.
+# Tras smoke OK: cambiar certresolver → letsencrypt (prod) solo en EBT.
 #
 # Fase terror (DNS ya en 5.78.215.109):
 #   terror.experiencebt.com            → storefront
@@ -44,7 +42,7 @@ x-api-hosts: &api-hosts
   - "traefik.http.routers.ebt-api.rule=Host(`terror.experiencebt.com`) && PathPrefix(`/api`) || Host(`taquilla.terror.experiencebt.com`) && PathPrefix(`/api`) || Host(`manager.terror.experiencebt.com`) && PathPrefix(`/api`) || Host(`admin-preview.experiencebt.com`) && PathPrefix(`/api`)"
   - "traefik.http.routers.ebt-api.priority=100"
   - "traefik.http.routers.ebt-api.entrypoints=websecure"
-  - "traefik.http.routers.ebt-api.tls.certresolver=letsencrypt"
+  - "traefik.http.routers.ebt-api.tls.certresolver=letsencrypt-staging"
   - "traefik.http.services.ebt-api.loadbalancer.server.port=4000"
 
 services:
@@ -135,7 +133,7 @@ services:
       - "traefik.docker.network=proxy"
       - "traefik.http.routers.ebt-web.rule=Host(`terror.experiencebt.com`)"
       - "traefik.http.routers.ebt-web.entrypoints=websecure"
-      - "traefik.http.routers.ebt-web.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.ebt-web.tls.certresolver=letsencrypt-staging"
       - "traefik.http.services.ebt-web.loadbalancer.server.port=3000"
 
   manager:
@@ -152,12 +150,12 @@ services:
       - "traefik.docker.network=proxy"
       - "traefik.http.routers.ebt-manager.rule=Host(`manager.terror.experiencebt.com`)"
       - "traefik.http.routers.ebt-manager.entrypoints=websecure"
-      - "traefik.http.routers.ebt-manager.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.ebt-manager.tls.certresolver=letsencrypt-staging"
       - "traefik.http.services.ebt-manager.loadbalancer.server.port=3001"
       # Preview only — do NOT add Host(`admin.experiencebt.com`); that A record stays on DO.
       - "traefik.http.routers.ebt-admin-preview.rule=Host(`admin-preview.experiencebt.com`)"
       - "traefik.http.routers.ebt-admin-preview.entrypoints=websecure"
-      - "traefik.http.routers.ebt-admin-preview.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.ebt-admin-preview.tls.certresolver=letsencrypt-staging"
       - "traefik.http.routers.ebt-admin-preview.service=ebt-manager"
 
   taquilla:
@@ -174,7 +172,7 @@ services:
       - "traefik.docker.network=proxy"
       - "traefik.http.routers.ebt-taquilla.rule=Host(`taquilla.terror.experiencebt.com`)"
       - "traefik.http.routers.ebt-taquilla.entrypoints=websecure"
-      - "traefik.http.routers.ebt-taquilla.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.ebt-taquilla.tls.certresolver=letsencrypt-staging"
       - "traefik.http.services.ebt-taquilla.loadbalancer.server.port=3002"
 
   # Optional preview. Apex (experiencebt.com) stays on DigitalOcean until phase 9.
@@ -194,5 +192,5 @@ services:
       - "traefik.docker.network=proxy"
       - "traefik.http.routers.ebt-corporate.rule=Host(`corporate.experiencebt.com`)"
       - "traefik.http.routers.ebt-corporate.entrypoints=websecure"
-      - "traefik.http.routers.ebt-corporate.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.ebt-corporate.tls.certresolver=letsencrypt-staging"
       - "traefik.http.services.ebt-corporate.loadbalancer.server.port=3010"
