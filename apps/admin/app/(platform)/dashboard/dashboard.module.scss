@@ -99,6 +99,19 @@
   font-variant-numeric: tabular-nums;
 }
 
+:global(html[data-brand='terror']) .wrap {
+  --bl-accent: #525252;
+  --bl-accent-hover: #3f3f46;
+  --bl-accent-active: #27272a;
+  --bl-accent-subtle: #f4f4f5;
+  --bl-accent-border: #d4d4d8;
+  --bl-accent-text: #3f3f46;
+  --bl-on-accent: #fafafa;
+  --bl-info: #71717a;
+  --bl-focus-ring: #a1a1aa;
+  --dash-accent: #525252;
+}
+
 /* ---- Header --------------------------------------------------------------- */
 
 .header {

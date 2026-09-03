@@ -45,3 +45,26 @@ input,
 select {
   font-family: inherit;
 }
+
+/* Casa del Terror — negro / blanco / plata */
+html[data-brand='terror'] {
+  --bg: #050505;
+  --bg-deep: #000000;
+  --surface: #0a0a0a;
+  --surface-2: #141414;
+  --border: rgba(192, 192, 192, 0.16);
+  --border-strong: rgba(192, 192, 192, 0.28);
+  --text: #f4f4f5;
+  --muted: #a1a1aa;
+  --muted-2: #71717a;
+  --accent: #c0c0c0;
+  --accent-fg: #0a0a0a;
+  --warn: #e4e4e7;
+  --warn-bg: rgba(228, 228, 231, 0.08);
+  --warn-border: rgba(228, 228, 231, 0.22);
+}
+
+html[data-brand='terror'] :focus-visible {
+  outline: 2px solid #a1a1aa;
+  outline-offset: 2px;
+}

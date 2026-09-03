@@ -46,7 +46,7 @@
 }
 
 .offlineBanner {
-  color: #ffb454;
+  color: var(--warn);
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.35);
 }
@@ -196,7 +196,7 @@
   margin: 0.5rem 0 0;
   font-size: 0.75rem;
   font-weight: 600;
-  color: #ffd9a0;
+  color: var(--muted);
 }
 
 .paymentCommitted {
@@ -219,7 +219,7 @@
 }
 
 .invWarn {
-  color: #ffd9a0;
+  color: var(--muted);
 }
 
 .holdBusy {
@@ -231,7 +231,7 @@
   padding: 0.625rem 1rem;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #ffb454;
+  color: var(--warn);
   background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.3);
   border-radius: 8px;
@@ -289,7 +289,7 @@
   margin: 0 auto;
   border-radius: 50%;
   border: 3px solid rgba(255, 106, 19, 0.25);
-  border-top-color: #ff6a13;
+  border-top-color: var(--accent);
   animation: spin 0.9s linear infinite;
 }
 
@@ -310,8 +310,8 @@
   cursor: pointer;
 
   &:hover {
-    border-color: #ff6a13;
-    color: #ffb454;
+    border-color: var(--accent);
+    color: var(--warn);
   }
 }
 
@@ -371,7 +371,7 @@
 
 .toast_warn {
   background: rgba(245, 158, 11, 0.14);
-  color: #ffd9a0;
+  color: var(--muted);
   border-color: rgba(245, 158, 11, 0.35);
 }
 
@@ -567,7 +567,7 @@
 }
 
 .netOff {
-  color: #ffb454;
+  color: var(--warn);
   background: rgba(245, 158, 11, 0.1);
   border: 1px solid rgba(245, 158, 11, 0.25);
 }
@@ -625,7 +625,7 @@
   margin-bottom: 1rem;
   background: rgba(245, 158, 11, 0.08);
   border: 1px solid rgba(245, 158, 11, 0.25);
-  color: #ffb454;
+  color: var(--warn);
   border-radius: 10px;
   font-size: 0.875rem;
 

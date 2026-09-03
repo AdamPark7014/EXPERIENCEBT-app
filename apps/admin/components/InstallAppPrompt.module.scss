@@ -9,8 +9,8 @@
   gap: 0.75rem 1rem;
   padding: 0.7rem 1rem;
   background: #1a100c;
-  border-bottom: 1px solid rgba(255, 106, 19, 0.35);
-  color: #f5efe6;
+  border-bottom: 1px solid var(--border, rgba(192, 192, 192, 0.28));
+  color: var(--text, #f4f4f5);
   font-size: 0.875rem;
 
   p {
@@ -20,7 +20,7 @@
   }
 
   strong {
-    color: #ffb454;
+    color: var(--accent, #c0c0c0);
   }
 }
 
@@ -40,7 +40,7 @@
 
 .primary {
   border: 0;
-  background: linear-gradient(180deg, #ff8a3c, #ff6a13 55%, #e05a0e);
+  background: linear-gradient(180deg, #e8e8e8, #c0c0c0 55%, #a8a8a8);
   color: #1a0d05;
 }
 

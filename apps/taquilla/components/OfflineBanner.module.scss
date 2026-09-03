@@ -14,7 +14,7 @@
 }
 
 .bannerOffline {
-  border-color: #ff8a3c;
+  border-color: var(--accent);
   background: #422006;
   color: #fffbeb;
 }
@@ -101,10 +101,10 @@
 .retry {
   color: #1c1917;
   background: #fbbf24;
-  border-color: #ffb454;
+  border-color: var(--warn);
 
   &:hover:not(:disabled) {
-    background: #ff8a3c;
+    background: var(--accent);
   }
 
   &:focus-visible {

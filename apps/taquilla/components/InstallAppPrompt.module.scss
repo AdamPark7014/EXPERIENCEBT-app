@@ -20,7 +20,7 @@
   }
 
   strong {
-    color: #ffb454;
+    color: var(--warn);
   }
 }
 
@@ -40,7 +40,7 @@
 
 .primary {
   border: 0;
-  background: linear-gradient(180deg, #ff8a3c, #ff6a13 55%, #e05a0e);
+  background: linear-gradient(180deg, var(--accent), var(--accent) 55%, var(--accent-fg, #0a0a0a));
   color: #1a0d05;
 }
 

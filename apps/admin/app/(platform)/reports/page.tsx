@@ -222,7 +222,7 @@ export default function ReportsPage() {
           : [r.tipo, r.clave, r.tickets, r.orders, r.gross],
       );
       downloadBlob(
-        `ventas-pumpkin-zone-${range}.csv`,
+        `ventas-casa-del-terror-${range}.csv`,
         new Blob([toCsv(headers, rows)], { type: 'text/csv;charset=utf-8' }),
       );
     } catch (error) {
@@ -238,7 +238,7 @@ export default function ReportsPage() {
     setExportError('');
     try {
       const csv = await exportSalesReport(organizationId);
-      downloadBlob('ordenes-pumpkin-zone.csv', new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      downloadBlob('ordenes-casa-del-terror.csv', new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     } catch (error) {
       setExportError(error instanceof Error ? error.message : 'No se pudo exportar');
     } finally {

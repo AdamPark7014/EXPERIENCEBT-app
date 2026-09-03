@@ -5,27 +5,27 @@
 - **Rama:** main
 
 ## 3 líneas
-Storefront terror ya **sin video/naranja Pumpkin** (hero atmósfera B/N/plata). Certs LE **prod** (YR1/YR2) en terror/taquilla/manager. Falta apex/admin cutover, MP, dump DO, UI manager/taquilla aún genérica PUMPKIN-shell.
+Manager + taquilla + storefront ya con `data-brand=terror`, copy Casa del Terror y tokens B/N/plata (sin calabaza/naranja en chrome). Certs LE prod YR1/YR2. Falta apex corporativo, `admin.` plataforma, MP y dump DO.
 
 ## Hecho
-- Web: `data-brand=terror`, hero sin `/pumpkin/*.mp4`, wordmark Casa del / Terror, tokens plata.
-- Compose: certresolver `letsencrypt` prod; API router `tls=true` (sin certresolver multi-host — evita race ACME).
-- Quitado cert terror de `acme-staging.json` (backup en VPS); emitidos prod.
-- Smoke: storefront HTML sin Pumpkin Zone / sin `/pumpkin/`; openssl issuer YR1/YR2.
+- Admin: `html[data-brand=terror]` remapea `--bl-*` / shell a plata; LogoMark sin PumpkinMark; sidebar marca = Casa del Terror.
+- Taquilla: `--accent`/`--warn` plata; hex naranja/oro en venta/corte/buscar → `var(--warn)` / `var(--muted)`.
+- Imágenes `pumpkin-admin` + `pumpkin-taquilla` rebuild + load en Hetzner; containers recreados (healthy).
+- Smoke: login manager/taquilla `data-brand=terror`, título Casa del Terror, 0× “Pumpkin Zone”; openssl YR1/YR2.
+- `push-images-to-hetzner.ps1`: documentado pasar imágenes como lista comma (evitar que el 2º item robe `-SshKey`).
 
 ## A medias / falta vs pedido original
-- Apex corporativo EXPERIENCEBT (negro/plata) — sigue Flask en DO.
-- `admin.` plataforma — sigue DO.
-- Manager/taquilla: copy Casa del Terror OK, pero shell/layout siguen siendo el admin Pumpkin (naranja en otras pantallas post-login).
+- Apex corporativo EXPERIENCEBT (negro/plata) — sigue Flask en DO. **No cutover.**
+- `admin.` panel plataforma — sigue DO.
 - Mercado Pago / venta real.
-- Dump gafetes DO (sin llave).
-- Rebuild API limpia (overlay entrypoint).
-- Credenciales seed default.
+- Dump gafetes DO (sin llave SSH DO).
+- Rebuild API limpia (quitar overlay `entrypoint-clean.sh` en VPS).
+- Rotar credenciales seed (`admin@terror…` / `Terror.2026`).
 
 ## Siguiente
-1. Adam: hard refresh + decir qué pantalla sigue “Pumpkin” (login vs home vs dashboard).
-2. Tema B/N/plata en shell admin/taquilla post-login.
-3. MP + rotar passwords. No cutover apex sin pedir.
+1. Adam: hard refresh (Ctrl+Shift+R) en manager + taquilla; si queda naranja, captura de pantalla de esa vista.
+2. MP + rotar passwords.
+3. Corporativo / `admin.` solo cuando Adam pida cutover.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME

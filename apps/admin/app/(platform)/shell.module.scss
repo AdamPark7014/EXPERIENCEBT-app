@@ -20,6 +20,18 @@
   --shell-focus: var(--bl-focus-ring, #ff6a13);
 }
 
+:global(html[data-brand='terror']) .shell {
+  --shell-logo-ink: #0a0a0a;
+  --shell-sidebar-bg: #0a0a0a;
+  --shell-sidebar-text: rgba(244, 244, 245, 0.92);
+  --shell-sidebar-muted: rgba(244, 244, 245, 0.48);
+  --shell-sidebar-hover: rgba(192, 192, 192, 0.1);
+  --shell-sidebar-border: rgba(192, 192, 192, 0.16);
+  --shell-accent: #71717a;
+  --shell-accent-soft: rgba(113, 113, 122, 0.16);
+  --shell-focus: #a1a1aa;
+}
+
 [data-theme='dark'] .shell {
   --shell-logo-ink: #0f0b0a;
 }

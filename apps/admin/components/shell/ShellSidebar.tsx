@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { memo, useMemo } from 'react';
 import { Tooltip } from '@boletera/ui';
 import { useVenues } from '@/lib/queries';
+import { useSurfaceBrand } from '@/lib/surface-brand';
 import { LogoMark, ShellIcon } from './icons';
 import {
   NAV_GROUPS,
@@ -99,6 +100,7 @@ function ShellSidebarComponent({
   onOpenCommand,
   onOpenShortcuts,
 }: ShellSidebarProps) {
+  const brand = useSurfaceBrand();
   const { data: venues = [] } = useVenues();
   const itemsByHref = useMemo(() => {
     const map = new Map<string, NavItemDef>();
@@ -138,8 +140,8 @@ function ShellSidebarComponent({
           </div>
           {!prefs.compact ? (
             <div>
-              <p className={styles.logoText}>TicketOS</p>
-              <p className={styles.logoSub}>Administración</p>
+              <p className={styles.logoText}>{brand.name}</p>
+              <p className={styles.logoSub}>{brand.adminSubtitle}</p>
             </div>
           ) : null}
         </Link>

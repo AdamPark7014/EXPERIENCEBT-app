@@ -1,5 +1,8 @@
+'use client';
+
 import { PumpkinMark } from '@boletera/ui';
 import type { SVGProps } from 'react';
+import { useSurfaceBrand } from '@/lib/surface-brand';
 
 export type IconName =
   | 'home'
@@ -131,7 +134,17 @@ export function ShellIcon({ name, size = 18, ...rest }: IconProps) {
   );
 }
 
-/** Marca del sistema: la calabaza de Pumpkin Zone (desde @boletera/ui). */
+/** Marca del evento en el shell. Terror: marca geométrica B/N, no calabaza. */
 export function LogoMark({ size = 32 }: { size?: number }) {
+  const brand = useSurfaceBrand();
+  if (brand.id === 'terror') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="#f4f4f5" />
+        <path d="M9 11h14M9 16h14M9 21h9" stroke="#0a0a0a" strokeWidth="2.2" strokeLinecap="round" />
+        <circle cx="22" cy="21" r="2.5" fill="#0a0a0a" />
+      </svg>
+    );
+  }
   return <PumpkinMark size={size} aria-hidden="true" />;
 }

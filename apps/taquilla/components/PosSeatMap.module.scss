@@ -106,7 +106,7 @@
 
   input {
     width: 100%;
-    accent-color: #ff6a13;
+    accent-color: var(--accent);
   }
 }
 
@@ -121,7 +121,7 @@
   flex: 1;
   height: 0.3rem;
   border-radius: 99px;
-  background: linear-gradient(90deg, #486581, #a16207, #ff6a13);
+  background: linear-gradient(90deg, #486581, #a16207, var(--accent));
 }
 
 .dot {
@@ -134,7 +134,7 @@
   background: #f0e9dd;
 }
 .dotHeld {
-  background: #ff8a3c;
+  background: var(--accent);
 }
 .dotSold {
   background: #525252;

@@ -1,6 +1,9 @@
 # Push pumpkin-* images to Hetzner after local docker build completes.
 # Usage (repo root):
 #   pwsh -File deploy/scripts/push-images-to-hetzner.ps1
+#   pwsh -File deploy/scripts/push-images-to-hetzner.ps1 -Images pumpkin-admin:latest,pumpkin-taquilla:latest
+# Note: pass multiple images as a comma list (or @(...) in the SAME process).
+# Do NOT expand @() across a nested `pwsh -File` call — the 2nd item binds to -SshKey.
 
 [CmdletBinding()]
 param(
@@ -15,6 +18,10 @@ param(
     "pumpkin-taquilla:latest"
   )
 )
+
+if ($Images.Count -eq 1 -and $Images[0] -match ',') {
+  $Images = @($Images[0].Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+}
 
 $ErrorActionPreference = "Stop"
 foreach ($img in $Images) {
