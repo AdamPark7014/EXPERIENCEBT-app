@@ -1,0 +1,152 @@
+@use 'media' as m;
+
+.root {
+  --haunt-void: #070406;
+  --haunt-panel: #140a0e;
+  --haunt-line: rgba(255, 72, 72, 0.22);
+  --haunt-ember: #e23b2f;
+  --haunt-glow: #ff6b4a;
+  --haunt-bone: #f3e6dc;
+  --haunt-mute: #9a847c;
+
+  margin: 0 0 var(--space-6);
+  padding: var(--space-5);
+  border: 1px solid var(--haunt-line);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(80% 80% at 0% 0%, rgba(226, 59, 47, 0.16), transparent 55%),
+    var(--haunt-panel);
+  color: var(--haunt-bone);
+}
+
+.kicker {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-xs);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--haunt-glow);
+}
+
+.empty {
+  margin: 0 0 var(--space-5);
+  color: var(--haunt-mute);
+}
+
+.dates {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-5);
+  scrollbar-width: thin;
+}
+
+.dateBtn {
+  @include m.tap-target(52px);
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.4rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--haunt-line);
+  border-radius: 12px;
+  background: var(--haunt-void);
+  color: var(--haunt-bone);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--haunt-ember);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--haunt-glow);
+    outline-offset: 2px;
+  }
+}
+
+.dateBtnOn {
+  border-color: var(--haunt-ember);
+  background: linear-gradient(180deg, rgba(226, 59, 47, 0.28), var(--haunt-void));
+  box-shadow: 0 0 0 1px rgba(226, 59, 47, 0.45);
+}
+
+.weekday,
+.month {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--haunt-mute);
+}
+
+.dateBtnOn .weekday,
+.dateBtnOn .month {
+  color: var(--haunt-glow);
+}
+
+.dayNum {
+  font-family: var(--font-heading), sans-serif;
+  font-size: 1.45rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.hours {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+
+  @include m.sm {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.hourBtn {
+  @include m.tap-target;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 0.7rem 0.5rem;
+  border: 1px solid var(--haunt-line);
+  border-radius: 10px;
+  background: rgba(7, 4, 6, 0.75);
+  color: var(--haunt-bone);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--haunt-glow);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--haunt-glow);
+    outline-offset: 2px;
+  }
+}
+
+.hourBtnOn {
+  border-color: var(--haunt-ember);
+  background: rgba(226, 59, 47, 0.2);
+}
+
+.hourBtnSold {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.hour {
+  font-family: var(--font-heading), sans-serif;
+  font-size: 1.15rem;
+  letter-spacing: 0.06em;
+}
+
+.hourMeta {
+  font-size: 0.68rem;
+  color: var(--haunt-mute);
+}
+
+.hourBtnSold .hourMeta {
+  color: var(--haunt-ember);
+}

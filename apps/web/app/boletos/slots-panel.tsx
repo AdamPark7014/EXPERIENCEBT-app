@@ -1,0 +1,117 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { TicketPicker, type PickerTier } from '@/components/TicketPicker';
+import { SlotPicker } from '@/components/SlotPicker';
+import { EVENT } from '@/lib/event-config';
+import { remainingFromOffers, slotIsSoldOut, type SlotEvent } from '@/lib/slots';
+
+export type SeriesOffer = {
+  id: string;
+  name?: string | null;
+  zone: string;
+  basePrice: string;
+  remainingQuantity?: number | null;
+  maxPerOrder?: number;
+  isAvailable?: boolean;
+};
+
+export type SeriesEventHit = {
+  id: string;
+  slug: string;
+  title?: string;
+  startsAt: string;
+  endsAt?: string | null;
+  totalCapacity?: number | null;
+  venue?: { name?: string; city?: string } | null;
+  sale?: { canPurchase?: boolean };
+  offers?: SeriesOffer[];
+};
+
+type Props = {
+  events: SeriesEventHit[];
+  salesOpen: boolean;
+};
+
+function toSlot(event: SeriesEventHit): SlotEvent {
+  return {
+    id: event.id,
+    slug: event.slug,
+    startsAt: event.startsAt,
+    endsAt: event.endsAt,
+    totalCapacity: event.totalCapacity,
+    remaining: remainingFromOffers(event.offers),
+  };
+}
+
+function tiersForEvent(event: SeriesEventHit): PickerTier[] {
+  const offers = (event.offers ?? []).filter((o) => o.isAvailable !== false);
+  const fromConfig = EVENT.tickets
+    .map((tier) => {
+      const offer = offers.find((o) => o.zone === tier.zone);
+      if (!offer) return null;
+      return {
+        id: `${event.id}-${tier.id}`,
+        name: tier.name,
+        blurb: tier.blurb,
+        perks: [...tier.perks],
+        featured: Boolean(tier.featured),
+        offerId: offer.id,
+        price: Number(offer.basePrice),
+        remaining: offer.remainingQuantity ?? Number.POSITIVE_INFINITY,
+        maxPerOrder: offer.maxPerOrder ?? 10,
+      } satisfies PickerTier;
+    })
+    .filter((t): t is PickerTier => t !== null);
+
+  if (fromConfig.length) return fromConfig;
+
+  return offers.map((offer) => ({
+    id: offer.id,
+    name: offer.name?.trim() || offer.zone,
+    blurb: 'Acceso al turno seleccionado.',
+    perks: ['Cupo limitado por horario'],
+    featured: false,
+    offerId: offer.id,
+    price: Number(offer.basePrice),
+    remaining: offer.remainingQuantity ?? Number.POSITIVE_INFINITY,
+    maxPerOrder: offer.maxPerOrder ?? 10,
+  }));
+}
+
+export function SlotsPanel({ events, salesOpen }: Props) {
+  const slots = useMemo(() => events.map(toSlot), [events]);
+  const firstOpen = slots.find((s) => !slotIsSoldOut(s)) ?? slots[0] ?? null;
+  const [selectedId, setSelectedId] = useState<string | null>(firstOpen?.id ?? null);
+
+  const selected = events.find((e) => e.id === selectedId) ?? events[0] ?? null;
+  const tiers = selected ? tiersForEvent(selected) : [];
+  const canPurchase =
+    salesOpen && selected?.sale?.canPurchase !== false && selected != null && !slotIsSoldOut(toSlot(selected));
+
+  return (
+    <div>
+      <SlotPicker
+        events={slots}
+        selectedId={selected?.id ?? null}
+        onSelect={(slot) => setSelectedId(slot.id)}
+      />
+
+      {selected && tiers.length > 0 ? (
+        <TicketPicker
+          key={selected.id}
+          eventId={selected.id}
+          canPurchase={canPurchase}
+          tiers={tiers}
+          eventTitle={selected.title ?? EVENT.name}
+          eventSlug={selected.slug}
+          startsAt={selected.startsAt}
+          venueName={selected.venue?.name ?? EVENT.venue.name}
+          venueCity={selected.venue?.city ?? EVENT.venue.city}
+        />
+      ) : (
+        <p role="status">Elige una fecha y un horario para ver los accesos.</p>
+      )}
+    </div>
+  );
+}

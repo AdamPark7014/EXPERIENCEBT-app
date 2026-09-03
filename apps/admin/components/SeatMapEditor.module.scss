@@ -1,0 +1,26 @@
+/* Page-level helpers for embedding the WebGL editor full-bleed inside the admin shell. */
+
+.editorPage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+.editorChrome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.editorFrame {
+  /* Cancel .main padding so the GPU canvas can breathe. */
+  margin: 0 -1.5rem -2.5rem;
+  min-height: 0;
+
+  @media (min-width: 1280px) {
+    margin: 0 -2rem -2rem;
+  }
+}

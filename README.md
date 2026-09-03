@@ -1,5 +1,7 @@
 # ExperienceBT App
 
+**Fusión en curso.** La plataforma (boletera) es PUMPKIN: **pnpm** en la raíz, no npm workspaces. El registro/gafetes vive en `apps/registro-*`. Ver `docs/FUSION.md`. No uses `npm run … --workspace=apps/api` para el motor de tickets.
+
 Monorepo: Next.js (web) + NestJS (API + mail worker) + Prisma + PostgreSQL + Redis/BullMQ.
 
 ## Architecture

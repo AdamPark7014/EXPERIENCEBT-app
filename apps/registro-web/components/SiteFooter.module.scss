@@ -1,0 +1,22 @@
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding: var(--space-5) 0 var(--space-2);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  opacity: 0.92;
+}
+
+.aside {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}

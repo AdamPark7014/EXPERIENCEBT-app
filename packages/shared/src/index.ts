@@ -1,17 +1,9 @@
-export {
-  POSICION_EMPRESA,
-  AREA_RESPONSABILIDAD,
-  PRODUCTOS_INTERES,
-} from './options';
-
-export type {
-  RegistrationKind,
-  EmpresaRegistrationInput,
-  EstudianteRegistrationInput,
-  ElisaRegistrationInput,
-  RegistrationPublic,
-  ScanResult,
-  ScanFiltro,
-} from './types';
-
-export { BADGE_COLORS, PLACEHOLDER_CANJE_LEYENDA } from './types';
+export * from './constants';
+export * from './host-routing';
+export * from './types';
+export * from './enums';
+export * from './scheduling';
+export * from './money';
+export * from './locale';
+export * from './analytics-contracts';
+export * from './ai-contracts';

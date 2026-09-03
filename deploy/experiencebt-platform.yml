@@ -1,0 +1,198 @@
+name: experiencebt
+
+# Stack destino en Hetzner (Traefik red `proxy`, HTTP-01).
+# NO enrutar apex ni admin.experiencebt.* hasta el cutover final (fase 9):
+# esos A records siguen en DigitalOcean (Flask + panel demo).
+# Tampoco apuntar demo. / panel. desde este compose.
+#
+# Primer `up` OBLIGATORIO con Let's Encrypt STAGING (rate-limit prod).
+# Eso vive en Traefik estático (traefik-main), NO en estas labels.
+# No editar traefik-main en este PREP. Documentar / aplicar a mano:
+#   certificatesResolvers.letsencrypt.acme.caServer=
+#     https://acme-staging-v02.api.letsencrypt.org/directory
+# Quitar caServer (prod ACME) solo cuando el stack responda bien en staging.
+# Ver deploy/README.md.
+#
+# Fase terror (DNS ya en 5.78.215.109):
+#   terror.experiencebt.com            → storefront
+#   taquilla.terror.experiencebt.com   → POS
+#   manager.terror.experiencebt.com    → organizador
+#   PathPrefix /api en esos hosts      → API
+#
+# Preview (fase 8; NO cutover):
+#   corporate.experiencebt.com         → landing (apex sigue en DO hasta fase 9)
+#   admin-preview.experiencebt.com     → mismo pumpkin-admin; NO admin.experiencebt.com
+#   /api en admin-preview sí; corporate NO (marketing estático)
+#
+# Imágenes: se construyen desde PUMPKIN-app hasta completar la fusión
+# en este repo. Renombrar pumpkin-* → experiencebt-* en el mismo PR
+# que copie apps/{api,web,admin,taquilla,worker}.
+
+networks:
+  proxy:
+    external: true
+  internal:
+    driver: bridge
+
+volumes:
+  pgdata:
+  redisdata:
+
+x-api-hosts: &api-hosts
+  - "traefik.enable=true"
+  - "traefik.docker.network=proxy"
+  - "traefik.http.routers.ebt-api.rule=Host(`terror.experiencebt.com`) && PathPrefix(`/api`) || Host(`taquilla.terror.experiencebt.com`) && PathPrefix(`/api`) || Host(`manager.terror.experiencebt.com`) && PathPrefix(`/api`) || Host(`admin-preview.experiencebt.com`) && PathPrefix(`/api`)"
+  - "traefik.http.routers.ebt-api.priority=100"
+  - "traefik.http.routers.ebt-api.entrypoints=websecure"
+  - "traefik.http.routers.ebt-api.tls.certresolver=letsencrypt"
+  - "traefik.http.services.ebt-api.loadbalancer.server.port=4000"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ebt-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: experiencebt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: experiencebt
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U experiencebt -d experiencebt"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: ebt-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    image: ${EBT_API_IMAGE:-pumpkin-api:latest}
+    container_name: ebt-api
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    env_file: [.env]
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://experiencebt:${POSTGRES_PASSWORD}@db:5432/experiencebt?schema=public
+      REDIS_URL: redis://redis:6379
+      # Multi-evento: NO fijar DEMO_TENANT_SLUG. Resolver por Host.
+      DEMO_TENANT_SLUG: ${DEMO_TENANT_SLUG:-}
+      PAYMENTS_GATEWAY: mercadopago
+      CORS_ORIGIN: https://terror.experiencebt.com,https://taquilla.terror.experiencebt.com,https://manager.terror.experiencebt.com,https://corporate.experiencebt.com,https://admin-preview.experiencebt.com
+      TRUST_PROXY_HOPS: "1"
+      WEB_URL: https://terror.experiencebt.com
+      ADMIN_URL: https://manager.terror.experiencebt.com
+      # Host-only cookies. No Domain=.experiencebt.com (XSS en taquilla ≠ sesión admin).
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      WEB_PUBLIC_URL: https://terror.experiencebt.com
+      API_PUBLIC_URL: https://terror.experiencebt.com
+    networks: [proxy, internal]
+    labels: *api-hosts
+
+  worker:
+    image: ${EBT_WORKER_IMAGE:-pumpkin-worker:latest}
+    container_name: ebt-worker
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    env_file: [.env]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://experiencebt:${POSTGRES_PASSWORD}@db:5432/experiencebt?schema=public
+      REDIS_URL: redis://redis:6379
+      API_INTERNAL_URL: http://api:4000/api/v1
+    networks: [internal]
+
+  web:
+    image: ${EBT_WEB_IMAGE:-pumpkin-web:latest}
+    container_name: ebt-web
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+    networks: [proxy]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.ebt-web.rule=Host(`terror.experiencebt.com`)"
+      - "traefik.http.routers.ebt-web.entrypoints=websecure"
+      - "traefik.http.routers.ebt-web.tls.certresolver=letsencrypt"
+      - "traefik.http.services.ebt-web.loadbalancer.server.port=3000"
+
+  manager:
+    image: ${EBT_ADMIN_IMAGE:-pumpkin-admin:latest}
+    container_name: ebt-manager
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+    networks: [proxy]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.ebt-manager.rule=Host(`manager.terror.experiencebt.com`)"
+      - "traefik.http.routers.ebt-manager.entrypoints=websecure"
+      - "traefik.http.routers.ebt-manager.tls.certresolver=letsencrypt"
+      - "traefik.http.services.ebt-manager.loadbalancer.server.port=3001"
+      # Preview only — do NOT add Host(`admin.experiencebt.com`); that A record stays on DO.
+      - "traefik.http.routers.ebt-admin-preview.rule=Host(`admin-preview.experiencebt.com`)"
+      - "traefik.http.routers.ebt-admin-preview.entrypoints=websecure"
+      - "traefik.http.routers.ebt-admin-preview.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.ebt-admin-preview.service=ebt-manager"
+
+  taquilla:
+    image: ${EBT_TAQUILLA_IMAGE:-pumpkin-taquilla:latest}
+    container_name: ebt-taquilla
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      NODE_ENV: production
+      PORT: 3002
+    networks: [proxy]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.ebt-taquilla.rule=Host(`taquilla.terror.experiencebt.com`)"
+      - "traefik.http.routers.ebt-taquilla.entrypoints=websecure"
+      - "traefik.http.routers.ebt-taquilla.tls.certresolver=letsencrypt"
+      - "traefik.http.services.ebt-taquilla.loadbalancer.server.port=3002"
+
+  # Optional preview. Apex (experiencebt.com) stays on DigitalOcean until phase 9.
+  # Start with: docker compose -f deploy/experiencebt-platform.yml --profile preview up -d
+  # No PathPrefix /api — static marketing, no API.
+  corporate:
+    image: ${EBT_CORPORATE_IMAGE:-experiencebt-corporate:latest}
+    container_name: ebt-corporate
+    restart: unless-stopped
+    profiles: [preview]
+    environment:
+      NODE_ENV: production
+      PORT: 3010
+    networks: [proxy]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.ebt-corporate.rule=Host(`corporate.experiencebt.com`)"
+      - "traefik.http.routers.ebt-corporate.entrypoints=websecure"
+      - "traefik.http.routers.ebt-corporate.tls.certresolver=letsencrypt"
+      - "traefik.http.services.ebt-corporate.loadbalancer.server.port=3010"

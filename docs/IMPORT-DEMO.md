@@ -1,0 +1,92 @@
+# Import demo FICTI / Tech Capital
+
+Cliente de **plataforma**, no Elisa. Org `demo` (seed `pnpm db:seed:demo-client`).  
+`demo.experiencebt.com.mx` y `panel.experiencebt.com.mx` **siguen en DigitalOcean** hasta el cutover.
+
+## Qué hace cada pieza
+
+| Paso | Dónde | Qué |
+|------|--------|-----|
+| 1. Seed org/evento | Postgres de **plataforma** (`packages/database`) | `Organization` `demo`, evento `demo-acreditacion`, 0 boletos |
+| 2. Dump registro | Droplet DO (cuando haya llave) | Copia de la DB de gafetes a disco local |
+| 3. Restore + import | Postgres de **registro** | `apps/registro-api/prisma/import-legacy.ts` → tabla `registrations` |
+| 4. (Después) mapear a org demo | Plataforma | Solo `empresa` / `estudiante`. **Nunca** `kind elisa` |
+
+El seed de plataforma **no** importa filas de gafetes. El importador vive en `apps/registro-api`, no en `EVENTO-ELISA-app`.
+
+## Prohibido
+
+- Apagar, recortar DNS, `compose down` o tocar volúmenes de **`demo.`** / **`panel.`**.
+- Entrar ni copiar esquema desde `C:\dev\apps\NO TOCAR LIBREMENTE\EVENTO-ELISA-app`.
+- Importar `RegistrationKind.elisa` (unas 2 filas históricas). El script de import-legacy todavía tiene `importElisa`; **no lo corras** para este cliente, o sáltalo a mano.
+- Apuntar `REGISTRO_DATABASE_URL` al Postgres live de DO ni al de plataforma (`@boletera/database`).
+- `compose down -v` sobre el volumen live de gafetes.
+
+## Variables
+
+| Variable | Uso |
+|----------|-----|
+| `REGISTRO_DATABASE_URL` | Postgres **local o staging** donde restauraste el dump de registro. Úsala como `DATABASE_URL` al correr Prisma de `apps/registro-api`. |
+| `DATABASE_URL` (plataforma) | Solo para `pnpm db:seed:demo-client`. Otra DB. |
+| `SEED_PASSWORD` | Opcional. Default del seed: `Demo.2026`. |
+
+No mezclar las dos URLs.
+
+## 1. Seed del cliente en plataforma
+
+Cuando exista Postgres de plataforma y `prisma generate`:
+
+```bash
+pnpm db:seed:demo-client
+```
+
+Equivale a `pnpm --filter @boletera/database prisma:seed:demo-client`.
+
+Crea `admin@demo.experiencebt.com.mx` (rol PROMOTER). Evento `demo-acreditacion`: capacidad 100, oferta cerrada, **cero tickets**. Las ventas del panel/demo no se replican aquí.
+
+## 2. Dump de la DB de registro (cuando haya llave DO)
+
+Hoy el dump está **bloqueado** (SSH al droplet `147.182.128.128`). Cuando exista la llave:
+
+1. `pg_dump` de `postgres_registro_db` / `bd_pruebas` (custom `-Fc` + SQL). Ver `scripts/runbooks/migrate-live-data.md`.
+2. Copiar el dump **off-box** (PC), con checksum. No restaurar encima del volumen live.
+3. Restaurar en un Postgres **staging/local** únicamente.
+
+No hace falta apagar Flask ni `demo.`/`panel.` para sacar el dump.
+
+## 3. Import legacy (copia del script de este repo)
+
+Tras el restore, el importador es el de **este** repo:
+
+`apps/registro-api/prisma/import-legacy.ts`
+
+Desde `apps/registro-api`, con `DATABASE_URL` = `REGISTRO_DATABASE_URL` (staging):
+
+```bash
+# Dry-run primero
+pnpm prisma:import-legacy -- --dry-run
+
+# Escritura: solo empresa + estudiante.
+# No ejecutes el camino Elisa (importElisa / kind elisa).
+pnpm prisma:import-legacy
+```
+
+Flags existentes: `--dry-run`, `--sync`, `--backfill-payload`.
+
+El importador **no borra** tablas Flask. Guarda `legacyNumericId` para QRs impresos (`EMPRESARIO-{id}` / `ALUMNO-{id}`).
+
+Hasta que el script tenga un flag `--skip-elisa`, no uses la corrida completa contra datos que deban ir a org `demo`: importa empresarios y alumnos; deja fuera `Registro_elisaCarrillo`.
+
+## 4. Qué no es este runbook
+
+- Cutover de apex / `admin.` → Hetzner (`docs/PLATAFORMA.md` fase 9).
+- Retiro de código Elisa en Nest (fase 7).
+- Copiar gafetes PNG del volumen (~84 MB): backup a `C:\Users\adpoz\backups\experiencebt-gafetes-YYYYMMDD\` cuando haya llave; no borrar el volumen DO.
+
+## Comprobación rápida
+
+- [ ] Org `demo` en plataforma, commission 0, notes del seed.
+- [ ] Hosts `demo.` y `panel.` siguen resolviendo a DO y sirviendo.
+- [ ] `registrations` en staging: kinds `empresa` y `estudiante` solamente.
+- [ ] Cero filas `elisa` en el destino de plataforma.
+- [ ] Carpeta EVENTO-ELISA-app intacta.

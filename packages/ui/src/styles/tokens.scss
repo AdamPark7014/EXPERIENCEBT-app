@@ -1,0 +1,7 @@
+// Punto de entrada de tokens para CSS Modules.
+//
+// Reenvia unicamente variables, funciones y mixins: no emite una sola regla CSS,
+// asi que puede usarse con `@use 'tokens' as *` desde cualquier modulo sin
+// duplicar salida. Las custom properties globales estan en `theme.scss`.
+
+@forward './variables';

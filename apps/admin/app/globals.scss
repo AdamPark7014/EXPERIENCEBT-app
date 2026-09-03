@@ -1,0 +1,45 @@
+:root {
+  --sidebar: #1a1412;
+  --bg: var(--bl-surface, #f3ece2);
+  --surface: var(--bl-elevated, #ffffff);
+  --border: var(--bl-border, #e6dccf);
+  --text: var(--bl-text-primary, #1a1412);
+  --muted: var(--bl-text-secondary, #786d64);
+  --accent: var(--bl-accent, #1a1412);
+  --ink-900: var(--bl-text-primary, #1a1412);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body), var(--bl-font-sans, 'Space Grotesk'), system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--bl-focus-ring, #ff6a13);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within {
+    scroll-behavior: auto;
+  }
+}

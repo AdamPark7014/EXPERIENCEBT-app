@@ -1,23 +1,24 @@
 {
-  "name": "@registro/shared",
+  "name": "@boletera/shared",
   "version": "1.0.0",
   "private": true,
   "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "types": "./src/index.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
       "require": "./dist/index.js",
-      "import": "./dist/index.js",
-      "default": "./dist/index.js"
+      "default": "./src/index.ts"
     }
   },
-  "files": ["dist"],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "dev": "tsc -p tsconfig.json --watch"
+    "build": "tsc",
+    "check-types": "tsc --noEmit",
+    "smoke": "node scripts/smoke-scheduling.cjs",
+    "test": "pnpm build && node --test scripts/money.test.cjs scripts/scheduling.test.cjs scripts/host-routing.test.cjs && node scripts/smoke-scheduling.cjs"
   },
   "devDependencies": {
-    "typescript": "^5.4.0"
+    "typescript": "^5.9.2"
   }
 }

@@ -1,0 +1,463 @@
+.shell {
+  min-height: 100vh;
+  background:
+    radial-gradient(110% 70% at 100% -5%, rgba(255, 106, 19, 0.06), transparent 55%),
+    linear-gradient(180deg, #0b0709 0%, #141013 50%, #0b0709 100%);
+  color: #f5efe6;
+}
+
+.page {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1.5rem clamp(1rem, 3vw, 2rem) 3rem;
+}
+
+.hero {
+  margin: 1rem 0 1rem;
+
+  h1 {
+    margin: 0 0 0.3rem;
+    font-family: var(--font-heading), 'Bebas Neue', sans-serif;
+    font-size: clamp(2.2rem, 4.5vw, 3rem);
+    letter-spacing: 0.03em;
+    line-height: 0.95;
+  }
+
+  p {
+    margin: 0;
+    color: #b3a89e;
+    font-size: 0.95rem;
+  }
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: 1.25rem 1.5rem;
+  align-items: start;
+  margin-top: 1.25rem;
+
+  @media (max-width: 860px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.formCol {
+  background: #1c1417;
+  border: 1px solid rgba(255, 214, 170, 0.14);
+  padding: 1.2rem 1.25rem 1.35rem;
+}
+
+.formCol :global(ul[aria-label='Garantías de compra']) {
+  margin-bottom: 0.9rem;
+}
+
+.banorteNote {
+  margin: 0 0 1.1rem;
+  padding: 0.7rem 0.8rem;
+  background: #0b0709;
+  border: 1px solid rgba(255, 214, 170, 0.14);
+  color: #d5c8b8;
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.banorteDemo {
+  background: rgba(255, 180, 84, 0.08);
+  border-color: #fdba74;
+  color: #9a3412;
+}
+
+.fieldGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+  margin-bottom: 0.25rem;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+
+  /* Adapt @boletera/ui Input to checkout density */
+  :global(label),
+  label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #b3a89e;
+  }
+
+  input {
+    width: 100%;
+    padding: 0.75rem 0.85rem;
+    border: 1px solid rgba(255, 214, 170, 0.14);
+    background: #1c1417;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: #f5efe6;
+
+    &:focus {
+      outline: 2px solid rgba(255, 106, 19, 0.35);
+      outline-offset: -1px;
+      border-color: #ff6a13;
+    }
+  }
+}
+
+.formCol label,
+.promoLabel {
+  display: block;
+  margin-bottom: 1rem;
+
+  > label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #b3a89e;
+  }
+
+  input {
+    display: block;
+    width: 100%;
+    margin-top: 0.4rem;
+    padding: 0.75rem 0.85rem;
+    border: 1px solid rgba(255, 214, 170, 0.14);
+    background: #1c1417;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: #f5efe6;
+
+    &:focus {
+      outline: 2px solid rgba(255, 106, 19, 0.35);
+      outline-offset: -1px;
+      border-color: #ff6a13;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.methods {
+  border: none;
+  margin: 0 0 1rem;
+  padding: 0;
+
+  legend {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #b3a89e;
+    margin-bottom: 0.55rem;
+  }
+}
+
+.methodGrid {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.methodCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  width: 100%;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid rgba(255, 214, 170, 0.14);
+  background: #1c1417;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+
+  strong {
+    font-size: 0.95rem;
+    color: #f5efe6;
+  }
+
+  span {
+    font-size: 0.8rem;
+    color: #b3a89e;
+  }
+
+  &:hover {
+    border-color: #8a7f74;
+  }
+}
+
+.methodOn {
+  border-color: #ff6a13;
+  box-shadow: inset 3px 0 0 #ff6a13;
+  background: rgba(255, 106, 19, 0.12);
+}
+
+.methodHint {
+  margin: 0.55rem 0 0;
+  font-size: 0.78rem;
+  color: #b3a89e;
+  line-height: 1.4;
+}
+
+.promoRow {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+
+  input {
+    flex: 1;
+  }
+
+  button {
+    padding: 0.65rem 0.9rem;
+    border: 1px solid rgba(255, 214, 170, 0.14);
+    background: #1c1417;
+    cursor: pointer;
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+}
+
+.promoOk {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  color: #15803d;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.promoErr {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  color: #b91c1c;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.error {
+  color: #b91c1c;
+  font-size: 0.875rem;
+  margin: 0 0 1rem;
+  line-height: 1.45;
+
+  a {
+    color: inherit;
+    font-weight: 700;
+  }
+}
+
+.errorBox {
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+
+  p {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.45;
+  }
+}
+
+.errorActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 0.9rem;
+  margin-top: 0.65rem;
+  align-items: center;
+
+  button,
+  a {
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #991b1b;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.pay {
+  width: 100%;
+  padding: 0.95rem 1.25rem;
+  background: #ff6a13;
+  color: #1a0d05;
+  border: none;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:not(:disabled):hover {
+    background: #e05a0e;
+  }
+}
+
+.fine {
+  margin: 0.85rem 0 0;
+  font-size: 0.75rem;
+  color: #8a7f74;
+  line-height: 1.45;
+
+  a {
+    color: #b3a89e;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+}
+
+.summaryCol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  position: sticky;
+  top: 5rem;
+
+  @media (max-width: 860px) {
+    position: static;
+    order: -1;
+  }
+}
+
+.lineItems {
+  padding: 1rem 1.1rem;
+  background: #1c1417;
+  border: 1px solid rgba(255, 214, 170, 0.14);
+}
+
+.summaryKicker {
+  margin: 0 0 0.35rem;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #b3a89e;
+}
+
+.lineItems h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #f5efe6;
+}
+
+.lineMeta {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #b3a89e;
+  line-height: 1.4;
+}
+
+.zoneList,
+.seatList {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0.65rem 0 0;
+  border-top: 1px solid #f5f5f5;
+}
+
+.zoneList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.25rem 0;
+  font-size: 0.875rem;
+  color: #d5c8b8;
+
+  em {
+    font-style: normal;
+    font-weight: 700;
+    color: #f5efe6;
+  }
+}
+
+.seatList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+
+  li {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.25rem 0.45rem;
+    background: #0b0709;
+    border: 1px solid rgba(255, 214, 170, 0.14);
+    color: #d5c8b8;
+  }
+}
+
+.summary {
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+.summaryStatus {
+  margin: 0 0 0.65rem;
+  padding: 0.85rem 1rem;
+  background: #1c1417;
+  border: 1px solid rgba(255, 214, 170, 0.14);
+  font-size: 0.82rem;
+  color: #b3a89e;
+  line-height: 1.4;
+}
+
+.nextSteps {
+  margin: 0;
+  padding: 0.85rem 1rem 0.85rem 1.8rem;
+  background: #1c1417;
+  border: 1px solid rgba(255, 214, 170, 0.14);
+  font-size: 0.8rem;
+  color: #b3a89e;
+  line-height: 1.45;
+
+  li + li {
+    margin-top: 0.25rem;
+  }
+}
+
+.backCart {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #b3a89e;
+  text-decoration: none;
+
+  &:hover {
+    color: #ff6a13;
+  }
+}
+
+@media (max-width: 860px) {
+  .pay {
+    position: sticky;
+    bottom: 0.75rem;
+    z-index: 2;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+  }
+}

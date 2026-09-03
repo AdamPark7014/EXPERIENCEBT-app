@@ -1,0 +1,53 @@
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 4rem 1.5rem 5rem;
+}
+
+.kicker {
+  margin: 0 0 0.75rem;
+  color: #c0c0c0;
+  font-size: 0.75rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0 0 1.25rem;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+.body {
+  margin: 0 0 2rem;
+  max-width: 36rem;
+  line-height: 1.7;
+  color: #d8d8d8;
+}
+
+.panel {
+  border: 1px solid #c0c0c0;
+  padding: 1.75rem 1.5rem;
+  max-width: 28rem;
+}
+
+.label {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #c0c0c0;
+}
+
+.email {
+  color: #ffffff;
+  font-size: 1.1rem;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+
+.email:hover {
+  color: #c0c0c0;
+}

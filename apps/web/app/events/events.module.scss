@@ -1,0 +1,39 @@
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.25rem clamp(1.25rem, 4vw, 2rem) 3rem;
+  min-height: 70vh;
+  background:
+    radial-gradient(ellipse 60% 30% at 90% 0%, rgba(255, 106, 19, 0.06), transparent 50%),
+    #0b0709;
+}
+
+.head {
+  margin-bottom: 0.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 214, 170, 0.14);
+}
+
+.kicker {
+  margin: 0 0 0.25rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ff6a13;
+  font-weight: 600;
+}
+
+.head h1 {
+  margin: 0;
+  font-family: var(--font-heading), 'Bebas Neue', sans-serif;
+  font-size: clamp(2.25rem, 5vw, 3rem);
+  letter-spacing: 0.03em;
+  line-height: 1;
+  color: #f5efe6;
+}
+
+.lead {
+  margin: 0.5rem 0 0;
+  color: #b3a89e;
+  font-size: 0.9375rem;
+}

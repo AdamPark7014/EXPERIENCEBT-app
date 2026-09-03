@@ -1,30 +1,24 @@
 {
+  "extends": "../../tsconfig.json",
   "compilerOptions": {
-    "target": "ES2017",
-    "lib": ["dom", "dom.iterable", "esnext"],
-    "allowJs": true,
-    "skipLibCheck": true,
-    "strict": true,
-    "noEmit": true,
-    "esModuleInterop": true,
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "resolveJsonModule": true,
-    "isolatedModules": true,
     "jsx": "preserve",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "module": "esnext",
+    "allowJs": true,
+    "noEmit": true,
     "incremental": true,
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
     "plugins": [{ "name": "next" }],
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      "@boletera/ui": ["../../packages/ui/src"],
+      "@boletera/venue-3d": ["../../packages/venue-3d/src"],
+      "@boletera/venue-engine": ["../../packages/venue-engine/src/index.ts"],
+      "@boletera/venue-engine/render": ["../../packages/venue-engine/src/render/index.ts"],
+      "@boletera/venue-engine/*": ["../../packages/venue-engine/src/*"]
     }
   },
-  "include": [
-    "next-env.d.ts",
-    "styles.d.ts",
-    "**/*.ts",
-    "**/*.tsx",
-    ".next/types/**/*.ts"
-  ],
+  "include": ["next-env.d.ts", "types/**/*.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
   "exclude": ["node_modules"]
 }

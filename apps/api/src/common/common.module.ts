@@ -1,13 +1,14 @@
-import { Module } from '@nestjs/common';
-import { APP_FILTER } from '@nestjs/core';
-import { HttpExceptionFilter } from './http-exception.filter';
+import { Global, Module } from '@nestjs/common';
+import { PrismaModule } from '../modules/prisma/prisma.module';
+import { RedisService } from './redis.service';
+import { AuditService } from './audit.service';
 
+@Global()
 @Module({
-  providers: [
-    {
-      provide: APP_FILTER,
-      useClass: HttpExceptionFilter,
-    },
-  ],
+  imports: [PrismaModule],
+  providers: [RedisService, AuditService],
+  exports: [RedisService, AuditService],
 })
 export class CommonModule {}
+
+

@@ -1,0 +1,64 @@
+.countdown {
+  display: flex;
+  gap: 0.4rem;
+  /* Reserva la altura desde el primer pintado para que el montaje del cliente
+     no empuje el contenido de abajo. */
+  min-height: 3.4rem;
+}
+
+.unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 2.9rem;
+  padding: 0.35rem 0.5rem 0.4rem;
+  border: 1px solid var(--pz-hairline);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(6px);
+}
+
+.value {
+  font-family: var(--font-heading), sans-serif;
+  font-size: clamp(1.15rem, 0.9rem + 1vw, 1.5rem);
+  line-height: 1;
+  color: var(--pz-bone);
+  /* Tabular evita que el ancho salte cada segundo. */
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  margin-top: 0.2rem;
+  font-size: 0.5625rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pz-dim);
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--pz-candle);
+}
+
+.pulse {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--pz-pumpkin);
+  box-shadow: 0 0 0 0 rgba(255, 106, 19, 0.6);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  70% { box-shadow: 0 0 0 0.75rem rgba(255, 106, 19, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 106, 19, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse { animation: none; }
+}
