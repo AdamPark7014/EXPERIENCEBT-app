@@ -2,17 +2,25 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { TicketPicker } from '@/components/TicketPicker';
-import { EVENT } from '@/lib/event-config';
+import { resolveEventConfig } from '@/lib/event-config';
 import { api } from '@/lib/api';
 import { isHauntTimedEntry } from '@/lib/slots';
 import type { EventDetail, EventListItem } from '@/lib/storefront-types';
 import { SlotsPanel, type SeriesEventHit } from './slots-panel';
 import styles from './boletos.module.scss';
 
-export const metadata: Metadata = {
-  title: 'Boletos',
-  description: `Compra tus accesos para ${EVENT.name} · ${EVENT.scheduleLabel} en ${EVENT.venue.name}.`,
-};
+async function tenantSlugFromRequest(): Promise<string | null> {
+  const headerList = await headers();
+  return headerList.get('x-ebt-tenant') || process.env.NEXT_PUBLIC_EVENT_SLUG || null;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const event = resolveEventConfig(await tenantSlugFromRequest());
+  return {
+    title: 'Boletos',
+    description: `Compra tus accesos para ${event.name} · ${event.scheduleLabel} en ${event.venue.name}.`,
+  };
+}
 
 // El inventario cambia con cada venta: nunca servir esta página cacheada.
 export const dynamic = 'force-dynamic';
@@ -73,8 +81,8 @@ function toSeriesHit(item: EventListItem | EventDetail): SeriesEventHit {
 }
 
 export default async function BoletosPage() {
-  const headerList = await headers();
-  const tenantSlug = headerList.get('x-ebt-tenant');
+  const tenantSlug = await tenantSlugFromRequest();
+  const eventConfig = resolveEventConfig(tenantSlug);
   const timedHint =
     isHauntTimedEntry(tenantSlug) || isHauntTimedEntry(process.env.NEXT_PUBLIC_EVENT_SLUG);
 
@@ -84,7 +92,7 @@ export default async function BoletosPage() {
   let seriesEvents: SeriesEventHit[] = [];
 
   try {
-    event = await api<EventHit>(`/discovery/events/${EVENT.slug}`);
+    event = await api<EventHit>(`/discovery/events/${eventConfig.slug}`);
   } catch {
     loadError = true;
   }
@@ -120,7 +128,7 @@ export default async function BoletosPage() {
 
   // El orden y el copy vienen de la config; el precio y el cupo, del inventario
   // real. Así el sitio nunca anuncia un precio que la API no respalda.
-  const tiers = EVENT.tickets
+  const tiers = eventConfig.tickets
     .map((tier) => {
       const offer = offers.find((o) => o.zone === tier.zone);
       return offer ? { ...tier, offer } : null;
@@ -143,15 +151,15 @@ export default async function BoletosPage() {
               <>
                 <strong>Cupo por horario</strong>
                 <span aria-hidden="true">·</span>
-                {seriesEvents[0]?.venue?.name ?? EVENT.venue.name}
+                {seriesEvents[0]?.venue?.name ?? eventConfig.venue.name}
               </>
             ) : (
               <>
-                <strong>{EVENT.scheduleLabel}</strong>
+                <strong>{eventConfig.scheduleLabel}</strong>
                 <span aria-hidden="true">·</span>
-                {EVENT.hoursLabel}
+                {eventConfig.hoursLabel}
                 <span aria-hidden="true">·</span>
-                {EVENT.venue.name}
+                {eventConfig.venue.name}
               </>
             )}
           </p>
@@ -170,7 +178,11 @@ export default async function BoletosPage() {
         )}
 
         {showSlots ? (
-          <SlotsPanel events={seriesEvents} salesOpen={salesOpen} />
+          <SlotsPanel
+            events={seriesEvents}
+            salesOpen={salesOpen}
+            eventConfig={eventConfig}
+          />
         ) : loadError || tiers.length === 0 ? (
           <div className={styles.empty} role="alert">
             <h2>No pudimos cargar los boletos</h2>

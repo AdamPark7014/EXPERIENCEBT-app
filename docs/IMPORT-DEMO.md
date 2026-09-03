@@ -46,10 +46,12 @@ Crea `admin@demo.experiencebt.com.mx` (rol PROMOTER). Evento `demo-acreditacion`
 
 ## 2. Dump de la DB de registro (cuando haya llave DO)
 
-Hoy el dump está **bloqueado** (SSH al droplet `147.182.128.128`). Cuando exista la llave:
+Hoy el dump está **bloqueado** (SSH al droplet `147.182.128.128` — falta la llave DO, no la de Hetzner). Runbook operador: [`DUMP-DO.md`](./DUMP-DO.md). Script: `scripts/dump-gafetes-do.ps1`.
 
-1. `pg_dump` de `postgres_registro_db` / `bd_pruebas` (custom `-Fc` + SQL). Ver `scripts/runbooks/migrate-live-data.md`.
-2. Copiar el dump **off-box** (PC), con checksum. No restaurar encima del volumen live.
+Cuando exista la llave:
+
+1. `pwsh -File scripts/dump-gafetes-do.ps1 -KeyPath <llave-DO>` → `pg_dump` de `postgres_registro_db` / `bd_pruebas` (`-Fc` + SQL) + media. Ver también `scripts/runbooks/migrate-live-data.md`.
+2. Copia **off-box** en `C:\Users\adpoz\backups\experiencebt-gafetes-YYYYMMDD\` con checksum. No restaurar encima del volumen live.
 3. Restaurar en un Postgres **staging/local** únicamente.
 
 No hace falta apagar Flask ni `demo.`/`panel.` para sacar el dump.

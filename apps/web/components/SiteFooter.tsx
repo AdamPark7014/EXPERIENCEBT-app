@@ -1,19 +1,24 @@
 import Link from 'next/link';
-import { EVENT } from '@/lib/event-config';
+import type { EventConfig } from '@/lib/event-config';
+import { resolveEventConfig } from '@/lib/event-config';
 import styles from './SiteFooter.module.scss';
 
 /**
  * Footer de evento único: sin columnas de marketplace
  * (categorías / ciudades / reventa).
  */
-export function SiteFooter(_props?: { cities?: readonly { name: string; count: number }[] }) {
+export function SiteFooter(props?: {
+  cities?: readonly { name: string; count: number }[];
+  event?: EventConfig;
+}) {
+  const event = props?.event ?? resolveEventConfig();
   return (
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <div className={styles.brandCol}>
-          <p className={styles.brand}>{EVENT.name.toUpperCase()}</p>
+          <p className={styles.brand}>{event.name.toUpperCase()}</p>
           <p className={styles.tagline}>
-            {EVENT.scheduleLabel} · {EVENT.venue.name}, {EVENT.venue.city}
+            {event.scheduleLabel} · {event.venue.name}, {event.venue.city}
           </p>
           <p className={styles.tagline}>Boletos oficiales · Pago seguro · Acceso con código QR</p>
         </div>

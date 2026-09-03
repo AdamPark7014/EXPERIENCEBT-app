@@ -5,10 +5,13 @@ import { PumpkinMark } from '@boletera/ui';
 import { Suspense, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { getStoredUser, getToken } from '@/lib/auth';
+import { resolveEventConfig } from '@/lib/event-config';
 import styles from './SiteHeader.module.scss';
 
 type SiteHeaderProps = {
   theme?: 'light' | 'dark';
+  /** Marca visible; si no se pasa, usa NEXT_PUBLIC_EVENT_SLUG / default. */
+  brandName?: string;
 };
 
 /** Navegación de evento único — sin buscador de cartelera. */
@@ -27,12 +30,16 @@ export function SiteHeader(props: SiteHeaderProps) {
   );
 }
 
-function SiteHeaderBar({ theme = 'light' }: SiteHeaderProps) {
+function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
   const pathname = usePathname();
   const [loggedIn, setLoggedIn] = useState(false);
   const [name, setName] = useState('');
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const event = resolveEventConfig(process.env.NEXT_PUBLIC_EVENT_SLUG);
+  const brand = brandName ?? event.name;
+  const showPumpkinMark =
+    event.brand === 'pumpkin' && brand.toLowerCase().includes('pumpkin');
 
   useEffect(() => {
     const user = getStoredUser();
@@ -56,11 +63,13 @@ function SiteHeaderBar({ theme = 'light' }: SiteHeaderProps) {
       } ${theme === 'dark' && !scrolled ? styles.overHero : ''}`}
     >
       <div className={styles.inner}>
-        <Link href="/" className={styles.brand} aria-label="Pumpkin Zone inicio">
-          <span className={styles.logo}>
-            <PumpkinMark size={30} aria-hidden="true" />
-          </span>
-          <span className={styles.brandText}>PUMPKIN ZONE</span>
+        <Link href="/" className={styles.brand} aria-label={`${brand} inicio`}>
+          {showPumpkinMark && (
+            <span className={styles.logo}>
+              <PumpkinMark size={30} aria-hidden="true" />
+            </span>
+          )}
+          <span className={styles.brandText}>{brand.toUpperCase()}</span>
         </Link>
 
         <nav className={`${styles.nav} ${open ? styles.navOpen : ''}`}>

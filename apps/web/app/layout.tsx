@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import { Bebas_Neue, Great_Vibes, Space_Grotesk } from 'next/font/google';
+import { headers } from 'next/headers';
 import { CartBar } from '@/components/CartBar';
 import { SiteFooterHost } from '@/components/SiteFooterHost';
-import { SITE_NAME, SITE_URL, absoluteUrl } from '@/lib/seo';
+import { resolveEventConfig } from '@/lib/event-config';
+import { SITE_URL, absoluteUrl, resolveSiteName } from '@/lib/seo';
 import './globals.css';
 
 const headingFont = Bebas_Neue({
@@ -25,34 +27,48 @@ const scriptFont = Great_Vibes({
   display: 'swap',
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: {
-    default: `${SITE_NAME} | Boletos oficiales`,
-    template: `%s | ${SITE_NAME}`,
-  },
-  description:
-    'Boletos oficiales para Pumpkin Zone en Puebla. Compra segura y acceso con código QR.',
-  applicationName: SITE_NAME,
-  openGraph: {
-    type: 'website',
-    locale: 'es_MX',
-    siteName: SITE_NAME,
-    title: `${SITE_NAME} | Boletos oficiales`,
-    description:
-      'El festival de otoño y Halloween más grande de Puebla. Boletos oficiales.',
-    url: SITE_URL,
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: `${SITE_NAME} | Boletos oficiales`,
-    description: 'Boletos oficiales · Compra segura · Acceso con QR.',
-  },
-  alternates: { canonical: SITE_URL },
-  icons: {
-    icon: absoluteUrl('/favicon.ico'),
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const headerList = await headers();
+  const tenantSlug =
+    headerList.get('x-ebt-tenant') || process.env.NEXT_PUBLIC_EVENT_SLUG || null;
+  const event = resolveEventConfig(tenantSlug);
+  const siteName = resolveSiteName(tenantSlug);
+  const description =
+    event.brand === 'terror'
+      ? `Boletos oficiales para ${siteName} en Puebla. Turnos con cupo limitado y acceso con código QR.`
+      : `Boletos oficiales para ${siteName} en Puebla. Compra segura y acceso con código QR.`;
+  const ogDescription =
+    event.brand === 'terror'
+      ? 'Turnos guiados en Puebla. Boletos oficiales por horario.'
+      : 'El festival de otoño y Halloween más grande de Puebla. Boletos oficiales.';
+
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: {
+      default: `${siteName} | Boletos oficiales`,
+      template: `%s | ${siteName}`,
+    },
+    description,
+    applicationName: siteName,
+    openGraph: {
+      type: 'website',
+      locale: 'es_MX',
+      siteName,
+      title: `${siteName} | Boletos oficiales`,
+      description: ogDescription,
+      url: SITE_URL,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${siteName} | Boletos oficiales`,
+      description: 'Boletos oficiales · Compra segura · Acceso con QR.',
+    },
+    alternates: { canonical: SITE_URL },
+    icons: {
+      icon: absoluteUrl('/favicon.ico'),
+    },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: '#0a0a0a',

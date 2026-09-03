@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { TicketPicker, type PickerTier } from '@/components/TicketPicker';
 import { SlotPicker } from '@/components/SlotPicker';
-import { EVENT } from '@/lib/event-config';
+import { resolveEventConfig, type EventConfig, type TicketTier } from '@/lib/event-config';
 import { remainingFromOffers, slotIsSoldOut, type SlotEvent } from '@/lib/slots';
 
 export type SeriesOffer = {
@@ -31,6 +31,8 @@ export type SeriesEventHit = {
 type Props = {
   events: SeriesEventHit[];
   salesOpen: boolean;
+  /** Config del tenant (desde headers en el server). Default: env / Pumpkin. */
+  eventConfig?: EventConfig;
 };
 
 function toSlot(event: SeriesEventHit): SlotEvent {
@@ -44,9 +46,12 @@ function toSlot(event: SeriesEventHit): SlotEvent {
   };
 }
 
-function tiersForEvent(event: SeriesEventHit): PickerTier[] {
+function tiersForEvent(
+  event: SeriesEventHit,
+  tickets: readonly TicketTier[],
+): PickerTier[] {
   const offers = (event.offers ?? []).filter((o) => o.isAvailable !== false);
-  const fromConfig = EVENT.tickets
+  const fromConfig = tickets
     .map((tier) => {
       const offer = offers.find((o) => o.zone === tier.zone);
       if (!offer) return null;
@@ -79,13 +84,14 @@ function tiersForEvent(event: SeriesEventHit): PickerTier[] {
   }));
 }
 
-export function SlotsPanel({ events, salesOpen }: Props) {
+export function SlotsPanel({ events, salesOpen, eventConfig }: Props) {
+  const config = eventConfig ?? resolveEventConfig(process.env.NEXT_PUBLIC_EVENT_SLUG);
   const slots = useMemo(() => events.map(toSlot), [events]);
   const firstOpen = slots.find((s) => !slotIsSoldOut(s)) ?? slots[0] ?? null;
   const [selectedId, setSelectedId] = useState<string | null>(firstOpen?.id ?? null);
 
   const selected = events.find((e) => e.id === selectedId) ?? events[0] ?? null;
-  const tiers = selected ? tiersForEvent(selected) : [];
+  const tiers = selected ? tiersForEvent(selected, config.tickets) : [];
   const canPurchase =
     salesOpen && selected?.sale?.canPurchase !== false && selected != null && !slotIsSoldOut(toSlot(selected));
 
@@ -103,11 +109,11 @@ export function SlotsPanel({ events, salesOpen }: Props) {
           eventId={selected.id}
           canPurchase={canPurchase}
           tiers={tiers}
-          eventTitle={selected.title ?? EVENT.name}
+          eventTitle={selected.title ?? config.name}
           eventSlug={selected.slug}
           startsAt={selected.startsAt}
-          venueName={selected.venue?.name ?? EVENT.venue.name}
-          venueCity={selected.venue?.city ?? EVENT.venue.city}
+          venueName={selected.venue?.name ?? config.venue.name}
+          venueCity={selected.venue?.city ?? config.venue.city}
         />
       ) : (
         <p role="status">Elige una fecha y un horario para ver los accesos.</p>

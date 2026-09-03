@@ -4,12 +4,16 @@ dist/
 .env
 .env.local
 .env.staging
+# Explicit env paths (also matched by .env above; keep listed for operators)
+packages/database/.env
+apps/api/.env
 *.log
 coverage/
 .turbo/
 apps/api/prisma/*.db
 uploads/
 gafetes_output/
+backups/
 .DS_Store
 *.pyc
 __pycache__/

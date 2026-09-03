@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { EmptyState } from '@boletera/ui';
 import { SiteHeader } from '@/components/SiteHeader';
 import { PurchaseSteps } from '@/components/storefront/PurchaseSteps';
-import { TICKETS_HREF } from '@/lib/purchase-routes';
 import { TrustRow, TRUST_OFFICIAL, TRUST_QR, trustPayment } from '@/components/storefront/TrustRow';
 import {
   normalizeCartItem,

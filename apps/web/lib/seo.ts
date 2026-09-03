@@ -5,6 +5,7 @@
  * que Google marca como advertencia en Rich Results.
  */
 
+import { resolveEventConfig } from './event-config';
 import type { EventDetail, EventListItem, SaleState, VenueDetail } from './storefront-types';
 
 export type JsonLdValue =
@@ -21,7 +22,13 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_WEB_URL || 'http://localhost:30
   '',
 );
 
-export const SITE_NAME = 'Pumpkin Zone';
+/** Nombre del sitio según tenant / NEXT_PUBLIC_EVENT_SLUG (default Pumpkin). */
+export function resolveSiteName(tenantSlug?: string | null): string {
+  return resolveEventConfig(tenantSlug).name;
+}
+
+/** Default de módulo — en rutas server preferir `resolveSiteName` + headers. */
+export const SITE_NAME = resolveSiteName();
 
 /** Convierte una ruta relativa en URL absoluta; deja pasar URLs completas. */
 export function absoluteUrl(path?: string | null): string | undefined {

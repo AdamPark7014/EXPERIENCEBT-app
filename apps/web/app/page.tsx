@@ -1,37 +1,54 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { AttractionIcon } from '@/components/AttractionIcon';
 import { HeroVideo } from '@/components/HeroVideo';
-import { EVENT, formatPrice } from '@/lib/event-config';
+import {
+  formatPrice,
+  resolveEventConfig,
+  type EventConfig,
+} from '@/lib/event-config';
 import styles from './page.module.scss';
 
-export const metadata: Metadata = {
-  title: `${EVENT.name} ${EVENT.edition} · ${EVENT.venue.city}`,
-  description: `${EVENT.tagline}. ${EVENT.scheduleLabel} en ${EVENT.venue.name}, ${EVENT.venue.city}.`,
-  openGraph: {
-    title: `${EVENT.name} · ${EVENT.edition}`,
-    description: EVENT.tagline,
-    type: 'website',
-    locale: 'es_MX',
-  },
-};
+async function tenantEvent(): Promise<EventConfig> {
+  const headerList = await headers();
+  const tenantSlug =
+    headerList.get('x-ebt-tenant') || process.env.NEXT_PUBLIC_EVENT_SLUG || null;
+  return resolveEventConfig(tenantSlug);
+}
 
-export default function Home() {
+export async function generateMetadata(): Promise<Metadata> {
+  const event = await tenantEvent();
+  return {
+    title: `${event.name} ${event.edition} · ${event.venue.city}`,
+    description: `${event.tagline}. ${event.scheduleLabel} en ${event.venue.name}, ${event.venue.city}.`,
+    openGraph: {
+      title: `${event.name} · ${event.edition}`,
+      description: event.tagline,
+      type: 'website',
+      locale: 'es_MX',
+    },
+  };
+}
+
+export default async function Home() {
+  const event = await tenantEvent();
+
   return (
     <div className={styles.root}>
       <a className={styles.skipLink} href="#boletos">
         Saltar a boletos
       </a>
 
-      <Hero />
+      <Hero event={event} />
 
       <main>
-        <Attractions />
-        <Tickets />
-        <PracticalInfo />
+        <Attractions event={event} />
+        <Tickets event={event} />
+        <PracticalInfo event={event} />
       </main>
 
-      <Footer />
+      <Footer event={event} />
     </div>
   );
 }
@@ -40,27 +57,33 @@ export default function Home() {
  * Hero full-bleed: video limpio (desktop 16:9 / móvil 9:16) + tipografía y
  * CTAs en HTML para que siempre sean clicables y legibles.
  */
-function Hero() {
+function Hero({ event }: { event: EventConfig }) {
   return (
     <header className={styles.hero}>
       <div className={styles.heroMedia} aria-hidden>
         <HeroVideo
           className={styles.heroVideo}
-          label={`${EVENT.name} ${EVENT.edition}`}
+          label={`${event.name} ${event.edition}`}
         />
         <div className={styles.heroScrim} />
       </div>
 
       <div className={styles.heroCopy}>
         <p className={styles.heroEyebrow}>
-          <span className={styles.heroEdition}>{EVENT.edition}</span>
-          <span className={styles.heroCity}>{EVENT.venue.city}</span>
+          <span className={styles.heroEdition}>{event.edition}</span>
+          <span className={styles.heroCity}>{event.venue.city}</span>
         </p>
 
         <div className={styles.heroBrand}>
-          <BrandPumpkin />
-          <p className={styles.heroScript}>Pumpkin</p>
-          <p className={styles.heroZone}>zone</p>
+          {event.brand === 'pumpkin' ? (
+            <>
+              <BrandPumpkin />
+              <p className={styles.heroScript}>Pumpkin</p>
+              <p className={styles.heroZone}>zone</p>
+            </>
+          ) : (
+            <p className={styles.heroZone}>{event.name}</p>
+          )}
         </div>
 
         <h1 className={styles.heroYear}>
@@ -69,20 +92,20 @@ function Hero() {
           <span aria-hidden className={styles.yearSpark} />
         </h1>
 
-        <p className={styles.heroIntro}>{EVENT.intro}</p>
+        <p className={styles.heroIntro}>{event.intro}</p>
 
         <dl className={styles.heroMeta}>
           <div>
             <dt>Fechas</dt>
-            <dd>{EVENT.scheduleLabel}</dd>
+            <dd>{event.scheduleLabel}</dd>
           </div>
           <div>
             <dt>Horario</dt>
-            <dd>{EVENT.hoursLabel}</dd>
+            <dd>{event.hoursLabel}</dd>
           </div>
           <div>
             <dt>Sede</dt>
-            <dd>{EVENT.venue.name}</dd>
+            <dd>{event.venue.name}</dd>
           </div>
         </dl>
 
@@ -91,7 +114,7 @@ function Hero() {
             Comprar boletos
           </Link>
           <a
-            href={EVENT.venue.mapsUrl}
+            href={event.venue.mapsUrl}
             target="_blank"
             rel="noreferrer noopener"
             className={styles.ctaGhost}
@@ -134,18 +157,23 @@ function BrandPumpkin() {
   );
 }
 
-function Attractions() {
+function Attractions({ event }: { event: EventConfig }) {
+  const pumpkinCopy = event.brand === 'pumpkin';
   return (
     <section id="atracciones" className={styles.attractions} aria-labelledby="atracciones-h">
       <div className={styles.shell}>
         <SectionHead
           id="atracciones-h"
           kicker="Qué vas a encontrar"
-          title="Ocho razones para quedarte hasta que apaguen las luces"
+          title={
+            pumpkinCopy
+              ? 'Ocho razones para quedarte hasta que apaguen las luces'
+              : 'Lo que incluye tu turno'
+          }
         />
 
         <ul className={styles.attractionGrid}>
-          {EVENT.attractions.map((item) => (
+          {event.attractions.map((item) => (
             <li key={item.id} className={styles.attractionCard}>
               <span className={styles.attractionIcon}>
                 <AttractionIcon name={item.icon} />
@@ -160,19 +188,24 @@ function Attractions() {
   );
 }
 
-function Tickets() {
+function Tickets({ event }: { event: EventConfig }) {
+  const pumpkinCopy = event.brand === 'pumpkin';
   return (
     <section id="boletos" className={styles.tickets} aria-labelledby="boletos-h">
       <div className={styles.shell}>
         <SectionHead
           id="boletos-h"
           kicker="Boletos"
-          title="Un boleto, todo el festival"
-          note="Entrada general para todas las edades. Pasaje Siniestro, talleres de tallado y juegos mecánicos se pagan dentro del festival."
+          title={pumpkinCopy ? 'Un boleto, todo el festival' : 'General por turno'}
+          note={
+            pumpkinCopy
+              ? 'Entrada general para todas las edades. Pasaje Siniestro, talleres de tallado y juegos mecánicos se pagan dentro del festival.'
+              : 'Elige horario en la siguiente pantalla. TODO confirmar operador.'
+          }
         />
 
         <ul className={styles.tierGrid}>
-          {EVENT.tickets.map((tier) => (
+          {event.tickets.map((tier) => (
             <li
               key={tier.id}
               className={`${styles.tier} ${tier.featured ? styles.tierFeatured : ''}`}
@@ -210,7 +243,7 @@ function Tickets() {
   );
 }
 
-function PracticalInfo() {
+function PracticalInfo({ event }: { event: EventConfig }) {
   return (
     <section className={styles.info} aria-labelledby="info-h">
       <div className={`${styles.shell} ${styles.infoGrid}`}>
@@ -220,32 +253,32 @@ function PracticalInfo() {
             <div>
               <dt>Dónde</dt>
               <dd>
-                {EVENT.venue.name}
+                {event.venue.name}
                 <br />
-                {EVENT.venue.city}, {EVENT.venue.state}
+                {event.venue.city}, {event.venue.state}
               </dd>
             </div>
             <div>
               <dt>Cuándo</dt>
               <dd>
-                {EVENT.scheduleLabel}
+                {event.scheduleLabel}
                 <br />
-                {EVENT.hoursLabel}
+                {event.hoursLabel}
               </dd>
             </div>
-            <div>
-              <dt>Producen</dt>
-              <dd>{EVENT.producers.join(' · ')}</dd>
-            </div>
+            {event.producers.length > 0 && (
+              <div>
+                <dt>Producen</dt>
+                <dd>{event.producers.join(' · ')}</dd>
+              </div>
+            )}
           </dl>
         </div>
 
-        {/* El aviso de sede única es anti-fraude: cada año aparecen eventos que
-            se cuelgan del nombre. Va destacado a propósito. */}
         <aside className={styles.notice}>
           <span className={styles.noticeTag}>Aviso oficial</span>
-          <p>{EVENT.venue.exclusivityNote}</p>
-          <a href={EVENT.venue.mapsUrl} target="_blank" rel="noreferrer noopener">
+          <p>{event.venue.exclusivityNote}</p>
+          <a href={event.venue.mapsUrl} target="_blank" rel="noreferrer noopener">
             Ver la sede en el mapa →
           </a>
         </aside>
@@ -294,12 +327,12 @@ function Check() {
   );
 }
 
-function Footer() {
+function Footer({ event }: { event: EventConfig }) {
   return (
     <footer className={styles.footer}>
       <div className={`${styles.shell} ${styles.footerInner}`}>
         <p className={styles.footerBrand}>
-          {EVENT.name} <span>{EVENT.edition}</span>
+          {event.name} <span>{event.edition}</span>
         </p>
         <nav className={styles.footerNav} aria-label="Enlaces del sitio">
           <Link href="/ayuda">Ayuda</Link>

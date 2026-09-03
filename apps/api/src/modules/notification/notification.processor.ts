@@ -1,5 +1,6 @@
 import { InjectQueue, Process, Processor } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { Job, Queue } from 'bull';
 import QRCode from 'qrcode';
 import { PrismaService } from '../prisma/prisma.service';
@@ -15,6 +16,7 @@ export class NotificationProcessor {
     private prisma: PrismaService,
     private mail: MailService,
     private ticketPdf: TicketPdfService,
+    private config: ConfigService,
     @InjectQueue(NOTIFICATION_QUEUE) private readonly queue: Queue,
   ) {}
 

@@ -97,6 +97,7 @@ export class OrdersService {
         organizationId: true,
         currency: true,
         title: true,
+        startsAt: true,
         offers: {
           where: { isAvailable: true },
           select: {

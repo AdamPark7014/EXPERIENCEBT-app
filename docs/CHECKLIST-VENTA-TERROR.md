@@ -1,0 +1,20 @@
+# Checklist — vender en terror.experiencebt.com
+
+Ops corto antes de abrir venta real. DNS terror / taquilla.terror / manager.terror → Hetzner **ya está**.
+
+## Antes de la 1ª venta
+
+- [ ] `.env` en `/opt/experiencebt` desde `deploy/experiencebt.env.example` (secretos reales, no placeholders).
+- [ ] **Cargo por servicio:** Separado vs Incluido decidido; `PRICING_*` fijados (no cambiar después).
+- [ ] Traefik: primer ACME con **staging**; stack sano → quitar `caServer` → **prod** LE y reiniciar.
+- [ ] `migrate deploy` + seed terror en Postgres del stack.
+- [ ] **Cambiar contraseñas del seed** (`admin@terror…` / default local `Terror.2026` — no dejar en prod).
+- [ ] Mercado Pago: `MP_ACCESS_TOKEN` + `MP_WEBHOOK_SECRET` en `.env`.
+- [ ] Webhook MP (panel) →  
+  `https://terror.experiencebt.com/api/v1/payments/webhooks/mercadopago`
+- [ ] Smoke: storefront, checkout test, webhook recibe, QR en mail/manager, scan taquilla.
+
+## No hacer aún
+
+- Cutover apex / `admin.experiencebt.com` (fase 9).
+- Apuntar `demo.` / `panel.` a este stack.

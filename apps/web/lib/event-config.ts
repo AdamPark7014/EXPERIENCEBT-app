@@ -1,14 +1,14 @@
 /**
- * Configuración del evento único.
+ * Configuración del evento del storefront (por tenant).
  *
- * Este archivo es la ÚNICA fuente de verdad del contenido del home. Cambiar
- * fecha, sede, precios o atracciones se hace aquí — ningún componente lleva
- * texto ni fechas hardcodeadas.
+ * Única fuente de verdad del copy del home. Cambiar fecha, sede, precios o
+ * atracciones se hace aquí — ningún componente lleva texto ni fechas hardcodeadas.
  *
- * ⚠ DATOS POR CONFIRMAR (marcados con TODO): las fechas y los precios de la
- * edición 2026 son marcadores de posición basados en el patrón de 2025
- * (30 oct – 2 nov, 4ª edición). No están confirmados. Cámbialos antes de
- * publicar o el home anunciará fechas falsas.
+ * Usa `resolveEventConfig(tenantSlug)` con `x-ebt-tenant` o
+ * `NEXT_PUBLIC_EVENT_SLUG`. En local sin slug → Pumpkin Zone.
+ *
+ * ⚠ DATOS POR CONFIRMAR (marcados con TODO): fechas/precios de placeholder.
+ * No publiques sin confirmar con el operador.
  */
 
 export type TicketTier = {
@@ -35,7 +35,32 @@ export type Attraction = {
   icon: 'pumpkin' | 'ghost' | 'film' | 'axe' | 'ferris' | 'market' | 'paw' | 'flame';
 };
 
-export const EVENT = {
+export type EventConfig = {
+  /** Identidad de marca del storefront (no confundir con slug de API). */
+  brand: 'pumpkin' | 'terror';
+  name: string;
+  slug: string;
+  edition: string;
+  tagline: string;
+  intro: string;
+  startsAt: string;
+  endsAt: string;
+  scheduleLabel: string;
+  hoursLabel: string;
+  venue: {
+    name: string;
+    city: string;
+    state: string;
+    exclusivityNote: string;
+    mapsUrl: string;
+  };
+  producers: readonly string[];
+  attractions: readonly Attraction[];
+  tickets: readonly TicketTier[];
+};
+
+const PUMPKIN: EventConfig = {
+  brand: 'pumpkin',
   name: 'Pumpkin Zone',
   /**
    * TODO(confirmar): slug del evento sembrado en la base. El CTA de boletos
@@ -115,10 +140,8 @@ export const EVENT = {
       blurb: 'Tu perro también trae disfraz. Aquí lo puede presumir.',
       icon: 'paw',
     },
-  ] satisfies Attraction[],
+  ],
 
-  // Un solo tipo de entrada, un solo precio (modelo real del evento: la
-  // entrada da acceso al festival; pasaje, talleres y juegos se pagan dentro).
   // Precio 2025 verificado: $50. TODO(confirmar): precio 2026.
   tickets: [
     {
@@ -138,8 +161,111 @@ export const EVENT = {
         'Pet friendly (con correa)',
       ],
     },
-  ] satisfies TicketTier[],
-} as const;
+  ],
+};
+
+/** Placeholder Casa del Terror — TODO confirmar operador. */
+const TERROR: EventConfig = {
+  brand: 'terror',
+  name: 'Casa del Terror',
+  slug: 'terror-2026',
+  edition: 'Temporada 2026',
+  tagline: 'Turnos guiados · cupo limitado por horario',
+  intro:
+    'Una noche de turnos guiados en Puebla. Elige tu horario, llega a tiempo y ' +
+    'vive la experiencia con cupo controlado por entrada.',
+
+  // TODO(confirmar operador): fechas reales de temporada.
+  startsAt: '2026-10-01T19:00:00-06:00',
+  endsAt: '2026-11-02T23:00:00-06:00',
+  scheduleLabel: 'Turnos · vie–dom',
+  hoursLabel: '19:00 — 22:00',
+
+  venue: {
+    name: 'Casa del Terror Puebla',
+    city: 'Puebla',
+    state: 'Puebla',
+    exclusivityNote:
+      'Boletos oficiales por turno. Comprar fuera de este sitio no garantiza tu acceso.',
+    mapsUrl: 'https://maps.google.com/?q=Puebla+Mexico',
+  },
+
+  producers: [],
+
+  attractions: [
+    {
+      id: 'pasaje',
+      name: 'Recorrido guiado',
+      blurb: 'Entrada por turno con cupo limitado. TODO confirmar operador.',
+      icon: 'ghost',
+    },
+    {
+      id: 'atmosphere',
+      name: 'Ambiente de temporada',
+      blurb: 'Escenografía y efectos para una noche de terror en Puebla.',
+      icon: 'flame',
+    },
+  ],
+
+  // TODO(confirmar operador): precio General $180 alineado al seed local.
+  tickets: [
+    {
+      id: 'general',
+      zone: 'General',
+      name: 'General',
+      price: 180,
+      featured: false,
+      blurb:
+        'Acceso a un turno guiado. Cupo limitado por horario. TODO confirmar operador.',
+      perks: [
+        'Entrada General por turno',
+        'Cupo controlado',
+        'Acceso con código QR',
+      ],
+    },
+  ],
+};
+
+function normalizeTenantSlug(tenantSlug?: string | null): string {
+  const fromArg = tenantSlug?.trim() ?? '';
+  if (fromArg) return fromArg.toLowerCase();
+  return (process.env.NEXT_PUBLIC_EVENT_SLUG ?? '').trim().toLowerCase();
+}
+
+function isTerrorSlug(slug: string): boolean {
+  if (!slug) return false;
+  if (slug === 'terror') return true;
+  return slug.startsWith('terror-');
+}
+
+function isPumpkinSlug(slug: string): boolean {
+  if (!slug) return true;
+  return (
+    slug === 'pumpkin' ||
+    slug === 'pumpkin-zone' ||
+    slug.startsWith('pumpkin-') ||
+    slug.startsWith('pumpkin_')
+  );
+}
+
+/**
+ * Resuelve copy/precios del storefront según tenant.
+ * - `terror` / `terror-*` → Casa del Terror (placeholder)
+ * - `pumpkin` / `pumpkin-zone` / vacío / null → Pumpkin Zone (default local)
+ */
+export function resolveEventConfig(tenantSlug?: string | null): EventConfig {
+  const slug = normalizeTenantSlug(tenantSlug);
+  if (isTerrorSlug(slug)) return TERROR;
+  if (isPumpkinSlug(slug)) return PUMPKIN;
+  // Tenant desconocido: no inventar marca ajena; default local Pumpkin.
+  return PUMPKIN;
+}
+
+/**
+ * Default de módulo (env / build). En server components preferir
+ * `resolveEventConfig` con `x-ebt-tenant`.
+ */
+export const EVENT: EventConfig = resolveEventConfig();
 
 /** Formatea un precio MXN sin decimales — los boletos siempre son cerrados. */
 export function formatPrice(pesos: number): string {
@@ -160,6 +286,7 @@ export type Slide = {
   scene: 'field' | 'lanterns' | 'passage' | 'carving' | 'night';
 };
 
+/** Galería visual Pumpkin — se conserva; el tenant terror no debe reclamar el nombre. */
 export const GALLERY: Slide[] = [
   {
     id: 'field',

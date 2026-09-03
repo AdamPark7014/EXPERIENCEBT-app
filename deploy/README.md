@@ -40,3 +40,15 @@ Browsers will warn on staging certs; that is expected. After routers and HTTP-01
 - Apex / `admin.experiencebt.com` cutover (phase 9)
 - `demo.` / `panel.`
 - Building images (`docker build`) from this PREP
+
+
+## Fase 8 REAL (scripts)
+
+Step-by-step for Adam: [docs/DEPLOY-HETZNER-TERROR.md](../docs/DEPLOY-HETZNER-TERROR.md).
+
+`powershell
+pwsh -File deploy/scripts/push-to-hetzner.ps1
+`
+
+On the VPS (after images exist): \ash /opt/experiencebt/scripts/remote-up.sh --dry-run\.
+Env template: [\.env.example\](./.env.example) — no real MP secrets.
