@@ -22,15 +22,18 @@ foreach ($img in $Images) {
   if (-not $id) { throw "Missing local image: $img — wait for deploy/build-images.log ALL_OK" }
 }
 
-$tgz = Join-Path $env:TEMP "ebt-images.tgz"
-Write-Host "Saving $($Images.Count) images → $tgz" -ForegroundColor Cyan
-docker save @Images | gzip > $tgz
+# Plain tar: Windows shells often lack gzip; docker load accepts uncompressed tar.
+$tar = Join-Path $env:TEMP "ebt-images.tar"
+if (Test-Path $tar) { Remove-Item $tar -Force }
+Write-Host "Saving $($Images.Count) images → $tar" -ForegroundColor Cyan
+docker save @Images -o $tar
 if ($LASTEXITCODE -ne 0) { throw "docker save failed" }
-$size = (Get-Item $tgz).Length / 1MB
+$size = (Get-Item $tar).Length / 1MB
 Write-Host ("Archive {0:N1} MB — scp…" -f $size) -ForegroundColor Cyan
 
-scp -i $SshKey -P $Port $tgz "root@${HostName}:/tmp/ebt-images.tgz"
+scp -i $SshKey -P $Port $tar "root@${HostName}:/tmp/ebt-images.tar"
 if ($LASTEXITCODE -ne 0) { throw "scp failed" }
 
-ssh -i $SshKey -p $Port "root@$HostName" "gunzip -c /tmp/ebt-images.tgz | docker load && rm -f /tmp/ebt-images.tgz && docker images 'pumpkin-*:latest' --format '{{.Repository}}:{{.Tag}} {{.Size}}'"
+ssh -i $SshKey -p $Port "root@$HostName" "docker load -i /tmp/ebt-images.tar && rm -f /tmp/ebt-images.tar && docker images 'pumpkin-*:latest' --format '{{.Repository}}:{{.Tag}} {{.Size}}'"
+Remove-Item $tar -Force -ErrorAction SilentlyContinue
 Write-Host "Loaded on VPS. Next: push updated compose, then remote-up.sh" -ForegroundColor Green
