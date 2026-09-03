@@ -15,17 +15,15 @@ Fases 0–7 + prep 8 en disco. `pnpm install` OK. Seeds terror (44×32) y demo F
 - packages/database/.env → 127.0.0.1:5434/boletera (no tocar .env raíz del registro)
 
 ## A medias — CUIDADO
-- Worktree enorme sin commit (fusión completa). No pushear sin confirmar remoto Adam.
+- 6 agentes en paralelo (build smoke, detheme pumpkin, API smoke local, Hetzner prep, dump-DO scripts, MP env/checklist).
+- Worktree enorme sin commit. No pushear sin confirmar remoto Adam.
 - Credenciales seed locales Terror.2026 / Demo.2026 — solo local.
 - Dump gafetes DO bloqueado (llave). EVENTO-ELISA carpeta intacta.
 - Hetzner: cero contenedores EBT; compose listo, no desplegado.
 - Peer warnings Nest 11 vs bull/config 10; react-query vs React 19 — heredados de PUMPKIN.
 
 ## Siguiente paso
-1. (Opcional) `pnpm --filter web|api|admin|taquilla build` smoke.
-2. Con llave DO: dump gafetes + IMPORT-DEMO.
-3. Fase 8 real: imágenes + ACME staging en Hetzner para trío terror.
-4. Fase 9 cutover apex — sesión propia.
+Integrar resultados de los 6 agentes; no fase 9 cutover sin orden explícita.
 
 ## No tocar
 - `_brand_from_flask/`, docker-compose.yml registro, volúmenes DO, demo/panel live, EVENTO-ELISA-app, A records apex/admin
