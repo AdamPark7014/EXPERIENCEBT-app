@@ -5,31 +5,25 @@
 - **Rama:** main
 
 ## 3 líneas
-Fase 8 REAL prep en Hetzner: `/opt/experiencebt` con compose + `.env.example` + `remote-up.sh`. Cero imágenes pumpkin/EBT en el VPS; Traefik prod ACME intacto. Scripts y docs en laptop; sin DNS cutover.
+Oleada completa: builds verdes, tenant smoke local OK, storefront terror sin Pumpkin, dump-DO/MP/env listos, Hetzner `/opt/experiencebt` preparado sin `up`. Falta llave DO, imágenes Docker y ACME staging antes del deploy real.
 
 ## Hecho en este turno
-- `relevo salvar` del worktree enorme previo (commit rescate)
-- Inspección Hetzner: df ~29G libres, sin pumpkin images, sin contenedores EBT, red `proxy` + traefik-main OK
-- Creado local: `deploy/.env.example`, `deploy/scripts/push-to-hetzner.ps1`, `deploy/scripts/remote-up.sh`, `docs/DEPLOY-HETZNER-TERROR.md`
-- Push al VPS: `/opt/experiencebt/{experiencebt-platform.yml,.env.example,README.md,scripts/remote-up.sh}`
-- `remote-up.sh --dry-run` aborta correctamente por imágenes faltantes
-- No se tocó GoDaddy, apex/admin/demo/panel, ni ACME Traefik
+- Builds: shared, api, web, admin, taquilla, worker PASS
+- Smoke Host: terror/taquilla/demo 200; admin 404 (`docs/SMOKE-LOCAL.md`)
+- Storefront: `resolveEventConfig` para terror
+- `deploy/experiencebt.env.example`, `CHECKLIST-VENTA-TERROR.md`
+- `scripts/dump-gafetes-do.ps1`, `docs/DUMP-DO.md`, gitignore `.env` locales
+- Hetzner: `/opt/experiencebt` + scripts; sin imágenes pumpkin; Traefik prod sin tocar
 
 ## A medias — CUIDADO
-- Worktree fusión sigue enorme (ya rescatado en git); no pushear remoto sin OK Adam
-- Imágenes no construidas; hace falta build laptop + `docker load` antes de `up`
-- `.env` en VPS es plantilla con placeholders (prep); regenerar secretos reales antes de prod
-- ACME staging aún no aplicado en traefik-main (Adam, antes del primer up)
-- Dump gafetes DO sigue bloqueado (llave)
-- Credenciales seed locales Terror.2026 / Demo.2026 — solo local
+- Worktree enorme sin commit. No cutover DNS. No LE staging aún en traefik-main.
+- Sin imágenes en VPS (~29G libres) — build en laptop luego load.
+- Dump gafetes necesita llave DO (no la de Hetzner).
 
 ## Siguiente paso
-1. Adam: build imágenes en laptop (`docker/build.ps1` → tags `pumpkin-*:latest`) + save/load al VPS
-2. Adam: secretos reales en `/opt/experiencebt/.env`; staging CA en Traefik; luego `remote-up.sh`
-3. Migraciones + seed terror en el stack (sesión aparte)
-4. Fase 9 cutover apex — sesión propia; no DNS ahora
+1. Llave DO → `dump-gafetes-do.ps1`
+2. Build imágenes → scp/load → `.env` → ACME staging → `remote-up.sh`
+3. Fase 9 cutover apex — solo con orden explícita
 
 ## No tocar
-- `_brand_from_flask/`, docker-compose.yml registro, volúmenes DO, demo/panel live, EVENTO-ELISA-app
-- A records apex/admin; hosts Traefik apex/admin/demo/panel
-- `/opt/traefik` ACME a producción a ciegas
+- `_brand_from_flask/`, docker-compose.yml registro, volúmenes DO, demo/panel live, EVENTO-ELISA-app, A records apex/admin
