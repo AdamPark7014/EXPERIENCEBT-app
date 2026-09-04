@@ -66,7 +66,7 @@ export class AccessZonesController {
   }
 
   @Post('venues/:venueId/access-zones')
-  @Roles('VENUE_MANAGER', 'PROMOTER', 'ADMIN', 'SUPER_ADMIN')
+  @Roles('VENUE_MANAGER', 'ADMIN', 'SUPER_ADMIN', 'OWNER', 'MANAGER')
   @Permissions('venue:manage')
   @ApiOperation({ summary: 'Create an access zone for a venue' })
   create(
@@ -79,7 +79,7 @@ export class AccessZonesController {
   }
 
   @Patch('venues/:venueId/access-zones/:zoneId')
-  @Roles('VENUE_MANAGER', 'PROMOTER', 'ADMIN', 'SUPER_ADMIN')
+  @Roles('VENUE_MANAGER', 'ADMIN', 'SUPER_ADMIN', 'OWNER', 'MANAGER')
   @Permissions('venue:manage')
   @ApiOperation({ summary: 'Update an access zone (name, capacity, gate labels)' })
   update(
@@ -92,7 +92,7 @@ export class AccessZonesController {
   }
 
   @Delete('venues/:venueId/access-zones/:zoneId')
-  @Roles('VENUE_MANAGER', 'PROMOTER', 'ADMIN', 'SUPER_ADMIN')
+  @Roles('VENUE_MANAGER', 'ADMIN', 'SUPER_ADMIN', 'OWNER', 'MANAGER')
   @Permissions('venue:manage')
   @ApiOperation({ summary: 'Delete an access zone' })
   remove(

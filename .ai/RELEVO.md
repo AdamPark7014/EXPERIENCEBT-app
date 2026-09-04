@@ -2,24 +2,30 @@
 
 - **Último turno:** cursor
 - **Fecha:** 2026-09-04
-- **Rama:** main
+- **Rama:** cursor/access-multi-host
+- **Worktree:** `C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app-access-multi-host`
 
 ## 3 líneas
-Merges fuertes del pedido Adam en main (MP + panels + wizard + personalize + hydrate + access-zones). Quedan otras ramas `cursor/access-*` / demo / scanner no pedidas ahora. Adam: MP + smoke.
+Access multi-host: terror + demo (FICTI) + panel/registro alineados en nav/RBAC/brand; live/devices/reports/scanner/capacity + gafete search/print 5×8. Sin DNS cutover.
 
 ## Hecho
-- Pedido mergeado: `mp-checkout-terror`, `buyer-terror-ff6a13`, `deploy-build-iter`, `ia-panels-hubs`, `platform-admin-panels`, `manager-ui-polish`, `nuevo-cliente-wizard`, `event-personalize`, `surface-brand-hydrate`.
-- Prefs: B/N/plata `experiencebt`, PLATFORM_NAV vs MANAGER_NAV, wizard provisioning, access-control richer.
-- Hosts `.com.mx` + admin-preview; **sin** cutover DNS apex/admin/demo/panel.
+- Inventory main vs `cursor/access-*` / demo / gafete / ticket-print (ver `docs/ACCESS-MULTI-HOST-SMOKE.md`).
+- DEMO brand (`data-brand=demo`) + `legacy_demo`/`legacy_panel` + next.config hosts allowlist.
+- Nav **Control de accesos** + PROMOTER informes-only; zones mutate sin PROMOTER; scan `ticket:scan`.
+- Live ops, devices/terminals API, scan CSV/XLSX reports, scanner UX, capacity on ENTRY.
+- Registro: search + `/buscar-gafete`/`/gafetes` + trgm migration + badge 5×8; taquilla face 5×8.
+- Smoke: `docs/ACCESS-MULTI-HOST-SMOKE.md` + `.ai/SMOKE-GAFETES-SEARCH.md`.
 
-## A medias
-- Adam: `MP_ACCESS_TOKEN` + webhook + smoke checkout terror.
-- Otras ramas `cursor/*` access/demo/scanner siguen sin mergear (no pedidas en este turno).
-- Rebuild/recreate api cuando Adam diga.
+## A medias / falta
+- Merge formal a main cuando Adam diga (rama aislada).
+- Adam: MP tokens + webhook + smoke terror checkout (previo).
+- Rebuild/recreate api/fronts en Hetzner; migrate registro trgm en panel DB.
+- UI analytics reports completa / latency polish de ramas hermanas (parcialmente cableado).
 
 ## Siguiente
-1. Adam MP + smoke.
-2. Decidir si seguir con `cursor/access-*` restantes o recreate.
+1. Adam smoke hosts según checklist (terror/demo/panel).
+2. Merge `cursor/access-multi-host` → main cuando OK.
+3. Deploy iterate + migrate registro; **no** DNS cutover demo/panel/apex/admin.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME

@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import {
   Badge,
   Button,
@@ -14,7 +13,6 @@ import {
 import type { MetricsAlert } from '@boletera/shared';
 import {
   useAccessMetrics,
-  useEventAccessZones,
   useMetricsAlerts,
   useMetricsTimeseries,
 } from '@/lib/queries';
@@ -25,6 +23,7 @@ import { ArrivalCurve } from './ArrivalCurve';
 import { CameraScanner } from './CameraScanner';
 import { IncidentsPanel } from './IncidentsPanel';
 import { LiveKpis } from './LiveKpis';
+import { RecentValidations } from './RecentValidations';
 import { ScanFeedback, type FeedbackState } from './ScanFeedback';
 import { formatRelative } from './format';
 import { RANGE_OPTIONS, buildScannerRange } from './range';
@@ -35,8 +34,8 @@ import styles from './scanner.module.scss';
 
 const IDLE_FEEDBACK: FeedbackState = {
   verdict: 'idle',
-  title: 'Listo para escanear',
-  detail: 'Apunta al QR o pega el código BLT-…',
+  title: 'Listo para validar',
+  detail: 'Teclado/USB o cámara · el resultado aparece aquí al instante',
 };
 
 const METRICS_POLL_MS = 30_000;
@@ -79,46 +78,10 @@ export default function ScannerPage() {
   });
   const alerts = useMetricsAlerts(metricsParams);
   const events = useEvents();
-  const eventZones = useEventAccessZones(eventId);
 
   useEffect(() => {
     setHighVis(readHighVisibility());
   }, []);
-
-  const zones = eventZones.data?.zones ?? [];
-<<<<<<< HEAD
-  const selectedZone = zones.find((zone) => zone.id === station.zoneId) ?? null;
-
-  useEffect(() => {
-    if (!eventId) return;
-    if (!zones.length) return;
-    if (station.zoneId && zones.some((zone) => zone.id === station.zoneId)) return;
-    station.setZoneId(zones[0]!.id);
-    // Only re-bind when the event's zone catalog changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- station setters are stable; zoneId read intentionally omitted
-  }, [eventId, zones]);
-
-  const gateOptions = selectedZone?.gateLabels ?? [];
-
-  useEffect(() => {
-    if (!gateOptions.length) return;
-    if (gateOptions.includes(station.station)) return;
-    station.setStation(gateOptions[0]!);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedZone?.id, gateOptions.join('|')]);
-=======
-  const zoneIds = useMemo(() => new Set(zones.map((z) => z.id)), [zones]);
-  const selectedZoneId = station.zoneId;
-  const setZoneId = station.setZoneId;
-
-  useEffect(() => {
-    if (!eventId) return;
-    if (eventZones.isPending || eventZones.isError) return;
-    if (selectedZoneId && !zoneIds.has(selectedZoneId)) {
-      setZoneId('');
-    }
-  }, [eventId, eventZones.isError, eventZones.isPending, selectedZoneId, setZoneId, zoneIds]);
->>>>>>> cursor/scanner-zone-seed
 
   const refetchAccess = access.refetch;
   const refetchTimeseries = timeseries.refetch;
@@ -142,9 +105,18 @@ export default function ScannerPage() {
       void refetchAccess();
       void refetchTimeseries();
     }
-    const timer = window.setTimeout(() => clearFeedback(), 6_000);
+    const loud =
+      lastVerdict === 'rejected' && station.lastResult?.denyKind === 'already_inside';
+    const timer = window.setTimeout(() => clearFeedback(), loud ? 10_000 : 6_000);
     return () => window.clearTimeout(timer);
-  }, [clearFeedback, lastResultId, lastVerdict, refetchAccess, refetchTimeseries]);
+  }, [
+    clearFeedback,
+    lastResultId,
+    lastVerdict,
+    refetchAccess,
+    refetchTimeseries,
+    station.lastResult?.denyKind,
+  ]);
 
   const scanFn = station.scan;
   const onScan = useCallback(
@@ -160,6 +132,9 @@ export default function ScannerPage() {
         title: station.lastResult.title,
         detail: station.lastResult.detail,
         code: station.log[0]?.ticket?.code,
+        direction: station.lastResult.direction,
+        presence: station.lastResult.presence,
+        denyKind: station.lastResult.denyKind,
       }
     : IDLE_FEEDBACK;
 
@@ -217,17 +192,19 @@ export default function ScannerPage() {
 
   const connectivityLabel =
     station.connectivity === 'offline'
-      ? 'Offline — cola activa'
+      ? 'Sin red — cola local'
       : station.connectivity === 'degraded'
-        ? 'Degradado — reintentos activos'
+        ? 'API inestable — cola + reintentos'
         : 'En línea';
+
+  const offline = station.connectivity === 'offline';
 
   return (
     <div className={`${styles.page} ${highVis ? styles.highVis : ''}`}>
       <PageHeader
         eyebrow="Puerta"
         title="Escáner de accesos"
-        description="Valida entradas y salidas · Casa del Terror"
+        description="Valida entradas y salidas · teclado, USB o cámara"
         actions={
           <div className={styles.headerActions}>
             <Button
@@ -245,16 +222,6 @@ export default function ScannerPage() {
             >
               Contraste alto
             </Button>
-            <SegmentedControl
-              label="Modo de acceso"
-              size="sm"
-              value={station.direction}
-              onValueChange={(value) => station.setDirection(value)}
-              options={[
-                { value: 'ENTRY', label: 'Entrada' },
-                { value: 'EXIT', label: 'Salida' },
-              ]}
-            />
             <Button
               type="button"
               variant={station.soundEnabled ? 'secondary' : 'outline'}
@@ -285,7 +252,7 @@ export default function ScannerPage() {
               label={connectivityLabel}
             />
             {queued > 0 ? (
-              <Badge tone="warning" variant="soft" size="sm">
+              <Badge tone="neutral" variant="soft" size="sm">
                 {queued} en cola
               </Badge>
             ) : null}
@@ -303,25 +270,12 @@ export default function ScannerPage() {
           <div className={styles.filterRow}>
             <label className={styles.stationField}>
               <span>Estación</span>
-              {gateOptions.length > 0 ? (
-                <select
-                  value={gateOptions.includes(station.station) ? station.station : gateOptions[0]}
-                  onChange={(e) => station.setStation(e.target.value)}
-                >
-                  {gateOptions.map((label) => (
-                    <option key={label} value={label}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  value={station.station}
-                  onChange={(e) => station.setStation(e.target.value)}
-                  placeholder="Puerta A"
-                  autoComplete="off"
-                />
-              )}
+              <input
+                value={station.station}
+                onChange={(e) => station.setStation(e.target.value)}
+                placeholder="Puerta A"
+                autoComplete="off"
+              />
             </label>
             <label className={styles.stationField}>
               <span>Evento</span>
@@ -338,47 +292,6 @@ export default function ScannerPage() {
                 ))}
               </select>
             </label>
-            <label className={styles.stationField}>
-              <span>Zona</span>
-              <select
-                value={station.zoneId}
-                onChange={(e) => station.setZoneId(e.target.value)}
-<<<<<<< HEAD
-                disabled={!eventId || eventZones.isPending || zones.length === 0}
-              >
-                {!eventId ? (
-                  <option value="">Elige un evento</option>
-                ) : zones.length === 0 ? (
-                  <option value="">Sin zonas</option>
-                ) : (
-                  zones.map((zone) => (
-                    <option key={zone.id} value={zone.id}>
-                      {zone.name}
-                      {zone.capacity != null ? ` · cap ${zone.capacity}` : ''}
-                    </option>
-                  ))
-                )}
-=======
-                disabled={!eventId || eventZones.isPending}
-                aria-describedby="scanner-zone-hint"
-              >
-                <option value="">
-                  {!eventId
-                    ? 'Elige un evento'
-                    : eventZones.isPending
-                      ? 'Cargando…'
-                      : zones.length === 0
-                        ? 'Sin zonas en el venue'
-                        : 'Sin zona'}
-                </option>
-                {zones.map((zone) => (
-                  <option key={zone.id} value={zone.id}>
-                    {zone.name}
-                  </option>
-                ))}
->>>>>>> cursor/scanner-zone-seed
-              </select>
-            </label>
             <SegmentedControl
               label="Rango de métricas"
               size="sm"
@@ -387,36 +300,33 @@ export default function ScannerPage() {
               options={RANGE_OPTIONS}
             />
           </div>
-<<<<<<< HEAD
-          {eventId && !eventZones.isPending && zones.length === 0 ? (
-            <p className={styles.degradeBanner} role="status">
-              Este venue no tiene zonas.{' '}
-              <Link href="/access-zones">Configúralas aquí</Link>.
-            </p>
-          ) : null}
-=======
-          <p id="scanner-zone-hint" className={styles.zoneHint}>
-            {eventId && zones.length === 0 && !eventZones.isPending
-              ? 'Este venue no tiene AccessZones. Siembra General/VIP o créalas en el CRUD de zonas.'
-              : 'La zona se envía como zoneId en cada escaneo y alimenta el panel de puertas.'}
-          </p>
->>>>>>> cursor/scanner-zone-seed
         </div>
       </PageHeader>
 
-      {platformError && !metricsDegraded ? (
+      {offline ? (
+        <p className={styles.offlineBanner} role="alert">
+          Sin conexión a internet
+          <span className={styles.offlineBannerDetail}>
+            Los códigos se guardan en cola local. No hay confirmación de acceso hasta recuperar red
+            y sincronizar. Las métricas de plataforma no se actualizan.
+          </span>
+        </p>
+      ) : null}
+      {station.connectivity === 'degraded' && !offline ? (
+        <p className={styles.degradeBanner} role="status">
+          API inestable: este escaneo puede quedar en cola. No digas «pasá» hasta ver Permitido.
+          Reintentos automáticos activos{queued > 0 ? ` · ${queued} pendiente(s)` : ''}.
+        </p>
+      ) : null}
+      {platformError && !metricsDegraded && !offline ? (
         <p className={styles.degradeBanner} role="status">
           Algunas métricas fallaron: {platformError}. El escaneo sigue disponible.
         </p>
       ) : null}
-      {metricsDegraded ? (
+      {metricsDegraded && !offline ? (
         <p className={styles.degradeBanner} role="alert">
-          Sin datos de plataforma ({platformError}). Modo estación local activo.
-        </p>
-      ) : null}
-      {station.connectivity === 'degraded' ? (
-        <p className={styles.degradeBanner} role="status">
-          API inestable: los escaneos se encolan y se reintentan automáticamente.
+          Sin datos de plataforma ({platformError}). Modo estación local activo — el historial de
+          abajo es solo de este navegador.
         </p>
       ) : null}
 
@@ -436,12 +346,38 @@ export default function ScannerPage() {
       <div className={styles.layout}>
         <section className={styles.stationCol} aria-label="Estación de escaneo">
           <Card className={styles.scanCard} padding="md">
+            <div className={styles.modeToggle} role="group" aria-label="Modo de acceso">
+              <button
+                type="button"
+                className={`${styles.modeBtn} ${styles.modeBtnEntry} ${
+                  station.direction === 'ENTRY' ? styles.modeBtnActive : ''
+                }`}
+                aria-pressed={station.direction === 'ENTRY'}
+                onClick={() => station.setDirection('ENTRY')}
+              >
+                <span className={styles.modeBtnEyebrow}>Modo</span>
+                <span className={styles.modeBtnLabel}>ENTRADA</span>
+                <span className={styles.modeBtnHint}>Admitir · SOLD → dentro</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.modeBtn} ${styles.modeBtnExit} ${
+                  station.direction === 'EXIT' ? styles.modeBtnActive : ''
+                }`}
+                aria-pressed={station.direction === 'EXIT'}
+                onClick={() => station.setDirection('EXIT')}
+              >
+                <span className={styles.modeBtnEyebrow}>Modo</span>
+                <span className={styles.modeBtnLabel}>SALIDA</span>
+                <span className={styles.modeBtnHint}>Checkout · permite reingreso</span>
+              </button>
+            </div>
             <CardHeader
-              title={station.direction === 'EXIT' ? 'Modo salida' : 'Modo entrada'}
+              title={station.direction === 'EXIT' ? 'Validando SALIDA' : 'Validando ENTRADA'}
               description={
                 station.direction === 'EXIT'
-                  ? 'Registra salida para permitir reingreso · fotogramas no se guardan'
-                  : 'Cámara o código manual · fotogramas no se guardan'
+                  ? 'Registra salida para reingreso · teclado/USB o cámara'
+                  : 'Teclado/USB (lector wedge) o cámara · fotogramas no se guardan'
               }
             />
             <ScanFeedback feedback={feedback} />
@@ -452,7 +388,9 @@ export default function ScannerPage() {
             />
           </Card>
 
-          <div className={styles.filterRow} style={{ marginTop: '0.75rem' }}>
+          <RecentValidations records={station.log} onClear={station.clearLog} />
+
+          <div className={styles.filterRow}>
             <Button
               type="button"
               variant="outline"
@@ -467,8 +405,12 @@ export default function ScannerPage() {
           {queued > 0 ? (
             <Card className={styles.panel} padding="md">
               <CardHeader
-                title="Cola offline"
-                description={`${queued} pendientes de sincronizar`}
+                title="Cola sin confirmar"
+                description={
+                  offline
+                    ? `${queued} pendientes · sin red — no son accesos confirmados`
+                    : `${queued} pendientes de sincronizar con el servidor`
+                }
                 actions={
                   station.online ? (
                     <Button
@@ -509,7 +451,7 @@ export default function ScannerPage() {
               rows={doorRows}
               total={doorTotal}
               loading={access.isPending}
-              available={doorRows.some((row) => row.key !== 'Sin zona' && row.value > 0)}
+              available={doorRows.length > 0}
             />
             <IncidentsPanel incidents={incidents} loading={alerts.isPending} />
           </section>

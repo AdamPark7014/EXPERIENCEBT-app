@@ -4,6 +4,14 @@ export type ScanVerdict = 'approved' | 'rejected' | 'queued';
 
 export type ScanSource = 'camera' | 'manual' | 'queue';
 
+export type ScanDirection = 'ENTRY' | 'EXIT';
+
+/** Estado de presencia inferido tras el último escaneo. */
+export type PresenceState = 'inside' | 'outside' | 'unknown';
+
+/** Motivo operativo de un rechazo (para UI/sonido distintos). */
+export type ScanDenyKind = 'already_inside' | 'not_inside' | 'generic';
+
 export type ScanTicketInfo = {
   code: string;
   eventTitle: string;
@@ -15,6 +23,7 @@ export type ScanTicketInfo = {
 /** Respuesta de POST /access/scan. */
 export type ScanApiResponse = {
   success: boolean;
+  direction?: ScanDirection;
   ticket?: ScanTicketInfo;
 };
 
@@ -27,7 +36,9 @@ export type ScanRecord = {
   at: string;
   source: ScanSource;
   station: string;
-  zoneId?: string;
+  direction?: ScanDirection;
+  presence?: PresenceState;
+  denyKind?: ScanDenyKind;
   ticket?: ScanTicketInfo;
   reason?: string;
   latencyMs?: number;
@@ -41,12 +52,7 @@ export type QueuedScan = {
   at: string;
   station: string;
   source: ScanSource;
-  direction?: 'ENTRY' | 'EXIT';
-<<<<<<< HEAD
-=======
-  /** AccessZone id when the station had a zone selected. */
->>>>>>> cursor/scanner-zone-seed
-  zoneId?: string;
+  direction?: ScanDirection;
 };
 
 export type ScanStats = {

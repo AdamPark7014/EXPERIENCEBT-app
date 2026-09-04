@@ -32,7 +32,9 @@ import {
   PlatformClientOrgParamDto,
   ProcessPayoutDto,
   RefundOrderDto,
+  RegisterTerminalDto,
   SuggestLayoutDto,
+  TerminalIdParamDto,
   UpdateBrandingDto,
   UpdatePlatformClientDto,
 } from './dto/admin.dto';

@@ -1,5 +1,6 @@
 export * from './ai';
 export * from './access-zones';
+export * from './access-scan-reports';
 export * from './analytics';
 export {
   QUOTA_TEMPLATES,
@@ -58,6 +59,7 @@ export {
 } from './inventory';
 export * from './memberships';
 export {
+  useAccessLiveOps,
   useAccessMetrics,
   useCampaignMetrics,
   useEventSalesPace,
@@ -92,5 +94,6 @@ export {
 } from './reservations';
 export * from './season';
 export * from './sponsorships';
+export * from './terminals';
 export * from './venues';
 export * from './waitlist';

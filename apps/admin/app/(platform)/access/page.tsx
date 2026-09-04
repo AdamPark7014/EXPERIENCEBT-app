@@ -1,0 +1,282 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { Badge, Button, EmptyState, Skeleton, StatusDot } from '@boletera/ui';
+import type { AccessLiveScanRow } from '@boletera/shared';
+import { useAccessLiveOps } from '@/lib/queries';
+import { useEvents } from '@/lib/queries/events';
+import { useSession } from '@/lib/use-session';
+import {
+  errorMessage,
+  formatCount,
+  formatHourShort,
+  formatPercentPoints,
+  formatRelative,
+} from '../dashboard/format';
+import styles from './access.module.scss';
+
+function directionBadge(scan: AccessLiveScanRow): {
+  label: string;
+  className: string;
+} {
+  if (!scan.success) {
+    return { label: 'Rechazo', className: `${styles.badge} ${styles.badgeDeny}` };
+  }
+  if (scan.direction === 'EXIT') {
+    return { label: 'Salida', className: `${styles.badge} ${styles.badgeExit}` };
+  }
+  return { label: 'Entrada', className: `${styles.badge} ${styles.badgeEntry}` };
+}
+
+export default function AccessLivePage() {
+  const { organizationId } = useSession();
+  const [eventId, setEventId] = useState('');
+  const events = useEvents();
+
+  const params = useMemo(
+    () => ({
+      organizationId: organizationId ?? undefined,
+      eventId: eventId || undefined,
+    }),
+    [eventId, organizationId],
+  );
+
+  const live = useAccessLiveOps(params);
+  const data = live.data;
+
+  const eventOptions = useMemo(() => {
+    const rows = events.data ?? [];
+    return rows.map((ev) => ({ id: ev.id, title: ev.title }));
+  }, [events.data]);
+
+  return (
+    <div className={styles.wrap}>
+      <header className={styles.header}>
+        <div className={styles.headerText}>
+          <p className={styles.eyebrow}>Operación · acceso</p>
+          <h1 className={styles.title}>Acceso en vivo</h1>
+          <p className={styles.subtitle}>
+            Presencia en piso, flujo del día y últimos escaneos. Sin inventar datos:
+            si no hay lecturas, verás estados vacíos.
+          </p>
+        </div>
+        <div className={styles.headerMeta}>
+          <span className={styles.livePill}>
+            <span className={styles.liveDot} aria-hidden />
+            Actualización cada 15 s
+          </span>
+          {data?.generatedAt ? (
+            <span className={styles.stamp}>
+              {formatHourShort(data.generatedAt)} · {formatRelative(data.generatedAt)}
+            </span>
+          ) : null}
+        </div>
+      </header>
+
+      <div className={styles.filters}>
+        <label className={styles.srOnly} htmlFor="access-event-filter">
+          Filtrar por evento
+        </label>
+        <select
+          id="access-event-filter"
+          className={styles.select}
+          value={eventId}
+          onChange={(e) => setEventId(e.target.value)}
+        >
+          <option value="">Todos los eventos de la org</option>
+          {eventOptions.map((ev) => (
+            <option key={ev.id} value={ev.id}>
+              {ev.title}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className={styles.refreshBtn}
+          disabled={live.isFetching}
+          onClick={() => void live.refetch()}
+        >
+          {live.isFetching ? 'Actualizando…' : 'Actualizar ahora'}
+        </button>
+        {live.isError && data ? (
+          <Badge tone="warning" size="sm" variant="soft">
+            Última lectura en caché
+          </Badge>
+        ) : null}
+      </div>
+
+      {live.isPending && !data ? (
+        <div className={styles.kpiGrid} aria-busy="true" role="status">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} height={96} radius={10} delay={i * 60} />
+          ))}
+          <span className={styles.srOnly}>Cargando métricas de acceso…</span>
+        </div>
+      ) : null}
+
+      {live.isError && !data ? (
+        <EmptyState
+          tone="danger"
+          illustration="error"
+          title="No se pudo cargar el acceso en vivo"
+          description={errorMessage(
+            live.error,
+            'Revisa la sesión o reintenta en unos segundos.',
+          )}
+          action={
+            <Button type="button" variant="outline" size="sm" onClick={() => void live.refetch()}>
+              Reintentar
+            </Button>
+          }
+        />
+      ) : null}
+
+      {data ? (
+        <>
+          <section className={styles.kpiGrid} aria-label="Indicadores de acceso hoy">
+            <article className={`${styles.kpi} ${styles.kpiAccent}`}>
+              <span className={styles.kpiLabel}>Dentro ahora</span>
+              <strong className={styles.kpiValue}>{formatCount(data.currentlyInside)}</strong>
+              <span className={styles.kpiHint}>Boletos en estado USED</span>
+            </article>
+            <article className={`${styles.kpi} ${styles.kpiSuccess}`}>
+              <span className={styles.kpiLabel}>Entradas hoy</span>
+              <strong className={styles.kpiValue}>{formatCount(data.entriesToday)}</strong>
+              <span className={styles.kpiHint}>Escaneos ENTRY exitosos</span>
+            </article>
+            <article className={styles.kpi}>
+              <span className={styles.kpiLabel}>Salidas hoy</span>
+              <strong className={styles.kpiValue}>{formatCount(data.exitsToday)}</strong>
+              <span className={styles.kpiHint}>Escaneos EXIT exitosos</span>
+            </article>
+            <article className={styles.kpi}>
+              <span className={styles.kpiLabel}>Reingresos hoy</span>
+              <strong className={styles.kpiValue}>{formatCount(data.reEntriesToday)}</strong>
+              <span className={styles.kpiHint}>ENTRY tras una EXIT previa</span>
+            </article>
+            <article
+              className={`${styles.kpi} ${data.denyRate >= 15 ? styles.kpiDanger : ''}`}
+            >
+              <span className={styles.kpiLabel}>Tasa de rechazo</span>
+              <strong className={styles.kpiValue}>{formatPercentPoints(data.denyRate)}</strong>
+              <span className={styles.kpiHint}>
+                {formatCount(data.deniesToday)} denegados hoy
+              </span>
+            </article>
+          </section>
+
+          <div className={styles.grid}>
+            <section className={styles.panel} aria-labelledby="zones-heading">
+              <header className={styles.panelHead}>
+                <div>
+                  <h2 id="zones-heading" className={styles.panelTitle}>
+                    Por zona
+                  </h2>
+                  <p className={styles.panelDesc}>
+                    Dentro estimado por última ENTRY; flujo del día por punto
+                  </p>
+                </div>
+                <StatusDot
+                  tone={data.byZone.length > 0 ? 'success' : 'neutral'}
+                  size="sm"
+                  label={data.byZone.length > 0 ? 'Con datos' : 'Sin zonas'}
+                />
+              </header>
+              <div className={styles.panelBody}>
+                {data.byZone.length === 0 ? (
+                  <div className={styles.emptyWrap}>
+                    <EmptyState
+                      size="sm"
+                      illustration="inbox"
+                      title="Sin movimiento por zona hoy"
+                      description="Cuando haya escaneos con zona (o sin zona asignada), el desglose aparece aquí."
+                    />
+                  </div>
+                ) : (
+                  <div role="region" aria-label="Desglose por zona">
+                    <table className={styles.table}>
+                      <thead>
+                        <tr>
+                          <th scope="col">Zona</th>
+                          <th scope="col">Dentro</th>
+                          <th scope="col">Ent.</th>
+                          <th scope="col">Sal.</th>
+                          <th scope="col">Reing.</th>
+                          <th scope="col">Rech.</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.byZone.map((zone) => (
+                          <tr key={zone.zoneId ?? zone.zoneName}>
+                            <td>{zone.zoneName}</td>
+                            <td className={styles.num}>{formatCount(zone.currentlyInside)}</td>
+                            <td className={styles.num}>{formatCount(zone.entries)}</td>
+                            <td className={styles.num}>{formatCount(zone.exits)}</td>
+                            <td className={styles.num}>{formatCount(zone.reEntries)}</td>
+                            <td className={styles.num}>{formatCount(zone.denies)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            <section className={styles.panel} aria-labelledby="feed-heading">
+              <header className={styles.panelHead}>
+                <div>
+                  <h2 id="feed-heading" className={styles.panelTitle}>
+                    Últimos escaneos
+                  </h2>
+                  <p className={styles.panelDesc}>Últimas 24 h · máx. 40 lecturas</p>
+                </div>
+              </header>
+              <div className={styles.panelBody}>
+                {data.recentScans.length === 0 ? (
+                  <div className={styles.emptyWrap}>
+                    <EmptyState
+                      size="sm"
+                      illustration="inbox"
+                      title="Todavía no hay escaneos"
+                      description="El feed se llena en cuanto la puerta registre entradas, salidas o rechazos."
+                    />
+                  </div>
+                ) : (
+                  <ul className={styles.feed}>
+                    {data.recentScans.map((scan) => {
+                      const badge = directionBadge(scan);
+                      return (
+                        <li key={scan.id} className={styles.feedItem}>
+                          <span className={badge.className}>{badge.label}</span>
+                          <div className={styles.feedMain}>
+                            <span className={styles.feedCode}>{scan.ticketCode}</span>
+                            <span className={styles.feedMeta}>
+                              {scan.zoneName ?? 'Sin zona'}
+                              {' · '}
+                              {scan.eventTitle}
+                              {!scan.success && scan.reason
+                                ? ` · ${scan.reason}`
+                                : null}
+                            </span>
+                          </div>
+                          <time
+                            className={styles.feedTime}
+                            dateTime={scan.scannedAt}
+                            title={scan.scannedAt}
+                          >
+                            {formatHourShort(scan.scannedAt)}
+                          </time>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </section>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}

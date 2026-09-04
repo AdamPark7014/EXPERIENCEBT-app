@@ -4,10 +4,11 @@ import {
   ForbiddenException,
   GoneException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { RegistrationKind } from '@prisma/client';
+import { Prisma, type RegistrationKind } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import {
   BadgeService,
@@ -26,6 +27,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ElisaDto } from './dto/elisa.dto';
 import { EmpresaDto } from './dto/empresa.dto';
 import { EstudianteDto } from './dto/estudiante.dto';
+import {
+  clampSearchLimit,
+  digitsOnly,
+  normalizeQuery,
+  rankRegistrationMatch,
+  SEARCH_MIN_CHARS,
+  type RankedSearchHit,
+} from './search.util';
 
 /** Spanish message when new registration inserts are disabled. */
 export const REGISTRATION_CLOSED_MESSAGE =
@@ -107,6 +116,8 @@ export type Estadistico = {
 
 @Injectable()
 export class RegistrationsService {
+  private readonly logger = new Logger(RegistrationsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
@@ -416,5 +427,335 @@ export class RegistrationsService {
       uuid: registration.uuid,
       qrPayload: registration.qrPayload,
     });
+  }
+
+  async getBadgePdfByUuid(uuid: string): Promise<{ buffer: Buffer; filename: string }> {
+    const registration = await this.prisma.registration.findUnique({
+      where: { uuid },
+    });
+
+    if (!registration) {
+      throw new NotFoundException('Registro no encontrado.');
+    }
+
+    const fullName = [registration.nombre, registration.apellidoPaterno]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+
+    const input = {
+      kind: registration.kind,
+      nombre: fullName || registration.nombre,
+      empresa: registration.empresa,
+      cargo: registration.cargo,
+      uuid: registration.uuid,
+      qrPayload: registration.qrPayload,
+    };
+    const preview = await this.badges.generatePreview(input);
+    const buffer = await this.badges.generateSimplePdf(input, preview);
+    const safe = (fullName || registration.nombre || 'gafete')
+      .replace(/[^\w\-]+/g, '_')
+      .slice(0, 48);
+    return {
+      buffer,
+      filename: `gafete-${safe}-${registration.uuid.slice(0, 8)}.pdf`,
+    };
+  }
+
+  /**
+   * Ops typeahead for gafete print. Prefer Postgres trigram/unaccent indexes;
+   * fall back to ILIKE + in-memory rank if extensions are missing.
+   */
+  async searchRegistrations(
+    q: string,
+    limit?: number,
+  ): Promise<{ q: string; results: RankedSearchHit[] }> {
+    const raw = q.trim();
+    const take = clampSearchLimit(limit);
+    if (raw.length < SEARCH_MIN_CHARS) {
+      return { q: raw, results: [] };
+    }
+
+    try {
+      const results = await this.searchWithTrigram(raw, take);
+      return { q: raw, results };
+    } catch (err) {
+      this.logger.warn(
+        `Trigram search unavailable, using ILIKE fallback: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+      const results = await this.searchWithIlikeFallback(raw, take);
+      return { q: raw, results };
+    }
+  }
+
+  private async searchWithTrigram(
+    raw: string,
+    take: number,
+  ): Promise<RankedSearchHit[]> {
+    const norm = normalizeQuery(raw);
+    const digits = digitsOnly(raw);
+
+    type Row = {
+      uuid: string;
+      kind: RegistrationKind;
+      nombre: string;
+      apellidoPaterno: string | null;
+      apellidoMaterno: string | null;
+      email: string;
+      telefono: string | null;
+      empresa: string | null;
+      institucionEducativa: string | null;
+      confirmado: boolean;
+      legacyNumericId: number | null;
+      match_kind: RankedSearchHit['matchKind'];
+      score: number;
+    };
+
+    const rows = await this.prisma.$queryRaw<Row[]>(Prisma.sql`
+      WITH q AS (
+        SELECT
+          ${raw}::text AS raw,
+          ${norm}::text AS norm,
+          ${digits}::text AS digits
+      ),
+      scored AS (
+        SELECT
+          r.uuid,
+          r.kind,
+          r.nombre,
+          r."apellidoPaterno",
+          r."apellidoMaterno",
+          r.email,
+          r.telefono,
+          r.empresa,
+          r."institucionEducativa",
+          r.confirmado,
+          r."legacyNumericId",
+          CASE
+            WHEN lower(r.uuid::text) = lower(q.raw)
+              OR (r."qrPayload" IS NOT NULL AND r."qrPayload" = q.raw)
+              OR (
+                r."legacyNumericId" IS NOT NULL
+                AND q.digits <> ''
+                AND r."legacyNumericId"::text = q.digits
+              )
+              THEN 'exact_code'::text
+            WHEN public.immutable_unaccent(lower(r.email)) = q.norm
+              THEN 'exact_email'::text
+            WHEN public.immutable_unaccent(lower(r.email)) LIKE q.norm || '%'
+              THEN 'email_prefix'::text
+            WHEN public.immutable_unaccent(
+              lower(
+                trim(
+                  both
+                  FROM concat_ws(' ', r.nombre, r."apellidoPaterno", r."apellidoMaterno")
+                )
+              )
+            ) LIKE q.norm || '%'
+              THEN 'name_prefix'::text
+            WHEN q.digits <> ''
+              AND length(q.digits) >= 4
+              AND regexp_replace(coalesce(r.telefono, ''), '\\D', '', 'g') LIKE '%' || q.digits || '%'
+              THEN 'phone'::text
+            WHEN public.immutable_unaccent(lower(coalesce(r.empresa, ''))) LIKE '%' || q.norm || '%'
+              OR public.immutable_unaccent(lower(coalesce(r."institucionEducativa", ''))) LIKE '%' || q.norm || '%'
+              THEN 'company'::text
+            WHEN length(q.raw) >= 4 AND lower(r.uuid::text) LIKE '%' || lower(q.raw) || '%'
+              THEN 'uuid_fragment'::text
+            ELSE 'fuzzy_name'::text
+          END AS match_kind,
+          CASE
+            WHEN lower(r.uuid::text) = lower(q.raw)
+              OR (r."qrPayload" IS NOT NULL AND r."qrPayload" = q.raw)
+              OR (
+                r."legacyNumericId" IS NOT NULL
+                AND q.digits <> ''
+                AND r."legacyNumericId"::text = q.digits
+              )
+              THEN 1000
+            WHEN public.immutable_unaccent(lower(r.email)) = q.norm THEN 900
+            WHEN public.immutable_unaccent(lower(r.email)) LIKE q.norm || '%' THEN 850
+            WHEN public.immutable_unaccent(
+              lower(
+                trim(
+                  both
+                  FROM concat_ws(' ', r.nombre, r."apellidoPaterno", r."apellidoMaterno")
+                )
+              )
+            ) LIKE q.norm || '%' THEN 700
+            WHEN q.digits <> ''
+              AND length(q.digits) >= 4
+              AND regexp_replace(coalesce(r.telefono, ''), '\\D', '', 'g') LIKE '%' || q.digits || '%'
+              THEN 650
+            WHEN public.immutable_unaccent(lower(coalesce(r.empresa, ''))) LIKE '%' || q.norm || '%'
+              OR public.immutable_unaccent(lower(coalesce(r."institucionEducativa", ''))) LIKE '%' || q.norm || '%'
+              THEN 600
+            WHEN length(q.raw) >= 4 AND lower(r.uuid::text) LIKE '%' || lower(q.raw) || '%'
+              THEN 550
+            ELSE greatest(
+              0,
+              round(
+                similarity(
+                  public.immutable_unaccent(
+                    lower(
+                      trim(
+                        both
+                        FROM concat_ws(' ', r.nombre, r."apellidoPaterno", r."apellidoMaterno")
+                      )
+                    )
+                  ),
+                  q.norm
+                ) * 400
+              )::int
+            )
+          END AS score
+        FROM registrations r
+        CROSS JOIN q
+        WHERE
+          lower(r.uuid::text) = lower(q.raw)
+          OR (r."qrPayload" IS NOT NULL AND r."qrPayload" = q.raw)
+          OR (
+            r."legacyNumericId" IS NOT NULL
+            AND q.digits <> ''
+            AND r."legacyNumericId"::text = q.digits
+          )
+          OR public.immutable_unaccent(lower(r.email)) LIKE '%' || q.norm || '%'
+          OR public.immutable_unaccent(
+            lower(
+              trim(
+                both
+                FROM concat_ws(' ', r.nombre, r."apellidoPaterno", r."apellidoMaterno")
+              )
+            )
+          ) LIKE '%' || q.norm || '%'
+          OR public.immutable_unaccent(lower(coalesce(r.empresa, ''))) LIKE '%' || q.norm || '%'
+          OR public.immutable_unaccent(lower(coalesce(r."institucionEducativa", ''))) LIKE '%' || q.norm || '%'
+          OR (
+            q.digits <> ''
+            AND length(q.digits) >= 4
+            AND regexp_replace(coalesce(r.telefono, ''), '\\D', '', 'g') LIKE '%' || q.digits || '%'
+          )
+          OR (
+            length(q.raw) >= 4
+            AND lower(r.uuid::text) LIKE '%' || lower(q.raw) || '%'
+          )
+          OR (
+            length(q.norm) >= 3
+            AND public.immutable_unaccent(
+              lower(
+                trim(
+                  both
+                  FROM concat_ws(' ', r.nombre, r."apellidoPaterno", r."apellidoMaterno")
+                )
+              )
+            ) % q.norm
+          )
+      )
+      SELECT *
+      FROM scored
+      WHERE score >= 280
+      ORDER BY score DESC, nombre ASC
+      LIMIT ${take}
+    `);
+
+    return rows.map((r) => ({
+      uuid: r.uuid,
+      kind: r.kind,
+      nombre: [r.nombre, r.apellidoPaterno, r.apellidoMaterno]
+        .filter(Boolean)
+        .join(' ')
+        .trim(),
+      email: r.email,
+      telefono: r.telefono,
+      procedencia:
+        r.kind === 'estudiante' ? r.institucionEducativa : r.empresa,
+      confirmado: r.confirmado,
+      legacyNumericId: r.legacyNumericId,
+      matchKind: r.match_kind,
+      score: Number(r.score),
+    }));
+  }
+
+  private async searchWithIlikeFallback(
+    raw: string,
+    take: number,
+  ): Promise<RankedSearchHit[]> {
+    const norm = normalizeQuery(raw);
+    const digits = digitsOnly(raw);
+    const candidates = await this.prisma.registration.findMany({
+      where: {
+        OR: [
+          { uuid: { contains: raw, mode: 'insensitive' } },
+          { email: { contains: raw, mode: 'insensitive' } },
+          { nombre: { contains: raw, mode: 'insensitive' } },
+          { apellidoPaterno: { contains: raw, mode: 'insensitive' } },
+          { apellidoMaterno: { contains: raw, mode: 'insensitive' } },
+          { empresa: { contains: raw, mode: 'insensitive' } },
+          { institucionEducativa: { contains: raw, mode: 'insensitive' } },
+          ...(digits.length >= 4
+            ? [{ telefono: { contains: digits } }]
+            : []),
+          ...(digits.length > 0 && /^\d+$/.test(digits)
+            ? [{ legacyNumericId: Number.parseInt(digits, 10) }]
+            : []),
+        ],
+      },
+      take: Math.min(80, take * 4),
+      orderBy: { createdAt: 'desc' },
+      select: {
+        uuid: true,
+        kind: true,
+        nombre: true,
+        apellidoPaterno: true,
+        apellidoMaterno: true,
+        email: true,
+        telefono: true,
+        empresa: true,
+        institucionEducativa: true,
+        confirmado: true,
+        legacyNumericId: true,
+        qrPayload: true,
+      },
+    });
+
+    const ranked: RankedSearchHit[] = [];
+    for (const row of candidates) {
+      const hit = rankRegistrationMatch(row, raw);
+      if (!hit) continue;
+      // Soft accent match when Prisma ILIKE already fetched rows
+      if (
+        hit.score < 280 &&
+        !normalizeQuery(
+          [row.nombre, row.apellidoPaterno, row.apellidoMaterno]
+            .filter(Boolean)
+            .join(' '),
+        ).includes(norm)
+      ) {
+        continue;
+      }
+      ranked.push({
+        uuid: row.uuid,
+        kind: row.kind,
+        nombre: [row.nombre, row.apellidoPaterno, row.apellidoMaterno]
+          .filter(Boolean)
+          .join(' ')
+          .trim(),
+        email: row.email,
+        telefono: row.telefono,
+        procedencia:
+          row.kind === 'estudiante'
+            ? row.institucionEducativa
+            : row.empresa,
+        confirmado: row.confirmado,
+        legacyNumericId: row.legacyNumericId,
+        matchKind: hit.matchKind,
+        score: hit.score,
+      });
+    }
+
+    ranked.sort((a, b) => b.score - a.score || a.nombre.localeCompare(b.nombre));
+    return ranked.slice(0, take);
   }
 }

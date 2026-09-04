@@ -77,6 +77,8 @@ export const queryKeys = {
       scope('metrics', 'orders', params),
     access: (params: Record<string, unknown> = {}) =>
       scope('metrics', 'access', params),
+    accessLive: (params: Record<string, unknown> = {}) =>
+      scope('metrics', 'access-live', params),
     resale: (params: Record<string, unknown> = {}) =>
       scope('metrics', 'resale', params),
     waitlist: (params: Record<string, unknown> = {}) =>
@@ -95,6 +97,14 @@ export const queryKeys = {
   access: {
     all: scope('access'),
     eventZones: (eventId: string) => scope('access', 'event-zones', eventId),
+    accessScanFilters: (organizationId: string) =>
+      scope('access', 'scan-filters', organizationId),
+    accessScanReport: (params: Record<string, unknown> = {}) =>
+      scope('access', 'scan-report', params),
+  },
+  terminals: {
+    all: scope('terminals'),
+    list: (organizationId: string) => scope('terminals', 'list', organizationId),
   },
   campaigns: {
     all: scope('campaigns'),

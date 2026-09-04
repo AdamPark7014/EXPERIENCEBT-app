@@ -6,15 +6,22 @@
  * el hook `useScanStation` es el único que las orquesta.
  */
 
-import type { QueuedScan, ScanRecord, ScanSource, ScanTicketInfo, ScanVerdict } from './types';
+import type {
+  PresenceState,
+  QueuedScan,
+  ScanDenyKind,
+  ScanDirection,
+  ScanRecord,
+  ScanSource,
+  ScanTicketInfo,
+  ScanVerdict,
+} from './types';
 
 const QUEUE_KEY = 'boletera_offline_scans';
 const LOG_KEY = 'boletera_scan_log';
 const STATION_KEY = 'boletera_scan_station';
-const ZONE_KEY = 'boletera_scan_zone';
 const SOUND_KEY = 'boletera_scan_sound';
 const DIRECTION_KEY = 'boletera_scan_direction';
-const ZONE_KEY = 'boletera_scan_zone';
 
 /** Límite del historial local para no crecer sin control en jornadas largas. */
 export const LOG_LIMIT = 250;
@@ -85,12 +92,25 @@ function toTicket(value: unknown): ScanTicketInfo | undefined {
   };
 }
 
+function toDirection(value: unknown): ScanDirection | undefined {
+  return value === 'EXIT' || value === 'ENTRY' ? value : undefined;
+}
+
+function toPresence(value: unknown): PresenceState | undefined {
+  return value === 'inside' || value === 'outside' || value === 'unknown' ? value : undefined;
+}
+
+function toDenyKind(value: unknown): ScanDenyKind | undefined {
+  return value === 'already_inside' || value === 'not_inside' || value === 'generic'
+    ? value
+    : undefined;
+}
+
 function toQueuedScan(value: unknown): QueuedScan | null {
   if (!isObject(value)) return null;
   const raw = value.raw;
   if (typeof raw !== 'string' || !raw.trim()) return null;
-  const direction = value.direction === 'EXIT' ? 'EXIT' : value.direction === 'ENTRY' ? 'ENTRY' : undefined;
-  const zoneId = toOptionalString(value.zoneId);
+  const direction = toDirection(value.direction);
   return {
     id: toOptionalString(value.id) ?? createId(),
     raw,
@@ -98,11 +118,6 @@ function toQueuedScan(value: unknown): QueuedScan | null {
     station: typeof value.station === 'string' ? value.station : '',
     source: toSource(value.source),
     ...(direction ? { direction } : {}),
-<<<<<<< HEAD
-    ...(toOptionalString(value.zoneId) ? { zoneId: toOptionalString(value.zoneId) } : {}),
-=======
-    ...(zoneId ? { zoneId } : {}),
->>>>>>> cursor/scanner-zone-seed
   };
 }
 
@@ -112,6 +127,9 @@ function toScanRecord(value: unknown): ScanRecord | null {
   const verdict = toVerdict(value.verdict);
   if (typeof raw !== 'string' || !verdict) return null;
   const latency = value.latencyMs;
+  const direction = toDirection(value.direction);
+  const presence = toPresence(value.presence);
+  const denyKind = toDenyKind(value.denyKind);
   return {
     id: toOptionalString(value.id) ?? createId(),
     raw,
@@ -119,10 +137,12 @@ function toScanRecord(value: unknown): ScanRecord | null {
     at: toOptionalString(value.at) ?? new Date().toISOString(),
     source: toSource(value.source),
     station: typeof value.station === 'string' ? value.station : '',
-    zoneId: toOptionalString(value.zoneId),
     ticket: toTicket(value.ticket),
     reason: toOptionalString(value.reason),
     latencyMs: typeof latency === 'number' && Number.isFinite(latency) ? latency : undefined,
+    ...(direction ? { direction } : {}),
+    ...(presence ? { presence } : {}),
+    ...(denyKind ? { denyKind } : {}),
   };
 }
 
@@ -162,21 +182,6 @@ export function writeStation(value: string): void {
   }
 }
 
-export function readZoneId(): string {
-  return storage()?.getItem(ZONE_KEY) ?? '';
-}
-
-export function writeZoneId(value: string): void {
-  const store = storage();
-  if (!store) return;
-  try {
-    if (value.trim()) store.setItem(ZONE_KEY, value.trim());
-    else store.removeItem(ZONE_KEY);
-  } catch {
-    /* almacenamiento no disponible */
-  }
-}
-
 export function readSoundEnabled(): boolean {
   return storage()?.getItem(SOUND_KEY) !== 'off';
 }
@@ -207,66 +212,28 @@ export function writeHighVisibility(enabled: boolean): void {
   }
 }
 
-export type ScanDirection = 'ENTRY' | 'EXIT';
-
-export type ScanBody = ({ ticketCode: string } | { qrPayload: string }) & {
-  direction: ScanDirection;
-  zoneId?: string;
-};
+export type { ScanDirection } from './types';
 
 /** Construye el cuerpo de `/access/scan` según el contenido escaneado. */
 export function scanBody(
   raw: string,
   direction: ScanDirection = 'ENTRY',
-<<<<<<< HEAD
-  zoneId?: string,
-): ({ ticketCode: string } | { qrPayload: string }) & {
-  direction: ScanDirection;
-  zoneId?: string;
-} {
+): ({ ticketCode: string } | { qrPayload: string }) & { direction: ScanDirection } {
   const value = raw.trim();
   const base = value.startsWith('{') ? { qrPayload: value } : { ticketCode: value };
-  const trimmedZone = zoneId?.trim();
-=======
-  zoneId?: string | null,
-): ScanBody {
-  const value = raw.trim();
-  const base = value.startsWith('{') ? { qrPayload: value } : { ticketCode: value };
-  const trimmedZone = typeof zoneId === 'string' ? zoneId.trim() : '';
->>>>>>> cursor/scanner-zone-seed
-  return {
-    ...base,
-    direction,
-    ...(trimmedZone ? { zoneId: trimmedZone } : {}),
-  };
+  return { ...base, direction };
 }
 
-export function readDirection(): 'ENTRY' | 'EXIT' {
+export function readDirection(): ScanDirection {
   const value = storage()?.getItem(DIRECTION_KEY);
   return value === 'EXIT' ? 'EXIT' : 'ENTRY';
 }
 
-export function writeDirection(direction: 'ENTRY' | 'EXIT'): void {
+export function writeDirection(direction: ScanDirection): void {
   const store = storage();
   if (!store) return;
   try {
     store.setItem(DIRECTION_KEY, direction);
-  } catch {
-    /* ignore */
-  }
-}
-
-export function readZoneId(): string {
-  return storage()?.getItem(ZONE_KEY)?.trim() ?? '';
-}
-
-export function writeZoneId(zoneId: string): void {
-  const store = storage();
-  if (!store) return;
-  try {
-    const trimmed = zoneId.trim();
-    if (trimmed) store.setItem(ZONE_KEY, trimmed);
-    else store.removeItem(ZONE_KEY);
   } catch {
     /* ignore */
   }

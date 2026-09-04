@@ -8,6 +8,7 @@
 // |-----------------|-----------------------------|----------------|----------------|
 // | experiencebt    | Plataforma / corporativo    | plata #c0c0c0  | negro / blanco |
 // | terror          | Casa del Terror (evento)    | plata #c0c0c0  | negro / blanco |
+// | demo            | FICTI organizer demo        | plata #c0c0c0  | negro / blanco |
 // | pumpkin         | Pumpkin Zone (legacy)       | naranja #ff6a13| cream / soot   |
 //
 // Remapped here (prefer vars over hex in modules):
@@ -171,14 +172,16 @@
 }
 
 html[data-brand='experiencebt'],
-html[data-brand='terror'] {
+html[data-brand='terror'],
+html[data-brand='demo'] {
   @include brand-silver-bl-light;
   @include brand-silver-shell;
   @include brand-silver-pz;
 }
 
 html[data-brand='experiencebt'][data-theme='dark'],
-html[data-brand='terror'][data-theme='dark'] {
+html[data-brand='terror'][data-theme='dark'],
+html[data-brand='demo'][data-theme='dark'] {
   @include brand-silver-bl-dark;
   @include brand-silver-shell-dark;
 }
@@ -190,6 +193,7 @@ html[data-brand='pumpkin'] {
 }
 
 html[data-brand='experiencebt'] :focus-visible,
-html[data-brand='terror'] :focus-visible {
+html[data-brand='terror'] :focus-visible,
+html[data-brand='demo'] :focus-visible {
   outline-color: var(--bl-focus-ring, #a1a1aa);
 }

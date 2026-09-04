@@ -31,7 +31,7 @@ function ShellCommandPaletteComponent({
   onToggleCompact,
 }: ShellCommandPaletteProps) {
   const router = useRouter();
-  const { signOut, revokeAll } = useSession();
+  const { signOut, revokeAll, role } = useSession();
   const { cycle, setPreference } = useTheme();
   const { mode: surfaceMode } = useAdminSurface();
   const { data: venues = [] } = useVenues();
@@ -98,7 +98,7 @@ function ShellCommandPaletteComponent({
       return shortcutHelp;
     }
 
-    const navActions: CommandAction[] = flattenNavItems(surfaceMode).map((item) => ({
+    const navActions: CommandAction[] = flattenNavItems(surfaceMode, role).map((item) => ({
       id: `nav-${item.id}`,
       label: item.label,
       description: item.href,
@@ -244,6 +244,7 @@ function ShellCommandPaletteComponent({
     onToggleCompact,
     orders,
     revokeAll,
+    role,
     router,
     setPreference,
     signOut,

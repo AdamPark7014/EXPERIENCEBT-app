@@ -7,11 +7,13 @@ import { useAdminSurface } from '@/lib/admin-surface';
 import { useVenues } from '@/lib/queries';
 import { useSurfaceBrand } from '@/lib/surface-brand';
 import { LogoMark, ShellIcon } from './icons';
+import { useSession } from '@/lib/use-session';
 import {
   flattenNavItems,
-  getNavGroups,
   homeHrefForMode,
   isNavItemActive,
+  navGroupsForSurface,
+  toAdminNavSurface,
   type NavItemDef,
 } from './nav-config';
 import type { ShellPrefs } from './use-shell-prefs';
@@ -104,14 +106,21 @@ function ShellSidebarComponent({
 }: ShellSidebarProps) {
   const brand = useSurfaceBrand();
   const { mode: surfaceMode } = useAdminSurface();
+  const { role } = useSession();
   const homeHref = homeHrefForMode(surfaceMode);
-  const navGroups = useMemo(() => getNavGroups(surfaceMode), [surfaceMode]);
+  const navSurface = toAdminNavSurface(
+    surfaceMode === 'platform' ? 'platform_admin' : 'event_manager',
+  );
+  const navGroups = useMemo(
+    () => navGroupsForSurface(navSurface, role),
+    [navSurface, role],
+  );
   const { data: venues = [] } = useVenues();
   const itemsByHref = useMemo(() => {
     const map = new Map<string, NavItemDef>();
-    for (const item of flattenNavItems(surfaceMode)) map.set(item.href, item);
+    for (const item of flattenNavItems(surfaceMode, role)) map.set(item.href, item);
     return map;
-  }, [surfaceMode]);
+  }, [surfaceMode, role]);
 
   const favoriteItems = useMemo(() => {
     return prefs.favorites

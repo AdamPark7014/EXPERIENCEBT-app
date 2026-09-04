@@ -28,7 +28,9 @@ export function middleware(req: NextRequest) {
     parsed.hostname.toLowerCase().startsWith('admin-preview.') ||
     parsed.surface === 'event_manager' ||
     parsed.surface === 'platform_admin' ||
-    parsed.surface === 'legacy_pumpkin'
+    parsed.surface === 'legacy_pumpkin' ||
+    parsed.surface === 'legacy_demo' ||
+    parsed.surface === 'legacy_panel'
   ) {
     return NextResponse.next({ request: { headers: requestHeaders } });
   }

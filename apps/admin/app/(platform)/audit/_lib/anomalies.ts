@@ -1,5 +1,5 @@
 import type { AuditEntry } from '@/lib/queries/audit';
-import { actionLabel, isSensitiveAction } from './labels';
+import { actionLabel, isOverrideResend, isSensitiveAction } from './labels';
 
 export type AuditAnomalySeverity = 'info' | 'warning' | 'critical';
 
@@ -148,7 +148,47 @@ export function summarizeSensitive(entries: readonly AuditRecord[]): {
   };
 }
 
+function metaString(metadata: Record<string, unknown> | undefined, key: string): string | null {
+  const value = metadata?.[key];
+  if (typeof value === 'string' && value.trim()) return value.trim();
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return null;
+}
+
+/** Resumen corto para timeline / columna detalle (escaneos, overrides, zonas). */
 export function describeEntry(entry: AuditRecord): string {
+  const meta = entry.metadata;
+  const bits: string[] = [];
+
+  if (entry.action === 'ticket.scan' || entry.action === 'ticket.scan.denied') {
+    const direction = metaString(meta, 'direction');
+    const station = metaString(meta, 'station');
+    const zoneId = metaString(meta, 'zoneId');
+    const reason = metaString(meta, 'reason');
+    if (direction) bits.push(direction);
+    if (station) bits.push(`estación ${station}`);
+    if (zoneId) bits.push(`zona ${zoneId.slice(0, 10)}`);
+    if (reason) bits.push(reason);
+  } else if (isOverrideResend(entry.action, meta)) {
+    const email = metaString(meta, 'email');
+    bits.push('override forzado');
+    if (email) bits.push(email);
+  } else if (entry.action === 'ORDER_EMAIL_RESENT') {
+    const email = metaString(meta, 'email');
+    if (email) bits.push(email);
+  } else if (entry.action.startsWith('access_zone.')) {
+    const name = metaString(meta, 'name') ?? metaString(meta, 'slug');
+    const capacity = meta?.capacity;
+    const after = meta?.after;
+    if (name) bits.push(name);
+    if (typeof capacity === 'number') bits.push(`cupo ${capacity}`);
+    if (after && typeof after === 'object' && !Array.isArray(after)) {
+      const afterName = metaString(after as Record<string, unknown>, 'name');
+      if (afterName) bits.push(`→ ${afterName}`);
+    }
+  }
+
+  if (bits.length) return bits.join(' · ');
   const entity = entry.entityType;
   const id = entry.entityId ? entry.entityId.slice(0, 10) : '—';
   return `${actionLabel(entry.action)} · ${entity} ${id}`;
