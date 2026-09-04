@@ -132,7 +132,7 @@ export class AccessService {
         command,
         zoneId,
         'Already used',
-        'Ya dentro — registra SALIDA primero',
+        'YA DENTRO — SALIDA',
       );
     }
     if (ticket.status !== TicketStatus.SOLD) {
@@ -141,7 +141,7 @@ export class AccessService {
         command,
         zoneId,
         `Invalid status: ${ticket.status}`,
-        'Ticket not valid for entry',
+        'NO VÁLIDO',
       );
     }
 
@@ -194,7 +194,7 @@ export class AccessService {
         command,
         zoneId,
         'Not inside',
-        'No está dentro — no hay SALIDA que registrar',
+        'YA FUERA',
       );
     }
     if (ticket.status !== TicketStatus.USED) {
@@ -203,7 +203,7 @@ export class AccessService {
         command,
         zoneId,
         `Invalid status: ${ticket.status}`,
-        'Ticket not valid for exit',
+        'NO VÁLIDO',
       );
     }
 
@@ -217,7 +217,7 @@ export class AccessService {
         command,
         zoneId,
         'Concurrent exit lost the race',
-        'Boleto ya no está marcado como dentro',
+        'YA FUERA',
       );
     }
 

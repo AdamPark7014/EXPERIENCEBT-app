@@ -15,29 +15,31 @@ export type FeedbackState = {
 
 type Props = {
   feedback: FeedbackState;
+  /** SPEED: solo título + código; sin labels largos. */
+  compact?: boolean;
 };
 
 function verdictLabel(feedback: FeedbackState): string | null {
   if (feedback.verdict === 'approved') {
-    return feedback.direction === 'EXIT' ? 'Salida OK' : 'Entrada OK';
+    return feedback.direction === 'EXIT' ? 'OK FUERA' : 'OK DENTRO';
   }
   if (feedback.verdict === 'rejected') {
-    if (feedback.denyKind === 'already_inside') return 'Bloqueado · ya dentro';
-    if (feedback.denyKind === 'not_inside') return 'Bloqueado · no dentro';
-    return 'Denegado';
+    if (feedback.denyKind === 'already_inside') return 'YA DENTRO — SALIDA';
+    if (feedback.denyKind === 'not_inside') return 'YA FUERA';
+    return 'DENEGADO';
   }
-  if (feedback.verdict === 'queued') return 'Sin confirmar · en cola';
+  if (feedback.verdict === 'queued') return 'EN COLA';
   return null;
 }
 
 function presenceLabel(presence: PresenceState | undefined): string | null {
-  if (presence === 'inside') return 'Estado: DENTRO';
-  if (presence === 'outside') return 'Estado: FUERA';
+  if (presence === 'inside') return 'DENTRO';
+  if (presence === 'outside') return 'FUERA';
   return null;
 }
 
 /** Banner de resultado con región live para lectores de pantalla. */
-export function ScanFeedback({ feedback }: Props) {
+export function ScanFeedback({ feedback, compact = false }: Props) {
   const loudDeny = feedback.verdict === 'rejected' && feedback.denyKind === 'already_inside';
   const exitOk = feedback.verdict === 'approved' && feedback.direction === 'EXIT';
 
@@ -54,19 +56,24 @@ export function ScanFeedback({ feedback }: Props) {
           ? styles.feedbackQueued
           : styles.feedbackIdle;
 
-  const label = verdictLabel(feedback);
-  const presence = presenceLabel(feedback.presence);
+  const label = compact ? null : verdictLabel(feedback);
+  const presence = compact ? null : presenceLabel(feedback.presence);
 
   return (
     <div
-      className={`${styles.feedback} ${toneClass}`}
+      className={`${styles.feedback} ${compact ? styles.feedbackCompact : ''} ${toneClass}`}
       role="status"
       aria-live="assertive"
       aria-atomic="true"
     >
       {label ? <p className={styles.feedbackLabel}>{label}</p> : null}
       <p className={styles.feedbackTitle}>{feedback.title}</p>
-      {feedback.detail ? <p className={styles.feedbackDetail}>{feedback.detail}</p> : null}
+      {!compact && feedback.detail ? (
+        <p className={styles.feedbackDetail}>{feedback.detail}</p>
+      ) : null}
+      {compact && feedback.detail && feedback.verdict !== 'idle' ? (
+        <p className={styles.feedbackDetail}>{feedback.detail}</p>
+      ) : null}
       {presence ? (
         <p className={styles.feedbackPresence} data-presence={feedback.presence}>
           {presence}

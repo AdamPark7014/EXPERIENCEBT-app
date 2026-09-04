@@ -39,6 +39,7 @@ export type ScanRecord = {
   direction?: ScanDirection;
   presence?: PresenceState;
   denyKind?: ScanDenyKind;
+  zoneId?: string;
   ticket?: ScanTicketInfo;
   reason?: string;
   latencyMs?: number;
@@ -53,6 +54,7 @@ export type QueuedScan = {
   station: string;
   source: ScanSource;
   direction?: ScanDirection;
+  zoneId?: string;
 };
 
 export type ScanStats = {

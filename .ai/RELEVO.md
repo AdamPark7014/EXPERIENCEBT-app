@@ -2,26 +2,27 @@
 
 - **Último turno:** cursor
 - **Fecha:** 2026-09-04
-- **Rama:** cursor/scanner-terror-ux
+- **Rama:** cursor/access-scan-speed
 
 ## 3 líneas
-Scanner admin profesionalizado: toggle grande ENTRADA/SALIDA, deny fuerte «Ya dentro — registra SALIDA primero», sonidos/colores ENTRY vs EXIT (plata, sin naranja), presencia DENTRO/FUERA y badges de dirección en el feed.
+Scanner SPEED en worktree aislado: una pantalla (DENTRO/FUERA + input + último resultado), prefetch zonas, caché evento/zona en localStorage, haptic + reduced motion PDA, microcopy ultra corta. Base: scanner-terror-ux + entry/exit + zones list API.
 
 ## Hecho
-- Toggle ENTRADA|SALIDA grande en la tarjeta de estación (quitado el segmented chico del header).
-- Deny loud + buzz para doble ENTRY; copy API alineado; feedback ENTRY/EXIT distintos + estado presencia.
-- `RecentValidations` con badges ENTRADA/SALIDA; records llevan `direction`/`presence`/`denyKind`.
-- Base previa: B/N/plata, teclado/cámara, cola offline honesta.
+- Rama/worktree `cursor/access-scan-speed` desde `cursor/scanner-terror-ux`.
+- UI puerta: solo dirección + escaneo + feedback; métricas/ops fuera del flujo primario.
+- Prefetch `GET /access/events/:eventId/zones` + query `useEventAccessZones`; `boletera_scan_event` / `boletera_scan_zone`.
+- Microcopy: DENTRO / FUERA / YA DENTRO — SALIDA / YA FUERA / DENEGADO / EN COLA.
+- `navigator.vibrate` en OK/deny; clase `.pda` + `prefers-reduced-motion`.
 
 ## A medias
-- Por mergear a main: esta rama + ia-panels-hubs, platform-admin-panels, manager-ui-polish, nuevo-cliente-wizard.
-- Skip WIP: event-personalize, surface-brand-hydrate.
-- Adam: MP tokens + webhook + smoke.
+- Merge a main cuando Adam diga (junto con demás access-* / scanner-*).
+- Access policy: ops internos only; promotor reports-only.
+- Adam: MP tokens + webhook + smoke; DNS apex/admin/demo/panel solo con pedido explícito.
 
 ## Siguiente
-1. Smoke puerta: ENTRY OK → DENTRO; segunda ENTRY → deny loud; EXIT OK → FUERA.
-2. Merge `cursor/scanner-terror-ux` tras review.
-3. Merges restantes / Adam MP + recreate api.
+1. Smoke PDA: scan ENTRY→DENTRO, re-scan→YA DENTRO — SALIDA, EXIT→FUERA.
+2. Merge access-* restantes con RBAC internal-only.
+3. Adam: MP + DNS solo si lo pide.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
+apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; Traefik restart global

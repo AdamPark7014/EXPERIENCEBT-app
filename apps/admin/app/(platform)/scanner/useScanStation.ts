@@ -10,12 +10,14 @@ import {
   readSoundEnabled,
   readStation,
   readDirection,
+  readZoneId,
   scanBody,
   writeLog,
   writeQueue,
   writeSoundEnabled,
   writeStation,
   writeDirection,
+  writeZoneId,
 } from './scan-store';
 import type {
   PresenceState,
@@ -45,6 +47,8 @@ export type ScanFeedback = {
 type UseScanStationResult = {
   station: string;
   setStation: (value: string) => void;
+  zoneId: string;
+  setZoneId: (value: string) => void;
   direction: ScanDirection;
   setDirection: (value: ScanDirection) => void;
   soundEnabled: boolean;
@@ -132,7 +136,8 @@ function classifyDeny(reason: string | undefined, direction: ScanDirection): Sca
     text.includes('ya usado') ||
     text.includes('already used') ||
     text.includes('already scanned') ||
-    text.includes('registra salida')
+    text.includes('registra salida') ||
+    text.includes('ya dentro — salida')
   ) {
     return 'already_inside';
   }
@@ -140,7 +145,8 @@ function classifyDeny(reason: string | undefined, direction: ScanDirection): Sca
     text.includes('no está dentro') ||
     text.includes('no esta dentro') ||
     text.includes('not inside') ||
-    text.includes('no hay salida')
+    text.includes('no hay salida') ||
+    text.includes('ya fuera')
   ) {
     return 'not_inside';
   }
@@ -174,7 +180,7 @@ function feedbackFrom(record: ScanRecord): ScanFeedback {
     return {
       id: record.id,
       verdict: 'approved',
-      title: entry ? 'ENTRADA registrada' : 'SALIDA registrada',
+      title: entry ? 'DENTRO' : 'FUERA',
       detail: seatDetail(record),
       at: record.at,
       direction: direction ?? (entry ? 'ENTRY' : 'EXIT'),
@@ -185,10 +191,8 @@ function feedbackFrom(record: ScanRecord): ScanFeedback {
     return {
       id: record.id,
       verdict: 'queued',
-      title: 'Guardado en cola — sin confirmar',
-      detail:
-        record.reason ??
-        'No hay respuesta del servidor. No marques acceso hasta sincronizar.',
+      title: 'EN COLA',
+      detail: record.reason ?? 'Sin red — no confirmado',
       at: record.at,
       direction,
       presence: 'unknown',
@@ -200,8 +204,8 @@ function feedbackFrom(record: ScanRecord): ScanFeedback {
     return {
       id: record.id,
       verdict: 'rejected',
-      title: 'Ya dentro — registra SALIDA primero',
-      detail: record.reason ?? 'Doble entrada bloqueada. Cambia a SALIDA o pide que salga.',
+      title: 'YA DENTRO — SALIDA',
+      detail: record.reason ?? seatDetail(record),
       at: record.at,
       direction: direction ?? 'ENTRY',
       presence: 'inside',
@@ -212,8 +216,8 @@ function feedbackFrom(record: ScanRecord): ScanFeedback {
     return {
       id: record.id,
       verdict: 'rejected',
-      title: 'No está dentro',
-      detail: record.reason ?? 'No hay salida que registrar para este boleto.',
+      title: 'YA FUERA',
+      detail: record.reason ?? seatDetail(record),
       at: record.at,
       direction: direction ?? 'EXIT',
       presence: 'outside',
@@ -223,13 +227,31 @@ function feedbackFrom(record: ScanRecord): ScanFeedback {
   return {
     id: record.id,
     verdict: 'rejected',
-    title: 'Acceso denegado',
+    title: 'DENEGADO',
     detail: record.reason ?? 'Código no válido',
     at: record.at,
     direction,
     presence: presence ?? 'unknown',
     denyKind: 'generic',
   };
+}
+
+/** PDA haptic: short pulse OK, longer/double on deny. No-op if unsupported. */
+function haptic(record: ScanRecord): void {
+  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+  try {
+    if (record.verdict === 'approved') {
+      navigator.vibrate(40);
+    } else if (record.verdict === 'rejected' && record.denyKind === 'already_inside') {
+      navigator.vibrate([80, 40, 80]);
+    } else if (record.verdict === 'rejected') {
+      navigator.vibrate(120);
+    } else {
+      navigator.vibrate(30);
+    }
+  } catch {
+    /* vibrate opcional */
+  }
 }
 
 function playTone(record: ScanRecord, enabled: boolean): void {
@@ -334,6 +356,7 @@ function enrichRecord(
 
 export function useScanStation(): UseScanStationResult {
   const [station, setStationState] = useState('');
+  const [zoneId, setZoneIdState] = useState('');
   const [direction, setDirectionState] = useState<ScanDirection>('ENTRY');
   const [soundEnabled, setSoundState] = useState(true);
   const [online, setOnline] = useState(true);
@@ -344,11 +367,13 @@ export function useScanStation(): UseScanStationResult {
   const [lastResult, setLastResult] = useState<ScanFeedback | null>(null);
 
   const stationRef = useRef(station);
+  const zoneIdRef = useRef(zoneId);
   const directionRef = useRef<ScanDirection>(direction);
   const soundRef = useRef(soundEnabled);
   const busyRef = useRef(false);
   directionRef.current = direction;
   stationRef.current = station;
+  zoneIdRef.current = zoneId;
   soundRef.current = soundEnabled;
 
   useEffect(() => {
@@ -356,6 +381,7 @@ export function useScanStation(): UseScanStationResult {
     const initial = existing || `Puerta-${String(Date.now()).slice(-4)}`;
     setStationState(initial);
     if (!existing) writeStation(initial);
+    setZoneIdState(readZoneId());
     setSoundState(readSoundEnabled());
     setDirectionState(readDirection());
     setLog(readLog());
@@ -380,6 +406,7 @@ export function useScanStation(): UseScanStationResult {
       persistLog([enriched, ...readLog()].slice(0, LOG_LIMIT));
       setLastResult(feedbackFrom(enriched));
       playTone(enriched, soundRef.current);
+      haptic(enriched);
     },
     [persistLog],
   );
@@ -398,7 +425,11 @@ export function useScanStation(): UseScanStationResult {
         const res = await http<ScanApiResponse>('/access/scan', {
           method: 'POST',
           body: {
-            ...scanBody(item.raw, item.direction ?? directionRef.current),
+            ...scanBody(
+              item.raw,
+              item.direction ?? directionRef.current,
+              item.zoneId || zoneIdRef.current,
+            ),
             scannedBy: item.station || stationRef.current || 'admin-scanner',
             channel: 'ADMIN',
           },
@@ -411,6 +442,7 @@ export function useScanStation(): UseScanStationResult {
           source: 'queue',
           station: item.station || stationRef.current,
           direction: res.direction ?? item.direction ?? directionRef.current,
+          zoneId: item.zoneId || zoneIdRef.current || undefined,
           ticket: res.ticket,
           latencyMs: Math.round(performance.now() - started),
         });
@@ -425,6 +457,7 @@ export function useScanStation(): UseScanStationResult {
             source: 'queue',
             station: item.station || stationRef.current,
             direction: item.direction ?? directionRef.current,
+            zoneId: item.zoneId || zoneIdRef.current || undefined,
             reason: errorMessage(cause),
             latencyMs: Math.round(performance.now() - started),
           });
@@ -465,6 +498,7 @@ export function useScanStation(): UseScanStationResult {
       setBusy(true);
 
       const stationName = stationRef.current.trim() || 'admin-scanner';
+      const activeZoneId = zoneIdRef.current.trim() || undefined;
       const started = performance.now();
 
       try {
@@ -476,6 +510,7 @@ export function useScanStation(): UseScanStationResult {
             station: stationName,
             source,
             direction: directionRef.current,
+            ...(activeZoneId ? { zoneId: activeZoneId } : {}),
           };
           persistQueue([...readQueue(), item]);
           pushRecord({
@@ -486,8 +521,9 @@ export function useScanStation(): UseScanStationResult {
             source,
             station: stationName,
             direction: directionRef.current,
-            reason: 'Sin red — pendiente de sincronizar',
-            ticket: { code: value.slice(0, 48), eventTitle: 'Cola local (sin confirmar)' },
+            zoneId: activeZoneId,
+            reason: 'Sin red',
+            ticket: { code: value.slice(0, 48), eventTitle: 'Cola local' },
           });
           return;
         }
@@ -496,7 +532,7 @@ export function useScanStation(): UseScanStationResult {
           const res = await http<ScanApiResponse>('/access/scan', {
             method: 'POST',
             body: {
-              ...scanBody(value, directionRef.current),
+              ...scanBody(value, directionRef.current, activeZoneId),
               scannedBy: stationName,
               channel: 'ADMIN',
             },
@@ -510,9 +546,10 @@ export function useScanStation(): UseScanStationResult {
             source,
             station: stationName,
             direction: res.direction ?? directionRef.current,
+            zoneId: activeZoneId,
             ticket: res.ticket,
             latencyMs: Math.round(performance.now() - started),
-            reason: res.success ? undefined : 'Respuesta sin éxito',
+            reason: res.success ? undefined : 'Sin éxito',
           });
         } catch (cause) {
           const networkish =
@@ -526,6 +563,7 @@ export function useScanStation(): UseScanStationResult {
               station: stationName,
               source,
               direction: directionRef.current,
+              ...(activeZoneId ? { zoneId: activeZoneId } : {}),
             };
             persistQueue([...readQueue(), item]);
             pushRecord({
@@ -536,8 +574,9 @@ export function useScanStation(): UseScanStationResult {
               source,
               station: stationName,
               direction: directionRef.current,
-              reason: 'Servicio degradado — encolado sin confirmar',
-              ticket: { code: value.slice(0, 48), eventTitle: 'Cola (API inestable)' },
+              zoneId: activeZoneId,
+              reason: 'API inestable',
+              ticket: { code: value.slice(0, 48), eventTitle: 'Cola' },
             });
           } else {
             pushRecord({
@@ -548,6 +587,7 @@ export function useScanStation(): UseScanStationResult {
               source,
               station: stationName,
               direction: directionRef.current,
+              zoneId: activeZoneId,
               reason: errorMessage(cause),
               latencyMs: Math.round(performance.now() - started),
             });
@@ -564,6 +604,12 @@ export function useScanStation(): UseScanStationResult {
   const setStation = useCallback((value: string) => {
     setStationState(value);
     writeStation(value);
+  }, []);
+
+  const setZoneId = useCallback((value: string) => {
+    setZoneIdState(value);
+    zoneIdRef.current = value;
+    writeZoneId(value);
   }, []);
 
   const setDirection = useCallback((value: ScanDirection) => {
@@ -591,6 +637,8 @@ export function useScanStation(): UseScanStationResult {
   return {
     station,
     setStation,
+    zoneId,
+    setZoneId,
     direction,
     setDirection,
     soundEnabled,
