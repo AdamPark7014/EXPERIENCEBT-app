@@ -8,7 +8,7 @@ Ops corto antes de abrir venta real. DNS terror / taquilla.terror / manager.terr
 - [ ] **Cargo por servicio:** Separado vs Incluido decidido; `PRICING_*` fijados (no cambiar después).
 - [ ] Traefik: ACME **`letsencrypt`** prod (YR1/YR2 ya OK si el turno anterior cerró certs).
 - [ ] `migrate deploy` + seed terror en Postgres del stack.
-- [ ] **Cambiar contraseñas del seed** (`admin@terror…` / default local `Terror.2026` — no dejar en prod).
+- [ ] **Cambiar contraseñas del seed** (`admin@terror.experiencebt.com.mx` / default `Terror.2026` — no dejar en prod). Login en **manager.terror…** (no existe `admin.terror…`; `admin.experiencebt…` es plataforma y sigue en DO).
 - [ ] Mercado Pago — ver sección siguiente.
 - [ ] Smoke: storefront, checkout test/sandbox, webhook recibe, QR en mail/manager, scan taquilla.
 

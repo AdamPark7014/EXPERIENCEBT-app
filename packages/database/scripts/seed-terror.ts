@@ -72,11 +72,17 @@ const SLOT_HOURS = [19, 20, 21, 22] as const;
 const NIGHT_START = '2026-10-10';
 const NIGHT_END = '2026-11-01';
 
-/** TODO(placeholder): ventana de venta — confirmar con ops. */
-const SALES_START = new Date('2026-09-15T09:00:00-06:00');
+/**
+ * Ventana de venta (México). Abierta desde el arranque de smoke en Hetzner;
+ * ops puede retrasar por evento en admin si hace falta.
+ */
+const SALES_START = new Date('2026-09-01T09:00:00-06:00');
 
 const ADMIN_EMAIL = 'admin@terror.experiencebt.com.mx';
 const CASHIER_EMAIL = 'taquilla@terror.experiencebt.com.mx';
+/** Pre-cutover emails (zona .com NXDOMAIN). Seed migrates these → .com.mx. */
+const LEGACY_ADMIN_EMAIL = 'admin@terror.experiencebt.com';
+const LEGACY_CASHIER_EMAIL = 'taquilla@terror.experiencebt.com';
 
 /**
  * Contraseña inicial de ambos usuarios.
@@ -92,6 +98,26 @@ const MANAGER_PIN = process.env.SEED_MANAGER_PIN?.trim() || '4826';
 /** Igual que ManagerPinService.hashPin — mismo prefijo, mismo algoritmo. */
 function hashManagerPin(pin: string): string {
   return createHash('sha256').update(`boletera-mgr:${pin}`).digest('hex');
+}
+
+/** Rename legacy @experiencebt.com login → @experiencebt.com.mx when target free. */
+async function migrateLegacyUserEmail(from: string, to: string): Promise<void> {
+  if (from === to) return;
+  const legacy = await prisma.user.findUnique({
+    where: { email: from },
+    select: { id: true },
+  });
+  if (!legacy) return;
+  const modern = await prisma.user.findUnique({
+    where: { email: to },
+    select: { id: true },
+  });
+  if (modern) {
+    console.log(`  · email skip ${from} → ${to} (destino ya existe)`);
+    return;
+  }
+  await prisma.user.update({ where: { email: from }, data: { email: to } });
+  console.log(`  · email migrate ${from} → ${to}`);
 }
 
 function ticketCode(eventSlug: string, n: number): string {
@@ -178,6 +204,7 @@ async function main(): Promise<void> {
   }
 
   // 1b. Tema de tenant --------------------------------------------------------
+  // Core hosts/palette always exist. Personalization cols need migrate on older DBs.
   await prisma.tenantTheme.upsert({
     where: { organizationId: org.id },
     update: {
@@ -185,19 +212,6 @@ async function main(): Promise<void> {
       customDomain: 'terror.experiencebt.com.mx',
       primaryColor: '#111111',
       secondaryColor: '#c0c0c0',
-      accentColor: '#c0c0c0',
-      displayName: 'Casa del Terror',
-      wordmark: 'CASA DEL TERROR',
-      supportEmail: 'hola@experiencebt.com.mx',
-      panelTitle: 'Casa del Terror · Panel',
-      boxofficeTitle: 'Casa del Terror · Taquilla',
-      adminSubtitle: 'Panel del organizador',
-      boxofficeSubtitle: 'Taquilla',
-      dataBrand: 'terror',
-      themeColor: '#0a0a0a',
-      printHeader: 'CASA DEL TERROR',
-      printTagline: 'TEMPORADA 2026',
-      footerTemplate: '© {year} Casa del Terror · ExperienceBT',
     },
     create: {
       organizationId: org.id,
@@ -205,24 +219,47 @@ async function main(): Promise<void> {
       customDomain: 'terror.experiencebt.com.mx',
       primaryColor: '#111111',
       secondaryColor: '#c0c0c0',
-      accentColor: '#c0c0c0',
-      displayName: 'Casa del Terror',
-      wordmark: 'CASA DEL TERROR',
-      supportEmail: 'hola@experiencebt.com.mx',
-      panelTitle: 'Casa del Terror · Panel',
-      boxofficeTitle: 'Casa del Terror · Taquilla',
-      adminSubtitle: 'Panel del organizador',
-      boxofficeSubtitle: 'Taquilla',
-      dataBrand: 'terror',
-      themeColor: '#0a0a0a',
-      printHeader: 'CASA DEL TERROR',
-      printTagline: 'TEMPORADA 2026',
-      footerTemplate: '© {year} Casa del Terror · ExperienceBT',
     },
   });
+  try {
+    await prisma.tenantTheme.update({
+      where: { organizationId: org.id },
+      data: {
+        accentColor: '#c0c0c0',
+        displayName: 'Casa del Terror',
+        wordmark: 'CASA DEL TERROR',
+        supportEmail: 'hola@experiencebt.com.mx',
+        panelTitle: 'Casa del Terror · Panel',
+        boxofficeTitle: 'Casa del Terror · Taquilla',
+        adminSubtitle: 'Panel del organizador',
+        boxofficeSubtitle: 'Taquilla',
+        dataBrand: 'terror',
+        themeColor: '#0a0a0a',
+        printHeader: 'CASA DEL TERROR',
+        printTagline: 'TEMPORADA 2026',
+        footerTemplate: '© {year} Casa del Terror · ExperienceBT',
+      },
+    });
+  } catch (err) {
+    console.warn(
+      '  · TenantTheme personalization skipped (aplica migrate theme cols si falta):',
+      err instanceof Error ? err.message : err,
+    );
+  }
   console.log('TenantTheme  terror / terror.experiencebt.com.mx');
 
   // 2. Usuarios ---------------------------------------------------------------
+  // Live Hetzner was seeded under @experiencebt.com before .com.mx cutover.
+  await migrateLegacyUserEmail(LEGACY_ADMIN_EMAIL, ADMIN_EMAIL);
+  await migrateLegacyUserEmail(LEGACY_CASHIER_EMAIL, CASHIER_EMAIL);
+  if (org.email === LEGACY_ADMIN_EMAIL) {
+    await prisma.organization.update({
+      where: { id: org.id },
+      data: { email: ADMIN_EMAIL },
+    });
+    console.log(`  · org email → ${ADMIN_EMAIL}`);
+  }
+
   // update no toca password (igual que seed-pumpkin).
   const admin = await prisma.user.upsert({
     where: { email: ADMIN_EMAIL },
