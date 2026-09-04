@@ -8,7 +8,7 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { AccessService } from './access.service';
-import { ScanTicketDto, TicketIdParamDto } from './access.dto';
+import { ScanTicketDto, TicketIdParamDto, EventZonesParamDto } from './access.dto';
 
 @ApiTags('Access')
 @Controller('access')
@@ -42,6 +42,24 @@ export class AccessController {
       idempotencyKey: idempotencyKey?.slice(0, 128),
       ipAddress,
       userAgent,
+    });
+  }
+
+  @Get('events/:eventId/zones')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SCANNER', 'TAQUILLA', 'VENUE_MANAGER', 'PROMOTER', 'ADMIN', 'SUPER_ADMIN')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'List access zones for an event venue (scanner picker). Prefer AccessZones CRUD when available.',
+  })
+  listZonesForEvent(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param() params: EventZonesParamDto,
+  ) {
+    return this.access.listZonesForEvent(params.eventId, {
+      userId: user.sub,
+      role: user.role,
     });
   }
 

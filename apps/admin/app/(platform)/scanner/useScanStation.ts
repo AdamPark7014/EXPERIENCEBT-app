@@ -45,6 +45,8 @@ type UseScanStationResult = {
   setZoneId: (value: string) => void;
   direction: 'ENTRY' | 'EXIT';
   setDirection: (value: 'ENTRY' | 'EXIT') => void;
+  zoneId: string;
+  setZoneId: (value: string) => void;
   soundEnabled: boolean;
   setSoundEnabled: (value: boolean) => void;
   online: boolean;
@@ -202,6 +204,7 @@ export function useScanStation(): UseScanStationResult {
   const [station, setStationState] = useState('');
   const [zoneId, setZoneIdState] = useState('');
   const [direction, setDirectionState] = useState<'ENTRY' | 'EXIT'>('ENTRY');
+  const [zoneId, setZoneIdState] = useState('');
   const [soundEnabled, setSoundState] = useState(true);
   const [online, setOnline] = useState(true);
   const [degraded, setDegraded] = useState(false);
@@ -213,6 +216,7 @@ export function useScanStation(): UseScanStationResult {
   const stationRef = useRef(station);
   const zoneIdRef = useRef(zoneId);
   const directionRef = useRef<'ENTRY' | 'EXIT'>(direction);
+  const zoneIdRef = useRef(zoneId);
   const soundRef = useRef(soundEnabled);
   const busyRef = useRef(false);
   directionRef.current = direction;
@@ -228,6 +232,7 @@ export function useScanStation(): UseScanStationResult {
     setZoneIdState(readZoneId());
     setSoundState(readSoundEnabled());
     setDirectionState(readDirection());
+    setZoneIdState(readZoneId());
     setLog(readLog());
     setQueue(readQueue());
     setOnline(typeof navigator === 'undefined' ? true : navigator.onLine);
@@ -270,7 +275,11 @@ export function useScanStation(): UseScanStationResult {
             ...scanBody(
               item.raw,
               item.direction ?? directionRef.current,
+<<<<<<< HEAD
               item.zoneId || zoneIdRef.current,
+=======
+              item.zoneId ?? zoneIdRef.current,
+>>>>>>> cursor/scanner-zone-seed
             ),
             scannedBy: item.station || stationRef.current || 'admin-scanner',
             channel: 'ADMIN',
@@ -338,7 +347,11 @@ export function useScanStation(): UseScanStationResult {
       setBusy(true);
 
       const stationName = stationRef.current.trim() || 'admin-scanner';
+<<<<<<< HEAD
       const activeZoneId = zoneIdRef.current.trim() || undefined;
+=======
+      const activeZoneId = zoneIdRef.current.trim();
+>>>>>>> cursor/scanner-zone-seed
       const started = performance.now();
 
       try {
@@ -453,6 +466,13 @@ export function useScanStation(): UseScanStationResult {
     writeDirection(value);
   }, []);
 
+  const setZoneId = useCallback((value: string) => {
+    const next = value.trim();
+    setZoneIdState(next);
+    zoneIdRef.current = next;
+    writeZoneId(next);
+  }, []);
+
   const setSoundEnabled = useCallback((value: boolean) => {
     setSoundState(value);
     writeSoundEnabled(value);
@@ -476,6 +496,8 @@ export function useScanStation(): UseScanStationResult {
     setZoneId,
     direction,
     setDirection,
+    zoneId,
+    setZoneId,
     soundEnabled,
     setSoundEnabled,
     online,

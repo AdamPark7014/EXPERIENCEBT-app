@@ -67,3 +67,12 @@ export class TicketIdParamDto {
   @MaxLength(64)
   id!: string;
 }
+
+/** Thin list for scanner zone picker. CRUD lives in AccessZonesController (sibling). */
+export class EventZonesParamDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  eventId!: string;
+}

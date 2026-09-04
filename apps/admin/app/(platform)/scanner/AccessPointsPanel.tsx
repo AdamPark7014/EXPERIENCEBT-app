@@ -21,11 +21,18 @@ function toneForShare(percent: number): 'success' | 'accent' | 'warning' | 'neut
 
 /** Puertas / puntos de acceso derivados de tráfico por zona cuando hay datos. */
 export function AccessPointsPanel({ rows, total, loading, available }: Props) {
+  const namedRows = rows.filter((row) => row.key !== 'Sin zona');
+  const displayRows = namedRows.length > 0 ? namedRows : rows;
+  const displayTotal =
+    namedRows.length > 0
+      ? namedRows.reduce((sum, row) => sum + row.value, 0)
+      : total;
+
   return (
     <Card className={styles.panel} padding="md">
       <CardHeader
         title="Puertas y dispositivos"
-        description="Tráfico por punto de acceso en el rango"
+        description="Tráfico por zona / punto de acceso en el rango"
         actions={
           available ? (
             <Badge tone="success" variant="soft" size="sm" dot>
@@ -46,7 +53,7 @@ export function AccessPointsPanel({ rows, total, loading, available }: Props) {
           illustration="inbox"
           size="sm"
         />
-      ) : loading && rows.length === 0 ? (
+      ) : loading && displayRows.length === 0 ? (
         <ul className={styles.doorList} aria-busy="true" aria-label="Cargando puntos de acceso">
           {Array.from({ length: 3 }, (_, i) => (
             <li key={i} className={styles.doorRow}>
@@ -55,7 +62,7 @@ export function AccessPointsPanel({ rows, total, loading, available }: Props) {
             </li>
           ))}
         </ul>
-      ) : rows.length === 0 ? (
+      ) : displayRows.length === 0 ? (
         <EmptyState
           title="Ningún punto reportó tráfico"
           description="Los escaneos exitosos con zona asignada alimentan este panel."
@@ -64,10 +71,10 @@ export function AccessPointsPanel({ rows, total, loading, available }: Props) {
         />
       ) : (
         <ul className={styles.doorList} aria-label="Puntos de acceso">
-          {rows.map((row) => {
+          {displayRows.map((row) => {
             const percent =
               row.percentOfTotal ??
-              (total > 0 ? Math.round((row.value / total) * 1000) / 10 : 0);
+              (displayTotal > 0 ? Math.round((row.value / displayTotal) * 1000) / 10 : 0);
             return (
               <li key={row.key} className={styles.doorRow}>
                 <div className={styles.doorMeta}>

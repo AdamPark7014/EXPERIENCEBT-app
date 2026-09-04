@@ -5,20 +5,21 @@
 - **Rama:** main
 
 ## 3 líneas
-Merges fuertes cursor/* en main + access-zones (más rico). Adam: MP tokens + webhook + smoke. Sin DNS cutover.
+Merges fuertes del pedido Adam en main (MP + panels + wizard + personalize + hydrate + access-zones). Quedan otras ramas `cursor/access-*` / demo / scanner no pedidas ahora. Adam: MP + smoke.
 
 ## Hecho
-- cursor/* pedido: mp-checkout, buyer-ff6a13, deploy-iter, ia-panels, platform-admin, manager-ui, nuevo-cliente, event-personalize, surface-brand-hydrate.
-- B/N/plata experiencebt; PLATFORM_NAV/MANAGER_NAV; wizard; TenantTheme ultra + hydrate `/tenant/current`.
-- Access zones UI/API + scan auth (richer) entraron en el mismo empujón.
+- Pedido mergeado: `mp-checkout-terror`, `buyer-terror-ff6a13`, `deploy-build-iter`, `ia-panels-hubs`, `platform-admin-panels`, `manager-ui-polish`, `nuevo-cliente-wizard`, `event-personalize`, `surface-brand-hydrate`.
+- Prefs: B/N/plata `experiencebt`, PLATFORM_NAV vs MANAGER_NAV, wizard provisioning, access-control richer.
+- Hosts `.com.mx` + admin-preview; **sin** cutover DNS apex/admin/demo/panel.
 
 ## A medias
-- Adam: MP_ACCESS_TOKEN + webhook + smoke checkout terror.
+- Adam: `MP_ACCESS_TOKEN` + webhook + smoke checkout terror.
+- Otras ramas `cursor/*` access/demo/scanner siguen sin mergear (no pedidas en este turno).
 - Rebuild/recreate api cuando Adam diga.
 
 ## Siguiente
 1. Adam MP + smoke.
-2. Recreate según DEPLOY-ITERATE.
+2. Decidir si seguir con `cursor/access-*` restantes o recreate.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME

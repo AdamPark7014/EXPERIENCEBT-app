@@ -22,6 +22,11 @@ export * from './campaigns';
 export * from './channels';
 export * from './crm';
 export * from './events';
+export {
+  useEventAccessZones,
+  type AccessZoneOption,
+  type EventAccessZonesResponse,
+} from './access-zones';
 export * from './fraud';
 export {
   INTEGRATION_CATALOG,

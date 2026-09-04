@@ -1,19 +1,32 @@
 'use client';
 
+<<<<<<< HEAD
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { http } from '../http';
 import { queryKeys } from '../query-keys';
 
 export type AccessZoneRow = {
+=======
+import { useQuery } from '@tanstack/react-query';
+import { http } from '../http';
+import { queryKeys } from '../query-keys';
+
+export type AccessZoneOption = {
+>>>>>>> cursor/scanner-zone-seed
   id: string;
   venueId: string;
   name: string;
   slug: string;
   capacity: number | null;
+<<<<<<< HEAD
   gateLabels: string[];
   createdAt: string;
   updatedAt: string;
   _count?: { scans: number };
+=======
+  createdAt?: string;
+  gateLabels?: string[];
+>>>>>>> cursor/scanner-zone-seed
 };
 
 export type EventAccessZonesResponse = {
@@ -21,6 +34,7 @@ export type EventAccessZonesResponse = {
   eventTitle: string;
   venueId: string;
   venueName: string;
+<<<<<<< HEAD
   zones: AccessZoneRow[];
 };
 
@@ -40,6 +54,12 @@ export function useVenueAccessZones(venueId: string) {
   });
 }
 
+=======
+  zones: AccessZoneOption[];
+};
+
+/** Zones for the venue of an event — scanner picker (GET /access/events/:eventId/zones). */
+>>>>>>> cursor/scanner-zone-seed
 export function useEventAccessZones(eventId: string) {
   return useQuery({
     queryKey: queryKeys.access.eventZones(eventId),
@@ -48,6 +68,7 @@ export function useEventAccessZones(eventId: string) {
     enabled: Boolean(eventId),
   });
 }
+<<<<<<< HEAD
 
 export function useCreateAccessZone(venueId: string) {
   const client = useQueryClient();
@@ -89,3 +110,5 @@ export function useDeleteAccessZone(venueId: string) {
     },
   });
 }
+=======
+>>>>>>> cursor/scanner-zone-seed

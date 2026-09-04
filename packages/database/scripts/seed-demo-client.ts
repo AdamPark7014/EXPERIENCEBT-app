@@ -13,7 +13,11 @@
  *   1 Organization  (FICTI / Tech Capital)    slug: demo
  *   1 TenantTheme   subdomain demo / demo.experiencebt.com.mx
  *   1 Venue         placeholder Puebla        slug: demo-puebla
+<<<<<<< HEAD
  *   2 AccessZone    Acreditación + VIP        helper seed-lib/access-zones
+=======
+ *   2 AccessZone    General + VIP             (como seed.ts marketplace)
+>>>>>>> cursor/scanner-zone-seed
  *   1 Event         acreditación (histórico)  slug: demo-acreditacion
  *   1 Offer         cupo 100, 0 tickets, no a la venta
  *   1 User          PROMOTER only
@@ -52,6 +56,11 @@ const STARTS_AT = new Date('2025-11-14T09:00:00-06:00');
 const ENDS_AT = new Date('2025-11-14T19:00:00-06:00');
 
 const CAPACITY = 100;
+
+const DEMO_ACCESS_ZONES = [
+  { name: 'General', slug: 'general', capacity: Math.floor(CAPACITY / 1.2) },
+  { name: 'VIP', slug: 'vip', capacity: Math.floor(CAPACITY / 8) },
+] as const;
 
 const ADMIN_EMAIL = 'admin@demo.experiencebt.com.mx';
 
@@ -182,10 +191,27 @@ async function main(): Promise<void> {
   });
   console.log(`Venue         ${venue.id} (${venue.slug})`);
 
+<<<<<<< HEAD
   const zones = await upsertDemoAccessZones(prisma, venue.id, DEMO_CLIENT_ZONES);
   console.log(
     `AccessZones   ${zones.map((z) => z.slug).join(', ')} (${zones.length})`,
   );
+=======
+  // 3b. AccessZones (scanner zoneId + trafficByAccessPoint) -------------------
+  for (const zone of DEMO_ACCESS_ZONES) {
+    const row = await prisma.accessZone.upsert({
+      where: { venueId_slug: { venueId: venue.id, slug: zone.slug } },
+      update: { name: zone.name, capacity: zone.capacity },
+      create: {
+        venueId: venue.id,
+        name: zone.name,
+        slug: zone.slug,
+        capacity: zone.capacity,
+      },
+    });
+    console.log(`AccessZone    ${row.name} (${row.slug}) · ${row.id}`);
+  }
+>>>>>>> cursor/scanner-zone-seed
 
   // 4. Evento de acreditación (no boletos de haunt) ---------------------------
   const event = await prisma.event.upsert({
