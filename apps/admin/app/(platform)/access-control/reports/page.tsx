@@ -1,8 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Badge, Button, EmptyState, PageHeader } from '@boletera/ui';
 import { QueryError, QueryLoading } from '@/components/QueryStates';
+import { canOperateAccess } from '@/lib/access-roles';
 import {
   downloadAccessScanReport,
   useAccessScanFilters,
@@ -10,8 +12,8 @@ import {
 } from '@/lib/queries/access-scan-reports';
 import { useSession } from '@/lib/use-session';
 import { useSurfaceBrand } from '@/lib/surface-brand';
-import { downloadBlob } from '../reports/_lib/download';
-import { tenantExportSlug } from '../reports/_lib/format';
+import { downloadBlob } from '../../reports/_lib/download';
+import { tenantExportSlug } from '../../reports/_lib/format';
 import styles from './reports.module.scss';
 
 function toDateInputValue(date: Date): string {
@@ -30,9 +32,17 @@ function endOfDayIso(dateStr: string): string {
 }
 
 export default function AccessScanReportsPage() {
-  const { organizationId } = useSession();
+  const { organizationId, role, status } = useSession();
+  const router = useRouter();
   const brand = useSurfaceBrand();
   const filtersQuery = useAccessScanFilters(organizationId);
+
+  useEffect(() => {
+    if (status !== 'authenticated') return;
+    if (!canOperateAccess(role)) {
+      router.replace('/access/reports');
+    }
+  }, [role, router, status]);
 
   const today = useMemo(() => new Date(), []);
   const defaultFrom = useMemo(() => {
@@ -76,11 +86,15 @@ export default function AccessScanReportsPage() {
     }
   }
 
+  if (status === 'authenticated' && !canOperateAccess(role)) {
+    return null;
+  }
+
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Control de accesos"
-        title="Reportes"
+        eyebrow="Operación · personal interno"
+        title="Reportes de escaneos"
         description="Descarga la bitácora de escaneos (TicketScan): entradas, salidas, OK y denegados. Archivo con slug del tenant."
         breadcrumbs={[
           { label: 'Control de accesos', href: '/access-control' },

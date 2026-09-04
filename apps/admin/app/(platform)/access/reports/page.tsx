@@ -4,6 +4,10 @@ import { useMemo, useState } from 'react';
 import { Badge, Button, EmptyState, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
 import { canOperateAccess } from '@/lib/access-roles';
+import {
+  downloadAccessScanReport,
+  useAccessScanFilters,
+} from '@/lib/queries/access-scan-reports';
 import { useAccessMetrics } from '@/lib/queries/metrics';
 import { useSession } from '@/lib/use-session';
 import { useSurfaceBrand } from '@/lib/surface-brand';
@@ -14,6 +18,7 @@ import {
   formatPercent,
   metricsRangeIso,
   tenantExportFilename,
+  tenantExportSlug,
 } from '../../reports/_lib/format';
 import type { MetricsRangeKey } from '../../reports/_lib/types';
 import styles from './access-reports.module.scss';
@@ -37,6 +42,8 @@ export default function AccessReportsPage() {
   const { organizationId, role } = useSession();
   const brand = useSurfaceBrand();
   const [range, setRange] = useState<MetricsRangeKey>('30d');
+  const [busy, setBusy] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
   const rangeIso = useMemo(() => metricsRangeIso(range), [range]);
 
   const access = useAccessMetrics({
@@ -44,6 +51,7 @@ export default function AccessReportsPage() {
     from: rangeIso.from,
     to: rangeIso.to,
   });
+  const filters = useAccessScanFilters(organizationId);
 
   const data = access.data;
   const ops = canOperateAccess(role);
@@ -63,42 +71,71 @@ export default function AccessReportsPage() {
         percentOfTotal: row.percentOfTotal,
       })) ?? [];
 
-  function downloadReport() {
-    if (!data) return;
-    const headers = ['zona', 'entradas', 'salidas', 'neto', 'pct_entradas', 'dentro_ahora'];
-    const rows =
-      zoneRows.length > 0
-        ? zoneRows.map((r) => [
-            r.label,
-            r.entries,
-            r.exits,
-            r.net,
-            r.percentOfTotal ?? '',
-            '',
-          ])
-        : [
-            [
-              'total',
-              data.entries,
-              data.exits,
-              data.entries - data.exits,
-              100,
-              data.currentlyInside,
-            ],
-          ];
-    // Summary footer so the CSV always carries the three headline KPIs.
-    rows.push([
-      '_resumen',
-      data.entries,
-      data.exits,
-      data.entries - data.exits,
-      '',
-      data.currentlyInside,
-    ]);
-    downloadBlob(
-      tenantExportFilename(brand.dataBrand, 'informe-acceso', range),
-      new Blob([toCsv(headers, rows)], { type: 'text/csv;charset=utf-8' }),
-    );
+  const tenantSlug =
+    filters.data?.tenantSlug || tenantExportSlug(brand.dataBrand);
+
+  async function downloadReport() {
+    if (!organizationId) return;
+    setBusy(true);
+    setDownloadError('');
+    try {
+      const { blob, filename } = await downloadAccessScanReport({
+        organizationId,
+        from: rangeIso.from,
+        to: rangeIso.to,
+        format: 'csv',
+        tenantSlug,
+      });
+      downloadBlob(filename, blob, blob.type || 'text/csv;charset=utf-8');
+    } catch (err) {
+      // Fallback: KPI summary CSV if bitácora API fails mid-rollout.
+      if (data) {
+        const headers = ['zona', 'entradas', 'salidas', 'neto', 'pct_entradas', 'dentro_ahora'];
+        const rows =
+          zoneRows.length > 0
+            ? zoneRows.map((r) => [
+                r.label,
+                r.entries,
+                r.exits,
+                r.net,
+                r.percentOfTotal ?? '',
+                '',
+              ])
+            : [
+                [
+                  'total',
+                  data.entries,
+                  data.exits,
+                  data.entries - data.exits,
+                  100,
+                  data.currentlyInside,
+                ],
+              ];
+        rows.push([
+          '_resumen',
+          data.entries,
+          data.exits,
+          data.entries - data.exits,
+          '',
+          data.currentlyInside,
+        ]);
+        downloadBlob(
+          tenantExportFilename(brand.dataBrand, 'informe-acceso', range),
+          new Blob([toCsv(headers, rows)], { type: 'text/csv;charset=utf-8' }),
+        );
+        setDownloadError(
+          err instanceof Error
+            ? `Bitácora no disponible (${err.message}). Se descargó el resumen KPI.`
+            : 'Bitácora no disponible. Se descargó el resumen KPI.',
+        );
+      } else {
+        setDownloadError(
+          err instanceof Error ? err.message : 'No se pudo descargar el reporte',
+        );
+      }
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -131,10 +168,10 @@ export default function AccessReportsPage() {
           <button
             type="button"
             className={styles.downloadBtn}
-            onClick={downloadReport}
-            disabled={!data || !hasScans}
+            onClick={() => void downloadReport()}
+            disabled={!organizationId || busy || (!hasScans && !data)}
           >
-            Descargar reporte
+            {busy ? 'Preparando…' : 'Descargar reporte'}
           </button>
         </div>
       </header>
@@ -142,15 +179,22 @@ export default function AccessReportsPage() {
       {!ops ? (
         <p className={styles.notice} role="note">
           <strong>Vista de organizador.</strong> Aquí ves conteos y puedes
-          descargar el CSV. No hay escáner, zonas ni acciones que cambien el
-          estado de acceso.
+          descargar el CSV de escaneos. No hay escáner, zonas ni acciones que
+          cambien el estado de acceso.
         </p>
       ) : (
         <p className={styles.notice} role="note">
           <strong>Vista informativa.</strong> Para admitir o denegar en puerta
-          usa el escáner y los hubs de control de acceso del personal interno.
+          usa el escáner. La bitácora filtrable también está en Control de
+          accesos → Reportes.
         </p>
       )}
+
+      {downloadError ? (
+        <p className={styles.notice} role="status">
+          {downloadError}
+        </p>
+      ) : null}
 
       {access.isLoading && !data ? (
         <div className={styles.kpiGrid} aria-busy="true" role="status">
@@ -260,7 +304,7 @@ export default function AccessReportsPage() {
 
           <p className={styles.footerNote}>
             Generado {new Date(data.generatedAt).toLocaleString('es-MX')} · CSV
-            tenant-aware ({brand.dataBrand})
+            tenant-aware ({tenantSlug})
             {access.isFetching ? ' · actualizando…' : null}
           </p>
 

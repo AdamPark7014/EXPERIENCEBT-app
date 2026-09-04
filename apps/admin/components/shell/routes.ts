@@ -28,6 +28,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   payouts: 'Liquidaciones',
   fraud: 'Antifraude',
   scanner: 'Escáner',
+  access: 'Acceso',
   'access-control': 'Control de accesos',
   zones: 'Zonas',
   validations: 'Validaciones',

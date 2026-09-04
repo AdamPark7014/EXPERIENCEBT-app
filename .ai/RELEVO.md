@@ -5,23 +5,22 @@
 - **Rama:** cursor/access-analytics-reports
 
 ## 3 líneas
-Reportes descargables de escaneos (TicketScan) en CSV/XLSX bajo Control de accesos → Reportes, con filtros y nombre tenant-aware (`casa-del-terror` / `demo`). Convive con WIP paralelo de informes agregados en `/access/reports` (promotor) y métricas de asistencia ya rescatadas.
+Promotor solo ve información de acceso + CSV (`/access/reports`); sin escáner/zonas/forzar entrada. Staff interno conserva `/scanner` + `/access-control`. Bitácora TicketScan export API lista.
 
 ## Hecho
-- API: `GET /access/reports/filters` + `GET /access/reports/scans?format=csv|xlsx` (timestamp, direction, ticket_code, buyer, zone, device, OK/DENY, reason).
-- XLSX sin exceljs (`access-scan-xlsx.ts`); slugs `casa-del-terror` / `demo`.
-- Admin: `/access-control/reports` (PageHeader B/N/plata, filtros, CTA Descargar) + hub `/access-control`.
-- Nav: grupo Control de accesos (Escáner + Reportes); catálogo de ventas enlaza bitácora.
+- `/access/reports` (y alias `/sales/access-reports`): KPIs entradas/salidas/dentro + Descargar reporte (CSV bitácora; fallback resumen KPI).
+- Nav/command palette: PROMOTER sin Escáner; ítem «Informes de acceso». Redirect PROMOTER desde `/scanner` y `/access-control*`.
+- AttendanceSection / AccessPanel: empty states sin CTA de escáner para roles info-only.
+- API `GET /access/reports/scans|filters` (CSV/XLSX) con roles PROMOTER lectura; POST scan sin PROMOTER.
+- Hub interno `/access-control` + reportes filtrables ops.
 
 ## A medias
-- WIP paralelo en la misma rama: `/access/reports` (KPIs agregados promotor), `access-roles`, tweaks AccessPanel/AttendanceSection/scanner — no reescrito.
-- Jest no instalado en este worktree; tests unitarios del export quedan en árbol para cuando haya deps.
-- Merges main: platform-admin / manager-ui / nuevo-cliente / etc. siguen fuera.
+- Merge a main cuando Adam apruebe (coordinar siblings access-* y RBAC nav).
+- Smoke visual manager.terror / demo con rol PROMOTER vs ADMIN.
 
 ## Siguiente
-1. Smoke: escáner → TicketScan → Descargar CSV/XLSX en `/access-control/reports`.
-2. Coordinar merge con zonas/dispositivos/validaciones + informes promotor.
-3. Adam: MP / recreate api cuando toque.
+1. Review/merge `cursor/access-analytics-reports`.
+2. Adam: MP tokens + webhook; **no DNS cutover**.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME

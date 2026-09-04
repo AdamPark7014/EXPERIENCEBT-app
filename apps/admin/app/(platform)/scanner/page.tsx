@@ -195,6 +195,10 @@ export default function ScannerPage() {
         ? 'Degradado — reintentos activos'
         : 'En línea';
 
+  if (status === 'authenticated' && !canOperateAccess(role)) {
+    return null;
+  }
+
   return (
     <div className={`${styles.page} ${highVis ? styles.highVis : ''}`}>
       <PageHeader

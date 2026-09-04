@@ -112,10 +112,6 @@ const NAV_GROUPS: readonly NavGroupDef[] = [
   },
 ];
 
-function flattenNavItems(): NavItemDef[] {
-  return NAV_GROUPS.flatMap((group) => [...group.items]);
-}
-
 function isNavItemActive(pathname: string, item: NavItemDef): boolean {
   const match = item.match ?? 'prefix';
   if (match === 'exact') return pathname === item.href;
