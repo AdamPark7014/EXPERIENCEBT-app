@@ -6,10 +6,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  Currency,
   EventCategory,
   EventSeriesKind,
   EventSeriesStatus,
+  EventStatus,
   OrgType,
+  PosTerminalStatus,
   Prisma,
   UserRole,
   type PayoutStatus,
@@ -937,7 +940,7 @@ export class AdminService {
 
   /**
    * Platform operators: orgs that already have a TenantTheme (event hosts).
-   * SUPER_ADMIN / ADMIN only — gated at the controller.
+   * SUPER_ADMIN only — gated at the controller.
    */
   async listPlatformClients() {
     const root = PLATFORM_EVENT_ROOT;
@@ -947,23 +950,102 @@ export class AdminService {
       select: PLATFORM_ORG_SELECT,
     });
 
-    return rows.map((organization) => {
-      const slug = organization.tenantTheme?.subdomain ?? organization.slug;
-      const theme = organization.tenantTheme;
-      return {
-        organization,
-        hosts: eventHostnames(slug, root),
-        brand: surfaceBrandFromTheme({
-          name: organization.name,
-          slug,
-          wordmark: theme?.wordmark,
-          supportEmail: theme?.supportEmail ?? organization.email,
-          logoUrl: theme?.logoUrl ?? organization.logoUrl,
-          primaryColor: theme?.primaryColor,
-          accentColor: theme?.accentColor,
-        }),
-      };
+    return rows.map((organization) => this.toPlatformClientRow(organization, root));
+  }
+
+  async getPlatformClient(orgId: string) {
+    const organization = await this.prisma.organization.findUnique({
+      where: { id: orgId },
+      select: PLATFORM_ORG_SELECT,
     });
+    if (!organization?.tenantTheme) {
+      throw new NotFoundException('Platform client not found');
+    }
+    return this.toPlatformClientRow(organization);
+  }
+
+  async updatePlatformClient(orgId: string, data: UpdatePlatformClientDto) {
+    const existing = await this.prisma.organization.findUnique({
+      where: { id: orgId },
+      select: { id: true, name: true, email: true, tenantTheme: { select: { id: true } } },
+    });
+    if (!existing?.tenantTheme) {
+      throw new NotFoundException('Platform client not found');
+    }
+
+    const orgPatch: Prisma.OrganizationUpdateInput = {};
+    if (data.name !== undefined) orgPatch.name = data.name.trim();
+    if (data.email !== undefined) orgPatch.email = data.email.trim().toLowerCase();
+    if (data.country !== undefined) orgPatch.country = data.country.trim().toUpperCase();
+    if (data.logoUrl !== undefined) orgPatch.logoUrl = data.logoUrl;
+
+    const themePatch = this.themeFieldsFromDto(data);
+    if (Object.keys(orgPatch).length === 0 && Object.keys(themePatch).length === 0) {
+      throw new BadRequestException('No updatable fields provided');
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      if (Object.keys(orgPatch).length > 0) {
+        await tx.organization.update({ where: { id: orgId }, data: orgPatch });
+      }
+      if (Object.keys(themePatch).length > 0) {
+        await tx.tenantTheme.update({
+          where: { organizationId: orgId },
+          data: themePatch,
+        });
+      }
+    });
+
+    await this.audit.log({
+      action: 'PLATFORM_CLIENT_UPDATED',
+      entityType: 'Organization',
+      entityId: orgId,
+      organizationId: orgId,
+      userId: this.tenant.current().userId,
+      metadata: {
+        org: orgPatch as Prisma.InputJsonValue,
+        theme: themePatch as Prisma.InputJsonValue,
+      },
+    });
+
+    return this.getPlatformClient(orgId);
+  }
+
+  /**
+   * Delete a bootstrap client that has no events and no orders.
+   * Cascades TenantTheme; org users are detached (SetNull).
+   */
+  async deletePlatformClient(orgId: string) {
+    const organization = await this.prisma.organization.findUnique({
+      where: { id: orgId },
+      select: {
+        id: true,
+        slug: true,
+        tenantTheme: { select: { id: true } },
+        _count: { select: { events: true, orders: true } },
+      },
+    });
+    if (!organization?.tenantTheme) {
+      throw new NotFoundException('Platform client not found');
+    }
+    if (organization._count.events > 0 || organization._count.orders > 0) {
+      throw new BadRequestException(
+        'Cannot delete client with events or orders; archive manually instead',
+      );
+    }
+
+    await this.prisma.organization.delete({ where: { id: orgId } });
+
+    await this.audit.log({
+      action: 'PLATFORM_CLIENT_DELETED',
+      entityType: 'Organization',
+      entityId: orgId,
+      organizationId: orgId,
+      userId: this.tenant.current().userId,
+      metadata: { slug: organization.slug },
+    });
+
+    return { ok: true as const, id: orgId };
   }
 
   /**
@@ -990,10 +1072,15 @@ export class AdminService {
     const primaryColor = data.primaryColor ?? DEFAULT_CLIENT_BRAND.primaryColor;
     const secondaryColor = data.secondaryColor ?? DEFAULT_CLIENT_BRAND.secondaryColor;
     const accentColor = data.accentColor ?? DEFAULT_CLIENT_BRAND.accentColor;
-    const wordmark = (data.wordmark?.trim() || data.name.trim()).toUpperCase();
+    const displayName = data.displayName?.trim() || data.name.trim();
+    const wordmark = (data.wordmark?.trim() || displayName).toUpperCase();
     const supportEmail = (data.supportEmail ?? data.email).trim().toLowerCase();
     const logoUrl = data.logoUrl?.trim() || null;
     const createShell = data.createEventShell !== false;
+    const featureFlags =
+      data.featureFlags !== undefined
+        ? (data.featureFlags as Prisma.InputJsonValue)
+        : undefined;
 
     const existingOrg = await this.prisma.organization.findUnique({
       where: { slug },
@@ -1067,8 +1154,22 @@ export class AdminService {
               secondaryColor,
               accentColor,
               logoUrl,
+              wordmarkLogoUrl: data.wordmarkLogoUrl?.trim() || null,
+              displayName,
               wordmark,
               supportEmail,
+              panelTitle: data.panelTitle?.trim() || null,
+              boxofficeTitle: data.boxofficeTitle?.trim() || null,
+              adminSubtitle: data.adminSubtitle?.trim() || null,
+              boxofficeSubtitle: data.boxofficeSubtitle?.trim() || null,
+              description: data.description?.trim() || null,
+              emailPlaceholder: data.emailPlaceholder?.trim() || null,
+              footerTemplate: data.footerTemplate?.trim() || null,
+              dataBrand: data.dataBrand?.trim().toLowerCase() || slug,
+              themeColor: data.themeColor?.trim() || accentColor,
+              printHeader: data.printHeader?.trim() || wordmark,
+              printTagline: data.printTagline?.trim() || displayName.toUpperCase(),
+              ...(featureFlags !== undefined ? { featureFlags } : {}),
             },
           },
         },
@@ -1174,15 +1275,7 @@ export class AdminService {
       hetznerIpHint: HETZNER_IP_HINT,
     });
 
-    const brand = surfaceBrandFromTheme({
-      name: result.organization.name,
-      slug,
-      wordmark,
-      supportEmail,
-      logoUrl,
-      primaryColor,
-      accentColor,
-    });
+    const brand = this.brandFromOrgTheme(result.organization);
 
     await this.audit.log({
       action: 'PLATFORM_CLIENT_CREATED',
@@ -1212,6 +1305,91 @@ export class AdminService {
         markdown: opsKit.markdown,
       },
     };
+  }
+
+  private toPlatformClientRow(
+    organization: Prisma.OrganizationGetPayload<{ select: typeof PLATFORM_ORG_SELECT }>,
+    root = PLATFORM_EVENT_ROOT,
+  ) {
+    const slug = organization.tenantTheme?.subdomain ?? organization.slug;
+    return {
+      organization,
+      hosts: eventHostnames(slug, root),
+      brand: this.brandFromOrgTheme(organization),
+    };
+  }
+
+  private brandFromOrgTheme(
+    organization: Prisma.OrganizationGetPayload<{ select: typeof PLATFORM_ORG_SELECT }>,
+  ) {
+    const theme = organization.tenantTheme;
+    const slug = theme?.subdomain ?? organization.slug;
+    return surfaceBrandFromTheme({
+      name: theme?.displayName || organization.name,
+      slug,
+      wordmark: theme?.wordmark,
+      supportEmail: theme?.supportEmail ?? organization.email,
+      logoUrl: theme?.logoUrl ?? organization.logoUrl,
+      wordmarkLogoUrl: theme?.wordmarkLogoUrl,
+      primaryColor: theme?.primaryColor,
+      accentColor: theme?.accentColor,
+      themeColor: theme?.themeColor,
+      panelTitle: theme?.panelTitle,
+      boxofficeTitle: theme?.boxofficeTitle,
+      adminSubtitle: theme?.adminSubtitle,
+      boxofficeSubtitle: theme?.boxofficeSubtitle,
+      description: theme?.description,
+      emailPlaceholder: theme?.emailPlaceholder,
+      footerTemplate: theme?.footerTemplate,
+      dataBrand: theme?.dataBrand,
+      printHeader: theme?.printHeader,
+      printTagline: theme?.printTagline,
+      featureFlags: theme?.featureFlags,
+    });
+  }
+
+  /** Pick defined personalization fields from branding / platform-client DTOs. */
+  private themeFieldsFromDto(
+    data: UpdateBrandingDto | UpdatePlatformClientDto,
+  ): Prisma.TenantThemeUpdateInput {
+    const patch: Prisma.TenantThemeUpdateInput = {};
+    const assign = <K extends keyof typeof data>(
+      key: K,
+      target: keyof Prisma.TenantThemeUpdateInput = key as keyof Prisma.TenantThemeUpdateInput,
+    ) => {
+      const value = data[key];
+      if (value !== undefined) {
+        (patch as Record<string, unknown>)[target as string] = value;
+      }
+    };
+
+    assign('primaryColor');
+    assign('secondaryColor');
+    assign('accentColor');
+    assign('logoUrl');
+    assign('faviconUrl');
+    assign('wordmarkLogoUrl');
+    assign('displayName');
+    assign('wordmark');
+    assign('supportEmail');
+    assign('panelTitle');
+    assign('boxofficeTitle');
+    assign('adminSubtitle');
+    assign('boxofficeSubtitle');
+    assign('description');
+    assign('emailPlaceholder');
+    assign('footerTemplate');
+    assign('dataBrand');
+    assign('themeColor');
+    assign('printHeader');
+    assign('printTagline');
+    if ('subdomain' in data && data.subdomain !== undefined) {
+      patch.subdomain = data.subdomain;
+    }
+    if (data.featureFlags !== undefined) {
+      patch.featureFlags = data.featureFlags as Prisma.InputJsonValue;
+    }
+    return patch;
   }
 
   private async requirePayout(

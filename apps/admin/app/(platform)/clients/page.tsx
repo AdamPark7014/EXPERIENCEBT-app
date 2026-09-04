@@ -19,7 +19,7 @@ import {
 import { useSession } from '@/lib/use-session';
 import styles from './clients.module.scss';
 
-const PLATFORM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
+const PLATFORM_ROLES = new Set(['SUPER_ADMIN']);
 
 function formatWhen(value: string | null | undefined): string {
   if (!value) return '—';

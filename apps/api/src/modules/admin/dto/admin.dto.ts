@@ -388,6 +388,53 @@ export class PlatformClientInviteDto {
   lastName?: string;
 }
 
+/**
+ * Optional N draft slot events under the EventSeries shell.
+ * Inventory tickets are NOT minted — use seed template / scheduling for full GA.
+ */
+export class PlatformClientSlotStubsDto {
+  @ApiProperty({ description: 'How many draft slot events to create', maximum: 48 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(48)
+  count!: number;
+
+  @ApiPropertyOptional({ default: 32, description: 'GA capacity per slot (seed-terror default)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(5000)
+  capacity?: number;
+
+  @ApiPropertyOptional({ default: 180, description: 'Base price MXN (seed-terror default)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(100000)
+  basePrice?: number;
+
+  @ApiPropertyOptional({ default: 45 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(5)
+  @Max(24 * 60)
+  durationMinutes?: number;
+
+  @ApiPropertyOptional({
+    description: 'First slot local start `YYYY-MM-DDTHH:mm` (America/Mexico_City assumed)',
+    example: '2026-10-10T19:00',
+  })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+  startLocal?: string;
+}
+
 /** Platform operator: create a promoter org + theme + optional invite/shell. */
 export class CreatePlatformClientDto {
   @ApiProperty()
@@ -576,6 +623,33 @@ export class CreatePlatformClientDto {
   invite?: PlatformClientInviteDto;
 
   @ApiPropertyOptional({
+    description:
+      'Create TAQUILLA cashier stub(s). Defaults to true when invite is set; false otherwise.',
+  })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  createCashierStubs?: boolean;
+
+  @ApiPropertyOptional({
+    type: [PlatformClientInviteDto],
+    description: 'Explicit cashier emails (else taquilla@{slug}.{root})',
+  })
+  @IsOptional()
+  @ValidateNested({ each: true })
+  @Type(() => PlatformClientInviteDto)
+  cashiers?: PlatformClientInviteDto[];
+
+  @ApiPropertyOptional({
+    default: true,
+    description: 'Create draft Venue skeleton (always recommended)',
+  })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  createVenue?: boolean;
+
+  @ApiPropertyOptional({
     default: true,
     description: 'Create draft Venue + EventSeries shell for the organizer',
   })
@@ -583,6 +657,16 @@ export class CreatePlatformClientDto {
   @Type(() => Boolean)
   @IsBoolean()
   createEventShell?: boolean;
+
+  @ApiPropertyOptional({
+    type: PlatformClientSlotStubsDto,
+    description:
+      'Optional N DRAFT slot events + General offer (no tickets). Requires createEventShell.',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PlatformClientSlotStubsDto)
+  slotStubs?: PlatformClientSlotStubsDto;
 }
 
 /** Platform operator: patch org profile + TenantTheme personalization. */

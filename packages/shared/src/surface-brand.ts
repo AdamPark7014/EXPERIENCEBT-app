@@ -114,7 +114,14 @@ export function formatBrandFooter(brand: SurfaceBrand, year = new Date().getFull
 
 /**
  * Build chrome copy from TenantTheme / org fields (platform "Nuevo cliente").
- * Hardcoded terror/pumpkin packs still win via resolveSurfaceBrand(slug).
+ *
+ * Bridge:
+ * - Hardcoded terror/pumpkin packs remain the offline/default path via
+ *   `resolveSurfaceBrand(slug)` / `resolveSurfaceBrandFromHost(host)`.
+ * - When TenantTheme personalization is loaded (GET /tenant/current or
+ *   platform client CRUD), call `surfaceBrandFromTheme(...)` — or
+ *   `resolveSurfaceBrandWithTheme(slug, theme)` to prefer DB overrides
+ *   while keeping preset fallbacks for missing fields.
  */
 export type ThemeBrandInput = {
   name: string;
@@ -122,42 +129,104 @@ export type ThemeBrandInput = {
   wordmark?: string | null;
   supportEmail?: string | null;
   logoUrl?: string | null;
+  wordmarkLogoUrl?: string | null;
   primaryColor?: string | null;
   accentColor?: string | null;
+  themeColor?: string | null;
+  panelTitle?: string | null;
+  boxofficeTitle?: string | null;
+  adminSubtitle?: string | null;
+  boxofficeSubtitle?: string | null;
+  description?: string | null;
   emailPlaceholder?: string | null;
+  footerTemplate?: string | null;
+  dataBrand?: string | null;
+  printHeader?: string | null;
+  printTagline?: string | null;
+  featureFlags?: unknown;
 };
 
 export type ThemeDrivenBrand = Omit<SurfaceBrand, 'id' | 'dataBrand'> & {
   id: string;
   dataBrand: string;
   logoUrl: string | null;
+  wordmarkLogoUrl: string | null;
+  featureFlags: Record<string, unknown>;
 };
+
+function asFlagMap(value: unknown): Record<string, unknown> {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  return {};
+}
 
 export function surfaceBrandFromTheme(input: ThemeBrandInput): ThemeDrivenBrand {
   const name = input.name.trim() || 'Cliente';
   const wordmark = (input.wordmark?.trim() || name).toUpperCase();
   const supportEmail =
     input.supportEmail?.trim().toLowerCase() || 'hola@experiencebt.com.mx';
-  const themeColor = input.accentColor?.trim() || input.primaryColor?.trim() || '#0a0a0a';
+  const themeColor =
+    input.themeColor?.trim() ||
+    input.accentColor?.trim() ||
+    input.primaryColor?.trim() ||
+    '#0a0a0a';
   const slug = normalizeSlug(input.slug) || 'client';
+  const dataBrand = normalizeSlug(input.dataBrand) || slug;
 
   return {
     id: slug,
     name,
     wordmark,
-    adminSubtitle: 'Panel del organizador',
-    boxofficeSubtitle: 'Taquilla',
-    panelTitle: `${name} · Panel`,
-    boxofficeTitle: `${name} · Taquilla`,
-    description: `Panel y taquilla — ${name}`,
+    adminSubtitle: input.adminSubtitle?.trim() || 'Panel del organizador',
+    boxofficeSubtitle: input.boxofficeSubtitle?.trim() || 'Taquilla',
+    panelTitle: input.panelTitle?.trim() || `${name} · Panel`,
+    boxofficeTitle: input.boxofficeTitle?.trim() || `${name} · Taquilla`,
+    description: input.description?.trim() || `Panel y taquilla — ${name}`,
     emailPlaceholder: input.emailPlaceholder?.trim() || supportEmail,
     supportEmail,
-    footer: `© {year} ${name} · ExperienceBT`,
-    dataBrand: slug,
+    footer: input.footerTemplate?.trim() || `© {year} ${name} · ExperienceBT`,
+    dataBrand,
     themeColor,
-    printHeader: wordmark,
-    printTagline: name.toUpperCase(),
+    printHeader: input.printHeader?.trim() || wordmark,
+    printTagline: input.printTagline?.trim() || name.toUpperCase(),
     logoUrl: input.logoUrl?.trim() || null,
+    wordmarkLogoUrl: input.wordmarkLogoUrl?.trim() || null,
+    featureFlags: asFlagMap(input.featureFlags),
+  };
+}
+
+/**
+ * Prefer TenantTheme personalization when present; otherwise slug presets.
+ * Partial theme rows still inherit missing chrome copy from the preset.
+ */
+export function resolveSurfaceBrandWithTheme(
+  tenantSlug: string | null | undefined,
+  theme?: ThemeBrandInput | null,
+): ThemeDrivenBrand {
+  const base = resolveSurfaceBrand(tenantSlug);
+  if (!theme) {
+    return {
+      ...base,
+      logoUrl: null,
+      wordmarkLogoUrl: null,
+      featureFlags: {},
+    };
+  }
+  const fromTheme = surfaceBrandFromTheme({
+    ...theme,
+    name: theme.name || base.name,
+    slug: theme.slug || tenantSlug || base.id,
+  });
+  return {
+    ...base,
+    ...fromTheme,
+    // Keep preset SurfaceBrandId when dataBrand was not customized.
+    id: theme.dataBrand?.trim() ? fromTheme.id : base.id,
+    dataBrand: theme.dataBrand?.trim() ? fromTheme.dataBrand : base.dataBrand,
+    logoUrl: fromTheme.logoUrl,
+    wordmarkLogoUrl: fromTheme.wordmarkLogoUrl,
+    featureFlags: fromTheme.featureFlags,
   };
 }
 

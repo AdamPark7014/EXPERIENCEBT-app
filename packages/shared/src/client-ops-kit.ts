@@ -28,6 +28,10 @@ export type ClientOpsKit = {
   root: string;
   hosts: ReturnType<typeof eventHostnames>;
   dnsChecklist: string[];
+  /** Explicit CORS reminder for API env (never auto-applied). */
+  corsNote: string;
+  /** Ordered next steps for Adam (DNS → Traefik labels → CORS → smoke). */
+  nextSteps: string[];
   traefikLabelsSnippet: string;
   markdown: string;
 };
@@ -40,6 +44,10 @@ export function buildClientOpsKit(input: ClientOpsKitInput): ClientOpsKit {
   const hosts = eventHostnames(slug, root);
   const safeSlug = slug.replace(/[^a-z0-9-]/g, '-') || 'client';
 
+  const corsNote =
+    `Añadir a CORS_ORIGIN del API (sin quitar terror): ` +
+    `https://${hosts.storefront},https://${hosts.boxoffice},https://${hosts.manager}`;
+
   const dnsChecklist = [
     `Crear A record: ${hosts.storefront} → ${ip} (Hetzner Traefik)`,
     `Crear A record: ${hosts.boxoffice} → ${ip}`,
@@ -48,7 +56,17 @@ export function buildClientOpsKit(input: ClientOpsKitInput): ClientOpsKit {
     'NO reiniciar Traefik de producción ni tocar ACME de nexara/acrobat.',
     `Tras DNS propagado: pegar labels Traefik (snippet abajo) en el compose del stack EBT y recrear solo los servicios EBT afectados.`,
     `Certs: primer up con certresolver=${resolver}; tras smoke OK cambiar a letsencrypt (prod) solo en hosts de este cliente.`,
+    corsNote,
     'GoDaddy / Traefik / secrets MP: los aplica Adam a mano — este wizard no los toca.',
+  ];
+
+  const nextSteps = [
+    `1. DNS A → ${ip} para ${hosts.storefront}, ${hosts.boxoffice}, ${hosts.manager}`,
+    '2. Pegar labels Traefik (staging) y recrear solo servicios EBT — NO reiniciar Traefik global',
+    `3. ${corsNote}`,
+    '4. Smoke HTTPS en los tres hosts; luego certresolver=letsencrypt solo en este cliente',
+    '5. Entregar temp passwords / reset URLs al organizador (una sola vez)',
+    '6. NO cutover de apex / admin / demo / panel',
   ];
 
   const traefikLabelsSnippet = [
@@ -78,7 +96,7 @@ export function buildClientOpsKit(input: ClientOpsKitInput): ClientOpsKit {
     `- "traefik.http.routers.ebt-manager-${safeSlug}.tls.certresolver=${resolver}"`,
     '',
     `# CORS / URLs (añadir a env del API, no reemplazar terror):`,
-    `# CORS_ORIGIN+=https://${hosts.storefront},https://${hosts.boxoffice},https://${hosts.manager}`,
+    `# ${corsNote}`,
   ].join('\n');
 
   const markdown = [
@@ -89,8 +107,14 @@ export function buildClientOpsKit(input: ClientOpsKitInput): ClientOpsKit {
     `- Taquilla: \`${hosts.boxoffice}\``,
     `- Manager: \`${hosts.manager}\``,
     '',
+    '## Next steps',
+    ...nextSteps.map((line) => `- ${line}`),
+    '',
     '## DNS checklist',
     ...dnsChecklist.map((line) => `- ${line}`),
+    '',
+    '## CORS',
+    corsNote,
     '',
     '## Traefik compose labels (copy-paste)',
     '```yaml',
@@ -100,5 +124,5 @@ export function buildClientOpsKit(input: ClientOpsKitInput): ClientOpsKit {
     '_Generado por el wizard Nuevo cliente. No muta GoDaddy ni Traefik._',
   ].join('\n');
 
-  return { root, hosts, dnsChecklist, traefikLabelsSnippet, markdown };
+  return { root, hosts, dnsChecklist, corsNote, nextSteps, traefikLabelsSnippet, markdown };
 }

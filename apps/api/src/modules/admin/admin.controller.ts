@@ -1,8 +1,10 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
+  Patch,
   Post,
   Put,
   Query,
@@ -27,10 +29,12 @@ import {
   CreateVenueDto,
   OrderIdParamDto,
   PayoutIdParamDto,
+  PlatformClientOrgParamDto,
   ProcessPayoutDto,
   RefundOrderDto,
   SuggestLayoutDto,
   UpdateBrandingDto,
+  UpdatePlatformClientDto,
 } from './dto/admin.dto';
 
 type AuthedRequest = { user: AuthenticatedUser };
@@ -235,17 +239,17 @@ export class AdminController {
   }
 
   @Get('platform/clients')
-  @Roles('ADMIN', 'SUPER_ADMIN')
+  @Roles('SUPER_ADMIN')
   @Permissions('tenant:manage')
   @ApiOperation({
-    summary: 'List promoter organizations with event hostnames (platform operators)',
+    summary: 'List promoter organizations with event hostnames (platform SUPER_ADMIN)',
   })
   listPlatformClients() {
     return this.admin.listPlatformClients();
   }
 
   @Post('platform/clients')
-  @Roles('ADMIN', 'SUPER_ADMIN')
+  @Roles('SUPER_ADMIN')
   @Permissions('tenant:manage')
   @ApiOperation({
     summary:
@@ -253,5 +257,34 @@ export class AdminController {
   })
   createPlatformClient(@Body() body: CreatePlatformClientDto) {
     return this.admin.createPlatformClient(body);
+  }
+
+  @Get('platform/clients/:orgId')
+  @Roles('SUPER_ADMIN')
+  @Permissions('tenant:manage')
+  @ApiOperation({ summary: 'Get one platform client (org + theme + hosts + brand)' })
+  getPlatformClient(@Param() params: PlatformClientOrgParamDto) {
+    return this.admin.getPlatformClient(params.orgId);
+  }
+
+  @Patch('platform/clients/:orgId')
+  @Roles('SUPER_ADMIN')
+  @Permissions('tenant:manage')
+  @ApiOperation({ summary: 'Update platform client org + TenantTheme personalization' })
+  updatePlatformClient(
+    @Param() params: PlatformClientOrgParamDto,
+    @Body() body: UpdatePlatformClientDto,
+  ) {
+    return this.admin.updatePlatformClient(params.orgId, body);
+  }
+
+  @Delete('platform/clients/:orgId')
+  @Roles('SUPER_ADMIN')
+  @Permissions('tenant:manage')
+  @ApiOperation({
+    summary: 'Delete empty bootstrap client (no events/orders). No DNS cutover.',
+  })
+  deletePlatformClient(@Param() params: PlatformClientOrgParamDto) {
+    return this.admin.deletePlatformClient(params.orgId);
   }
 }
