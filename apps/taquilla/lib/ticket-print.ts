@@ -1,25 +1,87 @@
 /**
- * Boleto térmico Pumpkin Zone — formato arte 80 × 148 mm (8 × 14,8 cm).
+ * Boleto térmico ESC/POS — rollo Epson 80 mm (ancho útil ~72 mm / 42 cols).
  *
- * Papel: rollo Epson “80 mm” (79,5 ± 0,5 mm). Ancho útil ~72 mm / 42 cols Font A.
- * Alto: variable por corte; el layout apunta a ~148 mm por persona (ahorro de papel).
+ * Stock profesional 5"×8" (Chrome / PDF) vive en `ticket-face-print.ts` y
+ * `TicketPdfService` — no mezclar con este layout de corte térmico.
  *
- * Estructura alineada al PDF de diseño:
- *   marca → tagline → FECHA / HORARIO / LUGAR → acceso → LOC → QR BLT → folio
+ * Estructura:
+ *   marca → tagline → FECHA / HORARIO / LUGAR → NOMBRE → acceso → LOC → QR BLT → folio
  *
  * El QR lleva el código durable `BLT-…` (mismo que PDA / PDF / correo).
- * Ver docs/research/BOLETO-TERMICO-EPSON.md
  */
 
 import { escpos, padBetween, padCenter } from './escpos';
 import type { PosReceipt } from './pos/types';
 import { resolveSurfaceBrand } from '@boletera/shared';
 
+export {
+  TICKET_FACE_HEIGHT_IN,
+  TICKET_FACE_WIDTH_IN,
+  printTicketFacesChrome,
+  ticketFaceStyles,
+  type TicketFaceInput,
+} from './ticket-face-print';
+
 /** Columnas Font A en papel 80 mm (Epson TM). */
 export const TICKET_COLS = 42;
 
 /** Módulo QR: 5 ≈ legible PDA y cabe en el alto 148 mm. */
 const QR_MODULE = 5;
+
+/** Envuelve texto en líneas ≤ cols (sin cortar a mitad de palabra cuando cabe). */
+export function wrapTicketLines(text: string, cols = TICKET_COLS): string[] {
+  const raw = text.replace(/\s+/g, ' ').trim();
+  if (!raw) return [''];
+  const words = raw.split(' ');
+  const lines: string[] = [];
+  let cur = '';
+  for (const word of words) {
+    if (word.length > cols) {
+      if (cur) {
+        lines.push(cur);
+        cur = '';
+      }
+      for (let i = 0; i < word.length; i += cols) {
+        lines.push(word.slice(i, i + cols));
+      }
+      continue;
+    }
+    const next = cur ? `${cur} ${word}` : word;
+    if (next.length <= cols) {
+      cur = next;
+    } else {
+      if (cur) lines.push(cur);
+      cur = word;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+function emitLines(
+  b: ReturnType<typeof escpos>,
+  fb: string[],
+  lines: string[],
+  opts?: { bold?: boolean },
+) {
+  for (const ln of lines) {
+    if (opts?.bold) b.bold(true);
+    b.line(ln);
+    if (opts?.bold) b.bold(false);
+    fb.push(ln);
+  }
+}
+
+/** Una etiqueta + valor, envueltos a TICKET_COLS (sin `.slice` que corte el nombre). */
+function emitLabeled(
+  b: ReturnType<typeof escpos>,
+  fb: string[],
+  label: string,
+  value: string,
+  opts?: { bold?: boolean },
+) {
+  emitLines(b, fb, wrapTicketLines(`${label}${value}`, TICKET_COLS), opts);
+}
 
 export type TicketPrintOptions = {
   reprint?: boolean;
@@ -97,6 +159,7 @@ export function buildTicketsJob(
   const fecha = formatFecha(receipt.eventStartsAt, receipt.eventEndsAt);
   const horario = formatHorario(receipt.eventStartsAt, receipt.eventEndsAt, receipt.hoursLabel);
   const lugar = (receipt.venueLabel || '').trim().toUpperCase() || 'SEDE POR CONFIRMAR';
+  const nombre = (receipt.buyerName || '').trim().toUpperCase() || 'SIN NOMBRE';
   const saleWhen = formatSaleWhen(receipt.timestamp);
   const folioShort = (receipt.receiptNumber || localizador || '—').replace(/^RCP-/i, '');
 
@@ -124,31 +187,22 @@ export function buildTicketsJob(
     );
     dashed(b, fallback);
 
-    // —— Datos del evento ——
-    b.align('left')
-      .bold(true)
-      .line(`FECHA: ${fecha}`.slice(0, TICKET_COLS))
-      .bold(false);
-    fallback.push(`FECHA: ${fecha}`.slice(0, TICKET_COLS));
+    // —— Datos del evento (wrap, sin corte a TICKET_COLS) ——
+    b.align('left');
+    emitLabeled(b, fallback, 'FECHA: ', fecha, { bold: true });
+    dashed(b, fallback);
+    emitLabeled(b, fallback, 'HORARIO: ', horario, { bold: true });
+    dashed(b, fallback);
+    emitLabeled(b, fallback, 'LUGAR: ', lugar, { bold: true });
+    dashed(b, fallback);
+    emitLabeled(b, fallback, 'NOMBRE: ', nombre, { bold: true });
     dashed(b, fallback);
 
-    b.bold(true).line(`HORARIO: ${horario}`.slice(0, TICKET_COLS)).bold(false);
-    fallback.push(`HORARIO: ${horario}`.slice(0, TICKET_COLS));
-    dashed(b, fallback);
-
-    b.bold(true).line(`LUGAR: ${lugar}`.slice(0, TICKET_COLS)).bold(false);
-    fallback.push(`LUGAR: ${lugar}`.slice(0, TICKET_COLS));
-    dashed(b, fallback);
-
-    b.bold(true)
-      .line(`ACCESO: ${acceso}`.slice(0, TICKET_COLS))
-      .bold(false)
-      .line(`BOLETO ${nOfM}`.slice(0, TICKET_COLS));
-    fallback.push(`ACCESO: ${acceso}`.slice(0, TICKET_COLS), `BOLETO ${nOfM}`);
+    emitLabeled(b, fallback, 'ACCESO: ', acceso, { bold: true });
+    emitLines(b, fallback, [`BOLETO ${nOfM}`]);
 
     if (localizador) {
-      b.bold(true).line(`LOC: ${localizador}`.slice(0, TICKET_COLS)).bold(false);
-      fallback.push(`LOC: ${localizador}`.slice(0, TICKET_COLS));
+      emitLabeled(b, fallback, 'LOC: ', localizador, { bold: true });
     }
     dashed(b, fallback);
 

@@ -90,6 +90,7 @@ export {
   getLastReceipt,
   fetchReceipt,
   printReceipt,
+  printReceiptFace5x8,
 } from './pos/receipt';
 
 export {

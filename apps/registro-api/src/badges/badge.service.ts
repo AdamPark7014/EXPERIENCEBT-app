@@ -30,6 +30,26 @@ const BADGE_COLORS = {
   estudiante: '#1E6AE9',
 } as const;
 
+/**
+ * Print stock: "5 de ancho × 8 de largo" → **5 in wide × 8 in tall** (portrait).
+ * PDFKit points @ 72 dpi → `[360, 576]`. Same face as boleto TicketPdfService.
+ */
+export const BADGE_FACE_WIDTH_IN = 5;
+export const BADGE_FACE_HEIGHT_IN = 8;
+const PT = 72;
+const BADGE_PAGE_SIZE: [number, number] = [
+  BADGE_FACE_WIDTH_IN * PT,
+  BADGE_FACE_HEIGHT_IN * PT,
+];
+const BADGE_MARGIN = 28;
+/** Centered QR — scannable, fits one face with large nombre (~1.8"). */
+const BADGE_QR_SIZE = 130;
+
+/** Print chrome: negro / plata — kind color stays for screen/email only. */
+const INK = '#0a0a0a';
+const MUTED = '#3d3d3d';
+const PLATA = '#8a8a8a';
+
 /** Sanitized cartel filename (legacy: `backend/GALA DE ESTELLAS.png`). */
 export const BADGE_CARTEL_FILENAME = 'gala-de-estrellas.png';
 
@@ -37,6 +57,26 @@ function dataUrlToBuffer(dataUrl: string): Buffer {
   const comma = dataUrl.indexOf(',');
   const b64 = comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl;
   return Buffer.from(b64, 'base64');
+}
+
+/** Truncate to a single line that fits `maxWidth` (PDFKit ellipsis). */
+function ellipsizeLine(
+  doc: InstanceType<typeof PDFDocument>,
+  text: string,
+  maxWidth: number,
+): string {
+  const raw = text.trim().replace(/\s+/g, ' ');
+  if (!raw || doc.widthOfString(raw) <= maxWidth) return raw;
+  const ell = '…';
+  let lo = 0;
+  let hi = raw.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    const candidate = `${raw.slice(0, mid).trimEnd()}${ell}`;
+    if (doc.widthOfString(candidate) <= maxWidth) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo <= 0 ? ell : `${raw.slice(0, lo).trimEnd()}${ell}`;
 }
 
 /**
@@ -74,7 +114,7 @@ export class BadgeService {
       errorCorrectionLevel: 'M',
       margin: 1,
       width: 280,
-      color: { dark: '#111111', light: '#FFFFFF' },
+      color: { dark: INK, light: '#FFFFFF' },
     });
 
     const color = this.colorForKind(input.kind);
@@ -93,9 +133,9 @@ export class BadgeService {
   }
 
   /**
-   * PDF gafete (cartel + name + QR). Used as optional Brevo attachment;
-   * HTML email stays primary. Cartel path mirrors legacy Flask
-   * `backend/GALA DE ESTELLAS.png`.
+   * PDF gafete one face on 5×8 stock. Used as optional Brevo attachment;
+   * HTML email stays primary. Brand/folio secondary; nombre + QR dominate.
+   * Large cartel is skipped so the face never clips.
    */
   async generateSimplePdf(
     input: BadgeInput,
@@ -104,12 +144,12 @@ export class BadgeService {
     const badge = preview ?? (await this.generatePreview(input));
     const qrPng = dataUrlToBuffer(badge.qrDataUrl);
     const subtitle = [badge.cargo, badge.empresa].filter(Boolean).join(' · ');
-    const cartelPath = resolveBadgeAssetPath(BADGE_CARTEL_FILENAME);
+    const contentW = BADGE_PAGE_SIZE[0] - BADGE_MARGIN * 2;
 
     return new Promise<Buffer>((resolve, reject) => {
       const doc = new PDFDocument({
-        size: [420, 560],
-        margin: 40,
+        size: BADGE_PAGE_SIZE,
+        margin: BADGE_MARGIN,
         info: { Title: `Gafete — ${badge.nombre}`, Author: 'GABOR' },
       });
       const chunks: Buffer[] = [];
@@ -117,87 +157,102 @@ export class BadgeService {
       doc.on('end', () => resolve(Buffer.concat(chunks)));
       doc.on('error', reject);
 
-      let cursorY = 36;
-      let drewCartel = false;
+      // Outer plata rule
+      doc
+        .strokeColor(PLATA)
+        .lineWidth(1)
+        .rect(
+          BADGE_MARGIN * 0.45,
+          BADGE_MARGIN * 0.45,
+          BADGE_PAGE_SIZE[0] - BADGE_MARGIN * 0.9,
+          BADGE_PAGE_SIZE[1] - BADGE_MARGIN * 0.9,
+        )
+        .stroke();
 
-      if (cartelPath) {
-        try {
-          const cartelWidth = 340;
-          const cartelHeight = 242; // ~legacy aspect (2321×1654)
-          const cartelX = (doc.page.width - cartelWidth) / 2;
-          doc.image(cartelPath, cartelX, cursorY, {
-            fit: [cartelWidth, cartelHeight],
-            align: 'center',
-            valign: 'center',
-          });
-          cursorY += cartelHeight + 16;
-          drewCartel = true;
-        } catch {
-          // Fall through to text brand if cartel cannot be embedded.
-        }
-      }
+      let y = BADGE_MARGIN;
 
-      if (!drewCartel) {
-        doc
-          .fillColor('#111111')
-          .font('Helvetica-Bold')
-          .fontSize(22)
-          .text('GABOR', 40, cursorY, {
-            align: 'center',
-            width: doc.page.width - 80,
-          });
-        cursorY = doc.y + 8;
-      }
+      // Brand — secondary
+      doc
+        .fillColor(INK)
+        .font('Helvetica-Bold')
+        .fontSize(12)
+        .text('GABOR', BADGE_MARGIN, y, { width: contentW, align: 'center' });
+      y = doc.y + 2;
+      doc
+        .font('Helvetica')
+        .fontSize(8)
+        .fillColor(PLATA)
+        .text(String(badge.kind).toUpperCase(), BADGE_MARGIN, y, {
+          width: contentW,
+          align: 'center',
+        });
+      y = doc.y + 10;
 
       doc
-        .fillColor(badge.color)
-        .font('Helvetica-Bold')
-        .fontSize(11)
-        .text(String(badge.kind).toUpperCase(), 40, cursorY, {
-          align: 'center',
-          width: doc.page.width - 80,
-        });
+        .strokeColor(PLATA)
+        .lineWidth(0.75)
+        .moveTo(BADGE_MARGIN, y)
+        .lineTo(BADGE_MARGIN + contentW, y)
+        .stroke();
+      y += 16;
 
-      cursorY = doc.y + 12;
-      doc
-        .fillColor('#111111')
-        .font('Helvetica-Bold')
-        .fontSize(16)
-        .text(badge.nombre, 40, cursorY, {
-          align: 'center',
-          width: doc.page.width - 80,
-        });
+      // Nombre — primary, large, truncated (max ~2 lines)
+      doc.font('Helvetica').fontSize(8).fillColor(PLATA);
+      doc.text('NOMBRE', BADGE_MARGIN, y, { width: contentW, align: 'center' });
+      y = doc.y + 4;
+      const nameSize = 26;
+      const nameMaxH = nameSize * 2.35;
+      doc.fillColor(INK).font('Helvetica-Bold').fontSize(nameSize);
+      doc.text(badge.nombre.trim() || '—', BADGE_MARGIN, y, {
+        width: contentW,
+        align: 'center',
+        height: nameMaxH,
+        ellipsis: true,
+        lineGap: 2,
+      });
+      y = Math.min(doc.y, y + nameMaxH) + 8;
 
       if (subtitle) {
-        doc.moveDown(0.35);
-        doc
-          .fillColor('#555555')
-          .font('Helvetica')
-          .fontSize(11)
-          .text(subtitle, { align: 'center' });
+        doc.font('Helvetica').fontSize(10).fillColor(MUTED);
+        const line = ellipsizeLine(doc, subtitle, contentW);
+        doc.text(line, BADGE_MARGIN, y, { width: contentW, align: 'center' });
+        y = doc.y + 12;
+      } else {
+        y += 6;
       }
 
-      doc.moveDown(0.8);
-      const qrSize = drewCartel ? 140 : 180;
-      const qrX = (doc.page.width - qrSize) / 2;
-      const maxQrY = doc.page.height - 56 - qrSize;
-      const qrY = Math.min(doc.y, maxQrY);
+      // QR centered — reserve footer band so nothing clips
+      const footerBand = 52;
+      const qrSize = BADGE_QR_SIZE;
+      const maxQrY = BADGE_PAGE_SIZE[1] - BADGE_MARGIN - footerBand - qrSize;
+      const qrY = Math.min(Math.max(y, BADGE_MARGIN + 120), maxQrY);
+      const qrX = BADGE_MARGIN + (contentW - qrSize) / 2;
       doc.image(qrPng, qrX, qrY, { width: qrSize, height: qrSize });
 
+      // Folio — secondary, pinned bottom
+      const folioY = BADGE_PAGE_SIZE[1] - BADGE_MARGIN - 28;
       doc
-        .fillColor('#777777')
+        .strokeColor(PLATA)
+        .lineWidth(0.75)
+        .moveTo(BADGE_MARGIN, folioY)
+        .lineTo(BADGE_MARGIN + contentW, folioY)
+        .stroke();
+      doc
+        .fillColor(PLATA)
         .font('Helvetica')
-        .fontSize(9)
-        .text(`Folio: ${input.uuid}`, 40, doc.page.height - 48, {
-          width: doc.page.width - 80,
+        .fontSize(8)
+        .text(`Folio: ${input.uuid}`, BADGE_MARGIN, folioY + 8, {
+          width: contentW,
           align: 'center',
+          height: 14,
+          ellipsis: true,
         });
 
       doc.end();
     });
   }
 
-  /** Simple SVG badge card (text + QR image). */
+  /** SVG preview of the 5×8 face (screen/email); chrome B/N/plata. */
   buildSvg(meta: BadgePreview): string {
     const escape = (value: string) =>
       value
@@ -207,20 +262,35 @@ export class BadgeService {
         .replace(/"/g, '&quot;');
 
     const subtitle = [meta.cargo, meta.empresa].filter(Boolean).join(' · ');
+    const rawNombre = (meta.nombre.trim() || '—').replace(/\s+/g, ' ');
+    const nombreDisplay =
+      rawNombre.length > 28 ? `${rawNombre.slice(0, 27)}…` : rawNombre;
+    const subtitleDisplay =
+      subtitle && subtitle.length > 42 ? `${subtitle.slice(0, 41)}…` : subtitle;
+    const nombre = escape(nombreDisplay);
+    const kind = escape(String(meta.kind).toUpperCase());
+    const w = BADGE_PAGE_SIZE[0];
+    const h = BADGE_PAGE_SIZE[1];
+    const qr = BADGE_QR_SIZE;
+    const qrX = (w - qr) / 2;
+    const qrY = 250;
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="420" height="260" viewBox="0 0 420 260">
-  <rect width="420" height="260" rx="16" fill="#ffffff" stroke="${meta.color}" stroke-width="4"/>
-  <rect x="0" y="0" width="12" height="260" fill="${meta.color}"/>
-  <text x="36" y="48" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#111">${escape(meta.nombre)}</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+  <rect width="${w}" height="${h}" fill="#ffffff" stroke="${PLATA}" stroke-width="2"/>
+  <text x="${w / 2}" y="48" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="${INK}">GABOR</text>
+  <text x="${w / 2}" y="66" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" letter-spacing="1.2" fill="${PLATA}">${kind}</text>
+  <line x1="28" y1="78" x2="${w - 28}" y2="78" stroke="${PLATA}" stroke-width="0.75"/>
+  <text x="${w / 2}" y="100" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" fill="${PLATA}">NOMBRE</text>
+  <text x="${w / 2}" y="132" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="${INK}">${nombre}</text>
   ${
-    subtitle
-      ? `<text x="36" y="78" font-family="Arial, sans-serif" font-size="14" fill="#555">${escape(subtitle)}</text>`
+    subtitleDisplay
+      ? `<text x="${w / 2}" y="168" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="${MUTED}">${escape(subtitleDisplay)}</text>`
       : ''
   }
-  <text x="36" y="108" font-family="Arial, sans-serif" font-size="12" fill="${meta.color}" font-weight="600">${escape(String(meta.kind).toUpperCase())}</text>
-  <image href="${meta.qrDataUrl}" x="250" y="40" width="140" height="140"/>
-  <text x="36" y="230" font-family="Arial, sans-serif" font-size="11" fill="#777">GABOR · Boleto digital</text>
+  <image href="${meta.qrDataUrl}" x="${qrX}" y="${qrY}" width="${qr}" height="${qr}"/>
+  <line x1="28" y1="${h - 44}" x2="${w - 28}" y2="${h - 44}" stroke="${PLATA}" stroke-width="0.75"/>
+  <text x="${w / 2}" y="${h - 26}" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" fill="${PLATA}">GABOR · Gafete 5×8</text>
 </svg>`;
   }
 }

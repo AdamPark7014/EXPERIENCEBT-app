@@ -910,6 +910,7 @@ export class OrdersService {
             startsAt: true,
             endsAt: true,
             organizationId: true,
+            organization: { select: { slug: true } },
             venue: { select: { name: true, city: true, address: true } },
           },
         },
@@ -1060,12 +1061,20 @@ export class OrdersService {
         seatNumber: t.seatNumber,
       })),
     );
+    const venue = order.event.venue;
+    const venueLabel = venue
+      ? [venue.name, venue.city].filter(Boolean).join(' · ')
+      : null;
     return this.ticketPdf.buildPdfBuffer({
       eventTitle: order.event.title,
       publicId: order.publicId,
       buyerName: order.buyerName,
       eventId: order.eventId,
       tickets,
+      tenantSlug: order.event.organization?.slug,
+      startsAt: order.event.startsAt,
+      endsAt: order.event.endsAt,
+      venueLabel,
     });
   }
 
