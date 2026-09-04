@@ -146,6 +146,8 @@ function PlatformShellInner({ children }: PlatformShellProps) {
     pathname === '/scanner/mobile' || pathname.startsWith('/scanner/mobile/');
   const scannerStation =
     !scannerKiosk && (pathname === '/scanner' || pathname.startsWith('/scanner/'));
+  // Flask panel.experiencebt iframes Nest with ?embed=1 (chrome-less).
+  const embedMode = searchParams.get('embed') === '1';
 
   if (status === 'loading') {
     return <ShellLoading />;
@@ -153,6 +155,16 @@ function PlatformShellInner({ children }: PlatformShellProps) {
 
   if (status !== 'authenticated') {
     return null;
+  }
+
+  if (embedMode) {
+    return (
+      <div className={styles.shell} data-embed="1">
+        <main id="contenido-principal" className={styles.main} tabIndex={-1}>
+          {children}
+        </main>
+      </div>
+    );
   }
 
   return (

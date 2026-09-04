@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { decodeSessionToken } from '@/lib/session';
 import { http } from '@/lib/http';
 import { useSession } from '@/lib/use-session';
@@ -29,8 +29,17 @@ function homeForRole(role: string | null | undefined, homeHref: string): string 
   return role?.toUpperCase() === 'SCANNER' ? '/scanner' : homeHref;
 }
 
+/** Safe same-origin relative path for post-login redirect (embed hub, etc.). */
+function safeNextPath(raw: string | null): string | null {
+  if (!raw) return null;
+  if (!raw.startsWith('/') || raw.startsWith('//')) return null;
+  if (raw.startsWith('/login')) return null;
+  return raw;
+}
+
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const brand = useSurfaceBrand();
   const { homeHref } = useAdminSurface();
   const { status, refresh, setToken, role } = useSession();
@@ -39,6 +48,7 @@ export default function LoginPage() {
   const passwordErrorId = useId();
   const emailRef = useRef<HTMLInputElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
+  const nextPath = safeNextPath(searchParams.get('next'));
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -52,9 +62,9 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (status === 'authenticated') {
-      router.replace(homeForRole(role, homeHref));
+      router.replace(nextPath ?? homeForRole(role, homeHref));
     }
-  }, [homeHref, router, status, role]);
+  }, [homeHref, nextPath, router, status, role]);
 
   useEffect(() => {
     if (error) errorRef.current?.focus();
@@ -100,7 +110,7 @@ export default function LoginPage() {
       if (accessToken) setToken(accessToken);
       await refresh();
       const decoded = decodeSessionToken(accessToken ?? '');
-      router.push(homeForRole(decoded?.user.role, homeHref));
+      router.push(nextPath ?? homeForRole(decoded?.user.role, homeHref));
     } catch (err) {
       setError(
         authErrorMessage(err, 'Credenciales inválidas. Verifica tu email y contraseña.'),

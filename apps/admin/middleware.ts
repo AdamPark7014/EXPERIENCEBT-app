@@ -55,6 +55,33 @@ function roleFromCookie(req: NextRequest): string | null {
   }
 }
 
+/** Allow Flask panel.experiencebt to iframe Nest access modules (demo tenant). */
+function withPanelFrameAncestors(res: NextResponse): NextResponse {
+  res.headers.set(
+    'Content-Security-Policy',
+    "frame-ancestors 'self' https://panel.experiencebt.com.mx https://panel.experiencebt.com",
+  );
+  // Prefer CSP frame-ancestors; strip legacy DENY if an edge set it.
+  res.headers.delete('X-Frame-Options');
+  return res;
+}
+
+function isEmbeddablePath(pathname: string): boolean {
+  if (pathname === '/embed' || pathname.startsWith('/embed/')) return true;
+  if (pathname === '/login' || pathname.startsWith('/login/')) return true;
+  if (
+    pathname === '/scanner' ||
+    pathname.startsWith('/scanner/') ||
+    pathname === '/access-zones' ||
+    pathname.startsWith('/access-zones/') ||
+    pathname === '/access/reports' ||
+    pathname.startsWith('/access/reports/')
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function middleware(req: NextRequest) {
   const host = readHost(req);
   const parsed = parseExperienceHost(host);
@@ -63,6 +90,10 @@ export function middleware(req: NextRequest) {
   requestHeaders.set('x-ebt-tenant', parsed.tenantSlug ?? '');
 
   const pathname = req.nextUrl.pathname;
+  const isEmbedRoute =
+    pathname === '/embed' || pathname.startsWith('/embed/');
+  const embedRequested =
+    req.nextUrl.searchParams.get('embed') === '1' || isEmbedRoute;
   const role = roleFromCookie(req);
   // manager.terror + manager.demo (event_manager): PROMOTER off ops paths.
   if (
@@ -73,11 +104,19 @@ export function middleware(req: NextRequest) {
     const url = req.nextUrl.clone();
     url.pathname = '/access/reports';
     url.searchParams.set('notice', 'access-ops-internal');
-    return NextResponse.redirect(url, 302);
+    if (embedRequested) url.searchParams.set('embed', '1');
+    return withPanelFrameAncestors(NextResponse.redirect(url, 302));
   }
 
+  const finish = (res: NextResponse) => {
+    if (isEmbedRoute || (embedRequested && isEmbeddablePath(pathname))) {
+      return withPanelFrameAncestors(res);
+    }
+    return res;
+  };
+
   if (isLocalDev(parsed.hostname)) {
-    return NextResponse.next({ request: { headers: requestHeaders } });
+    return finish(NextResponse.next({ request: { headers: requestHeaders } }));
   }
 
   // Belt-and-suspenders: parser maps admin-preview → platform_admin; also allow by hostname prefix.
@@ -89,7 +128,7 @@ export function middleware(req: NextRequest) {
     parsed.surface === 'legacy_demo' ||
     parsed.surface === 'legacy_panel'
   ) {
-    return NextResponse.next({ request: { headers: requestHeaders } });
+    return finish(NextResponse.next({ request: { headers: requestHeaders } }));
   }
 
   if (parsed.surface === 'event_boxoffice') {

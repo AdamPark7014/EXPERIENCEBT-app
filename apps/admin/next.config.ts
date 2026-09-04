@@ -44,6 +44,17 @@ const nextConfig: NextConfig = {
         source: '/:path*',
         headers: [{ key: 'Permissions-Policy', value: 'wake-lock=(self)' }],
       },
+      // Flask panel.experiencebt may iframe Nest access modules (demo tenant).
+      {
+        source: '/embed/:path*',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value:
+              "frame-ancestors 'self' https://panel.experiencebt.com.mx https://panel.experiencebt.com",
+          },
+        ],
+      },
     ];
   },
 };
