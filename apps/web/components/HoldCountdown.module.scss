@@ -64,3 +64,32 @@
     color: #991b1b;
   }
 }
+
+:global(html[data-brand='terror']) {
+  .wrap {
+    background: #111111;
+    border-color: rgba(192, 192, 192, 0.28);
+  }
+
+  .label,
+  .hint {
+    color: #a1a1aa;
+  }
+
+  .time {
+    color: #f4f4f5;
+  }
+
+  .urgent {
+    border-color: rgba(232, 232, 232, 0.45);
+    background: rgba(192, 192, 192, 0.12);
+
+    .time {
+      color: #e8e8e8;
+    }
+
+    .label {
+      color: #c0c0c0;
+    }
+  }
+}

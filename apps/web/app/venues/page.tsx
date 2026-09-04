@@ -1,37 +1,47 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
 import { Breadcrumbs } from '@/components/storefront/Breadcrumbs';
 import { JsonLd } from '@/components/storefront/JsonLd';
 import { apiCachedSafe, REVALIDATE } from '@/lib/api';
+import { resolveEventConfig } from '@/lib/event-config';
 import { categoryLabel, plural } from '@/lib/format';
-import { canonical, SITE_NAME, type JsonLdObject } from '@/lib/seo';
+import { canonical, resolveSiteName, type JsonLdObject } from '@/lib/seo';
 import type { DiscoveryFacets, VenueListItem } from '@/lib/storefront-types';
 import styles from '../hub.module.scss';
 
 const TITLE = 'Recintos y arenas';
-const DESCRIPTION =
-  'Sede oficial de Pumpkin Zone.';
 const PATH = '/venues';
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  openGraph: {
+async function tenantSlugFromRequest(): Promise<string | null> {
+  const headerList = await headers();
+  return headerList.get('x-ebt-tenant') || process.env.NEXT_PUBLIC_EVENT_SLUG || null;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const tenantSlug = await tenantSlugFromRequest();
+  const siteName = resolveSiteName(tenantSlug);
+  const description = `Sede oficial de ${siteName}.`;
+  return {
     title: TITLE,
-    description: DESCRIPTION,
-    url: canonical(PATH),
-    type: 'website',
-    locale: 'es_MX',
-    siteName: SITE_NAME,
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: TITLE,
-    description: DESCRIPTION,
-  },
-  alternates: { canonical: canonical(PATH) },
-};
+    description,
+    openGraph: {
+      title: TITLE,
+      description,
+      url: canonical(PATH),
+      type: 'website',
+      locale: 'es_MX',
+      siteName,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: TITLE,
+      description,
+    },
+    alternates: { canonical: canonical(PATH) },
+  };
+}
 
 function venuesListJsonLd(venues: readonly VenueListItem[]): JsonLdObject {
   return {
@@ -49,6 +59,8 @@ function venuesListJsonLd(venues: readonly VenueListItem[]): JsonLdObject {
 }
 
 export default async function VenuesPage() {
+  const tenantSlug = await tenantSlugFromRequest();
+  const event = resolveEventConfig(tenantSlug);
   const [venuesRaw, facets] = await Promise.all([
     apiCachedSafe<VenueListItem[]>(
       '/discovery/venues?limit=40',
@@ -69,7 +81,7 @@ export default async function VenuesPage() {
 
   return (
     <>
-      <SiteHeader theme="dark" />
+      <SiteHeader theme="dark" brandName={event.name} />
       <main className={styles.page}>
         <Breadcrumbs trail={trail} />
         {venues.length > 0 && <JsonLd data={venuesListJsonLd(venues)} />}

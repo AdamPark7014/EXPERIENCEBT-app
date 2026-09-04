@@ -1,16 +1,19 @@
-/*
- * Compra — inherits --pz-* from <html> (brands.scss / globals :root).
- * Do not re-declare accent hex here; silver brands remap at token root.
- */
+/* Página de compra propia — mismo lenguaje visual del home (--pz-*). */
 
 .root {
+  --pz-night: #0b0709;
+  --pz-soot: #141013;
+  --pz-panel: #1c1417;
+  --pz-hairline: rgba(255, 214, 170, 0.14);
+  --pz-pumpkin: #ff6a13;
+  --pz-candle: #ffb454;
+  --pz-bone: #f5efe6;
+  --pz-dim: #b3a89e;
+  --pz-moss: #9db85c;
+
   min-height: 100vh;
   background:
-    radial-gradient(
-      90% 40% at 50% 0%,
-      rgba(var(--pz-accent-rgb), 0.1),
-      transparent 65%
-    ),
+    radial-gradient(90% 40% at 50% 0%, rgba(255, 106, 19, 0.1), transparent 65%),
     var(--pz-night);
   color: var(--pz-bone);
   --buybar-height: 0px;
@@ -19,6 +22,23 @@
   @media (max-width: 900px) {
     --buybar-height: 7.5rem;
   }
+}
+
+/* Casa del Terror: plata, sin naranja Pumpkin (html[data-brand] viene del layout). */
+:global(html[data-brand='terror']) .root {
+  --pz-night: #050505;
+  --pz-soot: #0a0a0a;
+  --pz-panel: #111111;
+  --pz-hairline: rgba(192, 192, 192, 0.22);
+  --pz-pumpkin: #c0c0c0;
+  --pz-candle: #e8e8e8;
+  --pz-bone: #f4f4f5;
+  --pz-dim: #a1a1aa;
+  --pz-moss: #d4d4d8;
+
+  background:
+    radial-gradient(90% 40% at 50% 0%, rgba(192, 192, 192, 0.08), transparent 65%),
+    var(--pz-night);
 }
 
 .shell {
@@ -100,28 +120,40 @@
   padding: 0.8rem 1.6rem;
   border-radius: var(--radius-pill);
   background: var(--pz-pumpkin);
-  color: var(--pz-on-accent);
+  color: #1a0d05;
   font-weight: 700;
   text-decoration: none;
+}
+
+:global(html[data-brand='terror']) .emptyCta {
+  color: #0a0a0a;
 }
 
 /* Aviso de venta online por abrir: informa sin parecer error. */
 .notice {
   margin: 0 0 1.5rem;
   padding: 1.1rem 1.4rem;
-  border: 1px solid rgba(var(--pz-accent-rgb), 0.3);
+  border: 1px solid rgba(255, 180, 84, 0.3);
   border-radius: 14px;
-  background: rgba(var(--pz-accent-rgb), 0.09);
+  background: rgba(255, 106, 19, 0.09);
 
   h2 {
     margin: 0 0 0.3rem;
     font-size: 1.1rem;
-    color: var(--pz-bone);
+    color: #f5efe6;
   }
 
   p {
     margin: 0;
-    color: var(--pz-dim);
+    color: #b3a89e;
     line-height: 1.55;
   }
+}
+
+:global(html[data-brand='terror']) .notice {
+  border-color: rgba(192, 192, 192, 0.35);
+  background: rgba(192, 192, 192, 0.08);
+
+  h2 { color: #f4f4f5; }
+  p { color: #a1a1aa; }
 }

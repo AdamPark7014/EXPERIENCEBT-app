@@ -15,7 +15,38 @@
  *                       Cae a BANORTE_RETURN_URL por compatibilidad.
  *   API_PUBLIC_URL      Base pública de la API para notification_url.
  *   MP_STATEMENT        Texto en el estado de cuenta (máx. 16 chars).
+ *                       Si falta: terror → CASA DEL TERROR; pumpkin explícito
+ *                       → PUMPKIN ZONE; resto / unset → EXPERIENCEBT.
  */
+
+function defaultStatementDescriptor(): string {
+  const fromEnv = (process.env.MP_STATEMENT ?? '').trim();
+  if (fromEnv) return fromEnv.slice(0, 16);
+
+  const tenant = (
+    process.env.DEMO_TENANT_SLUG ||
+    process.env.EVENT_SLUG ||
+    process.env.NEXT_PUBLIC_EVENT_SLUG ||
+    ''
+  )
+    .trim()
+    .toLowerCase();
+
+  if (tenant === 'terror' || tenant.startsWith('terror-')) {
+    return 'CASA DEL TERROR'.slice(0, 16);
+  }
+  if (
+    tenant === 'pumpkin' ||
+    tenant === 'pumpkin-zone' ||
+    tenant.startsWith('pumpkin-') ||
+    tenant.startsWith('pumpkin_')
+  ) {
+    return 'PUMPKIN ZONE';
+  }
+  // Sin tenant / desconocido: neutro — nunca asumir Pumpkin en terror.
+  return 'EXPERIENCEBT';
+}
+
 export type MercadoPagoConfig = {
   accessToken: string;
   webhookSecret: string;
@@ -44,7 +75,7 @@ export function getMercadoPagoConfig(): MercadoPagoConfig {
     webhookSecret: (process.env.MP_WEBHOOK_SECRET ?? '').trim(),
     webUrl,
     apiUrl,
-    statementDescriptor: (process.env.MP_STATEMENT ?? 'EXPERIENCEBT TERROR').slice(0, 16),
+    statementDescriptor: defaultStatementDescriptor(),
     isConfigured: accessToken.length > 0,
     isTest: accessToken.startsWith('TEST-'),
   };

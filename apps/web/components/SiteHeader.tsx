@@ -2,15 +2,19 @@
 
 import Link from 'next/link';
 import { PumpkinMark } from '@boletera/ui';
+import {
+  resolveSurfaceBrand,
+  resolveSurfaceBrandFromHost,
+  type SurfaceBrand,
+} from '@boletera/shared';
 import { Suspense, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { getStoredUser, getToken } from '@/lib/auth';
-import { resolveEventConfig } from '@/lib/event-config';
 import styles from './SiteHeader.module.scss';
 
 type SiteHeaderProps = {
   theme?: 'light' | 'dark';
-  /** Marca visible; si no se pasa, usa NEXT_PUBLIC_EVENT_SLUG / default. */
+  /** Marca visible; si no se pasa, se resuelve desde Host / surface-brand. */
   brandName?: string;
 };
 
@@ -21,6 +25,10 @@ const navItems: { href: string; label: string }[] = [
   { href: '/boletos', label: 'Comprar' },
   { href: '/ayuda', label: 'Ayuda' },
 ];
+
+function defaultSurfaceBrand(): SurfaceBrand {
+  return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
+}
 
 export function SiteHeader(props: SiteHeaderProps) {
   return (
@@ -36,10 +44,13 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
   const [name, setName] = useState('');
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const event = resolveEventConfig(process.env.NEXT_PUBLIC_EVENT_SLUG);
-  const brand = brandName ?? event.name;
-  const showPumpkinMark =
-    event.brand === 'pumpkin' && brand.toLowerCase().includes('pumpkin');
+  const [surface, setSurface] = useState<SurfaceBrand>(defaultSurfaceBrand);
+  const brand = brandName ?? surface.name;
+  const showPumpkinMark = surface.id === 'pumpkin';
+
+  useEffect(() => {
+    setSurface(resolveSurfaceBrandFromHost(window.location.host));
+  }, []);
 
   useEffect(() => {
     const user = getStoredUser();
@@ -61,6 +72,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
       className={`${styles.header} ${effectiveTheme === 'dark' ? styles.dark : ''} ${
         scrolled ? styles.scrolled : ''
       } ${theme === 'dark' && !scrolled ? styles.overHero : ''}`}
+      data-brand={surface.id}
     >
       <div className={styles.inner}>
         <Link href="/" className={styles.brand} aria-label={`${brand} inicio`}>

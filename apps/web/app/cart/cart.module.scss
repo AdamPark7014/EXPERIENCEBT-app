@@ -198,6 +198,45 @@ $paper: #0b0709;
   }
 }
 
+:global(html[data-brand='terror']) {
+  .shell {
+    background:
+      radial-gradient(110% 70% at 100% -5%, rgba(192, 192, 192, 0.07), transparent 55%),
+      linear-gradient(180deg, #050505 0%, #0a0a0a 50%, #050505 100%);
+    color: #f4f4f5;
+  }
+
+  .primary,
+  .primaryWide {
+    background: linear-gradient(180deg, #e8e8e8, #c0c0c0 55%, #a8a8a8);
+    color: #0a0a0a;
+
+    &:hover {
+      background: #a8a8a8;
+    }
+  }
+
+  .card,
+  .summary,
+  .ghost {
+    background: #111111;
+    border-color: rgba(192, 192, 192, 0.22);
+  }
+
+  .ghost:hover {
+    border-color: #c0c0c0;
+  }
+
+  .eyebrow {
+    color: #a1a1aa;
+  }
+
+  .emptyArt span {
+    border-color: rgba(192, 192, 192, 0.4);
+    background: linear-gradient(160deg, rgba(192, 192, 192, 0.14), transparent);
+  }
+}
+
 .primaryWide {
   width: 100%;
   margin-top: 0.35rem;

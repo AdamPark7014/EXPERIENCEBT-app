@@ -1,37 +1,47 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
 import { Breadcrumbs } from '@/components/storefront/Breadcrumbs';
 import { JsonLd } from '@/components/storefront/JsonLd';
 import { apiCachedSafe, REVALIDATE } from '@/lib/api';
+import { resolveEventConfig } from '@/lib/event-config';
 import { categoryLabel, plural } from '@/lib/format';
-import { canonical, SITE_NAME, type JsonLdObject } from '@/lib/seo';
+import { canonical, resolveSiteName, type JsonLdObject } from '@/lib/seo';
 import type { DiscoveryFacets } from '@/lib/storefront-types';
 import styles from '../hub.module.scss';
 
 const TITLE = 'Eventos por ciudad';
-const DESCRIPTION =
-  'Boletos oficiales de Pumpkin Zone.';
 const PATH = '/ciudades';
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  openGraph: {
+async function tenantSlugFromRequest(): Promise<string | null> {
+  const headerList = await headers();
+  return headerList.get('x-ebt-tenant') || process.env.NEXT_PUBLIC_EVENT_SLUG || null;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const tenantSlug = await tenantSlugFromRequest();
+  const siteName = resolveSiteName(tenantSlug);
+  const description = `Boletos oficiales de ${siteName}.`;
+  return {
     title: TITLE,
-    description: DESCRIPTION,
-    url: canonical(PATH),
-    type: 'website',
-    locale: 'es_MX',
-    siteName: SITE_NAME,
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: TITLE,
-    description: DESCRIPTION,
-  },
-  alternates: { canonical: canonical(PATH) },
-};
+    description,
+    openGraph: {
+      title: TITLE,
+      description,
+      url: canonical(PATH),
+      type: 'website',
+      locale: 'es_MX',
+      siteName,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: TITLE,
+      description,
+    },
+    alternates: { canonical: canonical(PATH) },
+  };
+}
 
 function citiesListJsonLd(
   cities: readonly { name: string; count: number }[],
@@ -51,6 +61,8 @@ function citiesListJsonLd(
 }
 
 export default async function CiudadesPage() {
+  const tenantSlug = await tenantSlugFromRequest();
+  const event = resolveEventConfig(tenantSlug);
   const facets = await apiCachedSafe<DiscoveryFacets>(
     '/discovery/facets',
     REVALIDATE.facets,
@@ -66,7 +78,7 @@ export default async function CiudadesPage() {
 
   return (
     <>
-      <SiteHeader theme="dark" />
+      <SiteHeader theme="dark" brandName={event.name} />
       <main className={styles.page}>
         <Breadcrumbs trail={trail} />
         {cities.length > 0 && <JsonLd data={citiesListJsonLd(cities)} />}
