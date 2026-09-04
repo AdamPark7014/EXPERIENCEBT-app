@@ -102,6 +102,46 @@
   color: var(--muted, #786d64);
 }
 
+.detail {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--bl-text-secondary, #443a34);
+}
+
+.focusRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+}
+
+.focusChip {
+  appearance: none;
+  border: 1px solid var(--border, #d4d4d8);
+  background: var(--surface, #fff);
+  color: var(--text, #171717);
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  font: inherit;
+  font-size: 0.78125rem;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--ink-900, #171717);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink-900, #171717);
+    outline-offset: 2px;
+  }
+}
+
+.focusChipActive {
+  background: var(--ink-900, #171717);
+  border-color: var(--ink-900, #171717);
+  color: #fafafa;
+}
+
 .metaCell {
   display: flex;
   flex-direction: column;
