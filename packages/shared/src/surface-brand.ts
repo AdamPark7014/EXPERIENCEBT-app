@@ -285,15 +285,6 @@ export function resolveSurfaceBrandWithTheme(
   };
 }
 
-<<<<<<< HEAD
-export {
-  EXPERIENCEBT as SURFACE_BRAND_EXPERIENCEBT,
-  /** Alias for platform_admin chrome (same B/N/plata tokens). */
-  EXPERIENCEBT as SURFACE_BRAND_PLATFORM,
-  TERROR as SURFACE_BRAND_TERROR,
-  PUMPKIN as SURFACE_BRAND_PUMPKIN,
-};
-=======
 /** Public shape of GET /tenant/current (branding fields only). */
 export type TenantCurrentThemeFields = {
   displayName?: string | null;
@@ -354,8 +345,8 @@ export function themeBrandInputFromTenantCurrent(
 }
 
 /**
- * Prefer GET /tenant/current theme when present; otherwise slug presets
- * (terror / pumpkin). Missing theme row → presets by slug only.
+ * Prefer GET /tenant/current theme when present; otherwise slug presets.
+ * Missing theme row → presets by slug only (experiencebt default, not Pumpkin).
  */
 export function resolveSurfaceBrandFromTenantCurrent(
   tenant: TenantCurrentBrandPayload | null | undefined,
@@ -414,5 +405,10 @@ export async function hydrateSurfaceBrandFromTenantApi(
   return resolveSurfaceBrandFromTenantCurrent(payload, fallbackSlug);
 }
 
-export { TERROR as SURFACE_BRAND_TERROR, PUMPKIN as SURFACE_BRAND_PUMPKIN };
->>>>>>> cursor/surface-brand-hydrate
+export {
+  EXPERIENCEBT as SURFACE_BRAND_EXPERIENCEBT,
+  /** Alias for platform_admin chrome (same B/N/plata tokens). */
+  EXPERIENCEBT as SURFACE_BRAND_PLATFORM,
+  TERROR as SURFACE_BRAND_TERROR,
+  PUMPKIN as SURFACE_BRAND_PUMPKIN,
+};

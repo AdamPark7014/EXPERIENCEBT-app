@@ -15,18 +15,12 @@ export type { ThemeDrivenBrand as SurfaceBrand };
 const API =
   process.env.NEXT_PUBLIC_ADMIN_API_URL || 'http://127.0.0.1:4000/api/v1';
 
-<<<<<<< HEAD
-/** SSR / first paint: platform env wins; else tenant slug (terror on Hetzner builds). */
-export function defaultSurfaceBrand(): SurfaceBrand {
-  if (process.env.NEXT_PUBLIC_ADMIN_SURFACE === 'platform') {
-    return resolveSurfaceBrandFromHost(null);
-  }
-  return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
-=======
 /** SSR / first paint: env slug (terror on Hetzner builds). */
 export function defaultSurfaceBrand(): ThemeDrivenBrand {
+  if (process.env.NEXT_PUBLIC_ADMIN_SURFACE === 'platform') {
+    return resolveSurfaceBrandWithTheme('experiencebt');
+  }
   return resolveSurfaceBrandWithTheme(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
->>>>>>> cursor/surface-brand-hydrate
 }
 
 function slugFromHost(host: string): string | null {
@@ -67,3 +61,4 @@ export function useSurfaceBrand(): ThemeDrivenBrand {
 export function brandFooter(brand: { footer: string }): string {
   return formatBrandFooter(brand);
 }
+
