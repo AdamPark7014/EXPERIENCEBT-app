@@ -1,3 +1,4 @@
+export * from './access-scan-reports';
 export * from './ai';
 export * from './access-zones';
 export * from './analytics';

@@ -246,6 +246,16 @@ export interface AccessAttendanceMetrics {
   ticketsSold: number;
   ticketsCheckedIn: number;
   ticketsNoShow: number;
+  /** Successful ENTRY scans in range (includes legacy null-reason admissions). */
+  entries: number;
+  /** Successful EXIT scans in range. */
+  exits: number;
+  /** Tickets currently inside (status USED). */
+  currentlyInside: number;
+  /**
+   * Per-zone traffic when AccessZone data exists.
+   * `value` = entradas, `secondaryValue` = salidas.
+   */
   trafficByAccessPoint: MetricsBreakdown;
   generatedAt: string;
 }

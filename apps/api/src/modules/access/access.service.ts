@@ -152,29 +152,9 @@ export class AccessService {
     command: ScanTicketCommand,
     zoneId: string | undefined,
   ): Promise<ScanTicketResult> {
-<<<<<<< HEAD
     if (!canAdmitEntry(ticket)) {
       const denial = entryDenialFor(ticket);
       await this.rejectScan(ticket, command, zoneId, 'ENTRY', denial.reason, denial.message);
-=======
-    if (ticket.status === TicketStatus.USED) {
-      await this.rejectScan(
-        ticket,
-        command,
-        zoneId,
-        'Already used',
-        'Ya dentro — registra SALIDA primero',
-      );
-    }
-    if (ticket.status !== TicketStatus.SOLD) {
-      await this.rejectScan(
-        ticket,
-        command,
-        zoneId,
-        `Invalid status: ${ticket.status}`,
-        'Ticket not valid for entry',
-      );
->>>>>>> cursor/scanner-terror-ux
     }
 
     await this.assertZoneCapacity(ticket, command, zoneId);
@@ -229,29 +209,9 @@ export class AccessService {
     command: ScanTicketCommand,
     zoneId: string | undefined,
   ): Promise<ScanTicketResult> {
-<<<<<<< HEAD
     if (!canAdmitExit(ticket)) {
       const denial = exitDenialFor(ticket);
       await this.rejectScan(ticket, command, zoneId, 'EXIT', denial.reason, denial.message);
-=======
-    if (ticket.status === TicketStatus.SOLD) {
-      await this.rejectScan(
-        ticket,
-        command,
-        zoneId,
-        'Not inside',
-        'No está dentro — no hay SALIDA que registrar',
-      );
-    }
-    if (ticket.status !== TicketStatus.USED) {
-      await this.rejectScan(
-        ticket,
-        command,
-        zoneId,
-        `Invalid status: ${ticket.status}`,
-        'Ticket not valid for exit',
-      );
->>>>>>> cursor/scanner-terror-ux
     }
 
     // Match on USED so pre-migration rows (flag still false) can still EXIT.

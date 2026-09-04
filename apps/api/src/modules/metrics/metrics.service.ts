@@ -885,7 +885,9 @@ export class MetricsService {
 
   // ---------------------------------------------------------------------------
   // Access / attendance
-  // Complexity: 1 raw hourly series + 2 counts + 1 groupBy zone
+  // Complexity: 1 raw hourly series + ticket counts + direction/zone aggregates
+  // Direction lives in TicketScan.reason ('ENTRY' | 'EXIT'); legacy success+null
+  // reason counts as ENTRY.
   // ---------------------------------------------------------------------------
 
   async getAccessMetrics(
@@ -897,6 +899,7 @@ export class MetricsService {
     const range = this.resolveRange(from, to);
     const cacheKey = this.cache.wrapKey([
       'access',
+      'v2',
       organizationId,
       eventId,
       range.from.toISOString(),
@@ -918,6 +921,7 @@ export class MetricsService {
         INNER JOIN "Event" e ON e.id = t."eventId"
         WHERE e."organizationId" = ${organizationId}
           AND ts.success = true
+          AND (ts.reason IS NULL OR ts.reason = 'ENTRY' OR ts.reason = 'EXIT')
           AND ts."scannedAt" >= ${range.from}
           AND ts."scannedAt" < ${range.to}
           ${eventWhere}
@@ -938,34 +942,83 @@ export class MetricsService {
         status: { in: soldStatuses },
       };
 
-      const [sold, checkedIn, zoneTraffic] = await Promise.all([
-        this.prisma.ticket.count({ where: ticketWhere }),
-        this.prisma.ticket.count({
-          where: { ...ticketWhere, checkedInAt: { not: null } },
-        }),
-        this.prisma.$queryRaw<Array<{ zone: string; value: bigint | number }>>`
-          SELECT COALESCE(az.name, 'Sin zona') AS zone,
-                 COUNT(*)::bigint AS value
-          FROM "TicketScan" ts
-          INNER JOIN "Ticket" t ON t.id = ts."ticketId"
-          INNER JOIN "Event" e ON e.id = t."eventId"
-          LEFT JOIN "AccessZone" az ON az.id = ts."zoneId"
-          WHERE e."organizationId" = ${organizationId}
-            AND ts.success = true
-            AND ts."scannedAt" >= ${range.from}
-            AND ts."scannedAt" < ${range.to}
-            ${eventWhere}
-          GROUP BY 1
-          ORDER BY 2 DESC
-        `,
-      ]);
+      const [sold, checkedIn, currentlyInside, directionTotals, zoneTraffic] =
+        await Promise.all([
+          this.prisma.ticket.count({ where: ticketWhere }),
+          this.prisma.ticket.count({
+            where: { ...ticketWhere, checkedInAt: { not: null } },
+          }),
+          this.prisma.ticket.count({
+            where: {
+              event: {
+                organizationId,
+                ...(eventId ? { id: eventId } : {}),
+              },
+              status: 'USED',
+            },
+          }),
+          this.prisma.$queryRaw<
+            Array<{ direction: string; value: bigint | number }>
+          >`
+            SELECT CASE
+                     WHEN ts.reason = 'EXIT' THEN 'EXIT'
+                     ELSE 'ENTRY'
+                   END AS direction,
+                   COUNT(*)::bigint AS value
+            FROM "TicketScan" ts
+            INNER JOIN "Ticket" t ON t.id = ts."ticketId"
+            INNER JOIN "Event" e ON e.id = t."eventId"
+            WHERE e."organizationId" = ${organizationId}
+              AND ts.success = true
+              AND (ts.reason IS NULL OR ts.reason = 'ENTRY' OR ts.reason = 'EXIT')
+              AND ts."scannedAt" >= ${range.from}
+              AND ts."scannedAt" < ${range.to}
+              ${eventWhere}
+            GROUP BY 1
+          `,
+          this.prisma.$queryRaw<
+            Array<{
+              zone: string;
+              entries: bigint | number;
+              exits: bigint | number;
+            }>
+          >`
+            SELECT COALESCE(az.name, 'Sin zona') AS zone,
+                   COUNT(*) FILTER (
+                     WHERE ts.reason IS NULL OR ts.reason = 'ENTRY'
+                   )::bigint AS entries,
+                   COUNT(*) FILTER (WHERE ts.reason = 'EXIT')::bigint AS exits
+            FROM "TicketScan" ts
+            INNER JOIN "Ticket" t ON t.id = ts."ticketId"
+            INNER JOIN "Event" e ON e.id = t."eventId"
+            LEFT JOIN "AccessZone" az ON az.id = ts."zoneId"
+            WHERE e."organizationId" = ${organizationId}
+              AND ts.success = true
+              AND (ts.reason IS NULL OR ts.reason = 'ENTRY' OR ts.reason = 'EXIT')
+              AND ts."scannedAt" >= ${range.from}
+              AND ts."scannedAt" < ${range.to}
+              ${eventWhere}
+            GROUP BY 1
+            ORDER BY (COUNT(*) FILTER (
+              WHERE ts.reason IS NULL OR ts.reason = 'ENTRY'
+            ) + COUNT(*) FILTER (WHERE ts.reason = 'EXIT')) DESC
+          `,
+        ]);
 
       const noShow = Math.max(0, sold - checkedIn);
       const noShowRate = sold > 0 ? (noShow / sold) * 100 : 0;
 
+      let entries = 0;
+      let exits = 0;
+      for (const row of directionTotals) {
+        const n = Number(row.value);
+        if (row.direction === 'EXIT') exits = n;
+        else entries = n;
+      }
+
       const checkInByHour: MetricsTimeSeries = {
         key: 'checkins',
-        label: 'Check-ins por hora',
+        label: 'Accesos por hora',
         granularity: 'hour',
         unit: 'count',
         points: hourly.map((h) => ({
@@ -973,6 +1026,16 @@ export class MetricsService {
           value: Number(h.value),
         })),
       };
+
+      const namedZones = zoneTraffic.filter((z) => z.zone !== 'Sin zona');
+      const zoneRows = (namedZones.length > 0 ? namedZones : zoneTraffic).map(
+        (z) => ({
+          key: z.zone,
+          label: z.zone,
+          value: Number(z.entries),
+          secondaryValue: Number(z.exits),
+        }),
+      );
 
       return {
         organizationId,
@@ -983,14 +1046,13 @@ export class MetricsService {
         ticketsSold: sold,
         ticketsCheckedIn: checkedIn,
         ticketsNoShow: noShow,
+        entries,
+        exits,
+        currentlyInside,
         trafficByAccessPoint: this.buildBreakdown(
           'accessPoint',
-          'Tráfico por punto de acceso',
-          zoneTraffic.map((z) => ({
-            key: z.zone,
-            label: z.zone,
-            value: Number(z.value),
-          })),
+          'Tráfico por zona (entrada / salida)',
+          zoneRows,
         ),
         generatedAt: new Date().toISOString(),
       };

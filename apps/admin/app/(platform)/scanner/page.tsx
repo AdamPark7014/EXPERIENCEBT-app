@@ -232,24 +232,14 @@ export default function ScannerPage() {
         ? 'API inestable — cola + reintentos'
         : 'En línea';
 
-<<<<<<< HEAD
-  if (status === 'authenticated' && !canScan) {
-    return null;
-  }
-=======
-  const offline = station.connectivity === 'offline';
->>>>>>> cursor/scanner-terror-ux
+  if (status === 'authenticated' && !canScan) {\r\n    return null;\r\n  }\r\n\r\n  const offline = station.connectivity === 'offline';
 
   return (
     <div className={`${styles.page} ${highVis ? styles.highVis : ''}`}>
       <PageHeader
         eyebrow="Operación de acceso · personal interno"
         title="Escáner de accesos"
-<<<<<<< HEAD
         description="Admitir / denegar en puerta. Solo personal interno — no es panel del promotor."
-=======
-        description="Valida entradas y salidas · teclado, USB o cámara"
->>>>>>> cursor/scanner-terror-ux
         actions={
           <div className={styles.headerActions}>
             <Button

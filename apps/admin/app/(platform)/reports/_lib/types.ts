@@ -6,6 +6,7 @@ export type ReportCatalogId =
   | 'executive'
   | 'channels'
   | 'attendance'
+  | 'scan-log'
   | 'pace'
   | 'settlement'
   | 'z-reports'

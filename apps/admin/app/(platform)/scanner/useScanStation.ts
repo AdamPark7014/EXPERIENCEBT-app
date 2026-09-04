@@ -42,24 +42,15 @@ export type ScanFeedback = {
   direction?: ScanDirection;
   presence?: PresenceState;
   denyKind?: ScanDenyKind;
-  /** RTT cliente → API (ms); ausente si no hubo round-trip (cola offline). */
-  latencyMs?: number;
 };
 
 type UseScanStationResult = {
   station: string;
   setStation: (value: string) => void;
-<<<<<<< HEAD
   zoneId: string;
   setZoneId: (value: string) => void;
-  direction: 'ENTRY' | 'EXIT';
-  setDirection: (value: 'ENTRY' | 'EXIT') => void;
-=======
   direction: ScanDirection;
   setDirection: (value: ScanDirection) => void;
-  /** One tap: ENTRY ↔ EXIT. */
-  flipDirection: () => void;
->>>>>>> cursor/scanner-terror-ux
   soundEnabled: boolean;
   setSoundEnabled: (value: boolean) => void;
   online: boolean;
@@ -102,7 +93,7 @@ function computeStats(log: readonly ScanRecord[], queuedCount: number): ScanStat
     if (!Number.isFinite(at)) continue;
     if (entry.verdict === 'approved') approved += 1;
     else if (entry.verdict === 'rejected') rejected += 1;
-    else if (entry.verdict === 'queued') queued += 1;
+    else queued += 1;
     if (typeof entry.latencyMs === 'number') latencies.push(entry.latencyMs);
     if (at >= minuteAgo) lastMinute += 1;
     if (at >= hourAgo) lastHour += 1;
@@ -145,7 +136,8 @@ function classifyDeny(reason: string | undefined, direction: ScanDirection): Sca
     text.includes('ya usado') ||
     text.includes('already used') ||
     text.includes('already scanned') ||
-    text.includes('registra salida')
+    text.includes('registra salida') ||
+    text.includes('ya dentro — salida')
   ) {
     return 'already_inside';
   }
@@ -153,7 +145,8 @@ function classifyDeny(reason: string | undefined, direction: ScanDirection): Sca
     text.includes('no está dentro') ||
     text.includes('no esta dentro') ||
     text.includes('not inside') ||
-    text.includes('no hay salida')
+    text.includes('no hay salida') ||
+    text.includes('ya fuera')
   ) {
     return 'not_inside';
   }
@@ -177,107 +170,88 @@ function resolvePresence(
   return 'unknown';
 }
 
-function withLatency(
-  feedback: ScanFeedback,
-  latencyMs: number | undefined,
-): ScanFeedback {
-  return typeof latencyMs === 'number' ? { ...feedback, latencyMs } : feedback;
-}
-
 function feedbackFrom(record: ScanRecord): ScanFeedback {
   const direction = record.direction;
   const presence = record.presence;
   const denyKind = record.denyKind;
-  const latencyMs = record.latencyMs;
 
-  if (record.verdict === 'pending') {
+  if (record.verdict === 'approved') {
+    const entry = direction !== 'EXIT';
     return {
       id: record.id,
-      verdict: 'pending',
-      title: direction === 'EXIT' ? 'Validando salida…' : 'Validando entrada…',
-      detail: record.ticket?.code ?? record.raw.slice(0, 48),
+      verdict: 'approved',
+      title: entry ? 'DENTRO' : 'FUERA',
+      detail: seatDetail(record),
       at: record.at,
-      direction: direction ?? 'ENTRY',
+      direction: direction ?? (entry ? 'ENTRY' : 'EXIT'),
+      presence: presence ?? (entry ? 'inside' : 'outside'),
+    };
+  }
+  if (record.verdict === 'queued') {
+    return {
+      id: record.id,
+      verdict: 'queued',
+      title: 'EN COLA',
+      detail: record.reason ?? 'Sin red — no confirmado',
+      at: record.at,
+      direction,
       presence: 'unknown',
     };
   }
 
-  if (record.verdict === 'approved') {
-    const entry = direction !== 'EXIT';
-    return withLatency(
-      {
-        id: record.id,
-        verdict: 'approved',
-        title: entry ? 'ENTRADA registrada' : 'SALIDA registrada',
-        detail: seatDetail(record),
-        at: record.at,
-        direction: direction ?? (entry ? 'ENTRY' : 'EXIT'),
-        presence: presence ?? (entry ? 'inside' : 'outside'),
-      },
-      latencyMs,
-    );
-  }
-  if (record.verdict === 'queued') {
-    return withLatency(
-      {
-        id: record.id,
-        verdict: 'queued',
-        title: 'Guardado en cola — sin confirmar',
-        detail:
-          record.reason ??
-          'No hay respuesta del servidor. No marques acceso hasta sincronizar.',
-        at: record.at,
-        direction,
-        presence: 'unknown',
-      },
-      latencyMs,
-    );
-  }
-
   const kind = denyKind ?? classifyDeny(record.reason, direction ?? 'ENTRY');
   if (kind === 'already_inside') {
-    return withLatency(
-      {
-        id: record.id,
-        verdict: 'rejected',
-        title: 'Ya dentro — registra SALIDA primero',
-        detail: record.reason ?? 'Doble entrada bloqueada. Cambia a SALIDA o pide que salga.',
-        at: record.at,
-        direction: direction ?? 'ENTRY',
-        presence: 'inside',
-        denyKind: 'already_inside',
-      },
-      latencyMs,
-    );
-  }
-  if (kind === 'not_inside') {
-    return withLatency(
-      {
-        id: record.id,
-        verdict: 'rejected',
-        title: 'No está dentro',
-        detail: record.reason ?? 'No hay salida que registrar para este boleto.',
-        at: record.at,
-        direction: direction ?? 'EXIT',
-        presence: 'outside',
-        denyKind: 'not_inside',
-      },
-      latencyMs,
-    );
-  }
-  return withLatency(
-    {
+    return {
       id: record.id,
       verdict: 'rejected',
-      title: 'Acceso denegado',
-      detail: record.reason ?? 'Código no válido',
+      title: 'YA DENTRO — SALIDA',
+      detail: record.reason ?? seatDetail(record),
       at: record.at,
-      direction,
-      presence: presence ?? 'unknown',
-      denyKind: 'generic',
-    },
-    latencyMs,
-  );
+      direction: direction ?? 'ENTRY',
+      presence: 'inside',
+      denyKind: 'already_inside',
+    };
+  }
+  if (kind === 'not_inside') {
+    return {
+      id: record.id,
+      verdict: 'rejected',
+      title: 'YA FUERA',
+      detail: record.reason ?? seatDetail(record),
+      at: record.at,
+      direction: direction ?? 'EXIT',
+      presence: 'outside',
+      denyKind: 'not_inside',
+    };
+  }
+  return {
+    id: record.id,
+    verdict: 'rejected',
+    title: 'DENEGADO',
+    detail: record.reason ?? 'Código no válido',
+    at: record.at,
+    direction,
+    presence: presence ?? 'unknown',
+    denyKind: 'generic',
+  };
+}
+
+/** PDA haptic: short pulse OK, longer/double on deny. No-op if unsupported. */
+function haptic(record: ScanRecord): void {
+  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+  try {
+    if (record.verdict === 'approved') {
+      navigator.vibrate(40);
+    } else if (record.verdict === 'rejected' && record.denyKind === 'already_inside') {
+      navigator.vibrate([80, 40, 80]);
+    } else if (record.verdict === 'rejected') {
+      navigator.vibrate(120);
+    } else {
+      navigator.vibrate(30);
+    }
+  } catch {
+    /* vibrate opcional */
+  }
 }
 
 function playTone(record: ScanRecord, enabled: boolean): void {
@@ -382,12 +356,8 @@ function enrichRecord(
 
 export function useScanStation(): UseScanStationResult {
   const [station, setStationState] = useState('');
-<<<<<<< HEAD
   const [zoneId, setZoneIdState] = useState('');
-  const [direction, setDirectionState] = useState<'ENTRY' | 'EXIT'>('ENTRY');
-=======
   const [direction, setDirectionState] = useState<ScanDirection>('ENTRY');
->>>>>>> cursor/scanner-terror-ux
   const [soundEnabled, setSoundState] = useState(true);
   const [online, setOnline] = useState(true);
   const [degraded, setDegraded] = useState(false);
@@ -397,12 +367,8 @@ export function useScanStation(): UseScanStationResult {
   const [lastResult, setLastResult] = useState<ScanFeedback | null>(null);
 
   const stationRef = useRef(station);
-<<<<<<< HEAD
   const zoneIdRef = useRef(zoneId);
-  const directionRef = useRef<'ENTRY' | 'EXIT'>(direction);
-=======
   const directionRef = useRef<ScanDirection>(direction);
->>>>>>> cursor/scanner-terror-ux
   const soundRef = useRef(soundEnabled);
   const busyRef = useRef(false);
   directionRef.current = direction;
@@ -440,6 +406,7 @@ export function useScanStation(): UseScanStationResult {
       persistLog([enriched, ...readLog()].slice(0, LOG_LIMIT));
       setLastResult(feedbackFrom(enriched));
       playTone(enriched, soundRef.current);
+      haptic(enriched);
     },
     [persistLog],
   );
@@ -474,11 +441,8 @@ export function useScanStation(): UseScanStationResult {
           at: new Date().toISOString(),
           source: 'queue',
           station: item.station || stationRef.current,
-<<<<<<< HEAD
-          zoneId: item.zoneId || zoneIdRef.current || undefined,
-=======
           direction: res.direction ?? item.direction ?? directionRef.current,
->>>>>>> cursor/scanner-terror-ux
+          zoneId: item.zoneId || zoneIdRef.current || undefined,
           ticket: res.ticket,
           latencyMs: Math.round(performance.now() - started),
         });
@@ -492,11 +456,8 @@ export function useScanStation(): UseScanStationResult {
             at: new Date().toISOString(),
             source: 'queue',
             station: item.station || stationRef.current,
-<<<<<<< HEAD
-            zoneId: item.zoneId || zoneIdRef.current || undefined,
-=======
             direction: item.direction ?? directionRef.current,
->>>>>>> cursor/scanner-terror-ux
+            zoneId: item.zoneId || zoneIdRef.current || undefined,
             reason: errorMessage(cause),
             latencyMs: Math.round(performance.now() - started),
           });
@@ -539,18 +500,6 @@ export function useScanStation(): UseScanStationResult {
       const stationName = stationRef.current.trim() || 'admin-scanner';
       const activeZoneId = zoneIdRef.current.trim() || undefined;
       const started = performance.now();
-      const directionNow = directionRef.current;
-
-      // Optimistic UI: paint feedback in the same turn as keypress submit (<100ms).
-      setLastResult({
-        id: createId(),
-        verdict: 'pending',
-        title: directionNow === 'EXIT' ? 'Validando salida…' : 'Validando entrada…',
-        detail: value.slice(0, 48),
-        at: new Date().toISOString(),
-        direction: directionNow,
-        presence: 'unknown',
-      });
 
       try {
         if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -560,12 +509,8 @@ export function useScanStation(): UseScanStationResult {
             at: new Date().toISOString(),
             station: stationName,
             source,
-<<<<<<< HEAD
             direction: directionRef.current,
             ...(activeZoneId ? { zoneId: activeZoneId } : {}),
-=======
-            direction: directionNow,
->>>>>>> cursor/scanner-terror-ux
           };
           persistQueue([...readQueue(), item]);
           pushRecord({
@@ -575,14 +520,10 @@ export function useScanStation(): UseScanStationResult {
             at: item.at,
             source,
             station: stationName,
-<<<<<<< HEAD
+            direction: directionRef.current,
             zoneId: activeZoneId,
-            ticket: { code: value.slice(0, 48), eventTitle: 'En cola offline' },
-=======
-            direction: directionNow,
-            reason: 'Sin red — pendiente de sincronizar',
-            ticket: { code: value.slice(0, 48), eventTitle: 'Cola local (sin confirmar)' },
->>>>>>> cursor/scanner-terror-ux
+            reason: 'Sin red',
+            ticket: { code: value.slice(0, 48), eventTitle: 'Cola local' },
           });
           return;
         }
@@ -591,11 +532,7 @@ export function useScanStation(): UseScanStationResult {
           const res = await http<ScanApiResponse>('/access/scan', {
             method: 'POST',
             body: {
-<<<<<<< HEAD
               ...scanBody(value, directionRef.current, activeZoneId),
-=======
-              ...scanBody(value, directionNow),
->>>>>>> cursor/scanner-terror-ux
               scannedBy: stationName,
               channel: 'ADMIN',
             },
@@ -608,14 +545,11 @@ export function useScanStation(): UseScanStationResult {
             at: new Date().toISOString(),
             source,
             station: stationName,
-<<<<<<< HEAD
+            direction: res.direction ?? directionRef.current,
             zoneId: activeZoneId,
-=======
-            direction: res.direction ?? directionNow,
->>>>>>> cursor/scanner-terror-ux
             ticket: res.ticket,
             latencyMs: Math.round(performance.now() - started),
-            reason: res.success ? undefined : 'Respuesta sin éxito',
+            reason: res.success ? undefined : 'Sin éxito',
           });
         } catch (cause) {
           const networkish =
@@ -628,12 +562,8 @@ export function useScanStation(): UseScanStationResult {
               at: new Date().toISOString(),
               station: stationName,
               source,
-<<<<<<< HEAD
               direction: directionRef.current,
               ...(activeZoneId ? { zoneId: activeZoneId } : {}),
-=======
-              direction: directionNow,
->>>>>>> cursor/scanner-terror-ux
             };
             persistQueue([...readQueue(), item]);
             pushRecord({
@@ -643,15 +573,10 @@ export function useScanStation(): UseScanStationResult {
               at: item.at,
               source,
               station: stationName,
-<<<<<<< HEAD
+              direction: directionRef.current,
               zoneId: activeZoneId,
-              reason: 'Servicio degradado — encolado',
-              ticket: { code: value.slice(0, 48), eventTitle: 'En cola (degradado)' },
-=======
-              direction: directionNow,
-              reason: 'Servicio degradado — encolado sin confirmar',
-              ticket: { code: value.slice(0, 48), eventTitle: 'Cola (API inestable)' },
->>>>>>> cursor/scanner-terror-ux
+              reason: 'API inestable',
+              ticket: { code: value.slice(0, 48), eventTitle: 'Cola' },
             });
           } else {
             pushRecord({
@@ -661,11 +586,8 @@ export function useScanStation(): UseScanStationResult {
               at: new Date().toISOString(),
               source,
               station: stationName,
-<<<<<<< HEAD
+              direction: directionRef.current,
               zoneId: activeZoneId,
-=======
-              direction: directionNow,
->>>>>>> cursor/scanner-terror-ux
               reason: errorMessage(cause),
               latencyMs: Math.round(performance.now() - started),
             });
@@ -684,25 +606,17 @@ export function useScanStation(): UseScanStationResult {
     writeStation(value);
   }, []);
 
-<<<<<<< HEAD
   const setZoneId = useCallback((value: string) => {
     setZoneIdState(value);
     zoneIdRef.current = value;
     writeZoneId(value);
   }, []);
 
-  const setDirection = useCallback((value: 'ENTRY' | 'EXIT') => {
-=======
   const setDirection = useCallback((value: ScanDirection) => {
->>>>>>> cursor/scanner-terror-ux
     setDirectionState(value);
     directionRef.current = value;
     writeDirection(value);
   }, []);
-
-  const flipDirection = useCallback(() => {
-    setDirection(directionRef.current === 'EXIT' ? 'ENTRY' : 'EXIT');
-  }, [setDirection]);
 
   const setSoundEnabled = useCallback((value: boolean) => {
     setSoundState(value);
@@ -727,7 +641,6 @@ export function useScanStation(): UseScanStationResult {
     setZoneId,
     direction,
     setDirection,
-    flipDirection,
     soundEnabled,
     setSoundEnabled,
     online,

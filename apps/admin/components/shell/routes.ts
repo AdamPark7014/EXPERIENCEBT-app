@@ -28,17 +28,16 @@ const SEGMENT_LABELS: Record<string, string> = {
   payouts: 'Liquidaciones',
   fraud: 'Antifraude',
   scanner: 'Escáner',
-<<<<<<< HEAD
+  mobile: 'Móvil / PDA',
   access: 'Control de accesos',
   'access-control': 'Control de accesos',
   'access-zones': 'Zonas de acceso',
   zones: 'Zonas',
   validaciones: 'Validaciones',
+  validations: 'Validaciones',
   dispositivos: 'Dispositivos',
-=======
-  mobile: 'Móvil / PDA',
-  'access-control': 'Control de acceso',
->>>>>>> cursor/scanner-terror-ux
+  devices: 'Dispositivos',
+  traffic: 'Entradas y salidas',
   staff: 'Personal',
   settings: 'Configuración',
   branding: 'Marca',

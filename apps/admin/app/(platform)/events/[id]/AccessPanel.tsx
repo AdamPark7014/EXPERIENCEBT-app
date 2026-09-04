@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import {
   Card,
   CardHeader,
@@ -8,8 +9,10 @@ import {
   AreaChart,
 } from '@boletera/ui';
 import type { ChartSeries } from '@boletera/ui';
-import { formatNumber, formatPercent } from '@boletera/ui';
+import { formatNumber } from '@boletera/ui';
 import type { AccessAttendanceMetrics } from '@boletera/shared';
+import { canOperateAccess } from '@/lib/access-roles';
+import { useSession } from '@/lib/use-session';
 import { formatCount, formatDayShort, formatPercentPoints } from './format';
 import styles from './event-hub.module.scss';
 
@@ -19,14 +22,31 @@ type Props = {
   error: string | null;
 };
 
+function AccessEmptyAction({ showScanner }: { showScanner: boolean }) {
+  if (showScanner) {
+    return (
+      <Link href="/scanner" className={styles.inlineLink}>
+        Abrir escáner
+      </Link>
+    );
+  }
+  return (
+    <Link href="/access/reports" className={styles.inlineLink}>
+      Ver informes
+    </Link>
+  );
+}
+
 export function AccessPanel({ access, loading, error }: Props) {
+  const { role } = useSession();
+  const showScanner = canOperateAccess(role);
   const points = access?.checkInByHour.points ?? [];
   const series: ChartSeries[] =
     points.length > 0
       ? [
           {
             id: 'checkins',
-            name: 'Check-ins',
+            name: 'Accesos',
             data: points.map((point) => ({
               label: formatDayShort(point.bucket),
               value: point.value,
@@ -36,6 +56,11 @@ export function AccessPanel({ access, loading, error }: Props) {
       : [];
 
   const traffic = access?.trafficByAccessPoint.rows ?? [];
+  const namedZones = traffic.filter((row) => row.key !== 'Sin zona');
+  const hasScans =
+    (access?.entries ?? 0) > 0 ||
+    (access?.exits ?? 0) > 0 ||
+    (access?.ticketsCheckedIn ?? 0) > 0;
 
   return (
     <div
@@ -55,39 +80,45 @@ export function AccessPanel({ access, loading, error }: Props) {
         <>
           <section className={styles.kpiStrip} aria-label="KPIs de asistencia">
             <KpiCard
-              label="Boletos vendidos"
-              value={formatCount(access?.ticketsSold)}
-              loading={loading && !access}
-            />
-            <KpiCard
-              label="Check-ins"
-              value={formatCount(access?.ticketsCheckedIn)}
+              label="Entradas"
+              value={formatCount(access?.entries)}
               loading={loading && !access}
               tone="success"
             />
             <KpiCard
-              label="No-show"
-              value={formatCount(access?.ticketsNoShow)}
+              label="Salidas"
+              value={formatCount(access?.exits)}
               loading={loading && !access}
-              tone="warning"
+              tone="info"
             />
             <KpiCard
-              label="Tasa no-show"
-              value={
-                access
-                  ? formatPercentPoints(access.noShowRate * 100)
-                  : '—'
-              }
+              label="Dentro ahora"
+              value={formatCount(access?.currentlyInside)}
               loading={loading && !access}
-              hint={access ? formatPercent(access.noShowRate) : undefined}
+              hint={
+                access
+                  ? `${formatCount(access.ticketsCheckedIn)} con check-in`
+                  : undefined
+              }
+            />
+            <KpiCard
+              label="No-show"
+              value={access ? formatPercentPoints(access.noShowRate) : '—'}
+              loading={loading && !access}
+              tone="warning"
+              hint={
+                access
+                  ? `${formatCount(access.ticketsNoShow)} de ${formatCount(access.ticketsSold)} vendidos`
+                  : undefined
+              }
             />
           </section>
 
           <div className={styles.grid2}>
             <Card variant="outline" padding="md">
               <CardHeader
-                title="Curva de check-in"
-                description="Serie real de accesos en el periodo"
+                title="Curva de acceso"
+                description="Entradas y salidas exitosas en el periodo"
               />
               {loading && points.length === 0 ? (
                 <EmptyState
@@ -98,49 +129,73 @@ export function AccessPanel({ access, loading, error }: Props) {
                 />
               ) : points.length === 0 ? (
                 <EmptyState
-                  title="Sin check-ins en el periodo"
-                  description="Cuando haya accesos registrados, verás la curva aquí. No se inventan datos de asistencia."
+                  title="Sin accesos en el periodo"
+                  description={
+                    showScanner
+                      ? 'Abre el escáner y valida el primer QR en modo Entrada o Salida.'
+                      : 'Cuando el personal interno registre accesos, la curva aparecerá aquí.'
+                  }
                   illustration="chart"
                   size="sm"
+                  action={<AccessEmptyAction showScanner={showScanner} />}
                 />
               ) : (
                 <AreaChart
-                  label="Check-ins del evento"
+                  label="Accesos del evento"
                   series={series}
                   height={220}
                   formatValue={formatNumber}
-                  caption={`${formatCount(points.reduce((sum, p) => sum + p.value, 0))} check-ins`}
+                  caption={`${formatCount(access?.entries ?? 0)} in · ${formatCount(access?.exits ?? 0)} out`}
                 />
               )}
             </Card>
 
             <Card variant="outline" padding="md">
               <CardHeader
-                title="Tráfico por punto de acceso"
-                description="Desglose reportado por métricas"
+                title="Tráfico por zona"
+                description="Entradas / salidas cuando hay AccessZone"
               />
-              {traffic.length === 0 ? (
+              {!hasScans ? (
                 <EmptyState
-                  title="Sin puntos de acceso"
-                  description="No hay desglose de tráfico por acceso para este evento."
+                  title="Sin tráfico aún"
+                  description={
+                    showScanner
+                      ? 'Escanea en el acceso para ver el desglose por zona.'
+                      : 'El desglose por zona aparece cuando hay escaneos del personal interno.'
+                  }
                   illustration="inbox"
                   size="sm"
+                  action={<AccessEmptyAction showScanner={showScanner} />}
+                />
+              ) : namedZones.length === 0 ? (
+                <EmptyState
+                  title="Sin zonas etiquetadas"
+                  description={
+                    showScanner
+                      ? 'Hay escaneos, pero sin zona asignada. Elige una zona en el escáner.'
+                      : 'Hay escaneos sin zona etiquetada. El personal de piso la asigna al escanear.'
+                  }
+                  illustration="inbox"
+                  size="sm"
+                  action={showScanner ? <AccessEmptyAction showScanner /> : undefined}
                 />
               ) : (
-                <div className={styles.tableWrap} role="region" aria-label="Puntos de acceso">
+                <div className={styles.tableWrap} role="region" aria-label="Zonas de acceso">
                   <table className={styles.table}>
                     <thead>
                       <tr>
-                        <th scope="col">Punto</th>
-                        <th scope="col">Check-ins</th>
-                        <th scope="col">Participación</th>
+                        <th scope="col">Zona</th>
+                        <th scope="col">Entradas</th>
+                        <th scope="col">Salidas</th>
+                        <th scope="col">% entr.</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {traffic.map((row) => (
+                      {namedZones.map((row) => (
                         <tr key={row.key}>
                           <td>{row.label || row.key}</td>
                           <td>{formatCount(row.value)}</td>
+                          <td>{formatCount(row.secondaryValue ?? 0)}</td>
                           <td>
                             {row.percentOfTotal != null
                               ? formatPercentPoints(row.percentOfTotal)

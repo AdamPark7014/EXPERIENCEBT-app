@@ -1,6 +1,6 @@
 /** Tipos del centro de mando de accesos. */
 
-export type ScanVerdict = 'approved' | 'rejected' | 'queued' | 'pending';
+export type ScanVerdict = 'approved' | 'rejected' | 'queued';
 
 export type ScanSource = 'camera' | 'manual' | 'queue';
 
@@ -36,13 +36,10 @@ export type ScanRecord = {
   at: string;
   source: ScanSource;
   station: string;
-<<<<<<< HEAD
-  zoneId?: string;
-=======
   direction?: ScanDirection;
   presence?: PresenceState;
   denyKind?: ScanDenyKind;
->>>>>>> cursor/scanner-terror-ux
+  zoneId?: string;
   ticket?: ScanTicketInfo;
   reason?: string;
   latencyMs?: number;
@@ -56,12 +53,8 @@ export type QueuedScan = {
   at: string;
   station: string;
   source: ScanSource;
-<<<<<<< HEAD
-  direction?: 'ENTRY' | 'EXIT';
-  zoneId?: string;
-=======
   direction?: ScanDirection;
->>>>>>> cursor/scanner-terror-ux
+  zoneId?: string;
 };
 
 export type ScanStats = {

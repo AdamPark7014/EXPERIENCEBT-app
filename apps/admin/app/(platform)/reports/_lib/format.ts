@@ -133,3 +133,35 @@ export function zReportTotal(report: unknown): number {
   const n = typeof raw === 'number' ? raw : Number(raw);
   return Number.isFinite(n) ? n : 0;
 }
+
+/** Filename slug from surface brand — terror → casa-del-terror, else demo. */
+export function tenantExportSlug(brandId: string | null | undefined): string {
+  const raw = (brandId ?? 'experiencebt').trim().toLowerCase();
+  if (raw === 'terror' || raw.startsWith('terror-') || raw === 'casa-del-terror') {
+    return 'casa-del-terror';
+  }
+  if (
+    raw === 'demo' ||
+    raw === 'experiencebt' ||
+    raw === 'platform' ||
+    raw === 'corporate' ||
+    raw === 'pumpkin' ||
+    raw.startsWith('pumpkin')
+  ) {
+    return 'demo';
+  }
+  const safe = raw.replace(/[^a-z0-9-_]+/g, '-').replace(/^-+|-+$/g, '');
+  return safe || 'demo';
+}
+
+/** `terror-acceso-30d.csv` — tenant-aware export names for demo + terror. */
+export function tenantExportFilename(
+  brandId: string | null | undefined,
+  kind: string,
+  rangeKey?: string,
+): string {
+  const tenant = tenantExportSlug(brandId);
+  const kindSafe = kind.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase();
+  const range = rangeKey ? `-${rangeKey}` : '';
+  return `${tenant}-${kindSafe}${range}.csv`;
+}
