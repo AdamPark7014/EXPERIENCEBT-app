@@ -276,7 +276,7 @@ export default function OrderDetailPage() {
         <p className={styles.alertBanner} role="status">
           Tras el primer ingreso, el reenvío y la descarga por enlace de correo quedan
           bloqueados (también después de una salida). El escaneo de salida/reingreso sigue
-          activo. Un manager puede usar Forzar reenvío con auditoría.
+          activo. Un ADMIN/SUPER_ADMIN puede usar Forzar reenvío con auditoría.
           {order.emailDeliveryBlockedAt
             ? ` Bloqueado desde ${formatDateTime(order.emailDeliveryBlockedAt)}.`
             : ''}

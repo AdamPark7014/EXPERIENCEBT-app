@@ -6,7 +6,7 @@
 - **HEAD:** (ver `git rev-parse HEAD` tras cerrar)
 
 ## 3 líneas
-Integración sole-merge del inventory Adam en `main`: print/gafete, access RBAC, latency/speed/PDA, reports, email-block, willcall/resend. Sin DNS cutover. Adam: migrate + rebuild api/admin/taquilla/web/registro + MP tokens.
+Merge en curso: `cursor/entry-email-integrate` (ADMIN-only force resend + buyer-email gates). Siguiente: `cursor/access-multi-host`. Sin DNS cutover.
 
 ## Hecho (en main hoy)
 
@@ -20,7 +20,7 @@ Integración sole-merge del inventory Adam en `main`: print/gafete, access RBAC,
 - `cursor/demo-access-control` (a005533+) — hub `/access-control` + FICTI demo brand
 - `cursor/demo-access-hub` (+ hub-rbac tip) — ops internal-only
 - `cursor/access-capacity-audit` / `cursor/access-entry-exit-rules` — ya estaban (ahead=0)
-- `cursor/entry-email-block` — sticky `emailDeliveryBlocked` en ENTRY (+ wire en `admitTicket`)
+- `cursor/entry-email-block` + **`cursor/entry-email-integrate`** — sticky `emailDeliveryBlocked`; force resend ADMIN/SUPER_ADMIN only; cashier resend 403 after ENTRY; admin PATCH buyer-email + optional resend
 - `cursor/access-analytics-reports` — `/access/reports` KPIs+CSV; ops keep scanner hub
 
 ### Access UX / ops
@@ -42,7 +42,7 @@ Integración sole-merge del inventory Adam en `main`: print/gafete, access RBAC,
 - `apps/registro-api`: `20260904140000_registration_lookup_indexes`, `20260904140000_registration_search_trgm`
 
 ## A medias / no mergeado
-- Dirty worktrees / tips para sibling (NO reset): `cursor/entry-email-integrate`, `cursor/access-multi-host`
+- `cursor/access-multi-host` (2ac22a0) — pendiente merge cuidadoso (FICTI brand + smoke doc)
 - DNS apex/admin/demo/panel siguen en DO — **sin cutover**
 - MP tokens + smoke checkout terror — blocker Adam
 - `packages/database/generated/client` puede necesitar `prisma generate` tras migrate (se prefirió schema fuente)
@@ -55,14 +55,12 @@ Docs: `docs/DEPLOY-ITERATE.md`, `docs/DEPLOY-HETZNER-TERROR.md`
    ```bash
    cd /opt/experiencebt
    docker compose -f experiencebt-platform.yml exec api npx prisma migrate deploy
-   # o desde packages/database en el container según layout
    ```
 2. **Migrate registro** (si stack registro activo): migrate deploy en `registro-api` para trgm/lookup indexes.
 3. **Rebuild + push** (laptop, secuencial):
    ```powershell
    pwsh -File deploy/scripts/rebuild-and-push.ps1 -Preset api -Push
    pwsh -File deploy/scripts/rebuild-and-push.ps1 -Preset frontends -Push
-   # frontends = web + admin(manager) + taquilla
    ```
 4. **Recreate** (VPS, Traefik intacto):
    ```bash
@@ -79,8 +77,8 @@ Docs: `docs/DEPLOY-ITERATE.md`, `docs/DEPLOY-HETZNER-TERROR.md`
 3. Aprobar `-Push` + recreate real en Hetzner cuando listo
 
 ## Siguiente
-1. Adam migrate + rebuild/recreate.
-2. Sibling: commits limpios en worktrees `entry-email-integrate` / `access-multi-host` si aportan.
+1. Merge `cursor/access-multi-host`.
+2. Adam migrate + rebuild/recreate.
 3. Smoke access + print en terror.
 
 ## No tocar

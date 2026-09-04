@@ -447,6 +447,7 @@ export class AccessService {
         channel: command.channel,
         station: command.station,
         eventId: ticket.eventId,
+        emailDeliveryBlocked: true,
         ...(command.idempotencyKey ? { idempotencyKey: command.idempotencyKey } : {}),
         serverMs,
       },
@@ -468,6 +469,7 @@ export class AccessService {
     }
 
     // Match on USED so pre-migration rows (flag still false) can still EXIT.
+    // Do NOT clear emailDeliveryBlocked — inbox/PDF stay revoked after first ENTRY.
     const checkout = await this.prisma.ticket.updateMany({
       where: { id: ticket.id, status: TicketStatus.USED },
       data: {

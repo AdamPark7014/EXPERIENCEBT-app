@@ -33,9 +33,11 @@ import {
   ProcessPayoutDto,
   RefundOrderDto,
   RegisterTerminalDto,
+  ResendOrderEmailDto,
   SuggestLayoutDto,
   TerminalIdParamDto,
   UpdateBrandingDto,
+  UpdateBuyerEmailDto,
   UpdatePlatformClientDto,
 } from './dto/admin.dto';
 import { ACCESS_OPERATE_ROLES, ACCESS_READ_ROLES } from '../auth/access-rbac';
@@ -105,12 +107,42 @@ export class AdminController {
   @Post('orders/:id/resend-email')
   @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER')
   // PROMOTER / VENUE_MANAGER lack `order:write` in the auth permission map.
-  @ApiOperation({ summary: 'Re-queue order confirmation and ticket PDF emails' })
+  @ApiOperation({
+    summary:
+      'Re-queue order confirmation and ticket PDF emails (blocked after ENTRY unless force)',
+  })
   resendEmail(
     @Query() query: AdminScopeQueryDto,
     @Param() params: OrderIdParamDto,
+    @Body() body: ResendOrderEmailDto,
+    @Request() req: AuthedRequest,
   ) {
-    return this.admin.resendOrderEmail(query.organizationId, params.id);
+    return this.admin.resendOrderEmail(
+      query.organizationId,
+      params.id,
+      body ?? {},
+      req.user.role,
+    );
+  }
+
+  @Patch('orders/:id/buyer-email')
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER')
+  @ApiOperation({
+    summary:
+      'Update buyer email (optional resend blocked after ENTRY unless force: ADMIN/SUPER_ADMIN)',
+  })
+  updateBuyerEmail(
+    @Query() query: AdminScopeQueryDto,
+    @Param() params: OrderIdParamDto,
+    @Body() body: UpdateBuyerEmailDto,
+    @Request() req: AuthedRequest,
+  ) {
+    return this.admin.updateBuyerEmail(
+      query.organizationId,
+      params.id,
+      body,
+      req.user.role,
+    );
   }
 
   @Post('orders/:id/cancel')

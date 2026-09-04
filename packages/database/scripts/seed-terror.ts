@@ -430,6 +430,36 @@ async function main(): Promise<void> {
   );
   console.log(`Tickets       ${ticketsCreated} boletos nuevos (AVAILABLE · skipDuplicates)`);
 
+  // Sticky email-block for any USED tickets already present (smoke ENTRY / re-seed).
+  // Same Order/Ticket fields as demo seed — terror + demo both get the flag.
+  const blockedTickets = await prisma.ticket.updateMany({
+    where: {
+      status: TicketStatus.USED,
+      emailDeliveryBlocked: false,
+      event: { organizationId: org.id },
+    },
+    data: { emailDeliveryBlocked: true },
+  });
+  const blockedOrders = await prisma.$executeRaw`
+    UPDATE "Order" o
+    SET
+      "emailDeliveryBlocked" = true,
+      "emailDeliveryBlockedAt" = COALESCE(o."emailDeliveryBlockedAt", NOW())
+    WHERE o."organizationId" = ${org.id}
+      AND o."emailDeliveryBlocked" = false
+      AND EXISTS (
+        SELECT 1
+        FROM "OrderItem" oi
+        JOIN "Ticket" t ON t."orderItemId" = oi.id
+        WHERE oi."orderId" = o.id AND t."emailDeliveryBlocked" = true
+      )
+  `;
+  if (blockedTickets.count || Number(blockedOrders) > 0) {
+    console.log(
+      `EmailBlock    tickets=${blockedTickets.count} orders≈${blockedOrders} (USED → emailDeliveryBlocked)`,
+    );
+  }
+
   // 6. Terminales de taquilla -------------------------------------------------
   for (const name of ['Taquilla 1', 'Taquilla móvil']) {
     const existing = await prisma.posTerminal.findFirst({

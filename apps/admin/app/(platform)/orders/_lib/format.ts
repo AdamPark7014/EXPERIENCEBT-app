@@ -191,7 +191,7 @@ export function canForceResendEmail(
     return false;
   }
   const r = (role ?? '').toUpperCase();
-  return r === 'ADMIN' || r === 'SUPER_ADMIN' || r === 'VENUE_MANAGER' || r === 'OWNER';
+  return r === 'ADMIN' || r === 'SUPER_ADMIN';
 }
 
 export function canRequestRefund(order: { status: string }): boolean {

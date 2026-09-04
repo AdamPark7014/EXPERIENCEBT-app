@@ -1,7 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { OrderStatus, Prisma } from '@prisma/client';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
+import { EMAIL_DELIVERY_BLOCKED_MESSAGE } from '../access/email-delivery-block';
 import { NotificationService } from '../notification/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PosAccessService } from './pos-access.service';
@@ -71,6 +72,7 @@ export class WillcallService {
           publicId: true,
           buyerName: true,
           buyerEmail: true,
+          emailDeliveryBlocked: true,
           totalAmount: true,
           channel: true,
           posOps: true,
@@ -84,6 +86,7 @@ export class WillcallService {
                   section: true,
                   row: true,
                   seatNumber: true,
+                  emailDeliveryBlocked: true,
                 },
               },
             },
@@ -102,6 +105,7 @@ export class WillcallService {
           item.tickets.map((ticket) => ({
             code: ticket.code,
             status: ticket.status,
+            emailDeliveryBlocked: ticket.emailDeliveryBlocked,
             seatInfo: seatLabel(ticket.section, ticket.row, ticket.seatNumber),
           })),
         );
@@ -131,6 +135,7 @@ export class WillcallService {
             publicId: order.publicId,
             buyerName: order.buyerName,
             buyerEmail: order.buyerEmail,
+            emailDeliveryBlocked: order.emailDeliveryBlocked,
             total: Number(order.totalAmount),
             eventTitle: order.event.title,
             eventStartsAt: order.event.startsAt,
@@ -150,8 +155,8 @@ export class WillcallService {
   }
 
   /**
-   * Same enqueue path as admin `POST /admin/orders/:id/resend-email`, exposed
-   * under /taquilla so cashiers (TAQUILLA) can use it without manager roles.
+   * Cashier-safe resend. Never accepts force — after ENTRY only ADMIN/SUPER_ADMIN
+   * can force via /admin/orders/:id/resend-email.
    */
   async resendOrderEmail(orderId: string) {
     const order = await this.access.requireOrder(orderId);
@@ -160,6 +165,9 @@ export class WillcallService {
       order.status !== OrderStatus.PARTIALLY_REFUNDED
     ) {
       throw new BadRequestException('Solo órdenes completadas pueden reenviarse');
+    }
+    if (order.emailDeliveryBlocked) {
+      throw new ForbiddenException(EMAIL_DELIVERY_BLOCKED_MESSAGE);
     }
 
     const email = order.buyerEmail?.trim();
@@ -188,7 +196,15 @@ export class WillcallService {
     return { ok: true as const, email, publicId: order.publicId };
   }
 
-  async updateBuyerEmail(orderId: string, buyerEmail: string) {
+  /**
+   * Allow correcting buyer email at the window. Optional resend is blocked when
+   * emailDeliveryBlocked (cashiers have no force override).
+   */
+  async updateBuyerEmail(
+    orderId: string,
+    buyerEmail: string,
+    opts?: { resend?: boolean },
+  ) {
     const order = await this.access.requireOrder(orderId);
     const email = buyerEmail.trim().toLowerCase();
     if (!EMAIL_RE.test(email)) {
@@ -200,13 +216,25 @@ export class WillcallService {
         email: order.buyerEmail,
         publicId: order.publicId,
         unchanged: true as const,
+        resent: false as const,
+        emailDeliveryBlocked: order.emailDeliveryBlocked,
       };
+    }
+
+    const wantsResend = Boolean(opts?.resend);
+    if (wantsResend && order.emailDeliveryBlocked) {
+      throw new ForbiddenException(EMAIL_DELIVERY_BLOCKED_MESSAGE);
     }
 
     const updated = await this.prisma.order.update({
       where: { id: order.id },
       data: { buyerEmail: email },
-      select: { id: true, publicId: true, buyerEmail: true },
+      select: {
+        id: true,
+        publicId: true,
+        buyerEmail: true,
+        emailDeliveryBlocked: true,
+      },
     });
 
     await this.audit.log({
@@ -219,14 +247,37 @@ export class WillcallService {
         publicId: order.publicId,
         from: order.buyerEmail,
         to: email,
+        resendRequested: wantsResend,
+        emailDeliveryBlocked: order.emailDeliveryBlocked,
       },
     });
+
+    let resent = false;
+    if (wantsResend) {
+      await this.notifications.enqueueOrderConfirmation(
+        order.id,
+        email,
+        order.buyerName || 'Cliente',
+      );
+      await this.notifications.enqueueTicketPDF(order.id, email);
+      await this.audit.log({
+        action: 'pos.order.email_resent',
+        entityType: 'Order',
+        entityId: order.id,
+        organizationId: order.organizationId,
+        userId: this.access.actorUserId(),
+        metadata: { publicId: order.publicId, email, afterEmailUpdate: true },
+      });
+      resent = true;
+    }
 
     return {
       ok: true as const,
       email: updated.buyerEmail,
       publicId: updated.publicId,
       unchanged: false as const,
+      resent,
+      emailDeliveryBlocked: updated.emailDeliveryBlocked,
     };
   }
 

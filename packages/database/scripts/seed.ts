@@ -1258,6 +1258,40 @@ async function main() {
   }
   bump(counts, 'TicketUpdated', ticketUpdates.length);
 
+  // USED tickets already entered: sticky emailDeliveryBlocked on ticket + order
+  // (demo orgs in this seed; terror uses the same flag via ENTRY / seed-terror sync).
+  const usedTicketIds = ticketUpdates
+    .filter((t) => t.status === TicketStatus.USED)
+    .map((t) => t.id);
+  if (usedTicketIds.length) {
+    await prisma.ticket.updateMany({
+      where: { id: { in: usedTicketIds } },
+      data: { emailDeliveryBlocked: true, currentlyInside: true },
+    });
+    const usedOrderItemIds = [
+      ...new Set(
+        ticketUpdates
+          .filter((t) => t.status === TicketStatus.USED)
+          .map((t) => t.orderItemId),
+      ),
+    ];
+    const usedOrderIds = await prisma.orderItem.findMany({
+      where: { id: { in: usedOrderItemIds } },
+      select: { orderId: true },
+    });
+    const orderIds = [...new Set(usedOrderIds.map((r) => r.orderId))];
+    if (orderIds.length) {
+      await prisma.order.updateMany({
+        where: { id: { in: orderIds } },
+        data: {
+          emailDeliveryBlocked: true,
+          emailDeliveryBlockedAt: SEED_NOW,
+        },
+      });
+    }
+    bump(counts, 'EmailDeliveryBlockedOrders', orderIds.length);
+  }
+
   console.log('8) Access scans, transfers, resale, waitlist…');
   const completedEvents = builtEvents.filter((e) => e.status === EventStatus.COMPLETED);
   for (const ev of completedEvents) {

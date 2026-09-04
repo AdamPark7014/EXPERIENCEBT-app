@@ -173,8 +173,12 @@ export class TaquillaPosService {
     return this.willcall.resendOrderEmail(orderId);
   }
 
-  updateBuyerEmail(orderId: string, buyerEmail: string) {
-    return this.willcall.updateBuyerEmail(orderId, buyerEmail);
+  updateBuyerEmail(
+    orderId: string,
+    buyerEmail: string,
+    opts?: { resend?: boolean },
+  ) {
+    return this.willcall.updateBuyerEmail(orderId, buyerEmail, opts);
   }
 
   exchange(data: {

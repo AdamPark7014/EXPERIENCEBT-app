@@ -5,8 +5,8 @@ import type { PrismaClient } from '@prisma/client';
  * On first successful ENTRY: revoke inbox/PDF delivery for this ticket forever
  * (EXIT / re-entry must NOT clear these flags — physical presence is the gate).
  *
- * Sibling `cursor/access-entry-exit-rules` must call this from admitTicket after
- * a successful ENTRY update (presence flag or SOLD→USED).
+ * Sibling access-entry-exit-rules: call from admitTicket after a successful
+ * ENTRY update (currentlyInside / SOLD→USED). EXIT must never clear these flags.
  */
 export async function markEmailDeliveryBlockedAfterEntry(
   prisma: Pick<PrismaClient, 'ticket' | 'order'>,

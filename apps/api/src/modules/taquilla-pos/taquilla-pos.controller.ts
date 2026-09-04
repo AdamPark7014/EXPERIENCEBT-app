@@ -186,11 +186,11 @@ export class TaquillaPosController {
 
   @Post('orders/:orderId/resend-email')
   @Roles(...POS_READERS, 'VENUE_MANAGER')
-  // Role gate only — PROMOTER / VENUE_MANAGER lack order:write in the map
-  // (same pattern as admin POST orders/:id/resend-email).
+  // Role gate only — PROMOTER / VENUE_MANAGER lack order:write in the map.
+  // After ENTRY this always 403; force override is admin-only.
   @ApiOperation({
     summary:
-      'Re-queue confirmation + ticket PDF (cashier-safe mirror of admin resend-email)',
+      'Re-queue confirmation + ticket PDF (blocked after ENTRY; no cashier force)',
   })
   resendOrderEmail(@Param() params: OrderIdParamDto) {
     return this.posService.resendOrderEmail(params.orderId);
@@ -198,13 +198,17 @@ export class TaquillaPosController {
 
   @Patch('orders/:orderId/buyer-email')
   @Roles(...POS_STAFF, 'VENUE_MANAGER', 'PROMOTER')
-  // Cashiers may correct buyer email at the window; audited in WillcallService.
-  @ApiOperation({ summary: 'Update buyer email on an order (POS / will-call)' })
+  @ApiOperation({
+    summary:
+      'Update buyer email (optional resend blocked after ENTRY; no cashier force)',
+  })
   updateBuyerEmail(
     @Param() params: OrderIdParamDto,
     @Body() body: UpdateBuyerEmailDto,
   ) {
-    return this.posService.updateBuyerEmail(params.orderId, body.buyerEmail);
+    return this.posService.updateBuyerEmail(params.orderId, body.buyerEmail, {
+      resend: body.resend,
+    });
   }
 
   @Post('exchange')

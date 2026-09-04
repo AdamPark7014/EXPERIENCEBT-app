@@ -116,7 +116,33 @@ export class CancelOrderDto {
 export class ResendOrderEmailDto {
   @ApiPropertyOptional({
     description:
-      'Manager override: reenviar aunque emailDeliveryBlocked (titular ya ingresó). Audita como forzar reenvío.',
+      'ADMIN/SUPER_ADMIN override: reenviar aunque emailDeliveryBlocked (titular ya ingresó). Audita como forzar reenvío.',
+    default: false,
+  })
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true' || value === 1 || value === '1')
+  force?: boolean;
+}
+
+export class UpdateBuyerEmailDto {
+  @ApiProperty({ description: 'New buyer email for the order' })
+  @Transform(trimLower)
+  @IsEmail()
+  @MaxLength(254)
+  email!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'If true, also re-queue ticket emails to the new address (blocked after ENTRY unless force)',
+    default: false,
+  })
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true' || value === 1 || value === '1')
+  resend?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'ADMIN/SUPER_ADMIN override when emailDeliveryBlocked and resend=true',
     default: false,
   })
   @IsOptional()
