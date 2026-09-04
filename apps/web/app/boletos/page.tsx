@@ -47,17 +47,42 @@ type PaymentConfig = {
   gateway?: string;
   mode?: string;
   productionReady?: boolean;
-  validation?: { missing?: string[] };
+  buyerNote?: string;
+  validation?: { missing?: string[]; ready?: boolean };
 };
 
 /**
  * Compra online sólo con Mercado Pago configurado (token presente).
- * En Pumpkin el gateway se fuerza a MP, pero sin MP_ACCESS_TOKEN no se vende.
+ * Gateway se fuerza a MP en terror; sin MP_ACCESS_TOKEN no se vende.
  */
 function onlineSalesOpen(cfg: PaymentConfig | null): boolean {
   if (cfg?.gateway !== 'MERCADOPAGO') return false;
   const missing = cfg.validation?.missing ?? [];
   return !missing.includes('MP_ACCESS_TOKEN');
+}
+
+function salesClosedCopy(cfg: PaymentConfig | null): { title: string; body: string } {
+  if (cfg?.gateway === 'MERCADOPAGO') {
+    const missingToken = (cfg.validation?.missing ?? []).includes('MP_ACCESS_TOKEN');
+    if (missingToken) {
+      return {
+        title: 'Pago en línea aún no disponible',
+        body:
+          cfg.buyerNote ??
+          'Mercado Pago está pendiente de configurar. Mientras tanto, compra en taquilla (efectivo o tarjeta).',
+      };
+    }
+  }
+  if (cfg?.gateway === 'BANORTE') {
+    return {
+      title: 'Pago en línea no disponible en este evento',
+      body: 'Este despliegue no usa Banorte para la casa del terror. Si ves este mensaje, avisa a soporte — la venta online debe ser Mercado Pago.',
+    };
+  }
+  return {
+    title: 'La venta en línea abre muy pronto',
+    body: 'Estamos terminando de conectar el pago en línea. Mientras tanto, tus boletos están disponibles en la taquilla del evento — efectivo y tarjeta.',
+  };
 }
 
 function toSeriesHit(item: EventListItem | EventDetail): SeriesEventHit {
@@ -123,6 +148,7 @@ export default async function BoletosPage() {
     seriesEvents.length > 1 ||
     (seriesEvents.length >= 1 && (timedHint || Boolean(event?.series)));
   const salesOpen = onlineSalesOpen(payConfig);
+  const closedCopy = salesClosedCopy(payConfig);
   const offers = (event?.offers ?? []).filter((o) => o.isAvailable !== false);
   const canPurchase = salesOpen && event?.sale?.canPurchase !== false;
 
@@ -169,11 +195,8 @@ export default async function BoletosPage() {
       <main className={styles.shell}>
         {!salesOpen && (showSlots || !loadError) && (
           <div className={styles.notice} role="status">
-            <h2>La venta en línea abre muy pronto</h2>
-            <p>
-              Estamos terminando de conectar el pago en línea. Mientras tanto, tus boletos
-              están disponibles en la taquilla del evento — efectivo y tarjeta.
-            </p>
+            <h2>{closedCopy.title}</h2>
+            <p>{closedCopy.body}</p>
           </div>
         )}
 

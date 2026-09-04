@@ -1,18 +1,18 @@
 /**
  * Configuración de Mercado Pago (Checkout Pro).
  *
- * Se activa con MP_ACCESS_TOKEN. En Pumpkin (DEMO_TENANT_SLUG=pumpkin-zone
- * o PAYMENTS_GATEWAY=mercadopago) la pasarela online es siempre Mercado Pago:
+ * Se activa con MP_ACCESS_TOKEN. Con PAYMENTS_GATEWAY=mercadopago (compose
+ * terror) o DEMO_TENANT_SLUG pumpkin/terror la pasarela online es siempre MP:
  * sin token, createIntent falla con configuración faltante (no hay Banorte).
  *
  * Variables:
  *   MP_ACCESS_TOKEN     Access token del vendedor (APP_USR-… en producción,
- *                       TEST-… para pruebas). Obligatorio para activar.
+ *                       TEST-… para sandbox). Obligatorio para activar.
  *   MP_WEBHOOK_SECRET   Clave secreta del webhook (panel MP → Webhooks).
  *                       Si está, se valida x-signature; en producción es
  *                       obligatoria.
  *   WEB_PUBLIC_URL      Base pública del storefront para las back_urls.
- *                       Cae a BANORTE_RETURN_URL por compatibilidad.
+ *                       (fallback legado: BANORTE_RETURN_URL).
  *   API_PUBLIC_URL      Base pública de la API para notification_url.
  *   MP_STATEMENT        Texto en el estado de cuenta (máx. 16 chars).
  */
@@ -44,7 +44,7 @@ export function getMercadoPagoConfig(): MercadoPagoConfig {
     webhookSecret: (process.env.MP_WEBHOOK_SECRET ?? '').trim(),
     webUrl,
     apiUrl,
-    statementDescriptor: (process.env.MP_STATEMENT ?? 'PUMPKIN ZONE').slice(0, 16),
+    statementDescriptor: (process.env.MP_STATEMENT ?? 'EXPERIENCEBT').slice(0, 16),
     isConfigured: accessToken.length > 0,
     isTest: accessToken.startsWith('TEST-'),
   };

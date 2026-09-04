@@ -1,31 +1,30 @@
 # RELEVO
 
 - **Último turno:** cursor
-- **Fecha:** 2026-09-03
-- **Rama:** main
+- **Fecha:** 2026-09-04
+- **Rama:** cursor/mp-checkout-terror
 
 ## 3 líneas
-Manager + taquilla + storefront ya con `data-brand=terror`, copy Casa del Terror y tokens B/N/plata (sin calabaza/naranja en chrome). Certs LE prod YR1/YR2. Falta apex corporativo, `admin.` plataforma, MP y dump DO.
+Prep seguro Mercado Pago para Casa del Terror: health ya no miente Banorte, MP-only endurecido, UX/API cuando falta token, checklist Dashboard para Adam. Sin secretos en repo. Sin cutover DNS.
 
 ## Hecho
-- Admin: `html[data-brand=terror]` remapea `--bl-*` / shell a plata; LogoMark sin PumpkinMark; sidebar marca = Casa del Terror.
-- Taquilla: `--accent`/`--warn` plata; hex naranja/oro en venta/corte/buscar → `var(--warn)` / `var(--muted)`.
-- Imágenes `pumpkin-admin` + `pumpkin-taquilla` rebuild + load en Hetzner; containers recreados (healthy).
-- Smoke: login manager/taquilla `data-brand=terror`, título Casa del Terror, 0× “Pumpkin Zone”; openssl YR1/YR2.
-- `push-images-to-hetzner.ps1`: documentado pasar imágenes como lista comma (evitar que el 2º item robe `-SshKey`).
+- Health `/api/v1/health`: `payments` = pasarela real (`MERCADOPAGO`) + `paymentsConfigured`.
+- `isMercadoPagoOnlyMode`: `PAYMENTS_GATEWAY=mercadopago|mp`, tenant `terror`/`terror-*`/`pumpkin-zone`; Banorte solo si gateway explícito.
+- MP: sandbox `sandbox_init_point`, statement default `EXPERIENCEBT`, `webhookSecretConfigured` en config pública.
+- `POST /payments/intents` bloqueado bajo MP; `/payments/config/validate` valida MP; `NOT_CONFIGURED` → 400 claro en orders.
+- Storefront: copy honesto sin token; checkout bloquea submit; manager credentials/health orientados a MP.
+- Env stubs `.com.mx` + comentarios; `docs/CHECKLIST-VENTA-TERROR.md` con env vars + pasos Dashboard.
 
 ## A medias / falta vs pedido original
-- Apex corporativo EXPERIENCEBT (negro/plata) — sigue Flask en DO. **No cutover.**
-- `admin.` panel plataforma — sigue DO.
-- Mercado Pago / venta real.
-- Dump gafetes DO (sin llave SSH DO).
-- Rebuild API limpia (quitar overlay `entrypoint-clean.sh` en VPS).
-- Rotar credenciales seed (`admin@terror…` / `Terror.2026`).
+- **Adam:** `MP_ACCESS_TOKEN` + `MP_WEBHOOK_SECRET` en `/opt/experiencebt/.env` + webhook en panel MP (ver checklist).
+- Smoke sandbox real tras recrear `ebt-api` (no hecho en este turno).
+- Apex / `admin.` cutover — no tocar.
+- Dump gafetes DO; rotar passwords seed; rebuild API limpia (overlay entrypoint).
 
 ## Siguiente
-1. Adam: hard refresh (Ctrl+Shift+R) en manager + taquilla; si queda naranja, captura de pantalla de esa vista.
-2. MP + rotar passwords.
-3. Corporativo / `admin.` solo cuando Adam pida cutover.
+1. Adam: tokens MP (TEST- para sandbox o APP_USR- prod) + webhook URL en checklist.
+2. Recreate api en Hetzner; smoke checkout sandbox + webhook + QR.
+3. Rotar `admin@terror…` / `Terror.2026`.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME

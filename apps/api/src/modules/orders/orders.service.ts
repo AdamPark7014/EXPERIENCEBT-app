@@ -21,6 +21,7 @@ import {
   getProvider,
   onlinePaymentProviderId,
   BanorteProvider,
+  PaymentError,
 } from '@boletera/payments';
 import QRCode from 'qrcode';
 import { AuditService } from '../../common/audit.service';
@@ -484,23 +485,37 @@ export class OrdersService {
     if (asyncBanorte) {
       // `provider` es la pasarela online activa (MP o Banorte): ambas
       // devuelven redirectUrl en este camino.
-      const intent = await provider.createIntent({
-        amount: totalAmount,
-        currency: event.currency,
-        orderId: order.id,
-        channel: 'WEB',
-        buyerEmail: dto.buyerEmail,
-        buyerName: dto.buyerName,
-        paymentMethod: method as 'CARD' | 'SPEI' | 'OXXO',
-        metadata: {
-          publicId: order.publicId,
-          eventId: event.id,
-          eventName: event.title ?? 'Evento',
-          eventDate: event.startsAt.toISOString(),
-          ticketQty: String(holds.length),
-        },
-        idempotencyKey: dto.idempotencyKey,
-      });
+      let intent;
+      try {
+        intent = await provider.createIntent({
+          amount: totalAmount,
+          currency: event.currency,
+          orderId: order.id,
+          channel: 'WEB',
+          buyerEmail: dto.buyerEmail,
+          buyerName: dto.buyerName,
+          paymentMethod: method as 'CARD' | 'SPEI' | 'OXXO',
+          metadata: {
+            publicId: order.publicId,
+            eventId: event.id,
+            eventName: event.title ?? 'Evento',
+            eventDate: event.startsAt.toISOString(),
+            ticketQty: String(holds.length),
+          },
+          idempotencyKey: dto.idempotencyKey,
+        });
+      } catch (error) {
+        if (PaymentError.isPaymentError(error) && error.code === 'NOT_CONFIGURED') {
+          throw new BadRequestException(
+            error.message ||
+              'Mercado Pago no está configurado (MP_ACCESS_TOKEN). La venta online no puede cobrar aún.',
+          );
+        }
+        if (PaymentError.isPaymentError(error)) {
+          throw new BadRequestException(error.message);
+        }
+        throw error;
+      }
 
       if (dto.idempotencyKey) {
         await this.prisma.paymentIntent.updateMany({

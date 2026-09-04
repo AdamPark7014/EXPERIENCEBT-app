@@ -331,7 +331,8 @@ export class OrganizationService {
         apiPartners: true,
         auditLog: true,
         teamManagement: true,
-        banortePayments: true,
+        mercadopagoPayments: true,
+        banortePayments: false,
         settlements: payouts > 0,
         cfdiSandbox: true,
         partnerApiKeys: true,
@@ -366,10 +367,11 @@ export class OrganizationService {
           note: 'Admin scanner queues offline scans',
         },
         {
-          id: 'banorte-prod',
-          label: 'Banorte Payworks producción + refunds API',
+          id: 'mercadopago-prod',
+          label: 'Mercado Pago Checkout Pro (token + webhook)',
           status: 'partial',
           priority: 'high',
+          note: 'Falta MP_ACCESS_TOKEN / MP_WEBHOOK_SECRET en .env del VPS',
         },
         {
           id: 'settlements',
