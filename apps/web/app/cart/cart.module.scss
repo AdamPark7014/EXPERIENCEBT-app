@@ -198,6 +198,18 @@ $paper: #0b0709;
   }
 }
 
+:global(html[data-brand='terror']) {
+  .primary,
+  .primaryWide {
+    background: #c0c0c0;
+    color: #0a0a0a;
+
+    &:hover {
+      background: #a8a8a8;
+    }
+  }
+}
+
 .primaryWide {
   width: 100%;
   margin-top: 0.35rem;

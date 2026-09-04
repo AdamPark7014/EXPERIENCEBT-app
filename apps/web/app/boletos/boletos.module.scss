@@ -24,6 +24,22 @@
   }
 }
 
+:global(html[data-brand='terror']) .root {
+  --pz-night: #050505;
+  --pz-soot: #0a0a0a;
+  --pz-panel: #111111;
+  --pz-hairline: rgba(192, 192, 192, 0.22);
+  --pz-pumpkin: #c0c0c0;
+  --pz-candle: #e8e8e8;
+  --pz-bone: #f4f4f5;
+  --pz-dim: #a1a1aa;
+  --pz-moss: #d4d4d8;
+
+  background:
+    radial-gradient(90% 40% at 50% 0%, rgba(192, 192, 192, 0.08), transparent 65%),
+    var(--pz-night);
+}
+
 .shell {
   max-width: var(--shell-max);
   margin: 0 auto;
@@ -108,6 +124,10 @@
   text-decoration: none;
 }
 
+:global(html[data-brand='terror']) .emptyCta {
+  color: #0a0a0a;
+}
+
 /* Aviso de venta online por abrir: informa sin parecer error. */
 .notice {
   margin: 0 0 1.5rem;
@@ -126,5 +146,61 @@
     margin: 0;
     color: #b3a89e;
     line-height: 1.55;
+  }
+}
+
+:global(html[data-brand='terror']) .notice {
+  border-color: rgba(192, 192, 192, 0.35);
+  background: rgba(192, 192, 192, 0.08);
+
+  h2 { color: #f4f4f5; }
+  p { color: #a1a1aa; }
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pz-dim);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  strong {
+    color: var(--pz-pumpkin);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.selectedSlot {
+  margin: 0 0 1.25rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid var(--pz-hairline);
+  border-radius: 12px;
+  background: var(--pz-panel);
+
+  p {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--pz-dim);
+  }
+
+  strong {
+    display: block;
+    margin-top: 0.2rem;
+    font-family: var(--font-heading), sans-serif;
+    font-size: 1.25rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--pz-bone);
   }
 }

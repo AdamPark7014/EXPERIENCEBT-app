@@ -172,8 +172,8 @@ const TERROR: EventConfig = {
   edition: 'Temporada 2026',
   tagline: 'Turnos guiados · cupo limitado por horario',
   intro:
-    'Una noche de turnos guiados en Puebla. Elige tu horario, llega a tiempo y ' +
-    'vive la experiencia con cupo controlado por entrada.',
+    'Elige fecha y horario, llega a tu turno y entra con QR. Cupo controlado ' +
+    'por entrada — sin filas improvisadas ni boletos de terceros.',
 
   // TODO(confirmar operador): fechas reales de temporada.
   startsAt: '2026-10-01T19:00:00-06:00',
@@ -195,20 +195,20 @@ const TERROR: EventConfig = {
   attractions: [
     {
       id: 'pasaje',
-      name: 'Recorrido guiado',
-      blurb: 'Entrada por turno con cupo limitado. Llega a tu horario y sigue al grupo.',
+      name: 'Recorrido por turno',
+      blurb: 'Grupos con cupo fijo. Llega a tu horario y sigue al guía.',
       icon: 'ghost',
     },
     {
       id: 'atmosphere',
-      name: 'Ambiente de temporada',
-      blurb: 'Escenografía y efectos para una noche de terror en Puebla.',
+      name: 'Noche controlada',
+      blurb: 'Entrada escalonada para que el recorrido no se sature.',
       icon: 'flame',
     },
     {
       id: 'qr',
       name: 'Acceso con QR',
-      blurb: 'Tu boleto digital es tu pase. Sin filas de reimpresión en taquilla.',
+      blurb: 'Tu boleto digital es el pase. Sin reimpresión en taquilla.',
       icon: 'axe',
     },
   ],
@@ -220,10 +220,10 @@ const TERROR: EventConfig = {
       name: 'General',
       price: 180,
       featured: true,
-      blurb: 'Acceso a un turno guiado. Cupo limitado por horario.',
+      blurb: 'Un turno guiado. Eliges fecha y hora antes de pagar.',
       perks: [
-        'Entrada General por turno',
-        'Cupo controlado',
+        'Entrada por horario elegido',
+        'Cupo limitado por turno',
         'Acceso con código QR',
       ],
     },

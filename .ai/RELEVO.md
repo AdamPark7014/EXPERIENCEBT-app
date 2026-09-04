@@ -1,31 +1,36 @@
 # RELEVO
 
 - **Último turno:** cursor
-- **Fecha:** 2026-09-03
-- **Rama:** main
+- **Fecha:** 2026-09-04
+- **Rama:** cursor/storefront-terror-ux
+- **Worktree:** `C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app-storefront-ux`
 
 ## 3 líneas
-Manager + taquilla + storefront ya con `data-brand=terror`, copy Casa del Terror y tokens B/N/plata (sin calabaza/naranja en chrome). Certs LE prod YR1/YR2. Falta apex corporativo, `admin.` plataforma, MP y dump DO.
+Storefront Casa del Terror: hero marca-first (sin “2026” naranja dominante), CTAs “Elegir horario”, path de compra con pasos 1–2–3 + resumen de turno, SlotPicker/boletos/TicketPicker/Cart/Checkout/Header/Footer remapeados a B/N/plata vía `html[data-brand=terror]`. Sin cutover apex. Falta foto/video reales y MP.
 
 ## Hecho
-- Admin: `html[data-brand=terror]` remapea `--bl-*` / shell a plata; LogoMark sin PumpkinMark; sidebar marca = Casa del Terror.
-- Taquilla: `--accent`/`--warn` plata; hex naranja/oro en venta/corte/buscar → `var(--warn)` / `var(--muted)`.
-- Imágenes `pumpkin-admin` + `pumpkin-taquilla` rebuild + load en Hetzner; containers recreados (healthy).
-- Smoke: login manager/taquilla `data-brand=terror`, título Casa del Terror, 0× “Pumpkin Zone”; openssl YR1/YR2.
-- `push-images-to-hetzner.ps1`: documentado pasar imágenes como lista comma (evitar que el 2º item robe `-SshKey`).
+- `event-config` terror: copy más compra-por-turno; atracciones sin residue “festival”.
+- Home: brand `Casa del` + **Terror** como h1; tagline; meta 2-col móvil; CTAs “Elegir horario”; secciones experiencia/compra.
+- `page.module.scss` terror: overrides de atracciones/tickets/notice/footer/meta (quitados naranjas residuales bajo brand).
+- `/boletos`: tokens terror; pasos de compra; chip “Turno seleccionado”.
+- `SlotPicker`: labels Fecha/Horario, scroll-snap móvil, haunt rojo → plata bajo terror.
+- TicketPicker/CartBar/checkout/cart/SiteHeader/SiteFooter: CTAs y acentos plata bajo terror; nav terror = Horarios/Precios/Experiencia.
 
 ## A medias / falta vs pedido original
-- Apex corporativo EXPERIENCEBT (negro/plata) — sigue Flask en DO. **No cutover.**
-- `admin.` panel plataforma — sigue DO.
-- Mercado Pago / venta real.
-- Dump gafetes DO (sin llave SSH DO).
-- Rebuild API limpia (quitar overlay `entrypoint-clean.sh` en VPS).
-- Rotar credenciales seed (`admin@terror…` / `Terror.2026`).
+- Apex corporativo EXPERIENCEBT — **No cutover.**
+- `admin.` plataforma — sigue DO.
+- Mercado Pago / venta real (aviso “abre muy pronto” sigue en vivo).
+- Fotografía / video / poster reales de Casa del Terror (hero sigue CSS-only).
+- Dirección/mapa reales (mapsUrl genérico Puebla).
+- Fechas/precios TODO confirmar operador.
+- Dump gafetes DO; rebuild API limpia; rotar seed passwords.
+- Worktree hermano `EXPERIENCEBT-app-taquilla-ux` (otra rama) — no mezclar.
 
 ## Siguiente
-1. Adam: hard refresh (Ctrl+Shift+R) en manager + taquilla; si queda naranja, captura de pantalla de esa vista.
-2. MP + rotar passwords.
-3. Corporativo / `admin.` solo cuando Adam pida cutover.
+1. Adam: fotos/video reales → `public/` (rutas terror, no `/pumpkin/`) + dirección sede.
+2. Deploy web image a Hetzner cuando Adam pida (rama `cursor/storefront-terror-ux`).
+3. MP + rotar passwords.
+4. Corporativo / `admin.` solo con cutover explícito.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
+apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; main worktree mientras haya worktree aislado

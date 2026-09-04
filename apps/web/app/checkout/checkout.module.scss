@@ -461,3 +461,31 @@
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
   }
 }
+
+:global(html[data-brand='terror']) {
+  .pay {
+    background: #c0c0c0;
+    color: #0a0a0a;
+
+    &:not(:disabled):hover {
+      background: #a8a8a8;
+    }
+  }
+
+  .backCart:hover {
+    color: #e8e8e8;
+  }
+
+  .fieldGrid input:focus,
+  .formCol label input:focus,
+  .promoLabel input:focus {
+    border-color: #c0c0c0;
+    outline-color: rgba(192, 192, 192, 0.35);
+  }
+
+  .methodOn {
+    border-color: #c0c0c0;
+    box-shadow: inset 3px 0 0 #c0c0c0;
+    background: rgba(192, 192, 192, 0.12);
+  }
+}

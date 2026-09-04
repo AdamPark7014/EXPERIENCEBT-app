@@ -88,17 +88,26 @@ function Hero({ event }: { event: EventConfig }) {
             </>
           ) : (
             <>
-              <p className={styles.heroScript}>Casa del</p>
-              <p className={styles.heroZone}>Terror</p>
+              <p className={styles.heroScript} aria-hidden>
+                Casa del
+              </p>
+              <h1 className={styles.heroZone}>
+                <span className={styles.srOnly}>Casa del </span>
+                Terror
+              </h1>
             </>
           )}
         </div>
 
-        <h1 className={styles.heroYear}>
-          <span aria-hidden className={styles.yearSpark} />
-          2026
-          <span aria-hidden className={styles.yearSpark} />
-        </h1>
+        {isTerror ? (
+          <p className={styles.heroTagline}>{event.tagline}</p>
+        ) : (
+          <h1 className={styles.heroYear}>
+            <span aria-hidden className={styles.yearSpark} />
+            2026
+            <span aria-hidden className={styles.yearSpark} />
+          </h1>
+        )}
 
         <p className={styles.heroIntro}>{event.intro}</p>
 
@@ -108,7 +117,7 @@ function Hero({ event }: { event: EventConfig }) {
             <dd>{event.scheduleLabel}</dd>
           </div>
           <div>
-            <dt>Horario</dt>
+            <dt>{isTerror ? 'Turnos' : 'Horario'}</dt>
             <dd>{event.hoursLabel}</dd>
           </div>
           <div>
@@ -119,7 +128,7 @@ function Hero({ event }: { event: EventConfig }) {
 
         <div className={styles.heroCtas}>
           <Link href="/boletos" className={styles.ctaPrimary}>
-            Comprar boletos
+            {isTerror ? 'Elegir horario' : 'Comprar boletos'}
           </Link>
           <a
             href={event.venue.mapsUrl}
@@ -172,11 +181,11 @@ function Attractions({ event }: { event: EventConfig }) {
       <div className={styles.shell}>
         <SectionHead
           id="atracciones-h"
-          kicker="Qué vas a encontrar"
+          kicker={pumpkinCopy ? 'Qué vas a encontrar' : 'La experiencia'}
           title={
             pumpkinCopy
               ? 'Ocho razones para quedarte hasta que apaguen las luces'
-              : 'Lo que incluye tu turno'
+              : 'Cómo funciona tu turno'
           }
         />
 
@@ -198,17 +207,18 @@ function Attractions({ event }: { event: EventConfig }) {
 
 function Tickets({ event }: { event: EventConfig }) {
   const pumpkinCopy = event.brand === 'pumpkin';
+  const terror = !pumpkinCopy;
   return (
     <section id="boletos" className={styles.tickets} aria-labelledby="boletos-h">
       <div className={styles.shell}>
         <SectionHead
           id="boletos-h"
-          kicker="Boletos"
+          kicker={terror ? 'Compra por horario' : 'Boletos'}
           title={pumpkinCopy ? 'Un boleto, todo el festival' : 'General por turno'}
           note={
             pumpkinCopy
               ? 'Entrada general para todas las edades. Pasaje Siniestro, talleres de tallado y juegos mecánicos se pagan dentro del festival.'
-              : 'Elige tu horario en la siguiente pantalla. Cupo limitado por turno · acceso con QR.'
+              : '1) Elige fecha  2) Elige hora  3) Reserva y paga. Cupo limitado · acceso con QR.'
           }
         />
 
@@ -218,7 +228,11 @@ function Tickets({ event }: { event: EventConfig }) {
               key={tier.id}
               className={`${styles.tier} ${tier.featured ? styles.tierFeatured : ''}`}
             >
-              {tier.featured && <span className={styles.tierFlag}>El más elegido</span>}
+              {tier.featured && (
+                <span className={styles.tierFlag}>
+                  {terror ? 'Por turno' : 'El más elegido'}
+                </span>
+              )}
 
               <h3 className={styles.tierName}>{tier.name}</h3>
               <p className={styles.tierPrice}>
@@ -239,9 +253,11 @@ function Tickets({ event }: { event: EventConfig }) {
               <Link
                 href="/boletos"
                 className={tier.featured ? styles.tierCtaPrimary : styles.tierCta}
-                aria-label={`Comprar ${tier.name}`}
+                aria-label={
+                  terror ? `Elegir horario · ${tier.name}` : `Comprar ${tier.name}`
+                }
               >
-                Comprar
+                {terror ? 'Elegir horario' : 'Comprar'}
               </Link>
             </li>
           ))}

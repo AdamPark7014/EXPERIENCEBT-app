@@ -142,7 +142,13 @@ export default async function BoletosPage() {
           <Link href="/" className={styles.back}>
             ← Volver al inicio
           </Link>
-          <p className={styles.kicker}>{showSlots ? 'Turnos' : 'Boletos oficiales'}</p>
+          <p className={styles.kicker}>
+            {showSlots
+              ? eventConfig.brand === 'terror'
+                ? 'Casa del Terror · Turnos'
+                : 'Turnos'
+              : 'Boletos oficiales'}
+          </p>
           <h1 className={styles.title}>
             {showSlots ? 'Elige fecha y horario' : 'Elige tus accesos'}
           </h1>
@@ -152,6 +158,12 @@ export default async function BoletosPage() {
                 <strong>Cupo por horario</strong>
                 <span aria-hidden="true">·</span>
                 {seriesEvents[0]?.venue?.name ?? eventConfig.venue.name}
+                {eventConfig.brand === 'terror' ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    Acceso con QR
+                  </>
+                ) : null}
               </>
             ) : (
               <>

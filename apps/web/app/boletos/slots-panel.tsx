@@ -4,7 +4,9 @@ import { useMemo, useState } from 'react';
 import { TicketPicker, type PickerTier } from '@/components/TicketPicker';
 import { SlotPicker } from '@/components/SlotPicker';
 import { resolveEventConfig, type EventConfig, type TicketTier } from '@/lib/event-config';
+import { dateTime } from '@/lib/format';
 import { remainingFromOffers, slotIsSoldOut, type SlotEvent } from '@/lib/slots';
+import styles from './boletos.module.scss';
 
 export type SeriesOffer = {
   id: string;
@@ -97,11 +99,30 @@ export function SlotsPanel({ events, salesOpen, eventConfig }: Props) {
 
   return (
     <div>
+      <ol className={styles.steps} aria-label="Pasos de compra">
+        <li>
+          <strong>1</strong> Fecha
+        </li>
+        <li>
+          <strong>2</strong> Horario
+        </li>
+        <li>
+          <strong>3</strong> Cantidad y pago
+        </li>
+      </ol>
+
       <SlotPicker
         events={slots}
         selectedId={selected?.id ?? null}
         onSelect={(slot) => setSelectedId(slot.id)}
       />
+
+      {selected ? (
+        <div className={styles.selectedSlot} aria-live="polite">
+          <p>Turno seleccionado</p>
+          <strong>{dateTime(selected.startsAt)}</strong>
+        </div>
+      ) : null}
 
       {selected && tiers.length > 0 ? (
         <TicketPicker
