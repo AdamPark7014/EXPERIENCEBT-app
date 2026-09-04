@@ -78,7 +78,7 @@ export {
   type ExchangeOrderResult,
 } from './checkout';
 
-export { saveLastReceipt, getLastReceipt, fetchReceipt, printReceipt } from './receipt';
+export { saveLastReceipt, getLastReceipt, fetchReceipt, printReceipt, printReceiptFace5x8 } from './receipt';
 
 export {
   syncOfflineSales,

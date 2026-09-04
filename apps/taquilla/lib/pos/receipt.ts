@@ -1,4 +1,5 @@
 import { apiFetch } from '../auth';
+import { printTicketFacesChrome } from '../ticket-face-print';
 import { buildTicketsJob } from '../ticket-print';
 import { printJobSafe } from '../thermal';
 import { LAST_RECEIPT_KEY } from './keys';
@@ -35,7 +36,7 @@ export type PrintReceiptOptions = {
 
 export type PrintReceiptResult = {
   ok: boolean;
-  via?: 'serial' | 'bridge' | 'popup';
+  via?: 'serial' | 'bridge' | 'popup' | 'chrome-5x8';
   error?: string;
 };
 
@@ -66,4 +67,17 @@ export async function printReceipt(
       error: cause instanceof Error ? cause.message : 'No se pudo imprimir',
     };
   }
+}
+
+/**
+ * Face profesional 5"×8" vía diálogo de impresión de Chrome (papel card / PDF).
+ * Independiente del rollo térmico 80 mm.
+ */
+export async function printReceiptFace5x8(
+  receipt: PosReceipt,
+  opts: PrintReceiptOptions = {},
+): Promise<PrintReceiptResult> {
+  const result = await printTicketFacesChrome(receipt, { reprint: opts.reprint });
+  if (result.ok) return { ok: true, via: 'chrome-5x8' };
+  return { ok: false, error: result.error };
 }

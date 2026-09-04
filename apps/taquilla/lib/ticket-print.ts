@@ -1,14 +1,13 @@
 /**
- * Boleto térmico Pumpkin Zone — formato arte 80 × 148 mm (8 × 14,8 cm).
+ * Boleto térmico ESC/POS — rollo Epson 80 mm (ancho útil ~72 mm / 42 cols).
  *
- * Papel: rollo Epson “80 mm” (79,5 ± 0,5 mm). Ancho útil ~72 mm / 42 cols Font A.
- * Alto: variable por corte; el layout apunta a ~148 mm por persona (ahorro de papel).
+ * Stock profesional 5"×8" (Chrome / PDF) vive en `ticket-face-print.ts` y
+ * `TicketPdfService` — no mezclar con este layout de corte térmico.
  *
- * Estructura alineada al PDF de diseño:
+ * Estructura:
  *   marca → tagline → FECHA / HORARIO / LUGAR → acceso → LOC → QR BLT → folio
  *
  * El QR lleva el código durable `BLT-…` (mismo que PDA / PDF / correo).
- * Ver docs/research/BOLETO-TERMICO-EPSON.md
  */
 
 import { escpos, padBetween, padCenter } from './escpos';

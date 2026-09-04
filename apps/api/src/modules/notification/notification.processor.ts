@@ -76,7 +76,15 @@ export class NotificationProcessor {
   private async loadOrder(orderId: string) {
     return this.prisma.order.findUnique({
       where: { id: orderId },
-      include: { items: { include: { tickets: true } }, event: true },
+      include: {
+        items: { include: { tickets: true } },
+        event: {
+          include: {
+            venue: { select: { name: true, city: true } },
+            organization: { select: { slug: true } },
+          },
+        },
+      },
     });
   }
 
@@ -117,6 +125,7 @@ export class NotificationProcessor {
     if (!order) return;
 
     const tickets = order.items.flatMap((i) => i.tickets);
+    const venue = order.event.venue;
     const pdf = await this.ticketPdf.buildPdfBuffer({
       eventTitle: order.event.title,
       publicId: order.publicId,
@@ -129,6 +138,10 @@ export class NotificationProcessor {
         row: t.row,
         seatNumber: t.seatNumber,
       })),
+      tenantSlug: order.event.organization?.slug,
+      startsAt: order.event.startsAt,
+      endsAt: order.event.endsAt,
+      venueLabel: venue ? [venue.name, venue.city].filter(Boolean).join(' · ') : null,
     });
 
     await this.mail.send({
