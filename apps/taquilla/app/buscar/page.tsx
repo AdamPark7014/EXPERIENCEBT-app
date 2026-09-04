@@ -40,8 +40,11 @@ type WillcallRow = {
   total: number;
   eventTitle: string;
   pickedUpAt: string | null;
+  secondary?: string;
   tickets: { code: string; seatInfo: string; status: string }[];
 };
+
+const DEBOUNCE_MS = 220;
 
 function looksLikeTicketCode(q: string): boolean {
   const v = q.trim();
@@ -50,6 +53,45 @@ function looksLikeTicketCode(q: string): boolean {
     v.startsWith('{') ||
     /^[A-Z0-9-]{8,}$/i.test(v)
   );
+}
+
+function PrintIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden fill="none">
+      <path
+        d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M6 14h12v7H6v-7z"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function toScanResult(row: WillcallRow): ScanResult {
+  return {
+    status: row.pickedUpAt ? 'ENTREGADO' : 'COMPLETADA',
+    eventId: '',
+    eventTitle: row.eventTitle,
+    seatInfo: row.tickets.map((t) => t.seatInfo || t.code).join(', ') || '—',
+    valid: !row.pickedUpAt,
+    orderId: row.orderId,
+    publicId: row.publicId,
+    total: row.total,
+    tickets: row.tickets.map((t) => ({
+      code: t.code,
+      status: t.status,
+      seatInfo: t.seatInfo,
+    })),
+  };
 }
 
 export default function BuscarPage() {
@@ -64,6 +106,8 @@ export default function BuscarPage() {
   const [toast, setToast] = useState<string | null>(null);
   const buffer = useRef('');
   const lastKey = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!getTaquillaToken()) router.replace('/login');
@@ -84,7 +128,7 @@ export default function BuscarPage() {
       if (e.key === 'Enter') {
         if (buffer.current.length >= 4) {
           setQuery(buffer.current);
-          void runLookup(buffer.current);
+          void runLookup(buffer.current, { immediate: true });
         }
         buffer.current = '';
         return;
@@ -96,19 +140,38 @@ export default function BuscarPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function runLookup(raw: string) {
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, []);
+
+  async function runLookup(raw: string, opts?: { immediate?: boolean }) {
     const code = raw.trim();
-    if (!code) return;
+    if (!code) {
+      abortRef.current?.abort();
+      setLoading(false);
+      setOrders([]);
+      setResult(null);
+      setError('');
+      return;
+    }
+    if (!opts?.immediate && code.length < 2) return;
+
+    abortRef.current?.abort();
+    const ac = new AbortController();
+    abortRef.current = ac;
     setLoading(true);
     setError('');
     setResult(null);
     setOrders([]);
 
     try {
-      // 1) Código de boleto / QR → escaneo
       if (looksLikeTicketCode(code)) {
         try {
           const data = await scanTicket(code);
+          if (ac.signal.aborted) return;
           setResult(data as ScanResult);
           return;
         } catch {
@@ -116,51 +179,51 @@ export default function BuscarPage() {
         }
       }
 
-      // 2) Nombre, email o folio ORD-…
-      const rows = (await willcallLookup(code)) as WillcallRow[];
+      const rows = (await willcallLookup(code, {
+        signal: ac.signal,
+      })) as WillcallRow[];
+      if (ac.signal.aborted) return;
       if (!rows.length) {
         setError('No se encontró boleto ni orden con ese dato.');
         return;
       }
       if (rows.length === 1) {
-        const row = rows[0]!;
-        setResult({
-          status: row.pickedUpAt ? 'ENTREGADO' : 'COMPLETADA',
-          eventId: '',
-          eventTitle: row.eventTitle,
-          seatInfo: row.tickets.map((t) => t.seatInfo || t.code).join(', ') || '—',
-          valid: !row.pickedUpAt,
-          orderId: row.orderId,
-          publicId: row.publicId,
-          total: row.total,
-          tickets: row.tickets.map((t) => ({
-            code: t.code,
-            status: t.status,
-            seatInfo: t.seatInfo,
-          })),
-        });
+        setResult(toScanResult(rows[0]!));
         return;
       }
       setOrders(rows);
     } catch (err) {
+      if (ac.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
+        return;
+      }
       setError(err instanceof Error ? err.message : 'No encontrado');
     } finally {
-      setLoading(false);
+      if (!ac.signal.aborted) setLoading(false);
     }
+  }
+
+  function onQueryChange(value: string) {
+    setQuery(value);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      void runLookup(value);
+    }, DEBOUNCE_MS);
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    await runLookup(query);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    await runLookup(query, { immediate: true });
   }
 
-  async function reprint() {
-    if (!result?.orderId) {
+  async function reprint(orderId?: string) {
+    const id = orderId ?? result?.orderId;
+    if (!id) {
       setToast('Sin orden asociada');
       return;
     }
     try {
-      const rec = await fetchReceipt(result.orderId, getTerminalId() || 'terminal');
+      const rec = await fetchReceipt(id, getTerminalId() || 'terminal');
       const print = await printReceipt(rec, { reprint: true });
       setToast(print.ok ? 'Reimprimiendo…' : print.error ?? 'No se pudo reimprimir');
     } catch {
@@ -206,7 +269,7 @@ export default function BuscarPage() {
       )}
 
       <p style={{ marginBottom: '0.75rem', opacity: 0.85 }}>
-        Escanea un QR, pega un código BLT-… o busca por nombre, correo o folio ORD-…
+        Escanea un QR, pega un código BLT-… o escribe nombre, correo o folio — busca al teclear.
       </p>
 
       <form onSubmit={(e) => void submit(e)} className={styles.search}>
@@ -214,8 +277,9 @@ export default function BuscarPage() {
           id="lookup-input"
           autoFocus
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => onQueryChange(e.target.value)}
           placeholder="Código, nombre, correo o folio…"
+          autoComplete="off"
         />
         <button type="submit" disabled={loading}>
           {loading ? '…' : 'Buscar'}
@@ -225,37 +289,35 @@ export default function BuscarPage() {
       {error && <p className={styles.error}>{error}</p>}
 
       {orders.length > 1 && (
-        <ul className={styles.result} style={{ listStyle: 'none', padding: 0 }}>
+        <ul className={styles.rankList}>
           {orders.map((row) => (
-            <li key={row.orderId} style={{ marginBottom: '0.75rem' }}>
+            <li key={row.orderId}>
               <button
                 type="button"
-                className={styles.actions}
-                style={{ width: '100%', textAlign: 'left' }}
+                className={styles.rankRow}
                 onClick={() => {
                   setOrders([]);
-                  setResult({
-                    status: row.pickedUpAt ? 'ENTREGADO' : 'COMPLETADA',
-                    eventId: '',
-                    eventTitle: row.eventTitle,
-                    seatInfo: row.tickets.map((t) => t.seatInfo || t.code).join(', ') || '—',
-                    valid: !row.pickedUpAt,
-                    orderId: row.orderId,
-                    publicId: row.publicId,
-                    total: row.total,
-                    tickets: row.tickets.map((t) => ({
-                      code: t.code,
-                      status: t.status,
-                      seatInfo: t.seatInfo,
-                    })),
-                  });
+                  setResult(toScanResult(row));
                 }}
               >
-                <strong>{row.publicId}</strong> · {row.buyerName || row.buyerEmail}
-                <br />
-                <small>
-                  {row.eventTitle} · {money(row.total)}
-                </small>
+                <span className={styles.rankMain}>
+                  <strong>{row.buyerName || row.publicId}</strong>
+                  <span className={styles.rankSecondary}>
+                    {row.secondary || row.buyerEmail || row.publicId}
+                  </span>
+                  <small>
+                    {row.publicId} · {row.eventTitle} · {money(row.total)}
+                  </small>
+                </span>
+              </button>
+              <button
+                type="button"
+                className={styles.printIcon}
+                title="Reimprimir"
+                aria-label={`Reimprimir ${row.publicId}`}
+                onClick={() => void reprint(row.orderId)}
+              >
+                <PrintIcon />
               </button>
             </li>
           ))}
@@ -301,7 +363,7 @@ export default function BuscarPage() {
           <div className={styles.actions}>
             {result.orderId && (
               <button type="button" onClick={() => void reprint()}>
-                Reimprimir
+                <PrintIcon /> Reimprimir
               </button>
             )}
             {result.orderId &&

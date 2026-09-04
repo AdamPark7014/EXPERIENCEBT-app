@@ -5,10 +5,12 @@ import {
   Param,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { OrgAccessGuard } from '../auth/org-access.guard';
 import { Permissions } from '../auth/permissions.decorator';
@@ -41,6 +43,17 @@ import {
   ZReportsQueryDto,
 } from './taquilla-pos.dto';
 import { TaquillaPosService } from './taquilla-pos.service';
+
+/** Abort Prisma work when the client disconnects / cancels the fetch. */
+function requestAbortSignal(req: Request): AbortSignal {
+  const ac = new AbortController();
+  const abort = () => {
+    if (!ac.signal.aborted) ac.abort();
+  };
+  req.on('aborted', abort);
+  req.on('close', abort);
+  return ac.signal;
+}
 
 const POS_STAFF = ['TAQUILLA', 'ADMIN', 'SUPER_ADMIN'] as const;
 const POS_READERS = ['TAQUILLA', 'PROMOTER', 'ADMIN', 'SUPER_ADMIN'] as const;
@@ -145,9 +158,17 @@ export class TaquillaPosController {
   @Post('willcall/lookup')
   @Roles(...POS_READERS)
   @Permissions('order:read')
-  @ApiOperation({ summary: 'Lookup orders for will-call pickup' })
-  willcallLookup(@Body() data: WillcallLookupDto) {
-    return this.posService.willcallLookup(data.q, data.organizationId);
+  @ApiOperation({
+    summary: 'Lookup orders for will-call pickup / ticket reprint',
+    description:
+      'Ranked by exact/prefix match on name, email, folio, or ticket code. Cancels when the client aborts.',
+  })
+  willcallLookup(@Body() data: WillcallLookupDto, @Req() req: Request) {
+    return this.posService.willcallLookup(
+      data.q,
+      data.organizationId,
+      requestAbortSignal(req),
+    );
   }
 
   @Post('willcall/fulfill')

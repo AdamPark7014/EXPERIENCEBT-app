@@ -52,5 +52,11 @@ model Registration {
   @@index([email, kind])
   @@index([kind, confirmado])
   @@index([createdAt])
+  /// desk print lookup: name / company / school
+  @@index([nombre])
+  @@index([apellidoPaterno])
+  @@index([empresa])
+  @@index([institucionEducativa])
+  @@index([confirmado, nombre])
   @@map("registrations")
 }

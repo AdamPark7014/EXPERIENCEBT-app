@@ -417,6 +417,101 @@ export class RegistrationsService {
     };
   }
 
+  /**
+   * Fast ranked lookup for badge print desk (estadístico search).
+   * Selects only columns needed for the result row + print link.
+   */
+  async lookupForPrint(q: string, signal?: AbortSignal) {
+    const needle = q.trim();
+    if (needle.length < 2) {
+      throw new BadRequestException('Escribe al menos 2 caracteres.');
+    }
+    if (signal?.aborted) {
+      throw new BadRequestException('Aborted');
+    }
+
+    const lower = needle.toLowerCase();
+    const looksLikeEmail = needle.includes('@');
+    const LOOKUP_TAKE = 40;
+    const LOOKUP_RETURN = 20;
+
+    const rows = await this.prisma.registration.findMany(
+      {
+        where: {
+          OR: looksLikeEmail
+            ? [
+                { email: { contains: needle, mode: 'insensitive' } },
+                { nombre: { contains: needle, mode: 'insensitive' } },
+              ]
+            : [
+                { nombre: { contains: needle, mode: 'insensitive' } },
+                { apellidoPaterno: { contains: needle, mode: 'insensitive' } },
+                { apellidoMaterno: { contains: needle, mode: 'insensitive' } },
+                { email: { contains: needle, mode: 'insensitive' } },
+                { empresa: { contains: needle, mode: 'insensitive' } },
+                {
+                  institucionEducativa: {
+                    contains: needle,
+                    mode: 'insensitive',
+                  },
+                },
+              ],
+        },
+        take: LOOKUP_TAKE,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          uuid: true,
+          kind: true,
+          nombre: true,
+          apellidoPaterno: true,
+          apellidoMaterno: true,
+          email: true,
+          empresa: true,
+          institucionEducativa: true,
+          confirmado: true,
+        },
+      },
+      { signal },
+    );
+
+    if (signal?.aborted) {
+      throw new BadRequestException('Aborted');
+    }
+
+    return rows
+      .map((r) => {
+        const nombre = [r.nombre, r.apellidoPaterno, r.apellidoMaterno]
+          .filter(Boolean)
+          .join(' ')
+          .trim();
+        const company = r.empresa || r.institucionEducativa || null;
+        const nameL = nombre.toLowerCase();
+        const emailL = r.email.toLowerCase();
+        const companyL = (company || '').toLowerCase();
+        let score = 0;
+        if (nameL === lower || emailL === lower) score += 100;
+        else if (nameL.startsWith(lower) || emailL.startsWith(lower)) score += 60;
+        else if (nameL.includes(lower) || emailL.includes(lower)) score += 25;
+        if (companyL === lower) score += 40;
+        else if (companyL.startsWith(lower)) score += 25;
+        else if (companyL.includes(lower)) score += 10;
+        if (r.confirmado) score += 5;
+        return {
+          score,
+          uuid: r.uuid,
+          tipo: r.kind,
+          nombre,
+          email: r.email,
+          empresa: company,
+          confirmado: r.confirmado,
+          secondary: [r.email, company].filter(Boolean).join(' · '),
+        };
+      })
+      .sort((a, b) => b.score - a.score || a.nombre.localeCompare(b.nombre))
+      .slice(0, LOOKUP_RETURN)
+      .map(({ score: _score, ...row }) => row);
+  }
+
   async getBadgeByUuid(uuid: string): Promise<BadgePreview> {
     const registration = await this.prisma.registration.findUnique({
       where: { uuid },

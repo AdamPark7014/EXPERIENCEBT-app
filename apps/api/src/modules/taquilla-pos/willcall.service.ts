@@ -15,73 +15,134 @@ export class WillcallService {
     private readonly tenant: TenantContextService,
   ) {}
 
-  async willcallLookup(q: string, organizationId?: string) {
+  async willcallLookup(
+    q: string,
+    organizationId?: string,
+    signal?: AbortSignal,
+  ) {
     const needle = q.trim();
     if (!needle) throw new BadRequestException('Query required');
+    if (signal?.aborted) throw new BadRequestException('Aborted');
 
     const orgId = this.access.resolveOrganizationId(organizationId);
+    const lower = needle.toLowerCase();
+    const looksLikeCode =
+      needle.startsWith('BLT-') ||
+      needle.startsWith('ORD-') ||
+      /^[A-Z0-9-]{8,}$/i.test(needle);
+    const looksLikeEmail = needle.includes('@');
 
-    const orders = await this.prisma.order.findMany({
-      where: {
-        organizationId: orgId,
-        status: OrderStatus.COMPLETED,
-        OR: [
-          { publicId: { contains: needle, mode: 'insensitive' } },
+    const or: Prisma.OrderWhereInput[] = looksLikeEmail
+      ? [
           { buyerEmail: { contains: needle, mode: 'insensitive' } },
           { buyerName: { contains: needle, mode: 'insensitive' } },
-          { items: { some: { tickets: { some: { code: needle } } } } },
-        ],
-      },
-      take: WILLCALL_PAGE_SIZE,
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        publicId: true,
-        buyerName: true,
-        buyerEmail: true,
-        totalAmount: true,
-        channel: true,
-        posOps: true,
-        event: { select: { id: true, title: true, startsAt: true } },
-        items: {
-          select: {
-            tickets: {
-              select: {
-                id: true,
-                code: true,
-                status: true,
-                section: true,
-                row: true,
-                seatNumber: true,
+          { publicId: { contains: needle, mode: 'insensitive' } },
+        ]
+      : looksLikeCode
+        ? [
+            { publicId: { contains: needle, mode: 'insensitive' } },
+            { items: { some: { tickets: { some: { code: needle } } } } },
+            { buyerEmail: { contains: needle, mode: 'insensitive' } },
+            { buyerName: { contains: needle, mode: 'insensitive' } },
+          ]
+        : [
+            { buyerName: { contains: needle, mode: 'insensitive' } },
+            { buyerEmail: { contains: needle, mode: 'insensitive' } },
+            { publicId: { contains: needle, mode: 'insensitive' } },
+            { items: { some: { tickets: { some: { code: needle } } } } },
+          ];
+
+    const orders = await this.prisma.order.findMany(
+      {
+        where: {
+          organizationId: orgId,
+          status: OrderStatus.COMPLETED,
+          OR: or,
+        },
+        // Over-fetch a little so rank can prefer exact/prefix matches.
+        take: Math.min(WILLCALL_PAGE_SIZE * 3, 60),
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          publicId: true,
+          buyerName: true,
+          buyerEmail: true,
+          totalAmount: true,
+          channel: true,
+          posOps: true,
+          event: { select: { title: true, startsAt: true } },
+          items: {
+            select: {
+              tickets: {
+                select: {
+                  code: true,
+                  status: true,
+                  section: true,
+                  row: true,
+                  seatNumber: true,
+                },
               },
             },
           },
         },
       },
-    });
+      { signal },
+    );
 
-    return orders.map((order) => {
-      const ops = asPosOps(order.posOps);
-      return {
-        orderId: order.id,
-        publicId: order.publicId,
-        buyerName: order.buyerName,
-        buyerEmail: order.buyerEmail,
-        total: Number(order.totalAmount),
-        eventTitle: order.event.title,
-        eventStartsAt: order.event.startsAt,
-        channel: order.channel,
-        pickedUpAt: ops.pickedUpAt || null,
-        pickedUpBy: ops.pickedUpBy || null,
-        tickets: order.items.flatMap((item) =>
+    if (signal?.aborted) throw new BadRequestException('Aborted');
+
+    const ranked = orders
+      .map((order) => {
+        const ops = asPosOps(order.posOps);
+        const tickets = order.items.flatMap((item) =>
           item.tickets.map((ticket) => ({
             code: ticket.code,
             status: ticket.status,
             seatInfo: seatLabel(ticket.section, ticket.row, ticket.seatNumber),
           })),
-        ),
-      };
-    });
+        );
+        const name = (order.buyerName || '').toLowerCase();
+        const email = (order.buyerEmail || '').toLowerCase();
+        const publicId = (order.publicId || '').toLowerCase();
+        let score = 0;
+        if (publicId === lower || email === lower || name === lower) score += 100;
+        else if (
+          publicId.startsWith(lower) ||
+          email.startsWith(lower) ||
+          name.startsWith(lower)
+        ) {
+          score += 60;
+        } else if (
+          publicId.includes(lower) ||
+          email.includes(lower) ||
+          name.includes(lower)
+        ) {
+          score += 20;
+        }
+        if (tickets.some((t) => t.code.toLowerCase() === lower)) score += 80;
+        return {
+          score,
+          row: {
+            orderId: order.id,
+            publicId: order.publicId,
+            buyerName: order.buyerName,
+            buyerEmail: order.buyerEmail,
+            total: Number(order.totalAmount),
+            eventTitle: order.event.title,
+            eventStartsAt: order.event.startsAt,
+            channel: order.channel,
+            pickedUpAt: ops.pickedUpAt || null,
+            pickedUpBy: ops.pickedUpBy || null,
+            secondary: order.buyerEmail || order.publicId,
+            tickets,
+          },
+        };
+      })
+      .sort((a, b) => b.score - a.score || a.row.buyerName.localeCompare(b.row.buyerName))
+      .slice(0, WILLCALL_PAGE_SIZE)
+      .map((r) => r.row);
+
+    return ranked;
   }
 
   async willcallFulfill(orderId: string, cashierId: string, terminalId?: string) {

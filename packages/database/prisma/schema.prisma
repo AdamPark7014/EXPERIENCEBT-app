@@ -780,6 +780,10 @@ model Order {
   @@index([organizationId, channel, status, createdAt])
   /// taquilla session summary: cashier sales window
   @@index([cashierId, channel, createdAt])
+  /// will-call / buscar: completed orders by buyer name
+  @@index([organizationId, status, buyerName])
+  /// will-call / buscar: completed orders by buyer email
+  @@index([organizationId, status, buyerEmail])
   /// payment link
   @@index([paymentId])
   /// promo attribution

@@ -161,8 +161,8 @@ export class TaquillaPosService {
     );
   }
 
-  willcallLookup(q: string, organizationId?: string) {
-    return this.willcall.willcallLookup(q, organizationId);
+  willcallLookup(q: string, organizationId?: string, signal?: AbortSignal) {
+    return this.willcall.willcallLookup(q, organizationId, signal);
   }
 
   willcallFulfill(orderId: string, cashierId: string, terminalId?: string) {
