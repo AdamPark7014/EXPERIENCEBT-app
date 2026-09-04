@@ -1170,6 +1170,47 @@
   }
 }
 
+/* PDA / phone gate: no sidebar, no topbar, safe areas */
+.shell[data-scanner-kiosk='true'] {
+  min-height: 100dvh;
+  min-height: 100svh;
+
+  .main {
+    max-width: none;
+    padding:
+      max(0.5rem, env(safe-area-inset-top, 0px))
+      max(0.75rem, env(safe-area-inset-right, 0px))
+      max(0.75rem, env(safe-area-inset-bottom, 0px))
+      max(0.75rem, env(safe-area-inset-left, 0px));
+  }
+}
+
+/* Station page on small viewports: less chrome, more door */
+.shell[data-scanner-station='true'] {
+  @media (max-width: 900px) {
+    .topbar {
+      padding:
+        max(0.4rem, env(safe-area-inset-top, 0px))
+        max(0.75rem, env(safe-area-inset-right, 0px))
+        0.4rem
+        max(0.75rem, env(safe-area-inset-left, 0px));
+    }
+
+    .main {
+      padding:
+        0.65rem
+        max(0.75rem, env(safe-area-inset-right, 0px))
+        max(1rem, env(safe-area-inset-bottom, 0px))
+        max(0.75rem, env(safe-area-inset-left, 0px));
+      max-width: none;
+    }
+
+    .commandBtn {
+      display: none;
+    }
+  }
+}
+
 /* Loading state */
 
 .loadingSidebar {

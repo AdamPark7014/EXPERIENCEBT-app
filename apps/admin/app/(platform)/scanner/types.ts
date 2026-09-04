@@ -1,8 +1,16 @@
 /** Tipos del centro de mando de accesos. */
 
-export type ScanVerdict = 'approved' | 'rejected' | 'queued';
+export type ScanVerdict = 'approved' | 'rejected' | 'queued' | 'pending';
 
 export type ScanSource = 'camera' | 'manual' | 'queue';
+
+export type ScanDirection = 'ENTRY' | 'EXIT';
+
+/** Estado de presencia inferido tras el último escaneo. */
+export type PresenceState = 'inside' | 'outside' | 'unknown';
+
+/** Motivo operativo de un rechazo (para UI/sonido distintos). */
+export type ScanDenyKind = 'already_inside' | 'not_inside' | 'generic';
 
 export type ScanTicketInfo = {
   code: string;
@@ -15,6 +23,7 @@ export type ScanTicketInfo = {
 /** Respuesta de POST /access/scan. */
 export type ScanApiResponse = {
   success: boolean;
+  direction?: ScanDirection;
   ticket?: ScanTicketInfo;
 };
 
@@ -27,7 +36,13 @@ export type ScanRecord = {
   at: string;
   source: ScanSource;
   station: string;
+<<<<<<< HEAD
   zoneId?: string;
+=======
+  direction?: ScanDirection;
+  presence?: PresenceState;
+  denyKind?: ScanDenyKind;
+>>>>>>> cursor/scanner-terror-ux
   ticket?: ScanTicketInfo;
   reason?: string;
   latencyMs?: number;
@@ -41,8 +56,12 @@ export type QueuedScan = {
   at: string;
   station: string;
   source: ScanSource;
+<<<<<<< HEAD
   direction?: 'ENTRY' | 'EXIT';
   zoneId?: string;
+=======
+  direction?: ScanDirection;
+>>>>>>> cursor/scanner-terror-ux
 };
 
 export type ScanStats = {

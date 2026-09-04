@@ -26,6 +26,7 @@ import { ArrivalCurve } from './ArrivalCurve';
 import { CameraScanner } from './CameraScanner';
 import { IncidentsPanel } from './IncidentsPanel';
 import { LiveKpis } from './LiveKpis';
+import { RecentValidations } from './RecentValidations';
 import { ScanFeedback, type FeedbackState } from './ScanFeedback';
 import { formatRelative } from './format';
 import { RANGE_OPTIONS, buildScannerRange } from './range';
@@ -36,8 +37,8 @@ import styles from './scanner.module.scss';
 
 const IDLE_FEEDBACK: FeedbackState = {
   verdict: 'idle',
-  title: 'Listo para escanear',
-  detail: 'Apunta al QR o pega el código BLT-…',
+  title: 'Listo para validar',
+  detail: 'Teclado/USB o cámara · el resultado aparece aquí al instante',
 };
 
 const METRICS_POLL_MS = 30_000;
@@ -133,13 +134,23 @@ export default function ScannerPage() {
 
   useEffect(() => {
     if (!lastResultId) return;
+    if (lastVerdict === 'pending') return;
     if (lastVerdict === 'approved') {
       void refetchAccess();
       void refetchTimeseries();
     }
-    const timer = window.setTimeout(() => clearFeedback(), 6_000);
+    const loud =
+      lastVerdict === 'rejected' && station.lastResult?.denyKind === 'already_inside';
+    const timer = window.setTimeout(() => clearFeedback(), loud ? 10_000 : 6_000);
     return () => window.clearTimeout(timer);
-  }, [clearFeedback, lastResultId, lastVerdict, refetchAccess, refetchTimeseries]);
+  }, [
+    clearFeedback,
+    lastResultId,
+    lastVerdict,
+    refetchAccess,
+    refetchTimeseries,
+    station.lastResult?.denyKind,
+  ]);
 
   const scanFn = station.scan;
   const onScan = useCallback(
@@ -155,6 +166,10 @@ export default function ScannerPage() {
         title: station.lastResult.title,
         detail: station.lastResult.detail,
         code: station.log[0]?.ticket?.code,
+        direction: station.lastResult.direction,
+        presence: station.lastResult.presence,
+        denyKind: station.lastResult.denyKind,
+        latencyMs: station.lastResult.latencyMs,
       }
     : IDLE_FEEDBACK;
 
@@ -212,21 +227,29 @@ export default function ScannerPage() {
 
   const connectivityLabel =
     station.connectivity === 'offline'
-      ? 'Offline — cola activa'
+      ? 'Sin red — cola local'
       : station.connectivity === 'degraded'
-        ? 'Degradado — reintentos activos'
+        ? 'API inestable — cola + reintentos'
         : 'En línea';
 
+<<<<<<< HEAD
   if (status === 'authenticated' && !canScan) {
     return null;
   }
+=======
+  const offline = station.connectivity === 'offline';
+>>>>>>> cursor/scanner-terror-ux
 
   return (
     <div className={`${styles.page} ${highVis ? styles.highVis : ''}`}>
       <PageHeader
         eyebrow="Operación de acceso · personal interno"
         title="Escáner de accesos"
+<<<<<<< HEAD
         description="Admitir / denegar en puerta. Solo personal interno — no es panel del promotor."
+=======
+        description="Valida entradas y salidas · teclado, USB o cámara"
+>>>>>>> cursor/scanner-terror-ux
         actions={
           <div className={styles.headerActions}>
             <Button
@@ -244,16 +267,6 @@ export default function ScannerPage() {
             >
               Contraste alto
             </Button>
-            <SegmentedControl
-              label="Modo de acceso"
-              size="sm"
-              value={station.direction}
-              onValueChange={(value) => station.setDirection(value)}
-              options={[
-                { value: 'ENTRY', label: 'Entrada' },
-                { value: 'EXIT', label: 'Salida' },
-              ]}
-            />
             <Button
               type="button"
               variant={station.soundEnabled ? 'secondary' : 'outline'}
@@ -284,7 +297,7 @@ export default function ScannerPage() {
               label={connectivityLabel}
             />
             {queued > 0 ? (
-              <Badge tone="warning" variant="soft" size="sm">
+              <Badge tone="neutral" variant="soft" size="sm">
                 {queued} en cola
               </Badge>
             ) : null}
@@ -375,19 +388,30 @@ export default function ScannerPage() {
         </div>
       </PageHeader>
 
-      {platformError && !metricsDegraded ? (
+      {offline ? (
+        <p className={styles.offlineBanner} role="alert">
+          Sin conexión a internet
+          <span className={styles.offlineBannerDetail}>
+            Los códigos se guardan en cola local. No hay confirmación de acceso hasta recuperar red
+            y sincronizar. Las métricas de plataforma no se actualizan.
+          </span>
+        </p>
+      ) : null}
+      {station.connectivity === 'degraded' && !offline ? (
+        <p className={styles.degradeBanner} role="status">
+          API inestable: este escaneo puede quedar en cola. No digas «pasá» hasta ver Permitido.
+          Reintentos automáticos activos{queued > 0 ? ` · ${queued} pendiente(s)` : ''}.
+        </p>
+      ) : null}
+      {platformError && !metricsDegraded && !offline ? (
         <p className={styles.degradeBanner} role="status">
           Algunas métricas fallaron: {platformError}. El escaneo sigue disponible.
         </p>
       ) : null}
-      {metricsDegraded ? (
+      {metricsDegraded && !offline ? (
         <p className={styles.degradeBanner} role="alert">
-          Sin datos de plataforma ({platformError}). Modo estación local activo.
-        </p>
-      ) : null}
-      {station.connectivity === 'degraded' ? (
-        <p className={styles.degradeBanner} role="status">
-          API inestable: los escaneos se encolan y se reintentan automáticamente.
+          Sin datos de plataforma ({platformError}). Modo estación local activo — el historial de
+          abajo es solo de este navegador.
         </p>
       ) : null}
 
@@ -407,12 +431,38 @@ export default function ScannerPage() {
       <div className={styles.layout}>
         <section className={styles.stationCol} aria-label="Estación de escaneo">
           <Card className={styles.scanCard} padding="md">
+            <div className={styles.modeToggle} role="group" aria-label="Modo de acceso">
+              <button
+                type="button"
+                className={`${styles.modeBtn} ${styles.modeBtnEntry} ${
+                  station.direction === 'ENTRY' ? styles.modeBtnActive : ''
+                }`}
+                aria-pressed={station.direction === 'ENTRY'}
+                onClick={() => station.setDirection('ENTRY')}
+              >
+                <span className={styles.modeBtnEyebrow}>Modo</span>
+                <span className={styles.modeBtnLabel}>ENTRADA</span>
+                <span className={styles.modeBtnHint}>Admitir · SOLD → dentro</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.modeBtn} ${styles.modeBtnExit} ${
+                  station.direction === 'EXIT' ? styles.modeBtnActive : ''
+                }`}
+                aria-pressed={station.direction === 'EXIT'}
+                onClick={() => station.setDirection('EXIT')}
+              >
+                <span className={styles.modeBtnEyebrow}>Modo</span>
+                <span className={styles.modeBtnLabel}>SALIDA</span>
+                <span className={styles.modeBtnHint}>Checkout · permite reingreso</span>
+              </button>
+            </div>
             <CardHeader
-              title={station.direction === 'EXIT' ? 'Modo salida' : 'Modo entrada'}
+              title={station.direction === 'EXIT' ? 'Validando SALIDA' : 'Validando ENTRADA'}
               description={
                 station.direction === 'EXIT'
-                  ? 'Registra salida para permitir reingreso · fotogramas no se guardan'
-                  : 'Cámara o código manual · fotogramas no se guardan'
+                  ? 'Registra salida para reingreso · teclado/USB o cámara'
+                  : 'Teclado/USB (lector wedge) o cámara · fotogramas no se guardan'
               }
             />
             <ScanFeedback feedback={feedback} />
@@ -423,7 +473,9 @@ export default function ScannerPage() {
             />
           </Card>
 
-          <div className={styles.filterRow} style={{ marginTop: '0.75rem' }}>
+          <RecentValidations records={station.log} onClear={station.clearLog} />
+
+          <div className={styles.filterRow}>
             <Button
               type="button"
               variant="outline"
@@ -438,8 +490,12 @@ export default function ScannerPage() {
           {queued > 0 ? (
             <Card className={styles.panel} padding="md">
               <CardHeader
-                title="Cola offline"
-                description={`${queued} pendientes de sincronizar`}
+                title="Cola sin confirmar"
+                description={
+                  offline
+                    ? `${queued} pendientes · sin red — no son accesos confirmados`
+                    : `${queued} pendientes de sincronizar con el servidor`
+                }
                 actions={
                   station.online ? (
                     <Button
