@@ -2,46 +2,28 @@
 
 - **Último turno:** cursor
 - **Fecha:** 2026-09-04
-<<<<<<< HEAD
-- **Rama:** main (merge ia-panels-hubs)
+- **Rama:** main
 
 ## 3 líneas
-Merging cursor/* into main. ia-panels hubs + nav por superficie en curso; siguen platform-admin / manager-ui / nuevo-cliente / personalize / hydrate.
+Terror live theming (B/N/plata + surface-brand) ya en main junto a hubs/nav por superficie y chrome PLATFORM vs EVENT. Quedan muchas ramas `cursor/*` por mergear. Access control = ops interno only; promotor solo reportes. MP necesita tokens. Sin cutover DNS apex/admin/demo/panel.
 
 ## Hecho
-- Tokens B/N/plata, MP prep, buyer-ff6a13, deploy-iter, domain .com.mx.
-- ia-panels-hubs (resolviendo).
+- Tokens B/N/plata + theming terror (storefront/buyer/manager/taquilla/scanner paths); kill #ff6a13 buyer.
+- Platform vs event chrome: EXPERIENCEBT hubs/plata (`admin.*`) vs Casa del Terror (`manager.terror`); leftovers TicketOS/Pumpkin quitados del shell.
+- Hubs platform/organizer/taquilla + nav por superficie (`ia-panels-hubs`).
+- MP checkout prep (health/gateway/UX checklist) en código — falta tokens reales.
+- Domain align `.com.mx` hosts + deploy rebuild/push/recreate scripts (sin cutover DNS).
 
 ## A medias
-- Por mergear: platform-admin-panels, manager-ui-polish, nuevo-cliente-wizard, event-personalize, surface-brand-hydrate.
-- Adam: MP tokens + webhook + smoke.
+- Por mergear (rama local, no en main aún o WIP): `platform-admin-panels` (verificar residual), `manager-ui-polish`, `nuevo-cliente-wizard`, `event-personalize`, `surface-brand-hydrate`, access-* (`access-analytics-reports`, `access-capacity-audit`, `access-devices-terminals`, `access-entry-exit-rules`, `access-live-dashboard`, `access-promoter-rbac`, `access-scan-auth`, `access-zones-crud`), `demo-access-control`, `demo-access-hub`, `scanner-terror-ux`, `scanner-zone-seed`, `taquilla-willcall-actions`, `entry-email-block`, `order-resend-edit-email`, `import-skip-elisa`.
+- **Access control policy:** solo ops internos; promotor = reports-only (RBAC en ramas access-*, no relajar).
+- Adam: MP tokens + webhook + smoke; recreate api cuando toque.
+- Shell admin reciente (rescates WIP): `nav-config` / `use-admin-surface` / `SubdivisionHub` — revisar si falta merge limpio de paneles.
 
 ## Siguiente
-1. Merges restantes.
-2. Adam MP + recreate api.
-=======
-- **Rama:** cursor/platform-admin-panels
-
-## 3 líneas
-Chrome PLATFORM vs EVENT: `admin.*` → EXPERIENCEBT (wordmark, B/N/plata, nav clientes/tenants/temas/dominios + hub Operaciones); `manager.terror` → Casa del Terror. Sin cutover DNS admin./apex.
-
-## Hecho
-- `admin-surface` + `PLATFORM_NAV` / `MANAGER_NAV`; dashboard platform = `PlatformHome` hubs; manager = KPIs evento.
-- Brand `data-brand=experiencebt` + LogoMark EBT; login AuthShell copy de plataforma; botones/accent plata.
-- Quitados leftovers visibles TicketOS/Pumpkin en shell (comentario, glow naranja, keys `ebt.admin.*` con fallback legacy, SW cache `ebt-admin-shell-v1`).
-- Paneles stub: tenants / themes / domains / billing / team; gate `tenant:manage`.
-- Compose: labels admin-preview comentadas (no DNS cutover).
-
-## A medias / falta vs pedido original
-- Apex corporativo + `admin.` prod siguen DO. **No cutover.**
-- Hubs subdivision organizador (`/operation` `/sales`…) viven en rama paralela `cursor/ia-panels-hubs` — no mezclar sin Adam.
-- Mercado Pago / venta real; dump gafetes DO; rebuild API limpia; rotar seed.
-
-## Siguiente
-1. Smoke local Host spoof `admin-preview…` → EXPERIENCEBT + hubs; `manager.terror…` → Casa del Terror sin Clientes.
-2. Merge a main cuando Adam apruebe (coordinar con ia-panels-hubs si quiere hubs organizer).
-3. MP + cutover corporativo/admin solo con pedido explícito.
->>>>>>> cursor/platform-admin-panels
+1. Merges restantes `cursor/*` con cuidado (access RBAC = internal-only / promoter reports-only).
+2. Adam: MP tokens + webhook + smoke; recreate api.
+3. DNS cutover apex/admin/demo/panel **solo** con pedido explícito de Adam.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
