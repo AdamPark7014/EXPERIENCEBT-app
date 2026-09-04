@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -36,6 +37,7 @@ import {
   SyncInventoryDto,
   SyncOfflineDto,
   TerminalIdParamDto,
+  UpdateBuyerEmailDto,
   VerifyPinDto,
   VoidOrderDto,
   WillcallFulfillDto,
@@ -180,6 +182,29 @@ export class TaquillaPosController {
       data.cashierId,
       data.terminalId,
     );
+  }
+
+  @Post('orders/:orderId/resend-email')
+  @Roles(...POS_READERS, 'VENUE_MANAGER')
+  // Role gate only — PROMOTER / VENUE_MANAGER lack order:write in the map
+  // (same pattern as admin POST orders/:id/resend-email).
+  @ApiOperation({
+    summary:
+      'Re-queue confirmation + ticket PDF (cashier-safe mirror of admin resend-email)',
+  })
+  resendOrderEmail(@Param() params: OrderIdParamDto) {
+    return this.posService.resendOrderEmail(params.orderId);
+  }
+
+  @Patch('orders/:orderId/buyer-email')
+  @Roles(...POS_STAFF, 'VENUE_MANAGER', 'PROMOTER')
+  // Cashiers may correct buyer email at the window; audited in WillcallService.
+  @ApiOperation({ summary: 'Update buyer email on an order (POS / will-call)' })
+  updateBuyerEmail(
+    @Param() params: OrderIdParamDto,
+    @Body() body: UpdateBuyerEmailDto,
+  ) {
+    return this.posService.updateBuyerEmail(params.orderId, body.buyerEmail);
   }
 
   @Post('exchange')

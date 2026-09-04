@@ -90,4 +90,11 @@ export {
   clearFailedSync,
 } from './offline';
 
-export { willcallLookup, willcallFulfill } from './willcall';
+export {
+  willcallLookup,
+  willcallFulfill,
+  resendOrderEmail,
+  updateBuyerEmail,
+  type ResendOrderEmailResult,
+  type UpdateBuyerEmailResult,
+} from './willcall';

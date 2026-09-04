@@ -2,9 +2,12 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { OrderStatus, Prisma } from '@prisma/client';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
+import { NotificationService } from '../notification/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PosAccessService } from './pos-access.service';
 import { asPosOps, seatLabel, WILLCALL_PAGE_SIZE } from './types';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 @Injectable()
 export class WillcallService {
@@ -13,6 +16,7 @@ export class WillcallService {
     private readonly access: PosAccessService,
     private readonly audit: AuditService,
     private readonly tenant: TenantContextService,
+    private readonly notifications: NotificationService,
   ) {}
 
   async willcallLookup(
@@ -143,6 +147,87 @@ export class WillcallService {
       .map((r) => r.row);
 
     return ranked;
+  }
+
+  /**
+   * Same enqueue path as admin `POST /admin/orders/:id/resend-email`, exposed
+   * under /taquilla so cashiers (TAQUILLA) can use it without manager roles.
+   */
+  async resendOrderEmail(orderId: string) {
+    const order = await this.access.requireOrder(orderId);
+    if (
+      order.status !== OrderStatus.COMPLETED &&
+      order.status !== OrderStatus.PARTIALLY_REFUNDED
+    ) {
+      throw new BadRequestException('Solo órdenes completadas pueden reenviarse');
+    }
+
+    const email = order.buyerEmail?.trim();
+    if (!email || !EMAIL_RE.test(email) || email.includes('@pos.boletera.local')) {
+      throw new BadRequestException(
+        'La orden no tiene un correo válido. Edítalo antes de reenviar.',
+      );
+    }
+
+    await this.notifications.enqueueOrderConfirmation(
+      order.id,
+      email,
+      order.buyerName || 'Cliente',
+    );
+    await this.notifications.enqueueTicketPDF(order.id, email);
+
+    await this.audit.log({
+      action: 'pos.order.email_resent',
+      entityType: 'Order',
+      entityId: order.id,
+      organizationId: order.organizationId,
+      userId: this.access.actorUserId(),
+      metadata: { publicId: order.publicId, email },
+    });
+
+    return { ok: true as const, email, publicId: order.publicId };
+  }
+
+  async updateBuyerEmail(orderId: string, buyerEmail: string) {
+    const order = await this.access.requireOrder(orderId);
+    const email = buyerEmail.trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) {
+      throw new BadRequestException('Correo inválido');
+    }
+    if (email === order.buyerEmail?.trim().toLowerCase()) {
+      return {
+        ok: true as const,
+        email: order.buyerEmail,
+        publicId: order.publicId,
+        unchanged: true as const,
+      };
+    }
+
+    const updated = await this.prisma.order.update({
+      where: { id: order.id },
+      data: { buyerEmail: email },
+      select: { id: true, publicId: true, buyerEmail: true },
+    });
+
+    await this.audit.log({
+      action: 'pos.order.buyer_email_updated',
+      entityType: 'Order',
+      entityId: order.id,
+      organizationId: order.organizationId,
+      userId: this.access.actorUserId(),
+      metadata: {
+        publicId: order.publicId,
+        from: order.buyerEmail,
+        to: email,
+      },
+    });
+
+    return {
+      ok: true as const,
+      email: updated.buyerEmail,
+      publicId: updated.publicId,
+      unchanged: false as const,
+    };
   }
 
   async willcallFulfill(orderId: string, cashierId: string, terminalId?: string) {

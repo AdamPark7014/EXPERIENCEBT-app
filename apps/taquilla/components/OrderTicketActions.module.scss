@@ -1,0 +1,102 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.btn,
+.primary,
+.ghost {
+  flex: 1 1 8rem;
+  min-height: 44px;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.btn {
+  color: var(--text);
+  background: rgba(var(--border-warm-rgb), 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.primary {
+  color: var(--accent-fg);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  box-shadow: 0 8px 20px -12px rgba(var(--accent-rgb), 0.55);
+
+  &:hover:not(:disabled) {
+    background: var(--cream-2);
+    border-color: var(--cream-2);
+  }
+}
+
+.ghost {
+  color: var(--cream-2);
+  background: transparent;
+  border: 1px dashed rgba(244, 244, 245, 0.35);
+}
+
+.emailBox {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.65rem 0.75rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+}
+
+.emailLabel {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(250, 250, 250, 0.45);
+}
+
+.emailRow {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.emailInput {
+  flex: 1;
+  min-width: 0;
+  padding: 0.55rem 0.65rem;
+  font-size: 0.875rem;
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  outline: none;
+
+  &:focus {
+    border-color: var(--accent);
+  }
+}
+
+.emailMeta {
+  margin: 0;
+  font-size: 0.75rem;
+  color: rgba(250, 250, 250, 0.5);
+  word-break: break-all;
+}

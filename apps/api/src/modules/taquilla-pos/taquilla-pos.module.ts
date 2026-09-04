@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { InventoryModule } from '../inventory/inventory.module';
+import { NotificationModule } from '../notification/notification.module';
 import { OrdersModule } from '../orders/orders.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PosAnalyticsService } from './analytics.service';
@@ -16,7 +17,13 @@ import { VoidRefundService } from './void-refund.service';
 import { WillcallService } from './willcall.service';
 
 @Module({
-  imports: [PrismaModule, InventoryModule, OrdersModule, AuthModule],
+  imports: [
+    PrismaModule,
+    InventoryModule,
+    OrdersModule,
+    AuthModule,
+    NotificationModule,
+  ],
   controllers: [TaquillaPosController],
   providers: [
     PosAccessService,

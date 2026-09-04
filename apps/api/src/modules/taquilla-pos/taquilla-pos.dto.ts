@@ -4,6 +4,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsBoolean,
+  IsEmail,
   IsIn,
   IsInt,
   IsNumber,
@@ -345,6 +346,12 @@ export class WillcallFulfillDto {
   @IsString()
   @MaxLength(64)
   terminalId?: string;
+}
+
+export class UpdateBuyerEmailDto {
+  @IsEmail()
+  @MaxLength(255)
+  buyerEmail!: string;
 }
 
 export class ExchangeDto {
