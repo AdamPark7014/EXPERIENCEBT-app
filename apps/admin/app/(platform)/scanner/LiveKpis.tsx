@@ -58,7 +58,7 @@ export function LiveKpis({
         loading={false}
       />
       <KpiCard
-        label="Ingresos"
+        label="Entradas"
         value={ticketsCheckedIn === null ? '—' : formatCount(ticketsCheckedIn)}
         tone="info"
         hint={platformHint}

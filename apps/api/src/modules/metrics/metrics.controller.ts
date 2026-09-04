@@ -82,7 +82,8 @@ export class MetricsController {
 
   @Get('access')
   @ApiOperation({
-    summary: 'Asistencia: curva de check-in, no-show y trafico por punto de acceso',
+    summary:
+      'Asistencia: entradas/salidas, dentro ahora, no-show y tráfico por zona',
   })
   getAccess(@Request() req: AuthedRequest, @Query() query: MetricsRangeQueryDto) {
     return this.metrics.getAccessMetrics(
