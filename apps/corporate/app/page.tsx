@@ -1,44 +1,39 @@
+import Link from 'next/link';
 import styles from './page.module.css';
 
-const EVENTS_URL = 'https://terror.experiencebt.com';
+const EVENTS_URL = 'https://terror.experiencebt.com.mx';
 
 export default function HomePage() {
   return (
     <div className={styles.page}>
-      <p className={styles.kicker}>ExperienceBT</p>
-      <h1 className={styles.title}>Infraestructura de eventos, sin ruido.</h1>
-      <p className={styles.lead}>
-        Diseñamos y operamos la capa técnica detrás de la venta de boletos, el
-        acceso en puerta y el panel del organizador. Una marca, varios eventos,
-        criterios claros.
-      </p>
+      <section className={styles.hero} aria-label="EXPERIENCEBT">
+        <p className={styles.brand}>EXPERIENCEBT</p>
+        <h1 className={styles.headline}>Infraestructura de eventos.</h1>
+        <p className={styles.lead}>
+          Boletera, taquilla y operación bajo una marca soberbia — sin ruido de
+          marketplace.
+        </p>
+        <div className={styles.actions}>
+          <a className={styles.primary} href={EVENTS_URL}>
+            Ver cartelera
+          </a>
+          <Link className={styles.secondary} href="/servicios">
+            Servicios
+          </Link>
+        </div>
+        <div className={styles.rule} aria-hidden />
+      </section>
 
-      <div className={styles.grid}>
-        <section className={styles.card}>
-          <h2>Quiénes somos</h2>
-          <p>
-            ExperienceBT es la empresa detrás de la plataforma. No somos un
-            marketplace genérico: construimos y operamos sistemas de boletera
-            para productores y venues que necesitan control, trazabilidad y una
-            experiencia sobria.
-          </p>
-        </section>
-        <section className={styles.card}>
-          <h2>Qué hacemos</h2>
-          <p>
-            Boletera digital multi-evento, taquilla en sitio, herramientas de
-            manager y operación corporativa. El storefront de cada evento tiene
-            su propia identidad; este sitio es la casa institucional.
-          </p>
-        </section>
-      </div>
-
-      <div className={styles.cta}>
-        <p>Consulta la cartelera de eventos en operación.</p>
-        <a className={styles.button} href={EVENTS_URL}>
-          Ver eventos
-        </a>
-      </div>
+      <section className={styles.strip} aria-labelledby="platform-heading">
+        <h2 id="platform-heading" className={styles.stripTitle}>
+          Una plataforma, varias superficies
+        </h2>
+        <p className={styles.stripBody}>
+          El storefront de cada evento lleva su identidad. Este sitio es la casa
+          institucional: criterios claros para productores y venues que necesitan
+          control y trazabilidad.
+        </p>
+      </section>
     </div>
   );
 }

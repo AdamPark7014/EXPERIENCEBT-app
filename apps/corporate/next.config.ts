@@ -8,7 +8,10 @@ const nextConfig: NextConfig = {
         'www.experiencebt.com',
         'experiencebt.com.mx',
         'www.experiencebt.com.mx',
+        // Preview only until apex cutover (phase 9). Never route apex here.
         'corporate.experiencebt.com',
+        'corporate.experiencebt.com.mx',
+        'localhost:3010',
       ],
     },
   },

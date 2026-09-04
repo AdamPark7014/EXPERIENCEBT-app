@@ -4,9 +4,9 @@ import { NextResponse } from 'next/server';
 /**
  * Document the incoming Host. Do not redirect.
  *
- * Apex, www, and the preview host corporate.experiencebt.com all serve this
- * app. Host-based redirects (http↔https, www↔apex, surface hops) loop behind
- * Traefik/proxies. Routing by Host is Traefik's job, not this middleware.
+ * Preview host: corporate.experiencebt.com.mx (compose profile `preview`).
+ * Apex / www stay on DigitalOcean until phase 9 cutover — Traefik must not
+ * point them here. Host redirects loop behind proxies; Host routing is Traefik's job.
  */
 export function middleware(request: NextRequest) {
   const host = request.headers.get('host') ?? '';

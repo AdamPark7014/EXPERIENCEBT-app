@@ -12,7 +12,7 @@ Do **not** point apex, `admin.`, `demo.`, or `panel.` at Hetzner until phase 9.
 | `taquilla.terror.experiencebt.com` | `taquilla` + `/api` | POS |
 | `manager.terror.experiencebt.com` | `manager` (pumpkin-admin) + `/api` | Organizer |
 | `admin-preview.experiencebt.com` | same `manager` container + `/api` | Preview only. **Not** `admin.experiencebt.com` (still DigitalOcean) |
-| `corporate.experiencebt.com` | `corporate` (profile `preview`) | Landing preview. **Apex stays on DigitalOcean until phase 9.** No `/api`. |
+| `corporate.experiencebt.com.mx` | `corporate` (profile `preview`) | Landing preview only. **Apex / www / admin. / demo. / panel. stay off Hetzner until phase 9.** No `/api`. |
 
 Optional corporate:
 

@@ -32,7 +32,7 @@ Si en el futuro aparecen `pumpkin-*:latest` de un evento pasado, reutilízalas c
 | `taquilla.terror.experiencebt.com` | taquilla + `/api` |
 | `manager.terror.experiencebt.com` | manager (admin) + `/api` |
 | `admin-preview.experiencebt.com` | mismo manager + `/api` (preview) |
-| `corporate.experiencebt.com` | corporate (`--profile preview`) |
+| `corporate.experiencebt.com.mx` | corporate (`--profile preview`) — **not** apex |
 
 ## Hosts prohibidos aquí (fase 9)
 
