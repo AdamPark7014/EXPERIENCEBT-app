@@ -23,3 +23,4 @@ Merges fuertes del pedido Adam en main (MP + panels + wizard + personalize + hyd
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
+
