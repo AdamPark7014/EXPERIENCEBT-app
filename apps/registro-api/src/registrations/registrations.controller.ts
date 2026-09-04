@@ -247,6 +247,25 @@ export class RegistrationsController {
     res.send(buffer);
   }
 
+  @Get('api/registrations/search')
+  @UseGuards(ScanApiKeyGuard)
+  @ApiOperation({
+    summary: 'Ops typeahead search for gafete print',
+    description:
+      'Ranked matches on name, email, phone, company, folio/legacy id, UUID fragment. Limit 20. Requires x-scan-key when SCAN_API_KEY is set.',
+  })
+  search(
+    @Query('q') q = '',
+    @Query('limit') limit?: string,
+  ) {
+    const parsed =
+      limit != null && limit !== '' ? Number.parseInt(limit, 10) : undefined;
+    return this.registrations.searchRegistrations(
+      q ?? '',
+      Number.isFinite(parsed) ? parsed : undefined,
+    );
+  }
+
   @Post('api/registrations/empresa')
   @HttpCode(201)
   @Throttle(REGISTRATION_THROTTLE)
