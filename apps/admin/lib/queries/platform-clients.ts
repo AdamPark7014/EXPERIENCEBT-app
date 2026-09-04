@@ -10,6 +10,20 @@ export type EventHosts = {
   manager: string;
 };
 
+export type PlatformClientTheme = {
+  id: string;
+  organizationId: string;
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string | null;
+  logoUrl: string | null;
+  faviconUrl: string | null;
+  wordmark: string | null;
+  supportEmail: string | null;
+  subdomain: string | null;
+  customDomain: string | null;
+};
+
 export type PlatformClientOrganization = {
   id: string;
   name: string;
@@ -18,22 +32,49 @@ export type PlatformClientOrganization = {
   country: string;
   type: string;
   verified: boolean;
+  logoUrl: string | null;
   createdAt: string;
-  tenantTheme: {
-    id: string;
-    organizationId: string;
-    primaryColor: string;
-    secondaryColor: string;
-    logoUrl: string | null;
-    faviconUrl: string | null;
-    subdomain: string | null;
-    customDomain: string | null;
-  } | null;
+  tenantTheme: PlatformClientTheme | null;
+};
+
+export type PlatformClientBrand = {
+  id: string;
+  name: string;
+  wordmark: string;
+  supportEmail: string;
+  themeColor: string;
+  logoUrl: string | null;
+  dataBrand: string;
+};
+
+export type PlatformClientOpsKit = {
+  root: string;
+  dnsChecklist: string[];
+  traefikLabelsSnippet: string;
+  markdown: string;
+};
+
+export type PlatformClientInviteStub = {
+  userId: string;
+  email: string;
+  role: string;
+  resetToken: string;
+  resetPath: string;
+  expiresAt: string;
+  note: string;
+};
+
+export type PlatformClientEventShell = {
+  venueId: string;
+  venueSlug: string;
+  seriesId: string;
+  seriesSlug: string;
 };
 
 export type PlatformClientRow = {
   organization: PlatformClientOrganization;
   hosts: EventHosts;
+  brand?: PlatformClientBrand;
 };
 
 export type CreatePlatformClientInput = {
@@ -41,8 +82,26 @@ export type CreatePlatformClientInput = {
   slug: string;
   email: string;
   country?: string;
+  rootDomain?: string;
   primaryColor?: string;
   secondaryColor?: string;
+  accentColor?: string;
+  logoUrl?: string;
+  wordmark?: string;
+  supportEmail?: string;
+  invite?: {
+    email: string;
+    firstName?: string;
+    lastName?: string;
+  };
+  createEventShell?: boolean;
+};
+
+export type CreatePlatformClientResult = PlatformClientRow & {
+  brand: PlatformClientBrand;
+  invite: PlatformClientInviteStub | null;
+  eventShell: PlatformClientEventShell | null;
+  opsKit: PlatformClientOpsKit;
 };
 
 export function usePlatformClients(enabled = true) {
@@ -58,7 +117,7 @@ export function useCreatePlatformClient() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (body: CreatePlatformClientInput) =>
-      http<PlatformClientRow>('/admin/platform/clients', {
+      http<CreatePlatformClientResult>('/admin/platform/clients', {
         method: 'POST',
         body,
       }),
