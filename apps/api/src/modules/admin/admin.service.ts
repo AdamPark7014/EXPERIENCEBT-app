@@ -541,10 +541,46 @@ export class AdminService {
       where: { organizationId },
       create: {
         organizationId,
-        primaryColor: data.primaryColor ?? DEFAULT_CLIENT_BRAND.primaryColor,
-        secondaryColor: data.secondaryColor ?? DEFAULT_CLIENT_BRAND.secondaryColor,
-        accentColor: data.accentColor ?? DEFAULT_CLIENT_BRAND.accentColor,
-        ...patch,
+        primaryColor:
+          typeof patch.primaryColor === 'string'
+            ? patch.primaryColor
+            : (data.primaryColor ?? DEFAULT_CLIENT_BRAND.primaryColor),
+        secondaryColor:
+          typeof patch.secondaryColor === 'string'
+            ? patch.secondaryColor
+            : (data.secondaryColor ?? DEFAULT_CLIENT_BRAND.secondaryColor),
+        accentColor:
+          typeof patch.accentColor === 'string'
+            ? patch.accentColor
+            : (data.accentColor ?? DEFAULT_CLIENT_BRAND.accentColor),
+        logoUrl: typeof patch.logoUrl === 'string' ? patch.logoUrl : data.logoUrl,
+        faviconUrl: typeof patch.faviconUrl === 'string' ? patch.faviconUrl : undefined,
+        wordmarkLogoUrl:
+          typeof patch.wordmarkLogoUrl === 'string' ? patch.wordmarkLogoUrl : undefined,
+        displayName: typeof patch.displayName === 'string' ? patch.displayName : undefined,
+        wordmark: typeof patch.wordmark === 'string' ? patch.wordmark : data.wordmark,
+        supportEmail:
+          typeof patch.supportEmail === 'string' ? patch.supportEmail : data.supportEmail,
+        panelTitle: typeof patch.panelTitle === 'string' ? patch.panelTitle : undefined,
+        boxofficeTitle:
+          typeof patch.boxofficeTitle === 'string' ? patch.boxofficeTitle : undefined,
+        adminSubtitle:
+          typeof patch.adminSubtitle === 'string' ? patch.adminSubtitle : undefined,
+        boxofficeSubtitle:
+          typeof patch.boxofficeSubtitle === 'string' ? patch.boxofficeSubtitle : undefined,
+        description: typeof patch.description === 'string' ? patch.description : undefined,
+        emailPlaceholder:
+          typeof patch.emailPlaceholder === 'string' ? patch.emailPlaceholder : undefined,
+        footerTemplate:
+          typeof patch.footerTemplate === 'string' ? patch.footerTemplate : undefined,
+        dataBrand: typeof patch.dataBrand === 'string' ? patch.dataBrand : undefined,
+        themeColor: typeof patch.themeColor === 'string' ? patch.themeColor : undefined,
+        printHeader: typeof patch.printHeader === 'string' ? patch.printHeader : undefined,
+        printTagline: typeof patch.printTagline === 'string' ? patch.printTagline : undefined,
+        subdomain: typeof patch.subdomain === 'string' ? patch.subdomain : data.subdomain,
+        ...(patch.featureFlags !== undefined
+          ? { featureFlags: patch.featureFlags as Prisma.InputJsonValue }
+          : {}),
       },
       update: patch,
       select: THEME_SELECT,
@@ -556,7 +592,7 @@ export class AdminService {
       entityId: theme.id,
       organizationId,
       userId: this.tenant.current().userId,
-      metadata: patch as Prisma.InputJsonValue,
+      metadata: { ...patch } as Record<string, unknown>,
     });
 
     return theme;
@@ -1049,10 +1085,10 @@ export class AdminService {
   }
 
   /**
-   * Create a PROMOTER organization + TenantTheme (+ optional invite stub + event shell).
+   * Create a PROMOTER organization + TenantTheme (+ optional users/shell/slots).
    *
-   * Does **not** write Traefik dynamic config or touch DNS — returns an ops kit
-   * (checklist + compose labels) for Adam to apply by hand.
+   * Does **not** write Traefik dynamic config or touch DNS — returns a provisioning
+   * report (hosts .com.mx, DNS/Traefik next steps, CORS note) for Adam to apply by hand.
    */
   async createPlatformClient(data: CreatePlatformClientDto) {
     const slug = data.slug.trim().toLowerCase();
@@ -1064,7 +1100,9 @@ export class AdminService {
       throw new BadRequestException(`Slug "${slug}" is reserved for platform infrastructure`);
     }
     if (!root.includes('.')) {
-      throw new BadRequestException('rootDomain must be a public DNS zone (e.g. experiencebt.com.mx)');
+      throw new BadRequestException(
+        'rootDomain must be a public DNS zone (e.g. experiencebt.com.mx)',
+      );
     }
 
     const customDomain = `${slug}.${root}`;
@@ -1077,6 +1115,14 @@ export class AdminService {
     const supportEmail = (data.supportEmail ?? data.email).trim().toLowerCase();
     const logoUrl = data.logoUrl?.trim() || null;
     const createShell = data.createEventShell !== false;
+    const createVenue = data.createVenue !== false || createShell;
+    const wantCashiers =
+      data.createCashierStubs === true ||
+      (data.createCashierStubs !== false && Boolean(data.invite?.email));
+    const slotCount = data.slotStubs?.count ?? 0;
+    if (slotCount > 0 && !createShell) {
+      throw new BadRequestException('slotStubs requires createEventShell=true');
+    }
     const featureFlags =
       data.featureFlags !== undefined
         ? (data.featureFlags as Prisma.InputJsonValue)
@@ -1100,19 +1146,66 @@ export class AdminService {
       throw new ConflictException('Subdomain or custom domain already in use');
     }
 
-    let inviteEmail: string | null = null;
+    type PlannedUser = {
+      email: string;
+      firstName: string;
+      lastName: string;
+      role: UserRole;
+      kind: 'owner' | 'cashier';
+    };
+
+    const plannedUsers: PlannedUser[] = [];
     if (data.invite?.email) {
-      inviteEmail = data.invite.email.trim().toLowerCase();
-      const exists = await this.prisma.user.findUnique({
-        where: { email: inviteEmail },
-        select: { id: true },
+      plannedUsers.push({
+        email: data.invite.email.trim().toLowerCase(),
+        firstName: data.invite.firstName?.trim() || 'Admin',
+        lastName: data.invite.lastName?.trim() || 'Organizador',
+        role: UserRole.PROMOTER,
+        kind: 'owner',
       });
-      if (exists) throw new ConflictException('Invite email already registered');
+    }
+
+    if (wantCashiers) {
+      const cashierSpecs =
+        data.cashiers && data.cashiers.length > 0
+          ? data.cashiers
+          : [
+              {
+                email: `taquilla@${slug}.${root}`,
+                firstName: 'Taquilla',
+                lastName: data.name.trim().slice(0, 40) || 'Cajero',
+              },
+            ];
+      for (const spec of cashierSpecs) {
+        plannedUsers.push({
+          email: spec.email.trim().toLowerCase(),
+          firstName: spec.firstName?.trim() || 'Taquilla',
+          lastName: spec.lastName?.trim() || 'Cajero',
+          role: UserRole.TAQUILLA,
+          kind: 'cashier',
+        });
+      }
+    }
+
+    const emails = plannedUsers.map((u) => u.email);
+    if (new Set(emails).size !== emails.length) {
+      throw new BadRequestException('Duplicate emails in invite/cashiers');
+    }
+    if (emails.length > 0) {
+      const existingUsers = await this.prisma.user.findMany({
+        where: { email: { in: emails } },
+        select: { email: true },
+      });
+      if (existingUsers.length > 0) {
+        throw new ConflictException(
+          `Email already registered: ${existingUsers.map((u) => u.email).join(', ')}`,
+        );
+      }
     }
 
     const venueSlug = `${slug}-venue`;
     const seriesSlug = `${slug}-temporada`;
-    if (createShell) {
+    if (createVenue) {
       const venueClash = await this.prisma.venue.findUnique({
         where: { slug: venueSlug },
         select: { id: true },
@@ -1120,6 +1213,8 @@ export class AdminService {
       if (venueClash) {
         throw new ConflictException(`Venue slug ${venueSlug} already exists`);
       }
+    }
+    if (createShell) {
       const seriesClash = await this.prisma.eventSeries.findUnique({
         where: { slug: seriesSlug },
         select: { id: true },
@@ -1129,13 +1224,23 @@ export class AdminService {
       }
     }
 
-    const inviteRawToken = inviteEmail ? randomBytes(32).toString('hex') : null;
-    const inviteTokenHash = inviteRawToken
-      ? createHash('sha256').update(inviteRawToken).digest('hex')
-      : null;
-    const tempPasswordHash = inviteEmail
-      ? await bcrypt.hash(randomBytes(24).toString('base64url'), BCRYPT_ROUNDS)
-      : null;
+    const capacity = data.slotStubs?.capacity ?? 32;
+    const basePrice = data.slotStubs?.basePrice ?? 180;
+    const durationMinutes = data.slotStubs?.durationMinutes ?? 45;
+    const timezone = 'America/Mexico_City';
+
+    type UserProvision = {
+      userId: string;
+      email: string;
+      role: UserRole;
+      kind: 'owner' | 'cashier';
+      tempPassword: string;
+      mustChangePassword: true;
+      resetToken: string;
+      resetPath: string;
+      expiresAt: string;
+      note: string;
+    };
 
     const result = await this.prisma.$transaction(async (tx) => {
       const organization = await tx.organization.create({
@@ -1145,6 +1250,8 @@ export class AdminService {
           email: data.email.trim().toLowerCase(),
           country,
           type: OrgType.PROMOTER,
+          timezone,
+          currency: Currency.MXN,
           logoUrl,
           tenantTheme: {
             create: {
@@ -1176,46 +1283,85 @@ export class AdminService {
         select: PLATFORM_ORG_SELECT,
       });
 
-      let invite: {
-        userId: string;
-        email: string;
-        role: UserRole;
-        resetToken: string;
-        resetPath: string;
-        expiresAt: string;
-        note: string;
-      } | null = null;
+      const hostsPreview = eventHostnames(slug, root);
+      const users: UserProvision[] = [];
 
-      if (inviteEmail && inviteRawToken && inviteTokenHash && tempPasswordHash) {
+      for (const planned of plannedUsers) {
+        const tempPassword = randomBytes(12).toString('base64url');
+        const resetToken = randomBytes(32).toString('hex');
+        const passwordHash = await bcrypt.hash(tempPassword, BCRYPT_ROUNDS);
+        const resetHash = createHash('sha256').update(resetToken).digest('hex');
+        const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
         const user = await tx.user.create({
           data: {
-            email: inviteEmail,
-            firstName: data.invite?.firstName?.trim() || 'Admin',
-            lastName: data.invite?.lastName?.trim() || 'Organizador',
-            role: UserRole.PROMOTER,
+            email: planned.email,
+            firstName: planned.firstName,
+            lastName: planned.lastName,
+            role: planned.role,
             organizationId: organization.id,
-            password: tempPasswordHash,
+            password: passwordHash,
             provider: 'email',
             active: true,
             emailVerified: false,
-            passwordResetToken: inviteTokenHash,
-            passwordResetAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            passwordResetToken: resetHash,
+            passwordResetAt: expiresAt,
           },
           select: { id: true, email: true, role: true, passwordResetAt: true },
         });
 
-        const hostsPreview = eventHostnames(slug, root);
-        invite = {
+        users.push({
           userId: user.id,
           email: user.email,
           role: user.role,
-          resetToken: inviteRawToken,
-          resetPath: `/login/reset?token=${inviteRawToken}&email=${encodeURIComponent(user.email)}`,
-          expiresAt: (user.passwordResetAt ?? new Date()).toISOString(),
+          kind: planned.kind,
+          tempPassword,
+          mustChangePassword: true,
+          resetToken,
+          resetPath: `/login/reset?token=${resetToken}&email=${encodeURIComponent(user.email)}`,
+          expiresAt: (user.passwordResetAt ?? expiresAt).toISOString(),
           note:
-            `Stub de invitacion PROMOTER. No se envia correo. Cuando https://${hostsPreview.manager} ` +
-            `este vivo (DNS+TLS), entregar la URL de reset al organizador. Token valido 7 dias.`,
-        };
+            planned.kind === 'owner'
+              ? `Owner PROMOTER. Temp password shown once. Force reset via token (7d) when https://${hostsPreview.manager} is live. No email sent.`
+              : `Cashier TAQUILLA stub. Temp password shown once. Change on first use / reset path. Host: https://${hostsPreview.boxoffice}`,
+        });
+      }
+
+      const owner = users.find((u) => u.kind === 'owner') ?? null;
+      const cashiers = users.filter((u) => u.kind === 'cashier');
+
+      const invite = owner
+        ? {
+            userId: owner.userId,
+            email: owner.email,
+            role: owner.role,
+            tempPassword: owner.tempPassword,
+            mustChangePassword: true as const,
+            resetToken: owner.resetToken,
+            resetPath: owner.resetPath,
+            expiresAt: owner.expiresAt,
+            note: owner.note,
+          }
+        : null;
+
+      let venueOut: { id: string; slug: string } | null = null;
+      if (createVenue) {
+        venueOut = await tx.venue.create({
+          data: {
+            organizationId: organization.id,
+            name: `${data.name.trim()} · Venue`,
+            slug: venueSlug,
+            address: 'Por definir',
+            city: 'Por definir',
+            state: 'Por definir',
+            country,
+            timezone,
+            totalCapacity: capacity,
+            generalSeats: capacity,
+            email: supportEmail,
+          },
+          select: { id: true, slug: true },
+        });
       }
 
       let eventShell: {
@@ -1225,47 +1371,153 @@ export class AdminService {
         seriesSlug: string;
       } | null = null;
 
-      if (createShell) {
-        const venue = await tx.venue.create({
-          data: {
-            organizationId: organization.id,
-            name: `${data.name.trim()} · Venue`,
-            slug: venueSlug,
-            address: 'Por definir',
-            city: 'Por definir',
-            state: 'Por definir',
-            country,
-            timezone: 'America/Mexico_City',
-            totalCapacity: 100,
-            email: supportEmail,
-          },
-          select: { id: true, slug: true },
-        });
-
+      let seriesId: string | null = null;
+      if (createShell && venueOut) {
         const series = await tx.eventSeries.create({
           data: {
             organizationId: organization.id,
-            venueId: venue.id,
+            venueId: venueOut.id,
             name: `${data.name.trim()} · Temporada`,
             slug: seriesSlug,
-            description: 'Shell creado por el wizard Nuevo cliente. Completar fechas/cupos en manager.',
-            kind: EventSeriesKind.SEASON,
+            description:
+              'Shell creado por alta de plataforma. Completar fechas/cupos en manager o correr seed template.',
+            kind: EventSeriesKind.FESTIVAL,
             status: EventSeriesStatus.DRAFT,
             category: EventCategory.OTHER,
-            timezone: 'America/Mexico_City',
+            timezone,
+            template: {
+              totalCapacity: capacity,
+              basePrice,
+              zone: 'General',
+              holdExpiration: 600,
+              durationMinutes,
+            } as Prisma.InputJsonValue,
+            recurrence:
+              slotCount > 0
+                ? ({
+                    frequency: 'DAILY',
+                    startLocal: data.slotStubs?.startLocal ?? '2026-10-10T19:00',
+                    timezone,
+                    count: slotCount,
+                    durationMinutes,
+                  } as Prisma.InputJsonValue)
+                : undefined,
           },
           select: { id: true, slug: true },
         });
-
+        seriesId = series.id;
         eventShell = {
-          venueId: venue.id,
-          venueSlug: venue.slug,
+          venueId: venueOut.id,
+          venueSlug: venueOut.slug,
           seriesId: series.id,
           seriesSlug: series.slug,
         };
       }
 
-      return { organization, invite, eventShell };
+      const slotStubs: Array<{
+        eventId: string;
+        slug: string;
+        startsAt: string;
+        capacity: number;
+        basePrice: number;
+      }> = [];
+
+      if (slotCount > 0 && venueOut && seriesId) {
+        const startLocal = data.slotStubs?.startLocal ?? '2026-10-10T19:00';
+        let cursor = new Date(`${startLocal}:00-06:00`);
+        if (Number.isNaN(cursor.getTime())) {
+          throw new BadRequestException('slotStubs.startLocal is invalid');
+        }
+
+        for (let i = 0; i < slotCount; i += 1) {
+          const startsAt = new Date(cursor.getTime());
+          const endsAt = new Date(startsAt.getTime() + durationMinutes * 60 * 1000);
+          const eventSlug = `${slug}-slot-${String(i + 1).padStart(2, '0')}`;
+
+          const event = await tx.event.create({
+            data: {
+              slug: eventSlug,
+              organizationId: organization.id,
+              venueId: venueOut.id,
+              seriesId,
+              seriesOrder: i + 1,
+              title: `${data.name.trim()} · Slot ${i + 1}`,
+              description: 'Draft slot stub from platform alta. No tickets minted.',
+              category: EventCategory.OTHER,
+              startsAt,
+              endsAt,
+              doorsAt: startsAt,
+              durationMinutes,
+              timezone,
+              status: EventStatus.DRAFT,
+              totalCapacity: capacity,
+              minPrice: basePrice,
+              maxPrice: basePrice,
+              currency: Currency.MXN,
+              holdExpiration: 600,
+              allowResale: false,
+              transferAllowed: false,
+              refundable: false,
+            },
+            select: { id: true, slug: true, startsAt: true },
+          });
+
+          await tx.offer.create({
+            data: {
+              eventId: event.id,
+              name: 'General',
+              zone: 'General',
+              basePrice,
+              fees: 0,
+              currency: Currency.MXN,
+              totalQuantity: capacity,
+              remainingQuantity: capacity,
+              minPerOrder: 1,
+              maxPerOrder: 10,
+              startDate: startsAt,
+              endDate: endsAt,
+              isAvailable: false,
+            },
+          });
+
+          slotStubs.push({
+            eventId: event.id,
+            slug: event.slug,
+            startsAt: event.startsAt.toISOString(),
+            capacity,
+            basePrice,
+          });
+
+          cursor = new Date(cursor.getTime() + 60 * 60 * 1000);
+        }
+      }
+
+      const terminals: Array<{ id: string; name: string }> = [];
+      if (cashiers.length > 0 && venueOut) {
+        for (const name of ['Taquilla 1', 'Taquilla móvil']) {
+          const terminal = await tx.posTerminal.create({
+            data: {
+              organizationId: organization.id,
+              name,
+              locationName: venueOut.slug,
+              status: PosTerminalStatus.READY,
+            },
+            select: { id: true, name: true },
+          });
+          terminals.push(terminal);
+        }
+      }
+
+      return {
+        organization,
+        invite,
+        users,
+        cashiers,
+        venue: venueOut,
+        eventShell,
+        slotStubs,
+        terminals,
+      };
     });
 
     const opsKit = buildClientOpsKit({
@@ -1276,6 +1528,42 @@ export class AdminService {
     });
 
     const brand = this.brandFromOrgTheme(result.organization);
+
+    const seedTemplate = {
+      reference: 'packages/database/scripts/seed-terror.ts',
+      note:
+        'seed-terror is hardcoded for Casa del Terror. For other tenants prefer slotStubs here ' +
+        'or EventSeries scheduling API; for full Fri–Sun GA inventory clone seed-terror with these params.',
+      parameters: {
+        orgSlug: slug,
+        venueSlug,
+        seriesSlug,
+        capacity,
+        basePrice,
+        durationMinutes,
+        timezone,
+        slotStubCount: slotCount,
+      },
+      commandHint:
+        'pnpm --filter @boletera/database prisma:seed:terror  # terror only — do not run for other slugs',
+    };
+
+    const provisioning = {
+      hosts: opsKit.hosts,
+      root: opsKit.root,
+      nextSteps: opsKit.nextSteps,
+      dnsChecklist: opsKit.dnsChecklist,
+      corsNote: opsKit.corsNote,
+      traefikLabelsSnippet: opsKit.traefikLabelsSnippet,
+      seedTemplate,
+      warnings: [
+        'Temp passwords are returned once in this response — store securely and rotate.',
+        'No Traefik restart / no apex cutover from this endpoint.',
+        slotCount > 0
+          ? 'Slot stubs are DRAFT events with offers but without ticket inventory.'
+          : 'No slot stubs created — use seedTemplate params or manager scheduling.',
+      ],
+    };
 
     await this.audit.log({
       action: 'PLATFORM_CLIENT_CREATED',
@@ -1288,7 +1576,10 @@ export class AdminService {
         customDomain,
         hosts: opsKit.hosts,
         inviteEmail: result.invite?.email ?? null,
+        cashierEmails: result.cashiers.map((c) => c.email),
         eventShell: result.eventShell,
+        slotStubCount: result.slotStubs.length,
+        terminalCount: result.terminals.length,
       },
     });
 
@@ -1297,10 +1588,19 @@ export class AdminService {
       hosts: opsKit.hosts,
       brand,
       invite: result.invite,
+      users: result.users,
+      cashiers: result.cashiers,
+      venue: result.venue,
       eventShell: result.eventShell,
+      slotStubs: result.slotStubs,
+      terminals: result.terminals,
+      seedTemplate,
+      provisioning,
       opsKit: {
         root: opsKit.root,
         dnsChecklist: opsKit.dnsChecklist,
+        corsNote: opsKit.corsNote,
+        nextSteps: opsKit.nextSteps,
         traefikLabelsSnippet: opsKit.traefikLabelsSnippet,
         markdown: opsKit.markdown,
       },

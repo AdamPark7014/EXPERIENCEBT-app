@@ -253,7 +253,7 @@ export class AdminController {
   @Permissions('tenant:manage')
   @ApiOperation({
     summary:
-      'Nuevo cliente: org + TenantTheme + invite stub + event shell; returns DNS/Traefik ops kit (no auto DNS)',
+      'Provision operable tenant: org+theme+optional owner/cashiers+venue/series/slot stubs; returns provisioning report (DNS/Traefik/CORS). No Traefik/DNS mutation.',
   })
   createPlatformClient(@Body() body: CreatePlatformClientDto) {
     return this.admin.createPlatformClient(body);

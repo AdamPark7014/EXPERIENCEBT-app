@@ -1,31 +1,40 @@
 # RELEVO
 
 - **Último turno:** cursor
-- **Fecha:** 2026-09-03
-- **Rama:** main
+- **Fecha:** 2026-09-04
+- **Rama:** cursor/nuevo-cliente-wizard
 
 ## 3 líneas
-Manager + taquilla + storefront ya con `data-brand=terror`, copy Casa del Terror y tokens B/N/plata (sin calabaza/naranja en chrome). Certs LE prod YR1/YR2. Falta apex corporativo, `admin.` plataforma, MP y dump DO.
+Wizard **Nuevo cliente** end-to-end: POST `/admin/platform/clients` crea org + TenantTheme personalizado (B/N/plata + wordmark/logo/support) + invite/cajero stubs + Venue/EventSeries shell; UI en `/clients/nuevo` con kit DNS/Traefik descargable. No toca GoDaddy ni Traefik ACME.
 
 ## Hecho
-- Admin: `html[data-brand=terror]` remapea `--bl-*` / shell a plata; LogoMark sin PumpkinMark; sidebar marca = Casa del Terror.
-- Taquilla: `--accent`/`--warn` plata; hex naranja/oro en venta/corte/buscar → `var(--warn)` / `var(--muted)`.
-- Imágenes `pumpkin-admin` + `pumpkin-taquilla` rebuild + load en Hetzner; containers recreados (healthy).
-- Smoke: login manager/taquilla `data-brand=terror`, título Casa del Terror, 0× “Pumpkin Zone”; openssl YR1/YR2.
-- `push-images-to-hetzner.ps1`: documentado pasar imágenes como lista comma (evitar que el 2º item robe `-SshKey`).
+- Schema `TenantTheme`: accent/wordmark/supportEmail + displayName/dataBrand/themeColor/… + migration `20260904120000_tenant_theme_personalization`.
+- Shared: `buildClientOpsKit` + `surfaceBrandFromTheme` + defaults B/N/plata (`experiencebt.com.mx`).
+- API: `createPlatformClient` enriquece invite stubs (temp password + reset), cajeros, venue/series DRAFT, slot stubs opcionales, POS terminals, provisioning report.
+- Admin: lista `/clients` + wizard `/clients/nuevo` (identidad → marca → hosts → equipo → resultado con copy/download ops kit).
 
 ## A medias / falta vs pedido original
-- Apex corporativo EXPERIENCEBT (negro/plata) — sigue Flask en DO. **No cutover.**
-- `admin.` panel plataforma — sigue DO.
-- Mercado Pago / venta real.
-- Dump gafetes DO (sin llave SSH DO).
-- Rebuild API limpia (quitar overlay `entrypoint-clean.sh` en VPS).
-- Rotar credenciales seed (`admin@terror…` / `Terror.2026`).
+- Demo local no corrido aquí (worktree sin `pnpm install` completo / DB migrate).
+- Apex / `admin.` cutover sigue pendiente (DO).
+- MP / rotar seed terror / dump gafetes DO.
 
 ## Siguiente
-1. Adam: hard refresh (Ctrl+Shift+R) en manager + taquilla; si queda naranja, captura de pantalla de esa vista.
-2. MP + rotar passwords.
-3. Corporativo / `admin.` solo cuando Adam pida cutover.
+1. Adam: `pnpm install` + migrate en worktree; demo wizard con SUPER_ADMIN.
+2. DNS A de hosts nuevos → Hetzner + labels Traefik (staging) a mano.
+3. MP + cutover corporativo solo cuando Adam lo pida.
+
+## Demo local
+1. Worktree: `C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app-nuevo-cliente` · rama `cursor/nuevo-cliente-wizard`.
+2. Env: `DATABASE_URL`, Redis, `PLATFORM_EVENT_ROOT=experiencebt.com.mx` (default), opcional `HETZNER_TRAEFIK_IP=5.78.215.109`.
+3. `pnpm install` → `pnpm db:generate` → `pnpm --filter @boletera/database prisma:migrate:deploy` (aplica personalization).
+4. `pnpm dev:api` + `pnpm dev:admin` (o turbo). Login ADMIN/SUPER_ADMIN con `tenant:manage`.
+5. Abrir `/clients/nuevo` → completar wizard → copiar/descargar ops kit. No reinicia Traefik.
+
+## Requiere Adam
+- GoDaddy A records de los 3 hosts → Hetzner.
+- Pegar labels Traefik + certresolver staging→prod; **no** restart Traefik global / no apex-admin.
+- Secrets MP y rotación de passwords seed.
+- Cutover `admin.` / apex cuando lo pida.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
+apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; Traefik restart prod

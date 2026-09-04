@@ -36,7 +36,11 @@ type WizardForm = {
   inviteEmail: string;
   inviteFirstName: string;
   inviteLastName: string;
+  createCashierStubs: boolean;
   createEventShell: boolean;
+  slotCount: string;
+  slotCapacity: string;
+  slotPrice: string;
 };
 
 const EMPTY_FORM: WizardForm = {
@@ -54,7 +58,11 @@ const EMPTY_FORM: WizardForm = {
   inviteEmail: '',
   inviteFirstName: 'Admin',
   inviteLastName: 'Organizador',
+  createCashierStubs: true,
   createEventShell: true,
+  slotCount: '0',
+  slotCapacity: '32',
+  slotPrice: '180',
 };
 
 function slugify(value: string): string {
@@ -175,6 +183,8 @@ export default function NuevoClienteWizardPage() {
         wordmark: (form.wordmark.trim() || form.name.trim()).toUpperCase(),
         supportEmail: (form.supportEmail.trim() || form.email.trim()).toLowerCase(),
         createEventShell: form.createEventShell,
+        createVenue: form.createEventShell,
+        createCashierStubs: form.createCashierStubs && Boolean(form.inviteEmail.trim()),
         ...(form.inviteEmail.trim()
           ? {
               invite: {
@@ -451,9 +461,20 @@ export default function NuevoClienteWizardPage() {
                   <code>{form.slug || 'slug'}-temporada</code> (DRAFT)
                 </span>
               </label>
+              <label className={styles.checkRow}>
+                <input
+                  type="checkbox"
+                  checked={form.createCashierStubs}
+                  disabled={!form.inviteEmail.trim()}
+                  onChange={(e) => patch({ createCashierStubs: e.target.checked })}
+                />
+                <span>
+                  Stub cajero TAQUILLA (<code>taquilla@{'{slug}'}.{DEFAULT_ROOT}</code>) si hay
+                  invite
+                </span>
+              </label>
               <p className={styles.hint}>
-                No se envía correo. El reset URL sale en el resultado para copiarlo cuando manager
-                esté vivo.
+                No se envía correo. Temp password + reset path salen una sola vez en el resultado.
               </p>
             </div>
           )}
@@ -515,8 +536,13 @@ export default function NuevoClienteWizardPage() {
 
           {result.invite && (
             <div className={styles.inviteBox}>
-              <strong>Invite stub</strong>
+              <strong>Invite stub (owner)</strong>
               <p>{result.invite.note}</p>
+              {result.invite.tempPassword ? (
+                <p className={styles.hint}>
+                  Temp password (una vez): <code>{result.invite.tempPassword}</code>
+                </p>
+              ) : null}
               <code className={styles.monoBlock}>{result.invite.resetPath}</code>
               <Button
                 type="button"
@@ -532,6 +558,31 @@ export default function NuevoClienteWizardPage() {
               </Button>
             </div>
           )}
+
+          {result.cashiers && result.cashiers.length > 0 ? (
+            <div className={styles.inviteBox}>
+              <strong>Cajeros stub</strong>
+              <ul className={styles.checklist}>
+                {result.cashiers.map((c) => (
+                  <li key={c.userId}>
+                    {c.email}
+                    {c.tempPassword ? ` · temp ${c.tempPassword}` : ''}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {result.opsKit.nextSteps && result.opsKit.nextSteps.length > 0 ? (
+            <div className={styles.opsBox}>
+              <strong>Siguientes pasos (Adam)</strong>
+              <ul className={styles.checklist}>
+                {result.opsKit.nextSteps.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
           <div className={styles.opsBox}>
             <strong>DNS checklist</strong>

@@ -58,10 +58,18 @@ export type PlatformClientInviteStub = {
   userId: string;
   email: string;
   role: string;
+  tempPassword?: string;
+  mustChangePassword?: boolean;
   resetToken: string;
   resetPath: string;
   expiresAt: string;
   note: string;
+};
+
+export type PlatformClientUserStub = PlatformClientInviteStub & {
+  kind: 'owner' | 'cashier';
+  tempPassword: string;
+  mustChangePassword: true;
 };
 
 export type PlatformClientEventShell = {
@@ -69,6 +77,32 @@ export type PlatformClientEventShell = {
   venueSlug: string;
   seriesId: string;
   seriesSlug: string;
+};
+
+export type PlatformClientSlotStub = {
+  eventId: string;
+  slug: string;
+  startsAt: string;
+  capacity: number;
+  basePrice: number;
+};
+
+export type PlatformClientSeedTemplate = {
+  reference: string;
+  note: string;
+  parameters: Record<string, string | number>;
+  commandHint: string;
+};
+
+export type PlatformClientProvisioning = {
+  hosts: EventHosts;
+  root: string;
+  nextSteps: string[];
+  dnsChecklist: string[];
+  corsNote: string;
+  traefikLabelsSnippet: string;
+  seedTemplate: PlatformClientSeedTemplate;
+  warnings: string[];
 };
 
 export type PlatformClientRow = {
@@ -94,14 +128,38 @@ export type CreatePlatformClientInput = {
     firstName?: string;
     lastName?: string;
   };
+  createCashierStubs?: boolean;
+  cashiers?: Array<{
+    email: string;
+    firstName?: string;
+    lastName?: string;
+  }>;
+  createVenue?: boolean;
   createEventShell?: boolean;
+  slotStubs?: {
+    count: number;
+    capacity?: number;
+    basePrice?: number;
+    durationMinutes?: number;
+    startLocal?: string;
+  };
 };
 
 export type CreatePlatformClientResult = PlatformClientRow & {
   brand: PlatformClientBrand;
   invite: PlatformClientInviteStub | null;
+  users: PlatformClientUserStub[];
+  cashiers: PlatformClientUserStub[];
+  venue: { id: string; slug: string } | null;
   eventShell: PlatformClientEventShell | null;
-  opsKit: PlatformClientOpsKit;
+  slotStubs: PlatformClientSlotStub[];
+  terminals: Array<{ id: string; name: string }>;
+  seedTemplate: PlatformClientSeedTemplate;
+  provisioning: PlatformClientProvisioning;
+  opsKit: PlatformClientOpsKit & {
+    corsNote?: string;
+    nextSteps?: string[];
+  };
 };
 
 export function usePlatformClients(enabled = true) {
