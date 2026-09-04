@@ -11,9 +11,9 @@ import { queryKeys } from '../query-keys';
 export type BanorteIpn = {
   webhookUrl: string;
   returnUrlBase: string;
-  cancelUrl: string;
-  webhookSecretConfigured: boolean;
-  signatureHeaders: string[];
+  cancelUrl?: string;
+  webhookSecretConfigured?: boolean;
+  signatureHeaders?: string[];
   registerHint?: string;
 };
 
@@ -27,7 +27,7 @@ export type BanorteValidation = {
 export type BanorteConfig = {
   gateway: string;
   demo: boolean;
-  mode: 'demo' | 'live';
+  mode: 'demo' | 'live' | 'test';
   productionReady: boolean;
   methods: string[];
   settlement: string;
@@ -39,6 +39,8 @@ export type BanorteConfig = {
 
 export type BanorteValidateResult = BanorteValidation & {
   checkedAt?: string;
+  gateway?: string;
+  mode?: BanorteConfig['mode'];
   ipn?: BanorteIpn;
 };
 
@@ -198,10 +200,14 @@ export function useWebhookHealth(enabled = true) {
         health,
         checkedAt: now,
         note: cfg.demo
-          ? 'Entorno demo: IPN disponible para pruebas sin liquidación real.'
-          : secretOk
-            ? 'IPN Banorte con secreto de firma configurado (valor no expuesto).'
-            : 'Falta BANORTE_WEBHOOK_SECRET en el servidor.',
+          ? 'Entorno demo: webhooks disponibles para pruebas sin liquidación real.'
+          : cfg.gateway?.toUpperCase() === 'MERCADOPAGO'
+            ? secretOk
+              ? 'Webhook Mercado Pago con secreto configurado (valor no expuesto).'
+              : 'Falta MP_WEBHOOK_SECRET en el servidor.'
+            : secretOk
+              ? 'IPN Banorte con secreto de firma configurado (valor no expuesto).'
+              : 'Falta BANORTE_WEBHOOK_SECRET en el servidor.',
       };
     },
     enabled: enabled && !banorte.isPending && Boolean(banorte.data),
@@ -211,7 +217,7 @@ export function useWebhookHealth(enabled = true) {
 
 export function classifyBanorteHealth(cfg: BanorteConfig | undefined): IntegrationHealth {
   if (!cfg) return 'unknown';
-  if (cfg.demo) return 'demo';
+  if (cfg.demo || cfg.mode === 'test') return 'demo';
   if (cfg.productionReady && cfg.ipn?.webhookSecretConfigured) return 'healthy';
   if (!cfg.validation.ready) return 'misconfigured';
   if (cfg.validation.warnings.length > 0 || !cfg.ipn?.webhookSecretConfigured) {
