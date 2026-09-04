@@ -29,8 +29,9 @@
   --haunt-mute: #a1a1aa;
 
   background:
-    radial-gradient(80% 80% at 0% 0%, rgba(192, 192, 192, 0.1), transparent 55%),
-    var(--haunt-panel);
+    radial-gradient(85% 70% at 8% 0%, rgba(232, 232, 232, 0.1), transparent 52%),
+    linear-gradient(180deg, #121214, #0c0c0c 70%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .kicker {
@@ -39,6 +40,13 @@
   letter-spacing: 0.28em;
   text-transform: uppercase;
   color: var(--haunt-glow);
+}
+
+:global(html[data-brand='terror']) .kicker {
+  margin-bottom: var(--space-4);
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  color: #d4d4d8;
 }
 
 .groupLabel {
@@ -59,7 +67,7 @@
   display: flex;
   gap: var(--space-2);
   overflow-x: auto;
-  padding-bottom: var(--space-2);
+  padding: 0.15rem 0.1rem var(--space-3);
   margin-bottom: var(--space-4);
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
@@ -92,6 +100,13 @@
   }
 }
 
+:global(html[data-brand='terror']) .dateBtn {
+  min-width: 5.1rem;
+  min-height: 4.6rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 14px;
+}
+
 .dateBtnOn {
   border-color: var(--haunt-ember);
   background: linear-gradient(180deg, rgba(226, 59, 47, 0.28), var(--haunt-void));
@@ -99,8 +114,10 @@
 }
 
 :global(html[data-brand='terror']) .dateBtnOn {
-  background: linear-gradient(180deg, rgba(192, 192, 192, 0.22), var(--haunt-void));
-  box-shadow: 0 0 0 1px rgba(192, 192, 192, 0.4);
+  background: linear-gradient(180deg, rgba(244, 244, 245, 0.22), rgba(192, 192, 192, 0.06) 55%, var(--haunt-void));
+  box-shadow:
+    0 0 0 1px rgba(232, 232, 232, 0.45),
+    0 8px 22px rgba(0, 0, 0, 0.35);
 }
 
 .weekday,
@@ -133,6 +150,14 @@
   }
 }
 
+:global(html[data-brand='terror']) .hours {
+  gap: 0.65rem;
+
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .hourBtn {
   @include m.tap-target;
   display: flex;
@@ -159,7 +184,10 @@
 }
 
 :global(html[data-brand='terror']) .hourBtn {
-  background: rgba(5, 5, 5, 0.85);
+  min-height: 4rem;
+  padding: 0.9rem 0.65rem;
+  border-radius: 12px;
+  background: rgba(5, 5, 5, 0.9);
 }
 
 .hourBtnOn {
@@ -168,7 +196,9 @@
 }
 
 :global(html[data-brand='terror']) .hourBtnOn {
-  background: rgba(192, 192, 192, 0.16);
+  background: linear-gradient(180deg, rgba(244, 244, 245, 0.2), rgba(192, 192, 192, 0.08));
+  border-color: #e8e8e8;
+  box-shadow: 0 0 0 1px rgba(232, 232, 232, 0.35);
 }
 
 .hourBtnSold {
@@ -182,9 +212,20 @@
   letter-spacing: 0.06em;
 }
 
+:global(html[data-brand='terror']) .hour {
+  font-size: 1.35rem;
+  letter-spacing: 0.08em;
+}
+
 .hourMeta {
   font-size: 0.68rem;
   color: var(--haunt-mute);
+}
+
+:global(html[data-brand='terror']) .hourMeta {
+  margin-top: 0.1rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .hourBtnSold .hourMeta {

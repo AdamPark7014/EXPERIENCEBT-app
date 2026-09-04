@@ -150,7 +150,11 @@ export default async function BoletosPage() {
               : 'Boletos oficiales'}
           </p>
           <h1 className={styles.title}>
-            {showSlots ? 'Elige fecha y horario' : 'Elige tus accesos'}
+            {showSlots
+              ? eventConfig.brand === 'terror'
+                ? 'Tu turno'
+                : 'Elige fecha y horario'
+              : 'Elige tus accesos'}
           </h1>
           <p className={styles.sub}>
             {showSlots ? (

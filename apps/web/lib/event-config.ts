@@ -170,10 +170,9 @@ const TERROR: EventConfig = {
   name: 'Casa del Terror',
   slug: 'terror-2026',
   edition: 'Temporada 2026',
-  tagline: 'Turnos guiados · cupo limitado por horario',
+  tagline: 'Turnos guiados · cupo limitado',
   intro:
-    'Elige fecha y horario, llega a tu turno y entra con QR. Cupo controlado ' +
-    'por entrada — sin filas improvisadas ni boletos de terceros.',
+    'Fecha, hora y QR. Cupo por entrada — sin filas improvisadas.',
 
   // TODO(confirmar operador): fechas reales de temporada.
   startsAt: '2026-10-01T19:00:00-06:00',

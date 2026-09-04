@@ -398,10 +398,17 @@
 
   .cta {
     color: #0a0a0a;
-    background: #e8e8e8;
+    background: linear-gradient(180deg, #f4f4f5, #c0c0c0);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 
     &:hover {
-      background: #c0c0c0;
+      background: #a8a8a8;
     }
+  }
+
+  .brandText {
+    letter-spacing: 0.12em;
   }
 }

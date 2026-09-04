@@ -106,7 +106,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
             className={styles.cta}
             onClick={() => setOpen(false)}
           >
-            {event.brand === 'terror' ? 'Elegir horario' : 'Comprar'}
+            {event.brand === 'terror' ? 'Reservar turno' : 'Comprar'}
           </Link>
           {loggedIn ? (
             <Link href="/cuenta" className={styles.userLink}>

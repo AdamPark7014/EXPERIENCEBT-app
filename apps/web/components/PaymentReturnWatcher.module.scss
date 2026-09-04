@@ -64,3 +64,28 @@
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation: none; }
 }
+
+:global(html[data-brand='terror']) {
+  .box {
+    border-color: rgba(192, 192, 192, 0.32);
+    background: rgba(192, 192, 192, 0.08);
+
+    h2 { color: #f4f4f5; }
+    p { color: #a1a1aa; }
+  }
+
+  .spinner {
+    border-color: rgba(192, 192, 192, 0.25);
+    border-top-color: #c0c0c0;
+  }
+
+  .cta {
+    background: linear-gradient(180deg, #e8e8e8, #c0c0c0);
+    color: #0a0a0a;
+  }
+
+  .ghost {
+    color: #f4f4f5;
+    border-color: rgba(192, 192, 192, 0.35);
+  }
+}

@@ -128,7 +128,7 @@ function Hero({ event }: { event: EventConfig }) {
 
         <div className={styles.heroCtas}>
           <Link href="/boletos" className={styles.ctaPrimary}>
-            {isTerror ? 'Elegir horario' : 'Comprar boletos'}
+            {isTerror ? 'Reservar turno' : 'Comprar boletos'}
           </Link>
           <a
             href={event.venue.mapsUrl}
@@ -254,10 +254,10 @@ function Tickets({ event }: { event: EventConfig }) {
                 href="/boletos"
                 className={tier.featured ? styles.tierCtaPrimary : styles.tierCta}
                 aria-label={
-                  terror ? `Elegir horario · ${tier.name}` : `Comprar ${tier.name}`
+                  terror ? `Reservar turno · ${tier.name}` : `Comprar ${tier.name}`
                 }
               >
-                {terror ? 'Elegir horario' : 'Comprar'}
+                {terror ? 'Reservar turno' : 'Comprar'}
               </Link>
             </li>
           ))}

@@ -96,18 +96,20 @@ export function SlotsPanel({ events, salesOpen, eventConfig }: Props) {
   const tiers = selected ? tiersForEvent(selected, config.tickets) : [];
   const canPurchase =
     salesOpen && selected?.sale?.canPurchase !== false && selected != null && !slotIsSoldOut(toSlot(selected));
+  const hasSlot = Boolean(selected);
+  const isTerror = config.brand === 'terror';
 
   return (
     <div>
       <ol className={styles.steps} aria-label="Pasos de compra">
-        <li>
+        <li className={hasSlot ? styles.stepDone : styles.stepActive}>
           <strong>1</strong> Fecha
         </li>
-        <li>
+        <li className={hasSlot ? styles.stepDone : styles.stepActive}>
           <strong>2</strong> Horario
         </li>
-        <li>
-          <strong>3</strong> Cantidad y pago
+        <li className={hasSlot ? styles.stepActive : undefined}>
+          <strong>3</strong> {isTerror ? 'Cantidad' : 'Cantidad y pago'}
         </li>
       </ol>
 
@@ -119,7 +121,7 @@ export function SlotsPanel({ events, salesOpen, eventConfig }: Props) {
 
       {selected ? (
         <div className={styles.selectedSlot} aria-live="polite">
-          <p>Turno seleccionado</p>
+          <p>{isTerror ? 'Tu turno' : 'Turno seleccionado'}</p>
           <strong>{dateTime(selected.startsAt)}</strong>
         </div>
       ) : null}
