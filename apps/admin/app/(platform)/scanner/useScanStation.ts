@@ -10,12 +10,14 @@ import {
   readSoundEnabled,
   readStation,
   readDirection,
+  readZoneId,
   scanBody,
   writeLog,
   writeQueue,
   writeSoundEnabled,
   writeStation,
   writeDirection,
+  writeZoneId,
 } from './scan-store';
 import type {
   QueuedScan,
@@ -39,6 +41,8 @@ export type ScanFeedback = {
 type UseScanStationResult = {
   station: string;
   setStation: (value: string) => void;
+  zoneId: string;
+  setZoneId: (value: string) => void;
   direction: 'ENTRY' | 'EXIT';
   setDirection: (value: 'ENTRY' | 'EXIT') => void;
   soundEnabled: boolean;
@@ -196,6 +200,7 @@ function errorMessage(cause: unknown): string {
 
 export function useScanStation(): UseScanStationResult {
   const [station, setStationState] = useState('');
+  const [zoneId, setZoneIdState] = useState('');
   const [direction, setDirectionState] = useState<'ENTRY' | 'EXIT'>('ENTRY');
   const [soundEnabled, setSoundState] = useState(true);
   const [online, setOnline] = useState(true);
@@ -206,11 +211,13 @@ export function useScanStation(): UseScanStationResult {
   const [lastResult, setLastResult] = useState<ScanFeedback | null>(null);
 
   const stationRef = useRef(station);
+  const zoneIdRef = useRef(zoneId);
   const directionRef = useRef<'ENTRY' | 'EXIT'>(direction);
   const soundRef = useRef(soundEnabled);
   const busyRef = useRef(false);
   directionRef.current = direction;
   stationRef.current = station;
+  zoneIdRef.current = zoneId;
   soundRef.current = soundEnabled;
 
   useEffect(() => {
@@ -218,6 +225,7 @@ export function useScanStation(): UseScanStationResult {
     const initial = existing || `Puerta-${String(Date.now()).slice(-4)}`;
     setStationState(initial);
     if (!existing) writeStation(initial);
+    setZoneIdState(readZoneId());
     setSoundState(readSoundEnabled());
     setDirectionState(readDirection());
     setLog(readLog());
@@ -259,7 +267,11 @@ export function useScanStation(): UseScanStationResult {
         const res = await http<ScanApiResponse>('/access/scan', {
           method: 'POST',
           body: {
-            ...scanBody(item.raw, item.direction ?? directionRef.current),
+            ...scanBody(
+              item.raw,
+              item.direction ?? directionRef.current,
+              item.zoneId || zoneIdRef.current,
+            ),
             scannedBy: item.station || stationRef.current || 'admin-scanner',
             channel: 'ADMIN',
           },
@@ -271,6 +283,7 @@ export function useScanStation(): UseScanStationResult {
           at: new Date().toISOString(),
           source: 'queue',
           station: item.station || stationRef.current,
+          zoneId: item.zoneId || zoneIdRef.current || undefined,
           ticket: res.ticket,
           latencyMs: Math.round(performance.now() - started),
         });
@@ -284,6 +297,7 @@ export function useScanStation(): UseScanStationResult {
             at: new Date().toISOString(),
             source: 'queue',
             station: item.station || stationRef.current,
+            zoneId: item.zoneId || zoneIdRef.current || undefined,
             reason: errorMessage(cause),
             latencyMs: Math.round(performance.now() - started),
           });
@@ -324,6 +338,7 @@ export function useScanStation(): UseScanStationResult {
       setBusy(true);
 
       const stationName = stationRef.current.trim() || 'admin-scanner';
+      const activeZoneId = zoneIdRef.current.trim() || undefined;
       const started = performance.now();
 
       try {
@@ -335,6 +350,7 @@ export function useScanStation(): UseScanStationResult {
             station: stationName,
             source,
             direction: directionRef.current,
+            ...(activeZoneId ? { zoneId: activeZoneId } : {}),
           };
           persistQueue([...readQueue(), item]);
           pushRecord({
@@ -344,6 +360,7 @@ export function useScanStation(): UseScanStationResult {
             at: item.at,
             source,
             station: stationName,
+            zoneId: activeZoneId,
             ticket: { code: value.slice(0, 48), eventTitle: 'En cola offline' },
           });
           return;
@@ -353,7 +370,7 @@ export function useScanStation(): UseScanStationResult {
           const res = await http<ScanApiResponse>('/access/scan', {
             method: 'POST',
             body: {
-              ...scanBody(value, directionRef.current),
+              ...scanBody(value, directionRef.current, activeZoneId),
               scannedBy: stationName,
               channel: 'ADMIN',
             },
@@ -366,6 +383,7 @@ export function useScanStation(): UseScanStationResult {
             at: new Date().toISOString(),
             source,
             station: stationName,
+            zoneId: activeZoneId,
             ticket: res.ticket,
             latencyMs: Math.round(performance.now() - started),
             reason: res.success ? undefined : 'Respuesta sin éxito',
@@ -382,6 +400,7 @@ export function useScanStation(): UseScanStationResult {
               station: stationName,
               source,
               direction: directionRef.current,
+              ...(activeZoneId ? { zoneId: activeZoneId } : {}),
             };
             persistQueue([...readQueue(), item]);
             pushRecord({
@@ -391,6 +410,7 @@ export function useScanStation(): UseScanStationResult {
               at: item.at,
               source,
               station: stationName,
+              zoneId: activeZoneId,
               reason: 'Servicio degradado — encolado',
               ticket: { code: value.slice(0, 48), eventTitle: 'En cola (degradado)' },
             });
@@ -402,6 +422,7 @@ export function useScanStation(): UseScanStationResult {
               at: new Date().toISOString(),
               source,
               station: stationName,
+              zoneId: activeZoneId,
               reason: errorMessage(cause),
               latencyMs: Math.round(performance.now() - started),
             });
@@ -418,6 +439,12 @@ export function useScanStation(): UseScanStationResult {
   const setStation = useCallback((value: string) => {
     setStationState(value);
     writeStation(value);
+  }, []);
+
+  const setZoneId = useCallback((value: string) => {
+    setZoneIdState(value);
+    zoneIdRef.current = value;
+    writeZoneId(value);
   }, []);
 
   const setDirection = useCallback((value: 'ENTRY' | 'EXIT') => {
@@ -445,6 +472,8 @@ export function useScanStation(): UseScanStationResult {
   return {
     station,
     setStation,
+    zoneId,
+    setZoneId,
     direction,
     setDirection,
     soundEnabled,

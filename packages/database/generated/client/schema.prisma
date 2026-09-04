@@ -258,14 +258,17 @@ model TenantTheme {
 }
 
 model AccessZone {
-  id        String       @id @default(cuid())
-  venueId   String
-  venue     Venue        @relation(fields: [venueId], references: [id], onDelete: Cascade)
-  name      String
-  slug      String
-  capacity  Int?
-  scans     TicketScan[]
-  createdAt DateTime     @default(now())
+  id         String       @id @default(cuid())
+  venueId    String
+  venue      Venue        @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  name       String
+  slug       String
+  capacity   Int?
+  /// Human labels for doors/gates that feed this zone (scanner station pickers).
+  gateLabels String[]     @default([])
+  scans      TicketScan[]
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
 
   @@unique([venueId, slug])
   @@index([venueId])

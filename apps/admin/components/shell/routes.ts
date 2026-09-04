@@ -34,6 +34,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   scanner: 'Escáner',
   access: 'Control de accesos',
   'access-control': 'Control de accesos',
+  'access-zones': 'Zonas de acceso',
   zones: 'Zonas',
   validaciones: 'Validaciones',
   dispositivos: 'Dispositivos',
