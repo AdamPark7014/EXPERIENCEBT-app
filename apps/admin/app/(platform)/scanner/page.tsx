@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Badge,
   Button,
@@ -53,12 +54,20 @@ function alertToIncident(alert: MetricsAlert): Incident {
 }
 
 export default function ScannerPage() {
-  const { organizationId } = useSession();
+  const { organizationId, status, can } = useSession();
+  const router = useRouter();
   const [rangeKey, setRangeKey] = useState<RangeKey>('today');
   const [eventId, setEventId] = useState('');
   const [highVis, setHighVis] = useState(false);
   const [showOps, setShowOps] = useState(false);
   const station = useScanStation();
+  const canScan = can('ticket:scan');
+
+  useEffect(() => {
+    if (status !== 'authenticated') return;
+    if (canScan) return;
+    router.replace('/access/reports');
+  }, [canScan, router, status]);
 
   const range = useMemo(() => buildScannerRange(rangeKey), [rangeKey]);
   const metricsParams = useMemo(
@@ -208,12 +217,16 @@ export default function ScannerPage() {
         ? 'Degradado — reintentos activos'
         : 'En línea';
 
+  if (status === 'authenticated' && !canScan) {
+    return null;
+  }
+
   return (
     <div className={`${styles.page} ${highVis ? styles.highVis : ''}`}>
       <PageHeader
-        eyebrow="Puerta"
+        eyebrow="Operación de acceso · personal interno"
         title="Escáner de accesos"
-        description="Valida entradas y salidas · Casa del Terror"
+        description="Admitir / denegar en puerta. Solo personal interno — no es panel del promotor."
         actions={
           <div className={styles.headerActions}>
             <Button

@@ -9,6 +9,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ACCESS_OPERATE_ROLES, ACCESS_SCAN_ROLES } from '../auth/access-rbac';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Permissions } from '../auth/permissions.decorator';
@@ -31,9 +32,11 @@ export class AccessZonesController {
   constructor(private readonly zones: AccessZonesService) {}
 
   @Get('venues/:venueId/access-zones')
-  @Roles('SCANNER', 'TAQUILLA', 'VENUE_MANAGER', 'PROMOTER', 'ADMIN', 'SUPER_ADMIN')
-  @Permissions('event:read')
-  @ApiOperation({ summary: 'List access zones for a venue (organizer / scanner)' })
+  @Roles(...ACCESS_SCAN_ROLES)
+  @Permissions('ticket:scan')
+  @ApiOperation({
+    summary: 'List access zones for a venue (scanner staff; PROMOTER denied)',
+  })
   list(
     @CurrentUser('organizationId') orgId: string | undefined,
     @Param() params: VenueAccessZonesParamDto,
@@ -42,8 +45,8 @@ export class AccessZonesController {
   }
 
   @Get('access/events/:eventId/zones')
-  @Roles('SCANNER', 'TAQUILLA', 'VENUE_MANAGER', 'PROMOTER', 'ADMIN', 'SUPER_ADMIN')
-  @Permissions('event:read')
+  @Roles(...ACCESS_SCAN_ROLES)
+  @Permissions('ticket:scan')
   @ApiOperation({
     summary: 'List access zones for the venue of an event (scanner context)',
   })
@@ -55,8 +58,8 @@ export class AccessZonesController {
   }
 
   @Get('venues/:venueId/access-zones/:zoneId')
-  @Roles('SCANNER', 'TAQUILLA', 'VENUE_MANAGER', 'PROMOTER', 'ADMIN', 'SUPER_ADMIN')
-  @Permissions('event:read')
+  @Roles(...ACCESS_SCAN_ROLES)
+  @Permissions('ticket:scan')
   @ApiOperation({ summary: 'Get one access zone' })
   get(
     @CurrentUser('organizationId') orgId: string | undefined,
@@ -66,9 +69,11 @@ export class AccessZonesController {
   }
 
   @Post('venues/:venueId/access-zones')
-  @Roles('VENUE_MANAGER', 'PROMOTER', 'ADMIN', 'SUPER_ADMIN')
-  @Permissions('venue:manage')
-  @ApiOperation({ summary: 'Create an access zone for a venue' })
+  @Roles(...ACCESS_OPERATE_ROLES)
+  @Permissions('access:manage')
+  @ApiOperation({
+    summary: 'Create access zone — ADMIN/SUPER_ADMIN only (PROMOTER denied)',
+  })
   create(
     @CurrentUser('organizationId') orgId: string | undefined,
     @CurrentUser('sub') userId: string | undefined,
@@ -79,9 +84,9 @@ export class AccessZonesController {
   }
 
   @Patch('venues/:venueId/access-zones/:zoneId')
-  @Roles('VENUE_MANAGER', 'PROMOTER', 'ADMIN', 'SUPER_ADMIN')
-  @Permissions('venue:manage')
-  @ApiOperation({ summary: 'Update an access zone (name, capacity, gate labels)' })
+  @Roles(...ACCESS_OPERATE_ROLES)
+  @Permissions('access:manage')
+  @ApiOperation({ summary: 'Update access zone — ADMIN/SUPER_ADMIN only' })
   update(
     @CurrentUser('organizationId') orgId: string | undefined,
     @CurrentUser('sub') userId: string | undefined,
@@ -92,9 +97,9 @@ export class AccessZonesController {
   }
 
   @Delete('venues/:venueId/access-zones/:zoneId')
-  @Roles('VENUE_MANAGER', 'PROMOTER', 'ADMIN', 'SUPER_ADMIN')
-  @Permissions('venue:manage')
-  @ApiOperation({ summary: 'Delete an access zone' })
+  @Roles(...ACCESS_OPERATE_ROLES)
+  @Permissions('access:manage')
+  @ApiOperation({ summary: 'Delete access zone — ADMIN/SUPER_ADMIN only' })
   remove(
     @CurrentUser('organizationId') orgId: string | undefined,
     @CurrentUser('sub') userId: string | undefined,

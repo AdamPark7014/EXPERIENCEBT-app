@@ -1,8 +1,9 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from './roles.decorator';
-import { PERMISSIONS_KEY, Permission } from './permissions.decorator';
+import { PERMISSIONS_KEY, type Permission } from './permissions.decorator';
 import type { UserRole } from '@prisma/client';
+import { ROLE_PERMISSIONS } from './role-permissions';
 
 const hierarchy: Record<UserRole, number> = {
   CUSTOMER: 0,
@@ -13,28 +14,6 @@ const hierarchy: Record<UserRole, number> = {
   PROMOTER: 4,
   ADMIN: 5,
   SUPER_ADMIN: 6,
-};
-
-const permissions: Record<UserRole, ReadonlySet<Permission>> = {
-  CUSTOMER: new Set(['event:read', 'order:read', 'order:write']),
-  SCANNER: new Set(['event:read', 'ticket:scan']),
-  ARTIST: new Set(['analytics:read', 'event:read']),
-  TAQUILLA: new Set(['event:read', 'order:read', 'order:write', 'payment:read', 'ticket:scan']),
-  VENUE_MANAGER: new Set(['analytics:read', 'event:read', 'ticket:scan', 'venue:manage']),
-  PROMOTER: new Set([
-    'analytics:read', 'data:export', 'event:read', 'event:write', 'order:read',
-    'payment:read', 'price:write', 'venue:manage',
-  ]),
-  ADMIN: new Set([
-    'analytics:read', 'audit:read', 'data:export', 'event:read', 'event:write',
-    'order:read', 'order:write', 'payment:read', 'payment:refund', 'price:write',
-    'role:write', 'tenant:manage', 'ticket:scan', 'venue:manage',
-  ]),
-  SUPER_ADMIN: new Set([
-    'analytics:read', 'audit:read', 'data:export', 'event:read', 'event:write',
-    'order:read', 'order:write', 'payment:read', 'payment:refund', 'price:write',
-    'role:write', 'tenant:manage', 'ticket:scan', 'venue:manage',
-  ]),
 };
 
 @Injectable()
@@ -59,9 +38,7 @@ export class RolesGuard implements CanActivate {
       !roles?.length || roles.some((requiredRole) => hierarchy[role] >= hierarchy[requiredRole]);
     const permissionAllowed =
       !requiredPermissions?.length ||
-      requiredPermissions.every((permission) => permissions[role].has(permission));
+      requiredPermissions.every((permission) => ROLE_PERMISSIONS[role].has(permission));
     return roleAllowed && permissionAllowed;
   }
 }
-
-

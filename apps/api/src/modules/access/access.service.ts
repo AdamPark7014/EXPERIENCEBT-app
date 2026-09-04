@@ -29,7 +29,6 @@ const VENUE_STAFF_ROLES: ReadonlySet<UserRole> = new Set([
   UserRole.SCANNER,
   UserRole.TAQUILLA,
   UserRole.VENUE_MANAGER,
-  UserRole.PROMOTER,
   UserRole.ADMIN,
   UserRole.SUPER_ADMIN,
 ]);

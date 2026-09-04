@@ -5,8 +5,13 @@ Modelo Prisma `AccessZone` por venue: nombre, slug, capacidad y `gateLabels`
 
 ## API (organizer / platform)
 
-Auth JWT + tenant scope. Lectura: roles de operación con `event:read`.
-Escritura: `venue:manage` (VENUE_MANAGER / PROMOTER / ADMIN / SUPER_ADMIN).
+Auth JWT + tenant scope.
+
+- **Lectura (GET):** roles de escáner + `@Permissions('ticket:scan')`.
+  PROMOTER no lista zonas (no tiene `ticket:scan`).
+- **Escritura (POST/PATCH/DELETE):** solo `ADMIN` / `SUPER_ADMIN` +
+  `@Permissions('access:manage')`. PROMOTER tiene `venue:manage` pero **no**
+  `access:manage` — no puede crear/editar zonas.
 
 | Método | Ruta | Uso |
 |--------|------|-----|
@@ -22,6 +27,8 @@ Escritura: `venue:manage` (VENUE_MANAGER / PROMOTER / ADMIN / SUPER_ADMIN).
 ## Admin UI
 
 - **Zonas** → `/access-zones` — listar / crear / editar por venue.
+  Nav y middleware ocultos a PROMOTER (`audience: access_ops`).
+  Formulario de mutación gated por `can('access:manage')`.
 - **Escáner** → selector de evento → zona → estación (gate label cuando exista).
 
 ## Seed demo-ready

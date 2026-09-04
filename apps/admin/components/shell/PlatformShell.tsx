@@ -1,16 +1,23 @@
 'use client';
 
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   memo,
+  Suspense,
   useCallback,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { Skeleton } from '@boletera/ui';
 import { usePrefetchNavigation } from '@/lib/prefetch';
 import { useSession } from '@/lib/use-session';
+import { useToast } from '@/components/Toast/ToastProvider';
+import {
+  isAccessOpsPath,
+  isPromoterRole,
+} from './nav-config';
 import {
   ShellCommandPalette,
   type CommandPaletteMode,
@@ -55,10 +62,18 @@ function ShellLoading() {
   );
 }
 
+const ACCESS_OPS_NOTICE =
+  'El control de accesos (escáner, zonas, dispositivos) es solo para operaciones internas. Aquí tienes los informes.';
+
 function PlatformShellInner({ children }: PlatformShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { status } = useSession();
+  const searchParams = useSearchParams();
+  const { status, role } = useSession();
+  const toast = useToast();
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+  const noticeShownRef = useRef(false);
   const { linkProps } = usePrefetchNavigation();
   const prefs = useShellPrefs();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -74,6 +89,28 @@ function PlatformShellInner({ children }: PlatformShellProps) {
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
+
+  const showAccessOpsNotice = useCallback(() => {
+    if (noticeShownRef.current) return;
+    noticeShownRef.current = true;
+    toastRef.current.info(ACCESS_OPS_NOTICE);
+  }, []);
+
+  // PROMOTER (manager.terror / manager.demo): no gate ops — bounce to informes.
+  useEffect(() => {
+    if (status !== 'authenticated') return;
+    if (!isPromoterRole(role)) return;
+    if (!isAccessOpsPath(pathname)) return;
+    showAccessOpsNotice();
+    router.replace('/access/reports');
+  }, [pathname, role, router, showAccessOpsNotice, status]);
+
+  // Middleware may land with ?notice=access-ops-internal when cookie role is known.
+  useEffect(() => {
+    if (searchParams.get('notice') !== 'access-ops-internal') return;
+    showAccessOpsNotice();
+    router.replace('/access/reports');
+  }, [router, searchParams, showAccessOpsNotice]);
 
   const toggleCompact = prefs.toggleCompact;
   useEffect(() => {
@@ -163,7 +200,9 @@ function PlatformShellInner({ children }: PlatformShellProps) {
 function PlatformShellComponent({ children }: PlatformShellProps) {
   return (
     <ThemeProvider>
-      <PlatformShellInner>{children}</PlatformShellInner>
+      <Suspense fallback={<ShellLoading />}>
+        <PlatformShellInner>{children}</PlatformShellInner>
+      </Suspense>
     </ThemeProvider>
   );
 }

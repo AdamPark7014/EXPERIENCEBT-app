@@ -9,6 +9,7 @@ import { AuditService } from '../../common/audit.service';
 import { LoginProtectionService } from './login-protection.service';
 import type { SessionContext } from './auth.types';
 import { newCsrfToken } from './cookie-security';
+import { permissionsForRole } from './role-permissions';
 
 const BCRYPT_ROUNDS = 12;
 const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -62,6 +63,7 @@ export class AuthService {
       email: user.email,
       role: user.role,
       organizationId: user.organizationId,
+      permissions: permissionsForRole(user.role),
       sid: session.id,
     };
     const accessToken = this.jwt.sign(payload, { expiresIn: '15m' });
@@ -89,6 +91,7 @@ export class AuthService {
         lastName: user.lastName,
         role: user.role,
         organizationId: user.organizationId,
+        permissions: permissionsForRole(user.role),
       },
     };
   }
@@ -117,7 +120,7 @@ export class AuthService {
   }
 
   async me(userId: string) {
-    return this.prisma.user.findUnique({
+    const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
         id: true,
@@ -128,6 +131,11 @@ export class AuthService {
         organizationId: true,
       },
     });
+    if (!user) return null;
+    return {
+      ...user,
+      permissions: permissionsForRole(user.role),
+    };
   }
 
   /** OAuth providers — configure GOOGLE_* / MICROSOFT_* env vars. */
@@ -205,6 +213,7 @@ export class AuthService {
       email: user.email,
       role: user.role,
       organizationId: user.organizationId,
+      permissions: permissionsForRole(user.role),
       sid: session.id,
     };
     const accessToken = this.jwt.sign(payload, { expiresIn: '15m' });
@@ -229,6 +238,7 @@ export class AuthService {
         lastName: user.lastName,
         role: user.role,
         organizationId: user.organizationId,
+        permissions: permissionsForRole(user.role),
       },
     };
   }
@@ -428,6 +438,7 @@ export class AuthService {
           email: user.email,
           role: user.role,
           organizationId: user.organizationId,
+          permissions: permissionsForRole(user.role),
           sid: session.id,
         },
         { expiresIn: '15m' },
@@ -441,6 +452,7 @@ export class AuthService {
         lastName: user.lastName,
         role: user.role,
         organizationId: user.organizationId,
+        permissions: permissionsForRole(user.role),
       },
     };
   }

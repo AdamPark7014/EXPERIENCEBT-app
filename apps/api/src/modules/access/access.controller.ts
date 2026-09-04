@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Headers, Ip, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SalesChannel } from '@prisma/client';
+import { ACCESS_SCAN_ROLES } from '../auth/access-rbac';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Permissions } from '../auth/permissions.decorator';
@@ -18,11 +19,13 @@ export class AccessController {
   @Post('scan')
   @UseGuards(JwtAuthGuard, RolesGuard)
   // Hierarchy alone would over-grant PROMOTER/ARTIST (rank ≥ SCANNER). Require ticket:scan.
-  @Roles('SCANNER', 'TAQUILLA', 'VENUE_MANAGER', 'ADMIN', 'SUPER_ADMIN')
+  // Entry email-delivery block (sibling entry-email-block) rides on successful ENTRY here.
+  @Roles(...ACCESS_SCAN_ROLES)
   @Permissions('ticket:scan')
   @ApiBearerAuth()
   @ApiOperation({
-    summary: 'ENTRY or EXIT at the gate. Send Idempotency-Key to make retries safe.',
+    summary:
+      'ENTRY or EXIT at the gate (internal ops). PROMOTER denied. Idempotency-Key for safe retries.',
   })
   scan(
     @CurrentUser() user: AuthenticatedUser,

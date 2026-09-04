@@ -31,9 +31,10 @@ function ShellCommandPaletteComponent({
   onToggleCompact,
 }: ShellCommandPaletteProps) {
   const router = useRouter();
-  const { signOut, revokeAll } = useSession();
+  const { signOut, revokeAll, role, can } = useSession();
   const { cycle, setPreference } = useTheme();
   const { mode: surfaceMode } = useAdminSurface();
+  const canOpenScanner = can('ticket:scan');
   const { data: venues = [] } = useVenues();
 
   const eventsQuery = useQuery({
@@ -98,7 +99,7 @@ function ShellCommandPaletteComponent({
       return shortcutHelp;
     }
 
-    const navActions: CommandAction[] = flattenNavItems(surfaceMode).map((item) => ({
+    const navActions: CommandAction[] = flattenNavItems(surfaceMode, role).map((item) => ({
       id: `nav-${item.id}`,
       label: item.label,
       description: item.href,
@@ -117,14 +118,27 @@ function ShellCommandPaletteComponent({
         icon: <ShellIcon name="orders" size={16} />,
         onSelect: go('/orders'),
       },
-      {
-        id: 'action-scanner',
-        label: 'Abrir escáner',
-        group: 'Acciones',
-        keywords: ['check-in', 'entrada'],
-        icon: <ShellIcon name="scanner" size={16} />,
-        onSelect: go('/scanner'),
-      },
+      ...(canOpenScanner
+        ? [
+            {
+              id: 'action-scanner',
+              label: 'Abrir escáner',
+              group: 'Acciones',
+              keywords: ['check-in', 'entrada'],
+              icon: <ShellIcon name="scanner" size={16} />,
+              onSelect: go('/scanner'),
+            } satisfies CommandAction,
+          ]
+        : [
+            {
+              id: 'action-access-reports',
+              label: 'Informes de acceso',
+              group: 'Acciones',
+              keywords: ['csv', 'entradas', 'acceso'],
+              icon: <ShellIcon name="reports" size={16} />,
+              onSelect: go('/access/reports'),
+            } satisfies CommandAction,
+          ]),
       {
         id: 'action-reports',
         label: 'Ver reportes',
@@ -238,12 +252,14 @@ function ShellCommandPaletteComponent({
       ...orderActions,
     ];
   }, [
+    canOpenScanner,
     cycle,
     events,
     mode,
     onToggleCompact,
     orders,
     revokeAll,
+    role,
     router,
     setPreference,
     signOut,

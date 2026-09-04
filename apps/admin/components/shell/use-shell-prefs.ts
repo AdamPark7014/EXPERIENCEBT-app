@@ -9,10 +9,7 @@ import {
   writeCompact,
   writeFavorites,
 } from './storage';
-import {
-  MANAGER_NAV_GROUPS,
-  PLATFORM_NAV_GROUPS,
-} from './nav-config';
+import { NAV_GROUPS } from './nav-config';
 
 export type ShellPrefs = {
   compact: boolean;
@@ -29,10 +26,7 @@ export type ShellPrefs = {
 function defaultCollapsed(): Set<string> {
   const stored = readCollapsedGroups();
   if (stored.length > 0) return new Set(stored);
-  const ids = [
-    ...MANAGER_NAV_GROUPS.filter((group) => group.defaultCollapsed).map((g) => g.id),
-    ...PLATFORM_NAV_GROUPS.filter((group) => group.defaultCollapsed).map((g) => g.id),
-  ];
+  const ids = NAV_GROUPS.filter((group) => group.defaultCollapsed).map((g) => g.id);
   return new Set(ids);
 }
 
@@ -75,8 +69,7 @@ export function useShellPrefs(): ShellPrefs {
   const isGroupCollapsed = useCallback(
     (groupId: string) => {
       if (!hydrated) {
-        const all = [...MANAGER_NAV_GROUPS, ...PLATFORM_NAV_GROUPS];
-        return Boolean(all.find((g) => g.id === groupId)?.defaultCollapsed);
+        return Boolean(NAV_GROUPS.find((g) => g.id === groupId)?.defaultCollapsed);
       }
       return collapsed.has(groupId);
     },
