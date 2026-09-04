@@ -931,7 +931,11 @@ export class PaymentService {
         ipn: {
           webhookUrl: `${mp.apiUrl}/api/v1/payments/webhooks/mercadopago`,
           returnUrlBase: mp.webUrl,
+          cancelUrl: mp.webUrl,
           webhookSecretConfigured: Boolean(mp.webhookSecret),
+          signatureHeaders: ['x-signature', 'x-request-id'],
+          registerHint:
+            'En Mercado Pago → Tu negocio → Webhooks, registra la URL y copia el secreto a MP_WEBHOOK_SECRET.',
         },
       };
     }

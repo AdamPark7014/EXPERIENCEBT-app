@@ -9,6 +9,7 @@ import {
   DonutChart,
   EmptyState,
   KpiCard,
+  PageHeader,
   SegmentedControl,
   StatusDot,
 } from '@boletera/ui';
@@ -221,61 +222,60 @@ export default function ChannelsPage() {
 
   return (
     <div className={styles.wrap}>
-      <header className={styles.pageHeader}>
-        <div className={styles.headerCopy}>
-          <div className={styles.eyebrowRow}>
-            <p className={styles.eyebrow}>Revenue · Distribución</p>
+      <PageHeader
+        eyebrow="Revenue · Distribución"
+        title="Canales de venta"
+        description="Salud web / POS / API / reventa, mix de ingresos y asignación de inventario."
+        breadcrumbs={[
+          { label: 'Panel', href: '/dashboard' },
+          { label: 'Canales' },
+        ]}
+        actions={
+          <div className={styles.headerControls}>
             {generatedAt ? (
               <Badge tone="neutral" variant="outline" size="sm" dot>
                 Actualizado {formatRelative(generatedAt)}
               </Badge>
             ) : null}
+            <label className={styles.srOnly} htmlFor="channel-event">
+              Evento
+            </label>
+            <select
+              id="channel-event"
+              className={styles.eventSelect}
+              value={eventId}
+              onChange={(event) => setEventId(event.target.value)}
+              disabled={eventsQuery.isPending || noEvents}
+            >
+              {noEvents ? <option value="">Sin eventos</option> : null}
+              {(eventsQuery.data ?? []).map((event) => (
+                <option key={event.id} value={event.id}>
+                  {event.title}
+                </option>
+              ))}
+            </select>
+
+            <SegmentedControl
+              label="Rango temporal"
+              size="sm"
+              value={rangeKey}
+              onValueChange={(value) => setRangeKey(value)}
+              options={RANGE_KEYS.map((key) => ({
+                value: key,
+                label: buildRange(key).label.replace(' días', 'd'),
+              }))}
+            />
+
+            {eventId ? (
+              <Link href={`/events/${eventId}`}>
+                <Button type="button" variant="outline" size="sm">
+                  Hub del evento
+                </Button>
+              </Link>
+            ) : null}
           </div>
-          <h1>Canales de venta</h1>
-          <p className={styles.lead}>
-            Salud web / POS / API / reventa, mix de ingresos, latencia y asignación de inventario
-          </p>
-        </div>
-
-        <div className={styles.headerControls}>
-          <label className={styles.srOnly} htmlFor="channel-event">
-            Evento
-          </label>
-          <select
-            id="channel-event"
-            className={styles.eventSelect}
-            value={eventId}
-            onChange={(event) => setEventId(event.target.value)}
-            disabled={eventsQuery.isPending || noEvents}
-          >
-            {noEvents ? <option value="">Sin eventos</option> : null}
-            {(eventsQuery.data ?? []).map((event) => (
-              <option key={event.id} value={event.id}>
-                {event.title}
-              </option>
-            ))}
-          </select>
-
-          <SegmentedControl
-            label="Rango temporal"
-            size="sm"
-            value={rangeKey}
-            onValueChange={(value) => setRangeKey(value)}
-            options={RANGE_KEYS.map((key) => ({
-              value: key,
-              label: buildRange(key).label.replace(' días', 'd'),
-            }))}
-          />
-
-          {eventId ? (
-            <Link href={`/events/${eventId}`}>
-              <Button type="button" variant="outline">
-                Hub del evento
-              </Button>
-            </Link>
-          ) : null}
-        </div>
-      </header>
+        }
+      />
 
       {anyError ? (
         <div className={styles.errorBanner} role="alert">

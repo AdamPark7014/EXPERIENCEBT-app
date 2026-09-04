@@ -81,9 +81,18 @@ export function RealtimeDashboardPanel({ eventId }: { eventId?: string }) {
 
   if (!data) {
     return (
-      <div className={styles.rtEmpty} role="status">
-        Sin datos en tiempo real todavía.
-      </div>
+      <EmptyState
+        size="sm"
+        tone="neutral"
+        illustration="inbox"
+        title="Sin pulso todavía"
+        description="Cuando haya ventas o escaneos en vivo, este bloque mostrará ingresos, órdenes y canales al momento."
+        action={
+          <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
+            Actualizar
+          </Button>
+        }
+      />
     );
   }
 

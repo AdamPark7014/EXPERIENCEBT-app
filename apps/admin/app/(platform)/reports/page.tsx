@@ -319,7 +319,18 @@ export default function ReportsPage() {
                 rowKey={(r) => r.channel}
               />
             ) : (
-              <EmptyState title="Sin ventas en el periodo" />
+              <EmptyState
+                size="sm"
+                tone="neutral"
+                illustration="chart"
+                title="Sin ventas en el periodo"
+                description="Cambia el rango o espera la primera orden online / taquilla."
+                action={
+                  <Button type="button" variant="secondary" size="sm" onClick={() => startTransition(() => setRange('90d'))}>
+                    Ver 90 días
+                  </Button>
+                }
+              />
             )}
           </Section>
 
@@ -332,7 +343,13 @@ export default function ReportsPage() {
                 rowKey={(r) => r.terminalId}
               />
             ) : (
-              <EmptyState title="Aún no hay ventas en taquilla" />
+              <EmptyState
+                size="sm"
+                tone="neutral"
+                illustration="inbox"
+                title="Aún no hay ventas en taquilla"
+                description="Abre un turno en la app de taquilla y cobra la primera venta para ver este desglose."
+              />
             )}
           </Section>
 
@@ -345,7 +362,13 @@ export default function ReportsPage() {
                 rowKey={(r) => r.paymentMethod}
               />
             ) : (
-              <EmptyState title="Sin ventas en el periodo" />
+              <EmptyState
+                size="sm"
+                tone="neutral"
+                illustration="chart"
+                title="Sin ventas en el periodo"
+                description="Cuando haya cobros, verás efectivo, tarjeta y cortesías aquí."
+              />
             )}
           </Section>
 
@@ -359,7 +382,18 @@ export default function ReportsPage() {
                 defaultSort={{ key: 'date', direction: 'desc' }}
               />
             ) : (
-              <EmptyState title="Sin ventas en el periodo" />
+              <EmptyState
+                size="sm"
+                tone="neutral"
+                illustration="chart"
+                title="Sin ventas en el periodo"
+                description="Amplía el rango para ver la curva diaria."
+                action={
+                  <Button type="button" variant="secondary" size="sm" onClick={() => startTransition(() => setRange('90d'))}>
+                    Ver 90 días
+                  </Button>
+                }
+              />
             )}
           </Section>
         </>
@@ -382,7 +416,21 @@ export default function ReportsPage() {
             defaultSort={{ key: 'endedAt', direction: 'desc' }}
           />
         ) : (
-          zReports.data && <EmptyState title="Todavía no hay turnos cerrados" />
+        ) : (
+          zReports.data && (
+            <EmptyState
+              size="sm"
+              tone="neutral"
+              illustration="inbox"
+              title="Todavía no hay turnos cerrados"
+              description="Cuando taquilla cierre un turno, el corte Z aparecerá aquí."
+              action={
+                <Button type="button" variant="secondary" size="sm" onClick={() => zReports.refetch()}>
+                  Actualizar
+                </Button>
+              }
+            />
+          )
         )}
       </Section>
     </div>

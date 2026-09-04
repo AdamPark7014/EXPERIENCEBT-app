@@ -2,18 +2,17 @@
 
 - **Último turno:** cursor
 - **Fecha:** 2026-09-04
-- **Rama:** main (merge platform-admin + ia-panels)
+- **Rama:** main (merge manager-ui-polish)
 
 ## 3 líneas
-Merges fuertes en main: MP + buyer-ff6a13 + deploy-iter + ia-panels hubs + platform-admin (PLATFORM_NAV vs MANAGER_NAV, B/N/plata). Siguen manager-ui / nuevo-cliente / personalize / hydrate.
+Merges en main: MP + buyer + deploy + ia-panels + platform-admin + manager-ui-polish. Siguen nuevo-cliente / personalize / hydrate.
 
 ## Hecho
-- Tokens B/N/plata, domain .com.mx, MP prep, buyer-ff6a13, deploy-iter.
-- `ia-panels-hubs` + `platform-admin-panels`: nav split platform/manager, hubs, tenants/themes/domains/billing stubs.
-- `surface-brand`: experiencebt + isPlatformAdminSurface; default no-Pumpkin.
+- PLATFORM_NAV vs MANAGER_NAV; hubs; B/N/plata; settings hub MP-honest; payment IPN richer.
+- Buyer path sin #ff6a13 (kept ours on boletos/cart/ticketpicker).
 
 ## A medias
-- Por mergear: manager-ui-polish, nuevo-cliente-wizard, event-personalize, surface-brand-hydrate.
+- Por mergear: nuevo-cliente-wizard, event-personalize, surface-brand-hydrate.
 - Adam: MP tokens + webhook + smoke.
 
 ## Siguiente

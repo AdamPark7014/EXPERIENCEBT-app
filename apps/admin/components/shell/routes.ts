@@ -5,11 +5,7 @@ export type BreadcrumbCrumb = {
 
 /** Human labels for known path segments. Technical IDs are never shown. */
 const SEGMENT_LABELS: Record<string, string> = {
-  dashboard: 'Panel vivo',
-  platform: 'Plataforma',
-  operation: 'Operación',
-  sales: 'Ventas',
-  team: 'Equipo',
+  dashboard: 'Inicio',
   events: 'Eventos',
   new: 'Nuevo',
   series: 'Series',
@@ -37,7 +33,9 @@ const SEGMENT_LABELS: Record<string, string> = {
   settings: 'Configuración',
   branding: 'Marca',
   payments: 'Pagos',
-  organization: 'Equipo',
+  organization: 'Organización',
+  team: 'Equipo',
+  platform: 'Capacidades',
   waitlist: 'Lista de espera',
   partners: 'Partners',
   billing: 'Facturación',
@@ -46,16 +44,10 @@ const SEGMENT_LABELS: Record<string, string> = {
   automations: 'Automatizaciones',
   integrations: 'Integraciones',
   'api-management': 'Gestión de API',
-  clients: 'Clientes',
-  tenants: 'Tenants',
-  themes: 'Temas',
-  domains: 'Dominios',
-  team: 'Equipo',
   audit: 'Auditoría',
   venues: 'Venues',
   '3d': 'Estudio 3D',
   map: 'Vista planta',
-  clients: 'Clientes',
 };
 
 const PARENT_DETAIL_LABEL: Record<string, string> = {

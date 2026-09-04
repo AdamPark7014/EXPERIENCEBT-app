@@ -316,7 +316,7 @@ function OrganizationCockpit() {
       <div className={styles.page}>
         <EmptyState
           title="Sin organización"
-          description="Inicia sesión con una cuenta vinculada a una organización."
+          description="Inicia sesión con una cuenta vinculada a una organización para gestionar perfil y equipo."
           illustration="error"
         />
       </div>
@@ -330,7 +330,7 @@ function OrganizationCockpit() {
       <PageHeader
         eyebrow="Configuración"
         title="Organización"
-        description="Perfil del tenant, equipo, roles y auditoría contextual."
+        description="Perfil del tenant, equipo, roles y auditoría. Usa las pestañas o Configuración → Equipo."
         actions={
           url.tab === 'team' ? (
             <Button type="button" onClick={() => setInviteOpen(true)}>
@@ -565,17 +565,17 @@ function OrganizationCockpit() {
                 maxHeight={460}
                 empty={
                   <EmptyState
-                    title={team.length === 0 ? 'Sin miembros' : 'Sin resultados'}
+                    title={team.length === 0 ? 'Sin miembros todavía' : 'Sin resultados'}
                     description={
                       team.length === 0
-                        ? 'Invita a promotores, taquilla o scanners.'
+                        ? 'Invita a gerentes, taquilla o scanners para operar el evento.'
                         : 'Ajusta la búsqueda o limpia los filtros.'
                     }
                     illustration={team.length === 0 ? 'inbox' : 'search'}
                     action={
                       team.length === 0 ? (
                         <Button type="button" onClick={() => setInviteOpen(true)}>
-                          Invitar
+                          Invitar al equipo
                         </Button>
                       ) : (
                         <Button
@@ -603,7 +603,7 @@ function OrganizationCockpit() {
               {slices.length === 0 ? (
                 <EmptyState
                   title="Sin roles asignados"
-                  description="Invita al primer miembro para ver la mezcla."
+                  description="Cuando invites al primer miembro verás la mezcla por rol aquí."
                   illustration="chart"
                   size="sm"
                 />
@@ -716,7 +716,7 @@ function OrganizationCockpit() {
               empty={
                 <EmptyState
                   title="Sin eventos de auditoría"
-                  description="Las invitaciones y cambios de perfil aparecerán aquí."
+                  description="Las invitaciones, cambios de rol y ediciones de perfil aparecerán aquí."
                   illustration="inbox"
                   size="sm"
                 />

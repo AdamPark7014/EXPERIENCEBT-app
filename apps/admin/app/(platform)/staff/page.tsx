@@ -381,8 +381,12 @@ export default function StaffPage() {
             {filtered.length === 0 && !loading ? (
               <div className={styles.card}>
                 <EmptyState
-                  title="Sin miembros en el filtro"
-                  description="Ajusta la búsqueda o invita a alguien al equipo."
+                  title={team.length === 0 ? 'Sin personal todavía' : 'Sin miembros en el filtro'}
+                  description={
+                    team.length === 0
+                      ? 'Invita a gerentes, taquilla o scanners para operar el evento.'
+                      : 'Ajusta la búsqueda o limpia los filtros.'
+                  }
                   illustration="inbox"
                   action={
                     <Button type="button" onClick={() => setInviteOpen(true)}>

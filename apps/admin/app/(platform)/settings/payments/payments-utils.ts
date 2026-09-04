@@ -32,6 +32,8 @@ export type BanorteConfig = {
 
 export type ValidateResult = BanorteValidation & {
   checkedAt?: string;
+  gateway?: string;
+  mode?: BanorteConfig['mode'];
   ipn?: BanorteIpn;
 };
 
@@ -51,28 +53,50 @@ export type CredentialRow = {
   hint: string;
 };
 
-const METHOD_LABELS: Record<string, string> = {
+export function isMercadoPagoGateway(cfg: Pick<BanorteConfig, 'gateway'>): boolean {
+  return cfg.gateway.toUpperCase() === 'MERCADOPAGO';
+}
+
+export function gatewayDisplayName(cfg: Pick<BanorteConfig, 'gateway'>): string {
+  return isMercadoPagoGateway(cfg) ? 'Mercado Pago' : 'Banorte Payworks';
+}
+
+const METHOD_LABELS_MP: Record<string, string> = {
   CARD: 'Tarjeta',
   SPEI: 'SPEI / transferencia',
   OXXO: 'OXXO',
 };
 
-const METHOD_HINTS: Record<string, string> = {
-  CARD: 'Checkout Pro Mercado Pago (o Payworks en legado Banorte)',
-  SPEI: 'Transferencia vía Mercado Pago / Banorte según gateway',
+const METHOD_HINTS_MP: Record<string, string> = {
+  CARD: 'Checkout Pro Mercado Pago',
+  SPEI: 'Transferencia vía Mercado Pago',
   OXXO: 'Referencia en tienda; confirmación por webhook',
 };
 
-export function methodLabel(method: string): string {
-  return METHOD_LABELS[method] ?? method;
+const METHOD_LABELS_BANORTE: Record<string, string> = {
+  CARD: 'Tarjeta (Payworks)',
+  SPEI: 'SPEI',
+  OXXO: 'OXXO',
+};
+
+const METHOD_HINTS_BANORTE: Record<string, string> = {
+  CARD: '3-D Secure vía Banorte Payworks',
+  SPEI: 'Requiere CLABE de liquidación',
+  OXXO: 'Confirmación asíncrona por IPN',
+};
+
+export function methodLabel(method: string, cfg?: Pick<BanorteConfig, 'gateway'>): string {
+  const map = cfg && isMercadoPagoGateway(cfg) ? METHOD_LABELS_MP : METHOD_LABELS_BANORTE;
+  return map[method] ?? method;
 }
 
-export function methodHint(method: string): string {
-  return METHOD_HINTS[method] ?? 'Método habilitado en el gateway';
+export function methodHint(method: string, cfg?: Pick<BanorteConfig, 'gateway'>): string {
+  const map = cfg && isMercadoPagoGateway(cfg) ? METHOD_HINTS_MP : METHOD_HINTS_BANORTE;
+  return map[method] ?? 'Método habilitado en el gateway';
 }
 
 export function envTone(cfg: BanorteConfig): HealthTone {
-  if (cfg.gateway === 'MERCADOPAGO') {
+  if (isMercadoPagoGateway(cfg)) {
     if (cfg.productionReady) return 'success';
     if (cfg.mode === 'test') return 'warning';
     return 'danger';
@@ -83,7 +107,7 @@ export function envTone(cfg: BanorteConfig): HealthTone {
 }
 
 export function envLabel(cfg: BanorteConfig): string {
-  if (cfg.gateway === 'MERCADOPAGO') {
+  if (isMercadoPagoGateway(cfg)) {
     if (cfg.productionReady) return 'Mercado Pago listo';
     if (cfg.mode === 'test') return 'Mercado Pago sandbox';
     return 'Mercado Pago incompleto';
@@ -98,12 +122,14 @@ export function buildCredentialRows(
   cfg: BanorteConfig,
   checklist: BanorteValidation,
 ): CredentialRow[] {
-  if (cfg.gateway === 'MERCADOPAGO') {
+  if (isMercadoPagoGateway(cfg)) {
     const missing = new Set(checklist.missing);
     const warnings = new Set(checklist.warnings);
     const tokenOk = !missing.has('MP_ACCESS_TOKEN');
+    const webhookMissing = missing.has('MP_WEBHOOK_SECRET');
     const webhookOk =
-      Boolean(cfg.ipn?.webhookSecretConfigured) && !missing.has('MP_WEBHOOK_SECRET');
+      Boolean(cfg.ipn?.webhookSecretConfigured) ||
+      (!webhookMissing && tokenOk && Boolean(cfg.ipn?.webhookUrl));
     const testWarn = [...warnings].some((w) => w.includes('TEST-'));
     return [
       {
@@ -116,8 +142,8 @@ export function buildCredentialRows(
       {
         id: 'mp-webhook',
         label: 'Webhook secret',
-        masked: webhookOk ? '••••••••••••••••' : '— faltante',
-        configured: webhookOk,
+        masked: webhookOk && !webhookMissing ? '••••••••••••••••' : '— faltante',
+        configured: webhookOk && !webhookMissing,
         hint: 'MP_WEBHOOK_SECRET · solo estado booleano',
       },
       {
@@ -125,7 +151,7 @@ export function buildCredentialRows(
         label: 'Webhook URL',
         masked: cfg.ipn?.webhookUrl ? 'registrada' : '—',
         configured: Boolean(cfg.ipn?.webhookUrl),
-        hint: 'Panel MP → Webhooks',
+        hint: 'Panel MP → Tu negocio → Webhooks',
       },
     ];
   }
@@ -282,6 +308,15 @@ export function methodEnabled(
   cfg: BanorteConfig,
   checklist: BanorteValidation,
 ): { enabled: boolean; reason: string } {
+  if (isMercadoPagoGateway(cfg)) {
+    if (!checklist.ready || checklist.missing.includes('MP_ACCESS_TOKEN')) {
+      return { enabled: false, reason: 'Falta MP_ACCESS_TOKEN — venta online bloqueada' };
+    }
+    if (cfg.mode === 'test') {
+      return { enabled: true, reason: 'Sandbox Mercado Pago (tarjetas de prueba)' };
+    }
+    return { enabled: true, reason: 'Listo vía Checkout Pro' };
+  }
   if (cfg.demo) {
     return { enabled: true, reason: 'Disponible en demo (sin cobro real)' };
   }

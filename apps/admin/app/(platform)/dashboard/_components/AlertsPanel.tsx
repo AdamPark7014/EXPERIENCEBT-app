@@ -81,7 +81,7 @@ export function AlertsPanel({ data, loading, error, onRetry }: AlertsPanelProps)
           title={filter === 'all' ? 'Sin alertas' : 'Nada en este filtro'}
           description={
             filter === 'all'
-              ? 'El ritmo de venta, inventario y fraude están dentro de umbrales normales.'
+              ? 'Ritmo de venta, inventario y fraude dentro de umbrales. Sigue operando con normalidad.'
               : 'Prueba otro filtro o vuelve a Todas para ver el resto.'
           }
         />

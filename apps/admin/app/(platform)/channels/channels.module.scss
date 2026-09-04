@@ -1,14 +1,14 @@
 .wrap {
-  --ink: var(--bl-text-primary, #1a1412);
-  --muted: var(--bl-text-secondary, #786d64);
-  --border: var(--bl-border, #e6dccf);
-  --border-strong: var(--bl-border-strong, #d4c7b7);
-  --surface: var(--bl-elevated, #ffffff);
-  --sunken: var(--bl-surface-sunken, #fbf7f1);
+  --ink: #1a1412;
+  --muted: #786d64;
+  --border: #e6dccf;
+  --border-strong: #d4c7b7;
+  --surface: #ffffff;
+  --sunken: #fbf7f1;
   --success: #16a34a;
   --danger: #dc2626;
-  --warning: var(--bl-warning, #ca8a04);
-  --accent: #4f46e5;
+  --warning: #ca8a04;
+  --accent: var(--bl-accent, #525252);
   --radius: 12px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
@@ -353,7 +353,7 @@
 .fieldLabel {
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--ink, #443a34);
+  color: #443a34;
 }
 
 .input {
@@ -447,7 +447,7 @@
 .alertAction {
   margin: 0;
   font-size: 0.8125rem;
-  color: var(--ink, #443a34);
+  color: #443a34;
   line-height: 1.45;
 }
 
@@ -458,12 +458,7 @@
 .skeleton {
   min-height: 6rem;
   border-radius: 0.9rem;
-  background: linear-gradient(
-    90deg,
-    var(--bl-surface, #f3ece2) 25%,
-    var(--bl-surface-sunken, #fbf7f1) 45%,
-    var(--bl-surface, #f3ece2) 65%
-  );
+  background: linear-gradient(90deg, #f3ece2 25%, #fbf7f1 45%, #f3ece2 65%);
   background-size: 220% 100%;
   animation: pulse 1.4s infinite;
 }
@@ -478,12 +473,7 @@
   height: 3rem;
   width: 100%;
   border-radius: 8px;
-  background: linear-gradient(
-    90deg,
-    var(--bl-surface, #f3ece2) 0%,
-    var(--bl-border, #e6dccf) 50%,
-    var(--bl-surface, #f3ece2) 100%
-  );
+  background: linear-gradient(90deg, #f3ece2 0%, #e6dccf 50%, #f3ece2 100%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
 }

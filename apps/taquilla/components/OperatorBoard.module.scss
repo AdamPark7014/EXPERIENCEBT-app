@@ -133,8 +133,21 @@
   cursor: pointer;
 
   &:hover {
-    background: rgba(var(--border-warm-rgb), 0.12);
+    background: rgba(192, 192, 192, 0.12);
   }
+}
+
+.emptyCta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--accent-fg, #0a0a0a);
+  background: var(--accent, #c0c0c0);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
 }
 
 .eventList,
@@ -214,7 +227,7 @@
   transition: background 0.15s;
 
   &:hover {
-    background: var(--cream-2);
+    background: #e8ddd0;
   }
 
   &:active {

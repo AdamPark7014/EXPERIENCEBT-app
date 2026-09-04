@@ -177,6 +177,13 @@ export type { SegmentedControlProps, SegmentedOption } from './components/Segmen
 export { PageHeader } from './components/PageHeader';
 export type { Breadcrumb, PageHeaderProps } from './components/PageHeader';
 
+export { ProgressSteps } from './components/ProgressSteps';
+export type {
+  ProgressStep,
+  ProgressStepStatus,
+  ProgressStepsProps,
+} from './components/ProgressSteps';
+
 export { Section } from './components/Section';
 export type { SectionProps } from './components/Section';
 

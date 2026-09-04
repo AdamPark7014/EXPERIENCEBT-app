@@ -57,7 +57,12 @@ export function ChannelsPanel({ breakdown, loading, error, onRetry }: ChannelsPa
           tone="neutral"
           illustration="inbox"
           title="Sin ventas por canal"
-          description="Las órdenes aparecerán aquí cuando haya actividad en web, taquilla u otros canales."
+          description="Las órdenes aparecerán aquí cuando haya actividad en web, taquilla u otros canales. Mientras tanto, revisa Canales o crea un evento."
+          action={
+            <Link href="/channels" className={styles.primaryLink}>
+              Ver canales
+            </Link>
+          }
         />
       ) : (
         <>

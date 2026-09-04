@@ -394,6 +394,7 @@ export default function TaquillaHome() {
         </div>
 
         <div className={styles.topCenter}>
+          <span className={styles.eyebrow}>Inicio · turno</span>
           <strong>{time}</strong>
           <small>{date}</small>
         </div>
@@ -514,10 +515,10 @@ export default function TaquillaHome() {
 
         <div className={styles.sectionHeading}>
           <div>
-            <span className={styles.eyebrow}>Panel de taquilla</span>
-            <h2>Acciones rápidas</h2>
+            <span className={styles.eyebrow}>Un job a la vez</span>
+            <h2>Cobrar y operar</h2>
           </div>
-          <span>Toque grande · atajos de teclado</span>
+          <span>Primario: Nueva venta · el resto es soporte</span>
         </div>
 
         <section className={styles.quickActions} aria-label="Acciones frecuentes">
@@ -555,7 +556,7 @@ export default function TaquillaHome() {
                 : 'Sin venta reciente'}
             </span>
           </button>
-          <Link href="/corte" className={`${styles.actionCard} ${styles.corte}`}>
+          <Link href="/corte" className={styles.actionCard}>
             <span className={styles.actionKey}>F12</span>
             <strong>Corte de caja</strong>
             <span>

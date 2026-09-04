@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Integraciones — Mercado Pago (terror), Banorte legado, email y webhooks.
+ * Integraciones — Banorte (config real), email (SMTP servidor) y webhooks IPN.
  * Los secretos nunca viajan en claro: solo flags booleans y valores enmascarados.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,9 +11,9 @@ import { queryKeys } from '../query-keys';
 export type BanorteIpn = {
   webhookUrl: string;
   returnUrlBase: string;
-  cancelUrl: string;
-  webhookSecretConfigured: boolean;
-  signatureHeaders: string[];
+  cancelUrl?: string;
+  webhookSecretConfigured?: boolean;
+  signatureHeaders?: string[];
   registerHint?: string;
 };
 
@@ -40,11 +40,11 @@ export type BanorteConfig = {
 export type BanorteValidateResult = BanorteValidation & {
   checkedAt?: string;
   gateway?: string;
-  mode?: 'demo' | 'live' | 'test';
+  mode?: BanorteConfig['mode'];
   ipn?: BanorteIpn;
 };
 
-export type IntegrationKind = 'mercadopago' | 'banorte' | 'email' | 'webhooks';
+export type IntegrationKind = 'banorte' | 'email' | 'webhooks';
 
 export type IntegrationHealth =
   | 'healthy'
@@ -66,27 +66,16 @@ export type IntegrationCatalogItem = {
 /** Catálogo estático de conectores soportados / documentados. */
 export const INTEGRATION_CATALOG: readonly IntegrationCatalogItem[] = [
   {
-    id: 'mercadopago',
-    name: 'Mercado Pago Checkout Pro',
-    category: 'payments',
-    summary: 'Cobro online (tarjeta, OXXO, SPEI, saldo) para Casa del Terror.',
-    docsHint: 'GET /payments/config · docs/CHECKLIST-VENTA-TERROR.md',
-    setupSteps: [
-      'Pon MP_ACCESS_TOKEN (TEST-… sandbox o APP_USR-… prod) en /opt/experiencebt/.env.',
-      'Registra el webhook en el panel MP con la URL de /payments/config → ipn.webhookUrl.',
-      'Copia el secreto a MP_WEBHOOK_SECRET.',
-      'Recrea ebt-api y verifica GET /api/v1/health → payments=MERCADOPAGO.',
-    ],
-  },
-  {
     id: 'banorte',
-    name: 'Banorte Payworks (legado)',
+    name: 'Banorte Payworks',
     category: 'payments',
-    summary: 'No usado en terror. Solo si PAYMENTS_GATEWAY=banorte en otro tenant.',
+    summary: 'Cobro con tarjeta, SPEI y OXXO hacia la cuenta del promotor.',
     docsHint: 'GET /payments/config · GET /payments/config/validate',
     setupSteps: [
-      'No configurar Banorte en el stack terror (PAYMENTS_GATEWAY=mercadopago).',
-      'Si un tenant legado lo necesita: BANORTE_* en ese despliegue.',
+      'Configura BANORTE_MERCHANT_ID, BANORTE_AFFILIATION, BANORTE_USER y BANORTE_API_SECRET en el servidor.',
+      'Registra la URL IPN en el portal Payworks.',
+      'Define BANORTE_WEBHOOK_SECRET para firmas.',
+      'Ejecuta el health check desde esta pantalla.',
     ],
   },
   {
@@ -103,14 +92,15 @@ export const INTEGRATION_CATALOG: readonly IntegrationCatalogItem[] = [
   },
   {
     id: 'webhooks',
-    name: 'Webhooks de pago',
+    name: 'Webhooks',
     category: 'events',
-    summary: 'Notificaciones Mercado Pago (terror) o IPN Banorte (legado).',
-    docsHint: 'POST /payments/webhooks/mercadopago · secret solo como booleano configurado.',
+    summary: 'Webhooks de pasarela (Mercado Pago o Banorte IPN).',
+    docsHint: 'POST /payments/webhooks/mercadopago · o /banorte · secret solo como booleano.',
     setupSteps: [
-      'Copia la URL pública de /payments/config → ipn.webhookUrl.',
-      'Regístrala en Mercado Pago → Webhooks.',
-      'Confirma que MP_WEBHOOK_SECRET está marcado como configurado.',
+      'Copia la URL pública del webhook (sin secretos).',
+      'Regístrala en Mercado Pago → Webhooks (o portal Banorte si aplica).',
+      'Confirma que el webhook secret está marcado como configurado.',
+      'Valida firmas con los headers publicados.',
     ],
   },
 ] as const;
@@ -160,9 +150,9 @@ export function useValidateBanorteSetup() {
             warnings: result.warnings,
           },
           ipn: result.ipn ?? current.ipn,
-          productionReady: result.ready && !result.demo,
+          productionReady: result.ready && !result.demo && result.mode !== 'test',
           demo: result.demo,
-          mode: result.mode ?? (result.demo ? 'demo' : 'live'),
+          mode: (result.mode ?? (result.demo ? 'demo' : 'live')) as BanorteConfig['mode'],
           gateway: result.gateway ?? current.gateway,
         };
       });
@@ -195,31 +185,27 @@ export function useWebhookHealth(enabled = true) {
         };
       }
 
-      const isMp = cfg.gateway === 'MERCADOPAGO';
       const secretOk = Boolean(cfg.ipn?.webhookSecretConfigured);
       const url = cfg.ipn?.webhookUrl ?? null;
       let health: IntegrationHealth = 'healthy';
-      if (cfg.demo) health = 'demo';
-      else if (!cfg.validation.ready || (isMp && (cfg.validation.missing ?? []).includes('MP_ACCESS_TOKEN'))) {
-        health = 'misconfigured';
-      } else if (!secretOk || cfg.validation.warnings.length > 0) {
-        health = 'degraded';
-      }
+      if (cfg.demo || cfg.mode === 'test') health = 'demo';
+      else if (!secretOk || !cfg.validation.ready) health = 'misconfigured';
+      else if (cfg.validation.warnings.length > 0) health = 'degraded';
 
       return {
-        banorteIpnConfigured: !isMp && Boolean(url),
+        banorteIpnConfigured: Boolean(url),
         webhookSecretConfigured: secretOk,
         webhookUrl: url,
         signatureHeaders: cfg.ipn?.signatureHeaders ?? [],
         mode: cfg.mode,
         health,
         checkedAt: now,
-        note: isMp
-          ? secretOk
-            ? 'Webhook Mercado Pago con secreto configurado (valor no expuesto).'
-            : 'Falta MP_WEBHOOK_SECRET en el servidor.'
-          : cfg.demo
-            ? 'Entorno demo Banorte: IPN sin liquidación real.'
+        note: cfg.demo
+          ? 'Entorno demo: webhooks disponibles para pruebas sin liquidación real.'
+          : cfg.gateway?.toUpperCase() === 'MERCADOPAGO'
+            ? secretOk
+              ? 'Webhook Mercado Pago con secreto configurado (valor no expuesto).'
+              : 'Falta MP_WEBHOOK_SECRET en el servidor.'
             : secretOk
               ? 'IPN Banorte con secreto de firma configurado (valor no expuesto).'
               : 'Falta BANORTE_WEBHOOK_SECRET en el servidor.',
@@ -232,16 +218,7 @@ export function useWebhookHealth(enabled = true) {
 
 export function classifyBanorteHealth(cfg: BanorteConfig | undefined): IntegrationHealth {
   if (!cfg) return 'unknown';
-  if (cfg.gateway === 'MERCADOPAGO') {
-    if ((cfg.validation.missing ?? []).includes('MP_ACCESS_TOKEN')) return 'misconfigured';
-    if (cfg.productionReady && cfg.ipn?.webhookSecretConfigured) return 'healthy';
-    if (!cfg.validation.ready) return 'misconfigured';
-    if (cfg.mode === 'test' || cfg.validation.warnings.length > 0 || !cfg.ipn?.webhookSecretConfigured) {
-      return 'degraded';
-    }
-    return 'healthy';
-  }
-  if (cfg.demo) return 'demo';
+  if (cfg.demo || cfg.mode === 'test') return 'demo';
   if (cfg.productionReady && cfg.ipn?.webhookSecretConfigured) return 'healthy';
   if (!cfg.validation.ready) return 'misconfigured';
   if (cfg.validation.warnings.length > 0 || !cfg.ipn?.webhookSecretConfigured) {

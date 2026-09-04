@@ -3,7 +3,7 @@ import styles from './PurchaseSteps.module.scss';
 
 export type PurchaseStepId = 'choose' | 'pay' | 'done';
 
-/** Embudo real de Pumpkin: elegir en /boletos → pagar → listos (QR). */
+/** Embudo de compra: elegir → pagar → listos (QR). */
 const STEPS: readonly { id: PurchaseStepId; label: string; href: string }[] = [
   { id: 'choose', label: 'Elegir', href: '/boletos' },
   { id: 'pay', label: 'Pagar', href: '/checkout' },
