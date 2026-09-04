@@ -244,6 +244,13 @@ export const queryKeys = {
   scanner: {
     all: scope('scanner'),
   },
+  accessControl: {
+    all: scope('access-control'),
+    zones: () => scope('access-control', 'zones'),
+    scans: (params: { eventId?: string; limit?: number } = {}) =>
+      scope('access-control', 'scans', params),
+    devices: () => scope('access-control', 'devices'),
+  },
 } as const;
 
 export type AppQueryKey =

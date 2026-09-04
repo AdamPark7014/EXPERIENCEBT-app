@@ -1,0 +1,143 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 72rem;
+}
+
+.kpiStrip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.75rem;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--bl-border, #d4d4d8);
+  border-radius: 10px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.table th,
+.table td {
+  padding: 0.65rem 0.85rem;
+  text-align: left;
+  border-bottom: 1px solid var(--bl-border-subtle, #e4e4e7);
+  vertical-align: top;
+}
+
+.table th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--bl-text-tertiary, #71717a);
+  background: var(--bl-surface-sunken, #f4f4f5);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+}
+
+.formRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+  margin-top: 0.75rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 10rem;
+  flex: 1 1 10rem;
+}
+
+.field span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--bl-text-secondary, #52525b);
+}
+
+.field input,
+.field select {
+  height: 2.25rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--bl-border, #d4d4d8);
+  border-radius: 8px;
+  background: var(--bl-elevated, #fff);
+  color: inherit;
+  font: inherit;
+}
+
+.note {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--bl-text-secondary, #71717a);
+}
+
+.deviceList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.deviceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--bl-border, #d4d4d8);
+  border-radius: 10px;
+  background: var(--bl-elevated, #fff);
+}
+
+.deviceMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.deviceMeta strong {
+  font-size: 0.9375rem;
+}
+
+.deviceMeta span {
+  font-size: 0.8125rem;
+  color: var(--bl-text-secondary, #71717a);
+}
+
+.stubBanner {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  border: 1px dashed var(--bl-border-strong, #a1a1aa);
+  background: var(--bl-accent-subtle, #f4f4f5);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--bl-text-secondary, #52525b);
+}

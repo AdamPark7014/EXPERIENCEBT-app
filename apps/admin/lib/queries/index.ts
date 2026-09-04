@@ -2,6 +2,7 @@ export * from './access-scan-reports';
 export * from './ai';
 export * from './access-zones';
 export * from './analytics';
+export * from './access-control';
 export {
   QUOTA_TEMPLATES,
   useApiManagementKeys,

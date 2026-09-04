@@ -94,3 +94,30 @@ Hasta que el script tenga un flag `--skip-elisa`, no uses la corrida completa co
 - [ ] `registrations` en staging: kinds `empresa` y `estudiante` solamente.
 - [ ] Cero filas `elisa` en el destino de plataforma.
 - [ ] Carpeta EVENTO-ELISA-app intacta.
+
+## Panel manager demo (código, sin cutover DNS)
+
+El panel organizador con **Control de accesos** vive en `apps/admin` bajo la
+superficie `event_manager`. Hosts previstos (labels; **no** apuntar DNS a
+Hetzner hasta cutover explícito):
+
+| Host | Superficie |
+|------|------------|
+| `manager.demo.experiencebt.com.mx` | event_manager · brand FICTI Demo |
+| `panel.experiencebt.com.mx` | legacy_panel → shell organizer (mismo nav) |
+| `demo.experiencebt.com.mx` | legacy_demo (storefront / legado DO) |
+
+**Fuerza local** (sin DNS):
+
+```bash
+# Admin en localhost con org demo
+NEXT_PUBLIC_EVENT_SLUG=demo pnpm --filter @boletera/admin dev
+# o en el navegador:
+# http://localhost:3001/access-control?tenant=demo
+# http://localhost:3001/scanner?forceManager=1
+```
+
+Rutas del subdivision: `/access-control`, `/scanner`, `/access-control/zones`,
+`/access-control/traffic`, `/access-control/validations`, `/access-control/devices`.
+APIs: `GET/POST /access/zones`, `GET /access/scans`, `GET /access/devices`,
+`POST /access/scan`.
