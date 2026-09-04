@@ -41,6 +41,15 @@ export type {
   ZIndexToken,
 } from './styles/tokens';
 
+export {
+  brandIds,
+  brandThemeColor,
+  brands,
+  pumpkin as pumpkinBrandPalette,
+  silver as silverBrandPalette,
+} from './styles/brands';
+export type { BrandId } from './styles/brands';
+
 // ----------------------------------------------------------------- utilidades
 
 export { cx } from './lib/cx';

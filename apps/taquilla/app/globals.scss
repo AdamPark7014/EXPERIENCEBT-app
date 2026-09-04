@@ -46,8 +46,9 @@ select {
   font-family: inherit;
 }
 
-/* Casa del Terror — negro / blanco / plata */
-html[data-brand='terror'] {
+/* POS chrome — negro / blanco / plata (inherits --pz-* from brands.scss) */
+html[data-brand='terror'],
+html[data-brand='experiencebt'] {
   --bg: #050505;
   --bg-deep: #000000;
   --surface: #0a0a0a;
@@ -64,7 +65,17 @@ html[data-brand='terror'] {
   --warn-border: rgba(228, 228, 231, 0.22);
 }
 
-html[data-brand='terror'] :focus-visible {
+html[data-brand='terror'] :focus-visible,
+html[data-brand='experiencebt'] :focus-visible {
   outline: 2px solid #a1a1aa;
   outline-offset: 2px;
+}
+
+/* Pumpkin legacy opt-in — :root already holds orange/cream defaults */
+html[data-brand='pumpkin'] {
+  --accent: #ff6a13;
+  --accent-fg: #1a0d05;
+  --warn: #ffb454;
+  --warn-bg: rgba(255, 180, 84, 0.1);
+  --warn-border: rgba(255, 180, 84, 0.28);
 }

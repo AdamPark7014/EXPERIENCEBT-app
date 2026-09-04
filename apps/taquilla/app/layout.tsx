@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { resolveSurfaceBrand, resolveSurfaceBrandFromHost } from '@boletera/shared';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { InstallAppPrompt } from '@/components/InstallAppPrompt';
+import '@boletera/ui/src/styles/brands.scss';
 import './globals.scss';
 
 const body = Space_Grotesk({ subsets: ['latin'], variable: '--font-body' });

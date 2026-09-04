@@ -1,31 +1,28 @@
 # RELEVO
 
 - **Último turno:** cursor
-- **Fecha:** 2026-09-03
-- **Rama:** main
+- **Fecha:** 2026-09-04
+- **Rama:** cursor/design-tokens-bnplata
 
 ## 3 líneas
-Manager + taquilla + storefront ya con `data-brand=terror`, copy Casa del Terror y tokens B/N/plata (sin calabaza/naranja en chrome). Certs LE prod YR1/YR2. Falta apex corporativo, `admin.` plataforma, MP y dump DO.
+Tokens de marca centralizados (negro / blanco / plateado) en `@boletera/ui` con `data-brand=experiencebt|terror|pumpkin`. Módulos de boletos/shell/taquilla heredan del root; Pumpkin queda legacy opt-in. Sin DNS / sin deploy.
 
 ## Hecho
-- Admin: `html[data-brand=terror]` remapea `--bl-*` / shell a plata; LogoMark sin PumpkinMark; sidebar marca = Casa del Terror.
-- Taquilla: `--accent`/`--warn` plata; hex naranja/oro en venta/corte/buscar → `var(--warn)` / `var(--muted)`.
-- Imágenes `pumpkin-admin` + `pumpkin-taquilla` rebuild + load en Hetzner; containers recreados (healthy).
-- Smoke: login manager/taquilla `data-brand=terror`, título Casa del Terror, 0× “Pumpkin Zone”; openssl YR1/YR2.
-- `push-images-to-hetzner.ps1`: documentado pasar imágenes como lista comma (evitar que el 2º item robe `-SshKey`).
+- `packages/ui/src/styles/brands.scss` + `brands.ts`: remapeo `--bl-*`, `--shell-*`, `--pz-*` por `data-brand`.
+- `theme.scss` importa brands; web + taquilla importan brands.scss en layout.
+- `surface-brand`: id `experiencebt`; corporate / `admin.` → plata; slug vacío ya no cae a Pumpkin; slug pumpkin sigue naranja.
+- Peores ofensores: boletos (sin hex naranja local), admin shell (gradiente/nav vía `--shell-*`), dashboard (deja de pisar `--bl-accent`), platform cream → zinc, taquilla/web globals agrupan terror+experiencebt.
+- Pumpkin path intacto (`data-brand=pumpkin` + fallbacks :root).
 
 ## A medias / falta vs pedido original
-- Apex corporativo EXPERIENCEBT (negro/plata) — sigue Flask en DO. **No cutover.**
-- `admin.` panel plataforma — sigue DO.
-- Mercado Pago / venta real.
-- Dump gafetes DO (sin llave SSH DO).
-- Rebuild API limpia (quitar overlay `entrypoint-clean.sh` en VPS).
-- Rotar credenciales seed (`admin@terror…` / `Terror.2026`).
+- Apex corporativo / `admin.` DNS cutover — **no tocado**.
+- Hex naranja sueltos en web (checkout, CartBar, SeatMapViewer, etc.) — quedan; heredan si usan `var(--accent)`.
+- Mercado Pago / dump DO / rotar seed.
 
 ## Siguiente
-1. Adam: hard refresh (Ctrl+Shift+R) en manager + taquilla; si queda naranja, captura de pantalla de esa vista.
-2. MP + rotar passwords.
-3. Corporativo / `admin.` solo cuando Adam pida cutover.
+1. Smoke local/manager: `data-brand=terror` → plata; slug pumpkin → naranja.
+2. Opcional: barrer hex `#ff6a13` restantes en web → `var(--accent)`.
+3. Cutover corporativo solo si Adam lo pide.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME

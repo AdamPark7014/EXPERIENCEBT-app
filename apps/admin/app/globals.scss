@@ -7,6 +7,17 @@
   --muted: var(--bl-text-secondary, #786d64);
   --accent: var(--bl-accent, #1a1412);
   --ink-900: var(--bl-text-primary, #1a1412);
+
+  /* Pumpkin shell fallbacks; silver brands remap in brands.scss */
+  --shell-logo-ink: #0f0b0a;
+  --shell-sidebar-bg: #0f0b0d;
+  --shell-sidebar-text: rgba(245, 239, 230, 0.92);
+  --shell-sidebar-muted: rgba(245, 239, 230, 0.48);
+  --shell-sidebar-hover: rgba(255, 180, 84, 0.07);
+  --shell-sidebar-border: rgba(255, 214, 170, 0.12);
+  --shell-accent: #ff6a13;
+  --shell-accent-soft: rgba(255, 106, 19, 0.14);
+  --shell-focus: #ff6a13;
 }
 
 * {
@@ -34,7 +45,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--bl-focus-ring, #ff6a13);
+  outline: 2px solid var(--bl-focus-ring, #a1a1aa);
   outline-offset: 2px;
 }
 
@@ -44,47 +55,36 @@ button {
   }
 }
 
-/* Casa del Terror — negro / blanco / plata (sin naranja Pumpkin) */
-html[data-brand='terror'] {
+/*
+ * App-local aliases on silver brands.
+ * --bl-* / --shell-* / --pz-* remapped in @boletera/ui brands.scss via theme.scss.
+ */
+html[data-brand='terror'],
+html[data-brand='experiencebt'] {
   --sidebar: #0a0a0a;
-  --bg: #f4f4f5;
-  --surface: #ffffff;
-  --border: #d4d4d8;
-  --text: #0a0a0a;
-  --muted: #71717a;
-  --accent: #525252;
-
-  --bl-accent: #525252;
-  --bl-accent-hover: #3f3f46;
-  --bl-accent-active: #27272a;
-  --bl-accent-subtle: #f4f4f5;
-  --bl-accent-border: #d4d4d8;
-  --bl-accent-text: #3f3f46;
-  --bl-on-accent: #fafafa;
-  --bl-focus-ring: #a1a1aa;
-
-  --shell-accent: #71717a;
-  --shell-accent-soft: rgba(113, 113, 122, 0.14);
-  --shell-focus: #a1a1aa;
-
-  :focus-visible {
-    outline-color: #a1a1aa;
-  }
+  --bg: var(--bl-surface, #f4f4f5);
+  --surface: var(--bl-elevated, #ffffff);
+  --border: var(--bl-border, #d4d4d8);
+  --text: var(--bl-text-primary, #0a0a0a);
+  --muted: var(--bl-text-tertiary, #71717a);
+  --accent: var(--bl-accent, #525252);
+  --ink-900: var(--bl-text-primary, #0a0a0a);
 }
 
-html[data-brand='terror'][data-theme='dark'] {
-  --bg: #050505;
-  --surface: #111111;
-  --border: #27272a;
-  --text: #f4f4f5;
-  --muted: #a1a1aa;
-  --accent: #c0c0c0;
+html[data-brand='terror'][data-theme='dark'],
+html[data-brand='experiencebt'][data-theme='dark'] {
+  --bg: var(--bl-surface, #050505);
+  --surface: var(--bl-elevated, #111111);
+  --border: var(--bl-border, #27272a);
+  --text: var(--bl-text-primary, #f4f4f5);
+  --muted: var(--bl-text-secondary, #a1a1aa);
+  --accent: var(--bl-accent, #c0c0c0);
+  --ink-900: var(--bl-text-primary, #f4f4f5);
+}
 
-  --bl-accent: #c0c0c0;
-  --bl-accent-hover: #e4e4e7;
-  --bl-accent-active: #a1a1aa;
-  --bl-accent-subtle: #18181b;
-  --bl-accent-border: #3f3f46;
-  --bl-accent-text: #e4e4e7;
-  --bl-on-accent: #0a0a0a;
+/* Pumpkin legacy — keep cream/orange chrome when slug pumpkin */
+html[data-brand='pumpkin'] {
+  --sidebar: #1a1412;
+  --bg: var(--bl-surface, #f3ece2);
+  --accent: var(--bl-accent, #ff6a13);
 }

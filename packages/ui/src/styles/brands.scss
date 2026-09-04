@@ -1,0 +1,195 @@
+// =============================================================================
+// @boletera/ui — Brand remaps (`data-brand` on <html>)
+//
+// Import once via `theme.scss`, or alone from apps that skip the full theme:
+//   import '@boletera/ui/src/styles/brands.scss';
+//
+// | data-brand      | Uso                         | Acento         | Fondos         |
+// |-----------------|-----------------------------|----------------|----------------|
+// | experiencebt    | Plataforma / corporativo    | plata #c0c0c0  | negro / blanco |
+// | terror          | Casa del Terror (evento)    | plata #c0c0c0  | negro / blanco |
+// | pumpkin         | Pumpkin Zone (legacy)       | naranja #ff6a13| cream / soot   |
+//
+// Remapped here (prefer vars over hex in modules):
+//   --bl-*     @boletera/ui + admin shell/dashboard
+//   --shell-*  admin chrome (sidebar accents)
+//   --pz-*     storefront home / boletos (inherit from <html>)
+//
+// App-local aliases (--accent, --bg, --ink, --paper, --warn) stay in each
+// app's globals so light admin and dark POS/storefront can diverge. Group
+// those selectors as `html[data-brand='terror'], html[data-brand='experiencebt']`.
+//
+// Pumpkin remains opt-in via data-brand=pumpkin (or :root fallbacks in apps).
+// =============================================================================
+
+// Primitives (document + JS mirror in brands.ts)
+//   negro    #000000 / #050505 / #0a0a0a / #111111
+//   blanco   #ffffff / #fafafa / #f4f4f5
+//   plateado #c0c0c0 / #a8a8a8 / #e8e8e8 / zinc #71717a–#a1a1aa
+
+@mixin brand-silver-bl-light {
+  --bl-surface: #f4f4f5;
+  --bl-surface-sunken: #e4e4e7;
+  --bl-surface-hover: #e4e4e7;
+  --bl-surface-active: #d4d4d8;
+  --bl-elevated: #ffffff;
+  --bl-elevated-hover: #fafafa;
+
+  --bl-border: #d4d4d8;
+  --bl-border-subtle: #e4e4e7;
+  --bl-border-strong: #a1a1aa;
+
+  --bl-text-primary: #0a0a0a;
+  --bl-text-secondary: #52525b;
+  --bl-text-tertiary: #71717a;
+  --bl-text-disabled: #a1a1aa;
+  --bl-text-inverse: #fafafa;
+
+  --bl-accent: #525252;
+  --bl-accent-hover: #3f3f46;
+  --bl-accent-active: #27272a;
+  --bl-accent-subtle: #f4f4f5;
+  --bl-accent-border: #d4d4d8;
+  --bl-accent-text: #3f3f46;
+  --bl-on-accent: #fafafa;
+
+  --bl-info: #71717a;
+  --bl-info-subtle: #f4f4f5;
+  --bl-info-border: #d4d4d8;
+  --bl-info-text: #3f3f46;
+
+  --bl-focus-ring: #a1a1aa;
+  --bl-skeleton: #e4e4e7;
+  --bl-grid-line: #e4e4e7;
+}
+
+@mixin brand-silver-bl-dark {
+  --bl-surface: #050505;
+  --bl-surface-sunken: #000000;
+  --bl-surface-hover: rgba(255, 255, 255, 0.04);
+  --bl-surface-active: rgba(255, 255, 255, 0.08);
+  --bl-elevated: #111111;
+  --bl-elevated-hover: #18181b;
+
+  --bl-border: rgba(192, 192, 192, 0.16);
+  --bl-border-subtle: rgba(192, 192, 192, 0.1);
+  --bl-border-strong: rgba(192, 192, 192, 0.28);
+
+  --bl-text-primary: #f4f4f5;
+  --bl-text-secondary: #a1a1aa;
+  --bl-text-tertiary: #71717a;
+  --bl-text-disabled: #52525b;
+  --bl-text-inverse: #0a0a0a;
+
+  --bl-accent: #c0c0c0;
+  --bl-accent-hover: #e4e4e7;
+  --bl-accent-active: #a1a1aa;
+  --bl-accent-subtle: #18181b;
+  --bl-accent-border: #3f3f46;
+  --bl-accent-text: #e4e4e7;
+  --bl-on-accent: #0a0a0a;
+
+  --bl-info: #a1a1aa;
+  --bl-info-subtle: rgba(192, 192, 192, 0.1);
+  --bl-info-border: rgba(192, 192, 192, 0.28);
+  --bl-info-text: #e4e4e7;
+
+  --bl-focus-ring: #a1a1aa;
+  --bl-skeleton: rgba(255, 255, 255, 0.06);
+  --bl-grid-line: rgba(255, 255, 255, 0.07);
+}
+
+@mixin brand-silver-shell {
+  --shell-accent: #71717a;
+  --shell-accent-soft: rgba(113, 113, 122, 0.14);
+  --shell-focus: #a1a1aa;
+  --shell-logo-ink: #0a0a0a;
+  --shell-sidebar-bg: #0a0a0a;
+  --shell-sidebar-text: rgba(244, 244, 245, 0.92);
+  --shell-sidebar-muted: rgba(244, 244, 245, 0.48);
+  --shell-sidebar-hover: rgba(192, 192, 192, 0.1);
+  --shell-sidebar-border: rgba(192, 192, 192, 0.16);
+}
+
+@mixin brand-silver-shell-dark {
+  --shell-accent: #c0c0c0;
+  --shell-accent-soft: rgba(192, 192, 192, 0.14);
+  --shell-focus: #a1a1aa;
+}
+
+@mixin brand-silver-pz {
+  --pz-night: #050505;
+  --pz-soot: #0a0a0a;
+  --pz-panel: #111111;
+  --pz-hairline: rgba(192, 192, 192, 0.22);
+  --pz-pumpkin: #c0c0c0;
+  --pz-ember: #a8a8a8;
+  --pz-candle: #e8e8e8;
+  --pz-bone: #f4f4f5;
+  --pz-dim: #a1a1aa;
+  --pz-moss: #d4d4d8;
+  --pz-accent-rgb: 192, 192, 192;
+  --pz-on-accent: #0a0a0a;
+}
+
+@mixin brand-pumpkin-bl {
+  --bl-accent: #ff6a13;
+  --bl-accent-hover: #e05a0e;
+  --bl-accent-active: #c2410c;
+  --bl-accent-subtle: #fff3e8;
+  --bl-accent-border: #ffc59a;
+  --bl-accent-text: #c2410c;
+  --bl-on-accent: #1a0d05;
+  --bl-focus-ring: #ff6a13;
+}
+
+@mixin brand-pumpkin-shell {
+  --shell-accent: #ff6a13;
+  --shell-accent-soft: rgba(255, 106, 19, 0.14);
+  --shell-focus: #ff6a13;
+  --shell-logo-ink: #0f0b0a;
+  --shell-sidebar-bg: #0f0b0d;
+  --shell-sidebar-text: rgba(245, 239, 230, 0.92);
+  --shell-sidebar-muted: rgba(245, 239, 230, 0.48);
+  --shell-sidebar-hover: rgba(255, 180, 84, 0.07);
+  --shell-sidebar-border: rgba(255, 214, 170, 0.12);
+}
+
+@mixin brand-pumpkin-pz {
+  --pz-night: #0b0709;
+  --pz-soot: #141013;
+  --pz-panel: #1c1417;
+  --pz-hairline: rgba(255, 214, 170, 0.14);
+  --pz-pumpkin: #ff6a13;
+  --pz-ember: #c2410c;
+  --pz-candle: #ffb454;
+  --pz-bone: #f5efe6;
+  --pz-dim: #b3a89e;
+  --pz-moss: #9db85c;
+  --pz-accent-rgb: 255, 106, 19;
+  --pz-on-accent: #1a0d05;
+}
+
+html[data-brand='experiencebt'],
+html[data-brand='terror'] {
+  @include brand-silver-bl-light;
+  @include brand-silver-shell;
+  @include brand-silver-pz;
+}
+
+html[data-brand='experiencebt'][data-theme='dark'],
+html[data-brand='terror'][data-theme='dark'] {
+  @include brand-silver-bl-dark;
+  @include brand-silver-shell-dark;
+}
+
+html[data-brand='pumpkin'] {
+  @include brand-pumpkin-bl;
+  @include brand-pumpkin-shell;
+  @include brand-pumpkin-pz;
+}
+
+html[data-brand='experiencebt'] :focus-visible,
+html[data-brand='terror'] :focus-visible {
+  outline-color: var(--bl-focus-ring, #a1a1aa);
+}

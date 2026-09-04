@@ -1,19 +1,16 @@
-/* Página de compra propia — mismo lenguaje visual del home (--pz-*). */
+/*
+ * Compra — inherits --pz-* from <html> (brands.scss / globals :root).
+ * Do not re-declare accent hex here; silver brands remap at token root.
+ */
 
 .root {
-  --pz-night: #0b0709;
-  --pz-soot: #141013;
-  --pz-panel: #1c1417;
-  --pz-hairline: rgba(255, 214, 170, 0.14);
-  --pz-pumpkin: #ff6a13;
-  --pz-candle: #ffb454;
-  --pz-bone: #f5efe6;
-  --pz-dim: #b3a89e;
-  --pz-moss: #9db85c;
-
   min-height: 100vh;
   background:
-    radial-gradient(90% 40% at 50% 0%, rgba(255, 106, 19, 0.1), transparent 65%),
+    radial-gradient(
+      90% 40% at 50% 0%,
+      rgba(var(--pz-accent-rgb), 0.1),
+      transparent 65%
+    ),
     var(--pz-night);
   color: var(--pz-bone);
   --buybar-height: 0px;
@@ -103,7 +100,7 @@
   padding: 0.8rem 1.6rem;
   border-radius: var(--radius-pill);
   background: var(--pz-pumpkin);
-  color: #1a0d05;
+  color: var(--pz-on-accent);
   font-weight: 700;
   text-decoration: none;
 }
@@ -112,19 +109,19 @@
 .notice {
   margin: 0 0 1.5rem;
   padding: 1.1rem 1.4rem;
-  border: 1px solid rgba(255, 180, 84, 0.3);
+  border: 1px solid rgba(var(--pz-accent-rgb), 0.3);
   border-radius: 14px;
-  background: rgba(255, 106, 19, 0.09);
+  background: rgba(var(--pz-accent-rgb), 0.09);
 
   h2 {
     margin: 0 0 0.3rem;
     font-size: 1.1rem;
-    color: #f5efe6;
+    color: var(--pz-bone);
   }
 
   p {
     margin: 0;
-    color: #b3a89e;
+    color: var(--pz-dim);
     line-height: 1.55;
   }
 }

@@ -76,6 +76,20 @@
   --z-header: 40;
   --z-buybar: 50;
   --z-overlay: 60;
+
+  /* Event surfaces (--pz-*) — Pumpkin defaults; silver brands remap via brands.scss */
+  --pz-night: #0b0709;
+  --pz-soot: #141013;
+  --pz-panel: #1c1417;
+  --pz-hairline: rgba(255, 214, 170, 0.14);
+  --pz-pumpkin: #ff6a13;
+  --pz-ember: #c2410c;
+  --pz-candle: #ffb454;
+  --pz-bone: #f5efe6;
+  --pz-dim: #b3a89e;
+  --pz-moss: #9db85c;
+  --pz-accent-rgb: 255, 106, 19;
+  --pz-on-accent: #1a0d05;
 }
 
 @media (min-width: 768px) {
@@ -177,8 +191,12 @@ button {
   }
 }
 
-/* Casa del Terror / ExperienceBT event chrome — sin naranja Pumpkin */
-html[data-brand='terror'] {
+/*
+ * Silver brands — app-local ink/paper/accent.
+ * --pz-* / shared remaps: @boletera/ui brands.scss
+ */
+html[data-brand='terror'],
+html[data-brand='experiencebt'] {
   --ink-950: #f4f4f5;
   --ink-900: #e4e4e7;
   --ink-800: #d4d4d8;
@@ -199,4 +217,13 @@ html[data-brand='terror'] {
   --accent-soft: #e8e8e8;
   --accent-tint: rgba(192, 192, 192, 0.14);
   --focus-ring: rgba(192, 192, 192, 0.35);
+}
+
+/* Pumpkin legacy — :root already holds orange/cream; explicit for clarity */
+html[data-brand='pumpkin'] {
+  --accent: #ff6a13;
+  --accent-muted: #e05a0e;
+  --accent-soft: #ffb454;
+  --accent-tint: rgba(255, 106, 19, 0.12);
+  --focus-ring: rgba(255, 106, 19, 0.35);
 }
