@@ -333,6 +333,21 @@ export class UpdateBrandingDto {
   @MaxLength(120)
   printTagline?: string;
 
+<<<<<<< HEAD
+=======
+  @ApiPropertyOptional({ enum: ['dark', 'light', 'immersive', 'minimal'] })
+  @IsOptional()
+  @Transform(trimLower)
+  @IsIn(['dark', 'light', 'immersive', 'minimal'])
+  heroMode?: string;
+
+  @ApiPropertyOptional({ enum: ['haunt_slots', 'concert'] })
+  @IsOptional()
+  @Transform(trimLower)
+  @IsIn(['haunt_slots', 'concert'])
+  eventTemplate?: string;
+
+>>>>>>> cursor/event-personalize
   @ApiPropertyOptional({
     description: 'Opaque feature-flag map (posTaquilla, resale, waitlist, …)',
     type: 'object',
@@ -715,6 +730,7 @@ export class UpdatePlatformClientDto {
   @Matches(HEX_COLOR)
   accentColor?: string;
 
+<<<<<<< HEAD
   @ApiPropertyOptional()
   @IsOptional()
   @Transform(trim)
@@ -744,6 +760,9 @@ export class UpdatePlatformClientDto {
   displayName?: string;
 
   @ApiPropertyOptional()
+=======
+  @ApiPropertyOptional({ description: 'Display wordmark (defaults to name uppercased)' })
+>>>>>>> cursor/event-personalize
   @IsOptional()
   @Transform(trim)
   @IsString()
@@ -757,6 +776,7 @@ export class UpdatePlatformClientDto {
   @MaxLength(200)
   supportEmail?: string;
 
+<<<<<<< HEAD
   @ApiPropertyOptional()
   @IsOptional()
   @Transform(trim)
@@ -770,6 +790,19 @@ export class UpdatePlatformClientDto {
   @IsString()
   @MaxLength(160)
   boxofficeTitle?: string;
+=======
+  @ApiPropertyOptional({ enum: ['haunt_slots', 'concert'] })
+  @IsOptional()
+  @Transform(trimLower)
+  @IsIn(['haunt_slots', 'concert'])
+  eventTemplate?: string;
+
+  @ApiPropertyOptional({ enum: ['dark', 'light', 'immersive', 'minimal'] })
+  @IsOptional()
+  @Transform(trimLower)
+  @IsIn(['dark', 'light', 'immersive', 'minimal'])
+  heroMode?: string;
+>>>>>>> cursor/event-personalize
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -782,6 +815,7 @@ export class UpdatePlatformClientDto {
   @IsOptional()
   @Transform(trim)
   @IsString()
+<<<<<<< HEAD
   @MaxLength(120)
   boxofficeSubtitle?: string;
 
@@ -848,4 +882,8 @@ export class PlatformClientOrgParamDto {
   @IsString()
   @Matches(IDENTIFIER)
   orgId!: string;
+=======
+  @MaxLength(500)
+  logoUrl?: string;
+>>>>>>> cursor/event-personalize
 }

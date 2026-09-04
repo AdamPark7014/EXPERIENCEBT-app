@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+<<<<<<< HEAD
 import {
   Currency,
   EventCategory,
@@ -25,6 +26,13 @@ import {
   buildClientOpsKit,
   eventHostnames,
   surfaceBrandFromTheme,
+=======
+import { OrgType, Prisma, type PayoutStatus } from '@prisma/client';
+import {
+  DEFAULT_CLIENT_BRAND,
+  eventHostnames,
+  getEventTemplate,
+>>>>>>> cursor/event-personalize
 } from '@boletera/shared';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
@@ -46,6 +54,7 @@ import type {
 } from './dto/admin.dto';
 
 /** Public event root for new platform clients (storefront / taquilla / manager). */
+<<<<<<< HEAD
 const PLATFORM_EVENT_ROOT =
   process.env.PLATFORM_EVENT_ROOT?.trim().toLowerCase() || DEFAULT_PLATFORM_EVENT_ROOT;
 
@@ -72,6 +81,39 @@ const RESERVED_SLUGS = new Set([
   'admin-preview',
   'localhost',
 ]);
+=======
+const PLATFORM_EVENT_ROOT = 'experiencebt.com.mx';
+
+const THEME_SELECT = {
+  id: true,
+  organizationId: true,
+  primaryColor: true,
+  secondaryColor: true,
+  accentColor: true,
+  logoUrl: true,
+  faviconUrl: true,
+  wordmarkLogoUrl: true,
+  displayName: true,
+  wordmark: true,
+  supportEmail: true,
+  panelTitle: true,
+  boxofficeTitle: true,
+  adminSubtitle: true,
+  boxofficeSubtitle: true,
+  description: true,
+  emailPlaceholder: true,
+  footerTemplate: true,
+  dataBrand: true,
+  themeColor: true,
+  printHeader: true,
+  printTagline: true,
+  heroMode: true,
+  eventTemplate: true,
+  featureFlags: true,
+  subdomain: true,
+  customDomain: true,
+} satisfies Prisma.TenantThemeSelect;
+>>>>>>> cursor/event-personalize
 
 const EVENT_LIST_SELECT = {
   id: true,
@@ -212,6 +254,7 @@ const ORDER_DETAIL_SELECT = {
   },
 } satisfies Prisma.OrderSelect;
 
+<<<<<<< HEAD
 const THEME_SELECT = {
   id: true,
   organizationId: true,
@@ -240,6 +283,8 @@ const THEME_SELECT = {
   customDomain: true,
 } satisfies Prisma.TenantThemeSelect;
 
+=======
+>>>>>>> cursor/event-personalize
 const PLATFORM_ORG_SELECT = {
   id: true,
   name: true,
@@ -541,9 +586,15 @@ export class AdminService {
       where: { organizationId },
       create: {
         organizationId,
+<<<<<<< HEAD
         primaryColor: patch.primaryColor ?? DEFAULT_CLIENT_BRAND.primaryColor,
         secondaryColor: patch.secondaryColor ?? DEFAULT_CLIENT_BRAND.secondaryColor,
         accentColor: patch.accentColor ?? DEFAULT_CLIENT_BRAND.accentColor,
+=======
+        primaryColor: data.primaryColor ?? DEFAULT_CLIENT_BRAND.primaryColor,
+        secondaryColor: data.secondaryColor ?? DEFAULT_CLIENT_BRAND.secondaryColor,
+        accentColor: data.accentColor ?? DEFAULT_CLIENT_BRAND.accentColor,
+>>>>>>> cursor/event-personalize
         ...patch,
       },
       update: patch,
@@ -556,7 +607,11 @@ export class AdminService {
       entityId: theme.id,
       organizationId,
       userId: this.tenant.current().userId,
+<<<<<<< HEAD
       metadata: { ...patch },
+=======
+      metadata: patch as Prisma.InputJsonValue,
+>>>>>>> cursor/event-personalize
     });
 
     return theme;
@@ -1071,6 +1126,7 @@ export class AdminService {
 
     const customDomain = `${slug}.${root}`;
     const country = (data.country ?? 'MX').trim().toUpperCase();
+<<<<<<< HEAD
     const primaryColor = data.primaryColor ?? DEFAULT_CLIENT_BRAND.primaryColor;
     const secondaryColor = data.secondaryColor ?? DEFAULT_CLIENT_BRAND.secondaryColor;
     const accentColor = data.accentColor ?? DEFAULT_CLIENT_BRAND.accentColor;
@@ -1091,6 +1147,19 @@ export class AdminService {
       data.featureFlags !== undefined
         ? (data.featureFlags as Prisma.InputJsonValue)
         : undefined;
+=======
+    const template = data.eventTemplate ? getEventTemplate(data.eventTemplate) : null;
+    const primaryColor =
+      data.primaryColor ?? DEFAULT_CLIENT_BRAND.primaryColor;
+    const secondaryColor =
+      data.secondaryColor ?? DEFAULT_CLIENT_BRAND.secondaryColor;
+    const accentColor = data.accentColor ?? DEFAULT_CLIENT_BRAND.accentColor;
+    const wordmark = (data.wordmark?.trim() || data.name.trim()).toUpperCase();
+    const supportEmail = (
+      data.supportEmail?.trim() ||
+      data.email.trim()
+    ).toLowerCase();
+>>>>>>> cursor/event-personalize
 
     const existingOrg = await this.prisma.organization.findUnique({
       where: { slug },
@@ -1110,6 +1179,7 @@ export class AdminService {
       throw new ConflictException('Subdomain or custom domain already in use');
     }
 
+<<<<<<< HEAD
     type PlannedUser = {
       email: string;
       firstName: string;
@@ -1242,6 +1312,39 @@ export class AdminService {
               printTagline: data.printTagline?.trim() || displayName.toUpperCase(),
               ...(featureFlags !== undefined ? { featureFlags } : {}),
             },
+=======
+    const organization = await this.prisma.organization.create({
+      data: {
+        name: data.name.trim(),
+        slug,
+        email: data.email.trim().toLowerCase(),
+        country,
+        type: OrgType.PROMOTER,
+        tenantTheme: {
+          create: {
+            subdomain: slug,
+            customDomain,
+            primaryColor,
+            secondaryColor,
+            accentColor,
+            wordmark,
+            supportEmail,
+            displayName: data.name.trim(),
+            adminSubtitle:
+              data.adminSubtitle?.trim() ||
+              template?.adminSubtitle ||
+              'Panel del organizador',
+            boxofficeSubtitle: template?.boxofficeSubtitle || 'Taquilla',
+            description: template?.eventDescription || undefined,
+            dataBrand: template?.dataBrand || slug,
+            themeColor: primaryColor,
+            heroMode: data.heroMode || template?.heroMode || 'dark',
+            eventTemplate: data.eventTemplate || template?.id || undefined,
+            logoUrl: data.logoUrl,
+            printHeader: wordmark,
+            printTagline: data.name.trim().toUpperCase(),
+            footerTemplate: `© {year} ${data.name.trim()} · ExperienceBT`,
+>>>>>>> cursor/event-personalize
           },
         },
         select: PLATFORM_ORG_SELECT,
@@ -1484,6 +1587,7 @@ export class AdminService {
       };
     });
 
+<<<<<<< HEAD
     const opsKit = buildClientOpsKit({
       slug,
       root,
@@ -1528,6 +1632,9 @@ export class AdminService {
           : 'No slot stubs created — use seedTemplate params or manager scheduling.',
       ],
     };
+=======
+    const hosts = eventHostnames(slug, PLATFORM_EVENT_ROOT);
+>>>>>>> cursor/event-personalize
 
     await this.audit.log({
       action: 'PLATFORM_CLIENT_CREATED',
@@ -1538,12 +1645,17 @@ export class AdminService {
       metadata: {
         slug,
         customDomain,
+<<<<<<< HEAD
         hosts: opsKit.hosts,
         inviteEmail: result.invite?.email ?? null,
         cashierEmails: result.cashiers.map((c) => c.email),
         eventShell: result.eventShell,
         slotStubCount: result.slotStubs.length,
         terminalCount: result.terminals.length,
+=======
+        hosts,
+        eventTemplate: data.eventTemplate ?? null,
+>>>>>>> cursor/event-personalize
       },
     });
 
@@ -1670,6 +1782,50 @@ export class AdminService {
     if ('subdomain' in data && data.subdomain !== undefined) {
       patch.subdomain = data.subdomain;
     }
+    if (data.featureFlags !== undefined) {
+      patch.featureFlags = data.featureFlags as Prisma.InputJsonValue;
+    }
+    return patch;
+  }
+
+  /** Pick defined personalization fields from branding DTOs. */
+  private themeFieldsFromDto(
+    data: UpdateBrandingDto,
+  ): Prisma.TenantThemeUpdateInput {
+    const patch: Prisma.TenantThemeUpdateInput = {};
+    const assign = <K extends keyof UpdateBrandingDto>(
+      key: K,
+      target: keyof Prisma.TenantThemeUpdateInput = key as keyof Prisma.TenantThemeUpdateInput,
+    ) => {
+      const value = data[key];
+      if (value !== undefined) {
+        (patch as Record<string, unknown>)[target as string] = value;
+      }
+    };
+
+    assign('primaryColor');
+    assign('secondaryColor');
+    assign('accentColor');
+    assign('logoUrl');
+    assign('faviconUrl');
+    assign('wordmarkLogoUrl');
+    assign('displayName');
+    assign('wordmark');
+    assign('supportEmail');
+    assign('panelTitle');
+    assign('boxofficeTitle');
+    assign('adminSubtitle');
+    assign('boxofficeSubtitle');
+    assign('description');
+    assign('emailPlaceholder');
+    assign('footerTemplate');
+    assign('dataBrand');
+    assign('themeColor');
+    assign('printHeader');
+    assign('printTagline');
+    assign('heroMode');
+    assign('eventTemplate');
+    assign('subdomain');
     if (data.featureFlags !== undefined) {
       patch.featureFlags = data.featureFlags as Prisma.InputJsonValue;
     }

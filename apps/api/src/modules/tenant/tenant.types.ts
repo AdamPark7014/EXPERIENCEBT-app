@@ -21,6 +21,11 @@ export interface TenantThemeView {
   themeColor: string | null;
   printHeader: string | null;
   printTagline: string | null;
+<<<<<<< HEAD
+=======
+  heroMode: string | null;
+  eventTemplate: string | null;
+>>>>>>> cursor/event-personalize
   featureFlags: unknown;
   subdomain: string | null;
   customDomain: string | null;

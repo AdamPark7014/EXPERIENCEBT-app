@@ -41,6 +41,7 @@ import { useEvents, useEventSalesPace } from '@/lib/queries';
 import { queryKeys } from '@/lib/query-keys';
 import type { EventRow } from '@/lib/platform-api';
 import { useSession } from '@/lib/use-session';
+import { CreateEventModal } from './CreateEventModal';
 import styles from './events.module.scss';
 
 const EVENT_STATUSES = [
@@ -308,6 +309,7 @@ function EventsPortfolioPage() {
   });
   const [pending, startTransition] = useTransition();
   const [publishing, setPublishing] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
 
   const nowMs = useMemo(() => Date.now(), []);
 
@@ -668,7 +670,11 @@ function EventsPortfolioPage() {
       type="button"
       variant="primary"
       size="sm"
+<<<<<<< HEAD
       onClick={() => router.push('/events/nuevo')}
+=======
+      onClick={() => setCreateOpen(true)}
+>>>>>>> cursor/event-personalize
     >
       Crear evento
     </Button>
@@ -958,7 +964,11 @@ function EventsPortfolioPage() {
                     type="button"
                     variant="primary"
                     size="sm"
+<<<<<<< HEAD
                     onClick={() => router.push('/events/nuevo')}
+=======
+                    onClick={() => setCreateOpen(true)}
+>>>>>>> cursor/event-personalize
                   >
                     Crear el primero
                   </Button>
@@ -968,6 +978,8 @@ function EventsPortfolioPage() {
           }
         />
       </Section>
+
+      <CreateEventModal open={createOpen} onClose={() => setCreateOpen(false)} />
     </div>
   );
 }

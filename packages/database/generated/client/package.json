@@ -1,5 +1,9 @@
 {
+<<<<<<< HEAD
   "name": "prisma-client-b7a14745989cf70f5c3e1a390b3e6250394b3ad4e95bc8f60d6c59f4668eb1cf",
+=======
+  "name": "prisma-client-b2d757271afc6f3f7282baab122dcc2556f547910fd879b16149884d644821fd",
+>>>>>>> cursor/event-personalize
   "main": "index.js",
   "types": "index.d.ts",
   "browser": "default.js",

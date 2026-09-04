@@ -21,7 +21,7 @@
   "dependencies": {
     "@boletera/shared": "workspace:*",
     "@boletera/venue-engine": "workspace:*",
-    "@prisma/client": "^6.19.3"
+    "@prisma/client": "6.19.3"
   },
   "devDependencies": {
     "@types/bcrypt": "^5.0.2",

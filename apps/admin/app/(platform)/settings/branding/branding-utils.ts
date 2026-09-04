@@ -1,12 +1,18 @@
 /** Contrast, validation and draft helpers for the branding studio. */
 
 import { hexToRgb, mixHex, readableTextOn } from '@boletera/ui';
+import {
+  DEFAULT_CLIENT_BRAND,
+  type EventTemplateId,
+  type HeroModeId,
+} from '@boletera/shared';
 import { HttpError } from '@/lib/http';
 import type { Branding } from '@/lib/queries';
 
 const HEX_RE = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/;
 const SUBDOMAIN_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const MAX_LOGO_DATA_BYTES = 180_000;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const STOREFRONT_FONT =
   '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
@@ -15,21 +21,45 @@ export const TICKET_DISPLAY_FONT =
   '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
 
 export type BrandDraft = {
+  displayName: string;
+  wordmark: string;
   primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
   subdomain: string;
   logoUrl: string;
+  supportEmail: string;
+  adminSubtitle: string;
+  boxofficeSubtitle: string;
+  heroMode: HeroModeId;
+  eventTemplate: EventTemplateId;
+  dataBrand: string;
 };
 
 export type ThemeSnapshot = Branding & {
   secondaryColor?: string | null;
+  accentColor?: string | null;
   faviconUrl?: string | null;
   customDomain?: string | null;
+  displayName?: string | null;
+  wordmark?: string | null;
+  supportEmail?: string | null;
+  adminSubtitle?: string | null;
+  boxofficeSubtitle?: string | null;
+  heroMode?: string | null;
+  eventTemplate?: string | null;
+  dataBrand?: string | null;
+  themeColor?: string | null;
 };
 
 export type FieldErrors = {
   primaryColor?: string;
+  secondaryColor?: string;
+  accentColor?: string;
   subdomain?: string;
   logoUrl?: string;
+  wordmark?: string;
+  supportEmail?: string;
   form?: string;
 };
 
@@ -37,17 +67,28 @@ export type ContrastGrade = 'fail' | 'aa-large' | 'aa' | 'aaa';
 
 export type DerivedPalette = {
   primary: string;
-  onPrimary: string;
   secondary: string;
+  accent: string;
+  onPrimary: string;
   surface: string;
   muted: string;
   accentSoft: string;
 };
 
 export const DEFAULT_DRAFT: BrandDraft = {
-  primaryColor: '#171717',
+  displayName: '',
+  wordmark: '',
+  primaryColor: DEFAULT_CLIENT_BRAND.primaryColor,
+  secondaryColor: DEFAULT_CLIENT_BRAND.secondaryColor,
+  accentColor: DEFAULT_CLIENT_BRAND.accentColor,
   subdomain: 'demo',
   logoUrl: '',
+  supportEmail: '',
+  adminSubtitle: 'Panel del organizador',
+  boxofficeSubtitle: 'Taquilla',
+  heroMode: 'dark',
+  eventTemplate: 'concert',
+  dataBrand: 'custom',
 };
 
 export function normalizeHex(value: string): string {
@@ -77,7 +118,6 @@ export function relativeLuminance(hex: string): number {
   return 0.2126 * channelLinear(r) + 0.7152 * channelLinear(g) + 0.0722 * channelLinear(b);
 }
 
-/** WCAG 2.1 contrast ratio between two sRGB hex colors. */
 export function contrastRatio(foreground: string, background: string): number {
   const a = relativeLuminance(foreground);
   const b = relativeLuminance(background);
@@ -116,55 +156,118 @@ export function isValidLogoUrl(value: string): boolean {
 }
 
 export function previewTextColor(background: string): string {
-  return readableTextOn(isValidHex(background) ? normalizeHex(background) : '#171717');
+  return readableTextOn(isValidHex(background) ? normalizeHex(background) : '#0a0a0a');
 }
 
-export function derivePalette(primaryInput: string, secondaryHint?: string | null): DerivedPalette {
-  const primary = isValidHex(primaryInput) ? normalizeHex(primaryInput) : DEFAULT_DRAFT.primaryColor;
+export function derivePalette(
+  primaryInput: string,
+  secondaryHint?: string | null,
+  accentHint?: string | null,
+): DerivedPalette {
+  const primary = isValidHex(primaryInput)
+    ? normalizeHex(primaryInput)
+    : DEFAULT_DRAFT.primaryColor;
   const onPrimary = previewTextColor(primary);
   const secondary =
     secondaryHint && isValidHex(secondaryHint)
       ? normalizeHex(secondaryHint)
-      : mixHex(primary, '#737373', 0.45);
+      : DEFAULT_CLIENT_BRAND.secondaryColor;
+  const accent =
+    accentHint && isValidHex(accentHint)
+      ? normalizeHex(accentHint)
+      : DEFAULT_CLIENT_BRAND.accentColor;
   return {
     primary,
-    onPrimary,
     secondary,
+    accent,
+    onPrimary,
     surface: '#ffffff',
     muted: '#71717a',
-    accentSoft: mixHex(primary, '#ffffff', 0.88),
+    accentSoft: mixHex(accent, '#ffffff', 0.82),
   };
+}
+
+function asHeroMode(value: string | null | undefined): HeroModeId {
+  if (value === 'light' || value === 'immersive' || value === 'minimal' || value === 'dark') {
+    return value;
+  }
+  return 'dark';
+}
+
+function asEventTemplate(value: string | null | undefined): EventTemplateId {
+  if (value === 'haunt_slots' || value === 'concert') return value;
+  return 'concert';
 }
 
 export function toDraft(data: ThemeSnapshot | undefined): BrandDraft {
   return {
+    displayName: data?.displayName?.trim() || '',
+    wordmark: data?.wordmark?.trim() || '',
     primaryColor: data?.primaryColor?.trim() || DEFAULT_DRAFT.primaryColor,
+    secondaryColor: data?.secondaryColor?.trim() || DEFAULT_DRAFT.secondaryColor,
+    accentColor: data?.accentColor?.trim() || DEFAULT_DRAFT.accentColor,
     subdomain: data?.subdomain?.trim() || DEFAULT_DRAFT.subdomain,
     logoUrl: data?.logoUrl?.trim() || '',
+    supportEmail: data?.supportEmail?.trim() || '',
+    adminSubtitle: data?.adminSubtitle?.trim() || DEFAULT_DRAFT.adminSubtitle,
+    boxofficeSubtitle:
+      data?.boxofficeSubtitle?.trim() || DEFAULT_DRAFT.boxofficeSubtitle,
+    heroMode: asHeroMode(data?.heroMode),
+    eventTemplate: asEventTemplate(data?.eventTemplate),
+    dataBrand: data?.dataBrand?.trim() || DEFAULT_DRAFT.dataBrand,
   };
 }
 
 export function draftsEqual(a: BrandDraft, b: BrandDraft): boolean {
   return (
+    a.displayName.trim() === b.displayName.trim() &&
+    a.wordmark.trim() === b.wordmark.trim() &&
     normalizeHex(a.primaryColor) === normalizeHex(b.primaryColor) &&
+    normalizeHex(a.secondaryColor) === normalizeHex(b.secondaryColor) &&
+    normalizeHex(a.accentColor) === normalizeHex(b.accentColor) &&
     a.subdomain.trim().toLowerCase() === b.subdomain.trim().toLowerCase() &&
-    a.logoUrl.trim() === b.logoUrl.trim()
+    a.logoUrl.trim() === b.logoUrl.trim() &&
+    a.supportEmail.trim().toLowerCase() === b.supportEmail.trim().toLowerCase() &&
+    a.adminSubtitle.trim() === b.adminSubtitle.trim() &&
+    a.boxofficeSubtitle.trim() === b.boxofficeSubtitle.trim() &&
+    a.heroMode === b.heroMode &&
+    a.eventTemplate === b.eventTemplate &&
+    a.dataBrand.trim() === b.dataBrand.trim()
   );
 }
 
 export function toPayload(draft: BrandDraft): Branding {
   return {
     primaryColor: normalizeHex(draft.primaryColor),
+    secondaryColor: normalizeHex(draft.secondaryColor),
+    accentColor: normalizeHex(draft.accentColor),
     subdomain: draft.subdomain.trim().toLowerCase(),
     logoUrl: draft.logoUrl.trim() || undefined,
+    displayName: draft.displayName.trim() || undefined,
+    wordmark: (draft.wordmark.trim() || draft.displayName.trim() || draft.subdomain)
+      .toUpperCase(),
+    supportEmail: draft.supportEmail.trim().toLowerCase() || undefined,
+    adminSubtitle: draft.adminSubtitle.trim() || undefined,
+    boxofficeSubtitle: draft.boxofficeSubtitle.trim() || undefined,
+    heroMode: draft.heroMode,
+    eventTemplate: draft.eventTemplate,
+    dataBrand: draft.dataBrand.trim() || draft.subdomain.trim().toLowerCase(),
+    themeColor: normalizeHex(draft.primaryColor),
   };
 }
 
 export function validateBrandingDraft(draft: BrandDraft): FieldErrors {
   const errors: FieldErrors = {};
-  if (!isValidHex(draft.primaryColor)) {
-    errors.primaryColor = 'Usa un color hexadecimal válido (#RGB o #RRGGBB).';
-  } else {
+  for (const [key, value] of [
+    ['primaryColor', draft.primaryColor],
+    ['secondaryColor', draft.secondaryColor],
+    ['accentColor', draft.accentColor],
+  ] as const) {
+    if (!isValidHex(value)) {
+      errors[key] = 'Usa un color hexadecimal válido (#RGB o #RRGGBB).';
+    }
+  }
+  if (!errors.primaryColor) {
     const onWhite = contrastRatio(normalizeHex(draft.primaryColor), '#ffffff');
     if (onWhite < 3) {
       errors.primaryColor =
@@ -178,27 +281,25 @@ export function validateBrandingDraft(draft: BrandDraft): FieldErrors {
       'Solo minúsculas, números y guiones (2–63 caracteres, sin empezar/terminar con guion).';
   }
   if (!isValidLogoUrl(draft.logoUrl)) {
-    errors.logoUrl =
-      draft.logoUrl.trim().startsWith('data:')
-        ? 'El archivo del logo es demasiado grande (máx. ~180 KB). Usa una URL HTTPS.'
-        : 'La URL del logo debe ser http(s) válida.';
+    errors.logoUrl = draft.logoUrl.trim().startsWith('data:')
+      ? 'El archivo del logo es demasiado grande (máx. ~180 KB). Usa una URL HTTPS.'
+      : 'La URL del logo debe ser http(s) válida.';
+  }
+  if (draft.supportEmail.trim() && !EMAIL_RE.test(draft.supportEmail.trim())) {
+    errors.supportEmail = 'Email de soporte inválido.';
+  }
+  if (!draft.wordmark.trim() && !draft.displayName.trim()) {
+    errors.wordmark = 'Indica un wordmark o nombre de marca.';
   }
   return errors;
 }
 
 const FIELD_HINTS: Array<{ key: keyof FieldErrors; patterns: RegExp[] }> = [
-  {
-    key: 'primaryColor',
-    patterns: [/primary/i, /color/i, /contraste/i, /hex/i],
-  },
-  {
-    key: 'subdomain',
-    patterns: [/subdomain/i, /subdominio/i, /domain/i, /host/i],
-  },
-  {
-    key: 'logoUrl',
-    patterns: [/logo/i, /favicon/i, /image/i, /url/i],
-  },
+  { key: 'primaryColor', patterns: [/primary/i, /color/i, /contraste/i, /hex/i] },
+  { key: 'subdomain', patterns: [/subdomain/i, /subdominio/i, /domain/i, /host/i] },
+  { key: 'logoUrl', patterns: [/logo/i, /favicon/i, /image/i, /url/i] },
+  { key: 'supportEmail', patterns: [/support/i, /email/i, /correo/i] },
+  { key: 'wordmark', patterns: [/wordmark/i, /marca/i] },
 ];
 
 export function mapServerErrors(error: unknown): FieldErrors {

@@ -34,6 +34,7 @@ export type PlatformClientOrganization = {
   verified: boolean;
   logoUrl: string | null;
   createdAt: string;
+<<<<<<< HEAD
   tenantTheme: PlatformClientTheme | null;
 };
 
@@ -105,6 +106,23 @@ export type PlatformClientProvisioning = {
   traefikLabelsSnippet: string;
   seedTemplate: PlatformClientSeedTemplate;
   warnings: string[];
+=======
+  tenantTheme: {
+    id: string;
+    organizationId: string;
+    primaryColor: string;
+    secondaryColor: string;
+    accentColor?: string | null;
+    logoUrl: string | null;
+    faviconUrl: string | null;
+    subdomain: string | null;
+    customDomain: string | null;
+    wordmark?: string | null;
+    supportEmail?: string | null;
+    eventTemplate?: string | null;
+    heroMode?: string | null;
+  } | null;
+>>>>>>> cursor/event-personalize
 };
 
 export type PlatformClientRow = {
@@ -122,6 +140,7 @@ export type CreatePlatformClientInput = {
   primaryColor?: string;
   secondaryColor?: string;
   accentColor?: string;
+<<<<<<< HEAD
   logoUrl?: string;
   wordmark?: string;
   supportEmail?: string;
@@ -162,6 +181,14 @@ export type CreatePlatformClientResult = PlatformClientRow & {
     corsNote?: string;
     nextSteps?: string[];
   };
+=======
+  wordmark?: string;
+  supportEmail?: string;
+  eventTemplate?: 'haunt_slots' | 'concert';
+  heroMode?: string;
+  logoUrl?: string;
+  adminSubtitle?: string;
+>>>>>>> cursor/event-personalize
 };
 
 export function usePlatformClients(enabled = true) {

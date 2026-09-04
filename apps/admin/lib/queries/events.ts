@@ -13,6 +13,7 @@ export type CreateEventInput = {
   venueId: string;
   capacity: number;
   basePrice: number;
+  eventTemplate?: 'haunt_slots' | 'concert';
 };
 
 export function useEvents(filters: Record<string, unknown> = {}) {

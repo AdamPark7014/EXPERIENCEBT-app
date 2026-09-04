@@ -284,6 +284,11 @@ exports.Prisma.TenantThemeScalarFieldEnum = {
   themeColor: 'themeColor',
   printHeader: 'printHeader',
   printTagline: 'printTagline',
+<<<<<<< HEAD
+=======
+  heroMode: 'heroMode',
+  eventTemplate: 'eventTemplate',
+>>>>>>> cursor/event-personalize
   featureFlags: 'featureFlags',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

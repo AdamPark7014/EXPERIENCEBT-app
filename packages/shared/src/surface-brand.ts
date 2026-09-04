@@ -1,17 +1,26 @@
 /**
+<<<<<<< HEAD
  * Surface brand copy for manager / taquilla / storefront / platform chrome.
  * Resolve from Host surface + tenant slug (prefer) or NEXT_PUBLIC_EVENT_SLUG.
  *
  * data-brand values (CSS): experiencebt | terror | pumpkin
  * Token remaps: @boletera/ui/src/styles/brands.scss
+=======
+ * Surface brand copy for manager / taquilla / storefront chrome.
+ * Resolve from Host tenant slug (prefer) or NEXT_PUBLIC_EVENT_SLUG.
+ * TenantTheme personalization overrides via surfaceBrandFromTheme / resolveSurfaceBrandWithTheme.
+>>>>>>> cursor/event-personalize
  */
 
 import { parseExperienceHost, type HostSurface } from './host-routing';
 
+<<<<<<< HEAD
 export type SurfaceBrandId = 'experiencebt' | 'terror' | 'pumpkin';
+=======
+export type SurfaceBrandId = 'terror' | 'pumpkin' | string;
+>>>>>>> cursor/event-personalize
 
 export type SurfaceBrand = {
-  id: SurfaceBrandId;
   /** Short product name shown in chrome. */
   name: string;
   /** Uppercase wordmark. */
@@ -29,12 +38,14 @@ export type SurfaceBrand = {
   supportEmail: string;
   footer: string;
   /** CSS data-brand value. */
-  dataBrand: SurfaceBrandId;
-  /** Accent for viewport theme-color. */
+  dataBrand: string;
+  /** Viewport / theme-color meta. */
   themeColor: string;
   /** Thermal / print line. */
   printHeader: string;
   printTagline: string;
+  /** Stable id (slug or preset). */
+  id: string;
 };
 
 /** Platform ops (admin. / admin-preview.) — negro / blanco / plata corporativo. */
@@ -145,8 +156,11 @@ export function resolveSurfaceBrandFromHost(host?: string | null): SurfaceBrand 
     return EXPERIENCEBT;
   }
   if (parsed.tenantSlug) return resolveSurfaceBrand(parsed.tenantSlug);
+<<<<<<< HEAD
   if (process.env.NEXT_PUBLIC_ADMIN_SURFACE === 'platform') return EXPERIENCEBT;
   // manager.terror… always has tenantSlug; local / unknown → env default.
+=======
+>>>>>>> cursor/event-personalize
   return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
 }
 
@@ -155,6 +169,7 @@ export function formatBrandFooter(brand: SurfaceBrand, year = new Date().getFull
 }
 
 /**
+<<<<<<< HEAD
  * Build chrome copy from TenantTheme / org fields (platform "Nuevo cliente").
  *
  * Bridge:
@@ -164,6 +179,9 @@ export function formatBrandFooter(brand: SurfaceBrand, year = new Date().getFull
  *   platform client CRUD), call `surfaceBrandFromTheme(...)` — or
  *   `resolveSurfaceBrandWithTheme(slug, theme)` to prefer DB overrides
  *   while keeping preset fallbacks for missing fields.
+=======
+ * Build chrome copy from TenantTheme / org fields (branding studio / platform create).
+>>>>>>> cursor/event-personalize
  */
 export type ThemeBrandInput = {
   name: string;
@@ -185,6 +203,7 @@ export type ThemeBrandInput = {
   dataBrand?: string | null;
   printHeader?: string | null;
   printTagline?: string | null;
+<<<<<<< HEAD
   featureFlags?: unknown;
 };
 
@@ -193,6 +212,18 @@ export type ThemeDrivenBrand = Omit<SurfaceBrand, 'id' | 'dataBrand'> & {
   dataBrand: string;
   logoUrl: string | null;
   wordmarkLogoUrl: string | null;
+=======
+  heroMode?: string | null;
+  eventTemplate?: string | null;
+  featureFlags?: unknown;
+};
+
+export type ThemeDrivenBrand = SurfaceBrand & {
+  logoUrl: string | null;
+  wordmarkLogoUrl: string | null;
+  heroMode: string | null;
+  eventTemplate: string | null;
+>>>>>>> cursor/event-personalize
   featureFlags: Record<string, unknown>;
 };
 
@@ -234,13 +265,21 @@ export function surfaceBrandFromTheme(input: ThemeBrandInput): ThemeDrivenBrand 
     printTagline: input.printTagline?.trim() || name.toUpperCase(),
     logoUrl: input.logoUrl?.trim() || null,
     wordmarkLogoUrl: input.wordmarkLogoUrl?.trim() || null,
+<<<<<<< HEAD
+=======
+    heroMode: input.heroMode?.trim() || null,
+    eventTemplate: input.eventTemplate?.trim() || null,
+>>>>>>> cursor/event-personalize
     featureFlags: asFlagMap(input.featureFlags),
   };
 }
 
 /**
  * Prefer TenantTheme personalization when present; otherwise slug presets.
+<<<<<<< HEAD
  * Partial theme rows still inherit missing chrome copy from the preset.
+=======
+>>>>>>> cursor/event-personalize
  */
 export function resolveSurfaceBrandWithTheme(
   tenantSlug: string | null | undefined,
@@ -252,6 +291,11 @@ export function resolveSurfaceBrandWithTheme(
       ...base,
       logoUrl: null,
       wordmarkLogoUrl: null,
+<<<<<<< HEAD
+=======
+      heroMode: null,
+      eventTemplate: null,
+>>>>>>> cursor/event-personalize
       featureFlags: {},
     };
   }
@@ -263,15 +307,24 @@ export function resolveSurfaceBrandWithTheme(
   return {
     ...base,
     ...fromTheme,
+<<<<<<< HEAD
     // Keep preset SurfaceBrandId when dataBrand was not customized.
+=======
+>>>>>>> cursor/event-personalize
     id: theme.dataBrand?.trim() ? fromTheme.id : base.id,
     dataBrand: theme.dataBrand?.trim() ? fromTheme.dataBrand : base.dataBrand,
     logoUrl: fromTheme.logoUrl,
     wordmarkLogoUrl: fromTheme.wordmarkLogoUrl,
+<<<<<<< HEAD
+=======
+    heroMode: fromTheme.heroMode,
+    eventTemplate: fromTheme.eventTemplate,
+>>>>>>> cursor/event-personalize
     featureFlags: fromTheme.featureFlags,
   };
 }
 
+<<<<<<< HEAD
 export {
   EXPERIENCEBT as SURFACE_BRAND_EXPERIENCEBT,
   /** Alias for platform_admin chrome (same B/N/plata tokens). */
@@ -279,3 +332,6 @@ export {
   TERROR as SURFACE_BRAND_TERROR,
   PUMPKIN as SURFACE_BRAND_PUMPKIN,
 };
+=======
+export { TERROR as SURFACE_BRAND_TERROR, PUMPKIN as SURFACE_BRAND_PUMPKIN };
+>>>>>>> cursor/event-personalize

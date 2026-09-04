@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { EventStatus, Prisma } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
+import { getEventTemplate } from '@boletera/shared';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -155,11 +156,16 @@ export class EventManagementService {
       throw new BadRequestException('capacity debe ser al menos 1');
     }
 
+    const pack = data.eventTemplate ? getEventTemplate(data.eventTemplate) : null;
+    const title = data.title.trim() || pack?.eventTitle || 'Evento';
+    const description =
+      data.description?.trim() || pack?.eventDescription || '';
+
     const event = await this.prisma.event.create({
       data: {
-        title: data.title.trim(),
-        description: data.description,
-        slug: this.slugify(data.title),
+        title,
+        description,
+        slug: this.slugify(title),
         organizationId,
         venueId: data.venueId,
         startsAt: startDate,
@@ -174,10 +180,34 @@ export class EventManagementService {
           eventKind: data.type,
           basePrice: data.basePrice,
           createdFrom: 'admin_panel',
+          ...(pack
+            ? {
+                eventTemplate: pack.id,
+                tagline: pack.tagline,
+                storefrontHints: pack.storefrontHints,
+              }
+            : {}),
         },
       },
       include: { venue: true, organization: true },
     });
+
+    // Persist template on TenantTheme when the org still has none (first event).
+    if (pack) {
+      await this.prisma.tenantTheme.updateMany({
+        where: {
+          organizationId,
+          OR: [{ eventTemplate: null }, { eventTemplate: '' }],
+        },
+        data: {
+          eventTemplate: pack.id,
+          heroMode: pack.heroMode,
+          adminSubtitle: pack.adminSubtitle,
+          boxofficeSubtitle: pack.boxofficeSubtitle,
+          dataBrand: pack.dataBrand,
+        },
+      });
+    }
 
     await this.audit.log({
       action: 'EVENT_CREATED',
@@ -191,6 +221,7 @@ export class EventManagementService {
         type: data.type,
         capacity: data.capacity,
         basePrice: data.basePrice,
+        eventTemplate: pack?.id ?? null,
       },
     });
 

@@ -84,6 +84,11 @@ export class CreateEventDto {
   @IsString()
   @MaxLength(100)
   timezone?: string;
+
+  /** Copy pack: haunt_slots (timed haunt) | concert. */
+  @IsOptional()
+  @IsIn(['haunt_slots', 'concert'])
+  eventTemplate?: 'haunt_slots' | 'concert';
 }
 
 export class SeriesOccurrenceDto {
