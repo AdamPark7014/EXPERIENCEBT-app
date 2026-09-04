@@ -14,7 +14,6 @@ import { useSession } from '@/lib/use-session';
 import { ShellIcon } from './icons';
 import { flattenNavItems } from './nav-config';
 import { useTheme } from './use-theme';
-import { useAdminSurface } from '@/lib/use-admin-surface';
 
 export type CommandPaletteMode = 'all' | 'shortcuts';
 
@@ -33,7 +32,6 @@ function ShellCommandPaletteComponent({
 }: ShellCommandPaletteProps) {
   const router = useRouter();
   const { signOut, revokeAll } = useSession();
-  const { navSurface } = useAdminSurface();
   const { cycle, setPreference } = useTheme();
   const { mode: surfaceMode } = useAdminSurface();
   const { data: venues = [] } = useVenues();
@@ -100,11 +98,7 @@ function ShellCommandPaletteComponent({
       return shortcutHelp;
     }
 
-<<<<<<< HEAD
-    const navActions: CommandAction[] = flattenNavItems(navSurface).map((item) => ({
-=======
     const navActions: CommandAction[] = flattenNavItems(surfaceMode).map((item) => ({
->>>>>>> cursor/platform-admin-panels
       id: `nav-${item.id}`,
       label: item.label,
       description: item.href,
@@ -114,46 +108,30 @@ function ShellCommandPaletteComponent({
       onSelect: go(item.href),
     }));
 
-    const organizerActions: CommandAction[] =
-      navSurface === 'event_manager'
-        ? [
-            {
-              id: 'action-orders',
-              label: 'Revisar órdenes',
-              group: 'Acciones',
-              keywords: ['pedidos'],
-              icon: <ShellIcon name="orders" size={16} />,
-              onSelect: go('/orders'),
-            },
-            {
-              id: 'action-scanner',
-              label: 'Abrir escáner',
-              group: 'Acciones',
-              keywords: ['check-in', 'entrada'],
-              icon: <ShellIcon name="scanner" size={16} />,
-              onSelect: go('/scanner'),
-            },
-            {
-              id: 'action-reports',
-              label: 'Ver reportes',
-              group: 'Acciones',
-              icon: <ShellIcon name="analytics" size={16} />,
-              onSelect: go('/reports'),
-            },
-          ]
-        : [
-            {
-              id: 'action-clients',
-              label: 'Gestionar clientes',
-              group: 'Acciones',
-              keywords: ['tenants', 'organizaciones'],
-              icon: <ShellIcon name="building" size={16} />,
-              onSelect: go('/clients'),
-            },
-          ];
-
     const actionItems: CommandAction[] = [
-      ...organizerActions,
+      {
+        id: 'action-orders',
+        label: 'Revisar órdenes',
+        group: 'Acciones',
+        keywords: ['pedidos'],
+        icon: <ShellIcon name="orders" size={16} />,
+        onSelect: go('/orders'),
+      },
+      {
+        id: 'action-scanner',
+        label: 'Abrir escáner',
+        group: 'Acciones',
+        keywords: ['check-in', 'entrada'],
+        icon: <ShellIcon name="scanner" size={16} />,
+        onSelect: go('/scanner'),
+      },
+      {
+        id: 'action-reports',
+        label: 'Ver reportes',
+        group: 'Acciones',
+        icon: <ShellIcon name="analytics" size={16} />,
+        onSelect: go('/reports'),
+      },
       {
         id: 'action-toggle-compact',
         label: 'Alternar barra compacta',
@@ -210,9 +188,7 @@ function ShellCommandPaletteComponent({
       },
     ];
 
-    const venueActions: CommandAction[] =
-      navSurface === 'event_manager'
-        ? venues.flatMap((venue) => [
+    const venueActions: CommandAction[] = venues.flatMap((venue) => [
       {
         id: `venue-3d-${venue.id}`,
         label: `${venue.name} — Estudio 3D`,
@@ -231,34 +207,27 @@ function ShellCommandPaletteComponent({
         icon: <ShellIcon name="mapPin" size={16} />,
         onSelect: go(`/venues/${venue.id}/map`),
       },
-    ])
-      : [];
+    ]);
 
-    const eventActions: CommandAction[] =
-      navSurface === 'event_manager'
-        ? events.slice(0, 40).map((event) => ({
-            id: `event-${event.id}`,
-            label: event.title,
-            description: event.venue?.name ? `${event.venue.name} · ${event.status}` : event.status,
-            group: 'Eventos',
-            keywords: [event.slug, event.status],
-            icon: <ShellIcon name="events" size={16} />,
-            onSelect: go(`/events/${event.id}`),
-          }))
-        : [];
+    const eventActions: CommandAction[] = events.slice(0, 40).map((event) => ({
+      id: `event-${event.id}`,
+      label: event.title,
+      description: event.venue?.name ? `${event.venue.name} · ${event.status}` : event.status,
+      group: 'Eventos',
+      keywords: [event.slug, event.status],
+      icon: <ShellIcon name="events" size={16} />,
+      onSelect: go(`/events/${event.id}`),
+    }));
 
-    const orderActions: CommandAction[] =
-      navSurface === 'event_manager'
-        ? orders.slice(0, 30).map((order) => ({
-            id: `order-${order.id}`,
-            label: order.publicId || `Orden · ${order.buyerName}`,
-            description: `${order.buyerName} · ${order.event.title}`,
-            group: 'Órdenes',
-            keywords: [order.buyerEmail, order.buyerName, order.status, order.publicId],
-            icon: <ShellIcon name="orders" size={16} />,
-            onSelect: go(`/orders/${order.id}`),
-          }))
-        : [];
+    const orderActions: CommandAction[] = orders.slice(0, 30).map((order) => ({
+      id: `order-${order.id}`,
+      label: order.publicId || `Orden · ${order.buyerName}`,
+      description: `${order.buyerName} · ${order.event.title}`,
+      group: 'Órdenes',
+      keywords: [order.buyerEmail, order.buyerName, order.status, order.publicId],
+      icon: <ShellIcon name="orders" size={16} />,
+      onSelect: go(`/orders/${order.id}`),
+    }));
 
     return [
       ...navActions,
@@ -272,7 +241,6 @@ function ShellCommandPaletteComponent({
     cycle,
     events,
     mode,
-    navSurface,
     onToggleCompact,
     orders,
     revokeAll,

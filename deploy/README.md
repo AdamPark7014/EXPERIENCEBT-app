@@ -11,21 +11,11 @@ Day-to-day rebuild / push / recreate (dry-run friendly):
 
 | Host | Service | Notes |
 |------|---------|--------|
-<<<<<<< HEAD
 | `terror.experiencebt.com.mx` | `web` + `/api` | Live terror storefront |
 | `taquilla.terror.experiencebt.com.mx` | `taquilla` + `/api` | POS |
 | `manager.terror.experiencebt.com.mx` | `manager` (pumpkin-admin) + `/api` | Organizer |
 | `admin-preview.experiencebt.com.mx` | same `manager` container + `/api` | Preview only. **Not** `admin.experiencebt.com` (still DigitalOcean) |
 | `corporate.experiencebt.com.mx` | `corporate` (profile `preview`) | Landing preview only. **Apex / www / admin. / demo. / panel. stay off Hetzner until phase 9.** No `/api`. |
-=======
-| `terror.experiencebt.com` | `web` + `/api` | Live terror storefront |
-| `taquilla.terror.experiencebt.com` | `taquilla` + `/api` | POS |
-| `manager.terror.experiencebt.com.mx` | `manager` (pumpkin-admin) + `/api` | Organizer |
-| `admin-preview.experiencebt.com.mx` | same `manager` container + `/api` | Platform ops preview (IA ExperienceBT). Labels **commented** in compose until A → Hetzner. **Not** `admin.` (still DigitalOcean). |
-| `corporate.experiencebt.com.mx` | `corporate` (profile `preview`) | Landing preview. **Apex stays on DigitalOcean until phase 9.** No `/api`. |
-
-Local platform IA without Host: `NEXT_PUBLIC_ADMIN_SURFACE=platform` on the admin app. Uncomment `ebt-admin-preview` Traefik labels in `experiencebt-platform.yml` only after the A record exists.
->>>>>>> cursor/platform-admin-panels
 
 ## Let's Encrypt
 

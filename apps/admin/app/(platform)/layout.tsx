@@ -1,8 +1,5 @@
-<<<<<<< HEAD
-=======
 'use client';
 
->>>>>>> cursor/platform-admin-panels
 import type { ReactNode } from 'react';
 import { PlatformShell } from '@/components/shell';
 

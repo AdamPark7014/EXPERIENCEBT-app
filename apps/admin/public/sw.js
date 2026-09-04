@@ -1,16 +1,8 @@
-<<<<<<< HEAD
-/* Admin shell PWA (instalable en escritorio).
-=======
 /* ExperienceBT Admin — shell PWA (instalable en escritorio).
->>>>>>> cursor/platform-admin-panels
  * Cache-first same-origin GET; no cachea /api.
  * Cache name bumped so old pumpkin-* shells drop on activate.
  */
-<<<<<<< HEAD
-const CACHE = 'admin-shell-v3';
-=======
 const CACHE = 'ebt-admin-shell-v1';
->>>>>>> cursor/platform-admin-panels
 const PRECACHE = ['/', '/login', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', (event) => {
