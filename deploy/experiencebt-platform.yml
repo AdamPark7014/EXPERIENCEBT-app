@@ -156,6 +156,12 @@ services:
       - "traefik.http.routers.ebt-manager.tls.certresolver=letsencrypt"
       - "traefik.http.services.ebt-manager.loadbalancer.server.port=3001"
       # Do NOT add Host(`admin.experiencebt.com.mx`); that A record stays on DO.
+      # Platform preview Host — enable ONLY after A record admin-preview… → Hetzner
+      # exists (otherwise HTTP-01 ACME fails). Same service as manager; Host selects IA.
+      # - "traefik.http.routers.ebt-admin-preview.rule=Host(`admin-preview.experiencebt.com.mx`)"
+      # - "traefik.http.routers.ebt-admin-preview.entrypoints=websecure"
+      # - "traefik.http.routers.ebt-admin-preview.tls.certresolver=letsencrypt"
+      # - "traefik.http.routers.ebt-admin-preview.service=ebt-manager"
 
   taquilla:
     image: ${EBT_TAQUILLA_IMAGE:-pumpkin-taquilla:latest}

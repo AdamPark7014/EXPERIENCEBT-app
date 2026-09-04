@@ -8,12 +8,17 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 };
 
+<<<<<<< HEAD
 function dismissStorageKey(): string {
   if (typeof document !== 'undefined' && document.documentElement.getAttribute('data-brand') === 'terror') {
     return 'terror.admin.pwa.install.dismissed';
   }
   return 'pumpkin.admin.pwa.install.dismissed';
 }
+=======
+const DISMISS_KEY = 'ebt.admin.pwa.install.dismissed';
+const DISMISS_KEY_LEGACY = 'pumpkin.admin.pwa.install.dismissed';
+>>>>>>> cursor/platform-admin-panels
 
 export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
@@ -28,7 +33,16 @@ export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
         Boolean((navigator as Navigator & { standalone?: boolean }).standalone));
     setStandalone(isStandalone);
     if (isStandalone) return;
+<<<<<<< HEAD
     if (sessionStorage.getItem(dismissStorageKey()) === '1') return;
+=======
+    if (
+      sessionStorage.getItem(DISMISS_KEY) === '1' ||
+      sessionStorage.getItem(DISMISS_KEY_LEGACY) === '1'
+    ) {
+      return;
+    }
+>>>>>>> cursor/platform-admin-panels
 
     const onBip = (e: Event) => {
       e.preventDefault();

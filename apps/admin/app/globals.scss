@@ -55,6 +55,7 @@ button {
   }
 }
 
+<<<<<<< HEAD
 /*
  * App-local aliases on silver brands.
  * --bl-* / --shell-* / --pz-* remapped in @boletera/ui brands.scss via theme.scss.
@@ -91,21 +92,70 @@ html[data-brand='pumpkin'] {
 
 /* EXPERIENCEBT platform admin — mismo B/N/plata, marca distinta */
 html[data-brand='platform'] {
+=======
+/* ExperienceBT platform ops — negro / blanco / plata corporativo (botones plata) */
+html[data-brand='experiencebt'] {
   --sidebar: #0a0a0a;
   --bg: #f4f4f5;
   --surface: #ffffff;
   --border: #d4d4d8;
   --text: #0a0a0a;
   --muted: #71717a;
-  --accent: #525252;
+  --accent: #c0c0c0;
 
-  --bl-accent: #525252;
-  --bl-accent-hover: #3f3f46;
-  --bl-accent-active: #27272a;
+  --bl-accent: #c0c0c0;
+  --bl-accent-hover: #d4d4d8;
+  --bl-accent-active: #a1a1aa;
   --bl-accent-subtle: #f4f4f5;
-  --bl-accent-border: #d4d4d8;
+  --bl-accent-border: #a1a1aa;
   --bl-accent-text: #3f3f46;
-  --bl-on-accent: #fafafa;
+  --bl-on-accent: #0a0a0a;
+  --bl-focus-ring: #a1a1aa;
+
+  --shell-accent: #a1a1aa;
+  --shell-accent-soft: rgba(161, 161, 170, 0.14);
+  --shell-focus: #c0c0c0;
+
+  :focus-visible {
+    outline-color: #c0c0c0;
+  }
+}
+
+html[data-brand='experiencebt'][data-theme='dark'] {
+  --bg: #050505;
+  --surface: #111111;
+  --border: #27272a;
+  --text: #f4f4f5;
+  --muted: #a1a1aa;
+  --accent: #c0c0c0;
+
+  --bl-accent: #c0c0c0;
+  --bl-accent-hover: #e4e4e7;
+  --bl-accent-active: #a1a1aa;
+  --bl-accent-subtle: #18181b;
+  --bl-accent-border: #3f3f46;
+  --bl-accent-text: #e4e4e7;
+  --bl-on-accent: #0a0a0a;
+}
+
+/* Casa del Terror — negro / blanco / plata (sin naranja Pumpkin) */
+html[data-brand='terror'] {
+>>>>>>> cursor/platform-admin-panels
+  --sidebar: #0a0a0a;
+  --bg: #f4f4f5;
+  --surface: #ffffff;
+  --border: #d4d4d8;
+  --text: #0a0a0a;
+  --muted: #71717a;
+  --accent: #c0c0c0;
+
+  --bl-accent: #c0c0c0;
+  --bl-accent-hover: #d4d4d8;
+  --bl-accent-active: #a1a1aa;
+  --bl-accent-subtle: #f4f4f5;
+  --bl-accent-border: #a1a1aa;
+  --bl-accent-text: #3f3f46;
+  --bl-on-accent: #0a0a0a;
   --bl-focus-ring: #a1a1aa;
 
   --shell-accent: #a1a1aa;
@@ -132,4 +182,10 @@ html[data-brand='platform'][data-theme='dark'] {
   --bl-accent-border: #3f3f46;
   --bl-accent-text: #e4e4e7;
   --bl-on-accent: #0a0a0a;
+}
+
+/* Botones primary plata (login submit + UI Button via --bl-accent) */
+html[data-brand='experiencebt'] button[type='submit'],
+html[data-brand='terror'] button[type='submit'] {
+  color: #0a0a0a;
 }

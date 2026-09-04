@@ -134,6 +134,7 @@ export function ShellIcon({ name, size = 18, ...rest }: IconProps) {
   );
 }
 
+<<<<<<< HEAD
 /** Marca del evento en el shell. Terror/plataforma: geométrica B/N, no calabaza. */
 export function LogoMark({ size = 32 }: { size?: number }) {
   const brand = useSurfaceBrand();
@@ -156,6 +157,24 @@ export function LogoMark({ size = 32 }: { size?: number }) {
           <circle cx="22" cy="21" r="2.5" fill="#0a0a0a" />
         </>
       );
+=======
+/** Marca en el shell. Platform = EBT; terror = geométrica B/N; pumpkin = calabaza. */
+export function LogoMark({ size = 32 }: { size?: number }) {
+  const brand = useSurfaceBrand();
+  if (brand.id === 'experiencebt') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="#0a0a0a" />
+        <path
+          d="M8 22V10h4.2c2.4 0 3.9 1.3 3.9 3.2 0 1.3-.7 2.3-1.9 2.8L18.5 22h-3.1l-3.8-5.4H11V22H8zm3-8.2h1.1c1.1 0 1.7-.5 1.7-1.3s-.6-1.3-1.7-1.3H11v2.6z"
+          fill="#f4f4f5"
+        />
+        <rect x="20" y="10" width="4" height="12" rx="1" fill="#a1a1aa" />
+      </svg>
+    );
+  }
+  if (brand.id === 'terror') {
+>>>>>>> cursor/platform-admin-panels
     return (
       <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
         {mark}

@@ -17,6 +17,10 @@ async function brandFromRequest() {
   const surface = h.get('x-ebt-surface');
   if (surface === 'platform_admin') return SURFACE_BRAND_PLATFORM;
   const host = h.get('x-forwarded-host') ?? h.get('host');
+  const surface = h.get('x-ebt-surface');
+  if (surface === 'platform_admin') {
+    return resolveSurfaceBrandFromHost(host ?? 'admin-preview.experiencebt.com.mx');
+  }
   const tenant = h.get('x-ebt-tenant');
   if (tenant) return resolveSurfaceBrand(tenant);
   return resolveSurfaceBrandFromHost(host);
@@ -55,12 +59,17 @@ export async function generateViewport(): Promise<Viewport> {
 
 /**
  * Inline boot: sets data-theme on <html> before paint to avoid FOUC.
- * Key/resolution must stay aligned with components/shell/storage.ts.
+ * Key/resolution must stay aligned with components/shell/storage.ts
+ * (ebt.admin.theme + legacy pumpkin.admin.theme).
  */
+<<<<<<< HEAD
 function themeBootScriptFor(brandId: string): string {
   const key = brandId === 'terror' ? 'terror.admin.theme' : 'pumpkin.admin.theme';
   return `(function(){try{var k=${JSON.stringify(key)};var p=localStorage.getItem(k);var pref=p==='light'||p==='dark'||p==='system'?p:'light';var dark=pref==='dark'||(pref==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var t=dark?'dark':'light';var r=document.documentElement;r.setAttribute('data-theme',t);r.setAttribute('data-theme-preference',pref);}catch(e){}})();`;
 }
+=======
+const themeBootScript = `(function(){try{var k='ebt.admin.theme';var legacy='pumpkin.admin.theme';var p=localStorage.getItem(k)||localStorage.getItem(legacy);var pref=p==='light'||p==='dark'||p==='system'?p:'light';var dark=pref==='dark'||(pref==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var t=dark?'dark':'light';var r=document.documentElement;r.setAttribute('data-theme',t);r.setAttribute('data-theme-preference',pref);}catch(e){}})();`;
+>>>>>>> cursor/platform-admin-panels
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const brand = await brandFromRequest();
