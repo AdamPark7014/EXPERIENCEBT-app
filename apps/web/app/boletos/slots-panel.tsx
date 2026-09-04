@@ -4,7 +4,9 @@ import { useMemo, useState } from 'react';
 import { TicketPicker, type PickerTier } from '@/components/TicketPicker';
 import { SlotPicker } from '@/components/SlotPicker';
 import { resolveEventConfig, type EventConfig, type TicketTier } from '@/lib/event-config';
+import { dateTime } from '@/lib/format';
 import { remainingFromOffers, slotIsSoldOut, type SlotEvent } from '@/lib/slots';
+import styles from './boletos.module.scss';
 
 export type SeriesOffer = {
   id: string;
@@ -94,14 +96,35 @@ export function SlotsPanel({ events, salesOpen, eventConfig }: Props) {
   const tiers = selected ? tiersForEvent(selected, config.tickets) : [];
   const canPurchase =
     salesOpen && selected?.sale?.canPurchase !== false && selected != null && !slotIsSoldOut(toSlot(selected));
+  const hasSlot = Boolean(selected);
+  const isTerror = config.brand === 'terror';
 
   return (
     <div>
+      <ol className={styles.steps} aria-label="Pasos de compra">
+        <li className={hasSlot ? styles.stepDone : styles.stepActive}>
+          <strong>1</strong> Fecha
+        </li>
+        <li className={hasSlot ? styles.stepDone : styles.stepActive}>
+          <strong>2</strong> Horario
+        </li>
+        <li className={hasSlot ? styles.stepActive : undefined}>
+          <strong>3</strong> {isTerror ? 'Cantidad' : 'Cantidad y pago'}
+        </li>
+      </ol>
+
       <SlotPicker
         events={slots}
         selectedId={selected?.id ?? null}
         onSelect={(slot) => setSelectedId(slot.id)}
       />
+
+      {selected ? (
+        <div className={styles.selectedSlot} aria-live="polite">
+          <p>{isTerror ? 'Tu turno' : 'Turno seleccionado'}</p>
+          <strong>{dateTime(selected.startsAt)}</strong>
+        </div>
+      ) : null}
 
       {selected && tiers.length > 0 ? (
         <TicketPicker

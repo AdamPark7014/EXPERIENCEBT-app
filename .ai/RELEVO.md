@@ -5,13 +5,13 @@
 - **Rama:** main (merge en curso)
 
 ## 3 líneas
-Merge: … → buyer-p0. MP statement = defaultStatementDescriptor (tenant-aware).
+Storefront+buyer merged: host surface-brand + terrorNav; hero plata storefront.
 
 ## Hecho (parcial)
-corporate, domain, tokens, manager, taquilla, buyer-terror-p0
+… buyer-p0, storefront-terror-ux
 
 ## A medias
-storefront, mp, deploy, ia-panels, platform-admin, manager-ui-polish, nuevo-cliente
+mp, deploy, ia-panels, platform-admin, manager-ui-polish, nuevo-cliente
 
 ## Skip
 event-personalize (WIP), surface-brand-hydrate uncommitted

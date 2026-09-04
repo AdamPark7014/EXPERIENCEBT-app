@@ -147,3 +147,32 @@
     width: auto;
   }
 }
+
+:global(html[data-brand='terror']) {
+  .toggle,
+  .panel {
+    background: #f4f4f5;
+    color: #0a0a0a;
+    border-color: rgba(192, 192, 192, 0.35);
+  }
+
+  .badge,
+  .cta {
+    background: linear-gradient(180deg, #e8e8e8, #c0c0c0);
+    color: #0a0a0a;
+  }
+
+  .cta:hover {
+    background: #a8a8a8;
+  }
+
+  .urgent,
+  .panel li button:hover {
+    color: #52525b !important;
+  }
+
+  .panel li span,
+  .panel li button {
+    color: rgba(10, 10, 10, 0.55);
+  }
+}

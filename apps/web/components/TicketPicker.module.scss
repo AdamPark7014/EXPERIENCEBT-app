@@ -341,3 +341,56 @@
   color: var(--pz-dim);
   line-height: 1.5;
 }
+
+/* Casa del Terror — remapea naranja Pumpkin a plata */
+:global(html[data-brand='terror']) {
+  .featured {
+    border-color: rgba(192, 192, 192, 0.5);
+    background:
+      linear-gradient(170deg, rgba(192, 192, 192, 0.1), transparent 45%),
+      var(--pz-panel, #111);
+  }
+
+  .flag {
+    color: #0a0a0a;
+  }
+
+  .stepper button {
+    background: rgba(192, 192, 192, 0.12);
+
+    &:hover:not(:disabled) {
+      background: rgba(192, 192, 192, 0.28);
+    }
+  }
+
+  .error {
+    border-color: rgba(192, 192, 192, 0.45);
+    background: rgba(192, 192, 192, 0.1);
+  }
+
+  .cta {
+    color: #0a0a0a;
+    background: linear-gradient(180deg, #f4f4f5, #c0c0c0 55%, #a8a8a8);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.45) inset,
+      0 6px 24px rgba(192, 192, 192, 0.25);
+  }
+}
+
+@media (max-width: 900px) {
+  :global(html[data-brand='terror']) .summary {
+    border-color: rgba(192, 192, 192, 0.4);
+    background:
+      linear-gradient(180deg, rgba(28, 28, 30, 0.98), rgba(8, 8, 8, 0.99));
+    box-shadow:
+      0 -1px 0 rgba(232, 232, 232, 0.18),
+      0 -16px 40px rgba(0, 0, 0, 0.55);
+  }
+
+  :global(html[data-brand='terror']) .cta {
+    min-height: 3.15rem;
+    font-size: 1rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+}

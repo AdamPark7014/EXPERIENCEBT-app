@@ -19,10 +19,17 @@ type SiteHeaderProps = {
 };
 
 /** Navegación de evento único — sin buscador de cartelera. */
-const navItems: { href: string; label: string }[] = [
+const pumpkinNav: { href: string; label: string }[] = [
   { href: '/#boletos', label: 'Boletos' },
   { href: '/#atracciones', label: 'Atracciones' },
   { href: '/boletos', label: 'Comprar' },
+  { href: '/ayuda', label: 'Ayuda' },
+];
+
+const terrorNav: { href: string; label: string }[] = [
+  { href: '/boletos', label: 'Horarios' },
+  { href: '/#boletos', label: 'Precios' },
+  { href: '/#atracciones', label: 'Experiencia' },
   { href: '/ayuda', label: 'Ayuda' },
 ];
 
@@ -47,6 +54,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
   const [surface, setSurface] = useState<SurfaceBrand>(defaultSurfaceBrand);
   const brand = brandName ?? surface.name;
   const showPumpkinMark = surface.id === 'pumpkin';
+  const navItems = surface.id === 'terror' ? terrorNav : pumpkinNav;
 
   useEffect(() => {
     setSurface(resolveSurfaceBrandFromHost(window.location.host));
@@ -105,8 +113,12 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
         </nav>
 
         <div className={styles.actions}>
-          <Link href="/boletos" className={styles.cta} onClick={() => setOpen(false)}>
-            Comprar
+          <Link
+            href="/boletos"
+            className={styles.cta}
+            onClick={() => setOpen(false)}
+          >
+            {surface.id === 'terror' ? 'Reservar turno' : 'Comprar'}
           </Link>
           {loggedIn ? (
             <Link href="/cuenta" className={styles.userLink}>
