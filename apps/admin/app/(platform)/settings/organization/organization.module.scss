@@ -3,7 +3,7 @@
   flex-direction: column;
   gap: 1.25rem;
   min-width: 0;
-  color: #1a1412;
+  color: var(--bl-text-primary, var(--text, #18181b));
 }
 
 .tabsSlot {
@@ -35,8 +35,8 @@
 .card {
   min-width: 0;
   padding: 1.1rem 1.2rem 1.25rem;
-  background: #fff;
-  border: 1px solid #e6dccf;
+  background: var(--bl-elevated, #fff);
+  border: 1px solid var(--bl-border, #e4e4e7);
   border-radius: 14px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
 }

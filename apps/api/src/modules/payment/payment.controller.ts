@@ -36,7 +36,7 @@ export class PaymentController {
   ) {}
 
   @Get('config')
-  @ApiOperation({ summary: 'Public payment config (Banorte direct)' })
+  @ApiOperation({ summary: 'Public payment config (Mercado Pago when PAYMENTS_GATEWAY=mercadopago)' })
   getConfig() {
     return this.paymentService.getPublicPaymentConfig();
   }
@@ -46,9 +46,9 @@ export class PaymentController {
   @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
   @Permissions('payment:read')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Validate Banorte production credentials' })
+  @ApiOperation({ summary: 'Validate active online gateway credentials (MP or Banorte)' })
   validateConfig() {
-    return this.paymentService.validateBanorteSetup();
+    return this.paymentService.validatePaymentSetup();
   }
 
   @Post('intents')

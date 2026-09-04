@@ -22,6 +22,8 @@ import {
   envLabel,
   envTone,
   feeBreakdown,
+  gatewayDisplayName,
+  isMercadoPagoGateway,
   methodEnabled,
   methodHint,
   methodLabel,
@@ -108,18 +110,24 @@ export default function PaymentsSettingsPage() {
                 warnings: result.warnings,
               },
               ipn: result.ipn ?? current.ipn,
-              productionReady: result.ready && !result.demo,
+              productionReady: result.ready && !result.demo && result.mode !== 'test',
               demo: result.demo,
-              mode: result.demo ? 'demo' : 'live',
+              mode: (result.mode ?? (result.demo ? 'demo' : 'live')) as BanorteConfig['mode'],
+              gateway: result.gateway ?? current.gateway,
             }
           : current,
       );
+      const mp = (result.gateway ?? cfg?.gateway ?? '').toUpperCase() === 'MERCADOPAGO';
       toast.success(
-        result.ready && !result.demo
-          ? 'Health check OK — Banorte listo para producción'
-          : result.demo
-            ? 'Health check: modo demo (sin cobro real)'
-            : 'Health check: faltan variables o hay advertencias',
+        result.ready && !result.demo && result.mode !== 'test'
+          ? mp
+            ? 'Health check OK — Mercado Pago listo para producción'
+            : 'Health check OK — Banorte listo para producción'
+          : result.mode === 'test'
+            ? 'Health check: Mercado Pago sandbox (sin cobro real)'
+            : result.demo
+              ? 'Health check: modo demo (sin cobro real)'
+              : 'Health check: faltan variables o hay advertencias',
       );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'No se pudo validar el setup');
@@ -143,7 +151,7 @@ export default function PaymentsSettingsPage() {
         <PageHeader
           eyebrow="Configuración · Liquidación"
           title="Pagos"
-          description="Estado de Payworks, SPEI, IPN y entornos."
+          description="Estado de la pasarela online (Mercado Pago o Banorte), webhooks y entornos."
         />
         <div className={styles.skeletonKpis} aria-hidden="true">
           <Skeleton height={96} radius={12} />
@@ -172,7 +180,7 @@ export default function PaymentsSettingsPage() {
         <PageHeader eyebrow="Configuración · Liquidación" title="Pagos" />
         <EmptyState
           title="Sin configuración de pagos"
-          description="El API no devolvió el estado público de Banorte."
+          description="El API no devolvió el estado público de la pasarela. En este despliegue se espera Mercado Pago (PAYMENTS_GATEWAY=mercadopago)."
           illustration="error"
           action={
             <Button variant="outline" onClick={() => void loadPublic()}>
@@ -190,14 +198,29 @@ export default function PaymentsSettingsPage() {
   const warnings = checklist.warnings.length;
   const credentials = buildCredentialRows({ ...cfg, ipn }, checklist);
   const fees = orgFees ? feeBreakdown(orgFees) : null;
+  const mp = isMercadoPagoGateway(cfg);
+  const gatewayName = gatewayDisplayName(cfg);
   const misconfigured = !cfg.productionReady || blocking > 0;
+  const modeLabel =
+    cfg.mode === 'test' ? 'Sandbox' : cfg.mode === 'demo' ? 'Demo' : 'Live';
+  const incompleteMessage = mp
+    ? cfg.mode === 'test'
+      ? 'Mercado Pago está en sandbox: los cobros no liquidan a producción.'
+      : 'Mercado Pago incompleto: falta token o webhook. La venta online no puede cobrar.'
+    : cfg.demo
+      ? 'El gateway está en demo: no hay cobro real.'
+      : 'La configuración live está incompleta.';
 
   return (
     <div className={styles.page}>
       <PageHeader
         eyebrow="Configuración · Liquidación"
         title="Pagos"
-        description="Estado operativo de Payworks / SPEI / OXXO, credenciales enmascaradas, comisiones e IPN. Los secretos nunca se exponen ni se registran en consola."
+        description={
+          mp
+            ? 'Estado operativo de Mercado Pago Checkout Pro: token, webhook, métodos y comisiones. Los secretos nunca se exponen.'
+            : 'Estado operativo de Payworks / SPEI / OXXO, credenciales enmascaradas, comisiones e IPN. Los secretos nunca se exponen.'
+        }
         actions={
           <>
             <Button variant="outline" onClick={() => void loadPublic()} disabled={busy}>
@@ -219,15 +242,13 @@ export default function PaymentsSettingsPage() {
         <div className={styles.alertBanner} role="alert">
           <StatusDot tone="danger" label="Riesgo de venta perdida" />
           <div>
-            <strong>
-              {cfg.demo
-                ? 'El gateway está en demo: no hay cobro real.'
-                : 'La configuración live está incompleta.'}
-            </strong>
+            <strong>{incompleteMessage}</strong>
             <p>
               {blocking > 0
-                ? `Hay ${blocking} variable${blocking === 1 ? '' : 's'} bloqueante${blocking === 1 ? '' : 's'}. Completa el checklist antes de publicar eventos de pago.`
-                : 'Revisa advertencias y confirma el registro IPN en el portal Banorte.'}
+                ? `Hay ${blocking} variable${blocking === 1 ? '' : 's'} bloqueante${blocking === 1 ? '' : 's'}. Completa el checklist antes de publicar venta online.`
+                : mp
+                  ? 'Revisa advertencias y confirma el webhook en el panel de Mercado Pago.'
+                  : 'Revisa advertencias y confirma el registro IPN en el portal Banorte.'}
             </p>
           </div>
         </div>
@@ -240,48 +261,57 @@ export default function PaymentsSettingsPage() {
         </div>
       )}
 
-      <section className={styles.kpis} aria-label="Resumen Banorte">
+      <section className={styles.kpis} aria-label={`Resumen ${gatewayName}`}>
+        <KpiCard
+          label="Pasarela"
+          value={gatewayName}
+          tone={mp ? 'info' : 'neutral'}
+          hint={mp ? 'PAYMENTS_GATEWAY=mercadopago' : 'Legado Banorte'}
+        />
         <KpiCard
           label="Entorno"
-          value={cfg.mode === 'demo' ? 'Demo' : 'Live'}
-          tone={cfg.demo ? 'warning' : 'success'}
-          hint={cfg.demo ? 'Sin cargo real ni liquidación' : 'Cobros hacia cuenta del promotor'}
+          value={modeLabel}
+          tone={cfg.demo || cfg.mode === 'test' ? 'warning' : 'success'}
+          hint={
+            cfg.mode === 'test'
+              ? 'Sandbox MP · sin liquidación real'
+              : cfg.demo
+                ? 'Sin cargo real ni liquidación'
+                : 'Cobros hacia cuenta del organizador'
+          }
         />
         <KpiCard
           label="Producción"
           value={cfg.productionReady ? 'Lista' : 'Pendiente'}
           tone={cfg.productionReady ? 'success' : 'warning'}
-          hint={cfg.productionReady ? 'Credenciales y IPN OK' : 'Completa el checklist'}
+          hint={cfg.productionReady ? 'Credenciales y webhook OK' : 'Completa el checklist'}
         />
         <KpiCard
-          label="IPN secret"
+          label={mp ? 'Webhook secret' : 'IPN secret'}
           value={ipn?.webhookSecretConfigured ? 'Configurado' : 'Faltante'}
           tone={ipn?.webhookSecretConfigured ? 'success' : 'warning'}
           hint="Solo estado booleano · valor oculto"
         />
-        <KpiCard
-          label="Última prueba"
-          value={
-            validation?.checkedAt
-              ? new Date(validation.checkedAt).toLocaleString('es-MX', {
-                  dateStyle: 'short',
-                  timeStyle: 'short',
-                })
-              : '—'
-          }
-          tone="neutral"
-          hint="Validate sin revelar secretos"
-        />
       </section>
 
-      <div className={`${styles.envBanner} ${cfg.demo ? styles.envDemo : styles.envLive}`}>
+      <div
+        className={`${styles.envBanner} ${
+          cfg.demo || cfg.mode === 'test' ? styles.envDemo : styles.envLive
+        }`}
+      >
         <Badge tone={envTone(cfg)} variant="soft" dot>
           {envLabel(cfg)}
         </Badge>
         <p>
-          {cfg.demo
-            ? 'Entorno de pruebas: puedes recorrer checkout sin datos de tarjeta reales. No uses producción sin completar credenciales.'
-            : 'Entorno de producción: los cobros se liquidan a la cuenta Banorte del comercio. Usa montos de prueba solo en el portal Banorte.'}
+          {mp
+            ? cfg.mode === 'test'
+              ? 'Sandbox Mercado Pago: usa tarjetas de prueba del panel MP. No uses datos reales ni esperes liquidación.'
+              : cfg.productionReady
+                ? 'Mercado Pago en vivo: el comprador paga en Checkout Pro (tarjeta, OXXO, transferencia o saldo).'
+                : 'Mercado Pago es la pasarela de este despliegue. Define MP_ACCESS_TOKEN (y MP_WEBHOOK_SECRET en producción) en el servidor — Banorte no atiende la venta online aquí.'
+            : cfg.demo
+              ? 'Entorno de pruebas: puedes recorrer checkout sin datos de tarjeta reales. No uses producción sin completar credenciales.'
+              : 'Entorno de producción: los cobros se liquidan a la cuenta Banorte del comercio.'}
         </p>
       </div>
 
@@ -289,7 +319,7 @@ export default function PaymentsSettingsPage() {
         <div className={styles.stack}>
           <Section
             title="Estado del gateway"
-            description={`${cfg.gateway} · métodos habilitados y liquidación`}
+            description={`${gatewayName} · métodos habilitados y liquidación`}
             actions={
               <Badge tone={envTone(cfg)} variant="soft" dot>
                 {envLabel(cfg)}
@@ -297,8 +327,8 @@ export default function PaymentsSettingsPage() {
             }
           >
             <div className={styles.statusRow}>
-              <Badge tone={cfg.demo ? 'warning' : 'success'} variant="soft">
-                {cfg.demo ? 'Modo demo' : 'Modo live'}
+              <Badge tone={cfg.demo || cfg.mode === 'test' ? 'warning' : 'success'} variant="soft">
+                {cfg.mode === 'test' ? 'Sandbox' : cfg.demo ? 'Modo demo' : 'Modo live'}
               </Badge>
               <Badge tone={cfg.productionReady ? 'success' : 'warning'} variant="soft">
                 {cfg.productionReady ? 'Listo para producción' : 'Credenciales incompletas'}
@@ -308,7 +338,13 @@ export default function PaymentsSettingsPage() {
                   tone={ipn.webhookSecretConfigured ? 'success' : 'warning'}
                   variant="soft"
                 >
-                  {ipn.webhookSecretConfigured ? 'IPN secret OK' : 'IPN secret faltante'}
+                  {ipn.webhookSecretConfigured
+                    ? mp
+                      ? 'Webhook secret OK'
+                      : 'IPN secret OK'
+                    : mp
+                      ? 'Webhook secret faltante'
+                      : 'IPN secret faltante'}
                 </Badge>
               )}
             </div>
@@ -344,7 +380,14 @@ export default function PaymentsSettingsPage() {
             </ul>
             <p className={styles.hint}>
               Esta pantalla jamás solicita ni muestra el secret completo. Define{' '}
-              <code>BANORTE_*</code> en el servidor; el health check solo reporta faltantes por nombre.
+              {mp ? (
+                <>
+                  <code>MP_ACCESS_TOKEN</code> y <code>MP_WEBHOOK_SECRET</code>
+                </>
+              ) : (
+                <code>BANORTE_*</code>
+              )}{' '}
+              en el servidor; el health check solo reporta faltantes por nombre.
             </p>
           </Section>
 
@@ -358,8 +401,8 @@ export default function PaymentsSettingsPage() {
                 return (
                   <li key={method} className={styles.methodItem}>
                     <div>
-                      <strong>{methodLabel(method)}</strong>
-                      <span>{methodHint(method)}</span>
+                      <strong>{methodLabel(method, cfg)}</strong>
+                      <span>{methodHint(method, cfg)}</span>
                       <span className={styles.methodReason}>{state.reason}</span>
                     </div>
                     <Badge
@@ -403,7 +446,7 @@ export default function PaymentsSettingsPage() {
                 <div className={styles.feeCard}>
                   <span>Neto estimado</span>
                   <strong>{fees.netLabel}</strong>
-                  <em>Antes de comisiones bancarias Banorte</em>
+                  <em>Antes de comisiones del procesador ({gatewayName})</em>
                 </div>
               </div>
             ) : (
@@ -430,10 +473,12 @@ export default function PaymentsSettingsPage() {
 
           {ipn && (
             <Section
-              title="IPN / Payworks"
+              title={mp ? 'Webhook Mercado Pago' : 'IPN / Payworks'}
               description={
                 ipn.registerHint ||
-                'Registra esta URL en el portal Banorte para confirmar CARD/SPEI/OXXO.'
+                (mp
+                  ? 'Registra esta URL en Mercado Pago → Webhooks para confirmar pagos.'
+                  : 'Registra esta URL en el portal Banorte para confirmar CARD/SPEI/OXXO.')
               }
               actions={
                 <StatusDot
@@ -444,7 +489,9 @@ export default function PaymentsSettingsPage() {
             >
               <div className={styles.copyRow}>
                 <div>
-                  <strong className={styles.copyLabel}>Webhook IPN</strong>
+                  <strong className={styles.copyLabel}>
+                    {mp ? 'Notification URL' : 'Webhook IPN'}
+                  </strong>
                   <code className={styles.copyValue}>{ipn.webhookUrl}</code>
                 </div>
                 <Button
@@ -457,7 +504,9 @@ export default function PaymentsSettingsPage() {
               </div>
               <div className={styles.copyRow}>
                 <div>
-                  <strong className={styles.copyLabel}>Return URL base</strong>
+                  <strong className={styles.copyLabel}>
+                    {mp ? 'Back URL (storefront)' : 'Return URL base'}
+                  </strong>
                   <code className={styles.copyValue}>{ipn.returnUrlBase}</code>
                 </div>
                 <Button
@@ -468,23 +517,30 @@ export default function PaymentsSettingsPage() {
                   Copiar
                 </Button>
               </div>
-              <div className={styles.copyRow}>
-                <div>
-                  <strong className={styles.copyLabel}>Cancel URL</strong>
-                  <code className={styles.copyValue}>{ipn.cancelUrl}</code>
+              {ipn.cancelUrl ? (
+                <div className={styles.copyRow}>
+                  <div>
+                    <strong className={styles.copyLabel}>Cancel URL</strong>
+                    <code className={styles.copyValue}>{ipn.cancelUrl}</code>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void copyText('Cancel URL', ipn.cancelUrl!)}
+                  >
+                    Copiar
+                  </Button>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void copyText('Cancel URL', ipn.cancelUrl)}
-                >
-                  Copiar
-                </Button>
-              </div>
+              ) : null}
               <p className={styles.hint}>
-                Firmas esperadas: <strong>{ipn.signatureHeaders.join(' · ')}</strong>. En
-                producción define <code>API_PUBLIC_URL</code> y <code>BANORTE_WEBHOOK_SECRET</code>{' '}
-                en el servidor.
+                {ipn.signatureHeaders && ipn.signatureHeaders.length > 0 ? (
+                  <>
+                    Firmas esperadas: <strong>{ipn.signatureHeaders.join(' · ')}</strong>.{' '}
+                  </>
+                ) : null}
+                En producción define <code>API_PUBLIC_URL</code> y{' '}
+                {mp ? <code>MP_WEBHOOK_SECRET</code> : <code>BANORTE_WEBHOOK_SECRET</code>} en el
+                servidor.
               </p>
             </Section>
           )}
@@ -519,8 +575,9 @@ export default function PaymentsSettingsPage() {
             )}
             {blocking === 0 && warnings === 0 && (
               <p className={styles.note}>
-                La validación no reporta variables faltantes. Confirma el registro IPN en el portal
-                Banorte antes del go-live.
+                {mp
+                  ? 'La validación no reporta variables faltantes. Confirma el webhook en el panel de Mercado Pago antes del go-live.'
+                  : 'La validación no reporta variables faltantes. Confirma el registro IPN en el portal Banorte antes del go-live.'}
               </p>
             )}
           </Section>
@@ -545,7 +602,7 @@ export default function PaymentsSettingsPage() {
               <EmptyState
                 size="sm"
                 title="Sin órdenes recientes"
-                description="Cuando haya ventas, verás aquí el estado de pago Banorte para detectar fallos antes de que escalen."
+                description="Cuando haya ventas, verás aquí el estado de pago para detectar fallos antes de que escalen."
                 illustration="inbox"
               />
             ) : (
@@ -566,8 +623,9 @@ export default function PaymentsSettingsPage() {
                 </div>
                 {health.failed > 0 && (
                   <p className={styles.healthWarn} role="status">
-                    Hay pagos fallidos recientes. Revisa IPN, secret y modo live antes de impulsar
-                    campañas.
+                    Hay pagos fallidos recientes. Revisa{' '}
+                    {mp ? 'webhook, token y modo live' : 'IPN, secret y modo live'} antes de
+                    impulsar campañas.
                   </p>
                 )}
                 <Timeline
@@ -593,22 +651,30 @@ export default function PaymentsSettingsPage() {
               <li className={styles.healthItem}>
                 <div>
                   <strong>Gateway</strong>
-                  <span>{cfg.gateway} conectado al panel</span>
+                  <span>{gatewayName} conectado al panel</span>
                 </div>
                 <Badge tone="info" variant="soft" size="sm">
-                  Público
+                  {cfg.gateway}
                 </Badge>
               </li>
               <li className={styles.healthItem}>
                 <div>
                   <strong>Modo de cobro</strong>
                   <span>
-                    {cfg.demo
-                      ? 'Demo: flujos de confirmación sin cargo'
-                      : 'Live: liquidación a cuenta Banorte'}
+                    {cfg.mode === 'test'
+                      ? 'Sandbox MP: tarjetas de prueba'
+                      : cfg.demo
+                        ? 'Demo: flujos de confirmación sin cargo'
+                        : mp
+                          ? 'Live: liquidación vía Mercado Pago'
+                          : 'Live: liquidación a cuenta Banorte'}
                   </span>
                 </div>
-                <Badge tone={cfg.demo ? 'warning' : 'success'} variant="soft" size="sm">
+                <Badge
+                  tone={cfg.demo || cfg.mode === 'test' ? 'warning' : 'success'}
+                  variant="soft"
+                  size="sm"
+                >
                   {cfg.mode}
                 </Badge>
               </li>
@@ -649,11 +715,15 @@ export default function PaymentsSettingsPage() {
             <p className={styles.secureCallout}>
               El botón <strong>Health check</strong> llama a{' '}
               <code>/payments/config/validate</code> y solo devuelve listas de variables faltantes,
-              advertencias y URLs públicas IPN. No envía cobros, no crea intents y no incluye
-              merchant id, claves ni CLABE completa.
-              {cfg.demo
-                ? ' En demo puedes recorrer el checkout de comprador sin datos de tarjeta reales.'
-                : ' En live usa montos de prueba controlados en el portal Banorte, nunca en este panel.'}
+              advertencias y URLs públicas. No envía cobros, no crea intents y no incluye tokens ni
+              secretos.
+              {mp
+                ? cfg.mode === 'test'
+                  ? ' En sandbox usa las tarjetas de prueba de Mercado Pago.'
+                  : ' En live, confirma el webhook en el panel MP antes de campañas reales.'
+                : cfg.demo
+                  ? ' En demo puedes recorrer el checkout de comprador sin datos de tarjeta reales.'
+                  : ' En live usa montos de prueba controlados en el portal Banorte, nunca en este panel.'}
             </p>
             <div className={styles.secureAction}>
               <Button
@@ -667,7 +737,7 @@ export default function PaymentsSettingsPage() {
               </Button>
             </div>
             <span className={styles.srOnly} aria-live="polite">
-              {busy ? 'Ejecutando health check de Banorte' : ''}
+              {busy ? `Ejecutando health check de ${gatewayName}` : ''}
             </span>
           </Section>
         </aside>

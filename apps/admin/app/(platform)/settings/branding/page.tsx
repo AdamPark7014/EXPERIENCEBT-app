@@ -199,7 +199,7 @@ export default function BrandingSettingsPage() {
         <PageHeader eyebrow="Configuración · White-label" title="Estudio de marca" />
         <EmptyState
           title="Sin marca configurada"
-          description="Aún no hay tema para esta organización. Puedes empezar con los valores por defecto."
+          description="Aún no hay tema para esta organización. Empieza con defaults y ajusta color, logo y subdominio."
           illustration="inbox"
           action={
             <Button
@@ -234,7 +234,7 @@ export default function BrandingSettingsPage() {
       <PageHeader
         eyebrow="Configuración · White-label"
         title="Estudio de marca"
-        description="Color, logo, dominio y tipografía con vista previa en vivo del storefront, boletos y correos. Validamos contraste WCAG antes de publicar."
+        description="Color, logo y dominio del portal de venta. El chrome del manager sigue los tokens del host (p. ej. Casa del Terror en B/N/plata); aquí editas el storefront del tenant."
         actions={
           <>
             <Button

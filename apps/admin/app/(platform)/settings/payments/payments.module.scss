@@ -1,10 +1,10 @@
 .page {
-  --pay-ink: #1a1412;
-  --pay-muted: #786d64;
-  --pay-border: #e6dccf;
-  --pay-border-strong: #d4c7b7;
-  --pay-surface: #ffffff;
-  --pay-sunken: #fbf7f1;
+  --pay-ink: var(--bl-text-primary, var(--text, #18181b));
+  --pay-muted: var(--bl-text-secondary, var(--muted, #71717a));
+  --pay-border: var(--bl-border, var(--border, #e4e4e7));
+  --pay-border-strong: var(--bl-accent-border, #a1a1aa);
+  --pay-surface: var(--bl-elevated, var(--surface, #fff));
+  --pay-sunken: var(--bl-accent-subtle, #f4f4f5);
   --pay-radius: 12px;
 
   display: flex;

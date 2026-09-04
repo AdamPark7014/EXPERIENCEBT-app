@@ -316,7 +316,7 @@ function OrganizationCockpit() {
       <div className={styles.page}>
         <EmptyState
           title="Sin organización"
-          description="Inicia sesión con una cuenta vinculada a una organización."
+          description="Inicia sesión con una cuenta vinculada a una organización para gestionar perfil y equipo."
           illustration="error"
         />
       </div>
@@ -330,7 +330,7 @@ function OrganizationCockpit() {
       <PageHeader
         eyebrow="Configuración"
         title="Organización"
-        description="Perfil del tenant, equipo, roles y auditoría contextual."
+        description="Perfil del tenant, equipo, roles y auditoría. Usa las pestañas o Configuración → Equipo."
         actions={
           url.tab === 'team' ? (
             <Button type="button" onClick={() => setInviteOpen(true)}>
@@ -565,17 +565,17 @@ function OrganizationCockpit() {
                 maxHeight={460}
                 empty={
                   <EmptyState
-                    title={team.length === 0 ? 'Sin miembros' : 'Sin resultados'}
+                    title={team.length === 0 ? 'Sin miembros todavía' : 'Sin resultados'}
                     description={
                       team.length === 0
-                        ? 'Invita a promotores, taquilla o scanners.'
+                        ? 'Invita a gerentes, taquilla o scanners para operar el evento.'
                         : 'Ajusta la búsqueda o limpia los filtros.'
                     }
                     illustration={team.length === 0 ? 'inbox' : 'search'}
                     action={
                       team.length === 0 ? (
                         <Button type="button" onClick={() => setInviteOpen(true)}>
-                          Invitar
+                          Invitar al equipo
                         </Button>
                       ) : (
                         <Button

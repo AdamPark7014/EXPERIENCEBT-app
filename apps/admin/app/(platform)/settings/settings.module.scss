@@ -1,0 +1,132 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border: 1px solid var(--bl-border, var(--border, #e4e4e7));
+  border-radius: 0.75rem;
+  background: var(--bl-elevated, var(--surface, #fff));
+}
+
+.subnavLink {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.45rem 0.85rem;
+  border-radius: 0.55rem;
+  font-size: 0.82rem;
+  font-weight: 550;
+  color: var(--bl-text-secondary, var(--muted, #71717a));
+  text-decoration: none;
+  transition: background 120ms ease, color 120ms ease;
+
+  &:hover {
+    color: var(--bl-text-primary, var(--text, #18181b));
+    background: var(--bl-accent-subtle, #f4f4f5);
+  }
+}
+
+.subnavLinkActive {
+  color: var(--bl-on-accent, #fafafa);
+  background: var(--bl-accent, #525252);
+
+  &:hover {
+    color: var(--bl-on-accent, #fafafa);
+    background: var(--bl-accent-hover, #3f3f46);
+  }
+}
+
+.shellBody {
+  min-width: 0;
+}
+
+.hub {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  max-width: 72rem;
+}
+
+.hubIntro {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--bl-border, #e4e4e7);
+  background: var(--bl-accent-subtle, #f4f4f5);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--bl-text-secondary, #52525b);
+
+  p {
+    margin: 0;
+  }
+}
+
+.hubGrid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+
+  @media (max-width: 800px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hubCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-height: 9.5rem;
+  padding: 1.1rem 1.15rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--bl-border, #e4e4e7);
+  background: var(--bl-elevated, #fff);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+
+  &:hover {
+    border-color: var(--bl-accent-border, #a1a1aa);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 6%);
+    transform: translateY(-1px);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 650;
+    color: var(--bl-text-primary, #18181b);
+  }
+
+  p {
+    margin: 0;
+    flex: 1;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: var(--bl-text-secondary, #71717a);
+  }
+}
+
+.hubCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.hubCardCta {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--bl-accent-text, #3f3f46);
+}

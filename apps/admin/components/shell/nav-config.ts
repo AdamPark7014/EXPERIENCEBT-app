@@ -114,7 +114,7 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/settings/organization',
         label: 'Organización',
         icon: 'user',
-        keywords: ['equipo', 'invitar', 'accesos'],
+        keywords: ['equipo', 'invitar', 'accesos', 'perfil'],
         match: 'prefix',
       },
       {
@@ -133,12 +133,28 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
     defaultCollapsed: true,
     items: [
       {
+        id: 'settings-hub',
+        href: '/settings',
+        label: 'Ajustes',
+        icon: 'platform',
+        keywords: ['config', 'configuración', 'hub'],
+        match: 'exact',
+      },
+      {
         id: 'clients',
         href: '/clients',
         label: 'Clientes',
         icon: 'building',
         keywords: ['organizaciones', 'tenants', 'hosts', 'plataforma'],
         match: 'prefix',
+      },
+      {
+        id: 'settings-team',
+        href: '/settings/team',
+        label: 'Equipo',
+        icon: 'team',
+        keywords: ['invitar', 'roles', 'accesos', 'miembros'],
+        match: 'exact',
       },
       {
         id: 'branding',
@@ -153,7 +169,7 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/settings/payments',
         label: 'Pagos',
         icon: 'payments',
-        keywords: ['mercado pago', 'pasarela', 'cobros'],
+        keywords: ['mercado pago', 'pasarela', 'cobros', 'mp'],
         match: 'prefix',
       },
     ],

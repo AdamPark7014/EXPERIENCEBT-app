@@ -1,10 +1,10 @@
 .page {
-  --brand-ink: #1a1412;
-  --brand-muted: #786d64;
-  --brand-border: #e6dccf;
-  --brand-border-strong: #d4c7b7;
-  --brand-surface: #ffffff;
-  --brand-sunken: #fbf7f1;
+  --brand-ink: var(--bl-text-primary, var(--text, #18181b));
+  --brand-muted: var(--bl-text-secondary, var(--muted, #71717a));
+  --brand-border: var(--bl-border, var(--border, #e4e4e7));
+  --brand-border-strong: var(--bl-accent-border, #a1a1aa);
+  --brand-surface: var(--bl-elevated, var(--surface, #fff));
+  --brand-sunken: var(--bl-accent-subtle, #f4f4f5);
   --brand-radius: 12px;
   --brand-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
