@@ -47,9 +47,6 @@ import type {
 
 /** Public event root for new platform clients (storefront / taquilla / manager). */
 const PLATFORM_EVENT_ROOT =
-<<<<<<< HEAD
-  process.env.PLATFORM_EVENT_ROOT?.trim() || 'experiencebt.com.mx';
-=======
   process.env.PLATFORM_EVENT_ROOT?.trim().toLowerCase() || DEFAULT_PLATFORM_EVENT_ROOT;
 
 const HETZNER_IP_HINT = process.env.HETZNER_TRAEFIK_IP?.trim() || '5.78.215.109';
@@ -75,7 +72,6 @@ const RESERVED_SLUGS = new Set([
   'admin-preview',
   'localhost',
 ]);
->>>>>>> cursor/nuevo-cliente-wizard
 
 const EVENT_LIST_SELECT = {
   id: true,

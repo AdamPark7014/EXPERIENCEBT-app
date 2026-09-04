@@ -154,15 +154,6 @@ export function formatBrandFooter(brand: SurfaceBrand, year = new Date().getFull
   return brand.footer.replace('{year}', String(year));
 }
 
-<<<<<<< HEAD
-export {
-  EXPERIENCEBT as SURFACE_BRAND_EXPERIENCEBT,
-  /** Alias for platform_admin chrome (same B/N/plata tokens). */
-  EXPERIENCEBT as SURFACE_BRAND_PLATFORM,
-  TERROR as SURFACE_BRAND_TERROR,
-  PUMPKIN as SURFACE_BRAND_PUMPKIN,
-};
-=======
 /**
  * Build chrome copy from TenantTheme / org fields (platform "Nuevo cliente").
  *
@@ -281,5 +272,10 @@ export function resolveSurfaceBrandWithTheme(
   };
 }
 
-export { TERROR as SURFACE_BRAND_TERROR, PUMPKIN as SURFACE_BRAND_PUMPKIN };
->>>>>>> cursor/nuevo-cliente-wizard
+export {
+  EXPERIENCEBT as SURFACE_BRAND_EXPERIENCEBT,
+  /** Alias for platform_admin chrome (same B/N/plata tokens). */
+  EXPERIENCEBT as SURFACE_BRAND_PLATFORM,
+  TERROR as SURFACE_BRAND_TERROR,
+  PUMPKIN as SURFACE_BRAND_PUMPKIN,
+};

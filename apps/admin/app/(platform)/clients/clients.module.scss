@@ -17,7 +17,6 @@
   }
 }
 
-<<<<<<< HEAD
 .sideColumn {
   display: flex;
   flex-direction: column;
@@ -25,11 +24,8 @@
   min-width: 0;
 }
 
-.card {
-=======
 .card,
 .wizardCard {
->>>>>>> cursor/nuevo-cliente-wizard
   min-width: 0;
   padding: 1.1rem 1.2rem 1.25rem;
   background: var(--surface, #fff);

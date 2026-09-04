@@ -445,11 +445,7 @@ export class CreatePlatformClientDto {
   name!: string;
 
   /** Event / tenant slug → subdomain and `{slug}.experiencebt.com.mx`. */
-<<<<<<< HEAD
-  @ApiProperty({ example: 'terror' })
-=======
   @ApiProperty({ example: 'mi-evento' })
->>>>>>> cursor/nuevo-cliente-wizard
   @Transform(trimLower)
   @IsString()
   @Matches(SUBDOMAIN)
