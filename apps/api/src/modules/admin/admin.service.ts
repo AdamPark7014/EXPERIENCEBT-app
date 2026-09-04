@@ -26,7 +26,8 @@ import type {
 } from './dto/admin.dto';
 
 /** Public event root for new platform clients (storefront / taquilla / manager). */
-const PLATFORM_EVENT_ROOT = 'experiencebt.com';
+const PLATFORM_EVENT_ROOT =
+  process.env.PLATFORM_EVENT_ROOT?.trim() || 'experiencebt.com.mx';
 
 const EVENT_LIST_SELECT = {
   id: true,

@@ -5,20 +5,19 @@
 - **Rama:** cursor/domain-align-com-mx
 
 ## 3 líneas
-Alineación P0 de dominio vivo: docs/env/CTA apuntan a `experiencebt.com.mx` (`.com` NXDOMAIN). Sin cutover DNS ni tokens MP reales. Default `MP_STATEMENT` en payments ya no es PUMPKIN ZONE.
+P0 platform-admin: root de nuevos clientes ya es `experiencebt.com.mx` (env `PLATFORM_EVENT_ROOT`). UI de Alta + checklist DNS post-create alineados. BrandPreviews ya estaba en `.com.mx`. Sin cutover admin/apex DNS.
 
 ## Hecho
-- `deploy/experiencebt.env.example`: WEB/API/ADMIN/CORS/mail → `.com.mx`; `EXPERIENCE_HOST_ROOTS` primario `.com.mx`.
-- `docs/CHECKLIST-VENTA-TERROR.md`: webhook MP y título → `terror.experiencebt.com.mx`.
-- Corporate CTA `EVENTS_URL` → `https://terror.experiencebt.com.mx`.
-- `packages/payments` default `MP_STATEMENT` → `EXPERIENCEBT TERROR` (slice 16).
-- next.config allowlists (web/admin/taquilla/corporate): `.com.mx` primero + preview `.mx`; comentario middleware corporate.
+- `admin.service.ts`: `PLATFORM_EVENT_ROOT = process.env.PLATFORM_EVENT_ROOT?.trim() || 'experiencebt.com.mx'`.
+- Clients UI hint → `…experiencebt.com.mx`; checklist copy-paste de los 3 hosts de `eventHostnames` + nota Traefik/GoDaddy manual.
+- DTO comment + `deploy/experiencebt.env.example` documentan `PLATFORM_EVENT_ROOT`.
+- (turno previo) docs/env/CTA/payments + next.config allowlists a `.com.mx`.
 
 ## A medias / falta vs pedido original
 - Apex corporativo / `admin.` cutover — **no tocado** (sigue DO).
 - Mercado Pago tokens reales en VPS.
 - Dump gafetes DO; rebuild API limpia; rotar seed passwords.
-- Otros docs (`DEPLOY-HETZNER-TERROR.md`, `deploy/README.md`) aún mencionan `.com` histórico — fuera de este P0.
+- Otros docs históricos con `.com` — fuera de este P0.
 
 ## Siguiente
 1. Merge `cursor/domain-align-com-mx` → main cuando Adam diga.
