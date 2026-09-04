@@ -220,7 +220,7 @@ export default function PlatformClientsPage() {
       <div className={styles.page}>
         <EmptyState
           title="Solo operadores de plataforma"
-          description="ADMIN o SUPER_ADMIN con permiso tenant:manage pueden gestionar clientes."
+          description="Solo SUPER_ADMIN con permiso tenant:manage puede gestionar clientes."
           illustration="error"
         />
       </div>
