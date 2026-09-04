@@ -4,6 +4,14 @@ export type ScanVerdict = 'approved' | 'rejected' | 'queued';
 
 export type ScanSource = 'camera' | 'manual' | 'queue';
 
+export type ScanDirection = 'ENTRY' | 'EXIT';
+
+/** Estado de presencia inferido tras el último escaneo. */
+export type PresenceState = 'inside' | 'outside' | 'unknown';
+
+/** Motivo operativo de un rechazo (para UI/sonido distintos). */
+export type ScanDenyKind = 'already_inside' | 'not_inside' | 'generic';
+
 export type ScanTicketInfo = {
   code: string;
   eventTitle: string;
@@ -15,8 +23,7 @@ export type ScanTicketInfo = {
 /** Respuesta de POST /access/scan. */
 export type ScanApiResponse = {
   success: boolean;
-  scanId?: string;
-  serverMs?: number;
+  direction?: ScanDirection;
   ticket?: ScanTicketInfo;
 };
 
@@ -29,11 +36,13 @@ export type ScanRecord = {
   at: string;
   source: ScanSource;
   station: string;
+  direction?: ScanDirection;
+  presence?: PresenceState;
+  denyKind?: ScanDenyKind;
+  zoneId?: string;
   ticket?: ScanTicketInfo;
   reason?: string;
   latencyMs?: number;
-  /** Server TicketScan id when known (for latency PATCH). */
-  scanId?: string;
 };
 
 /** Escaneo pendiente de sincronizar mientras la estación está offline. */
@@ -44,7 +53,8 @@ export type QueuedScan = {
   at: string;
   station: string;
   source: ScanSource;
-  direction?: 'ENTRY' | 'EXIT';
+  direction?: ScanDirection;
+  zoneId?: string;
 };
 
 export type ScanStats = {
@@ -60,10 +70,6 @@ export type ScanStats = {
   peakPerMin: number;
   /** Latencia mediana de validación en ms; null si no hay muestras. */
   medianLatencyMs: number | null;
-  /** Media móvil de las últimas N lecturas con latencia (estación). */
-  rollingAvgLatencyMs: number | null;
-  /** Cuántas muestras entran en la media móvil. */
-  rollingLatencySamples: number;
   lastHourCount: number;
 };
 

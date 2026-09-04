@@ -1,6 +1,5 @@
 'use client';
 
-import { formatScanDuration, SLOW_SCAN_LATENCY_MS } from './format';
 import type { PresenceState, ScanDenyKind, ScanDirection, ScanVerdict } from './types';
 import styles from './scanner.module.scss';
 
@@ -12,38 +11,35 @@ export type FeedbackState = {
   direction?: ScanDirection;
   presence?: PresenceState;
   denyKind?: ScanDenyKind;
-  /** RTT del último escaneo; chip breve bajo el resultado. */
-  latencyMs?: number;
 };
 
 type Props = {
   feedback: FeedbackState;
-  /** Larger outdoor/PDA copy. */
-  massive?: boolean;
+  /** SPEED: solo título + código; sin labels largos. */
+  compact?: boolean;
 };
 
 function verdictLabel(feedback: FeedbackState): string | null {
-  if (feedback.verdict === 'pending') return 'Validando';
   if (feedback.verdict === 'approved') {
-    return feedback.direction === 'EXIT' ? 'Salida OK' : 'Entrada OK';
+    return feedback.direction === 'EXIT' ? 'OK FUERA' : 'OK DENTRO';
   }
   if (feedback.verdict === 'rejected') {
-    if (feedback.denyKind === 'already_inside') return 'Bloqueado · ya dentro';
-    if (feedback.denyKind === 'not_inside') return 'Bloqueado · no dentro';
-    return 'Denegado';
+    if (feedback.denyKind === 'already_inside') return 'YA DENTRO — SALIDA';
+    if (feedback.denyKind === 'not_inside') return 'YA FUERA';
+    return 'DENEGADO';
   }
-  if (feedback.verdict === 'queued') return 'Sin confirmar · en cola';
+  if (feedback.verdict === 'queued') return 'EN COLA';
   return null;
 }
 
 function presenceLabel(presence: PresenceState | undefined): string | null {
-  if (presence === 'inside') return 'Estado: DENTRO';
-  if (presence === 'outside') return 'Estado: FUERA';
+  if (presence === 'inside') return 'DENTRO';
+  if (presence === 'outside') return 'FUERA';
   return null;
 }
 
 /** Banner de resultado con región live para lectores de pantalla. */
-export function ScanFeedback({ feedback, massive = false }: Props) {
+export function ScanFeedback({ feedback, compact = false }: Props) {
   const loudDeny = feedback.verdict === 'rejected' && feedback.denyKind === 'already_inside';
   const exitOk = feedback.verdict === 'approved' && feedback.direction === 'EXIT';
 
@@ -58,42 +54,32 @@ export function ScanFeedback({ feedback, massive = false }: Props) {
           : styles.feedbackBad
         : feedback.verdict === 'queued'
           ? styles.feedbackQueued
-          : feedback.verdict === 'pending'
-            ? styles.feedbackPending
-            : styles.feedbackIdle;
+          : styles.feedbackIdle;
 
-  const label = verdictLabel(feedback);
-  const presence = presenceLabel(feedback.presence);
-  const duration =
-    typeof feedback.latencyMs === 'number' ? formatScanDuration(feedback.latencyMs) : '';
-  const slow = typeof feedback.latencyMs === 'number' && feedback.latencyMs > SLOW_SCAN_LATENCY_MS;
+  const label = compact ? null : verdictLabel(feedback);
+  const presence = compact ? null : presenceLabel(feedback.presence);
 
   return (
     <div
-      className={`${styles.feedback} ${toneClass} ${massive ? styles.feedbackMassive : ''}`}
+      className={`${styles.feedback} ${compact ? styles.feedbackCompact : ''} ${toneClass}`}
       role="status"
       aria-live="assertive"
       aria-atomic="true"
-      data-verdict={feedback.verdict}
     >
       {label ? <p className={styles.feedbackLabel}>{label}</p> : null}
       <p className={styles.feedbackTitle}>{feedback.title}</p>
-      {feedback.detail ? <p className={styles.feedbackDetail}>{feedback.detail}</p> : null}
+      {!compact && feedback.detail ? (
+        <p className={styles.feedbackDetail}>{feedback.detail}</p>
+      ) : null}
+      {compact && feedback.detail && feedback.verdict !== 'idle' ? (
+        <p className={styles.feedbackDetail}>{feedback.detail}</p>
+      ) : null}
       {presence ? (
         <p className={styles.feedbackPresence} data-presence={feedback.presence}>
           {presence}
         </p>
       ) : null}
       {feedback.code ? <code className={styles.feedbackCode}>{feedback.code}</code> : null}
-      {duration ? (
-        <p
-          className={`${styles.latencyChip} ${slow ? styles.latencyChipSlow : ''}`}
-          data-slow={slow ? 'true' : undefined}
-        >
-          <span className={styles.latencyChipValue}>{duration}</span>
-          {slow ? <span className={styles.latencyChipWarn}>red lenta</span> : null}
-        </p>
-      ) : null}
     </div>
   );
 }

@@ -61,25 +61,21 @@ export function CameraScanner({ onScan, disabled = false, direction = 'ENTRY' }:
 
   const statusLabel = (() => {
     if (inputMode === 'keyboard') {
-      return disabled
-        ? 'Validando… espera el resultado'
-        : 'Teclado / lector USB listo — escanea o pega y pulsa Enter';
+      return disabled ? 'Validando…' : 'USB listo — Enter';
     }
     switch (camera.status) {
       case 'requesting':
-        return 'Solicitando cámara…';
+        return 'Cámara…';
       case 'running':
-        return camera.decoderSupported
-          ? 'Cámara activa — centra el QR en el marco'
-          : 'Cámara activa (sin decodificador automático)';
+        return camera.decoderSupported ? 'Centra el QR' : 'Sin decoder';
       case 'denied':
-        return 'Cámara bloqueada — cambia a teclado / USB';
+        return 'Cámara bloqueada';
       case 'unsupported':
-        return 'Cámara no disponible — usa teclado / USB';
+        return 'Sin cámara';
       case 'error':
-        return 'Error de cámara — usa teclado / USB';
+        return 'Error cámara';
       default:
-        return 'Pulsa «Escanear con cámara» para abrir el visor';
+        return 'Abrir cámara';
     }
   })();
 
@@ -97,9 +93,7 @@ export function CameraScanner({ onScan, disabled = false, direction = 'ENTRY' }:
       />
 
       <p className={styles.cameraModeHint} role="status" aria-live="polite">
-        {inputMode === 'keyboard'
-          ? 'Modo teclado: deja el cursor en el campo. Los lectores USB (wedge) escriben el código y Enter.'
-          : 'Modo cámara: los fotogramas se procesan en el dispositivo y no se guardan. Si falla el permiso, vuelve a teclado.'}
+        {inputMode === 'keyboard' ? 'Teclado / USB' : 'Cámara local'}
       </p>
 
       {inputMode === 'camera' ? (
@@ -169,15 +163,13 @@ export function CameraScanner({ onScan, disabled = false, direction = 'ENTRY' }:
             />
             {active ? <div className={styles.viewfinder} aria-hidden="true" /> : null}
             {!active ? (
-              <p className={styles.videoPlaceholder}>
-                Activa la cámara. Si el navegador bloquea el permiso, cambia a Teclado / USB.
-              </p>
+              <p className={styles.videoPlaceholder}>Activa la cámara</p>
             ) : null}
           </div>
 
           {active && !camera.decoderSupported ? (
             <p className={styles.hint} role="status">
-              Este navegador no soporta BarcodeDetector. Usa Teclado / USB.
+              Sin BarcodeDetector — usa USB
             </p>
           ) : null}
         </>
@@ -188,7 +180,7 @@ export function CameraScanner({ onScan, disabled = false, direction = 'ENTRY' }:
       )}
 
       <label className={styles.manualLabel} htmlFor={fieldId}>
-        {inputMode === 'keyboard' ? 'Código (teclado o lector USB)' : 'Reserva: código manual'}
+        {inputMode === 'keyboard' ? 'Código' : 'Manual'}
       </label>
       <textarea
         id={fieldId}
@@ -202,7 +194,7 @@ export function CameraScanner({ onScan, disabled = false, direction = 'ENTRY' }:
             submitManual();
           }
         }}
-        placeholder="BLT-… o payload del QR · Enter para validar"
+        placeholder="BLT-… · Enter"
         rows={inputMode === 'keyboard' ? 2 : 3}
         disabled={disabled}
         autoComplete="off"
@@ -210,7 +202,7 @@ export function CameraScanner({ onScan, disabled = false, direction = 'ENTRY' }:
         aria-describedby={`${fieldId}-hint`}
       />
       <p id={`${fieldId}-hint`} className={styles.hint}>
-        Enter envía · Shift+Enter nueva línea
+        Enter = validar
       </p>
       <div className={styles.manualActions}>
         <Button
@@ -220,9 +212,9 @@ export function CameraScanner({ onScan, disabled = false, direction = 'ENTRY' }:
           onClick={submitManual}
           disabled={disabled || !manual.trim()}
           loading={disabled}
-          loadingLabel="Validando…"
+          loadingLabel="…"
         >
-          {direction === 'EXIT' ? 'Validar salida' : 'Validar entrada'}
+          {direction === 'EXIT' ? 'FUERA' : 'DENTRO'}
         </Button>
       </div>
     </div>
