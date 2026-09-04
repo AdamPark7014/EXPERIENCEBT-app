@@ -9,6 +9,7 @@ import { ChannelsPanel } from './_components/ChannelsPanel';
 import { DashboardHeader } from './_components/DashboardHeader';
 import { ErrorBanner } from './_components/ErrorBanner';
 import { KpiStrip } from './_components/KpiStrip';
+import { OpsSurfaceStrip } from './_components/OpsSurfaceStrip';
 import { PacePanel } from './_components/PacePanel';
 import { Panel } from './_components/Panel';
 import { ProjectionStrip } from './_components/ProjectionStrip';
@@ -35,6 +36,8 @@ function ManagerDashboard() {
         isRefreshing={data.isRefreshing}
         onRefresh={data.refetchAll}
       />
+
+      <OpsSurfaceStrip />
 
       <ErrorBanner failures={data.failures} onRetry={data.refetchAll} />
 

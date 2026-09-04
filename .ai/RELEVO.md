@@ -6,38 +6,34 @@
 - **HEAD:** (cerrar escribe el hash)
 
 ## 3 líneas
-Adam abrió `admin.experiencebt.com.mx` y vio el formulario Flask de registro (DO), no el admin interno. El único admin vivo es `manager.terror…` (organizador). Plataforma SUPER_ADMIN no tiene URL pública hoy.
+Adam abrió `panel.experiencebt.com.mx` (badge “Interno admin”) y pensó que faltaban las funciones Nest. Es el Flask FICTI de registros — superficie equivocada. Ops Nest viven en `manager.terror` / `taquilla.terror`; plataforma sin URL pública.
 
 ## Hecho (este turno)
 
-### Dónde está cada admin (verificado DNS + curl)
-| Superficie | URL hoy | Qué sirve |
-|------------|---------|-----------|
-| Organizador terror | `https://manager.terror.experiencebt.com.mx` → Hetzner `5.78.215.109` | `apps/admin` / `ebt-manager` — “Casa del Terror · Panel” |
-| Admin plataforma (SUPER_ADMIN) | **Ninguna** | Código + surface `platform_admin` listos; Traefik `admin-preview` comentado; host NXDOMAIN |
-| `admin.experiencebt.com.mx` | DO `147.182.128.128` nginx/Flask | “Formulario de registro” (mismo HTML que apex). Cert CN=`experiencebt.com.mx` SAN apex+www → Chrome “No es seguro” |
-| FICTI ops legacy | `panel.experiencebt.com.mx` (DO) | Login “Panel de control” registros — no es plataforma EBT |
-| `admin.terror…` / `admin-preview…` | NXDOMAIN | Esperado |
+### Veredicto
+- **Sí, panel incorrecto** para accesos/gafetes Nest/plataforma.
+- Badge “Interno admin” = modo sesión Flask FICTI (stats + Excel), no SUPER_ADMIN ni manager Nest.
+- Código Flask de `panel.` **no está en este repo** → no se pueden meter nav links en el HTML live sin cutover o editar DO a mano (no hecho).
 
-### Por qué el form en admin.
-DNS A de `admin.` sigue en DigitalOcean (fase 9 sin cutover). El droplet sirve Flask gafetes en todos los vhosts sin cert propio para `admin.`. Hetzner **no** enruta `Host(admin.experiencebt.com.mx)` a propósito.
-
-### Docs
-- `docs/CHECKLIST-VENTA-TERROR.md` — tabla “Dónde está cada admin”.
-- `deploy/README.md` — aclaración manager vs admin Flask vs admin-preview NXDOMAIN.
+### Docs + UX Nest
+- `docs/MAPA-PANELES.md` — feature→URL checklist.
+- `docs/CHECKLIST-VENTA-TERROR.md` + `deploy/README.md` — aclaran panel Flask vs manager Nest.
+- `OpsSurfaceStrip` en dashboard manager: atajos a scanner / mobile / zonas / informes / órdenes / taquilla.
 
 ### No hecho (a propósito)
-- **Sin cutover** de `admin.` / apex / demo / panel.
-- No se descomentaron labels Traefik ni se creó A de `admin-preview`.
+- Sin cutover `panel.` / `demo.` / `admin.` / apex.
+- Sin pelear el build Hetzner en vuelo (`48e3ec9e…`).
+- No reescribir Flask FICTI en Nest.
 
 ## A medias / blockers
-- Admin plataforma solo sale a producción tras: (a) cutover `admin.`→Hetzner que Adam nombre, **o** (b) A `admin-preview`→`5.78.215.109` + uncomment Traefik + ACME.
-- MP tokens vacíos; deploy imágenes access/email pendiente; credenciales seed rotar.
+- Admin plataforma: cutover `admin.` **o** A `admin-preview` + Traefik (Adam por nombre).
+- Parity FICTI Nest en `panel.` requiere cutover DNS (fase 9).
+- MP tokens; deploy imágenes access/email; rotar seed.
 
 ## Siguiente
-1. Adam usa **manager.terror…** para ops terror.
-2. Si quiere ver admin plataforma ya: aprobar por nombre **cutover `admin.`** **o** solo **`admin-preview` A + Traefik**.
-3. MP tokens cuando toque venta online.
+1. Adam usa **manager.terror…** + **taquilla.terror…** para las funciones pedidas.
+2. Si quiere plataforma ya: nombrar **admin-preview** o **cutover admin.**
+3. Si quiere esas mismas funciones *dentro* de `panel.`: nombrar **cutover panel./demo.**
 
 ## No tocar
 apex/admin/demo/panel DNS cutover; EVENTO-ELISA; nexara ACME; `git reset --hard` / `clean` / `stash drop`

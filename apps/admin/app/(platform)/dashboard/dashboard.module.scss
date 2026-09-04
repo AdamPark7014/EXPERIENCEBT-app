@@ -144,6 +144,54 @@
   }
 }
 
+.opsSurfaceStrip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-radius);
+  background: var(--dash-sunken);
+}
+
+.opsSurfaceLead {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--dash-muted);
+
+  strong {
+    color: var(--dash-ink);
+    font-weight: 600;
+  }
+
+  code {
+    font-family: var(--bl-font-mono);
+    font-size: 0.75rem;
+  }
+}
+
+.opsSurfaceLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  a {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--dash-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+
+    &:hover {
+      color: var(--dash-accent);
+    }
+  }
+}
+
 .primaryLink,
 .ghostLink,
 .textLink {
