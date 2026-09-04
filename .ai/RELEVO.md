@@ -12,6 +12,7 @@ Buyer path (boletos/checkout/header/cart/tickets) remapeado a B/N/plata bajo `da
 - Terror tokens en boletos/checkout/CartBar/SiteHeader/TicketPicker (sin naranja Pumpkin hardcode).
 - Checkout: accent via CSS vars; pay CTA plata; marca dinámica en fine print.
 - SiteHeader terror-aware (nav/styles).
+- Términos: marca tenant vía event-config (sin Pumpkin Zone hardcode).
 
 ## A medias / falta vs pedido original
 - Apex corporativo EXPERIENCEBT — **No cutover.**
@@ -26,3 +27,4 @@ Buyer path (boletos/checkout/header/cart/tickets) remapeado a B/N/plata bajo `da
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; main worktree; no push salvo pedido
+
