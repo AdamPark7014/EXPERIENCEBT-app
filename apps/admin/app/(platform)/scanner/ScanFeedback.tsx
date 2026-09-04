@@ -11,6 +11,7 @@ export type FeedbackState = {
   direction?: ScanDirection;
   presence?: PresenceState;
   denyKind?: ScanDenyKind;
+  latencyMs?: number;
 };
 
 type Props = {

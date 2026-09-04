@@ -42,6 +42,7 @@ export type ScanFeedback = {
   direction?: ScanDirection;
   presence?: PresenceState;
   denyKind?: ScanDenyKind;
+  latencyMs?: number;
 };
 
 type UseScanStationResult = {
