@@ -85,10 +85,10 @@ export function ActivityPanel({ overview, loading, error, onRetry }: ActivityPan
               tone="neutral"
               illustration="inbox"
               title="Sin actividad"
-              description="Las órdenes completadas aparecerán aquí en cuanto haya ventas."
+              description="Las órdenes completadas aparecerán aquí en cuanto haya ventas. Puedes revisar el catálogo o el escáner."
               action={
                 <Link href="/events" className={styles.ghostLink}>
-                  Ver catálogo
+                  Ver evento
                 </Link>
               }
             />

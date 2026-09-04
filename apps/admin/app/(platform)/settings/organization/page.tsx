@@ -603,7 +603,7 @@ function OrganizationCockpit() {
               {slices.length === 0 ? (
                 <EmptyState
                   title="Sin roles asignados"
-                  description="Invita al primer miembro para ver la mezcla."
+                  description="Cuando invites al primer miembro verás la mezcla por rol aquí."
                   illustration="chart"
                   size="sm"
                 />
@@ -716,7 +716,7 @@ function OrganizationCockpit() {
               empty={
                 <EmptyState
                   title="Sin eventos de auditoría"
-                  description="Las invitaciones y cambios de perfil aparecerán aquí."
+                  description="Las invitaciones, cambios de rol y ediciones de perfil aparecerán aquí."
                   illustration="inbox"
                   size="sm"
                 />
