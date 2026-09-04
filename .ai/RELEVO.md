@@ -2,46 +2,25 @@
 
 - **Último turno:** cursor
 - **Fecha:** 2026-09-04
-<<<<<<< HEAD
-- **Rama:** main (merge ia-panels-hubs)
+- **Rama:** cursor/access-live-dashboard
 
 ## 3 líneas
-Merging cursor/* into main. ia-panels hubs + nav por superficie en curso; siguen platform-admin / manager-ui / nuevo-cliente / personalize / hydrate.
+Live ops de acceso para manager (demo + terror): dentro ahora, entradas/salidas/reingresos hoy, tasa de rechazo, por zona y feed de escaneos. API `GET /metrics/access/live` + UI `/access` B/N/plata.
 
 ## Hecho
-- Tokens B/N/plata, MP prep, buyer-ff6a13, deploy-iter, domain .com.mx.
-- ia-panels-hubs (resolviendo).
+- Contrato `AccessLiveOpsMetrics` en shared.
+- `MetricsService.getAccessLiveOps` + controller `access/live` (TTL ~12s).
+- Hook `useAccessLiveOps` (poll 15s) y nav **Acceso en vivo**.
+- Página ops noir/plata con empty states y filtro por evento.
 
 ## A medias
-- Por mergear: platform-admin-panels, manager-ui-polish, nuevo-cliente-wizard, event-personalize, surface-brand-hydrate.
-- Adam: MP tokens + webhook + smoke.
+- Direction sigue en `TicketScan.reason` (ENTRY/EXIT); columna dedicada si el sibling de reglas la agrega.
+- RELEVO.md en main seguía con conflict markers de platform-admin — no resueltos ahí; este archivo es de la rama.
 
 ## Siguiente
-1. Merges restantes.
-2. Adam MP + recreate api.
-=======
-- **Rama:** cursor/platform-admin-panels
-
-## 3 líneas
-Chrome PLATFORM vs EVENT: `admin.*` → EXPERIENCEBT (wordmark, B/N/plata, nav clientes/tenants/temas/dominios + hub Operaciones); `manager.terror` → Casa del Terror. Sin cutover DNS admin./apex.
-
-## Hecho
-- `admin-surface` + `PLATFORM_NAV` / `MANAGER_NAV`; dashboard platform = `PlatformHome` hubs; manager = KPIs evento.
-- Brand `data-brand=experiencebt` + LogoMark EBT; login AuthShell copy de plataforma; botones/accent plata.
-- Quitados leftovers visibles TicketOS/Pumpkin en shell (comentario, glow naranja, keys `ebt.admin.*` con fallback legacy, SW cache `ebt-admin-shell-v1`).
-- Paneles stub: tenants / themes / domains / billing / team; gate `tenant:manage`.
-- Compose: labels admin-preview comentadas (no DNS cutover).
-
-## A medias / falta vs pedido original
-- Apex corporativo + `admin.` prod siguen DO. **No cutover.**
-- Hubs subdivision organizador (`/operation` `/sales`…) viven en rama paralela `cursor/ia-panels-hubs` — no mezclar sin Adam.
-- Mercado Pago / venta real; dump gafetes DO; rebuild API limpia; rotar seed.
-
-## Siguiente
-1. Smoke local Host spoof `admin-preview…` → EXPERIENCEBT + hubs; `manager.terror…` → Casa del Terror sin Clientes.
-2. Merge a main cuando Adam apruebe (coordinar con ia-panels-hubs si quiere hubs organizer).
-3. MP + cutover corporativo/admin solo con pedido explícito.
->>>>>>> cursor/platform-admin-panels
+1. Smoke en `manager.terror` / demo: `/access` con y sin escaneos.
+2. Merge a main cuando Adam apruebe (coordinar con access-entry-exit / analytics).
+3. No DNS cutover.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME

@@ -93,6 +93,18 @@ export class MetricsController {
     );
   }
 
+  @Get('access/live')
+  @ApiOperation({
+    summary:
+      'Ops en vivo: dentro ahora, entradas/salidas/reingresos hoy, tasa de rechazo, por zona y feed de escaneos',
+  })
+  getAccessLive(@Request() req: AuthedRequest, @Query() query: MetricsRangeQueryDto) {
+    return this.metrics.getAccessLiveOps(
+      this.org(req, query.organizationId),
+      query.eventId,
+    );
+  }
+
   @Get('resale')
   @ApiOperation({ summary: 'Metricas de reventa / marketplace secundario' })
   getResale(@Request() req: AuthedRequest, @Query() query: MetricsRangeQueryDto) {

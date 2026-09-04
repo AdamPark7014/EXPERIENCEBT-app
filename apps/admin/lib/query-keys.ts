@@ -72,6 +72,8 @@ export const queryKeys = {
       scope('metrics', 'orders', params),
     access: (params: Record<string, unknown> = {}) =>
       scope('metrics', 'access', params),
+    accessLive: (params: Record<string, unknown> = {}) =>
+      scope('metrics', 'access-live', params),
     resale: (params: Record<string, unknown> = {}) =>
       scope('metrics', 'resale', params),
     waitlist: (params: Record<string, unknown> = {}) =>

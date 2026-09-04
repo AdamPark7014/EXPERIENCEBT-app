@@ -63,6 +63,14 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
         keywords: ['acceso', 'puerta', 'qr', 'check-in'],
         match: 'prefix',
       },
+      {
+        id: 'access-live',
+        href: '/access',
+        label: 'Acceso en vivo',
+        icon: 'scanner',
+        keywords: ['dentro', 'fuera', 'entradas', 'salidas', 'reingreso', 'ops'],
+        match: 'exact',
+      },
     ],
   },
   {

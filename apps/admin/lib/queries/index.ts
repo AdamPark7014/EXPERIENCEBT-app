@@ -52,6 +52,7 @@ export {
 } from './inventory';
 export * from './memberships';
 export {
+  useAccessLiveOps,
   useAccessMetrics,
   useCampaignMetrics,
   useEventSalesPace,
