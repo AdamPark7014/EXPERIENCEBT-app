@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type {
   AccessAttendanceMetrics,
+  AccessLiveOpsMetrics,
   CampaignFunnelMetrics,
   EventSalesPaceMetrics,
   ExecutiveSummaryMetrics,
@@ -108,6 +109,17 @@ export function useAccessMetrics(params: MetricsRangeParams = {}) {
     queryFn: ({ signal }) =>
       http<AccessAttendanceMetrics>(metricsUrl('access', params), { signal }),
     staleTime: METRICS_STALE_TIME,
+  });
+}
+
+/** Live gate presence + today's flow. Polls every 15s for ops floor. */
+export function useAccessLiveOps(params: MetricsRangeParams = {}) {
+  return useQuery({
+    queryKey: queryKeys.metrics.accessLive(params),
+    queryFn: ({ signal }) =>
+      http<AccessLiveOpsMetrics>(metricsUrl('access/live', params), { signal }),
+    staleTime: 8_000,
+    refetchInterval: 15_000,
   });
 }
 

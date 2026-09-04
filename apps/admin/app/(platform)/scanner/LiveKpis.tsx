@@ -95,10 +95,14 @@ export function LiveKpis({
         hint={stats.queued > 0 ? 'Pendientes de sincronizar' : 'Sin pendientes'}
       />
       <KpiCard
-        label="Latencia mediana"
-        value={formatLatency(stats.medianLatencyMs)}
+        label="Latencia media"
+        value={formatLatency(stats.rollingAvgLatencyMs ?? stats.medianLatencyMs)}
         tone="neutral"
-        hint={`${formatCount(stats.lastHourCount)} escaneos en la última hora`}
+        hint={
+          stats.rollingLatencySamples > 0
+            ? `Últimas ${formatCount(stats.rollingLatencySamples)} · ${formatCount(stats.lastHourCount)} en 1 h`
+            : `${formatCount(stats.lastHourCount)} escaneos en la última hora`
+        }
       />
     </section>
   );

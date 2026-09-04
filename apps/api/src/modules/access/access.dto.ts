@@ -1,13 +1,17 @@
 import { ApiPropertyOptional, ApiProperty } from '@nestjs/swagger';
 import { SalesChannel } from '@prisma/client';
 import { Transform } from 'class-transformer';
+import { Type } from 'class-transformer';
 import {
   IsDateString,
   IsEnum,
   IsIn,
+  IsInt,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
+  Min,
   MinLength,
   ValidateIf,
 } from 'class-validator';
@@ -67,6 +71,34 @@ export class ScanTicketDto {
   @Transform(upperCase)
   @IsEnum(SalesChannel)
   channel?: SalesChannel;
+
+  @ApiPropertyOptional({
+    description:
+      'Client round-trip for this scan (submit→response), ms. Optional; scanners usually PATCH after measuring.',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(120_000)
+  clientLatencyMs?: number;
+}
+
+export class ReportScanLatencyDto {
+  @ApiProperty({ description: 'Measured client round-trip in milliseconds.' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(120_000)
+  clientLatencyMs!: number;
+}
+
+export class ScanIdParamDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  id!: string;
 }
 
 export class TicketIdParamDto {

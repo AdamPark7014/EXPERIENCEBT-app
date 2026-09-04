@@ -5,6 +5,7 @@ import {
   Headers,
   Ip,
   Param,
+  Patch,
   Post,
   Query,
   Res,
@@ -27,6 +28,8 @@ import {
   AccessScanFiltersQueryDto,
   AccessScanReportQueryDto,
   EventZonesParamDto,
+  ReportScanLatencyDto,
+  ScanIdParamDto,
   ScanTicketDto,
   TicketIdParamDto,
 } from './access.dto';
@@ -65,10 +68,28 @@ export class AccessController {
       direction: body.direction === 'EXIT' ? 'EXIT' : 'ENTRY',
       channel: body.channel ?? SalesChannel.TAQUILLA,
       scannedByUserId: user.sub,
+      clientLatencyMs: body.clientLatencyMs,
       idempotencyKey: idempotencyKey?.slice(0, 128),
       ipAddress,
       userAgent,
     });
+  }
+
+  @Patch('scans/:id/latency')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...ACCESS_SCAN_ROLES)
+  @Permissions('ticket:scan')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'Attach client round-trip latency after measuring submit→response (ops scanners only).',
+  })
+  reportLatency(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param() params: ScanIdParamDto,
+    @Body() body: ReportScanLatencyDto,
+  ) {
+    return this.access.reportClientLatency(params.id, user.sub, body.clientLatencyMs);
   }
 
   @Get('events/:eventId/zones')

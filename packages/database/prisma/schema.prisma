@@ -322,6 +322,10 @@ model TicketScan {
   success          Boolean
   reason           String?
   scannedAt        DateTime @default(now())
+  /// Client round-trip (submit→response), ms. Optional; often PATCHed after the scan.
+  clientLatencyMs  Int?
+  /// Server processing time for this scan decision, ms.
+  serverMs         Int?
 
   @@index([ticketId])
   @@index([scannedAt])
@@ -331,6 +335,7 @@ model TicketScan {
   @@index([ticketId, success, scannedAt])
   /// presence history: last successful direction per ticket
   @@index([ticketId, success, direction, scannedAt])
+  @@index([scannedAt, serverMs])
 }
 
 model PaymentIntent {

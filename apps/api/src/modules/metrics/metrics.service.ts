@@ -9,6 +9,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { MetricsCacheService } from './metrics-cache.service';
 import type {
   AccessAttendanceMetrics,
+  AccessLiveOpsMetrics,
+  AccessLiveScanRow,
+  AccessLiveZoneRow,
+  AccessScanDirection,
+  AccessScanLatencyStats,
   CampaignFunnelMetrics,
   EventSalesPaceMetrics,
   EventSalesPaceRow,
@@ -1057,6 +1062,353 @@ export class MetricsService {
         generatedAt: new Date().toISOString(),
       };
     });
+  }
+
+  /**
+   * Live gate ops: currently inside (Ticket.status=USED), today's ENTRY/EXIT/deny,
+   * re-entries (ENTRY after a prior EXIT), per-zone rollup, recent scan feed.
+   * Direction is TicketScan.reason for successful scans ('ENTRY'|'EXIT').
+   */
+  async getAccessLiveOps(
+    organizationId: string,
+    eventId?: string,
+  ): Promise<AccessLiveOpsMetrics> {
+    const today = this.startOfDayMexico(new Date());
+    const now = new Date();
+    const cacheKey = this.cache.wrapKey([
+      'access-live',
+      organizationId,
+      eventId,
+      today.toISOString().slice(0, 10),
+    ]);
+
+    return this.cached(cacheKey, 12, async () => {
+      const eventWhere = eventId
+        ? Prisma.sql`AND e.id = ${eventId}`
+        : Prisma.empty;
+      const ticketEventWhere = {
+        event: {
+          organizationId,
+          ...(eventId ? { id: eventId } : {}),
+        },
+      };
+      const hourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+      const latencyFrom = today.getTime() <= hourAgo.getTime() ? today : hourAgo;
+
+      const [
+        currentlyInside,
+        flowRows,
+        reEntryRows,
+        zoneFlowRows,
+        insideByZoneRows,
+        recentRaw,
+        latencyRows,
+      ] = await Promise.all([
+        this.prisma.ticket.count({
+          where: { ...ticketEventWhere, status: 'USED' },
+        }),
+        this.prisma.$queryRaw<
+          Array<{ kind: string; value: bigint | number }>
+        >`
+          SELECT
+            CASE
+              WHEN ts.success = false THEN 'deny'
+              WHEN ts.reason = 'EXIT' THEN 'exit'
+              ELSE 'entry'
+            END AS kind,
+            COUNT(*)::bigint AS value
+          FROM "TicketScan" ts
+          INNER JOIN "Ticket" t ON t.id = ts."ticketId"
+          INNER JOIN "Event" e ON e.id = t."eventId"
+          WHERE e."organizationId" = ${organizationId}
+            AND ts."scannedAt" >= ${today}
+            AND ts."scannedAt" < ${now}
+            ${eventWhere}
+          GROUP BY 1
+        `,
+        this.prisma.$queryRaw<Array<{ value: bigint | number }>>`
+          SELECT COUNT(*)::bigint AS value
+          FROM "TicketScan" ts
+          INNER JOIN "Ticket" t ON t.id = ts."ticketId"
+          INNER JOIN "Event" e ON e.id = t."eventId"
+          WHERE e."organizationId" = ${organizationId}
+            AND ts.success = true
+            AND (ts.reason = 'ENTRY' OR ts.reason IS NULL)
+            AND ts."scannedAt" >= ${today}
+            AND ts."scannedAt" < ${now}
+            ${eventWhere}
+            AND EXISTS (
+              SELECT 1
+              FROM "TicketScan" prev
+              WHERE prev."ticketId" = ts."ticketId"
+                AND prev.success = true
+                AND prev.reason = 'EXIT'
+                AND prev."scannedAt" < ts."scannedAt"
+            )
+        `,
+        this.prisma.$queryRaw<
+          Array<{
+            zoneId: string | null;
+            zoneName: string;
+            entries: bigint | number;
+            exits: bigint | number;
+            denies: bigint | number;
+            reEntries: bigint | number;
+          }>
+        >`
+          SELECT
+            az.id AS "zoneId",
+            COALESCE(az.name, 'Sin zona') AS "zoneName",
+            COUNT(*) FILTER (
+              WHERE ts.success = true
+                AND (ts.reason = 'ENTRY' OR ts.reason IS NULL)
+            )::bigint AS entries,
+            COUNT(*) FILTER (
+              WHERE ts.success = true AND ts.reason = 'EXIT'
+            )::bigint AS exits,
+            COUNT(*) FILTER (WHERE ts.success = false)::bigint AS denies,
+            COUNT(*) FILTER (
+              WHERE ts.success = true
+                AND (ts.reason = 'ENTRY' OR ts.reason IS NULL)
+                AND EXISTS (
+                  SELECT 1
+                  FROM "TicketScan" prev
+                  WHERE prev."ticketId" = ts."ticketId"
+                    AND prev.success = true
+                    AND prev.reason = 'EXIT'
+                    AND prev."scannedAt" < ts."scannedAt"
+                )
+            )::bigint AS "reEntries"
+          FROM "TicketScan" ts
+          INNER JOIN "Ticket" t ON t.id = ts."ticketId"
+          INNER JOIN "Event" e ON e.id = t."eventId"
+          LEFT JOIN "AccessZone" az ON az.id = ts."zoneId"
+          WHERE e."organizationId" = ${organizationId}
+            AND ts."scannedAt" >= ${today}
+            AND ts."scannedAt" < ${now}
+            ${eventWhere}
+          GROUP BY az.id, az.name
+          ORDER BY entries DESC, exits DESC
+        `,
+        this.prisma.$queryRaw<
+          Array<{
+            zoneId: string | null;
+            zoneName: string;
+            value: bigint | number;
+          }>
+        >`
+          WITH last_entry AS (
+            SELECT DISTINCT ON (ts."ticketId")
+              ts."ticketId",
+              ts."zoneId"
+            FROM "TicketScan" ts
+            INNER JOIN "Ticket" t ON t.id = ts."ticketId"
+            INNER JOIN "Event" e ON e.id = t."eventId"
+            WHERE e."organizationId" = ${organizationId}
+              AND t.status = 'USED'
+              AND ts.success = true
+              AND (ts.reason = 'ENTRY' OR ts.reason IS NULL)
+              ${eventWhere}
+            ORDER BY ts."ticketId", ts."scannedAt" DESC
+          )
+          SELECT
+            az.id AS "zoneId",
+            COALESCE(az.name, 'Sin zona') AS "zoneName",
+            COUNT(*)::bigint AS value
+          FROM last_entry le
+          LEFT JOIN "AccessZone" az ON az.id = le."zoneId"
+          GROUP BY az.id, az.name
+          ORDER BY value DESC
+        `,
+        this.prisma.ticketScan.findMany({
+          where: {
+            scannedAt: { gte: new Date(now.getTime() - 24 * 60 * 60 * 1000) },
+            ticket: ticketEventWhere,
+          },
+          orderBy: { scannedAt: 'desc' },
+          take: 40,
+          select: {
+            id: true,
+            scannedAt: true,
+            success: true,
+            reason: true,
+            zoneId: true,
+            zone: { select: { name: true } },
+            ticket: {
+              select: {
+                code: true,
+                eventId: true,
+                event: { select: { title: true } },
+              },
+            },
+          },
+        }),
+        this.prisma.$queryRaw<
+          Array<{
+            window: string;
+            sampleCount: bigint | number;
+            avgMs: number | null;
+            p95Ms: number | null;
+          }>
+        >`
+          WITH samples AS (
+            SELECT
+              ts."scannedAt",
+              COALESCE(ts."clientLatencyMs", ts."serverMs")::double precision AS ms
+            FROM "TicketScan" ts
+            INNER JOIN "Ticket" t ON t.id = ts."ticketId"
+            INNER JOIN "Event" e ON e.id = t."eventId"
+            WHERE e."organizationId" = ${organizationId}
+              AND ts."scannedAt" >= ${latencyFrom}
+              AND ts."scannedAt" < ${now}
+              AND COALESCE(ts."clientLatencyMs", ts."serverMs") IS NOT NULL
+              ${eventWhere}
+          )
+          SELECT
+            'today'::text AS window,
+            COUNT(*)::bigint AS "sampleCount",
+            AVG(ms)::float AS "avgMs",
+            percentile_cont(0.95) WITHIN GROUP (ORDER BY ms)::float AS "p95Ms"
+          FROM samples
+          WHERE "scannedAt" >= ${today}
+          UNION ALL
+          SELECT
+            'hour'::text AS window,
+            COUNT(*)::bigint AS "sampleCount",
+            AVG(ms)::float AS "avgMs",
+            percentile_cont(0.95) WITHIN GROUP (ORDER BY ms)::float AS "p95Ms"
+          FROM samples
+          WHERE "scannedAt" >= ${hourAgo}
+        `,
+      ]);
+
+      const flowMap = new Map(
+        flowRows.map((r) => [r.kind, Number(r.value)] as const),
+      );
+      const entriesToday = flowMap.get('entry') ?? 0;
+      const exitsToday = flowMap.get('exit') ?? 0;
+      const deniesToday = flowMap.get('deny') ?? 0;
+      const reEntriesToday = Number(reEntryRows[0]?.value ?? 0);
+      const decisions = entriesToday + exitsToday + deniesToday;
+      const denyRate =
+        decisions > 0 ? this.round((deniesToday / decisions) * 100) : 0;
+
+      const insideByZone = new Map(
+        insideByZoneRows.map((r) => [
+          r.zoneId ?? '__none__',
+          { zoneId: r.zoneId, zoneName: r.zoneName, value: Number(r.value) },
+        ]),
+      );
+
+      const byZoneKeys = new Set<string>([
+        ...zoneFlowRows.map((z) => z.zoneId ?? '__none__'),
+        ...insideByZone.keys(),
+      ]);
+
+      const byZone: AccessLiveZoneRow[] = [...byZoneKeys].map((key) => {
+        const flow = zoneFlowRows.find((z) => (z.zoneId ?? '__none__') === key);
+        const inside = insideByZone.get(key);
+        return {
+          zoneId: flow?.zoneId ?? inside?.zoneId ?? null,
+          zoneName: flow?.zoneName ?? inside?.zoneName ?? 'Sin zona',
+          currentlyInside: inside?.value ?? 0,
+          entries: Number(flow?.entries ?? 0),
+          exits: Number(flow?.exits ?? 0),
+          denies: Number(flow?.denies ?? 0),
+          reEntries: Number(flow?.reEntries ?? 0),
+        };
+      });
+      byZone.sort(
+        (a, b) =>
+          b.currentlyInside - a.currentlyInside ||
+          b.entries - a.entries ||
+          a.zoneName.localeCompare(b.zoneName, 'es'),
+      );
+
+      const recentScans: AccessLiveScanRow[] = recentRaw.map((row) => ({
+        id: row.id,
+        scannedAt: row.scannedAt.toISOString(),
+        success: row.success,
+        direction: this.scanDirection(row.success, row.reason),
+        reason: row.reason,
+        ticketCode: row.ticket.code,
+        zoneId: row.zoneId,
+        zoneName: row.zone?.name ?? null,
+        eventId: row.ticket.eventId,
+        eventTitle: row.ticket.event.title,
+      }));
+
+      const latencyByWindow = new Map(
+        latencyRows.map((r) => [r.window, r] as const),
+      );
+      const todayLat = latencyByWindow.get('today');
+      const hourLat = latencyByWindow.get('hour');
+      const sampleCountToday = Number(todayLat?.sampleCount ?? 0);
+      const sampleCountLastHour = Number(hourLat?.sampleCount ?? 0);
+      const latency: AccessScanLatencyStats | null =
+        sampleCountToday > 0 || sampleCountLastHour > 0
+          ? {
+              avgMsToday:
+                sampleCountToday > 0 && todayLat?.avgMs != null
+                  ? this.round(Number(todayLat.avgMs))
+                  : null,
+              p95MsToday:
+                sampleCountToday > 0 && todayLat?.p95Ms != null
+                  ? this.round(Number(todayLat.p95Ms))
+                  : null,
+              sampleCountToday,
+              avgMsLastHour:
+                sampleCountLastHour > 0 && hourLat?.avgMs != null
+                  ? this.round(Number(hourLat.avgMs))
+                  : null,
+              p95MsLastHour:
+                sampleCountLastHour > 0 && hourLat?.p95Ms != null
+                  ? this.round(Number(hourLat.p95Ms))
+                  : null,
+              sampleCountLastHour,
+            }
+          : null;
+
+      return {
+        organizationId,
+        eventId,
+        todayRange: { from: today.toISOString(), to: now.toISOString() },
+        currentlyInside,
+        entriesToday,
+        exitsToday,
+        reEntriesToday,
+        deniesToday,
+        denyRate,
+        byZone,
+        recentScans,
+        latency,
+        generatedAt: now.toISOString(),
+      };
+    });
+  }
+
+  private scanDirection(
+    success: boolean,
+    reason: string | null,
+  ): AccessScanDirection | null {
+    if (!success) return null;
+    if (reason === 'EXIT') return 'EXIT';
+    if (reason === 'ENTRY' || reason == null) return 'ENTRY';
+    return null;
+  }
+
+  private startOfDayMexico(ref: Date): Date {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: MX_TZ,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(ref);
+    const y = Number(parts.find((p) => p.type === 'year')?.value);
+    const m = Number(parts.find((p) => p.type === 'month')?.value);
+    const d = Number(parts.find((p) => p.type === 'day')?.value);
+    // Approximate Mexico City midnight as UTC-6 (CST), same as startOfMonthMexico.
+    return new Date(Date.UTC(y, m - 1, d, 6, 0, 0));
   }
 
   // ---------------------------------------------------------------------------

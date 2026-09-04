@@ -260,6 +260,66 @@ export interface AccessAttendanceMetrics {
   generatedAt: string;
 }
 
+/** Direction persisted on TicketScan.reason for successful gate scans. */
+export type AccessScanDirection = 'ENTRY' | 'EXIT';
+
+export interface AccessLiveZoneRow {
+  zoneId: string | null;
+  zoneName: string;
+  currentlyInside: number;
+  entries: number;
+  exits: number;
+  denies: number;
+  reEntries: number;
+}
+
+export interface AccessLiveScanRow {
+  id: string;
+  scannedAt: string;
+  success: boolean;
+  direction: AccessScanDirection | null;
+  reason: string | null;
+  ticketCode: string;
+  zoneId: string | null;
+  zoneName: string | null;
+  eventId: string;
+  eventTitle: string;
+}
+
+/**
+ * Live gate ops for manager/demo: presence + today's flow + recent feed.
+ * Direction comes from TicketScan.reason ('ENTRY'|'EXIT'); legacy null+success ≈ ENTRY.
+ * `latency` is ops-only — API strips it for PROMOTER.
+ */
+export interface AccessScanLatencyStats {
+  /** Avg of COALESCE(clientLatencyMs, serverMs) for samples today. */
+  avgMsToday: number | null;
+  p95MsToday: number | null;
+  sampleCountToday: number;
+  avgMsLastHour: number | null;
+  p95MsLastHour: number | null;
+  sampleCountLastHour: number;
+}
+
+export interface AccessLiveOpsMetrics {
+  organizationId: string;
+  eventId?: string;
+  /** Mexico City calendar day window for today counters. */
+  todayRange: MetricsDateRange;
+  currentlyInside: number;
+  entriesToday: number;
+  exitsToday: number;
+  reEntriesToday: number;
+  deniesToday: number;
+  /** Denies / (entries + exits + denies) today, 0–100. */
+  denyRate: number;
+  byZone: AccessLiveZoneRow[];
+  recentScans: AccessLiveScanRow[];
+  /** Null when omitted for PROMOTER or no latency samples yet. */
+  latency: AccessScanLatencyStats | null;
+  generatedAt: string;
+}
+
 export interface ResaleMetrics {
   organizationId: string;
   dateRange: MetricsDateRange;

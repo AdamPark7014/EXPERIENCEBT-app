@@ -17,4 +17,4 @@ Integración sole merge en curso.
 1. Terminar inventory + cerrar.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; dirty worktrees entry-email-integrate / access-multi-host
+apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
