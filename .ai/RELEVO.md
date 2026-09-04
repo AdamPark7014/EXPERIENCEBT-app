@@ -2,25 +2,29 @@
 
 - **Último turno:** cursor
 - **Fecha:** 2026-09-04
-- **Rama:** cursor/access-entry-exit-rules
+- **Rama:** cursor/entry-email-integrate
+- **Worktree:** EXPERIENCEBT-app-entry-email-integrate
 
 ## 3 líneas
-Reglas profesionales mismo QR: ENTRY solo si nunca entró o última fue EXIT; no doble entrada; EXIT habilita reingreso. Persistencia `TicketScan.direction` + `Ticket.currentlyInside` (SOLD/USED alineados). Mensajes API en español.
+Integra entry-email-block sobre access-entry-exit-rules: ENTRY (currentlyInside) marca `emailDeliveryBlocked` sticky; EXIT no lo limpia. Resend/edit-resend admin+taquilla gated; `force:true` solo ADMIN/SUPER_ADMIN. Seed demo+terror sincronizan el flag en USED.
 
 ## Hecho
-- Schema: `ScanDirection`, `TicketScan.direction`, `Ticket.currentlyInside` + migración `20260904195000_access_scan_direction_presence`.
-- `access.service.ts` + `access-presence.ts`: gate ENTRY/EXIT, log con direction, errores ES (doble entrada clara).
-- Tests unitarios `access-presence.unit.ts` + jest.config local.
-- Sin cutover DNS.
+- Base: `cursor/access-entry-exit-rules` + cherry-pick `270a33c` (conflictos resueltos).
+- `admitTicket`: `emailDeliveryBlocked:true` + `markEmailDeliveryBlockedAfterEntry`; EXIT no toca el flag.
+- Admin: resend + updateBuyerEmail gated; force solo ADMIN/SUPER_ADMIN + audit `ORDER_EMAIL_FORCE_RESENT`.
+- Taquilla: `/orders/:id/resend-email` + PATCH buyer-email (resend opcional) — 403 si blocked, sin force de cajero.
+- Seeds: demo `seed.ts` marca USED→blocked; `seed-terror.ts` sync idempotente para USED.
+- Schema+migration email block + presence; prisma client regenerado.
 
 ## A medias
-- Aplicar migración en entornos (deploy/migrate) cuando Adam lo pida.
-- `main` tiene conflicto de marcadores en `.ai/RELEVO.md` (merge previo) — no tocado fuera de esta rama.
+- Migraciones no aplicadas en DB (Adam: migrate deploy).
+- UI taquilla OrderTicketActions del sibling willcall aún no portada (API ya gated).
+- Merge a main cuando Adam apruebe (junto access-rules / order-resend siblings).
 
 ## Siguiente
-1. Smoke scan ENTRY → ENTRY denegada → EXIT → ENTRY OK.
-2. Merge a main cuando Adam apruebe (coordinar con otras ramas access-*).
-3. Adam: migrate deploy en API.
+1. `prisma migrate deploy` + smoke ENTRY→resend 403→force ADMIN ok→EXIT→sigue blocked→reingreso OK.
+2. Opcional: UI taquilla honesty (badge/disable) desde willcall sibling.
+3. Merge a main cuando Adam diga.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME

@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -21,13 +22,17 @@ import type {
   CreateVenueDto,
   ProcessPayoutDto,
   RefundOrderDto,
+  ResendOrderEmailDto,
   SuggestLayoutDto,
   UpdateBrandingDto,
+  UpdateBuyerEmailDto,
 } from './dto/admin.dto';
 
 /** Public event root for new platform clients (storefront / taquilla / manager). */
 const PLATFORM_EVENT_ROOT =
   process.env.PLATFORM_EVENT_ROOT?.trim() || 'experiencebt.com.mx';
+
+const FORCE_RESEND_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 
 const EVENT_LIST_SELECT = {
   id: true,
@@ -74,6 +79,8 @@ const ORDER_LIST_SELECT = {
   currency: true,
   buyerName: true,
   buyerEmail: true,
+  emailDeliveryBlocked: true,
+  emailDeliveryBlockedAt: true,
   createdAt: true,
   event: { select: { title: true, slug: true } },
   payment: { select: { status: true, gateway: true } },
@@ -89,6 +96,8 @@ const ORDER_DETAIL_SELECT = {
   buyerName: true,
   buyerPhone: true,
   billingAddress: true,
+  emailDeliveryBlocked: true,
+  emailDeliveryBlockedAt: true,
   subtotal: true,
   fees: true,
   discountAmount: true,
@@ -148,6 +157,7 @@ const ORDER_DETAIL_SELECT = {
           section: true,
           row: true,
           seatNumber: true,
+          emailDeliveryBlocked: true,
         },
       },
     },
@@ -571,25 +581,186 @@ export class AdminService {
     return refund;
   }
 
-  async resendOrderEmail(requestedOrgId: string | undefined, orderId: string) {
+  async resendOrderEmail(
+    requestedOrgId: string | undefined,
+    orderId: string,
+    data: ResendOrderEmailDto = {},
+    actorRole?: string,
+  ) {
     const order = await this.getOrder(requestedOrgId, orderId);
+    const force = Boolean(data.force);
+
+    if (order.emailDeliveryBlocked && !force) {
+      throw new ForbiddenException(
+        'Correo inhabilitado: el titular ya ingresó. Usa forzar reenvío (manager) si hace falta.',
+      );
+    }
+
+    if (force) {
+      if (!actorRole || !FORCE_RESEND_ROLES.has(actorRole)) {
+        throw new ForbiddenException(
+          'Solo ADMIN o SUPER_ADMIN puede forzar el reenvío tras ingreso',
+        );
+      }
+      if (!order.emailDeliveryBlocked) {
+        throw new BadRequestException(
+          'No hace falta forzar: el correo de esta orden sigue activo',
+        );
+      }
+    }
+
+    const forceOpts = force ? { forceOverride: true as const } : undefined;
     await this.notifications.enqueueOrderConfirmation(
       order.id,
       order.buyerEmail,
       order.buyerName,
+      forceOpts,
     );
-    await this.notifications.enqueueTicketPDF(order.id, order.buyerEmail);
+    await this.notifications.enqueueTicketPDF(
+      order.id,
+      order.buyerEmail,
+      forceOpts,
+    );
 
     await this.audit.log({
-      action: 'ORDER_EMAIL_RESENT',
+      action: force ? 'ORDER_EMAIL_FORCE_RESENT' : 'ORDER_EMAIL_RESENT',
       entityType: 'Order',
       entityId: order.id,
       organizationId: order.organizationId,
       userId: this.tenant.current().userId,
-      metadata: { publicId: order.publicId, email: order.buyerEmail },
+      metadata: {
+        publicId: order.publicId,
+        email: order.buyerEmail,
+        force,
+        label: force ? 'forzar reenvío' : 'reenvío',
+        emailDeliveryBlocked: order.emailDeliveryBlocked,
+      },
     });
 
-    return { ok: true as const, email: order.buyerEmail };
+    return {
+      ok: true as const,
+      email: order.buyerEmail,
+      forced: force,
+      emailDeliveryBlocked: order.emailDeliveryBlocked,
+      message: force
+        ? `Forzar reenvío en cola hacia ${order.buyerEmail}`
+        : `Email en cola hacia ${order.buyerEmail}`,
+    };
+  }
+
+  async updateBuyerEmail(
+    requestedOrgId: string | undefined,
+    orderId: string,
+    data: UpdateBuyerEmailDto,
+    actorRole?: string,
+  ) {
+    const order = await this.getOrder(requestedOrgId, orderId);
+    const nextEmail = data.email.trim().toLowerCase();
+    const previousEmail = order.buyerEmail.trim().toLowerCase();
+    const force = Boolean(data.force);
+    const wantsResend = Boolean(data.resend);
+
+    if (!nextEmail) {
+      throw new BadRequestException('El correo es obligatorio');
+    }
+    if (nextEmail === previousEmail) {
+      throw new BadRequestException('El correo nuevo es igual al actual');
+    }
+
+    if (wantsResend && order.emailDeliveryBlocked && !force) {
+      throw new ForbiddenException(
+        'Correo inhabilitado: el titular ya ingresó. Usa forzar reenvío (ADMIN) si hace falta.',
+      );
+    }
+    if (wantsResend && force) {
+      if (!actorRole || !FORCE_RESEND_ROLES.has(actorRole)) {
+        throw new ForbiddenException(
+          'Solo ADMIN o SUPER_ADMIN puede forzar el reenvío tras ingreso',
+        );
+      }
+      if (!order.emailDeliveryBlocked) {
+        throw new BadRequestException(
+          'No hace falta forzar: el correo de esta orden sigue activo',
+        );
+      }
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.order.update({
+        where: { id: order.id },
+        data: { buyerEmail: nextEmail },
+      });
+      await tx.ticket.updateMany({
+        where: {
+          orderItem: { orderId: order.id },
+          OR: [{ buyerEmail: previousEmail }, { buyerEmail: order.buyerEmail }],
+        },
+        data: { buyerEmail: nextEmail },
+      });
+    });
+
+    await this.audit.log({
+      action: 'ORDER_BUYER_EMAIL_UPDATED',
+      entityType: 'Order',
+      entityId: order.id,
+      organizationId: order.organizationId,
+      userId: this.tenant.current().userId,
+      metadata: {
+        publicId: order.publicId,
+        previousEmail,
+        email: nextEmail,
+        resendRequested: wantsResend,
+        force,
+        emailDeliveryBlocked: order.emailDeliveryBlocked,
+      },
+    });
+
+    let resent = false;
+    let resendMessage: string | null = null;
+    if (wantsResend) {
+      if (order.status !== 'COMPLETED' && order.status !== 'PARTIALLY_REFUNDED') {
+        resendMessage =
+          'Correo actualizado. No se reenviaron boletos porque la orden no está completada.';
+      } else {
+        const forceOpts = force ? { forceOverride: true as const } : undefined;
+        await this.notifications.enqueueOrderConfirmation(
+          order.id,
+          nextEmail,
+          order.buyerName,
+          forceOpts,
+        );
+        await this.notifications.enqueueTicketPDF(order.id, nextEmail, forceOpts);
+        await this.audit.log({
+          action: force ? 'ORDER_EMAIL_FORCE_RESENT' : 'ORDER_EMAIL_RESENT',
+          entityType: 'Order',
+          entityId: order.id,
+          organizationId: order.organizationId,
+          userId: this.tenant.current().userId,
+          metadata: {
+            publicId: order.publicId,
+            email: nextEmail,
+            afterEmailUpdate: true,
+            force,
+            emailDeliveryBlocked: order.emailDeliveryBlocked,
+          },
+        });
+        resent = true;
+        resendMessage = force
+          ? `Forzar reenvío en cola hacia ${nextEmail}`
+          : `Boletos en cola hacia ${nextEmail}`;
+      }
+    }
+
+    const updated = await this.getOrder(requestedOrgId, order.id);
+    return {
+      order: updated,
+      previousEmail,
+      email: nextEmail,
+      resent,
+      forced: force && resent,
+      emailDeliveryBlocked: order.emailDeliveryBlocked,
+      message: resendMessage ?? 'Correo del comprador actualizado',
+    };
   }
 
   async cancelOrderForOrg(

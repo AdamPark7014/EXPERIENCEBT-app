@@ -7,8 +7,20 @@ import type { Queue, Job } from 'bull';
 export const NOTIFICATION_QUEUE = 'notifications';
 
 export type NotificationJob =
-  | { type: 'order.confirmation'; orderId: string; email: string; buyerName: string }
-  | { type: 'ticket.pdf'; orderId: string; email: string }
+  | {
+      type: 'order.confirmation';
+      orderId: string;
+      email: string;
+      buyerName: string;
+      /** Manager force-resend after entry block. */
+      forceOverride?: boolean;
+    }
+  | {
+      type: 'ticket.pdf';
+      orderId: string;
+      email: string;
+      forceOverride?: boolean;
+    }
   | { type: 'fraud.alert'; orderId: string; score: number; severity: string }
   | { type: 'refund.notification'; orderId: string; email: string; amount: number }
   | { type: 'resale.alert'; listingId: string; buyerEmail: string; eventTitle: string }
@@ -34,22 +46,46 @@ export class NotificationService {
 
   // ==================== ORDER NOTIFICATIONS ====================
 
-  async enqueueOrderConfirmation(orderId: string, email: string, buyerName: string) {
+  async enqueueOrderConfirmation(
+    orderId: string,
+    email: string,
+    buyerName: string,
+    opts?: { forceOverride?: boolean },
+  ) {
     await this.queue.add(
       'dispatch',
-      { type: 'order.confirmation', orderId, email, buyerName } as NotificationJob,
+      {
+        type: 'order.confirmation',
+        orderId,
+        email,
+        buyerName,
+        ...(opts?.forceOverride ? { forceOverride: true } : {}),
+      } as NotificationJob,
       { attempts: 3, backoff: { type: 'exponential', delay: 2000 }, removeOnComplete: true },
     );
-    this.logger.log(`Queued order confirmation for ${orderId}`);
+    this.logger.log(
+      `Queued order confirmation for ${orderId}${opts?.forceOverride ? ' (force)' : ''}`,
+    );
   }
 
-  async enqueueTicketPDF(orderId: string, email: string) {
+  async enqueueTicketPDF(
+    orderId: string,
+    email: string,
+    opts?: { forceOverride?: boolean },
+  ) {
     await this.queue.add(
       'dispatch',
-      { type: 'ticket.pdf', orderId, email } as NotificationJob,
+      {
+        type: 'ticket.pdf',
+        orderId,
+        email,
+        ...(opts?.forceOverride ? { forceOverride: true } : {}),
+      } as NotificationJob,
       { attempts: 3, delay: 5000, removeOnComplete: true },
     );
-    this.logger.log(`Queued ticket PDF generation for ${orderId}`);
+    this.logger.log(
+      `Queued ticket PDF generation for ${orderId}${opts?.forceOverride ? ' (force)' : ''}`,
+    );
   }
 
   // ==================== FRAUD NOTIFICATIONS ====================

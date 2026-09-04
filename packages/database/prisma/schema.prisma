@@ -635,6 +635,9 @@ model Ticket {
   currentlyInside  Boolean   @default(false)
   checkedInAt      DateTime?
   usedAt           DateTime?
+
+  /// Set on first successful ENTRY; never cleared on EXIT (inbox/PDF stay revoked).
+  emailDeliveryBlocked Boolean @default(false)
   
   // Relations
   fraudFlags       FraudFlag[]
@@ -714,6 +717,12 @@ model Order {
   expiresAt        DateTime
   completedAt      DateTime?
   refundedAt       DateTime?
+
+  /// True after any ticket's first ENTRY. Stays true after EXIT; blocks resend + public PDF/QR.
+  emailDeliveryBlocked   Boolean   @default(false)
+  emailDeliveryBlockedAt DateTime?
+  /// Rotated on ENTRY so prior email download tokens/links are useless.
+  ticketsEmailToken      String?   @unique
   
   // Relations
   items            OrderItem[]
@@ -746,6 +755,8 @@ model Order {
   @@index([paymentId])
   /// promo attribution
   @@index([promotionId])
+  /// ops: orders with inbox delivery revoked after entry
+  @@index([organizationId, emailDeliveryBlocked])
 }
 
 model OrderItem {

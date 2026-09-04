@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -34,6 +35,7 @@ import {
   SyncInventoryDto,
   SyncOfflineDto,
   TerminalIdParamDto,
+  UpdateBuyerEmailDto,
   VerifyPinDto,
   VoidOrderDto,
   WillcallFulfillDto,
@@ -159,6 +161,33 @@ export class TaquillaPosController {
       data.cashierId,
       data.terminalId,
     );
+  }
+
+  @Post('orders/:orderId/resend-email')
+  @Roles(...POS_READERS, 'VENUE_MANAGER')
+  // Role gate only — PROMOTER / VENUE_MANAGER lack order:write in the map.
+  // After ENTRY this always 403; force override is admin-only.
+  @ApiOperation({
+    summary:
+      'Re-queue confirmation + ticket PDF (blocked after ENTRY; no cashier force)',
+  })
+  resendOrderEmail(@Param() params: OrderIdParamDto) {
+    return this.posService.resendOrderEmail(params.orderId);
+  }
+
+  @Patch('orders/:orderId/buyer-email')
+  @Roles(...POS_STAFF, 'VENUE_MANAGER', 'PROMOTER')
+  @ApiOperation({
+    summary:
+      'Update buyer email (optional resend blocked after ENTRY; no cashier force)',
+  })
+  updateBuyerEmail(
+    @Param() params: OrderIdParamDto,
+    @Body() body: UpdateBuyerEmailDto,
+  ) {
+    return this.posService.updateBuyerEmail(params.orderId, body.buyerEmail, {
+      resend: body.resend,
+    });
   }
 
   @Post('exchange')

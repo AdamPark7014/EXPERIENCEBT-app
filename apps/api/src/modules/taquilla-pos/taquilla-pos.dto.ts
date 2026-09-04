@@ -1,9 +1,10 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsBoolean,
+  IsEmail,
   IsIn,
   IsInt,
   IsNumber,
@@ -532,6 +533,17 @@ export class OrderIdParamDto {
   @IsString()
   @MaxLength(64)
   orderId!: string;
+}
+
+export class UpdateBuyerEmailDto {
+  @IsEmail()
+  @MaxLength(255)
+  buyerEmail!: string;
+
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true' || value === 1 || value === '1')
+  @IsBoolean()
+  resend?: boolean;
 }
 
 export class TerminalIdParamDto {
