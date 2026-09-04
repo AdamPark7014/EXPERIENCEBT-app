@@ -123,6 +123,10 @@ function CheckoutForm() {
   const handleHoldExpire = useCallback(() => setHoldExpired(true), []);
 
   useEffect(() => {
+    setBrandName(resolveSurfaceBrandFromHost(window.location.host).name);
+  }, []);
+
+  useEffect(() => {
     const controller = new AbortController();
     fetch(`${API_BASE}/payments/config`, {
       signal: controller.signal,
