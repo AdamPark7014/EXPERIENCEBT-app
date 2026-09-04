@@ -10,7 +10,8 @@ import {
   EmptyState,
   PageHeader,
 } from '@boletera/ui';
-import { useCreateAccessZone, useAccessZones, useVenues } from '@/lib/queries';
+import { useVenues } from '@/lib/queries';
+import { useCreateAccessZone, useAccessZones } from '@/lib/queries/access-control';
 import { RequireAccessOps } from '@/components/shell/RequireAccessOps';
 import styles from '../access-control.module.scss';
 

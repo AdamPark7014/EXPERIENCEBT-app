@@ -416,7 +416,6 @@ export default function ReportsPage() {
             defaultSort={{ key: 'endedAt', direction: 'desc' }}
           />
         ) : (
-        ) : (
           zReports.data && (
             <EmptyState
               size="sm"

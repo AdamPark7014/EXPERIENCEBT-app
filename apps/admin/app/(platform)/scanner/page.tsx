@@ -233,7 +233,11 @@ export default function ScannerPage() {
         ? 'API inestable — cola + reintentos'
         : 'En línea';
 
-  if (status === 'authenticated' && !canScan) {\r\n    return null;\r\n  }\r\n\r\n  const offline = station.connectivity === 'offline';
+  if (status === 'authenticated' && !canScan) {
+    return null;
+  }
+
+  const offline = station.connectivity === 'offline';
 
   return (
     <div className={`${styles.page} ${highVis ? styles.highVis : ''}`}>

@@ -163,7 +163,6 @@ export default function AccessZonesPage() {
         eyebrow="Operación de acceso · personal interno"
         title="Zonas de acceso"
         description="Alta y aforo de zonas. Solo personal interno — el promotor usa Informes de acceso."
-        description="Define zonas por venue, aforo y etiquetas de puertas/gates para el escáner."
         actions={
           <Link href="/scanner" className={styles.scannerLink}>
             Ir al escáner
