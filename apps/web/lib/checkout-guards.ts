@@ -110,5 +110,12 @@ export function paymentErrorMessage(error: unknown): string {
   if (lower.includes('fraud') || lower.includes('blocked')) {
     return 'No pudimos completar esta compra. Prueba otro método o contacta soporte.';
   }
+  if (
+    lower.includes('mp_access_token') ||
+    lower.includes('mercado pago no está configurado') ||
+    lower.includes('pendiente de configurar')
+  ) {
+    return 'El pago en línea aún no está activo. Compra en taquilla o vuelve más tarde.';
+  }
   return raw;
 }

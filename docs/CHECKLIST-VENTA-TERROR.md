@@ -6,13 +6,48 @@ Ops corto antes de abrir venta real. DNS terror / taquilla.terror / manager.terr
 
 - [ ] `.env` en `/opt/experiencebt` desde `deploy/experiencebt.env.example` (secretos reales, no placeholders).
 - [ ] **Cargo por servicio:** Separado vs Incluido decidido; `PRICING_*` fijados (no cambiar después).
-- [ ] Traefik: primer ACME con **`letsencrypt-staging`** (EBT-only); smoke OK → labels → **`letsencrypt`** prod. Ver `docs/TRAEFIK-STAGING-EBT.md`.
+- [ ] Traefik: ACME **`letsencrypt`** prod (YR1/YR2 ya OK si el turno anterior cerró certs).
 - [ ] `migrate deploy` + seed terror en Postgres del stack.
 - [ ] **Cambiar contraseñas del seed** (`admin@terror…` / default local `Terror.2026` — no dejar en prod).
-- [ ] Mercado Pago: `MP_ACCESS_TOKEN` + `MP_WEBHOOK_SECRET` en `.env`.
-- [ ] Webhook MP (panel) →  
-  `https://terror.experiencebt.com.mx/api/v1/payments/webhooks/mercadopago`
-- [ ] Smoke: storefront, checkout test, webhook recibe, QR en mail/manager, scan taquilla.
+- [ ] Mercado Pago — ver sección siguiente.
+- [ ] Smoke: storefront, checkout test/sandbox, webhook recibe, QR en mail/manager, scan taquilla.
+
+## Mercado Pago (Adam debe configurar — no hay secretos en el repo)
+
+Código y compose ya fijan `PAYMENTS_GATEWAY=mercadopago`. Sin token, `/boletos` bloquea venta online y taquilla (efectivo/tarjeta) sigue viva.
+
+### Variables en `/opt/experiencebt/.env`
+
+| Variable | Qué poner | Notas |
+|----------|-----------|--------|
+| `PAYMENTS_GATEWAY` | `mercadopago` | Ya en `experiencebt-platform.yml` |
+| `MP_ACCESS_TOKEN` | `TEST-…` (sandbox) o `APP_USR-…` (prod) | Obligatorio para abrir venta online |
+| `MP_WEBHOOK_SECRET` | secreto del panel MP | Obligatorio en producción |
+| `MP_STATEMENT` | `EXPERIENCEBT TERROR` | Máx. 16 chars en extracto |
+| `MP_PENDING_TTL_HOURS` | `24` | Hold / OXXO alineados |
+| `WEB_PUBLIC_URL` | `https://terror.experiencebt.com.mx` | back_urls del checkout |
+| `API_PUBLIC_URL` | `https://terror.experiencebt.com.mx` | `notification_url` del webhook |
+
+No uses `BANORTE_*` en este stack. Health debe reportar `payments: "MERCADOPAGO"` (no Banorte).
+
+### Dashboard Mercado Pago
+
+1. Crear/usar aplicación en [Mercado Pago Developers](https://www.mercadopago.com.mx/developers).
+2. **Sandbox:** copiar Access Token de prueba (`TEST-…`) → `MP_ACCESS_TOKEN`.
+3. **Producción:** Access Token de producción (`APP_USR-…`) cuando vayas a cobrar de verdad.
+4. **Webhooks** → Tu negocio / Webhooks:
+   - URL: `https://terror.experiencebt.com.mx/api/v1/payments/webhooks/mercadopago`
+   - Eventos: pagos (payment / merchant_order según UI actual).
+   - Copiar **secreto de firma** → `MP_WEBHOOK_SECRET`.
+5. En el VPS: editar `.env`, luego `docker compose … up -d --force-recreate api` (y worker si lee las mismas vars).
+6. Verificar:
+   - `GET https://terror.experiencebt.com.mx/api/v1/health` → `payments: "MERCADOPAGO"`, `paymentsConfigured: true`
+   - `GET …/api/v1/payments/config` → `gateway: "MERCADOPAGO"`, `validation.missing` sin `MP_ACCESS_TOKEN`
+7. Smoke sandbox: comprar en `/boletos` con [tarjetas de prueba MP](https://www.mercadopago.com.mx/developers/es/docs/checkout-pro/additional-content/test-cards); confirmar webhook y QR.
+
+### Taquilla (sin MP)
+
+Canal `TAQUILLA` usa provider `cash` (efectivo / terminal ya cobrada). No requiere `MP_ACCESS_TOKEN`.
 
 ## No hacer aún
 

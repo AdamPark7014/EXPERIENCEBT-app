@@ -219,12 +219,19 @@ export type PaymentMethodId = 'CARD' | 'SPEI' | 'OXXO';
 
 /** Respuesta de `/payments/config`. */
 export type GatewayConfig = {
+  gateway?: string;
   settlement: string;
   demo: boolean;
-  mode?: 'demo' | 'live';
+  mode?: 'demo' | 'live' | 'test';
   productionReady?: boolean;
   buyerNote?: string;
   accountClabeMasked?: string | null;
+  validation?: {
+    ready?: boolean;
+    demo?: boolean;
+    missing?: string[];
+    warnings?: string[];
+  };
 };
 
 export type PaymentAction = {

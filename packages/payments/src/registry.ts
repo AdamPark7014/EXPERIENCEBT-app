@@ -28,18 +28,27 @@ export function initDefaultProviders(): void {
 }
 
 /**
- * Pumpkin / despliegues que fijan la pasarela: solo Mercado Pago.
- * Sin token, createIntent falla con configuración faltante (no Banorte).
+ * Despliegues ExperienceBT / Pumpkin: solo Mercado Pago online.
+ * Sin token, createIntent falla con configuración faltante (nunca Banorte).
+ *
+ * Activa con PAYMENTS_GATEWAY=mercadopago (compose terror lo fija), o
+ * DEMO_TENANT_SLUG legado pumpkin-zone / terror.
  */
 export function isMercadoPagoOnlyMode(): boolean {
   const gateway = (process.env.PAYMENTS_GATEWAY ?? '').trim().toLowerCase();
+  if (gateway === 'mercadopago' || gateway === 'mp') return true;
+  if (gateway === 'banorte') return false;
   const tenant = (process.env.DEMO_TENANT_SLUG ?? '').trim().toLowerCase();
-  return gateway === 'mercadopago' || tenant === 'pumpkin-zone';
+  return (
+    tenant === 'pumpkin-zone' ||
+    tenant === 'terror' ||
+    tenant.startsWith('terror-')
+  );
 }
 
 /**
- * Pasarela online activa. En modo Pumpkin / PAYMENTS_GATEWAY=mercadopago
- * siempre es Mercado Pago; en otros tenants cae a Banorte solo si no hay token.
+ * Pasarela online activa. En modo MP-only siempre Mercado Pago;
+ * si no, MP cuando hay token, Banorte solo como legado explícito.
  */
 export function onlinePaymentProviderId(): 'mercadopago' | 'banorte' {
   if (isMercadoPagoOnlyMode()) return 'mercadopago';
