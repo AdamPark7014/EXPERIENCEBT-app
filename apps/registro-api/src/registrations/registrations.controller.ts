@@ -345,6 +345,24 @@ export class RegistrationsController {
     return this.registrations.getBadgeByUuid(uuid);
   }
 
+  @Get('api/registrations/:uuid/badge.pdf')
+  @UseGuards(ScanApiKeyGuard)
+  @ApiOperation({
+    summary: 'Download printable gafete PDF',
+    description:
+      'PDF gafete (cartel + QR) for ops reprint. Requires x-scan-key when SCAN_API_KEY is set.',
+  })
+  async getBadgePdf(@Param('uuid') uuid: string, @Res() res: Response) {
+    const { buffer, filename } =
+      await this.registrations.getBadgePdfByUuid(uuid);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename="${filename}"`,
+    );
+    res.send(buffer);
+  }
+
   @Get('api/registrations/:uuid')
   @ApiOperation({
     summary: 'Get registration by UUID',

@@ -104,7 +104,11 @@ export function rankRegistrationMatch(
     return { matchKind: 'email_prefix', score: 850 };
   }
 
-  if (nameNorm.startsWith(norm)) {
+  const nameTokens = nameNorm.split(/\s+/).filter(Boolean);
+  if (
+    nameNorm.startsWith(norm) ||
+    nameTokens.some((token) => token.startsWith(norm))
+  ) {
     return { matchKind: 'name_prefix', score: 700 };
   }
 
