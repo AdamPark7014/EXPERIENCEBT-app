@@ -112,4 +112,53 @@ export function formatBrandFooter(brand: SurfaceBrand, year = new Date().getFull
   return brand.footer.replace('{year}', String(year));
 }
 
+/**
+ * Build chrome copy from TenantTheme / org fields (platform "Nuevo cliente").
+ * Hardcoded terror/pumpkin packs still win via resolveSurfaceBrand(slug).
+ */
+export type ThemeBrandInput = {
+  name: string;
+  slug?: string | null;
+  wordmark?: string | null;
+  supportEmail?: string | null;
+  logoUrl?: string | null;
+  primaryColor?: string | null;
+  accentColor?: string | null;
+  emailPlaceholder?: string | null;
+};
+
+export type ThemeDrivenBrand = Omit<SurfaceBrand, 'id' | 'dataBrand'> & {
+  id: string;
+  dataBrand: string;
+  logoUrl: string | null;
+};
+
+export function surfaceBrandFromTheme(input: ThemeBrandInput): ThemeDrivenBrand {
+  const name = input.name.trim() || 'Cliente';
+  const wordmark = (input.wordmark?.trim() || name).toUpperCase();
+  const supportEmail =
+    input.supportEmail?.trim().toLowerCase() || 'hola@experiencebt.com.mx';
+  const themeColor = input.accentColor?.trim() || input.primaryColor?.trim() || '#0a0a0a';
+  const slug = normalizeSlug(input.slug) || 'client';
+
+  return {
+    id: slug,
+    name,
+    wordmark,
+    adminSubtitle: 'Panel del organizador',
+    boxofficeSubtitle: 'Taquilla',
+    panelTitle: `${name} · Panel`,
+    boxofficeTitle: `${name} · Taquilla`,
+    description: `Panel y taquilla — ${name}`,
+    emailPlaceholder: input.emailPlaceholder?.trim() || supportEmail,
+    supportEmail,
+    footer: `© {year} ${name} · ExperienceBT`,
+    dataBrand: slug,
+    themeColor,
+    printHeader: wordmark,
+    printTagline: name.toUpperCase(),
+    logoUrl: input.logoUrl?.trim() || null,
+  };
+}
+
 export { TERROR as SURFACE_BRAND_TERROR, PUMPKIN as SURFACE_BRAND_PUMPKIN };

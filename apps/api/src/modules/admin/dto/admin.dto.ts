@@ -202,8 +202,36 @@ export class UpdateBrandingDto {
   @IsOptional()
   @Transform(trim)
   @IsString()
+  @Matches(HEX_COLOR)
+  secondaryColor?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @Matches(HEX_COLOR)
+  accentColor?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
   @MaxLength(500)
   logoUrl?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(120)
+  wordmark?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trimLower)
+  @IsEmail()
+  @MaxLength(200)
+  supportEmail?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -227,7 +255,32 @@ export class SuggestLayoutDto {
   planDescription!: string;
 }
 
-/** Platform operator: create a promoter org + event hostnames. */
+/** Nested invite stub for the organizer manager login. */
+export class PlatformClientInviteDto {
+  @ApiProperty()
+  @Transform(trimLower)
+  @IsEmail()
+  @MaxLength(200)
+  email!: string;
+
+  @ApiPropertyOptional({ default: 'Admin' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  firstName?: string;
+
+  @ApiPropertyOptional({ default: 'Organizador' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  lastName?: string;
+}
+
+/** Platform operator: create a promoter org + theme + optional invite/shell. */
 export class CreatePlatformClientDto {
   @ApiProperty()
   @Transform(trim)
@@ -236,14 +289,14 @@ export class CreatePlatformClientDto {
   @MaxLength(120)
   name!: string;
 
-  /** Event / tenant slug → subdomain and `{slug}.experiencebt.com`. */
-  @ApiProperty({ example: 'terror' })
+  /** Event / tenant slug → subdomain and `{slug}.experiencebt.com.mx`. */
+  @ApiProperty({ example: 'mi-evento' })
   @Transform(trimLower)
   @IsString()
   @Matches(SUBDOMAIN)
   slug!: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Org contact / billing email' })
   @Transform(trimLower)
   @IsEmail()
   @MaxLength(200)
@@ -257,17 +310,68 @@ export class CreatePlatformClientDto {
   @MaxLength(2)
   country?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description: 'Public DNS root (default experiencebt.com.mx)',
+    example: 'experiencebt.com.mx',
+  })
+  @IsOptional()
+  @Transform(trimLower)
+  @IsString()
+  @MaxLength(80)
+  rootDomain?: string;
+
+  @ApiPropertyOptional({ default: '#0a0a0a' })
   @IsOptional()
   @Transform(trim)
   @IsString()
   @Matches(HEX_COLOR)
   primaryColor?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ default: '#f5f5f5' })
   @IsOptional()
   @Transform(trim)
   @IsString()
   @Matches(HEX_COLOR)
   secondaryColor?: string;
+
+  @ApiPropertyOptional({ default: '#c0c0c0' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @Matches(HEX_COLOR)
+  accentColor?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(500)
+  logoUrl?: string;
+
+  @ApiPropertyOptional({ description: 'Display wordmark (defaults to name uppercased)' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(120)
+  wordmark?: string;
+
+  @ApiPropertyOptional({ description: 'Support email shown on surfaces' })
+  @IsOptional()
+  @Transform(trimLower)
+  @IsEmail()
+  @MaxLength(200)
+  supportEmail?: string;
+
+  @ApiPropertyOptional({ type: PlatformClientInviteDto })
+  @IsOptional()
+  @Type(() => PlatformClientInviteDto)
+  invite?: PlatformClientInviteDto;
+
+  @ApiPropertyOptional({
+    default: true,
+    description: 'Create draft Venue + EventSeries shell for the organizer',
+  })
+  @IsOptional()
+  @Type(() => Boolean)
+  createEventShell?: boolean;
 }

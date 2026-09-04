@@ -1,6 +1,7 @@
 export * from './constants';
 export * from './host-routing';
 export * from './surface-brand';
+export * from './client-ops-kit';
 export * from './types';
 export * from './enums';
 export * from './scheduling';

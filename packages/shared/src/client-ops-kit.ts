@@ -1,0 +1,104 @@
+/**
+ * Ops artifacts for a new event client — DNS checklist + Traefik label snippet.
+ * Never mutates GoDaddy / Traefik / ACME; copy-paste only for Adam.
+ */
+
+import { eventHostnames } from './host-routing';
+
+export const DEFAULT_PLATFORM_EVENT_ROOT = 'experiencebt.com.mx';
+
+/** Corporate B/N/plata defaults (customizable in the wizard). */
+export const DEFAULT_CLIENT_BRAND = {
+  primaryColor: '#0a0a0a',
+  secondaryColor: '#f5f5f5',
+  accentColor: '#c0c0c0',
+} as const;
+
+export type ClientOpsKitInput = {
+  slug: string;
+  root?: string;
+  organizationName: string;
+  /** Traefik cert resolver name — staging for new hosts until smoke OK. */
+  certResolver?: string;
+  /** Hetzner Traefik IP hint shown in the checklist (not written anywhere). */
+  hetznerIpHint?: string;
+};
+
+export type ClientOpsKit = {
+  root: string;
+  hosts: ReturnType<typeof eventHostnames>;
+  dnsChecklist: string[];
+  traefikLabelsSnippet: string;
+  markdown: string;
+};
+
+export function buildClientOpsKit(input: ClientOpsKitInput): ClientOpsKit {
+  const slug = input.slug.trim().toLowerCase();
+  const root = (input.root ?? DEFAULT_PLATFORM_EVENT_ROOT).trim().toLowerCase();
+  const resolver = (input.certResolver ?? 'letsencrypt-staging').trim();
+  const ip = (input.hetznerIpHint ?? '5.78.215.109').trim();
+  const hosts = eventHostnames(slug, root);
+  const safeSlug = slug.replace(/[^a-z0-9-]/g, '-') || 'client';
+
+  const dnsChecklist = [
+    `Crear A record: ${hosts.storefront} → ${ip} (Hetzner Traefik)`,
+    `Crear A record: ${hosts.boxoffice} → ${ip}`,
+    `Crear A record: ${hosts.manager} → ${ip}`,
+    'NO tocar apex (@), www, admin, demo ni panel (siguen en DigitalOcean hasta cutover).',
+    'NO reiniciar Traefik de producción ni tocar ACME de nexara/acrobat.',
+    `Tras DNS propagado: pegar labels Traefik (snippet abajo) en el compose del stack EBT y recrear solo los servicios EBT afectados.`,
+    `Certs: primer up con certresolver=${resolver}; tras smoke OK cambiar a letsencrypt (prod) solo en hosts de este cliente.`,
+    'GoDaddy / Traefik / secrets MP: los aplica Adam a mano — este wizard no los toca.',
+  ];
+
+  const traefikLabelsSnippet = [
+    `# Traefik labels — cliente ${input.organizationName} (${slug})`,
+    `# Pegar / fusionar en deploy compose. NO auto-aplicar.`,
+    `# certresolver inicial: ${resolver}`,
+    '',
+    `# --- API PathPrefix on all three hosts ---`,
+    `- "traefik.http.routers.ebt-api-${safeSlug}.rule=Host(\`${hosts.storefront}\`) && PathPrefix(\`/api\`) || Host(\`${hosts.boxoffice}\`) && PathPrefix(\`/api\`) || Host(\`${hosts.manager}\`) && PathPrefix(\`/api\`)"`,
+    `- "traefik.http.routers.ebt-api-${safeSlug}.priority=100"`,
+    `- "traefik.http.routers.ebt-api-${safeSlug}.entrypoints=websecure"`,
+    `- "traefik.http.routers.ebt-api-${safeSlug}.tls.certresolver=${resolver}"`,
+    '',
+    `# --- Storefront (web) ---`,
+    `- "traefik.http.routers.ebt-web-${safeSlug}.rule=Host(\`${hosts.storefront}\`)"`,
+    `- "traefik.http.routers.ebt-web-${safeSlug}.entrypoints=websecure"`,
+    `- "traefik.http.routers.ebt-web-${safeSlug}.tls.certresolver=${resolver}"`,
+    '',
+    `# --- Taquilla ---`,
+    `- "traefik.http.routers.ebt-taquilla-${safeSlug}.rule=Host(\`${hosts.boxoffice}\`)"`,
+    `- "traefik.http.routers.ebt-taquilla-${safeSlug}.entrypoints=websecure"`,
+    `- "traefik.http.routers.ebt-taquilla-${safeSlug}.tls.certresolver=${resolver}"`,
+    '',
+    `# --- Manager ---`,
+    `- "traefik.http.routers.ebt-manager-${safeSlug}.rule=Host(\`${hosts.manager}\`)"`,
+    `- "traefik.http.routers.ebt-manager-${safeSlug}.entrypoints=websecure"`,
+    `- "traefik.http.routers.ebt-manager-${safeSlug}.tls.certresolver=${resolver}"`,
+    '',
+    `# CORS / URLs (añadir a env del API, no reemplazar terror):`,
+    `# CORS_ORIGIN+=https://${hosts.storefront},https://${hosts.boxoffice},https://${hosts.manager}`,
+  ].join('\n');
+
+  const markdown = [
+    `# Ops kit — ${input.organizationName} (\`${slug}\`)`,
+    '',
+    '## Hostnames',
+    `- Storefront: \`${hosts.storefront}\``,
+    `- Taquilla: \`${hosts.boxoffice}\``,
+    `- Manager: \`${hosts.manager}\``,
+    '',
+    '## DNS checklist',
+    ...dnsChecklist.map((line) => `- ${line}`),
+    '',
+    '## Traefik compose labels (copy-paste)',
+    '```yaml',
+    traefikLabelsSnippet,
+    '```',
+    '',
+    '_Generado por el wizard Nuevo cliente. No muta GoDaddy ni Traefik._',
+  ].join('\n');
+
+  return { root, hosts, dnsChecklist, traefikLabelsSnippet, markdown };
+}

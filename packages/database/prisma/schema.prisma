@@ -249,8 +249,14 @@ model TenantTheme {
   organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   primaryColor     String   @default("#171717")
   secondaryColor   String   @default("#737373")
+  /// Chrome / CTA accent (B/N/plata default: plata). Falls back to secondaryColor in UI.
+  accentColor      String?
   logoUrl          String?
   faviconUrl       String?
+  /// Uppercase / display wordmark for manager · taquilla · storefront chrome.
+  wordmark         String?
+  /// Public support contact shown on surfaces (may differ from org billing email).
+  supportEmail     String?
   customDomain     String?  @unique
   subdomain        String?  @unique
   createdAt        DateTime @default(now())
