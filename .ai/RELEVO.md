@@ -1,31 +1,32 @@
 # RELEVO
 
 - **Último turno:** cursor
-- **Fecha:** 2026-09-03
-- **Rama:** main
+- **Fecha:** 2026-09-04
+- **Rama:** cursor/manager-terror-ux
+- **Worktree:** `C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app-manager-ux`
 
 ## 3 líneas
-Manager + taquilla + storefront ya con `data-brand=terror`, copy Casa del Terror y tokens B/N/plata (sin calabaza/naranja en chrome). Certs LE prod YR1/YR2. Falta apex corporativo, `admin.` plataforma, MP y dump DO.
+Pulido manager terror B/N/plata: shell candle/fav/glow → CSS vars remapeadas; login terror neutraliza crema/peach; dashboard+reports+globals tokens fríos; theme/PWA keys por `data-brand`. Pumpkin path intacto (defaults naranja). Cream hardcode sigue en orders/events/staff/settings secundarios.
 
-## Hecho
-- Admin: `html[data-brand=terror]` remapea `--bl-*` / shell a plata; LogoMark sin PumpkinMark; sidebar marca = Casa del Terror.
-- Taquilla: `--accent`/`--warn` plata; hex naranja/oro en venta/corte/buscar → `var(--warn)` / `var(--muted)`.
-- Imágenes `pumpkin-admin` + `pumpkin-taquilla` rebuild + load en Hetzner; containers recreados (healthy).
-- Smoke: login manager/taquilla `data-brand=terror`, título Casa del Terror, 0× “Pumpkin Zone”; openssl YR1/YR2.
-- `push-images-to-hetzner.ps1`: documentado pasar imágenes como lista comma (evitar que el 2º item robe `-SshKey`).
+## Hecho (esta rama)
+- `shell.module.scss`: `--shell-candle` / `--shell-fav` / `--shell-sidebar-glow` / `--shell-ink-soft`; terror → plata; activos ya no `#ffb454`.
+- `login.module.scss`: bloque terror ampliado (inputs, remember, SSO, stats cream → cool).
+- `globals.scss` + `dashboard.module.scss`: más `--bl-*` / warning / viz fríos bajo `data-brand=terror`.
+- `reports.module.scss`: bordes/sunken vía `var(--border|--surface-sunken|--muted)`.
+- Theme: `terror.admin.theme` vs `pumpkin.admin.theme` (layout boot + `storage.ts`).
+- PWA: dismiss key por brand; `sw.js` cache `admin-shell-v3`; Install prompt brand-aware SCSS.
+- Nav keywords: `casa del terror` + mantiene `pumpkin zone`.
 
-## A medias / falta vs pedido original
-- Apex corporativo EXPERIENCEBT (negro/plata) — sigue Flask en DO. **No cutover.**
-- `admin.` panel plataforma — sigue DO.
-- Mercado Pago / venta real.
-- Dump gafetes DO (sin llave SSH DO).
-- Rebuild API limpia (quitar overlay `entrypoint-clean.sh` en VPS).
-- Rotar credenciales seed (`admin@terror…` / `Terror.2026`).
+## A medias / falta
+- Cream hardcode `#fbf7f1`/`#f3ece2`/`#e6dccf` en orders, events, staff, channels, payouts, audit, settings/* (no tocados este turno).
+- Apex corporativo / `admin.` plataforma — **No cutover.**
+- MP + rotar passwords seed.
+- Hermano: `cursor/taquilla-terror-ux` en worktree taquilla-ux (paralelo).
 
 ## Siguiente
-1. Adam: hard refresh (Ctrl+Shift+R) en manager + taquilla; si queda naranja, captura de pantalla de esa vista.
-2. MP + rotar passwords.
-3. Corporativo / `admin.` solo cuando Adam pida cutover.
+1. Merge order sugerido: primero `cursor/manager-terror-ux`, luego `cursor/taquilla-terror-ux` (si hay), rebuild `pumpkin-admin` + deploy manager.
+2. Adam: hard refresh manager.terror…; capturar si queda naranja en órdenes/evento/staff.
+3. PR follow-up: remap cream modules secundarios a `var(--border|--surface-sunken)`.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
+apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; rotar secrets en commits

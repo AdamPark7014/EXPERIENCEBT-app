@@ -8,7 +8,12 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 };
 
-const DISMISS_KEY = 'pumpkin.admin.pwa.install.dismissed';
+function dismissStorageKey(): string {
+  if (typeof document !== 'undefined' && document.documentElement.getAttribute('data-brand') === 'terror') {
+    return 'terror.admin.pwa.install.dismissed';
+  }
+  return 'pumpkin.admin.pwa.install.dismissed';
+}
 
 export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
@@ -23,7 +28,7 @@ export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
         Boolean((navigator as Navigator & { standalone?: boolean }).standalone));
     setStandalone(isStandalone);
     if (isStandalone) return;
-    if (sessionStorage.getItem(DISMISS_KEY) === '1') return;
+    if (sessionStorage.getItem(dismissStorageKey()) === '1') return;
 
     const onBip = (e: Event) => {
       e.preventDefault();
@@ -60,7 +65,7 @@ export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
           type="button"
           className={styles.ghost}
           onClick={() => {
-            sessionStorage.setItem(DISMISS_KEY, '1');
+            sessionStorage.setItem(dismissStorageKey(), '1');
             setVisible(false);
           }}
         >

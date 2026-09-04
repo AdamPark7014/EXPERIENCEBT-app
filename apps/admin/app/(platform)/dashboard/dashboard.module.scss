@@ -100,6 +100,18 @@
 }
 
 :global(html[data-brand='terror']) .wrap {
+  --bl-surface: #f4f4f5;
+  --bl-surface-sunken: #ececef;
+  --bl-surface-hover: #e4e4e7;
+  --bl-surface-active: #d4d4d8;
+  --bl-elevated: #ffffff;
+  --bl-elevated-hover: #fafafa;
+  --bl-border: #d4d4d8;
+  --bl-border-subtle: #e4e4e7;
+  --bl-border-strong: #a1a1aa;
+  --bl-text-primary: #0a0a0a;
+  --bl-text-secondary: #52525b;
+  --bl-text-tertiary: #71717a;
   --bl-accent: #525252;
   --bl-accent-hover: #3f3f46;
   --bl-accent-active: #27272a;
@@ -108,8 +120,16 @@
   --bl-accent-text: #3f3f46;
   --bl-on-accent: #fafafa;
   --bl-info: #71717a;
+  --bl-warning: #71717a;
+  --bl-warning-subtle: #f4f4f5;
+  --bl-warning-border: #d4d4d8;
+  --bl-warning-text: #3f3f46;
   --bl-focus-ring: #a1a1aa;
+  --bl-viz-3: #a1a1aa;
+  --bl-viz-4: #71717a;
+  --bl-viz-8: #525252;
   --dash-accent: #525252;
+  --dash-warning: #71717a;
 }
 
 /* ---- Header --------------------------------------------------------------- */

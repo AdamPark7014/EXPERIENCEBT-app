@@ -1,5 +1,5 @@
 /* =============================================================================
-   TicketOS Admin Shell
+   Admin Shell
    Uses @boletera/ui semantic tokens (--bl-*) via data-theme.
    ============================================================================= */
 
@@ -15,9 +15,15 @@
   --shell-sidebar-muted: rgba(245, 239, 230, 0.48);
   --shell-sidebar-hover: rgba(255, 180, 84, 0.07);
   --shell-sidebar-border: rgba(255, 214, 170, 0.12);
+  --shell-sidebar-glow: rgba(255, 106, 19, 0.16);
   --shell-accent: var(--bl-accent, #ff6a13);
   --shell-accent-soft: rgba(255, 106, 19, 0.14);
   --shell-focus: var(--bl-focus-ring, #ff6a13);
+  /* Candle / fav: Pumpkin gold; terror remaps to plata. */
+  --shell-candle: #ffb454;
+  --shell-candle-border: rgba(255, 106, 19, 0.4);
+  --shell-fav: #fbbf24;
+  --shell-ink-soft: var(--shell-ink-soft);
 }
 
 :global(html[data-brand='terror']) .shell {
@@ -27,9 +33,14 @@
   --shell-sidebar-muted: rgba(244, 244, 245, 0.48);
   --shell-sidebar-hover: rgba(192, 192, 192, 0.1);
   --shell-sidebar-border: rgba(192, 192, 192, 0.16);
+  --shell-sidebar-glow: rgba(192, 192, 192, 0.14);
   --shell-accent: #71717a;
   --shell-accent-soft: rgba(113, 113, 122, 0.16);
   --shell-focus: #a1a1aa;
+  --shell-candle: #c0c0c0;
+  --shell-candle-border: rgba(192, 192, 192, 0.45);
+  --shell-fav: #e4e4e7;
+  --shell-ink-soft: #f4f4f5;
 }
 
 [data-theme='dark'] .shell {
@@ -64,7 +75,7 @@
   width: 268px;
   flex-shrink: 0;
   background:
-    radial-gradient(120% 22% at 0% 0%, rgba(255, 106, 19, 0.16), transparent 70%),
+    radial-gradient(120% 22% at 0% 0%, var(--shell-sidebar-glow), transparent 70%),
     var(--shell-sidebar-bg);
   color: var(--shell-sidebar-text);
   padding: 1rem 0.75rem;
@@ -155,7 +166,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #f5efe6;
+  color: var(--shell-ink-soft);
   flex-shrink: 0;
 
   svg {
@@ -169,7 +180,7 @@
   font-size: 0.8125rem;
   font-weight: 650;
   letter-spacing: 0.04em;
-  color: #f5efe6;
+  color: var(--shell-ink-soft);
 }
 
 .logoSub {
@@ -215,7 +226,7 @@
   cursor: pointer;
 
   &:hover {
-    color: #f5efe6;
+    color: var(--shell-ink-soft);
     background: var(--shell-sidebar-hover);
   }
 
@@ -252,7 +263,7 @@
   &:hover {
     border-color: rgba(255, 255, 255, 0.16);
     background: rgba(255, 255, 255, 0.06);
-    color: #f5efe6;
+    color: var(--shell-ink-soft);
   }
 
   &:focus-visible {
@@ -393,12 +404,12 @@
 
 .navItem:hover {
   background: var(--shell-sidebar-hover);
-  color: #f5efe6;
+  color: var(--shell-ink-soft);
 }
 
 .active {
   background: var(--shell-accent-soft);
-  color: #f5efe6;
+  color: var(--shell-ink-soft);
 
   &::before {
     content: '';
@@ -417,7 +428,7 @@
   }
 
   .navIcon {
-    color: #ffb454;
+    color: var(--shell-candle);
   }
 }
 
@@ -443,7 +454,7 @@
   }
 
   &:hover {
-    color: #fbbf24;
+    color: var(--shell-fav);
     background: var(--shell-sidebar-hover);
   }
 
@@ -455,7 +466,7 @@
 }
 
 .favBtnActive {
-  color: #fbbf24;
+  color: var(--shell-fav);
 }
 
 .navSubRow {
@@ -487,12 +498,12 @@
 
 .navSubItem:hover {
   background: var(--shell-sidebar-hover);
-  color: #f5efe6;
+  color: var(--shell-ink-soft);
 }
 
 .navSubActive {
   background: var(--shell-accent-soft);
-  color: #f5efe6;
+  color: var(--shell-ink-soft);
 }
 
 .navSubTag,
@@ -515,13 +526,13 @@
 }
 
 .navSubTag:hover {
-  color: #f5efe6;
+  color: var(--shell-ink-soft);
   border-color: rgba(255, 255, 255, 0.2);
 }
 
 .navSubTagActive {
-  color: #ffb454;
-  border-color: rgba(255, 106, 19, 0.4);
+  color: var(--shell-candle);
+  border-color: var(--shell-candle-border);
 }
 
 .navIcon {
@@ -566,7 +577,7 @@
   background: transparent;
   border: 1px solid transparent;
   border-radius: 8px;
-  color: #f5efe6;
+  color: var(--shell-ink-soft);
   cursor: pointer;
   text-align: left;
 
