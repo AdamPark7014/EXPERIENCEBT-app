@@ -1642,6 +1642,8 @@ export class AdminService {
     themeColor?: string;
     printHeader?: string;
     printTagline?: string;
+    heroMode?: string;
+    eventTemplate?: string;
     subdomain?: string;
     featureFlags?: Prisma.InputJsonValue;
   } {
@@ -1673,6 +1675,8 @@ export class AdminService {
     take('themeColor');
     take('printHeader');
     take('printTagline');
+    take('heroMode');
+    take('eventTemplate');
     if ('subdomain' in data && data.subdomain !== undefined) {
       patch.subdomain = data.subdomain;
     }
