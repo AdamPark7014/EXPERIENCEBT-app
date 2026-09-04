@@ -63,6 +63,7 @@ export class AuthService {
       email: user.email,
       role: user.role,
       organizationId: user.organizationId,
+      permissions: permissionsForRole(user.role),
       sid: session.id,
     };
     const accessToken = this.jwt.sign(payload, { expiresIn: '15m' });
@@ -90,6 +91,7 @@ export class AuthService {
         lastName: user.lastName,
         role: user.role,
         organizationId: user.organizationId,
+        permissions: permissionsForRole(user.role),
       },
     };
   }
@@ -211,6 +213,7 @@ export class AuthService {
       email: user.email,
       role: user.role,
       organizationId: user.organizationId,
+      permissions: permissionsForRole(user.role),
       sid: session.id,
     };
     const accessToken = this.jwt.sign(payload, { expiresIn: '15m' });
@@ -235,6 +238,7 @@ export class AuthService {
         lastName: user.lastName,
         role: user.role,
         organizationId: user.organizationId,
+        permissions: permissionsForRole(user.role),
       },
     };
   }
@@ -434,6 +438,7 @@ export class AuthService {
           email: user.email,
           role: user.role,
           organizationId: user.organizationId,
+          permissions: permissionsForRole(user.role),
           sid: session.id,
         },
         { expiresIn: '15m' },
@@ -447,6 +452,7 @@ export class AuthService {
         lastName: user.lastName,
         role: user.role,
         organizationId: user.organizationId,
+        permissions: permissionsForRole(user.role),
       },
     };
   }
