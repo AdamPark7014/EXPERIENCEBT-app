@@ -1,5 +1,7 @@
+const PUMPKIN_THEME_KEY = 'pumpkin.admin.theme';
+const TERROR_THEME_KEY = 'terror.admin.theme';
+
 const KEYS = {
-  theme: 'pumpkin.admin.theme',
   collapsed: 'ticketos.admin.nav.collapsed',
   favorites: 'ticketos.admin.nav.favorites',
   compact: 'ticketos.admin.nav.compact',
@@ -10,6 +12,16 @@ export type ThemePreference = 'light' | 'dark' | 'system';
 
 function canUseStorage(): boolean {
   return typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
+}
+
+function isTerrorBrand(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.documentElement.getAttribute('data-brand') === 'terror';
+}
+
+/** Theme key follows data-brand so terror never shares Pumpkin prefs chrome. */
+export function themeStorageKey(): string {
+  return isTerrorBrand() ? TERROR_THEME_KEY : PUMPKIN_THEME_KEY;
 }
 
 function readJsonArray(key: string): string[] {
@@ -32,14 +44,14 @@ function writeJsonArray(key: string, value: readonly string[]): void {
 
 export function readThemePreference(): ThemePreference {
   if (!canUseStorage()) return 'light';
-  const raw = window.localStorage.getItem(KEYS.theme);
+  const raw = window.localStorage.getItem(themeStorageKey());
   if (raw === 'light' || raw === 'dark' || raw === 'system') return raw;
   return 'light';
 }
 
 export function writeThemePreference(value: ThemePreference): void {
   if (!canUseStorage()) return;
-  window.localStorage.setItem(KEYS.theme, value);
+  window.localStorage.setItem(themeStorageKey(), value);
 }
 
 export function resolveTheme(preference: ThemePreference): 'light' | 'dark' {

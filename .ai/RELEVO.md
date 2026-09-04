@@ -5,20 +5,16 @@
 - **Rama:** main (merge en curso)
 
 ## 3 líneas
-Merge paralelo: corporate + domain-align + design-tokens B/N/plata ya en main.
-Conflictos solo RELEVO en tokens. Siguiente: manager/taquilla UX → buyer/storefront → resto.
+Merge paralelo: corporate → domain → tokens → manager-ux. Conflictos SCSS: preferir brands.scss (tokens) sobre remaps duplicados.
 
-## Hecho (este turno, parcial)
-- `feat/corporate-landing` (FF)
-- `cursor/domain-align-com-mx` (middleware preview-only + next.config .com.mx-first)
-- `cursor/design-tokens-bnplata` (brands.scss + data-brand)
+## Hecho (parcial)
+- corporate, domain-align, design-tokens, manager-terror-ux (globals/shell/dashboard = tokens foundation; page remaps cream→plata del manager)
 
 ## A medias
-- manager-terror-ux, taquilla-terror-ux, buyer-p0, storefront-ux, mp-checkout, deploy-iter, ia-panels, platform-admin, manager-ui-polish, nuevo-cliente-wizard
+taquilla, buyer-p0, storefront, mp, deploy, ia-panels, platform-admin, manager-ui-polish, nuevo-cliente
 
 ## Skip
-- `cursor/event-personalize` (WIP dirty, ahead=0)
-- `cursor/surface-brand-hydrate` (uncommitted surface-brand; tip = mismo que nuevo-cliente)
+event-personalize (WIP), surface-brand-hydrate uncommitted
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
+apex/admin DNS cutover; EVENTO-ELISA; nexara ACME

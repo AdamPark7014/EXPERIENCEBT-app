@@ -761,6 +761,124 @@
     border-right-color: #d4d4d8;
   }
 
+  .logoText,
+  .brandTitle,
+  .statCard strong,
+  .miniStat strong {
+    color: #0a0a0a;
+  }
+
+  .logoSub,
+  .badgeLive,
+  .brandKicker,
+  .brandCopy,
+  .statCard span,
+  .statCard small,
+  .miniStat span,
+  .features li,
+  .brandFooter {
+    color: #71717a;
+  }
+
+  .badgeLive,
+  .statCard,
+  .miniStat {
+    background: #ececef;
+    border-color: #d4d4d8;
+  }
+
+  .featDot {
+    background: #a1a1aa;
+  }
+
+  .panel {
+    background: #111111;
+  }
+
+  .logoTextDark,
+  .cardHeader h1,
+  .inputWrap input,
+  .eyeBtn:hover,
+  .forgot:hover,
+  .remember label,
+  .ssoBtn,
+  .footer a,
+  .linkBtn,
+  .submitLink {
+    color: #f4f4f5;
+  }
+
+  .logoSubDark,
+  .cardHeader p,
+  .field label,
+  .forgot,
+  .fieldHint,
+  .inputIcon,
+  .eyeBtn,
+  .divider,
+  .footer,
+  .passwordRules {
+    color: #a1a1aa;
+  }
+
+  .inputWrap input {
+    background: #0a0a0a;
+    border-color: rgba(192, 192, 192, 0.22);
+
+    &::placeholder {
+      color: #71717a;
+    }
+
+    &:hover:not(:disabled) {
+      border-color: rgba(192, 192, 192, 0.4);
+    }
+
+    &:focus {
+      border-color: #c0c0c0;
+      background: #111111;
+      box-shadow: 0 0 0 3px rgba(192, 192, 192, 0.12);
+    }
+  }
+
+  .remember {
+    color: #d4d4d8;
+
+    input[type='checkbox'] {
+      border-color: rgba(192, 192, 192, 0.35);
+      background: #111111;
+
+      &:checked {
+        background: #f4f4f5;
+        border-color: #f4f4f5;
+
+        &::after {
+          border-color: #0a0a0a;
+        }
+      }
+    }
+  }
+
+  .spinner,
+  .spinnerDark {
+    border-color: rgba(192, 192, 192, 0.2);
+    border-top-color: #f4f4f5;
+  }
+
+  .divider::before,
+  .divider::after {
+    background: rgba(192, 192, 192, 0.22);
+  }
+
+  .ssoBtn {
+    background: #0a0a0a;
+    border-color: rgba(192, 192, 192, 0.22);
+
+    &:hover:not(:disabled) {
+      background: #18181b;
+      border-color: rgba(192, 192, 192, 0.4);
+    }
+  }
+
   .submit {
     color: #0a0a0a;
     background: linear-gradient(180deg, #e8e8e8, #c0c0c0 55%, #a8a8a8);
@@ -771,8 +889,9 @@
     }
   }
 
-  .footer a {
-    color: #e4e4e7;
+  .submitLink {
+    color: #0a0a0a;
+    background: #f4f4f5;
   }
 }
 

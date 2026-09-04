@@ -22,7 +22,7 @@ export type NavGroupDef = {
 };
 
 /**
- * Catálogo de navegación de Pumpkin Zone.
+ * Catálogo de navegación del panel de evento.
  *
  * Evento único, admisión general, un solo precio: fuera mapas, series,
  * reventa, membresías, CRM, pricing dinámico y demás módulos de plataforma.
@@ -46,7 +46,7 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/events',
         label: 'Evento',
         icon: 'events',
-        keywords: ['pumpkin zone', 'fechas', 'boletos', 'inventario'],
+        keywords: ['casa del terror', 'pumpkin zone', 'fechas', 'boletos', 'inventario'],
         match: 'events',
       },
       {
