@@ -347,6 +347,14 @@ export const TicketStatus: {
 export type TicketStatus = (typeof TicketStatus)[keyof typeof TicketStatus]
 
 
+export const ScanDirection: {
+  ENTRY: 'ENTRY',
+  EXIT: 'EXIT'
+};
+
+export type ScanDirection = (typeof ScanDirection)[keyof typeof ScanDirection]
+
+
 export const OrderStatus: {
   PENDING: 'PENDING',
   COMPLETED: 'COMPLETED',
@@ -674,6 +682,10 @@ export const SalePhaseStatus: typeof $Enums.SalePhaseStatus
 export type TicketStatus = $Enums.TicketStatus
 
 export const TicketStatus: typeof $Enums.TicketStatus
+
+export type ScanDirection = $Enums.ScanDirection
+
+export const ScanDirection: typeof $Enums.ScanDirection
 
 export type OrderStatus = $Enums.OrderStatus
 
@@ -19119,6 +19131,7 @@ export namespace Prisma {
     zoneId: string | null
     scannedBy: string | null
     channel: $Enums.SalesChannel | null
+    direction: $Enums.ScanDirection | null
     success: boolean | null
     reason: string | null
     scannedAt: Date | null
@@ -19130,6 +19143,7 @@ export namespace Prisma {
     zoneId: string | null
     scannedBy: string | null
     channel: $Enums.SalesChannel | null
+    direction: $Enums.ScanDirection | null
     success: boolean | null
     reason: string | null
     scannedAt: Date | null
@@ -19141,6 +19155,7 @@ export namespace Prisma {
     zoneId: number
     scannedBy: number
     channel: number
+    direction: number
     success: number
     reason: number
     scannedAt: number
@@ -19154,6 +19169,7 @@ export namespace Prisma {
     zoneId?: true
     scannedBy?: true
     channel?: true
+    direction?: true
     success?: true
     reason?: true
     scannedAt?: true
@@ -19165,6 +19181,7 @@ export namespace Prisma {
     zoneId?: true
     scannedBy?: true
     channel?: true
+    direction?: true
     success?: true
     reason?: true
     scannedAt?: true
@@ -19176,6 +19193,7 @@ export namespace Prisma {
     zoneId?: true
     scannedBy?: true
     channel?: true
+    direction?: true
     success?: true
     reason?: true
     scannedAt?: true
@@ -19260,6 +19278,7 @@ export namespace Prisma {
     zoneId: string | null
     scannedBy: string
     channel: $Enums.SalesChannel
+    direction: $Enums.ScanDirection | null
     success: boolean
     reason: string | null
     scannedAt: Date
@@ -19288,6 +19307,7 @@ export namespace Prisma {
     zoneId?: boolean
     scannedBy?: boolean
     channel?: boolean
+    direction?: boolean
     success?: boolean
     reason?: boolean
     scannedAt?: boolean
@@ -19301,6 +19321,7 @@ export namespace Prisma {
     zoneId?: boolean
     scannedBy?: boolean
     channel?: boolean
+    direction?: boolean
     success?: boolean
     reason?: boolean
     scannedAt?: boolean
@@ -19314,6 +19335,7 @@ export namespace Prisma {
     zoneId?: boolean
     scannedBy?: boolean
     channel?: boolean
+    direction?: boolean
     success?: boolean
     reason?: boolean
     scannedAt?: boolean
@@ -19327,12 +19349,13 @@ export namespace Prisma {
     zoneId?: boolean
     scannedBy?: boolean
     channel?: boolean
+    direction?: boolean
     success?: boolean
     reason?: boolean
     scannedAt?: boolean
   }
 
-  export type TicketScanOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "ticketId" | "zoneId" | "scannedBy" | "channel" | "success" | "reason" | "scannedAt", ExtArgs["result"]["ticketScan"]>
+  export type TicketScanOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "ticketId" | "zoneId" | "scannedBy" | "channel" | "direction" | "success" | "reason" | "scannedAt", ExtArgs["result"]["ticketScan"]>
   export type TicketScanInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     ticket?: boolean | TicketDefaultArgs<ExtArgs>
     zone?: boolean | TicketScan$zoneArgs<ExtArgs>
@@ -19358,6 +19381,10 @@ export namespace Prisma {
       zoneId: string | null
       scannedBy: string
       channel: $Enums.SalesChannel
+      /**
+       * ENTRY/EXIT attempted at the gate (null only on legacy rows before this column).
+       */
+      direction: $Enums.ScanDirection | null
       success: boolean
       reason: string | null
       scannedAt: Date
@@ -19791,6 +19818,7 @@ export namespace Prisma {
     readonly zoneId: FieldRef<"TicketScan", 'String'>
     readonly scannedBy: FieldRef<"TicketScan", 'String'>
     readonly channel: FieldRef<"TicketScan", 'SalesChannel'>
+    readonly direction: FieldRef<"TicketScan", 'ScanDirection'>
     readonly success: FieldRef<"TicketScan", 'Boolean'>
     readonly reason: FieldRef<"TicketScan", 'String'>
     readonly scannedAt: FieldRef<"TicketScan", 'DateTime'>
@@ -30519,6 +30547,7 @@ export namespace Prisma {
     isResale: boolean | null
     originalPrice: Decimal | null
     resalePrice: Decimal | null
+    currentlyInside: boolean | null
     checkedInAt: Date | null
     usedAt: Date | null
     createdAt: Date | null
@@ -30541,6 +30570,7 @@ export namespace Prisma {
     isResale: boolean | null
     originalPrice: Decimal | null
     resalePrice: Decimal | null
+    currentlyInside: boolean | null
     checkedInAt: Date | null
     usedAt: Date | null
     createdAt: Date | null
@@ -30563,6 +30593,7 @@ export namespace Prisma {
     isResale: number
     originalPrice: number
     resalePrice: number
+    currentlyInside: number
     checkedInAt: number
     usedAt: number
     createdAt: number
@@ -30597,6 +30628,7 @@ export namespace Prisma {
     isResale?: true
     originalPrice?: true
     resalePrice?: true
+    currentlyInside?: true
     checkedInAt?: true
     usedAt?: true
     createdAt?: true
@@ -30619,6 +30651,7 @@ export namespace Prisma {
     isResale?: true
     originalPrice?: true
     resalePrice?: true
+    currentlyInside?: true
     checkedInAt?: true
     usedAt?: true
     createdAt?: true
@@ -30641,6 +30674,7 @@ export namespace Prisma {
     isResale?: true
     originalPrice?: true
     resalePrice?: true
+    currentlyInside?: true
     checkedInAt?: true
     usedAt?: true
     createdAt?: true
@@ -30750,6 +30784,7 @@ export namespace Prisma {
     isResale: boolean
     originalPrice: Decimal | null
     resalePrice: Decimal | null
+    currentlyInside: boolean
     checkedInAt: Date | null
     usedAt: Date | null
     createdAt: Date
@@ -30791,6 +30826,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: boolean
     resalePrice?: boolean
+    currentlyInside?: boolean
     checkedInAt?: boolean
     usedAt?: boolean
     createdAt?: boolean
@@ -30822,6 +30858,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: boolean
     resalePrice?: boolean
+    currentlyInside?: boolean
     checkedInAt?: boolean
     usedAt?: boolean
     createdAt?: boolean
@@ -30848,6 +30885,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: boolean
     resalePrice?: boolean
+    currentlyInside?: boolean
     checkedInAt?: boolean
     usedAt?: boolean
     createdAt?: boolean
@@ -30874,13 +30912,14 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: boolean
     resalePrice?: boolean
+    currentlyInside?: boolean
     checkedInAt?: boolean
     usedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type TicketOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "code" | "eventId" | "offerId" | "status" | "orderItemId" | "buyerName" | "buyerEmail" | "seatId" | "seatNumber" | "row" | "section" | "isResale" | "originalPrice" | "resalePrice" | "checkedInAt" | "usedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["ticket"]>
+  export type TicketOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "code" | "eventId" | "offerId" | "status" | "orderItemId" | "buyerName" | "buyerEmail" | "seatId" | "seatNumber" | "row" | "section" | "isResale" | "originalPrice" | "resalePrice" | "currentlyInside" | "checkedInAt" | "usedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["ticket"]>
   export type TicketInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     event?: boolean | EventDefaultArgs<ExtArgs>
     offer?: boolean | OfferDefaultArgs<ExtArgs>
@@ -30933,6 +30972,7 @@ export namespace Prisma {
       isResale: boolean
       originalPrice: Prisma.Decimal | null
       resalePrice: Prisma.Decimal | null
+      currentlyInside: boolean
       checkedInAt: Date | null
       usedAt: Date | null
       createdAt: Date
@@ -31383,6 +31423,7 @@ export namespace Prisma {
     readonly isResale: FieldRef<"Ticket", 'Boolean'>
     readonly originalPrice: FieldRef<"Ticket", 'Decimal'>
     readonly resalePrice: FieldRef<"Ticket", 'Decimal'>
+    readonly currentlyInside: FieldRef<"Ticket", 'Boolean'>
     readonly checkedInAt: FieldRef<"Ticket", 'DateTime'>
     readonly usedAt: FieldRef<"Ticket", 'DateTime'>
     readonly createdAt: FieldRef<"Ticket", 'DateTime'>
@@ -63419,6 +63460,7 @@ export namespace Prisma {
     zoneId: 'zoneId',
     scannedBy: 'scannedBy',
     channel: 'channel',
+    direction: 'direction',
     success: 'success',
     reason: 'reason',
     scannedAt: 'scannedAt'
@@ -63626,6 +63668,7 @@ export namespace Prisma {
     isResale: 'isResale',
     originalPrice: 'originalPrice',
     resalePrice: 'resalePrice',
+    currentlyInside: 'currentlyInside',
     checkedInAt: 'checkedInAt',
     usedAt: 'usedAt',
     createdAt: 'createdAt',
@@ -64318,6 +64361,20 @@ export namespace Prisma {
    * Reference to a field of type 'HoldStatus[]'
    */
   export type ListEnumHoldStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'HoldStatus[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'ScanDirection'
+   */
+  export type EnumScanDirectionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ScanDirection'>
+    
+
+
+  /**
+   * Reference to a field of type 'ScanDirection[]'
+   */
+  export type ListEnumScanDirectionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ScanDirection[]'>
     
 
 
@@ -65779,6 +65836,7 @@ export namespace Prisma {
     zoneId?: StringNullableFilter<"TicketScan"> | string | null
     scannedBy?: StringFilter<"TicketScan"> | string
     channel?: EnumSalesChannelFilter<"TicketScan"> | $Enums.SalesChannel
+    direction?: EnumScanDirectionNullableFilter<"TicketScan"> | $Enums.ScanDirection | null
     success?: BoolFilter<"TicketScan"> | boolean
     reason?: StringNullableFilter<"TicketScan"> | string | null
     scannedAt?: DateTimeFilter<"TicketScan"> | Date | string
@@ -65792,6 +65850,7 @@ export namespace Prisma {
     zoneId?: SortOrderInput | SortOrder
     scannedBy?: SortOrder
     channel?: SortOrder
+    direction?: SortOrderInput | SortOrder
     success?: SortOrder
     reason?: SortOrderInput | SortOrder
     scannedAt?: SortOrder
@@ -65808,6 +65867,7 @@ export namespace Prisma {
     zoneId?: StringNullableFilter<"TicketScan"> | string | null
     scannedBy?: StringFilter<"TicketScan"> | string
     channel?: EnumSalesChannelFilter<"TicketScan"> | $Enums.SalesChannel
+    direction?: EnumScanDirectionNullableFilter<"TicketScan"> | $Enums.ScanDirection | null
     success?: BoolFilter<"TicketScan"> | boolean
     reason?: StringNullableFilter<"TicketScan"> | string | null
     scannedAt?: DateTimeFilter<"TicketScan"> | Date | string
@@ -65821,6 +65881,7 @@ export namespace Prisma {
     zoneId?: SortOrderInput | SortOrder
     scannedBy?: SortOrder
     channel?: SortOrder
+    direction?: SortOrderInput | SortOrder
     success?: SortOrder
     reason?: SortOrderInput | SortOrder
     scannedAt?: SortOrder
@@ -65838,6 +65899,7 @@ export namespace Prisma {
     zoneId?: StringNullableWithAggregatesFilter<"TicketScan"> | string | null
     scannedBy?: StringWithAggregatesFilter<"TicketScan"> | string
     channel?: EnumSalesChannelWithAggregatesFilter<"TicketScan"> | $Enums.SalesChannel
+    direction?: EnumScanDirectionNullableWithAggregatesFilter<"TicketScan"> | $Enums.ScanDirection | null
     success?: BoolWithAggregatesFilter<"TicketScan"> | boolean
     reason?: StringNullableWithAggregatesFilter<"TicketScan"> | string | null
     scannedAt?: DateTimeWithAggregatesFilter<"TicketScan"> | Date | string
@@ -66834,6 +66896,7 @@ export namespace Prisma {
     isResale?: BoolFilter<"Ticket"> | boolean
     originalPrice?: DecimalNullableFilter<"Ticket"> | Decimal | DecimalJsLike | number | string | null
     resalePrice?: DecimalNullableFilter<"Ticket"> | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFilter<"Ticket"> | boolean
     checkedInAt?: DateTimeNullableFilter<"Ticket"> | Date | string | null
     usedAt?: DateTimeNullableFilter<"Ticket"> | Date | string | null
     createdAt?: DateTimeFilter<"Ticket"> | Date | string
@@ -66864,6 +66927,7 @@ export namespace Prisma {
     isResale?: SortOrder
     originalPrice?: SortOrderInput | SortOrder
     resalePrice?: SortOrderInput | SortOrder
+    currentlyInside?: SortOrder
     checkedInAt?: SortOrderInput | SortOrder
     usedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -66898,6 +66962,7 @@ export namespace Prisma {
     isResale?: BoolFilter<"Ticket"> | boolean
     originalPrice?: DecimalNullableFilter<"Ticket"> | Decimal | DecimalJsLike | number | string | null
     resalePrice?: DecimalNullableFilter<"Ticket"> | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFilter<"Ticket"> | boolean
     checkedInAt?: DateTimeNullableFilter<"Ticket"> | Date | string | null
     usedAt?: DateTimeNullableFilter<"Ticket"> | Date | string | null
     createdAt?: DateTimeFilter<"Ticket"> | Date | string
@@ -66928,6 +66993,7 @@ export namespace Prisma {
     isResale?: SortOrder
     originalPrice?: SortOrderInput | SortOrder
     resalePrice?: SortOrderInput | SortOrder
+    currentlyInside?: SortOrder
     checkedInAt?: SortOrderInput | SortOrder
     usedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -66958,6 +67024,7 @@ export namespace Prisma {
     isResale?: BoolWithAggregatesFilter<"Ticket"> | boolean
     originalPrice?: DecimalNullableWithAggregatesFilter<"Ticket"> | Decimal | DecimalJsLike | number | string | null
     resalePrice?: DecimalNullableWithAggregatesFilter<"Ticket"> | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolWithAggregatesFilter<"Ticket"> | boolean
     checkedInAt?: DateTimeNullableWithAggregatesFilter<"Ticket"> | Date | string | null
     usedAt?: DateTimeNullableWithAggregatesFilter<"Ticket"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Ticket"> | Date | string
@@ -70663,6 +70730,7 @@ export namespace Prisma {
     id?: string
     scannedBy: string
     channel: $Enums.SalesChannel
+    direction?: $Enums.ScanDirection | null
     success: boolean
     reason?: string | null
     scannedAt?: Date | string
@@ -70676,6 +70744,7 @@ export namespace Prisma {
     zoneId?: string | null
     scannedBy: string
     channel: $Enums.SalesChannel
+    direction?: $Enums.ScanDirection | null
     success: boolean
     reason?: string | null
     scannedAt?: Date | string
@@ -70685,6 +70754,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     scannedBy?: StringFieldUpdateOperationsInput | string
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
+    direction?: NullableEnumScanDirectionFieldUpdateOperationsInput | $Enums.ScanDirection | null
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -70698,6 +70768,7 @@ export namespace Prisma {
     zoneId?: NullableStringFieldUpdateOperationsInput | string | null
     scannedBy?: StringFieldUpdateOperationsInput | string
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
+    direction?: NullableEnumScanDirectionFieldUpdateOperationsInput | $Enums.ScanDirection | null
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -70709,6 +70780,7 @@ export namespace Prisma {
     zoneId?: string | null
     scannedBy: string
     channel: $Enums.SalesChannel
+    direction?: $Enums.ScanDirection | null
     success: boolean
     reason?: string | null
     scannedAt?: Date | string
@@ -70718,6 +70790,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     scannedBy?: StringFieldUpdateOperationsInput | string
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
+    direction?: NullableEnumScanDirectionFieldUpdateOperationsInput | $Enums.ScanDirection | null
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -70729,6 +70802,7 @@ export namespace Prisma {
     zoneId?: NullableStringFieldUpdateOperationsInput | string | null
     scannedBy?: StringFieldUpdateOperationsInput | string
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
+    direction?: NullableEnumScanDirectionFieldUpdateOperationsInput | $Enums.ScanDirection | null
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -71911,6 +71985,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -71941,6 +72016,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -71963,6 +72039,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -71993,6 +72070,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -72019,6 +72097,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -72037,6 +72116,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -72059,6 +72139,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -76112,6 +76193,13 @@ export namespace Prisma {
     _max?: NestedIntNullableFilter<$PrismaModel>
   }
 
+  export type EnumScanDirectionNullableFilter<$PrismaModel = never> = {
+    equals?: $Enums.ScanDirection | EnumScanDirectionFieldRefInput<$PrismaModel> | null
+    in?: $Enums.ScanDirection[] | ListEnumScanDirectionFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.ScanDirection[] | ListEnumScanDirectionFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumScanDirectionNullableFilter<$PrismaModel> | $Enums.ScanDirection | null
+  }
+
   export type TicketScalarRelationFilter = {
     is?: TicketWhereInput
     isNot?: TicketWhereInput
@@ -76128,6 +76216,7 @@ export namespace Prisma {
     zoneId?: SortOrder
     scannedBy?: SortOrder
     channel?: SortOrder
+    direction?: SortOrder
     success?: SortOrder
     reason?: SortOrder
     scannedAt?: SortOrder
@@ -76139,6 +76228,7 @@ export namespace Prisma {
     zoneId?: SortOrder
     scannedBy?: SortOrder
     channel?: SortOrder
+    direction?: SortOrder
     success?: SortOrder
     reason?: SortOrder
     scannedAt?: SortOrder
@@ -76150,9 +76240,20 @@ export namespace Prisma {
     zoneId?: SortOrder
     scannedBy?: SortOrder
     channel?: SortOrder
+    direction?: SortOrder
     success?: SortOrder
     reason?: SortOrder
     scannedAt?: SortOrder
+  }
+
+  export type EnumScanDirectionNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ScanDirection | EnumScanDirectionFieldRefInput<$PrismaModel> | null
+    in?: $Enums.ScanDirection[] | ListEnumScanDirectionFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.ScanDirection[] | ListEnumScanDirectionFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumScanDirectionNullableWithAggregatesFilter<$PrismaModel> | $Enums.ScanDirection | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedEnumScanDirectionNullableFilter<$PrismaModel>
+    _max?: NestedEnumScanDirectionNullableFilter<$PrismaModel>
   }
 
   export type EnumPaymentGatewayFilter<$PrismaModel = never> = {
@@ -77062,6 +77163,7 @@ export namespace Prisma {
     isResale?: SortOrder
     originalPrice?: SortOrder
     resalePrice?: SortOrder
+    currentlyInside?: SortOrder
     checkedInAt?: SortOrder
     usedAt?: SortOrder
     createdAt?: SortOrder
@@ -77089,6 +77191,7 @@ export namespace Prisma {
     isResale?: SortOrder
     originalPrice?: SortOrder
     resalePrice?: SortOrder
+    currentlyInside?: SortOrder
     checkedInAt?: SortOrder
     usedAt?: SortOrder
     createdAt?: SortOrder
@@ -77111,6 +77214,7 @@ export namespace Prisma {
     isResale?: SortOrder
     originalPrice?: SortOrder
     resalePrice?: SortOrder
+    currentlyInside?: SortOrder
     checkedInAt?: SortOrder
     usedAt?: SortOrder
     createdAt?: SortOrder
@@ -80288,6 +80392,10 @@ export namespace Prisma {
     connect?: AccessZoneWhereUniqueInput
   }
 
+  export type NullableEnumScanDirectionFieldUpdateOperationsInput = {
+    set?: $Enums.ScanDirection | null
+  }
+
   export type TicketUpdateOneRequiredWithoutScansNestedInput = {
     create?: XOR<TicketCreateWithoutScansInput, TicketUncheckedCreateWithoutScansInput>
     connectOrCreate?: TicketCreateOrConnectWithoutScansInput
@@ -83016,6 +83124,23 @@ export namespace Prisma {
     _sum?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedIntNullableFilter<$PrismaModel>
     _max?: NestedIntNullableFilter<$PrismaModel>
+  }
+
+  export type NestedEnumScanDirectionNullableFilter<$PrismaModel = never> = {
+    equals?: $Enums.ScanDirection | EnumScanDirectionFieldRefInput<$PrismaModel> | null
+    in?: $Enums.ScanDirection[] | ListEnumScanDirectionFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.ScanDirection[] | ListEnumScanDirectionFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumScanDirectionNullableFilter<$PrismaModel> | $Enums.ScanDirection | null
+  }
+
+  export type NestedEnumScanDirectionNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ScanDirection | EnumScanDirectionFieldRefInput<$PrismaModel> | null
+    in?: $Enums.ScanDirection[] | ListEnumScanDirectionFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.ScanDirection[] | ListEnumScanDirectionFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumScanDirectionNullableWithAggregatesFilter<$PrismaModel> | $Enums.ScanDirection | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedEnumScanDirectionNullableFilter<$PrismaModel>
+    _max?: NestedEnumScanDirectionNullableFilter<$PrismaModel>
   }
 
   export type NestedEnumPaymentGatewayFilter<$PrismaModel = never> = {
@@ -86041,6 +86166,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -86069,6 +86195,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -86228,6 +86355,7 @@ export namespace Prisma {
     isResale?: BoolFilter<"Ticket"> | boolean
     originalPrice?: DecimalNullableFilter<"Ticket"> | Decimal | DecimalJsLike | number | string | null
     resalePrice?: DecimalNullableFilter<"Ticket"> | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFilter<"Ticket"> | boolean
     checkedInAt?: DateTimeNullableFilter<"Ticket"> | Date | string | null
     usedAt?: DateTimeNullableFilter<"Ticket"> | Date | string | null
     createdAt?: DateTimeFilter<"Ticket"> | Date | string
@@ -87194,6 +87322,7 @@ export namespace Prisma {
     id?: string
     scannedBy: string
     channel: $Enums.SalesChannel
+    direction?: $Enums.ScanDirection | null
     success: boolean
     reason?: string | null
     scannedAt?: Date | string
@@ -87205,6 +87334,7 @@ export namespace Prisma {
     ticketId: string
     scannedBy: string
     channel: $Enums.SalesChannel
+    direction?: $Enums.ScanDirection | null
     success: boolean
     reason?: string | null
     scannedAt?: Date | string
@@ -87320,6 +87450,7 @@ export namespace Prisma {
     zoneId?: StringNullableFilter<"TicketScan"> | string | null
     scannedBy?: StringFilter<"TicketScan"> | string
     channel?: EnumSalesChannelFilter<"TicketScan"> | $Enums.SalesChannel
+    direction?: EnumScanDirectionNullableFilter<"TicketScan"> | $Enums.ScanDirection | null
     success?: BoolFilter<"TicketScan"> | boolean
     reason?: StringNullableFilter<"TicketScan"> | string | null
     scannedAt?: DateTimeFilter<"TicketScan"> | Date | string
@@ -87337,6 +87468,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -87366,6 +87498,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -87426,6 +87559,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -87455,6 +87589,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -87778,6 +87913,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -87806,6 +87942,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -89750,6 +89887,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -89778,6 +89916,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -90425,6 +90564,7 @@ export namespace Prisma {
     id?: string
     scannedBy: string
     channel: $Enums.SalesChannel
+    direction?: $Enums.ScanDirection | null
     success: boolean
     reason?: string | null
     scannedAt?: Date | string
@@ -90436,6 +90576,7 @@ export namespace Prisma {
     zoneId?: string | null
     scannedBy: string
     channel: $Enums.SalesChannel
+    direction?: $Enums.ScanDirection | null
     success: boolean
     reason?: string | null
     scannedAt?: Date | string
@@ -91992,6 +92133,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -92020,6 +92162,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -93490,6 +93633,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -93519,6 +93663,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -93588,6 +93733,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -93617,6 +93763,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -94399,6 +94546,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -94428,6 +94576,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -94732,6 +94881,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -94761,6 +94911,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -95947,6 +96098,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -95976,6 +96128,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -96013,6 +96166,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -96042,6 +96196,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -99442,6 +99597,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -99475,6 +99631,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -99503,6 +99660,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -99528,6 +99686,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -99584,6 +99743,7 @@ export namespace Prisma {
     ticketId: string
     scannedBy: string
     channel: $Enums.SalesChannel
+    direction?: $Enums.ScanDirection | null
     success: boolean
     reason?: string | null
     scannedAt?: Date | string
@@ -99593,6 +99753,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     scannedBy?: StringFieldUpdateOperationsInput | string
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
+    direction?: NullableEnumScanDirectionFieldUpdateOperationsInput | $Enums.ScanDirection | null
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -99604,6 +99765,7 @@ export namespace Prisma {
     ticketId?: StringFieldUpdateOperationsInput | string
     scannedBy?: StringFieldUpdateOperationsInput | string
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
+    direction?: NullableEnumScanDirectionFieldUpdateOperationsInput | $Enums.ScanDirection | null
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -99614,6 +99776,7 @@ export namespace Prisma {
     ticketId?: StringFieldUpdateOperationsInput | string
     scannedBy?: StringFieldUpdateOperationsInput | string
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
+    direction?: NullableEnumScanDirectionFieldUpdateOperationsInput | $Enums.ScanDirection | null
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -99657,6 +99820,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -99876,6 +100040,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -99904,6 +100069,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -99929,6 +100095,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -100542,6 +100709,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -100583,6 +100751,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -100611,6 +100780,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -100636,6 +100806,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -100751,6 +100922,7 @@ export namespace Prisma {
     zoneId?: string | null
     scannedBy: string
     channel: $Enums.SalesChannel
+    direction?: $Enums.ScanDirection | null
     success: boolean
     reason?: string | null
     scannedAt?: Date | string
@@ -100859,6 +101031,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     scannedBy?: StringFieldUpdateOperationsInput | string
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
+    direction?: NullableEnumScanDirectionFieldUpdateOperationsInput | $Enums.ScanDirection | null
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -100870,6 +101043,7 @@ export namespace Prisma {
     zoneId?: NullableStringFieldUpdateOperationsInput | string | null
     scannedBy?: StringFieldUpdateOperationsInput | string
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
+    direction?: NullableEnumScanDirectionFieldUpdateOperationsInput | $Enums.ScanDirection | null
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -100880,6 +101054,7 @@ export namespace Prisma {
     zoneId?: NullableStringFieldUpdateOperationsInput | string | null
     scannedBy?: StringFieldUpdateOperationsInput | string
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
+    direction?: NullableEnumScanDirectionFieldUpdateOperationsInput | $Enums.ScanDirection | null
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -101174,6 +101349,7 @@ export namespace Prisma {
     isResale?: boolean
     originalPrice?: Decimal | DecimalJsLike | number | string | null
     resalePrice?: Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: boolean
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
     createdAt?: Date | string
@@ -101192,6 +101368,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -101220,6 +101397,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -101245,6 +101423,7 @@ export namespace Prisma {
     isResale?: BoolFieldUpdateOperationsInput | boolean
     originalPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    currentlyInside?: BoolFieldUpdateOperationsInput | boolean
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string

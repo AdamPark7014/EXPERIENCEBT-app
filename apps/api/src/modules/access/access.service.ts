@@ -5,13 +5,20 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, TicketStatus, TransferStatus, UserRole } from '@prisma/client';
+import { Prisma, ScanDirection, TicketStatus, TransferStatus, UserRole } from '@prisma/client';
 import type { SalesChannel } from '@prisma/client';
 import { buildQrPayload, verifyTicketSignature } from '@boletera/crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
 import { requireJwtSecret } from '../auth/jwt-secret';
+import {
+  canAdmitEntry,
+  canAdmitExit,
+  entryDenialFor,
+  exitDenialFor,
+  type ScanDirection as GateDirection,
+} from './access-presence';
 
 const SCAN_ACTION = 'ticket.scan';
 const SCAN_DENIED_ACTION = 'ticket.scan.denied';
@@ -33,8 +40,8 @@ export interface ScanTicketCommand {
   zoneId?: string;
   /** Station label supplied by the client; never used as an identity. */
   station?: string;
-  /** ENTRY admits (SOLD→USED). EXIT checks out (USED→SOLD) so the ticket can re-enter. */
-  direction?: 'ENTRY' | 'EXIT';
+  /** ENTRY admits (outside→inside). EXIT checks out so the same QR can re-enter. */
+  direction?: GateDirection;
   channel: SalesChannel;
   scannedByUserId: string;
   idempotencyKey?: string;
@@ -44,7 +51,7 @@ export interface ScanTicketCommand {
 
 export interface ScanTicketResult {
   success: true;
-  direction: 'ENTRY' | 'EXIT';
+  direction: GateDirection;
   ticket: {
     code: string;
     section: string | null;
@@ -65,6 +72,7 @@ const ticketSelection = {
   id: true,
   code: true,
   status: true,
+  currentlyInside: true,
   eventId: true,
   section: true,
   row: true,
@@ -91,21 +99,21 @@ export class AccessService {
   ) {}
 
   async scanTicket(command: ScanTicketCommand): Promise<ScanTicketResult> {
-    const direction = command.direction === 'EXIT' ? 'EXIT' : 'ENTRY';
+    const direction: GateDirection = command.direction === 'EXIT' ? 'EXIT' : 'ENTRY';
     const envelope = command.qrPayload ? this.parseQrPayload(command.qrPayload) : undefined;
     if (!envelope && !command.ticketCode) {
-      throw new BadRequestException('ticketCode or qrPayload is required');
+      throw new BadRequestException('Se requiere ticketCode o qrPayload');
     }
 
     const ticket = await this.findScannableTicket(envelope?.ticketId, command.ticketCode);
     if (!ticket) {
-      await this.auditDenial(command, undefined, undefined, 'Ticket not found');
-      throw new NotFoundException('Ticket not found');
+      await this.auditDenial(command, undefined, undefined, 'Ticket not found', direction);
+      throw new NotFoundException('Boleto no encontrado');
     }
     this.tenant.assertOrganization(ticket.event.organizationId);
 
     if (envelope) {
-      await this.verifyQrEnvelope(envelope, ticket, command);
+      await this.verifyQrEnvelope(envelope, ticket, command, direction);
     }
     const zoneId = await this.resolveZone(ticket, command.zoneId);
 
@@ -120,43 +128,38 @@ export class AccessService {
     return this.admitTicket(ticket, command, zoneId);
   }
 
-  /** Gate entry: SOLD → USED. Second entry without EXIT is rejected. */
+  /**
+   * Gate ENTRY: only if never entered or last successful scan was EXIT
+   * (`currentlyInside` false / SOLD). Sets USED + currentlyInside.
+   */
   private async admitTicket(
     ticket: ScannableTicket,
     command: ScanTicketCommand,
     zoneId: string | undefined,
   ): Promise<ScanTicketResult> {
-    if (ticket.status === TicketStatus.USED) {
-      await this.rejectScan(
-        ticket,
-        command,
-        zoneId,
-        'Already used',
-        'Boleto ya usado — escanea salida para permitir reingreso',
-      );
-    }
-    if (ticket.status !== TicketStatus.SOLD) {
-      await this.rejectScan(
-        ticket,
-        command,
-        zoneId,
-        `Invalid status: ${ticket.status}`,
-        'Ticket not valid for entry',
-      );
+    if (!canAdmitEntry(ticket)) {
+      const denial = entryDenialFor(ticket);
+      await this.rejectScan(ticket, command, zoneId, 'ENTRY', denial.reason, denial.message);
     }
 
     const admittedAt = new Date();
     const admission = await this.prisma.ticket.updateMany({
-      where: { id: ticket.id, status: TicketStatus.SOLD },
-      data: { status: TicketStatus.USED, usedAt: admittedAt, checkedInAt: admittedAt },
+      where: { id: ticket.id, currentlyInside: false, status: TicketStatus.SOLD },
+      data: {
+        currentlyInside: true,
+        status: TicketStatus.USED,
+        usedAt: admittedAt,
+        checkedInAt: admittedAt,
+      },
     });
     if (admission.count === 0) {
       await this.rejectScan(
         ticket,
         command,
         zoneId,
+        'ENTRY',
         'Concurrent scan lost the admission race',
-        'Ticket already scanned',
+        ENTRY_RACE_ES,
       );
     }
 
@@ -171,6 +174,7 @@ export class AccessService {
       userAgent: command.userAgent,
       metadata: {
         direction: 'ENTRY',
+        currentlyInside: true,
         zoneId,
         channel: command.channel,
         station: command.station,
@@ -182,42 +186,35 @@ export class AccessService {
     return this.buildResult(ticket, 'ENTRY');
   }
 
-  /** Gate exit: USED → SOLD so the same QR can enter again later. */
+  /** Gate EXIT: only after ENTRY. Clears presence and returns ticket to SOLD for re-entry. */
   private async checkoutTicket(
     ticket: ScannableTicket,
     command: ScanTicketCommand,
     zoneId: string | undefined,
   ): Promise<ScanTicketResult> {
-    if (ticket.status === TicketStatus.SOLD) {
-      await this.rejectScan(
-        ticket,
-        command,
-        zoneId,
-        'Not inside',
-        'Boleto no está dentro — no hay salida que registrar',
-      );
-    }
-    if (ticket.status !== TicketStatus.USED) {
-      await this.rejectScan(
-        ticket,
-        command,
-        zoneId,
-        `Invalid status: ${ticket.status}`,
-        'Ticket not valid for exit',
-      );
+    if (!canAdmitExit(ticket)) {
+      const denial = exitDenialFor(ticket);
+      await this.rejectScan(ticket, command, zoneId, 'EXIT', denial.reason, denial.message);
     }
 
+    // Match on USED so pre-migration rows (flag still false) can still EXIT.
     const checkout = await this.prisma.ticket.updateMany({
       where: { id: ticket.id, status: TicketStatus.USED },
-      data: { status: TicketStatus.SOLD, usedAt: null, checkedInAt: null },
+      data: {
+        currentlyInside: false,
+        status: TicketStatus.SOLD,
+        usedAt: null,
+        checkedInAt: null,
+      },
     });
     if (checkout.count === 0) {
       await this.rejectScan(
         ticket,
         command,
         zoneId,
+        'EXIT',
         'Concurrent exit lost the race',
-        'Boleto ya no está marcado como dentro',
+        EXIT_RACE_ES,
       );
     }
 
@@ -232,6 +229,7 @@ export class AccessService {
       userAgent: command.userAgent,
       metadata: {
         direction: 'EXIT',
+        currentlyInside: false,
         zoneId,
         channel: command.channel,
         station: command.station,
@@ -249,17 +247,23 @@ export class AccessService {
       select: {
         id: true,
         status: true,
+        currentlyInside: true,
         eventId: true,
         event: { select: { organizationId: true } },
         orderItem: { select: { order: { select: { userId: true } } } },
       },
     });
-    if (!ticket) throw new NotFoundException('Ticket not found');
+    if (!ticket) throw new NotFoundException('Boleto no encontrado');
 
     await this.assertMayIssueQr(ticket.id, ticket.event.organizationId, ticket.orderItem?.order.userId, actor);
 
-    if (ticket.status !== TicketStatus.SOLD) {
-      throw new BadRequestException('Only active tickets have an entry QR');
+    // Entry QR only when outside and admit-eligible (after EXIT, status is SOLD again).
+    if (ticket.currentlyInside || ticket.status !== TicketStatus.SOLD) {
+      throw new BadRequestException(
+        ticket.currentlyInside
+          ? 'El boleto está dentro; no se emite QR de entrada hasta registrar salida'
+          : 'Solo los boletos activos (fuera del venue) tienen QR de entrada',
+      );
     }
 
     const payload = buildQrPayload(ticket.id, ticket.eventId, this.qrSecret());
@@ -304,14 +308,14 @@ export class AccessService {
     try {
       decoded = JSON.parse(raw);
     } catch {
-      throw new BadRequestException('Malformed QR payload');
+      throw new BadRequestException('QR mal formado');
     }
     if (!decoded || typeof decoded !== 'object' || Array.isArray(decoded)) {
-      throw new BadRequestException('Malformed QR payload');
+      throw new BadRequestException('QR mal formado');
     }
     const { t, e, s } = decoded as Record<string, unknown>;
     if (typeof t !== 'string' || typeof e !== 'string' || typeof s !== 'string') {
-      throw new BadRequestException('Malformed QR payload');
+      throw new BadRequestException('QR mal formado');
     }
     return { ticketId: t, eventId: e, signature: s };
   }
@@ -320,6 +324,7 @@ export class AccessService {
     envelope: QrEnvelope,
     ticket: ScannableTicket,
     command: ScanTicketCommand,
+    direction: GateDirection,
   ): Promise<void> {
     const signed = verifyTicketSignature(
       envelope.ticketId,
@@ -330,14 +335,15 @@ export class AccessService {
     if (signed && envelope.eventId === ticket.eventId) return;
 
     this.logger.warn(`Rejected QR for ticket ${ticket.id} at ${command.station ?? 'unknown station'}`);
-    await this.recordScan(ticket.id, command, undefined, false, 'Invalid rotating signature');
+    await this.recordScan(ticket.id, command, undefined, false, direction, 'Invalid rotating signature');
     await this.auditDenial(
       command,
       ticket.id,
       ticket.event.organizationId,
       'Invalid rotating signature',
+      direction,
     );
-    throw new BadRequestException('Invalid or expired QR');
+    throw new BadRequestException('QR inválido o expirado');
   }
 
   private async resolveZone(
@@ -349,7 +355,7 @@ export class AccessService {
       where: { id: zoneId, venueId: ticket.event.venueId },
       select: { id: true },
     });
-    if (!zone) throw new BadRequestException('Access zone does not belong to this event venue');
+    if (!zone) throw new BadRequestException('La zona de acceso no pertenece al venue del evento');
     return zone.id;
   }
 
@@ -374,17 +380,18 @@ export class AccessService {
     ticket: ScannableTicket,
     command: ScanTicketCommand,
     zoneId: string | undefined,
+    direction: GateDirection,
     reason: string,
     message: string,
   ): Promise<never> {
-    await this.recordScan(ticket.id, command, zoneId, false, reason);
-    await this.auditDenial(command, ticket.id, ticket.event.organizationId, reason);
+    await this.recordScan(ticket.id, command, zoneId, false, direction, reason);
+    await this.auditDenial(command, ticket.id, ticket.event.organizationId, reason, direction);
     throw new BadRequestException(message);
   }
 
   private buildResult(
     ticket: ScannableTicket,
-    direction: 'ENTRY' | 'EXIT',
+    direction: GateDirection,
   ): ScanTicketResult {
     return {
       success: true,
@@ -404,6 +411,7 @@ export class AccessService {
     command: ScanTicketCommand,
     zoneId: string | undefined,
     success: boolean,
+    direction: GateDirection,
     reason?: string,
   ): Promise<void> {
     await this.prisma.ticketScan.create({
@@ -412,6 +420,7 @@ export class AccessService {
         zoneId,
         scannedBy: command.scannedByUserId,
         channel: command.channel,
+        direction: direction as ScanDirection,
         success,
         reason: reason ?? null,
       },
@@ -423,6 +432,7 @@ export class AccessService {
     ticketId: string | undefined,
     organizationId: string | undefined,
     reason: string,
+    direction?: GateDirection,
   ): Promise<void> {
     await this.audit.log({
       action: SCAN_DENIED_ACTION,
@@ -434,6 +444,7 @@ export class AccessService {
       userAgent: command.userAgent,
       metadata: {
         reason,
+        direction: direction ?? (command.direction === 'EXIT' ? 'EXIT' : 'ENTRY'),
         channel: command.channel,
         station: command.station,
         zoneId: command.zoneId,
@@ -456,7 +467,7 @@ export class AccessService {
     const holderId = await this.resolveHolder(ticketId, orderUserId);
     if (holderId && holderId === actor.userId) return;
 
-    throw new ForbiddenException('You cannot access the QR of this ticket');
+    throw new ForbiddenException('No puedes acceder al QR de este boleto');
   }
 
   /** The holder is the buyer of the order unless an accepted transfer moved the ticket. */
@@ -472,3 +483,8 @@ export class AccessService {
     return transfer?.toUserId ?? orderUserId;
   }
 }
+
+const ENTRY_RACE_ES =
+  'Entrada denegada: el boleto ya fue admitido por otra estación. Registra salida antes de reingresar.';
+const EXIT_RACE_ES =
+  'Salida denegada: el boleto ya no figura como dentro (otra estación pudo haber registrado la salida).';

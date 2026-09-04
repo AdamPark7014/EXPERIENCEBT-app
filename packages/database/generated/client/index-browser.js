@@ -287,6 +287,7 @@ exports.Prisma.TicketScanScalarFieldEnum = {
   zoneId: 'zoneId',
   scannedBy: 'scannedBy',
   channel: 'channel',
+  direction: 'direction',
   success: 'success',
   reason: 'reason',
   scannedAt: 'scannedAt'
@@ -467,6 +468,7 @@ exports.Prisma.TicketScalarFieldEnum = {
   isResale: 'isResale',
   originalPrice: 'originalPrice',
   resalePrice: 'resalePrice',
+  currentlyInside: 'currentlyInside',
   checkedInAt: 'checkedInAt',
   usedAt: 'usedAt',
   createdAt: 'createdAt',
@@ -948,6 +950,11 @@ exports.HoldStatus = exports.$Enums.HoldStatus = {
   CONVERTED: 'CONVERTED',
   EXPIRED: 'EXPIRED',
   RELEASED: 'RELEASED'
+};
+
+exports.ScanDirection = exports.$Enums.ScanDirection = {
+  ENTRY: 'ENTRY',
+  EXIT: 'EXIT'
 };
 
 exports.PaymentGateway = exports.$Enums.PaymentGateway = {
