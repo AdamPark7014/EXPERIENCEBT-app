@@ -72,7 +72,7 @@
     flex: 1;
     min-width: 0;
     padding: 0.625rem 0.5rem;
-    font-size: 0.9375rem;
+    font-size: 16px; /* ≥16px — prevent iOS focus zoom on PDA */
     color: var(--text);
     background: transparent;
     border: none;

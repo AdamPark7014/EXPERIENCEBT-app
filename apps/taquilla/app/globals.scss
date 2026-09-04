@@ -63,6 +63,13 @@ select {
   font-family: inherit;
 }
 
+/* iOS Safari zooms focused controls when computed font-size < 16px */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']):not([type='file']),
+select,
+textarea {
+  font-size: 16px;
+}
+
 /* POS chrome — negro / blanco / plata (inherits --pz-* from brands.scss) */
 html[data-brand='terror'],
 html[data-brand='experiencebt'] {

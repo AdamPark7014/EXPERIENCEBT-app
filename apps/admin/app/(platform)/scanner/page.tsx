@@ -27,6 +27,7 @@ import { ScanFeedback, type FeedbackState } from './ScanFeedback';
 import { formatRelative } from './format';
 import { RANGE_OPTIONS, buildScannerRange } from './range';
 import { readHighVisibility, writeHighVisibility } from './scan-store';
+import { KeepAwake } from '@/components/KeepAwake';
 import { useScanStation } from './useScanStation';
 import type { Incident, RangeKey, ScanSource } from './types';
 import styles from './scanner.module.scss';
@@ -186,6 +187,7 @@ export default function ScannerPage() {
 
   return (
     <div className={`${styles.page} ${highVis ? styles.highVis : ''}`}>
+      <KeepAwake />
       <PageHeader
         eyebrow="Puerta"
         title="Escáner de accesos"

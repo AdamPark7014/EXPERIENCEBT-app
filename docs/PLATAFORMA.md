@@ -151,3 +151,11 @@ El compose listo para el paso 8 está en `deploy/experiencebt-platform.yml`. Pri
 - `allowedOrigins` Next 15 con 4 labels  
 - Grupo real e intervalo con el operador del haunt  
 - Llave SSH del droplet DO
+
+---
+
+## PWA ops (admin / taquilla PDA)
+
+- Manifests: `display: standalone`, theme/background `#0a0a0a` (B/N), shortcuts a `/scanner` (manager) y `/buscar` / `/willcall` (taquilla).
+- Screen Wake Lock: Next sirve `Permissions-Policy: wake-lock=(self)`. Si Traefik (u otro edge) fija un `Permissions-Policy` **sin** `wake-lock`, el hook `KeepAwake` no puede mantener la pantalla encendida — no anular ese feature en hosts manager/taquilla.
+- Inputs de scan/lookup usan `font-size: 16px` mínimo para evitar zoom iOS al enfocar.

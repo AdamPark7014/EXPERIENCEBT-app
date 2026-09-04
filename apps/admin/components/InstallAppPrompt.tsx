@@ -11,19 +11,41 @@ type BeforeInstallPromptEvent = Event & {
 const DISMISS_KEY = 'ebt.admin.pwa.install.dismissed';
 const DISMISS_KEY_LEGACY = 'pumpkin.admin.pwa.install.dismissed';
 
+function isStandaloneDisplay(): boolean {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    ('standalone' in navigator &&
+      Boolean((navigator as Navigator & { standalone?: boolean }).standalone))
+  );
+}
+
+/** Phone / PDA / coarse pointer — show install CTA without waiting for engagement heuristics. */
+function isOpsDevice(): boolean {
+  return (
+    window.matchMedia('(pointer: coarse)').matches ||
+    window.matchMedia('(max-width: 920px)').matches
+  );
+}
+
+function isIosSafari(): boolean {
+  const ua = navigator.userAgent;
+  const iOS =
+    /iPad|iPhone|iPod/.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  return iOS && !/(CriOS|FxiOS|EdgiOS)/.test(ua);
+}
+
+/**
+ * Fast install banner for gate/PDA devices.
+ * Chromium: captures beforeinstallprompt ASAP; iOS: A2HS tip on first paint.
+ */
 export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
-  const [visible, setVisible] = useState(false);
-  const [standalone, setStandalone] = useState(false);
+  const [mode, setMode] = useState<'hidden' | 'chromium' | 'ios' | 'waiting'>('hidden');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const isStandalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      ('standalone' in navigator &&
-        Boolean((navigator as Navigator & { standalone?: boolean }).standalone));
-    setStandalone(isStandalone);
-    if (isStandalone) return;
+    if (isStandaloneDisplay()) return;
     if (
       sessionStorage.getItem(DISMISS_KEY) === '1' ||
       sessionStorage.getItem(DISMISS_KEY_LEGACY) === '1'
@@ -31,43 +53,65 @@ export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
       return;
     }
 
+    if (isIosSafari() && isOpsDevice()) {
+      setMode('ios');
+    } else if (isOpsDevice()) {
+      setMode('waiting');
+    }
+
     const onBip = (e: Event) => {
       e.preventDefault();
       setDeferred(e as BeforeInstallPromptEvent);
-      setVisible(true);
+      setMode('chromium');
     };
     window.addEventListener('beforeinstallprompt', onBip);
     return () => window.removeEventListener('beforeinstallprompt', onBip);
   }, []);
 
-  if (standalone || !visible || !deferred) return null;
+  if (mode === 'hidden') return null;
 
   return (
     <div className={styles.bar} role="region" aria-label="Instalar aplicación">
       <p>
-        Instala <strong>{appLabel}</strong> como app en este equipo.
+        {mode === 'ios' ? (
+          <>
+            Instala <strong>{appLabel}</strong>: Compartir →{' '}
+            <strong>Añadir a pantalla de inicio</strong>.
+          </>
+        ) : mode === 'chromium' ? (
+          <>
+            Instala <strong>{appLabel}</strong> como app en este equipo.
+          </>
+        ) : (
+          <>
+            Prepara <strong>{appLabel}</strong> como app (Instalar aparece cuando el navegador lo
+            permita).
+          </>
+        )}
       </p>
       <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.primary}
-          onClick={() => {
-            void (async () => {
-              await deferred.prompt();
-              await deferred.userChoice;
-              setVisible(false);
-              setDeferred(null);
-            })();
-          }}
-        >
-          Instalar
-        </button>
+        {mode === 'chromium' && deferred ? (
+          <button
+            type="button"
+            className={styles.primary}
+            onClick={() => {
+              void (async () => {
+                await deferred.prompt();
+                await deferred.userChoice;
+                setMode('hidden');
+                setDeferred(null);
+              })();
+            }}
+          >
+            Instalar
+          </button>
+        ) : null}
         <button
           type="button"
           className={styles.ghost}
           onClick={() => {
             sessionStorage.setItem(DISMISS_KEY, '1');
-            setVisible(false);
+            setMode('hidden');
           }}
         >
           Ahora no

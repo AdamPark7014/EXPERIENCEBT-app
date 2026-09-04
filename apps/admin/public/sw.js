@@ -2,8 +2,8 @@
  * Cache-first same-origin GET; no cachea /api.
  * Cache name bumped so old pumpkin-* shells drop on activate.
  */
-const CACHE = 'ebt-admin-shell-v1';
-const PRECACHE = ['/', '/login', '/manifest.json', '/icon-192.png'];
+const CACHE = 'ebt-admin-shell-v2';
+const PRECACHE = ['/', '/login', '/scanner', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
