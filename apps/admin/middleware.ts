@@ -1,6 +1,15 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { parseExperienceHost } from '@boletera/shared';
 
+const ACCESS_OPS_PREFIXES = [
+  '/scanner',
+  '/access-zones',
+  '/zones',
+  '/validaciones',
+  '/dispositivos',
+  '/access-control',
+] as const;
+
 function readHost(req: NextRequest): string {
   const forwarded = req.headers.get('x-forwarded-host');
   if (forwarded) return forwarded.split(',')[0]!.trim();
@@ -12,12 +21,60 @@ function isLocalDev(hostname: string): boolean {
   return host === 'localhost' || host === '127.0.0.1';
 }
 
+function isAccessOpsPath(pathname: string): boolean {
+  if (
+    ACCESS_OPS_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    )
+  ) {
+    return true;
+  }
+  if (pathname === '/access' || pathname.startsWith('/access/')) {
+    return !pathname.startsWith('/access/reports');
+  }
+  return false;
+}
+
+/** Best-effort role from legacy cookie JWT (session is usually memory/localStorage). */
+function roleFromCookie(req: NextRequest): string | null {
+  const token =
+    req.cookies.get('boletera_token')?.value ??
+    req.cookies.get('token')?.value ??
+    null;
+  if (!token) return null;
+  try {
+    const payloadPart = token.split('.')[1];
+    if (!payloadPart) return null;
+    const normalized = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=');
+    const json = atob(padded);
+    const payload = JSON.parse(json) as { role?: unknown };
+    return typeof payload.role === 'string' ? payload.role : null;
+  } catch {
+    return null;
+  }
+}
+
 export function middleware(req: NextRequest) {
   const host = readHost(req);
   const parsed = parseExperienceHost(host);
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set('x-ebt-surface', parsed.surface);
   requestHeaders.set('x-ebt-tenant', parsed.tenantSlug ?? '');
+
+  const pathname = req.nextUrl.pathname;
+  const role = roleFromCookie(req);
+  // manager.terror + manager.demo (event_manager): PROMOTER off ops paths.
+  if (
+    parsed.surface === 'event_manager' &&
+    role?.toUpperCase() === 'PROMOTER' &&
+    isAccessOpsPath(pathname)
+  ) {
+    const url = req.nextUrl.clone();
+    url.pathname = '/access/reports';
+    url.searchParams.set('notice', 'access-ops-internal');
+    return NextResponse.redirect(url, 302);
+  }
 
   if (isLocalDev(parsed.hostname)) {
     return NextResponse.next({ request: { headers: requestHeaders } });
