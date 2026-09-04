@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SalesChannel } from '@prisma/client';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { Permissions } from '../auth/permissions.decorator';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -16,8 +17,9 @@ export class AccessController {
 
   @Post('scan')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  // Roles only: TAQUILLA is not granted ticket:scan in the shared permission map yet.
+  // Hierarchy alone would over-grant PROMOTER/ARTIST (rank ≥ SCANNER). Require ticket:scan.
   @Roles('SCANNER', 'TAQUILLA', 'VENUE_MANAGER', 'ADMIN', 'SUPER_ADMIN')
+  @Permissions('ticket:scan')
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'ENTRY or EXIT at the gate. Send Idempotency-Key to make retries safe.',
