@@ -46,6 +46,7 @@ export type CreatePlatformClientInput = {
   slug: string;
   email: string;
   country?: string;
+  rootDomain?: string;
   primaryColor?: string;
   secondaryColor?: string;
   accentColor?: string;
@@ -55,6 +56,68 @@ export type CreatePlatformClientInput = {
   heroMode?: string;
   logoUrl?: string;
   adminSubtitle?: string;
+  createEventShell?: boolean;
+  createVenue?: boolean;
+  createCashierStubs?: boolean;
+  invite?: {
+    email: string;
+    firstName?: string;
+    lastName?: string;
+  };
+  slotStubs?: {
+    count: number;
+    capacity: number;
+    basePrice: number;
+  };
+};
+
+export type CreatePlatformClientResult = {
+  organization: PlatformClientOrganization;
+  hosts: EventHosts;
+  brand: {
+    wordmark: string;
+    [key: string]: unknown;
+  };
+  invite?: {
+    email?: string;
+    note?: string;
+    tempPassword?: string | null;
+    resetPath: string;
+  } | null;
+  cashiers?: Array<{
+    userId: string;
+    email: string;
+    tempPassword?: string | null;
+  }>;
+  eventShell?: {
+    venueSlug: string;
+    seriesSlug: string;
+    [key: string]: unknown;
+  } | null;
+  slotStubs?: Array<{
+    eventId: string;
+    slug: string;
+    capacity: number;
+    basePrice: number;
+  }>;
+  seedTemplate?: {
+    note: string;
+    commandHint: string;
+    parameters: Record<string, unknown>;
+  } | null;
+  provisioning?: {
+    corsNote?: string;
+    nextSteps?: string[];
+    [key: string]: unknown;
+  } | null;
+  opsKit: {
+    root?: string;
+    dnsChecklist: string[];
+    corsNote?: string;
+    nextSteps?: string[];
+    traefikLabelsSnippet: string;
+    markdown: string;
+  };
 };
 
 export function usePlatformClients(enabled = true) {
@@ -70,7 +133,7 @@ export function useCreatePlatformClient() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (body: CreatePlatformClientInput) =>
-      http<PlatformClientRow>('/admin/platform/clients', {
+      http<CreatePlatformClientResult>('/admin/platform/clients', {
         method: 'POST',
         body,
       }),

@@ -135,7 +135,6 @@ export default function ScannerPage() {
 
   useEffect(() => {
     if (!lastResultId) return;
-    if (lastVerdict === 'pending') return;
     if (lastVerdict === 'approved') {
       void refetchAccess();
       void refetchTimeseries();

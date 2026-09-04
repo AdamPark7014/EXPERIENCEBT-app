@@ -74,6 +74,10 @@ export type ScanStats = {
   peakPerMin: number;
   /** Latencia mediana de validación en ms; null si no hay muestras. */
   medianLatencyMs: number | null;
+  /** Media móvil de latencia (últimas N muestras); null si no hay. */
+  rollingAvgLatencyMs: number | null;
+  /** Cuántas muestras entran en la media móvil. */
+  rollingLatencySamples: number;
   lastHourCount: number;
 };
 

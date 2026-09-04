@@ -35,7 +35,7 @@ function MobileScannerInner() {
   const lastVerdict = station.lastResult?.verdict;
 
   useEffect(() => {
-    if (!lastResultId || lastVerdict === 'pending') return;
+    if (!lastResultId) return;
     const loud =
       lastVerdict === 'rejected' && station.lastResult?.denyKind === 'already_inside';
     const timer = window.setTimeout(() => clearFeedback(), loud ? 10_000 : 5_000);

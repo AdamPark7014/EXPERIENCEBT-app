@@ -107,6 +107,11 @@ function computeStats(log: readonly ScanRecord[], queuedCount: number): ScanStat
   }
 
   const resolved = approved + rejected;
+  const rollingWindow = latencies.slice(-20);
+  const rollingAvg =
+    rollingWindow.length > 0
+      ? Math.round(rollingWindow.reduce((sum, ms) => sum + ms, 0) / rollingWindow.length)
+      : null;
   return {
     total: log.length,
     approved,
@@ -116,6 +121,8 @@ function computeStats(log: readonly ScanRecord[], queuedCount: number): ScanStat
     throughputPerMin: lastMinute,
     peakPerMin: peak,
     medianLatencyMs: median(latencies),
+    rollingAvgLatencyMs: rollingAvg,
+    rollingLatencySamples: rollingWindow.length,
     lastHourCount: lastHour,
   };
 }

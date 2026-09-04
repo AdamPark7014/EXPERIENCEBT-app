@@ -22,7 +22,6 @@ function verdictTone(verdict: ScanVerdict): 'success' | 'danger' | 'neutral' {
 function verdictLabel(verdict: ScanVerdict): string {
   if (verdict === 'approved') return 'OK';
   if (verdict === 'rejected') return 'Denegado';
-  if (verdict === 'pending') return '…';
   return 'En cola';
 }
 
@@ -98,7 +97,7 @@ export function RecentValidations({
   limit = 12,
   swipeable = false,
 }: Props) {
-  const items = records.filter((r) => r.verdict !== 'pending').slice(0, limit);
+  const items = records.slice(0, limit);
 
   return (
     <Card className={styles.panel} padding="md">
