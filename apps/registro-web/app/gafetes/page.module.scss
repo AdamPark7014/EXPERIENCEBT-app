@@ -283,6 +283,35 @@
   color: var(--ops-silver-dim);
 }
 
+.kindRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.kindChip {
+  padding: 0.45rem 0.75rem;
+  min-height: 2.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--ops-border);
+  background: var(--ops-surface);
+  color: var(--ops-muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--ops-silver-dim);
+    color: var(--ops-ink);
+  }
+}
+
+.kindChipActive {
+  background: rgba(192, 192, 200, 0.18);
+  border-color: var(--ops-silver);
+  color: var(--ops-ink);
+}
+
 .resultsPanel {
   padding: 0.75rem 1rem 0;
 }

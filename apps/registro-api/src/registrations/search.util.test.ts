@@ -31,9 +31,9 @@ describe('search.util', () => {
     assert.equal(clampSearchLimit(undefined), 20);
   });
 
-  it('ranks exact code / folio above fuzzy name', () => {
+  it('ranks exact code / folio above name prefix', () => {
     const byId = rankRegistrationMatch(ANA, '42');
-    const byName = rankRegistrationMatch(ANA, 'ana');
+    const byName = rankRegistrationMatch(ANA, 'garcia');
     assert.ok(byId);
     assert.ok(byName);
     assert.equal(byId!.matchKind, 'exact_code');
