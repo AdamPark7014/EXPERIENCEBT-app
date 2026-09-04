@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 import {
   Badge,
@@ -33,6 +33,7 @@ function formatWhen(value: string | null | undefined): string {
 }
 
 export default function PlatformClientsPage() {
+  const router = useRouter();
   const { role, can } = useSession();
   const allowed = PLATFORM_ROLES.has((role ?? '').toUpperCase()) && can('tenant:manage');
 
@@ -152,8 +153,8 @@ export default function PlatformClientsPage() {
             >
               Actualizar
             </Button>
-            <Button asChild size="sm">
-              <Link href="/clients/nuevo">Nuevo cliente</Link>
+            <Button type="button" size="sm" onClick={() => router.push('/clients/nuevo')}>
+              Nuevo cliente
             </Button>
           </>
         }
@@ -184,8 +185,12 @@ export default function PlatformClientsPage() {
                 description="Usa Nuevo cliente para crear Organization + TenantTheme + kit de ops."
                 illustration="inbox"
                 action={
-                  <Button asChild size="sm">
-                    <Link href="/clients/nuevo">Abrir wizard</Link>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => router.push('/clients/nuevo')}
+                  >
+                    Abrir wizard
                   </Button>
                 }
               />
