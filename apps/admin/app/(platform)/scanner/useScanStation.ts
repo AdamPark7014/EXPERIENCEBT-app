@@ -129,8 +129,10 @@ function feedbackFrom(record: ScanRecord): ScanFeedback {
     return {
       id: record.id,
       verdict: 'queued',
-      title: 'En cola offline',
-      detail: 'Se validará al recuperar la conexión.',
+      title: 'Guardado en cola — sin confirmar',
+      detail:
+        record.reason ??
+        'No hay respuesta del servidor. No marques acceso hasta sincronizar.',
       at: record.at,
     };
   }
@@ -344,7 +346,8 @@ export function useScanStation(): UseScanStationResult {
             at: item.at,
             source,
             station: stationName,
-            ticket: { code: value.slice(0, 48), eventTitle: 'En cola offline' },
+            reason: 'Sin red — pendiente de sincronizar',
+            ticket: { code: value.slice(0, 48), eventTitle: 'Cola local (sin confirmar)' },
           });
           return;
         }
@@ -391,8 +394,8 @@ export function useScanStation(): UseScanStationResult {
               at: item.at,
               source,
               station: stationName,
-              reason: 'Servicio degradado — encolado',
-              ticket: { code: value.slice(0, 48), eventTitle: 'En cola (degradado)' },
+              reason: 'Servicio degradado — encolado sin confirmar',
+              ticket: { code: value.slice(0, 48), eventTitle: 'Cola (API inestable)' },
             });
           } else {
             pushRecord({

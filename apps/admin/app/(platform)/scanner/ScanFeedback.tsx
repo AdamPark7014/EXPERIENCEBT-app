@@ -14,6 +14,13 @@ type Props = {
   feedback: FeedbackState;
 };
 
+function verdictLabel(verdict: FeedbackState['verdict']): string | null {
+  if (verdict === 'approved') return 'Permitido';
+  if (verdict === 'rejected') return 'Denegado';
+  if (verdict === 'queued') return 'Sin confirmar · en cola';
+  return null;
+}
+
 /** Banner de resultado con región live para lectores de pantalla. */
 export function ScanFeedback({ feedback }: Props) {
   const toneClass =
@@ -25,6 +32,8 @@ export function ScanFeedback({ feedback }: Props) {
           ? styles.feedbackQueued
           : styles.feedbackIdle;
 
+  const label = verdictLabel(feedback.verdict);
+
   return (
     <div
       className={`${styles.feedback} ${toneClass}`}
@@ -32,6 +41,7 @@ export function ScanFeedback({ feedback }: Props) {
       aria-live="assertive"
       aria-atomic="true"
     >
+      {label ? <p className={styles.feedbackLabel}>{label}</p> : null}
       <p className={styles.feedbackTitle}>{feedback.title}</p>
       {feedback.detail ? <p className={styles.feedbackDetail}>{feedback.detail}</p> : null}
       {feedback.code ? <code className={styles.feedbackCode}>{feedback.code}</code> : null}
