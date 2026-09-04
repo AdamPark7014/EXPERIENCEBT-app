@@ -1,11 +1,7 @@
 'use client';
 
-<<<<<<< HEAD
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-=======
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
->>>>>>> cursor/print-lookup-fast
 import { getApiBase } from '@/lib/api';
 import { opsKeyHeaders, readOpsKey, storeOpsKey } from '@/lib/opsKey';
 import styles from './page.module.scss';
@@ -54,12 +50,8 @@ type Estadistico = {
   rows: EstadisticoRow[];
 };
 
-<<<<<<< HEAD
-=======
-const KEY_STORAGE = 'ebt-scan-key';
 const DEBOUNCE_MS = 220;
 
->>>>>>> cursor/print-lookup-fast
 const TIPO_LABEL: Record<EstadisticoRow['tipo'], string> = {
   empresa: 'Empresario',
   estudiante: 'Alumno',
@@ -71,29 +63,6 @@ const TIPO_CLASS: Record<EstadisticoRow['tipo'], string> = {
   estudiante: styles.tipoEstudiante,
   elisa: styles.tipoElisa,
 };
-
-<<<<<<< HEAD
-=======
-function readStoredKey(): string {
-  try {
-    return sessionStorage.getItem(KEY_STORAGE) ?? '';
-  } catch {
-    return '';
-  }
-}
-
-function storeKey(key: string): void {
-  try {
-    if (key) sessionStorage.setItem(KEY_STORAGE, key);
-    else sessionStorage.removeItem(KEY_STORAGE);
-  } catch {
-    /* ignore */
-  }
-}
-
-function keyHeaders(key: string): HeadersInit {
-  return key ? { 'x-scan-key': key } : {};
-}
 
 function PrintIcon() {
   return (
@@ -116,7 +85,6 @@ function PrintIcon() {
   );
 }
 
->>>>>>> cursor/print-lookup-fast
 export default function EstadisticoPage() {
   const [data, setData] = useState<Estadistico | null>(null);
   const [loading, setLoading] = useState(true);
@@ -194,13 +162,13 @@ export default function EstadisticoPage() {
       );
       url.searchParams.set('q', needle);
       const res = await fetch(url.toString(), {
-        headers: keyHeaders(readStoredKey()),
+        headers: opsKeyHeaders(readOpsKey()),
         cache: 'no-store',
         signal: ac.signal,
       });
       if (ac.signal.aborted) return;
       if (res.status === 401) {
-        storeKey('');
+        storeOpsKey('');
         setNeedsKey(true);
         setLookupRows([]);
         return;
