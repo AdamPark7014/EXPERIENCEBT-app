@@ -541,46 +541,10 @@ export class AdminService {
       where: { organizationId },
       create: {
         organizationId,
-        primaryColor:
-          typeof patch.primaryColor === 'string'
-            ? patch.primaryColor
-            : (data.primaryColor ?? DEFAULT_CLIENT_BRAND.primaryColor),
-        secondaryColor:
-          typeof patch.secondaryColor === 'string'
-            ? patch.secondaryColor
-            : (data.secondaryColor ?? DEFAULT_CLIENT_BRAND.secondaryColor),
-        accentColor:
-          typeof patch.accentColor === 'string'
-            ? patch.accentColor
-            : (data.accentColor ?? DEFAULT_CLIENT_BRAND.accentColor),
-        logoUrl: typeof patch.logoUrl === 'string' ? patch.logoUrl : data.logoUrl,
-        faviconUrl: typeof patch.faviconUrl === 'string' ? patch.faviconUrl : undefined,
-        wordmarkLogoUrl:
-          typeof patch.wordmarkLogoUrl === 'string' ? patch.wordmarkLogoUrl : undefined,
-        displayName: typeof patch.displayName === 'string' ? patch.displayName : undefined,
-        wordmark: typeof patch.wordmark === 'string' ? patch.wordmark : data.wordmark,
-        supportEmail:
-          typeof patch.supportEmail === 'string' ? patch.supportEmail : data.supportEmail,
-        panelTitle: typeof patch.panelTitle === 'string' ? patch.panelTitle : undefined,
-        boxofficeTitle:
-          typeof patch.boxofficeTitle === 'string' ? patch.boxofficeTitle : undefined,
-        adminSubtitle:
-          typeof patch.adminSubtitle === 'string' ? patch.adminSubtitle : undefined,
-        boxofficeSubtitle:
-          typeof patch.boxofficeSubtitle === 'string' ? patch.boxofficeSubtitle : undefined,
-        description: typeof patch.description === 'string' ? patch.description : undefined,
-        emailPlaceholder:
-          typeof patch.emailPlaceholder === 'string' ? patch.emailPlaceholder : undefined,
-        footerTemplate:
-          typeof patch.footerTemplate === 'string' ? patch.footerTemplate : undefined,
-        dataBrand: typeof patch.dataBrand === 'string' ? patch.dataBrand : undefined,
-        themeColor: typeof patch.themeColor === 'string' ? patch.themeColor : undefined,
-        printHeader: typeof patch.printHeader === 'string' ? patch.printHeader : undefined,
-        printTagline: typeof patch.printTagline === 'string' ? patch.printTagline : undefined,
-        subdomain: typeof patch.subdomain === 'string' ? patch.subdomain : data.subdomain,
-        ...(patch.featureFlags !== undefined
-          ? { featureFlags: patch.featureFlags as Prisma.InputJsonValue }
-          : {}),
+        primaryColor: patch.primaryColor ?? DEFAULT_CLIENT_BRAND.primaryColor,
+        secondaryColor: patch.secondaryColor ?? DEFAULT_CLIENT_BRAND.secondaryColor,
+        accentColor: patch.accentColor ?? DEFAULT_CLIENT_BRAND.accentColor,
+        ...patch,
       },
       update: patch,
       select: THEME_SELECT,
@@ -592,7 +556,7 @@ export class AdminService {
       entityId: theme.id,
       organizationId,
       userId: this.tenant.current().userId,
-      metadata: { ...patch } as Record<string, unknown>,
+      metadata: { ...patch },
     });
 
     return theme;
@@ -1039,8 +1003,8 @@ export class AdminService {
       organizationId: orgId,
       userId: this.tenant.current().userId,
       metadata: {
-        org: orgPatch as Prisma.InputJsonValue,
-        theme: themePatch as Prisma.InputJsonValue,
+        org: { ...orgPatch } as Record<string, unknown>,
+        theme: { ...themePatch },
       },
     });
 
@@ -1651,38 +1615,58 @@ export class AdminService {
   /** Pick defined personalization fields from branding / platform-client DTOs. */
   private themeFieldsFromDto(
     data: UpdateBrandingDto | UpdatePlatformClientDto,
-  ): Prisma.TenantThemeUpdateInput {
-    const patch: Prisma.TenantThemeUpdateInput = {};
-    const assign = <K extends keyof typeof data>(
-      key: K,
-      target: keyof Prisma.TenantThemeUpdateInput = key as keyof Prisma.TenantThemeUpdateInput,
-    ) => {
-      const value = data[key];
-      if (value !== undefined) {
-        (patch as Record<string, unknown>)[target as string] = value;
+  ): {
+    primaryColor?: string;
+    secondaryColor?: string;
+    accentColor?: string;
+    logoUrl?: string;
+    faviconUrl?: string;
+    wordmarkLogoUrl?: string;
+    displayName?: string;
+    wordmark?: string;
+    supportEmail?: string;
+    panelTitle?: string;
+    boxofficeTitle?: string;
+    adminSubtitle?: string;
+    boxofficeSubtitle?: string;
+    description?: string;
+    emailPlaceholder?: string;
+    footerTemplate?: string;
+    dataBrand?: string;
+    themeColor?: string;
+    printHeader?: string;
+    printTagline?: string;
+    subdomain?: string;
+    featureFlags?: Prisma.InputJsonValue;
+  } {
+    const patch: ReturnType<AdminService['themeFieldsFromDto']> = {};
+    const take = (key: keyof typeof patch) => {
+      if (key === 'featureFlags' || key === 'subdomain') return;
+      if (key in data && (data as Record<string, unknown>)[key] !== undefined) {
+        (patch as Record<string, unknown>)[key] = (data as Record<string, unknown>)[key];
       }
     };
 
-    assign('primaryColor');
-    assign('secondaryColor');
-    assign('accentColor');
-    assign('logoUrl');
-    assign('faviconUrl');
-    assign('wordmarkLogoUrl');
-    assign('displayName');
-    assign('wordmark');
-    assign('supportEmail');
-    assign('panelTitle');
-    assign('boxofficeTitle');
-    assign('adminSubtitle');
-    assign('boxofficeSubtitle');
-    assign('description');
-    assign('emailPlaceholder');
-    assign('footerTemplate');
-    assign('dataBrand');
-    assign('themeColor');
-    assign('printHeader');
-    assign('printTagline');
+    take('primaryColor');
+    take('secondaryColor');
+    take('accentColor');
+    take('logoUrl');
+    take('faviconUrl');
+    take('wordmarkLogoUrl');
+    take('displayName');
+    take('wordmark');
+    take('supportEmail');
+    take('panelTitle');
+    take('boxofficeTitle');
+    take('adminSubtitle');
+    take('boxofficeSubtitle');
+    take('description');
+    take('emailPlaceholder');
+    take('footerTemplate');
+    take('dataBrand');
+    take('themeColor');
+    take('printHeader');
+    take('printTagline');
     if ('subdomain' in data && data.subdomain !== undefined) {
       patch.subdomain = data.subdomain;
     }

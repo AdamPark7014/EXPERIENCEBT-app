@@ -5,13 +5,14 @@
 - **Rama:** cursor/nuevo-cliente-wizard
 
 ## 3 líneas
-Wizard **Nuevo cliente** end-to-end: POST `/admin/platform/clients` crea org + TenantTheme personalizado (B/N/plata + wordmark/logo/support) + invite/cajero stubs + Venue/EventSeries shell; UI en `/clients/nuevo` con kit DNS/Traefik descargable. No toca GoDaddy ni Traefik ACME.
+Wizard **Nuevo cliente** end-to-end: POST `/admin/platform/clients` crea org + TenantTheme personalizado (B/N/plata + wordmark/logo/support) + invite/cajero stubs + Venue/EventSeries shell (+ slots DRAFT opcionales); UI en `/clients/nuevo` con kit DNS/Traefik descargable. No toca GoDaddy ni Traefik ACME.
 
 ## Hecho
 - Schema `TenantTheme`: accent/wordmark/supportEmail + displayName/dataBrand/themeColor/… + migration `20260904120000_tenant_theme_personalization`.
 - Shared: `buildClientOpsKit` + `surfaceBrandFromTheme` + defaults B/N/plata (`experiencebt.com.mx`).
-- API: `createPlatformClient` enriquece invite stubs (temp password + reset), cajeros, venue/series DRAFT, slot stubs opcionales, POS terminals, provisioning report.
-- Admin: lista `/clients` + wizard `/clients/nuevo` (identidad → marca → hosts → equipo → resultado con copy/download ops kit).
+- API: `createPlatformClient` — invite stubs (temp password + reset), cajeros, venue/series DRAFT, slot stubs opcionales, POS terminals, provisioning report.
+- Admin: lista `/clients` + wizard `/clients/nuevo` (identidad → marca → hosts → equipo/slots → resultado copy/download ops kit).
+- seed-terror documentado como plantilla de parámetros (no reusar en otros slugs).
 
 ## A medias / falta vs pedido original
 - Demo local no corrido aquí (worktree sin `pnpm install` completo / DB migrate).
@@ -26,9 +27,9 @@ Wizard **Nuevo cliente** end-to-end: POST `/admin/platform/clients` crea org + T
 ## Demo local
 1. Worktree: `C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app-nuevo-cliente` · rama `cursor/nuevo-cliente-wizard`.
 2. Env: `DATABASE_URL`, Redis, `PLATFORM_EVENT_ROOT=experiencebt.com.mx` (default), opcional `HETZNER_TRAEFIK_IP=5.78.215.109`.
-3. `pnpm install` → `pnpm db:generate` → `pnpm --filter @boletera/database prisma:migrate:deploy` (aplica personalization).
-4. `pnpm dev:api` + `pnpm dev:admin` (o turbo). Login ADMIN/SUPER_ADMIN con `tenant:manage`.
-5. Abrir `/clients/nuevo` → completar wizard → copiar/descargar ops kit. No reinicia Traefik.
+3. `pnpm install` → `pnpm db:generate` → `pnpm --filter @boletera/database prisma:migrate:deploy`.
+4. `pnpm dev:api` + `pnpm dev:admin`. Login ADMIN/SUPER_ADMIN con `tenant:manage`.
+5. Abrir `/clients/nuevo` → wizard → copiar/descargar ops kit. No reinicia Traefik.
 
 ## Requiere Adam
 - GoDaddy A records de los 3 hosts → Hetzner.

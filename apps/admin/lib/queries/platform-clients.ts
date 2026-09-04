@@ -52,6 +52,8 @@ export type PlatformClientOpsKit = {
   dnsChecklist: string[];
   traefikLabelsSnippet: string;
   markdown: string;
+  corsNote?: string;
+  nextSteps?: string[];
 };
 
 export type PlatformClientInviteStub = {

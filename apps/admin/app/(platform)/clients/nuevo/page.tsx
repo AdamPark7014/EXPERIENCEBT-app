@@ -170,6 +170,7 @@ export default function NuevoClienteWizardPage() {
     }
 
     try {
+      const slotN = Math.min(48, Math.max(0, Number.parseInt(form.slotCount, 10) || 0));
       const payload = await createClient.mutateAsync({
         name: form.name.trim(),
         slug: form.slug.trim().toLowerCase(),
@@ -191,6 +192,15 @@ export default function NuevoClienteWizardPage() {
                 email: form.inviteEmail.trim().toLowerCase(),
                 firstName: form.inviteFirstName.trim() || 'Admin',
                 lastName: form.inviteLastName.trim() || 'Organizador',
+              },
+            }
+          : {}),
+        ...(slotN > 0
+          ? {
+              slotStubs: {
+                count: slotN,
+                capacity: Number.parseInt(form.slotCapacity, 10) || 32,
+                basePrice: Number.parseFloat(form.slotPrice) || 180,
               },
             }
           : {}),
@@ -473,8 +483,36 @@ export default function NuevoClienteWizardPage() {
                   invite
                 </span>
               </label>
+              <div className={styles.fieldRow}>
+                <Input
+                  label="Slots draft (0 = solo shell)"
+                  hint="Eventos DRAFT + oferta General, sin tickets"
+                  value={form.slotCount}
+                  onChange={(e) => patch({ slotCount: e.target.value.replace(/[^\d]/g, '') })}
+                  disabled={!form.createEventShell}
+                />
+                <Input
+                  label="Cupo por slot"
+                  value={form.slotCapacity}
+                  onChange={(e) =>
+                    patch({ slotCapacity: e.target.value.replace(/[^\d]/g, '') || '32' })
+                  }
+                  disabled={!form.createEventShell}
+                />
+              </div>
+              <Input
+                label="Precio base MXN"
+                hint="seed-terror referencia: 32 pax / $180"
+                value={form.slotPrice}
+                onChange={(e) =>
+                  patch({ slotPrice: e.target.value.replace(/[^\d.]/g, '') || '180' })
+                }
+                disabled={!form.createEventShell}
+              />
               <p className={styles.hint}>
                 No se envía correo. Temp password + reset path salen una sola vez en el resultado.
+                Inventario full Fri–Sun: clonar seed-terror con los params del reporte (no correr
+                seed-terror en otros slugs).
               </p>
             </div>
           )}
@@ -573,11 +611,47 @@ export default function NuevoClienteWizardPage() {
             </div>
           ) : null}
 
-          {result.opsKit.nextSteps && result.opsKit.nextSteps.length > 0 ? (
+          {result.slotStubs && result.slotStubs.length > 0 ? (
+            <div className={styles.opsBox}>
+              <strong>Slot stubs ({result.slotStubs.length})</strong>
+              <ul className={styles.checklist}>
+                {result.slotStubs.map((s) => (
+                  <li key={s.eventId}>
+                    <code>{s.slug}</code> · cupo {s.capacity} · ${s.basePrice}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {result.provisioning?.corsNote ? (
+            <div className={styles.opsBox}>
+              <strong>CORS</strong>
+              <p className={styles.hint}>{result.provisioning.corsNote}</p>
+            </div>
+          ) : result.opsKit.corsNote ? (
+            <div className={styles.opsBox}>
+              <strong>CORS</strong>
+              <p className={styles.hint}>{result.opsKit.corsNote}</p>
+            </div>
+          ) : null}
+
+          {result.seedTemplate ? (
+            <div className={styles.opsBox}>
+              <strong>Seed template (referencia)</strong>
+              <p className={styles.hint}>{result.seedTemplate.note}</p>
+              <code className={styles.monoBlock}>{result.seedTemplate.commandHint}</code>
+              <pre className={styles.monoBlock}>
+                {JSON.stringify(result.seedTemplate.parameters, null, 2)}
+              </pre>
+            </div>
+          ) : null}
+
+          {(result.provisioning?.nextSteps ?? result.opsKit.nextSteps)?.length ? (
             <div className={styles.opsBox}>
               <strong>Siguientes pasos (Adam)</strong>
               <ul className={styles.checklist}>
-                {result.opsKit.nextSteps.map((line) => (
+                {(result.provisioning?.nextSteps ?? result.opsKit.nextSteps ?? []).map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>

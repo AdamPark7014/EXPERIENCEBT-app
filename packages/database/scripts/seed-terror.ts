@@ -20,6 +20,12 @@
  * Uso:
  *   pnpm --filter @boletera/database prisma:seed:terror
  *
+ * Parámetros estables (clonar para otro tenant — NO reusar este script tal cual):
+ *   ORG_SLUG / VENUE_SLUG / SERIES_SLUG / CAPACITY / BASE_PRICE / SLOT_HOURS /
+ *   NIGHT_START / NIGHT_END / ADMIN_EMAIL / CASHIER_EMAIL
+ * Alta plataforma (`POST /admin/platform/clients`) puede crear shell + N slot stubs;
+ * este seed es la plantilla de inventario GA completo (tickets AVAILABLE).
+ *
  * ⚠ TODO(confirmar operador): noches, aforo, precios y ventana de venta.
  */
 import { createHash } from 'node:crypto';
