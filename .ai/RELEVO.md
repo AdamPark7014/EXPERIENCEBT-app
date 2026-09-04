@@ -5,37 +5,26 @@
 - **Rama:** cursor/nuevo-cliente-wizard
 
 ## 3 líneas
-Wizard **Nuevo cliente** end-to-end: POST `/admin/platform/clients` crea org + TenantTheme personalizado (B/N/plata + wordmark/logo/support) + invite/cajero stubs + Venue/EventSeries shell (+ slots DRAFT opcionales); UI en `/clients/nuevo` con kit DNS/Traefik descargable. No toca GoDaddy ni Traefik ACME.
+Backend + shared types para alta ultra-personalizada de clientes: `TenantTheme` ampliado (wordmark, accents, panel titles, featureFlags), migración backward-compatible, CRUD `/admin/platform/clients*` solo `SUPER_ADMIN`, bridge `surfaceBrandFromTheme` / `resolveSurfaceBrandWithTheme`. Sin DNS cutover ni secrets.
 
 ## Hecho
-- Schema `TenantTheme`: accent/wordmark/supportEmail + displayName/dataBrand/themeColor/… + migration `20260904120000_tenant_theme_personalization`.
-- Shared: `buildClientOpsKit` + `surfaceBrandFromTheme` + defaults B/N/plata (`experiencebt.com.mx`).
-- API: `createPlatformClient` — invite stubs (temp password + reset), cajeros, venue/series DRAFT, slot stubs opcionales, POS terminals, provisioning report.
-- Admin: lista `/clients` + wizard `/clients/nuevo` (identidad → marca → hosts → equipo/slots → resultado copy/download ops kit).
-- seed-terror documentado como plantilla de parámetros (no reusar en otros slugs).
+- Prisma `TenantTheme`: campos opcionales de personalización + `featureFlags` Json; migration `20260904120000_tenant_theme_personalization`.
+- API platform bootstrap: `GET/POST /admin/platform/clients`, `GET/PATCH/DELETE /admin/platform/clients/:orgId` — authz **SUPER_ADMIN** + `tenant:manage`.
+- `UpdateBrandingDto` / create-client DTO alineados con theme personalization; branding tenant sigue en `GET|POST|PUT /admin/branding`.
+- `@boletera/shared`: `surfaceBrandFromTheme`, `resolveSurfaceBrandWithTheme`, `client-ops-kit` (checklist DNS/Traefik copy-paste, no auto-apply).
+- `GET /tenant/current` y selects org/tenant proyectan theme completo (sin banking/settings).
+- Seed terror documenta plantilla; UI clients restringida a SUPER_ADMIN.
 
-## A medias / falta vs pedido original
-- Demo local no corrido aquí (worktree sin `pnpm install` completo / DB migrate).
-- Apex / `admin.` cutover sigue pendiente (DO).
-- MP / rotar seed terror / dump gafetes DO.
+## A medias / falta
+- Wizard UI (`/clients/nuevo`) puede seguir iterando en paralelo — consumir PATCH/GET client + brand.
+- Surfaces (manager/taquilla) aún resuelven chrome por slug preset offline; cablear fetch `/tenant/current` → `resolveSurfaceBrandWithTheme` en apps.
+- Migración no aplicada en Hetzner (solo schema+SQL en repo).
+- Apex/`admin.` corporativo, MP, dump DO — fuera de este turno.
 
 ## Siguiente
-1. Adam: `pnpm install` + migrate en worktree; demo wizard con SUPER_ADMIN.
-2. DNS A de hosts nuevos → Hetzner + labels Traefik (staging) a mano.
-3. MP + cutover corporativo solo cuando Adam lo pida.
-
-## Demo local
-1. Worktree: `C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app-nuevo-cliente` · rama `cursor/nuevo-cliente-wizard`.
-2. Env: `DATABASE_URL`, Redis, `PLATFORM_EVENT_ROOT=experiencebt.com.mx` (default), opcional `HETZNER_TRAEFIK_IP=5.78.215.109`.
-3. `pnpm install` → `pnpm db:generate` → `pnpm --filter @boletera/database prisma:migrate:deploy`.
-4. `pnpm dev:api` + `pnpm dev:admin`. Login ADMIN/SUPER_ADMIN con `tenant:manage`.
-5. Abrir `/clients/nuevo` → wizard → copiar/descargar ops kit. No reinicia Traefik.
-
-## Requiere Adam
-- GoDaddy A records de los 3 hosts → Hetzner.
-- Pegar labels Traefik + certresolver staging→prod; **no** restart Traefik global / no apex-admin.
-- Secrets MP y rotación de passwords seed.
-- Cutover `admin.` / apex cuando lo pida.
+1. Aplicar migrate en entorno de prueba (no prod cutover).
+2. Wizard: formulario completo → POST create + mostrar opsKit.
+3. Admin/taquilla: opcional hydrate brand desde API theme.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; Traefik restart prod
+apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; Traefik prod restart
