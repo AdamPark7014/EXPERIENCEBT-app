@@ -5,7 +5,7 @@
 
 import { parseExperienceHost } from './host-routing';
 
-export type SurfaceBrandId = 'terror' | 'pumpkin';
+export type SurfaceBrandId = 'terror' | 'pumpkin' | 'platform';
 
 export type SurfaceBrand = {
   id: SurfaceBrandId;
@@ -32,6 +32,25 @@ export type SurfaceBrand = {
   /** Thermal / print line. */
   printHeader: string;
   printTagline: string;
+};
+
+/** Platform admin (admin.*) — EXPERIENCEBT negro / blanco / plata. */
+const PLATFORM: SurfaceBrand = {
+  id: 'platform',
+  name: 'EXPERIENCEBT',
+  wordmark: 'EXPERIENCEBT',
+  adminSubtitle: 'Admin de plataforma',
+  boxofficeSubtitle: 'Taquilla',
+  panelTitle: 'EXPERIENCEBT · Plataforma',
+  boxofficeTitle: 'EXPERIENCEBT · Taquilla',
+  description: 'Administración de plataforma ExperienceBT — clientes y operación transversal',
+  emailPlaceholder: 'admin@experiencebt.com.mx',
+  supportEmail: 'hola@experiencebt.com.mx',
+  footer: '© {year} ExperienceBT',
+  dataBrand: 'platform',
+  themeColor: '#0a0a0a',
+  printHeader: 'EXPERIENCEBT',
+  printTagline: 'PLATAFORMA',
 };
 
 const TERROR: SurfaceBrand = {
@@ -103,6 +122,9 @@ export function resolveSurfaceBrandFromHost(host?: string | null): SurfaceBrand 
     return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
   }
   const parsed = parseExperienceHost(host);
+  if (parsed.surface === 'platform_admin' || parsed.surface === 'corporate') {
+    return PLATFORM;
+  }
   if (parsed.tenantSlug) return resolveSurfaceBrand(parsed.tenantSlug);
   // manager.terror… always has tenantSlug; local / unknown → env default.
   return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
@@ -112,4 +134,8 @@ export function formatBrandFooter(brand: SurfaceBrand, year = new Date().getFull
   return brand.footer.replace('{year}', String(year));
 }
 
-export { TERROR as SURFACE_BRAND_TERROR, PUMPKIN as SURFACE_BRAND_PUMPKIN };
+export {
+  PLATFORM as SURFACE_BRAND_PLATFORM,
+  TERROR as SURFACE_BRAND_TERROR,
+  PUMPKIN as SURFACE_BRAND_PUMPKIN,
+};

@@ -18,19 +18,21 @@ import {
 } from './_lib/icons';
 import { oauthStartUrl, type OauthProvider } from './_lib/oauth';
 import { useSurfaceBrand } from '@/lib/surface-brand';
+import { useAdminSurface } from '@/lib/use-admin-surface';
 import styles from './login.module.scss';
 
 type LoginResponse = {
   accessToken?: string;
 };
 
-function homeForRole(role: string | null | undefined): string {
-  return role?.toUpperCase() === 'SCANNER' ? '/scanner' : '/dashboard';
+function homeForRole(role: string | null | undefined, homeHref: string): string {
+  return role?.toUpperCase() === 'SCANNER' ? '/scanner' : homeHref;
 }
 
 export default function LoginPage() {
   const router = useRouter();
   const brand = useSurfaceBrand();
+  const { homeHref } = useAdminSurface();
   const { status, refresh, setToken, role } = useSession();
   const errorId = useId();
   const emailErrorId = useId();
@@ -50,9 +52,9 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (status === 'authenticated') {
-      router.replace(homeForRole(role));
+      router.replace(homeForRole(role, homeHref));
     }
-  }, [router, status, role]);
+  }, [homeHref, router, status, role]);
 
   useEffect(() => {
     if (error) errorRef.current?.focus();
@@ -98,7 +100,7 @@ export default function LoginPage() {
       if (accessToken) setToken(accessToken);
       await refresh();
       const decoded = decodeSessionToken(accessToken ?? '');
-      router.push(homeForRole(decoded?.user.role));
+      router.push(homeForRole(decoded?.user.role, homeHref));
     } catch (err) {
       setError(
         authErrorMessage(err, 'Credenciales inválidas. Verifica tu email y contraseña.'),

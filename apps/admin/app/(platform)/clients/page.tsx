@@ -174,6 +174,10 @@ export default function PlatformClientsPage() {
         eyebrow="Plataforma"
         title="Clientes"
         description="Organizaciones PROMOTER y sus tres hostnames de evento (storefront, taquilla, manager)."
+        breadcrumbs={[
+          { label: 'Plataforma', href: '/platform' },
+          { label: 'Clientes' },
+        ]}
         actions={
           <Button
             type="button"

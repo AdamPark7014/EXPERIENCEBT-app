@@ -134,15 +134,31 @@ export function ShellIcon({ name, size = 18, ...rest }: IconProps) {
   );
 }
 
-/** Marca del evento en el shell. Terror: marca geométrica B/N, no calabaza. */
+/** Marca del evento en el shell. Terror/plataforma: geométrica B/N, no calabaza. */
 export function LogoMark({ size = 32 }: { size?: number }) {
   const brand = useSurfaceBrand();
-  if (brand.id === 'terror') {
+  if (brand.id === 'terror' || brand.id === 'platform') {
+    const mark =
+      brand.id === 'platform' ? (
+        <>
+          <rect width="32" height="32" rx="9" fill="#0a0a0a" />
+          <path
+            d="M8 11h16M8 16h12M8 21h8"
+            stroke="#f4f4f5"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+        </>
+      ) : (
+        <>
+          <rect width="32" height="32" rx="9" fill="#f4f4f5" />
+          <path d="M9 11h14M9 16h14M9 21h9" stroke="#0a0a0a" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="22" cy="21" r="2.5" fill="#0a0a0a" />
+        </>
+      );
     return (
       <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <rect width="32" height="32" rx="9" fill="#f4f4f5" />
-        <path d="M9 11h14M9 16h14M9 21h9" stroke="#0a0a0a" strokeWidth="2.2" strokeLinecap="round" />
-        <circle cx="22" cy="21" r="2.5" fill="#0a0a0a" />
+        {mark}
       </svg>
     );
   }

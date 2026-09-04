@@ -3,13 +3,15 @@
 import Link from 'next/link';
 import { memo, useMemo } from 'react';
 import { Tooltip } from '@boletera/ui';
+import { useAdminSurface } from '@/lib/use-admin-surface';
 import { useVenues } from '@/lib/queries';
 import { useSurfaceBrand } from '@/lib/surface-brand';
 import { LogoMark, ShellIcon } from './icons';
 import {
-  NAV_GROUPS,
   flattenNavItems,
+  isNavGroupActive,
   isNavItemActive,
+  navGroupsForSurface,
   type NavItemDef,
 } from './nav-config';
 import type { ShellPrefs } from './use-shell-prefs';
@@ -101,12 +103,14 @@ function ShellSidebarComponent({
   onOpenShortcuts,
 }: ShellSidebarProps) {
   const brand = useSurfaceBrand();
+  const { navSurface, homeHref } = useAdminSurface();
   const { data: venues = [] } = useVenues();
+  const navGroups = useMemo(() => navGroupsForSurface(navSurface), [navSurface]);
   const itemsByHref = useMemo(() => {
     const map = new Map<string, NavItemDef>();
-    for (const item of flattenNavItems()) map.set(item.href, item);
+    for (const item of flattenNavItems(navSurface)) map.set(item.href, item);
     return map;
-  }, []);
+  }, [navSurface]);
 
   const favoriteItems = useMemo(() => {
     return prefs.favorites
@@ -130,10 +134,10 @@ function ShellSidebarComponent({
     >
       <div className={styles.sidebarTop}>
         <Link
-          href="/dashboard"
+          href={homeHref}
           className={styles.logoBlock}
           onClick={onCloseMobile}
-          {...linkProps('/dashboard')}
+          {...linkProps(homeHref)}
         >
           <div className={styles.logoMark}>
             <LogoMark />
@@ -202,20 +206,36 @@ function ShellSidebarComponent({
           </div>
         ) : null}
 
-        {NAV_GROUPS.map((group) => {
+        {navGroups.map((group) => {
           const collapsed = prefs.isGroupCollapsed(group.id);
+          const groupActive = isNavGroupActive(pathname, group);
           return (
-            <div key={group.id} className={styles.navGroup}>
+            <div
+              key={group.id}
+              className={styles.navGroup}
+              data-active={groupActive ? 'true' : 'false'}
+            >
               {!prefs.compact ? (
-                <button
-                  type="button"
-                  className={styles.navGroupToggle}
-                  aria-expanded={!collapsed}
-                  onClick={() => prefs.toggleGroup(group.id)}
-                >
-                  <span className={styles.navLabel}>{group.label}</span>
-                  <ShellIcon name={collapsed ? 'chevronRight' : 'chevronDown'} size={14} />
-                </button>
+                <div className={styles.navGroupToggle}>
+                  <Link
+                    href={group.hubHref}
+                    className={styles.navLabel}
+                    onClick={onCloseMobile}
+                    aria-current={pathname === group.hubHref ? 'page' : undefined}
+                    {...linkProps(group.hubHref)}
+                  >
+                    {group.label}
+                  </Link>
+                  <button
+                    type="button"
+                    className={styles.navGroupChevron}
+                    aria-expanded={!collapsed}
+                    aria-label={collapsed ? `Expandir ${group.label}` : `Colapsar ${group.label}`}
+                    onClick={() => prefs.toggleGroup(group.id)}
+                  >
+                    <ShellIcon name={collapsed ? 'chevronRight' : 'chevronDown'} size={14} />
+                  </button>
+                </div>
               ) : null}
 
               {!collapsed || prefs.compact ? (

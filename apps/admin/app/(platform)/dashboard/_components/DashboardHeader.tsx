@@ -39,7 +39,7 @@ export function DashboardHeader({
       className={styles.header}
       eyebrow={
         <span className={styles.eyebrowRow}>
-          <StatusDot tone="success" size="sm" pulse label="Dashboard ejecutivo" />
+          <StatusDot tone="success" size="sm" pulse label="Operación · Panel vivo" />
           <Badge tone="neutral" variant="outline" size="sm">
             MXN · Puebla
           </Badge>

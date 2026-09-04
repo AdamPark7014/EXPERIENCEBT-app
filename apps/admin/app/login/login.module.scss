@@ -740,8 +740,9 @@
   }
 }
 
-/* Casa del Terror — negro / blanco / plata (sin naranja Pumpkin). */
-.page[data-brand='terror'] {
+/* Casa del Terror + EXPERIENCEBT platform — negro / blanco / plata. */
+.page[data-brand='terror'],
+.page[data-brand='platform'] {
   background: #0a0a0a;
   color: #f4f4f5;
 

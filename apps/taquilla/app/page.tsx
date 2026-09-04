@@ -514,7 +514,7 @@ export default function TaquillaHome() {
 
         <div className={styles.sectionHeading}>
           <div>
-            <span className={styles.eyebrow}>Flujos principales</span>
+            <span className={styles.eyebrow}>Panel de taquilla</span>
             <h2>Acciones rápidas</h2>
           </div>
           <span>Toque grande · atajos de teclado</span>
