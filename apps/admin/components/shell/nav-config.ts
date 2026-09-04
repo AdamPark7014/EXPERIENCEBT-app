@@ -1,13 +1,19 @@
+import type { HostSurface } from '@boletera/shared';
 import type { IconName } from './icons';
 import type { AdminSurfaceMode } from '@/lib/admin-surface';
 
 export type NavItemId = string;
+
+/** Surfaces that share the admin shell (ia-panels compat). */
+export type AdminNavSurface = 'platform_admin' | 'event_manager';
 
 export type NavItemDef = {
   id: NavItemId;
   href: string;
   label: string;
   icon: IconName;
+  /** Short blurb for subdivision hubs. */
+  blurb?: string;
   keywords?: readonly string[];
   /** Matching for nested routes. Defaults to href prefix with special cases. */
   match?: 'exact' | 'prefix' | 'events' | 'reports';
@@ -16,7 +22,13 @@ export type NavItemDef = {
 export type NavGroupDef = {
   id: string;
   label: string;
+  /** Landing page for this subdivision (overview hub). */
+  hubHref: string;
+  /** One-line purpose shown on the hub. */
+  hubDescription: string;
   items: readonly NavItemDef[];
+  /** Which chrome surfaces own this group (hub breadcrumbs). */
+  surfaces: readonly AdminNavSurface[];
   /** Venues subsection rendered after items when true. */
   showVenues?: boolean;
   defaultCollapsed?: boolean;
@@ -30,13 +42,17 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
   {
     id: 'operation',
     label: 'Operación',
+    hubHref: '/operation',
+    hubDescription: 'Pulso del evento: ventas en vivo, inventario, órdenes y acceso.',
+    surfaces: ['event_manager'],
     items: [
       {
         id: 'dashboard',
         href: '/dashboard',
-        label: 'Inicio',
+        label: 'Panel vivo',
         icon: 'home',
-        keywords: ['dashboard', 'panel', 'resumen'],
+        blurb: 'KPIs, ritmo de venta y alertas.',
+        keywords: ['dashboard', 'panel', 'resumen', 'inicio'],
         match: 'exact',
       },
       {
@@ -44,7 +60,8 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/events',
         label: 'Evento',
         icon: 'events',
-        keywords: ['fechas', 'boletos', 'inventario'],
+        blurb: 'Fechas, boletos e inventario.',
+        keywords: ['casa del terror', 'fechas', 'boletos', 'inventario', 'terror'],
         match: 'events',
       },
       {
@@ -52,6 +69,7 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/orders',
         label: 'Órdenes',
         icon: 'orders',
+        blurb: 'Compras, reembolsos y detalle.',
         keywords: ['ventas', 'compras', 'boletos', 'reembolso'],
         match: 'prefix',
       },
@@ -60,6 +78,7 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/scanner',
         label: 'Escáner',
         icon: 'scanner',
+        blurb: 'Check-in en puerta.',
         keywords: ['acceso', 'puerta', 'qr', 'check-in'],
         match: 'prefix',
       },
@@ -67,13 +86,17 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
   },
   {
     id: 'sales',
-    label: 'Ventas y taquillas',
+    label: 'Ventas',
+    hubHref: '/sales',
+    hubDescription: 'Canales, reportes y liquidaciones. La taquilla vive en taquilla.{slug}.',
+    surfaces: ['event_manager'],
     items: [
       {
         id: 'channels',
         href: '/channels',
         label: 'Canales',
         icon: 'channels',
+        blurb: 'Web, taquilla y asignaciones.',
         keywords: ['web', 'taquilla', 'online', 'terminales'],
         match: 'prefix',
       },
@@ -82,6 +105,7 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/reports',
         label: 'Reportes',
         icon: 'reports',
+        blurb: 'Cortes, caja y canal.',
         keywords: ['ventas', 'cortes', 'caja', 'taquilla', 'canal'],
         match: 'reports',
       },
@@ -90,6 +114,7 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/payouts',
         label: 'Liquidaciones',
         icon: 'payouts',
+        blurb: 'Pagos al promotor.',
         keywords: ['pagos', 'promotor', 'depósito'],
         match: 'prefix',
       },
@@ -98,12 +123,16 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
   {
     id: 'team',
     label: 'Equipo',
+    hubHref: '/staff',
+    hubDescription: 'Personal de piso, accesos del organizador y bitácora.',
+    surfaces: ['event_manager'],
     items: [
       {
         id: 'staff',
         href: '/staff',
         label: 'Personal',
         icon: 'team',
+        blurb: 'Cajeros, escáner y roles.',
         keywords: ['cajeros', 'escáner', 'roles'],
         match: 'prefix',
       },
@@ -112,6 +141,7 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/settings/organization',
         label: 'Organización',
         icon: 'user',
+        blurb: 'Invitaciones y accesos.',
         keywords: ['equipo', 'invitar', 'accesos'],
         match: 'prefix',
       },
@@ -120,6 +150,7 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/audit',
         label: 'Auditoría',
         icon: 'audit',
+        blurb: 'Quién hizo qué.',
         keywords: ['bitácora', 'quién hizo qué'],
         match: 'prefix',
       },
@@ -128,6 +159,9 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
   {
     id: 'settings',
     label: 'Configuración',
+    hubHref: '/settings',
+    hubDescription: 'Marca del evento y cobros. Clientes de plataforma viven en admin.*',
+    surfaces: ['event_manager'],
     defaultCollapsed: true,
     items: [
       {
@@ -135,6 +169,7 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/settings/branding',
         label: 'Marca',
         icon: 'branding',
+        blurb: 'Logo, colores y dominio.',
         keywords: ['logo', 'colores', 'dominio'],
         match: 'prefix',
       },
@@ -143,6 +178,7 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/settings/payments',
         label: 'Pagos',
         icon: 'payments',
+        blurb: 'Mercado Pago y pasarela.',
         keywords: ['mercado pago', 'pasarela', 'cobros'],
         match: 'prefix',
       },
@@ -158,13 +194,17 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
   {
     id: 'platform',
     label: 'Plataforma',
+    hubHref: '/dashboard',
+    hubDescription: 'Clientes, tenants y control transversal de ExperienceBT.',
+    surfaces: ['platform_admin'],
     items: [
       {
         id: 'dashboard',
         href: '/dashboard',
         label: 'Inicio',
         icon: 'home',
-        keywords: ['ops', 'resumen', 'plataforma'],
+        blurb: 'Hub del admin de plataforma.',
+        keywords: ['ops', 'resumen', 'plataforma', 'experiencebt'],
         match: 'exact',
       },
       {
@@ -172,7 +212,8 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/clients',
         label: 'Clientes',
         icon: 'building',
-        keywords: ['organizaciones', 'promoters', 'alta'],
+        blurb: 'Organizaciones y hosts conectados.',
+        keywords: ['organizaciones', 'promoters', 'alta', 'tenants'],
         match: 'prefix',
       },
       {
@@ -180,6 +221,7 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/tenants',
         label: 'Tenants',
         icon: 'platform',
+        blurb: 'Slugs y subdominios por cliente.',
         keywords: ['subdomain', 'slug', 'tenant'],
         match: 'prefix',
       },
@@ -188,6 +230,7 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/themes',
         label: 'Temas',
         icon: 'branding',
+        blurb: 'TenantTheme y marcas.',
         keywords: ['colores', 'logo', 'tenanttheme'],
         match: 'prefix',
       },
@@ -196,6 +239,7 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/domains',
         label: 'Dominios',
         icon: 'external',
+        blurb: 'Hosts storefront / manager / taquilla.',
         keywords: ['hosts', 'dns', 'storefront', 'manager', 'taquilla'],
         match: 'prefix',
       },
@@ -204,6 +248,9 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
   {
     id: 'cross',
     label: 'Operación cross-cliente',
+    hubHref: '/events',
+    hubDescription: 'Eventos, órdenes y liquidaciones de todos los clientes.',
+    surfaces: ['platform_admin'],
     defaultCollapsed: true,
     items: [
       {
@@ -211,6 +258,7 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/events',
         label: 'Eventos',
         icon: 'events',
+        blurb: 'Todos los slots y series.',
         keywords: ['todos', 'slots', 'series'],
         match: 'events',
       },
@@ -219,6 +267,7 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/orders',
         label: 'Órdenes',
         icon: 'orders',
+        blurb: 'Ventas globales.',
         keywords: ['ventas', 'global'],
         match: 'prefix',
       },
@@ -227,6 +276,7 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/payouts',
         label: 'Liquidaciones',
         icon: 'payouts',
+        blurb: 'Settlement a promotores.',
         keywords: ['settlement', 'promotor'],
         match: 'prefix',
       },
@@ -235,6 +285,7 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/reports',
         label: 'Reportes',
         icon: 'reports',
+        blurb: 'Analytics y cortes.',
         keywords: ['analytics', 'cortes'],
         match: 'reports',
       },
@@ -243,12 +294,16 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
   {
     id: 'governance',
     label: 'Gobierno',
+    hubHref: '/team',
+    hubDescription: 'Equipo ops, facturación SaaS y auditoría.',
+    surfaces: ['platform_admin'],
     items: [
       {
         id: 'team',
         href: '/team',
         label: 'Equipo',
         icon: 'team',
+        blurb: 'Operadores de plataforma.',
         keywords: ['ops', 'operadores', 'staff plataforma'],
         match: 'prefix',
       },
@@ -257,6 +312,7 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/billing',
         label: 'Facturación',
         icon: 'billing',
+        blurb: 'Planes y cargos.',
         keywords: ['saas', 'planes', 'cfdi', 'cargo'],
         match: 'prefix',
       },
@@ -265,6 +321,7 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/audit',
         label: 'Auditoría',
         icon: 'audit',
+        blurb: 'Bitácora de compliance.',
         keywords: ['bitácora', 'compliance'],
         match: 'prefix',
       },
@@ -273,6 +330,9 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
   {
     id: 'settings',
     label: 'Configuración',
+    hubHref: '/settings/payments',
+    hubDescription: 'Pagos de plataforma y contexto de sesión.',
+    surfaces: ['platform_admin'],
     defaultCollapsed: true,
     items: [
       {
@@ -280,6 +340,7 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/settings/payments',
         label: 'Pagos',
         icon: 'payments',
+        blurb: 'Mercado Pago y pasarela.',
         keywords: ['mercado pago', 'pasarela'],
         match: 'prefix',
       },
@@ -288,6 +349,7 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/settings/organization',
         label: 'Org activa',
         icon: 'user',
+        blurb: 'Contexto de sesión.',
         keywords: ['contexto', 'sesión'],
         match: 'prefix',
       },
@@ -306,6 +368,25 @@ export function flattenNavItems(mode: AdminSurfaceMode = 'manager'): NavItemDef[
   return getNavGroups(mode).flatMap((group) => [...group.items]);
 }
 
+export function toAdminNavSurface(surface: HostSurface | string | null | undefined): AdminNavSurface {
+  if (surface === 'platform_admin') return 'platform_admin';
+  return 'event_manager';
+}
+
+export function homeHrefForSurface(surface: AdminNavSurface): string {
+  return surface === 'platform_admin' ? '/dashboard' : '/dashboard';
+}
+
+export function homeHrefForMode(mode: AdminSurfaceMode): string {
+  return '/dashboard';
+}
+
+/** Filter groups by ia-panels surface id (compat for hub pages). */
+export function navGroupsForSurface(surface: AdminNavSurface): NavGroupDef[] {
+  const mode: AdminSurfaceMode = surface === 'platform_admin' ? 'platform' : 'manager';
+  return [...getNavGroups(mode)];
+}
+
 export function isNavItemActive(pathname: string, item: NavItemDef): boolean {
   const match = item.match ?? 'prefix';
   if (match === 'exact') return pathname === item.href;
@@ -321,6 +402,11 @@ export function isNavItemActive(pathname: string, item: NavItemDef): boolean {
   }
   if (pathname === item.href) return true;
   return pathname.startsWith(`${item.href}/`);
+}
+
+export function isNavGroupActive(pathname: string, group: NavGroupDef): boolean {
+  if (pathname === group.hubHref) return true;
+  return group.items.some((item) => isNavItemActive(pathname, item));
 }
 
 export function roleLabel(role: string | null | undefined): string {

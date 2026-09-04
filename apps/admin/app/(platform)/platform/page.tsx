@@ -3,10 +3,10 @@
 import Link from 'next/link';
 import { EmptyState } from '@boletera/ui';
 import { SubdivisionHub } from '@/components/shell/SubdivisionHub';
-import { NAV_GROUPS } from '@/components/shell/nav-config';
+import { PLATFORM_NAV_GROUPS } from '@/components/shell/nav-config';
 import { useAdminSurface } from '@/lib/use-admin-surface';
 
-const GROUP = NAV_GROUPS.find((g) => g.id === 'platform')!;
+const GROUP = PLATFORM_NAV_GROUPS.find((g) => g.id === 'platform')!;
 
 export default function PlatformHubPage() {
   const { navSurface } = useAdminSurface();

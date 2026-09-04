@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { parseExperienceHost, type HostSurface } from '@boletera/shared';
+import { useMemo } from 'react';
+import type { HostSurface } from '@boletera/shared';
+import { useAdminSurface as useAdminSurfaceMode } from '@/lib/admin-surface';
 import {
-  homeHrefForSurface,
+  homeHrefForMode,
   toAdminNavSurface,
   type AdminNavSurface,
 } from '@/components/shell/nav-config';
@@ -14,33 +15,26 @@ export type AdminSurfaceState = {
   tenantSlug: string | null;
   homeHref: string;
   ready: boolean;
+  /** platform-admin mode alias */
+  mode: 'platform' | 'manager';
 };
 
-function readFromHost(host: string): Omit<AdminSurfaceState, 'ready'> {
-  const parsed = parseExperienceHost(host);
-  const navSurface = toAdminNavSurface(parsed.surface);
-  return {
-    hostSurface: parsed.surface,
-    navSurface,
-    tenantSlug: parsed.tenantSlug,
-    homeHref: homeHrefForSurface(navSurface),
-  };
-}
-
-/** Client surface from live Host (manager.* vs admin.*). */
+/**
+ * Compat bridge: ia-panels `navSurface`/`homeHref` + platform-admin `mode`.
+ */
 export function useAdminSurface(): AdminSurfaceState {
-  const [state, setState] = useState<AdminSurfaceState>(() => ({
-    hostSurface: 'unknown',
-    navSurface: 'event_manager',
-    tenantSlug: null,
-    homeHref: '/dashboard',
-    ready: false,
-  }));
-
-  useEffect(() => {
-    const next = readFromHost(window.location.host);
-    setState({ ...next, ready: true });
-  }, []);
-
-  return state;
+  const { mode, hostSurface, ready } = useAdminSurfaceMode();
+  return useMemo(
+    () => ({
+      hostSurface: hostSurface ?? 'unknown',
+      navSurface: toAdminNavSurface(
+        mode === 'platform' ? 'platform_admin' : hostSurface ?? 'event_manager',
+      ),
+      tenantSlug: null,
+      homeHref: homeHrefForMode(mode),
+      ready,
+      mode,
+    }),
+    [mode, hostSurface, ready],
+  );
 }

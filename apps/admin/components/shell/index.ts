@@ -7,6 +7,13 @@ export {
   PLATFORM_NAV_GROUPS,
   flattenNavItems,
   getNavGroups,
+  navGroupsForSurface,
+  homeHrefForSurface,
+  homeHrefForMode,
+  toAdminNavSurface,
+  isNavGroupActive,
 } from './nav-config';
+export type { AdminNavSurface, NavGroupDef, NavItemDef } from './nav-config';
+export { SubdivisionHub } from './SubdivisionHub';
 export { buildBreadcrumbs } from './routes';
 export { ThemeProvider, useTheme } from './use-theme';

@@ -10,6 +10,7 @@ import { LogoMark, ShellIcon } from './icons';
 import {
   flattenNavItems,
   getNavGroups,
+  homeHrefForMode,
   isNavItemActive,
   type NavItemDef,
 } from './nav-config';
@@ -103,6 +104,7 @@ function ShellSidebarComponent({
 }: ShellSidebarProps) {
   const brand = useSurfaceBrand();
   const { mode: surfaceMode } = useAdminSurface();
+  const homeHref = homeHrefForMode(surfaceMode);
   const navGroups = useMemo(() => getNavGroups(surfaceMode), [surfaceMode]);
   const { data: venues = [] } = useVenues();
   const itemsByHref = useMemo(() => {
@@ -133,10 +135,10 @@ function ShellSidebarComponent({
     >
       <div className={styles.sidebarTop}>
         <Link
-          href="/dashboard"
+          href={homeHref}
           className={styles.logoBlock}
           onClick={onCloseMobile}
-          {...linkProps('/dashboard')}
+          {...linkProps(homeHref)}
         >
           <div className={styles.logoMark}>
             <LogoMark />

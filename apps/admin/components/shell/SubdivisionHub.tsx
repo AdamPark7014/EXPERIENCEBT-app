@@ -26,7 +26,10 @@ export function SubdivisionHub({ group, extras = [] }: SubdivisionHubProps) {
         title={group.label}
         description={group.hubDescription}
         breadcrumbs={[
-          { label: 'Inicio', href: group.surfaces.includes('platform_admin') ? '/platform' : '/dashboard' },
+          {
+            label: 'Inicio',
+            href: group.surfaces?.includes('platform_admin') ? '/dashboard' : '/dashboard',
+          },
           { label: group.label },
         ]}
       />
