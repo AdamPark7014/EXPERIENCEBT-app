@@ -5,26 +5,27 @@
 - **Rama:** cursor/nuevo-cliente-wizard
 
 ## 3 líneas
-Backend + shared types para alta ultra-personalizada de clientes: `TenantTheme` ampliado (wordmark, accents, panel titles, featureFlags), migración backward-compatible, CRUD `/admin/platform/clients*` solo `SUPER_ADMIN`, bridge `surfaceBrandFromTheme` / `resolveSurfaceBrandWithTheme`. Sin DNS cutover ni secrets.
+`POST /admin/platform/clients` ya provisiona tenant operable (tema + owner/cajero con temp password una vez + venue/series + slots opcionales) y devuelve reporte DNS/Traefik/CORS. Wizard `/clients/nuevo` ampliado. Sin Traefik restart ni apex cutover.
 
 ## Hecho
-- Prisma `TenantTheme`: campos opcionales de personalización + `featureFlags` Json; migration `20260904120000_tenant_theme_personalization`.
-- API platform bootstrap: `GET/POST /admin/platform/clients`, `GET/PATCH/DELETE /admin/platform/clients/:orgId` — authz **SUPER_ADMIN** + `tenant:manage`.
-- `UpdateBrandingDto` / create-client DTO alineados con theme personalization; branding tenant sigue en `GET|POST|PUT /admin/branding`.
-- `@boletera/shared`: `surfaceBrandFromTheme`, `resolveSurfaceBrandWithTheme`, `client-ops-kit` (checklist DNS/Traefik copy-paste, no auto-apply).
-- `GET /tenant/current` y selects org/tenant proyectan theme completo (sin banking/settings).
-- Seed terror documenta plantilla; UI clients restringida a SUPER_ADMIN.
+- `createPlatformClient`: owner PROMOTER + cashiers TAQUILLA (temp password + `mustChangePassword` via reset token 7d), venue skeleton, EventSeries DRAFT, N slot stubs opcionales (offer General, sin tickets), PosTerminal stubs si hay cajeros.
+- Respuesta: `provisioning` (hosts `.com.mx`, nextSteps, corsNote, seedTemplate params) + `opsKit` + users/cashiers/slotStubs.
+- Shared `buildClientOpsKit`: corsNote + nextSteps.
+- Admin wizard: checkboxes cajero/shell, cupo/precio/slots; muestra temp passwords, CORS, seed template.
+- Docs en `seed-terror.ts`: parámetros a clonar (no correr en otros slugs).
+- Theme personalization / brandFromTheme / platform client GET-PATCH-DELETE (WIP paralelo rescatado en la misma rama).
 
 ## A medias / falta
-- Wizard UI (`/clients/nuevo`) puede seguir iterando en paralelo — consumir PATCH/GET client + brand.
-- Surfaces (manager/taquilla) aún resuelven chrome por slug preset offline; cablear fetch `/tenant/current` → `resolveSurfaceBrandWithTheme` en apps.
-- Migración no aplicada en Hetzner (solo schema+SQL en repo).
-- Apex/`admin.` corporativo, MP, dump DO — fuera de este turno.
+- Apex corporativo / `admin.` plataforma — **no cutover**.
+- Mercado Pago / venta real.
+- Seed parametrizado genérico (sigue hardcode terror; alta usa slot stubs + hint).
+- Auth UI aún no obliga cambio de password más allá del reset token.
+- Rebuild API limpia en VPS; rotar credenciales seed terror.
 
 ## Siguiente
-1. Aplicar migrate en entorno de prueba (no prod cutover).
-2. Wizard: formulario completo → POST create + mostrar opsKit.
-3. Admin/taquilla: opcional hydrate brand desde API theme.
+1. Probar alta: `POST /api/admin/platform/clients` (ADMIN/SUPER_ADMIN + `tenant:manage`) con body de ejemplo en el mensaje de cierre.
+2. Adam: DNS A → Hetzner + CORS_ORIGIN + labels Traefik staging (sin reiniciar Traefik global).
+3. MP + cutover corporativo solo cuando Adam lo pida.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; Traefik prod restart
+apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; Traefik restart global
