@@ -2,25 +2,27 @@
 
 - **Último turno:** cursor
 - **Fecha:** 2026-09-04
-- **Rama:** cursor/access-live-dashboard
+- **Rama:** cursor/access-scan-latency
+- **Worktree:** `C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app-access-scan-latency`
 
 ## 3 líneas
-Live ops de acceso para manager (demo + terror): dentro ahora, entradas/salidas/reingresos hoy, tasa de rechazo, por zona y feed de escaneos. API `GET /metrics/access/live` + UI `/access` B/N/plata.
+Latencia de escaneo para ops: `TicketScan.clientLatencyMs` + `serverMs`, métricas avg/p95 en live, KPI estación + dashboard. PROMOTER no ve latencia. Base = access-live-dashboard. Sin DNS.
 
 ## Hecho
-- Contrato `AccessLiveOpsMetrics` en shared.
-- `MetricsService.getAccessLiveOps` + controller `access/live` (TTL ~12s).
-- Hook `useAccessLiveOps` (poll 15s) y nav **Acceso en vivo**.
-- Página ops noir/plata con empty states y filtro por evento.
+- Migración aditiva `20260904140000_ticket_scan_latency` (`clientLatencyMs`, `serverMs` + índice).
+- API scan: mide `serverMs`, opcional `clientLatencyMs` en body; responde `scanId`; `PATCH /access/scans/:id/latency` (ops roles, no PROMOTER).
+- `GET /metrics/access/live` → `latency` (avg/p95 hoy + última hora + counts); API anula `latency` para PROMOTER.
+- Scanner: media móvil últimas 20 + PATCH fire-and-forget; live `/access` KPI «Latencia media» (oculto a PROMOTER).
 
-## A medias
-- Direction sigue en `TicketScan.reason` (ENTRY/EXIT); columna dedicada si el sibling de reglas la agrega.
-- RELEVO.md en main seguía con conflict markers de platform-admin — no resueltos ahí; este archivo es de la rama.
+## A medias / falta
+- Aplicar migración en Hetzner / recreate api cuando Adam coordine.
+- Merge con access-live-dashboard + siblings (analytics reports CSV latency col opcional).
+- Smoke PDA: escaneo → KPI estación + live avg.
 
 ## Siguiente
-1. Smoke en `manager.terror` / demo: `/access` con y sin escaneos.
-2. Merge a main cuando Adam apruebe (coordinar con access-entry-exit / analytics).
-3. No DNS cutover.
+1. `prisma migrate deploy` + recreate api en staging.
+2. Smoke manager.terror: ADMIN ve Latencia media; PROMOTER no.
+3. Merge cuando Adam apruebe (coordinar con live-dashboard).
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME

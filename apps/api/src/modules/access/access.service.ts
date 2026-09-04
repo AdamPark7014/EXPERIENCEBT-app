@@ -37,6 +37,8 @@ export interface ScanTicketCommand {
   direction?: 'ENTRY' | 'EXIT';
   channel: SalesChannel;
   scannedByUserId: string;
+  /** Optional client RTT if already known (rare); normally PATCHed after the response. */
+  clientLatencyMs?: number;
   idempotencyKey?: string;
   ipAddress?: string;
   userAgent?: string;
@@ -45,6 +47,8 @@ export interface ScanTicketCommand {
 export interface ScanTicketResult {
   success: true;
   direction: 'ENTRY' | 'EXIT';
+  /** TicketScan row id — scanners PATCH client latency onto this. Absent on idempotent replay. */
+  scanId?: string;
   ticket: {
     code: string;
     section: string | null;
@@ -54,6 +58,8 @@ export interface ScanTicketResult {
   };
   /** True when an idempotency key replayed an admission that was already granted. */
   replayed?: boolean;
+  /** Server processing time for this decision, ms. */
+  serverMs?: number;
 }
 
 export interface QrActor {
@@ -91,6 +97,7 @@ export class AccessService {
   ) {}
 
   async scanTicket(command: ScanTicketCommand): Promise<ScanTicketResult> {
+    const startedAt = Date.now();
     const direction = command.direction === 'EXIT' ? 'EXIT' : 'ENTRY';
     const envelope = command.qrPayload ? this.parseQrPayload(command.qrPayload) : undefined;
     if (!envelope && !command.ticketCode) {
@@ -105,19 +112,58 @@ export class AccessService {
     this.tenant.assertOrganization(ticket.event.organizationId);
 
     if (envelope) {
-      await this.verifyQrEnvelope(envelope, ticket, command);
+      await this.verifyQrEnvelope(envelope, ticket, command, startedAt);
     }
     const zoneId = await this.resolveZone(ticket, command.zoneId);
 
     if (command.idempotencyKey) {
       const alreadyHandled = await this.hasAdmissionWithKey(ticket.id, command.idempotencyKey);
-      if (alreadyHandled) return { ...this.buildResult(ticket, direction), replayed: true };
+      if (alreadyHandled) {
+        return {
+          ...this.buildResult(ticket, direction, undefined, Math.max(0, Date.now() - startedAt)),
+          replayed: true,
+        };
+      }
     }
 
     if (direction === 'EXIT') {
-      return this.checkoutTicket(ticket, command, zoneId);
+      return this.checkoutTicket(ticket, command, zoneId, startedAt);
     }
-    return this.admitTicket(ticket, command, zoneId);
+    return this.admitTicket(ticket, command, zoneId, startedAt);
+  }
+
+  /**
+   * Attach measured client RTT after the scanner receives the scan response.
+   * Ops roles only (controller); must be the same operator who recorded the scan.
+   */
+  async reportClientLatency(
+    scanId: string,
+    scannedByUserId: string,
+    clientLatencyMs: number,
+  ): Promise<{ ok: true; scanId: string }> {
+    const ms = Math.round(clientLatencyMs);
+    if (!Number.isFinite(ms) || ms < 0 || ms > 120_000) {
+      throw new BadRequestException('clientLatencyMs out of range');
+    }
+
+    const updated = await this.prisma.ticketScan.updateMany({
+      where: {
+        id: scanId,
+        scannedBy: scannedByUserId,
+        clientLatencyMs: null,
+      },
+      data: { clientLatencyMs: ms },
+    });
+    if (updated.count === 0) {
+      const existing = await this.prisma.ticketScan.findFirst({
+        where: { id: scanId, scannedBy: scannedByUserId },
+        select: { id: true, clientLatencyMs: true },
+      });
+      if (!existing) throw new NotFoundException('Scan not found');
+      // Already reported — idempotent success.
+      return { ok: true, scanId };
+    }
+    return { ok: true, scanId };
   }
 
   /** Gate entry: SOLD → USED. Second entry without EXIT is rejected. */
@@ -125,6 +171,7 @@ export class AccessService {
     ticket: ScannableTicket,
     command: ScanTicketCommand,
     zoneId: string | undefined,
+    startedAt: number,
   ): Promise<ScanTicketResult> {
     if (ticket.status === TicketStatus.USED) {
       await this.rejectScan(
@@ -133,6 +180,7 @@ export class AccessService {
         zoneId,
         'Already used',
         'Boleto ya usado — escanea salida para permitir reingreso',
+        startedAt,
       );
     }
     if (ticket.status !== TicketStatus.SOLD) {
@@ -142,6 +190,7 @@ export class AccessService {
         zoneId,
         `Invalid status: ${ticket.status}`,
         'Ticket not valid for entry',
+        startedAt,
       );
     }
 
@@ -157,10 +206,18 @@ export class AccessService {
         zoneId,
         'Concurrent scan lost the admission race',
         'Ticket already scanned',
+        startedAt,
       );
     }
 
-    await this.recordScan(ticket.id, command, zoneId, true, 'ENTRY');
+    const { scanId, serverMs } = await this.recordScan(
+      ticket.id,
+      command,
+      zoneId,
+      true,
+      'ENTRY',
+      startedAt,
+    );
     await this.audit.log({
       action: SCAN_ACTION,
       entityType: 'Ticket',
@@ -175,11 +232,13 @@ export class AccessService {
         channel: command.channel,
         station: command.station,
         eventId: ticket.eventId,
+        scanId,
+        serverMs,
         ...(command.idempotencyKey ? { idempotencyKey: command.idempotencyKey } : {}),
       },
     });
 
-    return this.buildResult(ticket, 'ENTRY');
+    return this.buildResult(ticket, 'ENTRY', scanId, serverMs);
   }
 
   /** Gate exit: USED → SOLD so the same QR can enter again later. */
@@ -187,6 +246,7 @@ export class AccessService {
     ticket: ScannableTicket,
     command: ScanTicketCommand,
     zoneId: string | undefined,
+    startedAt: number,
   ): Promise<ScanTicketResult> {
     if (ticket.status === TicketStatus.SOLD) {
       await this.rejectScan(
@@ -195,6 +255,7 @@ export class AccessService {
         zoneId,
         'Not inside',
         'Boleto no está dentro — no hay salida que registrar',
+        startedAt,
       );
     }
     if (ticket.status !== TicketStatus.USED) {
@@ -204,6 +265,7 @@ export class AccessService {
         zoneId,
         `Invalid status: ${ticket.status}`,
         'Ticket not valid for exit',
+        startedAt,
       );
     }
 
@@ -218,10 +280,18 @@ export class AccessService {
         zoneId,
         'Concurrent exit lost the race',
         'Boleto ya no está marcado como dentro',
+        startedAt,
       );
     }
 
-    await this.recordScan(ticket.id, command, zoneId, true, 'EXIT');
+    const { scanId, serverMs } = await this.recordScan(
+      ticket.id,
+      command,
+      zoneId,
+      true,
+      'EXIT',
+      startedAt,
+    );
     await this.audit.log({
       action: SCAN_ACTION,
       entityType: 'Ticket',
@@ -236,11 +306,13 @@ export class AccessService {
         channel: command.channel,
         station: command.station,
         eventId: ticket.eventId,
+        scanId,
+        serverMs,
         ...(command.idempotencyKey ? { idempotencyKey: command.idempotencyKey } : {}),
       },
     });
 
-    return this.buildResult(ticket, 'EXIT');
+    return this.buildResult(ticket, 'EXIT', scanId, serverMs);
   }
 
   async getQrForTicket(ticketId: string, actor: QrActor): Promise<{ payload: string }> {
@@ -320,6 +392,7 @@ export class AccessService {
     envelope: QrEnvelope,
     ticket: ScannableTicket,
     command: ScanTicketCommand,
+    startedAt: number,
   ): Promise<void> {
     const signed = verifyTicketSignature(
       envelope.ticketId,
@@ -330,14 +403,24 @@ export class AccessService {
     if (signed && envelope.eventId === ticket.eventId) return;
 
     this.logger.warn(`Rejected QR for ticket ${ticket.id} at ${command.station ?? 'unknown station'}`);
-    await this.recordScan(ticket.id, command, undefined, false, 'Invalid rotating signature');
+    const { scanId } = await this.recordScan(
+      ticket.id,
+      command,
+      undefined,
+      false,
+      'Invalid rotating signature',
+      startedAt,
+    );
     await this.auditDenial(
       command,
       ticket.id,
       ticket.event.organizationId,
       'Invalid rotating signature',
     );
-    throw new BadRequestException('Invalid or expired QR');
+    throw new BadRequestException({
+      message: 'Invalid or expired QR',
+      scanId,
+    });
   }
 
   private async resolveZone(
@@ -376,19 +459,30 @@ export class AccessService {
     zoneId: string | undefined,
     reason: string,
     message: string,
+    startedAt: number,
   ): Promise<never> {
-    await this.recordScan(ticket.id, command, zoneId, false, reason);
+    const { scanId } = await this.recordScan(
+      ticket.id,
+      command,
+      zoneId,
+      false,
+      reason,
+      startedAt,
+    );
     await this.auditDenial(command, ticket.id, ticket.event.organizationId, reason);
-    throw new BadRequestException(message);
+    throw new BadRequestException({ message, scanId });
   }
 
   private buildResult(
     ticket: ScannableTicket,
     direction: 'ENTRY' | 'EXIT',
+    scanId?: string,
+    serverMs?: number,
   ): ScanTicketResult {
     return {
       success: true,
       direction,
+      ...(scanId ? { scanId } : {}),
       ticket: {
         code: ticket.code,
         section: ticket.section,
@@ -396,6 +490,7 @@ export class AccessService {
         seatNumber: ticket.seatNumber,
         eventTitle: ticket.event.title,
       },
+      ...(typeof serverMs === 'number' ? { serverMs } : {}),
     };
   }
 
@@ -404,9 +499,19 @@ export class AccessService {
     command: ScanTicketCommand,
     zoneId: string | undefined,
     success: boolean,
-    reason?: string,
-  ): Promise<void> {
-    await this.prisma.ticketScan.create({
+    reason: string | undefined,
+    startedAt: number,
+  ): Promise<{ scanId: string; serverMs: number }> {
+    const serverMs = Math.max(0, Math.round(Date.now() - startedAt));
+    const clientLatencyMs =
+      typeof command.clientLatencyMs === 'number' &&
+      Number.isFinite(command.clientLatencyMs) &&
+      command.clientLatencyMs >= 0 &&
+      command.clientLatencyMs <= 120_000
+        ? Math.round(command.clientLatencyMs)
+        : undefined;
+
+    const row = await this.prisma.ticketScan.create({
       data: {
         ticketId,
         zoneId,
@@ -414,8 +519,12 @@ export class AccessService {
         channel: command.channel,
         success,
         reason: reason ?? null,
+        serverMs,
+        ...(clientLatencyMs !== undefined ? { clientLatencyMs } : {}),
       },
+      select: { id: true },
     });
+    return { scanId: row.id, serverMs };
   }
 
   private async auditDenial(

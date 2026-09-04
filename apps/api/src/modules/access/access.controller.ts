@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Ip, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Ip, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SalesChannel } from '@prisma/client';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -7,7 +7,15 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { AccessService } from './access.service';
-import { ScanTicketDto, TicketIdParamDto } from './access.dto';
+import {
+  ReportScanLatencyDto,
+  ScanIdParamDto,
+  ScanTicketDto,
+  TicketIdParamDto,
+} from './access.dto';
+
+/** Gate operators — never PROMOTER (organizer reports only). */
+const SCAN_OPS_ROLES = ['SCANNER', 'TAQUILLA', 'VENUE_MANAGER', 'ADMIN', 'SUPER_ADMIN'] as const;
 
 @ApiTags('Access')
 @Controller('access')
@@ -17,7 +25,7 @@ export class AccessController {
   @Post('scan')
   @UseGuards(JwtAuthGuard, RolesGuard)
   // Roles only: TAQUILLA is not granted ticket:scan in the shared permission map yet.
-  @Roles('SCANNER', 'TAQUILLA', 'VENUE_MANAGER', 'ADMIN', 'SUPER_ADMIN')
+  @Roles(...SCAN_OPS_ROLES)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'ENTRY or EXIT at the gate. Send Idempotency-Key to make retries safe.',
@@ -37,10 +45,27 @@ export class AccessController {
       direction: body.direction === 'EXIT' ? 'EXIT' : 'ENTRY',
       channel: body.channel ?? SalesChannel.TAQUILLA,
       scannedByUserId: user.sub,
+      clientLatencyMs: body.clientLatencyMs,
       idempotencyKey: idempotencyKey?.slice(0, 128),
       ipAddress,
       userAgent,
     });
+  }
+
+  @Patch('scans/:id/latency')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...SCAN_OPS_ROLES)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'Attach client round-trip latency after measuring submit→response (ops scanners only).',
+  })
+  reportLatency(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param() params: ScanIdParamDto,
+    @Body() body: ReportScanLatencyDto,
+  ) {
+    return this.access.reportClientLatency(params.id, user.sub, body.clientLatencyMs);
   }
 
   @Get('tickets/:id/qr')

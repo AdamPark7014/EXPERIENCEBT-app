@@ -13,6 +13,7 @@ import type {
   AccessLiveScanRow,
   AccessLiveZoneRow,
   AccessScanDirection,
+  AccessScanLatencyStats,
   CampaignFunnelMetrics,
   EventSalesPaceMetrics,
   EventSalesPaceRow,
@@ -1029,6 +1030,8 @@ export class MetricsService {
           ...(eventId ? { id: eventId } : {}),
         },
       };
+      const hourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+      const latencyFrom = today.getTime() <= hourAgo.getTime() ? today : hourAgo;
 
       const [
         currentlyInside,
@@ -1037,6 +1040,7 @@ export class MetricsService {
         zoneFlowRows,
         insideByZoneRows,
         recentRaw,
+        latencyRows,
       ] = await Promise.all([
         this.prisma.ticket.count({
           where: { ...ticketEventWhere, status: 'USED' },
@@ -1177,6 +1181,43 @@ export class MetricsService {
             },
           },
         }),
+        this.prisma.$queryRaw<
+          Array<{
+            window: string;
+            sampleCount: bigint | number;
+            avgMs: number | null;
+            p95Ms: number | null;
+          }>
+        >`
+          WITH samples AS (
+            SELECT
+              ts."scannedAt",
+              COALESCE(ts."clientLatencyMs", ts."serverMs")::double precision AS ms
+            FROM "TicketScan" ts
+            INNER JOIN "Ticket" t ON t.id = ts."ticketId"
+            INNER JOIN "Event" e ON e.id = t."eventId"
+            WHERE e."organizationId" = ${organizationId}
+              AND ts."scannedAt" >= ${latencyFrom}
+              AND ts."scannedAt" < ${now}
+              AND COALESCE(ts."clientLatencyMs", ts."serverMs") IS NOT NULL
+              ${eventWhere}
+          )
+          SELECT
+            'today'::text AS window,
+            COUNT(*)::bigint AS "sampleCount",
+            AVG(ms)::float AS "avgMs",
+            percentile_cont(0.95) WITHIN GROUP (ORDER BY ms)::float AS "p95Ms"
+          FROM samples
+          WHERE "scannedAt" >= ${today}
+          UNION ALL
+          SELECT
+            'hour'::text AS window,
+            COUNT(*)::bigint AS "sampleCount",
+            AVG(ms)::float AS "avgMs",
+            percentile_cont(0.95) WITHIN GROUP (ORDER BY ms)::float AS "p95Ms"
+          FROM samples
+          WHERE "scannedAt" >= ${hourAgo}
+        `,
       ]);
 
       const flowMap = new Map(
@@ -1235,6 +1276,37 @@ export class MetricsService {
         eventTitle: row.ticket.event.title,
       }));
 
+      const latencyByWindow = new Map(
+        latencyRows.map((r) => [r.window, r] as const),
+      );
+      const todayLat = latencyByWindow.get('today');
+      const hourLat = latencyByWindow.get('hour');
+      const sampleCountToday = Number(todayLat?.sampleCount ?? 0);
+      const sampleCountLastHour = Number(hourLat?.sampleCount ?? 0);
+      const latency: AccessScanLatencyStats | null =
+        sampleCountToday > 0 || sampleCountLastHour > 0
+          ? {
+              avgMsToday:
+                sampleCountToday > 0 && todayLat?.avgMs != null
+                  ? this.round(Number(todayLat.avgMs))
+                  : null,
+              p95MsToday:
+                sampleCountToday > 0 && todayLat?.p95Ms != null
+                  ? this.round(Number(todayLat.p95Ms))
+                  : null,
+              sampleCountToday,
+              avgMsLastHour:
+                sampleCountLastHour > 0 && hourLat?.avgMs != null
+                  ? this.round(Number(hourLat.avgMs))
+                  : null,
+              p95MsLastHour:
+                sampleCountLastHour > 0 && hourLat?.p95Ms != null
+                  ? this.round(Number(hourLat.p95Ms))
+                  : null,
+              sampleCountLastHour,
+            }
+          : null;
+
       return {
         organizationId,
         eventId,
@@ -1247,6 +1319,7 @@ export class MetricsService {
         denyRate,
         byZone,
         recentScans,
+        latency,
         generatedAt: now.toISOString(),
       };
     });

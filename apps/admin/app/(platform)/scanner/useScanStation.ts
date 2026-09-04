@@ -65,6 +65,19 @@ function median(values: readonly number[]): number | null {
     : sorted[mid]!;
 }
 
+/** Rolling window for station PDA KPI — last N samples with latency. */
+const ROLLING_LATENCY_N = 20;
+
+function rollingAverage(values: readonly number[], n: number): {
+  avg: number | null;
+  samples: number;
+} {
+  if (!values.length) return { avg: null, samples: 0 };
+  const slice = values.slice(0, n);
+  const sum = slice.reduce((acc, v) => acc + v, 0);
+  return { avg: Math.round(sum / slice.length), samples: slice.length };
+}
+
 function computeStats(log: readonly ScanRecord[], queuedCount: number): ScanStats {
   const now = Date.now();
   const minuteAgo = now - 60_000;
@@ -97,6 +110,7 @@ function computeStats(log: readonly ScanRecord[], queuedCount: number): ScanStat
   }
 
   const resolved = approved + rejected;
+  const rolling = rollingAverage(latencies, ROLLING_LATENCY_N);
   return {
     total: log.length,
     approved,
@@ -106,8 +120,32 @@ function computeStats(log: readonly ScanRecord[], queuedCount: number): ScanStat
     throughputPerMin: lastMinute,
     peakPerMin: peak,
     medianLatencyMs: median(latencies),
+    rollingAvgLatencyMs: rolling.avg,
+    rollingLatencySamples: rolling.samples,
     lastHourCount: lastHour,
   };
+}
+
+function scanIdFromError(cause: unknown): string | undefined {
+  if (!(cause instanceof HttpError) || !cause.details || typeof cause.details !== 'object') {
+    return undefined;
+  }
+  const details = cause.details as Record<string, unknown>;
+  if (typeof details.scanId === 'string' && details.scanId) return details.scanId;
+  const message = details.message;
+  if (message && typeof message === 'object' && !Array.isArray(message)) {
+    const nested = message as Record<string, unknown>;
+    if (typeof nested.scanId === 'string' && nested.scanId) return nested.scanId;
+  }
+  return undefined;
+}
+
+function reportClientLatency(scanId: string | undefined, latencyMs: number): void {
+  if (!scanId || !Number.isFinite(latencyMs) || latencyMs < 0) return;
+  void http('/access/scans/' + encodeURIComponent(scanId) + '/latency', {
+    method: 'PATCH',
+    body: { clientLatencyMs: Math.round(latencyMs) },
+  }).catch(() => undefined);
 }
 
 function feedbackFrom(record: ScanRecord): ScanFeedback {
@@ -264,6 +302,8 @@ export function useScanStation(): UseScanStationResult {
             channel: 'ADMIN',
           },
         });
+        const latencyMs = Math.round(performance.now() - started);
+        reportClientLatency(res.scanId, latencyMs);
         pushRecord({
           id: createId(),
           raw: item.raw,
@@ -272,11 +312,15 @@ export function useScanStation(): UseScanStationResult {
           source: 'queue',
           station: item.station || stationRef.current,
           ticket: res.ticket,
-          latencyMs: Math.round(performance.now() - started),
+          latencyMs,
+          scanId: res.scanId,
         });
       } catch (cause) {
         hadFailure = true;
         if (cause instanceof HttpError && cause.status !== null && cause.status < 500) {
+          const latencyMs = Math.round(performance.now() - started);
+          const scanId = scanIdFromError(cause);
+          reportClientLatency(scanId, latencyMs);
           pushRecord({
             id: createId(),
             raw: item.raw,
@@ -285,7 +329,8 @@ export function useScanStation(): UseScanStationResult {
             source: 'queue',
             station: item.station || stationRef.current,
             reason: errorMessage(cause),
-            latencyMs: Math.round(performance.now() - started),
+            latencyMs,
+            scanId,
           });
         } else {
           remaining.push(item);
@@ -359,6 +404,8 @@ export function useScanStation(): UseScanStationResult {
             },
           });
           setDegraded(false);
+          const latencyMs = Math.round(performance.now() - started);
+          reportClientLatency(res.scanId, latencyMs);
           pushRecord({
             id: createId(),
             raw: value,
@@ -367,7 +414,8 @@ export function useScanStation(): UseScanStationResult {
             source,
             station: stationName,
             ticket: res.ticket,
-            latencyMs: Math.round(performance.now() - started),
+            latencyMs,
+            scanId: res.scanId,
             reason: res.success ? undefined : 'Respuesta sin éxito',
           });
         } catch (cause) {
@@ -395,6 +443,9 @@ export function useScanStation(): UseScanStationResult {
               ticket: { code: value.slice(0, 48), eventTitle: 'En cola (degradado)' },
             });
           } else {
+            const latencyMs = Math.round(performance.now() - started);
+            const scanId = scanIdFromError(cause);
+            reportClientLatency(scanId, latencyMs);
             pushRecord({
               id: createId(),
               raw: value,
@@ -403,7 +454,8 @@ export function useScanStation(): UseScanStationResult {
               source,
               station: stationName,
               reason: errorMessage(cause),
-              latencyMs: Math.round(performance.now() - started),
+              latencyMs,
+              scanId,
             });
           }
         }

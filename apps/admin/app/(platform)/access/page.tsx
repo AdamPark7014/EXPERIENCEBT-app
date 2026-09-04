@@ -15,6 +15,12 @@ import {
 } from '../dashboard/format';
 import styles from './access.module.scss';
 
+function formatLatencyMs(ms: number | null | undefined): string {
+  if (ms == null || !Number.isFinite(ms)) return '—';
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  return `${(ms / 1000).toFixed(1)} s`;
+}
+
 function directionBadge(scan: AccessLiveScanRow): {
   label: string;
   className: string;
@@ -29,9 +35,11 @@ function directionBadge(scan: AccessLiveScanRow): {
 }
 
 export default function AccessLivePage() {
-  const { organizationId } = useSession();
+  const { organizationId, role } = useSession();
   const [eventId, setEventId] = useState('');
   const events = useEvents();
+  const isPromoter = role?.toUpperCase() === 'PROMOTER';
+  const showLatency = !isPromoter;
 
   const params = useMemo(
     () => ({
@@ -48,6 +56,24 @@ export default function AccessLivePage() {
     const rows = events.data ?? [];
     return rows.map((ev) => ({ id: ev.id, title: ev.title }));
   }, [events.data]);
+
+  const latencyHint = useMemo(() => {
+    const lat = data?.latency;
+    if (!lat) return 'Sin muestras aún';
+    const parts: string[] = [];
+    if (lat.sampleCountToday > 0) {
+      parts.push(`${formatCount(lat.sampleCountToday)} hoy`);
+    }
+    if (lat.p95MsToday != null) {
+      parts.push(`p95 ${formatLatencyMs(lat.p95MsToday)}`);
+    }
+    if (lat.sampleCountLastHour > 0) {
+      parts.push(
+        `${formatCount(lat.sampleCountLastHour)} / 1 h · media ${formatLatencyMs(lat.avgMsLastHour)}`,
+      );
+    }
+    return parts.join(' · ') || 'Sin muestras aún';
+  }, [data?.latency]);
 
   return (
     <div className={styles.wrap}>
@@ -107,7 +133,7 @@ export default function AccessLivePage() {
 
       {live.isPending && !data ? (
         <div className={styles.kpiGrid} aria-busy="true" role="status">
-          {[0, 1, 2, 3, 4].map((i) => (
+          {[0, 1, 2, 3, 4, ...(showLatency ? [5] : [])].map((i) => (
             <Skeleton key={i} height={96} radius={10} delay={i * 60} />
           ))}
           <span className={styles.srOnly}>Cargando métricas de acceso…</span>
@@ -163,6 +189,15 @@ export default function AccessLivePage() {
                 {formatCount(data.deniesToday)} denegados hoy
               </span>
             </article>
+            {showLatency ? (
+              <article className={styles.kpi}>
+                <span className={styles.kpiLabel}>Latencia media</span>
+                <strong className={styles.kpiValue}>
+                  {formatLatencyMs(data.latency?.avgMsToday ?? data.latency?.avgMsLastHour)}
+                </strong>
+                <span className={styles.kpiHint}>{latencyHint}</span>
+              </article>
+            ) : null}
           </section>
 
           <div className={styles.grid}>

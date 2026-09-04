@@ -289,7 +289,9 @@ exports.Prisma.TicketScanScalarFieldEnum = {
   channel: 'channel',
   success: 'success',
   reason: 'reason',
-  scannedAt: 'scannedAt'
+  scannedAt: 'scannedAt',
+  clientLatencyMs: 'clientLatencyMs',
+  serverMs: 'serverMs'
 };
 
 exports.Prisma.PaymentIntentScalarFieldEnum = {

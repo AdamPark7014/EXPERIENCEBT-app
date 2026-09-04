@@ -104,6 +104,7 @@ function toScanRecord(value: unknown): ScanRecord | null {
   const verdict = toVerdict(value.verdict);
   if (typeof raw !== 'string' || !verdict) return null;
   const latency = value.latencyMs;
+  const scanId = toOptionalString(value.scanId);
   return {
     id: toOptionalString(value.id) ?? createId(),
     raw,
@@ -114,6 +115,7 @@ function toScanRecord(value: unknown): ScanRecord | null {
     ticket: toTicket(value.ticket),
     reason: toOptionalString(value.reason),
     latencyMs: typeof latency === 'number' && Number.isFinite(latency) ? latency : undefined,
+    ...(scanId ? { scanId } : {}),
   };
 }
 

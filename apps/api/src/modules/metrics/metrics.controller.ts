@@ -96,13 +96,21 @@ export class MetricsController {
   @Get('access/live')
   @ApiOperation({
     summary:
-      'Ops en vivo: dentro ahora, entradas/salidas/reingresos hoy, tasa de rechazo, por zona y feed de escaneos',
+      'Ops en vivo: dentro ahora, entradas/salidas/reingresos hoy, tasa de rechazo, por zona, feed y latencia media',
   })
-  getAccessLive(@Request() req: AuthedRequest, @Query() query: MetricsRangeQueryDto) {
-    return this.metrics.getAccessLiveOps(
+  async getAccessLive(
+    @Request() req: AuthedRequest,
+    @Query() query: MetricsRangeQueryDto,
+  ) {
+    const data = await this.metrics.getAccessLiveOps(
       this.org(req, query.organizationId),
       query.eventId,
     );
+    // PROMOTER may read presence/flow reports but not ops latency KPIs.
+    if (req.user.role?.toUpperCase() === 'PROMOTER') {
+      return { ...data, latency: null };
+    }
+    return data;
   }
 
   @Get('resale')

@@ -279,7 +279,18 @@ export interface AccessLiveScanRow {
 /**
  * Live gate ops for manager/demo: presence + today's flow + recent feed.
  * Direction comes from TicketScan.reason ('ENTRY'|'EXIT'); legacy null+success ≈ ENTRY.
+ * `latency` is ops-only — API strips it for PROMOTER.
  */
+export interface AccessScanLatencyStats {
+  /** Avg of COALESCE(clientLatencyMs, serverMs) for samples today. */
+  avgMsToday: number | null;
+  p95MsToday: number | null;
+  sampleCountToday: number;
+  avgMsLastHour: number | null;
+  p95MsLastHour: number | null;
+  sampleCountLastHour: number;
+}
+
 export interface AccessLiveOpsMetrics {
   organizationId: string;
   eventId?: string;
@@ -294,6 +305,8 @@ export interface AccessLiveOpsMetrics {
   denyRate: number;
   byZone: AccessLiveZoneRow[];
   recentScans: AccessLiveScanRow[];
+  /** Null when omitted for PROMOTER or no latency samples yet. */
+  latency: AccessScanLatencyStats | null;
   generatedAt: string;
 }
 
