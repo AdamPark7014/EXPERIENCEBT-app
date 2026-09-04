@@ -14,7 +14,7 @@ import { TicketPdfService } from './ticket-pdf.service';
     BullModule.registerQueue({ name: NOTIFICATION_QUEUE }),
   ],
   providers: [NotificationService, NotificationProcessor, MailService, TicketPdfService],
-  exports: [NotificationService, TicketPdfService],
+  exports: [NotificationService, TicketPdfService, MailService],
 })
 export class NotificationModule {}
 
