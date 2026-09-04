@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Headers, Ip, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Ip,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SalesChannel } from '@prisma/client';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -7,12 +17,73 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { AccessService } from './access.service';
-import { ScanTicketDto, TicketIdParamDto } from './access.dto';
+import {
+  CreateAccessZoneDto,
+  ListScansQueryDto,
+  ScanTicketDto,
+  TicketIdParamDto,
+} from './access.dto';
 
 @ApiTags('Access')
 @Controller('access')
 export class AccessController {
   constructor(private readonly access: AccessService) {}
+
+  @Get('zones')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SCANNER', 'TAQUILLA', 'VENUE_MANAGER', 'ADMIN', 'SUPER_ADMIN', 'PROMOTER')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List AccessZone rows for the caller organization' })
+  listZones(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('organizationId') organizationId?: string,
+  ) {
+    return this.access.listZones(organizationId ?? user.organizationId);
+  }
+
+  @Post('zones')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('VENUE_MANAGER', 'ADMIN', 'SUPER_ADMIN', 'PROMOTER')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create an AccessZone on a venue of the org' })
+  createZone(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: CreateAccessZoneDto,
+    @Query('organizationId') organizationId?: string,
+  ) {
+    return this.access.createZone(body, organizationId ?? user.organizationId);
+  }
+
+  @Get('scans')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SCANNER', 'TAQUILLA', 'VENUE_MANAGER', 'ADMIN', 'SUPER_ADMIN', 'PROMOTER')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Recent TicketScan validation log' })
+  listScans(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ListScansQueryDto,
+    @Query('organizationId') organizationId?: string,
+  ) {
+    return this.access.listScans({
+      eventId: query.eventId,
+      limit: query.limit ? Number(query.limit) : undefined,
+      organizationId: organizationId ?? user.organizationId,
+    });
+  }
+
+  @Get('devices')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SCANNER', 'TAQUILLA', 'VENUE_MANAGER', 'ADMIN', 'SUPER_ADMIN', 'PROMOTER')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'POS terminals + honest note about scanner stations (no ScannerDevice model)',
+  })
+  listDevices(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('organizationId') organizationId?: string,
+  ) {
+    return this.access.listDevices(organizationId ?? user.organizationId);
+  }
 
   @Post('scan')
   @UseGuards(JwtAuthGuard, RolesGuard)

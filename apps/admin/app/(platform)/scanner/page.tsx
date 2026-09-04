@@ -18,6 +18,7 @@ import {
 } from '@/lib/queries';
 import { useEvents } from '@/lib/queries/events';
 import { useSession } from '@/lib/use-session';
+import { useSurfaceBrand } from '@/lib/surface-brand';
 import { AccessPointsPanel } from './AccessPointsPanel';
 import { ArrivalCurve } from './ArrivalCurve';
 import { CameraScanner } from './CameraScanner';
@@ -52,6 +53,7 @@ function alertToIncident(alert: MetricsAlert): Incident {
 
 export default function ScannerPage() {
   const { organizationId } = useSession();
+  const brand = useSurfaceBrand();
   const [rangeKey, setRangeKey] = useState<RangeKey>('today');
   const [eventId, setEventId] = useState('');
   const [highVis, setHighVis] = useState(false);
@@ -187,9 +189,9 @@ export default function ScannerPage() {
   return (
     <div className={`${styles.page} ${highVis ? styles.highVis : ''}`}>
       <PageHeader
-        eyebrow="Puerta"
-        title="Escáner de accesos"
-        description="Valida entradas y salidas · Casa del Terror"
+        eyebrow="Control de accesos"
+        title="Escáner en vivo"
+        description={`Valida entradas y salidas · ${brand.name}`}
         actions={
           <div className={styles.headerActions}>
             <Button

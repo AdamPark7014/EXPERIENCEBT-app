@@ -66,3 +66,44 @@ export class TicketIdParamDto {
   @MaxLength(64)
   id!: string;
 }
+
+export class CreateAccessZoneDto {
+  @ApiProperty({ description: 'Venue that owns the zone.' })
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  venueId!: string;
+
+  @ApiProperty()
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name!: string;
+
+  @ApiPropertyOptional({ description: 'Stable slug; auto-derived from name when omitted.' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  slug?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  capacity?: number;
+}
+
+export class ListScansQueryDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(64)
+  eventId?: string;
+
+  @ApiPropertyOptional({ default: 50 })
+  @IsOptional()
+  limit?: number;
+}

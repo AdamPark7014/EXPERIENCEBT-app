@@ -90,6 +90,202 @@ export class AccessService {
     private readonly tenant: TenantContextService,
   ) {}
 
+  /** Access zones for venues owned by the caller org. */
+  async listZones(organizationId?: string) {
+    const orgId = this.tenant.resolveOrganization(organizationId);
+    const zones = await this.prisma.accessZone.findMany({
+      where: { venue: { organizationId: orgId } },
+      orderBy: [{ venue: { name: 'asc' } }, { name: 'asc' }],
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        capacity: true,
+        createdAt: true,
+        venue: { select: { id: true, name: true, slug: true } },
+        _count: { select: { scans: true } },
+      },
+    });
+    return {
+      organizationId: orgId,
+      zones: zones.map((z) => ({
+        id: z.id,
+        name: z.name,
+        slug: z.slug,
+        capacity: z.capacity,
+        createdAt: z.createdAt.toISOString(),
+        venueId: z.venue.id,
+        venueName: z.venue.name,
+        venueSlug: z.venue.slug,
+        scanCount: z._count.scans,
+      })),
+    };
+  }
+
+  async createZone(
+    input: { venueId: string; name: string; slug?: string; capacity?: number },
+    organizationId?: string,
+  ) {
+    const orgId = this.tenant.resolveOrganization(organizationId);
+    const venue = await this.prisma.venue.findFirst({
+      where: { id: input.venueId, organizationId: orgId },
+      select: { id: true, name: true, slug: true },
+    });
+    if (!venue) throw new NotFoundException('Venue not found for this organization');
+
+    const slug =
+      (input.slug?.trim() ||
+        input.name
+          .trim()
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 80)) || `zona-${Date.now().toString(36)}`;
+
+    try {
+      const zone = await this.prisma.accessZone.create({
+        data: {
+          venueId: venue.id,
+          name: input.name.trim(),
+          slug,
+          capacity: input.capacity != null && Number.isFinite(input.capacity) ? Math.max(0, Math.floor(input.capacity)) : null,
+        },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          capacity: true,
+          createdAt: true,
+          venueId: true,
+        },
+      });
+      await this.audit.log({
+        action: 'access.zone.create',
+        entityType: 'AccessZone',
+        entityId: zone.id,
+        organizationId: orgId,
+        userId: this.tenant.current().userId,
+        metadata: { venueId: venue.id, slug: zone.slug },
+      });
+      return {
+        id: zone.id,
+        name: zone.name,
+        slug: zone.slug,
+        capacity: zone.capacity,
+        createdAt: zone.createdAt.toISOString(),
+        venueId: zone.venueId,
+        venueName: venue.name,
+        venueSlug: venue.slug,
+        scanCount: 0,
+      };
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new BadRequestException('Ya existe una zona con ese slug en el venue');
+      }
+      throw err;
+    }
+  }
+
+  /** Recent TicketScan rows for the validation log. */
+  async listScans(options: { eventId?: string; limit?: number; organizationId?: string }) {
+    const orgId = this.tenant.resolveOrganization(options.organizationId);
+    const take = Math.min(200, Math.max(1, options.limit ?? 50));
+    const scans = await this.prisma.ticketScan.findMany({
+      where: {
+        ticket: {
+          event: {
+            organizationId: orgId,
+            ...(options.eventId ? { id: options.eventId } : {}),
+          },
+        },
+      },
+      orderBy: { scannedAt: 'desc' },
+      take,
+      select: {
+        id: true,
+        success: true,
+        reason: true,
+        scannedBy: true,
+        channel: true,
+        scannedAt: true,
+        zone: { select: { id: true, name: true, slug: true } },
+        ticket: {
+          select: {
+            code: true,
+            event: { select: { id: true, title: true } },
+          },
+        },
+      },
+    });
+
+    return {
+      organizationId: orgId,
+      scans: scans.map((s) => {
+        const direction =
+          s.reason === 'ENTRY' || s.reason === 'EXIT'
+            ? s.reason
+            : s.success
+              ? null
+              : null;
+        return {
+          id: s.id,
+          success: s.success,
+          direction,
+          reason: s.reason,
+          scannedBy: s.scannedBy,
+          channel: s.channel,
+          scannedAt: s.scannedAt.toISOString(),
+          zoneId: s.zone?.id ?? null,
+          zoneName: s.zone?.name ?? null,
+          ticketCode: s.ticket.code,
+          eventId: s.ticket.event.id,
+          eventTitle: s.ticket.event.title,
+        };
+      }),
+    };
+  }
+
+  /**
+   * POS terminals (real) + note that browser/Zebra scanner stations are
+   * local-only until a ScannerDevice model exists.
+   */
+  async listDevices(organizationId?: string) {
+    const orgId = this.tenant.resolveOrganization(organizationId);
+    const terminals = await this.prisma.posTerminal.findMany({
+      where: { organizationId: orgId },
+      orderBy: { updatedAt: 'desc' },
+      select: {
+        id: true,
+        name: true,
+        locationName: true,
+        status: true,
+        offlineMode: true,
+        lastSyncAt: true,
+        updatedAt: true,
+        createdAt: true,
+      },
+    });
+    return {
+      organizationId: orgId,
+      devices: terminals.map((t) => ({
+        id: t.id,
+        kind: 'pos_terminal' as const,
+        name: t.name,
+        locationName: t.locationName,
+        status: t.status,
+        offlineMode: t.offlineMode,
+        lastHeartbeatAt: (t.lastSyncAt ?? t.updatedAt).toISOString(),
+        createdAt: t.createdAt.toISOString(),
+      })),
+      /** Honest stub: no ScannerDevice table yet — stations live in browser localStorage. */
+      scannerStationsSupported: false,
+      note:
+        'Las estaciones del escáner web (nombre de puerta) viven en el navegador. No hay modelo ScannerDevice; solo PosTerminal de taquilla aparece aquí.',
+    };
+  }
+
   async scanTicket(command: ScanTicketCommand): Promise<ScanTicketResult> {
     const direction = command.direction === 'EXIT' ? 'EXIT' : 'ENTRY';
     const envelope = command.qrPayload ? this.parseQrPayload(command.qrPayload) : undefined;

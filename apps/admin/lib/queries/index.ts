@@ -1,5 +1,6 @@
 export * from './ai';
 export * from './analytics';
+export * from './access-control';
 export {
   QUOTA_TEMPLATES,
   useApiManagementKeys,
