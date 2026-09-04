@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { http } from '@/lib/http';
 import { decodeSessionToken } from '@/lib/session';
 import { useSession } from '@/lib/use-session';
+import { useAdminSurface } from '@/lib/use-admin-surface';
 import { AuthShell, StatusBanner } from '../../_components/AuthShell';
 import { authErrorMessage } from '../../_lib/errors';
 import {
@@ -58,6 +59,7 @@ function exchangeOauthCode(
 function OauthCallbackContent() {
   const router = useRouter();
   const params = useSearchParams();
+  const { homeHref } = useAdminSurface();
   const { refresh, setToken } = useSession();
   const [error, setError] = useState<string | null>(null);
 
@@ -87,7 +89,7 @@ function OauthCallbackContent() {
         const role = data.accessToken
           ? decodeSessionToken(data.accessToken)?.user.role
           : null;
-        router.replace(role?.toUpperCase() === 'SCANNER' ? '/scanner' : '/dashboard');
+        router.replace(role?.toUpperCase() === 'SCANNER' ? '/scanner' : homeHref);
       } catch (err) {
         if (cancelled) return;
         setError(
@@ -102,7 +104,7 @@ function OauthCallbackContent() {
     return () => {
       cancelled = true;
     };
-  }, [params, refresh, router, setToken]);
+  }, [homeHref, params, refresh, router, setToken]);
 
   if (error) {
     return (

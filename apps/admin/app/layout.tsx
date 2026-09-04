@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Bebas_Neue, Space_Grotesk } from 'next/font/google';
 import { headers } from 'next/headers';
-import { resolveSurfaceBrand, resolveSurfaceBrandFromHost } from '@boletera/shared';
+import { resolveSurfaceBrand, resolveSurfaceBrandFromHost, SURFACE_BRAND_PLATFORM } from '@boletera/shared';
 import { ToastProvider } from '@/components/Toast/ToastProvider';
 import { InstallAppPrompt } from '@/components/InstallAppPrompt';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
@@ -14,6 +14,8 @@ const body = Space_Grotesk({ subsets: ['latin'], variable: '--font-body' });
 
 async function brandFromRequest() {
   const h = await headers();
+  const surface = h.get('x-ebt-surface');
+  if (surface === 'platform_admin') return SURFACE_BRAND_PLATFORM;
   const host = h.get('x-forwarded-host') ?? h.get('host');
   const tenant = h.get('x-ebt-tenant');
   if (tenant) return resolveSurfaceBrand(tenant);
