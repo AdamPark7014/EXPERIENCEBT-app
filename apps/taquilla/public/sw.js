@@ -1,8 +1,8 @@
 /* Boletera Taquilla — shell offline mínimo.
  * Cache-first para navegación GET same-origin; no intercepta API ni POST/PUT.
  */
-const CACHE = 'pumpkin-taquilla-shell-v3';
-const PRECACHE = ['/', '/manifest.json', '/icon-192.png'];
+const CACHE = 'ebt-taquilla-shell-v4';
+const PRECACHE = ['/', '/buscar', '/willcall', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

@@ -572,7 +572,7 @@
   border-radius: 10px;
   background: var(--scan-surface);
   color: var(--scan-ink);
-  font-size: 0.875rem;
+  font-size: 16px; /* ≥16px — prevent iOS focus zoom on PDA */
 }
 
 .manualInput {
@@ -585,7 +585,7 @@
   background: var(--scan-surface);
   color: var(--scan-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.875rem;
+  font-size: 16px; /* ≥16px — prevent iOS focus zoom on PDA */
   resize: vertical;
   min-height: 4.5rem;
 

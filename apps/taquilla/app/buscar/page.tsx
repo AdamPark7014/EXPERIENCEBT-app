@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getTaquillaToken } from '@/lib/auth';
 import { PosShell } from '@/components/PosShell';
+import { KeepAwake } from '@/components/KeepAwake';
 import {
   fetchReceipt,
   getTerminalId,
@@ -262,6 +263,7 @@ export default function BuscarPage() {
 
   return (
     <PosShell title="Buscar boleto u orden" eyebrow="Consulta · F3" backHref="/">
+      <KeepAwake />
       {toast && (
         <p className={styles.toast} role="status">
           {toast}

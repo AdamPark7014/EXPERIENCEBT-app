@@ -33,6 +33,13 @@ button {
   font-family: inherit;
 }
 
+/* iOS Safari zooms focused controls when computed font-size < 16px */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']):not([type='file']),
+select,
+textarea {
+  font-size: 16px;
+}
+
 :focus-visible {
   outline: 2px solid var(--bl-focus-ring, #ff6a13);
   outline-offset: 2px;

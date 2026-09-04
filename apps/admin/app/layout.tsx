@@ -49,9 +49,15 @@ export async function generateMetadata(): Promise<Metadata> {
 export async function generateViewport(): Promise<Viewport> {
   const brand = await brandFromRequest();
   return {
-    themeColor: brand.themeColor,
+    // B/N chrome for installed PWA / mobile browser UI
+    themeColor: [
+      { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' },
+      { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+      { color: brand.themeColor || '#0a0a0a' },
+    ],
     width: 'device-width',
     initialScale: 1,
+    viewportFit: 'cover',
   };
 }
 

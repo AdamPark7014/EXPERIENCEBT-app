@@ -26,6 +26,17 @@ const nextConfig: NextConfig = {
       ],
     },
   },
+  // Screen Wake Lock for /buscar scan sessions. If Traefik sets
+  // Permissions-Policy without wake-lock, KeepAwake no-ops — keep wake-lock
+  // allowed on taquilla hosts at the edge.
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [{ key: 'Permissions-Policy', value: 'wake-lock=(self)' }],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

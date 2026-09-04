@@ -32,6 +32,17 @@ const nextConfig: NextConfig = {
       ],
     },
   },
+  // Screen Wake Lock for /scanner gate sessions. If Traefik (or another edge)
+  // sets Permissions-Policy without wake-lock, the KeepAwake hook no-ops —
+  // do not strip this header at the proxy for manager/admin hosts.
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [{ key: 'Permissions-Policy', value: 'wake-lock=(self)' }],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

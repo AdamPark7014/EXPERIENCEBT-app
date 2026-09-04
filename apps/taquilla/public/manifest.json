@@ -2,7 +2,8 @@
   "name": "Casa del Terror · Taquilla",
   "short_name": "Taquilla",
   "description": "POS de taquilla Casa del Terror — venta e impresión térmica",
-  "start_url": "/",
+  "id": "/",
+  "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
@@ -29,6 +30,22 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Buscar / escanear",
+      "short_name": "Escanear",
+      "description": "Lookup de boleto, QR o will-call",
+      "url": "/buscar?source=pwa",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Will-call",
+      "short_name": "Will-call",
+      "description": "Entregar boletos reservados",
+      "url": "/willcall?source=pwa",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
