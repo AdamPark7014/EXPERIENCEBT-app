@@ -238,6 +238,8 @@ export function surfaceBrandFromTheme(input: ThemeBrandInput): ThemeDrivenBrand 
     printTagline: input.printTagline?.trim() || name.toUpperCase(),
     logoUrl: input.logoUrl?.trim() || null,
     wordmarkLogoUrl: input.wordmarkLogoUrl?.trim() || null,
+    heroMode: input.heroMode?.trim() || null,
+    eventTemplate: input.eventTemplate?.trim() || null,
     featureFlags: asFlagMap(input.featureFlags),
   };
 }
@@ -256,6 +258,8 @@ export function resolveSurfaceBrandWithTheme(
       ...base,
       logoUrl: null,
       wordmarkLogoUrl: null,
+      heroMode: null,
+      eventTemplate: null,
       featureFlags: {},
     };
   }
@@ -272,6 +276,8 @@ export function resolveSurfaceBrandWithTheme(
     dataBrand: theme.dataBrand?.trim() ? fromTheme.dataBrand : base.dataBrand,
     logoUrl: fromTheme.logoUrl,
     wordmarkLogoUrl: fromTheme.wordmarkLogoUrl,
+    heroMode: fromTheme.heroMode,
+    eventTemplate: fromTheme.eventTemplate,
     featureFlags: fromTheme.featureFlags,
   };
 }
