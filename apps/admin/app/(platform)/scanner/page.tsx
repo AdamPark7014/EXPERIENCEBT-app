@@ -250,7 +250,7 @@ export default function ScannerPage() {
               label={connectivityLabel}
             />
             {queued > 0 ? (
-              <Badge tone="warning" variant="soft" size="sm">
+              <Badge tone="neutral" variant="soft" size="sm">
                 {queued} en cola
               </Badge>
             ) : null}
@@ -348,8 +348,8 @@ export default function ScannerPage() {
               title={station.direction === 'EXIT' ? 'Modo salida' : 'Modo entrada'}
               description={
                 station.direction === 'EXIT'
-                  ? 'Registra salida para permitir reingreso · fotogramas no se guardan'
-                  : 'Cámara o código manual · fotogramas no se guardan'
+                  ? 'Registra salida para reingreso · elige teclado/USB o cámara'
+                  : 'Teclado/USB (lector wedge) o cámara · fotogramas no se guardan'
               }
             />
             <ScanFeedback feedback={feedback} />
