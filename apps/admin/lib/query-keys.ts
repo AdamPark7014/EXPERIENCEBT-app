@@ -87,6 +87,10 @@ export const queryKeys = {
     alerts: (params: Record<string, unknown> = {}) =>
       scope('metrics', 'alerts', params),
   },
+  access: {
+    all: scope('access'),
+    eventZones: (eventId: string) => scope('access', 'event-zones', eventId),
+  },
   campaigns: {
     all: scope('campaigns'),
     list: (eventId: string) => scope('campaigns', 'list', eventId),

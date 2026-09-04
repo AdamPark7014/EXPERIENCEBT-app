@@ -13,6 +13,7 @@ import {
 import type { MetricsAlert } from '@boletera/shared';
 import {
   useAccessMetrics,
+  useEventAccessZones,
   useMetricsAlerts,
   useMetricsTimeseries,
 } from '@/lib/queries';
@@ -77,10 +78,24 @@ export default function ScannerPage() {
   });
   const alerts = useMetricsAlerts(metricsParams);
   const events = useEvents();
+  const eventZones = useEventAccessZones(eventId);
 
   useEffect(() => {
     setHighVis(readHighVisibility());
   }, []);
+
+  const zones = eventZones.data?.zones ?? [];
+  const zoneIds = useMemo(() => new Set(zones.map((z) => z.id)), [zones]);
+  const selectedZoneId = station.zoneId;
+  const setZoneId = station.setZoneId;
+
+  useEffect(() => {
+    if (!eventId) return;
+    if (eventZones.isPending || eventZones.isError) return;
+    if (selectedZoneId && !zoneIds.has(selectedZoneId)) {
+      setZoneId('');
+    }
+  }, [eventId, eventZones.isError, eventZones.isPending, selectedZoneId, setZoneId, zoneIds]);
 
   const refetchAccess = access.refetch;
   const refetchTimeseries = timeseries.refetch;
@@ -287,6 +302,30 @@ export default function ScannerPage() {
                 ))}
               </select>
             </label>
+            <label className={styles.stationField}>
+              <span>Zona</span>
+              <select
+                value={station.zoneId}
+                onChange={(e) => station.setZoneId(e.target.value)}
+                disabled={!eventId || eventZones.isPending}
+                aria-describedby="scanner-zone-hint"
+              >
+                <option value="">
+                  {!eventId
+                    ? 'Elige un evento'
+                    : eventZones.isPending
+                      ? 'Cargando…'
+                      : zones.length === 0
+                        ? 'Sin zonas en el venue'
+                        : 'Sin zona'}
+                </option>
+                {zones.map((zone) => (
+                  <option key={zone.id} value={zone.id}>
+                    {zone.name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <SegmentedControl
               label="Rango de métricas"
               size="sm"
@@ -295,6 +334,11 @@ export default function ScannerPage() {
               options={RANGE_OPTIONS}
             />
           </div>
+          <p id="scanner-zone-hint" className={styles.zoneHint}>
+            {eventId && zones.length === 0 && !eventZones.isPending
+              ? 'Este venue no tiene AccessZones. Siembra General/VIP o créalas en el CRUD de zonas.'
+              : 'La zona se envía como zoneId en cada escaneo y alimenta el panel de puertas.'}
+          </p>
         </div>
       </PageHeader>
 
@@ -403,7 +447,7 @@ export default function ScannerPage() {
               rows={doorRows}
               total={doorTotal}
               loading={access.isPending}
-              available={doorRows.length > 0}
+              available={doorRows.some((row) => row.key !== 'Sin zona' && row.value > 0)}
             />
             <IncidentsPanel incidents={incidents} loading={alerts.isPending} />
           </section>

@@ -2,46 +2,27 @@
 
 - **Último turno:** cursor
 - **Fecha:** 2026-09-04
-<<<<<<< HEAD
-- **Rama:** main (merge ia-panels-hubs)
+- **Rama:** cursor/scanner-zone-seed
+- **Worktree:** `EXPERIENCEBT-app-scanner-zone`
 
 ## 3 líneas
-Merging cursor/* into main. ia-panels hubs + nav por superficie en curso; siguen platform-admin / manager-ui / nuevo-cliente / personalize / hydrate.
+P0 acceso: el scanner ahora elige zona y manda `zoneId` en `/access/scan`; seed demo crea AccessZones General/VIP; AccessPointsPanel marca “Con datos” solo con tráfico de zona nombrada. Sin cutover DNS.
 
 ## Hecho
-- Tokens B/N/plata, MP prep, buyer-ff6a13, deploy-iter, domain .com.mx.
-- ia-panels-hubs (resolviendo).
+- `scanBody(raw, direction, zoneId?)` + persistencia/cola offline de zona.
+- Picker de zona en toolbar del scanner (`useEventAccessZones` → `GET /access/events/:eventId/zones`).
+- Thin list en `AccessController`/`AccessService.listZonesForEvent` (compatible con payload del sibling CRUD).
+- `seed-demo-client.ts`: upsert General + VIP en venue `demo-puebla`.
+- `AccessPointsPanel`: prioriza filas con zona real (filtra “Sin zona” cuando hay nombres).
 
-## A medias
-- Por mergear: platform-admin-panels, manager-ui-polish, nuevo-cliente-wizard, event-personalize, surface-brand-hydrate.
-- Adam: MP tokens + webhook + smoke.
-
-## Siguiente
-1. Merges restantes.
-2. Adam MP + recreate api.
-=======
-- **Rama:** cursor/platform-admin-panels
-
-## 3 líneas
-Chrome PLATFORM vs EVENT: `admin.*` → EXPERIENCEBT (wordmark, B/N/plata, nav clientes/tenants/temas/dominios + hub Operaciones); `manager.terror` → Casa del Terror. Sin cutover DNS admin./apex.
-
-## Hecho
-- `admin-surface` + `PLATFORM_NAV` / `MANAGER_NAV`; dashboard platform = `PlatformHome` hubs; manager = KPIs evento.
-- Brand `data-brand=experiencebt` + LogoMark EBT; login AuthShell copy de plataforma; botones/accent plata.
-- Quitados leftovers visibles TicketOS/Pumpkin en shell (comentario, glow naranja, keys `ebt.admin.*` con fallback legacy, SW cache `ebt-admin-shell-v1`).
-- Paneles stub: tenants / themes / domains / billing / team; gate `tenant:manage`.
-- Compose: labels admin-preview comentadas (no DNS cutover).
-
-## A medias / falta vs pedido original
-- Apex corporativo + `admin.` prod siguen DO. **No cutover.**
-- Hubs subdivision organizador (`/operation` `/sales`…) viven en rama paralela `cursor/ia-panels-hubs` — no mezclar sin Adam.
-- Mercado Pago / venta real; dump gafetes DO; rebuild API limpia; rotar seed.
+## A medias / coordinación
+- Sibling `cursor/access-zones-crud` (worktree `…-access-zones`): CRUD + `gateLabels` + mismo GET. Al mergear: quedarse con AccessZonesController del sibling y quitar el thin GET de AccessController si hay ruta duplicada.
+- No tocar seed.ts marketplace ni DNS panel./demo./admin./apex.
 
 ## Siguiente
-1. Smoke local Host spoof `admin-preview…` → EXPERIENCEBT + hubs; `manager.terror…` → Casa del Terror sin Clientes.
-2. Merge a main cuando Adam apruebe (coordinar con ia-panels-hubs si quiere hubs organizer).
-3. MP + cutover corporativo/admin solo con pedido explícito.
->>>>>>> cursor/platform-admin-panels
+1. Re-seed demo-client en entorno donde falten zonas; smoke scanner con evento + zona → métricas trafficByAccessPoint.
+2. Merge coordinado con access-zones-crud.
+3. Adam: sin cutover DNS.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME

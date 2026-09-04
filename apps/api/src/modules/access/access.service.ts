@@ -61,6 +61,22 @@ export interface QrActor {
   role: UserRole;
 }
 
+/** Scanner zone picker payload (compatible with AccessZones listForEvent). */
+export type EventAccessZonesPayload = {
+  eventId: string;
+  eventTitle: string;
+  venueId: string;
+  venueName: string;
+  zones: Array<{
+    id: string;
+    venueId: string;
+    name: string;
+    slug: string;
+    capacity: number | null;
+    createdAt: Date;
+  }>;
+};
+
 const ticketSelection = {
   id: true,
   code: true,
@@ -470,5 +486,56 @@ export class AccessService {
       select: { toUserId: true },
     });
     return transfer?.toUserId ?? orderUserId;
+  }
+
+  /**
+   * Thin read for the admin scanner zone picker.
+   * Full CRUD (+ gateLabels) lives in AccessZonesService (sibling branch).
+   */
+  async listZonesForEvent(
+    eventId: string,
+    actor: QrActor,
+  ): Promise<EventAccessZonesPayload> {
+    const event = await this.prisma.event.findFirst({
+      where: { id: eventId },
+      select: {
+        id: true,
+        title: true,
+        organizationId: true,
+        venueId: true,
+        venue: { select: { id: true, name: true } },
+      },
+    });
+    if (!event) throw new NotFoundException('Evento no encontrado');
+
+    const context = this.tenant.current();
+    const isVenueStaff =
+      VENUE_STAFF_ROLES.has(actor.role) &&
+      (context.privileged || context.organizationId === event.organizationId);
+    if (!isVenueStaff) {
+      throw new ForbiddenException('No puedes listar zonas de este evento');
+    }
+    this.tenant.assertOrganization(event.organizationId);
+
+    const zones = await this.prisma.accessZone.findMany({
+      where: { venueId: event.venueId },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        venueId: true,
+        name: true,
+        slug: true,
+        capacity: true,
+        createdAt: true,
+      },
+    });
+
+    return {
+      eventId: event.id,
+      eventTitle: event.title,
+      venueId: event.venueId,
+      venueName: event.venue.name,
+      zones,
+    };
   }
 }
