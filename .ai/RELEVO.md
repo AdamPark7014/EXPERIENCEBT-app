@@ -5,26 +5,26 @@
 - **Rama:** cursor/access-promoter-rbac
 
 ## 3 líneas
-Zona CONTROL interno: mutaciones `ADMIN`/`SUPER_ADMIN` + `access:manage`. GET zones = `ticket:scan` (PROMOTER no lista). Nav `/access-zones` oculta a PROMOTER. Base merge `access-zones-crud`.
+Access CONTROL = ops interno; PROMOTER = reports/metrics only. Leaks de audit cerrados (scan auth, QR staff, nav/scanner, `/auth/me` permissions). Sin DNS.
 
 ## Hecho
-- Merge `cursor/access-zones-crud` + nav ops (`a52fb07`).
-- Permiso `access:manage` solo ADMIN/SUPER_ADMIN (`role-permissions.ts` / RolesGuard).
-- `AccessZonesController`: GET → `ticket:scan`; POST/PATCH/DELETE → `access:manage`.
-- UI `/access-zones`: `can('access:manage')`; middleware/nav `access_ops` (PROMOTER → `/access/reports`).
-- `/auth/me` + login/JWT incluyen `permissions`.
-- `VENUE_STAFF_ROLES` sin PROMOTER; docs `ACCESS-ZONES.md`.
-- Commits: `364215f`, `1e01118` (+ nav `a52fb07`).
+- `POST /access/scan` → `@Permissions('ticket:scan')` (base `69b7ce9`).
+- `VENUE_STAFF_ROLES` sin PROMOTER (no mint QR ajeno).
+- Nav/palette/middleware/PlatformShell: Escáner/ops solo roles con scan (`ACCESS_OPS_ROLES`); PROMOTER → `/access/reports` (métricas `GET /metrics/access`).
+- `/scanner` redirige si `!can('ticket:scan')`.
+- `/auth/me` + JWT llevan `permissions` (`role-permissions.ts`); PROMOTER sin `ticket:scan` / `access:manage`.
+- Sales reports + `GET /metrics/access` siguen para PROMOTER.
+- Zones merge + `access:manage` ADMIN-only mutations; PROMOTER no opera puerta.
 
 ## A medias
-- WIP rescatado en commit reciente: endpoints `admin/terminals` incompletos (otro agente concurrente; importaba `ACCESS_READ_ROLES` que ya no existe en esta rama).
-- Jest no corrido (sin `node_modules` en worktree).
-- Merge a main pendiente.
+- CSV access analytics rico (`access-analytics-reports`).
+- Merge a main cuando Adam apruebe.
+- Terminals CRUD → `access-devices-terminals` (no en esta rama).
 
 ## Siguiente
 1. Review/merge `cursor/access-promoter-rbac`.
-2. Si hace falta terminals CRUD → rama `access-devices-terminals`, no pisar esta.
-3. Adam: MP tokens; **no DNS cutover**.
+2. Seguir access-* restantes.
+3. Adam: MP tokens; **no DNS**.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
