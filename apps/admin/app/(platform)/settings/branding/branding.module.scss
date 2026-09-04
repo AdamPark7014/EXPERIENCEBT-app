@@ -702,6 +702,231 @@
   line-height: 1.45;
 }
 
+.templateGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.templateCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  text-align: left;
+  padding: 0.85rem 0.95rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--brand-border);
+  background: var(--brand-surface);
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+
+  strong {
+    font-size: 0.9rem;
+  }
+
+  span {
+    font-size: 0.78rem;
+    color: var(--brand-muted);
+    line-height: 1.4;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.templateCardActive {
+  border-color: #0a0a0a;
+  box-shadow: inset 0 0 0 1px #0a0a0a;
+  background: #fafafa;
+}
+
+.presetRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.colorTriple {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.heroPreview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem 1.05rem 1.15rem;
+  border-radius: 0.75rem 0.75rem 0 0;
+}
+
+.heroTagline {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  max-width: 22rem;
+}
+
+.chromeShell {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  min-height: 14rem;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  border: 1px solid #1f1f1f;
+  background: #0c0c0c;
+  color: #f5f5f5;
+}
+
+.chromeSidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem;
+  background: var(--chrome-bg, #0a0a0a);
+  color: var(--chrome-fg, #f5f5f5);
+  border-right: 1px solid color-mix(in srgb, var(--chrome-accent, #c0c0c0) 35%, transparent);
+}
+
+.chromeLogo {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+.chromeWordmark {
+  margin: 0.25rem 0 0;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+}
+
+.chromeSub {
+  margin: 0;
+  font-size: 0.62rem;
+  opacity: 0.7;
+}
+
+.chromeNav {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.68rem;
+
+  li {
+    padding: 0.28rem 0.4rem;
+    border-radius: 0.35rem;
+    opacity: 0.65;
+  }
+}
+
+.chromeNavActive {
+  background: color-mix(in srgb, var(--chrome-accent, #c0c0c0) 28%, transparent);
+  opacity: 1 !important;
+  color: var(--chrome-accent, #c0c0c0);
+}
+
+.chromeMain {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.75rem;
+  background: #141414;
+}
+
+.chromeTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.chromeBody {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: #a3a3a3;
+}
+
+.taquillaShell {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 12rem;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid;
+}
+
+.taquillaHead {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.taquillaLogo {
+  width: 2.25rem;
+  height: 2.25rem;
+  object-fit: contain;
+}
+
+.taquillaWordmark {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.taquillaSub {
+  margin: 0.15rem 0 0;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  opacity: 0.75;
+}
+
+.taquillaBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: auto;
+}
+
+.taquillaBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  padding: 0.45rem 0.85rem;
+  border-radius: 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.taquillaMuted {
+  font-size: 0.68rem;
+  opacity: 0.65;
+}
+
+.logoFallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .srOnly {
   position: absolute;
   width: 1px;
@@ -723,6 +948,10 @@
   .previewSticky {
     position: static;
   }
+
+  .templateGrid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 560px) {
@@ -730,7 +959,8 @@
   .logoRow,
   .paletteRow,
   .tokenGrid,
-  .ticketMeta {
+  .ticketMeta,
+  .chromeShell {
     grid-template-columns: 1fr;
   }
 

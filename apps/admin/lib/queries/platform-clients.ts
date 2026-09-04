@@ -24,10 +24,15 @@ export type PlatformClientOrganization = {
     organizationId: string;
     primaryColor: string;
     secondaryColor: string;
+    accentColor?: string | null;
     logoUrl: string | null;
     faviconUrl: string | null;
     subdomain: string | null;
     customDomain: string | null;
+    wordmark?: string | null;
+    supportEmail?: string | null;
+    eventTemplate?: string | null;
+    heroMode?: string | null;
   } | null;
 };
 
@@ -43,6 +48,13 @@ export type CreatePlatformClientInput = {
   country?: string;
   primaryColor?: string;
   secondaryColor?: string;
+  accentColor?: string;
+  wordmark?: string;
+  supportEmail?: string;
+  eventTemplate?: 'haunt_slots' | 'concert';
+  heroMode?: string;
+  logoUrl?: string;
+  adminSubtitle?: string;
 };
 
 export function usePlatformClients(enabled = true) {

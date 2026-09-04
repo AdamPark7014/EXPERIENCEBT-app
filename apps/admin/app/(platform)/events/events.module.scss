@@ -228,3 +228,97 @@
     }
   }
 }
+
+.createForm {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.createTemplates {
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin: 0 0 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+}
+
+.createTemplateGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.createTemplateCard,
+.createTemplateActive {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.7rem 0.75rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--ev-border);
+  background: var(--ev-sunken);
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  strong {
+    font-size: 0.82rem;
+  }
+
+  span {
+    font-size: 0.72rem;
+    color: var(--ev-muted);
+    line-height: 1.35;
+  }
+}
+
+.createTemplateActive {
+  border-color: var(--ev-ink);
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--ev-ink);
+}
+
+.createRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+.createSelect,
+.createTextarea {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+
+  span {
+    font-weight: 600;
+    color: #4a4038;
+  }
+
+  select,
+  textarea {
+    width: 100%;
+    border: 1px solid var(--ev-border);
+    border-radius: 0.55rem;
+    padding: 0.55rem 0.65rem;
+    font: inherit;
+    background: #fff;
+    color: inherit;
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 4.5rem;
+  }
+}

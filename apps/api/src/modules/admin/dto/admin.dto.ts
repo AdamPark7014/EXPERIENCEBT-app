@@ -202,8 +202,154 @@ export class UpdateBrandingDto {
   @IsOptional()
   @Transform(trim)
   @IsString()
+  @Matches(HEX_COLOR)
+  secondaryColor?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @Matches(HEX_COLOR)
+  accentColor?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
   @MaxLength(500)
   logoUrl?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(500)
+  faviconUrl?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(500)
+  wordmarkLogoUrl?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(120)
+  displayName?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(120)
+  wordmark?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trimLower)
+  @IsEmail()
+  @MaxLength(200)
+  supportEmail?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(160)
+  panelTitle?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(160)
+  boxofficeTitle?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(120)
+  adminSubtitle?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(120)
+  boxofficeSubtitle?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(500)
+  description?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(200)
+  emailPlaceholder?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(200)
+  footerTemplate?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trimLower)
+  @IsString()
+  @MaxLength(64)
+  dataBrand?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @Matches(HEX_COLOR)
+  themeColor?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(120)
+  printHeader?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(120)
+  printTagline?: string;
+
+  @ApiPropertyOptional({ enum: ['dark', 'light', 'immersive', 'minimal'] })
+  @IsOptional()
+  @Transform(trimLower)
+  @IsIn(['dark', 'light', 'immersive', 'minimal'])
+  heroMode?: string;
+
+  @ApiPropertyOptional({ enum: ['haunt_slots', 'concert'] })
+  @IsOptional()
+  @Transform(trimLower)
+  @IsIn(['haunt_slots', 'concert'])
+  eventTemplate?: string;
+
+  @ApiPropertyOptional({
+    description: 'Opaque feature-flag map (posTaquilla, resale, waitlist, …)',
+    type: 'object',
+    additionalProperties: true,
+  })
+  @IsOptional()
+  featureFlags?: Record<string, unknown>;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -270,4 +416,51 @@ export class CreatePlatformClientDto {
   @IsString()
   @Matches(HEX_COLOR)
   secondaryColor?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @Matches(HEX_COLOR)
+  accentColor?: string;
+
+  @ApiPropertyOptional({ description: 'Display wordmark (defaults to name uppercased)' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(120)
+  wordmark?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trimLower)
+  @IsEmail()
+  @MaxLength(200)
+  supportEmail?: string;
+
+  @ApiPropertyOptional({ enum: ['haunt_slots', 'concert'] })
+  @IsOptional()
+  @Transform(trimLower)
+  @IsIn(['haunt_slots', 'concert'])
+  eventTemplate?: string;
+
+  @ApiPropertyOptional({ enum: ['dark', 'light', 'immersive', 'minimal'] })
+  @IsOptional()
+  @Transform(trimLower)
+  @IsIn(['dark', 'light', 'immersive', 'minimal'])
+  heroMode?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(120)
+  adminSubtitle?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(500)
+  logoUrl?: string;
 }

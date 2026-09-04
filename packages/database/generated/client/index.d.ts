@@ -16860,10 +16860,28 @@ export namespace Prisma {
     organizationId: string | null
     primaryColor: string | null
     secondaryColor: string | null
+    accentColor: string | null
     logoUrl: string | null
     faviconUrl: string | null
+    wordmarkLogoUrl: string | null
     customDomain: string | null
     subdomain: string | null
+    displayName: string | null
+    wordmark: string | null
+    supportEmail: string | null
+    panelTitle: string | null
+    boxofficeTitle: string | null
+    adminSubtitle: string | null
+    boxofficeSubtitle: string | null
+    description: string | null
+    emailPlaceholder: string | null
+    footerTemplate: string | null
+    dataBrand: string | null
+    themeColor: string | null
+    printHeader: string | null
+    printTagline: string | null
+    heroMode: string | null
+    eventTemplate: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -16873,10 +16891,28 @@ export namespace Prisma {
     organizationId: string | null
     primaryColor: string | null
     secondaryColor: string | null
+    accentColor: string | null
     logoUrl: string | null
     faviconUrl: string | null
+    wordmarkLogoUrl: string | null
     customDomain: string | null
     subdomain: string | null
+    displayName: string | null
+    wordmark: string | null
+    supportEmail: string | null
+    panelTitle: string | null
+    boxofficeTitle: string | null
+    adminSubtitle: string | null
+    boxofficeSubtitle: string | null
+    description: string | null
+    emailPlaceholder: string | null
+    footerTemplate: string | null
+    dataBrand: string | null
+    themeColor: string | null
+    printHeader: string | null
+    printTagline: string | null
+    heroMode: string | null
+    eventTemplate: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -16886,10 +16922,29 @@ export namespace Prisma {
     organizationId: number
     primaryColor: number
     secondaryColor: number
+    accentColor: number
     logoUrl: number
     faviconUrl: number
+    wordmarkLogoUrl: number
     customDomain: number
     subdomain: number
+    displayName: number
+    wordmark: number
+    supportEmail: number
+    panelTitle: number
+    boxofficeTitle: number
+    adminSubtitle: number
+    boxofficeSubtitle: number
+    description: number
+    emailPlaceholder: number
+    footerTemplate: number
+    dataBrand: number
+    themeColor: number
+    printHeader: number
+    printTagline: number
+    heroMode: number
+    eventTemplate: number
+    featureFlags: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -16901,10 +16956,28 @@ export namespace Prisma {
     organizationId?: true
     primaryColor?: true
     secondaryColor?: true
+    accentColor?: true
     logoUrl?: true
     faviconUrl?: true
+    wordmarkLogoUrl?: true
     customDomain?: true
     subdomain?: true
+    displayName?: true
+    wordmark?: true
+    supportEmail?: true
+    panelTitle?: true
+    boxofficeTitle?: true
+    adminSubtitle?: true
+    boxofficeSubtitle?: true
+    description?: true
+    emailPlaceholder?: true
+    footerTemplate?: true
+    dataBrand?: true
+    themeColor?: true
+    printHeader?: true
+    printTagline?: true
+    heroMode?: true
+    eventTemplate?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -16914,10 +16987,28 @@ export namespace Prisma {
     organizationId?: true
     primaryColor?: true
     secondaryColor?: true
+    accentColor?: true
     logoUrl?: true
     faviconUrl?: true
+    wordmarkLogoUrl?: true
     customDomain?: true
     subdomain?: true
+    displayName?: true
+    wordmark?: true
+    supportEmail?: true
+    panelTitle?: true
+    boxofficeTitle?: true
+    adminSubtitle?: true
+    boxofficeSubtitle?: true
+    description?: true
+    emailPlaceholder?: true
+    footerTemplate?: true
+    dataBrand?: true
+    themeColor?: true
+    printHeader?: true
+    printTagline?: true
+    heroMode?: true
+    eventTemplate?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -16927,10 +17018,29 @@ export namespace Prisma {
     organizationId?: true
     primaryColor?: true
     secondaryColor?: true
+    accentColor?: true
     logoUrl?: true
     faviconUrl?: true
+    wordmarkLogoUrl?: true
     customDomain?: true
     subdomain?: true
+    displayName?: true
+    wordmark?: true
+    supportEmail?: true
+    panelTitle?: true
+    boxofficeTitle?: true
+    adminSubtitle?: true
+    boxofficeSubtitle?: true
+    description?: true
+    emailPlaceholder?: true
+    footerTemplate?: true
+    dataBrand?: true
+    themeColor?: true
+    printHeader?: true
+    printTagline?: true
+    heroMode?: true
+    eventTemplate?: true
+    featureFlags?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -17013,10 +17123,29 @@ export namespace Prisma {
     organizationId: string
     primaryColor: string
     secondaryColor: string
+    accentColor: string | null
     logoUrl: string | null
     faviconUrl: string | null
+    wordmarkLogoUrl: string | null
     customDomain: string | null
     subdomain: string | null
+    displayName: string | null
+    wordmark: string | null
+    supportEmail: string | null
+    panelTitle: string | null
+    boxofficeTitle: string | null
+    adminSubtitle: string | null
+    boxofficeSubtitle: string | null
+    description: string | null
+    emailPlaceholder: string | null
+    footerTemplate: string | null
+    dataBrand: string | null
+    themeColor: string | null
+    printHeader: string | null
+    printTagline: string | null
+    heroMode: string | null
+    eventTemplate: string | null
+    featureFlags: JsonValue | null
     createdAt: Date
     updatedAt: Date
     _count: TenantThemeCountAggregateOutputType | null
@@ -17043,10 +17172,29 @@ export namespace Prisma {
     organizationId?: boolean
     primaryColor?: boolean
     secondaryColor?: boolean
+    accentColor?: boolean
     logoUrl?: boolean
     faviconUrl?: boolean
+    wordmarkLogoUrl?: boolean
     customDomain?: boolean
     subdomain?: boolean
+    displayName?: boolean
+    wordmark?: boolean
+    supportEmail?: boolean
+    panelTitle?: boolean
+    boxofficeTitle?: boolean
+    adminSubtitle?: boolean
+    boxofficeSubtitle?: boolean
+    description?: boolean
+    emailPlaceholder?: boolean
+    footerTemplate?: boolean
+    dataBrand?: boolean
+    themeColor?: boolean
+    printHeader?: boolean
+    printTagline?: boolean
+    heroMode?: boolean
+    eventTemplate?: boolean
+    featureFlags?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
@@ -17057,10 +17205,29 @@ export namespace Prisma {
     organizationId?: boolean
     primaryColor?: boolean
     secondaryColor?: boolean
+    accentColor?: boolean
     logoUrl?: boolean
     faviconUrl?: boolean
+    wordmarkLogoUrl?: boolean
     customDomain?: boolean
     subdomain?: boolean
+    displayName?: boolean
+    wordmark?: boolean
+    supportEmail?: boolean
+    panelTitle?: boolean
+    boxofficeTitle?: boolean
+    adminSubtitle?: boolean
+    boxofficeSubtitle?: boolean
+    description?: boolean
+    emailPlaceholder?: boolean
+    footerTemplate?: boolean
+    dataBrand?: boolean
+    themeColor?: boolean
+    printHeader?: boolean
+    printTagline?: boolean
+    heroMode?: boolean
+    eventTemplate?: boolean
+    featureFlags?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
@@ -17071,10 +17238,29 @@ export namespace Prisma {
     organizationId?: boolean
     primaryColor?: boolean
     secondaryColor?: boolean
+    accentColor?: boolean
     logoUrl?: boolean
     faviconUrl?: boolean
+    wordmarkLogoUrl?: boolean
     customDomain?: boolean
     subdomain?: boolean
+    displayName?: boolean
+    wordmark?: boolean
+    supportEmail?: boolean
+    panelTitle?: boolean
+    boxofficeTitle?: boolean
+    adminSubtitle?: boolean
+    boxofficeSubtitle?: boolean
+    description?: boolean
+    emailPlaceholder?: boolean
+    footerTemplate?: boolean
+    dataBrand?: boolean
+    themeColor?: boolean
+    printHeader?: boolean
+    printTagline?: boolean
+    heroMode?: boolean
+    eventTemplate?: boolean
+    featureFlags?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
@@ -17085,15 +17271,34 @@ export namespace Prisma {
     organizationId?: boolean
     primaryColor?: boolean
     secondaryColor?: boolean
+    accentColor?: boolean
     logoUrl?: boolean
     faviconUrl?: boolean
+    wordmarkLogoUrl?: boolean
     customDomain?: boolean
     subdomain?: boolean
+    displayName?: boolean
+    wordmark?: boolean
+    supportEmail?: boolean
+    panelTitle?: boolean
+    boxofficeTitle?: boolean
+    adminSubtitle?: boolean
+    boxofficeSubtitle?: boolean
+    description?: boolean
+    emailPlaceholder?: boolean
+    footerTemplate?: boolean
+    dataBrand?: boolean
+    themeColor?: boolean
+    printHeader?: boolean
+    printTagline?: boolean
+    heroMode?: boolean
+    eventTemplate?: boolean
+    featureFlags?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type TenantThemeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "primaryColor" | "secondaryColor" | "logoUrl" | "faviconUrl" | "customDomain" | "subdomain" | "createdAt" | "updatedAt", ExtArgs["result"]["tenantTheme"]>
+  export type TenantThemeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "primaryColor" | "secondaryColor" | "accentColor" | "logoUrl" | "faviconUrl" | "wordmarkLogoUrl" | "customDomain" | "subdomain" | "displayName" | "wordmark" | "supportEmail" | "panelTitle" | "boxofficeTitle" | "adminSubtitle" | "boxofficeSubtitle" | "description" | "emailPlaceholder" | "footerTemplate" | "dataBrand" | "themeColor" | "printHeader" | "printTagline" | "heroMode" | "eventTemplate" | "featureFlags" | "createdAt" | "updatedAt", ExtArgs["result"]["tenantTheme"]>
   export type TenantThemeInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
   }
@@ -17114,10 +17319,62 @@ export namespace Prisma {
       organizationId: string
       primaryColor: string
       secondaryColor: string
+      /**
+       * Chrome / CTA accent (B/N/plata default: plata). Falls back to secondaryColor in UI.
+       */
+      accentColor: string | null
       logoUrl: string | null
       faviconUrl: string | null
+      /**
+       * Wordmark / mark asset distinct from logoUrl (sidebar, print).
+       */
+      wordmarkLogoUrl: string | null
       customDomain: string | null
       subdomain: string | null
+      /**
+       * Short product name shown in chrome (SurfaceBrand.name).
+       */
+      displayName: string | null
+      /**
+       * Uppercase / display wordmark for manager · taquilla · storefront chrome.
+       */
+      wordmark: string | null
+      /**
+       * Public support contact shown on surfaces (may differ from org billing email).
+       */
+      supportEmail: string | null
+      panelTitle: string | null
+      boxofficeTitle: string | null
+      adminSubtitle: string | null
+      boxofficeSubtitle: string | null
+      description: string | null
+      emailPlaceholder: string | null
+      /**
+       * Footer template; `{year}` is replaced at render time.
+       */
+      footerTemplate: string | null
+      /**
+       * CSS `data-brand` value (e.g. terror | pumpkin | custom slug).
+       */
+      dataBrand: string | null
+      /**
+       * Viewport / theme-color meta.
+       */
+      themeColor: string | null
+      printHeader: string | null
+      printTagline: string | null
+      /**
+       * Storefront hero treatment: dark | light | immersive | minimal.
+       */
+      heroMode: string | null
+      /**
+       * Event copy pack: haunt_slots (timed haunt) | concert | custom.
+       */
+      eventTemplate: string | null
+      /**
+       * Feature flags for the tenant (pos, resale, waitlist, …). Empty = product defaults.
+       */
+      featureFlags: Prisma.JsonValue | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["tenantTheme"]>
@@ -17548,10 +17805,29 @@ export namespace Prisma {
     readonly organizationId: FieldRef<"TenantTheme", 'String'>
     readonly primaryColor: FieldRef<"TenantTheme", 'String'>
     readonly secondaryColor: FieldRef<"TenantTheme", 'String'>
+    readonly accentColor: FieldRef<"TenantTheme", 'String'>
     readonly logoUrl: FieldRef<"TenantTheme", 'String'>
     readonly faviconUrl: FieldRef<"TenantTheme", 'String'>
+    readonly wordmarkLogoUrl: FieldRef<"TenantTheme", 'String'>
     readonly customDomain: FieldRef<"TenantTheme", 'String'>
     readonly subdomain: FieldRef<"TenantTheme", 'String'>
+    readonly displayName: FieldRef<"TenantTheme", 'String'>
+    readonly wordmark: FieldRef<"TenantTheme", 'String'>
+    readonly supportEmail: FieldRef<"TenantTheme", 'String'>
+    readonly panelTitle: FieldRef<"TenantTheme", 'String'>
+    readonly boxofficeTitle: FieldRef<"TenantTheme", 'String'>
+    readonly adminSubtitle: FieldRef<"TenantTheme", 'String'>
+    readonly boxofficeSubtitle: FieldRef<"TenantTheme", 'String'>
+    readonly description: FieldRef<"TenantTheme", 'String'>
+    readonly emailPlaceholder: FieldRef<"TenantTheme", 'String'>
+    readonly footerTemplate: FieldRef<"TenantTheme", 'String'>
+    readonly dataBrand: FieldRef<"TenantTheme", 'String'>
+    readonly themeColor: FieldRef<"TenantTheme", 'String'>
+    readonly printHeader: FieldRef<"TenantTheme", 'String'>
+    readonly printTagline: FieldRef<"TenantTheme", 'String'>
+    readonly heroMode: FieldRef<"TenantTheme", 'String'>
+    readonly eventTemplate: FieldRef<"TenantTheme", 'String'>
+    readonly featureFlags: FieldRef<"TenantTheme", 'Json'>
     readonly createdAt: FieldRef<"TenantTheme", 'DateTime'>
     readonly updatedAt: FieldRef<"TenantTheme", 'DateTime'>
   }
@@ -57463,7 +57739,7 @@ export namespace Prisma {
       serie: string
       nextFolio: number
       /**
-       * * PAC credentials — sandbox when pacMode=sandbox
+       * PAC credentials — sandbox when pacMode=sandbox
        */
       pacMode: string
       pacProvider: string | null
@@ -63390,10 +63666,29 @@ export namespace Prisma {
     organizationId: 'organizationId',
     primaryColor: 'primaryColor',
     secondaryColor: 'secondaryColor',
+    accentColor: 'accentColor',
     logoUrl: 'logoUrl',
     faviconUrl: 'faviconUrl',
+    wordmarkLogoUrl: 'wordmarkLogoUrl',
     customDomain: 'customDomain',
     subdomain: 'subdomain',
+    displayName: 'displayName',
+    wordmark: 'wordmark',
+    supportEmail: 'supportEmail',
+    panelTitle: 'panelTitle',
+    boxofficeTitle: 'boxofficeTitle',
+    adminSubtitle: 'adminSubtitle',
+    boxofficeSubtitle: 'boxofficeSubtitle',
+    description: 'description',
+    emailPlaceholder: 'emailPlaceholder',
+    footerTemplate: 'footerTemplate',
+    dataBrand: 'dataBrand',
+    themeColor: 'themeColor',
+    printHeader: 'printHeader',
+    printTagline: 'printTagline',
+    heroMode: 'heroMode',
+    eventTemplate: 'eventTemplate',
+    featureFlags: 'featureFlags',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -65632,10 +65927,29 @@ export namespace Prisma {
     organizationId?: StringFilter<"TenantTheme"> | string
     primaryColor?: StringFilter<"TenantTheme"> | string
     secondaryColor?: StringFilter<"TenantTheme"> | string
+    accentColor?: StringNullableFilter<"TenantTheme"> | string | null
     logoUrl?: StringNullableFilter<"TenantTheme"> | string | null
     faviconUrl?: StringNullableFilter<"TenantTheme"> | string | null
+    wordmarkLogoUrl?: StringNullableFilter<"TenantTheme"> | string | null
     customDomain?: StringNullableFilter<"TenantTheme"> | string | null
     subdomain?: StringNullableFilter<"TenantTheme"> | string | null
+    displayName?: StringNullableFilter<"TenantTheme"> | string | null
+    wordmark?: StringNullableFilter<"TenantTheme"> | string | null
+    supportEmail?: StringNullableFilter<"TenantTheme"> | string | null
+    panelTitle?: StringNullableFilter<"TenantTheme"> | string | null
+    boxofficeTitle?: StringNullableFilter<"TenantTheme"> | string | null
+    adminSubtitle?: StringNullableFilter<"TenantTheme"> | string | null
+    boxofficeSubtitle?: StringNullableFilter<"TenantTheme"> | string | null
+    description?: StringNullableFilter<"TenantTheme"> | string | null
+    emailPlaceholder?: StringNullableFilter<"TenantTheme"> | string | null
+    footerTemplate?: StringNullableFilter<"TenantTheme"> | string | null
+    dataBrand?: StringNullableFilter<"TenantTheme"> | string | null
+    themeColor?: StringNullableFilter<"TenantTheme"> | string | null
+    printHeader?: StringNullableFilter<"TenantTheme"> | string | null
+    printTagline?: StringNullableFilter<"TenantTheme"> | string | null
+    heroMode?: StringNullableFilter<"TenantTheme"> | string | null
+    eventTemplate?: StringNullableFilter<"TenantTheme"> | string | null
+    featureFlags?: JsonNullableFilter<"TenantTheme">
     createdAt?: DateTimeFilter<"TenantTheme"> | Date | string
     updatedAt?: DateTimeFilter<"TenantTheme"> | Date | string
     organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
@@ -65646,10 +65960,29 @@ export namespace Prisma {
     organizationId?: SortOrder
     primaryColor?: SortOrder
     secondaryColor?: SortOrder
+    accentColor?: SortOrderInput | SortOrder
     logoUrl?: SortOrderInput | SortOrder
     faviconUrl?: SortOrderInput | SortOrder
+    wordmarkLogoUrl?: SortOrderInput | SortOrder
     customDomain?: SortOrderInput | SortOrder
     subdomain?: SortOrderInput | SortOrder
+    displayName?: SortOrderInput | SortOrder
+    wordmark?: SortOrderInput | SortOrder
+    supportEmail?: SortOrderInput | SortOrder
+    panelTitle?: SortOrderInput | SortOrder
+    boxofficeTitle?: SortOrderInput | SortOrder
+    adminSubtitle?: SortOrderInput | SortOrder
+    boxofficeSubtitle?: SortOrderInput | SortOrder
+    description?: SortOrderInput | SortOrder
+    emailPlaceholder?: SortOrderInput | SortOrder
+    footerTemplate?: SortOrderInput | SortOrder
+    dataBrand?: SortOrderInput | SortOrder
+    themeColor?: SortOrderInput | SortOrder
+    printHeader?: SortOrderInput | SortOrder
+    printTagline?: SortOrderInput | SortOrder
+    heroMode?: SortOrderInput | SortOrder
+    eventTemplate?: SortOrderInput | SortOrder
+    featureFlags?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     organization?: OrganizationOrderByWithRelationInput
@@ -65665,8 +65998,27 @@ export namespace Prisma {
     NOT?: TenantThemeWhereInput | TenantThemeWhereInput[]
     primaryColor?: StringFilter<"TenantTheme"> | string
     secondaryColor?: StringFilter<"TenantTheme"> | string
+    accentColor?: StringNullableFilter<"TenantTheme"> | string | null
     logoUrl?: StringNullableFilter<"TenantTheme"> | string | null
     faviconUrl?: StringNullableFilter<"TenantTheme"> | string | null
+    wordmarkLogoUrl?: StringNullableFilter<"TenantTheme"> | string | null
+    displayName?: StringNullableFilter<"TenantTheme"> | string | null
+    wordmark?: StringNullableFilter<"TenantTheme"> | string | null
+    supportEmail?: StringNullableFilter<"TenantTheme"> | string | null
+    panelTitle?: StringNullableFilter<"TenantTheme"> | string | null
+    boxofficeTitle?: StringNullableFilter<"TenantTheme"> | string | null
+    adminSubtitle?: StringNullableFilter<"TenantTheme"> | string | null
+    boxofficeSubtitle?: StringNullableFilter<"TenantTheme"> | string | null
+    description?: StringNullableFilter<"TenantTheme"> | string | null
+    emailPlaceholder?: StringNullableFilter<"TenantTheme"> | string | null
+    footerTemplate?: StringNullableFilter<"TenantTheme"> | string | null
+    dataBrand?: StringNullableFilter<"TenantTheme"> | string | null
+    themeColor?: StringNullableFilter<"TenantTheme"> | string | null
+    printHeader?: StringNullableFilter<"TenantTheme"> | string | null
+    printTagline?: StringNullableFilter<"TenantTheme"> | string | null
+    heroMode?: StringNullableFilter<"TenantTheme"> | string | null
+    eventTemplate?: StringNullableFilter<"TenantTheme"> | string | null
+    featureFlags?: JsonNullableFilter<"TenantTheme">
     createdAt?: DateTimeFilter<"TenantTheme"> | Date | string
     updatedAt?: DateTimeFilter<"TenantTheme"> | Date | string
     organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
@@ -65677,10 +66029,29 @@ export namespace Prisma {
     organizationId?: SortOrder
     primaryColor?: SortOrder
     secondaryColor?: SortOrder
+    accentColor?: SortOrderInput | SortOrder
     logoUrl?: SortOrderInput | SortOrder
     faviconUrl?: SortOrderInput | SortOrder
+    wordmarkLogoUrl?: SortOrderInput | SortOrder
     customDomain?: SortOrderInput | SortOrder
     subdomain?: SortOrderInput | SortOrder
+    displayName?: SortOrderInput | SortOrder
+    wordmark?: SortOrderInput | SortOrder
+    supportEmail?: SortOrderInput | SortOrder
+    panelTitle?: SortOrderInput | SortOrder
+    boxofficeTitle?: SortOrderInput | SortOrder
+    adminSubtitle?: SortOrderInput | SortOrder
+    boxofficeSubtitle?: SortOrderInput | SortOrder
+    description?: SortOrderInput | SortOrder
+    emailPlaceholder?: SortOrderInput | SortOrder
+    footerTemplate?: SortOrderInput | SortOrder
+    dataBrand?: SortOrderInput | SortOrder
+    themeColor?: SortOrderInput | SortOrder
+    printHeader?: SortOrderInput | SortOrder
+    printTagline?: SortOrderInput | SortOrder
+    heroMode?: SortOrderInput | SortOrder
+    eventTemplate?: SortOrderInput | SortOrder
+    featureFlags?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: TenantThemeCountOrderByAggregateInput
@@ -65696,10 +66067,29 @@ export namespace Prisma {
     organizationId?: StringWithAggregatesFilter<"TenantTheme"> | string
     primaryColor?: StringWithAggregatesFilter<"TenantTheme"> | string
     secondaryColor?: StringWithAggregatesFilter<"TenantTheme"> | string
+    accentColor?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
     logoUrl?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
     faviconUrl?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
+    wordmarkLogoUrl?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
     customDomain?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
     subdomain?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
+    displayName?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
+    wordmark?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
+    supportEmail?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
+    panelTitle?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
+    boxofficeTitle?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
+    adminSubtitle?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
+    boxofficeSubtitle?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
+    description?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
+    emailPlaceholder?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
+    footerTemplate?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
+    dataBrand?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
+    themeColor?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
+    printHeader?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
+    printTagline?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
+    heroMode?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
+    eventTemplate?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
+    featureFlags?: JsonNullableWithAggregatesFilter<"TenantTheme">
     createdAt?: DateTimeWithAggregatesFilter<"TenantTheme"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"TenantTheme"> | Date | string
   }
@@ -70507,10 +70897,29 @@ export namespace Prisma {
     id?: string
     primaryColor?: string
     secondaryColor?: string
+    accentColor?: string | null
     logoUrl?: string | null
     faviconUrl?: string | null
+    wordmarkLogoUrl?: string | null
     customDomain?: string | null
     subdomain?: string | null
+    displayName?: string | null
+    wordmark?: string | null
+    supportEmail?: string | null
+    panelTitle?: string | null
+    boxofficeTitle?: string | null
+    adminSubtitle?: string | null
+    boxofficeSubtitle?: string | null
+    description?: string | null
+    emailPlaceholder?: string | null
+    footerTemplate?: string | null
+    dataBrand?: string | null
+    themeColor?: string | null
+    printHeader?: string | null
+    printTagline?: string | null
+    heroMode?: string | null
+    eventTemplate?: string | null
+    featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: Date | string
     updatedAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutTenantThemeInput
@@ -70521,10 +70930,29 @@ export namespace Prisma {
     organizationId: string
     primaryColor?: string
     secondaryColor?: string
+    accentColor?: string | null
     logoUrl?: string | null
     faviconUrl?: string | null
+    wordmarkLogoUrl?: string | null
     customDomain?: string | null
     subdomain?: string | null
+    displayName?: string | null
+    wordmark?: string | null
+    supportEmail?: string | null
+    panelTitle?: string | null
+    boxofficeTitle?: string | null
+    adminSubtitle?: string | null
+    boxofficeSubtitle?: string | null
+    description?: string | null
+    emailPlaceholder?: string | null
+    footerTemplate?: string | null
+    dataBrand?: string | null
+    themeColor?: string | null
+    printHeader?: string | null
+    printTagline?: string | null
+    heroMode?: string | null
+    eventTemplate?: string | null
+    featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -70533,10 +70961,29 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     primaryColor?: StringFieldUpdateOperationsInput | string
     secondaryColor?: StringFieldUpdateOperationsInput | string
+    accentColor?: NullableStringFieldUpdateOperationsInput | string | null
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     faviconUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    wordmarkLogoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     subdomain?: NullableStringFieldUpdateOperationsInput | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    wordmark?: NullableStringFieldUpdateOperationsInput | string | null
+    supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    panelTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    boxofficeTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    adminSubtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    boxofficeSubtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    emailPlaceholder?: NullableStringFieldUpdateOperationsInput | string | null
+    footerTemplate?: NullableStringFieldUpdateOperationsInput | string | null
+    dataBrand?: NullableStringFieldUpdateOperationsInput | string | null
+    themeColor?: NullableStringFieldUpdateOperationsInput | string | null
+    printHeader?: NullableStringFieldUpdateOperationsInput | string | null
+    printTagline?: NullableStringFieldUpdateOperationsInput | string | null
+    heroMode?: NullableStringFieldUpdateOperationsInput | string | null
+    eventTemplate?: NullableStringFieldUpdateOperationsInput | string | null
+    featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutTenantThemeNestedInput
@@ -70547,10 +70994,29 @@ export namespace Prisma {
     organizationId?: StringFieldUpdateOperationsInput | string
     primaryColor?: StringFieldUpdateOperationsInput | string
     secondaryColor?: StringFieldUpdateOperationsInput | string
+    accentColor?: NullableStringFieldUpdateOperationsInput | string | null
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     faviconUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    wordmarkLogoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     subdomain?: NullableStringFieldUpdateOperationsInput | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    wordmark?: NullableStringFieldUpdateOperationsInput | string | null
+    supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    panelTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    boxofficeTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    adminSubtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    boxofficeSubtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    emailPlaceholder?: NullableStringFieldUpdateOperationsInput | string | null
+    footerTemplate?: NullableStringFieldUpdateOperationsInput | string | null
+    dataBrand?: NullableStringFieldUpdateOperationsInput | string | null
+    themeColor?: NullableStringFieldUpdateOperationsInput | string | null
+    printHeader?: NullableStringFieldUpdateOperationsInput | string | null
+    printTagline?: NullableStringFieldUpdateOperationsInput | string | null
+    heroMode?: NullableStringFieldUpdateOperationsInput | string | null
+    eventTemplate?: NullableStringFieldUpdateOperationsInput | string | null
+    featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -70560,10 +71026,29 @@ export namespace Prisma {
     organizationId: string
     primaryColor?: string
     secondaryColor?: string
+    accentColor?: string | null
     logoUrl?: string | null
     faviconUrl?: string | null
+    wordmarkLogoUrl?: string | null
     customDomain?: string | null
     subdomain?: string | null
+    displayName?: string | null
+    wordmark?: string | null
+    supportEmail?: string | null
+    panelTitle?: string | null
+    boxofficeTitle?: string | null
+    adminSubtitle?: string | null
+    boxofficeSubtitle?: string | null
+    description?: string | null
+    emailPlaceholder?: string | null
+    footerTemplate?: string | null
+    dataBrand?: string | null
+    themeColor?: string | null
+    printHeader?: string | null
+    printTagline?: string | null
+    heroMode?: string | null
+    eventTemplate?: string | null
+    featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -70572,10 +71057,29 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     primaryColor?: StringFieldUpdateOperationsInput | string
     secondaryColor?: StringFieldUpdateOperationsInput | string
+    accentColor?: NullableStringFieldUpdateOperationsInput | string | null
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     faviconUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    wordmarkLogoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     subdomain?: NullableStringFieldUpdateOperationsInput | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    wordmark?: NullableStringFieldUpdateOperationsInput | string | null
+    supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    panelTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    boxofficeTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    adminSubtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    boxofficeSubtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    emailPlaceholder?: NullableStringFieldUpdateOperationsInput | string | null
+    footerTemplate?: NullableStringFieldUpdateOperationsInput | string | null
+    dataBrand?: NullableStringFieldUpdateOperationsInput | string | null
+    themeColor?: NullableStringFieldUpdateOperationsInput | string | null
+    printHeader?: NullableStringFieldUpdateOperationsInput | string | null
+    printTagline?: NullableStringFieldUpdateOperationsInput | string | null
+    heroMode?: NullableStringFieldUpdateOperationsInput | string | null
+    eventTemplate?: NullableStringFieldUpdateOperationsInput | string | null
+    featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -70585,10 +71089,29 @@ export namespace Prisma {
     organizationId?: StringFieldUpdateOperationsInput | string
     primaryColor?: StringFieldUpdateOperationsInput | string
     secondaryColor?: StringFieldUpdateOperationsInput | string
+    accentColor?: NullableStringFieldUpdateOperationsInput | string | null
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     faviconUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    wordmarkLogoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     subdomain?: NullableStringFieldUpdateOperationsInput | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    wordmark?: NullableStringFieldUpdateOperationsInput | string | null
+    supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    panelTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    boxofficeTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    adminSubtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    boxofficeSubtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    emailPlaceholder?: NullableStringFieldUpdateOperationsInput | string | null
+    footerTemplate?: NullableStringFieldUpdateOperationsInput | string | null
+    dataBrand?: NullableStringFieldUpdateOperationsInput | string | null
+    themeColor?: NullableStringFieldUpdateOperationsInput | string | null
+    printHeader?: NullableStringFieldUpdateOperationsInput | string | null
+    printTagline?: NullableStringFieldUpdateOperationsInput | string | null
+    heroMode?: NullableStringFieldUpdateOperationsInput | string | null
+    eventTemplate?: NullableStringFieldUpdateOperationsInput | string | null
+    featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -76001,10 +76524,29 @@ export namespace Prisma {
     organizationId?: SortOrder
     primaryColor?: SortOrder
     secondaryColor?: SortOrder
+    accentColor?: SortOrder
     logoUrl?: SortOrder
     faviconUrl?: SortOrder
+    wordmarkLogoUrl?: SortOrder
     customDomain?: SortOrder
     subdomain?: SortOrder
+    displayName?: SortOrder
+    wordmark?: SortOrder
+    supportEmail?: SortOrder
+    panelTitle?: SortOrder
+    boxofficeTitle?: SortOrder
+    adminSubtitle?: SortOrder
+    boxofficeSubtitle?: SortOrder
+    description?: SortOrder
+    emailPlaceholder?: SortOrder
+    footerTemplate?: SortOrder
+    dataBrand?: SortOrder
+    themeColor?: SortOrder
+    printHeader?: SortOrder
+    printTagline?: SortOrder
+    heroMode?: SortOrder
+    eventTemplate?: SortOrder
+    featureFlags?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -76014,10 +76556,28 @@ export namespace Prisma {
     organizationId?: SortOrder
     primaryColor?: SortOrder
     secondaryColor?: SortOrder
+    accentColor?: SortOrder
     logoUrl?: SortOrder
     faviconUrl?: SortOrder
+    wordmarkLogoUrl?: SortOrder
     customDomain?: SortOrder
     subdomain?: SortOrder
+    displayName?: SortOrder
+    wordmark?: SortOrder
+    supportEmail?: SortOrder
+    panelTitle?: SortOrder
+    boxofficeTitle?: SortOrder
+    adminSubtitle?: SortOrder
+    boxofficeSubtitle?: SortOrder
+    description?: SortOrder
+    emailPlaceholder?: SortOrder
+    footerTemplate?: SortOrder
+    dataBrand?: SortOrder
+    themeColor?: SortOrder
+    printHeader?: SortOrder
+    printTagline?: SortOrder
+    heroMode?: SortOrder
+    eventTemplate?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -76027,10 +76587,28 @@ export namespace Prisma {
     organizationId?: SortOrder
     primaryColor?: SortOrder
     secondaryColor?: SortOrder
+    accentColor?: SortOrder
     logoUrl?: SortOrder
     faviconUrl?: SortOrder
+    wordmarkLogoUrl?: SortOrder
     customDomain?: SortOrder
     subdomain?: SortOrder
+    displayName?: SortOrder
+    wordmark?: SortOrder
+    supportEmail?: SortOrder
+    panelTitle?: SortOrder
+    boxofficeTitle?: SortOrder
+    adminSubtitle?: SortOrder
+    boxofficeSubtitle?: SortOrder
+    description?: SortOrder
+    emailPlaceholder?: SortOrder
+    footerTemplate?: SortOrder
+    dataBrand?: SortOrder
+    themeColor?: SortOrder
+    printHeader?: SortOrder
+    printTagline?: SortOrder
+    heroMode?: SortOrder
+    eventTemplate?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -83963,10 +84541,29 @@ export namespace Prisma {
     id?: string
     primaryColor?: string
     secondaryColor?: string
+    accentColor?: string | null
     logoUrl?: string | null
     faviconUrl?: string | null
+    wordmarkLogoUrl?: string | null
     customDomain?: string | null
     subdomain?: string | null
+    displayName?: string | null
+    wordmark?: string | null
+    supportEmail?: string | null
+    panelTitle?: string | null
+    boxofficeTitle?: string | null
+    adminSubtitle?: string | null
+    boxofficeSubtitle?: string | null
+    description?: string | null
+    emailPlaceholder?: string | null
+    footerTemplate?: string | null
+    dataBrand?: string | null
+    themeColor?: string | null
+    printHeader?: string | null
+    printTagline?: string | null
+    heroMode?: string | null
+    eventTemplate?: string | null
+    featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -83975,10 +84572,29 @@ export namespace Prisma {
     id?: string
     primaryColor?: string
     secondaryColor?: string
+    accentColor?: string | null
     logoUrl?: string | null
     faviconUrl?: string | null
+    wordmarkLogoUrl?: string | null
     customDomain?: string | null
     subdomain?: string | null
+    displayName?: string | null
+    wordmark?: string | null
+    supportEmail?: string | null
+    panelTitle?: string | null
+    boxofficeTitle?: string | null
+    adminSubtitle?: string | null
+    boxofficeSubtitle?: string | null
+    description?: string | null
+    emailPlaceholder?: string | null
+    footerTemplate?: string | null
+    dataBrand?: string | null
+    themeColor?: string | null
+    printHeader?: string | null
+    printTagline?: string | null
+    heroMode?: string | null
+    eventTemplate?: string | null
+    featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -84504,10 +85120,29 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     primaryColor?: StringFieldUpdateOperationsInput | string
     secondaryColor?: StringFieldUpdateOperationsInput | string
+    accentColor?: NullableStringFieldUpdateOperationsInput | string | null
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     faviconUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    wordmarkLogoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     subdomain?: NullableStringFieldUpdateOperationsInput | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    wordmark?: NullableStringFieldUpdateOperationsInput | string | null
+    supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    panelTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    boxofficeTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    adminSubtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    boxofficeSubtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    emailPlaceholder?: NullableStringFieldUpdateOperationsInput | string | null
+    footerTemplate?: NullableStringFieldUpdateOperationsInput | string | null
+    dataBrand?: NullableStringFieldUpdateOperationsInput | string | null
+    themeColor?: NullableStringFieldUpdateOperationsInput | string | null
+    printHeader?: NullableStringFieldUpdateOperationsInput | string | null
+    printTagline?: NullableStringFieldUpdateOperationsInput | string | null
+    heroMode?: NullableStringFieldUpdateOperationsInput | string | null
+    eventTemplate?: NullableStringFieldUpdateOperationsInput | string | null
+    featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -84516,10 +85151,29 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     primaryColor?: StringFieldUpdateOperationsInput | string
     secondaryColor?: StringFieldUpdateOperationsInput | string
+    accentColor?: NullableStringFieldUpdateOperationsInput | string | null
     logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     faviconUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    wordmarkLogoUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     subdomain?: NullableStringFieldUpdateOperationsInput | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    wordmark?: NullableStringFieldUpdateOperationsInput | string | null
+    supportEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    panelTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    boxofficeTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    adminSubtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    boxofficeSubtitle?: NullableStringFieldUpdateOperationsInput | string | null
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    emailPlaceholder?: NullableStringFieldUpdateOperationsInput | string | null
+    footerTemplate?: NullableStringFieldUpdateOperationsInput | string | null
+    dataBrand?: NullableStringFieldUpdateOperationsInput | string | null
+    themeColor?: NullableStringFieldUpdateOperationsInput | string | null
+    printHeader?: NullableStringFieldUpdateOperationsInput | string | null
+    printTagline?: NullableStringFieldUpdateOperationsInput | string | null
+    heroMode?: NullableStringFieldUpdateOperationsInput | string | null
+    eventTemplate?: NullableStringFieldUpdateOperationsInput | string | null
+    featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

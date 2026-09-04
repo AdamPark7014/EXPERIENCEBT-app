@@ -1,31 +1,30 @@
 # RELEVO
 
 - **Último turno:** cursor
-- **Fecha:** 2026-09-03
-- **Rama:** main
+- **Fecha:** 2026-09-04
+- **Rama:** cursor/event-personalize
+- **Worktree:** `C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app-event-personalize`
 
 ## 3 líneas
-Manager + taquilla + storefront ya con `data-brand=terror`, copy Casa del Terror y tokens B/N/plata (sin calabaza/naranja en chrome). Certs LE prod YR1/YR2. Falta apex corporativo, `admin.` plataforma, MP y dump DO.
+WIP event personalization: TenantTheme ultra-fields + branding UI presets (B/N/plata, terror, concert), CreateEventModal, platform clients/events API. Commiteado para no perderlo. No merge a main aún; overlap posible con `cursor/nuevo-cliente-wizard` (migración 120000 vs 130000).
 
 ## Hecho
-- Admin: `html[data-brand=terror]` remapea `--bl-*` / shell a plata; LogoMark sin PumpkinMark; sidebar marca = Casa del Terror.
-- Taquilla: `--accent`/`--warn` plata; hex naranja/oro en venta/corte/buscar → `var(--warn)` / `var(--muted)`.
-- Imágenes `pumpkin-admin` + `pumpkin-taquilla` rebuild + load en Hetzner; containers recreados (healthy).
-- Smoke: login manager/taquilla `data-brand=terror`, título Casa del Terror, 0× “Pumpkin Zone”; openssl YR1/YR2.
-- `push-images-to-hetzner.ps1`: documentado pasar imágenes como lista comma (evitar que el 2º item robe `-SshKey`).
+- Schema `TenantTheme`: accentColor, displayName, wordmark, dataBrand, heroMode, eventTemplate, featureFlags, etc.
+- Migration `20260904130000_tenant_theme_personalization` (+ client generated).
+- Shared `brand-presets.ts` + `event-templates.ts`; surface-brand theme helpers.
+- Admin branding page/previews/utils; clients/events UI; CreateEventModal.
+- API admin/event-management/tenant DTOs + theme personalization fields.
 
-## A medias / falta vs pedido original
-- Apex corporativo EXPERIENCEBT (negro/plata) — sigue Flask en DO. **No cutover.**
-- `admin.` panel plataforma — sigue DO.
-- Mercado Pago / venta real.
-- Dump gafetes DO (sin llave SSH DO).
-- Rebuild API limpia (quitar overlay `entrypoint-clean.sh` en VPS).
-- Rotar credenciales seed (`admin@terror…` / `Terror.2026`).
+## A medias / falta
+- Smoke UI branding + create event end-to-end.
+- Resolver overlap migración con `nuevo-cliente-wizard` (120000) antes de merge.
+- Hydrate surfaces desde DB (`cursor/surface-brand-hydrate`).
+- Apex/`admin.` cutover, MP, dump DO — **no cutover**.
 
 ## Siguiente
-1. Adam: hard refresh (Ctrl+Shift+R) en manager + taquilla; si queda naranja, captura de pantalla de esa vista.
-2. MP + rotar passwords.
-3. Corporativo / `admin.` solo cuando Adam pida cutover.
+1. Diff migraciones 120000 vs 130000; unificar antes de merge.
+2. Smoke admin branding + CreateEventModal.
+3. Merge solo cuando Adam coordine con nuevo-cliente + hydrate.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
+apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; Traefik restart global

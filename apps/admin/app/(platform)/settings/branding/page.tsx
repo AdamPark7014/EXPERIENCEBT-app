@@ -2,6 +2,14 @@
 
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
 import {
+  BRAND_PALETTE_PRESETS,
+  EVENT_TEMPLATES,
+  findBrandPalettePreset,
+  getEventTemplate,
+  type EventTemplateId,
+  type HeroModeId,
+} from '@boletera/shared';
+import {
   Badge,
   Button,
   EmptyState,
@@ -12,7 +20,6 @@ import {
   SegmentedControl,
   Skeleton,
   StatusDot,
-  readableTextOn,
 } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
 import { useToast } from '@/components/Toast/ToastProvider';
@@ -35,7 +42,6 @@ import {
   toPayload,
   validateBrandingDraft,
   DEFAULT_DRAFT,
-  STOREFRONT_FONT,
   type BrandDraft,
   type FieldErrors,
   type ThemeSnapshot,
@@ -43,6 +49,13 @@ import {
 import styles from './branding.module.scss';
 
 type SaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
+
+const HERO_OPTIONS: Array<{ value: HeroModeId; label: string }> = [
+  { value: 'dark', label: 'Oscuro' },
+  { value: 'light', label: 'Claro' },
+  { value: 'immersive', label: 'Inmersivo' },
+  { value: 'minimal', label: 'Mínimo' },
+];
 
 export default function BrandingSettingsPage() {
   const toast = useToast();
@@ -87,12 +100,13 @@ export default function BrandingSettingsPage() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [dirty]);
 
-  const palette = derivePalette(draft.primaryColor, themeMeta?.secondaryColor);
+  const palette = derivePalette(
+    draft.primaryColor,
+    draft.secondaryColor,
+    draft.accentColor,
+  );
   const contrastOnWhite = contrastRatio(palette.primary, '#ffffff');
-  const contrastOnDark = contrastRatio(palette.primary, '#0a0a0a');
-  const textOnPrimary = contrastRatio(palette.onPrimary, palette.primary);
   const whiteGrade = gradeContrast(contrastOnWhite);
-  const textGrade = gradeContrast(textOnPrimary);
 
   function patch(partial: Partial<BrandDraft>) {
     if (!canManage) return;
@@ -101,12 +115,43 @@ export default function BrandingSettingsPage() {
     setErrors((current) => {
       const next = { ...current };
       for (const key of Object.keys(partial) as (keyof BrandDraft)[]) {
-        delete next[key];
+        delete next[key as keyof FieldErrors];
       }
       delete next.form;
       return next;
     });
     if ('logoUrl' in partial) setLogoBroken(false);
+  }
+
+  function applyPalettePreset(id: string) {
+    const preset = findBrandPalettePreset(id);
+    if (!preset) return;
+    patch({
+      primaryColor: preset.primaryColor,
+      secondaryColor: preset.secondaryColor,
+      accentColor: preset.accentColor,
+      heroMode: preset.heroMode,
+      dataBrand: preset.dataBrand,
+    });
+  }
+
+  function applyEventTemplate(id: EventTemplateId) {
+    const pack = getEventTemplate(id);
+    const palettePreset = findBrandPalettePreset(pack.palettePreset);
+    patch({
+      eventTemplate: id,
+      adminSubtitle: pack.adminSubtitle,
+      boxofficeSubtitle: pack.boxofficeSubtitle,
+      heroMode: pack.heroMode,
+      dataBrand: pack.dataBrand,
+      ...(palettePreset
+        ? {
+            primaryColor: palettePreset.primaryColor,
+            secondaryColor: palettePreset.secondaryColor,
+            accentColor: palettePreset.accentColor,
+          }
+        : {}),
+    });
   }
 
   function resetDraft() {
@@ -171,15 +216,14 @@ export default function BrandingSettingsPage() {
     return (
       <div className={styles.page} aria-busy="true">
         <PageHeader
-          eyebrow="Configuración · White-label"
+          eyebrow="Configuración · Personalización"
           title="Estudio de marca"
-          description="Identidad visual del portal de venta, boletos y correos."
+          description="Identidad del evento: wordmark, colores, copy y chrome."
         />
         <div className={styles.skeletonLayout} aria-hidden="true">
           <Skeleton height={220} radius={12} />
           <Skeleton height={320} radius={12} />
         </div>
-        <span className={styles.srOnly}>Cargando marca…</span>
       </div>
     );
   }
@@ -187,7 +231,7 @@ export default function BrandingSettingsPage() {
   if (brandingQuery.error) {
     return (
       <div className={styles.page}>
-        <PageHeader eyebrow="Configuración · White-label" title="Estudio de marca" />
+        <PageHeader eyebrow="Configuración · Personalización" title="Estudio de marca" />
         <QueryError error={brandingQuery.error} onRetry={() => void brandingQuery.refetch()} />
       </div>
     );
@@ -196,10 +240,10 @@ export default function BrandingSettingsPage() {
   if (!brandingQuery.data && !dirty) {
     return (
       <div className={styles.page}>
-        <PageHeader eyebrow="Configuración · White-label" title="Estudio de marca" />
+        <PageHeader eyebrow="Configuración · Personalización" title="Estudio de marca" />
         <EmptyState
           title="Sin marca configurada"
-          description="Aún no hay tema para esta organización. Puedes empezar con los valores por defecto."
+          description="Empieza con negro / plata o una plantilla de evento."
           illustration="inbox"
           action={
             <Button
@@ -210,7 +254,7 @@ export default function BrandingSettingsPage() {
                 setStatus('dirty');
               }}
             >
-              Empezar con defaults
+              Empezar con B/N/plata
             </Button>
           }
         />
@@ -229,12 +273,15 @@ export default function BrandingSettingsPage() {
             ? 'Revisa errores o reintenta'
             : 'Sin cambios pendientes';
 
+  const liveWordmark =
+    draft.wordmark || draft.displayName.toUpperCase() || draft.subdomain.toUpperCase();
+
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Configuración · White-label"
+        eyebrow="Configuración · Personalización"
         title="Estudio de marca"
-        description="Color, logo, dominio y tipografía con vista previa en vivo del storefront, boletos y correos. Validamos contraste WCAG antes de publicar."
+        description="Wordmark, paleta B/N/plata (o custom), subtítulos, email de soporte, hero y plantilla de copy. Vista previa de storefront, manager y taquilla."
         actions={
           <>
             <Button
@@ -259,7 +306,7 @@ export default function BrandingSettingsPage() {
       {!canManage && (
         <div className={styles.permissionBanner} role="status">
           <StatusDot tone="warning" label="Solo lectura" />
-          <span>Necesitas el permiso tenant:manage para editar o publicar la marca.</span>
+          <span>Necesitas tenant:manage para editar la marca.</span>
         </div>
       )}
 
@@ -303,51 +350,148 @@ export default function BrandingSettingsPage() {
           {errors.form}
         </p>
       ) : null}
-      <span className={styles.srOnly} aria-live="assertive">
-        {status === 'saved' ? 'Marca guardada correctamente' : ''}
-      </span>
 
       <div className={styles.layout}>
         <div className={styles.editorCol}>
           <Section
+            title="Plantilla de evento"
+            description="Define el copy base: haunt por turnos vs concierto genérico."
+          >
+            <div className={styles.templateGrid}>
+              {EVENT_TEMPLATES.map((pack) => (
+                <button
+                  key={pack.id}
+                  type="button"
+                  disabled={!canManage}
+                  className={`${styles.templateCard} ${
+                    draft.eventTemplate === pack.id ? styles.templateCardActive : ''
+                  }`}
+                  onClick={() => applyEventTemplate(pack.id)}
+                >
+                  <strong>{pack.label}</strong>
+                  <span>{pack.blurb}</span>
+                </button>
+              ))}
+            </div>
+          </Section>
+
+          <Section
             title="Identidad"
-            description="Tokens que se aplican al portal público. Los cambios se reflejan al instante en la vista previa."
+            description="Wordmark y subtítulos del chrome (manager / taquilla / storefront)."
           >
             <div className={styles.fields}>
-              <div className={styles.colorRow}>
-                <div className={styles.swatchWrap}>
-                  <label className={styles.swatchLabel} htmlFor={`${formId}-swatch`}>
-                    Color
-                  </label>
-                  <input
-                    id={`${formId}-swatch`}
-                    className={styles.swatch}
-                    type="color"
-                    value={palette.primary}
-                    disabled={!canManage}
-                    aria-label="Selector de color primario"
-                    onChange={(e) => patch({ primaryColor: e.target.value })}
-                  />
-                </div>
-                <Input
-                  id={`${formId}-hex`}
-                  label="Color primario"
-                  hint="Hexadecimal #RRGGBB · contraste mínimo 3:1 sobre blanco"
-                  value={draft.primaryColor}
-                  error={errors.primaryColor}
-                  requiredMark
-                  disabled={!canManage}
-                  spellCheck={false}
-                  autoComplete="off"
-                  onChange={(e) => patch({ primaryColor: e.target.value })}
-                  onBlur={() => {
-                    if (isValidHex(draft.primaryColor)) {
-                      patch({ primaryColor: normalizeHex(draft.primaryColor) });
-                    }
-                  }}
-                />
-              </div>
+              <Input
+                id={`${formId}-display`}
+                label="Nombre de marca"
+                value={draft.displayName}
+                disabled={!canManage}
+                onChange={(e) =>
+                  patch({
+                    displayName: e.target.value,
+                    ...(draft.wordmark
+                      ? {}
+                      : { wordmark: e.target.value.toUpperCase() }),
+                  })
+                }
+              />
+              <Input
+                id={`${formId}-wordmark`}
+                label="Wordmark"
+                hint="Texto en mayúsculas en chrome y tickets"
+                value={draft.wordmark}
+                error={errors.wordmark}
+                requiredMark
+                disabled={!canManage}
+                onChange={(e) => patch({ wordmark: e.target.value })}
+              />
+              <Input
+                id={`${formId}-admin-sub`}
+                label="Subtítulo manager"
+                value={draft.adminSubtitle}
+                disabled={!canManage}
+                onChange={(e) => patch({ adminSubtitle: e.target.value })}
+              />
+              <Input
+                id={`${formId}-box-sub`}
+                label="Subtítulo taquilla"
+                value={draft.boxofficeSubtitle}
+                disabled={!canManage}
+                onChange={(e) => patch({ boxofficeSubtitle: e.target.value })}
+              />
+              <Input
+                id={`${formId}-support`}
+                label="Email de soporte"
+                type="email"
+                hint="Visible en login y chrome (puede diferir del email de facturación)"
+                value={draft.supportEmail}
+                error={errors.supportEmail}
+                disabled={!canManage}
+                onChange={(e) => patch({ supportEmail: e.target.value })}
+              />
+            </div>
+          </Section>
 
+          <Section
+            title="Colores"
+            description="Defaults negro / blanco / plata. Presets rápidos o custom."
+          >
+            <div className={styles.fields}>
+              <div className={styles.presetRow}>
+                {BRAND_PALETTE_PRESETS.map((preset) => (
+                  <Button
+                    key={preset.id}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!canManage}
+                    onClick={() => applyPalettePreset(preset.id)}
+                  >
+                    {preset.label}
+                  </Button>
+                ))}
+              </div>
+              <div className={styles.colorTriple}>
+                {(
+                  [
+                    ['primaryColor', 'Primario', draft.primaryColor, errors.primaryColor],
+                    [
+                      'secondaryColor',
+                      'Secundario',
+                      draft.secondaryColor,
+                      errors.secondaryColor,
+                    ],
+                    ['accentColor', 'Accent (plata)', draft.accentColor, errors.accentColor],
+                  ] as const
+                ).map(([key, label, value, error]) => (
+                  <div key={key} className={styles.colorRow}>
+                    <div className={styles.swatchWrap}>
+                      <label className={styles.swatchLabel} htmlFor={`${formId}-${key}-sw`}>
+                        {label}
+                      </label>
+                      <input
+                        id={`${formId}-${key}-sw`}
+                        className={styles.swatch}
+                        type="color"
+                        value={isValidHex(value) ? normalizeHex(value) : '#0a0a0a'}
+                        disabled={!canManage}
+                        onChange={(e) => patch({ [key]: e.target.value })}
+                      />
+                    </div>
+                    <Input
+                      id={`${formId}-${key}`}
+                      label="Hex"
+                      value={value}
+                      error={error}
+                      disabled={!canManage}
+                      spellCheck={false}
+                      onChange={(e) => patch({ [key]: e.target.value })}
+                      onBlur={() => {
+                        if (isValidHex(value)) patch({ [key]: normalizeHex(value) });
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
               <div className={styles.checks} aria-label="Accesibilidad del color">
                 <div
                   className={`${styles.check} ${
@@ -362,69 +506,27 @@ export default function BrandingSettingsPage() {
                     {formatRatio(contrastOnWhite)} · {gradeLabel(whiteGrade)}
                   </Badge>
                   <div>
-                    <span className={styles.checkTitle}>Marca sobre fondo claro</span>
-                    {whiteGrade === 'fail'
-                      ? 'Por debajo de 3:1 — el color no es usable como acento en UI clara.'
-                      : whiteGrade === 'aa-large'
-                        ? 'Cumple para texto grande / UI (≥ 3:1).'
-                        : `Cumple WCAG ${gradeLabel(whiteGrade)} para texto normal.`}
+                    <span className={styles.checkTitle}>Primario sobre fondo claro</span>
                   </div>
                 </div>
-                <div
-                  className={`${styles.check} ${
-                    textGrade === 'fail' || textGrade === 'aa-large'
-                      ? styles.checkWarn
-                      : styles.checkOk
-                  }`}
-                >
-                  <Badge
-                    tone={
-                      textGrade === 'fail'
-                        ? 'danger'
-                        : textGrade === 'aa-large'
-                          ? 'warning'
-                          : 'success'
-                    }
-                    size="sm"
-                    variant="soft"
-                  >
-                    {formatRatio(textOnPrimary)} · {gradeLabel(textGrade)}
-                  </Badge>
-                  <div>
-                    <span className={styles.checkTitle}>
-                      Texto {readableTextOn(palette.primary) === '#ffffff' ? 'claro' : 'oscuro'}{' '}
-                      sobre marca
-                    </span>
-                    Contraste del CTA en la barra: {formatRatio(textOnPrimary)} · sobre oscuro{' '}
-                    {formatRatio(contrastOnDark)}.
-                  </div>
-                </div>
-              </div>
-
-              <div className={styles.paletteRow} aria-label="Paleta derivada">
-                {(
-                  [
-                    ['Primary', palette.primary],
-                    ['On primary', palette.onPrimary],
-                    ['Secundario', palette.secondary],
-                    ['Acento suave', palette.accentSoft],
-                  ] as const
-                ).map(([label, hex]) => (
-                  <div key={label} className={styles.paletteChip}>
-                    <span style={{ background: hex }} aria-hidden="true" />
-                    <div>
-                      <strong>{label}</strong>
-                      <code>{hex}</code>
-                    </div>
-                  </div>
-                ))}
               </div>
             </div>
           </Section>
 
+          <Section title="Hero" description="Tratamiento visual del storefront.">
+            <SegmentedControl
+              label="Modo hero"
+              size="sm"
+              fullWidth
+              value={draft.heroMode}
+              onValueChange={(value) => patch({ heroMode: value as HeroModeId })}
+              options={HERO_OPTIONS}
+            />
+          </Section>
+
           <Section
-            title="Logo"
-            description="PNG o SVG transparente por URL HTTPS. También puedes cargar un archivo pequeño para guardarlo embebido."
+            title="Logo y dominio"
+            description="PNG/SVG y subdominio del portal público."
           >
             <div className={styles.fields}>
               <div className={styles.logoRow}>
@@ -433,30 +535,22 @@ export default function BrandingSettingsPage() {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={draft.logoUrl} alt="" onError={() => setLogoBroken(true)} />
                   ) : (
-                    <span>{(draft.subdomain || 'B').slice(0, 1).toUpperCase()}</span>
+                    <span>{(liveWordmark || 'B').slice(0, 1)}</span>
                   )}
                 </div>
                 <div className={styles.logoFields}>
                   <Input
                     id={`${formId}-logo`}
                     label="URL del logo"
-                    hint={
-                      draft.logoUrl.startsWith('data:')
-                        ? 'Archivo embebido listo para publicar · máx. ~180 KB'
-                        : 'HTTPS recomendado · o carga un archivo pequeño'
-                    }
                     value={draft.logoUrl.startsWith('data:') ? '' : draft.logoUrl}
                     error={errors.logoUrl}
                     type="url"
-                    inputMode="url"
+                    disabled={!canManage || draft.logoUrl.startsWith('data:')}
                     placeholder={
                       draft.logoUrl.startsWith('data:')
                         ? 'Logo cargado desde archivo'
                         : 'https://cdn.ejemplo.com/logo.svg'
                     }
-                    spellCheck={false}
-                    autoComplete="off"
-                    disabled={!canManage || draft.logoUrl.startsWith('data:')}
                     onChange={(e) => patch({ logoUrl: e.target.value })}
                   />
                   <div className={styles.logoActions}>
@@ -489,59 +583,24 @@ export default function BrandingSettingsPage() {
                   </div>
                 </div>
               </div>
-            </div>
-          </Section>
-
-          <Section
-            title="Dominio"
-            description="Subdominio del portal público. El dominio personalizado, si existe, se muestra como solo lectura."
-          >
-            <div className={styles.fields}>
               <Input
                 id={`${formId}-subdomain`}
                 label="Subdominio"
-                hint="Portal público: {subdominio}.experiencebt.com.mx"
+                hint="Portal: {subdominio}.experiencebt.com.mx"
                 leading={<span aria-hidden="true">https://</span>}
                 trailing={<span aria-hidden="true">.experiencebt.com.mx</span>}
                 value={draft.subdomain}
                 error={errors.subdomain}
                 requiredMark
                 disabled={!canManage}
-                spellCheck={false}
-                autoComplete="off"
                 onChange={(e) => patch({ subdomain: e.target.value.toLowerCase() })}
               />
               {themeMeta?.customDomain ? (
                 <div className={styles.domainReadonly}>
                   <StatusDot tone="success" label="Dominio personalizado activo" />
                   <code>{themeMeta.customDomain}</code>
-                  <p>
-                    Este dominio está vinculado en el tema del tenant. La edición avanzada se
-                    gestiona con el equipo del evento.
-                  </p>
                 </div>
-              ) : (
-                <p className={styles.domainHint}>
-                  ¿Necesitas un dominio propio (ej. entradas.tuempresa.mx)? Actívalo con soporte;
-                  mientras tanto el storefront vive en el subdominio.
-                </p>
-              )}
-            </div>
-          </Section>
-
-          <Section
-            title="Tipografía"
-            description="El storefront usa una familia tipográfica fija. Aquí ves cómo se lee con tu color."
-          >
-            <div className={styles.typeSpecimen} style={{ fontFamily: STOREFRONT_FONT }}>
-              <p className={styles.typeLabel}>IBM Plex Sans · storefront</p>
-              <p className={styles.typeHeadline} style={{ color: palette.primary }}>
-                La noche en vivo
-              </p>
-              <p className={styles.typeBody}>
-                Cuerpo legible para listados, checkout y confirmaciones. No se puede cambiar la
-                familia desde este panel: garantiza consistencia y rendimiento en todos los tenants.
-              </p>
+              ) : null}
             </div>
           </Section>
         </div>
@@ -551,22 +610,22 @@ export default function BrandingSettingsPage() {
             <div className={styles.previewHeader}>
               <div>
                 <h2 id={`${formId}-preview`}>Vista previa</h2>
-                <p>Actualización en vivo con tus tokens.</p>
+                <p>Storefront · manager · taquilla en vivo.</p>
               </div>
               <Badge tone="info" variant="outline" dot>
                 En vivo
               </Badge>
             </div>
             <SegmentedControl
-              label="Superficie de vista previa"
+              label="Superficie"
               size="sm"
               fullWidth
               value={previewSurface}
               onValueChange={(value) => setPreviewSurface(value)}
               options={[
                 { value: 'storefront', label: 'Storefront' },
-                { value: 'ticket', label: 'Boleto' },
-                { value: 'email', label: 'Correo' },
+                { value: 'manager', label: 'Manager' },
+                { value: 'taquilla', label: 'Taquilla' },
               ]}
             />
             <div className={styles.previewFrame}>
@@ -578,14 +637,21 @@ export default function BrandingSettingsPage() {
                 logoBroken={logoBroken}
                 onLogoError={() => setLogoBroken(true)}
                 customDomain={themeMeta?.customDomain}
+                wordmark={liveWordmark}
+                displayName={draft.displayName}
+                adminSubtitle={draft.adminSubtitle}
+                boxofficeSubtitle={draft.boxofficeSubtitle}
+                supportEmail={draft.supportEmail}
+                heroMode={draft.heroMode}
+                eventTemplate={draft.eventTemplate}
               />
             </div>
             <p className={styles.previewCaption}>
-              {previewSurface === 'email'
-                ? 'Plantillas de correo: vista previa visual. El envío real usa estos tokens al confirmar una orden.'
-                : previewSurface === 'ticket'
-                  ? 'Boleto digital / PDF: acento de marca, logo y metadatos de ejemplo.'
-                  : 'Cabecera y CTAs del portal de compra con tu paleta.'}
+              {previewSurface === 'manager'
+                ? 'Sidebar y topbar del panel del organizador.'
+                : previewSurface === 'taquilla'
+                  ? 'Chrome POS / taquilla con accent plata.'
+                  : `Hero ${draft.heroMode} · plantilla ${draft.eventTemplate}.`}
             </p>
           </div>
         </aside>
@@ -595,7 +661,7 @@ export default function BrandingSettingsPage() {
         open={confirmSaveOpen}
         onClose={() => setConfirmSaveOpen(false)}
         title="¿Publicar marca?"
-        description="Los cambios se aplicarán al storefront, boletos y correos de esta organización."
+        description="Se aplicará a TenantTheme y al chrome de superficies de este cliente."
         footer={
           <>
             <Button variant="outline" onClick={() => setConfirmSaveOpen(false)}>
@@ -613,12 +679,17 @@ export default function BrandingSettingsPage() {
       >
         <ul className={styles.confirmList}>
           <li>
-            Color <code>{palette.primary}</code>
+            Wordmark <code>{liveWordmark || '—'}</code>
+          </li>
+          <li>
+            Colores <code>{palette.primary}</code> / <code>{palette.accent}</code>
+          </li>
+          <li>
+            Plantilla <code>{draft.eventTemplate}</code> · hero <code>{draft.heroMode}</code>
           </li>
           <li>
             Host <code>{draft.subdomain || 'demo'}.experiencebt.com.mx</code>
           </li>
-          <li>Logo {draft.logoUrl ? 'incluido' : 'sin logo (iniciales)'}</li>
         </ul>
       </Modal>
 
@@ -626,7 +697,7 @@ export default function BrandingSettingsPage() {
         open={confirmDiscardOpen}
         onClose={() => setConfirmDiscardOpen(false)}
         title="¿Descartar cambios?"
-        description="Se restaurará la última marca publicada. Esta acción no se puede deshacer."
+        description="Se restaurará la última marca publicada."
         footer={
           <>
             <Button variant="outline" onClick={() => setConfirmDiscardOpen(false)}>
@@ -638,9 +709,7 @@ export default function BrandingSettingsPage() {
           </>
         }
       >
-        <p className={styles.confirmCopy}>
-          Hay cambios sin guardar en color, dominio o logo.
-        </p>
+        <p className={styles.confirmCopy}>Hay cambios sin guardar en la personalización.</p>
       </Modal>
     </div>
   );

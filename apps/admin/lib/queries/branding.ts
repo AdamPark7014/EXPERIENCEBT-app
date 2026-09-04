@@ -6,8 +6,21 @@ import { queryKeys } from '../query-keys';
 
 export type Branding = {
   primaryColor?: string;
+  secondaryColor?: string;
+  accentColor?: string;
   subdomain?: string;
   logoUrl?: string;
+  displayName?: string;
+  wordmark?: string;
+  supportEmail?: string;
+  adminSubtitle?: string;
+  boxofficeSubtitle?: string;
+  heroMode?: string;
+  eventTemplate?: string;
+  dataBrand?: string;
+  themeColor?: string;
+  customDomain?: string | null;
+  faviconUrl?: string | null;
 };
 
 export function useBranding() {

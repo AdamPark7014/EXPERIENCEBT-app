@@ -2,6 +2,12 @@
 
 import { useMemo, useState, type FormEvent } from 'react';
 import {
+  DEFAULT_CLIENT_BRAND,
+  EVENT_TEMPLATES,
+  getEventTemplate,
+  type EventTemplateId,
+} from '@boletera/shared';
+import {
   Badge,
   Button,
   DataTable,
@@ -30,6 +36,10 @@ type CreateForm = {
   country: string;
   primaryColor: string;
   secondaryColor: string;
+  accentColor: string;
+  wordmark: string;
+  supportEmail: string;
+  eventTemplate: EventTemplateId;
 };
 
 const EMPTY_FORM: CreateForm = {
@@ -37,8 +47,12 @@ const EMPTY_FORM: CreateForm = {
   slug: '',
   email: '',
   country: 'MX',
-  primaryColor: '',
-  secondaryColor: '',
+  primaryColor: DEFAULT_CLIENT_BRAND.primaryColor,
+  secondaryColor: DEFAULT_CLIENT_BRAND.secondaryColor,
+  accentColor: DEFAULT_CLIENT_BRAND.accentColor,
+  wordmark: '',
+  supportEmail: '',
+  eventTemplate: 'haunt_slots',
 };
 
 function formatWhen(value: string | null | undefined): string {
@@ -89,6 +103,16 @@ export default function PlatformClientsPage() {
         ),
       },
       {
+        key: 'template',
+        header: 'Plantilla',
+        width: 120,
+        render: (row) => (
+          <span className={styles.muted}>
+            {row.organization.tenantTheme?.eventTemplate ?? '—'}
+          </span>
+        ),
+      },
+      {
         key: 'hosts',
         header: 'Hosts',
         width: 280,
@@ -127,6 +151,15 @@ export default function PlatformClientsPage() {
     [],
   );
 
+  function applyTemplate(id: EventTemplateId) {
+    const pack = getEventTemplate(id);
+    setForm((prev) => ({
+      ...prev,
+      eventTemplate: id,
+      ...(prev.wordmark ? {} : { wordmark: pack.eventTitle.toUpperCase() }),
+    }));
+  }
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     const name = form.name.trim();
@@ -142,10 +175,13 @@ export default function PlatformClientsPage() {
         slug,
         email,
         country: form.country.trim() || 'MX',
-        ...(form.primaryColor.trim() ? { primaryColor: form.primaryColor.trim() } : {}),
-        ...(form.secondaryColor.trim()
-          ? { secondaryColor: form.secondaryColor.trim() }
-          : {}),
+        primaryColor: form.primaryColor.trim() || DEFAULT_CLIENT_BRAND.primaryColor,
+        secondaryColor: form.secondaryColor.trim() || DEFAULT_CLIENT_BRAND.secondaryColor,
+        accentColor: form.accentColor.trim() || DEFAULT_CLIENT_BRAND.accentColor,
+        wordmark: (form.wordmark.trim() || name).toUpperCase(),
+        supportEmail: (form.supportEmail.trim() || email).toLowerCase(),
+        eventTemplate: form.eventTemplate,
+        heroMode: getEventTemplate(form.eventTemplate).heroMode,
       });
       toast.success(
         `Cliente ${result.organization.slug} creado · DNS pendiente en Hetzner`,
@@ -173,7 +209,7 @@ export default function PlatformClientsPage() {
       <PageHeader
         eyebrow="Plataforma"
         title="Clientes"
-        description="Organizaciones PROMOTER y sus tres hostnames de evento (storefront, taquilla, manager)."
+        description="Organizaciones PROMOTER con TenantTheme personalizado y plantilla de evento."
         actions={
           <Button
             type="button"
@@ -222,21 +258,54 @@ export default function PlatformClientsPage() {
             <div className={styles.cardHead}>
               <div>
                 <h2>Alta de cliente</h2>
-                <p>Crea Organization + TenantTheme. Sin archivos Traefik.</p>
+                <p>Organization + TenantTheme + plantilla haunt/concierto.</p>
               </div>
             </div>
+
+            <fieldset className={styles.templateFieldset}>
+              <legend>Plantilla de evento</legend>
+              <div className={styles.templateChoices}>
+                {EVENT_TEMPLATES.map((pack) => (
+                  <label
+                    key={pack.id}
+                    className={
+                      form.eventTemplate === pack.id
+                        ? styles.templateChoiceActive
+                        : styles.templateChoice
+                    }
+                  >
+                    <input
+                      type="radio"
+                      name="eventTemplate"
+                      value={pack.id}
+                      checked={form.eventTemplate === pack.id}
+                      onChange={() => applyTemplate(pack.id)}
+                    />
+                    <strong>{pack.label}</strong>
+                    <span>{pack.blurb}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
             <Input
               label="Nombre"
               requiredMark
               required
               value={form.name}
-              onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
+              onChange={(e) =>
+                setForm((prev) => ({
+                  ...prev,
+                  name: e.target.value,
+                  ...(prev.wordmark ? {} : { wordmark: e.target.value.toUpperCase() }),
+                }))
+              }
             />
             <Input
               label="Slug del evento"
               requiredMark
               required
-              hint={`→ ${form.slug.trim() || 'slug'}.experiencebt.com`}
+              hint={`→ ${form.slug.trim() || 'slug'}.experiencebt.com.mx`}
               value={form.slug}
               onChange={(e) => setForm((prev) => ({ ...prev, slug: e.target.value }))}
             />
@@ -248,6 +317,20 @@ export default function PlatformClientsPage() {
               value={form.email}
               onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
             />
+            <Input
+              label="Wordmark"
+              value={form.wordmark}
+              onChange={(e) => setForm((prev) => ({ ...prev, wordmark: e.target.value }))}
+            />
+            <Input
+              label="Email de soporte"
+              type="email"
+              hint="Si vacío, usa el email de contacto"
+              value={form.supportEmail}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, supportEmail: e.target.value }))
+              }
+            />
             <div className={styles.fieldRow}>
               <Input
                 label="País"
@@ -255,25 +338,32 @@ export default function PlatformClientsPage() {
                 onChange={(e) => setForm((prev) => ({ ...prev, country: e.target.value }))}
               />
               <Input
-                label="Color primario"
-                placeholder="#171717"
+                label="Primario"
                 value={form.primaryColor}
                 onChange={(e) =>
                   setForm((prev) => ({ ...prev, primaryColor: e.target.value }))
                 }
               />
             </div>
-            <Input
-              label="Color secundario"
-              placeholder="#737373"
-              value={form.secondaryColor}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, secondaryColor: e.target.value }))
-              }
-            />
+            <div className={styles.fieldRow}>
+              <Input
+                label="Secundario"
+                value={form.secondaryColor}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, secondaryColor: e.target.value }))
+                }
+              />
+              <Input
+                label="Accent"
+                value={form.accentColor}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, accentColor: e.target.value }))
+                }
+              />
+            </div>
             <p className={styles.hint}>
-              Tras el alta, ops apunta los tres hosts (A → Hetzner). Traefik/ACME no se
-              generan desde este panel.
+              Tras el alta, ops apunta los tres hosts (A → Hetzner). El organizador
+              afina la marca en Configuración → Marca.
             </p>
             <Button type="submit" loading={createClient.isPending} loadingLabel="Creando…">
               Crear cliente

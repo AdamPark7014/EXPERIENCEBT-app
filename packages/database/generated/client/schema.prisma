@@ -247,14 +247,49 @@ model TenantTheme {
   id             String       @id @default(cuid())
   organizationId String       @unique
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  primaryColor   String       @default("#171717")
-  secondaryColor String       @default("#737373")
-  logoUrl        String?
-  faviconUrl     String?
-  customDomain   String?      @unique
-  subdomain      String?      @unique
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+
+  // Core palette / hosts
+  primaryColor    String  @default("#171717")
+  secondaryColor  String  @default("#737373")
+  /// Chrome / CTA accent (B/N/plata default: plata). Falls back to secondaryColor in UI.
+  accentColor     String?
+  logoUrl         String?
+  faviconUrl      String?
+  /// Wordmark / mark asset distinct from logoUrl (sidebar, print).
+  wordmarkLogoUrl String?
+  customDomain    String? @unique
+  subdomain       String? @unique
+
+  // Ultra-personalization — optional; surfaces fall back to slug presets
+  /// Short product name shown in chrome (SurfaceBrand.name).
+  displayName       String?
+  /// Uppercase / display wordmark for manager · taquilla · storefront chrome.
+  wordmark          String?
+  /// Public support contact shown on surfaces (may differ from org billing email).
+  supportEmail      String?
+  panelTitle        String?
+  boxofficeTitle    String?
+  adminSubtitle     String?
+  boxofficeSubtitle String?
+  description       String?
+  emailPlaceholder  String?
+  /// Footer template; `{year}` is replaced at render time.
+  footerTemplate    String?
+  /// CSS `data-brand` value (e.g. terror | pumpkin | custom slug).
+  dataBrand         String?
+  /// Viewport / theme-color meta.
+  themeColor        String?
+  printHeader       String?
+  printTagline      String?
+  /// Storefront hero treatment: dark | light | immersive | minimal.
+  heroMode          String?
+  /// Event copy pack: haunt_slots (timed haunt) | concert | custom.
+  eventTemplate     String?
+  /// Feature flags for the tenant (pos, resale, waitlist, …). Empty = product defaults.
+  featureFlags      Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model AccessZone {
@@ -1297,9 +1332,7 @@ model FiscalProfile {
   serie         String @default("A")
   nextFolio     Int    @default(1)
 
-  /**
-   * PAC credentials — sandbox when pacMode=sandbox
-   */
+  /// PAC credentials — sandbox when pacMode=sandbox
   pacMode     String  @default("sandbox") // sandbox | production
   pacProvider String? // e.g. facturapi, sw-sapien
   pacApiKey   String?
