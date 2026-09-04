@@ -1,31 +1,30 @@
 # RELEVO
 
 - **Último turno:** cursor
-- **Fecha:** 2026-09-03
-- **Rama:** main
+- **Fecha:** 2026-09-04
+- **Rama:** cursor/deploy-build-iter
 
 ## 3 líneas
-Manager + taquilla + storefront ya con `data-brand=terror`, copy Casa del Terror y tokens B/N/plata (sin calabaza/naranja en chrome). Certs LE prod YR1/YR2. Falta apex corporativo, `admin.` plataforma, MP y dump DO.
+Scripts/docs de iteración deploy: builds secuenciales con lock, `-Images` comma/`-Preset` (footgun `@()` detectado), `remote-recreate.sh` dry-run, path API limpia sin overlay. **No** se hizo push/recreate en prod. Falta Adam: sync scripts al VPS + recreate frontends/API cuando quiera.
 
 ## Hecho
-- Admin: `html[data-brand=terror]` remapea `--bl-*` / shell a plata; LogoMark sin PumpkinMark; sidebar marca = Casa del Terror.
-- Taquilla: `--accent`/`--warn` plata; hex naranja/oro en venta/corte/buscar → `var(--warn)` / `var(--muted)`.
-- Imágenes `pumpkin-admin` + `pumpkin-taquilla` rebuild + load en Hetzner; containers recreados (healthy).
-- Smoke: login manager/taquilla `data-brand=terror`, título Casa del Terror, 0× “Pumpkin Zone”; openssl YR1/YR2.
-- `push-images-to-hetzner.ps1`: documentado pasar imágenes como lista comma (evitar que el 2º item robe `-SshKey`).
+- `docker/build.ps1` + `build.sh`: lock exclusivo `docker/.build.lock` (anti-race `.dockerignore`).
+- `push-images-to-hetzner.ps1`: `-Images` string (split coma/espacio), `-Preset` frontends|api|all, `-DryRun` sin Docker, detecta `-SshKey` robado por `@()`.
+- Nuevo `rebuild-and-push.ps1` (preset secuencial + `-Push` opcional) y `remote-recreate.sh` (`--dry-run`, `--force-recreate --no-deps`).
+- `push-to-hetzner.ps1` también sube `remote-recreate.sh` + `DEPLOY-ITERATE.md`.
+- Docs: `docs/DEPLOY-ITERATE.md` (loop frontends + § API limpia); updates HETZNER/deploy/docker README; notas en `api.Dockerfile` + `load-env.ts`.
+- Worktree: `EXPERIENCEBT-app-deploy-iter` @ `cursor/deploy-build-iter`.
 
 ## A medias / falta vs pedido original
-- Apex corporativo EXPERIENCEBT (negro/plata) — sigue Flask en DO. **No cutover.**
-- `admin.` panel plataforma — sigue DO.
-- Mercado Pago / venta real.
-- Dump gafetes DO (sin llave SSH DO).
-- Rebuild API limpia (quitar overlay `entrypoint-clean.sh` en VPS).
-- Rotar credenciales seed (`admin@terror…` / `Terror.2026`).
+- Adam debe: `push-to-hetzner.ps1` (scripts) + cuando quiera `-Push` + `remote-recreate` manager/taquilla/web.
+- Rebuild API limpia en VPS (quitar overlay Cmd/entrypoint-clean si sigue) — documentado, no ejecutado.
+- Apex / `admin.` / MP / dump DO / rotar seed — sin cambio.
+- Docker Desktop apagado en esta sesión → no build local de verificación.
 
 ## Siguiente
-1. Adam: hard refresh (Ctrl+Shift+R) en manager + taquilla; si queda naranja, captura de pantalla de esa vista.
-2. MP + rotar passwords.
-3. Corporativo / `admin.` solo cuando Adam pida cutover.
+1. Adam: `pwsh -File deploy/scripts/push-to-hetzner.ps1` (solo plantillas/scripts).
+2. Iterar UI: `rebuild-and-push.ps1 -Preset frontends -Push` → `remote-recreate.sh manager taquilla web`.
+3. Cuando toque API: `-Preset api -Push` + recreate api (ver DEPLOY-ITERATE § API limpia).
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
+apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; traefik-main restart

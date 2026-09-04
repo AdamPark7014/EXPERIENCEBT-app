@@ -64,20 +64,31 @@ No sube `.env` con secretos; solo `.env.example`.
 
 ### 1) Construir imágenes (laptop — recomendado)
 
-Desde la raíz del monorepo (usa `docker/build.ps1` por el `.dockerignore`):
+Desde la raíz del monorepo (usa `docker/build.ps1` por el `.dockerignore`).
+**Uno a la vez** — builds en paralelo corrompen el swap de `.dockerignore` (hay lock).
+
+Preferido:
+
+```powershell
+pwsh -File deploy/scripts/rebuild-and-push.ps1 -Preset all
+# o solo frontends:
+pwsh -File deploy/scripts/rebuild-and-push.ps1 -Preset frontends
+```
+
+Manual:
 
 ```powershell
 ./docker/build.ps1 -Dockerfile docker/api.Dockerfile -Tag pumpkin-api:latest
 ./docker/build.ps1 -Dockerfile docker/worker.Dockerfile -Tag pumpkin-worker:latest
 ./docker/build.ps1 -Dockerfile docker/web.Dockerfile -Tag pumpkin-web:latest -BuildArgs @{
-  NEXT_PUBLIC_API_URL = "https://terror.experiencebt.com/api/v1"
-  NEXT_PUBLIC_WEB_URL = "https://terror.experiencebt.com"
+  NEXT_PUBLIC_API_URL = "https://terror.experiencebt.com.mx/api/v1"
+  NEXT_PUBLIC_WEB_URL = "https://terror.experiencebt.com.mx"
 }
 ./docker/build.ps1 -Dockerfile docker/admin.Dockerfile -Tag pumpkin-admin:latest -BuildArgs @{
-  NEXT_PUBLIC_ADMIN_API_URL = "https://terror.experiencebt.com/api/v1"
+  NEXT_PUBLIC_ADMIN_API_URL = "https://terror.experiencebt.com.mx/api/v1"
 }
 ./docker/build.ps1 -Dockerfile docker/taquilla.Dockerfile -Tag pumpkin-taquilla:latest -BuildArgs @{
-  NEXT_PUBLIC_API_URL = "https://terror.experiencebt.com/api/v1"
+  NEXT_PUBLIC_API_URL = "https://terror.experiencebt.com.mx/api/v1"
 }
 # Opcional preview:
 ./docker/build.ps1 -Dockerfile docker/corporate.Dockerfile -Tag experiencebt-corporate:latest
@@ -87,18 +98,29 @@ Si etiquetas como `boletera-*`, o bien `docker tag … pumpkin-…:latest`, o bi
 
 ### 2) Transferir imágenes al VPS
 
+Preferido (maneja tar + scp + load; **comma-list**, no `@(a,b)` anidado):
+
 ```powershell
-docker save pumpkin-api:latest pumpkin-worker:latest pumpkin-web:latest pumpkin-admin:latest pumpkin-taquilla:latest |
-  gzip > $env:TEMP\ebt-images.tgz
+pwsh -File deploy/scripts/push-images-to-hetzner.ps1 -DryRun   # plan
+pwsh -File deploy/scripts/push-images-to-hetzner.ps1           # all pumpkin-*
+pwsh -File deploy/scripts/push-images-to-hetzner.ps1 -Preset frontends
+```
+
+Iteración rápida (build secuencial + push): [`DEPLOY-ITERATE.md`](./DEPLOY-ITERATE.md).
+
+Manual (equivalente):
+
+```powershell
+docker save pumpkin-api:latest pumpkin-worker:latest pumpkin-web:latest pumpkin-admin:latest pumpkin-taquilla:latest -o $env:TEMP\ebt-images.tar
 scp -i $env:USERPROFILE\.ssh\id_ed25519_nexara_hetzner -P 2222 `
-  $env:TEMP\ebt-images.tgz root@5.78.215.109:/tmp/ebt-images.tgz
+  $env:TEMP\ebt-images.tar root@5.78.215.109:/tmp/ebt-images.tar
 ```
 
 En el VPS:
 
 ```bash
-gunzip -c /tmp/ebt-images.tgz | docker load
-rm /tmp/ebt-images.tgz
+docker load -i /tmp/ebt-images.tar
+rm /tmp/ebt-images.tar
 docker images | grep -E 'pumpkin|experiencebt'
 ```
 
@@ -151,11 +173,16 @@ Si faltan imágenes, el script **aborta** (correcto).
 ## Scripts de referencia
 
 ```powershell
-# laptop → VPS (plantillas)
+# laptop → VPS (plantillas + remote-recreate.sh)
 pwsh -File deploy/scripts/push-to-hetzner.ps1
+# iterate frontends (sequential build; -Push when ready)
+pwsh -File deploy/scripts/rebuild-and-push.ps1 -Preset frontends
 ```
 
 ```bash
-# VPS — up con guards
+# VPS — up con guards / recreate parcial
 bash /opt/experiencebt/scripts/remote-up.sh --dry-run
+bash /opt/experiencebt/scripts/remote-recreate.sh --dry-run manager taquilla web
 ```
+
+Day-to-day rebuild loop: [`DEPLOY-ITERATE.md`](./DEPLOY-ITERATE.md).

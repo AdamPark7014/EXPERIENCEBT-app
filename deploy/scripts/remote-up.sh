@@ -119,13 +119,13 @@ if [[ "$missing" -eq 1 ]]; then
   cat >&2 <<'EOF'
 
 Aborting: required images are not on this host.
-Build elsewhere (laptop recommended), then either:
-  docker save pumpkin-api pumpkin-worker pumpkin-web pumpkin-admin pumpkin-taquilla \
-    | gzip > ebt-images.tgz
-  # scp tarball here, then:
-  gunzip -c ebt-images.tgz | docker load
+Build elsewhere (laptop recommended), sequential docker/build.ps1
+(or deploy/scripts/rebuild-and-push.ps1), then:
+  pwsh -File deploy/scripts/push-images-to-hetzner.ps1 -Preset all
+# or on the VPS after scp of a tar:
+  docker load -i /tmp/ebt-images.tar
 Or build on the VPS only if df -h shows comfortable free space (~15G+ free)
-and you accept long build times. See docs/DEPLOY-HETZNER-TERROR.md
+and you accept long build times. See docs/DEPLOY-ITERATE.md
 EOF
   exit 1
 fi

@@ -1,52 +1,47 @@
 # Deploy — ExperienceBT platform (Hetzner / Traefik)
 
 Compose: [`experiencebt-platform.yml`](./experiencebt-platform.yml).  
-This is **phase 8 PREP**. Do not SSH-apply from this note. Do not change GoDaddy.  
+Live terror hosts use **`.com.mx`**. Do not change GoDaddy.  
 Do **not** point apex, `admin.`, `demo.`, or `panel.` at Hetzner until phase 9.
 
-## Hosts
+Day-to-day rebuild / push / recreate (dry-run friendly):  
+[`docs/DEPLOY-ITERATE.md`](../docs/DEPLOY-ITERATE.md).
+
+## Hosts (live / fase terror)
 
 | Host | Service | Notes |
 |------|---------|--------|
-| `terror.experiencebt.com` | `web` + `/api` | Live terror storefront |
-| `taquilla.terror.experiencebt.com` | `taquilla` + `/api` | POS |
-| `manager.terror.experiencebt.com` | `manager` (pumpkin-admin) + `/api` | Organizer |
-| `admin-preview.experiencebt.com` | same `manager` container + `/api` | Preview only. **Not** `admin.experiencebt.com` (still DigitalOcean) |
-| `corporate.experiencebt.com` | `corporate` (profile `preview`) | Landing preview. **Apex stays on DigitalOcean until phase 9.** No `/api`. |
+| `terror.experiencebt.com.mx` | `web` + `/api` | Storefront |
+| `taquilla.terror.experiencebt.com.mx` | `taquilla` + `/api` | POS |
+| `manager.terror.experiencebt.com.mx` | `manager` (pumpkin-admin) + `/api` | Organizer |
+| `corporate.experiencebt.com.mx` | `corporate` (profile `preview`) | Landing preview. **Apex stays on DO until phase 9.** |
 
-Optional corporate:
+## Let's Encrypt
 
-```bash
-docker compose -f experiencebt-platform.yml --profile preview up -d
-```
+Prod certs already on terror hosts (YR1/YR2). Do **not** restart `traefik-main` / touch nexara ACME from iterate scripts.
 
-## Let's Encrypt staging (first `up`)
-
-Production ACME rate-limits will lock the domain if the first Traefik start fails HTTP-01.
-
-**Preferred:** separate Traefik resolver `letsencrypt-staging` + EBT router labels
-`tls.certresolver=letsencrypt-staging` (this compose). Do **not** put staging
-`caServer` on the shared `letsencrypt` resolver.
-
-Exact Traefik flags, `/acme-staging.json`, and how to flip to prod:
-[`docs/TRAEFIK-STAGING-EBT.md`](../docs/TRAEFIK-STAGING-EBT.md).
-
-Do not recreate `traefik-main` until Adam approves. Browsers warn on staging certs — expected.
+Staging notes (historical): [`docs/TRAEFIK-STAGING-EBT.md`](../docs/TRAEFIK-STAGING-EBT.md).
 
 ## Out of scope here
 
-- Apex / `admin.experiencebt.com` cutover (phase 9)
+- Apex / `admin.experiencebt.com.mx` cutover (phase 9)
 - `demo.` / `panel.`
-- Building images (`docker build`) from this PREP
+- Traefik recreate
 
+## Scripts
 
-## Fase 8 REAL (scripts)
+First bring-up: [`docs/DEPLOY-HETZNER-TERROR.md`](../docs/DEPLOY-HETZNER-TERROR.md).  
+Iterate: [`docs/DEPLOY-ITERATE.md`](../docs/DEPLOY-ITERATE.md).
 
-Step-by-step for Adam: [docs/DEPLOY-HETZNER-TERROR.md](../docs/DEPLOY-HETZNER-TERROR.md).
-
-`powershell
+```powershell
 pwsh -File deploy/scripts/push-to-hetzner.ps1
-`
+pwsh -File deploy/scripts/rebuild-and-push.ps1 -Preset frontends
+pwsh -File deploy/scripts/push-images-to-hetzner.ps1 -Preset frontends -DryRun
+```
 
-On the VPS (after images exist): \ash /opt/experiencebt/scripts/remote-up.sh --dry-run\.
-Env template: [\.env.example\](./.env.example) — no real MP secrets.
+```bash
+bash /opt/experiencebt/scripts/remote-up.sh --dry-run
+bash /opt/experiencebt/scripts/remote-recreate.sh --dry-run manager taquilla web
+```
+
+Env template: [`.env.example`](./.env.example) — no real MP secrets.
