@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -41,6 +42,7 @@ import type {
   CreateVenueDto,
   ProcessPayoutDto,
   RefundOrderDto,
+  ResendOrderEmailDto,
   SuggestLayoutDto,
   UpdateBrandingDto,
   UpdatePlatformClientDto,
@@ -72,6 +74,13 @@ const RESERVED_SLUGS = new Set([
   'preview',
   'admin-preview',
   'localhost',
+]);
+
+const FORCE_RESEND_ROLES = new Set([
+  'ADMIN',
+  'SUPER_ADMIN',
+  'VENUE_MANAGER',
+  'OWNER',
 ]);
 
 const EVENT_LIST_SELECT = {
@@ -119,6 +128,8 @@ const ORDER_LIST_SELECT = {
   currency: true,
   buyerName: true,
   buyerEmail: true,
+  emailDeliveryBlocked: true,
+  emailDeliveryBlockedAt: true,
   createdAt: true,
   event: { select: { title: true, slug: true } },
   payment: { select: { status: true, gateway: true } },
@@ -134,6 +145,8 @@ const ORDER_DETAIL_SELECT = {
   buyerName: true,
   buyerPhone: true,
   billingAddress: true,
+  emailDeliveryBlocked: true,
+  emailDeliveryBlockedAt: true,
   subtotal: true,
   fees: true,
   discountAmount: true,
@@ -193,6 +206,7 @@ const ORDER_DETAIL_SELECT = {
           section: true,
           row: true,
           seatNumber: true,
+          emailDeliveryBlocked: true,
         },
       },
     },
@@ -626,25 +640,71 @@ export class AdminService {
     return refund;
   }
 
-  async resendOrderEmail(requestedOrgId: string | undefined, orderId: string) {
+  async resendOrderEmail(
+    requestedOrgId: string | undefined,
+    orderId: string,
+    data: ResendOrderEmailDto = {},
+    actorRole?: string,
+  ) {
     const order = await this.getOrder(requestedOrgId, orderId);
+    const force = Boolean(data.force);
+
+    if (order.emailDeliveryBlocked && !force) {
+      throw new ForbiddenException(
+        'Correo inhabilitado: el titular ya ingresó. Usa forzar reenvío (manager) si hace falta.',
+      );
+    }
+
+    if (force) {
+      if (!actorRole || !FORCE_RESEND_ROLES.has(actorRole)) {
+        throw new ForbiddenException(
+          'Solo un manager puede forzar el reenvío tras ingreso',
+        );
+      }
+      if (!order.emailDeliveryBlocked) {
+        throw new BadRequestException(
+          'No hace falta forzar: el correo de esta orden sigue activo',
+        );
+      }
+    }
+
+    const forceOpts = force ? { forceOverride: true as const } : undefined;
     await this.notifications.enqueueOrderConfirmation(
       order.id,
       order.buyerEmail,
       order.buyerName,
+      forceOpts,
     );
-    await this.notifications.enqueueTicketPDF(order.id, order.buyerEmail);
+    await this.notifications.enqueueTicketPDF(
+      order.id,
+      order.buyerEmail,
+      forceOpts,
+    );
 
     await this.audit.log({
-      action: 'ORDER_EMAIL_RESENT',
+      action: force ? 'ORDER_EMAIL_FORCE_RESENT' : 'ORDER_EMAIL_RESENT',
       entityType: 'Order',
       entityId: order.id,
       organizationId: order.organizationId,
       userId: this.tenant.current().userId,
-      metadata: { publicId: order.publicId, email: order.buyerEmail },
+      metadata: {
+        publicId: order.publicId,
+        email: order.buyerEmail,
+        force,
+        label: force ? 'forzar reenvío' : 'reenvío',
+        emailDeliveryBlocked: order.emailDeliveryBlocked,
+      },
     });
 
-    return { ok: true as const, email: order.buyerEmail };
+    return {
+      ok: true as const,
+      email: order.buyerEmail,
+      forced: force,
+      emailDeliveryBlocked: order.emailDeliveryBlocked,
+      message: force
+        ? `Forzar reenvío en cola hacia ${order.buyerEmail}`
+        : `Email en cola hacia ${order.buyerEmail}`,
+    };
   }
 
   async cancelOrderForOrg(

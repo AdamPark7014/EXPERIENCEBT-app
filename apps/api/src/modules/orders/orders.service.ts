@@ -1029,6 +1029,11 @@ export class OrdersService {
     if (order.status !== OrderStatus.COMPLETED) {
       throw new BadRequestException('Order not completed');
     }
+    if (order.emailDeliveryBlocked) {
+      throw new ForbiddenException(
+        'Correo y descarga de boletos inhabilitados: el titular ya ingresó. La presencia física es el control de acceso.',
+      );
+    }
     // QR = código durable BLT-… (igual que el boleto térmico Epson). La firma
     // rotativa HMAC sigue disponible en @boletera/crypto para anti-screenshot
     // futuro; en puerta el PDA/láser escanea el mismo payload que el papel.
@@ -1044,6 +1049,7 @@ export class OrdersService {
       publicId: order.publicId,
       eventTitle: order.event.title,
       tickets: mapped,
+      emailDeliveryBlocked: false as const,
     };
   }
 
@@ -1051,6 +1057,11 @@ export class OrdersService {
     const order = await this.getByPublicId(publicId);
     if (order.status !== OrderStatus.COMPLETED) {
       throw new BadRequestException('Order not completed');
+    }
+    if (order.emailDeliveryBlocked) {
+      throw new ForbiddenException(
+        'Correo y descarga de boletos inhabilitados: el titular ya ingresó. La presencia física es el control de acceso.',
+      );
     }
     const tickets = order.items.flatMap((i) =>
       i.tickets.map((t) => ({

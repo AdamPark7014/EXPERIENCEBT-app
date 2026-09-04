@@ -92,6 +92,13 @@ export class NotificationProcessor {
     const order = await this.loadOrder(payload.orderId);
     if (!order) return;
 
+    if (order.emailDeliveryBlocked && !payload.forceOverride) {
+      this.logger.warn(
+        `Skip order.confirmation for ${order.publicId}: emailDeliveryBlocked (ya ingresó)`,
+      );
+      return;
+    }
+
     const tickets = order.items.flatMap((i) => i.tickets);
     const qrBlocks = await Promise.all(
       tickets.map(async (t) => {
@@ -115,7 +122,12 @@ export class NotificationProcessor {
 
     await this.queue.add(
       'dispatch',
-      { type: 'ticket.pdf', orderId: payload.orderId, email: payload.email } satisfies NotificationJob,
+      {
+        type: 'ticket.pdf',
+        orderId: payload.orderId,
+        email: payload.email,
+        ...(payload.forceOverride ? { forceOverride: true } : {}),
+      } satisfies NotificationJob,
       { delay: 3000, attempts: 3, removeOnComplete: true },
     );
   }
@@ -123,6 +135,13 @@ export class NotificationProcessor {
   private async sendTicketPdf(payload: Extract<NotificationJob, { type: 'ticket.pdf' }>) {
     const order = await this.loadOrder(payload.orderId);
     if (!order) return;
+
+    if (order.emailDeliveryBlocked && !payload.forceOverride) {
+      this.logger.warn(
+        `Skip ticket.pdf for ${order.publicId}: emailDeliveryBlocked (ya ingresó)`,
+      );
+      return;
+    }
 
     const tickets = order.items.flatMap((i) => i.tickets);
     const venue = order.event.venue;

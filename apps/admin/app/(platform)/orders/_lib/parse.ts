@@ -45,6 +45,7 @@ function parseTicket(value: unknown): OrderTicket | null {
     section: asNullableString(value.section),
     row: asNullableString(value.row),
     seatNumber: asNullableString(value.seatNumber),
+    emailDeliveryBlocked: value.emailDeliveryBlocked === true,
   };
 }
 
@@ -124,6 +125,8 @@ export function parseOrderDetail(data: unknown): OrderDetailView | null {
     currency: asString(data.currency, 'MXN'),
     buyerName: asString(data.buyerName),
     buyerEmail: asString(data.buyerEmail),
+    emailDeliveryBlocked: data.emailDeliveryBlocked === true,
+    emailDeliveryBlockedAt: asNullableString(data.emailDeliveryBlockedAt),
     createdAt: asString(data.createdAt),
     event: { title: eventTitle },
     payment: parsePayment(data.payment),
@@ -138,6 +141,8 @@ export function parseOrderDetail(data: unknown): OrderDetailView | null {
     },
     buyerPhone: asNullableString(data.buyerPhone),
     billingAddress: asNullableString(data.billingAddress),
+    emailDeliveryBlocked: data.emailDeliveryBlocked === true,
+    emailDeliveryBlockedAt: asNullableString(data.emailDeliveryBlockedAt),
     subtotal: data.subtotal != null ? asAmount(data.subtotal) : undefined,
     fees: data.fees != null ? asAmount(data.fees) : undefined,
     discountAmount: data.discountAmount != null ? asAmount(data.discountAmount) : undefined,
