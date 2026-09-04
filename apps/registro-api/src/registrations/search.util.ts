@@ -86,7 +86,11 @@ export function rankRegistrationMatch(
   );
   const phoneDigits = digitsOnly(row.telefono ?? '');
 
-  // Rank: exact code > email > name prefix > fuzzy (+ phone/company helpers).
+  // Rank: exact email > code/uuid > name prefix > fuzzy (+ phone/company helpers).
+  if (emailNorm === norm) {
+    return { matchKind: 'exact_email', score: 1000 };
+  }
+
   if (
     row.uuid.toLowerCase() === raw.toLowerCase() ||
     (row.qrPayload && row.qrPayload === raw) ||
@@ -94,15 +98,11 @@ export function rankRegistrationMatch(
       digits.length > 0 &&
       String(row.legacyNumericId) === digits)
   ) {
-    return { matchKind: 'exact_code', score: 1000 };
-  }
-
-  if (emailNorm === norm) {
-    return { matchKind: 'exact_email', score: 900 };
+    return { matchKind: 'exact_code', score: 950 };
   }
 
   if (emailNorm.startsWith(norm)) {
-    return { matchKind: 'email_prefix', score: 850 };
+    return { matchKind: 'email_prefix', score: 900 };
   }
 
   const nameTokens = nameNorm.split(/\s+/).filter(Boolean);
@@ -113,7 +113,7 @@ export function rankRegistrationMatch(
     return { matchKind: 'name_prefix', score: 700 };
   }
 
-  if (digits.length >= 4 && phoneDigits.includes(digits)) {
+  if (digits.length >= 4 && phoneDigits.startsWith(digits)) {
     return { matchKind: 'phone', score: 650 };
   }
 

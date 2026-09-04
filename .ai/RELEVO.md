@@ -3,22 +3,25 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-04
 - **Rama:** cursor/gafete-search-print
+- **Worktree:** `C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app-gafete-search`
 
 ## 3 líneas
-Búsqueda ops + impresión PDF de gafetes lista en esta rama. Ranking: código/folio > email > nombre > fuzzy. Main tiene WIP/conflict markers — **no mergear** hasta limpieza. Sin cutover DNS.
+Ops search server-side para imprimir gafetes (ya no dump de /estadistico). Ranking: email > code > name > fuzzy. Sin cutover DNS.
 
 ## Hecho
-- API search + badge.pdf; migración trigram/unaccent; UI `/gafetes` (alias `/buscar-gafete`); smoke `.ai/SMOKE-GAFETES-SEARCH.md`.
-- Rank util+SQL alineados a: exact code > email > name prefix > fuzzy.
+- `GET /api/registrations/search?q=&kind=&limit=20` slim + rankeado; `GET .../:uuid/badge.pdf`.
+- Migración `20260904140000_registration_search_trgm` (pg_trgm/unaccent + GIN + btree lower(nombre)/email/telefono).
+- UI `/buscar-gafete` (+ `/gafetes`): debounce 200ms, AbortController, chips kind, IMPRIMIR PDF / boleto.
+- Smoke `.ai/SMOKE-GAFETES-SEARCH.md`; unit tests `search.util.test.ts`.
 
 ## A medias
-- Migración no aplicada en prod registro DB.
-- Main: marcadores concurrentes pendientes (Adam).
+- Migración **no** aplicada en Hetzner/prod registro DB.
+- Main puede tener marcadores WIP — no mergear a ciegas.
 
 ## Siguiente
-1. Adam: `apps/registro-api` → `pnpm prisma:deploy` + smoke doc.
-2. Merge cuando main limpio.
-3. DNS solo con pedido explícito.
+1. Adam: `cd apps/registro-api && pnpm prisma:deploy` + smoke `.ai/SMOKE-GAFETES-SEARCH.md`.
+2. Merge `cursor/gafete-search-print` cuando main esté limpio.
+3. DNS apex/admin/demo/panel **solo** con pedido explícito.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; Traefik restart global
+apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; Traefik restart global; `git reset --hard` sin pedido de Adam

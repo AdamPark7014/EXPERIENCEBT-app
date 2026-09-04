@@ -553,6 +553,8 @@ export class RegistrationsService {
           r.confirmado,
           r."legacyNumericId",
           CASE
+            WHEN public.immutable_unaccent(lower(r.email)) = q.norm
+              THEN 'exact_email'::text
             WHEN lower(r.uuid::text) = lower(q.raw)
               OR (r."qrPayload" IS NOT NULL AND r."qrPayload" = q.raw)
               OR (
@@ -561,8 +563,6 @@ export class RegistrationsService {
                 AND r."legacyNumericId"::text = q.digits
               )
               THEN 'exact_code'::text
-            WHEN public.immutable_unaccent(lower(r.email)) = q.norm
-              THEN 'exact_email'::text
             WHEN public.immutable_unaccent(lower(r.email)) LIKE q.norm || '%'
               THEN 'email_prefix'::text
             WHEN public.immutable_unaccent(
@@ -594,6 +594,7 @@ export class RegistrationsService {
             ELSE 'fuzzy_name'::text
           END AS match_kind,
           CASE
+            WHEN public.immutable_unaccent(lower(r.email)) = q.norm THEN 1000
             WHEN lower(r.uuid::text) = lower(q.raw)
               OR (r."qrPayload" IS NOT NULL AND r."qrPayload" = q.raw)
               OR (
@@ -601,9 +602,8 @@ export class RegistrationsService {
                 AND q.digits <> ''
                 AND r."legacyNumericId"::text = q.digits
               )
-              THEN 1000
-            WHEN public.immutable_unaccent(lower(r.email)) = q.norm THEN 900
-            WHEN public.immutable_unaccent(lower(r.email)) LIKE q.norm || '%' THEN 850
+              THEN 950
+            WHEN public.immutable_unaccent(lower(r.email)) LIKE q.norm || '%' THEN 900
             WHEN public.immutable_unaccent(
               lower(
                 trim(
