@@ -65,7 +65,7 @@ export function AuthShell({ children, compact = false }: AuthShellProps) {
           <div className={styles.brandTop}>
             <div className={styles.logoBlock}>
               <div className={styles.logoMark}>
-                <LogoMark />
+                <LogoMark brandId={brand.id} />
               </div>
               <div>
                 <p className={styles.logoText}>{brand.wordmark}</p>
@@ -79,9 +79,21 @@ export function AuthShell({ children, compact = false }: AuthShellProps) {
           </div>
 
           <div className={styles.brandHero}>
-            <p className={styles.brandKicker}>Panel de organizador</p>
+            <p className={styles.brandKicker}>
+              {brand.id === 'experiencebt'
+                ? 'Panel de plataforma'
+                : brand.id === 'terror'
+                  ? 'Panel de organizador'
+                  : 'Panel de administración'}
+            </p>
             <h2 className={styles.brandTitle}>
-              {brand.id === 'terror' ? (
+              {brand.id === 'experiencebt' ? (
+                <>
+                  Clientes, tenants
+                  <br />
+                  y aprovisionamiento.
+                </>
+              ) : brand.id === 'terror' ? (
                 <>
                   Turnos, ventas
                   <br />
@@ -96,13 +108,37 @@ export function AuthShell({ children, compact = false }: AuthShellProps) {
               )}
             </h2>
             <p className={styles.brandCopy}>
-              {brand.id === 'terror'
-                ? 'Inventario por horario, taquilla, Mercado Pago y reportes en un solo lugar.'
-                : 'Inventario, taquilla, Banorte y reportes en un solo lugar.'}
+              {brand.id === 'experiencebt'
+                ? 'Gobierno de todos los eventos ExperienceBT: hosts, temas y alta de clientes.'
+                : brand.id === 'terror'
+                  ? 'Inventario por horario, taquilla, Mercado Pago y reportes en un solo lugar.'
+                  : 'Inventario, taquilla, Banorte y reportes en un solo lugar.'}
             </p>
           </div>
 
-          {brand.id === 'terror' ? (
+          {brand.id === 'experiencebt' ? (
+            <div className={styles.statCards}>
+              <div className={styles.statCard}>
+                <span>Superficie</span>
+                <strong>admin.*</strong>
+                <small>ops · no manager.evento</small>
+              </div>
+              <div className={styles.statRow}>
+                <div className={styles.miniStat}>
+                  <span>Clientes</span>
+                  <strong>Org</strong>
+                </div>
+                <div className={styles.miniStat}>
+                  <span>Hosts</span>
+                  <strong>×3</strong>
+                </div>
+                <div className={styles.miniStat}>
+                  <span>Look</span>
+                  <strong>B/N</strong>
+                </div>
+              </div>
+            </div>
+          ) : brand.id === 'terror' ? (
             <div className={styles.statCards}>
               <div className={styles.statCard}>
                 <span>Temporada</span>
@@ -152,17 +188,23 @@ export function AuthShell({ children, compact = false }: AuthShellProps) {
           <ul className={styles.features}>
             <li>
               <span className={styles.featDot} />
-              Multi-canal: web · POS · API · admin
+              {brand.id === 'experiencebt'
+                ? 'Subdivisiones: clientes · tenants · temas · dominios'
+                : 'Multi-canal: web · POS · API · admin'}
             </li>
             <li>
               <span className={styles.featDot} />
-              {brand.id === 'terror'
-                ? 'Turnos con cupo y holds en tiempo real'
-                : 'Mapas 3D y holds en tiempo real'}
+              {brand.id === 'experiencebt'
+                ? 'Chrome corporativo EXPERIENCEBT (negro / plata)'
+                : brand.id === 'terror'
+                  ? 'Turnos con cupo y holds en tiempo real'
+                  : 'Mapas 3D y holds en tiempo real'}
             </li>
             <li>
               <span className={styles.featDot} />
-              Reportes, payouts y antifraude integrados
+              {brand.id === 'experiencebt'
+                ? 'Sin cutover DNS: preview en admin-preview.*'
+                : 'Reportes, payouts y antifraude integrados'}
             </li>
           </ul>
 
@@ -182,7 +224,7 @@ export function MobileBrand() {
   return (
     <div className={styles.mobileBrand} data-brand={brand.dataBrand}>
       <div className={styles.logoMark}>
-        <LogoMark inverted />
+        <LogoMark inverted brandId={brand.id} />
       </div>
       <div>
         <p className={styles.logoTextDark}>{brand.wordmark}</p>

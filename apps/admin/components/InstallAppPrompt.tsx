@@ -8,7 +8,8 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 };
 
-const DISMISS_KEY = 'pumpkin.admin.pwa.install.dismissed';
+const DISMISS_KEY = 'ebt.admin.pwa.install.dismissed';
+const DISMISS_KEY_LEGACY = 'pumpkin.admin.pwa.install.dismissed';
 
 export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
@@ -23,7 +24,12 @@ export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
         Boolean((navigator as Navigator & { standalone?: boolean }).standalone));
     setStandalone(isStandalone);
     if (isStandalone) return;
-    if (sessionStorage.getItem(DISMISS_KEY) === '1') return;
+    if (
+      sessionStorage.getItem(DISMISS_KEY) === '1' ||
+      sessionStorage.getItem(DISMISS_KEY_LEGACY) === '1'
+    ) {
+      return;
+    }
 
     const onBip = (e: Event) => {
       e.preventDefault();

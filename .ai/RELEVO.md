@@ -5,25 +5,24 @@
 - **Rama:** cursor/platform-admin-panels
 
 ## 3 líneas
-Admin app ahora distingue `platform_admin` (ExperienceBT negro/plata) vs `manager.{evento}` (terror/pumpkin). IA de plataforma con subdivisiones Clientes/Tenants/Temas/Dominios/Facturación/Equipo/Auditoría. Sin cutover DNS.
+Chrome PLATFORM vs EVENT: `admin.*` → EXPERIENCEBT (wordmark, B/N/plata, nav clientes/tenants/temas/dominios + hub Operaciones); `manager.terror` → Casa del Terror. Sin cutover DNS admin./apex.
 
 ## Hecho
-- Brand `experiencebt` en `@boletera/shared` + chrome CSS/login/shell/LogoMark.
-- Nav surface-aware: `PLATFORM_NAV_GROUPS` vs `MANAGER_NAV_GROUPS`; layout usa `PlatformShell`.
-- Rutas nuevas: `/tenants`, `/themes`, `/domains`, `/billing`, `/team`; `/dashboard` → PlatformHome en platform.
-- Live: clients/tenants/themes/domains vía `GET /admin/platform/clients`. Stubs: billing SaaS, team ops.
-- Compose: labels `admin-preview` documentadas y **comentadas** (ACME seguro). `NEXT_PUBLIC_ADMIN_SURFACE=platform` para local.
+- `admin-surface` + `PLATFORM_NAV` / `MANAGER_NAV`; dashboard platform = `PlatformHome` hubs; manager = KPIs evento.
+- Brand `data-brand=experiencebt` + LogoMark EBT; login AuthShell copy de plataforma; botones/accent plata.
+- Quitados leftovers visibles TicketOS/Pumpkin en shell (comentario, glow naranja, keys `ebt.admin.*` con fallback legacy, SW cache `ebt-admin-shell-v1`).
+- Paneles stub: tenants / themes / domains / billing / team; gate `tenant:manage`.
+- Compose: labels admin-preview comentadas (no DNS cutover).
 
-## A medias / falta
-- DNS A `admin-preview…` → Hetzner (Adam) antes de descomentar Traefik labels.
-- Cutover `admin.` / apex (fase 9) — **no tocar**.
-- API roster platform team + catálogo facturación SaaS.
-- Auditoría aún scoped a org de sesión (no global cross-tenant).
+## A medias / falta vs pedido original
+- Apex corporativo + `admin.` prod siguen DO. **No cutover.**
+- Hubs subdivision organizador (`/operation` `/sales`…) viven en rama paralela `cursor/ia-panels-hubs` — no mezclar sin Adam.
+- Mercado Pago / venta real; dump gafetes DO; rebuild API limpia; rotar seed.
 
 ## Siguiente
-1. Preview local: `NEXT_PUBLIC_ADMIN_SURFACE=platform` + rebuild admin.
-2. Adam: A record admin-preview → descomentar labels compose.
-3. No merge a main hasta revisar best-of-n / merge notes.
+1. Smoke local Host spoof `admin-preview…` → EXPERIENCEBT + hubs; `manager.terror…` → Casa del Terror sin Clientes.
+2. Merge a main cuando Adam apruebe (coordinar con ia-panels-hubs si quiere hubs organizer).
+3. MP + cutover corporativo/admin solo con pedido explícito.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; manager.terror brand (sigue terror)
+apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME

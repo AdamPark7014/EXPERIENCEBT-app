@@ -62,7 +62,29 @@ export function IconArrowRight() {
   );
 }
 
-export function LogoMark({ inverted = false }: { inverted?: boolean }) {
+export function LogoMark({
+  inverted = false,
+  brandId = 'terror',
+}: {
+  inverted?: boolean;
+  brandId?: 'experiencebt' | 'terror' | 'pumpkin';
+}) {
+  if (brandId === 'experiencebt') {
+    const bg = inverted ? '#f4f4f5' : '#0a0a0a';
+    const fg = inverted ? '#0a0a0a' : '#f4f4f5';
+    const bar = inverted ? '#525252' : '#a1a1aa';
+    return (
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill={bg} />
+        <path
+          d="M8 22V10h4.2c2.4 0 3.9 1.3 3.9 3.2 0 1.3-.7 2.3-1.9 2.8L18.5 22h-3.1l-3.8-5.4H11V22H8zm3-8.2h1.1c1.1 0 1.7-.5 1.7-1.3s-.6-1.3-1.7-1.3H11v2.6z"
+          fill={fg}
+        />
+        <rect x="20" y="10" width="4" height="12" rx="1" fill={bar} />
+      </svg>
+    );
+  }
+
   const bg = inverted ? '#0a0a0a' : '#fafafa';
   const fg = inverted ? '#fafafa' : '#0a0a0a';
   return (

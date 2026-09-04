@@ -57,9 +57,10 @@ export async function generateViewport(): Promise<Viewport> {
 
 /**
  * Inline boot: sets data-theme on <html> before paint to avoid FOUC.
- * Key/resolution must stay aligned with components/shell/storage.ts.
+ * Key/resolution must stay aligned with components/shell/storage.ts
+ * (ebt.admin.theme + legacy pumpkin.admin.theme).
  */
-const themeBootScript = `(function(){try{var k='pumpkin.admin.theme';var p=localStorage.getItem(k);var pref=p==='light'||p==='dark'||p==='system'?p:'light';var dark=pref==='dark'||(pref==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var t=dark?'dark':'light';var r=document.documentElement;r.setAttribute('data-theme',t);r.setAttribute('data-theme-preference',pref);}catch(e){}})();`;
+const themeBootScript = `(function(){try{var k='ebt.admin.theme';var legacy='pumpkin.admin.theme';var p=localStorage.getItem(k)||localStorage.getItem(legacy);var pref=p==='light'||p==='dark'||p==='system'?p:'light';var dark=pref==='dark'||(pref==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var t=dark?'dark':'light';var r=document.documentElement;r.setAttribute('data-theme',t);r.setAttribute('data-theme-preference',pref);}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const brand = await brandFromRequest();

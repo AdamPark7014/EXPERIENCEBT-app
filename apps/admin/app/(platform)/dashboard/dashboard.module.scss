@@ -101,16 +101,16 @@
 
 :global(html[data-brand='terror']) .wrap,
 :global(html[data-brand='experiencebt']) .wrap {
-  --bl-accent: #525252;
-  --bl-accent-hover: #3f3f46;
-  --bl-accent-active: #27272a;
+  --bl-accent: #c0c0c0;
+  --bl-accent-hover: #d4d4d8;
+  --bl-accent-active: #a1a1aa;
   --bl-accent-subtle: #f4f4f5;
-  --bl-accent-border: #d4d4d8;
+  --bl-accent-border: #a1a1aa;
   --bl-accent-text: #3f3f46;
-  --bl-on-accent: #fafafa;
+  --bl-on-accent: #0a0a0a;
   --bl-info: #71717a;
   --bl-focus-ring: #a1a1aa;
-  --dash-accent: #525252;
+  --dash-accent: #c0c0c0;
 }
 
 /* ---- Header --------------------------------------------------------------- */

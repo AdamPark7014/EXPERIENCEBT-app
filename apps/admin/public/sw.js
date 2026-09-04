@@ -1,7 +1,8 @@
-/* Pumpkin Zone Admin — shell PWA (instalable en escritorio).
+/* ExperienceBT Admin — shell PWA (instalable en escritorio).
  * Cache-first same-origin GET; no cachea /api.
+ * Cache name bumped so old pumpkin-* shells drop on activate.
  */
-const CACHE = 'pumpkin-admin-shell-v2';
+const CACHE = 'ebt-admin-shell-v1';
 const PRECACHE = ['/', '/login', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', (event) => {
