@@ -3,26 +3,25 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-04
 - **Rama:** cursor/access-analytics-reports
-- **Worktree:** `C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app-access-analytics`
 
 ## 3 líneas
-Reportes admin: asistencia in/out + zonas + CSV tenant-aware (`terror-acceso-30d.csv`). Página `/reports/egress` cableada. Empty states → Abrir escáner. Main sigue con merges pendientes aparte.
+Reportes descargables de escaneos (TicketScan) en CSV/XLSX bajo Control de accesos → Reportes, con filtros y nombre tenant-aware (`casa-del-terror` / `demo`). Convive con WIP paralelo de informes agregados en `/access/reports` (promotor) y métricas de asistencia ya rescatadas.
 
 ## Hecho
-- API `GET /metrics/access`: `entries` / `exits` / `currentlyInside`; tráfico por zona con entradas+salidas (`TicketScan.reason` ENTRY|EXIT; legacy null→ENTRY).
-- Admin reports: catálogo, `AttendanceSection`, export CSV por `data-brand`, empty → `/scanner`.
-- `/reports/egress` overview + CSV `{slug}-egress-overview-YYYY-MM-DD.csv`.
-- Event hub `AccessPanel` + scanner KPI «Entradas».
+- API: `GET /access/reports/filters` + `GET /access/reports/scans?format=csv|xlsx` (timestamp, direction, ticket_code, buyer, zone, device, OK/DENY, reason).
+- XLSX sin exceljs (`access-scan-xlsx.ts`); slugs `casa-del-terror` / `demo`.
+- Admin: `/access-control/reports` (PageHeader B/N/plata, filtros, CTA Descargar) + hub `/access-control`.
+- Nav: grupo Control de accesos (Escáner + Reportes); catálogo de ventas enlaza bitácora.
 
 ## A medias
-- Por mergear a main: ia-panels-hubs, platform-admin-panels, manager-ui-polish, nuevo-cliente-wizard, **access-analytics-reports**.
-- Skip WIP: event-personalize, surface-brand-hydrate.
-- Adam: MP tokens + webhook + smoke.
+- WIP paralelo en la misma rama: `/access/reports` (KPIs agregados promotor), `access-roles`, tweaks AccessPanel/AttendanceSection/scanner — no reescrito.
+- Jest no instalado en este worktree; tests unitarios del export quedan en árbol para cuando haya deps.
+- Merges main: platform-admin / manager-ui / nuevo-cliente / etc. siguen fuera.
 
 ## Siguiente
-1. Merge `cursor/access-analytics-reports` a main cuando toque.
-2. Merges restantes de paneles.
-3. Adam MP + recreate api.
+1. Smoke: escáner → TicketScan → Descargar CSV/XLSX en `/access-control/reports`.
+2. Coordinar merge con zonas/dispositivos/validaciones + informes promotor.
+3. Adam: MP / recreate api cuando toque.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME

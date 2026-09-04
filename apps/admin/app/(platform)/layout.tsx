@@ -28,6 +28,7 @@ import { usePrefetchNavigation } from '@/lib/prefetch';
 import { useVenues } from '@/lib/queries';
 import { useSession } from '@/lib/use-session';
 import { useSurfaceBrand } from '@/lib/surface-brand';
+import { ACCESS_OPS_NAV_IDS, canOperateAccess } from '@/lib/access-roles';
 import styles from './shell.module.scss';
 
 /* -------------------------------------------------------------------------- */
@@ -60,7 +61,19 @@ const NAV_GROUPS: readonly NavGroupDef[] = [
       { id: 'dashboard', href: '/dashboard', label: 'Inicio', icon: 'home', match: 'exact' },
       { id: 'events', href: '/events', label: 'Evento', icon: 'events', match: 'events' },
       { id: 'orders', href: '/orders', label: 'Órdenes', icon: 'orders' },
+    ],
+  },
+  {
+    id: 'access-control',
+    label: 'Control de accesos',
+    items: [
       { id: 'scanner', href: '/scanner', label: 'Escáner', icon: 'scanner' },
+      {
+        id: 'access-scan-reports',
+        href: '/access-control/reports',
+        label: 'Reportes',
+        icon: 'reports',
+      },
     ],
   },
   {
@@ -68,7 +81,13 @@ const NAV_GROUPS: readonly NavGroupDef[] = [
     label: 'Ventas y taquillas',
     items: [
       { id: 'channels', href: '/channels', label: 'Canales', icon: 'channels' },
-      { id: 'reports', href: '/reports', label: 'Reportes', icon: 'reports', match: 'reports' },
+      { id: 'reports', href: '/reports', label: 'Reportes de ventas', icon: 'reports', match: 'reports' },
+      {
+        id: 'access-reports',
+        href: '/access/reports',
+        label: 'Informes de acceso',
+        icon: 'analytics',
+      },
       { id: 'payouts', href: '/payouts', label: 'Liquidaciones', icon: 'payouts' },
     ],
   },
@@ -205,6 +224,7 @@ function AdminSidebar({
   onOpenShortcuts: () => void;
 }) {
   const brand = useSurfaceBrand();
+  const { role } = useSession();
   const { data: venues = [] } = useVenues();
   const [localCollapsed, setLocalCollapsed] = useState<ReadonlySet<string>>(() => {
     return new Set(
@@ -212,11 +232,23 @@ function AdminSidebar({
     );
   });
 
+  const visibleGroups = useMemo(() => {
+    const ops = canOperateAccess(role);
+    return NAV_GROUPS.map((group) => ({
+      ...group,
+      items: ops
+        ? group.items
+        : group.items.filter((item) => !ACCESS_OPS_NAV_IDS.has(item.id)),
+    })).filter((group) => group.items.length > 0);
+  }, [role]);
+
   const itemsByHref = useMemo(() => {
     const map = new Map<string, NavItemDef>();
-    for (const item of flattenNavItems()) map.set(item.href, item);
+    for (const group of visibleGroups) {
+      for (const item of group.items) map.set(item.href, item);
+    }
     return map;
-  }, []);
+  }, [visibleGroups]);
 
   const favoriteItems = useMemo(() => {
     return prefs.favorites
@@ -334,7 +366,7 @@ function AdminSidebar({
           </div>
         ) : null}
 
-        {NAV_GROUPS.map((group) => {
+        {visibleGroups.map((group) => {
           const collapsed = isGroupClosed(group.id);
 
           return (

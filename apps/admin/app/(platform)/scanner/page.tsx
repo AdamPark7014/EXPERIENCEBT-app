@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Badge,
   Button,
@@ -11,6 +12,7 @@ import {
   StatusDot,
 } from '@boletera/ui';
 import type { MetricsAlert } from '@boletera/shared';
+import { canOperateAccess } from '@/lib/access-roles';
 import {
   useAccessMetrics,
   useMetricsAlerts,
@@ -51,7 +53,16 @@ function alertToIncident(alert: MetricsAlert): Incident {
 }
 
 export default function ScannerPage() {
-  const { organizationId } = useSession();
+  const { organizationId, role, status } = useSession();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (status !== 'authenticated') return;
+    if (!canOperateAccess(role)) {
+      router.replace('/access/reports');
+    }
+  }, [role, router, status]);
+
   const [rangeKey, setRangeKey] = useState<RangeKey>('today');
   const [eventId, setEventId] = useState('');
   const [highVis, setHighVis] = useState(false);

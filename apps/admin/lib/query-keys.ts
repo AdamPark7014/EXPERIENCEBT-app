@@ -214,6 +214,8 @@ export const queryKeys = {
     all: scope('reports'),
     sales: () => scope('reports', 'sales'),
     zReports: (organizationId: string) => scope('reports', 'z', organizationId),
+    accessScanFilters: (organizationId: string) =>
+      scope('reports', 'access-scan-filters', organizationId),
   },
   organization: {
     all: scope('organization'),

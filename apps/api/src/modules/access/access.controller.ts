@@ -1,18 +1,41 @@
-import { Body, Controller, Get, Headers, Ip, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Ip,
+  Param,
+  Post,
+  Query,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SalesChannel } from '@prisma/client';
+import type { Response } from 'express';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { OrgAccessGuard } from '../auth/org-access.guard';
+import { Permissions } from '../auth/permissions.decorator';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { AccessScanReportService } from './access-scan-report.service';
 import { AccessService } from './access.service';
-import { ScanTicketDto, TicketIdParamDto } from './access.dto';
+import {
+  AccessScanFiltersQueryDto,
+  AccessScanReportQueryDto,
+  ScanTicketDto,
+  TicketIdParamDto,
+} from './access.dto';
 
 @ApiTags('Access')
 @Controller('access')
 export class AccessController {
-  constructor(private readonly access: AccessService) {}
+  constructor(
+    private readonly access: AccessService,
+    private readonly scanReports: AccessScanReportService,
+  ) {}
 
   @Post('scan')
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -49,5 +72,45 @@ export class AccessController {
   @ApiOperation({ summary: 'Entry QR of a ticket, for its holder or the venue staff of its org' })
   qr(@CurrentUser() user: AuthenticatedUser, @Param() params: TicketIdParamDto) {
     return this.access.getQrForTicket(params.id, { userId: user.sub, role: user.role });
+  }
+
+  @Get('reports/filters')
+  @UseGuards(JwtAuthGuard, RolesGuard, OrgAccessGuard)
+  @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN', 'VENUE_MANAGER', 'SCANNER')
+  @Permissions('analytics:read')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Events and zones for scan-report filter dropdowns' })
+  reportFilters(@Query() query: AccessScanFiltersQueryDto) {
+    return this.scanReports.getFilterOptions(query.organizationId);
+  }
+
+  @Get('reports/scans')
+  @UseGuards(JwtAuthGuard, RolesGuard, OrgAccessGuard)
+  @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN', 'VENUE_MANAGER')
+  @Permissions('analytics:read')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'Download TicketScan log as CSV or XLSX (timestamp, direction, ticket, buyer, zone, device, OK/DENY, reason)',
+  })
+  async exportScans(@Query() query: AccessScanReportQueryDto, @Res() res: Response) {
+    const format = query.format === 'xlsx' ? 'xlsx' : 'csv';
+    const result = await this.scanReports.exportScans({
+      organizationId: query.organizationId,
+      from: query.from ? new Date(query.from) : undefined,
+      to: query.to ? new Date(query.to) : undefined,
+      zoneId: query.zoneId,
+      direction: query.direction,
+      eventId: query.eventId,
+      format,
+    });
+
+    res.setHeader('Content-Type', result.contentType);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${result.filename}"`,
+    );
+    res.setHeader('X-Row-Count', String(result.rowCount));
+    res.send(result.body);
   }
 }

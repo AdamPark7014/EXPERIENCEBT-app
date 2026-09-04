@@ -22,8 +22,16 @@ export const REPORT_CATALOG: readonly ReportCatalogItem[] = [
     id: 'attendance',
     title: 'Asistencia y acceso',
     description: 'Entradas, salidas, dentro ahora y tráfico por zona.',
-    href: '#attendance',
+    href: '/access/reports',
     tone: 'success',
+    live: true,
+  },
+  {
+    id: 'scan-log',
+    title: 'Bitácora de escaneos',
+    description: 'CSV/XLSX de TicketScan con filtros (Control de accesos → Reportes).',
+    href: '/access-control/reports',
+    tone: 'info',
     live: true,
   },
   {

@@ -1,4 +1,5 @@
 import type { IconName } from './icons';
+import { ACCESS_OPS_NAV_IDS, canOperateAccess } from '@/lib/access-roles';
 
 export type NavItemId = string;
 
@@ -57,12 +58,26 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
         keywords: ['ventas', 'compras', 'boletos', 'reembolso'],
         match: 'prefix',
       },
+    ],
+  },
+  {
+    id: 'access-control',
+    label: 'Control de accesos',
+    items: [
       {
         id: 'scanner',
         href: '/scanner',
         label: 'Escáner',
         icon: 'scanner',
-        keywords: ['acceso', 'puerta', 'qr', 'check-in'],
+        keywords: ['acceso', 'puerta', 'qr', 'check-in', 'salida', 'entrada'],
+        match: 'prefix',
+      },
+      {
+        id: 'access-scan-reports',
+        href: '/access-control/reports',
+        label: 'Reportes',
+        icon: 'reports',
+        keywords: ['escaneos', 'csv', 'xlsx', 'bitácora', 'exportar', 'descargar', 'ticketscan'],
         match: 'prefix',
       },
     ],
@@ -82,10 +97,18 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
       {
         id: 'reports',
         href: '/reports',
-        label: 'Reportes',
+        label: 'Reportes de ventas',
         icon: 'reports',
         keywords: ['ventas', 'cortes', 'caja', 'taquilla', 'canal'],
         match: 'reports',
+      },
+      {
+        id: 'access-reports',
+        href: '/access/reports',
+        label: 'Informes de acceso',
+        icon: 'analytics',
+        keywords: ['acceso', 'entradas', 'salidas', 'dentro', 'csv', 'promotor'],
+        match: 'prefix',
       },
       {
         id: 'payouts',
@@ -162,6 +185,15 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
 
 export function flattenNavItems(): NavItemDef[] {
   return NAV_GROUPS.flatMap((group) => [...group.items]);
+}
+
+/** Filtra ítems de operación de acceso cuando el rol es solo informativo (PROMOTER). */
+export function navItemsForRole(
+  role: string | null | undefined,
+  items: readonly NavItemDef[],
+): NavItemDef[] {
+  if (canOperateAccess(role)) return [...items];
+  return items.filter((item) => !ACCESS_OPS_NAV_IDS.has(item.id));
 }
 
 export function isNavItemActive(pathname: string, item: NavItemDef): boolean {

@@ -11,6 +11,8 @@ import {
 import type { ChartSeries } from '@boletera/ui';
 import { formatNumber } from '@boletera/ui';
 import type { AccessAttendanceMetrics } from '@boletera/shared';
+import { canOperateAccess } from '@/lib/access-roles';
+import { useSession } from '@/lib/use-session';
 import { formatCount, formatDayShort, formatPercentPoints } from './format';
 import styles from './event-hub.module.scss';
 
@@ -20,7 +22,24 @@ type Props = {
   error: string | null;
 };
 
+function AccessEmptyAction({ showScanner }: { showScanner: boolean }) {
+  if (showScanner) {
+    return (
+      <Link href="/scanner" className={styles.inlineLink}>
+        Abrir escáner
+      </Link>
+    );
+  }
+  return (
+    <Link href="/access/reports" className={styles.inlineLink}>
+      Ver informes
+    </Link>
+  );
+}
+
 export function AccessPanel({ access, loading, error }: Props) {
+  const { role } = useSession();
+  const showScanner = canOperateAccess(role);
   const points = access?.checkInByHour.points ?? [];
   const series: ChartSeries[] =
     points.length > 0
@@ -111,14 +130,14 @@ export function AccessPanel({ access, loading, error }: Props) {
               ) : points.length === 0 ? (
                 <EmptyState
                   title="Sin accesos en el periodo"
-                  description="Abre el escáner y valida el primer QR en modo Entrada o Salida."
+                  description={
+                    showScanner
+                      ? 'Abre el escáner y valida el primer QR en modo Entrada o Salida.'
+                      : 'Cuando el personal interno registre accesos, la curva aparecerá aquí.'
+                  }
                   illustration="chart"
                   size="sm"
-                  action={
-                    <Link href="/scanner" className={styles.inlineLink}>
-                      Abrir escáner
-                    </Link>
-                  }
+                  action={<AccessEmptyAction showScanner={showScanner} />}
                 />
               ) : (
                 <AreaChart
@@ -139,26 +158,26 @@ export function AccessPanel({ access, loading, error }: Props) {
               {!hasScans ? (
                 <EmptyState
                   title="Sin tráfico aún"
-                  description="Escanea en el acceso para ver el desglose por zona."
+                  description={
+                    showScanner
+                      ? 'Escanea en el acceso para ver el desglose por zona.'
+                      : 'El desglose por zona aparece cuando hay escaneos del personal interno.'
+                  }
                   illustration="inbox"
                   size="sm"
-                  action={
-                    <Link href="/scanner" className={styles.inlineLink}>
-                      Abrir escáner
-                    </Link>
-                  }
+                  action={<AccessEmptyAction showScanner={showScanner} />}
                 />
               ) : namedZones.length === 0 ? (
                 <EmptyState
                   title="Sin zonas etiquetadas"
-                  description="Hay escaneos, pero sin zona asignada. Elige una zona en el escáner."
+                  description={
+                    showScanner
+                      ? 'Hay escaneos, pero sin zona asignada. Elige una zona en el escáner.'
+                      : 'Hay escaneos sin zona etiquetada. El personal de piso la asigna al escanear.'
+                  }
                   illustration="inbox"
                   size="sm"
-                  action={
-                    <Link href="/scanner" className={styles.inlineLink}>
-                      Abrir escáner
-                    </Link>
-                  }
+                  action={showScanner ? <AccessEmptyAction showScanner /> : undefined}
                 />
               ) : (
                 <div className={styles.tableWrap} role="region" aria-label="Zonas de acceso">

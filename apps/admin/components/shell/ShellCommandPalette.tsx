@@ -10,8 +10,9 @@ import type { EventRow } from '@/lib/platform-api';
 import { useVenues } from '@/lib/queries';
 import type { OrderRow } from '@/lib/queries/orders';
 import { useSession } from '@/lib/use-session';
+import { canOperateAccess } from '@/lib/access-roles';
 import { ShellIcon } from './icons';
-import { flattenNavItems } from './nav-config';
+import { flattenNavItems, navItemsForRole } from './nav-config';
 import { useTheme } from './use-theme';
 
 export type CommandPaletteMode = 'all' | 'shortcuts';
@@ -30,9 +31,10 @@ function ShellCommandPaletteComponent({
   onToggleCompact,
 }: ShellCommandPaletteProps) {
   const router = useRouter();
-  const { signOut, revokeAll } = useSession();
+  const { signOut, revokeAll, role } = useSession();
   const { cycle, setPreference } = useTheme();
   const { data: venues = [] } = useVenues();
+  const ops = canOperateAccess(role);
 
   const eventsQuery = useQuery({
     queryKey: queryKeys.events.list({}),
@@ -96,15 +98,17 @@ function ShellCommandPaletteComponent({
       return shortcutHelp;
     }
 
-    const navActions: CommandAction[] = flattenNavItems().map((item) => ({
-      id: `nav-${item.id}`,
-      label: item.label,
-      description: item.href,
-      group: 'Navegación',
-      keywords: item.keywords,
-      icon: <ShellIcon name={item.icon} size={16} />,
-      onSelect: go(item.href),
-    }));
+    const navActions: CommandAction[] = navItemsForRole(role, flattenNavItems()).map(
+      (item) => ({
+        id: `nav-${item.id}`,
+        label: item.label,
+        description: item.href,
+        group: 'Navegación',
+        keywords: item.keywords,
+        icon: <ShellIcon name={item.icon} size={16} />,
+        onSelect: go(item.href),
+      }),
+    );
 
     const actionItems: CommandAction[] = [
       {
@@ -115,13 +119,25 @@ function ShellCommandPaletteComponent({
         icon: <ShellIcon name="orders" size={16} />,
         onSelect: go('/orders'),
       },
+      ...(ops
+        ? [
+            {
+              id: 'action-scanner',
+              label: 'Abrir escáner',
+              group: 'Acciones',
+              keywords: ['check-in', 'entrada'],
+              icon: <ShellIcon name="scanner" size={16} />,
+              onSelect: go('/scanner'),
+            } satisfies CommandAction,
+          ]
+        : []),
       {
-        id: 'action-scanner',
-        label: 'Abrir escáner',
+        id: 'action-access-reports',
+        label: 'Informes de acceso',
         group: 'Acciones',
-        keywords: ['check-in', 'entrada'],
-        icon: <ShellIcon name="scanner" size={16} />,
-        onSelect: go('/scanner'),
+        keywords: ['entradas', 'salidas', 'dentro', 'csv'],
+        icon: <ShellIcon name="analytics" size={16} />,
+        onSelect: go('/access/reports'),
       },
       {
         id: 'action-reports',

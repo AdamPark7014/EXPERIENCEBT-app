@@ -6,7 +6,9 @@ import { DataTable, type DataTableColumn } from '@boletera/ui/src/components/Dat
 import { KpiCard } from '@boletera/ui/src/components/KpiCard';
 import { Section } from '@boletera/ui/src/components/Section';
 import { QueryError, QueryLoading } from '@/components/QueryStates';
+import { canOperateAccess } from '@/lib/access-roles';
 import { useAccessMetrics } from '@/lib/queries/metrics';
+import { useSession } from '@/lib/use-session';
 import { downloadBlob, toCsv } from './_lib/download';
 import { formatCount, formatPercent, tenantExportFilename } from './_lib/format';
 import type { MetricsRangeKey } from './_lib/types';
@@ -28,7 +30,7 @@ type Props = {
   brandId: string;
 };
 
-function scannerEmpty(title: string, description: string) {
+function emptyAttendance(title: string, description: string, showScanner: boolean) {
   return (
     <EmptyState
       size="sm"
@@ -37,15 +39,23 @@ function scannerEmpty(title: string, description: string) {
       title={title}
       description={description}
       action={
-        <Link href="/scanner" className={styles.scannerCta}>
-          Abrir escáner
-        </Link>
+        showScanner ? (
+          <Link href="/scanner" className={styles.scannerCta}>
+            Abrir escáner
+          </Link>
+        ) : (
+          <Link href="/access/reports" className={styles.scannerCta}>
+            Ver informes de acceso
+          </Link>
+        )
       }
     />
   );
 }
 
 export function AttendanceSection({ rangeKey, rangeIso, organizationId, brandId }: Props) {
+  const { role } = useSession();
+  const showScanner = canOperateAccess(role);
   const access = useAccessMetrics({
     organizationId: organizationId ?? undefined,
     from: rangeIso.from,
@@ -164,9 +174,12 @@ export function AttendanceSection({ rangeKey, rangeIso, organizationId, brandId 
           </div>
 
           {!hasScans ? (
-            scannerEmpty(
+            emptyAttendance(
               'Sin entradas ni salidas en el periodo',
-              'Abre el escáner, elige Entrada o Salida y valida el primer QR. Aquí verás conteos claros in/out.',
+              showScanner
+                ? 'Abre el escáner, elige Entrada o Salida y valida el primer QR. Aquí verás conteos claros in/out.'
+                : 'Cuando el personal interno registre accesos, aquí verás entradas, salidas y presencia.',
+              showScanner,
             )
           ) : showZones ? (
             <DataTable
@@ -179,8 +192,10 @@ export function AttendanceSection({ rangeKey, rangeIso, organizationId, brandId 
           ) : (
             <p className={styles.muted}>
               Hay {formatCount(data.entries)} entradas y {formatCount(data.exits)} salidas, pero
-              aún no hay zonas de acceso etiquetadas. Asigna una zona en el escáner para ver el
-              desglose.
+              aún no hay zonas de acceso etiquetadas.
+              {showScanner
+                ? ' Asigna una zona en el escáner para ver el desglose.'
+                : ' El personal de piso etiqueta la zona al escanear.'}
             </p>
           )}
         </>

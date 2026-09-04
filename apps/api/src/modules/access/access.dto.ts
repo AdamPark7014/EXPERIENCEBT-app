@@ -1,7 +1,16 @@
 import { ApiPropertyOptional, ApiProperty } from '@nestjs/swagger';
 import { SalesChannel } from '@prisma/client';
 import { Transform } from 'class-transformer';
-import { IsEnum, IsOptional, IsString, MaxLength, MinLength, ValidateIf } from 'class-validator';
+import {
+  IsDateString,
+  IsEnum,
+  IsIn,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
 
 const upperCase = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim().toUpperCase() : value;
@@ -65,4 +74,56 @@ export class TicketIdParamDto {
   @MinLength(1)
   @MaxLength(64)
   id!: string;
+}
+
+export class AccessScanReportQueryDto {
+  @ApiProperty({ description: 'Organization that owns the events / TicketScan rows.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  organizationId!: string;
+
+  @ApiPropertyOptional({ description: 'ISO-8601 inclusive start of range.' })
+  @IsOptional()
+  @IsDateString()
+  from?: string;
+
+  @ApiPropertyOptional({ description: 'ISO-8601 exclusive end of range.' })
+  @IsOptional()
+  @IsDateString()
+  to?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by AccessZone id.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  zoneId?: string;
+
+  @ApiPropertyOptional({ enum: ['ENTRY', 'EXIT'] })
+  @IsOptional()
+  @Transform(upperCase)
+  @IsIn(['ENTRY', 'EXIT'])
+  direction?: 'ENTRY' | 'EXIT';
+
+  @ApiPropertyOptional({ description: 'Filter by Event id.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  eventId?: string;
+
+  @ApiPropertyOptional({ enum: ['csv', 'xlsx'], default: 'csv' })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
+  @IsIn(['csv', 'xlsx'])
+  format?: 'csv' | 'xlsx';
+}
+
+export class AccessScanFiltersQueryDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  organizationId!: string;
 }
