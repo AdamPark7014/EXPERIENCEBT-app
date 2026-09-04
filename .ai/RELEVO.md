@@ -2,45 +2,23 @@
 
 - **Último turno:** cursor
 - **Fecha:** 2026-09-04
-<<<<<<< HEAD
-- **Rama:** main (merge event-personalize)
+- **Rama:** main
 
 ## 3 líneas
-Merges fuertes casi listos. event-personalize (TenantTheme ultra-fields) en main; falta surface-brand-hydrate.
+Merges fuertes de cursor/* en main terminados (MP + tokens + panels + wizard + personalize + hydrate). Adam: MP tokens + webhook + smoke; no DNS cutover.
 
 ## Hecho
-- MP, buyer-ff6a13, deploy, ia-panels, platform-admin, manager-ui, nuevo-cliente, event-personalize.
-- Wizard + RESERVED_SLUGS + heroMode/eventTemplate + B/N/plata experiencebt default.
+- Merged: mp-checkout, buyer-ff6a13, deploy-iter, ia-panels-hubs, platform-admin-panels, manager-ui-polish, nuevo-cliente-wizard, event-personalize, surface-brand-hydrate.
+- B/N/plata `experiencebt` default; PLATFORM_NAV vs MANAGER_NAV; wizard + RESERVED_SLUGS; TenantTheme ultra-fields; hydrate GET `/tenant/current`.
+- Hosts README `.com.mx` + admin-preview. Access scan auth también entró vía WIP paralelo.
 
 ## A medias
-- Por mergear: surface-brand-hydrate.
-- Adam: MP tokens + webhook + smoke.
+- Adam: MP_ACCESS_TOKEN + webhook secret + smoke checkout terror.
+- Rebuild/recreate api cuando Adam diga (deploy iterate scripts ya en main).
 
 ## Siguiente
-1. Merge surface-brand-hydrate.
-2. Adam MP + recreate api.
-=======
-- **Rama:** cursor/surface-brand-hydrate
-- **Worktree:** `C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app-surface-brand-hydrate`
-
-## 3 líneas
-Hydrate surface brand desde `GET /tenant/current`: shared helpers + admin/taquilla `useSurfaceBrand` cableados; storefront `apps/web/lib/surface-brand.ts` listo pero aún no consumido por SiteHeader/layout. Base = nuevo-cliente-wizard. Sin DNS cutover.
-
-## Hecho
-- Shared: `themeBrandInputFromTenantCurrent`, `resolveSurfaceBrandFromTenantCurrent`, `fetchTenantCurrentBrandPayload`, `hydrateSurfaceBrandFromTenantApi`.
-- Admin + taquilla: Host slug presets → hydrate API con `x-forwarded-host`.
-- Web: hook `apps/web/lib/surface-brand.ts` (orphan hasta cablear layout/header).
-
-## A medias / falta
-- Cablear web SiteHeader/layout a `useSurfaceBrand` (hoy sigue `event.brand` de catalog).
-- Migración TenantTheme no aplicada en Hetzner.
-- Apex/`admin.` corporativo, MP, dump DO — **no cutover**.
-
-## Siguiente
-1. Wire web chrome al hook (client header / data-brand).
-2. Smoke manager.terror + taquilla tras migrate+API con theme row.
-3. Merge con event-personalize / nuevo-cliente cuando Adam coordine.
->>>>>>> cursor/surface-brand-hydrate
+1. Adam MP + smoke.
+2. Recreate api / frontends según checklist DEPLOY-ITERATE.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
