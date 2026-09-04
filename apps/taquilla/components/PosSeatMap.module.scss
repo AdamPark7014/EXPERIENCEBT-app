@@ -9,9 +9,9 @@
   padding: 0.55rem 0.75rem;
   font-size: 0.75rem;
   font-weight: 600;
-  color: rgba(255, 106, 19, 0.22);
-  background: rgba(255, 106, 19, 0.18);
-  border: 1px solid rgba(255, 106, 19, 0.45);
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.18);
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
   border-radius: 8px;
 }
 
@@ -23,7 +23,7 @@
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 214, 170, 0.12);
+  border: 1px solid rgba(var(--border-warm-rgb), 0.12);
   border-radius: 8px;
 }
 
@@ -46,7 +46,7 @@
   em {
     font-style: normal;
     font-weight: 700;
-    color: #f5efe6;
+    color: var(--text);
   }
 }
 
@@ -76,9 +76,9 @@
 }
 
 .levelActive {
-  background: rgba(255, 106, 19, 0.22);
-  border-color: rgba(255, 106, 19, 0.55);
-  color: rgba(255, 106, 19, 0.22);
+  background: rgba(var(--accent-rgb), 0.22);
+  border-color: rgba(var(--accent-rgb), 0.55);
+  color: var(--accent);
 }
 
 .viewHeatBar {
@@ -102,7 +102,7 @@
   gap: 0.25rem;
   font-size: 0.7rem;
   font-weight: 600;
-  color: #f5efe6;
+  color: var(--text);
 
   input {
     width: 100%;
@@ -131,7 +131,7 @@
 }
 
 .dotAvailable {
-  background: #f0e9dd;
+  background: var(--cream);
 }
 .dotHeld {
   background: var(--accent);
@@ -140,7 +140,7 @@
   background: #525252;
 }
 .dotSelected {
-  background: #f5efe6;
+  background: var(--text);
   box-shadow: 0 0 0 2px rgba(250, 250, 250, 0.25);
 }
 
@@ -201,9 +201,9 @@
   cursor: pointer;
 
   &:focus-visible {
-    outline: 2px solid #f5efe6;
+    outline: 2px solid var(--text);
     outline-offset: 2px;
-    color: #f5efe6;
+    color: var(--text);
     font-size: 0.65rem;
     font-weight: 700;
     width: auto;
@@ -235,7 +235,7 @@
 
 .stageRect {
   fill: #1a1216;
-  stroke: rgba(255, 106, 19, 0.45);
+  stroke: rgba(var(--accent-rgb), 0.45);
   stroke-width: 1;
 }
 
@@ -322,7 +322,7 @@
 }
 
 .swatchBottleneck {
-  background: rgba(251, 146, 60, 0.95);
+  background: rgba(var(--accent-rgb), 0.95);
 }
 
 .empty {

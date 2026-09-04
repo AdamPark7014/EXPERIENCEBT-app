@@ -1,6 +1,7 @@
 :root {
   --bg: #0b0709;
   --bg-deep: #070405;
+  --bg-mid: #0f0b0d;
   --surface: #141013;
   --surface-2: #1c1417;
   --border: rgba(255, 214, 170, 0.12);
@@ -10,6 +11,14 @@
   --muted-2: #8a7f74;
   --accent: #ff6a13;
   --accent-fg: #1a0d05;
+  --accent-rgb: 255, 106, 19;
+  --border-warm-rgb: 255, 214, 170;
+  --warn-amber-rgb: 245, 158, 11;
+  --cream: #f0e9dd;
+  --cream-2: #e8ddd0;
+  --cream-3: #d5c8b8;
+  --ink-on-cream: #141013;
+  --ink-on-cream-muted: #6e6359;
   --success: #4ade80;
   --success-bg: rgba(74, 222, 128, 0.1);
   --success-border: rgba(74, 222, 128, 0.28);
@@ -19,6 +28,14 @@
   --danger: #f87171;
   --danger-bg: rgba(248, 113, 113, 0.1);
   --danger-border: rgba(248, 113, 113, 0.28);
+  --banner-offline-bg: #422006;
+  --banner-degraded-bg: #3a2a0a;
+  --banner-pending-bg: #3f1212;
+  --banner-fg: #fffbeb;
+  --banner-cta: #fbbf24;
+  --banner-cta-fg: #1c1917;
+  --seat-held: #d4a017;
+  --cta-gradient: linear-gradient(180deg, #f0e9dd 0%, #d5c8b8 100%);
   --radius: 10px;
   --radius-sm: 8px;
 }
@@ -50,6 +67,7 @@ select {
 html[data-brand='terror'] {
   --bg: #050505;
   --bg-deep: #000000;
+  --bg-mid: #0a0a0a;
   --surface: #0a0a0a;
   --surface-2: #141414;
   --border: rgba(192, 192, 192, 0.16);
@@ -59,9 +77,25 @@ html[data-brand='terror'] {
   --muted-2: #71717a;
   --accent: #c0c0c0;
   --accent-fg: #0a0a0a;
+  --accent-rgb: 192, 192, 192;
+  --border-warm-rgb: 192, 192, 192;
+  --warn-amber-rgb: 228, 228, 231;
+  --cream: #e4e4e7;
+  --cream-2: #d4d4d8;
+  --cream-3: #a1a1aa;
+  --ink-on-cream: #0a0a0a;
+  --ink-on-cream-muted: #52525b;
   --warn: #e4e4e7;
   --warn-bg: rgba(228, 228, 231, 0.08);
   --warn-border: rgba(228, 228, 231, 0.22);
+  --banner-offline-bg: #1a1a1a;
+  --banner-degraded-bg: #141414;
+  --banner-pending-bg: #2a1212;
+  --banner-fg: #f4f4f5;
+  --banner-cta: #c0c0c0;
+  --banner-cta-fg: #0a0a0a;
+  --seat-held: #a1a1aa;
+  --cta-gradient: linear-gradient(180deg, #e4e4e7 0%, #a1a1aa 100%);
 }
 
 html[data-brand='terror'] :focus-visible {

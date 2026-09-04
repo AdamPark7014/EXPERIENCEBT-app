@@ -555,7 +555,7 @@ export default function TaquillaHome() {
                 : 'Sin venta reciente'}
             </span>
           </button>
-          <Link href="/corte" className={styles.actionCard}>
+          <Link href="/corte" className={`${styles.actionCard} ${styles.corte}`}>
             <span className={styles.actionKey}>F12</span>
             <strong>Corte de caja</strong>
             <span>

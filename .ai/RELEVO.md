@@ -1,31 +1,27 @@
 # RELEVO
 
 - **Último turno:** cursor
-- **Fecha:** 2026-09-03
-- **Rama:** main
+- **Fecha:** 2026-09-04
+- **Rama:** cursor/taquilla-terror-ux
 
 ## 3 líneas
-Manager + taquilla + storefront ya con `data-brand=terror`, copy Casa del Terror y tokens B/N/plata (sin calabaza/naranja en chrome). Certs LE prod YR1/YR2. Falta apex corporativo, `admin.` plataforma, MP y dump DO.
+Taquilla: tokens B/N/plata ampliados (`--accent-rgb`, cream/CTA/banner/seat-held) + hex Pumpkin remapeados a vars. CTAs POS (Cobrar, Cambio, Corte, Buscar, Willcall) con jerarquía más clara. Pumpkin sigue en `:root` cuando `data-brand != terror`. Sin deploy / DNS.
 
 ## Hecho
-- Admin: `html[data-brand=terror]` remapea `--bl-*` / shell a plata; LogoMark sin PumpkinMark; sidebar marca = Casa del Terror.
-- Taquilla: `--accent`/`--warn` plata; hex naranja/oro en venta/corte/buscar → `var(--warn)` / `var(--muted)`.
-- Imágenes `pumpkin-admin` + `pumpkin-taquilla` rebuild + load en Hetzner; containers recreados (healthy).
-- Smoke: login manager/taquilla `data-brand=terror`, título Casa del Terror, 0× “Pumpkin Zone”; openssl YR1/YR2.
-- `push-images-to-hetzner.ps1`: documentado pasar imágenes como lista comma (evitar que el 2º item robe `-SshKey`).
+- `globals.scss`: tokens nuevos + override terror (plata/noir) sin romper defaults Pumpkin.
+- SCSS venta/corte/buscar/willcall/home/PosShell/OfflineBanner/etc.: hex naranja/crema/ámbar → `var(...)` / `rgba(var(--*-rgb), …)`.
+- UX: Cobrar/sticky = `--accent`; Cambio más legible; Corte home con clase `.corte`; closeBtn/modeActive con CTA accent; willcall primary usa `--accent-fg`.
+- PosSeatMap: held/premium/stairs leen `--seat-held` / `--accent-rgb`.
 
 ## A medias / falta vs pedido original
-- Apex corporativo EXPERIENCEBT (negro/plata) — sigue Flask en DO. **No cutover.**
-- `admin.` panel plataforma — sigue DO.
-- Mercado Pago / venta real.
-- Dump gafetes DO (sin llave SSH DO).
-- Rebuild API limpia (quitar overlay `entrypoint-clean.sh` en VPS).
-- Rotar credenciales seed (`admin@terror…` / `Terror.2026`).
+- Apex corporativo / `admin.` / MP / dump DO / rebuild API limpia / rotar seed — sin cambio este turno.
+- Deploy taquilla a Hetzner **no** hecho (solo rama worktree).
+- Seat-map heat/egress pink/green y comentarios/SW cache `pumpkin-*` quedan (no chrome de marca).
 
 ## Siguiente
-1. Adam: hard refresh (Ctrl+Shift+R) en manager + taquilla; si queda naranja, captura de pantalla de esa vista.
-2. MP + rotar passwords.
-3. Corporativo / `admin.` solo cuando Adam pida cutover.
+1. Adam: review visual en worktree o merge → rebuild `pumpkin-taquilla` + load Hetzner.
+2. Hard refresh taquilla.terror…; si queda naranja, captura.
+3. MP + rotar passwords cuando Adam pida.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME

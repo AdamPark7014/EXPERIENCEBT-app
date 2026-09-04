@@ -59,7 +59,7 @@
   border: 1px solid var(--border-strong);
 
   &:hover {
-    background: rgba(255, 214, 170, 0.12);
+    background: rgba(var(--border-warm-rgb), 0.12);
   }
 }
 
@@ -69,7 +69,7 @@
   border: 1px solid var(--accent);
 
   &:hover {
-    background: #e8ddd0;
+    background: var(--cream-2);
   }
 }
 
