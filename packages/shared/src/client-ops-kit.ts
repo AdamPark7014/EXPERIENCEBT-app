@@ -7,13 +7,6 @@ import { eventHostnames } from './host-routing';
 
 export const DEFAULT_PLATFORM_EVENT_ROOT = 'experiencebt.com.mx';
 
-/** Corporate B/N/plata defaults (customizable in the wizard). */
-export const DEFAULT_CLIENT_BRAND = {
-  primaryColor: '#0a0a0a',
-  secondaryColor: '#f5f5f5',
-  accentColor: '#c0c0c0',
-} as const;
-
 export type ClientOpsKitInput = {
   slug: string;
   root?: string;
