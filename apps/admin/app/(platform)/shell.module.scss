@@ -20,7 +20,8 @@
   --shell-focus: var(--bl-focus-ring, #ff6a13);
 }
 
-:global(html[data-brand='terror']) .shell {
+:global(html[data-brand='terror']) .shell,
+:global(html[data-brand='experiencebt']) .shell {
   --shell-logo-ink: #0a0a0a;
   --shell-sidebar-bg: #0a0a0a;
   --shell-sidebar-text: rgba(244, 244, 245, 0.92);

@@ -15,6 +15,10 @@ const body = Space_Grotesk({ subsets: ['latin'], variable: '--font-body' });
 async function brandFromRequest() {
   const h = await headers();
   const host = h.get('x-forwarded-host') ?? h.get('host');
+  const surface = h.get('x-ebt-surface');
+  if (surface === 'platform_admin') {
+    return resolveSurfaceBrandFromHost(host ?? 'admin-preview.experiencebt.com.mx');
+  }
   const tenant = h.get('x-ebt-tenant');
   if (tenant) return resolveSurfaceBrand(tenant);
   return resolveSurfaceBrandFromHost(host);

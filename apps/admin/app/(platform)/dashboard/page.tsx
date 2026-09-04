@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useAdminSurface } from '@/lib/admin-surface';
 import { RealtimeDashboardPanel } from '@/components/RealtimeDashboardPanel';
 import { ActivityPanel } from './_components/ActivityPanel';
 import { AlertsPanel } from './_components/AlertsPanel';
@@ -12,12 +13,13 @@ import { PacePanel } from './_components/PacePanel';
 import { Panel } from './_components/Panel';
 import { ProjectionStrip } from './_components/ProjectionStrip';
 import { SeriesPanel } from './_components/SeriesPanel';
+import { PlatformHome } from './PlatformHome';
 import { useDashboardData } from './_lib/use-dashboard-data';
 import type { DashboardMetric } from './_lib/derive';
 import { buildDashboardRange, type DashboardRangeKey } from './range';
 import styles from './dashboard.module.scss';
 
-export default function DashboardPage() {
+function ManagerDashboard() {
   const [rangeKey, setRangeKey] = useState<DashboardRangeKey>('7d');
   const [metric, setMetric] = useState<DashboardMetric>('revenue');
   const range = useMemo(() => buildDashboardRange(rangeKey), [rangeKey]);
@@ -97,4 +99,10 @@ export default function DashboardPage() {
       </div>
     </div>
   );
+}
+
+export default function DashboardPage() {
+  const { mode } = useAdminSurface();
+  if (mode === 'platform') return <PlatformHome />;
+  return <ManagerDashboard />;
 }

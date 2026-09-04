@@ -9,6 +9,7 @@ import { queryKeys } from '@/lib/query-keys';
 import type { EventRow } from '@/lib/platform-api';
 import { useVenues } from '@/lib/queries';
 import type { OrderRow } from '@/lib/queries/orders';
+import { useAdminSurface } from '@/lib/admin-surface';
 import { useSession } from '@/lib/use-session';
 import { ShellIcon } from './icons';
 import { flattenNavItems } from './nav-config';
@@ -32,6 +33,7 @@ function ShellCommandPaletteComponent({
   const router = useRouter();
   const { signOut, revokeAll } = useSession();
   const { cycle, setPreference } = useTheme();
+  const { mode: surfaceMode } = useAdminSurface();
   const { data: venues = [] } = useVenues();
 
   const eventsQuery = useQuery({
@@ -96,7 +98,7 @@ function ShellCommandPaletteComponent({
       return shortcutHelp;
     }
 
-    const navActions: CommandAction[] = flattenNavItems().map((item) => ({
+    const navActions: CommandAction[] = flattenNavItems(surfaceMode).map((item) => ({
       id: `nav-${item.id}`,
       label: item.label,
       description: item.href,
@@ -245,6 +247,7 @@ function ShellCommandPaletteComponent({
     router,
     setPreference,
     signOut,
+    surfaceMode,
     venues,
   ]);
 

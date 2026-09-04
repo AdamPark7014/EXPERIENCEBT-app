@@ -3,12 +3,13 @@
 import Link from 'next/link';
 import { memo, useMemo } from 'react';
 import { Tooltip } from '@boletera/ui';
+import { useAdminSurface } from '@/lib/admin-surface';
 import { useVenues } from '@/lib/queries';
 import { useSurfaceBrand } from '@/lib/surface-brand';
 import { LogoMark, ShellIcon } from './icons';
 import {
-  NAV_GROUPS,
   flattenNavItems,
+  getNavGroups,
   isNavItemActive,
   type NavItemDef,
 } from './nav-config';
@@ -101,12 +102,14 @@ function ShellSidebarComponent({
   onOpenShortcuts,
 }: ShellSidebarProps) {
   const brand = useSurfaceBrand();
+  const { mode: surfaceMode } = useAdminSurface();
+  const navGroups = useMemo(() => getNavGroups(surfaceMode), [surfaceMode]);
   const { data: venues = [] } = useVenues();
   const itemsByHref = useMemo(() => {
     const map = new Map<string, NavItemDef>();
-    for (const item of flattenNavItems()) map.set(item.href, item);
+    for (const item of flattenNavItems(surfaceMode)) map.set(item.href, item);
     return map;
-  }, []);
+  }, [surfaceMode]);
 
   const favoriteItems = useMemo(() => {
     return prefs.favorites
@@ -202,7 +205,7 @@ function ShellSidebarComponent({
           </div>
         ) : null}
 
-        {NAV_GROUPS.map((group) => {
+        {navGroups.map((group) => {
           const collapsed = prefs.isGroupCollapsed(group.id);
           return (
             <div key={group.id} className={styles.navGroup}>

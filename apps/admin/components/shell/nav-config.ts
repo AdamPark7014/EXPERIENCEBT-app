@@ -1,4 +1,5 @@
 import type { IconName } from './icons';
+import type { AdminSurfaceMode } from '@/lib/admin-surface';
 
 export type NavItemId = string;
 
@@ -22,13 +23,10 @@ export type NavGroupDef = {
 };
 
 /**
- * Catálogo de navegación de Pumpkin Zone.
- *
- * Evento único, admisión general, un solo precio: fuera mapas, series,
- * reventa, membresías, CRM, pricing dinámico y demás módulos de plataforma.
- * Queda lo que la operación usa: vender, cobrar, escanear, reportar.
+ * Organizer surface (`manager.{evento}.`) — operación de un solo cliente/evento.
+ * No incluye subdivisiones de plataforma (clientes globales, tenants, dominios…).
  */
-export const NAV_GROUPS: readonly NavGroupDef[] = [
+export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
   {
     id: 'operation',
     label: 'Operación',
@@ -46,7 +44,7 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/events',
         label: 'Evento',
         icon: 'events',
-        keywords: ['pumpkin zone', 'fechas', 'boletos', 'inventario'],
+        keywords: ['fechas', 'boletos', 'inventario'],
         match: 'events',
       },
       {
@@ -133,14 +131,6 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
     defaultCollapsed: true,
     items: [
       {
-        id: 'clients',
-        href: '/clients',
-        label: 'Clientes',
-        icon: 'building',
-        keywords: ['organizaciones', 'tenants', 'hosts', 'plataforma'],
-        match: 'prefix',
-      },
-      {
         id: 'branding',
         href: '/settings/branding',
         label: 'Marca',
@@ -160,8 +150,160 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
   },
 ];
 
-export function flattenNavItems(): NavItemDef[] {
-  return NAV_GROUPS.flatMap((group) => [...group.items]);
+/**
+ * Platform ops (`admin.` / `admin-preview.`) — todos los clientes ExperienceBT.
+ * Subdivisions: clientes, tenants, temas, dominios, facturación, equipo, auditoría.
+ */
+export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
+  {
+    id: 'platform',
+    label: 'Plataforma',
+    items: [
+      {
+        id: 'dashboard',
+        href: '/dashboard',
+        label: 'Inicio',
+        icon: 'home',
+        keywords: ['ops', 'resumen', 'plataforma'],
+        match: 'exact',
+      },
+      {
+        id: 'clients',
+        href: '/clients',
+        label: 'Clientes',
+        icon: 'building',
+        keywords: ['organizaciones', 'promoters', 'alta'],
+        match: 'prefix',
+      },
+      {
+        id: 'tenants',
+        href: '/tenants',
+        label: 'Tenants',
+        icon: 'platform',
+        keywords: ['subdomain', 'slug', 'tenant'],
+        match: 'prefix',
+      },
+      {
+        id: 'themes',
+        href: '/themes',
+        label: 'Temas',
+        icon: 'branding',
+        keywords: ['colores', 'logo', 'tenanttheme'],
+        match: 'prefix',
+      },
+      {
+        id: 'domains',
+        href: '/domains',
+        label: 'Dominios',
+        icon: 'external',
+        keywords: ['hosts', 'dns', 'storefront', 'manager', 'taquilla'],
+        match: 'prefix',
+      },
+    ],
+  },
+  {
+    id: 'cross',
+    label: 'Operación cross-cliente',
+    defaultCollapsed: true,
+    items: [
+      {
+        id: 'events',
+        href: '/events',
+        label: 'Eventos',
+        icon: 'events',
+        keywords: ['todos', 'slots', 'series'],
+        match: 'events',
+      },
+      {
+        id: 'orders',
+        href: '/orders',
+        label: 'Órdenes',
+        icon: 'orders',
+        keywords: ['ventas', 'global'],
+        match: 'prefix',
+      },
+      {
+        id: 'payouts',
+        href: '/payouts',
+        label: 'Liquidaciones',
+        icon: 'payouts',
+        keywords: ['settlement', 'promotor'],
+        match: 'prefix',
+      },
+      {
+        id: 'reports',
+        href: '/reports',
+        label: 'Reportes',
+        icon: 'reports',
+        keywords: ['analytics', 'cortes'],
+        match: 'reports',
+      },
+    ],
+  },
+  {
+    id: 'governance',
+    label: 'Gobierno',
+    items: [
+      {
+        id: 'team',
+        href: '/team',
+        label: 'Equipo',
+        icon: 'team',
+        keywords: ['ops', 'operadores', 'staff plataforma'],
+        match: 'prefix',
+      },
+      {
+        id: 'billing',
+        href: '/billing',
+        label: 'Facturación',
+        icon: 'billing',
+        keywords: ['saas', 'planes', 'cfdi', 'cargo'],
+        match: 'prefix',
+      },
+      {
+        id: 'audit',
+        href: '/audit',
+        label: 'Auditoría',
+        icon: 'audit',
+        keywords: ['bitácora', 'compliance'],
+        match: 'prefix',
+      },
+    ],
+  },
+  {
+    id: 'settings',
+    label: 'Configuración',
+    defaultCollapsed: true,
+    items: [
+      {
+        id: 'payments',
+        href: '/settings/payments',
+        label: 'Pagos',
+        icon: 'payments',
+        keywords: ['mercado pago', 'pasarela'],
+        match: 'prefix',
+      },
+      {
+        id: 'organization',
+        href: '/settings/organization',
+        label: 'Org activa',
+        icon: 'user',
+        keywords: ['contexto', 'sesión'],
+        match: 'prefix',
+      },
+    ],
+  },
+];
+
+/** @deprecated Prefer getNavGroups(mode). Defaults to manager for back-compat. */
+export const NAV_GROUPS: readonly NavGroupDef[] = MANAGER_NAV_GROUPS;
+
+export function getNavGroups(mode: AdminSurfaceMode): readonly NavGroupDef[] {
+  return mode === 'platform' ? PLATFORM_NAV_GROUPS : MANAGER_NAV_GROUPS;
+}
+
+export function flattenNavItems(mode: AdminSurfaceMode = 'manager'): NavItemDef[] {
+  return getNavGroups(mode).flatMap((group) => [...group.items]);
 }
 
 export function isNavItemActive(pathname: string, item: NavItemDef): boolean {

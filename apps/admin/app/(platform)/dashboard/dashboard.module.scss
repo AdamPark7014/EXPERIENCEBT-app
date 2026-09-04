@@ -99,7 +99,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-:global(html[data-brand='terror']) .wrap {
+:global(html[data-brand='terror']) .wrap,
+:global(html[data-brand='experiencebt']) .wrap {
   --bl-accent: #525252;
   --bl-accent-hover: #3f3f46;
   --bl-accent-active: #27272a;

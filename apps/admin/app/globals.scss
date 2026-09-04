@@ -44,6 +44,51 @@ button {
   }
 }
 
+/* ExperienceBT platform ops — negro / blanco / plata (no Pumpkin orange, no event theme) */
+html[data-brand='experiencebt'] {
+  --sidebar: #0a0a0a;
+  --bg: #f4f4f5;
+  --surface: #ffffff;
+  --border: #d4d4d8;
+  --text: #0a0a0a;
+  --muted: #71717a;
+  --accent: #525252;
+
+  --bl-accent: #525252;
+  --bl-accent-hover: #3f3f46;
+  --bl-accent-active: #27272a;
+  --bl-accent-subtle: #f4f4f5;
+  --bl-accent-border: #d4d4d8;
+  --bl-accent-text: #3f3f46;
+  --bl-on-accent: #fafafa;
+  --bl-focus-ring: #a1a1aa;
+
+  --shell-accent: #71717a;
+  --shell-accent-soft: rgba(113, 113, 122, 0.14);
+  --shell-focus: #a1a1aa;
+
+  :focus-visible {
+    outline-color: #a1a1aa;
+  }
+}
+
+html[data-brand='experiencebt'][data-theme='dark'] {
+  --bg: #050505;
+  --surface: #111111;
+  --border: #27272a;
+  --text: #f4f4f5;
+  --muted: #a1a1aa;
+  --accent: #c0c0c0;
+
+  --bl-accent: #c0c0c0;
+  --bl-accent-hover: #e4e4e7;
+  --bl-accent-active: #a1a1aa;
+  --bl-accent-subtle: #18181b;
+  --bl-accent-border: #3f3f46;
+  --bl-accent-text: #e4e4e7;
+  --bl-on-accent: #0a0a0a;
+}
+
 /* Casa del Terror — negro / blanco / plata (sin naranja Pumpkin) */
 html[data-brand='terror'] {
   --sidebar: #0a0a0a;
