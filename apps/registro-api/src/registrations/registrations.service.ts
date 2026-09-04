@@ -4,10 +4,11 @@ import {
   ForbiddenException,
   GoneException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { RegistrationKind } from '@prisma/client';
+import { Prisma, type RegistrationKind } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import {
   BadgeService,
@@ -26,6 +27,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ElisaDto } from './dto/elisa.dto';
 import { EmpresaDto } from './dto/empresa.dto';
 import { EstudianteDto } from './dto/estudiante.dto';
+import {
+  clampSearchLimit,
+  digitsOnly,
+  normalizeQuery,
+  rankRegistrationMatch,
+  SEARCH_MIN_CHARS,
+  type RankedSearchHit,
+} from './search.util';
 
 /** Spanish message when new registration inserts are disabled. */
 export const REGISTRATION_CLOSED_MESSAGE =
