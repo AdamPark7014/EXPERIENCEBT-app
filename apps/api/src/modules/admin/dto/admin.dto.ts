@@ -411,6 +411,8 @@ export class SuggestLayoutDto {
 }
 
 
+/** Platform operator: create a promoter org + event hostnames. */
+
 const TERMINAL_KINDS = ['SCANNER', 'POS', 'ACCESS'] as const;
 
 export class RegisterTerminalDto {
@@ -443,7 +445,6 @@ export class TerminalIdParamDto {
   id!: string;
 }
 
-/** Platform operator: create a promoter org + event hostnames. */
 export class CreatePlatformClientDto {
   @ApiProperty()
   @Transform(trim)

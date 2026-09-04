@@ -5,11 +5,13 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       // Live root = .com.mx (.com NXDOMAIN). Legacy .com kept inert.
+      // Multi-host: terror + demo (FICTI) + panel + platform — no DNS cutover.
       allowedOrigins: [
         'terror.experiencebt.com.mx',
         'taquilla.terror.experiencebt.com.mx',
         'manager.terror.experiencebt.com.mx',
         'manager.demo.experiencebt.com.mx',
+        'taquilla.demo.experiencebt.com.mx',
         'demo.experiencebt.com.mx',
         'panel.experiencebt.com.mx',
         'experiencebt.com.mx',
@@ -21,6 +23,7 @@ const nextConfig: NextConfig = {
         'taquilla.terror.experiencebt.com',
         'manager.terror.experiencebt.com',
         'manager.demo.experiencebt.com',
+        'taquilla.demo.experiencebt.com',
         'demo.experiencebt.com',
         'panel.experiencebt.com',
         'experiencebt.com',

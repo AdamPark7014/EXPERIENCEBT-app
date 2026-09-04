@@ -97,6 +97,14 @@ export const queryKeys = {
   access: {
     all: scope('access'),
     eventZones: (eventId: string) => scope('access', 'event-zones', eventId),
+    accessScanFilters: (organizationId: string) =>
+      scope('access', 'scan-filters', organizationId),
+    accessScanReport: (params: Record<string, unknown> = {}) =>
+      scope('access', 'scan-report', params),
+  },
+  terminals: {
+    all: scope('terminals'),
+    list: (organizationId: string) => scope('terminals', 'list', organizationId),
   },
   campaigns: {
     all: scope('campaigns'),
