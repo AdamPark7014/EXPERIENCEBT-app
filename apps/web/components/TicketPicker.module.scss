@@ -34,9 +34,9 @@
 }
 
 .featured {
-  border-color: rgba(255, 106, 19, 0.55);
+  border-color: color-mix(in srgb, var(--pz-pumpkin) 55%, transparent);
   background:
-    linear-gradient(170deg, rgba(255, 106, 19, 0.1), transparent 45%),
+    linear-gradient(170deg, color-mix(in srgb, var(--pz-pumpkin) 10%, transparent), transparent 45%),
     var(--pz-panel);
 }
 
@@ -141,14 +141,16 @@
     height: 2.4rem;
     border: 0;
     border-radius: 50%;
-    background: rgba(255, 106, 19, 0.12);
+    background: color-mix(in srgb, var(--pz-pumpkin) 12%, transparent);
     color: var(--pz-bone);
     font-size: 1.3rem;
     line-height: 1;
     cursor: pointer;
     transition: background 0.15s ease;
 
-    &:hover:not(:disabled) { background: rgba(255, 106, 19, 0.28); }
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--pz-pumpkin) 28%, transparent);
+    }
     &:disabled { opacity: 0.35; cursor: default; }
 
     &:focus-visible {
@@ -293,8 +295,8 @@
   margin: 0 0 var(--space-3);
   padding: 0.7rem 0.9rem;
   border-radius: var(--radius-md);
-  border: 1px solid rgba(255, 106, 19, 0.5);
-  background: rgba(255, 106, 19, 0.1);
+  border: 1px solid color-mix(in srgb, var(--pz-pumpkin) 50%, transparent);
+  background: color-mix(in srgb, var(--pz-pumpkin) 10%, transparent);
   font-size: var(--text-sm);
   color: var(--pz-candle);
 }
@@ -309,7 +311,7 @@
   font-size: var(--text-md);
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 6px 24px rgba(255, 106, 19, 0.35);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--pz-pumpkin) 35%, transparent);
   transition: transform 0.15s ease, opacity 0.15s ease;
 
   &:hover:not(:disabled) { transform: translateY(-1px); }
@@ -319,6 +321,12 @@
     outline: 2px solid var(--pz-bone);
     outline-offset: 3px;
   }
+}
+
+:global(html[data-brand='terror']) .cta {
+  color: #0a0a0a;
+  background: linear-gradient(180deg, #e8e8e8, #c0c0c0 55%, #a8a8a8);
+  box-shadow: 0 6px 24px rgba(192, 192, 192, 0.22);
 }
 
 .closed {

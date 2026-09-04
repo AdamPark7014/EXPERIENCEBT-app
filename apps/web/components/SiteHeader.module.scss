@@ -284,6 +284,11 @@
   border-bottom-color: #ff6a13;
 }
 
+:global(html[data-brand='terror']) .navActive,
+.header[data-brand='terror'] .navActive {
+  border-bottom-color: #c0c0c0;
+}
+
 /* Actions */
 .actions {
   display: flex;
@@ -340,6 +345,12 @@
   border-radius: 50%;
 }
 
+:global(html[data-brand='terror']) .avatar,
+.header[data-brand='terror'] .avatar {
+  color: #0a0a0a;
+  background: linear-gradient(135deg, #e8e8e8, #a8a8a8);
+}
+
 .userText {
   @media (max-width: 480px) {
     display: none;
@@ -361,6 +372,27 @@
 
   &:hover {
     background: #e8ddd0;
+  }
+}
+
+/* Terror: CTA B/N/plata (no naranja Pumpkin). */
+:global(html[data-brand='terror']) .cta,
+.header[data-brand='terror'] .cta {
+  color: #0a0a0a;
+  background: #c0c0c0;
+
+  &:hover {
+    background: #e8e8e8;
+  }
+}
+
+:global(html[data-brand='terror']) .dark .cta,
+.header[data-brand='terror'].dark .cta {
+  color: #0a0a0a;
+  background: #c0c0c0;
+
+  &:hover {
+    background: #e8e8e8;
   }
 }
 

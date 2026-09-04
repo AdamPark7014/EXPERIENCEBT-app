@@ -5,13 +5,13 @@
 - **Rama:** main (merge en curso)
 
 ## 3 líneas
-Merge: corporate → domain → tokens → manager → taquilla. Prefer tokens B/N/plata + .com.mx.
+Merge: … → buyer-p0. MP statement = defaultStatementDescriptor (tenant-aware).
 
 ## Hecho (parcial)
-corporate, domain-align, design-tokens, manager-terror-ux, taquilla-terror-ux
+corporate, domain, tokens, manager, taquilla, buyer-terror-p0
 
 ## A medias
-buyer-p0, storefront, mp, deploy, ia-panels, platform-admin, manager-ui-polish, nuevo-cliente
+storefront, mp, deploy, ia-panels, platform-admin, manager-ui-polish, nuevo-cliente
 
 ## Skip
 event-personalize (WIP), surface-brand-hydrate uncommitted
