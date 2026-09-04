@@ -4,22 +4,21 @@
   max-width: 36rem;
   margin: 0 auto;
   padding: 1.5rem 1.25rem 2.5rem;
-  color: #f5efe6;
+  color: var(--text);
 }
 
 .bg {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background:
-    linear-gradient(180deg, #111113 0%, #070405 100%);
+  background: linear-gradient(180deg, var(--bg-mid) 0%, var(--bg-deep) 100%);
 }
 
 .toast {
   margin: 0 0 0.75rem;
   padding: 0.75rem 1rem;
   background: rgba(244, 244, 245, 0.15);
-  color: #b3a89e;
+  color: var(--muted);
   border-radius: 8px;
   font-size: 0.875rem;
 }
@@ -37,9 +36,9 @@
   justify-content: center;
   width: 2.25rem;
   height: 2.25rem;
-  color: #f5efe6;
+  color: var(--text);
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 214, 170, 0.12);
+  border: 1px solid rgba(var(--border-warm-rgb), 0.12);
   border-radius: 9px;
   text-decoration: none;
 }
@@ -74,7 +73,7 @@
     min-width: 0;
     padding: 0.625rem 0.5rem;
     font-size: 0.9375rem;
-    color: #f5efe6;
+    color: var(--text);
     background: transparent;
     border: none;
     outline: none;
@@ -82,19 +81,24 @@
 
   button {
     padding: 0.625rem 1rem;
-    font-weight: 600;
-    color: #141013;
-    background: #f0e9dd;
-    border: none;
+    font-weight: 700;
+    color: var(--accent-fg);
+    background: var(--accent);
+    border: 1px solid var(--accent);
     border-radius: 8px;
     cursor: pointer;
+
+    &:hover {
+      background: var(--cream-2);
+      border-color: var(--cream-2);
+    }
   }
 
   kbd {
     font-size: 0.6875rem;
     font-family: ui-monospace, monospace;
     padding: 0.2rem 0.4rem;
-    color: #e8ddd0;
+    color: var(--cream-2);
     background: rgba(244, 244, 245, 0.1);
     border: 1px solid rgba(244, 244, 245, 0.25);
     border-radius: 4px;
@@ -109,7 +113,7 @@
 .result {
   padding: 1rem;
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 214, 170, 0.12);
+  border: 1px solid rgba(var(--border-warm-rgb), 0.12);
   border-radius: 12px;
 
   header {
@@ -138,7 +142,7 @@
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--warn);
-  background: rgba(245, 158, 11, 0.12);
+  background: rgba(var(--warn-amber-rgb), 0.12);
   padding: 0.25rem 0.5rem;
   border-radius: 999px;
 }
@@ -191,7 +195,7 @@
 
   code {
     font-family: ui-monospace, monospace;
-    color: #e8ddd0;
+    color: var(--cream-2);
   }
 }
 
@@ -204,8 +208,8 @@
     flex: 1;
     padding: 0.75rem;
     font-weight: 600;
-    color: #f5efe6;
-    background: rgba(255, 214, 170, 0.09);
+    color: var(--text);
+    background: rgba(var(--border-warm-rgb), 0.09);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 8px;
     cursor: pointer;
@@ -233,7 +237,7 @@
 
   input {
     padding: 0.6rem;
-    color: #f5efe6;
+    color: var(--text);
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 8px;

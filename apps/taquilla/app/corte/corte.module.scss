@@ -22,7 +22,7 @@
     min-height: 4.5rem;
     padding: 0.75rem 0.875rem;
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 214, 170, 0.12);
+    border: 1px solid rgba(var(--border-warm-rgb), 0.12);
     border-radius: 10px;
   }
 
@@ -40,7 +40,7 @@
     display: block;
     font-size: 0.875rem;
     font-weight: 650;
-    color: #f5efe6;
+    color: var(--text);
     overflow-wrap: anywhere;
   }
 }
@@ -52,8 +52,8 @@
   margin-bottom: 0.875rem;
   padding: 0.875rem 1rem;
   color: var(--warn);
-  background: rgba(245, 158, 11, 0.1);
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: rgba(var(--warn-amber-rgb), 0.1);
+  border: 1px solid rgba(var(--warn-amber-rgb), 0.35);
   border-radius: 10px;
 
   strong {
@@ -106,7 +106,7 @@
   font-size: clamp(2rem, 5vw, 3rem);
   font-weight: 700;
   letter-spacing: -0.04em;
-  color: #f5efe6;
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -125,7 +125,7 @@
   > div {
     padding: 0.75rem;
     background: rgba(0, 0, 0, 0.18);
-    border: 1px solid rgba(255, 214, 170, 0.12);
+    border: 1px solid rgba(var(--border-warm-rgb), 0.12);
     border-radius: 10px;
   }
 
@@ -141,7 +141,7 @@
     margin: 0.3rem 0 0;
     font-size: 1rem;
     font-weight: 650;
-    color: #f5efe6;
+    color: var(--text);
     font-variant-numeric: tabular-nums;
   }
 }
@@ -161,7 +161,7 @@
   margin-bottom: 0.875rem;
   padding: 1rem 1.125rem 1.125rem;
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 214, 170, 0.12);
+  border: 1px solid rgba(var(--border-warm-rgb), 0.12);
   border-radius: 14px;
   outline: none;
 }
@@ -182,7 +182,7 @@
     margin: 0.2rem 0 0;
     font-size: 1.0625rem;
     font-weight: 650;
-    color: #f5efe6;
+    color: var(--text);
   }
 }
 
@@ -204,8 +204,8 @@
     font-size: 0.6875rem;
     font-family: ui-monospace, monospace;
     font-weight: 700;
-    color: #f5efe6;
-    background: rgba(255, 214, 170, 0.09);
+    color: var(--text);
+    background: rgba(var(--border-warm-rgb), 0.09);
     border: 1px solid rgba(255, 255, 255, 0.16);
     border-bottom-width: 2px;
     border-radius: 5px;
@@ -222,7 +222,7 @@
   > div {
     padding: 0.75rem 0.875rem;
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 214, 170, 0.09);
+    border: 1px solid rgba(var(--border-warm-rgb), 0.09);
     border-radius: 10px;
   }
 
@@ -238,7 +238,7 @@
     margin: 0.3rem 0 0;
     font-size: 0.9375rem;
     font-weight: 650;
-    color: #f5efe6;
+    color: var(--text);
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
@@ -255,8 +255,8 @@
 }
 
 .detailWarn {
-  border-color: rgba(245, 158, 11, 0.4) !important;
-  background: rgba(245, 158, 11, 0.1) !important;
+  border-color: rgba(var(--warn-amber-rgb), 0.4) !important;
+  background: rgba(var(--warn-amber-rgb), 0.1) !important;
 }
 
 .formStack {
@@ -292,7 +292,7 @@
     font: inherit;
     font-size: 1.0625rem;
     font-variant-numeric: tabular-nums;
-    color: #f5efe6;
+    color: var(--text);
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(244, 244, 245, 0.28);
     border-radius: 10px;
@@ -334,13 +334,13 @@
 }
 
 .modeActive {
-  color: #141013;
-  background: #f0e9dd;
-  border: 1px solid #f0e9dd;
+  color: var(--accent-fg);
+  background: var(--accent);
+  border: 1px solid var(--accent);
 }
 
 .modeIdle {
-  color: #f5efe6;
+  color: var(--text);
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
@@ -377,7 +377,7 @@
   input {
     min-height: 44px;
     font: inherit;
-    color: #f5efe6;
+    color: var(--text);
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 8px;
@@ -401,11 +401,11 @@
   font-size: 0.875rem;
   color: rgba(250, 250, 250, 0.7);
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 214, 170, 0.12);
+  border: 1px solid rgba(var(--border-warm-rgb), 0.12);
   border-radius: 8px;
 
   strong {
-    color: #f5efe6;
+    color: var(--text);
     font-variant-numeric: tabular-nums;
   }
 }
@@ -429,7 +429,7 @@
 
 .varianceSobrante,
 .varianceBad {
-  color: #422006;
+  color: var(--ink-on-cream);
   background: var(--warn);
   border: 1px solid var(--accent);
 }
@@ -496,7 +496,7 @@
   li {
     padding: 0.75rem;
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 214, 170, 0.12);
+    border: 1px solid rgba(var(--border-warm-rgb), 0.12);
     border-radius: 10px;
   }
 
@@ -514,7 +514,7 @@
     display: block;
     font-size: 0.9375rem;
     font-weight: 700;
-    color: #f5efe6;
+    color: var(--text);
     font-variant-numeric: tabular-nums;
 
     small {
@@ -549,13 +549,13 @@
     margin-bottom: 0.35rem;
     font-size: 0.875rem;
     font-weight: 550;
-    color: #f5efe6;
+    color: var(--text);
   }
 }
 
 .bar {
   height: 6px;
-  background: rgba(255, 214, 170, 0.09);
+  background: rgba(var(--border-warm-rgb), 0.09);
   border-radius: 999px;
   overflow: hidden;
 
@@ -563,14 +563,14 @@
     display: block;
     height: 100%;
     border-radius: 999px;
-    background: #d5c8b8;
+    background: var(--cream-3);
   }
 }
 
 .amount {
   font-size: 0.9375rem;
   font-weight: 650;
-  color: #f5efe6;
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -601,13 +601,13 @@
     gap: 0.75rem;
     padding: 0.625rem 0.75rem;
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 214, 170, 0.09);
+    border: 1px solid rgba(var(--border-warm-rgb), 0.09);
     border-radius: 8px;
   }
 
   strong {
     font-variant-numeric: tabular-nums;
-    color: #f5efe6;
+    color: var(--text);
   }
 
   span {
@@ -678,14 +678,14 @@
   }
 
   &:focus-visible {
-    outline: 3px solid #f5efe6;
+    outline: 3px solid var(--text);
     outline-offset: 2px;
   }
 }
 
 .secondaryBtn {
-  color: #f5efe6;
-  background: rgba(255, 214, 170, 0.09);
+  color: var(--text);
+  background: rgba(var(--border-warm-rgb), 0.09);
   border: 1px solid rgba(255, 255, 255, 0.12);
 
   &:hover:not(:disabled) {
@@ -695,9 +695,13 @@
 
 .closeBtn {
   width: 100%;
-  color: #141013;
-  background: linear-gradient(180deg, #f0e9dd 0%, #d5c8b8 100%);
-  box-shadow: 0 12px 24px -6px rgba(244, 244, 245, 0.35);
+  min-height: 52px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--accent-fg);
+  background: var(--cta-gradient);
+  border: 1px solid var(--cream-3);
+  box-shadow: 0 12px 28px -8px rgba(var(--accent-rgb), 0.45);
 
   &:hover:not(:disabled) {
     filter: brightness(1.06);
@@ -733,7 +737,7 @@
   text-align: center;
 
   a {
-    color: #e8ddd0;
+    color: var(--cream-2);
   }
 }
 

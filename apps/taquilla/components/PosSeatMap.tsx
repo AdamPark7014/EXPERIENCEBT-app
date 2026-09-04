@@ -26,6 +26,24 @@ const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 const CANVAS_SEAT_THRESHOLD = 64;
 const SEAT_HALF_W = 7;
 const SEAT_HALF_H = 6;
+const SEAT_HELD_FALLBACK = '#d4a017';
+const SEAT_ACCENT_STROKE_FALLBACK = 'rgba(255, 106, 19, 0.85)';
+
+function cssToken(name: string, fallback: string): string {
+  if (typeof document === 'undefined') return fallback;
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
+}
+
+function seatHeldColor(): string {
+  return cssToken('--seat-held', SEAT_HELD_FALLBACK);
+}
+
+function seatAccentStroke(alpha = 0.85): string {
+  const rgb = cssToken('--accent-rgb', '255, 106, 19');
+  if (rgb.includes(',')) return `rgba(${rgb}, ${alpha})`;
+  return SEAT_ACCENT_STROKE_FALLBACK;
+}
 
 type HeatMode = 'off' | 'price' | 'view';
 
@@ -95,13 +113,13 @@ function seatFillColor(
   const overBudget = priceCap != null && price > priceCap;
   if (isSelected) return '#e11d48';
   if (blocked || status === 'sold') return '#3f3f46';
-  if (status === 'held') return '#d4a017';
+  if (status === 'held') return seatHeldColor();
   if (overBudget) return '#2a2a2e';
   if (heatMode === 'price' && price > 0 && priceRange.max > 0) {
     return priceHeatColor(price, priceRange.min, priceRange.max);
   }
   if (heatMode === 'view' && viewScore != null) return sightlineHeatColor(viewScore);
-  if (seat.visibility?.premiumView) return '#d4a017';
+  if (seat.visibility?.premiumView) return seatHeldColor();
   return seat.sectionColor;
 }
 
@@ -923,7 +941,7 @@ export const PosSeatMap = memo(function PosSeatMap({
                   key={stair.id}
                   points={stair.points.map(([x, y]) => `${x},${y}`).join(' ')}
                   fill="none"
-                  stroke="rgba(251,146,60,0.75)"
+                  stroke={seatAccentStroke(0.75)}
                   strokeWidth={12}
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -992,7 +1010,7 @@ export const PosSeatMap = memo(function PosSeatMap({
                   key={`bn-${b.edgeId}`}
                   points={b.points.map(([x, y]) => `${x},${y}`).join(' ')}
                   fill="none"
-                  stroke="rgba(251,146,60,0.9)"
+                  stroke={seatAccentStroke(0.9)}
                   strokeWidth={6}
                   strokeLinecap="round"
                   opacity={0.85}

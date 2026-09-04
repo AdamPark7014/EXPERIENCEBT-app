@@ -5,16 +5,16 @@
 - **Rama:** main (merge en curso)
 
 ## 3 líneas
-Merge paralelo: corporate → domain → tokens → manager-ux. Conflictos SCSS: preferir brands.scss (tokens) sobre remaps duplicados.
+Merge: corporate → domain → tokens → manager → taquilla. Prefer tokens B/N/plata + .com.mx.
 
 ## Hecho (parcial)
-- corporate, domain-align, design-tokens, manager-terror-ux (globals/shell/dashboard = tokens foundation; page remaps cream→plata del manager)
+corporate, domain-align, design-tokens, manager-terror-ux, taquilla-terror-ux
 
 ## A medias
-taquilla, buyer-p0, storefront, mp, deploy, ia-panels, platform-admin, manager-ui-polish, nuevo-cliente
+buyer-p0, storefront, mp, deploy, ia-panels, platform-admin, manager-ui-polish, nuevo-cliente
 
 ## Skip
 event-personalize (WIP), surface-brand-hydrate uncommitted
 
 ## No tocar
-apex/admin DNS cutover; EVENTO-ELISA; nexara ACME
+apex/admin DNS; EVENTO-ELISA; nexara ACME
