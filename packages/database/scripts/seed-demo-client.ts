@@ -13,6 +13,7 @@
  *   1 Organization  (FICTI / Tech Capital)    slug: demo
  *   1 TenantTheme   subdomain demo / demo.experiencebt.com.mx
  *   1 Venue         placeholder Puebla        slug: demo-puebla
+ *   2 AccessZone    Acreditación + VIP        helper seed-lib/access-zones
  *   1 Event         acreditación (histórico)  slug: demo-acreditacion
  *   1 Offer         cupo 100, 0 tickets, no a la venta
  *   1 User          PROMOTER only
@@ -36,6 +37,7 @@ import {
   OrgType,
   UserRole,
 } from '../generated/client';
+import { DEMO_CLIENT_ZONES, upsertDemoAccessZones } from './seed-lib/access-zones';
 
 const prisma = new PrismaClient();
 
@@ -179,6 +181,11 @@ async function main(): Promise<void> {
     },
   });
   console.log(`Venue         ${venue.id} (${venue.slug})`);
+
+  const zones = await upsertDemoAccessZones(prisma, venue.id, DEMO_CLIENT_ZONES);
+  console.log(
+    `AccessZones   ${zones.map((z) => z.slug).join(', ')} (${zones.length})`,
+  );
 
   // 4. Evento de acreditación (no boletos de haunt) ---------------------------
   const event = await prisma.event.upsert({

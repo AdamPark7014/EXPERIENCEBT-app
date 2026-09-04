@@ -489,6 +489,11 @@ async function main() {
     bump(counts, 'Seat', layout.seatCount);
 
     for (const [i, zone] of ['General', 'VIP', 'Accesibilidad'].entries()) {
+      const gateSets = [
+        ['Puerta A', 'Puerta B', 'Acceso Norte'],
+        ['Puerta VIP', 'Lounge'],
+        ['Acceso accesible'],
+      ] as const;
       await prisma.accessZone.create({
         data: {
           id: rng.id('zone', `${opts.slug}-${i}`),
@@ -496,6 +501,7 @@ async function main() {
           name: zone,
           slug: zone.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, '-'),
           capacity: Math.floor(opts.capacity / (i === 0 ? 1.2 : 8)),
+          gateLabels: [...gateSets[i]!],
         },
       });
       bump(counts, 'AccessZone');

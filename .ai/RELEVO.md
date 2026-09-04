@@ -2,23 +2,26 @@
 
 - **Último turno:** cursor
 - **Fecha:** 2026-09-04
-- **Rama:** main (merge deploy-build-iter)
+- **Rama:** cursor/access-zones-crud
 
 ## 3 líneas
-Merges MP + buyer-ff6a13 + deploy-iter en main. Hosts README en .com.mx + admin-preview. Siguen ia-panels / platform-admin / manager-ui / nuevo-cliente.
+AccessZone CRUD listo: API por venue + UI admin + escáner con zoneId/gates. Schema `gateLabels` + seeds terror/demo. Pendiente merge a main.
 
 ## Hecho
-- `mp-checkout-terror`, `buyer-terror-ff6a13`, `deploy-build-iter` (scripts rebuild/push/recreate + DEPLOY-ITERATE).
-- Ya: design-tokens, manager/taquilla terror, buyer-p0, storefront-ux, domain-align, corporate-landing.
+- Prisma: `AccessZone.gateLabels` + `updatedAt` (migración `20260904140000_access_zone_gate_labels`).
+- API: CRUD `/venues/:venueId/access-zones` + `/access/events/:eventId/zones` (authz `event:read` / `venue:manage`).
+- Admin: página `/access-zones`; escáner elige zona + gate label → `zoneId` en scan.
+- Seeds: helper `seed-lib/access-zones.ts` en terror + demo-client; docs `ACCESS-ZONES.md`.
 
 ## A medias
-- Por mergear: ia-panels-hubs, platform-admin-panels, manager-ui-polish, nuevo-cliente-wizard.
+- Por mergear a main: esta rama + ia-panels / platform-admin / manager-ui / nuevo-cliente.
 - Skip WIP: event-personalize, surface-brand-hydrate.
-- Adam: MP tokens + webhook + smoke.
+- Adam: MP tokens + webhook + smoke; aplicar migración en staging.
 
 ## Siguiente
-1. Merges restantes.
-2. Adam MP + recreate api.
+1. Merge `cursor/access-zones-crud` a main.
+2. `prisma migrate deploy` + seed terror/demo-client según tenant.
+3. Merges restantes / Adam MP.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME

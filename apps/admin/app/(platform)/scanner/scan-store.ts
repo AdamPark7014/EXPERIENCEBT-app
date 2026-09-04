@@ -11,6 +11,7 @@ import type { QueuedScan, ScanRecord, ScanSource, ScanTicketInfo, ScanVerdict } 
 const QUEUE_KEY = 'boletera_offline_scans';
 const LOG_KEY = 'boletera_scan_log';
 const STATION_KEY = 'boletera_scan_station';
+const ZONE_KEY = 'boletera_scan_zone';
 const SOUND_KEY = 'boletera_scan_sound';
 const DIRECTION_KEY = 'boletera_scan_direction';
 
@@ -95,6 +96,7 @@ function toQueuedScan(value: unknown): QueuedScan | null {
     station: typeof value.station === 'string' ? value.station : '',
     source: toSource(value.source),
     ...(direction ? { direction } : {}),
+    ...(toOptionalString(value.zoneId) ? { zoneId: toOptionalString(value.zoneId) } : {}),
   };
 }
 
@@ -111,6 +113,7 @@ function toScanRecord(value: unknown): ScanRecord | null {
     at: toOptionalString(value.at) ?? new Date().toISOString(),
     source: toSource(value.source),
     station: typeof value.station === 'string' ? value.station : '',
+    zoneId: toOptionalString(value.zoneId),
     ticket: toTicket(value.ticket),
     reason: toOptionalString(value.reason),
     latencyMs: typeof latency === 'number' && Number.isFinite(latency) ? latency : undefined,
@@ -153,6 +156,21 @@ export function writeStation(value: string): void {
   }
 }
 
+export function readZoneId(): string {
+  return storage()?.getItem(ZONE_KEY) ?? '';
+}
+
+export function writeZoneId(value: string): void {
+  const store = storage();
+  if (!store) return;
+  try {
+    if (value.trim()) store.setItem(ZONE_KEY, value.trim());
+    else store.removeItem(ZONE_KEY);
+  } catch {
+    /* almacenamiento no disponible */
+  }
+}
+
 export function readSoundEnabled(): boolean {
   return storage()?.getItem(SOUND_KEY) !== 'off';
 }
@@ -189,10 +207,19 @@ export type ScanDirection = 'ENTRY' | 'EXIT';
 export function scanBody(
   raw: string,
   direction: ScanDirection = 'ENTRY',
-): ({ ticketCode: string } | { qrPayload: string }) & { direction: ScanDirection } {
+  zoneId?: string,
+): ({ ticketCode: string } | { qrPayload: string }) & {
+  direction: ScanDirection;
+  zoneId?: string;
+} {
   const value = raw.trim();
   const base = value.startsWith('{') ? { qrPayload: value } : { ticketCode: value };
-  return { ...base, direction };
+  const trimmedZone = zoneId?.trim();
+  return {
+    ...base,
+    direction,
+    ...(trimmedZone ? { zoneId: trimmedZone } : {}),
+  };
 }
 
 

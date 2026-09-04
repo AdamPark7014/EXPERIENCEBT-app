@@ -278,7 +278,9 @@ exports.Prisma.AccessZoneScalarFieldEnum = {
   name: 'name',
   slug: 'slug',
   capacity: 'capacity',
-  createdAt: 'createdAt'
+  gateLabels: 'gateLabels',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.TicketScanScalarFieldEnum = {

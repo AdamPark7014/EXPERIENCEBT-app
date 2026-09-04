@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   Badge,
   Button,
@@ -13,6 +14,7 @@ import {
 import type { MetricsAlert } from '@boletera/shared';
 import {
   useAccessMetrics,
+  useEventAccessZones,
   useMetricsAlerts,
   useMetricsTimeseries,
 } from '@/lib/queries';
@@ -77,10 +79,32 @@ export default function ScannerPage() {
   });
   const alerts = useMetricsAlerts(metricsParams);
   const events = useEvents();
+  const eventZones = useEventAccessZones(eventId);
 
   useEffect(() => {
     setHighVis(readHighVisibility());
   }, []);
+
+  const zones = eventZones.data?.zones ?? [];
+  const selectedZone = zones.find((zone) => zone.id === station.zoneId) ?? null;
+
+  useEffect(() => {
+    if (!eventId) return;
+    if (!zones.length) return;
+    if (station.zoneId && zones.some((zone) => zone.id === station.zoneId)) return;
+    station.setZoneId(zones[0]!.id);
+    // Only re-bind when the event's zone catalog changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- station setters are stable; zoneId read intentionally omitted
+  }, [eventId, zones]);
+
+  const gateOptions = selectedZone?.gateLabels ?? [];
+
+  useEffect(() => {
+    if (!gateOptions.length) return;
+    if (gateOptions.includes(station.station)) return;
+    station.setStation(gateOptions[0]!);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedZone?.id, gateOptions.join('|')]);
 
   const refetchAccess = access.refetch;
   const refetchTimeseries = timeseries.refetch;
@@ -265,12 +289,25 @@ export default function ScannerPage() {
           <div className={styles.filterRow}>
             <label className={styles.stationField}>
               <span>Estación</span>
-              <input
-                value={station.station}
-                onChange={(e) => station.setStation(e.target.value)}
-                placeholder="Puerta A"
-                autoComplete="off"
-              />
+              {gateOptions.length > 0 ? (
+                <select
+                  value={gateOptions.includes(station.station) ? station.station : gateOptions[0]}
+                  onChange={(e) => station.setStation(e.target.value)}
+                >
+                  {gateOptions.map((label) => (
+                    <option key={label} value={label}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  value={station.station}
+                  onChange={(e) => station.setStation(e.target.value)}
+                  placeholder="Puerta A"
+                  autoComplete="off"
+                />
+              )}
             </label>
             <label className={styles.stationField}>
               <span>Evento</span>
@@ -287,6 +324,27 @@ export default function ScannerPage() {
                 ))}
               </select>
             </label>
+            <label className={styles.stationField}>
+              <span>Zona</span>
+              <select
+                value={station.zoneId}
+                onChange={(e) => station.setZoneId(e.target.value)}
+                disabled={!eventId || eventZones.isPending || zones.length === 0}
+              >
+                {!eventId ? (
+                  <option value="">Elige un evento</option>
+                ) : zones.length === 0 ? (
+                  <option value="">Sin zonas</option>
+                ) : (
+                  zones.map((zone) => (
+                    <option key={zone.id} value={zone.id}>
+                      {zone.name}
+                      {zone.capacity != null ? ` · cap ${zone.capacity}` : ''}
+                    </option>
+                  ))
+                )}
+              </select>
+            </label>
             <SegmentedControl
               label="Rango de métricas"
               size="sm"
@@ -295,6 +353,12 @@ export default function ScannerPage() {
               options={RANGE_OPTIONS}
             />
           </div>
+          {eventId && !eventZones.isPending && zones.length === 0 ? (
+            <p className={styles.degradeBanner} role="status">
+              Este venue no tiene zonas.{' '}
+              <Link href="/access-zones">Configúralas aquí</Link>.
+            </p>
+          ) : null}
         </div>
       </PageHeader>
 
