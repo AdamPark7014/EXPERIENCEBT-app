@@ -11,6 +11,7 @@ import {
   PageHeader,
 } from '@boletera/ui';
 import { useCreateAccessZone, useAccessZones, useVenues } from '@/lib/queries';
+import { RequireAccessOps } from '@/components/shell/RequireAccessOps';
 import styles from '../access-control.module.scss';
 
 export default function AccessZonesPage() {
@@ -51,6 +52,7 @@ export default function AccessZonesPage() {
   }
 
   return (
+    <RequireAccessOps>
     <div className={styles.page}>
       <PageHeader
         eyebrow="Control de accesos"
@@ -186,5 +188,6 @@ export default function AccessZonesPage() {
         ) : null}
       </Card>
     </div>
+    </RequireAccessOps>
   );
 }

@@ -2,25 +2,24 @@
 
 - **Último turno:** cursor
 - **Fecha:** 2026-09-04
-- **Rama:** cursor/demo-access-control (worktree `EXPERIENCEBT-app-demo-access`)
+- **Rama:** cursor/demo-access-control
 
 ## 3 líneas
-Subdivision **Control de accesos** first-class en manager/demo: hub + escáner vivo + zonas + tráfico + validaciones + dispositivos. APIs reales `/access/zones|scans|devices`. Sin cutover DNS demo/panel.
+Access CONTROL = ops interno only. PROMOTER en manager.demo/terror solo reportes/KPIs CSV; nav oculta escáner/zonas/dispositivos/live. Mutaciones API exigen `ticket:scan` (hierarchy no over-grant). Coordina con demo-access-hub + access-promoter-rbac / access-scan-auth.
 
 ## Hecho
-- Nav group `access-control` (ia-panels pattern); escáner sale de Operación.
-- Brand DEMO (FICTI) con `data-brand=experiencebt` B/N/plata; force local `?tenant=demo` / `NEXT_PUBLIC_EVENT_SLUG=demo`.
-- Páginas `/access-control/*` + wire metrics/TicketScan/PosTerminal; stub honesto ScannerDevice.
-- Docs en `docs/IMPORT-DEMO.md` (hosts + fuerza local).
+- Nav `accessAudience` ops|reports; PROMOTER hub → `/access-control/reports`.
+- Página reportes + CSV KPIs; `RequireAccessOps` en scanner/zones/traffic/validations/devices.
+- API: POST scan/zones + GET devices con `@Permissions('ticket:scan')`; PROMOTER fuera de VENUE_STAFF_ROLES; TAQUILLA gana `ticket:scan`; spec RolesGuard.
 
 ## A medias
-- Main puede tener merge ia-panels roto (conflict markers) — no mezclar desde este worktree sin revisar.
-- Sibling agents: dispositivos extra / demo nav map / merge wave.
+- Merge a main junto con access-* / demo-access-hub (alineados a reports-only).
+- `/auth/me` permissions array sigue pendiente (sibling promoter-leak).
 
 ## Siguiente
-1. Smoke local: admin con `?tenant=demo` → `/access-control`.
-2. Merge a main cuando main esté limpio.
-3. Adam: no DNS demo./panel → Hetzner.
+1. Review/merge `cursor/demo-access-control` tras alinear demo-access-hub.
+2. No cutover DNS apex/admin/demo/panel.
+3. Adam: MP tokens cuando toque.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
+apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; Traefik restart global

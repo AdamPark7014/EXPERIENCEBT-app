@@ -10,6 +10,7 @@ import type { EventRow } from '@/lib/platform-api';
 import { useVenues } from '@/lib/queries';
 import type { OrderRow } from '@/lib/queries/orders';
 import { useSession } from '@/lib/use-session';
+import { isAccessOpsRole } from '@/lib/access-ops';
 import { ShellIcon } from './icons';
 import { flattenNavItems } from './nav-config';
 import { useTheme } from './use-theme';
@@ -31,7 +32,7 @@ function ShellCommandPaletteComponent({
   onToggleCompact,
 }: ShellCommandPaletteProps) {
   const router = useRouter();
-  const { signOut, revokeAll } = useSession();
+  const { signOut, revokeAll, role } = useSession();
   const { navSurface } = useAdminSurface();
   const { cycle, setPreference } = useTheme();
   const { data: venues = [] } = useVenues();
@@ -98,7 +99,7 @@ function ShellCommandPaletteComponent({
       return shortcutHelp;
     }
 
-    const navActions: CommandAction[] = flattenNavItems(navSurface).map((item) => ({
+    const navActions: CommandAction[] = flattenNavItems(navSurface, role).map((item) => ({
       id: `nav-${item.id}`,
       label: item.label,
       description: item.href,
@@ -108,6 +109,7 @@ function ShellCommandPaletteComponent({
       onSelect: go(item.href),
     }));
 
+    const accessOps = isAccessOpsRole(role);
     const organizerActions: CommandAction[] =
       navSurface === 'event_manager'
         ? [
@@ -119,22 +121,35 @@ function ShellCommandPaletteComponent({
               icon: <ShellIcon name="orders" size={16} />,
               onSelect: go('/orders'),
             },
-            {
-              id: 'action-scanner',
-              label: 'Abrir escáner',
-              group: 'Acciones',
-              keywords: ['check-in', 'entrada', 'acceso'],
-              icon: <ShellIcon name="scanner" size={16} />,
-              onSelect: go('/scanner'),
-            },
-            {
-              id: 'action-access-control',
-              label: 'Control de accesos',
-              group: 'Acciones',
-              keywords: ['zonas', 'validaciones', 'dispositivos', 'puerta'],
-              icon: <ShellIcon name="scanner" size={16} />,
-              onSelect: go('/access-control'),
-            },
+            ...(accessOps
+              ? [
+                  {
+                    id: 'action-scanner',
+                    label: 'Abrir escáner',
+                    group: 'Acciones',
+                    keywords: ['check-in', 'entrada', 'acceso'],
+                    icon: <ShellIcon name="scanner" size={16} />,
+                    onSelect: go('/scanner'),
+                  } satisfies CommandAction,
+                  {
+                    id: 'action-access-control',
+                    label: 'Control de accesos',
+                    group: 'Acciones',
+                    keywords: ['zonas', 'validaciones', 'dispositivos', 'puerta'],
+                    icon: <ShellIcon name="scanner" size={16} />,
+                    onSelect: go('/access-control'),
+                  } satisfies CommandAction,
+                ]
+              : [
+                  {
+                    id: 'action-access-reports',
+                    label: 'Reportes de acceso',
+                    group: 'Acciones',
+                    keywords: ['asistencia', 'kpi', 'csv', 'acceso'],
+                    icon: <ShellIcon name="reports" size={16} />,
+                    onSelect: go('/access-control/reports'),
+                  } satisfies CommandAction,
+                ]),
             {
               id: 'action-reports',
               label: 'Ver reportes',
@@ -278,6 +293,7 @@ function ShellCommandPaletteComponent({
     onToggleCompact,
     orders,
     revokeAll,
+    role,
     router,
     setPreference,
     signOut,

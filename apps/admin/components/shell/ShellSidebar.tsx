@@ -5,6 +5,7 @@ import { memo, useMemo } from 'react';
 import { Tooltip } from '@boletera/ui';
 import { useAdminSurface } from '@/lib/use-admin-surface';
 import { useVenues } from '@/lib/queries';
+import { useSession } from '@/lib/use-session';
 import { useSurfaceBrand } from '@/lib/surface-brand';
 import { LogoMark, ShellIcon } from './icons';
 import {
@@ -104,13 +105,14 @@ function ShellSidebarComponent({
 }: ShellSidebarProps) {
   const brand = useSurfaceBrand();
   const { navSurface, homeHref } = useAdminSurface();
+  const { role } = useSession();
   const { data: venues = [] } = useVenues();
-  const navGroups = useMemo(() => navGroupsForSurface(navSurface), [navSurface]);
+  const navGroups = useMemo(() => navGroupsForSurface(navSurface, role), [navSurface, role]);
   const itemsByHref = useMemo(() => {
     const map = new Map<string, NavItemDef>();
-    for (const item of flattenNavItems(navSurface)) map.set(item.href, item);
+    for (const item of flattenNavItems(navSurface, role)) map.set(item.href, item);
     return map;
-  }, [navSurface]);
+  }, [navSurface, role]);
 
   const favoriteItems = useMemo(() => {
     return prefs.favorites

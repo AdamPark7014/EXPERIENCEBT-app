@@ -19,6 +19,7 @@ import {
 import { useEvents } from '@/lib/queries/events';
 import { useSession } from '@/lib/use-session';
 import { useSurfaceBrand } from '@/lib/surface-brand';
+import { RequireAccessOps } from '@/components/shell/RequireAccessOps';
 import { AccessPointsPanel } from './AccessPointsPanel';
 import { ArrivalCurve } from './ArrivalCurve';
 import { CameraScanner } from './CameraScanner';
@@ -187,6 +188,7 @@ export default function ScannerPage() {
         : 'En línea';
 
   return (
+    <RequireAccessOps>
     <div className={`${styles.page} ${highVis ? styles.highVis : ''}`}>
       <PageHeader
         eyebrow="Control de accesos"
@@ -417,5 +419,6 @@ export default function ScannerPage() {
         la cola offline permanecen en este navegador.
       </p>
     </div>
+    </RequireAccessOps>
   );
 }

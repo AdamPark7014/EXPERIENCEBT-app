@@ -19,7 +19,7 @@ const permissions: Record<UserRole, ReadonlySet<Permission>> = {
   CUSTOMER: new Set(['event:read', 'order:read', 'order:write']),
   SCANNER: new Set(['event:read', 'ticket:scan']),
   ARTIST: new Set(['analytics:read', 'event:read']),
-  TAQUILLA: new Set(['event:read', 'order:read', 'order:write', 'payment:read']),
+  TAQUILLA: new Set(['event:read', 'order:read', 'order:write', 'payment:read', 'ticket:scan']),
   VENUE_MANAGER: new Set(['analytics:read', 'event:read', 'ticket:scan', 'venue:manage']),
   PROMOTER: new Set([
     'analytics:read', 'data:export', 'event:read', 'event:write', 'order:read',

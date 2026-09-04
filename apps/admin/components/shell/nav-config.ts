@@ -1,10 +1,19 @@
 import type { HostSurface } from '@boletera/shared';
+import { isAccessOpsRole, isPromoterRole } from '@/lib/access-ops';
 import type { IconName } from './icons';
 
 export type NavItemId = string;
 
 /** Surfaces that share the admin shell. */
 export type AdminNavSurface = 'platform_admin' | 'event_manager';
+
+/**
+ * Access CONTROL audience:
+ * - ops → scanner / zones / devices / live (INTERNAL only)
+ * - reports → KPIs + downloads (PROMOTER + ops)
+ * - omit → visible to everyone on the surface
+ */
+export type AccessAudience = 'ops' | 'reports';
 
 export type NavItemDef = {
   id: NavItemId;
@@ -18,6 +27,8 @@ export type NavItemDef = {
   match?: 'exact' | 'prefix' | 'events' | 'reports' | 'access';
   /** Override group surfaces when an item is platform-only (or vice versa). */
   surfaces?: readonly AdminNavSurface[];
+  /** Gate-control vs reports-only visibility (Adam: PROMOTER = reports only). */
+  accessAudience?: AccessAudience;
 };
 
 export type NavGroupDef = {
@@ -123,6 +134,17 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
         blurb: 'Hub operativo de control de accesos.',
         keywords: ['acceso', 'puerta', 'control', 'hub'],
         match: 'exact',
+        accessAudience: 'ops',
+      },
+      {
+        id: 'access-reports',
+        href: '/access-control/reports',
+        label: 'Reportes de acceso',
+        icon: 'reports',
+        blurb: 'KPIs de asistencia y descarga CSV (sin control de puerta).',
+        keywords: ['acceso', 'asistencia', 'kpi', 'csv', 'reporte', 'promotor'],
+        match: 'prefix',
+        accessAudience: 'reports',
       },
       {
         id: 'scanner',
@@ -132,6 +154,7 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
         blurb: 'Cámara, QR y cola offline en puerta.',
         keywords: ['escáner', 'qr', 'check-in', 'salida', 'entrada'],
         match: 'prefix',
+        accessAudience: 'ops',
       },
       {
         id: 'access-zones',
@@ -141,6 +164,7 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
         blurb: 'AccessZone del venue y capacidad.',
         keywords: ['zonas', 'puertas', 'capacity', 'access zone'],
         match: 'prefix',
+        accessAudience: 'ops',
       },
       {
         id: 'access-traffic',
@@ -150,6 +174,7 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
         blurb: 'Tráfico ENTRY/EXIT y curva de check-in.',
         keywords: ['entradas', 'salidas', 'tráfico', 'asistencia'],
         match: 'prefix',
+        accessAudience: 'ops',
       },
       {
         id: 'access-validations',
@@ -159,6 +184,7 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
         blurb: 'Bitácora real de TicketScan.',
         keywords: ['validaciones', 'log', 'rechazos', 'escaneos'],
         match: 'prefix',
+        accessAudience: 'ops',
       },
       {
         id: 'access-devices',
@@ -168,6 +194,7 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
         blurb: 'Terminales POS y estaciones de escaneo.',
         keywords: ['dispositivos', 'terminales', 'zebra', 'estación'],
         match: 'prefix',
+        accessAudience: 'ops',
       },
     ],
   },
@@ -279,19 +306,52 @@ export function toAdminNavSurface(surface: HostSurface | string | null | undefin
   return 'event_manager';
 }
 
-export function navGroupsForSurface(surface: AdminNavSurface): NavGroupDef[] {
-  return NAV_GROUPS.filter((group) => group.surfaces.includes(surface)).map((group) => ({
-    ...group,
-    items: group.items.filter((item) => {
-      const itemSurfaces = item.surfaces ?? group.surfaces;
-      return itemSurfaces.includes(surface);
-    }),
-  }));
+function itemVisibleForRole(item: NavItemDef, role: string | null | undefined): boolean {
+  const audience = item.accessAudience;
+  if (!audience) return true;
+  // Fail closed on ops: unknown/PROMOTER never see scanner/zones/devices/live.
+  if (audience === 'ops') return isAccessOpsRole(role);
+  return isAccessOpsRole(role) || isPromoterRole(role);
 }
 
-export function flattenNavItems(surface?: AdminNavSurface): NavItemDef[] {
-  const groups = surface ? navGroupsForSurface(surface) : NAV_GROUPS;
-  return groups.flatMap((group) => [...group.items]);
+export function navGroupsForSurface(
+  surface: AdminNavSurface,
+  role?: string | null,
+): NavGroupDef[] {
+  return NAV_GROUPS.filter((group) => group.surfaces.includes(surface))
+    .map((group) => {
+      const items = group.items.filter((item) => {
+        const itemSurfaces = item.surfaces ?? group.surfaces;
+        if (!itemSurfaces.includes(surface)) return false;
+        return itemVisibleForRole(item, role);
+      });
+      if (items.length === 0) return null;
+
+      // PROMOTER: hub lands on reports, not the ops resumen.
+      if (group.id === 'access-control' && isPromoterRole(role)) {
+        return {
+          ...group,
+          hubHref: '/access-control/reports',
+          hubDescription:
+            'Asistencia y descargas. El control de puerta lo opera el staff interno.',
+          items,
+        };
+      }
+      return { ...group, items };
+    })
+    .filter((group): group is NavGroupDef => group != null);
+}
+
+export function flattenNavItems(
+  surface?: AdminNavSurface,
+  role?: string | null,
+): NavItemDef[] {
+  if (surface) {
+    return navGroupsForSurface(surface, role).flatMap((group) => [...group.items]);
+  }
+  return NAV_GROUPS.flatMap((group) =>
+    group.items.filter((item) => itemVisibleForRole(item, role)),
+  );
 }
 
 export function homeHrefForSurface(surface: AdminNavSurface): string {

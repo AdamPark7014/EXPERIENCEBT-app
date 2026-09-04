@@ -11,6 +11,7 @@ import {
   StatusDot,
 } from '@boletera/ui';
 import { useAccessDevices } from '@/lib/queries';
+import { RequireAccessOps } from '@/components/shell/RequireAccessOps';
 import { formatRelative } from '../../scanner/format';
 import styles from '../access-control.module.scss';
 
@@ -27,6 +28,7 @@ export default function AccessDevicesPage() {
   const rows = devices.data?.devices ?? [];
 
   return (
+    <RequireAccessOps>
     <div className={styles.page}>
       <PageHeader
         eyebrow="Control de accesos"
@@ -135,5 +137,6 @@ export default function AccessDevicesPage() {
         />
       </Card>
     </div>
+    </RequireAccessOps>
   );
 }

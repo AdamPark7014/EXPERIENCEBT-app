@@ -17,12 +17,11 @@ const SCAN_ACTION = 'ticket.scan';
 const SCAN_DENIED_ACTION = 'ticket.scan.denied';
 const QR_ISSUED_ACTION = 'ticket.qr.issued';
 
-/** Roles allowed to mint an entry QR for a ticket they do not personally hold. */
+/** Roles allowed to mint an entry QR for a ticket they do not personally hold (internal ops). */
 const VENUE_STAFF_ROLES: ReadonlySet<UserRole> = new Set([
   UserRole.SCANNER,
   UserRole.TAQUILLA,
   UserRole.VENUE_MANAGER,
-  UserRole.PROMOTER,
   UserRole.ADMIN,
   UserRole.SUPER_ADMIN,
 ]);

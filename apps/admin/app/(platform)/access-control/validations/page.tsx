@@ -12,6 +12,7 @@ import {
   StatusDot,
 } from '@boletera/ui';
 import { useAccessScans, useEvents } from '@/lib/queries';
+import { RequireAccessOps } from '@/components/shell/RequireAccessOps';
 import { formatRelative } from '../../scanner/format';
 import styles from '../access-control.module.scss';
 
@@ -22,6 +23,7 @@ export default function AccessValidationsPage() {
   const rows = scans.data?.scans ?? [];
 
   return (
+    <RequireAccessOps>
     <div className={styles.page}>
       <PageHeader
         eyebrow="Control de accesos"
@@ -141,5 +143,6 @@ export default function AccessValidationsPage() {
         )}
       </Card>
     </div>
+    </RequireAccessOps>
   );
 }

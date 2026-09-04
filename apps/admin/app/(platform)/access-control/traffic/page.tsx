@@ -14,6 +14,7 @@ import {
 } from '@boletera/ui';
 import { useAccessMetrics, useAccessScans, useMetricsTimeseries } from '@/lib/queries';
 import { useSession } from '@/lib/use-session';
+import { RequireAccessOps } from '@/components/shell/RequireAccessOps';
 import { AccessPointsPanel } from '../../scanner/AccessPointsPanel';
 import { ArrivalCurve } from '../../scanner/ArrivalCurve';
 import { formatCount } from '../../scanner/format';
@@ -56,6 +57,7 @@ export default function AccessTrafficPage() {
   const exits = scanRows.filter((s) => s.success && s.direction === 'EXIT').length;
 
   return (
+    <RequireAccessOps>
     <div className={styles.page}>
       <PageHeader
         eyebrow="Control de accesos"
@@ -172,5 +174,6 @@ export default function AccessTrafficPage() {
         </p>
       </Card>
     </div>
+    </RequireAccessOps>
   );
 }

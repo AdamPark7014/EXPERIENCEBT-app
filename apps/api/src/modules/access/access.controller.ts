@@ -13,6 +13,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SalesChannel } from '@prisma/client';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { Permissions } from '../auth/permissions.decorator';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -43,9 +44,11 @@ export class AccessController {
 
   @Post('zones')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('VENUE_MANAGER', 'ADMIN', 'SUPER_ADMIN', 'PROMOTER')
+  // Hierarchy would over-grant PROMOTER (≥ VENUE_MANAGER). Require ticket:scan (PROMOTER lacks it).
+  @Roles('VENUE_MANAGER', 'ADMIN', 'SUPER_ADMIN')
+  @Permissions('ticket:scan')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Create an AccessZone on a venue of the org' })
+  @ApiOperation({ summary: 'Create an AccessZone on a venue of the org (internal ops)' })
   createZone(
     @CurrentUser() user: AuthenticatedUser,
     @Body() body: CreateAccessZoneDto,
@@ -73,7 +76,9 @@ export class AccessController {
 
   @Get('devices')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SCANNER', 'TAQUILLA', 'VENUE_MANAGER', 'ADMIN', 'SUPER_ADMIN', 'PROMOTER')
+  // Devices = gate ops. ticket:scan blocks PROMOTER hierarchy over-grant.
+  @Roles('SCANNER', 'TAQUILLA', 'VENUE_MANAGER', 'ADMIN', 'SUPER_ADMIN')
+  @Permissions('ticket:scan')
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'POS terminals + honest note about scanner stations (no ScannerDevice model)',
@@ -87,8 +92,9 @@ export class AccessController {
 
   @Post('scan')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  // Roles only: TAQUILLA is not granted ticket:scan in the shared permission map yet.
+  // Hierarchy alone would over-grant PROMOTER/ARTIST (rank ≥ SCANNER). Require ticket:scan.
   @Roles('SCANNER', 'TAQUILLA', 'VENUE_MANAGER', 'ADMIN', 'SUPER_ADMIN')
+  @Permissions('ticket:scan')
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'ENTRY or EXIT at the gate. Send Idempotency-Key to make retries safe.',
