@@ -1,9 +1,5 @@
 {
-<<<<<<< HEAD
   "name": "prisma-client-b2d757271afc6f3f7282baab122dcc2556f547910fd879b16149884d644821fd",
-=======
-  "name": "prisma-client-b8f0cd274d311f63df7277acc54a1a47c22a84f262a46ec1f6a814b2c64b5fb3",
->>>>>>> cursor/access-entry-exit-rules
   "main": "index.js",
   "types": "index.d.ts",
   "browser": "default.js",

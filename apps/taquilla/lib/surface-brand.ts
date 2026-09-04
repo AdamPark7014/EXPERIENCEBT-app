@@ -3,27 +3,56 @@
 import { useEffect, useState } from 'react';
 import {
   formatBrandFooter,
-  resolveSurfaceBrand,
+  hydrateSurfaceBrandFromTenantApi,
+  parseExperienceHost,
   resolveSurfaceBrandFromHost,
-  type SurfaceBrand,
+  resolveSurfaceBrandWithTheme,
+  type ThemeDrivenBrand,
 } from '@boletera/shared';
 
-export type { SurfaceBrand };
+export type { ThemeDrivenBrand as SurfaceBrand };
 
-export function defaultSurfaceBrand(): SurfaceBrand {
-  return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
+const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+
+export function defaultSurfaceBrand(): ThemeDrivenBrand {
+  return resolveSurfaceBrandWithTheme(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
 }
 
-export function useSurfaceBrand(): SurfaceBrand {
-  const [brand, setBrand] = useState<SurfaceBrand>(defaultSurfaceBrand);
+function slugFromHost(host: string): string | null {
+  return (
+    parseExperienceHost(host).tenantSlug ||
+    resolveSurfaceBrandFromHost(host).id ||
+    process.env.NEXT_PUBLIC_EVENT_SLUG ||
+    null
+  );
+}
+
+/**
+ * Client: Host slug presets first, then hydrate from GET /tenant/current
+ * when the API (nuevo-cliente-wizard schema) is available.
+ */
+export function useSurfaceBrand(): ThemeDrivenBrand {
+  const [brand, setBrand] = useState<ThemeDrivenBrand>(defaultSurfaceBrand);
 
   useEffect(() => {
-    setBrand(resolveSurfaceBrandFromHost(window.location.host));
+    const host = window.location.host;
+    const fallbackSlug = slugFromHost(host);
+    setBrand(resolveSurfaceBrandWithTheme(fallbackSlug));
+
+    const ac = new AbortController();
+    void hydrateSurfaceBrandFromTenantApi(API, fallbackSlug, {
+      signal: ac.signal,
+      headers: { 'x-forwarded-host': host },
+    }).then((next) => {
+      if (!ac.signal.aborted) setBrand(next);
+    });
+
+    return () => ac.abort();
   }, []);
 
   return brand;
 }
 
-export function brandFooter(brand: SurfaceBrand): string {
+export function brandFooter(brand: { footer: string }): string {
   return formatBrandFooter(brand);
 }

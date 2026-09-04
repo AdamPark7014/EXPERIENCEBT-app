@@ -150,7 +150,10 @@ export function resolveSurfaceBrandFromHost(host?: string | null): SurfaceBrand 
   return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
 }
 
-export function formatBrandFooter(brand: SurfaceBrand, year = new Date().getFullYear()): string {
+export function formatBrandFooter(
+  brand: Pick<SurfaceBrand, 'footer'> | Pick<ThemeDrivenBrand, 'footer'>,
+  year = new Date().getFullYear(),
+): string {
   return brand.footer.replace('{year}', String(year));
 }
 
@@ -282,6 +285,7 @@ export function resolveSurfaceBrandWithTheme(
   };
 }
 
+<<<<<<< HEAD
 export {
   EXPERIENCEBT as SURFACE_BRAND_EXPERIENCEBT,
   /** Alias for platform_admin chrome (same B/N/plata tokens). */
@@ -289,3 +293,126 @@ export {
   TERROR as SURFACE_BRAND_TERROR,
   PUMPKIN as SURFACE_BRAND_PUMPKIN,
 };
+=======
+/** Public shape of GET /tenant/current (branding fields only). */
+export type TenantCurrentThemeFields = {
+  displayName?: string | null;
+  wordmark?: string | null;
+  supportEmail?: string | null;
+  logoUrl?: string | null;
+  wordmarkLogoUrl?: string | null;
+  primaryColor?: string | null;
+  accentColor?: string | null;
+  themeColor?: string | null;
+  panelTitle?: string | null;
+  boxofficeTitle?: string | null;
+  adminSubtitle?: string | null;
+  boxofficeSubtitle?: string | null;
+  description?: string | null;
+  emailPlaceholder?: string | null;
+  footerTemplate?: string | null;
+  dataBrand?: string | null;
+  printHeader?: string | null;
+  printTagline?: string | null;
+  featureFlags?: unknown;
+};
+
+export type TenantCurrentBrandPayload = {
+  id: string;
+  name: string;
+  slug: string;
+  theme?: TenantCurrentThemeFields | null;
+};
+
+/** Map org + TenantTheme row → ThemeBrandInput for resolveSurfaceBrandWithTheme. */
+export function themeBrandInputFromTenantCurrent(
+  tenant: TenantCurrentBrandPayload,
+): ThemeBrandInput {
+  const t = tenant.theme;
+  return {
+    name: t?.displayName?.trim() || tenant.name,
+    slug: tenant.slug,
+    wordmark: t?.wordmark,
+    supportEmail: t?.supportEmail,
+    logoUrl: t?.logoUrl,
+    wordmarkLogoUrl: t?.wordmarkLogoUrl,
+    primaryColor: t?.primaryColor,
+    accentColor: t?.accentColor,
+    themeColor: t?.themeColor,
+    panelTitle: t?.panelTitle,
+    boxofficeTitle: t?.boxofficeTitle,
+    adminSubtitle: t?.adminSubtitle,
+    boxofficeSubtitle: t?.boxofficeSubtitle,
+    description: t?.description,
+    emailPlaceholder: t?.emailPlaceholder,
+    footerTemplate: t?.footerTemplate,
+    dataBrand: t?.dataBrand,
+    printHeader: t?.printHeader,
+    printTagline: t?.printTagline,
+    featureFlags: t?.featureFlags,
+  };
+}
+
+/**
+ * Prefer GET /tenant/current theme when present; otherwise slug presets
+ * (terror / pumpkin). Missing theme row → presets by slug only.
+ */
+export function resolveSurfaceBrandFromTenantCurrent(
+  tenant: TenantCurrentBrandPayload | null | undefined,
+  fallbackSlug?: string | null,
+): ThemeDrivenBrand {
+  if (!tenant) {
+    return resolveSurfaceBrandWithTheme(fallbackSlug);
+  }
+  const slug = tenant.slug || fallbackSlug;
+  if (!tenant.theme) {
+    return resolveSurfaceBrandWithTheme(slug);
+  }
+  return resolveSurfaceBrandWithTheme(slug, themeBrandInputFromTenantCurrent(tenant));
+}
+
+function isTenantCurrentPayload(value: unknown): value is TenantCurrentBrandPayload {
+  if (!value || typeof value !== 'object') return false;
+  const row = value as Record<string, unknown>;
+  return typeof row.slug === 'string' && typeof row.name === 'string';
+}
+
+/** Fetch public tenant branding; null on network/4xx/5xx (caller keeps slug fallback). */
+export async function fetchTenantCurrentBrandPayload(
+  apiBase: string,
+  init?: RequestInit,
+): Promise<TenantCurrentBrandPayload | null> {
+  const base = apiBase.replace(/\/$/, '');
+  try {
+    const res = await fetch(`${base}/tenant/current`, {
+      ...init,
+      method: 'GET',
+      credentials: init?.credentials ?? 'omit',
+      headers: {
+        Accept: 'application/json',
+        ...(init?.headers ?? {}),
+      },
+    });
+    if (!res.ok) return null;
+    const data: unknown = await res.json();
+    return isTenantCurrentPayload(data) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Hydrate chrome brand from GET /tenant/current when available.
+ * Always returns a brand (slug presets if the endpoint is unreachable).
+ */
+export async function hydrateSurfaceBrandFromTenantApi(
+  apiBase: string,
+  fallbackSlug?: string | null,
+  init?: RequestInit,
+): Promise<ThemeDrivenBrand> {
+  const payload = await fetchTenantCurrentBrandPayload(apiBase, init);
+  return resolveSurfaceBrandFromTenantCurrent(payload, fallbackSlug);
+}
+
+export { TERROR as SURFACE_BRAND_TERROR, PUMPKIN as SURFACE_BRAND_PUMPKIN };
+>>>>>>> cursor/surface-brand-hydrate
