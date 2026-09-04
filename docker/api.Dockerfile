@@ -110,6 +110,9 @@ ENV NODE_ENV=production \
     API_HOST=0.0.0.0
 COPY --from=builder --chown=boletera:boletera /deploy/ ./
 # Never ship local smoke env into production containers.
+# load-env.ts also refuses to override Compose env when NODE_ENV=production.
+# After rebuild+load, VPS must NOT keep a Cmd/entrypoint-clean overlay that
+# rm's .env — default CMD below is correct. See docs/DEPLOY-ITERATE.md.
 RUN rm -f .env .env.local .env.* 2>/dev/null; true
 USER boletera
 EXPOSE 4000

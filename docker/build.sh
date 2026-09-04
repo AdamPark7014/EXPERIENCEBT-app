@@ -3,9 +3,13 @@
 # Many Docker CLIs lack --ignorefile; this script replaces root .dockerignore
 # contents for the build and always restores the original bytes.
 #
+# HARD RULE: never run two build.sh / build.ps1 in parallel on the same
+# checkout — both swap root .dockerignore. Prefer sequential builds or
+# deploy/scripts/rebuild-and-push.ps1.
+#
 # Usage:
-#   ./docker/build.sh docker/api.Dockerfile boletera-api
-#   ./docker/build.sh docker/web.Dockerfile boletera-web --build-arg NEXT_PUBLIC_API_URL=https://api.example.com/api/v1
+#   ./docker/build.sh docker/api.Dockerfile pumpkin-api:latest
+#   ./docker/build.sh docker/web.Dockerfile pumpkin-web:latest --build-arg NEXT_PUBLIC_API_URL=https://terror.experiencebt.com.mx/api/v1
 
 set -eu
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
@@ -15,7 +19,15 @@ shift 2
 
 DOCKERIGNORE="$ROOT/.dockerignore"
 PREFERRED="$ROOT/docker/.dockerignore"
+LOCK="$ROOT/docker/.build.lock"
 BAK="$(mktemp)"
+
+# Portable exclusive lock (mkdir). Stale lock: remove docker/.build.lock if no builder alive.
+if ! mkdir "$LOCK" 2>/dev/null; then
+  echo "ERROR: another docker/build.* holds $LOCK" >&2
+  echo "Do NOT parallel-build (dockerignore race). Build sequentially." >&2
+  exit 1
+fi
 
 cd "$ROOT"
 had_ignore=0
@@ -31,6 +43,7 @@ cleanup() {
     rm -f "$DOCKERIGNORE"
   fi
   rm -f "$BAK"
+  rmdir "$LOCK" 2>/dev/null || rm -rf "$LOCK"
 }
 trap cleanup EXIT INT TERM
 

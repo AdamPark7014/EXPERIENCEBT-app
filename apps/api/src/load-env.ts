@@ -18,6 +18,8 @@ export function loadEnvFiles() {
   // Production containers inject DATABASE_URL/etc via Compose. Never let a
   // baked .env.local (smoke leftovers) override those. Locally, files win so
   // a stale user/machine env does not pin the wrong Postgres port.
+  // Clean API images also strip .env* in docker/api.Dockerfile — no VPS
+  // entrypoint-clean overlay needed after rebuild (docs/DEPLOY-ITERATE.md).
   const override = process.env.NODE_ENV !== 'production';
 
   const loaded: string[] = [];

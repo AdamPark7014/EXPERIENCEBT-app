@@ -13,12 +13,14 @@ Ownership of this folder is exclusive for container packaging. Do **not** expect
 **Always build from the repo root.** Prefer the helpers (they temporarily swap in `docker/.dockerignore`):
 
 ```powershell
-./docker/build.ps1 -Dockerfile docker/api.Dockerfile -Tag boletera-api
+./docker/build.ps1 -Dockerfile docker/api.Dockerfile -Tag pumpkin-api:latest
 ```
 
 ```bash
-./docker/build.sh docker/api.Dockerfile boletera-api
+./docker/build.sh docker/api.Dockerfile pumpkin-api:latest
 ```
+
+**Do not parallel-build** two `build.ps1` / `build.sh` on the same checkout — both swap root `.dockerignore` and race. Helpers take `docker/.build.lock`. For several images use a sequential loop or `deploy/scripts/rebuild-and-push.ps1`.
 
 The root `.dockerignore` excludes `pnpm-workspace.yaml`, `turbo.json`, and `tsconfig*.json`, which breaks monorepo installs. This Docker CLI also lacks `--ignorefile`, so use `docker/build.ps1` / `docker/build.sh` (or manually replace the root ignore file before `docker build`).
 
