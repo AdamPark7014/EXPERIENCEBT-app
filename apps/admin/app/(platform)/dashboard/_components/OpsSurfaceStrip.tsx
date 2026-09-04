@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { parseExperienceHost, resolveSurfaceBrandFromHost } from '@boletera/shared';
 import styles from '../dashboard.module.scss';
 
 /**
@@ -8,12 +9,31 @@ import styles from '../dashboard.module.scss';
  * panel.experiencebt (“Interno admin” registros) nor platform SUPER_ADMIN.
  */
 export function OpsSurfaceStrip() {
+  const host =
+    typeof window !== 'undefined' ? window.location.host : '';
+  const parsed = parseExperienceHost(host);
+  const brand = resolveSurfaceBrandFromHost(host);
+  const isFicti =
+    parsed.tenantSlug === 'demo' ||
+    parsed.surface === 'legacy_panel' ||
+    parsed.surface === 'legacy_demo';
+
   return (
     <aside className={styles.opsSurfaceStrip} aria-label="Mapa de este panel">
       <p className={styles.opsSurfaceLead}>
-        Este es el <strong>panel Nest del organizador</strong> (accesos, órdenes,
-        staff). No es <code>panel.experiencebt…</code> (stats Flask FICTI) ni el
-        admin de plataforma (aún sin URL pública).
+        Este es el <strong>panel Nest del organizador</strong> ({brand.name}
+        — accesos, órdenes, staff). No es <code>panel.experiencebt…</code>{' '}
+        (stats Flask FICTI / registros) ni el admin de plataforma.
+        {isFicti ? (
+          <>
+            {' '}
+            Registros/gafetes Flask siguen en{' '}
+            <a href="https://panel.experiencebt.com.mx" rel="noreferrer">
+              panel.experiencebt.com.mx
+            </a>
+            .
+          </>
+        ) : null}
       </p>
       <ul className={styles.opsSurfaceLinks}>
         <li>
@@ -31,11 +51,19 @@ export function OpsSurfaceStrip() {
         <li>
           <Link href="/orders">Órdenes · reenviar email</Link>
         </li>
-        <li>
-          <a href="https://taquilla.terror.experiencebt.com.mx" rel="noreferrer">
-            Taquilla · imprimir 5×8
-          </a>
-        </li>
+        {isFicti ? (
+          <li>
+            <a href="https://panel.experiencebt.com.mx" rel="noreferrer">
+              Flask FICTI · KPIs / Excel registros
+            </a>
+          </li>
+        ) : (
+          <li>
+            <a href="https://taquilla.terror.experiencebt.com.mx" rel="noreferrer">
+              Taquilla · imprimir 5×8
+            </a>
+          </li>
+        )}
       </ul>
     </aside>
   );

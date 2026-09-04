@@ -147,12 +147,14 @@ function MobileScannerInner() {
       <button
         type="button"
         className={styles.flipBtn}
-        onClick={() => station.flipDirection()}
+        onClick={() =>
+          station.setDirection(station.direction === 'ENTRY' ? 'EXIT' : 'ENTRY')
+        }
       >
         Cambiar a {station.direction === 'ENTRY' ? 'SALIDA' : 'ENTRADA'}
       </button>
 
-      <ScanFeedback feedback={feedback} massive />
+      <ScanFeedback feedback={feedback} />
 
       <CameraScanner
         onScan={onScan}

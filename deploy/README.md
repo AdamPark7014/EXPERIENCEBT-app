@@ -13,10 +13,11 @@ Day-to-day rebuild / push / recreate (dry-run friendly):
 |------|---------|--------|
 | `terror.experiencebt.com.mx` | `web` + `/api` | Live terror storefront |
 | `taquilla.terror.experiencebt.com.mx` | `taquilla` + `/api` | POS |
-| `manager.terror.experiencebt.com.mx` | `manager` (pumpkin-admin) + `/api` | Organizer — **only live Nest admin UI today** (not Flask `panel.`) |
+| `manager.terror.experiencebt.com.mx` | `manager` (pumpkin-admin) + `/api` | Organizer Casa del Terror |
+| `manager.demo.experiencebt.com.mx` | same `manager` + `/api` | Organizer FICTI (slug `demo`) — Traefik wired; needs A→Hetzner |
 | `admin-preview.experiencebt.com.mx` | same `manager` + `/api` (labels commented) | Platform preview — **NXDOMAIN**; enable A→Hetzner + uncomment Traefik first |
 | `admin.experiencebt.com.mx` | DigitalOcean `147.182.128.128` Flask | **Not** platform admin — serves “Formulario de registro”; cert SAN = apex/`www` only |
-| `panel.experiencebt.com.mx` | DigitalOcean Flask | FICTI “Interno admin” = stats registros + Excel — **not** Nest access/tickets (see `docs/MAPA-PANELES.md`) |
+| `panel.experiencebt.com.mx` | DigitalOcean Flask | FICTI Flask registros/Excel — **unchanged**; Nest ops = `manager.demo` |
 | `corporate.experiencebt.com.mx` | `corporate` (profile `preview`) | Landing preview only. **Apex / www / admin. / demo. / panel. stay off Hetzner until phase 9.** No `/api`. |
 
 ## Let's Encrypt

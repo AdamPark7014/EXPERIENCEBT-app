@@ -6,34 +6,46 @@
 - **HEAD:** (cerrar escribe el hash)
 
 ## 3 líneas
-Adam abrió `panel.experiencebt.com.mx` (badge “Interno admin”) y pensó que faltaban las funciones Nest. Es el Flask FICTI de registros — superficie equivocada. Ops Nest viven en `manager.terror` / `taquilla.terror`; plataforma sin URL pública.
+Adam quiere ops Nest también para FICTI (evento distinto de terror). Se cableó `manager.demo` en Traefik + seed org `demo` en Hetzner; Flask `panel.` intacto. Falta A record GoDaddy para HTTPS público.
 
 ## Hecho (este turno)
 
-### Veredicto
-- **Sí, panel incorrecto** para accesos/gafetes Nest/plataforma.
-- Badge “Interno admin” = modo sesión Flask FICTI (stats + Excel), no SUPER_ADMIN ni manager Nest.
-- Código Flask de `panel.` **no está en este repo** → no se pueden meter nav links en el HTML live sin cutover o editar DO a mano (no hecho).
+### Tenant FICTI / demo
+- Org slug **`demo`** · brand FICTI / Tech Capital
+- Event `demo-acreditacion` SCHEDULED · zonas Acreditación + VIP
+- Users: `admin@demo.experiencebt.com.mx` (**ADMIN** ops) + `promotor@demo.experiencebt.com.mx` (**PROMOTER** informes)
+- Password seed default **`Demo.2026`** — **ROTAR**
+- TenantTheme brand fields + migrations pendientes aplicadas en Hetzner (accentColor, gateLabels, ENTRY/EXIT, etc.)
 
-### Docs + UX Nest
-- `docs/MAPA-PANELES.md` — feature→URL checklist.
-- `docs/CHECKLIST-VENTA-TERROR.md` + `deploy/README.md` — aclaran panel Flask vs manager Nest.
-- `OpsSurfaceStrip` en dashboard manager: atajos a scanner / mobile / zonas / informes / órdenes / taquilla.
+### Traefik / compose (sin cutover panel./demo./admin./apex)
+- `manager.demo.experiencebt.com.mx` → mismo contenedor `manager` + `/api`
+- CORS incluye manager.demo
+- Flask `panel.` / `demo.` siguen en DO `147.182.128.128`
 
-### No hecho (a propósito)
-- Sin cutover `panel.` / `demo.` / `admin.` / apex.
-- Sin pelear el build Hetzner en vuelo (`48e3ec9e…`).
-- No reescribir Flask FICTI en Nest.
+### Smoke (sin DNS público aún)
+- Login ADMIN OK (vía API manager.terror host; mismo API)
+- `GET …/venues/:id/access-zones` → Acreditación + VIP
+- `GET /api/v1/tenant/current` Host `manager.demo` → slug `demo`
+- HTTPS público `manager.demo` → **TLS unrecognized name** hasta A record + ACME
 
-## A medias / blockers
-- Admin plataforma: cutover `admin.` **o** A `admin-preview` + Traefik (Adam por nombre).
-- Parity FICTI Nest en `panel.` requiere cutover DNS (fase 9).
-- MP tokens; deploy imágenes access/email; rotar seed.
+### Docs
+- `docs/MAPA-PANELES.md`, `IMPORT-DEMO.md`, `CHECKLIST-VENTA-TERROR.md`, `deploy/README.md`
+
+### No hecho / fallido
+- Rebuild `pumpkin-admin` en server falló (scanner type mismatches en `/opt/experiencebt/src` de otro agente: flipDirection/massive/dataBrand). Imagen manager actual sigue; Host demo muestra `data-brand=pumpkin` hasta rebuild limpio.
+- Link dentro de Flask Interno admin: HTML no está en este repo.
+- Sin taquilla.demo (FICTI sin inventario Nest).
+
+## A medias / blockers — Adam
+1. **GoDaddy:** crear A `manager.demo.experiencebt.com.mx` → `5.78.215.109` (host nuevo; no mueve panel.)
+2. Tras DNS: esperar ACME; smoke `https://manager.demo.experiencebt.com.mx/login`
+3. Rotar `Demo.2026`
+4. Opcional: rebuild admin limpio cuando src server esté consistente (o Docker local)
 
 ## Siguiente
-1. Adam usa **manager.terror…** + **taquilla.terror…** para las funciones pedidas.
-2. Si quiere plataforma ya: nombrar **admin-preview** o **cutover admin.**
-3. Si quiere esas mismas funciones *dentro* de `panel.`: nombrar **cutover panel./demo.**
+1. Adam crea A record → URL FICTI Nest viva
+2. Login `admin@demo…` en manager.demo → escáner/zonas/informes/órdenes
+3. Flask panel. sigue para Excel/registros
 
 ## No tocar
 apex/admin/demo/panel DNS cutover; EVENTO-ELISA; nexara ACME; `git reset --hard` / `clean` / `stash drop`

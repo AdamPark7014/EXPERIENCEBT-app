@@ -62,20 +62,21 @@ const EXPERIENCEBT: SurfaceBrand = {
  */
 const DEMO: SurfaceBrand = {
   id: 'experiencebt',
-  name: 'FICTI Demo',
-  wordmark: 'FICTI · DEMO',
-  adminSubtitle: 'Panel demo · control de accesos',
-  boxofficeSubtitle: 'Taquilla demo',
-  panelTitle: 'FICTI Demo · Panel',
-  boxofficeTitle: 'FICTI Demo · Taquilla',
-  description: 'Panel organizador demo ExperienceBT — acreditación y control de accesos',
+  name: 'FICTI / Tech Capital',
+  wordmark: 'FICTI',
+  adminSubtitle: 'Panel del organizador · acreditación y accesos',
+  boxofficeSubtitle: 'Taquilla FICTI',
+  panelTitle: 'FICTI · Panel',
+  boxofficeTitle: 'FICTI · Taquilla',
+  description:
+    'Panel organizador FICTI / Tech Capital — acreditación, gafetes y control de accesos',
   emailPlaceholder: 'admin@demo.experiencebt.com.mx',
   supportEmail: 'hola@experiencebt.com.mx',
   footer: '© {year} FICTI / Tech Capital · ExperienceBT',
   dataBrand: 'experiencebt',
   themeColor: '#0a0a0a',
-  printHeader: 'FICTI DEMO',
-  printTagline: 'CONTROL DE ACCESOS',
+  printHeader: 'FICTI',
+  printTagline: 'ACREDITACIÓN',
 };
 
 const TERROR: SurfaceBrand = {

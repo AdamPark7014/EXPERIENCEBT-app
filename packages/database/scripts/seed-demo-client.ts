@@ -16,11 +16,16 @@
  *   2 AccessZone    Acreditación + VIP        helper seed-lib/access-zones
  *   1 Event         acreditación (histórico)  slug: demo-acreditacion
  *   1 Offer         cupo 100, 0 tickets, no a la venta
- *   1 User          PROMOTER only
+ *   1 User          ADMIN (ops: escáner/zonas/órdenes)
+ *   1 User          PROMOTER (solo informes / export)
  *
  * Sin inventario de boletos: remainingQuantity 0, isAvailable false.
+ * Sin taquilla.demo — FICTI no vende boletos Nest (gafetes siguen en Flask DO).
  * Los registros empresa/estudiante se importan después desde la DB de
  * registro (ver docs/IMPORT-DEMO.md). No importar kind elisa.
+ *
+ * Nest organizer live host (sin cutover panel./demo.):
+ *   https://manager.demo.experiencebt.com.mx
  *
  * Idempotente: upsert sobre claves estables. Re-ejecutar no crea tickets.
  *
@@ -54,15 +59,17 @@ const ENDS_AT = new Date('2025-11-14T19:00:00-06:00');
 const CAPACITY = 100;
 
 const ADMIN_EMAIL = 'admin@demo.experiencebt.com.mx';
+const PROMOTER_EMAIL = 'promotor@demo.experiencebt.com.mx';
 
 /**
- * Contraseña inicial del promotor.
+ * Contraseña inicial del staff.
  * Preferir SEED_PASSWORD en el entorno; el default solo sirve para demos locales.
+ * Rotar en prod el primer día.
  */
 const SEED_PASSWORD = process.env.SEED_PASSWORD?.trim() || 'Demo.2026';
 
 const ORG_NOTES =
-  'Importar registros empresa/estudiante desde registro DB; no importar kind elisa. panel.experiencebt.com.mx sigue en DO.';
+  'Importar registros empresa/estudiante desde registro DB; no importar kind elisa. panel./demo. siguen en DO (Flask). Ops Nest: manager.demo.experiencebt.com.mx.';
 
 async function main(): Promise<void> {
   console.log('— Seed cliente demo FICTI / Tech Capital —');
@@ -134,6 +141,19 @@ async function main(): Promise<void> {
       customDomain: 'demo.experiencebt.com.mx',
       primaryColor: '#111111',
       secondaryColor: '#c0c0c0',
+      displayName: 'FICTI / Tech Capital',
+      wordmark: 'FICTI',
+      adminSubtitle: 'Panel del organizador · acreditación y accesos',
+      panelTitle: 'FICTI · Panel',
+      description:
+        'Panel organizador FICTI / Tech Capital — acreditación y control de accesos',
+      emailPlaceholder: ADMIN_EMAIL,
+      supportEmail: 'hola@experiencebt.com.mx',
+      footerTemplate: '© {year} FICTI / Tech Capital · ExperienceBT',
+      dataBrand: 'experiencebt',
+      themeColor: '#0a0a0a',
+      printHeader: 'FICTI',
+      printTagline: 'ACREDITACIÓN',
     },
     create: {
       organizationId: org.id,
@@ -141,17 +161,55 @@ async function main(): Promise<void> {
       customDomain: 'demo.experiencebt.com.mx',
       primaryColor: '#111111',
       secondaryColor: '#c0c0c0',
+      displayName: 'FICTI / Tech Capital',
+      wordmark: 'FICTI',
+      adminSubtitle: 'Panel del organizador · acreditación y accesos',
+      panelTitle: 'FICTI · Panel',
+      description:
+        'Panel organizador FICTI / Tech Capital — acreditación y control de accesos',
+      emailPlaceholder: ADMIN_EMAIL,
+      supportEmail: 'hola@experiencebt.com.mx',
+      footerTemplate: '© {year} FICTI / Tech Capital · ExperienceBT',
+      dataBrand: 'experiencebt',
+      themeColor: '#0a0a0a',
+      printHeader: 'FICTI',
+      printTagline: 'ACREDITACIÓN',
     },
   });
-  console.log('TenantTheme  demo / demo.experiencebt.com.mx');
+  console.log('TenantTheme  demo / demo.experiencebt.com.mx (+ FICTI brand fields)');
 
-  // 2. Usuario PROMOTER only --------------------------------------------------
+  // 2. Staff: ADMIN (ops) + PROMOTER (informes) -------------------------------
   const admin = await prisma.user.upsert({
     where: { email: ADMIN_EMAIL },
-    update: { organizationId: org.id, role: UserRole.PROMOTER },
+    update: {
+      organizationId: org.id,
+      role: UserRole.ADMIN,
+      password: passwordHash,
+    },
     create: {
       email: ADMIN_EMAIL,
       firstName: 'Admin',
+      lastName: 'FICTI',
+      role: UserRole.ADMIN,
+      organizationId: org.id,
+      password: passwordHash,
+      provider: 'email',
+      emailVerified: true,
+      emailVerifiedAt: new Date(),
+    },
+  });
+  console.log(`User          ADMIN ${admin.id} (${ADMIN_EMAIL})`);
+
+  const promoter = await prisma.user.upsert({
+    where: { email: PROMOTER_EMAIL },
+    update: {
+      organizationId: org.id,
+      role: UserRole.PROMOTER,
+      password: passwordHash,
+    },
+    create: {
+      email: PROMOTER_EMAIL,
+      firstName: 'Promotor',
       lastName: 'FICTI',
       role: UserRole.PROMOTER,
       organizationId: org.id,
@@ -161,7 +219,7 @@ async function main(): Promise<void> {
       emailVerifiedAt: new Date(),
     },
   });
-  console.log(`User          PROMOTER ${admin.id} (${ADMIN_EMAIL})`);
+  console.log(`User          PROMOTER ${promoter.id} (${PROMOTER_EMAIL})`);
 
   // 3. Venue (placeholder Puebla; CDMX no hace falta para un solo evento) -----
   const venue = await prisma.venue.upsert({
@@ -254,9 +312,11 @@ async function main(): Promise<void> {
     `Offer         ${offer.zone} · qty ${CAPACITY} remaining 0 · isAvailable false · 0 tickets`,
   );
 
-  console.log('\nListo. Credencial inicial (cámbiala en admin):');
-  console.log(`  Promotor ${ADMIN_EMAIL} / ${SEED_PASSWORD}`);
-  console.log('  Sin cajero. Sin inventario de boletos.');
+  console.log('\nListo. Credenciales iniciales (rotar en prod):');
+  console.log(`  Ops ADMIN   ${ADMIN_EMAIL} / ${SEED_PASSWORD}`);
+  console.log(`  Promotor    ${PROMOTER_EMAIL} / ${SEED_PASSWORD}`);
+  console.log('  Nest manager: https://manager.demo.experiencebt.com.mx');
+  console.log('  Sin cajero Nest. Sin inventario de boletos. Flask panel. intacto.');
   console.log('Siguiente: docs/IMPORT-DEMO.md (empresa/estudiante; nunca kind elisa).');
 }
 

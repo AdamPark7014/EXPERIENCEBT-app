@@ -12,13 +12,15 @@ Mapa completo feature→URL: [`MAPA-PANELES.md`](./MAPA-PANELES.md).
 | Taquilla terror | `https://taquilla.terror.experiencebt.com.mx` | POS + reimpresión 5×8 + resend/edit email |
 | Admin plataforma (SUPER_ADMIN / multi-tenant) | **Ninguna URL pública** | Código listo en `apps/admin` para `admin.` / `admin-preview.`; Traefik preview **comentado**; `admin-preview…` = NXDOMAIN |
 | `https://admin.experiencebt.com.mx` | DO `147.182.128.128` (Flask gafetes) | “Formulario de registro” — **no** es el admin interno. Cert solo cubre apex/`www` → Chrome “No es seguro” |
-| Ops FICTI (legacy) | `https://panel.experiencebt.com.mx` | Flask “PANEL DE CONTROL” + badge **“Interno admin”** = stats registros FICTI + Excel. **No** tiene escáner Nest, gafetes Nest, ni aprovisionar clientes |
+| Ops FICTI (legacy Flask) | `https://panel.experiencebt.com.mx` | Flask “PANEL DE CONTROL” + badge **“Interno admin”** = stats registros + Excel. Nest ops = **manager.demo** |
+| **Ops FICTI Nest** | `https://manager.demo.experiencebt.com.mx` | Nest organizer (slug `demo`) — escáner, zonas, informes, órdenes. Requiere A → Hetzner. Flask `panel.` intacto |
 | `admin.terror…` | NXDOMAIN | A propósito — no existe |
 
-**Confusión frecuente:** el badge “Interno admin” de `panel.` es modo de sesión del Flask FICTI, no el admin Nest de plataforma ni el de terror.
+**Confusión frecuente:** el badge “Interno admin” de `panel.` es modo de sesión del Flask FICTI, no el admin Nest. Para ops Nest del evento FICTI usa **manager.demo…**.
 
 Cutover de `admin.` → Hetzner = fase 9; **no** sin que Adam lo nombre. Alternativa sin tocar `admin.`: A de `admin-preview.experiencebt.com.mx` → `5.78.215.109` + descomentar labels Traefik en `deploy/experiencebt-platform.yml`.
 
+**GoDaddy (host nuevo, no cutover):** A `manager.demo.experiencebt.com.mx` → `5.78.215.109`.
 ## Antes de la 1ª venta
 
 - [ ] `.env` en `/opt/experiencebt` desde `deploy/experiencebt.env.example` (secretos reales, no placeholders).

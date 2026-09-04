@@ -19,6 +19,10 @@ name: experiencebt
 #   manager.terror.experiencebt.com.mx    → organizador
 #   PathPrefix /api en esos hosts         → API
 #
+# FICTI / demo organizer (parity multi-evento; Flask panel./demo. siguen en DO):
+#   manager.demo.experiencebt.com.mx      → mismo contenedor manager + /api
+#   Requiere A → 5.78.215.109 (nuevo host; NO cutover de panel./demo.)
+#
 # Preview (fase 8; NO cutover; crear A records antes de --profile preview):
 #   corporate.experiencebt.com.mx         → landing (apex sigue en DO hasta fase 9)
 #   NO admin.experiencebt.com.mx aquí
@@ -40,7 +44,7 @@ volumes:
 x-api-hosts: &api-hosts
   - "traefik.enable=true"
   - "traefik.docker.network=proxy"
-  - "traefik.http.routers.ebt-api.rule=Host(`terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`taquilla.terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`manager.terror.experiencebt.com.mx`) && PathPrefix(`/api`)"
+  - "traefik.http.routers.ebt-api.rule=Host(`terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`taquilla.terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`manager.terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`manager.demo.experiencebt.com.mx`) && PathPrefix(`/api`)"
   - "traefik.http.routers.ebt-api.priority=100"
   - "traefik.http.routers.ebt-api.entrypoints=websecure"
   - "traefik.http.routers.ebt-api.tls=true"
@@ -96,7 +100,7 @@ services:
       # Multi-evento: NO fijar DEMO_TENANT_SLUG. Resolver por Host.
       DEMO_TENANT_SLUG: ${DEMO_TENANT_SLUG:-}
       PAYMENTS_GATEWAY: mercadopago
-      CORS_ORIGIN: https://terror.experiencebt.com.mx,https://taquilla.terror.experiencebt.com.mx,https://manager.terror.experiencebt.com.mx,https://corporate.experiencebt.com.mx
+      CORS_ORIGIN: https://terror.experiencebt.com.mx,https://taquilla.terror.experiencebt.com.mx,https://manager.terror.experiencebt.com.mx,https://manager.demo.experiencebt.com.mx,https://corporate.experiencebt.com.mx
       TRUST_PROXY_HOPS: "1"
       WEB_URL: https://terror.experiencebt.com.mx
       ADMIN_URL: https://manager.terror.experiencebt.com.mx
@@ -155,6 +159,13 @@ services:
       - "traefik.http.routers.ebt-manager.entrypoints=websecure"
       - "traefik.http.routers.ebt-manager.tls.certresolver=letsencrypt"
       - "traefik.http.services.ebt-manager.loadbalancer.server.port=3001"
+      # FICTI / demo organizer — same image; Host selects brand via parseExperienceHost.
+      # Enable only after A manager.demo.experiencebt.com.mx → 5.78.215.109 (HTTP-01).
+      # Does NOT touch panel./demo. on DigitalOcean (Flask gafetes/registros).
+      - "traefik.http.routers.ebt-manager-demo.rule=Host(`manager.demo.experiencebt.com.mx`)"
+      - "traefik.http.routers.ebt-manager-demo.entrypoints=websecure"
+      - "traefik.http.routers.ebt-manager-demo.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.ebt-manager-demo.service=ebt-manager"
       # Do NOT add Host(`admin.experiencebt.com.mx`); that A record stays on DO.
       # Platform preview Host — enable ONLY after A record admin-preview… → Hetzner
       # exists (otherwise HTTP-01 ACME fails). Same service as manager; Host selects IA.
