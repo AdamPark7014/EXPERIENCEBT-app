@@ -5,25 +5,26 @@
 - **Rama:** cursor/access-promoter-rbac
 
 ## 3 líneas
-Access CONTROL = ops interno; PROMOTER = reports/metrics only. Scan auth + nav/shell + `/auth/me` permissions cerrados. Sin DNS.
+Zona CONTROL interno: mutaciones `ADMIN`/`SUPER_ADMIN` + `access:manage`. GET zones = `ticket:scan` (PROMOTER no lista). Nav `/access-zones` oculta a PROMOTER. Base merge `access-zones-crud`.
 
 ## Hecho
-- `POST /access/scan` → `@Permissions('ticket:scan')` (scan-auth base).
-- `VENUE_STAFF_ROLES` sin PROMOTER.
-- Nav/palette/middleware/PlatformShell: Escáner/ops solo ADMIN/SUPER_ADMIN/SCANNER/VENUE_MANAGER; PROMOTER → `/access/reports`.
-- `/scanner` redirige si `!can('ticket:scan')`.
-- `role-permissions.ts` + `GET /auth/me`/JWT con `permissions`; PROMOTER sin `ticket:scan`.
-- `GET /metrics/access` y sales reports siguen para PROMOTER.
-- Zones ops: `access:manage` + `access-rbac.ts` (PROMOTER read-only list).
+- Merge `cursor/access-zones-crud` + nav ops (`a52fb07`).
+- Permiso `access:manage` solo ADMIN/SUPER_ADMIN (`role-permissions.ts` / RolesGuard).
+- `AccessZonesController`: GET → `ticket:scan`; POST/PATCH/DELETE → `access:manage`.
+- UI `/access-zones`: `can('access:manage')`; middleware/nav `access_ops` (PROMOTER → `/access/reports`).
+- `/auth/me` + login/JWT incluyen `permissions`.
+- `VENUE_STAFF_ROLES` sin PROMOTER; docs `ACCESS-ZONES.md`.
+- Commits: `364215f`, `1e01118` (+ nav `a52fb07`).
 
 ## A medias
-- CSV access analytics rico (`access-analytics-reports`).
-- Merge a main cuando Adam apruebe.
+- WIP rescatado en commit reciente: endpoints `admin/terminals` incompletos (otro agente concurrente; importaba `ACCESS_READ_ROLES` que ya no existe en esta rama).
+- Jest no corrido (sin `node_modules` en worktree).
+- Merge a main pendiente.
 
 ## Siguiente
-1. Review/merge esta rama.
-2. Seguir access-* restantes.
-3. Adam: MP tokens; **no DNS**.
+1. Review/merge `cursor/access-promoter-rbac`.
+2. Si hace falta terminals CRUD → rama `access-devices-terminals`, no pisar esta.
+3. Adam: MP tokens; **no DNS cutover**.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
