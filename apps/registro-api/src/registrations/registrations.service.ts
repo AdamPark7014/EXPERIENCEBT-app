@@ -46,6 +46,12 @@ function envFlagTrue(value: string | undefined): boolean {
   return v === '1' || v === 'true' || v === 'yes' || v === 'on';
 }
 
+function parseKindFilter(kind?: string): RegistrationKind | null {
+  const v = kind?.trim().toLowerCase();
+  if (v === 'empresa' || v === 'estudiante' || v === 'elisa') return v;
+  return null;
+}
+
 /**
  * Kill-switch for NEW registration DB inserts.
  * Closed unless ALLOW_NEW_REGISTRATIONS or REGISTRATIONS_OPEN is explicitly true.
@@ -63,6 +69,12 @@ export function areNewRegistrationsAllowed(
   if (allow != null && allow !== '') return envFlagTrue(allow);
   if (open != null && open !== '') return envFlagTrue(open);
   return false;
+}
+
+function parseKindFilter(kind?: string): RegistrationKind | null {
+  const v = (kind ?? '').trim().toLowerCase();
+  if (v === 'empresa' || v === 'estudiante' || v === 'elisa') return v;
+  return null;
 }
 
 export type RegistrationResult = {
@@ -469,15 +481,17 @@ export class RegistrationsService {
   async searchRegistrations(
     q: string,
     limit?: number,
+    kind?: string,
   ): Promise<{ q: string; results: RankedSearchHit[] }> {
     const raw = q.trim();
     const take = clampSearchLimit(limit);
+    const kindFilter = parseKindFilter(kind);
     if (raw.length < SEARCH_MIN_CHARS) {
       return { q: raw, results: [] };
     }
 
     try {
-      const results = await this.searchWithTrigram(raw, take);
+      const results = await this.searchWithTrigram(raw, take, kindFilter);
       return { q: raw, results };
     } catch (err) {
       this.logger.warn(
@@ -485,7 +499,7 @@ export class RegistrationsService {
           err instanceof Error ? err.message : String(err)
         }`,
       );
-      const results = await this.searchWithIlikeFallback(raw, take);
+      const results = await this.searchWithIlikeFallback(raw, take, kindFilter);
       return { q: raw, results };
     }
   }
@@ -493,9 +507,14 @@ export class RegistrationsService {
   private async searchWithTrigram(
     raw: string,
     take: number,
+    kindFilter: RegistrationKind | null,
   ): Promise<RankedSearchHit[]> {
     const norm = normalizeQuery(raw);
     const digits = digitsOnly(raw);
+    const kindSql =
+      kindFilter == null
+        ? Prisma.empty
+        : Prisma.sql`AND r.kind = ${kindFilter}::"RegistrationKind"`;
 
     type Row = {
       uuid: string;
@@ -554,6 +573,14 @@ export class RegistrationsService {
                 )
               )
             ) LIKE q.norm || '%'
+              OR public.immutable_unaccent(
+                lower(
+                  trim(
+                    both
+                    FROM concat_ws(' ', r.nombre, r."apellidoPaterno", r."apellidoMaterno")
+                  )
+                )
+              ) LIKE '% ' || q.norm || '%'
               THEN 'name_prefix'::text
             WHEN q.digits <> ''
               AND length(q.digits) >= 4
@@ -584,7 +611,16 @@ export class RegistrationsService {
                   FROM concat_ws(' ', r.nombre, r."apellidoPaterno", r."apellidoMaterno")
                 )
               )
-            ) LIKE q.norm || '%' THEN 700
+            ) LIKE q.norm || '%'
+              OR public.immutable_unaccent(
+                lower(
+                  trim(
+                    both
+                    FROM concat_ws(' ', r.nombre, r."apellidoPaterno", r."apellidoMaterno")
+                  )
+                )
+              ) LIKE '% ' || q.norm || '%'
+              THEN 700
             WHEN q.digits <> ''
               AND length(q.digits) >= 4
               AND regexp_replace(coalesce(r.telefono, ''), '\\D', '', 'g') LIKE '%' || q.digits || '%'
@@ -614,6 +650,9 @@ export class RegistrationsService {
         FROM registrations r
         CROSS JOIN q
         WHERE
+          (1 = 1)
+          ${kindSql}
+          AND (
           lower(r.uuid::text) = lower(q.raw)
           OR (r."qrPayload" IS NOT NULL AND r."qrPayload" = q.raw)
           OR (
@@ -635,7 +674,7 @@ export class RegistrationsService {
           OR (
             q.digits <> ''
             AND length(q.digits) >= 4
-            AND regexp_replace(coalesce(r.telefono, ''), '\\D', '', 'g') LIKE '%' || q.digits || '%'
+            AND regexp_replace(coalesce(r.telefono, ''), '\\D', '', 'g') LIKE q.digits || '%'
           )
           OR (
             length(q.raw) >= 4
@@ -651,6 +690,7 @@ export class RegistrationsService {
                 )
               )
             ) % q.norm
+          )
           )
       )
       SELECT *
@@ -681,11 +721,13 @@ export class RegistrationsService {
   private async searchWithIlikeFallback(
     raw: string,
     take: number,
+    kindFilter: RegistrationKind | null,
   ): Promise<RankedSearchHit[]> {
     const norm = normalizeQuery(raw);
     const digits = digitsOnly(raw);
     const candidates = await this.prisma.registration.findMany({
       where: {
+        ...(kindFilter ? { kind: kindFilter } : {}),
         OR: [
           { uuid: { contains: raw, mode: 'insensitive' } },
           { email: { contains: raw, mode: 'insensitive' } },

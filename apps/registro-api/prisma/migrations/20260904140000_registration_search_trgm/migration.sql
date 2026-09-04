@@ -49,3 +49,14 @@ CREATE INDEX IF NOT EXISTS registrations_search_telefono_trgm_idx
 CREATE INDEX IF NOT EXISTS registrations_legacy_numeric_id_idx
   ON registrations ("legacyNumericId")
   WHERE "legacyNumericId" IS NOT NULL;
+
+-- Prefix / equality helpers (btree) alongside trigram GIN.
+CREATE INDEX IF NOT EXISTS registrations_nombre_lower_idx
+  ON registrations (lower(nombre));
+
+CREATE INDEX IF NOT EXISTS registrations_email_lower_idx
+  ON registrations (lower(email));
+
+CREATE INDEX IF NOT EXISTS registrations_telefono_idx
+  ON registrations (telefono)
+  WHERE telefono IS NOT NULL;

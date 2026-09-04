@@ -7,13 +7,14 @@ import {
   HttpCode,
   Param,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -252,10 +253,18 @@ export class RegistrationsController {
   @ApiOperation({
     summary: 'Ops typeahead search for gafete print',
     description:
-      'Ranked matches on name, email, phone, company, folio/legacy id, UUID fragment. Limit 20. Requires x-scan-key when SCAN_API_KEY is set.',
+      'Ranked matches on name, email, phone, company, folio/legacy id, UUID fragment. Slim fields only, limit ≤20. Requires x-scan-key when SCAN_API_KEY is set.',
   })
+  @ApiQuery({ name: 'q', required: false, description: 'Search text (min 2 chars)' })
+  @ApiQuery({
+    name: 'kind',
+    required: false,
+    description: 'Optional filter: empresa | estudiante | elisa',
+  })
+  @ApiQuery({ name: 'limit', required: false, description: 'Max results (default 20, max 20)' })
   search(
     @Query('q') q = '',
+    @Query('kind') kind?: string,
     @Query('limit') limit?: string,
   ) {
     const parsed =
@@ -263,6 +272,7 @@ export class RegistrationsController {
     return this.registrations.searchRegistrations(
       q ?? '',
       Number.isFinite(parsed) ? parsed : undefined,
+      kind,
     );
   }
 

@@ -86,6 +86,7 @@ export function rankRegistrationMatch(
   );
   const phoneDigits = digitsOnly(row.telefono ?? '');
 
+  // Rank: exact code > email > name prefix > fuzzy (+ phone/company helpers).
   if (
     row.uuid.toLowerCase() === raw.toLowerCase() ||
     (row.qrPayload && row.qrPayload === raw) ||

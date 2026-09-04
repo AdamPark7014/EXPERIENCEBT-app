@@ -41,6 +41,15 @@ describe('search.util', () => {
     assert.ok(byId!.score > byName!.score);
   });
 
+  it('ranks exact code above exact email', () => {
+    const email = rankRegistrationMatch(ANA, 'ana@empresa.mx');
+    const code = rankRegistrationMatch(ANA, '42');
+    assert.ok(email && code);
+    assert.equal(email!.matchKind, 'exact_email');
+    assert.equal(code!.matchKind, 'exact_code');
+    assert.ok(code!.score > email!.score);
+  });
+
   it('ranks exact email above name prefix', () => {
     const email = rankRegistrationMatch(ANA, 'ana@empresa.mx');
     const name = rankRegistrationMatch(ANA, 'ana');
@@ -49,10 +58,10 @@ describe('search.util', () => {
     assert.ok(email!.score > name!.score);
   });
 
-  it('matches accent-insensitive name prefix', () => {
+  it('matches accent-insensitive name prefix on apellido', () => {
     const hit = rankRegistrationMatch(ANA, 'garcia');
     assert.ok(hit);
-    assert.equal(hit!.matchKind, 'fuzzy_name');
+    assert.equal(hit!.matchKind, 'name_prefix');
   });
 
   it('matches phone digits', () => {
