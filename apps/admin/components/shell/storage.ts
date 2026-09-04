@@ -1,5 +1,7 @@
 const PUMPKIN_THEME_KEY = 'pumpkin.admin.theme';
 const TERROR_THEME_KEY = 'terror.admin.theme';
+const DEMO_THEME_KEY = 'demo.admin.theme';
+const EXPERIENCEBT_THEME_KEY = 'experiencebt.admin.theme';
 
 const KEYS = {
   collapsed: 'ticketos.admin.nav.collapsed',
@@ -14,14 +16,18 @@ function canUseStorage(): boolean {
   return typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
 }
 
-function isTerrorBrand(): boolean {
-  if (typeof document === 'undefined') return false;
-  return document.documentElement.getAttribute('data-brand') === 'terror';
+function dataBrand(): string | null {
+  if (typeof document === 'undefined') return null;
+  return document.documentElement.getAttribute('data-brand');
 }
 
-/** Theme key follows data-brand so terror never shares Pumpkin prefs chrome. */
+/** Theme key follows data-brand so silver brands never share Pumpkin prefs. */
 export function themeStorageKey(): string {
-  return isTerrorBrand() ? TERROR_THEME_KEY : PUMPKIN_THEME_KEY;
+  const brand = dataBrand();
+  if (brand === 'terror') return TERROR_THEME_KEY;
+  if (brand === 'demo') return DEMO_THEME_KEY;
+  if (brand === 'pumpkin') return PUMPKIN_THEME_KEY;
+  return EXPERIENCEBT_THEME_KEY;
 }
 
 function readJsonArray(key: string): string[] {

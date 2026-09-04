@@ -120,6 +120,14 @@ function ShellCommandPaletteComponent({
               onSelect: go('/orders'),
             },
             {
+              id: 'action-access-hub',
+              label: 'Control de accesos',
+              group: 'Acciones',
+              keywords: ['acceso', 'zonas', 'validaciones', 'dispositivos'],
+              icon: <ShellIcon name="scanner" size={16} />,
+              onSelect: go('/access'),
+            },
+            {
               id: 'action-scanner',
               label: 'Abrir escáner',
               group: 'Acciones',

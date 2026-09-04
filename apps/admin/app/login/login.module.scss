@@ -740,15 +740,11 @@
   }
 }
 
-<<<<<<< HEAD
-/* Plataforma / Casa del Terror — negro / blanco / plata (sin naranja Pumpkin). */
+/* Plataforma / demo / Casa del Terror — negro / blanco / plata (sin naranja Pumpkin). */
 .page[data-brand='terror'],
-.page[data-brand='experiencebt'] {
-=======
-/* Casa del Terror + EXPERIENCEBT platform — negro / blanco / plata. */
-.page[data-brand='terror'],
-.page[data-brand='platform'] {
->>>>>>> cursor/ia-panels-hubs
+.page[data-brand='experiencebt'],
+.page[data-brand='platform'],
+.page[data-brand='demo'] {
   background: #0a0a0a;
   color: #f4f4f5;
 

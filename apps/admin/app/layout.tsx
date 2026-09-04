@@ -58,7 +58,14 @@ export async function generateViewport(): Promise<Viewport> {
  * Key/resolution must stay aligned with components/shell/storage.ts.
  */
 function themeBootScriptFor(brandId: string): string {
-  const key = brandId === 'terror' ? 'terror.admin.theme' : 'pumpkin.admin.theme';
+  const key =
+    brandId === 'pumpkin'
+      ? 'pumpkin.admin.theme'
+      : brandId === 'terror'
+        ? 'terror.admin.theme'
+        : brandId === 'demo'
+          ? 'demo.admin.theme'
+          : 'experiencebt.admin.theme';
   return `(function(){try{var k=${JSON.stringify(key)};var p=localStorage.getItem(k);var pref=p==='light'||p==='dark'||p==='system'?p:'light';var dark=pref==='dark'||(pref==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var t=dark?'dark':'light';var r=document.documentElement;r.setAttribute('data-theme',t);r.setAttribute('data-theme-preference',pref);}catch(e){}})();`;
 }
 

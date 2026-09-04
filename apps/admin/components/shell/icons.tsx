@@ -134,12 +134,20 @@ export function ShellIcon({ name, size = 18, ...rest }: IconProps) {
   );
 }
 
-/** Marca del evento en el shell. Terror/plataforma: geométrica B/N, no calabaza. */
+/** Marca del evento en el shell. Terror/demo/plataforma: geométrica B/N, no calabaza. */
 export function LogoMark({ size = 32 }: { size?: number }) {
   const brand = useSurfaceBrand();
-  if (brand.id === 'terror' || brand.id === 'platform') {
+  if (brand.id === 'terror' || brand.id === 'platform' || brand.id === 'experiencebt' || brand.id === 'demo') {
     const mark =
-      brand.id === 'platform' ? (
+      brand.id === 'demo' ? (
+        <>
+          <rect width="32" height="32" rx="9" fill="#111111" />
+          <path
+            d="M8 10h16v4H8zM8 16h10v6H8zM20 16h4v6h-4z"
+            fill="#c0c0c0"
+          />
+        </>
+      ) : brand.id === 'platform' || brand.id === 'experiencebt' ? (
         <>
           <rect width="32" height="32" rx="9" fill="#0a0a0a" />
           <path

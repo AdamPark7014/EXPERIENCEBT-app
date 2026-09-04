@@ -35,11 +35,7 @@ export type NavGroupDef = {
 };
 
 /**
-<<<<<<< HEAD
- * Catálogo de navegación del panel de evento.
-=======
  * Catálogo de navegación ExperienceBT.
->>>>>>> cursor/ia-panels-hubs
  *
  * Dos superficies, un shell:
  * - platform_admin (admin.*) → panel EXPERIENCEBT
@@ -79,7 +75,7 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
     id: 'operation',
     label: 'Operación',
     hubHref: '/operation',
-    hubDescription: 'Pulso del evento: ventas en vivo, inventario, órdenes y acceso.',
+    hubDescription: 'Pulso del evento: ventas en vivo, inventario y órdenes.',
     surfaces: ['event_manager'],
     items: [
       {
@@ -96,12 +92,8 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/events',
         label: 'Evento',
         icon: 'events',
-<<<<<<< HEAD
-        keywords: ['casa del terror', 'pumpkin zone', 'fechas', 'boletos', 'inventario'],
-=======
         blurb: 'Fechas, boletos e inventario.',
-        keywords: ['pumpkin zone', 'fechas', 'boletos', 'inventario', 'terror'],
->>>>>>> cursor/ia-panels-hubs
+        keywords: ['casa del terror', 'demo', 'fechas', 'boletos', 'inventario'],
         match: 'events',
       },
       {
@@ -113,13 +105,50 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
         keywords: ['ventas', 'compras', 'boletos', 'reembolso'],
         match: 'prefix',
       },
+    ],
+  },
+  {
+    id: 'access',
+    label: 'Control de accesos',
+    hubHref: '/access',
+    hubDescription:
+      'Puertas, zonas, validaciones y dispositivos. El mapa de subdivisiones del producto de acceso.',
+    surfaces: ['event_manager'],
+    items: [
       {
         id: 'scanner',
         href: '/scanner',
         label: 'Escáner',
         icon: 'scanner',
-        blurb: 'Check-in en puerta.',
-        keywords: ['acceso', 'puerta', 'qr', 'check-in'],
+        blurb: 'Check-in en puerta y lectura QR.',
+        keywords: ['acceso', 'puerta', 'qr', 'check-in', 'escáner'],
+        match: 'prefix',
+      },
+      {
+        id: 'zones',
+        href: '/zones',
+        label: 'Zonas',
+        icon: 'mapPin',
+        blurb: 'Áreas y puntos de acceso del venue.',
+        keywords: ['zonas', 'áreas', 'puertas', 'venue', 'mapa'],
+        match: 'prefix',
+      },
+      {
+        id: 'validations',
+        href: '/validaciones',
+        label: 'Validaciones',
+        icon: 'check',
+        blurb: 'Historial y reglas de validación.',
+        keywords: ['validaciones', 'historial', 'reglas', 'acceso'],
+        match: 'prefix',
+      },
+      {
+        id: 'devices',
+        href: '/dispositivos',
+        label: 'Dispositivos',
+        icon: 'monitor',
+        blurb: 'Terminales de escaneo y heartbeat.',
+        keywords: ['dispositivos', 'terminales', 'escáner', 'hardware'],
         match: 'prefix',
       },
     ],
