@@ -185,6 +185,8 @@ export type ThemeBrandInput = {
   dataBrand?: string | null;
   printHeader?: string | null;
   printTagline?: string | null;
+  heroMode?: string | null;
+  eventTemplate?: string | null;
   featureFlags?: unknown;
 };
 
@@ -193,6 +195,8 @@ export type ThemeDrivenBrand = Omit<SurfaceBrand, 'id' | 'dataBrand'> & {
   dataBrand: string;
   logoUrl: string | null;
   wordmarkLogoUrl: string | null;
+  heroMode: string | null;
+  eventTemplate: string | null;
   featureFlags: Record<string, unknown>;
 };
 
