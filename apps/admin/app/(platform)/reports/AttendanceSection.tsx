@@ -56,7 +56,7 @@ export function AttendanceSection({ rangeKey, rangeIso, organizationId, brandId 
   const hasScans = Boolean(data && (data.entries > 0 || data.exits > 0 || data.ticketsCheckedIn > 0));
   const zoneRows: ZoneRow[] =
     data?.trafficByAccessPoint.rows
-      .filter((row) => row.key !== 'Sin zona' || (data.trafficByAccessPoint.rows.length === 1 && hasScans))
+      .filter((row) => row.key !== 'Sin zona')
       .map((row) => ({
         key: row.key,
         label: row.label || row.key,
@@ -65,7 +65,7 @@ export function AttendanceSection({ rangeKey, rangeIso, organizationId, brandId 
         net: row.value - (row.secondaryValue ?? 0),
         percentOfTotal: row.percentOfTotal,
       })) ?? [];
-  const showZones = zoneRows.some((z) => z.key !== 'Sin zona' || z.entries + z.exits > 0);
+  const showZones = zoneRows.length > 0;
 
   const zoneColumns: DataTableColumn<ZoneRow>[] = [
     {
@@ -168,7 +168,7 @@ export function AttendanceSection({ rangeKey, rangeIso, organizationId, brandId 
               'Sin entradas ni salidas en el periodo',
               'Abre el escáner, elige Entrada o Salida y valida el primer QR. Aquí verás conteos claros in/out.',
             )
-          ) : showZones && zoneRows.some((z) => z.key !== 'Sin zona') ? (
+          ) : showZones ? (
             <DataTable
               label="Tráfico por zona"
               columns={zoneColumns}
@@ -176,13 +176,13 @@ export function AttendanceSection({ rangeKey, rangeIso, organizationId, brandId 
               rowKey={(r) => r.key}
               defaultSort={{ key: 'entries', direction: 'desc' }}
             />
-          ) : hasScans ? (
+          ) : (
             <p className={styles.muted}>
               Hay {formatCount(data.entries)} entradas y {formatCount(data.exits)} salidas, pero
               aún no hay zonas de acceso etiquetadas. Asigna una zona en el escáner para ver el
               desglose.
             </p>
-          ) : null}
+          )}
         </>
       )}
     </Section>

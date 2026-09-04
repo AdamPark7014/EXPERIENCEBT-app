@@ -9,7 +9,7 @@ import {
   AreaChart,
 } from '@boletera/ui';
 import type { ChartSeries } from '@boletera/ui';
-import { formatNumber, formatPercent } from '@boletera/ui';
+import { formatNumber } from '@boletera/ui';
 import type { AccessAttendanceMetrics } from '@boletera/shared';
 import { formatCount, formatDayShort, formatPercentPoints } from './format';
 import styles from './event-hub.module.scss';
@@ -38,7 +38,6 @@ export function AccessPanel({ access, loading, error }: Props) {
 
   const traffic = access?.trafficByAccessPoint.rows ?? [];
   const namedZones = traffic.filter((row) => row.key !== 'Sin zona');
-  const zoneRows = namedZones.length > 0 ? namedZones : traffic;
   const hasScans =
     (access?.entries ?? 0) > 0 ||
     (access?.exits ?? 0) > 0 ||
@@ -85,12 +84,14 @@ export function AccessPanel({ access, loading, error }: Props) {
             />
             <KpiCard
               label="No-show"
-              value={
-                access ? formatPercentPoints(access.noShowRate * 100) : '—'
-              }
+              value={access ? formatPercentPoints(access.noShowRate) : '—'}
               loading={loading && !access}
               tone="warning"
-              hint={access ? formatPercent(access.noShowRate) : undefined}
+              hint={
+                access
+                  ? `${formatCount(access.ticketsNoShow)} de ${formatCount(access.ticketsSold)} vendidos`
+                  : undefined
+              }
             />
           </section>
 
@@ -147,8 +148,7 @@ export function AccessPanel({ access, loading, error }: Props) {
                     </Link>
                   }
                 />
-              ) : zoneRows.length === 0 ||
-                (namedZones.length === 0 && !hasScans) ? (
+              ) : namedZones.length === 0 ? (
                 <EmptyState
                   title="Sin zonas etiquetadas"
                   description="Hay escaneos, pero sin zona asignada. Elige una zona en el escáner."
@@ -172,7 +172,7 @@ export function AccessPanel({ access, loading, error }: Props) {
                       </tr>
                     </thead>
                     <tbody>
-                      {zoneRows.map((row) => (
+                      {namedZones.map((row) => (
                         <tr key={row.key}>
                           <td>{row.label || row.key}</td>
                           <td>{formatCount(row.value)}</td>
