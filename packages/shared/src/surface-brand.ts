@@ -1,11 +1,14 @@
 /**
  * Surface brand copy for manager / taquilla / storefront chrome.
  * Resolve from Host tenant slug (prefer) or NEXT_PUBLIC_EVENT_SLUG.
+ *
+ * data-brand values (CSS): experiencebt | terror | pumpkin
+ * Token remaps: @boletera/ui/src/styles/brands.scss
  */
 
 import { parseExperienceHost } from './host-routing';
 
-export type SurfaceBrandId = 'terror' | 'pumpkin' | 'platform';
+export type SurfaceBrandId = 'terror' | 'pumpkin' | 'experiencebt';
 
 export type SurfaceBrand = {
   id: SurfaceBrandId;
@@ -35,22 +38,44 @@ export type SurfaceBrand = {
 };
 
 /** Platform admin (admin.*) — EXPERIENCEBT negro / blanco / plata. */
-const PLATFORM: SurfaceBrand = {
-  id: 'platform',
-  name: 'EXPERIENCEBT',
+const EXPERIENCEBT: SurfaceBrand = {
+  id: 'experiencebt',
+  name: 'ExperienceBT',
   wordmark: 'EXPERIENCEBT',
-  adminSubtitle: 'Admin de plataforma',
+  adminSubtitle: 'Panel de plataforma',
   boxofficeSubtitle: 'Taquilla',
-  panelTitle: 'EXPERIENCEBT · Plataforma',
-  boxofficeTitle: 'EXPERIENCEBT · Taquilla',
-  description: 'Administración de plataforma ExperienceBT — clientes y operación transversal',
-  emailPlaceholder: 'admin@experiencebt.com.mx',
+  panelTitle: 'ExperienceBT · Panel',
+  boxofficeTitle: 'ExperienceBT · Taquilla',
+  description: 'Infraestructura de eventos ExperienceBT',
+  emailPlaceholder: 'hola@experiencebt.com.mx',
   supportEmail: 'hola@experiencebt.com.mx',
   footer: '© {year} ExperienceBT',
-  dataBrand: 'platform',
+  dataBrand: 'experiencebt',
   themeColor: '#0a0a0a',
   printHeader: 'EXPERIENCEBT',
-  printTagline: 'PLATAFORMA',
+  printTagline: 'EVENTOS',
+};
+
+/**
+ * Demo / FICTI organizer chrome — same B/N/plata tokens as platform,
+ * distinct copy so manager.demo never looks like Terror or Pumpkin.
+ */
+const DEMO: SurfaceBrand = {
+  id: 'experiencebt',
+  name: 'FICTI Demo',
+  wordmark: 'FICTI · DEMO',
+  adminSubtitle: 'Panel demo · control de accesos',
+  boxofficeSubtitle: 'Taquilla demo',
+  panelTitle: 'FICTI Demo · Panel',
+  boxofficeTitle: 'FICTI Demo · Taquilla',
+  description: 'Panel organizador demo ExperienceBT — acreditación y control de accesos',
+  emailPlaceholder: 'admin@demo.experiencebt.com.mx',
+  supportEmail: 'hola@experiencebt.com.mx',
+  footer: '© {year} FICTI / Tech Capital · ExperienceBT',
+  dataBrand: 'experiencebt',
+  themeColor: '#0a0a0a',
+  printHeader: 'FICTI DEMO',
+  printTagline: 'CONTROL DE ACCESOS',
 };
 
 const TERROR: SurfaceBrand = {
@@ -100,7 +125,7 @@ export function isTerrorTenantSlug(slug?: string | null): boolean {
 
 export function isPumpkinTenantSlug(slug?: string | null): boolean {
   const s = normalizeSlug(slug);
-  if (!s) return true;
+  if (!s) return false;
   return (
     s === 'pumpkin' ||
     s === 'pumpkin-zone' ||
@@ -109,11 +134,24 @@ export function isPumpkinTenantSlug(slug?: string | null): boolean {
   );
 }
 
+export function isDemoTenantSlug(slug?: string | null): boolean {
+  const s = normalizeSlug(slug);
+  return s === 'demo' || s === 'ficti' || s.startsWith('demo-');
+}
+
+export function isExperiencebtSlug(slug?: string | null): boolean {
+  const s = normalizeSlug(slug);
+  return s === 'experiencebt' || s === 'platform' || s === 'corporate';
+}
+
 export function resolveSurfaceBrand(tenantSlug?: string | null): SurfaceBrand {
   const slug = normalizeSlug(tenantSlug);
   if (isTerrorTenantSlug(slug)) return TERROR;
   if (isPumpkinTenantSlug(slug)) return PUMPKIN;
-  return PUMPKIN;
+  if (isDemoTenantSlug(slug)) return DEMO;
+  if (isExperiencebtSlug(slug)) return EXPERIENCEBT;
+  // Empty / unknown → platform chrome (negro / blanco / plata), not Pumpkin.
+  return EXPERIENCEBT;
 }
 
 /** Resolve brand from a Host / x-forwarded-host value. */
@@ -122,8 +160,15 @@ export function resolveSurfaceBrandFromHost(host?: string | null): SurfaceBrand 
     return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
   }
   const parsed = parseExperienceHost(host);
-  if (parsed.surface === 'platform_admin' || parsed.surface === 'corporate') {
-    return PLATFORM;
+  if (parsed.surface === 'corporate' || parsed.surface === 'platform_admin') {
+    return EXPERIENCEBT;
+  }
+  if (
+    parsed.surface === 'legacy_demo' ||
+    parsed.surface === 'legacy_panel' ||
+    isDemoTenantSlug(parsed.tenantSlug)
+  ) {
+    return DEMO;
   }
   if (parsed.tenantSlug) return resolveSurfaceBrand(parsed.tenantSlug);
   // manager.terror… always has tenantSlug; local / unknown → env default.
@@ -135,7 +180,10 @@ export function formatBrandFooter(brand: SurfaceBrand, year = new Date().getFull
 }
 
 export {
-  PLATFORM as SURFACE_BRAND_PLATFORM,
+  EXPERIENCEBT as SURFACE_BRAND_EXPERIENCEBT,
+  /** Alias kept for layout/ia-panels imports. */
+  EXPERIENCEBT as SURFACE_BRAND_PLATFORM,
+  DEMO as SURFACE_BRAND_DEMO,
   TERROR as SURFACE_BRAND_TERROR,
   PUMPKIN as SURFACE_BRAND_PUMPKIN,
 };

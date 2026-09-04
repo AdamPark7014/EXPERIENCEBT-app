@@ -32,7 +32,15 @@ export function SlotPicker({ events, selectedId, onSelect }: Props) {
   return (
     <div className={styles.root}>
       <p className={styles.kicker}>Elige tu turno</p>
-      <div className={styles.dates} role="tablist" aria-label="Noches disponibles">
+
+      <p className={styles.groupLabel} id="slot-dates-label">
+        1 · Fecha
+      </p>
+      <div
+        className={styles.dates}
+        role="tablist"
+        aria-labelledby="slot-dates-label"
+      >
         {days.map((day) => {
           const parts = calendarParts(day.startsAt);
           const selectedDay = day.dateKey === activeDay.dateKey;
@@ -58,10 +66,13 @@ export function SlotPicker({ events, selectedId, onSelect }: Props) {
         })}
       </div>
 
+      <p className={styles.groupLabel} id="slot-hours-label">
+        2 · Horario
+      </p>
       <div
         className={styles.hours}
         role="group"
-        aria-label={`Horarios del ${activeDay.dateKey}`}
+        aria-labelledby="slot-hours-label"
       >
         {activeDay.slots.map((slot) => {
           const soldOut = slotIsSoldOut(slot);

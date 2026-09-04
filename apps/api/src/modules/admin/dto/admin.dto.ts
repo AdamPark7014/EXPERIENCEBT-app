@@ -236,7 +236,7 @@ export class CreatePlatformClientDto {
   @MaxLength(120)
   name!: string;
 
-  /** Event / tenant slug → subdomain and `{slug}.experiencebt.com`. */
+  /** Event / tenant slug → subdomain and `{slug}.experiencebt.com.mx`. */
   @ApiProperty({ example: 'terror' })
   @Transform(trimLower)
   @IsString()

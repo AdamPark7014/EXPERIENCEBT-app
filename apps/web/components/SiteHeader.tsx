@@ -2,25 +2,40 @@
 
 import Link from 'next/link';
 import { PumpkinMark } from '@boletera/ui';
+import {
+  resolveSurfaceBrand,
+  resolveSurfaceBrandFromHost,
+  type SurfaceBrand,
+} from '@boletera/shared';
 import { Suspense, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { getStoredUser, getToken } from '@/lib/auth';
-import { resolveEventConfig } from '@/lib/event-config';
 import styles from './SiteHeader.module.scss';
 
 type SiteHeaderProps = {
   theme?: 'light' | 'dark';
-  /** Marca visible; si no se pasa, usa NEXT_PUBLIC_EVENT_SLUG / default. */
+  /** Marca visible; si no se pasa, se resuelve desde Host / surface-brand. */
   brandName?: string;
 };
 
 /** Navegación de evento único — sin buscador de cartelera. */
-const navItems: { href: string; label: string }[] = [
+const pumpkinNav: { href: string; label: string }[] = [
   { href: '/#boletos', label: 'Boletos' },
   { href: '/#atracciones', label: 'Atracciones' },
   { href: '/boletos', label: 'Comprar' },
   { href: '/ayuda', label: 'Ayuda' },
 ];
+
+const terrorNav: { href: string; label: string }[] = [
+  { href: '/boletos', label: 'Horarios' },
+  { href: '/#boletos', label: 'Precios' },
+  { href: '/#atracciones', label: 'Experiencia' },
+  { href: '/ayuda', label: 'Ayuda' },
+];
+
+function defaultSurfaceBrand(): SurfaceBrand {
+  return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
+}
 
 export function SiteHeader(props: SiteHeaderProps) {
   return (
@@ -36,10 +51,14 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
   const [name, setName] = useState('');
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const event = resolveEventConfig(process.env.NEXT_PUBLIC_EVENT_SLUG);
-  const brand = brandName ?? event.name;
-  const showPumpkinMark =
-    event.brand === 'pumpkin' && brand.toLowerCase().includes('pumpkin');
+  const [surface, setSurface] = useState<SurfaceBrand>(defaultSurfaceBrand);
+  const brand = brandName ?? surface.name;
+  const showPumpkinMark = surface.id === 'pumpkin';
+  const navItems = surface.id === 'terror' ? terrorNav : pumpkinNav;
+
+  useEffect(() => {
+    setSurface(resolveSurfaceBrandFromHost(window.location.host));
+  }, []);
 
   useEffect(() => {
     const user = getStoredUser();
@@ -61,6 +80,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
       className={`${styles.header} ${effectiveTheme === 'dark' ? styles.dark : ''} ${
         scrolled ? styles.scrolled : ''
       } ${theme === 'dark' && !scrolled ? styles.overHero : ''}`}
+      data-brand={surface.id}
     >
       <div className={styles.inner}>
         <Link href="/" className={styles.brand} aria-label={`${brand} inicio`}>
@@ -93,8 +113,12 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
         </nav>
 
         <div className={styles.actions}>
-          <Link href="/boletos" className={styles.cta} onClick={() => setOpen(false)}>
-            Comprar
+          <Link
+            href="/boletos"
+            className={styles.cta}
+            onClick={() => setOpen(false)}
+          >
+            {surface.id === 'terror' ? 'Reservar turno' : 'Comprar'}
           </Link>
           {loggedIn ? (
             <Link href="/cuenta" className={styles.userLink}>

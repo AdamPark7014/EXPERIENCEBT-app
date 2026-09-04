@@ -10,6 +10,10 @@
 // =============================================================================
 
 @use './variables' as *;
+@use './brands';
+
+// Brand remaps (`data-brand=experiencebt|terror|pumpkin`) live in brands.scss.
+// Apps that skip this theme file should import brands.scss directly.
 
 // -----------------------------------------------------------------------------
 // Tokens independientes del tema

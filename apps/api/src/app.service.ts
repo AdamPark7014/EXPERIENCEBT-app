@@ -1,4 +1,8 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import {
+  isMercadoPagoConfigured,
+  onlinePaymentProviderId,
+} from '@boletera/payments';
 import { PrismaService } from './modules/prisma/prisma.service';
 import { RedisService } from './common/redis.service';
 
@@ -19,6 +23,9 @@ export class AppService {
     }
 
     const redis: 'up' | 'down' | 'optional' = this.redis.isReady ? 'up' : 'down';
+    const gateway = onlinePaymentProviderId().toUpperCase();
+    const paymentsConfigured =
+      gateway === 'MERCADOPAGO' ? isMercadoPagoConfigured() : false;
 
     return {
       status: database === 'up' ? 'ok' : 'degraded',
@@ -26,7 +33,8 @@ export class AppService {
       version: '1.0.0',
       database,
       redis,
-      payments: 'BANORTE',
+      payments: gateway,
+      paymentsConfigured,
       timestamp: new Date().toISOString(),
     };
   }

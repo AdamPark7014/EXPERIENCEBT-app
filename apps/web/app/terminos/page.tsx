@@ -1,19 +1,30 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
+import { resolveEventConfig } from '@/lib/event-config';
 import styles from '../legal.module.scss';
 
 export const metadata: Metadata = { title: 'Términos' };
 
-export default function TerminosPage() {
+async function tenantSlugFromRequest(): Promise<string | null> {
+  const headerList = await headers();
+  return headerList.get('x-ebt-tenant') || process.env.NEXT_PUBLIC_EVENT_SLUG || null;
+}
+
+export default async function TerminosPage() {
+  const event = resolveEventConfig(await tenantSlugFromRequest());
+  const siteLabel =
+    event.brand === 'terror' ? `${event.name} (ExperienceBT)` : event.name;
+
   return (
     <>
-      <SiteHeader theme="dark" />
+      <SiteHeader theme="dark" brandName={event.name} />
       <main className={styles.page}>
         <h1>Términos de uso</h1>
         <p className={styles.updated}>Última actualización: julio 2026</p>
         <p>
-          Pumpkin Zone es el sitio oficial de boletos del evento. Al usar el sitio web, el
+          {siteLabel} es el sitio oficial de boletos del evento. Al usar el sitio web, el
           panel admin o la taquilla aceptas estos términos.
         </p>
         <h2>Compras</h2>

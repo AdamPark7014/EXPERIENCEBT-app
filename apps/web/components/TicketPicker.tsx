@@ -244,8 +244,12 @@ export function TicketPicker({
           {loading
             ? 'Reservando…'
             : totalTickets === 0
-              ? 'Elige tus boletos'
-              : `Continuar · ${totalTickets} ${totalTickets === 1 ? 'boleto' : 'boletos'}`}
+              ? startsAt
+                ? 'Elige cantidad'
+                : 'Elige tus boletos'
+              : startsAt
+                ? `Reservar turno · ${totalTickets} ${totalTickets === 1 ? 'boleto' : 'boletos'}`
+                : `Continuar · ${totalTickets} ${totalTickets === 1 ? 'boleto' : 'boletos'}`}
         </button>
 
         {!canPurchase && (

@@ -15,7 +15,7 @@ export type NavItemDef = {
   blurb?: string;
   keywords?: readonly string[];
   /** Matching for nested routes. Defaults to href prefix with special cases. */
-  match?: 'exact' | 'prefix' | 'events' | 'reports';
+  match?: 'exact' | 'prefix' | 'events' | 'reports' | 'access';
   /** Override group surfaces when an item is platform-only (or vice versa). */
   surfaces?: readonly AdminNavSurface[];
 };
@@ -39,7 +39,7 @@ export type NavGroupDef = {
  *
  * Dos superficies, un shell:
  * - platform_admin (admin.*) → panel EXPERIENCEBT
- * - event_manager (manager.{slug}) → panel del organizador
+ * - event_manager (manager.{slug} | panel. | local force) → panel del organizador
  *
  * Cada grupo tiene hubHref: panel home real, no solo un label colapsable.
  */
@@ -75,7 +75,7 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
     id: 'operation',
     label: 'Operación',
     hubHref: '/operation',
-    hubDescription: 'Pulso del evento: ventas en vivo, inventario, órdenes y acceso.',
+    hubDescription: 'Pulso del evento: ventas en vivo, inventario y órdenes.',
     surfaces: ['event_manager'],
     items: [
       {
@@ -93,7 +93,7 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
         label: 'Evento',
         icon: 'events',
         blurb: 'Fechas, boletos e inventario.',
-        keywords: ['pumpkin zone', 'fechas', 'boletos', 'inventario', 'terror'],
+        keywords: ['fechas', 'boletos', 'inventario', 'demo', 'terror'],
         match: 'events',
       },
       {
@@ -105,13 +105,68 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
         keywords: ['ventas', 'compras', 'boletos', 'reembolso'],
         match: 'prefix',
       },
+    ],
+  },
+  {
+    id: 'access-control',
+    label: 'Control de accesos',
+    hubHref: '/access-control',
+    hubDescription:
+      'Puertas en vivo: escáner, zonas, entradas/salidas, bitácora de validación y terminales.',
+    surfaces: ['event_manager'],
+    items: [
+      {
+        id: 'access-hub',
+        href: '/access-control',
+        label: 'Resumen',
+        icon: 'scanner',
+        blurb: 'Hub operativo de control de accesos.',
+        keywords: ['acceso', 'puerta', 'control', 'hub'],
+        match: 'exact',
+      },
       {
         id: 'scanner',
         href: '/scanner',
-        label: 'Escáner',
+        label: 'Escáner en vivo',
         icon: 'scanner',
-        blurb: 'Check-in en puerta.',
-        keywords: ['acceso', 'puerta', 'qr', 'check-in'],
+        blurb: 'Cámara, QR y cola offline en puerta.',
+        keywords: ['escáner', 'qr', 'check-in', 'salida', 'entrada'],
+        match: 'prefix',
+      },
+      {
+        id: 'access-zones',
+        href: '/access-control/zones',
+        label: 'Zonas',
+        icon: 'mapPin',
+        blurb: 'AccessZone del venue y capacidad.',
+        keywords: ['zonas', 'puertas', 'capacity', 'access zone'],
+        match: 'prefix',
+      },
+      {
+        id: 'access-traffic',
+        href: '/access-control/traffic',
+        label: 'Entradas y salidas',
+        icon: 'egress',
+        blurb: 'Tráfico ENTRY/EXIT y curva de check-in.',
+        keywords: ['entradas', 'salidas', 'tráfico', 'asistencia'],
+        match: 'prefix',
+      },
+      {
+        id: 'access-validations',
+        href: '/access-control/validations',
+        label: 'Validaciones',
+        icon: 'audit',
+        blurb: 'Bitácora real de TicketScan.',
+        keywords: ['validaciones', 'log', 'rechazos', 'escaneos'],
+        match: 'prefix',
+      },
+      {
+        id: 'access-devices',
+        href: '/access-control/devices',
+        label: 'Dispositivos',
+        icon: 'monitor',
+        blurb: 'Terminales POS y estaciones de escaneo.',
+        keywords: ['dispositivos', 'terminales', 'zebra', 'estación'],
         match: 'prefix',
       },
     ],
@@ -220,6 +275,7 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
 
 export function toAdminNavSurface(surface: HostSurface | string | null | undefined): AdminNavSurface {
   if (surface === 'platform_admin') return 'platform_admin';
+  // legacy_panel / legacy_demo / manager.* → organizer shell (control de accesos incluido)
   return 'event_manager';
 }
 
@@ -255,12 +311,21 @@ export function isNavItemActive(pathname: string, item: NavItemDef): boolean {
     if (!pathname.startsWith('/reports/')) return false;
     return !pathname.startsWith('/reports/egress');
   }
+  if (match === 'access') {
+    if (pathname === '/access-control' || pathname.startsWith('/access-control/')) return true;
+    if (pathname === '/scanner' || pathname.startsWith('/scanner/')) return true;
+    return false;
+  }
   if (pathname === item.href) return true;
   return pathname.startsWith(`${item.href}/`);
 }
 
 export function isNavGroupActive(pathname: string, group: NavGroupDef): boolean {
   if (pathname === group.hubHref) return true;
+  if (group.id === 'access-control') {
+    if (pathname === '/scanner' || pathname.startsWith('/scanner/')) return true;
+    if (pathname.startsWith('/access-control')) return true;
+  }
   return group.items.some((item) => isNavItemActive(pathname, item));
 }
 

@@ -1,6 +1,7 @@
 /* =============================================================================
    TicketOS Admin Shell
    Uses @boletera/ui semantic tokens (--bl-*) via data-theme.
+   Shell accents (--shell-*) come from brands.scss on <html data-brand>.
    ============================================================================= */
 
 .shell {
@@ -8,44 +9,6 @@
   min-height: 100vh;
   background: var(--bl-surface, #f4f5f7);
   color: var(--bl-text-primary, #0b0d11);
-  --shell-logo-ink: #0f0b0a;
-  /* Sidebar: la noche del evento (misma base que storefront y taquilla). */
-  --shell-sidebar-bg: #0f0b0d;
-  --shell-sidebar-text: rgba(245, 239, 230, 0.92);
-  --shell-sidebar-muted: rgba(245, 239, 230, 0.48);
-  --shell-sidebar-hover: rgba(255, 180, 84, 0.07);
-  --shell-sidebar-border: rgba(255, 214, 170, 0.12);
-  --shell-accent: var(--bl-accent, #ff6a13);
-  --shell-accent-soft: rgba(255, 106, 19, 0.14);
-  --shell-focus: var(--bl-focus-ring, #ff6a13);
-}
-
-:global(html[data-brand='terror']) .shell {
-  --shell-logo-ink: #0a0a0a;
-  --shell-sidebar-bg: #0a0a0a;
-  --shell-sidebar-text: rgba(244, 244, 245, 0.92);
-  --shell-sidebar-muted: rgba(244, 244, 245, 0.48);
-  --shell-sidebar-hover: rgba(192, 192, 192, 0.1);
-  --shell-sidebar-border: rgba(192, 192, 192, 0.16);
-  --shell-accent: #71717a;
-  --shell-accent-soft: rgba(113, 113, 122, 0.16);
-  --shell-focus: #a1a1aa;
-}
-
-:global(html[data-brand='platform']) .shell {
-  --shell-logo-ink: #0a0a0a;
-  --shell-sidebar-bg: #0a0a0a;
-  --shell-sidebar-text: rgba(244, 244, 245, 0.92);
-  --shell-sidebar-muted: rgba(244, 244, 245, 0.48);
-  --shell-sidebar-hover: rgba(192, 192, 192, 0.1);
-  --shell-sidebar-border: rgba(192, 192, 192, 0.16);
-  --shell-accent: #a1a1aa;
-  --shell-accent-soft: rgba(161, 161, 170, 0.16);
-  --shell-focus: #c0c0c0;
-}
-
-[data-theme='dark'] .shell {
-  --shell-logo-ink: #0f0b0a;
 }
 
 .skipLink {
@@ -76,13 +39,13 @@
   width: 268px;
   flex-shrink: 0;
   background:
-    radial-gradient(120% 22% at 0% 0%, rgba(255, 106, 19, 0.16), transparent 70%),
-    var(--shell-sidebar-bg);
-  color: var(--shell-sidebar-text);
+    radial-gradient(120% 22% at 0% 0%, var(--shell-accent-soft, rgba(255, 106, 19, 0.16)), transparent 70%),
+    var(--shell-sidebar-bg, #0f0b0d);
+  color: var(--shell-sidebar-text, rgba(245, 239, 230, 0.92));
   padding: 1rem 0.75rem;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--shell-sidebar-border);
+  border-right: 1px solid var(--shell-sidebar-border, rgba(255, 214, 170, 0.12));
   position: sticky;
   top: 0;
   height: 100vh;
@@ -462,7 +425,7 @@
   }
 
   .navIcon {
-    color: #ffb454;
+    color: var(--shell-accent, #ffb454);
   }
 }
 
@@ -565,8 +528,8 @@
 }
 
 .navSubTagActive {
-  color: #ffb454;
-  border-color: rgba(255, 106, 19, 0.4);
+  color: var(--shell-accent, #ffb454);
+  border-color: var(--shell-accent-soft, rgba(255, 106, 19, 0.4));
 }
 
 .navIcon {

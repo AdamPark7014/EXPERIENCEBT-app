@@ -13,8 +13,8 @@ export default function ContactoPage() {
       <p className={styles.kicker}>Contacto</p>
       <h1 className={styles.title}>Hablemos</h1>
       <p className={styles.body}>
-        Para asuntos institucionales, comerciales o de plataforma, escribe a
-        este correo. Responderemos desde la operación de ExperienceBT.
+        Asuntos institucionales, comerciales o de plataforma. Respondemos desde
+        la operación de ExperienceBT.
       </p>
       <div className={styles.panel}>
         <p className={styles.label}>Correo</p>

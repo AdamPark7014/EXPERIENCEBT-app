@@ -12,6 +12,10 @@ import {
   type FormEvent,
 } from 'react';
 import { Button, Input } from '@boletera/ui';
+import {
+  resolveSurfaceBrand,
+  resolveSurfaceBrandFromHost,
+} from '@boletera/shared';
 import { SiteHeader } from '@/components/SiteHeader';
 import { HoldCountdown } from '@/components/HoldCountdown';
 import { PriceBreakdown } from '@/components/storefront/PriceBreakdown';
@@ -78,6 +82,9 @@ function CheckoutForm() {
     [urlHoldIdsValue],
   );
   const [storedUser] = useState(() => getStoredUser());
+  const [brandName, setBrandName] = useState(
+    () => resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null).name,
+  );
   const rawCart = useCartStore((s) => s.items.find((i) => i.eventId === eventId));
   const cartItem = useMemo(
     () => (rawCart ? normalizeCartItem(rawCart) : null),
@@ -114,6 +121,10 @@ function CheckoutForm() {
   const submittingRef = useRef(false);
   const idempotencyRef = useRef<{ seed: string; key: string } | null>(null);
   const handleHoldExpire = useCallback(() => setHoldExpired(true), []);
+
+  useEffect(() => {
+    setBrandName(resolveSurfaceBrandFromHost(window.location.host).name);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -301,8 +312,17 @@ function CheckoutForm() {
   );
   const currency = cartItem?.currency || 'MXN';
   const demo = gatewayInfo?.demo === true;
+  const mpMissingToken =
+    gatewayInfo?.gateway === 'MERCADOPAGO' &&
+    (gatewayInfo.validation?.missing ?? []).includes('MP_ACCESS_TOKEN');
+  const paymentsBlocked = mpMissingToken;
   const canSubmit =
-    !loading && !holdExpired && holdIds.length > 0 && Boolean(eventId) && orderLines.length > 0;
+    !loading &&
+    !holdExpired &&
+    !paymentsBlocked &&
+    holdIds.length > 0 &&
+    Boolean(eventId) &&
+    orderLines.length > 0;
   const methodHint =
     method === 'SPEI'
       ? 'Te mostraremos CLABE y concepto exactos para transferir.'
@@ -310,11 +330,13 @@ function CheckoutForm() {
         ? 'Recibirás una referencia para pagar en tienda.'
         : demo
           ? 'Simulación local sin cargo real ni datos de tarjeta.'
-          : 'Serás redirigido a nuestra plataforma de pago seguro.';
+          : 'Serás redirigido a Mercado Pago (tarjeta, OXXO, transferencia o saldo).';
   const recoverHref = TICKETS_HREF;
-  const payLabel = demo
-    ? `Simular pago${pricing ? ` ${moneyExact(pricing.total, currency)}` : ''}`
-    : `Pagar${pricing ? ` ${moneyExact(pricing.total, currency)}` : ''}`;
+  const payLabel = paymentsBlocked
+    ? 'Pago en línea no disponible'
+    : demo
+      ? `Simular pago${pricing ? ` ${moneyExact(pricing.total, currency)}` : ''}`
+      : `Pagar${pricing ? ` ${moneyExact(pricing.total, currency)}` : ''}`;
 
   return (
     <div className={styles.shell}>
@@ -325,14 +347,23 @@ function CheckoutForm() {
         <header className={styles.hero}>
           <h1>Completa tu compra</h1>
           <p>
-            {demo
-              ? `Modo demo · ${holdIds.length} boleto${holdIds.length === 1 ? '' : 's'} · sin cargo real`
-              : `Pago Mercado Pago · ${holdIds.length} boleto${holdIds.length === 1 ? '' : 's'}`}
+            {paymentsBlocked
+              ? `Pago en línea pendiente · ${holdIds.length} boleto${holdIds.length === 1 ? '' : 's'}`
+              : demo
+                ? `Modo demo · ${holdIds.length} boleto${holdIds.length === 1 ? '' : 's'} · sin cargo real`
+                : `Pago Mercado Pago · ${holdIds.length} boleto${holdIds.length === 1 ? '' : 's'}`}
             {!storedUser ? ' · Compra como invitado' : ''}
           </p>
         </header>
 
         <HoldCountdown expiresAt={expiresAt} onExpire={handleHoldExpire} />
+        {paymentsBlocked && (
+          <p className={styles.error} role="alert">
+            {gatewayInfo?.buyerNote ??
+              'Mercado Pago aún no está configurado. Compra en taquilla o vuelve más tarde.'}{' '}
+            <Link href={recoverHref}>Volver a boletos</Link>
+          </p>
+        )}
         {holdExpired && (
           <p className={styles.error} role="alert">
             Tu reserva expiró y los boletos se liberaron.{' '}
@@ -505,7 +536,7 @@ function CheckoutForm() {
             <p className={styles.fine}>
               Al continuar aceptas los <Link href="/terminos">términos</Link> y el{' '}
               <Link href="/privacidad">aviso de privacidad</Link>. No almacenamos datos de tarjeta
-              en Pumpkin Zone.
+              en {brandName}.
               {!storedUser
                 ? ' Puedes pagar como invitado; el email es suficiente para recibir tus boletos.'
                 : ''}

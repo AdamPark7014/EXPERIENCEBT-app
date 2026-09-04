@@ -1,30 +1,32 @@
 .page {
-  max-width: 960px;
+  max-width: var(--ebt-max);
   margin: 0 auto;
-  padding: 4rem 1.5rem 5rem;
+  padding: clamp(3rem, 8vh, 5rem) clamp(1.25rem, 4vw, 2.5rem)
+    clamp(4rem, 10vh, 6rem);
 }
 
 .kicker {
   margin: 0 0 0.75rem;
-  color: #c0c0c0;
-  font-size: 0.75rem;
+  color: var(--ebt-silver);
+  font-size: 0.72rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
 }
 
 .title {
-  margin: 0 0 1.25rem;
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
-  font-weight: 500;
+  margin: 0 0 1rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(1.85rem, 4vw, 2.75rem);
+  font-weight: 700;
   letter-spacing: 0.04em;
-  color: #ffffff;
+  color: var(--ebt-fg);
 }
 
 .intro {
-  margin: 0 0 2.5rem;
-  max-width: 40rem;
+  margin: 0 0 2.75rem;
+  max-width: 36rem;
   line-height: 1.7;
-  color: #d8d8d8;
+  color: var(--ebt-muted);
 }
 
 .list {
@@ -33,29 +35,28 @@
   padding: 0;
   display: grid;
   gap: 0;
-  border: 1px solid #c0c0c0;
+  border-top: 1px solid var(--ebt-hairline);
 }
 
 .item {
-  padding: 1.75rem 1.5rem;
-  border-bottom: 1px solid #c0c0c0;
-}
-
-.item:last-child {
-  border-bottom: none;
+  padding: 1.65rem 0;
+  border-bottom: 1px solid var(--ebt-hairline);
 }
 
 .item h2 {
-  margin: 0 0 0.65rem;
+  margin: 0 0 0.55rem;
+  font-family: var(--font-brand), Syne, sans-serif;
   font-size: 0.95rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #c0c0c0;
+  color: var(--ebt-silver);
 }
 
 .item p {
   margin: 0;
+  max-width: 40rem;
   line-height: 1.65;
-  color: #f0f0f0;
+  color: var(--ebt-fg);
+  opacity: 0.88;
 }

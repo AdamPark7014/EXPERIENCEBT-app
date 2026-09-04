@@ -45,7 +45,7 @@ function pendingTtlMs(): number {
 
 function splitName(full: string): { firstName: string; lastName: string } {
   const parts = full.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return { firstName: 'Comprador', lastName: 'Pumpkin' };
+  if (parts.length === 0) return { firstName: 'Comprador', lastName: 'Guest' };
   if (parts.length === 1) return { firstName: parts[0], lastName: parts[0] };
   return { firstName: parts[0], lastName: parts.slice(1).join(' ') };
 }
@@ -224,16 +224,23 @@ export class MercadoPagoProvider implements PaymentProvider {
       },
     });
 
+    // Sandbox (TEST-…): preferir sandbox_init_point para que el checkout
+    // abra el entorno de pruebas de MP; prod usa init_point.
+    const redirectUrl =
+      this.cfg.isTest && preference.sandbox_init_point
+        ? preference.sandbox_init_point
+        : preference.init_point;
+
     return {
       intentId: preference.id,
       externalId: preference.id,
-      redirectUrl: preference.init_point,
+      redirectUrl,
       status: 'requires_action',
       metadata: {
         type: 'MERCADOPAGO',
         preferenceId: preference.id,
         // Para "reintentar pago" desde la orden sin crear otra preferencia.
-        redirectUrl: preference.init_point,
+        redirectUrl,
         expiresAt: expiresAt.toISOString(),
         test: this.cfg.isTest,
       },

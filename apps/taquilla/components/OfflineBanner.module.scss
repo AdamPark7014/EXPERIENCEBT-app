@@ -8,26 +8,26 @@
   padding: 0.875rem 1rem;
   border: 2px solid var(--warn-border);
   border-radius: var(--radius);
-  background: #3a2a0a;
-  color: #fff8e1;
+  background: var(--banner-degraded-bg);
+  color: var(--banner-fg);
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
 }
 
 .bannerOffline {
   border-color: var(--accent);
-  background: #422006;
-  color: #fffbeb;
+  background: var(--banner-offline-bg);
+  color: var(--banner-fg);
 }
 
 .bannerDegraded {
   border-color: var(--warn-border);
-  background: #3a2a0a;
-  color: #fff8e1;
+  background: var(--banner-degraded-bg);
+  color: var(--banner-fg);
 }
 
 .bannerPending {
   border-color: var(--danger-border);
-  background: #3f1212;
+  background: var(--banner-pending-bg);
   color: #fef2f2;
 }
 
@@ -99,8 +99,8 @@
 }
 
 .retry {
-  color: #1c1917;
-  background: #fbbf24;
+  color: var(--banner-cta-fg);
+  background: var(--banner-cta);
   border-color: var(--warn);
 
   &:hover:not(:disabled) {
@@ -119,7 +119,7 @@
 }
 
 .secondary {
-  color: #fffbeb;
+  color: var(--banner-fg);
   background: rgba(0, 0, 0, 0.35);
   border-color: rgba(255, 255, 255, 0.35);
 

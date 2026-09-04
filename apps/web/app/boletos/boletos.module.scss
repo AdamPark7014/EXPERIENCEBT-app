@@ -24,6 +24,23 @@
   }
 }
 
+/* Casa del Terror: plata, sin naranja Pumpkin (html[data-brand] viene del layout). */
+:global(html[data-brand='terror']) .root {
+  --pz-night: #050505;
+  --pz-soot: #0a0a0a;
+  --pz-panel: #111111;
+  --pz-hairline: rgba(192, 192, 192, 0.22);
+  --pz-pumpkin: #c0c0c0;
+  --pz-candle: #e8e8e8;
+  --pz-bone: #f4f4f5;
+  --pz-dim: #a1a1aa;
+  --pz-moss: #d4d4d8;
+
+  background:
+    radial-gradient(90% 40% at 50% 0%, rgba(192, 192, 192, 0.08), transparent 65%),
+    var(--pz-night);
+}
+
 .shell {
   max-width: var(--shell-max);
   margin: 0 auto;
@@ -34,6 +51,20 @@
   padding: clamp(2rem, 5vh, 3.5rem) 0 clamp(1.5rem, 4vh, 2.5rem);
   border-bottom: 1px solid var(--pz-hairline);
   margin-bottom: clamp(1.5rem, 4vh, 2.5rem);
+}
+
+:global(html[data-brand='terror']) .head {
+  background:
+    linear-gradient(180deg, rgba(192, 192, 192, 0.05), transparent 70%);
+}
+
+:global(html[data-brand='terror']) .title {
+  letter-spacing: 0.04em;
+  background: linear-gradient(105deg, #f4f4f5 20%, #c0c0c0 55%, #e8e8e8 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
 }
 
 .back {
@@ -108,6 +139,10 @@
   text-decoration: none;
 }
 
+:global(html[data-brand='terror']) .emptyCta {
+  color: #0a0a0a;
+}
+
 /* Aviso de venta online por abrir: informa sin parecer error. */
 .notice {
   margin: 0 0 1.5rem;
@@ -127,4 +162,113 @@
     color: #b3a89e;
     line-height: 1.55;
   }
+}
+
+:global(html[data-brand='terror']) .notice {
+  border-color: rgba(192, 192, 192, 0.35);
+  background: rgba(192, 192, 192, 0.08);
+
+  h2 { color: #f4f4f5; }
+  p { color: #a1a1aa; }
+}
+
+.steps {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  margin: 0 0 1.25rem;
+  padding: 0.35rem;
+  list-style: none;
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pz-dim);
+  border: 1px solid var(--pz-hairline);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.28);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+
+  li {
+    flex: 1 1 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-width: 5.5rem;
+    padding: 0.55rem 0.4rem;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+
+  strong {
+    display: inline-grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 999px;
+    border: 1px solid var(--pz-hairline);
+    color: var(--pz-pumpkin);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.72rem;
+  }
+}
+
+.stepDone {
+  color: var(--pz-bone);
+
+  strong {
+    border-color: transparent;
+    background: rgba(192, 192, 192, 0.22);
+    color: var(--pz-bone);
+  }
+}
+
+.stepActive {
+  color: var(--pz-bone);
+  background: linear-gradient(180deg, rgba(232, 232, 232, 0.16), rgba(192, 192, 192, 0.08));
+  box-shadow: inset 0 0 0 1px rgba(192, 192, 192, 0.35);
+
+  strong {
+    border-color: transparent;
+    background: linear-gradient(180deg, #f4f4f5, #c0c0c0);
+    color: #0a0a0a;
+  }
+}
+
+.selectedSlot {
+  position: sticky;
+  top: 0.65rem;
+  z-index: 5;
+  margin: 0 0 1.25rem;
+  padding: 0.95rem 1.15rem;
+  border: 1px solid rgba(192, 192, 192, 0.4);
+  border-radius: 14px;
+  background:
+    linear-gradient(135deg, rgba(232, 232, 232, 0.12), rgba(192, 192, 192, 0.04) 45%, transparent),
+    var(--pz-panel);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(8px);
+
+  p {
+    margin: 0;
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--pz-pumpkin);
+  }
+
+  strong {
+    display: block;
+    margin-top: 0.3rem;
+    font-family: var(--font-heading), sans-serif;
+    font-size: clamp(1.35rem, 1.1rem + 1.5vw, 1.7rem);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--pz-bone);
+  }
+}
+
+:global(html[data-brand='terror']) .selectedSlot {
+  border-color: rgba(232, 232, 232, 0.42);
 }

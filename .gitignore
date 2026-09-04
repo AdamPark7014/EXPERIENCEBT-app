@@ -10,6 +10,7 @@ apps/api/.env
 *.log
 coverage/
 .turbo/
+docker/.build.lock
 apps/api/prisma/*.db
 uploads/
 gafetes_output/

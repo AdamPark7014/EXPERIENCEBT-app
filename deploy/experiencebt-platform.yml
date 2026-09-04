@@ -174,7 +174,8 @@ services:
       - "traefik.http.routers.ebt-taquilla.tls.certresolver=letsencrypt"
       - "traefik.http.services.ebt-taquilla.loadbalancer.server.port=3002"
 
-  # Optional preview. Apex (experiencebt.com.mx) stays on DigitalOcean until phase 9.
+  # SAFE PREVIEW ONLY. Host: corporate.experiencebt.com.mx
+  # NEVER point apex / www / admin. / demo. / panel. here (phase 9 cutover).
   # Needs A record corporate.experiencebt.com.mx → Hetzner before --profile preview.
   # Start with: docker compose -f experiencebt-platform.yml --profile preview up -d
   # No PathPrefix /api — static marketing, no API.

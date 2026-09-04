@@ -4,9 +4,9 @@ import type { OrderRow } from '@/lib/queries/orders';
 export type BanorteIpn = {
   webhookUrl: string;
   returnUrlBase: string;
-  cancelUrl: string;
-  webhookSecretConfigured: boolean;
-  signatureHeaders: string[];
+  cancelUrl?: string;
+  webhookSecretConfigured?: boolean;
+  signatureHeaders?: string[];
   registerHint?: string;
 };
 
@@ -20,7 +20,7 @@ export type BanorteValidation = {
 export type BanorteConfig = {
   gateway: string;
   demo: boolean;
-  mode: 'demo' | 'live';
+  mode: 'demo' | 'live' | 'test';
   productionReady: boolean;
   methods: string[];
   settlement: string;
@@ -52,15 +52,15 @@ export type CredentialRow = {
 };
 
 const METHOD_LABELS: Record<string, string> = {
-  CARD: 'Tarjeta (Payworks)',
-  SPEI: 'SPEI',
+  CARD: 'Tarjeta',
+  SPEI: 'SPEI / transferencia',
   OXXO: 'OXXO',
 };
 
 const METHOD_HINTS: Record<string, string> = {
-  CARD: '3-D Secure vía Banorte Payworks',
-  SPEI: 'Requiere CLABE de liquidación',
-  OXXO: 'Confirmación asíncrona por IPN',
+  CARD: 'Checkout Pro Mercado Pago (o Payworks en legado Banorte)',
+  SPEI: 'Transferencia vía Mercado Pago / Banorte según gateway',
+  OXXO: 'Referencia en tienda; confirmación por webhook',
 };
 
 export function methodLabel(method: string): string {
@@ -72,12 +72,22 @@ export function methodHint(method: string): string {
 }
 
 export function envTone(cfg: BanorteConfig): HealthTone {
+  if (cfg.gateway === 'MERCADOPAGO') {
+    if (cfg.productionReady) return 'success';
+    if (cfg.mode === 'test') return 'warning';
+    return 'danger';
+  }
   if (cfg.productionReady) return 'success';
   if (cfg.demo) return 'warning';
   return 'danger';
 }
 
 export function envLabel(cfg: BanorteConfig): string {
+  if (cfg.gateway === 'MERCADOPAGO') {
+    if (cfg.productionReady) return 'Mercado Pago listo';
+    if (cfg.mode === 'test') return 'Mercado Pago sandbox';
+    return 'Mercado Pago incompleto';
+  }
   if (cfg.productionReady) return 'Producción lista';
   if (cfg.demo) return 'Entorno demo';
   return 'Live incompleto';
@@ -88,6 +98,38 @@ export function buildCredentialRows(
   cfg: BanorteConfig,
   checklist: BanorteValidation,
 ): CredentialRow[] {
+  if (cfg.gateway === 'MERCADOPAGO') {
+    const missing = new Set(checklist.missing);
+    const warnings = new Set(checklist.warnings);
+    const tokenOk = !missing.has('MP_ACCESS_TOKEN');
+    const webhookOk =
+      Boolean(cfg.ipn?.webhookSecretConfigured) && !missing.has('MP_WEBHOOK_SECRET');
+    const testWarn = [...warnings].some((w) => w.includes('TEST-'));
+    return [
+      {
+        id: 'mp-token',
+        label: 'Access token',
+        masked: tokenOk ? (testWarn ? 'TEST-••••••••' : 'APP_USR-••••••••') : '— no configurado',
+        configured: tokenOk,
+        hint: 'MP_ACCESS_TOKEN en el servidor',
+      },
+      {
+        id: 'mp-webhook',
+        label: 'Webhook secret',
+        masked: webhookOk ? '••••••••••••••••' : '— faltante',
+        configured: webhookOk,
+        hint: 'MP_WEBHOOK_SECRET · solo estado booleano',
+      },
+      {
+        id: 'mp-webhook-url',
+        label: 'Webhook URL',
+        masked: cfg.ipn?.webhookUrl ? 'registrada' : '—',
+        configured: Boolean(cfg.ipn?.webhookUrl),
+        hint: 'Panel MP → Webhooks',
+      },
+    ];
+  }
+
   const missing = new Set(checklist.missing);
   const warnings = new Set(checklist.warnings);
   const merchantOk = !missing.has('BANORTE_MERCHANT_ID') && !cfg.demo;

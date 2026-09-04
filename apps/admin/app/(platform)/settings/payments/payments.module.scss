@@ -1,10 +1,10 @@
 .page {
-  --pay-ink: #1a1412;
-  --pay-muted: #786d64;
-  --pay-border: #e6dccf;
-  --pay-border-strong: #d4c7b7;
-  --pay-surface: #ffffff;
-  --pay-sunken: #fbf7f1;
+  --pay-ink: var(--bl-text-primary, #1a1412);
+  --pay-muted: var(--bl-text-secondary, #786d64);
+  --pay-border: var(--bl-border, #e6dccf);
+  --pay-border-strong: var(--bl-border-strong, #d4c7b7);
+  --pay-surface: var(--bl-elevated, #ffffff);
+  --pay-sunken: var(--bl-surface-sunken, #fbf7f1);
   --pay-radius: 12px;
 
   display: flex;
@@ -163,7 +163,7 @@
 
 .methodReason {
   margin-top: 0.25rem !important;
-  color: #443a34 !important;
+  color: var(--pay-ink, #443a34) !important;
   font-weight: 550;
 }
 
@@ -272,10 +272,10 @@
 .secureCallout {
   margin: 0;
   padding: 0.85rem;
-  border: 1px solid #d4c7b7;
+  border: 1px solid var(--pay-border-strong, #d4c7b7);
   border-radius: 0.7rem;
-  background: #fbf7f1;
-  color: #443a34;
+  background: var(--pay-sunken, #fbf7f1);
+  color: var(--pay-ink, #443a34);
   font-size: 0.8rem;
   line-height: 1.45;
 }
@@ -296,7 +296,7 @@
   ul {
     margin: 0;
     padding-left: 1.1rem;
-    color: #443a34;
+    color: var(--pay-ink, #443a34);
     font-size: 0.84rem;
     line-height: 1.45;
   }

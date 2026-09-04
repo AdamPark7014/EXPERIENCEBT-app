@@ -36,7 +36,7 @@ export class PaymentController {
   ) {}
 
   @Get('config')
-  @ApiOperation({ summary: 'Public payment config (Banorte direct)' })
+  @ApiOperation({ summary: 'Public payment config (Mercado Pago when PAYMENTS_GATEWAY=mercadopago)' })
   getConfig() {
     return this.paymentService.getPublicPaymentConfig();
   }
@@ -46,13 +46,15 @@ export class PaymentController {
   @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
   @Permissions('payment:read')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Validate Banorte production credentials' })
+  @ApiOperation({ summary: 'Validate online payment gateway credentials (MP or Banorte)' })
   validateConfig() {
-    return this.paymentService.validateBanorteSetup();
+    return this.paymentService.validatePaymentSetup();
   }
 
   @Post('intents')
-  @ApiOperation({ summary: 'Create Banorte payment (Payworks / SPEI / OXXO)' })
+  @ApiOperation({
+    summary: 'Legacy Banorte intent (disabled under Mercado Pago; use POST /orders)',
+  })
   async createIntent(
     @Body() dto: CreatePaymentIntentDto,
     @Headers('idempotency-key') idempotencyKey?: string,

@@ -12,11 +12,16 @@ const LINKS = [
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const onHome = pathname === '/';
 
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
-        <Link className={styles.logo} href="/">
+        <Link
+          className={onHome ? `${styles.logo} ${styles.logoQuiet}` : styles.logo}
+          href="/"
+          aria-label="EXPERIENCEBT inicio"
+        >
           EXPERIENCEBT
         </Link>
         <nav className={styles.nav} aria-label="Principal">

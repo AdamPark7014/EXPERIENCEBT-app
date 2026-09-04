@@ -86,6 +86,14 @@ export class PaymentService {
     publicId?: string;
     idempotencyKey?: string;
   }) {
+    // ExperienciaBT / terror: la venta online crea la preferencia MP desde
+    // POST /orders. Este endpoint es legado Banorte — no inventar cobros.
+    if (isMercadoPagoOnlyMode() || isMercadoPagoConfigured()) {
+      throw new BadRequestException(
+        'La venta online usa Mercado Pago vía POST /orders (Checkout Pro). POST /payments/intents está deshabilitado en este despliegue.',
+      );
+    }
+
     if (data.idempotencyKey) {
       const existing = await this.prisma.paymentIntent.findUnique({
         where: { idempotencyKey: data.idempotencyKey },
@@ -923,6 +931,7 @@ export class PaymentService {
         ipn: {
           webhookUrl: `${mp.apiUrl}/api/v1/payments/webhooks/mercadopago`,
           returnUrlBase: mp.webUrl,
+          webhookSecretConfigured: Boolean(mp.webhookSecret),
         },
       };
     }
@@ -967,15 +976,45 @@ export class PaymentService {
   }
 
   validateBanorteSetup() {
-    // Staff-only: require a tenant (or privileged) context.
+    return this.validatePaymentSetup();
+  }
+
+  /** Staff: valida la pasarela online activa (MP en terror; Banorte solo legado). */
+  validatePaymentSetup() {
     const ctx = this.tenant.current();
     if (!ctx.privileged) {
       this.tenant.requireOrganization();
     }
+
+    if (isMercadoPagoOnlyMode() || isMercadoPagoConfigured()) {
+      const mp = getMercadoPagoConfig();
+      const validation = validateMercadoPagoProductionConfig();
+      const configured = isMercadoPagoConfigured();
+      return {
+        ready: configured && validation.ready,
+        demo: false,
+        missing: configured ? validation.missing : ['MP_ACCESS_TOKEN', ...validation.missing],
+        warnings: validation.warnings,
+        gateway: 'MERCADOPAGO' as const,
+        mode: !configured ? ('live' as const) : mp.isTest ? ('test' as const) : ('live' as const),
+        checkedAt: new Date().toISOString(),
+        ipn: {
+          webhookUrl: `${mp.apiUrl}/api/v1/payments/webhooks/mercadopago`,
+          returnUrlBase: mp.webUrl,
+          cancelUrl: mp.webUrl,
+          webhookSecretConfigured: Boolean(mp.webhookSecret),
+          signatureHeaders: ['x-signature', 'x-request-id'],
+          registerHint:
+            'En Mercado Pago → Tu negocio → Webhooks, registra la URL y copia el secreto a MP_WEBHOOK_SECRET.',
+        },
+      };
+    }
+
     const validation = validateBanorteProductionConfig();
     const ipn = getBanorteIpnEndpoints();
     return {
       ...validation,
+      gateway: 'BANORTE' as const,
       checkedAt: new Date().toISOString(),
       ipn: {
         webhookUrl: ipn.webhookUrl,

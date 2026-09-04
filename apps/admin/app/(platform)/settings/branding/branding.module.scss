@@ -1,10 +1,10 @@
 .page {
-  --brand-ink: #1a1412;
-  --brand-muted: #786d64;
-  --brand-border: #e6dccf;
-  --brand-border-strong: #d4c7b7;
-  --brand-surface: #ffffff;
-  --brand-sunken: #fbf7f1;
+  --brand-ink: var(--bl-text-primary, #1a1412);
+  --brand-muted: var(--bl-text-secondary, #786d64);
+  --brand-border: var(--bl-border, #e6dccf);
+  --brand-border-strong: var(--bl-border-strong, #d4c7b7);
+  --brand-surface: var(--bl-elevated, #ffffff);
+  --brand-sunken: var(--bl-surface-sunken, #fbf7f1);
   --brand-radius: 12px;
   --brand-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
@@ -686,7 +686,7 @@
 .confirmList {
   margin: 0;
   padding-left: 1.1rem;
-  color: #443a34;
+  color: var(--brand-ink, #443a34);
   font-size: 0.88rem;
   line-height: 1.55;
 

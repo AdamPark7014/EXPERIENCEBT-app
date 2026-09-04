@@ -16,12 +16,16 @@ import { useToast } from '@/components/Toast/ToastProvider';
 import {
   useCreatePlatformClient,
   usePlatformClients,
+  type EventHosts,
   type PlatformClientRow,
 } from '@/lib/queries/platform-clients';
 import { useSession } from '@/lib/use-session';
 import styles from './clients.module.scss';
 
 const PLATFORM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
+
+/** UI hint root — keep in sync with API default PLATFORM_EVENT_ROOT (.com.mx). */
+const EVENT_ROOT_HINT = 'experiencebt.com.mx';
 
 type CreateForm = {
   name: string;
@@ -32,6 +36,11 @@ type CreateForm = {
   secondaryColor: string;
 };
 
+type DnsChecklist = {
+  slug: string;
+  hosts: EventHosts;
+};
+
 const EMPTY_FORM: CreateForm = {
   name: '',
   slug: '',
@@ -40,6 +49,12 @@ const EMPTY_FORM: CreateForm = {
   primaryColor: '',
   secondaryColor: '',
 };
+
+const HOST_LABELS: { key: keyof EventHosts; label: string }[] = [
+  { key: 'storefront', label: 'Storefront' },
+  { key: 'boxoffice', label: 'Taquilla' },
+  { key: 'manager', label: 'Manager' },
+];
 
 function formatWhen(value: string | null | undefined): string {
   if (!value) return '—';
@@ -60,6 +75,7 @@ export default function PlatformClientsPage() {
   const clientsQuery = usePlatformClients(allowed);
   const createClient = useCreatePlatformClient();
   const [form, setForm] = useState<CreateForm>(EMPTY_FORM);
+  const [dnsChecklist, setDnsChecklist] = useState<DnsChecklist | null>(null);
 
   const rows = clientsQuery.data ?? [];
 
@@ -127,6 +143,15 @@ export default function PlatformClientsPage() {
     [],
   );
 
+  async function copyText(label: string, value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`${label} copiado`);
+    } catch {
+      toast.error('No se pudo copiar al portapapeles');
+    }
+  }
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     const name = form.name.trim();
@@ -147,6 +172,7 @@ export default function PlatformClientsPage() {
           ? { secondaryColor: form.secondaryColor.trim() }
           : {}),
       });
+      setDnsChecklist({ slug: result.organization.slug, hosts: result.hosts });
       toast.success(
         `Cliente ${result.organization.slug} creado · DNS pendiente en Hetzner`,
       );
@@ -221,68 +247,124 @@ export default function PlatformClientsPage() {
           )}
         </Section>
 
-        <aside className={styles.card}>
-          <form className={styles.formGrid} onSubmit={(e) => void onSubmit(e)}>
-            <div className={styles.cardHead}>
-              <div>
-                <h2>Alta de cliente</h2>
-                <p>Crea Organization + TenantTheme. Sin archivos Traefik.</p>
+        <aside className={styles.sideColumn}>
+          <div className={styles.card}>
+            <form className={styles.formGrid} onSubmit={(e) => void onSubmit(e)}>
+              <div className={styles.cardHead}>
+                <div>
+                  <h2>Alta de cliente</h2>
+                  <p>Crea Organization + TenantTheme. Sin archivos Traefik.</p>
+                </div>
               </div>
-            </div>
-            <Input
-              label="Nombre"
-              requiredMark
-              required
-              value={form.name}
-              onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-            />
-            <Input
-              label="Slug del evento"
-              requiredMark
-              required
-              hint={`→ ${form.slug.trim() || 'slug'}.experiencebt.com`}
-              value={form.slug}
-              onChange={(e) => setForm((prev) => ({ ...prev, slug: e.target.value }))}
-            />
-            <Input
-              label="Email de contacto"
-              type="email"
-              requiredMark
-              required
-              value={form.email}
-              onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
-            />
-            <div className={styles.fieldRow}>
               <Input
-                label="País"
-                value={form.country}
-                onChange={(e) => setForm((prev) => ({ ...prev, country: e.target.value }))}
+                label="Nombre"
+                requiredMark
+                required
+                value={form.name}
+                onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
               />
               <Input
-                label="Color primario"
-                placeholder="#171717"
-                value={form.primaryColor}
+                label="Slug del evento"
+                requiredMark
+                required
+                hint={`→ ${form.slug.trim() || 'slug'}.${EVENT_ROOT_HINT}`}
+                value={form.slug}
+                onChange={(e) => setForm((prev) => ({ ...prev, slug: e.target.value }))}
+              />
+              <Input
+                label="Email de contacto"
+                type="email"
+                requiredMark
+                required
+                value={form.email}
+                onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
+              />
+              <div className={styles.fieldRow}>
+                <Input
+                  label="País"
+                  value={form.country}
+                  onChange={(e) => setForm((prev) => ({ ...prev, country: e.target.value }))}
+                />
+                <Input
+                  label="Color primario"
+                  placeholder="#171717"
+                  value={form.primaryColor}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, primaryColor: e.target.value }))
+                  }
+                />
+              </div>
+              <Input
+                label="Color secundario"
+                placeholder="#737373"
+                value={form.secondaryColor}
                 onChange={(e) =>
-                  setForm((prev) => ({ ...prev, primaryColor: e.target.value }))
+                  setForm((prev) => ({ ...prev, secondaryColor: e.target.value }))
                 }
               />
+              <p className={styles.hint}>
+                Tras el alta, ops apunta los tres hosts (A → Hetzner). Traefik/ACME no se
+                generan desde este panel.
+              </p>
+              <Button type="submit" loading={createClient.isPending} loadingLabel="Creando…">
+                Crear cliente
+              </Button>
+            </form>
+          </div>
+
+          {dnsChecklist ? (
+            <div className={styles.card} role="status">
+              <div className={styles.cardHead}>
+                <div>
+                  <h2>Checklist DNS · {dnsChecklist.slug}</h2>
+                  <p>Copiá los tres hosts y creá registros A → Hetzner.</p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    void copyText(
+                      'Hosts',
+                      HOST_LABELS.map(({ key }) => dnsChecklist.hosts[key]).join('\n'),
+                    )
+                  }
+                >
+                  Copiar los 3
+                </Button>
+              </div>
+              <ol className={styles.dnsList}>
+                {HOST_LABELS.map(({ key, label }) => (
+                  <li key={key} className={styles.dnsItem}>
+                    <div className={styles.dnsMeta}>
+                      <span className={styles.dnsLabel}>{label}</span>
+                      <code className={styles.dnsHost}>{dnsChecklist.hosts[key]}</code>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void copyText(label, dnsChecklist.hosts[key])}
+                    >
+                      Copiar
+                    </Button>
+                  </li>
+                ))}
+              </ol>
+              <p className={styles.hint}>
+                Labels Traefik / ACME son manuales — no hay automatización GoDaddy ni
+                generación de routers desde este panel.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setDnsChecklist(null)}
+              >
+                Cerrar checklist
+              </Button>
             </div>
-            <Input
-              label="Color secundario"
-              placeholder="#737373"
-              value={form.secondaryColor}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, secondaryColor: e.target.value }))
-              }
-            />
-            <p className={styles.hint}>
-              Tras el alta, ops apunta los tres hosts (A → Hetzner). Traefik/ACME no se
-              generan desde este panel.
-            </p>
-            <Button type="submit" loading={createClient.isPending} loadingLabel="Creando…">
-              Crear cliente
-            </Button>
-          </form>
+          ) : null}
         </aside>
       </div>
     </div>
