@@ -5,6 +5,7 @@ import { CartBar } from '@/components/CartBar';
 import { SiteFooterHost } from '@/components/SiteFooterHost';
 import { resolveEventConfig } from '@/lib/event-config';
 import { SITE_URL, absoluteUrl, resolveSiteName } from '@/lib/seo';
+import '@boletera/ui/src/styles/brands.scss';
 import './globals.css';
 
 const headingFont = Bebas_Neue({

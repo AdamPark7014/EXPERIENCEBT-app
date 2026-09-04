@@ -1,11 +1,14 @@
 /**
  * Surface brand copy for manager / taquilla / storefront chrome.
  * Resolve from Host tenant slug (prefer) or NEXT_PUBLIC_EVENT_SLUG.
+ *
+ * data-brand values (CSS): experiencebt | terror | pumpkin
+ * Token remaps: @boletera/ui/src/styles/brands.scss
  */
 
 import { parseExperienceHost } from './host-routing';
 
-export type SurfaceBrandId = 'terror' | 'pumpkin';
+export type SurfaceBrandId = 'terror' | 'pumpkin' | 'experiencebt';
 
 export type SurfaceBrand = {
   id: SurfaceBrandId;
@@ -32,6 +35,24 @@ export type SurfaceBrand = {
   /** Thermal / print line. */
   printHeader: string;
   printTagline: string;
+};
+
+const EXPERIENCEBT: SurfaceBrand = {
+  id: 'experiencebt',
+  name: 'ExperienceBT',
+  wordmark: 'EXPERIENCEBT',
+  adminSubtitle: 'Panel de plataforma',
+  boxofficeSubtitle: 'Taquilla',
+  panelTitle: 'ExperienceBT · Panel',
+  boxofficeTitle: 'ExperienceBT · Taquilla',
+  description: 'Infraestructura de eventos ExperienceBT',
+  emailPlaceholder: 'hola@experiencebt.com.mx',
+  supportEmail: 'hola@experiencebt.com.mx',
+  footer: '© {year} ExperienceBT',
+  dataBrand: 'experiencebt',
+  themeColor: '#0a0a0a',
+  printHeader: 'EXPERIENCEBT',
+  printTagline: 'EVENTOS',
 };
 
 const TERROR: SurfaceBrand = {
@@ -81,7 +102,7 @@ export function isTerrorTenantSlug(slug?: string | null): boolean {
 
 export function isPumpkinTenantSlug(slug?: string | null): boolean {
   const s = normalizeSlug(slug);
-  if (!s) return true;
+  if (!s) return false;
   return (
     s === 'pumpkin' ||
     s === 'pumpkin-zone' ||
@@ -90,11 +111,18 @@ export function isPumpkinTenantSlug(slug?: string | null): boolean {
   );
 }
 
+export function isExperiencebtSlug(slug?: string | null): boolean {
+  const s = normalizeSlug(slug);
+  return s === 'experiencebt' || s === 'platform' || s === 'corporate';
+}
+
 export function resolveSurfaceBrand(tenantSlug?: string | null): SurfaceBrand {
   const slug = normalizeSlug(tenantSlug);
   if (isTerrorTenantSlug(slug)) return TERROR;
   if (isPumpkinTenantSlug(slug)) return PUMPKIN;
-  return PUMPKIN;
+  if (isExperiencebtSlug(slug)) return EXPERIENCEBT;
+  // Empty / unknown → platform chrome (negro / blanco / plata), not Pumpkin.
+  return EXPERIENCEBT;
 }
 
 /** Resolve brand from a Host / x-forwarded-host value. */
@@ -103,6 +131,9 @@ export function resolveSurfaceBrandFromHost(host?: string | null): SurfaceBrand 
     return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
   }
   const parsed = parseExperienceHost(host);
+  if (parsed.surface === 'corporate' || parsed.surface === 'platform_admin') {
+    return EXPERIENCEBT;
+  }
   if (parsed.tenantSlug) return resolveSurfaceBrand(parsed.tenantSlug);
   // manager.terror… always has tenantSlug; local / unknown → env default.
   return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
@@ -112,4 +143,8 @@ export function formatBrandFooter(brand: SurfaceBrand, year = new Date().getFull
   return brand.footer.replace('{year}', String(year));
 }
 
-export { TERROR as SURFACE_BRAND_TERROR, PUMPKIN as SURFACE_BRAND_PUMPKIN };
+export {
+  EXPERIENCEBT as SURFACE_BRAND_EXPERIENCEBT,
+  TERROR as SURFACE_BRAND_TERROR,
+  PUMPKIN as SURFACE_BRAND_PUMPKIN,
+};
