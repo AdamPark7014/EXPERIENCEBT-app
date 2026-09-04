@@ -306,14 +306,24 @@ export default function GafetesSearchPage() {
                         )}
                       </span>
                     </button>
-                    <button
-                      type="button"
-                      className={styles.printBtn}
-                      onClick={() => void printBadge(hit)}
-                      disabled={printing}
-                    >
-                      {printing ? '…' : 'Imprimir'}
-                    </button>
+                    <div className={styles.resultActions}>
+                      <Link
+                        href={`/boleto/${encodeURIComponent(hit.uuid)}`}
+                        className={styles.boletoBtn}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Ver
+                      </Link>
+                      <button
+                        type="button"
+                        className={styles.printBtn}
+                        onClick={() => void printBadge(hit)}
+                        disabled={printing}
+                      >
+                        {printing ? '…' : 'Imprimir'}
+                      </button>
+                    </div>
                   </li>
                 );
               })}

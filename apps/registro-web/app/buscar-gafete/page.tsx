@@ -1,6 +1,3 @@
-import { redirect } from 'next/navigation';
+'use client';
 
-/** Alias → estación de impresión de gafetes. */
-export default function BuscarGafeteAliasPage() {
-  redirect('/gafetes');
-}
+export { default } from '../gafetes/page';
