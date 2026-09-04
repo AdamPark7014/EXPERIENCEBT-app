@@ -1,30 +1,28 @@
 # RELEVO
 
 - **Último turno:** cursor
-- **Fecha:** 2026-09-03
-- **Rama:** main
+- **Fecha:** 2026-09-04
+- **Rama:** cursor/manager-ui-polish
 
 ## 3 líneas
-Manager + taquilla + storefront ya con `data-brand=terror`, copy Casa del Terror y tokens B/N/plata (sin calabaza/naranja en chrome). Certs LE prod YR1/YR2. Falta apex corporativo, `admin.` plataforma, MP y dump DO.
+Pulido manager: hub `/settings` + subnav (organización/equipo/marca/pagos), empty states dashboard/equipo, tokens cream→`--bl-*`. Pagos honestos con Mercado Pago (UI + validate API) cuando `PAYMENTS_GATEWAY=mercadopago`.
 
 ## Hecho
-- Admin: `html[data-brand=terror]` remapea `--bl-*` / shell a plata; LogoMark sin PumpkinMark; sidebar marca = Casa del Terror.
-- Taquilla: `--accent`/`--warn` plata; hex naranja/oro en venta/corte/buscar → `var(--warn)` / `var(--muted)`.
-- Imágenes `pumpkin-admin` + `pumpkin-taquilla` rebuild + load en Hetzner; containers recreados (healthy).
-- Smoke: login manager/taquilla `data-brand=terror`, título Casa del Terror, 0× “Pumpkin Zone”; openssl YR1/YR2.
-- `push-images-to-hetzner.ps1`: documentado pasar imágenes como lista comma (evitar que el 2º item robe `-SshKey`).
+- Settings: `layout` subnav, hub `/settings`, redirect `/settings/team` → organización?tab=team; nav Ajustes/Equipo.
+- Pagos: utils/page gateway-aware (MP vs Banorte); API `validatePaymentSetup` + IPN MP con secret/headers.
+- Branding/org/payments SCSS: tokens `--bl-*` (no cream Pumpkin fijo).
+- Dashboard: empty states canales/actividad/alertas + pulso realtime con EmptyState usable.
+- Staff/org: copy empty states más claros; breadcrumbs organization/team.
 
 ## A medias / falta vs pedido original
-- Apex corporativo EXPERIENCEBT (negro/plata) — sigue Flask en DO. **No cutover.**
-- `admin.` panel plataforma — sigue DO.
-- Mercado Pago / venta real.
-- Dump gafetes DO (sin llave SSH DO).
-- Rebuild API limpia (quitar overlay `entrypoint-clean.sh` en VPS).
-- Rotar credenciales seed (`admin@terror…` / `Terror.2026`).
+- Apex corporativo EXPERIENCEBT — sigue Flask en DO. **No cutover.**
+- `admin.` panel plataforma — sigue DO (otros agentes).
+- Mercado Pago live: aún falta `MP_ACCESS_TOKEN` / `MP_WEBHOOK_SECRET` en VPS (UI ya lo dice).
+- Dump gafetes DO; rebuild API limpia; rotar seed passwords.
 
 ## Siguiente
-1. Adam: hard refresh (Ctrl+Shift+R) en manager + taquilla; si queda naranja, captura de pantalla de esa vista.
-2. MP + rotar passwords.
+1. Merge `cursor/manager-ui-polish` a main cuando Adam revise.
+2. Adam: poner secrets MP en Hetzner y hard-refresh manager → Pagos.
 3. Corporativo / `admin.` solo cuando Adam pida cutover.
 
 ## No tocar

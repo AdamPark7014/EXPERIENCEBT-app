@@ -110,7 +110,7 @@ export type WebhookHealthSnapshot = {
   webhookSecretConfigured: boolean;
   webhookUrl: string | null;
   signatureHeaders: string[];
-  mode: 'demo' | 'live' | 'unknown';
+  mode: 'demo' | 'live' | 'test' | 'unknown';
   health: IntegrationHealth;
   checkedAt: string;
   note: string;
@@ -150,9 +150,10 @@ export function useValidateBanorteSetup() {
             warnings: result.warnings,
           },
           ipn: result.ipn ?? current.ipn,
-          productionReady: result.ready && !result.demo,
+          productionReady: result.ready && !result.demo && result.mode !== 'test',
           demo: result.demo,
-          mode: result.demo ? 'demo' : 'live',
+          mode: (result.mode ?? (result.demo ? 'demo' : 'live')) as BanorteConfig['mode'],
+          gateway: result.gateway ?? current.gateway,
         };
       });
       void client.invalidateQueries({ queryKey: queryKeys.integrations.webhookHealth() });
@@ -187,7 +188,7 @@ export function useWebhookHealth(enabled = true) {
       const secretOk = Boolean(cfg.ipn?.webhookSecretConfigured);
       const url = cfg.ipn?.webhookUrl ?? null;
       let health: IntegrationHealth = 'healthy';
-      if (cfg.demo) health = 'demo';
+      if (cfg.demo || cfg.mode === 'test') health = 'demo';
       else if (!secretOk || !cfg.validation.ready) health = 'misconfigured';
       else if (cfg.validation.warnings.length > 0) health = 'degraded';
 
