@@ -247,6 +247,25 @@ export class RegistrationsController {
     res.send(buffer);
   }
 
+  @Get('api/registrations/search')
+  @UseGuards(ScanApiKeyGuard)
+  @ApiOperation({
+    summary: 'Ops typeahead search for gafete print',
+    description:
+      'Ranked matches on name, email, phone, company, folio/legacy id, UUID fragment. Limit 20. Requires x-scan-key when SCAN_API_KEY is set.',
+  })
+  search(
+    @Query('q') q = '',
+    @Query('limit') limit?: string,
+  ) {
+    const parsed =
+      limit != null && limit !== '' ? Number.parseInt(limit, 10) : undefined;
+    return this.registrations.searchRegistrations(
+      q ?? '',
+      Number.isFinite(parsed) ? parsed : undefined,
+    );
+  }
+
   @Post('api/registrations/empresa')
   @HttpCode(201)
   @Throttle(REGISTRATION_THROTTLE)
@@ -324,6 +343,24 @@ export class RegistrationsController {
   })
   getBadge(@Param('uuid') uuid: string) {
     return this.registrations.getBadgeByUuid(uuid);
+  }
+
+  @Get('api/registrations/:uuid/badge.pdf')
+  @UseGuards(ScanApiKeyGuard)
+  @ApiOperation({
+    summary: 'Download printable gafete PDF',
+    description:
+      'PDF gafete (cartel + QR) for ops reprint. Requires x-scan-key when SCAN_API_KEY is set.',
+  })
+  async getBadgePdf(@Param('uuid') uuid: string, @Res() res: Response) {
+    const { buffer, filename } =
+      await this.registrations.getBadgePdfByUuid(uuid);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename="${filename}"`,
+    );
+    res.send(buffer);
   }
 
   @Get('api/registrations/:uuid')
