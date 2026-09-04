@@ -60,7 +60,17 @@ const NAV_GROUPS: readonly NavGroupDef[] = [
       { id: 'dashboard', href: '/dashboard', label: 'Inicio', icon: 'home', match: 'exact' },
       { id: 'events', href: '/events', label: 'Evento', icon: 'events', match: 'events' },
       { id: 'orders', href: '/orders', label: 'Órdenes', icon: 'orders' },
+    ],
+  },
+  {
+    id: 'access-control',
+    label: 'Control de accesos',
+    items: [
+      { id: 'access-hub', href: '/access-control', label: 'Resumen', icon: 'platform', match: 'exact' },
       { id: 'scanner', href: '/scanner', label: 'Escáner', icon: 'scanner' },
+      { id: 'devices', href: '/access-control/devices', label: 'Dispositivos', icon: 'monitor' },
+      { id: 'zones', href: '/access-control/zones', label: 'Zonas', icon: 'mapPin' },
+      { id: 'validations', href: '/access-control/validations', label: 'Validaciones', icon: 'check' },
     ],
   },
   {

@@ -29,7 +29,9 @@ import {
   PayoutIdParamDto,
   ProcessPayoutDto,
   RefundOrderDto,
+  RegisterTerminalDto,
   SuggestLayoutDto,
+  TerminalIdParamDto,
   UpdateBrandingDto,
 } from './dto/admin.dto';
 
@@ -232,6 +234,36 @@ export class AdminController {
     @Body() body: SuggestLayoutDto,
   ) {
     return this.admin.suggestLayoutFromPlan(query.organizationId, body);
+  }
+
+  @Get('terminals')
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER')
+  @Permissions('venue:manage')
+  @ApiOperation({ summary: 'List POS / scanner terminals for the tenant' })
+  listTerminals(@Query() query: AdminScopeQueryDto) {
+    return this.admin.listTerminals(query.organizationId);
+  }
+
+  @Post('terminals')
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER')
+  @Permissions('venue:manage')
+  @ApiOperation({ summary: 'Register a scanner or POS access terminal (stub)' })
+  registerTerminal(
+    @Query() query: AdminScopeQueryDto,
+    @Body() body: RegisterTerminalDto,
+  ) {
+    return this.admin.registerTerminal(query.organizationId, body);
+  }
+
+  @Post('terminals/:id/heartbeat')
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER')
+  @Permissions('venue:manage')
+  @ApiOperation({ summary: 'Record a terminal heartbeat (updates lastSyncAt)' })
+  terminalHeartbeat(
+    @Query() query: AdminScopeQueryDto,
+    @Param() params: TerminalIdParamDto,
+  ) {
+    return this.admin.terminalHeartbeat(query.organizationId, params.id);
   }
 
   @Get('platform/clients')

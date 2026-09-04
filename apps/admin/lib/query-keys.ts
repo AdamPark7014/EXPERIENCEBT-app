@@ -233,6 +233,10 @@ export const queryKeys = {
   scanner: {
     all: scope('scanner'),
   },
+  terminals: {
+    all: scope('terminals'),
+    list: (organizationId: string) => scope('terminals', 'list', organizationId),
+  },
 } as const;
 
 export type AppQueryKey =
