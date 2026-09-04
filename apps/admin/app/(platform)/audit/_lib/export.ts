@@ -1,4 +1,5 @@
 import type { AuditRecord } from './anomalies';
+import { describeEntry } from './anomalies';
 import { actionLabel, entityLabel } from './labels';
 
 function csvCell(value: string | number | null | undefined): string {
@@ -13,6 +14,7 @@ export function auditEntriesToCsv(entries: readonly AuditRecord[]): string {
     'Fecha',
     'Acción',
     'Acción (label)',
+    'Detalle',
     'Entidad',
     'Entidad (label)',
     'Entity ID',
@@ -25,6 +27,7 @@ export function auditEntriesToCsv(entries: readonly AuditRecord[]): string {
       entry.createdAt,
       entry.action,
       actionLabel(entry.action),
+      describeEntry(entry),
       entry.entityType,
       entityLabel(entry.entityType),
       entry.entityId ?? '',

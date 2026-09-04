@@ -13,6 +13,7 @@ import { Section } from '@boletera/ui/src/components/Section';
 import { Timeline, type TimelineItem } from '@boletera/ui/src/components/Timeline';
 import { QueryError, QueryLoading } from '@/components/QueryStates';
 import { useAuditLog } from '@/lib/queries/audit';
+import { useTeam, type TeamMember } from '@/lib/queries/organization';
 import { useSession } from '@/lib/use-session';
 import {
   detectAnomalies,
@@ -23,15 +24,42 @@ import {
 } from './_lib/anomalies';
 import { downloadAuditCsv } from './_lib/export';
 import {
+  ACCESS_TRAIL_ACTIONS,
   actionLabel,
   actionTone,
   entityLabel,
+  isOverrideResend,
   isSensitiveAction,
+  matchesAccessFocus,
   timelineTone,
+  type AccessTrailFocus,
 } from './_lib/labels';
 import styles from './audit.module.scss';
 
 const LIMIT_OPTIONS = [50, 80, 150, 300] as const;
+
+const FOCUS_CHIPS: ReadonlyArray<{ id: AccessTrailFocus | 'none'; label: string }> = [
+  { id: 'none', label: 'Todo' },
+  { id: 'all', label: 'Accesos' },
+  { id: 'scans', label: 'Escaneos' },
+  { id: 'resends', label: 'Reenvíos / override' },
+  { id: 'zones', label: 'Zonas' },
+];
+
+function actorDisplay(
+  entry: AuditRecord,
+  teamById: Map<string, TeamMember>,
+): { primary: string; secondary: string } {
+  const member = entry.userId ? teamById.get(entry.userId) : undefined;
+  if (member) {
+    const name = `${member.firstName} ${member.lastName}`.trim() || member.email;
+    return { primary: name, secondary: member.email };
+  }
+  if (entry.userId) {
+    return { primary: entry.userId.slice(0, 12), secondary: entry.ipAddress ?? '—' };
+  }
+  return { primary: 'sistema', secondary: entry.ipAddress ?? '—' };
+}
 
 function anomalyClass(severity: AuditAnomaly['severity']): string {
   if (severity === 'critical') return `${styles.anomalyCard} ${styles.anomalyCritical}`;
@@ -64,18 +92,33 @@ export default function AuditPage() {
   const [filters, setFilters] = useState<FilterSelection>({});
   const [query, setQuery] = useState('');
   const [sensitiveOnly, setSensitiveOnly] = useState(false);
+  const [accessFocus, setAccessFocus] = useState<AccessTrailFocus | 'none'>('none');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const deferredQuery = useDeferredValue(query);
 
   const auditQuery = useAuditLog(organizationId, limit);
+  const teamQuery = useTeam(organizationId);
   const entries = useMemo<AuditRecord[]>(
     () => (auditQuery.data ?? []) as AuditRecord[],
     [auditQuery.data],
   );
+  const teamById = useMemo(() => {
+    const map = new Map<string, TeamMember>();
+    for (const member of teamQuery.data ?? []) map.set(member.id, member);
+    return map;
+  }, [teamQuery.data]);
 
   const summary = useMemo(() => summarizeSensitive(entries), [entries]);
   const anomalies = useMemo(() => detectAnomalies(entries), [entries]);
+  const accessOpsCount = useMemo(
+    () => entries.filter((e) => ACCESS_TRAIL_ACTIONS.has(e.action)).length,
+    [entries],
+  );
+  const overrideCount = useMemo(
+    () => entries.filter((e) => isOverrideResend(e.action, e.metadata)).length,
+    [entries],
+  );
 
   const filterDefs: FilterDefinition[] = useMemo(() => {
     const actionCounts = new Map<string, number>();
@@ -115,19 +158,24 @@ export default function AuditPage() {
       },
       {
         id: 'actor',
-        label: 'Actor',
+        label: 'Quién',
         multiple: true,
         options: [...actorCounts.entries()]
           .sort((a, b) => b[1] - a[1])
           .slice(0, 24)
-          .map(([value, count]) => ({
-            value,
-            label: value === 'system' ? 'Sistema' : value,
-            count,
-          })),
+          .map(([value, count]) => {
+            if (value === 'system') {
+              return { value, label: 'Sistema', count };
+            }
+            const member = teamById.get(value);
+            const label = member
+              ? `${member.firstName} ${member.lastName}`.trim() || member.email
+              : value.slice(0, 12);
+            return { value, label, count };
+          }),
       },
     ];
-  }, [entries]);
+  }, [entries, teamById]);
 
   const filtered = useMemo(() => {
     const actions = filters.action ?? [];
@@ -140,6 +188,12 @@ export default function AuditPage() {
     return entries.filter((entry) => {
       const actor = entry.userId ?? entry.ipAddress ?? 'system';
       const createdAt = new Date(entry.createdAt).getTime();
+      if (
+        accessFocus !== 'none' &&
+        !matchesAccessFocus(entry.action, accessFocus, entry.metadata)
+      ) {
+        return false;
+      }
       if (sensitiveOnly && !isSensitiveAction(entry.action)) return false;
       if (actions.length && !actions.includes(entry.action)) return false;
       if (entities.length && !entities.includes(entry.entityType)) return false;
@@ -147,6 +201,7 @@ export default function AuditPage() {
       if (fromTime != null && createdAt < fromTime) return false;
       if (toTime != null && createdAt > toTime) return false;
       if (!needle) return true;
+      const who = actorDisplay(entry, teamById);
       const haystack = [
         entry.action,
         actionLabel(entry.action),
@@ -154,13 +209,16 @@ export default function AuditPage() {
         entry.entityId ?? '',
         entry.userId ?? '',
         entry.ipAddress ?? '',
+        who.primary,
+        who.secondary,
+        describeEntry(entry),
         entry.metadata ? JSON.stringify(entry.metadata) : '',
       ]
         .join(' ')
         .toLowerCase();
       return haystack.includes(needle);
     });
-  }, [dateFrom, dateTo, deferredQuery, entries, filters, sensitiveOnly]);
+  }, [accessFocus, dateFrom, dateTo, deferredQuery, entries, filters, sensitiveOnly, teamById]);
 
   const timelineItems: TimelineItem[] = useMemo(() => {
     const source = (sensitiveOnly ? filtered : entries.filter((e) => isSensitiveAction(e.action)))
@@ -184,7 +242,7 @@ export default function AuditPage() {
     {
       key: 'createdAt',
       header: 'Fecha',
-      width: 170,
+      width: 160,
       sortValue: (row) => row.createdAt,
       render: (row) => (
         <time dateTime={row.createdAt}>{formatWhen(row.createdAt)}</time>
@@ -193,21 +251,35 @@ export default function AuditPage() {
     {
       key: 'action',
       header: 'Acción',
-      width: 200,
+      width: 190,
       sortValue: (row) => row.action,
       render: (row) => (
         <div className={styles.metaCell}>
-          <Badge tone={actionTone(row.action)} dot={isSensitiveAction(row.action)}>
-            {actionLabel(row.action)}
+          <Badge
+            tone={
+              isOverrideResend(row.action, row.metadata) ? 'warning' : actionTone(row.action)
+            }
+            dot={isSensitiveAction(row.action) || isOverrideResend(row.action, row.metadata)}
+          >
+            {isOverrideResend(row.action, row.metadata)
+              ? 'Reenvío forzado (override)'
+              : actionLabel(row.action)}
           </Badge>
           <code className={styles.code}>{row.action}</code>
         </div>
       ),
     },
     {
+      key: 'detail',
+      header: 'Detalle',
+      width: 220,
+      sortValue: (row) => describeEntry(row),
+      render: (row) => <span className={styles.detail}>{describeEntry(row)}</span>,
+    },
+    {
       key: 'entity',
       header: 'Recurso',
-      width: 160,
+      width: 140,
       sortValue: (row) => row.entityType,
       render: (row) => (
         <div className={styles.metaCell}>
@@ -220,15 +292,21 @@ export default function AuditPage() {
     },
     {
       key: 'actor',
-      header: 'Actor / IP',
-      width: 150,
-      sortValue: (row) => row.userId ?? row.ipAddress ?? '',
-      render: (row) => (
-        <div className={styles.metaCell}>
-          <code className={styles.code}>{row.userId ? row.userId.slice(0, 12) : 'sistema'}</code>
-          <span className={styles.muted}>{row.ipAddress ?? '—'}</span>
-        </div>
-      ),
+      header: 'Quién',
+      width: 170,
+      sortValue: (row) => {
+        const who = actorDisplay(row, teamById);
+        return who.primary;
+      },
+      render: (row) => {
+        const who = actorDisplay(row, teamById);
+        return (
+          <div className={styles.metaCell}>
+            <strong>{who.primary}</strong>
+            <span className={styles.muted}>{who.secondary}</span>
+          </div>
+        );
+      },
     },
   ];
 
@@ -242,7 +320,7 @@ export default function AuditPage() {
       <PageHeader
         eyebrow="Cumplimiento"
         title="Auditoría"
-        description="Trail inmutable de acciones críticas: filtros, timeline sensible, anomalías y exportación forense."
+        description="Quién escaneó, reenvíos con override y cambios de zona — filtros, timeline sensible y CSV forense."
         breadcrumbs={[
           { label: 'Panel', href: '/dashboard' },
           { label: 'Auditoría' },
@@ -315,6 +393,22 @@ export default function AuditPage() {
             />
           </label>
         </div>
+        <div className={styles.focusRow} role="group" aria-label="Enfoque de control de accesos">
+          {FOCUS_CHIPS.map((chip) => {
+            const active = accessFocus === chip.id;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                className={active ? `${styles.focusChip} ${styles.focusChipActive}` : styles.focusChip}
+                aria-pressed={active}
+                onClick={() => setAccessFocus(chip.id)}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
       </PageHeader>
 
       {!organizationId ? (
@@ -332,17 +426,18 @@ export default function AuditPage() {
               tone="neutral"
             />
             <KpiCard
-              label="Sensibles"
-              value={summary.sensitive}
-              loading={auditQuery.isPending}
-              tone="warning"
-              hint="Reembolsos, auth, equipo, cancelaciones"
-            />
-            <KpiCard
-              label="Tipos de entidad"
-              value={summary.entities}
+              label="Ops de acceso"
+              value={accessOpsCount}
               loading={auditQuery.isPending}
               tone="info"
+              hint="Escaneos, reenvíos y zonas"
+            />
+            <KpiCard
+              label="Overrides"
+              value={overrideCount}
+              loading={auditQuery.isPending}
+              tone="warning"
+              hint="Reenvíos forzados post-entrada"
             />
             <KpiCard
               label="Anomalías"

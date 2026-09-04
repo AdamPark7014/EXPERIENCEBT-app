@@ -158,6 +158,8 @@ export class AccessService {
       await this.rejectScan(ticket, command, zoneId, 'ENTRY', denial.reason, denial.message);
     }
 
+    await this.assertZoneCapacity(ticket, command, zoneId);
+
     const admittedAt = new Date();
     const admission = await this.prisma.ticket.updateMany({
       where: { id: ticket.id, currentlyInside: false, status: TicketStatus.SOLD },
@@ -373,6 +375,44 @@ export class AccessService {
     });
     if (!zone) throw new BadRequestException('La zona de acceso no pertenece al venue del evento');
     return zone.id;
+  }
+
+  /**
+   * When AccessZone.capacity is set, deny ENTRY if net successful
+   * ENTRY−EXIT scans for that zone already fill the cupo.
+   * Null/undefined capacity = no limit (legacy zones).
+   */
+  private async assertZoneCapacity(
+    ticket: ScannableTicket,
+    command: ScanTicketCommand,
+    zoneId: string | undefined,
+  ): Promise<void> {
+    if (!zoneId) return;
+
+    const zone = await this.prisma.accessZone.findFirst({
+      where: { id: zoneId },
+      select: { id: true, name: true, capacity: true },
+    });
+    if (!zone || zone.capacity == null) return;
+
+    const [entries, exits] = await Promise.all([
+      this.prisma.ticketScan.count({
+        where: { zoneId: zone.id, success: true, reason: 'ENTRY' },
+      }),
+      this.prisma.ticketScan.count({
+        where: { zoneId: zone.id, success: true, reason: 'EXIT' },
+      }),
+    ]);
+    const occupancy = Math.max(0, entries - exits);
+    if (occupancy < zone.capacity) return;
+
+    await this.rejectScan(
+      ticket,
+      command,
+      zoneId,
+      `Zone at capacity (${occupancy}/${zone.capacity})`,
+      `Zona llena (${occupancy}/${zone.capacity}) — espera salidas antes de entrar`,
+    );
   }
 
   /**

@@ -9,6 +9,8 @@ export type AuditEntry = {
   action: string;
   entityType: string;
   entityId: string;
+  userId?: string | null;
+  ipAddress?: string | null;
   createdAt: string;
   metadata?: Record<string, unknown>;
 };

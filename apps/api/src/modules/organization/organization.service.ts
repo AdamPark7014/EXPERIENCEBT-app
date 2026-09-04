@@ -94,6 +94,7 @@ const AUDIT_SELECT = {
   entityType: true,
   entityId: true,
   userId: true,
+  ipAddress: true,
   metadata: true,
   createdAt: true,
 } satisfies Prisma.AuditEventSelect;
