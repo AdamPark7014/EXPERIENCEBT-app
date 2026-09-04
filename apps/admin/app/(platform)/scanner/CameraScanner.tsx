@@ -12,17 +12,24 @@ type Props = {
   onScan: (text: string, source: ScanSource) => void;
   disabled?: boolean;
   direction?: 'ENTRY' | 'EXIT';
+  /** Keep wedge field focused and full-width (PDA / phone). */
+  wedgeFirst?: boolean;
 };
 
 /**
  * Cámara + teclado/USB. El MediaStream vive en refs; no se guardan frames
- * en estado React. El modo teclado mantiene el foco listo para lectors wedge.
+ * en estado React. El modo teclado mantiene el foco listo para lectores wedge.
  */
-export function CameraScanner({ onScan, disabled = false, direction = 'ENTRY' }: Props) {
+export function CameraScanner({
+  onScan,
+  disabled = false,
+  direction = 'ENTRY',
+  wedgeFirst = true,
+}: Props) {
   const fieldId = useId();
   const [inputMode, setInputMode] = useState<InputMode>('keyboard');
   const [manual, setManual] = useState('');
-  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const handleDecode = useCallback(
     (value: string) => {
@@ -49,33 +56,55 @@ export function CameraScanner({ onScan, disabled = false, direction = 'ENTRY' }:
     const el = inputRef.current;
     if (!el) return;
     el.focus({ preventScroll: true });
-  }, [disabled, inputMode]);
+  }, [disabled, inputMode, direction]);
+
+  useEffect(() => {
+    if (!wedgeFirst || inputMode !== 'keyboard') return;
+    const onPointerUp = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (target.closest('a, button, [role="button"]')) {
+        window.setTimeout(() => {
+          if (inputMode === 'keyboard' && !disabled) {
+            inputRef.current?.focus({ preventScroll: true });
+          }
+        }, 40);
+      }
+    };
+    document.addEventListener('pointerup', onPointerUp);
+    return () => document.removeEventListener('pointerup', onPointerUp);
+  }, [disabled, inputMode, wedgeFirst]);
 
   const submitManual = () => {
     const value = manual.trim();
     if (!value || disabled) return;
     onScan(value, 'manual');
     setManual('');
-    inputRef.current?.focus();
+    requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
   };
 
   const statusLabel = (() => {
     if (inputMode === 'keyboard') {
-      return disabled ? 'Validando…' : 'USB listo — Enter';
+      return disabled
+        ? 'Validando… espera el resultado'
+        : 'Lector USB/Bluetooth listo — escanea (Enter) o pega el código';
     }
     switch (camera.status) {
       case 'requesting':
-        return 'Cámara…';
+        return 'Solicitando cámara…';
       case 'running':
-        return camera.decoderSupported ? 'Centra el QR' : 'Sin decoder';
+        return camera.decoderSupported
+          ? 'Cámara activa — centra el QR en el marco'
+          : 'Cámara activa (sin decodificador automático)';
       case 'denied':
-        return 'Cámara bloqueada';
+        return 'Cámara bloqueada — cambia a teclado / USB';
       case 'unsupported':
-        return 'Sin cámara';
+        return 'Cámara no disponible — usa teclado / USB';
       case 'error':
-        return 'Error cámara';
+        return 'Error de cámara — usa teclado / USB';
       default:
-        return 'Abrir cámara';
+        return 'Pulsa «Escanear con cámara» para abrir el visor';
     }
   })();
 
@@ -93,7 +122,9 @@ export function CameraScanner({ onScan, disabled = false, direction = 'ENTRY' }:
       />
 
       <p className={styles.cameraModeHint} role="status" aria-live="polite">
-        {inputMode === 'keyboard' ? 'Teclado / USB' : 'Cámara local'}
+        {inputMode === 'keyboard'
+          ? 'Modo wedge: el campo abajo queda enfocado. El lector escribe el código y Enter valida al instante.'
+          : 'Modo cámara: los fotogramas se procesan en el dispositivo y no se guardan. Si falla el permiso, vuelve a teclado.'}
       </p>
 
       {inputMode === 'camera' ? (
@@ -163,13 +194,15 @@ export function CameraScanner({ onScan, disabled = false, direction = 'ENTRY' }:
             />
             {active ? <div className={styles.viewfinder} aria-hidden="true" /> : null}
             {!active ? (
-              <p className={styles.videoPlaceholder}>Activa la cámara</p>
+              <p className={styles.videoPlaceholder}>
+                Activa la cámara. Si el navegador bloquea el permiso, cambia a Teclado / USB.
+              </p>
             ) : null}
           </div>
 
           {active && !camera.decoderSupported ? (
             <p className={styles.hint} role="status">
-              Sin BarcodeDetector — usa USB
+              Este navegador no soporta BarcodeDetector. Usa Teclado / USB.
             </p>
           ) : null}
         </>
@@ -180,29 +213,42 @@ export function CameraScanner({ onScan, disabled = false, direction = 'ENTRY' }:
       )}
 
       <label className={styles.manualLabel} htmlFor={fieldId}>
-        {inputMode === 'keyboard' ? 'Código' : 'Manual'}
+        {inputMode === 'keyboard' ? 'Código (wedge USB / Bluetooth)' : 'Reserva: código manual'}
       </label>
-      <textarea
+      <input
         id={fieldId}
         ref={inputRef}
-        className={styles.manualInput}
+        className={styles.wedgeInput}
         value={manual}
         onChange={(event) => setManual(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === 'Enter' && !event.shiftKey) {
+          if (event.key === 'Enter') {
             event.preventDefault();
             submitManual();
           }
         }}
-        placeholder="BLT-… · Enter"
-        rows={inputMode === 'keyboard' ? 2 : 3}
+        onBlur={() => {
+          if (wedgeFirst && inputMode === 'keyboard' && !disabled) {
+            window.setTimeout(() => {
+              const activeEl = document.activeElement;
+              if (activeEl === document.body || activeEl === null) {
+                inputRef.current?.focus({ preventScroll: true });
+              }
+            }, 0);
+          }
+        }}
+        placeholder="BLT-… · Enter valida"
         disabled={disabled}
         autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
         spellCheck={false}
+        inputMode="text"
+        enterKeyHint="go"
         aria-describedby={`${fieldId}-hint`}
       />
       <p id={`${fieldId}-hint`} className={styles.hint}>
-        Enter = validar
+        Enter envía · el campo se mantiene enfocado para el lector
       </p>
       <div className={styles.manualActions}>
         <Button
@@ -212,9 +258,9 @@ export function CameraScanner({ onScan, disabled = false, direction = 'ENTRY' }:
           onClick={submitManual}
           disabled={disabled || !manual.trim()}
           loading={disabled}
-          loadingLabel="…"
+          loadingLabel="Validando…"
         >
-          {direction === 'EXIT' ? 'FUERA' : 'DENTRO'}
+          {direction === 'EXIT' ? 'Validar salida' : 'Validar entrada'}
         </Button>
       </div>
     </div>

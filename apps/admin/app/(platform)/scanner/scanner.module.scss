@@ -176,14 +176,6 @@
   }
 }
 
-.zoneHint {
-  margin: 0.35rem 0 0;
-  font-size: 0.75rem;
-  line-height: 1.35;
-  color: var(--scan-muted);
-  max-width: 42rem;
-}
-
 .degradeBanner {
   margin: 0;
   padding: 0.75rem 1rem;
@@ -433,17 +425,16 @@
 .modeBtn {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
   gap: 0.15rem;
-  min-height: 4.5rem;
+  min-height: 5.25rem;
   padding: 0.85rem 1rem;
   border-radius: var(--scan-radius);
   border: 2px solid var(--scan-line);
   background: color-mix(in srgb, var(--scan-surface) 92%, var(--scan-line));
   color: var(--scan-muted);
   cursor: pointer;
-  text-align: center;
+  text-align: left;
   transition:
     border-color 120ms ease,
     background-color 120ms ease,
@@ -572,7 +563,7 @@
   border-radius: 10px;
   background: var(--scan-surface);
   color: var(--scan-ink);
-  font-size: 16px; /* ≥16px — prevent iOS focus zoom on PDA */
+  font-size: 0.875rem;
 }
 
 .manualInput {
@@ -585,7 +576,7 @@
   background: var(--scan-surface);
   color: var(--scan-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 16px; /* ≥16px — prevent iOS focus zoom on PDA */
+  font-size: 0.875rem;
   resize: vertical;
   min-height: 4.5rem;
 
@@ -856,64 +847,263 @@
 @media (prefers-reduced-motion: reduce) {
   .feedback,
   .feedbackDenyLoud,
-  .modeBtn,
   .skeletonBar {
-    transition: none !important;
-    animation: none !important;
+    transition: none;
+    animation: none;
   }
 }
 
-/* SPEED: una columna, foco en puerta. */
-.speedPage {
-  max-width: 640px;
+.modeBtnTouch {
+  min-height: max(3.25rem, 48px);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.speedStation {
+.flipBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin: 0 0 0.85rem;
+  padding: 0.65rem 1rem;
+  border-radius: 10px;
+  border: 2px solid var(--scan-line);
+  background: var(--scan-surface);
+  color: var(--scan-ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.flipBtn:active {
+  background: color-mix(in srgb, var(--scan-surface) 80%, var(--scan-ink));
+}
+
+.wedgeInput {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  min-height: 52px;
+  padding: 0.85rem 1rem;
+  border: 2px solid var(--scan-line);
+  border-radius: 12px;
+  background: var(--scan-surface);
+  color: var(--scan-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+
+  &:focus,
+  &:focus-visible {
+    outline: 3px solid var(--scan-accent);
+    outline-offset: 2px;
+    border-color: var(--scan-ink);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.recentSwipe {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0 0 0.35rem;
+  display: flex;
+  flex-direction: row;
+  gap: 0.65rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.recentSwipeCard {
+  flex: 0 0 min(78vw, 17.5rem);
+  scroll-snap-align: start;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.55rem 0.75rem;
+  align-items: start;
+  padding: 0.75rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid var(--scan-line);
+  background: color-mix(in srgb, var(--scan-surface) 92%, var(--scan-line));
+  min-height: 4.5rem;
+}
+
+.mobilePage {
+  max-width: none;
+  gap: 0.75rem;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  min-height: calc(100dvh - 1rem);
+}
+
+.mobileTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.mobileTopMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.mobileStation {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--scan-ink);
+}
+
+.mobileTopActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.mobileExitLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--scan-line);
+  color: var(--scan-ink);
+  text-decoration: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.mobileModeLink {
+  text-decoration: none;
+}
+
+.inlineSync {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+
+.gateCard {
+  max-width: 32rem;
+  margin: 2rem auto;
+}
+
+.gateMessage {
+  margin: 0.75rem 0 0;
+  color: var(--scan-muted);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.gateActions {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.65rem;
+  margin-top: 1.25rem;
 }
 
-.speedContext {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.55rem;
-  margin-bottom: 0.75rem;
+.gateLink {
+  text-decoration: none;
 }
 
-@media (min-width: 520px) {
-  .speedContext {
-    grid-template-columns: 1.4fr 1fr 0.7fr;
+@media (max-width: 719px) {
+  .manualActions :global(button),
+  .flipBtn,
+  .modeBtnTouch {
+    min-height: 52px;
+  }
+
+  .modeBtn {
+    min-height: 5.5rem;
+    padding: 1rem;
+  }
+
+  .modeBtnLabel {
+    font-size: clamp(1.5rem, 6.5vw, 2rem);
+  }
+
+  .modeBtnHint {
+    display: none;
+  }
+
+  .filterRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .stationField {
+    width: 100%;
+
+    input,
+    select {
+      min-width: 0;
+      width: 100%;
+      min-height: 48px;
+      font-size: 1rem;
+    }
+  }
+
+  .headerActions {
+    width: 100%;
+    justify-content: stretch;
+
+    :global(button),
+    .mobileModeLink {
+      flex: 1 1 auto;
+      min-height: 44px;
+    }
   }
 }
 
-.feedbackCompact {
-  min-height: 4.25rem;
-  padding: 1rem 1.1rem;
-}
+@media (max-height: 520px) and (orientation: landscape) {
+  .modeToggle {
+    gap: 0.4rem;
+    margin-bottom: 0.5rem;
+  }
 
-.feedbackCompact .feedbackTitle {
-  font-size: clamp(1.75rem, 6vw, 2.35rem);
-  letter-spacing: 0.02em;
-}
+  .modeBtn {
+    min-height: 48px;
+    padding: 0.45rem 0.75rem;
+  }
 
-/* PDA / coarse pointer: menos motion, targets grandes. */
-.pda {
-  --scan-feedback-min: 4.75rem;
-}
+  .modeBtnEyebrow,
+  .modeBtnHint {
+    display: none;
+  }
 
-.pda .modeBtn {
-  min-height: 4rem;
-  transition: none;
-}
+  .feedback,
+  .feedbackMassive {
+    min-height: 4.25rem;
+    margin: 0.4rem 0 0.55rem;
+    padding: 0.65rem 0.85rem;
+  }
 
-.pda .feedback,
-.pda .feedbackDenyLoud {
-  transition: none;
-  animation: none;
-}
+  .feedbackMassive .feedbackTitle {
+    font-size: clamp(1.25rem, 4.5vh, 1.75rem);
+  }
 
-.pda .manualActions :global(button),
-.pda .modeBtn {
-  min-height: 3.25rem;
+  .videoWrap {
+    max-height: 140px;
+  }
 }
