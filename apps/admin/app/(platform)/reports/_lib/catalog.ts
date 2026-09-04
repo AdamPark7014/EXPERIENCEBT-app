@@ -21,7 +21,7 @@ export const REPORT_CATALOG: readonly ReportCatalogItem[] = [
   {
     id: 'attendance',
     title: 'Asistencia y acceso',
-    description: 'Check-ins, no-shows y tráfico por punto de acceso.',
+    description: 'Entradas, salidas, dentro ahora y tráfico por zona.',
     href: '#attendance',
     tone: 'success',
     live: true,

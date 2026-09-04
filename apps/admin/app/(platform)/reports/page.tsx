@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { Badge, Button, EmptyState } from '@boletera/ui';
 import { DataTable, type DataTableColumn } from '@boletera/ui/src/components/DataTable';
@@ -16,6 +17,9 @@ import {
   type ZReport,
 } from '@/lib/queries/reports';
 import { useSession } from '@/lib/use-session';
+import { useSurfaceBrand } from '@/lib/surface-brand';
+import { AttendanceSection } from './AttendanceSection';
+import { REPORT_CATALOG } from './_lib/catalog';
 import { downloadBlob, toCsv } from './_lib/download';
 import {
   RANGE_OPTIONS,
@@ -25,6 +29,7 @@ import {
   isMetricsRangeKey,
   metricsRangeIso,
   money,
+  tenantExportFilename,
   zReportTotal,
 } from './_lib/format';
 import type { MetricsRangeKey } from './_lib/types';
@@ -58,6 +63,7 @@ function dayLabel(iso: string): string {
 
 export default function ReportsPage() {
   const { organizationId } = useSession();
+  const brand = useSurfaceBrand();
   const [range, setRange] = useState<MetricsRangeKey>('30d');
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
@@ -66,6 +72,7 @@ export default function ReportsPage() {
   const rangeIso = metricsRangeIso(range);
   const sales = useSalesReport(range, rangeIso);
   const zReports = useZReports(organizationId);
+  const brandId = brand.dataBrand;
 
   const report = sales.data;
   const internal = report?.view === 'internal';
@@ -222,7 +229,7 @@ export default function ReportsPage() {
           : [r.tipo, r.clave, r.tickets, r.orders, r.gross],
       );
       downloadBlob(
-        `ventas-casa-del-terror-${range}.csv`,
+        tenantExportFilename(brandId, 'ventas', range),
         new Blob([toCsv(headers, rows)], { type: 'text/csv;charset=utf-8' }),
       );
     } catch (error) {
@@ -238,7 +245,10 @@ export default function ReportsPage() {
     setExportError('');
     try {
       const csv = await exportSalesReport(organizationId);
-      downloadBlob('ordenes-casa-del-terror.csv', new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      downloadBlob(
+        tenantExportFilename(brandId, 'ordenes'),
+        new Blob([csv], { type: 'text/csv;charset=utf-8' }),
+      );
     } catch (error) {
       setExportError(error instanceof Error ? error.message : 'No se pudo exportar');
     } finally {
@@ -256,8 +266,8 @@ export default function ReportsPage() {
             </Badge>
           ) : null
         }
-        title="Reporte de ventas"
-        description="Boletos vendidos por canal, método de pago, taquilla y día. Los cortes de caja de cada turno están abajo."
+        title="Reportes"
+        description="Ventas, asistencia in/out y cortes de caja. Los CSV llevan el slug del tenant (demo / terror)."
         actions={
           <div className={styles.actions}>
             <SegmentedControl
@@ -278,94 +288,130 @@ export default function ReportsPage() {
         }
       />
 
+      <nav className={styles.catalog} aria-label="Catálogo de reportes">
+        {REPORT_CATALOG.map((item) => (
+          <Link key={item.id} href={item.href} className={styles.catalogCard}>
+            <h3>{item.title}</h3>
+            <p>{item.description}</p>
+            <div className={styles.catalogMeta}>
+              <Badge tone={item.tone} size="sm" variant="outline">
+                {item.live ? 'Vivo' : 'Pronto'}
+              </Badge>
+            </div>
+          </Link>
+        ))}
+      </nav>
+
       {exportError && (
         <p role="alert" className={styles.muted}>
           {exportError}
         </p>
       )}
 
-      {sales.isLoading && <QueryLoading label="Calculando ventas…" />}
-      {sales.isError && <QueryError error={sales.error} onRetry={() => sales.refetch()} />}
+      <AttendanceSection
+        rangeKey={range}
+        rangeIso={rangeIso}
+        organizationId={organizationId}
+        brandId={brandId}
+      />
 
-      {report && (
-        <>
-          <div className={styles.statStrip} role="group" aria-label="Totales del periodo">
-            <KpiCard label="Boletos vendidos" value={formatCount(totals.tickets)} />
-            <KpiCard label="Órdenes" value={formatCount(totals.orders)} />
-            <KpiCard
-              label={internal ? 'Ventas a valor nominal' : 'Ventas'}
-              value={money(totals.gross)}
-              unit="MXN"
-            />
-            {internal && (
-              <>
-                <KpiCard
-                  label="Cargo por servicio"
-                  value={money(totals.serviceFees ?? 0)}
-                  unit="MXN"
-                  hint="Ingreso de la plataforma. No visible para el promotor."
+      <Section id="executive" title="Resumen de ventas" description="Boletos por canal, método, taquilla y día.">
+        {sales.isLoading && <QueryLoading label="Calculando ventas…" />}
+        {sales.isError && <QueryError error={sales.error} onRetry={() => sales.refetch()} />}
+
+        {report && (
+          <>
+            <div className={styles.statStrip} role="group" aria-label="Totales del periodo">
+              <KpiCard label="Boletos vendidos" value={formatCount(totals.tickets)} />
+              <KpiCard label="Órdenes" value={formatCount(totals.orders)} />
+              <KpiCard
+                label={internal ? 'Ventas a valor nominal' : 'Ventas'}
+                value={money(totals.gross)}
+                unit="MXN"
+              />
+              {internal && (
+                <>
+                  <KpiCard
+                    label="Cargo por servicio"
+                    value={money(totals.serviceFees ?? 0)}
+                    unit="MXN"
+                    hint="Ingreso de la plataforma. No visible para el promotor."
+                  />
+                  <KpiCard label="Total cobrado" value={money(totals.total ?? 0)} unit="MXN" />
+                </>
+              )}
+            </div>
+
+            <Section title="Por canal" description="Online vs. taquilla.">
+              {report.byChannel.length ? (
+                <DataTable
+                  label="Ventas por canal"
+                  columns={channelColumns}
+                  data={report.byChannel}
+                  rowKey={(r) => r.channel}
                 />
-                <KpiCard label="Total cobrado" value={money(totals.total ?? 0)} unit="MXN" />
-              </>
-            )}
-          </div>
+              ) : (
+                <EmptyState
+                  size="sm"
+                  tone="neutral"
+                  illustration="chart"
+                  title="Sin ventas en el periodo"
+                  description="Cambia el rango o espera la primera orden."
+                />
+              )}
+            </Section>
 
-          <Section title="Por canal" description="Online vs. taquilla.">
-            {report.byChannel.length ? (
-              <DataTable
-                label="Ventas por canal"
-                columns={channelColumns}
-                data={report.byChannel}
-                rowKey={(r) => r.channel}
-              />
-            ) : (
-              <EmptyState title="Sin ventas en el periodo" />
-            )}
-          </Section>
+            <Section id="channels" title="Por taquilla" description="Cada terminal de punto de venta.">
+              {report.byTerminal.length ? (
+                <DataTable
+                  label="Ventas por taquilla"
+                  columns={terminalColumns}
+                  data={report.byTerminal}
+                  rowKey={(r) => r.terminalId}
+                />
+              ) : (
+                <EmptyState
+                  size="sm"
+                  tone="neutral"
+                  illustration="inbox"
+                  title="Aún no hay ventas en taquilla"
+                  description="Abre un turno en taquilla y cobra la primera venta."
+                />
+              )}
+            </Section>
 
-          <Section title="Por taquilla" description="Cada terminal de punto de venta.">
-            {report.byTerminal.length ? (
-              <DataTable
-                label="Ventas por taquilla"
-                columns={terminalColumns}
-                data={report.byTerminal}
-                rowKey={(r) => r.terminalId}
-              />
-            ) : (
-              <EmptyState title="Aún no hay ventas en taquilla" />
-            )}
-          </Section>
+            <Section title="Por método de pago">
+              {report.byPaymentMethod.length ? (
+                <DataTable
+                  label="Ventas por método de pago"
+                  columns={methodColumns}
+                  data={report.byPaymentMethod}
+                  rowKey={(r) => r.paymentMethod}
+                />
+              ) : (
+                <EmptyState size="sm" tone="neutral" illustration="chart" title="Sin ventas en el periodo" />
+              )}
+            </Section>
 
-          <Section title="Por método de pago">
-            {report.byPaymentMethod.length ? (
-              <DataTable
-                label="Ventas por método de pago"
-                columns={methodColumns}
-                data={report.byPaymentMethod}
-                rowKey={(r) => r.paymentMethod}
-              />
-            ) : (
-              <EmptyState title="Sin ventas en el periodo" />
-            )}
-          </Section>
-
-          <Section title="Por día">
-            {report.byDay.length ? (
-              <DataTable
-                label="Ventas por día"
-                columns={dayColumns}
-                data={report.byDay}
-                rowKey={(r) => r.date}
-                defaultSort={{ key: 'date', direction: 'desc' }}
-              />
-            ) : (
-              <EmptyState title="Sin ventas en el periodo" />
-            )}
-          </Section>
-        </>
-      )}
+            <Section title="Por día">
+              {report.byDay.length ? (
+                <DataTable
+                  label="Ventas por día"
+                  columns={dayColumns}
+                  data={report.byDay}
+                  rowKey={(r) => r.date}
+                  defaultSort={{ key: 'date', direction: 'desc' }}
+                />
+              ) : (
+                <EmptyState size="sm" tone="neutral" illustration="chart" title="Sin ventas en el periodo" />
+              )}
+            </Section>
+          </>
+        )}
+      </Section>
 
       <Section
+        id="z-reports"
         title="Cortes de caja"
         description="Cierre de cada turno de taquilla: efectivo esperado contra contado."
       >
@@ -382,7 +428,15 @@ export default function ReportsPage() {
             defaultSort={{ key: 'endedAt', direction: 'desc' }}
           />
         ) : (
-          zReports.data && <EmptyState title="Todavía no hay turnos cerrados" />
+          zReports.data && (
+            <EmptyState
+              size="sm"
+              tone="neutral"
+              illustration="inbox"
+              title="Todavía no hay turnos cerrados"
+              description="Cuando taquilla cierre un turno, el corte Z aparecerá aquí."
+            />
+          )
         )}
       </Section>
     </div>

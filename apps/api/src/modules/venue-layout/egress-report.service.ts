@@ -184,9 +184,24 @@ export class EgressReportService {
   ): Promise<{ csv: string; filename: string }> {
     const overview = await this.getEgressOverview(organizationId, opts);
     const day = new Date().toISOString().slice(0, 10);
+    const orgId = this.access.resolveOrganizationId(organizationId);
+    let tenant = 'org';
+    if (orgId) {
+      const org = await this.prisma.organization.findUnique({
+        where: { id: orgId },
+        select: { slug: true },
+      });
+      if (org?.slug) {
+        tenant = org.slug
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9-_]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'org';
+      }
+    }
     return {
       csv: exportEgressOverviewCsv(overview.venues),
-      filename: `egress-overview-${day}.csv`,
+      filename: `${tenant}-egress-overview-${day}.csv`,
     };
   }
 
