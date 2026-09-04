@@ -2,7 +2,7 @@
 
 import { Badge, Button, Card, CardHeader, EmptyState } from '@boletera/ui';
 import { formatClock, formatRelative } from './format';
-import type { ScanRecord, ScanVerdict } from './types';
+import type { ScanDirection, ScanRecord, ScanVerdict } from './types';
 import styles from './scanner.module.scss';
 
 type Props = {
@@ -23,6 +23,18 @@ function verdictLabel(verdict: ScanVerdict): string {
   return 'En cola';
 }
 
+function directionLabel(direction: ScanDirection | undefined): string | null {
+  if (direction === 'ENTRY') return 'ENTRADA';
+  if (direction === 'EXIT') return 'SALIDA';
+  return null;
+}
+
+function presenceLabel(presence: ScanRecord['presence']): string | null {
+  if (presence === 'inside') return 'Dentro';
+  if (presence === 'outside') return 'Fuera';
+  return null;
+}
+
 function sourceLabel(source: ScanRecord['source']): string {
   if (source === 'camera') return 'Cámara';
   if (source === 'queue') return 'Cola';
@@ -36,6 +48,7 @@ function rowTitle(record: ScanRecord): string {
 function rowDetail(record: ScanRecord): string {
   const parts = [
     record.ticket?.code && record.ticket.code !== rowTitle(record) ? record.ticket.code : null,
+    presenceLabel(record.presence),
     record.reason,
     sourceLabel(record.source),
   ].filter(Boolean);
@@ -66,26 +79,44 @@ export function RecentValidations({ records, onClear, limit = 12 }: Props) {
       {items.length === 0 ? (
         <EmptyState
           title="Sin validaciones aún"
-          description="Cada escaneo (cámara o teclado) aparece aquí con OK, denegado o en cola."
+          description="Cada escaneo (cámara o teclado) aparece aquí con dirección, OK, denegado o en cola."
           illustration="inbox"
           size="sm"
         />
       ) : (
         <ul className={styles.recentList} aria-label="Validaciones recientes">
-          {items.map((record) => (
-            <li key={record.id} className={styles.recentRow}>
-              <Badge tone={verdictTone(record.verdict)} variant="soft" size="sm">
-                {verdictLabel(record.verdict)}
-              </Badge>
-              <div className={styles.recentMeta}>
-                <p className={styles.recentTitle}>{rowTitle(record)}</p>
-                <p className={styles.recentDetail}>{rowDetail(record)}</p>
-              </div>
-              <time className={styles.recentTime} dateTime={record.at} title={formatRelative(record.at)}>
-                {formatClock(record.at)}
-              </time>
-            </li>
-          ))}
+          {items.map((record) => {
+            const dir = directionLabel(record.direction);
+            return (
+              <li key={record.id} className={styles.recentRow}>
+                <div className={styles.recentBadges}>
+                  {dir ? (
+                    <span
+                      className={`${styles.dirBadge} ${
+                        record.direction === 'EXIT' ? styles.dirBadgeExit : styles.dirBadgeEntry
+                      }`}
+                    >
+                      {dir}
+                    </span>
+                  ) : null}
+                  <Badge tone={verdictTone(record.verdict)} variant="soft" size="sm">
+                    {verdictLabel(record.verdict)}
+                  </Badge>
+                </div>
+                <div className={styles.recentMeta}>
+                  <p className={styles.recentTitle}>{rowTitle(record)}</p>
+                  <p className={styles.recentDetail}>{rowDetail(record)}</p>
+                </div>
+                <time
+                  className={styles.recentTime}
+                  dateTime={record.at}
+                  title={formatRelative(record.at)}
+                >
+                  {formatClock(record.at)}
+                </time>
+              </li>
+            );
+          })}
         </ul>
       )}
     </Card>

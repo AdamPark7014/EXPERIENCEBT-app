@@ -132,7 +132,7 @@ export class AccessService {
         command,
         zoneId,
         'Already used',
-        'Boleto ya usado — escanea salida para permitir reingreso',
+        'Ya dentro — registra SALIDA primero',
       );
     }
     if (ticket.status !== TicketStatus.SOLD) {
@@ -194,7 +194,7 @@ export class AccessService {
         command,
         zoneId,
         'Not inside',
-        'Boleto no está dentro — no hay salida que registrar',
+        'No está dentro — no hay SALIDA que registrar',
       );
     }
     if (ticket.status !== TicketStatus.USED) {

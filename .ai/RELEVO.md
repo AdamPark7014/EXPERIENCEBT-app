@@ -5,11 +5,13 @@
 - **Rama:** cursor/scanner-terror-ux
 
 ## 3 líneas
-Scanner admin: B/N/plata en success/deny/cola (terror+demo), modos teclado/USB vs cámara, feed de validaciones recientes, banners offline/degradado honestos. Sin DNS.
+Scanner admin profesionalizado: toggle grande ENTRADA/SALIDA, deny fuerte «Ya dentro — registra SALIDA primero», sonidos/colores ENTRY vs EXIT (plata, sin naranja), presencia DENTRO/FUERA y badges de dirección en el feed.
 
 ## Hecho
-- `apps/admin/.../scanner`: remap SCSS terror/experiencebt (sin naranja), `RecentValidations`, `CameraScanner` con SegmentedControl teclado|cámara, copy cola «sin confirmar».
-- Ya en main: design-tokens, manager/taquilla/buyer/storefront terror, MP checkout, deploy-iter, domain-align.
+- Toggle ENTRADA|SALIDA grande en la tarjeta de estación (quitado el segmented chico del header).
+- Deny loud + buzz para doble ENTRY; copy API alineado; feedback ENTRY/EXIT distintos + estado presencia.
+- `RecentValidations` con badges ENTRADA/SALIDA; records llevan `direction`/`presence`/`denyKind`.
+- Base previa: B/N/plata, teclado/cámara, cola offline honesta.
 
 ## A medias
 - Por mergear a main: esta rama + ia-panels-hubs, platform-admin-panels, manager-ui-polish, nuevo-cliente-wizard.
@@ -17,8 +19,9 @@ Scanner admin: B/N/plata en success/deny/cola (terror+demo), modos teclado/USB v
 - Adam: MP tokens + webhook + smoke.
 
 ## Siguiente
-1. Merge `cursor/scanner-terror-ux` tras review.
-2. Merges restantes / Adam MP + recreate api.
+1. Smoke puerta: ENTRY OK → DENTRO; segunda ENTRY → deny loud; EXIT OK → FUERA.
+2. Merge `cursor/scanner-terror-ux` tras review.
+3. Merges restantes / Adam MP + recreate api.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME

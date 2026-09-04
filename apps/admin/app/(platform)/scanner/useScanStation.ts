@@ -18,8 +18,11 @@ import {
   writeDirection,
 } from './scan-store';
 import type {
+  PresenceState,
   QueuedScan,
   ScanApiResponse,
+  ScanDenyKind,
+  ScanDirection,
   ScanRecord,
   ScanSource,
   ScanStats,
@@ -34,13 +37,16 @@ export type ScanFeedback = {
   title: string;
   detail: string;
   at: string;
+  direction?: ScanDirection;
+  presence?: PresenceState;
+  denyKind?: ScanDenyKind;
 };
 
 type UseScanStationResult = {
   station: string;
   setStation: (value: string) => void;
-  direction: 'ENTRY' | 'EXIT';
-  setDirection: (value: 'ENTRY' | 'EXIT') => void;
+  direction: ScanDirection;
+  setDirection: (value: ScanDirection) => void;
   soundEnabled: boolean;
   setSoundEnabled: (value: boolean) => void;
   online: boolean;
@@ -110,19 +116,69 @@ function computeStats(log: readonly ScanRecord[], queuedCount: number): ScanStat
   };
 }
 
+function seatDetail(record: ScanRecord): string {
+  const seat = [record.ticket?.section, record.ticket?.row, record.ticket?.seatNumber]
+    .filter((part): part is string => typeof part === 'string' && part.length > 0)
+    .join(' · ');
+  return [record.ticket?.eventTitle, seat || record.ticket?.code || record.raw]
+    .filter((part): part is string => Boolean(part))
+    .join(' — ');
+}
+
+function classifyDeny(reason: string | undefined, direction: ScanDirection): ScanDenyKind {
+  const text = (reason ?? '').toLowerCase();
+  if (
+    text.includes('ya dentro') ||
+    text.includes('ya usado') ||
+    text.includes('already used') ||
+    text.includes('already scanned') ||
+    text.includes('registra salida')
+  ) {
+    return 'already_inside';
+  }
+  if (
+    text.includes('no está dentro') ||
+    text.includes('no esta dentro') ||
+    text.includes('not inside') ||
+    text.includes('no hay salida')
+  ) {
+    return 'not_inside';
+  }
+  if (direction === 'ENTRY' && (text.includes('usado') || text.includes('used'))) {
+    return 'already_inside';
+  }
+  if (direction === 'EXIT' && (text.includes('dentro') || text.includes('inside'))) {
+    return 'not_inside';
+  }
+  return 'generic';
+}
+
+function resolvePresence(
+  verdict: ScanVerdict,
+  direction: ScanDirection,
+  denyKind?: ScanDenyKind,
+): PresenceState {
+  if (verdict === 'approved') return direction === 'EXIT' ? 'outside' : 'inside';
+  if (denyKind === 'already_inside') return 'inside';
+  if (denyKind === 'not_inside') return 'outside';
+  return 'unknown';
+}
+
 function feedbackFrom(record: ScanRecord): ScanFeedback {
+  const direction = record.direction;
+  const presence = record.presence;
+  const denyKind = record.denyKind;
+
   if (record.verdict === 'approved') {
-    const seat = [record.ticket?.section, record.ticket?.row, record.ticket?.seatNumber]
-      .filter((part): part is string => typeof part === 'string' && part.length > 0)
-      .join(' · ');
+    const entry = direction !== 'EXIT';
     return {
       id: record.id,
       verdict: 'approved',
-      title: 'Acceso permitido',
-      detail: [record.ticket?.eventTitle, seat || record.ticket?.code || record.raw]
-        .filter((part): part is string => Boolean(part))
-        .join(' — '),
+      title: entry ? 'ENTRADA registrada' : 'SALIDA registrada',
+      detail: seatDetail(record),
       at: record.at,
+      direction: direction ?? (entry ? 'ENTRY' : 'EXIT'),
+      presence: presence ?? (entry ? 'inside' : 'outside'),
     };
   }
   if (record.verdict === 'queued') {
@@ -134,6 +190,34 @@ function feedbackFrom(record: ScanRecord): ScanFeedback {
         record.reason ??
         'No hay respuesta del servidor. No marques acceso hasta sincronizar.',
       at: record.at,
+      direction,
+      presence: 'unknown',
+    };
+  }
+
+  const kind = denyKind ?? classifyDeny(record.reason, direction ?? 'ENTRY');
+  if (kind === 'already_inside') {
+    return {
+      id: record.id,
+      verdict: 'rejected',
+      title: 'Ya dentro — registra SALIDA primero',
+      detail: record.reason ?? 'Doble entrada bloqueada. Cambia a SALIDA o pide que salga.',
+      at: record.at,
+      direction: direction ?? 'ENTRY',
+      presence: 'inside',
+      denyKind: 'already_inside',
+    };
+  }
+  if (kind === 'not_inside') {
+    return {
+      id: record.id,
+      verdict: 'rejected',
+      title: 'No está dentro',
+      detail: record.reason ?? 'No hay salida que registrar para este boleto.',
+      at: record.at,
+      direction: direction ?? 'EXIT',
+      presence: 'outside',
+      denyKind: 'not_inside',
     };
   }
   return {
@@ -142,10 +226,13 @@ function feedbackFrom(record: ScanRecord): ScanFeedback {
     title: 'Acceso denegado',
     detail: record.reason ?? 'Código no válido',
     at: record.at,
+    direction,
+    presence: presence ?? 'unknown',
+    denyKind: 'generic',
   };
 }
 
-function playTone(verdict: ScanVerdict, enabled: boolean): void {
+function playTone(record: ScanRecord, enabled: boolean): void {
   if (!enabled || typeof window === 'undefined') return;
   try {
     const AudioCtx =
@@ -158,15 +245,45 @@ function playTone(verdict: ScanVerdict, enabled: boolean): void {
     osc.connect(gain);
     gain.connect(ctx.destination);
     const now = ctx.currentTime;
-    if (verdict === 'approved') {
+    const verdict = record.verdict;
+    const direction = record.direction ?? 'ENTRY';
+    const denyKind = record.denyKind;
+
+    if (verdict === 'approved' && direction === 'EXIT') {
+      // SALIDA: chime descendente (plata / distinto a entrada).
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(880, now);
-      osc.frequency.setValueAtTime(1175, now + 0.08);
+      osc.frequency.setValueAtTime(988, now);
+      osc.frequency.setValueAtTime(740, now + 0.09);
+      osc.frequency.setValueAtTime(587, now + 0.18);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.16, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+      osc.start(now);
+      osc.stop(now + 0.34);
+    } else if (verdict === 'approved') {
+      // ENTRADA: chime ascendente.
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(740, now);
+      osc.frequency.setValueAtTime(988, now + 0.08);
+      osc.frequency.setValueAtTime(1175, now + 0.16);
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
       osc.start(now);
-      osc.stop(now + 0.24);
+      osc.stop(now + 0.3);
+    } else if (verdict === 'rejected' && denyKind === 'already_inside') {
+      // Deny fuerte: doble buzz grave.
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.setValueAtTime(140, now + 0.16);
+      osc.frequency.setValueAtTime(180, now + 0.32);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.22, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.08, now + 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.2, now + 0.18);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+      osc.start(now);
+      osc.stop(now + 0.5);
     } else if (verdict === 'rejected') {
       osc.type = 'square';
       osc.frequency.setValueAtTime(220, now);
@@ -184,7 +301,7 @@ function playTone(verdict: ScanVerdict, enabled: boolean): void {
       osc.start(now);
       osc.stop(now + 0.2);
     }
-    window.setTimeout(() => void ctx.close().catch(() => undefined), 400);
+    window.setTimeout(() => void ctx.close().catch(() => undefined), 600);
   } catch {
     /* audio opcional */
   }
@@ -196,9 +313,28 @@ function errorMessage(cause: unknown): string {
   return 'Escaneo rechazado';
 }
 
+function enrichRecord(
+  base: Omit<ScanRecord, 'presence' | 'denyKind'> &
+    Partial<Pick<ScanRecord, 'presence' | 'denyKind'>>,
+): ScanRecord {
+  const direction = base.direction ?? 'ENTRY';
+  const denyKind =
+    base.verdict === 'rejected'
+      ? (base.denyKind ?? classifyDeny(base.reason, direction))
+      : undefined;
+  const presence =
+    base.presence ?? resolvePresence(base.verdict, direction, denyKind);
+  return {
+    ...base,
+    direction,
+    ...(denyKind ? { denyKind } : {}),
+    presence,
+  };
+}
+
 export function useScanStation(): UseScanStationResult {
   const [station, setStationState] = useState('');
-  const [direction, setDirectionState] = useState<'ENTRY' | 'EXIT'>('ENTRY');
+  const [direction, setDirectionState] = useState<ScanDirection>('ENTRY');
   const [soundEnabled, setSoundState] = useState(true);
   const [online, setOnline] = useState(true);
   const [degraded, setDegraded] = useState(false);
@@ -208,7 +344,7 @@ export function useScanStation(): UseScanStationResult {
   const [lastResult, setLastResult] = useState<ScanFeedback | null>(null);
 
   const stationRef = useRef(station);
-  const directionRef = useRef<'ENTRY' | 'EXIT'>(direction);
+  const directionRef = useRef<ScanDirection>(direction);
   const soundRef = useRef(soundEnabled);
   const busyRef = useRef(false);
   directionRef.current = direction;
@@ -240,9 +376,10 @@ export function useScanStation(): UseScanStationResult {
 
   const pushRecord = useCallback(
     (record: ScanRecord) => {
-      persistLog([record, ...readLog()].slice(0, LOG_LIMIT));
-      setLastResult(feedbackFrom(record));
-      playTone(record.verdict, soundRef.current);
+      const enriched = enrichRecord(record);
+      persistLog([enriched, ...readLog()].slice(0, LOG_LIMIT));
+      setLastResult(feedbackFrom(enriched));
+      playTone(enriched, soundRef.current);
     },
     [persistLog],
   );
@@ -273,6 +410,7 @@ export function useScanStation(): UseScanStationResult {
           at: new Date().toISOString(),
           source: 'queue',
           station: item.station || stationRef.current,
+          direction: res.direction ?? item.direction ?? directionRef.current,
           ticket: res.ticket,
           latencyMs: Math.round(performance.now() - started),
         });
@@ -286,6 +424,7 @@ export function useScanStation(): UseScanStationResult {
             at: new Date().toISOString(),
             source: 'queue',
             station: item.station || stationRef.current,
+            direction: item.direction ?? directionRef.current,
             reason: errorMessage(cause),
             latencyMs: Math.round(performance.now() - started),
           });
@@ -346,6 +485,7 @@ export function useScanStation(): UseScanStationResult {
             at: item.at,
             source,
             station: stationName,
+            direction: directionRef.current,
             reason: 'Sin red — pendiente de sincronizar',
             ticket: { code: value.slice(0, 48), eventTitle: 'Cola local (sin confirmar)' },
           });
@@ -369,6 +509,7 @@ export function useScanStation(): UseScanStationResult {
             at: new Date().toISOString(),
             source,
             station: stationName,
+            direction: res.direction ?? directionRef.current,
             ticket: res.ticket,
             latencyMs: Math.round(performance.now() - started),
             reason: res.success ? undefined : 'Respuesta sin éxito',
@@ -394,6 +535,7 @@ export function useScanStation(): UseScanStationResult {
               at: item.at,
               source,
               station: stationName,
+              direction: directionRef.current,
               reason: 'Servicio degradado — encolado sin confirmar',
               ticket: { code: value.slice(0, 48), eventTitle: 'Cola (API inestable)' },
             });
@@ -405,6 +547,7 @@ export function useScanStation(): UseScanStationResult {
               at: new Date().toISOString(),
               source,
               station: stationName,
+              direction: directionRef.current,
               reason: errorMessage(cause),
               latencyMs: Math.round(performance.now() - started),
             });
@@ -423,7 +566,7 @@ export function useScanStation(): UseScanStationResult {
     writeStation(value);
   }, []);
 
-  const setDirection = useCallback((value: 'ENTRY' | 'EXIT') => {
+  const setDirection = useCallback((value: ScanDirection) => {
     setDirectionState(value);
     directionRef.current = value;
     writeDirection(value);

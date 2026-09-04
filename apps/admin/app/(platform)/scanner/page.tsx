@@ -105,9 +105,18 @@ export default function ScannerPage() {
       void refetchAccess();
       void refetchTimeseries();
     }
-    const timer = window.setTimeout(() => clearFeedback(), 6_000);
+    const loud =
+      lastVerdict === 'rejected' && station.lastResult?.denyKind === 'already_inside';
+    const timer = window.setTimeout(() => clearFeedback(), loud ? 10_000 : 6_000);
     return () => window.clearTimeout(timer);
-  }, [clearFeedback, lastResultId, lastVerdict, refetchAccess, refetchTimeseries]);
+  }, [
+    clearFeedback,
+    lastResultId,
+    lastVerdict,
+    refetchAccess,
+    refetchTimeseries,
+    station.lastResult?.denyKind,
+  ]);
 
   const scanFn = station.scan;
   const onScan = useCallback(
@@ -123,6 +132,9 @@ export default function ScannerPage() {
         title: station.lastResult.title,
         detail: station.lastResult.detail,
         code: station.log[0]?.ticket?.code,
+        direction: station.lastResult.direction,
+        presence: station.lastResult.presence,
+        denyKind: station.lastResult.denyKind,
       }
     : IDLE_FEEDBACK;
 
@@ -210,16 +222,6 @@ export default function ScannerPage() {
             >
               Contraste alto
             </Button>
-            <SegmentedControl
-              label="Modo de acceso"
-              size="sm"
-              value={station.direction}
-              onValueChange={(value) => station.setDirection(value)}
-              options={[
-                { value: 'ENTRY', label: 'Entrada' },
-                { value: 'EXIT', label: 'Salida' },
-              ]}
-            />
             <Button
               type="button"
               variant={station.soundEnabled ? 'secondary' : 'outline'}
@@ -344,11 +346,37 @@ export default function ScannerPage() {
       <div className={styles.layout}>
         <section className={styles.stationCol} aria-label="Estación de escaneo">
           <Card className={styles.scanCard} padding="md">
+            <div className={styles.modeToggle} role="group" aria-label="Modo de acceso">
+              <button
+                type="button"
+                className={`${styles.modeBtn} ${styles.modeBtnEntry} ${
+                  station.direction === 'ENTRY' ? styles.modeBtnActive : ''
+                }`}
+                aria-pressed={station.direction === 'ENTRY'}
+                onClick={() => station.setDirection('ENTRY')}
+              >
+                <span className={styles.modeBtnEyebrow}>Modo</span>
+                <span className={styles.modeBtnLabel}>ENTRADA</span>
+                <span className={styles.modeBtnHint}>Admitir · SOLD → dentro</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.modeBtn} ${styles.modeBtnExit} ${
+                  station.direction === 'EXIT' ? styles.modeBtnActive : ''
+                }`}
+                aria-pressed={station.direction === 'EXIT'}
+                onClick={() => station.setDirection('EXIT')}
+              >
+                <span className={styles.modeBtnEyebrow}>Modo</span>
+                <span className={styles.modeBtnLabel}>SALIDA</span>
+                <span className={styles.modeBtnHint}>Checkout · permite reingreso</span>
+              </button>
+            </div>
             <CardHeader
-              title={station.direction === 'EXIT' ? 'Modo salida' : 'Modo entrada'}
+              title={station.direction === 'EXIT' ? 'Validando SALIDA' : 'Validando ENTRADA'}
               description={
                 station.direction === 'EXIT'
-                  ? 'Registra salida para reingreso · elige teclado/USB o cámara'
+                  ? 'Registra salida para reingreso · teclado/USB o cámara'
                   : 'Teclado/USB (lector wedge) o cámara · fotogramas no se guardan'
               }
             />

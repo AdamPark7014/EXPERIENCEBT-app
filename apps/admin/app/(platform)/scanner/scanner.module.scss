@@ -8,9 +8,15 @@
   --scan-ok: #15803d;
   --scan-ok-bg: #ecfdf5;
   --scan-ok-ink: #15803d;
+  --scan-ok-exit: #0f766e;
+  --scan-ok-exit-bg: #f0fdfa;
+  --scan-ok-exit-ink: #115e59;
   --scan-bad: #b91c1c;
   --scan-bad-bg: #fef2f2;
   --scan-bad-ink: #b91c1c;
+  --scan-deny-loud: #ffffff;
+  --scan-deny-loud-bg: #7f1d1d;
+  --scan-deny-loud-ink: #ffffff;
   --scan-queued: #b45309;
   --scan-queued-bg: #fffbeb;
   --scan-queued-ink: #b45309;
@@ -43,9 +49,15 @@
   --scan-ok: #c0c0c0;
   --scan-ok-bg: #e8e8e8;
   --scan-ok-ink: #0a0a0a;
+  --scan-ok-exit: #a8a8a8;
+  --scan-ok-exit-bg: #f4f4f5;
+  --scan-ok-exit-ink: #18181b;
   --scan-bad: #0a0a0a;
   --scan-bad-bg: #0a0a0a;
   --scan-bad-ink: #fafafa;
+  --scan-deny-loud: #fafafa;
+  --scan-deny-loud-bg: #000000;
+  --scan-deny-loud-ink: #fafafa;
   --scan-queued: #a1a1aa;
   --scan-queued-bg: #f4f4f5;
   --scan-queued-ink: #3f3f46;
@@ -64,9 +76,15 @@
   --scan-ok: #c0c0c0;
   --scan-ok-bg: rgba(192, 192, 192, 0.16);
   --scan-ok-ink: #f4f4f5;
+  --scan-ok-exit: #e4e4e7;
+  --scan-ok-exit-bg: rgba(244, 244, 245, 0.1);
+  --scan-ok-exit-ink: #fafafa;
   --scan-bad: #fafafa;
   --scan-bad-bg: #000000;
   --scan-bad-ink: #fafafa;
+  --scan-deny-loud: #fafafa;
+  --scan-deny-loud-bg: #000000;
+  --scan-deny-loud-ink: #ffffff;
   --scan-queued: #a1a1aa;
   --scan-queued-bg: #18181b;
   --scan-queued-ink: #e4e4e7;
@@ -85,9 +103,15 @@
   --scan-ok: #000000;
   --scan-ok-bg: #e8e8e8;
   --scan-ok-ink: #000000;
+  --scan-ok-exit: #000000;
+  --scan-ok-exit-bg: #d4d4d8;
+  --scan-ok-exit-ink: #000000;
   --scan-bad: #ffffff;
   --scan-bad-bg: #ffffff;
   --scan-bad-ink: #000000;
+  --scan-deny-loud: #000000;
+  --scan-deny-loud-bg: #ffffff;
+  --scan-deny-loud-ink: #000000;
   --scan-queued: #000000;
   --scan-queued-bg: #a1a1aa;
   --scan-queued-ink: #000000;
@@ -233,10 +257,42 @@
   color: var(--scan-ok-ink);
 }
 
+.feedbackOkEntry {
+  background: var(--scan-ok-bg);
+  border-color: var(--scan-ok);
+  color: var(--scan-ok-ink);
+}
+
+.feedbackOkExit {
+  background: var(--scan-ok-exit-bg);
+  border-color: var(--scan-ok-exit);
+  color: var(--scan-ok-exit-ink);
+}
+
 .feedbackBad {
   background: var(--scan-bad-bg);
   border-color: var(--scan-bad);
   color: var(--scan-bad-ink);
+}
+
+.feedbackDenyLoud {
+  background: var(--scan-deny-loud-bg);
+  border-color: var(--scan-deny-loud);
+  color: var(--scan-deny-loud-ink);
+  min-height: calc(var(--scan-feedback-min) + 1.5rem);
+  padding: 1.25rem 1.2rem;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--scan-deny-loud) 55%, transparent);
+  animation: denyPulse 0.9s ease-in-out 2;
+}
+
+@keyframes denyPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.012);
+  }
 }
 
 .feedbackQueued {
@@ -262,10 +318,29 @@
   line-height: 1.2;
 }
 
+.feedbackDenyLoud .feedbackTitle {
+  font-size: clamp(1.45rem, 3.2vw, 1.85rem);
+  letter-spacing: -0.03em;
+}
+
 .feedbackDetail {
   margin: 0;
   font-size: 0.95rem;
   opacity: 0.92;
+}
+
+.feedbackPresence {
+  margin: 0.35rem 0 0;
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.95;
 }
 
 .feedbackCode {
@@ -274,6 +349,74 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.875rem;
   word-break: break-all;
+}
+
+.modeToggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+}
+
+.modeBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  min-height: 5.25rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--scan-radius);
+  border: 2px solid var(--scan-line);
+  background: color-mix(in srgb, var(--scan-surface) 92%, var(--scan-line));
+  color: var(--scan-muted);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.modeBtn:hover {
+  border-color: color-mix(in srgb, var(--scan-ink) 35%, var(--scan-line));
+  color: var(--scan-ink);
+}
+
+.modeBtnActive {
+  color: var(--scan-ink);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--scan-accent) 40%, transparent);
+}
+
+.modeBtnEntry.modeBtnActive {
+  background: var(--scan-ok-bg);
+  border-color: var(--scan-ok);
+}
+
+.modeBtnExit.modeBtnActive {
+  background: var(--scan-ok-exit-bg);
+  border-color: var(--scan-ok-exit);
+}
+
+.modeBtnEyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+.modeBtnLabel {
+  font-size: clamp(1.35rem, 3vw, 1.7rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+
+.modeBtnHint {
+  font-size: 0.75rem;
+  line-height: 1.3;
+  opacity: 0.85;
 }
 
 .camera {
@@ -416,6 +559,39 @@
   border-radius: 10px;
   border: 1px solid var(--scan-line);
   background: color-mix(in srgb, var(--scan-surface) 92%, var(--scan-line));
+}
+
+.recentBadges {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  align-items: stretch;
+  min-width: 5.5rem;
+}
+
+.dirBadge {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0.2rem 0.45rem;
+  border-radius: 6px;
+  border: 1px solid var(--scan-line);
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+}
+
+.dirBadgeEntry {
+  background: var(--scan-ok-bg);
+  border-color: var(--scan-ok);
+  color: var(--scan-ok-ink);
+}
+
+.dirBadgeExit {
+  background: var(--scan-ok-exit-bg);
+  border-color: var(--scan-ok-exit);
+  color: var(--scan-ok-exit-ink);
 }
 
 .recentMeta {
@@ -596,6 +772,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .feedback,
+  .feedbackDenyLoud,
   .skeletonBar {
     transition: none;
     animation: none;
