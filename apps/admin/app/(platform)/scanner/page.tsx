@@ -25,6 +25,8 @@ import { IncidentsPanel } from './IncidentsPanel';
 import { LiveKpis } from './LiveKpis';
 import { RecentValidations } from './RecentValidations';
 import { ScanFeedback, type FeedbackState } from './ScanFeedback';
+import { ScannerAccessGate } from './ScannerAccessGate';
+import Link from 'next/link';
 import { formatRelative } from './format';
 import { RANGE_OPTIONS, buildScannerRange } from './range';
 import { readHighVisibility, writeHighVisibility } from './scan-store';
@@ -52,11 +54,20 @@ function alertToIncident(alert: MetricsAlert): Incident {
 }
 
 export default function ScannerPage() {
+  return (
+    <ScannerAccessGate>
+      <ScannerPageInner />
+    </ScannerAccessGate>
+  );
+}
+
+function ScannerPageInner() {
   const { organizationId } = useSession();
   const [rangeKey, setRangeKey] = useState<RangeKey>('today');
   const [eventId, setEventId] = useState('');
   const [highVis, setHighVis] = useState(false);
   const [showOps, setShowOps] = useState(false);
+  const [swipeRecent, setSwipeRecent] = useState(false);
   const station = useScanStation();
 
   const range = useMemo(() => buildScannerRange(rangeKey), [rangeKey]);
@@ -81,6 +92,11 @@ export default function ScannerPage() {
 
   useEffect(() => {
     setHighVis(readHighVisibility());
+    const mq = window.matchMedia('(max-width: 719px)');
+    const sync = () => setSwipeRecent(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
   }, []);
 
   const refetchAccess = access.refetch;
@@ -209,6 +225,11 @@ export default function ScannerPage() {
         description="Valida entradas y salidas · teclado, USB o cámara"
         actions={
           <div className={styles.headerActions}>
+            <Link href="/scanner/mobile" className={styles.mobileModeLink}>
+              <Button type="button" variant="secondary" size="sm">
+                Modo móvil / PDA
+              </Button>
+            </Link>
             <Button
               type="button"
               variant={highVis ? 'primary' : 'outline'}
@@ -353,7 +374,7 @@ export default function ScannerPage() {
                 type="button"
                 className={`${styles.modeBtn} ${styles.modeBtnEntry} ${
                   station.direction === 'ENTRY' ? styles.modeBtnActive : ''
-                }`}
+                } ${styles.modeBtnTouch}`}
                 aria-pressed={station.direction === 'ENTRY'}
                 onClick={() => station.setDirection('ENTRY')}
               >
@@ -365,7 +386,7 @@ export default function ScannerPage() {
                 type="button"
                 className={`${styles.modeBtn} ${styles.modeBtnExit} ${
                   station.direction === 'EXIT' ? styles.modeBtnActive : ''
-                }`}
+                } ${styles.modeBtnTouch}`}
                 aria-pressed={station.direction === 'EXIT'}
                 onClick={() => station.setDirection('EXIT')}
               >
@@ -374,6 +395,13 @@ export default function ScannerPage() {
                 <span className={styles.modeBtnHint}>Checkout · permite reingreso</span>
               </button>
             </div>
+            <button
+              type="button"
+              className={styles.flipBtn}
+              onClick={() => station.flipDirection()}
+            >
+              1 toque · cambiar a {station.direction === 'ENTRY' ? 'SALIDA' : 'ENTRADA'}
+            </button>
             <CardHeader
               title={station.direction === 'EXIT' ? 'Validando SALIDA' : 'Validando ENTRADA'}
               description={
@@ -382,15 +410,20 @@ export default function ScannerPage() {
                   : 'Teclado/USB (lector wedge) o cámara · fotogramas no se guardan'
               }
             />
-            <ScanFeedback feedback={feedback} />
+            <ScanFeedback feedback={feedback} massive={swipeRecent} />
             <CameraScanner
               onScan={onScan}
               disabled={station.queueing}
               direction={station.direction}
+            wedgeFirst
             />
           </Card>
 
-          <RecentValidations records={station.log} onClear={station.clearLog} />
+          <RecentValidations
+            records={station.log}
+            onClear={station.clearLog}
+            swipeable={swipeRecent}
+          />
 
           <div className={styles.filterRow}>
             <Button
@@ -462,8 +495,9 @@ export default function ScannerPage() {
 
       <p className={styles.privacyNote}>
         La vista previa se procesa en el dispositivo; no se guarda ningún fotograma. El historial y
-        la cola offline permanecen en este navegador.
+        la cola offline permanecen en este navegador. Promotor: solo reportes — sin escaneo.
       </p>
     </div>
   );
 }
+

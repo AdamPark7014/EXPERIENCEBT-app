@@ -3,26 +3,32 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-04
 - **Rama:** cursor/scanner-terror-ux
-- **Worktree:** `C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app-scanner-ux`
 
 ## 3 líneas
-Chip de latencia del último escaneo bajo el resultado (`142 ms` + aviso suave `red lenta` si >800ms). Coordina umbral `SLOW_SCAN_LATENCY_MS` con sibling `cursor/access-scan-speed` (métricas avg/p95/server). PDA shell/mobile quedó en stash.
+Scanner mobile/PDA-first: `/scanner/mobile` sin chrome, toggle ENTRADA/SALIDA ≥48px, wedge siempre enfocado, feedback masivo + optimistic <100ms, recientes swipeables, contraste B/N/plata. PROMOTER bloqueado en UI (API ya lo niega).
 
 ## Hecho
-- `ScanFeedback`: latency chip tabular bajo resultado; warn `red lenta` si `latencyMs > 800`.
-- `format.ts`: `SLOW_SCAN_LATENCY_MS` + `formatScanDuration`.
-- `useScanStation`/`page`: `latencyMs` en feedback; no auto-clear en `pending`.
-- Estilos PDA-friendly (chip más grande en ≤719px + `.feedbackMassive`).
+- `/scanner/mobile` kiosk (shell sin sidebar/topbar) + safe areas / landscape PDA.
+- Toggle grande + flip 1 toque; input wedge full-width autofocus; feedback masivo outdoor.
+- Optimistic `pending` al submit; `RecentValidations` swipeable; contraste alto.
+- `ScannerAccessGate` / `canOperateScanner` — PROMOTER/ARTIST/CUSTOMER blocked.
+- Base previa: ENTRY/EXIT deny loud, latency chip, B/N/plata terror.
 
 ## A medias
-- Sibling `cursor/access-scan-speed`: persistir/avg/p95 server + KPI ops (no este commit).
-- PDA mobile/shell WIP en stash `pda-sibling-wip-leave-for-pda-agent` (layout, `/scanner/mobile`, access gate, swipe feed).
-- Por mergear a main: esta rama + restantes.
+- Por mergear a main: esta rama (+ access-* siblings, ia-panels, etc.).
+- Adam: MP tokens + webhook + smoke API recreate.
 
 ## Siguiente
-1. Sibling métricas: reutilizar `SLOW_SCAN_LATENCY_MS` / `latencyMs` de records.
-2. `git stash pop` del PDA WIP en este worktree (o nueva rama) y terminar CSS mobile.
-3. Smoke: escaneo rápido muestra ms; >800ms muestra `red lenta`.
+1. Smoke phone+PDA (notas abajo en commit / chat).
+2. Merge `cursor/scanner-terror-ux` tras review.
+3. Merges access restantes / Adam MP.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
+apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; Traefik restart global
+
+## Smoke notes (phone + PDA)
+1. Abrir `/scanner/mobile` en teléfono (portrait) y PDA landscape — sin sidebar; safe area OK.
+2. Campo wedge enfocado; escanear con lector USB/BT → feedback «Validando…» inmediato; OK/deny legible a sol.
+3. 1 toque ENTRADA↔SALIDA; deslizar lista recientes.
+4. Contraste alto + sol: B/N/plata legible.
+5. Login PROMOTER → bloqueo UI + link a reportes; ops SCANNER/ADMIN OK.

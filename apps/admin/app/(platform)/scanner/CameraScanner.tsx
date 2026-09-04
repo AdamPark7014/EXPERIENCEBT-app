@@ -12,17 +12,24 @@ type Props = {
   onScan: (text: string, source: ScanSource) => void;
   disabled?: boolean;
   direction?: 'ENTRY' | 'EXIT';
+  /** Keep wedge field focused and full-width (PDA / phone). */
+  wedgeFirst?: boolean;
 };
 
 /**
  * Cámara + teclado/USB. El MediaStream vive en refs; no se guardan frames
- * en estado React. El modo teclado mantiene el foco listo para lectors wedge.
+ * en estado React. El modo teclado mantiene el foco listo para lectores wedge.
  */
-export function CameraScanner({ onScan, disabled = false, direction = 'ENTRY' }: Props) {
+export function CameraScanner({
+  onScan,
+  disabled = false,
+  direction = 'ENTRY',
+  wedgeFirst = true,
+}: Props) {
   const fieldId = useId();
   const [inputMode, setInputMode] = useState<InputMode>('keyboard');
   const [manual, setManual] = useState('');
-  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const handleDecode = useCallback(
     (value: string) => {
@@ -49,21 +56,39 @@ export function CameraScanner({ onScan, disabled = false, direction = 'ENTRY' }:
     const el = inputRef.current;
     if (!el) return;
     el.focus({ preventScroll: true });
-  }, [disabled, inputMode]);
+  }, [disabled, inputMode, direction]);
+
+  useEffect(() => {
+    if (!wedgeFirst || inputMode !== 'keyboard') return;
+    const onPointerUp = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (target.closest('a, button, [role="button"]')) {
+        window.setTimeout(() => {
+          if (inputMode === 'keyboard' && !disabled) {
+            inputRef.current?.focus({ preventScroll: true });
+          }
+        }, 40);
+      }
+    };
+    document.addEventListener('pointerup', onPointerUp);
+    return () => document.removeEventListener('pointerup', onPointerUp);
+  }, [disabled, inputMode, wedgeFirst]);
 
   const submitManual = () => {
     const value = manual.trim();
     if (!value || disabled) return;
     onScan(value, 'manual');
     setManual('');
-    inputRef.current?.focus();
+    requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
   };
 
   const statusLabel = (() => {
     if (inputMode === 'keyboard') {
       return disabled
         ? 'Validando… espera el resultado'
-        : 'Teclado / lector USB listo — escanea o pega y pulsa Enter';
+        : 'Lector USB/Bluetooth listo — escanea (Enter) o pega el código';
     }
     switch (camera.status) {
       case 'requesting':
@@ -98,7 +123,7 @@ export function CameraScanner({ onScan, disabled = false, direction = 'ENTRY' }:
 
       <p className={styles.cameraModeHint} role="status" aria-live="polite">
         {inputMode === 'keyboard'
-          ? 'Modo teclado: deja el cursor en el campo. Los lectores USB (wedge) escriben el código y Enter.'
+          ? 'Modo wedge: el campo abajo queda enfocado. El lector escribe el código y Enter valida al instante.'
           : 'Modo cámara: los fotogramas se procesan en el dispositivo y no se guardan. Si falla el permiso, vuelve a teclado.'}
       </p>
 
@@ -188,29 +213,42 @@ export function CameraScanner({ onScan, disabled = false, direction = 'ENTRY' }:
       )}
 
       <label className={styles.manualLabel} htmlFor={fieldId}>
-        {inputMode === 'keyboard' ? 'Código (teclado o lector USB)' : 'Reserva: código manual'}
+        {inputMode === 'keyboard' ? 'Código (wedge USB / Bluetooth)' : 'Reserva: código manual'}
       </label>
-      <textarea
+      <input
         id={fieldId}
         ref={inputRef}
-        className={styles.manualInput}
+        className={styles.wedgeInput}
         value={manual}
         onChange={(event) => setManual(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === 'Enter' && !event.shiftKey) {
+          if (event.key === 'Enter') {
             event.preventDefault();
             submitManual();
           }
         }}
-        placeholder="BLT-… o payload del QR · Enter para validar"
-        rows={inputMode === 'keyboard' ? 2 : 3}
+        onBlur={() => {
+          if (wedgeFirst && inputMode === 'keyboard' && !disabled) {
+            window.setTimeout(() => {
+              const activeEl = document.activeElement;
+              if (activeEl === document.body || activeEl === null) {
+                inputRef.current?.focus({ preventScroll: true });
+              }
+            }, 0);
+          }
+        }}
+        placeholder="BLT-… · Enter valida"
         disabled={disabled}
         autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
         spellCheck={false}
+        inputMode="text"
+        enterKeyHint="go"
         aria-describedby={`${fieldId}-hint`}
       />
       <p id={`${fieldId}-hint`} className={styles.hint}>
-        Enter envía · Shift+Enter nueva línea
+        Enter envía · el campo se mantiene enfocado para el lector
       </p>
       <div className={styles.manualActions}>
         <Button
