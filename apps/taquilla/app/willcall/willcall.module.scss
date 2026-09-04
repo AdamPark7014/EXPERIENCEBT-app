@@ -124,6 +124,13 @@
   color: rgba(250, 250, 250, 0.5);
 }
 
+.secondary {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.84rem;
+  color: rgba(250, 250, 250, 0.72);
+}
+
 .ticketList {
   list-style: none;
   margin: 0.55rem 0 0;
@@ -208,6 +215,16 @@
   border: 1px solid var(--accent) !important;
   font-weight: 700 !important;
   min-height: 44px;
+}
+
+.printBtn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0 !important;
+  color: var(--cream-2) !important;
 }
 
 .empty {

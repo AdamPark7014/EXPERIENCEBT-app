@@ -7,6 +7,7 @@ import {
   HttpCode,
   Param,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -223,6 +224,23 @@ export class RegistrationsController {
   })
   getEstadistico() {
     return this.registrations.getEstadistico();
+  }
+
+  @Get('api/registrations/lookup')
+  @UseGuards(ScanApiKeyGuard)
+  @ApiOperation({
+    summary: 'Ranked attendee lookup for badge print',
+    description:
+      'Search by name, email, or company. Returns a ranked short list with secondary line fields. Cancels when the client aborts. Requires x-scan-key when SCAN_API_KEY is set.',
+  })
+  lookupForPrint(@Query('q') q: string, @Req() req: Request) {
+    const ac = new AbortController();
+    const abort = () => {
+      if (!ac.signal.aborted) ac.abort();
+    };
+    req.on('aborted', abort);
+    req.on('close', abort);
+    return this.registrations.lookupForPrint(q ?? '', ac.signal);
   }
 
   @Get('api/registrations/reporte.xlsx')

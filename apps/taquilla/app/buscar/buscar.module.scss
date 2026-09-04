@@ -206,6 +206,10 @@
 
   button {
     flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
     padding: 0.75rem;
     font-weight: 600;
     color: var(--text);
@@ -213,6 +217,73 @@
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 8px;
     cursor: pointer;
+  }
+}
+
+.rankList {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  li {
+    display: flex;
+    align-items: stretch;
+    gap: 0.4rem;
+  }
+}
+
+.rankRow {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 0.75rem 0.85rem;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(var(--border-warm-rgb), 0.12);
+  border-radius: 10px;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+
+.rankMain {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+
+  strong {
+    font-size: 0.95rem;
+  }
+
+  small {
+    font-size: 0.72rem;
+    color: rgba(250, 250, 250, 0.45);
+  }
+}
+
+.rankSecondary {
+  font-size: 0.82rem;
+  color: rgba(250, 250, 250, 0.7);
+}
+
+.printIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  color: var(--cream-2);
+  background: rgba(var(--border-warm-rgb), 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.08);
   }
 }
 
