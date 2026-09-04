@@ -95,5 +95,6 @@ export {
 } from './reservations';
 export * from './season';
 export * from './sponsorships';
+export * from './terminals';
 export * from './venues';
 export * from './waitlist';
