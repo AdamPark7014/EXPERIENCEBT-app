@@ -8,11 +8,7 @@
 
 import { parseExperienceHost } from './host-routing';
 
-<<<<<<< HEAD
 export type SurfaceBrandId = 'terror' | 'pumpkin' | 'experiencebt';
-=======
-export type SurfaceBrandId = 'terror' | 'pumpkin' | 'platform';
->>>>>>> cursor/ia-panels-hubs
 
 export type SurfaceBrand = {
   id: SurfaceBrandId;
@@ -41,27 +37,9 @@ export type SurfaceBrand = {
   printTagline: string;
 };
 
-<<<<<<< HEAD
+/** Platform admin (admin.*) — EXPERIENCEBT negro / blanco / plata. */
 const EXPERIENCEBT: SurfaceBrand = {
   id: 'experiencebt',
-  name: 'ExperienceBT',
-  wordmark: 'EXPERIENCEBT',
-  adminSubtitle: 'Panel de plataforma',
-  boxofficeSubtitle: 'Taquilla',
-  panelTitle: 'ExperienceBT · Panel',
-  boxofficeTitle: 'ExperienceBT · Taquilla',
-  description: 'Infraestructura de eventos ExperienceBT',
-  emailPlaceholder: 'hola@experiencebt.com.mx',
-  supportEmail: 'hola@experiencebt.com.mx',
-  footer: '© {year} ExperienceBT',
-  dataBrand: 'experiencebt',
-  themeColor: '#0a0a0a',
-  printHeader: 'EXPERIENCEBT',
-  printTagline: 'EVENTOS',
-=======
-/** Platform admin (admin.*) — EXPERIENCEBT negro / blanco / plata. */
-const PLATFORM: SurfaceBrand = {
-  id: 'platform',
   name: 'EXPERIENCEBT',
   wordmark: 'EXPERIENCEBT',
   adminSubtitle: 'Admin de plataforma',
@@ -72,11 +50,10 @@ const PLATFORM: SurfaceBrand = {
   emailPlaceholder: 'admin@experiencebt.com.mx',
   supportEmail: 'hola@experiencebt.com.mx',
   footer: '© {year} ExperienceBT',
-  dataBrand: 'platform',
+  dataBrand: 'experiencebt',
   themeColor: '#0a0a0a',
   printHeader: 'EXPERIENCEBT',
   printTagline: 'PLATAFORMA',
->>>>>>> cursor/ia-panels-hubs
 };
 
 const TERROR: SurfaceBrand = {
@@ -155,13 +132,8 @@ export function resolveSurfaceBrandFromHost(host?: string | null): SurfaceBrand 
     return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
   }
   const parsed = parseExperienceHost(host);
-<<<<<<< HEAD
   if (parsed.surface === 'corporate' || parsed.surface === 'platform_admin') {
     return EXPERIENCEBT;
-=======
-  if (parsed.surface === 'platform_admin' || parsed.surface === 'corporate') {
-    return PLATFORM;
->>>>>>> cursor/ia-panels-hubs
   }
   if (parsed.tenantSlug) return resolveSurfaceBrand(parsed.tenantSlug);
   // manager.terror… always has tenantSlug; local / unknown → env default.
@@ -173,11 +145,9 @@ export function formatBrandFooter(brand: SurfaceBrand, year = new Date().getFull
 }
 
 export {
-<<<<<<< HEAD
   EXPERIENCEBT as SURFACE_BRAND_EXPERIENCEBT,
-=======
-  PLATFORM as SURFACE_BRAND_PLATFORM,
->>>>>>> cursor/ia-panels-hubs
+  /** Alias for platform_admin chrome (same B/N/plata tokens). */
+  EXPERIENCEBT as SURFACE_BRAND_PLATFORM,
   TERROR as SURFACE_BRAND_TERROR,
   PUMPKIN as SURFACE_BRAND_PUMPKIN,
 };

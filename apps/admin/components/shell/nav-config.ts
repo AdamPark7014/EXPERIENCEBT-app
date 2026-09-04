@@ -35,11 +35,7 @@ export type NavGroupDef = {
 };
 
 /**
-<<<<<<< HEAD
- * Catálogo de navegación del panel de evento.
-=======
  * Catálogo de navegación ExperienceBT.
->>>>>>> cursor/ia-panels-hubs
  *
  * Dos superficies, un shell:
  * - platform_admin (admin.*) → panel EXPERIENCEBT
@@ -96,12 +92,8 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/events',
         label: 'Evento',
         icon: 'events',
-<<<<<<< HEAD
-        keywords: ['casa del terror', 'pumpkin zone', 'fechas', 'boletos', 'inventario'],
-=======
         blurb: 'Fechas, boletos e inventario.',
-        keywords: ['pumpkin zone', 'fechas', 'boletos', 'inventario', 'terror'],
->>>>>>> cursor/ia-panels-hubs
+        keywords: ['casa del terror', 'pumpkin zone', 'fechas', 'boletos', 'inventario', 'terror'],
         match: 'events',
       },
       {
