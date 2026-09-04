@@ -15,6 +15,8 @@
  *   npm run prisma:import-legacy -- --dry-run
  *   npm run prisma:import-legacy -- --sync                 # refresh confirmado/asistencias/qrPayload (+ payload if NULL)
  *   npm run prisma:import-legacy -- --backfill-payload     # fill NULL legacyPayload on existing rows
+ *   npm run prisma:import-legacy -- --skip-elisa           # skip Registro_elisaCarrillo (org demo / non-Elisa)
+ *   SKIP_ELISA=1 npm run prisma:import-legacy             # same as --skip-elisa
  *   npm run prisma:import-legacy -- --dry-run --sync
  *   npm run prisma:import-legacy -- --backfill-payload --dry-run
  */
@@ -31,6 +33,13 @@ const dryRun = process.argv.includes('--dry-run');
 const syncExisting = process.argv.includes('--sync');
 /** Fill NULL legacyPayload on rows already imported without the soft bag. */
 const backfillPayload = process.argv.includes('--backfill-payload');
+/**
+ * Skip Registro_elisaCarrillo → kind elisa. Required for org-demo imports;
+ * Elisa path remains available when this flag/env is unset.
+ */
+const skipElisa =
+  process.argv.includes('--skip-elisa') ||
+  process.env.SKIP_ELISA === '1';
 
 type LegacyEmpresa = {
   idEmpresario: number;
@@ -884,10 +893,15 @@ async function main(): Promise<void> {
 
     const prisma = new PrismaClient();
     try {
+      if (skipElisa) {
+        console.log(
+          '[skip-elisa] Skipping backfill for Registro_elisaCarrillo (flag --skip-elisa or SKIP_ELISA=1)',
+        );
+      }
       const results = [
         await backfillEmpresaPayloads(prisma),
         await backfillAlumnoPayloads(prisma),
-        await backfillElisaPayloads(prisma),
+        ...(skipElisa ? [] : [await backfillElisaPayloads(prisma)]),
       ];
       for (const stats of results) {
         logBackfill(stats);
@@ -909,17 +923,23 @@ async function main(): Promise<void> {
     syncExisting
       ? 'SYNC existing by legacyNumericId'
       : 'insert-only for new rows',
-  ];
+    skipElisa ? 'SKIP elisa' : null,
+  ].filter(Boolean);
   console.log(
     `Legacy import (${modeParts.join(' + ')}) — old tables untouched`,
   );
 
   const prisma = new PrismaClient();
   try {
+    if (skipElisa) {
+      console.log(
+        '[skip-elisa] Skipping importElisa / Registro_elisaCarrillo (flag --skip-elisa or SKIP_ELISA=1)',
+      );
+    }
     const results = [
       await importEmpresarios(prisma),
       await importAlumnos(prisma),
-      await importElisa(prisma),
+      ...(skipElisa ? [] : [await importElisa(prisma)]),
     ];
 
     for (const stats of results) {

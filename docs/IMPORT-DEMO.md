@@ -20,7 +20,7 @@ Zonas de acceso del venue demo: ver [`ACCESS-ZONES.md`](./ACCESS-ZONES.md) (`pnp
 
 - Apagar, recortar DNS, `compose down` o tocar volúmenes de **`demo.`** / **`panel.`**.
 - Entrar ni copiar esquema desde `C:\dev\apps\NO TOCAR LIBREMENTE\EVENTO-ELISA-app`.
-- Importar `RegistrationKind.elisa` (unas 2 filas históricas). El script de import-legacy todavía tiene `importElisa`; **no lo corras** para este cliente, o sáltalo a mano.
+- Importar `RegistrationKind.elisa` (unas 2 filas históricas). Para org demo usa `--skip-elisa` o `SKIP_ELISA=1`; el camino `importElisa` sigue en el script pero no debe correrse para este cliente.
 - Apuntar `REGISTRO_DATABASE_URL` al Postgres live de DO ni al de plataforma (`@boletera/database`).
 - `compose down -v` sobre el volumen live de gafetes.
 
@@ -31,6 +31,7 @@ Zonas de acceso del venue demo: ver [`ACCESS-ZONES.md`](./ACCESS-ZONES.md) (`pnp
 | `REGISTRO_DATABASE_URL` | Postgres **local o staging** donde restauraste el dump de registro. Úsala como `DATABASE_URL` al correr Prisma de `apps/registro-api`. |
 | `DATABASE_URL` (plataforma) | Solo para `pnpm db:seed:demo-client`. Otra DB. |
 | `SEED_PASSWORD` | Opcional. Default del seed: `Demo.2026`. |
+| `SKIP_ELISA=1` | Omite `importElisa` / backfill Elisa (equivale a `--skip-elisa`). **Obligatorio** para imports hacia org demo. |
 
 No mezclar las dos URLs.
 
@@ -67,19 +68,21 @@ Tras el restore, el importador es el de **este** repo:
 Desde `apps/registro-api`, con `DATABASE_URL` = `REGISTRO_DATABASE_URL` (staging):
 
 ```bash
-# Dry-run primero
-pnpm prisma:import-legacy -- --dry-run
+# Dry-run primero (sin Elisa)
+pnpm prisma:import-legacy -- --dry-run --skip-elisa
 
-# Escritura: solo empresa + estudiante.
-# No ejecutes el camino Elisa (importElisa / kind elisa).
-pnpm prisma:import-legacy
+# Escritura: solo empresa + estudiante
+pnpm prisma:import-legacy -- --skip-elisa
+
+# Equivalente por env
+SKIP_ELISA=1 pnpm prisma:import-legacy
 ```
 
-Flags existentes: `--dry-run`, `--sync`, `--backfill-payload`.
+Flags: `--dry-run`, `--sync`, `--backfill-payload`, `--skip-elisa` (o `SKIP_ELISA=1`).
+
+Sin `--skip-elisa` / `SKIP_ELISA=1`, el script **sí** corre `importElisa` (camino Elisa intacto; no usarlo para org demo).
 
 El importador **no borra** tablas Flask. Guarda `legacyNumericId` para QRs impresos (`EMPRESARIO-{id}` / `ALUMNO-{id}`).
-
-Hasta que el script tenga un flag `--skip-elisa`, no uses la corrida completa contra datos que deban ir a org `demo`: importa empresarios y alumnos; deja fuera `Registro_elisaCarrillo`.
 
 ## 4. Qué no es este runbook
 
