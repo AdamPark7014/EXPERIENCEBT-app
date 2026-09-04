@@ -75,8 +75,63 @@ export function useCancelOrder() {
   );
 }
 
+export type ResendOrderEmailResult = {
+  ok: true;
+  email: string;
+  mailConfigured: true;
+  channel: 'brevo' | 'smtp' | 'none';
+  whatsapp: false;
+  message?: string;
+};
+
 export function useResendOrderEmail() {
   return useOrderAction((orderId) =>
-    http(`/admin/orders/${orderId}/resend-email`, { method: 'POST' }),
+    http<ResendOrderEmailResult>(`/admin/orders/${orderId}/resend-email`, {
+      method: 'POST',
+    }),
   );
+}
+
+export type UpdateBuyerEmailResult = {
+  order: OrderDetail;
+  previousEmail: string;
+  email: string;
+  mailConfigured: boolean;
+  resent: boolean;
+  whatsapp: false;
+  message: string;
+};
+
+export function useUpdateBuyerEmail(orderId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { email: string; resend?: boolean }) =>
+      http<UpdateBuyerEmailResult>(`/admin/orders/${orderId}/buyer-email`, {
+        method: 'PATCH',
+        body,
+      }),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: queryKeys.orders.all });
+      void client.invalidateQueries({ queryKey: queryKeys.orders.detail(orderId) });
+      void client.invalidateQueries({ queryKey: queryKeys.overview.all });
+    },
+  });
+}
+
+export async function downloadOrderTicketsPdf(
+  orderId: string,
+  publicId?: string,
+): Promise<void> {
+  const blob = await http<Blob>(`/admin/orders/${orderId}/tickets.pdf`, {
+    method: 'GET',
+    responseType: 'blob',
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `boletos-${publicId || orderId}.pdf`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
 }

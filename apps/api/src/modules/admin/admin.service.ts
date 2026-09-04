@@ -4,12 +4,15 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { OrgType, Prisma, type PayoutStatus } from '@prisma/client';
 import { eventHostnames } from '@boletera/shared';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
+import { MailService } from '../notification/mail.service';
 import { NotificationService } from '../notification/notification.service';
+import { TicketPdfService } from '../notification/ticket-pdf.service';
 import { PaymentService } from '../payment/payment.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
@@ -23,6 +26,7 @@ import type {
   RefundOrderDto,
   SuggestLayoutDto,
   UpdateBrandingDto,
+  UpdateBuyerEmailDto,
 } from './dto/admin.dto';
 
 /** Public event root for new platform clients (storefront / taquilla / manager). */
@@ -216,6 +220,8 @@ export class AdminService {
     private readonly prisma: PrismaService,
     private readonly payments: PaymentService,
     private readonly notifications: NotificationService,
+    private readonly mail: MailService,
+    private readonly ticketPdf: TicketPdfService,
     private readonly audit: AuditService,
     private readonly tenant: TenantContextService,
   ) {}
@@ -573,12 +579,26 @@ export class AdminService {
 
   async resendOrderEmail(requestedOrgId: string | undefined, orderId: string) {
     const order = await this.getOrder(requestedOrgId, orderId);
+    if (order.status !== 'COMPLETED' && order.status !== 'PARTIALLY_REFUNDED') {
+      throw new BadRequestException(
+        'Solo se pueden reenviar boletos de órdenes completadas',
+      );
+    }
+
+    const mailConfigured = this.mail.isConfigured();
+    if (!mailConfigured) {
+      throw new ServiceUnavailableException(
+        'El correo no está configurado (falta BREVO_API_KEY o SMTP). ' +
+          'Puedes editar el email del comprador y descargar el PDF; el envío no saldrá hasta configurar mail.',
+      );
+    }
+
+    // Confirmation already chains a ticket.pdf job — avoid a duplicate PDF enqueue.
     await this.notifications.enqueueOrderConfirmation(
       order.id,
       order.buyerEmail,
       order.buyerName,
     );
-    await this.notifications.enqueueTicketPDF(order.id, order.buyerEmail);
 
     await this.audit.log({
       action: 'ORDER_EMAIL_RESENT',
@@ -586,10 +606,169 @@ export class AdminService {
       entityId: order.id,
       organizationId: order.organizationId,
       userId: this.tenant.current().userId,
-      metadata: { publicId: order.publicId, email: order.buyerEmail },
+      metadata: {
+        publicId: order.publicId,
+        email: order.buyerEmail,
+        channel: this.mail.deliveryChannel(),
+        whatsapp: false,
+      },
     });
 
-    return { ok: true as const, email: order.buyerEmail };
+    return {
+      ok: true as const,
+      email: order.buyerEmail,
+      mailConfigured: true as const,
+      channel: this.mail.deliveryChannel(),
+      whatsapp: false as const,
+      message: `Boletos en cola hacia ${order.buyerEmail}`,
+    };
+  }
+
+  async updateBuyerEmail(
+    requestedOrgId: string | undefined,
+    orderId: string,
+    data: UpdateBuyerEmailDto,
+  ) {
+    const order = await this.getOrder(requestedOrgId, orderId);
+    const nextEmail = data.email.trim().toLowerCase();
+    const previousEmail = order.buyerEmail.trim().toLowerCase();
+
+    if (!nextEmail) {
+      throw new BadRequestException('El correo es obligatorio');
+    }
+
+    if (nextEmail === previousEmail) {
+      throw new BadRequestException('El correo nuevo es igual al actual');
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.order.update({
+        where: { id: order.id },
+        data: { buyerEmail: nextEmail },
+      });
+      // Keep ticket contact in sync when it still mirrored the old buyer email.
+      await tx.ticket.updateMany({
+        where: {
+          orderItem: { orderId: order.id },
+          OR: [{ buyerEmail: previousEmail }, { buyerEmail: order.buyerEmail }],
+        },
+        data: { buyerEmail: nextEmail },
+      });
+    });
+
+    await this.audit.log({
+      action: 'ORDER_BUYER_EMAIL_UPDATED',
+      entityType: 'Order',
+      entityId: order.id,
+      organizationId: order.organizationId,
+      userId: this.tenant.current().userId,
+      metadata: {
+        publicId: order.publicId,
+        previousEmail,
+        email: nextEmail,
+        resendRequested: Boolean(data.resend),
+      },
+    });
+
+    const mailConfigured = this.mail.isConfigured();
+    let resent = false;
+    let resendMessage: string | null = null;
+
+    if (data.resend) {
+      if (!mailConfigured) {
+        resendMessage =
+          'Correo del comprador actualizado, pero el envío no está disponible: mail no configurado (BREVO_API_KEY o SMTP).';
+      } else if (
+        order.status !== 'COMPLETED' &&
+        order.status !== 'PARTIALLY_REFUNDED'
+      ) {
+        resendMessage =
+          'Correo actualizado. No se reenviaron boletos porque la orden no está completada.';
+      } else {
+        await this.notifications.enqueueOrderConfirmation(
+          order.id,
+          nextEmail,
+          order.buyerName,
+        );
+        await this.audit.log({
+          action: 'ORDER_EMAIL_RESENT',
+          entityType: 'Order',
+          entityId: order.id,
+          organizationId: order.organizationId,
+          userId: this.tenant.current().userId,
+          metadata: {
+            publicId: order.publicId,
+            email: nextEmail,
+            channel: this.mail.deliveryChannel(),
+            afterEmailUpdate: true,
+          },
+        });
+        resent = true;
+        resendMessage = `Boletos en cola hacia ${nextEmail}`;
+      }
+    }
+
+    const updated = await this.getOrder(requestedOrgId, order.id);
+    return {
+      order: updated,
+      previousEmail,
+      email: nextEmail,
+      mailConfigured,
+      resent,
+      whatsapp: false as const,
+      message:
+        resendMessage ??
+        (mailConfigured
+          ? 'Correo del comprador actualizado'
+          : 'Correo actualizado. Mail no configurado: el reenvío no saldrá hasta BREVO_API_KEY o SMTP.'),
+    };
+  }
+
+  async buildOrderTicketsPdf(
+    requestedOrgId: string | undefined,
+    orderId: string,
+  ): Promise<{ buffer: Buffer; filename: string }> {
+    const order = await this.getOrder(requestedOrgId, orderId);
+    if (order.status !== 'COMPLETED' && order.status !== 'PARTIALLY_REFUNDED') {
+      throw new BadRequestException(
+        'Solo se puede descargar el PDF de órdenes completadas',
+      );
+    }
+
+    const tickets = order.items.flatMap((item) =>
+      item.tickets.map((t) => ({
+        id: t.id,
+        code: t.code,
+        section: t.section,
+        row: t.row,
+        seatNumber: t.seatNumber,
+      })),
+    );
+    if (tickets.length === 0) {
+      throw new BadRequestException('La orden no tiene boletos emitidos');
+    }
+
+    const buffer = await this.ticketPdf.buildPdfBuffer({
+      eventTitle: order.event.title,
+      publicId: order.publicId,
+      buyerName: order.buyerName,
+      eventId: order.event.id,
+      tickets,
+    });
+
+    await this.audit.log({
+      action: 'ORDER_TICKETS_PDF_DOWNLOADED',
+      entityType: 'Order',
+      entityId: order.id,
+      organizationId: order.organizationId,
+      userId: this.tenant.current().userId,
+      metadata: { publicId: order.publicId, ticketCount: tickets.length },
+    });
+
+    return {
+      buffer,
+      filename: `boletos-${order.publicId}.pdf`,
+    };
   }
 
   async cancelOrderForOrg(

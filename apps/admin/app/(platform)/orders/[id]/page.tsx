@@ -16,14 +16,17 @@ import { queryKeys } from '@/lib/query-keys';
 import { useAuditLog } from '@/lib/queries/audit';
 import { useFraudFlags } from '@/lib/queries/fraud';
 import {
+  downloadOrderTicketsPdf,
   useCancelOrder,
   useOrder,
   useResendOrderEmail,
+  useUpdateBuyerEmail,
 } from '@/lib/queries/orders';
 import { useSession } from '@/lib/use-session';
 import { ChannelBadge, OrderStatusBadge } from '../_components/OrderBadges';
 import { OrdersPageSkeleton } from '../_components/OrdersPageSkeleton';
 import { ConfirmActionModal } from '../_lib/ConfirmActionModal';
+import { EditBuyerEmailModal } from '../_lib/EditBuyerEmailModal';
 import {
   canCancel,
   canRequestRefund,
@@ -67,6 +70,7 @@ export default function OrderDetailPage() {
 
   const cancelMutation = useCancelOrder();
   const resendMutation = useResendOrderEmail();
+  const updateEmailMutation = useUpdateBuyerEmail(orderId);
 
   const refundMutation = useMutation({
     mutationFn: (id: string) =>
@@ -98,7 +102,13 @@ export default function OrderDetailPage() {
     },
   });
 
+  const downloadPdfMutation = useMutation({
+    mutationFn: ({ id, publicId }: { id: string; publicId: string }) =>
+      downloadOrderTicketsPdf(id, publicId),
+  });
+
   const [intent, setIntent] = useState<ConfirmIntent>(null);
+  const [editEmailOpen, setEditEmailOpen] = useState(false);
   const [refundTargetId, setRefundTargetId] = useState<string | null>(null);
   const [banorteRef, setBanorteRef] = useState('');
 
@@ -128,8 +138,10 @@ export default function OrderDetailPage() {
   const busy =
     cancelMutation.isPending ||
     resendMutation.isPending ||
+    updateEmailMutation.isPending ||
     refundMutation.isPending ||
-    completeRefundMutation.isPending;
+    completeRefundMutation.isPending ||
+    downloadPdfMutation.isPending;
 
   async function runConfirmedAction() {
     if (!order || !intent) return;
@@ -138,8 +150,8 @@ export default function OrderDetailPage() {
         await cancelMutation.mutateAsync(order.id);
         toast.success('Orden cancelada');
       } else if (intent === 'resend') {
-        await resendMutation.mutateAsync(order.id);
-        toast.success(`Email reenviado a ${order.buyerEmail}`);
+        const result = await resendMutation.mutateAsync(order.id);
+        toast.success(result.message || `Boletos en cola hacia ${result.email}`);
       } else if (intent === 'refund') {
         const res = await refundMutation.mutateAsync(order.id);
         if (res.refund?.status === 'PENDING') {
@@ -161,6 +173,33 @@ export default function OrderDetailPage() {
       setBanorteRef('');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo completar la acción');
+    }
+  }
+
+  async function handleEditEmail(payload: { email: string; resend: boolean }) {
+    try {
+      const result = await updateEmailMutation.mutateAsync(payload);
+      if (payload.resend && !result.resent) {
+        toast.error(result.message);
+      } else {
+        toast.success(result.message);
+      }
+      setEditEmailOpen(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo actualizar el correo');
+    }
+  }
+
+  async function handleDownloadPdf() {
+    if (!order) return;
+    try {
+      await downloadPdfMutation.mutateAsync({
+        id: order.id,
+        publicId: order.publicId,
+      });
+      toast.success('PDF de boletos descargado');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo descargar el PDF');
     }
   }
 
@@ -210,7 +249,25 @@ export default function OrderDetailPage() {
                 disabled={busy}
                 onClick={() => setIntent('resend')}
               >
-                Reenviar email
+                Reenviar boletos
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => setEditEmailOpen(true)}
+            >
+              Editar correo
+            </Button>
+            {canResendEmail(order) && tickets.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={() => void handleDownloadPdf()}
+              >
+                Descargar PDF
               </Button>
             )}
             {canRequestRefund(order) && (
@@ -343,7 +400,7 @@ export default function OrderDetailPage() {
                     </div>
                     {refund.status === 'PENDING' && (
                       <Button
-                        variant="primary"
+                        variant="secondary"
                         size="sm"
                         disabled={busy}
                         onClick={() => {
@@ -544,7 +601,7 @@ export default function OrderDetailPage() {
               ? 'Solicitar reembolso Banorte'
               : intent === 'complete-refund'
                 ? 'Marcar reembolso completado'
-                : 'Reenviar email'
+                : 'Reenviar boletos'
         }
         description={
           intent === 'cancel'
@@ -553,7 +610,7 @@ export default function OrderDetailPage() {
               ? `¿Solicitar reembolso de ${money(order.totalAmount, order.currency)} para ${order.publicId}?`
               : intent === 'complete-refund'
                 ? 'Confirma que el reembolso ya se procesó en Banorte. Se liberará inventario.'
-                : `Se reenviará la confirmación a ${order.buyerEmail}.`
+                : `Se encolará confirmación + PDF hacia ${order.buyerEmail}. Si el mail no está configurado, verás un error claro (el correo del comprador no cambia).`
         }
         confirmLabel={
           intent === 'cancel'
@@ -562,7 +619,7 @@ export default function OrderDetailPage() {
               ? 'Solicitar reembolso'
               : intent === 'complete-refund'
                 ? 'Marcar completado'
-                : 'Reenviar'
+                : 'Reenviar boletos'
         }
         tone={intent === 'cancel' || intent === 'refund' ? 'danger' : 'primary'}
         busy={busy}
@@ -585,7 +642,20 @@ export default function OrderDetailPage() {
             />
           </label>
         )}
+        {intent === 'resend' && (
+          <p className={styles.mailWarn} role="note">
+            WhatsApp no está integrado en esta API. Solo correo + descarga PDF.
+          </p>
+        )}
       </ConfirmActionModal>
+
+      <EditBuyerEmailModal
+        open={editEmailOpen}
+        currentEmail={order.buyerEmail}
+        busy={updateEmailMutation.isPending}
+        onClose={() => setEditEmailOpen(false)}
+        onConfirm={(payload) => void handleEditEmail(payload)}
+      />
     </div>
   );
 }

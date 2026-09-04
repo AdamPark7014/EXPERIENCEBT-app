@@ -499,14 +499,14 @@ function OrdersOperationsCenter() {
         title={
           bulkIntent === 'cancel'
             ? 'Cancelar órdenes pendientes'
-            : 'Reenviar emails de confirmación'
+            : 'Reenviar boletos'
         }
         description={
           bulkIntent === 'cancel'
             ? `Se cancelarán ${selectedOrders.length} orden(es) en estado pendiente o fallido. Esta acción no se puede deshacer desde aquí.`
-            : `Se reenviará el correo de confirmación a ${selectedOrders.length} comprador(es).`
+            : `Se encolará confirmación + PDF a ${selectedOrders.length} comprador(es). Si el mail no está configurado, esas órdenes fallarán con error claro.`
         }
-        confirmLabel={bulkIntent === 'cancel' ? 'Cancelar órdenes' : 'Reenviar emails'}
+        confirmLabel={bulkIntent === 'cancel' ? 'Cancelar órdenes' : 'Reenviar boletos'}
         tone={bulkIntent === 'cancel' ? 'danger' : 'primary'}
         busy={busy}
         onClose={() => setBulkIntent(null)}

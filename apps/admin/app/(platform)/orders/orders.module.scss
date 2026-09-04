@@ -221,6 +221,25 @@
   align-items: center;
 }
 
+/* Terror / demo: force B/N/plata action chrome (never Pumpkin orange). */
+:global(html[data-brand='terror']) .detailActions :global(button),
+:global(html[data-brand='experiencebt']) .detailActions :global(button),
+:global(html[data-brand='platform']) .detailActions :global(button) {
+  --bl-accent: #525252;
+  --bl-accent-hover: #404040;
+  --bl-accent-active: #262626;
+  --bl-on-accent: #fafafa;
+}
+
+:global(html[data-brand='terror'][data-theme='dark']) .detailActions :global(button),
+:global(html[data-brand='experiencebt'][data-theme='dark']) .detailActions :global(button),
+:global(html[data-brand='platform'][data-theme='dark']) .detailActions :global(button) {
+  --bl-accent: #c0c0c0;
+  --bl-accent-hover: #d4d4d4;
+  --bl-accent-active: #e5e5e5;
+  --bl-on-accent: #0a0a0a;
+}
+
 .detailStatusRow {
   display: flex;
   flex-wrap: wrap;
@@ -412,6 +431,44 @@
       outline-offset: 1px;
     }
   }
+}
+
+.editEmailForm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-top: 0.25rem;
+}
+
+.checkField {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--text-secondary, #5b504a);
+  cursor: pointer;
+
+  input {
+    margin-top: 0.15rem;
+  }
+}
+
+.fieldHintDanger {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--danger, #b91c1c);
+}
+
+.mailWarn {
+  margin: 0.5rem 0 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle, #d4d4d8);
+  background: var(--bl-surface, #f4f4f5);
+  color: var(--text-secondary, #525252);
+  font-size: 0.8125rem;
+  line-height: 1.4;
 }
 
 /* ─── Premium loading / shell ────────────────────────────────────────────── */

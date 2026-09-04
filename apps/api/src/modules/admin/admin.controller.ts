@@ -2,14 +2,19 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Param,
+  Patch,
   Post,
   Put,
   Query,
   Request,
+  Res,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { OrgAccessGuard } from '../auth/org-access.guard';
@@ -31,6 +36,7 @@ import {
   RefundOrderDto,
   SuggestLayoutDto,
   UpdateBrandingDto,
+  UpdateBuyerEmailDto,
 } from './dto/admin.dto';
 
 type AuthedRequest = { user: AuthenticatedUser };
@@ -104,6 +110,38 @@ export class AdminController {
     @Param() params: OrderIdParamDto,
   ) {
     return this.admin.resendOrderEmail(query.organizationId, params.id);
+  }
+
+  @Patch('orders/:id/buyer-email')
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER')
+  @ApiOperation({
+    summary: 'Update buyer email on an order (audit + optional resend)',
+  })
+  updateBuyerEmail(
+    @Query() query: AdminScopeQueryDto,
+    @Param() params: OrderIdParamDto,
+    @Body() body: UpdateBuyerEmailDto,
+  ) {
+    return this.admin.updateBuyerEmail(query.organizationId, params.id, body);
+  }
+
+  @Get('orders/:id/tickets.pdf')
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER')
+  @Header('Content-Type', 'application/pdf')
+  @ApiOperation({ summary: 'Download ticket PDF for a tenant order' })
+  async downloadTicketsPdf(
+    @Query() query: AdminScopeQueryDto,
+    @Param() params: OrderIdParamDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { buffer, filename } = await this.admin.buildOrderTicketsPdf(
+      query.organizationId,
+      params.id,
+    );
+    res.set({
+      'Content-Disposition': `attachment; filename="${filename}"`,
+    });
+    return new StreamableFile(buffer);
   }
 
   @Post('orders/:id/cancel')

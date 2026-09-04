@@ -33,6 +33,18 @@ export class MailService {
     return this.config.get<string>('BREVO_API_KEY')?.trim() || '';
   }
 
+  /** True when Brevo API or SMTP can actually deliver (not log-only /dev). */
+  isConfigured(): boolean {
+    return Boolean(this.brevoKey() || this.transporter);
+  }
+
+  /** Channel staff/UI can surface when mail is missing. */
+  deliveryChannel(): 'brevo' | 'smtp' | 'none' {
+    if (this.brevoKey()) return 'brevo';
+    if (this.transporter) return 'smtp';
+    return 'none';
+  }
+
   private fromAddress() {
     return (
       this.config.get<string>('MAIL_FROM')?.trim() ||

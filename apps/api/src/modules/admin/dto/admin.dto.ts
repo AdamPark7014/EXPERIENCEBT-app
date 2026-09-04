@@ -113,6 +113,22 @@ export class CancelOrderDto {
   reason?: string;
 }
 
+export class UpdateBuyerEmailDto {
+  @ApiProperty({ description: 'New buyer email for the order' })
+  @Transform(trimLower)
+  @IsEmail()
+  @MaxLength(254)
+  email!: string;
+
+  @ApiPropertyOptional({
+    description: 'If true, also re-queue ticket emails to the new address',
+    default: false,
+  })
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true' || value === 1 || value === '1')
+  resend?: boolean;
+}
+
 export class ProcessPayoutDto {
   @ApiPropertyOptional()
   @IsOptional()

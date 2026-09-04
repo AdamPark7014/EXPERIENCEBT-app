@@ -36,7 +36,7 @@ export function OrdersBulkBar({
           disabled={!canResend || busy}
           onClick={onResend}
         >
-          Reenviar email
+          Reenviar boletos
         </Button>
         <Button
           variant="danger"
