@@ -20,6 +20,12 @@
  * Uso:
  *   pnpm --filter @boletera/database prisma:seed:terror
  *
+ * Parámetros estables (clonar para otro tenant — NO reusar este script tal cual):
+ *   ORG_SLUG / VENUE_SLUG / SERIES_SLUG / CAPACITY / BASE_PRICE / SLOT_HOURS /
+ *   NIGHT_START / NIGHT_END / ADMIN_EMAIL / CASHIER_EMAIL
+ * Alta plataforma (`POST /admin/platform/clients`) puede crear shell + N slot stubs;
+ * este seed es la plantilla de inventario GA completo (tickets AVAILABLE).
+ *
  * ⚠ TODO(confirmar operador): noches, aforo, precios y ventana de venta.
  */
 import { createHash } from 'node:crypto';
@@ -177,6 +183,19 @@ async function main(): Promise<void> {
       customDomain: 'terror.experiencebt.com.mx',
       primaryColor: '#111111',
       secondaryColor: '#c0c0c0',
+      accentColor: '#c0c0c0',
+      displayName: 'Casa del Terror',
+      wordmark: 'CASA DEL TERROR',
+      supportEmail: 'hola@experiencebt.com.mx',
+      panelTitle: 'Casa del Terror · Panel',
+      boxofficeTitle: 'Casa del Terror · Taquilla',
+      adminSubtitle: 'Panel del organizador',
+      boxofficeSubtitle: 'Taquilla',
+      dataBrand: 'terror',
+      themeColor: '#0a0a0a',
+      printHeader: 'CASA DEL TERROR',
+      printTagline: 'TEMPORADA 2026',
+      footerTemplate: '© {year} Casa del Terror · ExperienceBT',
     },
     create: {
       organizationId: org.id,
@@ -184,6 +203,19 @@ async function main(): Promise<void> {
       customDomain: 'terror.experiencebt.com.mx',
       primaryColor: '#111111',
       secondaryColor: '#c0c0c0',
+      accentColor: '#c0c0c0',
+      displayName: 'Casa del Terror',
+      wordmark: 'CASA DEL TERROR',
+      supportEmail: 'hola@experiencebt.com.mx',
+      panelTitle: 'Casa del Terror · Panel',
+      boxofficeTitle: 'Casa del Terror · Taquilla',
+      adminSubtitle: 'Panel del organizador',
+      boxofficeSubtitle: 'Taquilla',
+      dataBrand: 'terror',
+      themeColor: '#0a0a0a',
+      printHeader: 'CASA DEL TERROR',
+      printTagline: 'TEMPORADA 2026',
+      footerTemplate: '© {year} Casa del Terror · ExperienceBT',
     },
   });
   console.log('TenantTheme  terror / terror.experiencebt.com.mx');

@@ -18,7 +18,6 @@
     "prisma:reset": "prisma migrate reset",
     "prisma:validate": "prisma validate"
   },
-
   "dependencies": {
     "@boletera/shared": "workspace:*",
     "@boletera/venue-engine": "workspace:*",
@@ -26,11 +25,10 @@
   },
   "devDependencies": {
     "@types/bcrypt": "^5.0.2",
-    "bcrypt": "^5.1.1",
     "@types/node": "^22.10.0",
-    "prisma": "^6.19.3",
+    "bcrypt": "^5.1.1",
+    "prisma": "6.19.3",
     "tsx": "^4.19.0",
     "typescript": "^5.9.2"
   }
 }
-

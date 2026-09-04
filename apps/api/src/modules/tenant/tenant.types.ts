@@ -3,8 +3,25 @@ export interface TenantThemeView {
   organizationId: string;
   primaryColor: string;
   secondaryColor: string;
+  accentColor: string | null;
   logoUrl: string | null;
   faviconUrl: string | null;
+  wordmarkLogoUrl: string | null;
+  displayName: string | null;
+  wordmark: string | null;
+  supportEmail: string | null;
+  panelTitle: string | null;
+  boxofficeTitle: string | null;
+  adminSubtitle: string | null;
+  boxofficeSubtitle: string | null;
+  description: string | null;
+  emailPlaceholder: string | null;
+  footerTemplate: string | null;
+  dataBrand: string | null;
+  themeColor: string | null;
+  printHeader: string | null;
+  printTagline: string | null;
+  featureFlags: unknown;
   subdomain: string | null;
   customDomain: string | null;
 }
