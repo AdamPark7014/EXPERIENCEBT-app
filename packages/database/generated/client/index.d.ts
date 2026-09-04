@@ -30521,6 +30521,7 @@ export namespace Prisma {
     resalePrice: Decimal | null
     checkedInAt: Date | null
     usedAt: Date | null
+    emailDeliveryBlocked: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -30543,6 +30544,7 @@ export namespace Prisma {
     resalePrice: Decimal | null
     checkedInAt: Date | null
     usedAt: Date | null
+    emailDeliveryBlocked: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -30565,6 +30567,7 @@ export namespace Prisma {
     resalePrice: number
     checkedInAt: number
     usedAt: number
+    emailDeliveryBlocked: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -30599,6 +30602,7 @@ export namespace Prisma {
     resalePrice?: true
     checkedInAt?: true
     usedAt?: true
+    emailDeliveryBlocked?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -30621,6 +30625,7 @@ export namespace Prisma {
     resalePrice?: true
     checkedInAt?: true
     usedAt?: true
+    emailDeliveryBlocked?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -30643,6 +30648,7 @@ export namespace Prisma {
     resalePrice?: true
     checkedInAt?: true
     usedAt?: true
+    emailDeliveryBlocked?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -30752,6 +30758,7 @@ export namespace Prisma {
     resalePrice: Decimal | null
     checkedInAt: Date | null
     usedAt: Date | null
+    emailDeliveryBlocked: boolean
     createdAt: Date
     updatedAt: Date
     _count: TicketCountAggregateOutputType | null
@@ -30793,6 +30800,7 @@ export namespace Prisma {
     resalePrice?: boolean
     checkedInAt?: boolean
     usedAt?: boolean
+    emailDeliveryBlocked?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     event?: boolean | EventDefaultArgs<ExtArgs>
@@ -30824,6 +30832,7 @@ export namespace Prisma {
     resalePrice?: boolean
     checkedInAt?: boolean
     usedAt?: boolean
+    emailDeliveryBlocked?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     event?: boolean | EventDefaultArgs<ExtArgs>
@@ -30850,6 +30859,7 @@ export namespace Prisma {
     resalePrice?: boolean
     checkedInAt?: boolean
     usedAt?: boolean
+    emailDeliveryBlocked?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     event?: boolean | EventDefaultArgs<ExtArgs>
@@ -30876,11 +30886,12 @@ export namespace Prisma {
     resalePrice?: boolean
     checkedInAt?: boolean
     usedAt?: boolean
+    emailDeliveryBlocked?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type TicketOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "code" | "eventId" | "offerId" | "status" | "orderItemId" | "buyerName" | "buyerEmail" | "seatId" | "seatNumber" | "row" | "section" | "isResale" | "originalPrice" | "resalePrice" | "checkedInAt" | "usedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["ticket"]>
+  export type TicketOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "code" | "eventId" | "offerId" | "status" | "orderItemId" | "buyerName" | "buyerEmail" | "seatId" | "seatNumber" | "row" | "section" | "isResale" | "originalPrice" | "resalePrice" | "checkedInAt" | "usedAt" | "emailDeliveryBlocked" | "createdAt" | "updatedAt", ExtArgs["result"]["ticket"]>
   export type TicketInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     event?: boolean | EventDefaultArgs<ExtArgs>
     offer?: boolean | OfferDefaultArgs<ExtArgs>
@@ -30935,6 +30946,10 @@ export namespace Prisma {
       resalePrice: Prisma.Decimal | null
       checkedInAt: Date | null
       usedAt: Date | null
+      /**
+       * Set on first successful ENTRY; never cleared on EXIT (inbox/PDF stay revoked).
+       */
+      emailDeliveryBlocked: boolean
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["ticket"]>
@@ -31385,6 +31400,7 @@ export namespace Prisma {
     readonly resalePrice: FieldRef<"Ticket", 'Decimal'>
     readonly checkedInAt: FieldRef<"Ticket", 'DateTime'>
     readonly usedAt: FieldRef<"Ticket", 'DateTime'>
+    readonly emailDeliveryBlocked: FieldRef<"Ticket", 'Boolean'>
     readonly createdAt: FieldRef<"Ticket", 'DateTime'>
     readonly updatedAt: FieldRef<"Ticket", 'DateTime'>
   }
@@ -31986,6 +32002,9 @@ export namespace Prisma {
     expiresAt: Date | null
     completedAt: Date | null
     refundedAt: Date | null
+    emailDeliveryBlocked: boolean | null
+    emailDeliveryBlockedAt: Date | null
+    ticketsEmailToken: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -32016,6 +32035,9 @@ export namespace Prisma {
     expiresAt: Date | null
     completedAt: Date | null
     refundedAt: Date | null
+    emailDeliveryBlocked: boolean | null
+    emailDeliveryBlockedAt: Date | null
+    ticketsEmailToken: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -32047,6 +32069,9 @@ export namespace Prisma {
     expiresAt: number
     completedAt: number
     refundedAt: number
+    emailDeliveryBlocked: number
+    emailDeliveryBlockedAt: number
+    ticketsEmailToken: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -32097,6 +32122,9 @@ export namespace Prisma {
     expiresAt?: true
     completedAt?: true
     refundedAt?: true
+    emailDeliveryBlocked?: true
+    emailDeliveryBlockedAt?: true
+    ticketsEmailToken?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -32127,6 +32155,9 @@ export namespace Prisma {
     expiresAt?: true
     completedAt?: true
     refundedAt?: true
+    emailDeliveryBlocked?: true
+    emailDeliveryBlockedAt?: true
+    ticketsEmailToken?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -32158,6 +32189,9 @@ export namespace Prisma {
     expiresAt?: true
     completedAt?: true
     refundedAt?: true
+    emailDeliveryBlocked?: true
+    emailDeliveryBlockedAt?: true
+    ticketsEmailToken?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -32276,6 +32310,9 @@ export namespace Prisma {
     expiresAt: Date
     completedAt: Date | null
     refundedAt: Date | null
+    emailDeliveryBlocked: boolean
+    emailDeliveryBlockedAt: Date | null
+    ticketsEmailToken: string | null
     createdAt: Date
     updatedAt: Date
     _count: OrderCountAggregateOutputType | null
@@ -32326,6 +32363,9 @@ export namespace Prisma {
     expiresAt?: boolean
     completedAt?: boolean
     refundedAt?: boolean
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: boolean
+    ticketsEmailToken?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
@@ -32367,6 +32407,9 @@ export namespace Prisma {
     expiresAt?: boolean
     completedAt?: boolean
     refundedAt?: boolean
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: boolean
+    ticketsEmailToken?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
@@ -32403,6 +32446,9 @@ export namespace Prisma {
     expiresAt?: boolean
     completedAt?: boolean
     refundedAt?: boolean
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: boolean
+    ticketsEmailToken?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
@@ -32439,11 +32485,14 @@ export namespace Prisma {
     expiresAt?: boolean
     completedAt?: boolean
     refundedAt?: boolean
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: boolean
+    ticketsEmailToken?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type OrderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "publicId" | "organizationId" | "eventId" | "userId" | "status" | "buyerEmail" | "buyerName" | "buyerPhone" | "billingAddress" | "subtotal" | "fees" | "discountAmount" | "taxAmount" | "totalAmount" | "currency" | "promotionId" | "commissionAmount" | "paymentId" | "paymentMethod" | "channel" | "cashierId" | "posOps" | "expiresAt" | "completedAt" | "refundedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
+  export type OrderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "publicId" | "organizationId" | "eventId" | "userId" | "status" | "buyerEmail" | "buyerName" | "buyerPhone" | "billingAddress" | "subtotal" | "fees" | "discountAmount" | "taxAmount" | "totalAmount" | "currency" | "promotionId" | "commissionAmount" | "paymentId" | "paymentMethod" | "channel" | "cashierId" | "posOps" | "expiresAt" | "completedAt" | "refundedAt" | "emailDeliveryBlocked" | "emailDeliveryBlockedAt" | "ticketsEmailToken" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
   export type OrderInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     event?: boolean | EventDefaultArgs<ExtArgs>
@@ -32514,6 +32563,15 @@ export namespace Prisma {
       expiresAt: Date
       completedAt: Date | null
       refundedAt: Date | null
+      /**
+       * True after any ticket's first ENTRY. Stays true after EXIT; blocks resend + public PDF/QR.
+       */
+      emailDeliveryBlocked: boolean
+      emailDeliveryBlockedAt: Date | null
+      /**
+       * Rotated on ENTRY so prior email download tokens/links are useless.
+       */
+      ticketsEmailToken: string | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["order"]>
@@ -32974,6 +33032,9 @@ export namespace Prisma {
     readonly expiresAt: FieldRef<"Order", 'DateTime'>
     readonly completedAt: FieldRef<"Order", 'DateTime'>
     readonly refundedAt: FieldRef<"Order", 'DateTime'>
+    readonly emailDeliveryBlocked: FieldRef<"Order", 'Boolean'>
+    readonly emailDeliveryBlockedAt: FieldRef<"Order", 'DateTime'>
+    readonly ticketsEmailToken: FieldRef<"Order", 'String'>
     readonly createdAt: FieldRef<"Order", 'DateTime'>
     readonly updatedAt: FieldRef<"Order", 'DateTime'>
   }
@@ -63628,6 +63689,7 @@ export namespace Prisma {
     resalePrice: 'resalePrice',
     checkedInAt: 'checkedInAt',
     usedAt: 'usedAt',
+    emailDeliveryBlocked: 'emailDeliveryBlocked',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -63662,6 +63724,9 @@ export namespace Prisma {
     expiresAt: 'expiresAt',
     completedAt: 'completedAt',
     refundedAt: 'refundedAt',
+    emailDeliveryBlocked: 'emailDeliveryBlocked',
+    emailDeliveryBlockedAt: 'emailDeliveryBlockedAt',
+    ticketsEmailToken: 'ticketsEmailToken',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -66836,6 +66901,7 @@ export namespace Prisma {
     resalePrice?: DecimalNullableFilter<"Ticket"> | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: DateTimeNullableFilter<"Ticket"> | Date | string | null
     usedAt?: DateTimeNullableFilter<"Ticket"> | Date | string | null
+    emailDeliveryBlocked?: BoolFilter<"Ticket"> | boolean
     createdAt?: DateTimeFilter<"Ticket"> | Date | string
     updatedAt?: DateTimeFilter<"Ticket"> | Date | string
     event?: XOR<EventScalarRelationFilter, EventWhereInput>
@@ -66866,6 +66932,7 @@ export namespace Prisma {
     resalePrice?: SortOrderInput | SortOrder
     checkedInAt?: SortOrderInput | SortOrder
     usedAt?: SortOrderInput | SortOrder
+    emailDeliveryBlocked?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     event?: EventOrderByWithRelationInput
@@ -66900,6 +66967,7 @@ export namespace Prisma {
     resalePrice?: DecimalNullableFilter<"Ticket"> | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: DateTimeNullableFilter<"Ticket"> | Date | string | null
     usedAt?: DateTimeNullableFilter<"Ticket"> | Date | string | null
+    emailDeliveryBlocked?: BoolFilter<"Ticket"> | boolean
     createdAt?: DateTimeFilter<"Ticket"> | Date | string
     updatedAt?: DateTimeFilter<"Ticket"> | Date | string
     event?: XOR<EventScalarRelationFilter, EventWhereInput>
@@ -66930,6 +66998,7 @@ export namespace Prisma {
     resalePrice?: SortOrderInput | SortOrder
     checkedInAt?: SortOrderInput | SortOrder
     usedAt?: SortOrderInput | SortOrder
+    emailDeliveryBlocked?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: TicketCountOrderByAggregateInput
@@ -66960,6 +67029,7 @@ export namespace Prisma {
     resalePrice?: DecimalNullableWithAggregatesFilter<"Ticket"> | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: DateTimeNullableWithAggregatesFilter<"Ticket"> | Date | string | null
     usedAt?: DateTimeNullableWithAggregatesFilter<"Ticket"> | Date | string | null
+    emailDeliveryBlocked?: BoolWithAggregatesFilter<"Ticket"> | boolean
     createdAt?: DateTimeWithAggregatesFilter<"Ticket"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Ticket"> | Date | string
   }
@@ -66994,6 +67064,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFilter<"Order"> | Date | string
     completedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
     refundedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
+    emailDeliveryBlocked?: BoolFilter<"Order"> | boolean
+    emailDeliveryBlockedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
+    ticketsEmailToken?: StringNullableFilter<"Order"> | string | null
     createdAt?: DateTimeFilter<"Order"> | Date | string
     updatedAt?: DateTimeFilter<"Order"> | Date | string
     organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
@@ -67034,6 +67107,9 @@ export namespace Prisma {
     expiresAt?: SortOrder
     completedAt?: SortOrderInput | SortOrder
     refundedAt?: SortOrderInput | SortOrder
+    emailDeliveryBlocked?: SortOrder
+    emailDeliveryBlockedAt?: SortOrderInput | SortOrder
+    ticketsEmailToken?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     organization?: OrganizationOrderByWithRelationInput
@@ -67050,6 +67126,7 @@ export namespace Prisma {
   export type OrderWhereUniqueInput = Prisma.AtLeast<{
     id?: string
     publicId?: string
+    ticketsEmailToken?: string
     AND?: OrderWhereInput | OrderWhereInput[]
     OR?: OrderWhereInput[]
     NOT?: OrderWhereInput | OrderWhereInput[]
@@ -67077,6 +67154,8 @@ export namespace Prisma {
     expiresAt?: DateTimeFilter<"Order"> | Date | string
     completedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
     refundedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
+    emailDeliveryBlocked?: BoolFilter<"Order"> | boolean
+    emailDeliveryBlockedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
     createdAt?: DateTimeFilter<"Order"> | Date | string
     updatedAt?: DateTimeFilter<"Order"> | Date | string
     organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
@@ -67088,7 +67167,7 @@ export namespace Prisma {
     refunds?: RefundListRelationFilter
     fraudFlags?: FraudFlagListRelationFilter
     cfdiInvoices?: CfdiInvoiceListRelationFilter
-  }, "id" | "publicId">
+  }, "id" | "publicId" | "ticketsEmailToken">
 
   export type OrderOrderByWithAggregationInput = {
     id?: SortOrder
@@ -67117,6 +67196,9 @@ export namespace Prisma {
     expiresAt?: SortOrder
     completedAt?: SortOrderInput | SortOrder
     refundedAt?: SortOrderInput | SortOrder
+    emailDeliveryBlocked?: SortOrder
+    emailDeliveryBlockedAt?: SortOrderInput | SortOrder
+    ticketsEmailToken?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: OrderCountOrderByAggregateInput
@@ -67156,6 +67238,9 @@ export namespace Prisma {
     expiresAt?: DateTimeWithAggregatesFilter<"Order"> | Date | string
     completedAt?: DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
     refundedAt?: DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
+    emailDeliveryBlocked?: BoolWithAggregatesFilter<"Order"> | boolean
+    emailDeliveryBlockedAt?: DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
+    ticketsEmailToken?: StringNullableWithAggregatesFilter<"Order"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Order"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Order"> | Date | string
   }
@@ -71913,6 +71998,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     event: EventCreateNestedOneWithoutTicketsInput
@@ -71943,6 +72029,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     resaleListing?: ResaleListingUncheckedCreateNestedOneWithoutTicketInput
@@ -71965,6 +72052,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     event?: EventUpdateOneRequiredWithoutTicketsNestedInput
@@ -71995,6 +72083,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resaleListing?: ResaleListingUncheckedUpdateOneWithoutTicketNestedInput
@@ -72021,6 +72110,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -72039,6 +72129,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -72061,6 +72152,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -72087,6 +72179,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutOrdersInput
@@ -72127,6 +72222,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -72157,6 +72255,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutOrdersNestedInput
@@ -72197,6 +72298,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -72232,6 +72336,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -72258,6 +72365,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -72289,6 +72399,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -77064,6 +77177,7 @@ export namespace Prisma {
     resalePrice?: SortOrder
     checkedInAt?: SortOrder
     usedAt?: SortOrder
+    emailDeliveryBlocked?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -77091,6 +77205,7 @@ export namespace Prisma {
     resalePrice?: SortOrder
     checkedInAt?: SortOrder
     usedAt?: SortOrder
+    emailDeliveryBlocked?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -77113,6 +77228,7 @@ export namespace Prisma {
     resalePrice?: SortOrder
     checkedInAt?: SortOrder
     usedAt?: SortOrder
+    emailDeliveryBlocked?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -77198,6 +77314,9 @@ export namespace Prisma {
     expiresAt?: SortOrder
     completedAt?: SortOrder
     refundedAt?: SortOrder
+    emailDeliveryBlocked?: SortOrder
+    emailDeliveryBlockedAt?: SortOrder
+    ticketsEmailToken?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -77237,6 +77356,9 @@ export namespace Prisma {
     expiresAt?: SortOrder
     completedAt?: SortOrder
     refundedAt?: SortOrder
+    emailDeliveryBlocked?: SortOrder
+    emailDeliveryBlockedAt?: SortOrder
+    ticketsEmailToken?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -77267,6 +77389,9 @@ export namespace Prisma {
     expiresAt?: SortOrder
     completedAt?: SortOrder
     refundedAt?: SortOrder
+    emailDeliveryBlocked?: SortOrder
+    emailDeliveryBlockedAt?: SortOrder
+    ticketsEmailToken?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -83863,6 +83988,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     event: EventCreateNestedOneWithoutOrdersInput
@@ -83901,6 +84029,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -84450,6 +84581,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFilter<"Order"> | Date | string
     completedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
     refundedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
+    emailDeliveryBlocked?: BoolFilter<"Order"> | boolean
+    emailDeliveryBlockedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
+    ticketsEmailToken?: StringNullableFilter<"Order"> | string | null
     createdAt?: DateTimeFilter<"Order"> | Date | string
     updatedAt?: DateTimeFilter<"Order"> | Date | string
   }
@@ -86043,6 +86177,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     event: EventCreateNestedOneWithoutTicketsInput
@@ -86071,6 +86206,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     resaleListing?: ResaleListingUncheckedCreateNestedOneWithoutTicketInput
@@ -86230,6 +86366,7 @@ export namespace Prisma {
     resalePrice?: DecimalNullableFilter<"Ticket"> | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: DateTimeNullableFilter<"Ticket"> | Date | string | null
     usedAt?: DateTimeNullableFilter<"Ticket"> | Date | string | null
+    emailDeliveryBlocked?: BoolFilter<"Ticket"> | boolean
     createdAt?: DateTimeFilter<"Ticket"> | Date | string
     updatedAt?: DateTimeFilter<"Ticket"> | Date | string
   }
@@ -87339,6 +87476,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     event: EventCreateNestedOneWithoutTicketsInput
@@ -87368,6 +87506,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     resaleListing?: ResaleListingUncheckedCreateNestedOneWithoutTicketInput
@@ -87428,6 +87567,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     event?: EventUpdateOneRequiredWithoutTicketsNestedInput
@@ -87457,6 +87597,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resaleListing?: ResaleListingUncheckedUpdateOneWithoutTicketNestedInput
@@ -87780,6 +87921,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     offer: OfferCreateNestedOneWithoutTicketsInput
@@ -87808,6 +87950,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     resaleListing?: ResaleListingUncheckedCreateNestedOneWithoutTicketInput
@@ -87848,6 +87991,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutOrdersInput
@@ -87886,6 +88032,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -89752,6 +89901,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     event: EventCreateNestedOneWithoutTicketsInput
@@ -89780,6 +89930,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     resaleListing?: ResaleListingUncheckedCreateNestedOneWithoutTicketInput
@@ -91872,6 +92023,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutOrdersInput
@@ -91911,6 +92065,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     refunds?: RefundUncheckedCreateNestedManyWithoutOrderInput
@@ -91994,6 +92151,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     event: EventCreateNestedOneWithoutTicketsInput
@@ -92022,6 +92180,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     resaleListing?: ResaleListingUncheckedCreateNestedOneWithoutTicketInput
@@ -92073,6 +92232,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutOrdersNestedInput
@@ -92112,6 +92274,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     refunds?: RefundUncheckedUpdateManyWithoutOrderNestedInput
@@ -92220,6 +92385,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutOrdersInput
@@ -92258,6 +92426,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -92314,6 +92485,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutOrdersInput
@@ -92353,6 +92527,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -92398,6 +92575,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutOrdersNestedInput
@@ -92437,6 +92617,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -92569,6 +92752,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutOrdersInput
@@ -92607,6 +92793,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -93492,6 +93681,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     event: EventCreateNestedOneWithoutTicketsInput
@@ -93521,6 +93711,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutTicketInput
@@ -93590,6 +93781,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     event?: EventUpdateOneRequiredWithoutTicketsNestedInput
@@ -93619,6 +93811,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     fraudFlags?: FraudFlagUncheckedUpdateManyWithoutTicketNestedInput
@@ -94123,6 +94316,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutOrdersInput
@@ -94161,6 +94357,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -94336,6 +94535,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutOrdersInput
@@ -94375,6 +94577,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -94401,6 +94606,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     event: EventCreateNestedOneWithoutTicketsInput
@@ -94430,6 +94636,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     resaleListing?: ResaleListingUncheckedCreateNestedOneWithoutTicketInput
@@ -94663,6 +94870,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutOrdersNestedInput
@@ -94702,6 +94912,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -94734,6 +94947,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     event?: EventUpdateOneRequiredWithoutTicketsNestedInput
@@ -94763,6 +94977,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resaleListing?: ResaleListingUncheckedUpdateOneWithoutTicketNestedInput
@@ -95949,6 +96164,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     event: EventCreateNestedOneWithoutTicketsInput
@@ -95978,6 +96194,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     resaleListing?: ResaleListingUncheckedCreateNestedOneWithoutTicketInput
@@ -96015,6 +96232,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     event?: EventUpdateOneRequiredWithoutTicketsNestedInput
@@ -96044,6 +96262,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resaleListing?: ResaleListingUncheckedUpdateOneWithoutTicketNestedInput
@@ -96600,6 +96819,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutOrdersInput
@@ -96639,6 +96861,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -96793,6 +97018,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutOrdersNestedInput
@@ -96832,6 +97060,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -97878,6 +98109,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -98371,6 +98605,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     event?: EventUpdateOneRequiredWithoutOrdersNestedInput
@@ -98409,6 +98646,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -98443,6 +98683,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -99444,6 +99687,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -99477,6 +99721,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     event?: EventUpdateOneRequiredWithoutTicketsNestedInput
@@ -99505,6 +99750,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resaleListing?: ResaleListingUncheckedUpdateOneWithoutTicketNestedInput
@@ -99530,6 +99776,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -99659,6 +99906,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -99689,6 +99937,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -99878,6 +100129,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     offer?: OfferUpdateOneRequiredWithoutTicketsNestedInput
@@ -99906,6 +100158,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resaleListing?: ResaleListingUncheckedUpdateOneWithoutTicketNestedInput
@@ -99931,6 +100184,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -99957,6 +100211,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutOrdersNestedInput
@@ -99995,6 +100252,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -100029,6 +100289,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -100544,6 +100807,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -100585,6 +100849,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     event?: EventUpdateOneRequiredWithoutTicketsNestedInput
@@ -100613,6 +100878,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resaleListing?: ResaleListingUncheckedUpdateOneWithoutTicketNestedInput
@@ -100638,6 +100904,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -101176,6 +101443,7 @@ export namespace Prisma {
     resalePrice?: Decimal | DecimalJsLike | number | string | null
     checkedInAt?: Date | string | null
     usedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -101194,6 +101462,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     event?: EventUpdateOneRequiredWithoutTicketsNestedInput
@@ -101222,6 +101491,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     resaleListing?: ResaleListingUncheckedUpdateOneWithoutTicketNestedInput
@@ -101247,6 +101517,7 @@ export namespace Prisma {
     resalePrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     checkedInAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -101277,6 +101548,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -101303,6 +101577,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutOrdersNestedInput
@@ -101341,6 +101618,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -101375,6 +101655,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -101405,6 +101688,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -101475,6 +101761,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutOrdersNestedInput
@@ -101513,6 +101802,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -101547,6 +101839,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -101789,6 +102084,9 @@ export namespace Prisma {
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -101815,6 +102113,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutOrdersNestedInput
@@ -101853,6 +102154,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -101887,6 +102191,9 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

@@ -173,8 +173,25 @@ export function canCancel(order: { status: string }): boolean {
   return order.status === 'PENDING' || order.status === 'FAILED';
 }
 
-export function canResendEmail(order: { status: string }): boolean {
+export function canResendEmail(order: {
+  status: string;
+  emailDeliveryBlocked?: boolean;
+}): boolean {
+  if (order.emailDeliveryBlocked) return false;
   return order.status === 'COMPLETED' || order.status === 'PARTIALLY_REFUNDED';
+}
+
+/** Manager override when inbox delivery was revoked after first ENTRY. */
+export function canForceResendEmail(
+  order: { status: string; emailDeliveryBlocked?: boolean },
+  role: string | null | undefined,
+): boolean {
+  if (!order.emailDeliveryBlocked) return false;
+  if (order.status !== 'COMPLETED' && order.status !== 'PARTIALLY_REFUNDED') {
+    return false;
+  }
+  const r = (role ?? '').toUpperCase();
+  return r === 'ADMIN' || r === 'SUPER_ADMIN' || r === 'VENUE_MANAGER' || r === 'OWNER';
 }
 
 export function canRequestRefund(order: { status: string }): boolean {

@@ -137,6 +137,9 @@ function OrdersOperationsCenter() {
         <div className={styles.buyerCell}>
           <strong>{row.buyerName || '—'}</strong>
           <span className={styles.muted}>{row.buyerEmail}</span>
+          {row.emailDeliveryBlocked ? (
+            <span className={styles.muted}>Correo inhabilitado (ya ingresó)</span>
+          ) : null}
         </div>
       ),
     },

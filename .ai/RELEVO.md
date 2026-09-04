@@ -2,46 +2,30 @@
 
 - **Último turno:** cursor
 - **Fecha:** 2026-09-04
-<<<<<<< HEAD
-- **Rama:** main (merge ia-panels-hubs)
+- **Rama:** cursor/entry-email-block
+- **Worktree:** EXPERIENCEBT-app-entry-email-block
 
 ## 3 líneas
-Merging cursor/* into main. ia-panels hubs + nav por superficie en curso; siguen platform-admin / manager-ui / nuevo-cliente / personalize / hydrate.
+Tras el primer ENTRY, correo/PDF/QR por enlace quedan inhabilitados para siempre (EXIT no desbloquea). Override manager con audit `forzar reenvío`. Coordinar con `cursor/access-entry-exit-rules`: llamar `markEmailDeliveryBlockedAfterEntry` en admitTicket.
 
 ## Hecho
-- Tokens B/N/plata, MP prep, buyer-ff6a13, deploy-iter, domain .com.mx.
-- ia-panels-hubs (resolviendo).
+- Schema: `Ticket.emailDeliveryBlocked`; `Order.emailDeliveryBlocked` + `emailDeliveryBlockedAt` + `ticketsEmailToken` (rota en ENTRY).
+- Migration `20260904200000_entry_email_delivery_block`.
+- Helper `access/email-delivery-block.ts`; hook en `admitTicket` (EXIT no limpia).
+- API: resend bloqueado salvo `force`; public PDF/QR 403; worker salta jobs sin `forceOverride`.
+- Admin UI: badge, botón normal oculto, **Forzar reenvío** + audit `ORDER_EMAIL_FORCE_RESENT`.
 
 ## A medias
-- Por mergear: platform-admin-panels, manager-ui-polish, nuevo-cliente-wizard, event-personalize, surface-brand-hydrate.
-- Adam: MP tokens + webhook + smoke.
+- Sibling access-rules (presence/`currentlyInside`) aún uncommitted: debe enganchar el helper en su admitTicket al merge.
+- Sibling order-resend (edit email) uncommitted: su `updateBuyerEmail`+resend debe respetar `emailDeliveryBlocked`.
+- Migración no aplicada en DB local/prod de este turno.
+- `.ai/RELEVO.md` en main sigue con marcadores de conflicto de merge — Adam/relevo.
 
 ## Siguiente
-1. Merges restantes.
-2. Adam MP + recreate api.
-=======
-- **Rama:** cursor/platform-admin-panels
-
-## 3 líneas
-Chrome PLATFORM vs EVENT: `admin.*` → EXPERIENCEBT (wordmark, B/N/plata, nav clientes/tenants/temas/dominios + hub Operaciones); `manager.terror` → Casa del Terror. Sin cutover DNS admin./apex.
-
-## Hecho
-- `admin-surface` + `PLATFORM_NAV` / `MANAGER_NAV`; dashboard platform = `PlatformHome` hubs; manager = KPIs evento.
-- Brand `data-brand=experiencebt` + LogoMark EBT; login AuthShell copy de plataforma; botones/accent plata.
-- Quitados leftovers visibles TicketOS/Pumpkin en shell (comentario, glow naranja, keys `ebt.admin.*` con fallback legacy, SW cache `ebt-admin-shell-v1`).
-- Paneles stub: tenants / themes / domains / billing / team; gate `tenant:manage`.
-- Compose: labels admin-preview comentadas (no DNS cutover).
-
-## A medias / falta vs pedido original
-- Apex corporativo + `admin.` prod siguen DO. **No cutover.**
-- Hubs subdivision organizador (`/operation` `/sales`…) viven en rama paralela `cursor/ia-panels-hubs` — no mezclar sin Adam.
-- Mercado Pago / venta real; dump gafetes DO; rebuild API limpia; rotar seed.
-
-## Siguiente
-1. Smoke local Host spoof `admin-preview…` → EXPERIENCEBT + hubs; `manager.terror…` → Casa del Terror sin Clientes.
-2. Merge a main cuando Adam apruebe (coordinar con ia-panels-hubs si quiere hubs organizer).
-3. MP + cutover corporativo/admin solo con pedido explícito.
->>>>>>> cursor/platform-admin-panels
+1. Sibling access-rules: `markEmailDeliveryBlockedAfterEntry` post-ENTRY; nunca clear en EXIT.
+2. Sibling order-resend: gate en resend tras editar email.
+3. `prisma migrate deploy` + smoke ENTRY→resend 403→force ok→EXIT→sigue bloqueado→reingreso ok.
+4. Merge cuando Adam apruebe (junto a access-rules).
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
+apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; worktrees access-rules / order-resend (trabajo ajenos sin salvar)

@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
 import { requireJwtSecret } from '../auth/jwt-secret';
+import { markEmailDeliveryBlockedAfterEntry } from './email-delivery-block';
 
 const SCAN_ACTION = 'ticket.scan';
 const SCAN_DENIED_ACTION = 'ticket.scan.denied';
@@ -148,7 +149,13 @@ export class AccessService {
     const admittedAt = new Date();
     const admission = await this.prisma.ticket.updateMany({
       where: { id: ticket.id, status: TicketStatus.SOLD },
-      data: { status: TicketStatus.USED, usedAt: admittedAt, checkedInAt: admittedAt },
+      data: {
+        status: TicketStatus.USED,
+        usedAt: admittedAt,
+        checkedInAt: admittedAt,
+        // Sticky: EXIT must never clear this (see markEmailDeliveryBlockedAfterEntry).
+        emailDeliveryBlocked: true,
+      },
     });
     if (admission.count === 0) {
       await this.rejectScan(
@@ -161,6 +168,8 @@ export class AccessService {
     }
 
     await this.recordScan(ticket.id, command, zoneId, true, 'ENTRY');
+    // Order-level flag + rotate ticketsEmailToken (EXIT must not clear).
+    await markEmailDeliveryBlockedAfterEntry(this.prisma, ticket.id);
     await this.audit.log({
       action: SCAN_ACTION,
       entityType: 'Ticket',
@@ -175,6 +184,7 @@ export class AccessService {
         channel: command.channel,
         station: command.station,
         eventId: ticket.eventId,
+        emailDeliveryBlocked: true,
         ...(command.idempotencyKey ? { idempotencyKey: command.idempotencyKey } : {}),
       },
     });

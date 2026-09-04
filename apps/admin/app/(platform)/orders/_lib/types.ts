@@ -30,6 +30,7 @@ export type OrderTicket = {
   section: string | null;
   row: string | null;
   seatNumber: string | null;
+  emailDeliveryBlocked?: boolean;
 };
 
 export type OrderItemDetail = {
@@ -85,6 +86,8 @@ export type OrderDetailView = OrderRow & {
   event: { id?: string; title: string; slug?: string };
   buyerPhone?: string | null;
   billingAddress?: string | null;
+  emailDeliveryBlocked?: boolean;
+  emailDeliveryBlockedAt?: string | null;
   subtotal?: string | number;
   fees?: string | number;
   discountAmount?: string | number;

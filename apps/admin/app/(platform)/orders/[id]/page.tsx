@@ -17,6 +17,7 @@ import { useAuditLog } from '@/lib/queries/audit';
 import { useFraudFlags } from '@/lib/queries/fraud';
 import {
   useCancelOrder,
+  useForceResendOrderEmail,
   useOrder,
   useResendOrderEmail,
 } from '@/lib/queries/orders';
@@ -26,6 +27,7 @@ import { OrdersPageSkeleton } from '../_components/OrdersPageSkeleton';
 import { ConfirmActionModal } from '../_lib/ConfirmActionModal';
 import {
   canCancel,
+  canForceResendEmail,
   canRequestRefund,
   canResendEmail,
   flattenTickets,
@@ -42,7 +44,7 @@ import {
 } from '../_lib/timeline';
 import styles from '../orders.module.scss';
 
-type ConfirmIntent = 'cancel' | 'refund' | 'resend' | 'complete-refund' | null;
+type ConfirmIntent = 'cancel' | 'refund' | 'resend' | 'force-resend' | 'complete-refund' | null;
 
 type RefundResult = {
   refund: { status: string };
@@ -67,6 +69,7 @@ export default function OrderDetailPage() {
 
   const cancelMutation = useCancelOrder();
   const resendMutation = useResendOrderEmail();
+  const forceResendMutation = useForceResendOrderEmail();
 
   const refundMutation = useMutation({
     mutationFn: (id: string) =>
@@ -128,6 +131,7 @@ export default function OrderDetailPage() {
   const busy =
     cancelMutation.isPending ||
     resendMutation.isPending ||
+    forceResendMutation.isPending ||
     refundMutation.isPending ||
     completeRefundMutation.isPending;
 
@@ -140,6 +144,9 @@ export default function OrderDetailPage() {
       } else if (intent === 'resend') {
         await resendMutation.mutateAsync(order.id);
         toast.success(`Email reenviado a ${order.buyerEmail}`);
+      } else if (intent === 'force-resend') {
+        await forceResendMutation.mutateAsync(order.id);
+        toast.success(`Forzar reenvío en cola hacia ${order.buyerEmail}`);
       } else if (intent === 'refund') {
         const res = await refundMutation.mutateAsync(order.id);
         if (res.refund?.status === 'PENDING') {
@@ -213,6 +220,16 @@ export default function OrderDetailPage() {
                 Reenviar email
               </Button>
             )}
+            {canForceResendEmail(order, session.role) && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={() => setIntent('force-resend')}
+              >
+                Forzar reenvío
+              </Button>
+            )}
             {canRequestRefund(order) && (
               <Button
                 variant="outline"
@@ -242,6 +259,11 @@ export default function OrderDetailPage() {
         <div className={styles.detailStatusRow}>
           <OrderStatusBadge status={order.status} />
           <ChannelBadge channel={order.channel} />
+          {order.emailDeliveryBlocked && (
+            <Badge tone="warning" variant="soft" size="sm" dot>
+              Correo inhabilitado (ya ingresó)
+            </Badge>
+          )}
           {pendingRefunds.length > 0 && (
             <Badge tone="warning" variant="soft" size="sm" dot>
               {pendingRefunds.length} reembolso(s) pendiente(s)
@@ -249,6 +271,17 @@ export default function OrderDetailPage() {
           )}
         </div>
       </PageHeader>
+
+      {order.emailDeliveryBlocked && (
+        <p className={styles.alertBanner} role="status">
+          Tras el primer ingreso, el reenvío y la descarga por enlace de correo quedan
+          bloqueados (también después de una salida). El escaneo de salida/reingreso sigue
+          activo. Un manager puede usar Forzar reenvío con auditoría.
+          {order.emailDeliveryBlockedAt
+            ? ` Bloqueado desde ${formatDateTime(order.emailDeliveryBlockedAt)}.`
+            : ''}
+        </p>
+      )}
 
       {pendingRefunds.length > 0 && (
         <p className={styles.alertBanner} role="status">
@@ -279,6 +312,7 @@ export default function OrderDetailPage() {
                       <th scope="col">Código</th>
                       <th scope="col">Asiento</th>
                       <th scope="col">Estado</th>
+                      <th scope="col">Correo</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -303,6 +337,13 @@ export default function OrderDetailPage() {
                             label={ticket.status}
                             size="sm"
                           />
+                        </td>
+                        <td>
+                          {ticket.emailDeliveryBlocked ? (
+                            <span className={styles.muted}>Inhabilitado</span>
+                          ) : (
+                            <span className={styles.muted}>Activo</span>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -544,7 +585,9 @@ export default function OrderDetailPage() {
               ? 'Solicitar reembolso Banorte'
               : intent === 'complete-refund'
                 ? 'Marcar reembolso completado'
-                : 'Reenviar email'
+                : intent === 'force-resend'
+                  ? 'Forzar reenvío'
+                  : 'Reenviar email'
         }
         description={
           intent === 'cancel'
@@ -553,7 +596,9 @@ export default function OrderDetailPage() {
               ? `¿Solicitar reembolso de ${money(order.totalAmount, order.currency)} para ${order.publicId}?`
               : intent === 'complete-refund'
                 ? 'Confirma que el reembolso ya se procesó en Banorte. Se liberará inventario.'
-                : `Se reenviará la confirmación a ${order.buyerEmail}.`
+                : intent === 'force-resend'
+                  ? `El correo está inhabilitado porque el titular ya ingresó. ¿Forzar reenvío a ${order.buyerEmail}? Quedará auditado.`
+                  : `Se reenviará la confirmación a ${order.buyerEmail}.`
         }
         confirmLabel={
           intent === 'cancel'
@@ -562,9 +607,15 @@ export default function OrderDetailPage() {
               ? 'Solicitar reembolso'
               : intent === 'complete-refund'
                 ? 'Marcar completado'
-                : 'Reenviar'
+                : intent === 'force-resend'
+                  ? 'Forzar reenvío'
+                  : 'Reenviar'
         }
-        tone={intent === 'cancel' || intent === 'refund' ? 'danger' : 'primary'}
+        tone={
+          intent === 'cancel' || intent === 'refund' || intent === 'force-resend'
+            ? 'danger'
+            : 'primary'
+        }
         busy={busy}
         onClose={() => {
           setIntent(null);

@@ -469,6 +469,7 @@ exports.Prisma.TicketScalarFieldEnum = {
   resalePrice: 'resalePrice',
   checkedInAt: 'checkedInAt',
   usedAt: 'usedAt',
+  emailDeliveryBlocked: 'emailDeliveryBlocked',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -500,6 +501,9 @@ exports.Prisma.OrderScalarFieldEnum = {
   expiresAt: 'expiresAt',
   completedAt: 'completedAt',
   refundedAt: 'refundedAt',
+  emailDeliveryBlocked: 'emailDeliveryBlocked',
+  emailDeliveryBlockedAt: 'emailDeliveryBlockedAt',
+  ticketsEmailToken: 'ticketsEmailToken',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };

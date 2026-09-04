@@ -13,6 +13,8 @@ export type OrderRow = {
   currency: string;
   buyerName: string;
   buyerEmail: string;
+  emailDeliveryBlocked?: boolean;
+  emailDeliveryBlockedAt?: string | null;
   createdAt: string;
   event: { title: string };
   payment: { gateway: string; status: string } | null;
@@ -77,6 +79,15 @@ export function useCancelOrder() {
 
 export function useResendOrderEmail() {
   return useOrderAction((orderId) =>
-    http(`/admin/orders/${orderId}/resend-email`, { method: 'POST' }),
+    http(`/admin/orders/${orderId}/resend-email`, { method: 'POST', body: {} }),
+  );
+}
+
+export function useForceResendOrderEmail() {
+  return useOrderAction((orderId) =>
+    http(`/admin/orders/${orderId}/resend-email`, {
+      method: 'POST',
+      body: { force: true },
+    }),
   );
 }
