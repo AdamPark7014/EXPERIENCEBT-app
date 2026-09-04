@@ -45,7 +45,8 @@ export class ScanTicketDto {
   @ApiPropertyOptional({
     enum: ['ENTRY', 'EXIT'],
     default: 'ENTRY',
-    description: 'ENTRY admite (SOLD→USED). EXIT registra salida (USED→SOLD) para reingreso.',
+    description:
+      'ENTRY solo si el boleto no está dentro (nunca entró o última salida EXIT). EXIT libera reingreso.',
   })
   @IsOptional()
   @Transform(upperCase)

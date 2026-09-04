@@ -314,6 +314,8 @@ model TicketScan {
   zone             AccessZone? @relation(fields: [zoneId], references: [id], onDelete: SetNull)
   scannedBy        String
   channel          SalesChannel
+  /// ENTRY/EXIT attempted at the gate (null only on legacy rows before this column).
+  direction        ScanDirection?
   success          Boolean
   reason           String?
   scannedAt        DateTime @default(now())
@@ -324,6 +326,8 @@ model TicketScan {
   @@index([zoneId, scannedAt])
   /// access reports: success rate by ticket
   @@index([ticketId, success, scannedAt])
+  /// presence history: last successful direction per ticket
+  @@index([ticketId, success, direction, scannedAt])
 }
 
 model PaymentIntent {
@@ -662,7 +666,8 @@ model Ticket {
   resalePrice      Decimal? @db.Decimal(12, 2)
   resaleListing    ResaleListing?
   
-  // Check-in
+  // Check-in / presence at venue (re-entry: EXIT clears this; ENTRY sets it)
+  currentlyInside  Boolean   @default(false)
   checkedInAt      DateTime?
   usedAt           DateTime?
   
@@ -690,6 +695,8 @@ model Ticket {
   @@index([eventId, seatId, status])
   /// access: check-in curve for completed events
   @@index([eventId, checkedInAt])
+  /// access: who is currently inside an event
+  @@index([eventId, currentlyInside])
   /// order fulfillment: tickets linked to line item
   @@index([orderItemId])
 }
@@ -1455,6 +1462,12 @@ enum TicketStatus {
   TRANSFERRED
   RESOLD
   EXPIRED
+}
+
+/// Gate scan direction for access control (same QR: ENTRY ↔ EXIT).
+enum ScanDirection {
+  ENTRY
+  EXIT
 }
 
 enum OrderStatus {
