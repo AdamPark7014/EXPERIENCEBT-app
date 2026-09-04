@@ -3,14 +3,9 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getTaquillaToken } from '@/lib/auth';
+import { OrderTicketActions } from '@/components/OrderTicketActions';
 import { PosShell } from '@/components/PosShell';
-import {
-  fetchReceipt,
-  getTerminalId,
-  printReceipt,
-  willcallFulfill,
-  willcallLookup,
-} from '@/lib/pos';
+import { willcallFulfill, willcallLookup } from '@/lib/pos';
 import styles from './willcall.module.scss';
 
 type Row = {
@@ -79,12 +74,6 @@ export default function WillcallPage() {
     }
   }
 
-  async function reprint(orderId: string) {
-    const rec = await fetchReceipt(orderId, getTerminalId() || 'terminal');
-    const print = await printReceipt(rec, { reprint: true });
-    if (!print.ok) setToast(print.error ?? 'No se pudo reimprimir');
-  }
-
   return (
     <PosShell title="Entregar boletos" eyebrow="Entrega · F4 buscar" backHref="/">
       {toast && (
@@ -95,6 +84,7 @@ export default function WillcallPage() {
 
       <p className={styles.hint}>
         Pide identificación, verifica nombre/email y marca “ID verificado” antes de entregar.
+        Desde cada orden puedes reimprimir o reenviar el correo de boletos.
       </p>
 
       <form onSubmit={(e) => void search(e)} className={styles.search}>
@@ -151,11 +141,22 @@ export default function WillcallPage() {
                   ID verificado (nombre coincide)
                 </label>
               )}
+              <div className={styles.ticketActions}>
+                <OrderTicketActions
+                  orderId={r.orderId}
+                  buyerEmail={r.buyerEmail}
+                  onToast={setToast}
+                  onEmailChange={(email) =>
+                    setRows((prev) =>
+                      prev.map((row) =>
+                        row.orderId === r.orderId ? { ...row, buyerEmail: email } : row,
+                      ),
+                    )
+                  }
+                />
+              </div>
             </div>
             <div className={styles.actions}>
-              <button type="button" onClick={() => void reprint(r.orderId)}>
-                Reimprimir
-              </button>
               {!r.pickedUpAt && (
                 <button
                   type="button"

@@ -169,6 +169,14 @@ export class TaquillaPosService {
     return this.willcall.willcallFulfill(orderId, cashierId, terminalId);
   }
 
+  resendOrderEmail(orderId: string) {
+    return this.willcall.resendOrderEmail(orderId);
+  }
+
+  updateBuyerEmail(orderId: string, buyerEmail: string) {
+    return this.willcall.updateBuyerEmail(orderId, buyerEmail);
+  }
+
   exchange(data: {
     orderId: string;
     sessionId: string;

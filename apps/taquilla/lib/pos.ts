@@ -102,4 +102,11 @@ export {
   clearFailedSync,
 } from './pos/offline';
 
-export { willcallLookup, willcallFulfill } from './pos/willcall';
+export {
+  willcallLookup,
+  willcallFulfill,
+  resendOrderEmail,
+  updateBuyerEmail,
+  type ResendOrderEmailResult,
+  type UpdateBuyerEmailResult,
+} from './pos/willcall';

@@ -3,15 +3,9 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getTaquillaToken } from '@/lib/auth';
+import { OrderTicketActions } from '@/components/OrderTicketActions';
 import { PosShell } from '@/components/PosShell';
-import {
-  fetchReceipt,
-  getTerminalId,
-  printReceipt,
-  scanTicket,
-  voidOrder,
-  willcallLookup,
-} from '@/lib/pos';
+import { scanTicket, voidOrder, willcallLookup } from '@/lib/pos';
 import styles from './buscar.module.scss';
 
 function money(n: number) {
@@ -27,6 +21,7 @@ type ScanResult = {
   valid: boolean;
   orderId?: string;
   publicId?: string;
+  buyerEmail?: string;
   paymentMethod?: string;
   total?: number;
   tickets?: { code: string; status: string; seatInfo: string }[];
@@ -50,6 +45,25 @@ function looksLikeTicketCode(q: string): boolean {
     v.startsWith('{') ||
     /^[A-Z0-9-]{8,}$/i.test(v)
   );
+}
+
+function rowToResult(row: WillcallRow): ScanResult {
+  return {
+    status: row.pickedUpAt ? 'ENTREGADO' : 'COMPLETADA',
+    eventId: '',
+    eventTitle: row.eventTitle,
+    seatInfo: row.tickets.map((t) => t.seatInfo || t.code).join(', ') || '—',
+    valid: !row.pickedUpAt,
+    orderId: row.orderId,
+    publicId: row.publicId,
+    buyerEmail: row.buyerEmail,
+    total: row.total,
+    tickets: row.tickets.map((t) => ({
+      code: t.code,
+      status: t.status,
+      seatInfo: t.seatInfo,
+    })),
+  };
 }
 
 export default function BuscarPage() {
@@ -105,7 +119,6 @@ export default function BuscarPage() {
     setOrders([]);
 
     try {
-      // 1) Código de boleto / QR → escaneo
       if (looksLikeTicketCode(code)) {
         try {
           const data = await scanTicket(code);
@@ -116,29 +129,13 @@ export default function BuscarPage() {
         }
       }
 
-      // 2) Nombre, email o folio ORD-…
       const rows = (await willcallLookup(code)) as WillcallRow[];
       if (!rows.length) {
         setError('No se encontró boleto ni orden con ese dato.');
         return;
       }
       if (rows.length === 1) {
-        const row = rows[0]!;
-        setResult({
-          status: row.pickedUpAt ? 'ENTREGADO' : 'COMPLETADA',
-          eventId: '',
-          eventTitle: row.eventTitle,
-          seatInfo: row.tickets.map((t) => t.seatInfo || t.code).join(', ') || '—',
-          valid: !row.pickedUpAt,
-          orderId: row.orderId,
-          publicId: row.publicId,
-          total: row.total,
-          tickets: row.tickets.map((t) => ({
-            code: t.code,
-            status: t.status,
-            seatInfo: t.seatInfo,
-          })),
-        });
+        setResult(rowToResult(rows[0]!));
         return;
       }
       setOrders(rows);
@@ -152,20 +149,6 @@ export default function BuscarPage() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     await runLookup(query);
-  }
-
-  async function reprint() {
-    if (!result?.orderId) {
-      setToast('Sin orden asociada');
-      return;
-    }
-    try {
-      const rec = await fetchReceipt(result.orderId, getTerminalId() || 'terminal');
-      const print = await printReceipt(rec, { reprint: true });
-      setToast(print.ok ? 'Reimprimiendo…' : print.error ?? 'No se pudo reimprimir');
-    } catch {
-      setToast('No se pudo reimprimir');
-    }
   }
 
   async function doVoid() {
@@ -230,25 +213,10 @@ export default function BuscarPage() {
             <li key={row.orderId} style={{ marginBottom: '0.75rem' }}>
               <button
                 type="button"
-                className={styles.actions}
-                style={{ width: '100%', textAlign: 'left' }}
+                className={styles.pickOrder}
                 onClick={() => {
                   setOrders([]);
-                  setResult({
-                    status: row.pickedUpAt ? 'ENTREGADO' : 'COMPLETADA',
-                    eventId: '',
-                    eventTitle: row.eventTitle,
-                    seatInfo: row.tickets.map((t) => t.seatInfo || t.code).join(', ') || '—',
-                    valid: !row.pickedUpAt,
-                    orderId: row.orderId,
-                    publicId: row.publicId,
-                    total: row.total,
-                    tickets: row.tickets.map((t) => ({
-                      code: t.code,
-                      status: t.status,
-                      seatInfo: t.seatInfo,
-                    })),
-                  });
+                  setResult(rowToResult(row));
                 }}
               >
                 <strong>{row.publicId}</strong> · {row.buyerName || row.buyerEmail}
@@ -279,6 +247,12 @@ export default function BuscarPage() {
                 <dd>{result.publicId}</dd>
               </div>
             )}
+            {result.buyerEmail && (
+              <div>
+                <dt>Correo</dt>
+                <dd>{result.buyerEmail}</dd>
+              </div>
+            )}
             {result.total != null && (
               <div>
                 <dt>Total</dt>
@@ -286,6 +260,20 @@ export default function BuscarPage() {
               </div>
             )}
           </dl>
+
+          {result.orderId && (
+            <div className={styles.ticketActions}>
+              <OrderTicketActions
+                orderId={result.orderId}
+                buyerEmail={result.buyerEmail}
+                layout="row"
+                onToast={setToast}
+                onEmailChange={(email) =>
+                  setResult((prev) => (prev ? { ...prev, buyerEmail: email } : prev))
+                }
+              />
+            </div>
+          )}
 
           <label className={styles.pinField}>
             <small>PIN de gerente (solo para anular)</small>
@@ -299,11 +287,6 @@ export default function BuscarPage() {
           </label>
 
           <div className={styles.actions}>
-            {result.orderId && (
-              <button type="button" onClick={() => void reprint()}>
-                Reimprimir
-              </button>
-            )}
             {result.orderId &&
               (result.status === 'COMPLETED' || result.status === 'COMPLETADA') && (
                 <button
