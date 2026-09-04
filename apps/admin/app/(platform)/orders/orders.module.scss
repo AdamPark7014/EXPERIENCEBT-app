@@ -447,7 +447,7 @@
   height: 96px;
   border-radius: 12px;
   border: 1px solid var(--border-subtle, #e7e7ea);
-  background: linear-gradient(90deg, #f3ece2 0%, #e8e8ea 50%, #f3ece2 100%);
+  background: linear-gradient(90deg, var(--bl-surface, #f3ece2) 0%, var(--bl-surface-hover, #e8e8ea) 50%, var(--bl-surface, #f3ece2) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
 }
@@ -456,7 +456,7 @@
   height: 200px;
   border-radius: 12px;
   border: 1px solid var(--border-subtle, #e7e7ea);
-  background: linear-gradient(90deg, #f3ece2 0%, #e8e8ea 50%, #f3ece2 100%);
+  background: linear-gradient(90deg, var(--bl-surface, #f3ece2) 0%, var(--bl-surface-hover, #e8e8ea) 50%, var(--bl-surface, #f3ece2) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
 }
@@ -467,7 +467,7 @@
 .shellLineShort {
   height: 14px;
   border-radius: 6px;
-  background: linear-gradient(90deg, #f3ece2 0%, #e8e8ea 50%, #f3ece2 100%);
+  background: linear-gradient(90deg, var(--bl-surface, #f3ece2) 0%, var(--bl-surface-hover, #e8e8ea) 50%, var(--bl-surface, #f3ece2) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
 }

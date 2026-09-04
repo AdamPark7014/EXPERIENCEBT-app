@@ -67,7 +67,7 @@
   padding: 0.7rem 0.9rem;
   border-radius: 10px;
   border: 1px solid var(--color-border, #e6dccf);
-  background: #fbf7f1;
+  background: var(--surface-sunken, #fbf7f1);
   font-size: 0.8125rem;
 }
 
@@ -110,8 +110,8 @@
   width: 2rem;
   height: 2rem;
   border-radius: 999px;
-  background: #f3ece2;
-  color: #443a34;
+  background: var(--bg, #f3ece2);
+  color: var(--bl-text-secondary, #443a34);
   font-size: 0.7rem;
   font-weight: 700;
   flex-shrink: 0;
@@ -196,7 +196,7 @@
 .roleSelect {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid var(--color-border, #d4c7b7);
+  border: 1px solid var(--color-border, var(--bl-border-strong, #d4c7b7));
   border-radius: 0.6rem;
   padding: 0.65rem 0.75rem;
   font: inherit;
@@ -232,8 +232,8 @@
   gap: 0.75rem;
   padding: 0.55rem 0.65rem;
   border-radius: 10px;
-  background: #fbf7f1;
-  border: 1px solid #f3ece2;
+  background: var(--surface-sunken, #fbf7f1);
+  border: 1px solid var(--border-subtle, #f3ece2);
   font-size: 0.8125rem;
 }
 

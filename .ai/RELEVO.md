@@ -6,27 +6,28 @@
 - **Worktree:** `C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app-manager-ux`
 
 ## 3 líneas
-Pulido manager terror B/N/plata: shell candle/fav/glow → CSS vars remapeadas; login terror neutraliza crema/peach; dashboard+reports+globals tokens fríos; theme/PWA keys por `data-brand`. Pumpkin path intacto (defaults naranja). Cream hardcode sigue en orders/events/staff/settings secundarios.
+Follow-up a `82de268`: cream Pumpkin hardcode en módulos manager secundarios → tokens (`--bl-*` / `--border` / `--surface-sunken`). Bajo `data-brand=terror` queda B/N/plata; Pumpkin conserva crema vía fallbacks. Shell `#ffb454` solo como default de `--shell-candle` (ya remapeado).
 
 ## Hecho (esta rama)
-- `shell.module.scss`: `--shell-candle` / `--shell-fav` / `--shell-sidebar-glow` / `--shell-ink-soft`; terror → plata; activos ya no `#ffb454`.
-- `login.module.scss`: bloque terror ampliado (inputs, remember, SSO, stats cream → cool).
-- `globals.scss` + `dashboard.module.scss`: más `--bl-*` / warning / viz fríos bajo `data-brand=terror`.
-- `reports.module.scss`: bordes/sunken vía `var(--border|--surface-sunken|--muted)`.
-- Theme: `terror.admin.theme` vs `pumpkin.admin.theme` (layout boot + `storage.ts`).
-- PWA: dismiss key por brand; `sw.js` cache `admin-shell-v3`; Install prompt brand-aware SCSS.
-- Nav keywords: `casa del terror` + mantiene `pumpkin zone`.
+### Turno anterior (`82de268`)
+- Shell/login/dashboard/reports + theme/PWA keys por brand.
+
+### Este turno
+- Token blocks → `var(--bl-*)` con fallback crema: `events`, `event-hub`, `channels`, `branding`, `payments`.
+- Hardcode → `var(--border|--surface|--surface-sunken|--bg|--muted|--text)`: `orders` (shimmer), `staff`, `payouts`, `audit`, `organization`.
+- Warm ink `#443a34` / warning gold → tokens donde tocaba.
+- `#ffb454`: solo `shell --shell-candle` + InstallAppPrompt Pumpkin default (terror override ya existía). Sin misses.
 
 ## A medias / falta
-- Cream hardcode `#fbf7f1`/`#f3ece2`/`#e6dccf` en orders, events, staff, channels, payouts, audit, settings/* (no tocados este turno).
 - Apex corporativo / `admin.` plataforma — **No cutover.**
 - MP + rotar passwords seed.
-- Hermano: `cursor/taquilla-terror-ux` en worktree taquilla-ux (paralelo).
+- Merge a main + rebuild `pumpkin-admin` (Adam pide deploy).
+- Hermano: `cursor/taquilla-terror-ux` (paralelo; merge order: manager primero).
 
 ## Siguiente
-1. Merge order sugerido: primero `cursor/manager-terror-ux`, luego `cursor/taquilla-terror-ux` (si hay), rebuild `pumpkin-admin` + deploy manager.
-2. Adam: hard refresh manager.terror…; capturar si queda naranja en órdenes/evento/staff.
-3. PR follow-up: remap cream modules secundarios a `var(--border|--surface-sunken)`.
+1. Merge conceptual: rebase/merge esta rama sobre main tras revisar; taquilla-ux después si hay overlap.
+2. Adam: hard refresh manager; órdenes/eventos/staff/settings sin crema bajo terror.
+3. Deploy solo cuando Adam lo pida.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; rotar secrets en commits
