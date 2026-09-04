@@ -11,18 +11,11 @@ Day-to-day rebuild / push / recreate (dry-run friendly):
 
 | Host | Service | Notes |
 |------|---------|--------|
-<<<<<<< HEAD
-| `terror.experiencebt.com` | `web` + `/api` | Live terror storefront |
-| `taquilla.terror.experiencebt.com` | `taquilla` + `/api` | POS |
-| `manager.terror.experiencebt.com` | `manager` (pumpkin-admin) + `/api` | Organizer |
-| `admin-preview.experiencebt.com` | same `manager` container + `/api` | Preview only. **Not** `admin.experiencebt.com` (still DigitalOcean) |
-| `corporate.experiencebt.com.mx` | `corporate` (profile `preview`) | Landing preview only. **Apex / www / admin. / demo. / panel. stay off Hetzner until phase 9.** No `/api`. |
-=======
-| `terror.experiencebt.com.mx` | `web` + `/api` | Storefront |
+| `terror.experiencebt.com.mx` | `web` + `/api` | Live terror storefront |
 | `taquilla.terror.experiencebt.com.mx` | `taquilla` + `/api` | POS |
 | `manager.terror.experiencebt.com.mx` | `manager` (pumpkin-admin) + `/api` | Organizer |
-| `corporate.experiencebt.com.mx` | `corporate` (profile `preview`) | Landing preview. **Apex stays on DO until phase 9.** |
->>>>>>> cursor/deploy-build-iter
+| `admin-preview.experiencebt.com.mx` | same `manager` container + `/api` | Preview only. **Not** `admin.experiencebt.com` (still DigitalOcean) |
+| `corporate.experiencebt.com.mx` | `corporate` (profile `preview`) | Landing preview only. **Apex / www / admin. / demo. / panel. stay off Hetzner until phase 9.** No `/api`. |
 
 ## Let's Encrypt
 
