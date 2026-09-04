@@ -248,11 +248,7 @@ model TenantTheme {
   organizationId String       @unique
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
-<<<<<<< HEAD
-  // Core palette / hosts (defaults keep existing rows valid)
-=======
   // Core palette / hosts
->>>>>>> cursor/event-personalize
   primaryColor    String  @default("#171717")
   secondaryColor  String  @default("#737373")
   /// Chrome / CTA accent (B/N/plata default: plata). Falls back to secondaryColor in UI.
@@ -285,13 +281,10 @@ model TenantTheme {
   themeColor        String?
   printHeader       String?
   printTagline      String?
-<<<<<<< HEAD
-=======
   /// Storefront hero treatment: dark | light | immersive | minimal.
   heroMode          String?
   /// Event copy pack: haunt_slots (timed haunt) | concert | custom.
   eventTemplate     String?
->>>>>>> cursor/event-personalize
   /// Feature flags for the tenant (pos, resale, waitlist, …). Empty = product defaults.
   featureFlags      Json?
 

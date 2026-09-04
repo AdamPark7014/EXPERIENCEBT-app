@@ -670,11 +670,7 @@ function EventsPortfolioPage() {
       type="button"
       variant="primary"
       size="sm"
-<<<<<<< HEAD
-      onClick={() => router.push('/events/nuevo')}
-=======
       onClick={() => setCreateOpen(true)}
->>>>>>> cursor/event-personalize
     >
       Crear evento
     </Button>
@@ -964,11 +960,7 @@ function EventsPortfolioPage() {
                     type="button"
                     variant="primary"
                     size="sm"
-<<<<<<< HEAD
-                    onClick={() => router.push('/events/nuevo')}
-=======
                     onClick={() => setCreateOpen(true)}
->>>>>>> cursor/event-personalize
                   >
                     Crear el primero
                   </Button>

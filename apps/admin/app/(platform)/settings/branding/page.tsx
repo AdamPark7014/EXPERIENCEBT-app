@@ -243,11 +243,7 @@ export default function BrandingSettingsPage() {
         <PageHeader eyebrow="Configuración · Personalización" title="Estudio de marca" />
         <EmptyState
           title="Sin marca configurada"
-<<<<<<< HEAD
-          description="Aún no hay tema para esta organización. Empieza con defaults y ajusta color, logo y subdominio."
-=======
           description="Empieza con negro / plata o una plantilla de evento."
->>>>>>> cursor/event-personalize
           illustration="inbox"
           action={
             <Button
@@ -285,11 +281,7 @@ export default function BrandingSettingsPage() {
       <PageHeader
         eyebrow="Configuración · Personalización"
         title="Estudio de marca"
-<<<<<<< HEAD
-        description="Color, logo y dominio del portal de venta. El chrome del manager sigue los tokens del host (p. ej. Casa del Terror en B/N/plata); aquí editas el storefront del tenant."
-=======
         description="Wordmark, paleta B/N/plata (o custom), subtítulos, email de soporte, hero y plantilla de copy. Vista previa de storefront, manager y taquilla."
->>>>>>> cursor/event-personalize
         actions={
           <>
             <Button

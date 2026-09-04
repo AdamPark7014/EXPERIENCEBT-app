@@ -51,11 +51,8 @@ const TENANT_SELECT = {
       themeColor: true,
       printHeader: true,
       printTagline: true,
-<<<<<<< HEAD
-=======
       heroMode: true,
       eventTemplate: true,
->>>>>>> cursor/event-personalize
       featureFlags: true,
       subdomain: true,
       customDomain: true,

@@ -16880,11 +16880,8 @@ export namespace Prisma {
     themeColor: string | null
     printHeader: string | null
     printTagline: string | null
-<<<<<<< HEAD
-=======
     heroMode: string | null
     eventTemplate: string | null
->>>>>>> cursor/event-personalize
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -16914,11 +16911,8 @@ export namespace Prisma {
     themeColor: string | null
     printHeader: string | null
     printTagline: string | null
-<<<<<<< HEAD
-=======
     heroMode: string | null
     eventTemplate: string | null
->>>>>>> cursor/event-personalize
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -16948,11 +16942,8 @@ export namespace Prisma {
     themeColor: number
     printHeader: number
     printTagline: number
-<<<<<<< HEAD
-=======
     heroMode: number
     eventTemplate: number
->>>>>>> cursor/event-personalize
     featureFlags: number
     createdAt: number
     updatedAt: number
@@ -16985,11 +16976,8 @@ export namespace Prisma {
     themeColor?: true
     printHeader?: true
     printTagline?: true
-<<<<<<< HEAD
-=======
     heroMode?: true
     eventTemplate?: true
->>>>>>> cursor/event-personalize
     createdAt?: true
     updatedAt?: true
   }
@@ -17019,11 +17007,8 @@ export namespace Prisma {
     themeColor?: true
     printHeader?: true
     printTagline?: true
-<<<<<<< HEAD
-=======
     heroMode?: true
     eventTemplate?: true
->>>>>>> cursor/event-personalize
     createdAt?: true
     updatedAt?: true
   }
@@ -17053,11 +17038,8 @@ export namespace Prisma {
     themeColor?: true
     printHeader?: true
     printTagline?: true
-<<<<<<< HEAD
-=======
     heroMode?: true
     eventTemplate?: true
->>>>>>> cursor/event-personalize
     featureFlags?: true
     createdAt?: true
     updatedAt?: true
@@ -17161,11 +17143,8 @@ export namespace Prisma {
     themeColor: string | null
     printHeader: string | null
     printTagline: string | null
-<<<<<<< HEAD
-=======
     heroMode: string | null
     eventTemplate: string | null
->>>>>>> cursor/event-personalize
     featureFlags: JsonValue | null
     createdAt: Date
     updatedAt: Date
@@ -17213,11 +17192,8 @@ export namespace Prisma {
     themeColor?: boolean
     printHeader?: boolean
     printTagline?: boolean
-<<<<<<< HEAD
-=======
     heroMode?: boolean
     eventTemplate?: boolean
->>>>>>> cursor/event-personalize
     featureFlags?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -17249,11 +17225,8 @@ export namespace Prisma {
     themeColor?: boolean
     printHeader?: boolean
     printTagline?: boolean
-<<<<<<< HEAD
-=======
     heroMode?: boolean
     eventTemplate?: boolean
->>>>>>> cursor/event-personalize
     featureFlags?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -17285,11 +17258,8 @@ export namespace Prisma {
     themeColor?: boolean
     printHeader?: boolean
     printTagline?: boolean
-<<<<<<< HEAD
-=======
     heroMode?: boolean
     eventTemplate?: boolean
->>>>>>> cursor/event-personalize
     featureFlags?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -17321,21 +17291,14 @@ export namespace Prisma {
     themeColor?: boolean
     printHeader?: boolean
     printTagline?: boolean
-<<<<<<< HEAD
-=======
     heroMode?: boolean
     eventTemplate?: boolean
->>>>>>> cursor/event-personalize
     featureFlags?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-<<<<<<< HEAD
-  export type TenantThemeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "primaryColor" | "secondaryColor" | "accentColor" | "logoUrl" | "faviconUrl" | "wordmarkLogoUrl" | "customDomain" | "subdomain" | "displayName" | "wordmark" | "supportEmail" | "panelTitle" | "boxofficeTitle" | "adminSubtitle" | "boxofficeSubtitle" | "description" | "emailPlaceholder" | "footerTemplate" | "dataBrand" | "themeColor" | "printHeader" | "printTagline" | "featureFlags" | "createdAt" | "updatedAt", ExtArgs["result"]["tenantTheme"]>
-=======
   export type TenantThemeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "primaryColor" | "secondaryColor" | "accentColor" | "logoUrl" | "faviconUrl" | "wordmarkLogoUrl" | "customDomain" | "subdomain" | "displayName" | "wordmark" | "supportEmail" | "panelTitle" | "boxofficeTitle" | "adminSubtitle" | "boxofficeSubtitle" | "description" | "emailPlaceholder" | "footerTemplate" | "dataBrand" | "themeColor" | "printHeader" | "printTagline" | "heroMode" | "eventTemplate" | "featureFlags" | "createdAt" | "updatedAt", ExtArgs["result"]["tenantTheme"]>
->>>>>>> cursor/event-personalize
   export type TenantThemeInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
   }
@@ -17401,8 +17364,6 @@ export namespace Prisma {
       printHeader: string | null
       printTagline: string | null
       /**
-<<<<<<< HEAD
-=======
        * Storefront hero treatment: dark | light | immersive | minimal.
        */
       heroMode: string | null
@@ -17411,7 +17372,6 @@ export namespace Prisma {
        */
       eventTemplate: string | null
       /**
->>>>>>> cursor/event-personalize
        * Feature flags for the tenant (pos, resale, waitlist, …). Empty = product defaults.
        */
       featureFlags: Prisma.JsonValue | null
@@ -17865,11 +17825,8 @@ export namespace Prisma {
     readonly themeColor: FieldRef<"TenantTheme", 'String'>
     readonly printHeader: FieldRef<"TenantTheme", 'String'>
     readonly printTagline: FieldRef<"TenantTheme", 'String'>
-<<<<<<< HEAD
-=======
     readonly heroMode: FieldRef<"TenantTheme", 'String'>
     readonly eventTemplate: FieldRef<"TenantTheme", 'String'>
->>>>>>> cursor/event-personalize
     readonly featureFlags: FieldRef<"TenantTheme", 'Json'>
     readonly createdAt: FieldRef<"TenantTheme", 'DateTime'>
     readonly updatedAt: FieldRef<"TenantTheme", 'DateTime'>
@@ -63729,11 +63686,8 @@ export namespace Prisma {
     themeColor: 'themeColor',
     printHeader: 'printHeader',
     printTagline: 'printTagline',
-<<<<<<< HEAD
-=======
     heroMode: 'heroMode',
     eventTemplate: 'eventTemplate',
->>>>>>> cursor/event-personalize
     featureFlags: 'featureFlags',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
@@ -65993,11 +65947,8 @@ export namespace Prisma {
     themeColor?: StringNullableFilter<"TenantTheme"> | string | null
     printHeader?: StringNullableFilter<"TenantTheme"> | string | null
     printTagline?: StringNullableFilter<"TenantTheme"> | string | null
-<<<<<<< HEAD
-=======
     heroMode?: StringNullableFilter<"TenantTheme"> | string | null
     eventTemplate?: StringNullableFilter<"TenantTheme"> | string | null
->>>>>>> cursor/event-personalize
     featureFlags?: JsonNullableFilter<"TenantTheme">
     createdAt?: DateTimeFilter<"TenantTheme"> | Date | string
     updatedAt?: DateTimeFilter<"TenantTheme"> | Date | string
@@ -66029,11 +65980,8 @@ export namespace Prisma {
     themeColor?: SortOrderInput | SortOrder
     printHeader?: SortOrderInput | SortOrder
     printTagline?: SortOrderInput | SortOrder
-<<<<<<< HEAD
-=======
     heroMode?: SortOrderInput | SortOrder
     eventTemplate?: SortOrderInput | SortOrder
->>>>>>> cursor/event-personalize
     featureFlags?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -66068,11 +66016,8 @@ export namespace Prisma {
     themeColor?: StringNullableFilter<"TenantTheme"> | string | null
     printHeader?: StringNullableFilter<"TenantTheme"> | string | null
     printTagline?: StringNullableFilter<"TenantTheme"> | string | null
-<<<<<<< HEAD
-=======
     heroMode?: StringNullableFilter<"TenantTheme"> | string | null
     eventTemplate?: StringNullableFilter<"TenantTheme"> | string | null
->>>>>>> cursor/event-personalize
     featureFlags?: JsonNullableFilter<"TenantTheme">
     createdAt?: DateTimeFilter<"TenantTheme"> | Date | string
     updatedAt?: DateTimeFilter<"TenantTheme"> | Date | string
@@ -66104,11 +66049,8 @@ export namespace Prisma {
     themeColor?: SortOrderInput | SortOrder
     printHeader?: SortOrderInput | SortOrder
     printTagline?: SortOrderInput | SortOrder
-<<<<<<< HEAD
-=======
     heroMode?: SortOrderInput | SortOrder
     eventTemplate?: SortOrderInput | SortOrder
->>>>>>> cursor/event-personalize
     featureFlags?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -66145,11 +66087,8 @@ export namespace Prisma {
     themeColor?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
     printHeader?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
     printTagline?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
-<<<<<<< HEAD
-=======
     heroMode?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
     eventTemplate?: StringNullableWithAggregatesFilter<"TenantTheme"> | string | null
->>>>>>> cursor/event-personalize
     featureFlags?: JsonNullableWithAggregatesFilter<"TenantTheme">
     createdAt?: DateTimeWithAggregatesFilter<"TenantTheme"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"TenantTheme"> | Date | string
@@ -70978,11 +70917,8 @@ export namespace Prisma {
     themeColor?: string | null
     printHeader?: string | null
     printTagline?: string | null
-<<<<<<< HEAD
-=======
     heroMode?: string | null
     eventTemplate?: string | null
->>>>>>> cursor/event-personalize
     featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -71014,11 +70950,8 @@ export namespace Prisma {
     themeColor?: string | null
     printHeader?: string | null
     printTagline?: string | null
-<<<<<<< HEAD
-=======
     heroMode?: string | null
     eventTemplate?: string | null
->>>>>>> cursor/event-personalize
     featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -71048,11 +70981,8 @@ export namespace Prisma {
     themeColor?: NullableStringFieldUpdateOperationsInput | string | null
     printHeader?: NullableStringFieldUpdateOperationsInput | string | null
     printTagline?: NullableStringFieldUpdateOperationsInput | string | null
-<<<<<<< HEAD
-=======
     heroMode?: NullableStringFieldUpdateOperationsInput | string | null
     eventTemplate?: NullableStringFieldUpdateOperationsInput | string | null
->>>>>>> cursor/event-personalize
     featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -71084,11 +71014,8 @@ export namespace Prisma {
     themeColor?: NullableStringFieldUpdateOperationsInput | string | null
     printHeader?: NullableStringFieldUpdateOperationsInput | string | null
     printTagline?: NullableStringFieldUpdateOperationsInput | string | null
-<<<<<<< HEAD
-=======
     heroMode?: NullableStringFieldUpdateOperationsInput | string | null
     eventTemplate?: NullableStringFieldUpdateOperationsInput | string | null
->>>>>>> cursor/event-personalize
     featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -71119,11 +71046,8 @@ export namespace Prisma {
     themeColor?: string | null
     printHeader?: string | null
     printTagline?: string | null
-<<<<<<< HEAD
-=======
     heroMode?: string | null
     eventTemplate?: string | null
->>>>>>> cursor/event-personalize
     featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -71153,11 +71077,8 @@ export namespace Prisma {
     themeColor?: NullableStringFieldUpdateOperationsInput | string | null
     printHeader?: NullableStringFieldUpdateOperationsInput | string | null
     printTagline?: NullableStringFieldUpdateOperationsInput | string | null
-<<<<<<< HEAD
-=======
     heroMode?: NullableStringFieldUpdateOperationsInput | string | null
     eventTemplate?: NullableStringFieldUpdateOperationsInput | string | null
->>>>>>> cursor/event-personalize
     featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -71188,11 +71109,8 @@ export namespace Prisma {
     themeColor?: NullableStringFieldUpdateOperationsInput | string | null
     printHeader?: NullableStringFieldUpdateOperationsInput | string | null
     printTagline?: NullableStringFieldUpdateOperationsInput | string | null
-<<<<<<< HEAD
-=======
     heroMode?: NullableStringFieldUpdateOperationsInput | string | null
     eventTemplate?: NullableStringFieldUpdateOperationsInput | string | null
->>>>>>> cursor/event-personalize
     featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -76626,11 +76544,8 @@ export namespace Prisma {
     themeColor?: SortOrder
     printHeader?: SortOrder
     printTagline?: SortOrder
-<<<<<<< HEAD
-=======
     heroMode?: SortOrder
     eventTemplate?: SortOrder
->>>>>>> cursor/event-personalize
     featureFlags?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -76661,11 +76576,8 @@ export namespace Prisma {
     themeColor?: SortOrder
     printHeader?: SortOrder
     printTagline?: SortOrder
-<<<<<<< HEAD
-=======
     heroMode?: SortOrder
     eventTemplate?: SortOrder
->>>>>>> cursor/event-personalize
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -76695,11 +76607,8 @@ export namespace Prisma {
     themeColor?: SortOrder
     printHeader?: SortOrder
     printTagline?: SortOrder
-<<<<<<< HEAD
-=======
     heroMode?: SortOrder
     eventTemplate?: SortOrder
->>>>>>> cursor/event-personalize
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -84652,11 +84561,8 @@ export namespace Prisma {
     themeColor?: string | null
     printHeader?: string | null
     printTagline?: string | null
-<<<<<<< HEAD
-=======
     heroMode?: string | null
     eventTemplate?: string | null
->>>>>>> cursor/event-personalize
     featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -84686,11 +84592,8 @@ export namespace Prisma {
     themeColor?: string | null
     printHeader?: string | null
     printTagline?: string | null
-<<<<<<< HEAD
-=======
     heroMode?: string | null
     eventTemplate?: string | null
->>>>>>> cursor/event-personalize
     featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -85237,11 +85140,8 @@ export namespace Prisma {
     themeColor?: NullableStringFieldUpdateOperationsInput | string | null
     printHeader?: NullableStringFieldUpdateOperationsInput | string | null
     printTagline?: NullableStringFieldUpdateOperationsInput | string | null
-<<<<<<< HEAD
-=======
     heroMode?: NullableStringFieldUpdateOperationsInput | string | null
     eventTemplate?: NullableStringFieldUpdateOperationsInput | string | null
->>>>>>> cursor/event-personalize
     featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -85271,11 +85171,8 @@ export namespace Prisma {
     themeColor?: NullableStringFieldUpdateOperationsInput | string | null
     printHeader?: NullableStringFieldUpdateOperationsInput | string | null
     printTagline?: NullableStringFieldUpdateOperationsInput | string | null
-<<<<<<< HEAD
-=======
     heroMode?: NullableStringFieldUpdateOperationsInput | string | null
     eventTemplate?: NullableStringFieldUpdateOperationsInput | string | null
->>>>>>> cursor/event-personalize
     featureFlags?: NullableJsonNullValueInput | InputJsonValue
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string

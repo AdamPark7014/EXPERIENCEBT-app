@@ -1,7 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useMemo } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import {
   DEFAULT_CLIENT_BRAND,
   EVENT_TEMPLATES,
@@ -13,21 +12,21 @@ import {
   Button,
   DataTable,
   EmptyState,
+  Input,
   PageHeader,
   Section,
   type DataTableColumn,
 } from '@boletera/ui';
 import { QueryError, QueryLoading } from '@/components/QueryStates';
+import { useToast } from '@/components/Toast/ToastProvider';
 import {
+  useCreatePlatformClient,
   usePlatformClients,
   type PlatformClientRow,
 } from '@/lib/queries/platform-clients';
 import { useSession } from '@/lib/use-session';
 import styles from './clients.module.scss';
 
-<<<<<<< HEAD
-const PLATFORM_ROLES = new Set(['SUPER_ADMIN']);
-=======
 const PLATFORM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 
 type CreateForm = {
@@ -55,7 +54,6 @@ const EMPTY_FORM: CreateForm = {
   supportEmail: '',
   eventTemplate: 'haunt_slots',
 };
->>>>>>> cursor/event-personalize
 
 function formatWhen(value: string | null | undefined): string {
   if (!value) return '—';
@@ -69,11 +67,14 @@ function formatWhen(value: string | null | undefined): string {
 }
 
 export default function PlatformClientsPage() {
-  const router = useRouter();
   const { role, can } = useSession();
+  const toast = useToast();
   const allowed = PLATFORM_ROLES.has((role ?? '').toUpperCase()) && can('tenant:manage');
 
   const clientsQuery = usePlatformClients(allowed);
+  const createClient = useCreatePlatformClient();
+  const [form, setForm] = useState<CreateForm>(EMPTY_FORM);
+
   const rows = clientsQuery.data ?? [];
 
   const columns = useMemo<DataTableColumn<PlatformClientRow>[]>(
@@ -86,9 +87,7 @@ export default function PlatformClientsPage() {
         render: (row) => (
           <div className={styles.orgMeta}>
             <strong>{row.organization.name}</strong>
-            <span>
-              {row.organization.tenantTheme?.wordmark ?? row.organization.email}
-            </span>
+            <span>{row.organization.email}</span>
           </div>
         ),
       },
@@ -133,25 +132,6 @@ export default function PlatformClientsPage() {
         ),
       },
       {
-        key: 'brand',
-        header: 'Marca',
-        width: 100,
-        resizable: false,
-        render: (row) => {
-          const accent =
-            row.organization.tenantTheme?.accentColor ??
-            row.organization.tenantTheme?.primaryColor ??
-            '#0a0a0a';
-          return (
-            <span
-              className={styles.swatch}
-              style={{ background: accent }}
-              title={accent}
-            />
-          );
-        },
-      },
-      {
         key: 'country',
         header: 'País',
         width: 72,
@@ -171,8 +151,6 @@ export default function PlatformClientsPage() {
     [],
   );
 
-<<<<<<< HEAD
-=======
   function applyTemplate(id: EventTemplateId) {
     const pack = getEventTemplate(id);
     setForm((prev) => ({
@@ -214,13 +192,12 @@ export default function PlatformClientsPage() {
     }
   }
 
->>>>>>> cursor/event-personalize
   if (!allowed) {
     return (
       <div className={styles.page}>
         <EmptyState
           title="Solo operadores de plataforma"
-          description="Solo SUPER_ADMIN con permiso tenant:manage puede gestionar clientes."
+          description="ADMIN o SUPER_ADMIN con permiso tenant:manage pueden gestionar clientes."
           illustration="error"
         />
       </div>
@@ -232,68 +209,19 @@ export default function PlatformClientsPage() {
       <PageHeader
         eyebrow="Plataforma"
         title="Clientes"
-<<<<<<< HEAD
-        description="Organizaciones PROMOTER con TenantTheme y tres hostnames (storefront, taquilla, manager)."
-=======
         description="Organizaciones PROMOTER con TenantTheme personalizado y plantilla de evento."
->>>>>>> cursor/event-personalize
         actions={
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void clientsQuery.refetch()}
-            >
-              Actualizar
-            </Button>
-            <Button type="button" size="sm" onClick={() => router.push('/clients/nuevo')}>
-              Nuevo cliente
-            </Button>
-          </>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void clientsQuery.refetch()}
+          >
+            Actualizar
+          </Button>
         }
       />
 
-<<<<<<< HEAD
-      <Section
-        title="Clientes con tema"
-        description="Alta ultra-personalizada: org + marca + invite stub + shell de temporada. DNS/Traefik salen como checklist (Adam)."
-      >
-        {clientsQuery.isPending && rows.length === 0 ? (
-          <QueryLoading label="Cargando clientes…" />
-        ) : clientsQuery.error ? (
-          <QueryError
-            error={clientsQuery.error}
-            onRetry={() => void clientsQuery.refetch()}
-          />
-        ) : (
-          <DataTable
-            label="Clientes de plataforma"
-            columns={columns}
-            data={rows}
-            rowKey={(row) => row.organization.id}
-            loading={clientsQuery.isPending}
-            maxHeight={560}
-            empty={
-              <EmptyState
-                title="Sin clientes"
-                description="Usa Nuevo cliente para crear Organization + TenantTheme + kit de ops."
-                illustration="inbox"
-                action={
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => router.push('/clients/nuevo')}
-                  >
-                    Abrir wizard
-                  </Button>
-                }
-              />
-            }
-          />
-        )}
-      </Section>
-=======
       <div className={styles.layout}>
         <Section
           title="Clientes con tema"
@@ -443,7 +371,6 @@ export default function PlatformClientsPage() {
           </form>
         </aside>
       </div>
->>>>>>> cursor/event-personalize
     </div>
   );
 }
