@@ -72,7 +72,7 @@ function emitLines(
   }
 }
 
-/** Prefijo en la 1ª línea; el resto a ancho completo (sin `.slice` que corte el nombre). */
+/** Una etiqueta + valor, envueltos a TICKET_COLS (sin `.slice` que corte el nombre). */
 function emitLabeled(
   b: ReturnType<typeof escpos>,
   fb: string[],
@@ -80,13 +80,7 @@ function emitLabeled(
   value: string,
   opts?: { bold?: boolean },
 ) {
-  const prefix = label;
-  const firstBudget = Math.max(4, TICKET_COLS - prefix.length);
-  const [first, ...restParts] = wrapTicketLines(value, firstBudget);
-  emitLines(b, fb, [`${prefix}${first ?? ''}`], opts);
-  if (restParts.length) {
-    emitLines(b, fb, wrapTicketLines(restParts.join(' '), TICKET_COLS), opts);
-  }
+  emitLines(b, fb, wrapTicketLines(`${label}${value}`, TICKET_COLS), opts);
 }
 
 export type TicketPrintOptions = {

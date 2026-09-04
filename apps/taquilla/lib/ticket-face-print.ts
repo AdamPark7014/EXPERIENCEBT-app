@@ -289,7 +289,7 @@ export async function facesFromReceipt(
 
   const faces: TicketFaceInput[] = [];
   for (let i = 0; i < receipt.ticketCodes.length; i++) {
-    const ticket = receipt.ticketCodes[i];
+    const ticket = receipt.ticketCodes[i]!;
     let qrDataUrl: string | null = null;
     if (opts.withQr !== false && typeof window !== 'undefined') {
       try {
