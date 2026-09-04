@@ -1,31 +1,29 @@
 # RELEVO
 
 - **Último turno:** cursor
-- **Fecha:** 2026-09-03
-- **Rama:** main
+- **Fecha:** 2026-09-04
+- **Rama:** cursor/platform-admin-panels
 
 ## 3 líneas
-Manager + taquilla + storefront ya con `data-brand=terror`, copy Casa del Terror y tokens B/N/plata (sin calabaza/naranja en chrome). Certs LE prod YR1/YR2. Falta apex corporativo, `admin.` plataforma, MP y dump DO.
+Admin app ahora distingue `platform_admin` (ExperienceBT negro/plata) vs `manager.{evento}` (terror/pumpkin). IA de plataforma con subdivisiones Clientes/Tenants/Temas/Dominios/Facturación/Equipo/Auditoría. Sin cutover DNS.
 
 ## Hecho
-- Admin: `html[data-brand=terror]` remapea `--bl-*` / shell a plata; LogoMark sin PumpkinMark; sidebar marca = Casa del Terror.
-- Taquilla: `--accent`/`--warn` plata; hex naranja/oro en venta/corte/buscar → `var(--warn)` / `var(--muted)`.
-- Imágenes `pumpkin-admin` + `pumpkin-taquilla` rebuild + load en Hetzner; containers recreados (healthy).
-- Smoke: login manager/taquilla `data-brand=terror`, título Casa del Terror, 0× “Pumpkin Zone”; openssl YR1/YR2.
-- `push-images-to-hetzner.ps1`: documentado pasar imágenes como lista comma (evitar que el 2º item robe `-SshKey`).
+- Brand `experiencebt` en `@boletera/shared` + chrome CSS/login/shell/LogoMark.
+- Nav surface-aware: `PLATFORM_NAV_GROUPS` vs `MANAGER_NAV_GROUPS`; layout usa `PlatformShell`.
+- Rutas nuevas: `/tenants`, `/themes`, `/domains`, `/billing`, `/team`; `/dashboard` → PlatformHome en platform.
+- Live: clients/tenants/themes/domains vía `GET /admin/platform/clients`. Stubs: billing SaaS, team ops.
+- Compose: labels `admin-preview` documentadas y **comentadas** (ACME seguro). `NEXT_PUBLIC_ADMIN_SURFACE=platform` para local.
 
-## A medias / falta vs pedido original
-- Apex corporativo EXPERIENCEBT (negro/plata) — sigue Flask en DO. **No cutover.**
-- `admin.` panel plataforma — sigue DO.
-- Mercado Pago / venta real.
-- Dump gafetes DO (sin llave SSH DO).
-- Rebuild API limpia (quitar overlay `entrypoint-clean.sh` en VPS).
-- Rotar credenciales seed (`admin@terror…` / `Terror.2026`).
+## A medias / falta
+- DNS A `admin-preview…` → Hetzner (Adam) antes de descomentar Traefik labels.
+- Cutover `admin.` / apex (fase 9) — **no tocar**.
+- API roster platform team + catálogo facturación SaaS.
+- Auditoría aún scoped a org de sesión (no global cross-tenant).
 
 ## Siguiente
-1. Adam: hard refresh (Ctrl+Shift+R) en manager + taquilla; si queda naranja, captura de pantalla de esa vista.
-2. MP + rotar passwords.
-3. Corporativo / `admin.` solo cuando Adam pida cutover.
+1. Preview local: `NEXT_PUBLIC_ADMIN_SURFACE=platform` + rebuild admin.
+2. Adam: A record admin-preview → descomentar labels compose.
+3. No merge a main hasta revisar best-of-n / merge notes.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
+apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; manager.terror brand (sigue terror)
