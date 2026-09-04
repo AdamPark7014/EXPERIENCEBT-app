@@ -1,23 +1,14 @@
 /**
-<<<<<<< HEAD
  * Surface brand copy for manager / taquilla / storefront chrome.
  * Resolve from Host tenant slug (prefer) or NEXT_PUBLIC_EVENT_SLUG.
  *
  * data-brand values (CSS): experiencebt | terror | pumpkin
  * Token remaps: @boletera/ui/src/styles/brands.scss
-=======
- * Surface brand copy for manager / taquilla / storefront / platform chrome.
- * Resolve from Host surface + tenant slug (prefer) or NEXT_PUBLIC_EVENT_SLUG.
->>>>>>> cursor/platform-admin-panels
  */
 
-import { parseExperienceHost, type HostSurface } from './host-routing';
+import { parseExperienceHost } from './host-routing';
 
-<<<<<<< HEAD
 export type SurfaceBrandId = 'terror' | 'pumpkin' | 'experiencebt';
-=======
-export type SurfaceBrandId = 'experiencebt' | 'terror' | 'pumpkin';
->>>>>>> cursor/platform-admin-panels
 
 export type SurfaceBrand = {
   id: SurfaceBrandId;
@@ -46,7 +37,6 @@ export type SurfaceBrand = {
   printTagline: string;
 };
 
-<<<<<<< HEAD
 /** Platform admin (admin.*) — EXPERIENCEBT negro / blanco / plata. */
 const EXPERIENCEBT: SurfaceBrand = {
   id: 'experiencebt',
@@ -59,20 +49,6 @@ const EXPERIENCEBT: SurfaceBrand = {
   description: 'Administración de plataforma ExperienceBT — clientes y operación transversal',
   emailPlaceholder: 'admin@experiencebt.com.mx',
   supportEmail: 'hola@experiencebt.com.mx',
-=======
-/** Platform ops (admin. / admin-preview.) — negro / blanco / plata corporativo. */
-const EXPERIENCEBT: SurfaceBrand = {
-  id: 'experiencebt',
-  name: 'ExperienceBT',
-  wordmark: 'EXPERIENCEBT',
-  adminSubtitle: 'Operaciones de plataforma',
-  boxofficeSubtitle: 'Taquilla',
-  panelTitle: 'ExperienceBT · Admin',
-  boxofficeTitle: 'ExperienceBT · Taquilla',
-  description: 'Panel de operadores — clientes, tenants, hosts y gobierno',
-  emailPlaceholder: 'ops@experiencebt.com.mx',
-  supportEmail: 'ops@experiencebt.com.mx',
->>>>>>> cursor/platform-admin-panels
   footer: '© {year} ExperienceBT',
   dataBrand: 'experiencebt',
   themeColor: '#0a0a0a',
@@ -150,30 +126,16 @@ export function resolveSurfaceBrand(tenantSlug?: string | null): SurfaceBrand {
   return EXPERIENCEBT;
 }
 
-/** Surfaces that show ExperienceBT corporate chrome (not event tenant theme). */
-export function isPlatformAdminSurface(surface: HostSurface): boolean {
-  return surface === 'platform_admin';
-}
-
-/**
- * Resolve brand from a Host / x-forwarded-host value.
- * `admin.` / `admin-preview.` → ExperienceBT; `manager.{slug}.` → tenant brand.
- */
+/** Resolve brand from a Host / x-forwarded-host value. */
 export function resolveSurfaceBrandFromHost(host?: string | null): SurfaceBrand {
   if (!host) {
-    if (process.env.NEXT_PUBLIC_ADMIN_SURFACE === 'platform') return EXPERIENCEBT;
     return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
   }
   const parsed = parseExperienceHost(host);
-<<<<<<< HEAD
   if (parsed.surface === 'corporate' || parsed.surface === 'platform_admin') {
     return EXPERIENCEBT;
   }
-=======
-  if (isPlatformAdminSurface(parsed.surface)) return EXPERIENCEBT;
->>>>>>> cursor/platform-admin-panels
   if (parsed.tenantSlug) return resolveSurfaceBrand(parsed.tenantSlug);
-  if (process.env.NEXT_PUBLIC_ADMIN_SURFACE === 'platform') return EXPERIENCEBT;
   // manager.terror… always has tenantSlug; local / unknown → env default.
   return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
 }
@@ -184,11 +146,8 @@ export function formatBrandFooter(brand: SurfaceBrand, year = new Date().getFull
 
 export {
   EXPERIENCEBT as SURFACE_BRAND_EXPERIENCEBT,
-<<<<<<< HEAD
   /** Alias for platform_admin chrome (same B/N/plata tokens). */
   EXPERIENCEBT as SURFACE_BRAND_PLATFORM,
-=======
->>>>>>> cursor/platform-admin-panels
   TERROR as SURFACE_BRAND_TERROR,
   PUMPKIN as SURFACE_BRAND_PUMPKIN,
 };

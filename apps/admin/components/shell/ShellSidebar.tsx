@@ -3,21 +3,13 @@
 import Link from 'next/link';
 import { memo, useMemo } from 'react';
 import { Tooltip } from '@boletera/ui';
-<<<<<<< HEAD
 import { useAdminSurface } from '@/lib/use-admin-surface';
-=======
-import { useAdminSurface } from '@/lib/admin-surface';
->>>>>>> cursor/platform-admin-panels
 import { useVenues } from '@/lib/queries';
 import { useSurfaceBrand } from '@/lib/surface-brand';
 import { LogoMark, ShellIcon } from './icons';
 import {
   flattenNavItems,
-<<<<<<< HEAD
   isNavGroupActive,
-=======
-  getNavGroups,
->>>>>>> cursor/platform-admin-panels
   isNavItemActive,
   navGroupsForSurface,
   type NavItemDef,
@@ -111,25 +103,14 @@ function ShellSidebarComponent({
   onOpenShortcuts,
 }: ShellSidebarProps) {
   const brand = useSurfaceBrand();
-<<<<<<< HEAD
   const { navSurface, homeHref } = useAdminSurface();
-=======
-  const { mode: surfaceMode } = useAdminSurface();
-  const navGroups = useMemo(() => getNavGroups(surfaceMode), [surfaceMode]);
->>>>>>> cursor/platform-admin-panels
   const { data: venues = [] } = useVenues();
   const navGroups = useMemo(() => navGroupsForSurface(navSurface), [navSurface]);
   const itemsByHref = useMemo(() => {
     const map = new Map<string, NavItemDef>();
-<<<<<<< HEAD
     for (const item of flattenNavItems(navSurface)) map.set(item.href, item);
     return map;
   }, [navSurface]);
-=======
-    for (const item of flattenNavItems(surfaceMode)) map.set(item.href, item);
-    return map;
-  }, [surfaceMode]);
->>>>>>> cursor/platform-admin-panels
 
   const favoriteItems = useMemo(() => {
     return prefs.favorites
