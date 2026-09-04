@@ -178,8 +178,8 @@ export default function AjustesPage() {
         <h2>Impresora térmica</h2>
         <p>
           Rollo Epson 80 mm (ESC/POS). Dos formas: <strong>puente de red</strong> (recomendada) o{' '}
-          <strong>USB serial</strong>. Al imprimir se intenta USB, luego el puente, y al final
-          ventana de texto de respaldo.
+          <strong>USB serial</strong>. En venta/reimpresión: USB → puente → gafete 5×8 Chrome → texto
+          plano.
         </p>
 
         <h3>Puente de red (Epson Ethernet)</h3>

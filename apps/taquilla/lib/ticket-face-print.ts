@@ -189,11 +189,14 @@ html, body {
 }
 .name {
   text-align: center;
-  font-size: 20px;
+  font-size: clamp(14px, 3.6vw, 20px);
   font-weight: 700;
   line-height: 1.2;
   margin-top: 2px;
-  word-wrap: break-word;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-height: 1.35in;
+  overflow: hidden;
 }
 .meta {
   text-align: center;

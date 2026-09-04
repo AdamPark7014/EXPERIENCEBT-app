@@ -2,33 +2,32 @@
 
 - **Último turno:** cursor
 - **Fecha:** 2026-09-04
-- **Rama:** cursor/ticket-print-5x8 (worktree `EXPERIENCEBT-app-ticket-print`)
+- **Rama:** cursor/ticket-print-5x8
 
 ## 3 líneas
-Boleto profesional rediseñado a **5″ ancho × 8″ alto** (retrato). PDF email/download + vista previa/impresión Chrome en taquilla Ajustes. Marca vía `surface-brand.printHeader` (terror B/N/plata); térmica 80 mm intacta.
+Boleto profesional **5″ ancho × 8″ alto** (retrato; "8 de largo × 5 de ancho"). PDF + Chrome print en Ajustes; marca `printHeader` B/N/plata. Térmica 80 mm aparte (también imprime NOMBRE con wrap).
 
 ## Hecho
-- `TicketPdfService`: `@page`/PDFKit size 5×8 in; una cara por boleto; QR grande, nombre prominente, slot/hora, código, wordmark; chrome negro/plata.
-- Callers (`orders.service` / `notification.processor`) pasan tenantSlug, startsAt/endsAt, venue.
-- Taquilla `ticket-face-print.ts`: HTML + `@page size: 5in 8in`; `printReceiptFace5x8`.
-- Ajustes: preview iframe + «Imprimir / PDF 5×8 (Chrome)»; smoke notes en UI.
-- Thermal ESC/POS (`ticket-print.ts`) documentado como path separado (rollo 80 mm).
+- `TicketPdfService`: PDFKit 5×8 in; una cara/boleto; QR + nombre + slot + código + wordmark; sin naranja.
+- Callers pasan tenantSlug / startsAt / endsAt / venue.
+- `ticket-face-print.ts` + Ajustes preview iframe + «Imprimir / PDF 5×8».
+- Thermal: `NOMBRE` + `wrapTicketLines`; reexporta helpers 5×8.
+- `printReceiptFace5x8` en pos/receipt.
 
 ## A medias / falta
-- Botón 5×8 en willcall/buscar (hoy solo Ajustes + API PDF).
-- Smoke real en impresora física 5×8 / Chrome PDF.
-- Merges pendientes en main (nuevo-cliente, personalize, hydrate) — no tocados aquí.
+- Botón 5×8 en willcall/buscar (hoy Ajustes + PDF API).
+- Smoke físico 5×8 / Chrome PDF en terminal real.
 
 ## Siguiente
-1. Smoke: taquilla Ajustes → Imprimir 5×8 → Guardar PDF; buyer `orders/{id}/tickets.pdf`.
+1. Smoke Ajustes → 5×8 → Guardar PDF; `GET …/tickets.pdf`.
 2. Opcional: reimpresión 5×8 desde willcall.
-3. Adam: merges WIP / MP según RELEVO main.
+3. Merge a main cuando Adam lo pida (sin DNS).
 
 ## Smoke (Chrome / taquilla)
-1. Taquilla → Ajustes → vista previa 5×8 (iframe).
-2. «Imprimir / PDF 5×8 (Chrome)» → Destino impresora o Guardar como PDF → tamaño **5 × 8 in**, márgenes ninguno.
-3. PDF correo/API: una página 5×8 por boleto; escanea QR; nombre legible.
-4. Térmica: prueba 80 mm aparte (serial/puente); no usa stock 5×8.
+1. Taquilla → Ajustes → preview 5×8.
+2. Imprimir 5×8 → papel **5×8 in**, márgenes ninguno (o Guardar PDF).
+3. PDF API/correo: 1 página/boleto, QR escaneable.
+4. Térmica 80 mm: prueba aparte (serial/puente).
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; Traefik restart global
