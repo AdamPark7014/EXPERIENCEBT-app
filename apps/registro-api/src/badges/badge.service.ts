@@ -114,7 +114,7 @@ export class BadgeService {
       errorCorrectionLevel: 'M',
       margin: 1,
       width: 280,
-      color: { dark: '#111111', light: '#FFFFFF' },
+      color: { dark: INK, light: '#FFFFFF' },
     });
 
     const color = this.colorForKind(input.kind);
@@ -262,7 +262,12 @@ export class BadgeService {
         .replace(/"/g, '&quot;');
 
     const subtitle = [meta.cargo, meta.empresa].filter(Boolean).join(' · ');
-    const nombre = escape(meta.nombre.trim() || '—');
+    const rawNombre = (meta.nombre.trim() || '—').replace(/\s+/g, ' ');
+    const nombreDisplay =
+      rawNombre.length > 28 ? `${rawNombre.slice(0, 27)}…` : rawNombre;
+    const subtitleDisplay =
+      subtitle && subtitle.length > 42 ? `${subtitle.slice(0, 41)}…` : subtitle;
+    const nombre = escape(nombreDisplay);
     const kind = escape(String(meta.kind).toUpperCase());
     const w = BADGE_PAGE_SIZE[0];
     const h = BADGE_PAGE_SIZE[1];
@@ -277,10 +282,10 @@ export class BadgeService {
   <text x="${w / 2}" y="66" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" letter-spacing="1.2" fill="${PLATA}">${kind}</text>
   <line x1="28" y1="78" x2="${w - 28}" y2="78" stroke="${PLATA}" stroke-width="0.75"/>
   <text x="${w / 2}" y="100" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" fill="${PLATA}">NOMBRE</text>
-  <text x="${w / 2}" y="132" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="${INK}">${nombre.length > 28 ? `${nombre.slice(0, 27)}…` : nombre}</text>
+  <text x="${w / 2}" y="132" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="${INK}">${nombre}</text>
   ${
-    subtitle
-      ? `<text x="${w / 2}" y="168" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="${MUTED}">${escape(subtitle.length > 42 ? `${subtitle.slice(0, 41)}…` : subtitle)}</text>`
+    subtitleDisplay
+      ? `<text x="${w / 2}" y="168" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="${MUTED}">${escape(subtitleDisplay)}</text>`
       : ''
   }
   <image href="${meta.qrDataUrl}" x="${qrX}" y="${qrY}" width="${qr}" height="${qr}"/>
