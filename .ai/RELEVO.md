@@ -6,25 +6,27 @@
 - **Worktree:** EXPERIENCEBT-app-entry-email-integrate
 
 ## 3 líneas
-Integra entry-email-block sobre access-entry-exit-rules: ENTRY (currentlyInside) marca `emailDeliveryBlocked` sticky; EXIT no lo limpia. Resend/edit-resend admin+taquilla gated; `force:true` solo ADMIN/SUPER_ADMIN. Seed demo+terror sincronizan el flag en USED.
+Tip `d55e389` listo para sole merger: ENTRY sticky `emailDeliveryBlocked` + `markEmailDeliveryBlockedAfterEntry`; EXIT no limpia; resend admin/taquilla gated; `force` solo ADMIN/SUPER_ADMIN. Sin merge a main desde este turno.
 
 ## Hecho
-- Base: `cursor/access-entry-exit-rules` + cherry-pick `270a33c` (conflictos resueltos).
-- `admitTicket`: `emailDeliveryBlocked:true` + `markEmailDeliveryBlockedAfterEntry`; EXIT no toca el flag.
-- Admin: resend + updateBuyerEmail gated; force solo ADMIN/SUPER_ADMIN + audit `ORDER_EMAIL_FORCE_RESENT`.
-- Taquilla: `/orders/:id/resend-email` + PATCH buyer-email (resend opcional) — 403 si blocked, sin force de cajero.
-- Seeds: demo `seed.ts` marca USED→blocked; `seed-terror.ts` sync idempotente para USED.
-- Schema+migration email block + presence; prisma client regenerado.
+- Base: `cursor/access-entry-exit-rules` + cherry-pick email-block (conflictos resueltos) → commit `d55e389`.
+- `admitTicket`: ticket flag sticky + `markEmailDeliveryBlockedAfterEntry` (order flag + rotate `ticketsEmailToken`).
+- EXIT: no toca `emailDeliveryBlocked`.
+- Admin resend + updateBuyerEmail gated; force + audit `ORDER_EMAIL_FORCE_RESENT` solo ADMIN/SUPER_ADMIN.
+- Taquilla resend/PATCH buyer-email: 403 si blocked, sin force de cajero.
+- Buyer QR/PDF: 403 si blocked; notification processor respeta `forceOverride`.
+- Seeds demo+terror sincronizan USED→blocked; schema+migration + client regenerado.
+- Verificado en disco: working tree limpio; `main...HEAD` = ahead 1 (tip no en main).
 
 ## A medias
 - Migraciones no aplicadas en DB (Adam: migrate deploy).
-- UI taquilla OrderTicketActions del sibling willcall aún no portada (API ya gated).
-- Merge a main cuando Adam apruebe (junto access-rules / order-resend siblings).
+- UI taquilla OrderTicketActions honesty (badge/disable) del sibling willcall aún no portada (API ya gated).
+- Merge a main: sole merger cuando Adam diga (junto access-rules / order-resend siblings).
 
 ## Siguiente
-1. `prisma migrate deploy` + smoke ENTRY→resend 403→force ADMIN ok→EXIT→sigue blocked→reingreso OK.
-2. Opcional: UI taquilla honesty (badge/disable) desde willcall sibling.
-3. Merge a main cuando Adam diga.
+1. Sole merger: merge `cursor/entry-email-integrate` (no este agente).
+2. `prisma migrate deploy` + smoke ENTRY→resend 403→force ADMIN ok→EXIT→sigue blocked→reingreso OK.
+3. Opcional: UI taquilla honesty desde willcall sibling.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
+apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; `git reset --hard` sin pedido de Adam; merge a main sin pedido
