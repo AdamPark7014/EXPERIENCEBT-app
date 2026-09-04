@@ -45,6 +45,7 @@ export default function GafetesSearchPage() {
   const [needsKey, setNeedsKey] = useState(false);
   const [claveInput, setClaveInput] = useState('');
   const [query, setQuery] = useState('');
+  const [kind, setKind] = useState<'' | 'empresa' | 'estudiante' | 'elisa'>('');
   const [results, setResults] = useState<GafeteSearchHit[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -55,7 +56,7 @@ export default function GafetesSearchPage() {
   const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const runSearch = useCallback(async (q: string, key: string) => {
+  const runSearch = useCallback(async (q: string, key: string, kindFilter: string) => {
     const trimmed = q.trim();
     abortRef.current?.abort();
     if (trimmed.length < SEARCH_MIN_CHARS) {
@@ -71,7 +72,12 @@ export default function GafetesSearchPage() {
     setError(null);
 
     try {
-      const hits = await searchGafetes(trimmed, key, ctrl.signal);
+      const hits = await searchGafetes(
+        trimmed,
+        key,
+        ctrl.signal,
+        kindFilter || undefined,
+      );
       storeOpsKey(key);
       setNeedsKey(false);
       setResults(hits);
@@ -98,10 +104,10 @@ export default function GafetesSearchPage() {
   useEffect(() => {
     const key = readOpsKey();
     const handle = window.setTimeout(() => {
-      void runSearch(query, key);
+      void runSearch(query, key, kind);
     }, SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(handle);
-  }, [query, runSearch]);
+  }, [query, kind, runSearch]);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -132,7 +138,7 @@ export default function GafetesSearchPage() {
     if (!results.length) {
       if (e.key === 'Enter') {
         e.preventDefault();
-        void runSearch(query, readOpsKey());
+        void runSearch(query, readOpsKey(), kind);
       }
       return;
     }
@@ -163,7 +169,7 @@ export default function GafetesSearchPage() {
     e.preventDefault();
     storeOpsKey(claveInput.trim());
     setNeedsKey(false);
-    void runSearch(query, claveInput.trim());
+    void runSearch(query, claveInput.trim(), kind);
   };
 
   return (
@@ -211,7 +217,7 @@ export default function GafetesSearchPage() {
           </button>
         </form>
       ) : (
-        <section className={styles.searchPanel} aria-label="Búsqueda">
+        <section className={styles.searchSticky} aria-label="Búsqueda">
           <label htmlFor={inputId} className={styles.searchLabel}>
             Buscar asistente
           </label>
@@ -227,6 +233,7 @@ export default function GafetesSearchPage() {
               placeholder="Nombre, email, teléfono, empresa, folio…"
               autoComplete="off"
               spellCheck={false}
+              enterKeyHint="search"
               role="combobox"
               aria-expanded={results.length > 0}
               aria-controls={LISTBOX_ID}
@@ -242,6 +249,28 @@ export default function GafetesSearchPage() {
                 …
               </span>
             ) : null}
+          </div>
+          <div className={styles.kindRow} role="group" aria-label="Tipo">
+            {(
+              [
+                { value: '', label: 'Todos' },
+                { value: 'empresa', label: 'Empresarios' },
+                { value: 'estudiante', label: 'Alumnos' },
+                { value: 'elisa', label: 'Elisa' },
+              ] as const
+            ).map((chip) => (
+              <button
+                key={chip.value || 'all'}
+                type="button"
+                className={`${styles.kindChip} ${
+                  kind === chip.value ? styles.kindChipActive : ''
+                }`}
+                onClick={() => setKind(chip.value)}
+                aria-pressed={kind === chip.value}
+              >
+                {chip.label}
+              </button>
+            ))}
           </div>
           <p className={styles.hint}>
             ↑↓ navegar · Enter imprimir · Esc limpiar · debounce{' '}

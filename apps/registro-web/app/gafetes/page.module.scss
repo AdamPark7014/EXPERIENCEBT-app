@@ -473,6 +473,9 @@
 }
 
 .boletoBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 2.4rem;
   margin-right: 0.15rem;
   padding: 0.4rem 0.75rem;
@@ -482,6 +485,7 @@
   color: var(--ops-silver);
   font-weight: 650;
   font-size: 0.8rem;
+  text-decoration: none;
   cursor: pointer;
 
   &:hover {
