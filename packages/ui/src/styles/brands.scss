@@ -7,6 +7,8 @@
 // | data-brand      | Uso                         | Acento         | Fondos         |
 // |-----------------|-----------------------------|----------------|----------------|
 // | experiencebt    | Plataforma / corporativo    | plata #c0c0c0  | negro / blanco |
+// | platform        | Alias admin.* (compat)      | plata #c0c0c0  | negro / blanco |
+// | demo            | FICTI organizer demo        | plata #c0c0c0  | negro / blanco |
 // | terror          | Casa del Terror (evento)    | plata #c0c0c0  | negro / blanco |
 // | pumpkin         | Pumpkin Zone (legacy)       | naranja #ff6a13| cream / soot   |
 //
@@ -17,7 +19,7 @@
 //
 // App-local aliases (--accent, --bg, --ink, --paper, --warn) stay in each
 // app's globals so light admin and dark POS/storefront can diverge. Group
-// those selectors as `html[data-brand='terror'], html[data-brand='experiencebt']`.
+// those selectors as `html[data-brand='terror'], html[data-brand='experiencebt'], html[data-brand='demo']`.
 //
 // Pumpkin remains opt-in via data-brand=pumpkin (or :root fallbacks in apps).
 // =============================================================================
@@ -171,6 +173,8 @@
 }
 
 html[data-brand='experiencebt'],
+html[data-brand='platform'],
+html[data-brand='demo'],
 html[data-brand='terror'] {
   @include brand-silver-bl-light;
   @include brand-silver-shell;
@@ -178,6 +182,8 @@ html[data-brand='terror'] {
 }
 
 html[data-brand='experiencebt'][data-theme='dark'],
+html[data-brand='platform'][data-theme='dark'],
+html[data-brand='demo'][data-theme='dark'],
 html[data-brand='terror'][data-theme='dark'] {
   @include brand-silver-bl-dark;
   @include brand-silver-shell-dark;
@@ -190,6 +196,8 @@ html[data-brand='pumpkin'] {
 }
 
 html[data-brand='experiencebt'] :focus-visible,
+html[data-brand='platform'] :focus-visible,
+html[data-brand='demo'] :focus-visible,
 html[data-brand='terror'] :focus-visible {
   outline-color: var(--bl-focus-ring, #a1a1aa);
 }
