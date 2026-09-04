@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Badge,
   Button,
@@ -21,6 +22,7 @@ import {
 } from '@/lib/queries/access-zones';
 import { useVenues } from '@/lib/queries/venues';
 import { useSession } from '@/lib/use-session';
+import { isAccessOpsRole } from '@/components/shell/nav-config';
 import styles from './access-zones.module.scss';
 
 type ZoneForm = {
@@ -53,8 +55,9 @@ function toForm(zone: AccessZoneRow | null): ZoneForm {
 
 export default function AccessZonesPage() {
   const toast = useToast();
-  const { can } = useSession();
-  const canManage = can('venue:manage');
+  const router = useRouter();
+  const { can, role, status } = useSession();
+  const canManage = can('access:manage');
   const venuesQuery = useVenues();
   const venues = venuesQuery.data ?? [];
 
@@ -62,6 +65,12 @@ export default function AccessZonesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ZoneForm>(EMPTY_FORM);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (status !== 'authenticated') return;
+    if (isAccessOpsRole(role) || canManage) return;
+    router.replace('/access/reports?notice=access-ops-internal');
+  }, [canManage, role, router, status]);
 
   useEffect(() => {
     if (!venueId && venues[0]) setVenueId(venues[0].id);
@@ -151,8 +160,9 @@ export default function AccessZonesPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Recinto"
+        eyebrow="Operación de acceso · personal interno"
         title="Zonas de acceso"
+        description="Alta y aforo de zonas. Solo personal interno — el promotor usa Informes de acceso."
         description="Define zonas por venue, aforo y etiquetas de puertas/gates para el escáner."
         actions={
           <Link href="/scanner" className={styles.scannerLink}>

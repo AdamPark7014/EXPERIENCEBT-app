@@ -54,6 +54,34 @@ describe('RolesGuard', () => {
     });
   });
 
+  describe('zone mutations (roles + access:manage)', () => {
+    const operateRoles = ['ADMIN', 'SUPER_ADMIN'];
+
+    beforeEach(() => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key: unknown) => {
+        if (key === ROLES_KEY) return operateRoles;
+        if (key === PERMISSIONS_KEY) return ['access:manage'];
+        return undefined;
+      });
+    });
+
+    it.each(['ADMIN', 'SUPER_ADMIN'])('allows %s', (role) => {
+      expect(guard.canActivate(mockContext(role))).toBe(true);
+    });
+
+    it('denies PROMOTER (has venue:manage but not access:manage)', () => {
+      expect(guard.canActivate(mockContext('PROMOTER'))).toBe(false);
+    });
+
+    it('denies VENUE_MANAGER (venue:manage alone is not zone CONTROL)', () => {
+      expect(guard.canActivate(mockContext('VENUE_MANAGER'))).toBe(false);
+    });
+
+    it('denies SCANNER (scan-only, no zone CRUD)', () => {
+      expect(guard.canActivate(mockContext('SCANNER'))).toBe(false);
+    });
+  });
+
   describe('roles-only hierarchy (unchanged elsewhere)', () => {
     beforeEach(() => {
       jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key: unknown) => {

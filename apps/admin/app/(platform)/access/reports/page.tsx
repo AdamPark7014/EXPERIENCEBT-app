@@ -42,13 +42,14 @@ export default function AccessReportsPage() {
     to: iso.to,
   });
   const data = access.data;
+  const hasScans = Boolean(data && (data.ticketsCheckedIn > 0 || data.ticketsSold > 0));
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: '42rem' }}>
       <PageHeader
         eyebrow="Informes de acceso"
         title="Reportes de acceso"
-        description="Entradas, salidas y presencia. Solo consulta — la puerta la opera el personal interno."
+        description="Check-ins, no-shows y tráfico por punto. Solo consulta — la puerta la opera el personal interno."
         breadcrumbs={[
           { label: 'Inicio', href: '/dashboard' },
           { label: 'Informes de acceso' },
@@ -85,29 +86,31 @@ export default function AccessReportsPage() {
           }}
         >
           <div>
-            <dt style={{ opacity: 0.7, fontSize: '0.85rem' }}>Entradas</dt>
-            <dd style={{ margin: 0, fontSize: '1.75rem', fontWeight: 600 }}>{data.entries}</dd>
-          </div>
-          <div>
-            <dt style={{ opacity: 0.7, fontSize: '0.85rem' }}>Salidas</dt>
-            <dd style={{ margin: 0, fontSize: '1.75rem', fontWeight: 600 }}>{data.exits}</dd>
-          </div>
-          <div>
-            <dt style={{ opacity: 0.7, fontSize: '0.85rem' }}>Dentro ahora</dt>
-            <dd style={{ margin: 0, fontSize: '1.75rem', fontWeight: 600 }}>
-              {data.currentlyInside}
-            </dd>
-          </div>
-          <div>
             <dt style={{ opacity: 0.7, fontSize: '0.85rem' }}>Check-ins</dt>
             <dd style={{ margin: 0, fontSize: '1.75rem', fontWeight: 600 }}>
               {data.ticketsCheckedIn}
             </dd>
           </div>
+          <div>
+            <dt style={{ opacity: 0.7, fontSize: '0.85rem' }}>Vendidos</dt>
+            <dd style={{ margin: 0, fontSize: '1.75rem', fontWeight: 600 }}>{data.ticketsSold}</dd>
+          </div>
+          <div>
+            <dt style={{ opacity: 0.7, fontSize: '0.85rem' }}>No-show</dt>
+            <dd style={{ margin: 0, fontSize: '1.75rem', fontWeight: 600 }}>
+              {data.ticketsNoShow}
+            </dd>
+          </div>
+          <div>
+            <dt style={{ opacity: 0.7, fontSize: '0.85rem' }}>Tasa no-show</dt>
+            <dd style={{ margin: 0, fontSize: '1.75rem', fontWeight: 600 }}>
+              {Math.round(data.noShowRate * 100)}%
+            </dd>
+          </div>
         </dl>
       ) : null}
 
-      {!access.isLoading && !access.isError && !data ? (
+      {!access.isLoading && !access.isError && !hasScans ? (
         <EmptyState
           title="Sin datos de acceso en el periodo"
           description="Cuando haya escaneos verás los KPIs aquí. Los reportes de ventas siguen en Ventas → Reportes."

@@ -6,6 +6,7 @@ export const Permissions = (...permissions: Permission[]) =>
   SetMetadata(PERMISSIONS_KEY, permissions);
 
 export type Permission =
+  | 'access:manage'
   | 'analytics:read'
   | 'audit:read'
   | 'data:export'
