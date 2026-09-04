@@ -5,11 +5,27 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { OrgType, Prisma, type PayoutStatus } from '@prisma/client';
+import {
+  Currency,
+  EventCategory,
+  EventSeriesKind,
+  EventSeriesStatus,
+  EventStatus,
+  OrgType,
+  PosTerminalStatus,
+  Prisma,
+  UserRole,
+  type PayoutStatus,
+} from '@prisma/client';
+import * as bcrypt from 'bcrypt';
+import { createHash, randomBytes } from 'crypto';
 import {
   DEFAULT_CLIENT_BRAND,
+  DEFAULT_PLATFORM_EVENT_ROOT,
+  buildClientOpsKit,
   eventHostnames,
   getEventTemplate,
+  surfaceBrandFromTheme,
 } from '@boletera/shared';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
@@ -27,40 +43,36 @@ import type {
   RefundOrderDto,
   SuggestLayoutDto,
   UpdateBrandingDto,
+  UpdatePlatformClientDto,
 } from './dto/admin.dto';
 
 /** Public event root for new platform clients (storefront / taquilla / manager). */
-const PLATFORM_EVENT_ROOT = 'experiencebt.com.mx';
+const PLATFORM_EVENT_ROOT =
+  process.env.PLATFORM_EVENT_ROOT?.trim().toLowerCase() || DEFAULT_PLATFORM_EVENT_ROOT;
 
-const THEME_SELECT = {
-  id: true,
-  organizationId: true,
-  primaryColor: true,
-  secondaryColor: true,
-  accentColor: true,
-  logoUrl: true,
-  faviconUrl: true,
-  wordmarkLogoUrl: true,
-  displayName: true,
-  wordmark: true,
-  supportEmail: true,
-  panelTitle: true,
-  boxofficeTitle: true,
-  adminSubtitle: true,
-  boxofficeSubtitle: true,
-  description: true,
-  emailPlaceholder: true,
-  footerTemplate: true,
-  dataBrand: true,
-  themeColor: true,
-  printHeader: true,
-  printTagline: true,
-  heroMode: true,
-  eventTemplate: true,
-  featureFlags: true,
-  subdomain: true,
-  customDomain: true,
-} satisfies Prisma.TenantThemeSelect;
+const HETZNER_IP_HINT = process.env.HETZNER_TRAEFIK_IP?.trim() || '5.78.215.109';
+
+const BCRYPT_ROUNDS = 12;
+
+/** Platform / infra hostnames that must never become a tenant slug. */
+const RESERVED_SLUGS = new Set([
+  'admin',
+  'www',
+  'demo',
+  'panel',
+  'corporate',
+  'api',
+  'app',
+  'taquilla',
+  'manager',
+  'mail',
+  'ftp',
+  'static',
+  'cdn',
+  'preview',
+  'admin-preview',
+  'localhost',
+]);
 
 const EVENT_LIST_SELECT = {
   id: true,
@@ -201,6 +213,36 @@ const ORDER_DETAIL_SELECT = {
   },
 } satisfies Prisma.OrderSelect;
 
+const THEME_SELECT = {
+  id: true,
+  organizationId: true,
+  primaryColor: true,
+  secondaryColor: true,
+  accentColor: true,
+  logoUrl: true,
+  faviconUrl: true,
+  wordmarkLogoUrl: true,
+  displayName: true,
+  wordmark: true,
+  supportEmail: true,
+  panelTitle: true,
+  boxofficeTitle: true,
+  adminSubtitle: true,
+  boxofficeSubtitle: true,
+  description: true,
+  emailPlaceholder: true,
+  footerTemplate: true,
+  dataBrand: true,
+  themeColor: true,
+  printHeader: true,
+  printTagline: true,
+  heroMode: true,
+  eventTemplate: true,
+  featureFlags: true,
+  subdomain: true,
+  customDomain: true,
+} satisfies Prisma.TenantThemeSelect;
+
 const PLATFORM_ORG_SELECT = {
   id: true,
   name: true,
@@ -209,6 +251,7 @@ const PLATFORM_ORG_SELECT = {
   country: true,
   type: true,
   verified: true,
+  logoUrl: true,
   createdAt: true,
   tenantTheme: { select: THEME_SELECT },
 } satisfies Prisma.OrganizationSelect;
@@ -501,9 +544,9 @@ export class AdminService {
       where: { organizationId },
       create: {
         organizationId,
-        primaryColor: data.primaryColor ?? DEFAULT_CLIENT_BRAND.primaryColor,
-        secondaryColor: data.secondaryColor ?? DEFAULT_CLIENT_BRAND.secondaryColor,
-        accentColor: data.accentColor ?? DEFAULT_CLIENT_BRAND.accentColor,
+        primaryColor: patch.primaryColor ?? DEFAULT_CLIENT_BRAND.primaryColor,
+        secondaryColor: patch.secondaryColor ?? DEFAULT_CLIENT_BRAND.secondaryColor,
+        accentColor: patch.accentColor ?? DEFAULT_CLIENT_BRAND.accentColor,
         ...patch,
       },
       update: patch,
@@ -516,7 +559,7 @@ export class AdminService {
       entityId: theme.id,
       organizationId,
       userId: this.tenant.current().userId,
-      metadata: patch as Prisma.InputJsonValue,
+      metadata: { ...patch },
     });
 
     return theme;
@@ -900,45 +943,158 @@ export class AdminService {
 
   /**
    * Platform operators: orgs that already have a TenantTheme (event hosts).
-   * SUPER_ADMIN / ADMIN only — gated at the controller.
+   * SUPER_ADMIN only — gated at the controller.
    */
   async listPlatformClients() {
+    const root = PLATFORM_EVENT_ROOT;
     const rows = await this.prisma.organization.findMany({
       where: { tenantTheme: { isNot: null } },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: PLATFORM_ORG_SELECT,
     });
 
-    return rows.map((organization) => {
-      const slug = organization.tenantTheme?.subdomain ?? organization.slug;
-      return {
-        organization,
-        hosts: eventHostnames(slug, PLATFORM_EVENT_ROOT),
-      };
+    return rows.map((organization) => this.toPlatformClientRow(organization, root));
+  }
+
+  async getPlatformClient(orgId: string) {
+    const organization = await this.prisma.organization.findUnique({
+      where: { id: orgId },
+      select: PLATFORM_ORG_SELECT,
     });
+    if (!organization?.tenantTheme) {
+      throw new NotFoundException('Platform client not found');
+    }
+    return this.toPlatformClientRow(organization);
+  }
+
+  async updatePlatformClient(orgId: string, data: UpdatePlatformClientDto) {
+    const existing = await this.prisma.organization.findUnique({
+      where: { id: orgId },
+      select: { id: true, name: true, email: true, tenantTheme: { select: { id: true } } },
+    });
+    if (!existing?.tenantTheme) {
+      throw new NotFoundException('Platform client not found');
+    }
+
+    const orgPatch: Prisma.OrganizationUpdateInput = {};
+    if (data.name !== undefined) orgPatch.name = data.name.trim();
+    if (data.email !== undefined) orgPatch.email = data.email.trim().toLowerCase();
+    if (data.country !== undefined) orgPatch.country = data.country.trim().toUpperCase();
+    if (data.logoUrl !== undefined) orgPatch.logoUrl = data.logoUrl;
+
+    const themePatch = this.themeFieldsFromDto(data);
+    if (Object.keys(orgPatch).length === 0 && Object.keys(themePatch).length === 0) {
+      throw new BadRequestException('No updatable fields provided');
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      if (Object.keys(orgPatch).length > 0) {
+        await tx.organization.update({ where: { id: orgId }, data: orgPatch });
+      }
+      if (Object.keys(themePatch).length > 0) {
+        await tx.tenantTheme.update({
+          where: { organizationId: orgId },
+          data: themePatch,
+        });
+      }
+    });
+
+    await this.audit.log({
+      action: 'PLATFORM_CLIENT_UPDATED',
+      entityType: 'Organization',
+      entityId: orgId,
+      organizationId: orgId,
+      userId: this.tenant.current().userId,
+      metadata: {
+        org: { ...orgPatch } as Record<string, unknown>,
+        theme: { ...themePatch },
+      },
+    });
+
+    return this.getPlatformClient(orgId);
   }
 
   /**
-   * Create a PROMOTER organization + TenantTheme for a new event client.
+   * Delete a bootstrap client that has no events and no orders.
+   * Cascades TenantTheme; org users are detached (SetNull).
+   */
+  async deletePlatformClient(orgId: string) {
+    const organization = await this.prisma.organization.findUnique({
+      where: { id: orgId },
+      select: {
+        id: true,
+        slug: true,
+        tenantTheme: { select: { id: true } },
+        _count: { select: { events: true, orders: true } },
+      },
+    });
+    if (!organization?.tenantTheme) {
+      throw new NotFoundException('Platform client not found');
+    }
+    if (organization._count.events > 0 || organization._count.orders > 0) {
+      throw new BadRequestException(
+        'Cannot delete client with events or orders; archive manually instead',
+      );
+    }
+
+    await this.prisma.organization.delete({ where: { id: orgId } });
+
+    await this.audit.log({
+      action: 'PLATFORM_CLIENT_DELETED',
+      entityType: 'Organization',
+      entityId: orgId,
+      organizationId: orgId,
+      userId: this.tenant.current().userId,
+      metadata: { slug: organization.slug },
+    });
+
+    return { ok: true as const, id: orgId };
+  }
+
+  /**
+   * Create a PROMOTER organization + TenantTheme (+ optional users/shell/slots).
    *
-   * Does **not** write Traefik dynamic config — ops must add DNS A records
-   * for the three hosts to Hetzner (HTTP-01 certs follow after Traefik labels).
+   * Does **not** write Traefik dynamic config or touch DNS — returns a provisioning
+   * report (hosts .com.mx, DNS/Traefik next steps, CORS note) for Adam to apply by hand.
    */
   async createPlatformClient(data: CreatePlatformClientDto) {
     const slug = data.slug.trim().toLowerCase();
-    const customDomain = `${slug}.${PLATFORM_EVENT_ROOT}`;
+    const root = (data.rootDomain?.trim().toLowerCase() || PLATFORM_EVENT_ROOT).replace(
+      /^\.+|\.+$/g,
+      '',
+    );
+    if (RESERVED_SLUGS.has(slug)) {
+      throw new BadRequestException(`Slug "${slug}" is reserved for platform infrastructure`);
+    }
+    if (!root.includes('.')) {
+      throw new BadRequestException(
+        'rootDomain must be a public DNS zone (e.g. experiencebt.com.mx)',
+      );
+    }
+
+    const customDomain = `${slug}.${root}`;
     const country = (data.country ?? 'MX').trim().toUpperCase();
-    const template = data.eventTemplate ? getEventTemplate(data.eventTemplate) : null;
-    const primaryColor =
-      data.primaryColor ?? DEFAULT_CLIENT_BRAND.primaryColor;
-    const secondaryColor =
-      data.secondaryColor ?? DEFAULT_CLIENT_BRAND.secondaryColor;
+    const primaryColor = data.primaryColor ?? DEFAULT_CLIENT_BRAND.primaryColor;
+    const secondaryColor = data.secondaryColor ?? DEFAULT_CLIENT_BRAND.secondaryColor;
     const accentColor = data.accentColor ?? DEFAULT_CLIENT_BRAND.accentColor;
-    const wordmark = (data.wordmark?.trim() || data.name.trim()).toUpperCase();
-    const supportEmail = (
-      data.supportEmail?.trim() ||
-      data.email.trim()
-    ).toLowerCase();
+    const template = data.eventTemplate ? getEventTemplate(data.eventTemplate) : null;
+    const displayName = data.displayName?.trim() || data.name.trim();
+    const wordmark = (data.wordmark?.trim() || displayName).toUpperCase();
+    const supportEmail = (data.supportEmail ?? data.email).trim().toLowerCase();
+    const logoUrl = data.logoUrl?.trim() || null;
+    const createShell = data.createEventShell !== false;
+    const createVenue = data.createVenue !== false || createShell;
+    const wantCashiers =
+      data.createCashierStubs === true ||
+      (data.createCashierStubs !== false && Boolean(data.invite?.email));
+    const slotCount = data.slotStubs?.count ?? 0;
+    if (slotCount > 0 && !createShell) {
+      throw new BadRequestException('slotStubs requires createEventShell=true');
+    }
+    const featureFlags =
+      data.featureFlags !== undefined
+        ? (data.featureFlags as Prisma.InputJsonValue)
+        : undefined;
 
     const existingOrg = await this.prisma.organization.findUnique({
       where: { slug },
@@ -958,100 +1114,568 @@ export class AdminService {
       throw new ConflictException('Subdomain or custom domain already in use');
     }
 
-    const organization = await this.prisma.organization.create({
-      data: {
-        name: data.name.trim(),
-        slug,
-        email: data.email.trim().toLowerCase(),
-        country,
-        type: OrgType.PROMOTER,
-        tenantTheme: {
-          create: {
-            subdomain: slug,
-            customDomain,
-            primaryColor,
-            secondaryColor,
-            accentColor,
-            wordmark,
-            supportEmail,
-            displayName: data.name.trim(),
-            adminSubtitle:
-              data.adminSubtitle?.trim() ||
-              template?.adminSubtitle ||
-              'Panel del organizador',
-            boxofficeSubtitle: template?.boxofficeSubtitle || 'Taquilla',
-            description: template?.eventDescription || undefined,
-            dataBrand: template?.dataBrand || slug,
-            themeColor: primaryColor,
-            heroMode: data.heroMode || template?.heroMode || 'dark',
-            eventTemplate: data.eventTemplate || template?.id || undefined,
-            logoUrl: data.logoUrl,
-            printHeader: wordmark,
-            printTagline: data.name.trim().toUpperCase(),
-            footerTemplate: `© {year} ${data.name.trim()} · ExperienceBT`,
+    type PlannedUser = {
+      email: string;
+      firstName: string;
+      lastName: string;
+      role: UserRole;
+      kind: 'owner' | 'cashier';
+    };
+
+    const plannedUsers: PlannedUser[] = [];
+    if (data.invite?.email) {
+      plannedUsers.push({
+        email: data.invite.email.trim().toLowerCase(),
+        firstName: data.invite.firstName?.trim() || 'Admin',
+        lastName: data.invite.lastName?.trim() || 'Organizador',
+        role: UserRole.PROMOTER,
+        kind: 'owner',
+      });
+    }
+
+    if (wantCashiers) {
+      const cashierSpecs =
+        data.cashiers && data.cashiers.length > 0
+          ? data.cashiers
+          : [
+              {
+                email: `taquilla@${slug}.${root}`,
+                firstName: 'Taquilla',
+                lastName: data.name.trim().slice(0, 40) || 'Cajero',
+              },
+            ];
+      for (const spec of cashierSpecs) {
+        plannedUsers.push({
+          email: spec.email.trim().toLowerCase(),
+          firstName: spec.firstName?.trim() || 'Taquilla',
+          lastName: spec.lastName?.trim() || 'Cajero',
+          role: UserRole.TAQUILLA,
+          kind: 'cashier',
+        });
+      }
+    }
+
+    const emails = plannedUsers.map((u) => u.email);
+    if (new Set(emails).size !== emails.length) {
+      throw new BadRequestException('Duplicate emails in invite/cashiers');
+    }
+    if (emails.length > 0) {
+      const existingUsers = await this.prisma.user.findMany({
+        where: { email: { in: emails } },
+        select: { email: true },
+      });
+      if (existingUsers.length > 0) {
+        throw new ConflictException(
+          `Email already registered: ${existingUsers.map((u) => u.email).join(', ')}`,
+        );
+      }
+    }
+
+    const venueSlug = `${slug}-venue`;
+    const seriesSlug = `${slug}-temporada`;
+    if (createVenue) {
+      const venueClash = await this.prisma.venue.findUnique({
+        where: { slug: venueSlug },
+        select: { id: true },
+      });
+      if (venueClash) {
+        throw new ConflictException(`Venue slug ${venueSlug} already exists`);
+      }
+    }
+    if (createShell) {
+      const seriesClash = await this.prisma.eventSeries.findUnique({
+        where: { slug: seriesSlug },
+        select: { id: true },
+      });
+      if (seriesClash) {
+        throw new ConflictException(`EventSeries slug ${seriesSlug} already exists`);
+      }
+    }
+
+    const capacity = data.slotStubs?.capacity ?? 32;
+    const basePrice = data.slotStubs?.basePrice ?? 180;
+    const durationMinutes = data.slotStubs?.durationMinutes ?? 45;
+    const timezone = 'America/Mexico_City';
+
+    type UserProvision = {
+      userId: string;
+      email: string;
+      role: UserRole;
+      kind: 'owner' | 'cashier';
+      tempPassword: string;
+      mustChangePassword: true;
+      resetToken: string;
+      resetPath: string;
+      expiresAt: string;
+      note: string;
+    };
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const organization = await tx.organization.create({
+        data: {
+          name: data.name.trim(),
+          slug,
+          email: data.email.trim().toLowerCase(),
+          country,
+          type: OrgType.PROMOTER,
+          timezone,
+          currency: Currency.MXN,
+          logoUrl,
+          tenantTheme: {
+            create: {
+              subdomain: slug,
+              customDomain,
+              primaryColor,
+              secondaryColor,
+              accentColor,
+              logoUrl,
+              wordmarkLogoUrl: data.wordmarkLogoUrl?.trim() || null,
+              displayName,
+              wordmark,
+              supportEmail,
+              panelTitle: data.panelTitle?.trim() || null,
+              boxofficeTitle: data.boxofficeTitle?.trim() || null,
+              adminSubtitle: data.adminSubtitle?.trim() || null,
+              boxofficeSubtitle: data.boxofficeSubtitle?.trim() || null,
+              description: data.description?.trim() || null,
+              emailPlaceholder: data.emailPlaceholder?.trim() || null,
+              footerTemplate: data.footerTemplate?.trim() || null,
+              dataBrand: data.dataBrand?.trim().toLowerCase() || slug,
+              themeColor: data.themeColor?.trim() || accentColor,
+              printHeader: data.printHeader?.trim() || wordmark,
+              printTagline: data.printTagline?.trim() || displayName.toUpperCase(),
+              heroMode: data.heroMode || template?.heroMode || 'dark',
+              eventTemplate: data.eventTemplate || template?.id || undefined,
+              ...(featureFlags !== undefined ? { featureFlags } : {}),
+            },
           },
         },
-      },
-      select: PLATFORM_ORG_SELECT,
+        select: PLATFORM_ORG_SELECT,
+      });
+
+      const hostsPreview = eventHostnames(slug, root);
+      const users: UserProvision[] = [];
+
+      for (const planned of plannedUsers) {
+        const tempPassword = randomBytes(12).toString('base64url');
+        const resetToken = randomBytes(32).toString('hex');
+        const passwordHash = await bcrypt.hash(tempPassword, BCRYPT_ROUNDS);
+        const resetHash = createHash('sha256').update(resetToken).digest('hex');
+        const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+        const user = await tx.user.create({
+          data: {
+            email: planned.email,
+            firstName: planned.firstName,
+            lastName: planned.lastName,
+            role: planned.role,
+            organizationId: organization.id,
+            password: passwordHash,
+            provider: 'email',
+            active: true,
+            emailVerified: false,
+            passwordResetToken: resetHash,
+            passwordResetAt: expiresAt,
+          },
+          select: { id: true, email: true, role: true, passwordResetAt: true },
+        });
+
+        users.push({
+          userId: user.id,
+          email: user.email,
+          role: user.role,
+          kind: planned.kind,
+          tempPassword,
+          mustChangePassword: true,
+          resetToken,
+          resetPath: `/login/reset?token=${resetToken}&email=${encodeURIComponent(user.email)}`,
+          expiresAt: (user.passwordResetAt ?? expiresAt).toISOString(),
+          note:
+            planned.kind === 'owner'
+              ? `Owner PROMOTER. Temp password shown once. Force reset via token (7d) when https://${hostsPreview.manager} is live. No email sent.`
+              : `Cashier TAQUILLA stub. Temp password shown once. Change on first use / reset path. Host: https://${hostsPreview.boxoffice}`,
+        });
+      }
+
+      const owner = users.find((u) => u.kind === 'owner') ?? null;
+      const cashiers = users.filter((u) => u.kind === 'cashier');
+
+      const invite = owner
+        ? {
+            userId: owner.userId,
+            email: owner.email,
+            role: owner.role,
+            tempPassword: owner.tempPassword,
+            mustChangePassword: true as const,
+            resetToken: owner.resetToken,
+            resetPath: owner.resetPath,
+            expiresAt: owner.expiresAt,
+            note: owner.note,
+          }
+        : null;
+
+      let venueOut: { id: string; slug: string } | null = null;
+      if (createVenue) {
+        venueOut = await tx.venue.create({
+          data: {
+            organizationId: organization.id,
+            name: `${data.name.trim()} · Venue`,
+            slug: venueSlug,
+            address: 'Por definir',
+            city: 'Por definir',
+            state: 'Por definir',
+            country,
+            timezone,
+            totalCapacity: capacity,
+            generalSeats: capacity,
+            email: supportEmail,
+          },
+          select: { id: true, slug: true },
+        });
+      }
+
+      let eventShell: {
+        venueId: string;
+        venueSlug: string;
+        seriesId: string;
+        seriesSlug: string;
+      } | null = null;
+
+      let seriesId: string | null = null;
+      if (createShell && venueOut) {
+        const series = await tx.eventSeries.create({
+          data: {
+            organizationId: organization.id,
+            venueId: venueOut.id,
+            name: `${data.name.trim()} · Temporada`,
+            slug: seriesSlug,
+            description:
+              'Shell creado por alta de plataforma. Completar fechas/cupos en manager o correr seed template.',
+            kind: EventSeriesKind.FESTIVAL,
+            status: EventSeriesStatus.DRAFT,
+            category: EventCategory.OTHER,
+            timezone,
+            template: {
+              totalCapacity: capacity,
+              basePrice,
+              zone: 'General',
+              holdExpiration: 600,
+              durationMinutes,
+            } as Prisma.InputJsonValue,
+            recurrence:
+              slotCount > 0
+                ? ({
+                    frequency: 'DAILY',
+                    startLocal: data.slotStubs?.startLocal ?? '2026-10-10T19:00',
+                    timezone,
+                    count: slotCount,
+                    durationMinutes,
+                  } as Prisma.InputJsonValue)
+                : undefined,
+          },
+          select: { id: true, slug: true },
+        });
+        seriesId = series.id;
+        eventShell = {
+          venueId: venueOut.id,
+          venueSlug: venueOut.slug,
+          seriesId: series.id,
+          seriesSlug: series.slug,
+        };
+      }
+
+      const slotStubs: Array<{
+        eventId: string;
+        slug: string;
+        startsAt: string;
+        capacity: number;
+        basePrice: number;
+      }> = [];
+
+      if (slotCount > 0 && venueOut && seriesId) {
+        const startLocal = data.slotStubs?.startLocal ?? '2026-10-10T19:00';
+        let cursor = new Date(`${startLocal}:00-06:00`);
+        if (Number.isNaN(cursor.getTime())) {
+          throw new BadRequestException('slotStubs.startLocal is invalid');
+        }
+
+        for (let i = 0; i < slotCount; i += 1) {
+          const startsAt = new Date(cursor.getTime());
+          const endsAt = new Date(startsAt.getTime() + durationMinutes * 60 * 1000);
+          const eventSlug = `${slug}-slot-${String(i + 1).padStart(2, '0')}`;
+
+          const event = await tx.event.create({
+            data: {
+              slug: eventSlug,
+              organizationId: organization.id,
+              venueId: venueOut.id,
+              seriesId,
+              seriesOrder: i + 1,
+              title: `${data.name.trim()} · Slot ${i + 1}`,
+              description: 'Draft slot stub from platform alta. No tickets minted.',
+              category: EventCategory.OTHER,
+              startsAt,
+              endsAt,
+              doorsAt: startsAt,
+              durationMinutes,
+              timezone,
+              status: EventStatus.DRAFT,
+              totalCapacity: capacity,
+              minPrice: basePrice,
+              maxPrice: basePrice,
+              currency: Currency.MXN,
+              holdExpiration: 600,
+              allowResale: false,
+              transferAllowed: false,
+              refundable: false,
+            },
+            select: { id: true, slug: true, startsAt: true },
+          });
+
+          await tx.offer.create({
+            data: {
+              eventId: event.id,
+              name: 'General',
+              zone: 'General',
+              basePrice,
+              fees: 0,
+              currency: Currency.MXN,
+              totalQuantity: capacity,
+              remainingQuantity: capacity,
+              minPerOrder: 1,
+              maxPerOrder: 10,
+              startDate: startsAt,
+              endDate: endsAt,
+              isAvailable: false,
+            },
+          });
+
+          slotStubs.push({
+            eventId: event.id,
+            slug: event.slug,
+            startsAt: event.startsAt.toISOString(),
+            capacity,
+            basePrice,
+          });
+
+          cursor = new Date(cursor.getTime() + 60 * 60 * 1000);
+        }
+      }
+
+      const terminals: Array<{ id: string; name: string }> = [];
+      if (cashiers.length > 0 && venueOut) {
+        for (const name of ['Taquilla 1', 'Taquilla móvil']) {
+          const terminal = await tx.posTerminal.create({
+            data: {
+              organizationId: organization.id,
+              name,
+              locationName: venueOut.slug,
+              status: PosTerminalStatus.READY,
+            },
+            select: { id: true, name: true },
+          });
+          terminals.push(terminal);
+        }
+      }
+
+      return {
+        organization,
+        invite,
+        users,
+        cashiers,
+        venue: venueOut,
+        eventShell,
+        slotStubs,
+        terminals,
+      };
     });
 
-    const hosts = eventHostnames(slug, PLATFORM_EVENT_ROOT);
+    const opsKit = buildClientOpsKit({
+      slug,
+      root,
+      organizationName: result.organization.name,
+      hetznerIpHint: HETZNER_IP_HINT,
+    });
+
+    const brand = this.brandFromOrgTheme(result.organization);
+
+    const seedTemplate = {
+      reference: 'packages/database/scripts/seed-terror.ts',
+      note:
+        'seed-terror is hardcoded for Casa del Terror. For other tenants prefer slotStubs here ' +
+        'or EventSeries scheduling API; for full Fri–Sun GA inventory clone seed-terror with these params.',
+      parameters: {
+        orgSlug: slug,
+        venueSlug,
+        seriesSlug,
+        capacity,
+        basePrice,
+        durationMinutes,
+        timezone,
+        slotStubCount: slotCount,
+      },
+      commandHint:
+        'pnpm --filter @boletera/database prisma:seed:terror  # terror only — do not run for other slugs',
+    };
+
+    const provisioning = {
+      hosts: opsKit.hosts,
+      root: opsKit.root,
+      nextSteps: opsKit.nextSteps,
+      dnsChecklist: opsKit.dnsChecklist,
+      corsNote: opsKit.corsNote,
+      traefikLabelsSnippet: opsKit.traefikLabelsSnippet,
+      seedTemplate,
+      warnings: [
+        'Temp passwords are returned once in this response — store securely and rotate.',
+        'No Traefik restart / no apex cutover from this endpoint.',
+        slotCount > 0
+          ? 'Slot stubs are DRAFT events with offers but without ticket inventory.'
+          : 'No slot stubs created — use seedTemplate params or manager scheduling.',
+      ],
+    };
 
     await this.audit.log({
       action: 'PLATFORM_CLIENT_CREATED',
       entityType: 'Organization',
-      entityId: organization.id,
-      organizationId: organization.id,
+      entityId: result.organization.id,
+      organizationId: result.organization.id,
       userId: this.tenant.current().userId,
       metadata: {
         slug,
         customDomain,
-        hosts,
-        eventTemplate: data.eventTemplate ?? null,
+        hosts: opsKit.hosts,
+        inviteEmail: result.invite?.email ?? null,
+        cashierEmails: result.cashiers.map((c) => c.email),
+        eventShell: result.eventShell,
+        slotStubCount: result.slotStubs.length,
+        terminalCount: result.terminals.length,
       },
     });
 
-    return { organization, hosts };
+    return {
+      organization: result.organization,
+      hosts: opsKit.hosts,
+      brand,
+      invite: result.invite,
+      users: result.users,
+      cashiers: result.cashiers,
+      venue: result.venue,
+      eventShell: result.eventShell,
+      slotStubs: result.slotStubs,
+      terminals: result.terminals,
+      seedTemplate,
+      provisioning,
+      opsKit: {
+        root: opsKit.root,
+        dnsChecklist: opsKit.dnsChecklist,
+        corsNote: opsKit.corsNote,
+        nextSteps: opsKit.nextSteps,
+        traefikLabelsSnippet: opsKit.traefikLabelsSnippet,
+        markdown: opsKit.markdown,
+      },
+    };
   }
 
-  /** Pick defined personalization fields from branding DTOs. */
+  private toPlatformClientRow(
+    organization: Prisma.OrganizationGetPayload<{ select: typeof PLATFORM_ORG_SELECT }>,
+    root = PLATFORM_EVENT_ROOT,
+  ) {
+    const slug = organization.tenantTheme?.subdomain ?? organization.slug;
+    return {
+      organization,
+      hosts: eventHostnames(slug, root),
+      brand: this.brandFromOrgTheme(organization),
+    };
+  }
+
+  private brandFromOrgTheme(
+    organization: Prisma.OrganizationGetPayload<{ select: typeof PLATFORM_ORG_SELECT }>,
+  ) {
+    const theme = organization.tenantTheme;
+    const slug = theme?.subdomain ?? organization.slug;
+    return surfaceBrandFromTheme({
+      name: theme?.displayName || organization.name,
+      slug,
+      wordmark: theme?.wordmark,
+      supportEmail: theme?.supportEmail ?? organization.email,
+      logoUrl: theme?.logoUrl ?? organization.logoUrl,
+      wordmarkLogoUrl: theme?.wordmarkLogoUrl,
+      primaryColor: theme?.primaryColor,
+      accentColor: theme?.accentColor,
+      themeColor: theme?.themeColor,
+      panelTitle: theme?.panelTitle,
+      boxofficeTitle: theme?.boxofficeTitle,
+      adminSubtitle: theme?.adminSubtitle,
+      boxofficeSubtitle: theme?.boxofficeSubtitle,
+      description: theme?.description,
+      emailPlaceholder: theme?.emailPlaceholder,
+      footerTemplate: theme?.footerTemplate,
+      dataBrand: theme?.dataBrand,
+      printHeader: theme?.printHeader,
+      printTagline: theme?.printTagline,
+      featureFlags: theme?.featureFlags,
+    });
+  }
+
+  /** Pick defined personalization fields from branding / platform-client DTOs. */
   private themeFieldsFromDto(
-    data: UpdateBrandingDto,
-  ): Prisma.TenantThemeUpdateInput {
-    const patch: Prisma.TenantThemeUpdateInput = {};
-    const assign = <K extends keyof UpdateBrandingDto>(
-      key: K,
-      target: keyof Prisma.TenantThemeUpdateInput = key as keyof Prisma.TenantThemeUpdateInput,
-    ) => {
-      const value = data[key];
-      if (value !== undefined) {
-        (patch as Record<string, unknown>)[target as string] = value;
+    data: UpdateBrandingDto | UpdatePlatformClientDto,
+  ): {
+    primaryColor?: string;
+    secondaryColor?: string;
+    accentColor?: string;
+    logoUrl?: string;
+    faviconUrl?: string;
+    wordmarkLogoUrl?: string;
+    displayName?: string;
+    wordmark?: string;
+    supportEmail?: string;
+    panelTitle?: string;
+    boxofficeTitle?: string;
+    adminSubtitle?: string;
+    boxofficeSubtitle?: string;
+    description?: string;
+    emailPlaceholder?: string;
+    footerTemplate?: string;
+    dataBrand?: string;
+    themeColor?: string;
+    printHeader?: string;
+    printTagline?: string;
+    subdomain?: string;
+    featureFlags?: Prisma.InputJsonValue;
+  } {
+    const patch: ReturnType<AdminService['themeFieldsFromDto']> = {};
+    const take = (key: keyof typeof patch) => {
+      if (key === 'featureFlags' || key === 'subdomain') return;
+      if (key in data && (data as Record<string, unknown>)[key] !== undefined) {
+        (patch as Record<string, unknown>)[key] = (data as Record<string, unknown>)[key];
       }
     };
 
-    assign('primaryColor');
-    assign('secondaryColor');
-    assign('accentColor');
-    assign('logoUrl');
-    assign('faviconUrl');
-    assign('wordmarkLogoUrl');
-    assign('displayName');
-    assign('wordmark');
-    assign('supportEmail');
-    assign('panelTitle');
-    assign('boxofficeTitle');
-    assign('adminSubtitle');
-    assign('boxofficeSubtitle');
-    assign('description');
-    assign('emailPlaceholder');
-    assign('footerTemplate');
-    assign('dataBrand');
-    assign('themeColor');
-    assign('printHeader');
-    assign('printTagline');
-    assign('heroMode');
-    assign('eventTemplate');
-    assign('subdomain');
+    take('primaryColor');
+    take('secondaryColor');
+    take('accentColor');
+    take('logoUrl');
+    take('faviconUrl');
+    take('wordmarkLogoUrl');
+    take('displayName');
+    take('wordmark');
+    take('supportEmail');
+    take('panelTitle');
+    take('boxofficeTitle');
+    take('adminSubtitle');
+    take('boxofficeSubtitle');
+    take('description');
+    take('emailPlaceholder');
+    take('footerTemplate');
+    take('dataBrand');
+    take('themeColor');
+    take('printHeader');
+    take('printTagline');
+    if ('subdomain' in data && data.subdomain !== undefined) {
+      patch.subdomain = data.subdomain;
+    }
     if (data.featureFlags !== undefined) {
       patch.featureFlags = data.featureFlags as Prisma.InputJsonValue;
     }
@@ -1075,3 +1699,4 @@ export class AdminService {
     return Math.min(Math.max(limit ?? fallback, 1), 200);
   }
 }
+

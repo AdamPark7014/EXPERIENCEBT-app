@@ -1,14 +1,17 @@
 /**
- * Surface brand copy for manager / taquilla / storefront chrome.
- * Resolve from Host tenant slug (prefer) or NEXT_PUBLIC_EVENT_SLUG.
- * TenantTheme personalization overrides via surfaceBrandFromTheme / resolveSurfaceBrandWithTheme.
+ * Surface brand copy for manager / taquilla / storefront / platform chrome.
+ * Resolve from Host surface + tenant slug (prefer) or NEXT_PUBLIC_EVENT_SLUG.
+ *
+ * data-brand values (CSS): experiencebt | terror | pumpkin
+ * Token remaps: @boletera/ui/src/styles/brands.scss
  */
 
-import { parseExperienceHost } from './host-routing';
+import { parseExperienceHost, type HostSurface } from './host-routing';
 
-export type SurfaceBrandId = 'terror' | 'pumpkin' | string;
+export type SurfaceBrandId = 'experiencebt' | 'terror' | 'pumpkin';
 
 export type SurfaceBrand = {
+  id: SurfaceBrandId;
   /** Short product name shown in chrome. */
   name: string;
   /** Uppercase wordmark. */
@@ -26,14 +29,31 @@ export type SurfaceBrand = {
   supportEmail: string;
   footer: string;
   /** CSS data-brand value. */
-  dataBrand: string;
-  /** Viewport / theme-color meta. */
+  dataBrand: SurfaceBrandId;
+  /** Accent for viewport theme-color. */
   themeColor: string;
   /** Thermal / print line. */
   printHeader: string;
   printTagline: string;
-  /** Stable id (slug or preset). */
-  id: string;
+};
+
+/** Platform ops (admin. / admin-preview.) — negro / blanco / plata corporativo. */
+const EXPERIENCEBT: SurfaceBrand = {
+  id: 'experiencebt',
+  name: 'EXPERIENCEBT',
+  wordmark: 'EXPERIENCEBT',
+  adminSubtitle: 'Operaciones de plataforma',
+  boxofficeSubtitle: 'Taquilla',
+  panelTitle: 'EXPERIENCEBT · Admin',
+  boxofficeTitle: 'EXPERIENCEBT · Taquilla',
+  description: 'Panel de operadores — clientes, tenants, hosts y gobierno',
+  emailPlaceholder: 'ops@experiencebt.com.mx',
+  supportEmail: 'hola@experiencebt.com.mx',
+  footer: '© {year} ExperienceBT',
+  dataBrand: 'experiencebt',
+  themeColor: '#0a0a0a',
+  printHeader: 'EXPERIENCEBT',
+  printTagline: 'PLATAFORMA',
 };
 
 const TERROR: SurfaceBrand = {
@@ -83,7 +103,7 @@ export function isTerrorTenantSlug(slug?: string | null): boolean {
 
 export function isPumpkinTenantSlug(slug?: string | null): boolean {
   const s = normalizeSlug(slug);
-  if (!s) return true;
+  if (!s) return false;
   return (
     s === 'pumpkin' ||
     s === 'pumpkin-zone' ||
@@ -92,20 +112,41 @@ export function isPumpkinTenantSlug(slug?: string | null): boolean {
   );
 }
 
+export function isExperiencebtSlug(slug?: string | null): boolean {
+  const s = normalizeSlug(slug);
+  return s === 'experiencebt' || s === 'platform' || s === 'corporate';
+}
+
 export function resolveSurfaceBrand(tenantSlug?: string | null): SurfaceBrand {
   const slug = normalizeSlug(tenantSlug);
   if (isTerrorTenantSlug(slug)) return TERROR;
   if (isPumpkinTenantSlug(slug)) return PUMPKIN;
-  return PUMPKIN;
+  if (isExperiencebtSlug(slug)) return EXPERIENCEBT;
+  // Empty / unknown → platform chrome (negro / blanco / plata), not Pumpkin.
+  return EXPERIENCEBT;
 }
 
-/** Resolve brand from a Host / x-forwarded-host value. */
+/** Surfaces that show ExperienceBT corporate chrome (not event tenant theme). */
+export function isPlatformAdminSurface(surface: HostSurface): boolean {
+  return surface === 'platform_admin';
+}
+
+/**
+ * Resolve brand from a Host / x-forwarded-host value.
+ * `admin.` / `admin-preview.` → ExperienceBT; `manager.{slug}.` → tenant brand.
+ */
 export function resolveSurfaceBrandFromHost(host?: string | null): SurfaceBrand {
   if (!host) {
+    if (process.env.NEXT_PUBLIC_ADMIN_SURFACE === 'platform') return EXPERIENCEBT;
     return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
   }
   const parsed = parseExperienceHost(host);
+  if (isPlatformAdminSurface(parsed.surface) || parsed.surface === 'corporate') {
+    return EXPERIENCEBT;
+  }
   if (parsed.tenantSlug) return resolveSurfaceBrand(parsed.tenantSlug);
+  if (process.env.NEXT_PUBLIC_ADMIN_SURFACE === 'platform') return EXPERIENCEBT;
+  // manager.terror… always has tenantSlug; local / unknown → env default.
   return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
 }
 
@@ -114,7 +155,15 @@ export function formatBrandFooter(brand: SurfaceBrand, year = new Date().getFull
 }
 
 /**
- * Build chrome copy from TenantTheme / org fields (branding studio / platform create).
+ * Build chrome copy from TenantTheme / org fields (platform "Nuevo cliente").
+ *
+ * Bridge:
+ * - Hardcoded terror/pumpkin packs remain the offline/default path via
+ *   `resolveSurfaceBrand(slug)` / `resolveSurfaceBrandFromHost(host)`.
+ * - When TenantTheme personalization is loaded (GET /tenant/current or
+ *   platform client CRUD), call `surfaceBrandFromTheme(...)` — or
+ *   `resolveSurfaceBrandWithTheme(slug, theme)` to prefer DB overrides
+ *   while keeping preset fallbacks for missing fields.
  */
 export type ThemeBrandInput = {
   name: string;
@@ -136,16 +185,14 @@ export type ThemeBrandInput = {
   dataBrand?: string | null;
   printHeader?: string | null;
   printTagline?: string | null;
-  heroMode?: string | null;
-  eventTemplate?: string | null;
   featureFlags?: unknown;
 };
 
-export type ThemeDrivenBrand = SurfaceBrand & {
+export type ThemeDrivenBrand = Omit<SurfaceBrand, 'id' | 'dataBrand'> & {
+  id: string;
+  dataBrand: string;
   logoUrl: string | null;
   wordmarkLogoUrl: string | null;
-  heroMode: string | null;
-  eventTemplate: string | null;
   featureFlags: Record<string, unknown>;
 };
 
@@ -187,14 +234,13 @@ export function surfaceBrandFromTheme(input: ThemeBrandInput): ThemeDrivenBrand 
     printTagline: input.printTagline?.trim() || name.toUpperCase(),
     logoUrl: input.logoUrl?.trim() || null,
     wordmarkLogoUrl: input.wordmarkLogoUrl?.trim() || null,
-    heroMode: input.heroMode?.trim() || null,
-    eventTemplate: input.eventTemplate?.trim() || null,
     featureFlags: asFlagMap(input.featureFlags),
   };
 }
 
 /**
  * Prefer TenantTheme personalization when present; otherwise slug presets.
+ * Partial theme rows still inherit missing chrome copy from the preset.
  */
 export function resolveSurfaceBrandWithTheme(
   tenantSlug: string | null | undefined,
@@ -206,8 +252,6 @@ export function resolveSurfaceBrandWithTheme(
       ...base,
       logoUrl: null,
       wordmarkLogoUrl: null,
-      heroMode: null,
-      eventTemplate: null,
       featureFlags: {},
     };
   }
@@ -219,14 +263,19 @@ export function resolveSurfaceBrandWithTheme(
   return {
     ...base,
     ...fromTheme,
+    // Keep preset SurfaceBrandId when dataBrand was not customized.
     id: theme.dataBrand?.trim() ? fromTheme.id : base.id,
     dataBrand: theme.dataBrand?.trim() ? fromTheme.dataBrand : base.dataBrand,
     logoUrl: fromTheme.logoUrl,
     wordmarkLogoUrl: fromTheme.wordmarkLogoUrl,
-    heroMode: fromTheme.heroMode,
-    eventTemplate: fromTheme.eventTemplate,
     featureFlags: fromTheme.featureFlags,
   };
 }
 
-export { TERROR as SURFACE_BRAND_TERROR, PUMPKIN as SURFACE_BRAND_PUMPKIN };
+export {
+  EXPERIENCEBT as SURFACE_BRAND_EXPERIENCEBT,
+  /** Alias for platform_admin chrome (same B/N/plata tokens). */
+  EXPERIENCEBT as SURFACE_BRAND_PLATFORM,
+  TERROR as SURFACE_BRAND_TERROR,
+  PUMPKIN as SURFACE_BRAND_PUMPKIN,
+};
