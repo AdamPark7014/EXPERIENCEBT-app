@@ -1,6 +1,6 @@
 import styles from './page.module.css';
 
-const EVENTS_URL = 'https://terror.experiencebt.com';
+const EVENTS_URL = 'https://terror.experiencebt.com.mx';
 
 export default function HomePage() {
   return (

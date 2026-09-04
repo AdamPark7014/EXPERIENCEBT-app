@@ -4,9 +4,10 @@ import { NextResponse } from 'next/server';
 /**
  * Document the incoming Host. Do not redirect.
  *
- * Apex, www, and the preview host corporate.experiencebt.com all serve this
- * app. Host-based redirects (http↔https, www↔apex, surface hops) loop behind
- * Traefik/proxies. Routing by Host is Traefik's job, not this middleware.
+ * Apex, www, and preview hosts (corporate.experiencebt.com.mx; legacy .com
+ * NXDOMAIN) all serve this app. Host-based redirects (http↔https, www↔apex,
+ * surface hops) loop behind Traefik/proxies. Routing by Host is Traefik's job,
+ * not this middleware.
  */
 export function middleware(request: NextRequest) {
   const host = request.headers.get('host') ?? '';

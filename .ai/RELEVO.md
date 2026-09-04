@@ -1,31 +1,29 @@
 # RELEVO
 
 - **Último turno:** cursor
-- **Fecha:** 2026-09-03
-- **Rama:** main
+- **Fecha:** 2026-09-04
+- **Rama:** cursor/domain-align-com-mx
 
 ## 3 líneas
-Manager + taquilla + storefront ya con `data-brand=terror`, copy Casa del Terror y tokens B/N/plata (sin calabaza/naranja en chrome). Certs LE prod YR1/YR2. Falta apex corporativo, `admin.` plataforma, MP y dump DO.
+Alineación P0 de dominio vivo: docs/env/CTA apuntan a `experiencebt.com.mx` (`.com` NXDOMAIN). Sin cutover DNS ni tokens MP reales. Default `MP_STATEMENT` en payments ya no es PUMPKIN ZONE.
 
 ## Hecho
-- Admin: `html[data-brand=terror]` remapea `--bl-*` / shell a plata; LogoMark sin PumpkinMark; sidebar marca = Casa del Terror.
-- Taquilla: `--accent`/`--warn` plata; hex naranja/oro en venta/corte/buscar → `var(--warn)` / `var(--muted)`.
-- Imágenes `pumpkin-admin` + `pumpkin-taquilla` rebuild + load en Hetzner; containers recreados (healthy).
-- Smoke: login manager/taquilla `data-brand=terror`, título Casa del Terror, 0× “Pumpkin Zone”; openssl YR1/YR2.
-- `push-images-to-hetzner.ps1`: documentado pasar imágenes como lista comma (evitar que el 2º item robe `-SshKey`).
+- `deploy/experiencebt.env.example`: WEB/API/ADMIN/CORS/mail → `.com.mx`; `EXPERIENCE_HOST_ROOTS` primario `.com.mx`.
+- `docs/CHECKLIST-VENTA-TERROR.md`: webhook MP y título → `terror.experiencebt.com.mx`.
+- Corporate CTA `EVENTS_URL` → `https://terror.experiencebt.com.mx`.
+- `packages/payments` default `MP_STATEMENT` → `EXPERIENCEBT TERROR` (slice 16).
+- next.config allowlists (web/admin/taquilla/corporate): `.com.mx` primero + preview `.mx`; comentario middleware corporate.
 
 ## A medias / falta vs pedido original
-- Apex corporativo EXPERIENCEBT (negro/plata) — sigue Flask en DO. **No cutover.**
-- `admin.` panel plataforma — sigue DO.
-- Mercado Pago / venta real.
-- Dump gafetes DO (sin llave SSH DO).
-- Rebuild API limpia (quitar overlay `entrypoint-clean.sh` en VPS).
-- Rotar credenciales seed (`admin@terror…` / `Terror.2026`).
+- Apex corporativo / `admin.` cutover — **no tocado** (sigue DO).
+- Mercado Pago tokens reales en VPS.
+- Dump gafetes DO; rebuild API limpia; rotar seed passwords.
+- Otros docs (`DEPLOY-HETZNER-TERROR.md`, `deploy/README.md`) aún mencionan `.com` histórico — fuera de este P0.
 
 ## Siguiente
-1. Adam: hard refresh (Ctrl+Shift+R) en manager + taquilla; si queda naranja, captura de pantalla de esa vista.
-2. MP + rotar passwords.
-3. Corporativo / `admin.` solo cuando Adam pida cutover.
+1. Merge `cursor/domain-align-com-mx` → main cuando Adam diga.
+2. En VPS: si `.env` real aún tiene hosts `.com`, alinear a `.com.mx` (sin commitear secretos).
+3. MP + cutover solo con pedido explícito.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME

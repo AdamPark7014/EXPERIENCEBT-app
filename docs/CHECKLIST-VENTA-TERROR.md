@@ -1,6 +1,6 @@
-# Checklist — vender en terror.experiencebt.com
+# Checklist — vender en terror.experiencebt.com.mx
 
-Ops corto antes de abrir venta real. DNS terror / taquilla.terror / manager.terror → Hetzner **ya está**.
+Ops corto antes de abrir venta real. DNS terror / taquilla.terror / manager.terror → Hetzner **ya está** (raíz viva `.com.mx`; `.com` es NXDOMAIN).
 
 ## Antes de la 1ª venta
 
@@ -11,10 +11,10 @@ Ops corto antes de abrir venta real. DNS terror / taquilla.terror / manager.terr
 - [ ] **Cambiar contraseñas del seed** (`admin@terror…` / default local `Terror.2026` — no dejar en prod).
 - [ ] Mercado Pago: `MP_ACCESS_TOKEN` + `MP_WEBHOOK_SECRET` en `.env`.
 - [ ] Webhook MP (panel) →  
-  `https://terror.experiencebt.com/api/v1/payments/webhooks/mercadopago`
+  `https://terror.experiencebt.com.mx/api/v1/payments/webhooks/mercadopago`
 - [ ] Smoke: storefront, checkout test, webhook recibe, QR en mail/manager, scan taquilla.
 
 ## No hacer aún
 
-- Cutover apex / `admin.experiencebt.com` (fase 9).
+- Cutover apex / `admin.experiencebt.com.mx` (fase 9).
 - Apuntar `demo.` / `panel.` a este stack.
