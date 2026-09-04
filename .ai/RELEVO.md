@@ -1,31 +1,28 @@
 # RELEVO
 
 - **Último turno:** cursor
-- **Fecha:** 2026-09-03
-- **Rama:** main
+- **Fecha:** 2026-09-04
+- **Rama:** cursor/buyer-terror-p0
+- **Worktree:** `C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app-buyer-p0`
 
 ## 3 líneas
-Manager + taquilla + storefront ya con `data-brand=terror`, copy Casa del Terror y tokens B/N/plata (sin calabaza/naranja en chrome). Certs LE prod YR1/YR2. Falta apex corporativo, `admin.` plataforma, MP y dump DO.
+Buyer path (boletos/checkout/header/cart/tickets) remapeado a B/N/plata bajo `data-brand=terror`; checkout copia marca vía `resolveSurfaceBrand`. Worktree hermano storefront-ux ya en `b12cb37` — overlap alto de SCSS/header. Sin merge a main. Falta MP y assets reales.
 
 ## Hecho
-- Admin: `html[data-brand=terror]` remapea `--bl-*` / shell a plata; LogoMark sin PumpkinMark; sidebar marca = Casa del Terror.
-- Taquilla: `--accent`/`--warn` plata; hex naranja/oro en venta/corte/buscar → `var(--warn)` / `var(--muted)`.
-- Imágenes `pumpkin-admin` + `pumpkin-taquilla` rebuild + load en Hetzner; containers recreados (healthy).
-- Smoke: login manager/taquilla `data-brand=terror`, título Casa del Terror, 0× “Pumpkin Zone”; openssl YR1/YR2.
-- `push-images-to-hetzner.ps1`: documentado pasar imágenes como lista comma (evitar que el 2º item robe `-SshKey`).
+- Terror tokens en boletos/checkout/CartBar/SiteHeader/TicketPicker (sin naranja Pumpkin hardcode).
+- Checkout: accent via CSS vars; pay CTA plata; marca dinámica en fine print.
+- SiteHeader terror-aware (nav/styles).
 
 ## A medias / falta vs pedido original
-- Apex corporativo EXPERIENCEBT (negro/plata) — sigue Flask en DO. **No cutover.**
-- `admin.` panel plataforma — sigue DO.
+- Apex corporativo EXPERIENCEBT — **No cutover.**
 - Mercado Pago / venta real.
-- Dump gafetes DO (sin llave SSH DO).
-- Rebuild API limpia (quitar overlay `entrypoint-clean.sh` en VPS).
-- Rotar credenciales seed (`admin@terror…` / `Terror.2026`).
+- Merge conflict risk vs `cursor/storefront-terror-ux` (mismos SCSS/header).
+- Fotos/video reales; rotar seed passwords.
 
 ## Siguiente
-1. Adam: hard refresh (Ctrl+Shift+R) en manager + taquilla; si queda naranja, captura de pantalla de esa vista.
-2. MP + rotar passwords.
-3. Corporativo / `admin.` solo cuando Adam pida cutover.
+1. Revisar overlap con storefront-ux antes de merge.
+2. MP + assets cuando Adam pida.
+3. No merge a main sin OK explícito.
 
 ## No tocar
-apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
+apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; main worktree; no push salvo pedido

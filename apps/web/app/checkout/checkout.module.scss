@@ -6,6 +6,13 @@
   color: #f5efe6;
 }
 
+:global(html[data-brand='terror']) .shell {
+  background:
+    radial-gradient(110% 70% at 100% -5%, rgba(192, 192, 192, 0.06), transparent 55%),
+    linear-gradient(180deg, #050505 0%, #0a0a0a 50%, #050505 100%);
+  color: #f4f4f5;
+}
+
 .page {
   max-width: 64rem;
   margin: 0 auto;
@@ -98,9 +105,9 @@
     color: #f5efe6;
 
     &:focus {
-      outline: 2px solid rgba(255, 106, 19, 0.35);
+      outline: 2px solid color-mix(in srgb, var(--accent, #ff6a13) 35%, transparent);
       outline-offset: -1px;
-      border-color: #ff6a13;
+      border-color: var(--accent, #ff6a13);
     }
   }
 }
@@ -134,9 +141,9 @@
     color: #f5efe6;
 
     &:focus {
-      outline: 2px solid rgba(255, 106, 19, 0.35);
+      outline: 2px solid color-mix(in srgb, var(--accent, #ff6a13) 35%, transparent);
       outline-offset: -1px;
-      border-color: #ff6a13;
+      border-color: var(--accent, #ff6a13);
     }
 
     &:disabled {
@@ -195,9 +202,9 @@
 }
 
 .methodOn {
-  border-color: #ff6a13;
-  box-shadow: inset 3px 0 0 #ff6a13;
-  background: rgba(255, 106, 19, 0.12);
+  border-color: var(--accent, #ff6a13);
+  box-shadow: inset 3px 0 0 var(--accent, #ff6a13);
+  background: color-mix(in srgb, var(--accent, #ff6a13) 12%, transparent);
 }
 
 .methodHint {
@@ -302,7 +309,7 @@
 .pay {
   width: 100%;
   padding: 0.95rem 1.25rem;
-  background: #ff6a13;
+  background: var(--accent, #ff6a13);
   color: #1a0d05;
   border: none;
   font-size: 0.95rem;
@@ -315,7 +322,16 @@
   }
 
   &:not(:disabled):hover {
-    background: #e05a0e;
+    background: color-mix(in srgb, var(--accent, #ff6a13) 85%, #000);
+  }
+}
+
+:global(html[data-brand='terror']) .pay {
+  color: #0a0a0a;
+  background: #c0c0c0;
+
+  &:not(:disabled):hover {
+    background: #e8e8e8;
   }
 }
 
@@ -449,7 +465,7 @@
   text-decoration: none;
 
   &:hover {
-    color: #ff6a13;
+    color: var(--accent, #ff6a13);
   }
 }
 

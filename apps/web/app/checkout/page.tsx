@@ -12,6 +12,10 @@ import {
   type FormEvent,
 } from 'react';
 import { Button, Input } from '@boletera/ui';
+import {
+  resolveSurfaceBrand,
+  resolveSurfaceBrandFromHost,
+} from '@boletera/shared';
 import { SiteHeader } from '@/components/SiteHeader';
 import { HoldCountdown } from '@/components/HoldCountdown';
 import { PriceBreakdown } from '@/components/storefront/PriceBreakdown';
@@ -78,6 +82,9 @@ function CheckoutForm() {
     [urlHoldIdsValue],
   );
   const [storedUser] = useState(() => getStoredUser());
+  const [brandName, setBrandName] = useState(
+    () => resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null).name,
+  );
   const rawCart = useCartStore((s) => s.items.find((i) => i.eventId === eventId));
   const cartItem = useMemo(
     () => (rawCart ? normalizeCartItem(rawCart) : null),
@@ -505,7 +512,7 @@ function CheckoutForm() {
             <p className={styles.fine}>
               Al continuar aceptas los <Link href="/terminos">términos</Link> y el{' '}
               <Link href="/privacidad">aviso de privacidad</Link>. No almacenamos datos de tarjeta
-              en Pumpkin Zone.
+              en {brandName}.
               {!storedUser
                 ? ' Puedes pagar como invitado; el email es suficiente para recibir tus boletos.'
                 : ''}
