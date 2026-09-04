@@ -5,17 +5,16 @@
 - **Rama:** main
 
 ## 3 líneas
-Integración sole merge en curso (print/gafete/access/RBAC). Un merge a la vez.
+Integración sole merge en curso.
 
 ## Hecho
-- En curso: inventory Adam merges.
+- En curso inventory Adam.
 
 ## A medias
-- Merge queue print/access/RBAC.
+- Merge queue.
 
 ## Siguiente
-1. Terminar inventory.
-2. RELEVO limpio + cerrar + deploy checklist.
+1. Terminar inventory + cerrar.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; dirty worktrees entry-email-integrate / access-multi-host

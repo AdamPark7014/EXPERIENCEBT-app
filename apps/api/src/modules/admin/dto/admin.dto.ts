@@ -373,6 +373,39 @@ export class SuggestLayoutDto {
   planDescription!: string;
 }
 
+
+const TERMINAL_KINDS = ['SCANNER', 'POS', 'ACCESS'] as const;
+
+export class RegisterTerminalDto {
+  @ApiProperty({ example: 'Puerta principal' })
+  @Transform(trim)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  name!: string;
+
+  @ApiProperty({ example: 'Acceso norte' })
+  @Transform(trim)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  locationName!: string;
+
+  @ApiPropertyOptional({ enum: TERMINAL_KINDS, default: 'SCANNER' })
+  @IsOptional()
+  @IsIn([...TERMINAL_KINDS])
+  kind?: (typeof TERMINAL_KINDS)[number];
+}
+
+export class TerminalIdParamDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(6)
+  @MaxLength(64)
+  @Matches(IDENTIFIER)
+  id!: string;
+}
+
 /** Platform operator: create a promoter org + event hostnames. */
 export class CreatePlatformClientDto {
   @ApiProperty()

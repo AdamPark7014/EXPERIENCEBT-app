@@ -32,10 +32,13 @@ import {
   PlatformClientOrgParamDto,
   ProcessPayoutDto,
   RefundOrderDto,
+  RegisterTerminalDto,
   SuggestLayoutDto,
+  TerminalIdParamDto,
   UpdateBrandingDto,
   UpdatePlatformClientDto,
 } from './dto/admin.dto';
+import { ACCESS_OPERATE_ROLES, ACCESS_READ_ROLES } from '../auth/access-rbac';
 
 type AuthedRequest = { user: AuthenticatedUser };
 
@@ -238,6 +241,36 @@ export class AdminController {
     return this.admin.suggestLayoutFromPlan(query.organizationId, body);
   }
 
+
+  @Get('terminals')
+  @Roles(...ACCESS_READ_ROLES)
+  @Permissions('event:read')
+  @ApiOperation({ summary: 'List terminals (PROMOTER may view; register is ops-only)' })
+  listTerminals(@Query() query: AdminScopeQueryDto) {
+    return this.admin.listTerminals(query.organizationId);
+  }
+
+  @Post('terminals')
+  @Roles(...ACCESS_OPERATE_ROLES)
+  @Permissions('access:manage')
+  @ApiOperation({ summary: 'Register terminal — internal ops (PROMOTER denied)' })
+  registerTerminal(
+    @Query() query: AdminScopeQueryDto,
+    @Body() body: RegisterTerminalDto,
+  ) {
+    return this.admin.registerTerminal(query.organizationId, body);
+  }
+
+  @Post('terminals/:id/heartbeat')
+  @Roles(...ACCESS_OPERATE_ROLES)
+  @Permissions('access:manage')
+  @ApiOperation({ summary: 'Terminal heartbeat — internal ops only' })
+  terminalHeartbeat(
+    @Query() query: AdminScopeQueryDto,
+    @Param() params: TerminalIdParamDto,
+  ) {
+    return this.admin.terminalHeartbeat(query.organizationId, params.id);
+  }
   @Get('platform/clients')
   @Roles('SUPER_ADMIN')
   @Permissions('tenant:manage')
