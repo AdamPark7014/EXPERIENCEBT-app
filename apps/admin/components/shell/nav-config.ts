@@ -82,6 +82,14 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
         keywords: ['acceso', 'puerta', 'qr', 'check-in'],
         match: 'prefix',
       },
+      {
+        id: 'access-zones',
+        href: '/access-zones',
+        label: 'Zonas',
+        icon: 'mapPin',
+        keywords: ['acceso', 'zona', 'puerta', 'gate', 'aforo', 'venue'],
+        match: 'prefix',
+      },
     ],
   },
   {

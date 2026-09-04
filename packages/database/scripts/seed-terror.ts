@@ -6,6 +6,7 @@
  *   1 Organization  (Casa del Terror)         slug: terror
  *   1 TenantTheme   subdomain terror / terror.experiencebt.com.mx
  *   1 Venue         (Casa Terror Puebla)      slug: casa-terror-puebla
+ *   2 AccessZone    General + Staff (gates)   helper seed-lib/access-zones
  *   1 EventSeries   (temporada turnos)        slug: terror-2026
  *   N Events        un Event por slot Fri–Sun 19/20/21/22h
  *   1 Offer/Event   zona General · $180 · cupo 32
@@ -43,6 +44,7 @@ import {
   UserRole,
   type Prisma,
 } from '../generated/client';
+import { TERROR_DEMO_ZONES, upsertDemoAccessZones } from './seed-lib/access-zones';
 
 const prisma = new PrismaClient();
 
@@ -273,6 +275,11 @@ async function main(): Promise<void> {
     },
   });
   console.log(`Venue         ${venue.id} (${venue.slug})`);
+
+  const zones = await upsertDemoAccessZones(prisma, venue.id, TERROR_DEMO_ZONES);
+  console.log(
+    `AccessZones   ${zones.map((z) => z.slug).join(', ')} (${zones.length})`,
+  );
 
   // 4. EventSeries ------------------------------------------------------------
   const series = await prisma.eventSeries.upsert({

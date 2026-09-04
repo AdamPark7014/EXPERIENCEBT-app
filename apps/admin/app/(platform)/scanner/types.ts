@@ -27,6 +27,7 @@ export type ScanRecord = {
   at: string;
   source: ScanSource;
   station: string;
+  zoneId?: string;
   ticket?: ScanTicketInfo;
   reason?: string;
   latencyMs?: number;
@@ -41,6 +42,7 @@ export type QueuedScan = {
   station: string;
   source: ScanSource;
   direction?: 'ENTRY' | 'EXIT';
+  zoneId?: string;
 };
 
 export type ScanStats = {

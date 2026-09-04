@@ -14,6 +14,8 @@ Cliente de **plataforma**, no Elisa. Org `demo` (seed `pnpm db:seed:demo-client`
 
 El seed de plataforma **no** importa filas de gafetes. El importador vive en `apps/registro-api`, no en `EVENTO-ELISA-app`.
 
+Zonas de acceso del venue demo: ver [`ACCESS-ZONES.md`](./ACCESS-ZONES.md) (`pnpm … prisma:seed:demo-client` crea Acreditación + VIP con gate labels).
+
 ## Prohibido
 
 - Apagar, recortar DNS, `compose down` o tocar volúmenes de **`demo.`** / **`panel.`**.

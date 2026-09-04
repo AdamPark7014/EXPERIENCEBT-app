@@ -18283,6 +18283,7 @@ export namespace Prisma {
     slug: string | null
     capacity: number | null
     createdAt: Date | null
+    updatedAt: Date | null
   }
 
   export type AccessZoneMaxAggregateOutputType = {
@@ -18292,6 +18293,7 @@ export namespace Prisma {
     slug: string | null
     capacity: number | null
     createdAt: Date | null
+    updatedAt: Date | null
   }
 
   export type AccessZoneCountAggregateOutputType = {
@@ -18300,7 +18302,9 @@ export namespace Prisma {
     name: number
     slug: number
     capacity: number
+    gateLabels: number
     createdAt: number
+    updatedAt: number
     _all: number
   }
 
@@ -18320,6 +18324,7 @@ export namespace Prisma {
     slug?: true
     capacity?: true
     createdAt?: true
+    updatedAt?: true
   }
 
   export type AccessZoneMaxAggregateInputType = {
@@ -18329,6 +18334,7 @@ export namespace Prisma {
     slug?: true
     capacity?: true
     createdAt?: true
+    updatedAt?: true
   }
 
   export type AccessZoneCountAggregateInputType = {
@@ -18337,7 +18343,9 @@ export namespace Prisma {
     name?: true
     slug?: true
     capacity?: true
+    gateLabels?: true
     createdAt?: true
+    updatedAt?: true
     _all?: true
   }
 
@@ -18433,7 +18441,9 @@ export namespace Prisma {
     name: string
     slug: string
     capacity: number | null
+    gateLabels: string[]
     createdAt: Date
+    updatedAt: Date
     _count: AccessZoneCountAggregateOutputType | null
     _avg: AccessZoneAvgAggregateOutputType | null
     _sum: AccessZoneSumAggregateOutputType | null
@@ -18461,7 +18471,9 @@ export namespace Prisma {
     name?: boolean
     slug?: boolean
     capacity?: boolean
+    gateLabels?: boolean
     createdAt?: boolean
+    updatedAt?: boolean
     venue?: boolean | VenueDefaultArgs<ExtArgs>
     scans?: boolean | AccessZone$scansArgs<ExtArgs>
     _count?: boolean | AccessZoneCountOutputTypeDefaultArgs<ExtArgs>
@@ -18473,7 +18485,9 @@ export namespace Prisma {
     name?: boolean
     slug?: boolean
     capacity?: boolean
+    gateLabels?: boolean
     createdAt?: boolean
+    updatedAt?: boolean
     venue?: boolean | VenueDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["accessZone"]>
 
@@ -18483,7 +18497,9 @@ export namespace Prisma {
     name?: boolean
     slug?: boolean
     capacity?: boolean
+    gateLabels?: boolean
     createdAt?: boolean
+    updatedAt?: boolean
     venue?: boolean | VenueDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["accessZone"]>
 
@@ -18493,10 +18509,12 @@ export namespace Prisma {
     name?: boolean
     slug?: boolean
     capacity?: boolean
+    gateLabels?: boolean
     createdAt?: boolean
+    updatedAt?: boolean
   }
 
-  export type AccessZoneOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "venueId" | "name" | "slug" | "capacity" | "createdAt", ExtArgs["result"]["accessZone"]>
+  export type AccessZoneOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "venueId" | "name" | "slug" | "capacity" | "gateLabels" | "createdAt" | "updatedAt", ExtArgs["result"]["accessZone"]>
   export type AccessZoneInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     venue?: boolean | VenueDefaultArgs<ExtArgs>
     scans?: boolean | AccessZone$scansArgs<ExtArgs>
@@ -18521,7 +18539,12 @@ export namespace Prisma {
       name: string
       slug: string
       capacity: number | null
+      /**
+       * Human labels for doors/gates that feed this zone (scanner station pickers).
+       */
+      gateLabels: string[]
       createdAt: Date
+      updatedAt: Date
     }, ExtArgs["result"]["accessZone"]>
     composites: {}
   }
@@ -18952,7 +18975,9 @@ export namespace Prisma {
     readonly name: FieldRef<"AccessZone", 'String'>
     readonly slug: FieldRef<"AccessZone", 'String'>
     readonly capacity: FieldRef<"AccessZone", 'Int'>
+    readonly gateLabels: FieldRef<"AccessZone", 'String[]'>
     readonly createdAt: FieldRef<"AccessZone", 'DateTime'>
+    readonly updatedAt: FieldRef<"AccessZone", 'DateTime'>
   }
     
 
@@ -63743,7 +63768,9 @@ export namespace Prisma {
     name: 'name',
     slug: 'slug',
     capacity: 'capacity',
-    createdAt: 'createdAt'
+    gateLabels: 'gateLabels',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
   };
 
   export type AccessZoneScalarFieldEnum = (typeof AccessZoneScalarFieldEnum)[keyof typeof AccessZoneScalarFieldEnum]
@@ -66160,7 +66187,9 @@ export namespace Prisma {
     name?: StringFilter<"AccessZone"> | string
     slug?: StringFilter<"AccessZone"> | string
     capacity?: IntNullableFilter<"AccessZone"> | number | null
+    gateLabels?: StringNullableListFilter<"AccessZone">
     createdAt?: DateTimeFilter<"AccessZone"> | Date | string
+    updatedAt?: DateTimeFilter<"AccessZone"> | Date | string
     venue?: XOR<VenueScalarRelationFilter, VenueWhereInput>
     scans?: TicketScanListRelationFilter
   }
@@ -66171,7 +66200,9 @@ export namespace Prisma {
     name?: SortOrder
     slug?: SortOrder
     capacity?: SortOrderInput | SortOrder
+    gateLabels?: SortOrder
     createdAt?: SortOrder
+    updatedAt?: SortOrder
     venue?: VenueOrderByWithRelationInput
     scans?: TicketScanOrderByRelationAggregateInput
   }
@@ -66186,7 +66217,9 @@ export namespace Prisma {
     name?: StringFilter<"AccessZone"> | string
     slug?: StringFilter<"AccessZone"> | string
     capacity?: IntNullableFilter<"AccessZone"> | number | null
+    gateLabels?: StringNullableListFilter<"AccessZone">
     createdAt?: DateTimeFilter<"AccessZone"> | Date | string
+    updatedAt?: DateTimeFilter<"AccessZone"> | Date | string
     venue?: XOR<VenueScalarRelationFilter, VenueWhereInput>
     scans?: TicketScanListRelationFilter
   }, "id" | "venueId_slug">
@@ -66197,7 +66230,9 @@ export namespace Prisma {
     name?: SortOrder
     slug?: SortOrder
     capacity?: SortOrderInput | SortOrder
+    gateLabels?: SortOrder
     createdAt?: SortOrder
+    updatedAt?: SortOrder
     _count?: AccessZoneCountOrderByAggregateInput
     _avg?: AccessZoneAvgOrderByAggregateInput
     _max?: AccessZoneMaxOrderByAggregateInput
@@ -66214,7 +66249,9 @@ export namespace Prisma {
     name?: StringWithAggregatesFilter<"AccessZone"> | string
     slug?: StringWithAggregatesFilter<"AccessZone"> | string
     capacity?: IntNullableWithAggregatesFilter<"AccessZone"> | number | null
+    gateLabels?: StringNullableListFilter<"AccessZone">
     createdAt?: DateTimeWithAggregatesFilter<"AccessZone"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"AccessZone"> | Date | string
   }
 
   export type TicketScanWhereInput = {
@@ -71188,7 +71225,9 @@ export namespace Prisma {
     name: string
     slug: string
     capacity?: number | null
+    gateLabels?: AccessZoneCreategateLabelsInput | string[]
     createdAt?: Date | string
+    updatedAt?: Date | string
     venue: VenueCreateNestedOneWithoutAccessZonesInput
     scans?: TicketScanCreateNestedManyWithoutZoneInput
   }
@@ -71199,7 +71238,9 @@ export namespace Prisma {
     name: string
     slug: string
     capacity?: number | null
+    gateLabels?: AccessZoneCreategateLabelsInput | string[]
     createdAt?: Date | string
+    updatedAt?: Date | string
     scans?: TicketScanUncheckedCreateNestedManyWithoutZoneInput
   }
 
@@ -71208,7 +71249,9 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     slug?: StringFieldUpdateOperationsInput | string
     capacity?: NullableIntFieldUpdateOperationsInput | number | null
+    gateLabels?: AccessZoneUpdategateLabelsInput | string[]
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     venue?: VenueUpdateOneRequiredWithoutAccessZonesNestedInput
     scans?: TicketScanUpdateManyWithoutZoneNestedInput
   }
@@ -71219,7 +71262,9 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     slug?: StringFieldUpdateOperationsInput | string
     capacity?: NullableIntFieldUpdateOperationsInput | number | null
+    gateLabels?: AccessZoneUpdategateLabelsInput | string[]
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     scans?: TicketScanUncheckedUpdateManyWithoutZoneNestedInput
   }
 
@@ -71229,7 +71274,9 @@ export namespace Prisma {
     name: string
     slug: string
     capacity?: number | null
+    gateLabels?: AccessZoneCreategateLabelsInput | string[]
     createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type AccessZoneUpdateManyMutationInput = {
@@ -71237,7 +71284,9 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     slug?: StringFieldUpdateOperationsInput | string
     capacity?: NullableIntFieldUpdateOperationsInput | number | null
+    gateLabels?: AccessZoneUpdategateLabelsInput | string[]
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type AccessZoneUncheckedUpdateManyInput = {
@@ -71246,7 +71295,9 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     slug?: StringFieldUpdateOperationsInput | string
     capacity?: NullableIntFieldUpdateOperationsInput | number | null
+    gateLabels?: AccessZoneUpdategateLabelsInput | string[]
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type TicketScanCreateInput = {
@@ -76705,6 +76756,14 @@ export namespace Prisma {
     not?: NestedIntNullableFilter<$PrismaModel> | number | null
   }
 
+  export type StringNullableListFilter<$PrismaModel = never> = {
+    equals?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    has?: string | StringFieldRefInput<$PrismaModel> | null
+    hasEvery?: string[] | ListStringFieldRefInput<$PrismaModel>
+    hasSome?: string[] | ListStringFieldRefInput<$PrismaModel>
+    isEmpty?: boolean
+  }
+
   export type TicketScanListRelationFilter = {
     every?: TicketScanWhereInput
     some?: TicketScanWhereInput
@@ -76726,7 +76785,9 @@ export namespace Prisma {
     name?: SortOrder
     slug?: SortOrder
     capacity?: SortOrder
+    gateLabels?: SortOrder
     createdAt?: SortOrder
+    updatedAt?: SortOrder
   }
 
   export type AccessZoneAvgOrderByAggregateInput = {
@@ -76740,6 +76801,7 @@ export namespace Prisma {
     slug?: SortOrder
     capacity?: SortOrder
     createdAt?: SortOrder
+    updatedAt?: SortOrder
   }
 
   export type AccessZoneMinOrderByAggregateInput = {
@@ -76749,6 +76811,7 @@ export namespace Prisma {
     slug?: SortOrder
     capacity?: SortOrder
     createdAt?: SortOrder
+    updatedAt?: SortOrder
   }
 
   export type AccessZoneSumOrderByAggregateInput = {
@@ -77569,14 +77632,6 @@ export namespace Prisma {
     createdBy?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
-  }
-
-  export type StringNullableListFilter<$PrismaModel = never> = {
-    equals?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    has?: string | StringFieldRefInput<$PrismaModel> | null
-    hasEvery?: string[] | ListStringFieldRefInput<$PrismaModel>
-    hasSome?: string[] | ListStringFieldRefInput<$PrismaModel>
-    isEmpty?: boolean
   }
 
   export type OrderItemListRelationFilter = {
@@ -80894,6 +80949,10 @@ export namespace Prisma {
     update?: XOR<XOR<OrganizationUpdateToOneWithWhereWithoutTenantThemeInput, OrganizationUpdateWithoutTenantThemeInput>, OrganizationUncheckedUpdateWithoutTenantThemeInput>
   }
 
+  export type AccessZoneCreategateLabelsInput = {
+    set: string[]
+  }
+
   export type VenueCreateNestedOneWithoutAccessZonesInput = {
     create?: XOR<VenueCreateWithoutAccessZonesInput, VenueUncheckedCreateWithoutAccessZonesInput>
     connectOrCreate?: VenueCreateOrConnectWithoutAccessZonesInput
@@ -80920,6 +80979,11 @@ export namespace Prisma {
     decrement?: number
     multiply?: number
     divide?: number
+  }
+
+  export type AccessZoneUpdategateLabelsInput = {
+    set?: string[]
+    push?: string | string[]
   }
 
   export type VenueUpdateOneRequiredWithoutAccessZonesNestedInput = {
@@ -85893,7 +85957,9 @@ export namespace Prisma {
     name: string
     slug: string
     capacity?: number | null
+    gateLabels?: AccessZoneCreategateLabelsInput | string[]
     createdAt?: Date | string
+    updatedAt?: Date | string
     scans?: TicketScanCreateNestedManyWithoutZoneInput
   }
 
@@ -85902,7 +85968,9 @@ export namespace Prisma {
     name: string
     slug: string
     capacity?: number | null
+    gateLabels?: AccessZoneCreategateLabelsInput | string[]
     createdAt?: Date | string
+    updatedAt?: Date | string
     scans?: TicketScanUncheckedCreateNestedManyWithoutZoneInput
   }
 
@@ -86160,7 +86228,9 @@ export namespace Prisma {
     name?: StringFilter<"AccessZone"> | string
     slug?: StringFilter<"AccessZone"> | string
     capacity?: IntNullableFilter<"AccessZone"> | number | null
+    gateLabels?: StringNullableListFilter<"AccessZone">
     createdAt?: DateTimeFilter<"AccessZone"> | Date | string
+    updatedAt?: DateTimeFilter<"AccessZone"> | Date | string
   }
 
   export type VenueCreateWithoutLayoutsInput = {
@@ -88172,7 +88242,9 @@ export namespace Prisma {
     name: string
     slug: string
     capacity?: number | null
+    gateLabels?: AccessZoneCreategateLabelsInput | string[]
     createdAt?: Date | string
+    updatedAt?: Date | string
     venue: VenueCreateNestedOneWithoutAccessZonesInput
   }
 
@@ -88182,7 +88254,9 @@ export namespace Prisma {
     name: string
     slug: string
     capacity?: number | null
+    gateLabels?: AccessZoneCreategateLabelsInput | string[]
     createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type AccessZoneCreateOrConnectWithoutScansInput = {
@@ -88269,7 +88343,9 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     slug?: StringFieldUpdateOperationsInput | string
     capacity?: NullableIntFieldUpdateOperationsInput | number | null
+    gateLabels?: AccessZoneUpdategateLabelsInput | string[]
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     venue?: VenueUpdateOneRequiredWithoutAccessZonesNestedInput
   }
 
@@ -88279,7 +88355,9 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     slug?: StringFieldUpdateOperationsInput | string
     capacity?: NullableIntFieldUpdateOperationsInput | number | null
+    gateLabels?: AccessZoneUpdategateLabelsInput | string[]
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type OrganizationCreateWithoutEventsInput = {
@@ -99628,7 +99706,9 @@ export namespace Prisma {
     name: string
     slug: string
     capacity?: number | null
+    gateLabels?: AccessZoneCreategateLabelsInput | string[]
     createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type EventUpdateWithoutVenueInput = {
@@ -99977,7 +100057,9 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     slug?: StringFieldUpdateOperationsInput | string
     capacity?: NullableIntFieldUpdateOperationsInput | number | null
+    gateLabels?: AccessZoneUpdategateLabelsInput | string[]
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     scans?: TicketScanUpdateManyWithoutZoneNestedInput
   }
 
@@ -99986,7 +100068,9 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     slug?: StringFieldUpdateOperationsInput | string
     capacity?: NullableIntFieldUpdateOperationsInput | number | null
+    gateLabels?: AccessZoneUpdategateLabelsInput | string[]
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     scans?: TicketScanUncheckedUpdateManyWithoutZoneNestedInput
   }
 
@@ -99995,7 +100079,9 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     slug?: StringFieldUpdateOperationsInput | string
     capacity?: NullableIntFieldUpdateOperationsInput | number | null
+    gateLabels?: AccessZoneUpdategateLabelsInput | string[]
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type SectionCreateManyLayoutInput = {
