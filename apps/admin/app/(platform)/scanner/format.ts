@@ -35,8 +35,18 @@ export function formatThroughput(perMin: number): string {
   return numberFmt.format(Math.round(perMin * 10) / 10);
 }
 
+/** Umbral suave de red lenta (alineado con channels + sibling access-scan-speed). */
+export const SLOW_SCAN_LATENCY_MS = 800;
+
 export function formatLatency(ms: number | null): string {
   if (ms === null) return '—';
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  return `${(ms / 1000).toFixed(1)} s`;
+}
+
+/** Chip del último escaneo: “142 ms” (sin em-dash vacío). */
+export function formatScanDuration(ms: number): string {
+  if (!Number.isFinite(ms) || ms < 0) return '';
   if (ms < 1000) return `${Math.round(ms)} ms`;
   return `${(ms / 1000).toFixed(1)} s`;
 }

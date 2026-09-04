@@ -1,6 +1,6 @@
 /** Tipos del centro de mando de accesos. */
 
-export type ScanVerdict = 'approved' | 'rejected' | 'queued';
+export type ScanVerdict = 'approved' | 'rejected' | 'queued' | 'pending';
 
 export type ScanSource = 'camera' | 'manual' | 'queue';
 

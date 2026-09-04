@@ -301,6 +301,70 @@
   color: var(--scan-queued-ink);
 }
 
+.feedbackPending {
+  background: color-mix(in srgb, var(--scan-surface) 88%, var(--scan-accent));
+  border-color: var(--scan-line);
+  color: inherit;
+}
+
+.feedbackMassive {
+  min-height: calc(var(--scan-feedback-min) + 2.5rem);
+  padding: 1.35rem 1.25rem;
+  gap: 0.4rem;
+
+  .feedbackTitle {
+    font-size: clamp(1.65rem, 6vw, 2.15rem);
+  }
+
+  .feedbackDetail {
+    font-size: 1.05rem;
+  }
+
+  .latencyChip {
+    min-height: 2.1rem;
+    padding: 0.35rem 0.85rem;
+    font-size: 0.9375rem;
+  }
+}
+
+.latencyChip {
+  margin: 0.45rem 0 0;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.45rem;
+  min-height: 1.75rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  opacity: 0.88;
+}
+
+.latencyChipValue {
+  white-space: nowrap;
+}
+
+.latencyChipWarn {
+  font-family: inherit;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.latencyChipSlow {
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  opacity: 1;
+}
+
 .feedbackLabel {
   margin: 0;
   font-size: 0.6875rem;
@@ -763,6 +827,16 @@
 @media (max-width: 719px) {
   .feedbackTitle {
     font-size: 1.5rem;
+  }
+
+  .latencyChip {
+    min-height: 2rem;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .latencyChipWarn {
+    font-size: 0.75rem;
   }
 
   .manualActions :global(button) {

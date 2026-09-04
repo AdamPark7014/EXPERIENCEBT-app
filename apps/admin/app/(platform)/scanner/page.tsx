@@ -101,6 +101,7 @@ export default function ScannerPage() {
 
   useEffect(() => {
     if (!lastResultId) return;
+    if (lastVerdict === 'pending') return;
     if (lastVerdict === 'approved') {
       void refetchAccess();
       void refetchTimeseries();
@@ -135,6 +136,7 @@ export default function ScannerPage() {
         direction: station.lastResult.direction,
         presence: station.lastResult.presence,
         denyKind: station.lastResult.denyKind,
+        latencyMs: station.lastResult.latencyMs,
       }
     : IDLE_FEEDBACK;
 

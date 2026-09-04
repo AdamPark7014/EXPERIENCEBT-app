@@ -71,7 +71,12 @@ function toSource(value: unknown): ScanSource {
 }
 
 function toVerdict(value: unknown): ScanVerdict | null {
-  return value === 'approved' || value === 'rejected' || value === 'queued' ? value : null;
+  return value === 'approved' ||
+    value === 'rejected' ||
+    value === 'queued' ||
+    value === 'pending'
+    ? value
+    : null;
 }
 
 function toOptionalString(value: unknown): string | undefined {
