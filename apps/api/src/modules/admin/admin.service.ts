@@ -39,6 +39,7 @@ import type {
   RefundOrderDto,
   SuggestLayoutDto,
   UpdateBrandingDto,
+  UpdatePlatformClientDto,
 } from './dto/admin.dto';
 
 /** Public event root for new platform clients (storefront / taquilla / manager). */
@@ -216,8 +217,22 @@ const THEME_SELECT = {
   accentColor: true,
   logoUrl: true,
   faviconUrl: true,
+  wordmarkLogoUrl: true,
+  displayName: true,
   wordmark: true,
   supportEmail: true,
+  panelTitle: true,
+  boxofficeTitle: true,
+  adminSubtitle: true,
+  boxofficeSubtitle: true,
+  description: true,
+  emailPlaceholder: true,
+  footerTemplate: true,
+  dataBrand: true,
+  themeColor: true,
+  printHeader: true,
+  printTagline: true,
+  featureFlags: true,
   subdomain: true,
   customDomain: true,
 } satisfies Prisma.TenantThemeSelect;
@@ -503,15 +518,8 @@ export class AdminService {
 
   async updateTheme(requestedOrgId: string | undefined, data: UpdateBrandingDto) {
     const organizationId = this.tenant.resolveOrganization(requestedOrgId);
-    if (
-      data.primaryColor === undefined &&
-      data.secondaryColor === undefined &&
-      data.accentColor === undefined &&
-      data.logoUrl === undefined &&
-      data.wordmark === undefined &&
-      data.supportEmail === undefined &&
-      data.subdomain === undefined
-    ) {
+    const patch = this.themeFieldsFromDto(data);
+    if (Object.keys(patch).length === 0) {
       throw new BadRequestException('No branding fields provided');
     }
 
@@ -533,20 +541,9 @@ export class AdminService {
         primaryColor: data.primaryColor ?? DEFAULT_CLIENT_BRAND.primaryColor,
         secondaryColor: data.secondaryColor ?? DEFAULT_CLIENT_BRAND.secondaryColor,
         accentColor: data.accentColor ?? DEFAULT_CLIENT_BRAND.accentColor,
-        logoUrl: data.logoUrl,
-        wordmark: data.wordmark,
-        supportEmail: data.supportEmail,
-        subdomain: data.subdomain,
+        ...patch,
       },
-      update: {
-        ...(data.primaryColor !== undefined ? { primaryColor: data.primaryColor } : {}),
-        ...(data.secondaryColor !== undefined ? { secondaryColor: data.secondaryColor } : {}),
-        ...(data.accentColor !== undefined ? { accentColor: data.accentColor } : {}),
-        ...(data.logoUrl !== undefined ? { logoUrl: data.logoUrl } : {}),
-        ...(data.wordmark !== undefined ? { wordmark: data.wordmark } : {}),
-        ...(data.supportEmail !== undefined ? { supportEmail: data.supportEmail } : {}),
-        ...(data.subdomain !== undefined ? { subdomain: data.subdomain } : {}),
-      },
+      update: patch,
       select: THEME_SELECT,
     });
 
@@ -556,15 +553,7 @@ export class AdminService {
       entityId: theme.id,
       organizationId,
       userId: this.tenant.current().userId,
-      metadata: {
-        ...(data.primaryColor !== undefined ? { primaryColor: data.primaryColor } : {}),
-        ...(data.secondaryColor !== undefined ? { secondaryColor: data.secondaryColor } : {}),
-        ...(data.accentColor !== undefined ? { accentColor: data.accentColor } : {}),
-        ...(data.logoUrl !== undefined ? { logoUrl: data.logoUrl } : {}),
-        ...(data.wordmark !== undefined ? { wordmark: data.wordmark } : {}),
-        ...(data.supportEmail !== undefined ? { supportEmail: data.supportEmail } : {}),
-        ...(data.subdomain !== undefined ? { subdomain: data.subdomain } : {}),
-      },
+      metadata: patch as Prisma.InputJsonValue,
     });
 
     return theme;
