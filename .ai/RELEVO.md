@@ -2,28 +2,30 @@
 
 - **Último turno:** cursor
 - **Fecha:** 2026-09-04
-- **Rama:** cursor/nuevo-cliente-wizard (worktree `EXPERIENCEBT-app-nuevo-cliente`)
+- **Rama:** cursor/nuevo-cliente-wizard
 
 ## 3 líneas
-Backend + shared para alta ultra-personalizada: `TenantTheme` ampliado (wordmark, accents, panel titles, logos, `featureFlags`), migración nullable, CRUD `/admin/platform/clients*` **solo SUPER_ADMIN**, bridge `surfaceBrandFromTheme` / `resolveSurfaceBrandWithTheme`. Create también provisiona shell/invite/opsKit. Sin DNS cutover.
+`POST /admin/platform/clients` (SUPER_ADMIN) provisiona tenant operable: tema personalizado + owner/cajero (temp password una vez) + venue/series + slots opcionales + reporte DNS/Traefik/CORS. Wizard `/clients/nuevo`. Sin Traefik restart ni apex cutover.
 
 ## Hecho
-- Prisma `TenantTheme` + migration `20260904120000_tenant_theme_personalization` (ADD COLUMN IF NOT EXISTS).
-- Platform CRUD: `GET/POST /admin/platform/clients`, `GET/PATCH/DELETE /admin/platform/clients/:orgId` — `@Roles('SUPER_ADMIN')` + `tenant:manage`.
-- Branding tenant: `GET|POST|PUT /admin/branding` (ADMIN/SUPER_ADMIN, org-scoped) con mismos campos de theme.
-- Shared: `surfaceBrandFromTheme`, `resolveSurfaceBrandWithTheme`, `buildClientOpsKit` (DNS/Traefik copy-paste).
-- `GET /tenant/current` + selects proyectan theme completo (sin banking/settings).
-- Create client: tema + invite stub + venue/series/slots opcionales + opsKit (rama wizard).
+- `createPlatformClient`: owner PROMOTER + cashiers TAQUILLA (temp password + force reset token 7d), venue skeleton, EventSeries DRAFT, N slot stubs (offer General, sin tickets), PosTerminal stubs si hay cajeros.
+- Respuesta: `provisioning` (hosts `.com.mx`, nextSteps, corsNote, seedTemplate) + `opsKit` + users/cashiers/slotStubs.
+- Platform CRUD: `GET/POST/PATCH/DELETE /admin/platform/clients*` — `@Roles('SUPER_ADMIN')` + `tenant:manage`.
+- `TenantTheme` personalization + migration `20260904120000_tenant_theme_personalization`; `surfaceBrandFromTheme` / `resolveSurfaceBrandWithTheme`.
+- Shared `buildClientOpsKit`: corsNote + nextSteps (copy-paste; no auto DNS/Traefik).
+- Wizard: cajero/shell/slots; muestra temp passwords, CORS, seed template.
+- `seed-terror.ts`: documenta params a clonar (no correr en otros slugs).
 
 ## A medias / falta
-- Surfaces aún usan presets por slug offline; falta hydrate con `/tenant/current` → `resolveSurfaceBrandWithTheme`.
+- Surfaces aún presets por slug; hydrate con `/tenant/current` → brand DB.
 - Migración no aplicada en Hetzner.
-- Apex/`admin.` corporativo, MP, dump DO — fuera de alcance.
-- Auth UI: temp password / must-change sigue vía reset token.
+- Seed genérico parametrizado (sigue hardcode terror).
+- Apex/`admin.` corporativo, MP, dump DO — **no cutover**.
+- Auth UI no fuerza cambio de password más allá del reset token.
 
 ## Siguiente
-1. Migrar DB de prueba; smoke `POST /admin/platform/clients` como SUPER_ADMIN.
-2. Wizard UI consumir GET/PATCH client + brand.
+1. Smoke `POST /admin/platform/clients` como SUPER_ADMIN (body en mensaje de cierre del turno).
+2. Adam: DNS A → Hetzner + CORS_ORIGIN + labels Traefik staging (sin reiniciar Traefik global).
 3. Cablear brand DB en manager/taquilla cuando Adam lo pida.
 
 ## No tocar
