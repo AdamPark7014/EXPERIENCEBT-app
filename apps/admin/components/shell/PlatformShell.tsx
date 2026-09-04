@@ -1,8 +1,9 @@
 'use client';
 
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   memo,
+  Suspense,
   useCallback,
   useEffect,
   useState,
@@ -11,6 +12,11 @@ import {
 import { Skeleton } from '@boletera/ui';
 import { usePrefetchNavigation } from '@/lib/prefetch';
 import { useSession } from '@/lib/use-session';
+import { useToast } from '@/components/Toast/ToastProvider';
+import {
+  isAccessOpsPath,
+  isPromoterRole,
+} from './nav-config';
 import {
   ShellCommandPalette,
   type CommandPaletteMode,
@@ -55,10 +61,15 @@ function ShellLoading() {
   );
 }
 
+const ACCESS_OPS_NOTICE =
+  'El control de accesos (escáner, zonas, dispositivos) es solo para operaciones internas. Aquí tienes los informes.';
+
 function PlatformShellInner({ children }: PlatformShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { status } = useSession();
+  const searchParams = useSearchParams();
+  const { status, role } = useSession();
+  const toast = useToast();
   const { linkProps } = usePrefetchNavigation();
   const prefs = useShellPrefs();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -74,6 +85,22 @@ function PlatformShellInner({ children }: PlatformShellProps) {
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
+
+  // PROMOTER (manager.terror / manager.demo): no gate ops — bounce to informes.
+  useEffect(() => {
+    if (status !== 'authenticated') return;
+    if (!isPromoterRole(role)) return;
+    if (!isAccessOpsPath(pathname)) return;
+    toast.info(ACCESS_OPS_NOTICE);
+    router.replace('/access/reports');
+  }, [pathname, role, router, status, toast]);
+
+  // Middleware may land with ?notice=access-ops-internal when cookie role is known.
+  useEffect(() => {
+    if (searchParams.get('notice') !== 'access-ops-internal') return;
+    toast.info(ACCESS_OPS_NOTICE);
+    router.replace('/access/reports');
+  }, [router, searchParams, toast]);
 
   const toggleCompact = prefs.toggleCompact;
   useEffect(() => {
@@ -163,7 +190,9 @@ function PlatformShellInner({ children }: PlatformShellProps) {
 function PlatformShellComponent({ children }: PlatformShellProps) {
   return (
     <ThemeProvider>
-      <PlatformShellInner>{children}</PlatformShellInner>
+      <Suspense fallback={<ShellLoading />}>
+        <PlatformShellInner>{children}</PlatformShellInner>
+      </Suspense>
     </ThemeProvider>
   );
 }
