@@ -1,16 +1,11 @@
 'use client';
 
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getTaquillaToken } from '@/lib/auth';
+import { OrderTicketActions } from '@/components/OrderTicketActions';
 import { PosShell } from '@/components/PosShell';
-import {
-  fetchReceipt,
-  getTerminalId,
-  printReceipt,
-  willcallFulfill,
-  willcallLookup,
-} from '@/lib/pos';
+import { willcallFulfill, willcallLookup } from '@/lib/pos';
 import styles from './willcall.module.scss';
 
 type Row = {
@@ -21,32 +16,8 @@ type Row = {
   total: number;
   eventTitle: string;
   pickedUpAt: string | null;
-  secondary?: string;
   tickets: { code: string; seatInfo: string; status: string }[];
 };
-
-const DEBOUNCE_MS = 220;
-
-function PrintIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden fill="none">
-      <path
-        d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M6 14h12v7H6v-7z"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 export default function WillcallPage() {
   const router = useRouter();
@@ -56,8 +27,6 @@ export default function WillcallPage() {
   const [toast, setToast] = useState<string | null>(null);
   const [verified, setVerified] = useState<Record<string, boolean>>({});
   const [searched, setSearched] = useState(false);
-  const abortRef = useRef<AbortController | null>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!getTaquillaToken()) router.replace('/login');
@@ -74,57 +43,21 @@ export default function WillcallPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  useEffect(() => {
-    return () => {
-      abortRef.current?.abort();
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
-  }, []);
-
-  async function runLookup(raw: string) {
-    const needle = raw.trim();
-    if (needle.length < 2) {
-      abortRef.current?.abort();
-      setRows([]);
-      setSearched(false);
-      setLoading(false);
-      return;
-    }
-
-    abortRef.current?.abort();
-    const ac = new AbortController();
-    abortRef.current = ac;
+  async function search(e?: FormEvent) {
+    e?.preventDefault();
+    if (!q.trim()) return;
     setLoading(true);
     setSearched(true);
-
     try {
-      const data = await willcallLookup(needle, { signal: ac.signal });
-      if (ac.signal.aborted) return;
+      const data = await willcallLookup(q.trim());
       setRows(data as Row[]);
       setVerified({});
     } catch (err) {
-      if (ac.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
-        return;
-      }
       setToast(err instanceof Error ? err.message : 'Error');
       setRows([]);
     } finally {
-      if (!ac.signal.aborted) setLoading(false);
+      setLoading(false);
     }
-  }
-
-  function onQueryChange(value: string) {
-    setQ(value);
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      void runLookup(value);
-    }, DEBOUNCE_MS);
-  }
-
-  async function search(e?: FormEvent) {
-    e?.preventDefault();
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    await runLookup(q);
   }
 
   async function fulfill(orderId: string) {
@@ -135,16 +68,10 @@ export default function WillcallPage() {
     try {
       await willcallFulfill(orderId);
       setToast('Entregado ✓');
-      await runLookup(q);
+      await search();
     } catch (err) {
       setToast(err instanceof Error ? err.message : 'No se pudo entregar');
     }
-  }
-
-  async function reprint(orderId: string) {
-    const rec = await fetchReceipt(orderId, getTerminalId() || 'terminal');
-    const print = await printReceipt(rec, { reprint: true });
-    if (!print.ok) setToast(print.error ?? 'No se pudo reimprimir');
   }
 
   return (
@@ -157,6 +84,7 @@ export default function WillcallPage() {
 
       <p className={styles.hint}>
         Pide identificación, verifica nombre/email y marca “ID verificado” antes de entregar.
+        Desde cada orden puedes reimprimir o reenviar el correo de boletos.
       </p>
 
       <form onSubmit={(e) => void search(e)} className={styles.search}>
@@ -164,10 +92,9 @@ export default function WillcallPage() {
           id="willcall-q"
           autoFocus
           value={q}
-          onChange={(e) => onQueryChange(e.target.value)}
+          onChange={(e) => setQ(e.target.value)}
           placeholder="Nombre, email u orden…"
           aria-label="Buscar will-call"
-          autoComplete="off"
         />
         <kbd>F4</kbd>
         <button type="submit" disabled={loading}>
@@ -185,12 +112,10 @@ export default function WillcallPage() {
                   {r.pickedUpAt ? 'Entregado' : 'Pendiente'}
                 </span>
               </div>
-              <span className={styles.secondary}>
-                {r.secondary || r.buyerEmail || r.publicId}
-              </span>
               <span className={styles.meta}>
-                {r.publicId} · {r.eventTitle} · ${r.total.toFixed(2)}
+                {r.publicId} · {r.buyerEmail || 'sin email'}
               </span>
+              <span className={styles.meta}>{r.eventTitle} · ${r.total.toFixed(2)}</span>
               <ul className={styles.ticketList}>
                 {r.tickets.map((t) => (
                   <li key={t.code}>
@@ -216,17 +141,22 @@ export default function WillcallPage() {
                   ID verificado (nombre coincide)
                 </label>
               )}
+              <div className={styles.ticketActions}>
+                <OrderTicketActions
+                  orderId={r.orderId}
+                  buyerEmail={r.buyerEmail}
+                  onToast={setToast}
+                  onEmailChange={(email) =>
+                    setRows((prev) =>
+                      prev.map((row) =>
+                        row.orderId === r.orderId ? { ...row, buyerEmail: email } : row,
+                      ),
+                    )
+                  }
+                />
+              </div>
             </div>
             <div className={styles.actions}>
-              <button
-                type="button"
-                className={styles.printBtn}
-                title="Reimprimir"
-                aria-label={`Reimprimir ${r.publicId}`}
-                onClick={() => void reprint(r.orderId)}
-              >
-                <PrintIcon />
-              </button>
               {!r.pickedUpAt && (
                 <button
                   type="button"
@@ -245,9 +175,7 @@ export default function WillcallPage() {
         <p className={styles.empty}>Sin resultados para “{q}”</p>
       )}
       {!searched && !loading && (
-        <p className={styles.empty}>
-          Escribe un nombre, email o folio — la búsqueda corre al teclear.
-        </p>
+        <p className={styles.empty}>Escribe un nombre, email o folio de orden para comenzar.</p>
       )}
     </PosShell>
   );

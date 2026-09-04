@@ -254,6 +254,14 @@ function haptic(record: ScanRecord): void {
   }
 }
 
+function reportClientLatency(scanId: string | undefined, latencyMs: number): void {
+  if (!scanId || !Number.isFinite(latencyMs) || latencyMs < 0) return;
+  void http(`/access/scans/${encodeURIComponent(scanId)}/latency`, {
+    method: 'PATCH',
+    body: { clientLatencyMs: Math.round(latencyMs) },
+  }).catch(() => undefined);
+}
+
 function playTone(record: ScanRecord, enabled: boolean): void {
   if (!enabled || typeof window === 'undefined') return;
   try {
@@ -434,6 +442,8 @@ export function useScanStation(): UseScanStationResult {
             channel: 'ADMIN',
           },
         });
+        const latencyMs = Math.round(performance.now() - started);
+        reportClientLatency(res.scanId, latencyMs);
         pushRecord({
           id: createId(),
           raw: item.raw,
@@ -444,7 +454,7 @@ export function useScanStation(): UseScanStationResult {
           direction: res.direction ?? item.direction ?? directionRef.current,
           zoneId: item.zoneId || zoneIdRef.current || undefined,
           ticket: res.ticket,
-          latencyMs: Math.round(performance.now() - started),
+          latencyMs,
         });
       } catch (cause) {
         hadFailure = true;
@@ -538,6 +548,8 @@ export function useScanStation(): UseScanStationResult {
             },
           });
           setDegraded(false);
+          const latencyMs = Math.round(performance.now() - started);
+          reportClientLatency(res.scanId, latencyMs);
           pushRecord({
             id: createId(),
             raw: value,
@@ -548,7 +560,7 @@ export function useScanStation(): UseScanStationResult {
             direction: res.direction ?? directionRef.current,
             zoneId: activeZoneId,
             ticket: res.ticket,
-            latencyMs: Math.round(performance.now() - started),
+            latencyMs,
             reason: res.success ? undefined : 'Sin éxito',
           });
         } catch (cause) {

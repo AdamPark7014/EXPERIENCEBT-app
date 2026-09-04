@@ -19,6 +19,7 @@ import {
   exitDenialFor,
   type ScanDirection as GateDirection,
 } from './access-presence';
+import { markEmailDeliveryBlockedAfterEntry } from './email-delivery-block';
 
 const SCAN_ACTION = 'ticket.scan';
 const SCAN_DENIED_ACTION = 'ticket.scan.denied';
@@ -404,6 +405,8 @@ export class AccessService {
         status: TicketStatus.USED,
         usedAt: admittedAt,
         checkedInAt: admittedAt,
+        // Sticky: EXIT must never clear this (see markEmailDeliveryBlockedAfterEntry).
+        emailDeliveryBlocked: true,
       },
     });
     if (admission.count === 0) {
@@ -427,6 +430,8 @@ export class AccessService {
       undefined,
       startedAt,
     );
+    // Order-level flag + rotate ticketsEmailToken (EXIT must not clear).
+    await markEmailDeliveryBlockedAfterEntry(this.prisma, ticket.id);
     await this.audit.log({
       action: SCAN_ACTION,
       entityType: 'Ticket',

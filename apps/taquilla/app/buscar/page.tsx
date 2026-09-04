@@ -3,16 +3,9 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getTaquillaToken } from '@/lib/auth';
+import { OrderTicketActions } from '@/components/OrderTicketActions';
 import { PosShell } from '@/components/PosShell';
-import { KeepAwake } from '@/components/KeepAwake';
-import {
-  fetchReceipt,
-  getTerminalId,
-  printReceipt,
-  scanTicket,
-  voidOrder,
-  willcallLookup,
-} from '@/lib/pos';
+import { scanTicket, voidOrder, willcallLookup } from '@/lib/pos';
 import styles from './buscar.module.scss';
 
 function money(n: number) {
@@ -28,6 +21,7 @@ type ScanResult = {
   valid: boolean;
   orderId?: string;
   publicId?: string;
+  buyerEmail?: string;
   paymentMethod?: string;
   total?: number;
   tickets?: { code: string; status: string; seatInfo: string }[];
@@ -41,11 +35,8 @@ type WillcallRow = {
   total: number;
   eventTitle: string;
   pickedUpAt: string | null;
-  secondary?: string;
   tickets: { code: string; seatInfo: string; status: string }[];
 };
-
-const DEBOUNCE_MS = 220;
 
 function looksLikeTicketCode(q: string): boolean {
   const v = q.trim();
@@ -56,28 +47,7 @@ function looksLikeTicketCode(q: string): boolean {
   );
 }
 
-function PrintIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden fill="none">
-      <path
-        d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M6 14h12v7H6v-7z"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function toScanResult(row: WillcallRow): ScanResult {
+function rowToResult(row: WillcallRow): ScanResult {
   return {
     status: row.pickedUpAt ? 'ENTREGADO' : 'COMPLETADA',
     eventId: '',
@@ -86,6 +56,7 @@ function toScanResult(row: WillcallRow): ScanResult {
     valid: !row.pickedUpAt,
     orderId: row.orderId,
     publicId: row.publicId,
+    buyerEmail: row.buyerEmail,
     total: row.total,
     tickets: row.tickets.map((t) => ({
       code: t.code,
@@ -107,8 +78,6 @@ export default function BuscarPage() {
   const [toast, setToast] = useState<string | null>(null);
   const buffer = useRef('');
   const lastKey = useRef(0);
-  const abortRef = useRef<AbortController | null>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!getTaquillaToken()) router.replace('/login');
@@ -129,7 +98,7 @@ export default function BuscarPage() {
       if (e.key === 'Enter') {
         if (buffer.current.length >= 4) {
           setQuery(buffer.current);
-          void runLookup(buffer.current, { immediate: true });
+          void runLookup(buffer.current);
         }
         buffer.current = '';
         return;
@@ -141,28 +110,9 @@ export default function BuscarPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    return () => {
-      abortRef.current?.abort();
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
-  }, []);
-
-  async function runLookup(raw: string, opts?: { immediate?: boolean }) {
+  async function runLookup(raw: string) {
     const code = raw.trim();
-    if (!code) {
-      abortRef.current?.abort();
-      setLoading(false);
-      setOrders([]);
-      setResult(null);
-      setError('');
-      return;
-    }
-    if (!opts?.immediate && code.length < 2) return;
-
-    abortRef.current?.abort();
-    const ac = new AbortController();
-    abortRef.current = ac;
+    if (!code) return;
     setLoading(true);
     setError('');
     setResult(null);
@@ -172,7 +122,6 @@ export default function BuscarPage() {
       if (looksLikeTicketCode(code)) {
         try {
           const data = await scanTicket(code);
-          if (ac.signal.aborted) return;
           setResult(data as ScanResult);
           return;
         } catch {
@@ -180,56 +129,26 @@ export default function BuscarPage() {
         }
       }
 
-      const rows = (await willcallLookup(code, {
-        signal: ac.signal,
-      })) as WillcallRow[];
-      if (ac.signal.aborted) return;
+      const rows = (await willcallLookup(code)) as WillcallRow[];
       if (!rows.length) {
         setError('No se encontró boleto ni orden con ese dato.');
         return;
       }
       if (rows.length === 1) {
-        setResult(toScanResult(rows[0]!));
+        setResult(rowToResult(rows[0]!));
         return;
       }
       setOrders(rows);
     } catch (err) {
-      if (ac.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
-        return;
-      }
       setError(err instanceof Error ? err.message : 'No encontrado');
     } finally {
-      if (!ac.signal.aborted) setLoading(false);
+      setLoading(false);
     }
-  }
-
-  function onQueryChange(value: string) {
-    setQuery(value);
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      void runLookup(value);
-    }, DEBOUNCE_MS);
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    await runLookup(query, { immediate: true });
-  }
-
-  async function reprint(orderId?: string) {
-    const id = orderId ?? result?.orderId;
-    if (!id) {
-      setToast('Sin orden asociada');
-      return;
-    }
-    try {
-      const rec = await fetchReceipt(id, getTerminalId() || 'terminal');
-      const print = await printReceipt(rec, { reprint: true });
-      setToast(print.ok ? 'Reimprimiendo…' : print.error ?? 'No se pudo reimprimir');
-    } catch {
-      setToast('No se pudo reimprimir');
-    }
+    await runLookup(query);
   }
 
   async function doVoid() {
@@ -263,7 +182,6 @@ export default function BuscarPage() {
 
   return (
     <PosShell title="Buscar boleto u orden" eyebrow="Consulta · F3" backHref="/">
-      <KeepAwake />
       {toast && (
         <p className={styles.toast} role="status">
           {toast}
@@ -271,7 +189,7 @@ export default function BuscarPage() {
       )}
 
       <p style={{ marginBottom: '0.75rem', opacity: 0.85 }}>
-        Escanea un QR, pega un código BLT-… o escribe nombre, correo o folio — busca al teclear.
+        Escanea un QR, pega un código BLT-… o busca por nombre, correo o folio ORD-…
       </p>
 
       <form onSubmit={(e) => void submit(e)} className={styles.search}>
@@ -279,9 +197,8 @@ export default function BuscarPage() {
           id="lookup-input"
           autoFocus
           value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
+          onChange={(e) => setQuery(e.target.value)}
           placeholder="Código, nombre, correo o folio…"
-          autoComplete="off"
         />
         <button type="submit" disabled={loading}>
           {loading ? '…' : 'Buscar'}
@@ -291,35 +208,22 @@ export default function BuscarPage() {
       {error && <p className={styles.error}>{error}</p>}
 
       {orders.length > 1 && (
-        <ul className={styles.rankList}>
+        <ul className={styles.result} style={{ listStyle: 'none', padding: 0 }}>
           {orders.map((row) => (
-            <li key={row.orderId}>
+            <li key={row.orderId} style={{ marginBottom: '0.75rem' }}>
               <button
                 type="button"
-                className={styles.rankRow}
+                className={styles.pickOrder}
                 onClick={() => {
                   setOrders([]);
-                  setResult(toScanResult(row));
+                  setResult(rowToResult(row));
                 }}
               >
-                <span className={styles.rankMain}>
-                  <strong>{row.buyerName || row.publicId}</strong>
-                  <span className={styles.rankSecondary}>
-                    {row.secondary || row.buyerEmail || row.publicId}
-                  </span>
-                  <small>
-                    {row.publicId} · {row.eventTitle} · {money(row.total)}
-                  </small>
-                </span>
-              </button>
-              <button
-                type="button"
-                className={styles.printIcon}
-                title="Reimprimir"
-                aria-label={`Reimprimir ${row.publicId}`}
-                onClick={() => void reprint(row.orderId)}
-              >
-                <PrintIcon />
+                <strong>{row.publicId}</strong> · {row.buyerName || row.buyerEmail}
+                <br />
+                <small>
+                  {row.eventTitle} · {money(row.total)}
+                </small>
               </button>
             </li>
           ))}
@@ -343,6 +247,12 @@ export default function BuscarPage() {
                 <dd>{result.publicId}</dd>
               </div>
             )}
+            {result.buyerEmail && (
+              <div>
+                <dt>Correo</dt>
+                <dd>{result.buyerEmail}</dd>
+              </div>
+            )}
             {result.total != null && (
               <div>
                 <dt>Total</dt>
@@ -350,6 +260,20 @@ export default function BuscarPage() {
               </div>
             )}
           </dl>
+
+          {result.orderId && (
+            <div className={styles.ticketActions}>
+              <OrderTicketActions
+                orderId={result.orderId}
+                buyerEmail={result.buyerEmail}
+                layout="row"
+                onToast={setToast}
+                onEmailChange={(email) =>
+                  setResult((prev) => (prev ? { ...prev, buyerEmail: email } : prev))
+                }
+              />
+            </div>
+          )}
 
           <label className={styles.pinField}>
             <small>PIN de gerente (solo para anular)</small>
@@ -363,11 +287,6 @@ export default function BuscarPage() {
           </label>
 
           <div className={styles.actions}>
-            {result.orderId && (
-              <button type="button" onClick={() => void reprint()}>
-                <PrintIcon /> Reimprimir
-              </button>
-            )}
             {result.orderId &&
               (result.status === 'COMPLETED' || result.status === 'COMPLETADA') && (
                 <button

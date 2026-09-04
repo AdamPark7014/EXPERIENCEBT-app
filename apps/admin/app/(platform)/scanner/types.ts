@@ -24,6 +24,10 @@ export type ScanTicketInfo = {
 export type ScanApiResponse = {
   success: boolean;
   direction?: ScanDirection;
+  /** TicketScan row id — PATCH /access/scans/:id/latency. */
+  scanId?: string;
+  /** Server processing time, ms. */
+  serverMs?: number;
   ticket?: ScanTicketInfo;
 };
 
