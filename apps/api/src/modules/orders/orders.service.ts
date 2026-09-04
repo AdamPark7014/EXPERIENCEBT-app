@@ -910,6 +910,7 @@ export class OrdersService {
             startsAt: true,
             endsAt: true,
             organizationId: true,
+            organization: { select: { slug: true } },
             venue: { select: { name: true, city: true, address: true } },
           },
         },
@@ -1064,17 +1065,13 @@ export class OrdersService {
     const venueLabel = venue
       ? [venue.name, venue.city].filter(Boolean).join(' · ')
       : null;
-    const org = await this.prisma.organization.findFirst({
-      where: { id: order.event.organizationId },
-      select: { slug: true },
-    });
     return this.ticketPdf.buildPdfBuffer({
       eventTitle: order.event.title,
       publicId: order.publicId,
       buyerName: order.buyerName,
       eventId: order.eventId,
       tickets,
-      tenantSlug: org?.slug,
+      tenantSlug: order.event.organization?.slug,
       startsAt: order.event.startsAt,
       endsAt: order.event.endsAt,
       venueLabel,
