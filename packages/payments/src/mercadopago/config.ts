@@ -44,7 +44,7 @@ export function getMercadoPagoConfig(): MercadoPagoConfig {
     webhookSecret: (process.env.MP_WEBHOOK_SECRET ?? '').trim(),
     webUrl,
     apiUrl,
-    statementDescriptor: (process.env.MP_STATEMENT ?? 'PUMPKIN ZONE').slice(0, 16),
+    statementDescriptor: (process.env.MP_STATEMENT ?? 'EXPERIENCEBT TERROR').slice(0, 16),
     isConfigured: accessToken.length > 0,
     isTest: accessToken.startsWith('TEST-'),
   };

@@ -6,7 +6,8 @@ import { NextResponse } from 'next/server';
  *
  * Preview host: corporate.experiencebt.com.mx (compose profile `preview`).
  * Apex / www stay on DigitalOcean until phase 9 cutover — Traefik must not
- * point them here. Host redirects loop behind proxies; Host routing is Traefik's job.
+ * point them here. Live root docs use .com.mx (.com NXDOMAIN). Host redirects
+ * loop behind proxies; Host routing is Traefik's job, not this middleware.
  */
 export function middleware(request: NextRequest) {
   const host = request.headers.get('host') ?? '';

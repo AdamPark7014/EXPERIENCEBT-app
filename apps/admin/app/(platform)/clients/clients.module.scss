@@ -17,6 +17,13 @@
   }
 }
 
+.sideColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
 .card {
   min-width: 0;
   padding: 1.1rem 1.2rem 1.25rem;
@@ -88,6 +95,46 @@
   color: #786d64;
   font-size: 0.78rem;
   line-height: 1.4;
+}
+
+.dnsList {
+  margin: 0 0 0.85rem;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.dnsItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.dnsMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.dnsLabel {
+  font-size: 0.72rem;
+  color: #786d64;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dnsHost {
+  font-size: 0.8rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #4a4038;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .orgMeta {
