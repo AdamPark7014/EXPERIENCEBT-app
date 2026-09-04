@@ -14,7 +14,6 @@ const STATION_KEY = 'boletera_scan_station';
 const ZONE_KEY = 'boletera_scan_zone';
 const SOUND_KEY = 'boletera_scan_sound';
 const DIRECTION_KEY = 'boletera_scan_direction';
-const ZONE_KEY = 'boletera_scan_zone';
 
 /** Límite del historial local para no crecer sin control en jornadas largas. */
 export const LOG_LIMIT = 250;
@@ -90,7 +89,6 @@ function toQueuedScan(value: unknown): QueuedScan | null {
   const raw = value.raw;
   if (typeof raw !== 'string' || !raw.trim()) return null;
   const direction = value.direction === 'EXIT' ? 'EXIT' : value.direction === 'ENTRY' ? 'ENTRY' : undefined;
-  const zoneId = toOptionalString(value.zoneId);
   return {
     id: toOptionalString(value.id) ?? createId(),
     raw,
@@ -98,11 +96,7 @@ function toQueuedScan(value: unknown): QueuedScan | null {
     station: typeof value.station === 'string' ? value.station : '',
     source: toSource(value.source),
     ...(direction ? { direction } : {}),
-<<<<<<< HEAD
     ...(toOptionalString(value.zoneId) ? { zoneId: toOptionalString(value.zoneId) } : {}),
-=======
-    ...(zoneId ? { zoneId } : {}),
->>>>>>> cursor/scanner-zone-seed
   };
 }
 
@@ -209,16 +203,10 @@ export function writeHighVisibility(enabled: boolean): void {
 
 export type ScanDirection = 'ENTRY' | 'EXIT';
 
-export type ScanBody = ({ ticketCode: string } | { qrPayload: string }) & {
-  direction: ScanDirection;
-  zoneId?: string;
-};
-
 /** Construye el cuerpo de `/access/scan` según el contenido escaneado. */
 export function scanBody(
   raw: string,
   direction: ScanDirection = 'ENTRY',
-<<<<<<< HEAD
   zoneId?: string,
 ): ({ ticketCode: string } | { qrPayload: string }) & {
   direction: ScanDirection;
@@ -227,19 +215,13 @@ export function scanBody(
   const value = raw.trim();
   const base = value.startsWith('{') ? { qrPayload: value } : { ticketCode: value };
   const trimmedZone = zoneId?.trim();
-=======
-  zoneId?: string | null,
-): ScanBody {
-  const value = raw.trim();
-  const base = value.startsWith('{') ? { qrPayload: value } : { ticketCode: value };
-  const trimmedZone = typeof zoneId === 'string' ? zoneId.trim() : '';
->>>>>>> cursor/scanner-zone-seed
   return {
     ...base,
     direction,
     ...(trimmedZone ? { zoneId: trimmedZone } : {}),
   };
 }
+
 
 export function readDirection(): 'ENTRY' | 'EXIT' {
   const value = storage()?.getItem(DIRECTION_KEY);
@@ -251,22 +233,6 @@ export function writeDirection(direction: 'ENTRY' | 'EXIT'): void {
   if (!store) return;
   try {
     store.setItem(DIRECTION_KEY, direction);
-  } catch {
-    /* ignore */
-  }
-}
-
-export function readZoneId(): string {
-  return storage()?.getItem(ZONE_KEY)?.trim() ?? '';
-}
-
-export function writeZoneId(zoneId: string): void {
-  const store = storage();
-  if (!store) return;
-  try {
-    const trimmed = zoneId.trim();
-    if (trimmed) store.setItem(ZONE_KEY, trimmed);
-    else store.removeItem(ZONE_KEY);
   } catch {
     /* ignore */
   }

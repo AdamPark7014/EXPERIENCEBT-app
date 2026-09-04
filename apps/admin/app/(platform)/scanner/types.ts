@@ -42,10 +42,6 @@ export type QueuedScan = {
   station: string;
   source: ScanSource;
   direction?: 'ENTRY' | 'EXIT';
-<<<<<<< HEAD
-=======
-  /** AccessZone id when the station had a zone selected. */
->>>>>>> cursor/scanner-zone-seed
   zoneId?: string;
 };
 

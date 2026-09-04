@@ -86,7 +86,6 @@ export default function ScannerPage() {
   }, []);
 
   const zones = eventZones.data?.zones ?? [];
-<<<<<<< HEAD
   const selectedZone = zones.find((zone) => zone.id === station.zoneId) ?? null;
 
   useEffect(() => {
@@ -106,19 +105,6 @@ export default function ScannerPage() {
     station.setStation(gateOptions[0]!);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedZone?.id, gateOptions.join('|')]);
-=======
-  const zoneIds = useMemo(() => new Set(zones.map((z) => z.id)), [zones]);
-  const selectedZoneId = station.zoneId;
-  const setZoneId = station.setZoneId;
-
-  useEffect(() => {
-    if (!eventId) return;
-    if (eventZones.isPending || eventZones.isError) return;
-    if (selectedZoneId && !zoneIds.has(selectedZoneId)) {
-      setZoneId('');
-    }
-  }, [eventId, eventZones.isError, eventZones.isPending, selectedZoneId, setZoneId, zoneIds]);
->>>>>>> cursor/scanner-zone-seed
 
   const refetchAccess = access.refetch;
   const refetchTimeseries = timeseries.refetch;
@@ -343,7 +329,6 @@ export default function ScannerPage() {
               <select
                 value={station.zoneId}
                 onChange={(e) => station.setZoneId(e.target.value)}
-<<<<<<< HEAD
                 disabled={!eventId || eventZones.isPending || zones.length === 0}
               >
                 {!eventId ? (
@@ -358,25 +343,6 @@ export default function ScannerPage() {
                     </option>
                   ))
                 )}
-=======
-                disabled={!eventId || eventZones.isPending}
-                aria-describedby="scanner-zone-hint"
-              >
-                <option value="">
-                  {!eventId
-                    ? 'Elige un evento'
-                    : eventZones.isPending
-                      ? 'Cargando…'
-                      : zones.length === 0
-                        ? 'Sin zonas en el venue'
-                        : 'Sin zona'}
-                </option>
-                {zones.map((zone) => (
-                  <option key={zone.id} value={zone.id}>
-                    {zone.name}
-                  </option>
-                ))}
->>>>>>> cursor/scanner-zone-seed
               </select>
             </label>
             <SegmentedControl
@@ -387,20 +353,12 @@ export default function ScannerPage() {
               options={RANGE_OPTIONS}
             />
           </div>
-<<<<<<< HEAD
           {eventId && !eventZones.isPending && zones.length === 0 ? (
             <p className={styles.degradeBanner} role="status">
               Este venue no tiene zonas.{' '}
               <Link href="/access-zones">Configúralas aquí</Link>.
             </p>
           ) : null}
-=======
-          <p id="scanner-zone-hint" className={styles.zoneHint}>
-            {eventId && zones.length === 0 && !eventZones.isPending
-              ? 'Este venue no tiene AccessZones. Siembra General/VIP o créalas en el CRUD de zonas.'
-              : 'La zona se envía como zoneId en cada escaneo y alimenta el panel de puertas.'}
-          </p>
->>>>>>> cursor/scanner-zone-seed
         </div>
       </PageHeader>
 
@@ -509,7 +467,7 @@ export default function ScannerPage() {
               rows={doorRows}
               total={doorTotal}
               loading={access.isPending}
-              available={doorRows.some((row) => row.key !== 'Sin zona' && row.value > 0)}
+              available={doorRows.length > 0}
             />
             <IncidentsPanel incidents={incidents} loading={alerts.isPending} />
           </section>
