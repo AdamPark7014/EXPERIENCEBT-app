@@ -1,7 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getApiBase } from '@/lib/api';
+import { opsKeyHeaders, readOpsKey, storeOpsKey } from '@/lib/opsKey';
 import styles from './page.module.scss';
 
 type EstadisticoRow = {
@@ -38,8 +40,6 @@ type Estadistico = {
   rows: EstadisticoRow[];
 };
 
-const KEY_STORAGE = 'ebt-scan-key';
-
 const TIPO_LABEL: Record<EstadisticoRow['tipo'], string> = {
   empresa: 'Empresario',
   estudiante: 'Alumno',
@@ -51,27 +51,6 @@ const TIPO_CLASS: Record<EstadisticoRow['tipo'], string> = {
   estudiante: styles.tipoEstudiante,
   elisa: styles.tipoElisa,
 };
-
-function readStoredKey(): string {
-  try {
-    return sessionStorage.getItem(KEY_STORAGE) ?? '';
-  } catch {
-    return '';
-  }
-}
-
-function storeKey(key: string): void {
-  try {
-    if (key) sessionStorage.setItem(KEY_STORAGE, key);
-    else sessionStorage.removeItem(KEY_STORAGE);
-  } catch {
-    /* ignore */
-  }
-}
-
-function keyHeaders(key: string): HeadersInit {
-  return key ? { 'x-scan-key': key } : {};
-}
 
 export default function EstadisticoPage() {
   const [data, setData] = useState<Estadistico | null>(null);
@@ -87,11 +66,11 @@ export default function EstadisticoPage() {
     setError(null);
     try {
       const res = await fetch(`${getApiBase()}/registrations/estadistico`, {
-        headers: keyHeaders(key),
+        headers: opsKeyHeaders(key),
         cache: 'no-store',
       });
       if (res.status === 401) {
-        storeKey('');
+        storeOpsKey('');
         setNeedsKey(true);
         setData(null);
         return;
@@ -100,7 +79,7 @@ export default function EstadisticoPage() {
         throw new Error(`Error ${res.status} al cargar el estadístico.`);
       }
       const payload = (await res.json()) as Estadistico;
-      storeKey(key);
+      storeOpsKey(key);
       setNeedsKey(false);
       setData(payload);
     } catch (err) {
@@ -115,7 +94,7 @@ export default function EstadisticoPage() {
   }, []);
 
   useEffect(() => {
-    void fetchData(readStoredKey());
+    void fetchData(readOpsKey());
   }, [fetchData]);
 
   const onSubmitKey = useCallback(
@@ -131,11 +110,11 @@ export default function EstadisticoPage() {
     setError(null);
     try {
       const res = await fetch(`${getApiBase()}/registrations/reporte.xlsx`, {
-        headers: keyHeaders(readStoredKey()),
+        headers: opsKeyHeaders(readOpsKey()),
         cache: 'no-store',
       });
       if (res.status === 401) {
-        storeKey('');
+        storeOpsKey('');
         setNeedsKey(true);
         return;
       }
@@ -189,10 +168,13 @@ export default function EstadisticoPage() {
           ) : null}
         </div>
         <div className={styles.actions}>
+          <Link href="/gafetes" className={styles.btn}>
+            Imprimir gafete
+          </Link>
           <button
             type="button"
             className={styles.btn}
-            onClick={() => void fetchData(readStoredKey())}
+            onClick={() => void fetchData(readOpsKey())}
             disabled={loading}
           >
             {loading ? 'Actualizando…' : 'Actualizar'}

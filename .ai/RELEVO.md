@@ -5,22 +5,17 @@
 - **Rama:** main
 
 ## 3 líneas
-Merges fuertes del pedido Adam en main (MP + panels + wizard + personalize + hydrate + access-zones). Quedan otras ramas `cursor/access-*` / demo / scanner no pedidas ahora. Adam: MP + smoke.
+Integración en curso: print/gafete/access/RBAC en main. Merge agent sole — un merge a la vez.
 
 ## Hecho
-- Pedido mergeado: `mp-checkout-terror`, `buyer-terror-ff6a13`, `deploy-build-iter`, `ia-panels-hubs`, `platform-admin-panels`, `manager-ui-polish`, `nuevo-cliente-wizard`, `event-personalize`, `surface-brand-hydrate`.
-- Prefs: B/N/plata `experiencebt`, PLATFORM_NAV vs MANAGER_NAV, wizard provisioning, access-control richer.
-- Hosts `.com.mx` + admin-preview; **sin** cutover DNS apex/admin/demo/panel.
+- En curso merges del pedido Adam (print/gafete/access/RBAC).
 
 ## A medias
-- Adam: `MP_ACCESS_TOKEN` + webhook + smoke checkout terror.
-- Otras ramas `cursor/*` access/demo/scanner siguen sin mergear (no pedidas en este turno).
-- Rebuild/recreate api cuando Adam diga.
+- Merge queue access/print/gafete en progreso.
 
 ## Siguiente
-1. Adam MP + smoke.
-2. Decidir si seguir con `cursor/access-*` restantes o recreate.
+1. Terminar merges restantes.
+2. RELEVO limpio + cerrar.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME
-

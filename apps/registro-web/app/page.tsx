@@ -60,6 +60,9 @@ export default function HomePage() {
         <Link href="/escanear" className={styles.opsLink}>
           Acceso staff
         </Link>
+        <Link href="/gafetes" className={styles.opsLink}>
+          Imprimir gafete
+        </Link>
       </SiteFooter>
     </div>
   );
