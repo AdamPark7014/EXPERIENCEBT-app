@@ -105,6 +105,11 @@ function PlatformShellInner({ children }: PlatformShellProps) {
   const closeMobile = useCallback(() => setMobileOpen(false), []);
   const openMobile = useCallback(() => setMobileOpen(true), []);
 
+  const scannerKiosk =
+    pathname === '/scanner/mobile' || pathname.startsWith('/scanner/mobile/');
+  const scannerStation =
+    !scannerKiosk && (pathname === '/scanner' || pathname.startsWith('/scanner/'));
+
   if (status === 'loading') {
     return <ShellLoading />;
   }
@@ -114,31 +119,39 @@ function PlatformShellInner({ children }: PlatformShellProps) {
   }
 
   return (
-    <div className={styles.shell}>
+    <div
+      className={styles.shell}
+      data-scanner-kiosk={scannerKiosk ? 'true' : undefined}
+      data-scanner-station={scannerStation ? 'true' : undefined}
+    >
       <SkipLink />
-      <ShellSidebar
-        pathname={pathname}
-        mobileOpen={mobileOpen}
-        onCloseMobile={closeMobile}
-        prefs={prefs}
-        linkProps={linkProps}
-        onOpenCommand={openCommand}
-        onOpenShortcuts={openShortcuts}
-      />
+      {!scannerKiosk ? (
+        <ShellSidebar
+          pathname={pathname}
+          mobileOpen={mobileOpen}
+          onCloseMobile={closeMobile}
+          prefs={prefs}
+          linkProps={linkProps}
+          onOpenCommand={openCommand}
+          onOpenShortcuts={openShortcuts}
+        />
+      ) : null}
 
       <div className={styles.content}>
-        <ShellTopbar
-          pathname={pathname}
-          onOpenMobile={openMobile}
-          onOpenCommand={openCommand}
-          linkProps={linkProps}
-        />
+        {!scannerKiosk ? (
+          <ShellTopbar
+            pathname={pathname}
+            onOpenMobile={openMobile}
+            onOpenCommand={openCommand}
+            linkProps={linkProps}
+          />
+        ) : null}
         <main id="contenido-principal" className={styles.main} tabIndex={-1}>
           {children}
         </main>
       </div>
 
-      {mobileOpen ? (
+      {!scannerKiosk && mobileOpen ? (
         <button
           type="button"
           className={styles.overlay}
@@ -147,15 +160,17 @@ function PlatformShellInner({ children }: PlatformShellProps) {
         />
       ) : null}
 
-      <ShellCommandPalette
-        open={commandOpen}
-        onOpenChange={(open) => {
-          setCommandOpen(open);
-          if (!open) setCommandMode('all');
-        }}
-        mode={commandMode}
-        onToggleCompact={prefs.toggleCompact}
-      />
+      {!scannerKiosk ? (
+        <ShellCommandPalette
+          open={commandOpen}
+          onOpenChange={(open) => {
+            setCommandOpen(open);
+            if (!open) setCommandMode('all');
+          }}
+          mode={commandMode}
+          onToggleCompact={prefs.toggleCompact}
+        />
+      ) : null}
     </div>
   );
 }

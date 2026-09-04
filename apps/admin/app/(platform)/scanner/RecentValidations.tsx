@@ -9,6 +9,8 @@ type Props = {
   records: readonly ScanRecord[];
   onClear?: () => void;
   limit?: number;
+  /** Horizontal snap list for phone / PDA thumbs. */
+  swipeable?: boolean;
 };
 
 function verdictTone(verdict: ScanVerdict): 'success' | 'danger' | 'neutral' {
@@ -20,6 +22,7 @@ function verdictTone(verdict: ScanVerdict): 'success' | 'danger' | 'neutral' {
 function verdictLabel(verdict: ScanVerdict): string {
   if (verdict === 'approved') return 'OK';
   if (verdict === 'rejected') return 'Denegado';
+  if (verdict === 'pending') return '…';
   return 'En cola';
 }
 
@@ -55,15 +58,57 @@ function rowDetail(record: ScanRecord): string {
   return parts.join(' · ') || record.raw.slice(0, 48);
 }
 
+function RecordCard({ record }: { record: ScanRecord }) {
+  const dir = directionLabel(record.direction);
+  return (
+    <>
+      <div className={styles.recentBadges}>
+        {dir ? (
+          <span
+            className={`${styles.dirBadge} ${
+              record.direction === 'EXIT' ? styles.dirBadgeExit : styles.dirBadgeEntry
+            }`}
+          >
+            {dir}
+          </span>
+        ) : null}
+        <Badge tone={verdictTone(record.verdict)} variant="soft" size="sm">
+          {verdictLabel(record.verdict)}
+        </Badge>
+      </div>
+      <div className={styles.recentMeta}>
+        <p className={styles.recentTitle}>{rowTitle(record)}</p>
+        <p className={styles.recentDetail}>{rowDetail(record)}</p>
+      </div>
+      <time
+        className={styles.recentTime}
+        dateTime={record.at}
+        title={formatRelative(record.at)}
+      >
+        {formatClock(record.at)}
+      </time>
+    </>
+  );
+}
+
 /** Historial local reciente de la estación (éxitos, denegados y encolados). */
-export function RecentValidations({ records, onClear, limit = 12 }: Props) {
-  const items = records.slice(0, limit);
+export function RecentValidations({
+  records,
+  onClear,
+  limit = 12,
+  swipeable = false,
+}: Props) {
+  const items = records.filter((r) => r.verdict !== 'pending').slice(0, limit);
 
   return (
     <Card className={styles.panel} padding="md">
       <CardHeader
         title="Validaciones recientes"
-        description="Historial de esta estación · solo en este navegador"
+        description={
+          swipeable
+            ? 'Deslizá horizontal · historial de esta estación'
+            : 'Historial de esta estación · solo en este navegador'
+        }
         actions={
           onClear && items.length > 0 ? (
             <Button type="button" size="sm" variant="ghost" onClick={onClear}>
@@ -83,40 +128,21 @@ export function RecentValidations({ records, onClear, limit = 12 }: Props) {
           illustration="inbox"
           size="sm"
         />
+      ) : swipeable ? (
+        <ul className={styles.recentSwipe} aria-label="Validaciones recientes (deslizar)">
+          {items.map((record) => (
+            <li key={record.id} className={styles.recentSwipeCard}>
+              <RecordCard record={record} />
+            </li>
+          ))}
+        </ul>
       ) : (
         <ul className={styles.recentList} aria-label="Validaciones recientes">
-          {items.map((record) => {
-            const dir = directionLabel(record.direction);
-            return (
-              <li key={record.id} className={styles.recentRow}>
-                <div className={styles.recentBadges}>
-                  {dir ? (
-                    <span
-                      className={`${styles.dirBadge} ${
-                        record.direction === 'EXIT' ? styles.dirBadgeExit : styles.dirBadgeEntry
-                      }`}
-                    >
-                      {dir}
-                    </span>
-                  ) : null}
-                  <Badge tone={verdictTone(record.verdict)} variant="soft" size="sm">
-                    {verdictLabel(record.verdict)}
-                  </Badge>
-                </div>
-                <div className={styles.recentMeta}>
-                  <p className={styles.recentTitle}>{rowTitle(record)}</p>
-                  <p className={styles.recentDetail}>{rowDetail(record)}</p>
-                </div>
-                <time
-                  className={styles.recentTime}
-                  dateTime={record.at}
-                  title={formatRelative(record.at)}
-                >
-                  {formatClock(record.at)}
-                </time>
-              </li>
-            );
-          })}
+          {items.map((record) => (
+            <li key={record.id} className={styles.recentRow}>
+              <RecordCard record={record} />
+            </li>
+          ))}
         </ul>
       )}
     </Card>
