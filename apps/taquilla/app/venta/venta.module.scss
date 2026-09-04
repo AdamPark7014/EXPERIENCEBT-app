@@ -14,16 +14,116 @@
 .colTender {
   padding: 1rem;
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 214, 170, 0.12);
+  border: 1px solid var(--border);
   border-radius: 12px;
 
   h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     margin: 0 0 0.75rem;
     font-size: 0.75rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: rgba(250, 250, 250, 0.5);
+    color: var(--muted-2);
   }
+}
+
+.stepNum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--accent-fg, #0a0a0a);
+  background: var(--accent, #c0c0c0);
+}
+
+.flowSteps {
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2rem;
+    padding: 0.35rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--surface);
+  }
+}
+
+.flowIndex {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.flowDone {
+  color: var(--text);
+  border-color: var(--border-strong);
+
+  .flowIndex {
+    background: rgba(74, 222, 128, 0.18);
+    color: var(--success);
+  }
+}
+
+.flowCurrent {
+  color: var(--accent-fg, #0a0a0a);
+  background: var(--accent, #c0c0c0);
+  border-color: transparent;
+
+  .flowIndex {
+    background: rgba(0, 0, 0, 0.18);
+    color: inherit;
+  }
+}
+
+.flowTodo {
+  opacity: 0.85;
+}
+
+.emptyBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+
+.emptyCta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--accent-fg, #0a0a0a);
+  background: var(--accent, #c0c0c0);
+  border-radius: 8px;
+  text-decoration: none;
 }
 
 .stickyTender {
@@ -52,9 +152,9 @@
 }
 
 .loadError {
-  color: rgba(255, 106, 19, 0.22);
-  background: rgba(255, 106, 19, 0.14);
-  border: 1px solid rgba(255, 106, 19, 0.35);
+  color: var(--danger);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
 }
 
 .eventChip {
@@ -915,16 +1015,16 @@
   padding: 1rem;
   font-size: 1.0625rem;
   font-weight: 650;
-  color: var(--accent-fg, #141013);
-  background: #f0e9dd;
-  border: 1px solid #d5c8b8;
+  color: var(--accent-fg, #0a0a0a);
+  background: var(--accent, #e4e4e7);
+  border: 1px solid var(--border-strong, #a1a1aa);
   border-radius: 10px;
   cursor: pointer;
   touch-action: manipulation;
   transition: background 0.15s, transform 0.05s;
 
   &:hover:not(:disabled) {
-    background: #e8ddd0;
+    filter: brightness(1.05);
   }
 
   &:active:not(:disabled) {
@@ -941,7 +1041,7 @@
     font-size: 0.6875rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    color: #6e6359;
+    color: var(--ink-on-cream-muted, #52525b);
     background: rgba(24, 24, 27, 0.06);
     border-radius: 4px;
   }

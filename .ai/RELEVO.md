@@ -5,25 +5,28 @@
 - **Rama:** cursor/manager-ui-polish
 
 ## 3 líneas
-Pulido manager: hub `/settings` + subnav (organización/equipo/marca/pagos), empty states dashboard/equipo, tokens cream→`--bl-*`. Pagos honestos con Mercado Pago (UI + validate API) cuando `PAYMENTS_GATEWAY=mercadopago`.
+IA/UX polish: headers estándar, empty states con siguiente acción, wizard numerado (crear evento / horario / cobrar) y CTAs plata/negro en manager + taquilla + path de compra. Worktree aislado; WIP settings/hubs previo quedó en commits de rescate.
 
 ## Hecho
-- Settings: `layout` subnav, hub `/settings`, redirect `/settings/team` → organización?tab=team; nav Ajustes/Equipo.
-- Pagos: utils/page gateway-aware (MP vs Banorte); API `validatePaymentSetup` + IPN MP con secret/headers.
-- Branding/org/payments SCSS: tokens `--bl-*` (no cream Pumpkin fijo).
-- Dashboard: empty states canales/actividad/alertas + pulso realtime con EmptyState usable.
-- Staff/org: copy empty states más claros; breadcrumbs organization/team.
+- `@boletera/ui` → `ProgressSteps` + export.
+- Manager: `/events/nuevo` wizard 3 pasos (API `createScheduledEvent`); CTA “Crear evento” ya no era no-op.
+- ScheduleTab: pasos Ventanas → Fases → Listo.
+- Canales: `PageHeader` estándar (ya no header ad-hoc); accent indigo → token plata.
+- Reportes: empty states con descripción + CTA (ampliar rango / actualizar).
+- Taquilla home: header “Inicio · turno”; sección “Cobrar y operar”; empty board con CTA.
+- Taquilla venta: PosShell con description + flow steps 1/2/3; CTA Cobrar vía `--accent`; loadError sin naranja hardcode.
+- Storefront `/boletos`: `PurchaseSteps`; remapeo terror plata en boletos/TicketPicker/CartBar.
 
-## A medias / falta vs pedido original
-- Apex corporativo EXPERIENCEBT — sigue Flask en DO. **No cutover.**
-- `admin.` panel plataforma — sigue DO (otros agentes).
-- Mercado Pago live: aún falta `MP_ACCESS_TOKEN` / `MP_WEBHOOK_SECRET` en VPS (UI ya lo dice).
-- Dump gafetes DO; rebuild API limpia; rotar seed passwords.
+## A medias / falta
+- Apex corporativo / `admin.` plataforma / MP / dump DO / rotar seed (sin cambio).
+- Hubs IA (`ia-panels` worktree) y settings hub (rescates en esta rama) no mergeados a main.
+- Deploy de estas imágenes no corrido en este turno.
 
 ## Siguiente
-1. Merge `cursor/manager-ui-polish` a main cuando Adam revise.
-2. Adam: poner secrets MP en Hetzner y hard-refresh manager → Pagos.
-3. Corporativo / `admin.` solo cuando Adam pida cutover.
+1. Smoke local/manager: `/events/nuevo` → hub schedule; canales header; reportes vacíos.
+2. Smoke taquilla: home → venta con pasos; Cobrar plata en `data-brand=terror`.
+3. Smoke web terror: `/boletos` steps + CTA plata.
+4. Cuando Adam pida: merge a main + rebuild admin/taquilla/web.
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME

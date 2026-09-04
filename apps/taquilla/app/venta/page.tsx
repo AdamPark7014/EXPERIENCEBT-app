@@ -734,6 +734,11 @@ function VentaForm() {
     (method !== 'CARD' || cardOk) &&
     (method !== 'COMP' || Boolean(managerPin));
 
+  const ventaStep: 'evento' | 'cantidad' | 'cobrar' =
+    !eventId || !offerId ? 'evento' : ticketCount < 1 ? 'cantidad' : 'cobrar';
+
+  const stepIndex = ventaStep === 'evento' ? 0 : ventaStep === 'cantidad' ? 1 : 2;
+
   const onSubmitGuard = (e: FormEvent) => {
     e.preventDefault();
     void sell();
@@ -743,9 +748,34 @@ function VentaForm() {
     <PosShell
       title={eventTitle || 'Cobrar'}
       eyebrow={`POS · ${seatMode ? 'Asientos' : 'Zona GA'}${online ? '' : ' · OFFLINE'}`}
+      description="1 elegir · 2 cantidad · 3 cobrar"
       online={online}
       backHref="/eventos"
       wide
+      steps={
+        <nav className={styles.flowSteps} aria-label="Pasos de cobro">
+          <ol>
+            {[
+              { id: 'evento', label: 'Evento / zona' },
+              { id: 'cantidad', label: seatMode ? 'Asientos' : 'Cantidad' },
+              { id: 'cobrar', label: 'Cobrar' },
+            ].map((step, i) => (
+              <li
+                key={step.id}
+                className={
+                  i < stepIndex ? styles.flowDone : i === stepIndex ? styles.flowCurrent : styles.flowTodo
+                }
+                aria-current={i === stepIndex ? 'step' : undefined}
+              >
+                <span className={styles.flowIndex} aria-hidden="true">
+                  {i < stepIndex ? '✓' : i + 1}
+                </span>
+                <span>{step.label}</span>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      }
     >
       {toast && (
         <p
@@ -809,13 +839,23 @@ function VentaForm() {
 
       <form className={styles.grid3} onSubmit={onSubmitGuard} aria-busy={loading || holding}>
         <section className={styles.col} aria-label="Evento y zona">
-          <h2>Evento / función</h2>
+          <h2>
+            <span className={styles.stepNum} aria-hidden="true">
+              1
+            </span>
+            Evento / función
+          </h2>
           {!eventId ? (
             <div className={styles.eventPick}>
               {catalogLoading ? (
                 <p className={styles.focusHint}>Cargando funciones…</p>
               ) : events.length === 0 ? (
-                <p className={styles.focusHint}>Sin eventos. Ve a Eventos.</p>
+                <div className={styles.emptyBlock}>
+                  <p className={styles.focusHint}>Sin eventos disponibles para cobrar.</p>
+                  <a href="/eventos" className={styles.emptyCta}>
+                    Ir a eventos
+                  </a>
+                </div>
               ) : (
                 <ul className={styles.eventList}>
                   {events.slice(0, 12).map((ev) => (
@@ -958,7 +998,12 @@ function VentaForm() {
         </section>
 
         <section className={styles.col} aria-label="Mapa o cantidad">
-          <h2>{seatMode ? 'Mapa' : 'Cantidad'}</h2>
+          <h2>
+            <span className={styles.stepNum} aria-hidden="true">
+              2
+            </span>
+            {seatMode ? 'Asientos' : 'Cantidad'}
+          </h2>
           {seatMode ? (
             <PosSeatMap
               eventId={eventId}
@@ -983,7 +1028,12 @@ function VentaForm() {
         </section>
 
         <section className={`${styles.colTender} ${styles.stickyTender}`} aria-label="Cobro">
-          <h2>Cobro</h2>
+          <h2>
+            <span className={styles.stepNum} aria-hidden="true">
+              3
+            </span>
+            Cobrar
+          </h2>
           <div className={styles.methods} role="group" aria-label="Método de pago">
             {(
               [

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { TicketPicker } from '@/components/TicketPicker';
+import { PurchaseSteps } from '@/components/storefront/PurchaseSteps';
 import { resolveEventConfig } from '@/lib/event-config';
 import { api } from '@/lib/api';
 import { isHauntTimedEntry } from '@/lib/slots';
@@ -142,7 +143,8 @@ export default async function BoletosPage() {
           <Link href="/" className={styles.back}>
             ← Volver al inicio
           </Link>
-          <p className={styles.kicker}>{showSlots ? 'Turnos' : 'Boletos oficiales'}</p>
+          <PurchaseSteps current="choose" />
+          <p className={styles.kicker}>{showSlots ? 'Paso 1 · Turnos' : 'Paso 1 · Boletos'}</p>
           <h1 className={styles.title}>
             {showSlots ? 'Elige fecha y horario' : 'Elige tus accesos'}
           </h1>

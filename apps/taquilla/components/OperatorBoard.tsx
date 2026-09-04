@@ -133,7 +133,12 @@ export function OperatorBoard({
               </button>
             </div>
           ) : events.length === 0 ? (
-            <p className={styles.empty}>No hay eventos en la ventana de venta.</p>
+            <div className={styles.emptyBlock}>
+              <p className={styles.empty}>No hay eventos en la ventana de venta.</p>
+              <Link href="/venta" className={styles.emptyCta}>
+                Abrir cobro manual
+              </Link>
+            </div>
           ) : (
             <ul className={styles.eventList}>
               {events.map((event) => {

@@ -1,0 +1,117 @@
+@use '../styles/tokens' as *;
+
+.steps {
+  min-width: 0;
+  font-family: $font-sans;
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: $space-2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: $space-2-5;
+  min-width: 0;
+  flex: 1 1 9rem;
+  padding: $space-3;
+  border: 1px solid $c-border;
+  border-radius: $radius-md;
+  background: $c-elevated;
+  color: $c-text-tertiary;
+}
+
+.index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: $radius-full;
+  @include type('xs', $weight-semibold);
+  background: $c-surface-sunken;
+  color: $c-text-secondary;
+  font-variant-numeric: tabular-nums;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: $space-0-5;
+  min-width: 0;
+}
+
+.label {
+  @include type('sm', $weight-semibold);
+  color: inherit;
+}
+
+.description {
+  @include type('xs');
+  color: $c-text-tertiary;
+  text-wrap: pretty;
+}
+
+.done {
+  border-color: $c-border;
+  color: $c-text-secondary;
+
+  .index {
+    background: $c-success-subtle;
+    color: $c-success;
+  }
+
+  .label {
+    color: $c-text-primary;
+  }
+}
+
+.current {
+  border-color: $c-border-strong;
+  background: $c-surface;
+  box-shadow: $shadow-xs;
+  color: $c-text-primary;
+
+  .index {
+    background: $c-accent;
+    color: $c-on-accent;
+  }
+
+  .label {
+    color: $c-text-primary;
+  }
+}
+
+.todo {
+  opacity: 0.92;
+}
+
+.sm {
+  .item {
+    padding: $space-2 $space-2-5;
+    flex: 1 1 7rem;
+  }
+
+  .index {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .description {
+    display: none;
+  }
+}
+
+.md {
+  .item {
+    min-height: 3.5rem;
+  }
+}

@@ -668,7 +668,7 @@ function EventsPortfolioPage() {
       type="button"
       variant="primary"
       size="sm"
-      onClick={() => router.push('/events')}
+      onClick={() => router.push('/events/nuevo')}
     >
       Crear evento
     </Button>
@@ -958,7 +958,7 @@ function EventsPortfolioPage() {
                     type="button"
                     variant="primary"
                     size="sm"
-                    onClick={() => router.push('/events')}
+                    onClick={() => router.push('/events/nuevo')}
                   >
                     Crear el primero
                   </Button>

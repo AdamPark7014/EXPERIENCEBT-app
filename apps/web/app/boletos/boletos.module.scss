@@ -108,6 +108,38 @@
   text-decoration: none;
 }
 
+/* Casa del Terror — plata / negro en path de compra */
+:global(html[data-brand='terror']) .root {
+  --pz-pumpkin: #c0c0c0;
+  --pz-candle: #e4e4e7;
+  --pz-hairline: rgba(192, 192, 192, 0.18);
+  background:
+    radial-gradient(90% 40% at 50% 0%, rgba(192, 192, 192, 0.08), transparent 65%),
+    #050505;
+}
+
+:global(html[data-brand='terror']) .emptyCta {
+  color: #0a0a0a;
+  background: linear-gradient(180deg, #e8e8e8, #c0c0c0 55%, #a8a8a8);
+}
+
+:global(html[data-brand='terror']) .notice {
+  border-color: rgba(192, 192, 192, 0.35);
+  background: rgba(192, 192, 192, 0.08);
+
+  h2 {
+    color: #f4f4f5;
+  }
+
+  p {
+    color: #a1a1aa;
+  }
+}
+
+.head :global(nav[aria-label='Progreso de compra']) {
+  margin: 0 0 1rem;
+}
+
 /* Aviso de venta online por abrir: informa sin parecer error. */
 .notice {
   margin: 0 0 1.5rem;

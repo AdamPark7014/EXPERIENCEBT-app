@@ -76,6 +76,18 @@
   color: var(--text);
 }
 
+.description {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.stepsSlot {
+  margin: 0 0 1rem;
+}
+
 .netOn,
 .netOff {
   display: inline-flex;

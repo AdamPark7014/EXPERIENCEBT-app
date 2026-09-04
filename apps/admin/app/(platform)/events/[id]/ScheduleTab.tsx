@@ -8,6 +8,7 @@ import {
   Card,
   CardHeader,
   EmptyState,
+  ProgressSteps,
 } from '@boletera/ui';
 import {
   SALE_STATE_LABELS,
@@ -263,6 +264,23 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
 
   return (
     <div className={styles.stack}>
+      <ProgressSteps
+        size="sm"
+        label="Pasos de programación"
+        currentId={
+          !data.event.salesStartAt
+            ? 'ventanas'
+            : data.phases.length === 0
+              ? 'fases'
+              : 'listo'
+        }
+        steps={[
+          { id: 'ventanas', label: 'Ventanas', description: 'Apertura y cierre' },
+          { id: 'fases', label: 'Fases', description: 'Preventa / puerta' },
+          { id: 'listo', label: 'Listo', description: 'Venta operable' },
+        ]}
+      />
+
       <Card variant="outline" padding="md">
         <CardHeader
           title="Estado de venta"
