@@ -5,8 +5,24 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { OrgType, Prisma, type PayoutStatus } from '@prisma/client';
-import { eventHostnames } from '@boletera/shared';
+import {
+  EventCategory,
+  EventSeriesKind,
+  EventSeriesStatus,
+  OrgType,
+  Prisma,
+  UserRole,
+  type PayoutStatus,
+} from '@prisma/client';
+import * as bcrypt from 'bcrypt';
+import { createHash, randomBytes } from 'crypto';
+import {
+  DEFAULT_CLIENT_BRAND,
+  DEFAULT_PLATFORM_EVENT_ROOT,
+  buildClientOpsKit,
+  eventHostnames,
+  surfaceBrandFromTheme,
+} from '@boletera/shared';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
 import { NotificationService } from '../notification/notification.service';
@@ -26,7 +42,32 @@ import type {
 } from './dto/admin.dto';
 
 /** Public event root for new platform clients (storefront / taquilla / manager). */
-const PLATFORM_EVENT_ROOT = 'experiencebt.com';
+const PLATFORM_EVENT_ROOT =
+  process.env.PLATFORM_EVENT_ROOT?.trim().toLowerCase() || DEFAULT_PLATFORM_EVENT_ROOT;
+
+const HETZNER_IP_HINT = process.env.HETZNER_TRAEFIK_IP?.trim() || '5.78.215.109';
+
+const BCRYPT_ROUNDS = 12;
+
+/** Platform / infra hostnames that must never become a tenant slug. */
+const RESERVED_SLUGS = new Set([
+  'admin',
+  'www',
+  'demo',
+  'panel',
+  'corporate',
+  'api',
+  'app',
+  'taquilla',
+  'manager',
+  'mail',
+  'ftp',
+  'static',
+  'cdn',
+  'preview',
+  'admin-preview',
+  'localhost',
+]);
 
 const EVENT_LIST_SELECT = {
   id: true,
@@ -172,8 +213,11 @@ const THEME_SELECT = {
   organizationId: true,
   primaryColor: true,
   secondaryColor: true,
+  accentColor: true,
   logoUrl: true,
   faviconUrl: true,
+  wordmark: true,
+  supportEmail: true,
   subdomain: true,
   customDomain: true,
 } satisfies Prisma.TenantThemeSelect;
@@ -186,6 +230,7 @@ const PLATFORM_ORG_SELECT = {
   country: true,
   type: true,
   verified: true,
+  logoUrl: true,
   createdAt: true,
   tenantTheme: { select: THEME_SELECT },
 } satisfies Prisma.OrganizationSelect;
@@ -460,7 +505,11 @@ export class AdminService {
     const organizationId = this.tenant.resolveOrganization(requestedOrgId);
     if (
       data.primaryColor === undefined &&
+      data.secondaryColor === undefined &&
+      data.accentColor === undefined &&
       data.logoUrl === undefined &&
+      data.wordmark === undefined &&
+      data.supportEmail === undefined &&
       data.subdomain === undefined
     ) {
       throw new BadRequestException('No branding fields provided');
@@ -481,13 +530,21 @@ export class AdminService {
       where: { organizationId },
       create: {
         organizationId,
-        primaryColor: data.primaryColor ?? '#171717',
+        primaryColor: data.primaryColor ?? DEFAULT_CLIENT_BRAND.primaryColor,
+        secondaryColor: data.secondaryColor ?? DEFAULT_CLIENT_BRAND.secondaryColor,
+        accentColor: data.accentColor ?? DEFAULT_CLIENT_BRAND.accentColor,
         logoUrl: data.logoUrl,
+        wordmark: data.wordmark,
+        supportEmail: data.supportEmail,
         subdomain: data.subdomain,
       },
       update: {
         ...(data.primaryColor !== undefined ? { primaryColor: data.primaryColor } : {}),
+        ...(data.secondaryColor !== undefined ? { secondaryColor: data.secondaryColor } : {}),
+        ...(data.accentColor !== undefined ? { accentColor: data.accentColor } : {}),
         ...(data.logoUrl !== undefined ? { logoUrl: data.logoUrl } : {}),
+        ...(data.wordmark !== undefined ? { wordmark: data.wordmark } : {}),
+        ...(data.supportEmail !== undefined ? { supportEmail: data.supportEmail } : {}),
         ...(data.subdomain !== undefined ? { subdomain: data.subdomain } : {}),
       },
       select: THEME_SELECT,
@@ -501,7 +558,11 @@ export class AdminService {
       userId: this.tenant.current().userId,
       metadata: {
         ...(data.primaryColor !== undefined ? { primaryColor: data.primaryColor } : {}),
+        ...(data.secondaryColor !== undefined ? { secondaryColor: data.secondaryColor } : {}),
+        ...(data.accentColor !== undefined ? { accentColor: data.accentColor } : {}),
         ...(data.logoUrl !== undefined ? { logoUrl: data.logoUrl } : {}),
+        ...(data.wordmark !== undefined ? { wordmark: data.wordmark } : {}),
+        ...(data.supportEmail !== undefined ? { supportEmail: data.supportEmail } : {}),
         ...(data.subdomain !== undefined ? { subdomain: data.subdomain } : {}),
       },
     });
@@ -890,6 +951,7 @@ export class AdminService {
    * SUPER_ADMIN / ADMIN only — gated at the controller.
    */
   async listPlatformClients() {
+    const root = PLATFORM_EVENT_ROOT;
     const rows = await this.prisma.organization.findMany({
       where: { tenantTheme: { isNot: null } },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -898,23 +960,51 @@ export class AdminService {
 
     return rows.map((organization) => {
       const slug = organization.tenantTheme?.subdomain ?? organization.slug;
+      const theme = organization.tenantTheme;
       return {
         organization,
-        hosts: eventHostnames(slug, PLATFORM_EVENT_ROOT),
+        hosts: eventHostnames(slug, root),
+        brand: surfaceBrandFromTheme({
+          name: organization.name,
+          slug,
+          wordmark: theme?.wordmark,
+          supportEmail: theme?.supportEmail ?? organization.email,
+          logoUrl: theme?.logoUrl ?? organization.logoUrl,
+          primaryColor: theme?.primaryColor,
+          accentColor: theme?.accentColor,
+        }),
       };
     });
   }
 
   /**
-   * Create a PROMOTER organization + TenantTheme for a new event client.
+   * Create a PROMOTER organization + TenantTheme (+ optional invite stub + event shell).
    *
-   * Does **not** write Traefik dynamic config — ops must add DNS A records
-   * for the three hosts to Hetzner (HTTP-01 certs follow after Traefik labels).
+   * Does **not** write Traefik dynamic config or touch DNS — returns an ops kit
+   * (checklist + compose labels) for Adam to apply by hand.
    */
   async createPlatformClient(data: CreatePlatformClientDto) {
     const slug = data.slug.trim().toLowerCase();
-    const customDomain = `${slug}.${PLATFORM_EVENT_ROOT}`;
+    const root = (data.rootDomain?.trim().toLowerCase() || PLATFORM_EVENT_ROOT).replace(
+      /^\.+|\.+$/g,
+      '',
+    );
+    if (RESERVED_SLUGS.has(slug)) {
+      throw new BadRequestException(`Slug "${slug}" is reserved for platform infrastructure`);
+    }
+    if (!root.includes('.')) {
+      throw new BadRequestException('rootDomain must be a public DNS zone (e.g. experiencebt.com.mx)');
+    }
+
+    const customDomain = `${slug}.${root}`;
     const country = (data.country ?? 'MX').trim().toUpperCase();
+    const primaryColor = data.primaryColor ?? DEFAULT_CLIENT_BRAND.primaryColor;
+    const secondaryColor = data.secondaryColor ?? DEFAULT_CLIENT_BRAND.secondaryColor;
+    const accentColor = data.accentColor ?? DEFAULT_CLIENT_BRAND.accentColor;
+    const wordmark = (data.wordmark?.trim() || data.name.trim()).toUpperCase();
+    const supportEmail = (data.supportEmail ?? data.email).trim().toLowerCase();
+    const logoUrl = data.logoUrl?.trim() || null;
+    const createShell = data.createEventShell !== false;
 
     const existingOrg = await this.prisma.organization.findUnique({
       where: { slug },
@@ -934,44 +1024,205 @@ export class AdminService {
       throw new ConflictException('Subdomain or custom domain already in use');
     }
 
-    const organization = await this.prisma.organization.create({
-      data: {
-        name: data.name.trim(),
-        slug,
-        email: data.email.trim().toLowerCase(),
-        country,
-        type: OrgType.PROMOTER,
-        tenantTheme: {
-          create: {
-            subdomain: slug,
-            customDomain,
-            primaryColor: data.primaryColor ?? '#171717',
-            secondaryColor: data.secondaryColor ?? '#737373',
+    let inviteEmail: string | null = null;
+    if (data.invite?.email) {
+      inviteEmail = data.invite.email.trim().toLowerCase();
+      const exists = await this.prisma.user.findUnique({
+        where: { email: inviteEmail },
+        select: { id: true },
+      });
+      if (exists) throw new ConflictException('Invite email already registered');
+    }
+
+    const venueSlug = `${slug}-venue`;
+    const seriesSlug = `${slug}-temporada`;
+    if (createShell) {
+      const venueClash = await this.prisma.venue.findUnique({
+        where: { slug: venueSlug },
+        select: { id: true },
+      });
+      if (venueClash) {
+        throw new ConflictException(`Venue slug ${venueSlug} already exists`);
+      }
+      const seriesClash = await this.prisma.eventSeries.findUnique({
+        where: { slug: seriesSlug },
+        select: { id: true },
+      });
+      if (seriesClash) {
+        throw new ConflictException(`EventSeries slug ${seriesSlug} already exists`);
+      }
+    }
+
+    const inviteRawToken = inviteEmail ? randomBytes(32).toString('hex') : null;
+    const inviteTokenHash = inviteRawToken
+      ? createHash('sha256').update(inviteRawToken).digest('hex')
+      : null;
+    const tempPasswordHash = inviteEmail
+      ? await bcrypt.hash(randomBytes(24).toString('base64url'), BCRYPT_ROUNDS)
+      : null;
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const organization = await tx.organization.create({
+        data: {
+          name: data.name.trim(),
+          slug,
+          email: data.email.trim().toLowerCase(),
+          country,
+          type: OrgType.PROMOTER,
+          logoUrl,
+          tenantTheme: {
+            create: {
+              subdomain: slug,
+              customDomain,
+              primaryColor,
+              secondaryColor,
+              accentColor,
+              logoUrl,
+              wordmark,
+              supportEmail,
+            },
           },
         },
-      },
-      select: PLATFORM_ORG_SELECT,
+        select: PLATFORM_ORG_SELECT,
+      });
+
+      let invite: {
+        userId: string;
+        email: string;
+        role: UserRole;
+        resetToken: string;
+        resetPath: string;
+        expiresAt: string;
+        note: string;
+      } | null = null;
+
+      if (inviteEmail && inviteRawToken && inviteTokenHash && tempPasswordHash) {
+        const user = await tx.user.create({
+          data: {
+            email: inviteEmail,
+            firstName: data.invite?.firstName?.trim() || 'Admin',
+            lastName: data.invite?.lastName?.trim() || 'Organizador',
+            role: UserRole.PROMOTER,
+            organizationId: organization.id,
+            password: tempPasswordHash,
+            provider: 'email',
+            active: true,
+            emailVerified: false,
+            passwordResetToken: inviteTokenHash,
+            passwordResetAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          },
+          select: { id: true, email: true, role: true, passwordResetAt: true },
+        });
+
+        const hostsPreview = eventHostnames(slug, root);
+        invite = {
+          userId: user.id,
+          email: user.email,
+          role: user.role,
+          resetToken: inviteRawToken,
+          resetPath: `/login/reset?token=${inviteRawToken}&email=${encodeURIComponent(user.email)}`,
+          expiresAt: (user.passwordResetAt ?? new Date()).toISOString(),
+          note:
+            `Stub de invitacion PROMOTER. No se envia correo. Cuando https://${hostsPreview.manager} ` +
+            `este vivo (DNS+TLS), entregar la URL de reset al organizador. Token valido 7 dias.`,
+        };
+      }
+
+      let eventShell: {
+        venueId: string;
+        venueSlug: string;
+        seriesId: string;
+        seriesSlug: string;
+      } | null = null;
+
+      if (createShell) {
+        const venue = await tx.venue.create({
+          data: {
+            organizationId: organization.id,
+            name: `${data.name.trim()} · Venue`,
+            slug: venueSlug,
+            address: 'Por definir',
+            city: 'Por definir',
+            state: 'Por definir',
+            country,
+            timezone: 'America/Mexico_City',
+            totalCapacity: 100,
+            email: supportEmail,
+          },
+          select: { id: true, slug: true },
+        });
+
+        const series = await tx.eventSeries.create({
+          data: {
+            organizationId: organization.id,
+            venueId: venue.id,
+            name: `${data.name.trim()} · Temporada`,
+            slug: seriesSlug,
+            description: 'Shell creado por el wizard Nuevo cliente. Completar fechas/cupos en manager.',
+            kind: EventSeriesKind.SEASON,
+            status: EventSeriesStatus.DRAFT,
+            category: EventCategory.OTHER,
+            timezone: 'America/Mexico_City',
+          },
+          select: { id: true, slug: true },
+        });
+
+        eventShell = {
+          venueId: venue.id,
+          venueSlug: venue.slug,
+          seriesId: series.id,
+          seriesSlug: series.slug,
+        };
+      }
+
+      return { organization, invite, eventShell };
     });
 
-    // No Traefik file generation here — ops adds DNS A → Hetzner for:
-    // storefront / taquilla.{slug} / manager.{slug} under PLATFORM_EVENT_ROOT.
+    const opsKit = buildClientOpsKit({
+      slug,
+      root,
+      organizationName: result.organization.name,
+      hetznerIpHint: HETZNER_IP_HINT,
+    });
 
-    const hosts = eventHostnames(slug, PLATFORM_EVENT_ROOT);
+    const brand = surfaceBrandFromTheme({
+      name: result.organization.name,
+      slug,
+      wordmark,
+      supportEmail,
+      logoUrl,
+      primaryColor,
+      accentColor,
+    });
 
     await this.audit.log({
       action: 'PLATFORM_CLIENT_CREATED',
       entityType: 'Organization',
-      entityId: organization.id,
-      organizationId: organization.id,
+      entityId: result.organization.id,
+      organizationId: result.organization.id,
       userId: this.tenant.current().userId,
       metadata: {
         slug,
         customDomain,
-        hosts,
+        hosts: opsKit.hosts,
+        inviteEmail: result.invite?.email ?? null,
+        eventShell: result.eventShell,
       },
     });
 
-    return { organization, hosts };
+    return {
+      organization: result.organization,
+      hosts: opsKit.hosts,
+      brand,
+      invite: result.invite,
+      eventShell: result.eventShell,
+      opsKit: {
+        root: opsKit.root,
+        dnsChecklist: opsKit.dnsChecklist,
+        traefikLabelsSnippet: opsKit.traefikLabelsSnippet,
+        markdown: opsKit.markdown,
+      },
+    };
   }
 
   private async requirePayout(

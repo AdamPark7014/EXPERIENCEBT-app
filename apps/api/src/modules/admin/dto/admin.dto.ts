@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type, type TransformFnParams } from 'class-transformer';
 import {
+  IsBoolean,
   IsDateString,
   IsEmail,
   IsIn,
@@ -13,6 +14,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
 
 const IDENTIFIER = /^[A-Za-z0-9_-]{6,64}$/;
@@ -364,6 +366,7 @@ export class CreatePlatformClientDto {
 
   @ApiPropertyOptional({ type: PlatformClientInviteDto })
   @IsOptional()
+  @ValidateNested()
   @Type(() => PlatformClientInviteDto)
   invite?: PlatformClientInviteDto;
 
@@ -373,5 +376,6 @@ export class CreatePlatformClientDto {
   })
   @IsOptional()
   @Type(() => Boolean)
+  @IsBoolean()
   createEventShell?: boolean;
 }
