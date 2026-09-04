@@ -9,6 +9,7 @@
 Buyer path (boletos/checkout/header/cart/tickets) remapeado a B/N/plata bajo `data-brand=terror`; checkout copia marca vía `resolveSurfaceBrand`. Worktree hermano storefront-ux ya en `b12cb37` — overlap alto de SCSS/header. Sin merge a main. Falta MP y assets reales.
 
 ## Hecho
+- Ciudades SEO/header tenant-aware; MP statement descriptor por tenant (terror/pumpkin/EXPERIENCEBT).
 - Terror tokens en boletos/checkout/CartBar/SiteHeader/TicketPicker (sin naranja Pumpkin hardcode).
 - Checkout: accent via CSS vars; pay CTA plata; marca dinámica en fine print.
 - SiteHeader terror-aware (nav/styles).
@@ -27,4 +28,3 @@ Buyer path (boletos/checkout/header/cart/tickets) remapeado a B/N/plata bajo `da
 
 ## No tocar
 apex/admin/demo/panel DNS; EVENTO-ELISA; nexara ACME; main worktree; no push salvo pedido
-
