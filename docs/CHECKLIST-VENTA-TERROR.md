@@ -2,6 +2,18 @@
 
 Ops corto antes de abrir venta real. DNS terror / taquilla.terror / manager.terror → Hetzner **ya está** (raíz viva `.com.mx`; `.com` es NXDOMAIN).
 
+## Dónde está cada “admin” (hoy)
+
+| Superficie | URL que funciona hoy | Qué ves |
+|------------|----------------------|---------|
+| Organizador terror | `https://manager.terror.experiencebt.com.mx` | Panel Casa del Terror (`apps/admin` / contenedor `manager`) |
+| Admin plataforma (SUPER_ADMIN / multi-tenant) | **Ninguna URL pública** | Código listo en `apps/admin` para `admin.` / `admin-preview.`; Traefik preview **comentado**; `admin-preview…` = NXDOMAIN |
+| `https://admin.experiencebt.com.mx` | DO `147.182.128.128` (Flask gafetes) | “Formulario de registro” — **no** es el admin interno. Cert solo cubre apex/`www` → Chrome “No es seguro” |
+| Ops FICTI (legacy) | `https://panel.experiencebt.com.mx` | Panel stats de registros Flask (no ExperienceBT plataforma) |
+| `admin.terror…` | NXDOMAIN | A propósito — no existe |
+
+Cutover de `admin.` → Hetzner = fase 9; **no** sin que Adam lo nombre. Alternativa sin tocar `admin.`: A de `admin-preview.experiencebt.com.mx` → `5.78.215.109` + descomentar labels Traefik en `deploy/experiencebt-platform.yml`.
+
 ## Antes de la 1ª venta
 
 - [ ] `.env` en `/opt/experiencebt` desde `deploy/experiencebt.env.example` (secretos reales, no placeholders).
