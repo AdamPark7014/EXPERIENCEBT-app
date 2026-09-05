@@ -5,13 +5,14 @@
 - **Rama:** main
 
 ## 3 líneas
-Docs Accesos: demo PDA y panel comparten aforo `accesos_zonas` (trabajo en EVENTO-ELISA DO). Terror intacto.
+Docs: Accesos FICTI en DO es React + API TypeScript (no Flask Accesos, no Nest).
+Trabajo runtime en EVENTO-ELISA-app.
 
 ## Hecho
-- `docs/PANEL-ACCESS-EMBED.md` actualizado (cámara/offline, aforo compartido).
+- `docs/PANEL-ACCESS-EMBED.md` + `docs/MAPA-PANELES.md`: Accesos API = Hono/TS.
 
 ## A medias
-- Completeness Accesos vive en EVENTO-ELISA-app (panel/ui + demo web), no Nest.
+- Nada en este repo; runtime Accesos vive en EVENTO-ELISA.
 
 ## No tocar
 Runtime Nest/Hetzner; cutover DNS.

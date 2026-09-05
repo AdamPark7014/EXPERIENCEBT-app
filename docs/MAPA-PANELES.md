@@ -4,8 +4,8 @@
 
 | Stack | Dónde | Qué |
 |-------|--------|-----|
-| **FICTI panel** | DO `panel.experiencebt.com.mx` | Flask registros/Excel + Accesos React `/accesos` |
-| **FICTI registro** | DO `demo.experiencebt.com.mx` | Formulario público + escáner `/escanear` |
+| **FICTI panel** | DO `panel.experiencebt.com.mx` | Flask login/registros/Excel + Accesos React; APIs Accesos = **TS/Hono** |
+| **FICTI registro** | DO `demo.experiencebt.com.mx` | Formulario público + escáner `/escanear` → API TS |
 | **Terror / boletera** | Hetzner `manager.terror` / `taquilla.terror` / `terror.` | Nest ExperienceBT — **solo** Casa del Terror |
 
 **No** proxyar Nest bajo `panel.`. **No** meter FICTI en Hetzner. **No** `manager.demo` para FICTI.
@@ -19,8 +19,8 @@ Si ves “PANEL DE CONTROL / Resumen del evento” con badge “Interno admin”
 | Ops terror | https://manager.terror.experiencebt.com.mx | Nest admin · Casa del Terror |
 | Taquilla terror | https://taquilla.terror.experiencebt.com.mx | Nest POS |
 | Storefront terror | https://terror.experiencebt.com.mx | Nest web |
-| **Panel FICTI** | https://panel.experiencebt.com.mx | Flask registros + React Accesos `/accesos` |
-| **Registro FICTI** | https://demo.experiencebt.com.mx | Flask DO — formulario + `/escanear` |
+| **Panel FICTI** | https://panel.experiencebt.com.mx | Flask registros + React Accesos; `/api/accesos/*` = TS |
+| **Registro FICTI** | https://demo.experiencebt.com.mx | Flask formulario + `/escanear`; PDA APIs = TS |
 | Admin plataforma SUPER_ADMIN | **Sin URL pública** | Código listo; cutover `admin.` solo si Adam lo nombra |
 | `admin.experiencebt.com.mx` | Flask DO formulario | **No** es plataforma |
 | `manager.demo…` | NXDOMAIN | No usar para FICTI |
