@@ -12,10 +12,12 @@
 | Registro + escáner PDA | `demo.experiencebt.com.mx` | React registro + `/escanear` → API TS |
 | Boletera / terror | `manager.terror…` | Nest Hetzner — **aparte, se deja** |
 
-Módulos: pulso, escáner ENTRY/EXIT/**reingreso**, zonas/aforo (demo PDA y panel
-comparten `accesos_zonas`), cámara + cola offline, búsqueda + gafete **5×8**,
-informes (zona/reingresos/CSV/XLSX). Rol `interno` opera puerta/impresión;
-`promotor` informes (y búsqueda sin imprimir).
+Módulos: pulso + hub latencia (p50/p95), escáner ENTRY/EXIT/**reingreso** con
+códigos (`OK_ENTRY`/`OK_REENTRY`/`ALREADY_INSIDE`/…), estación/PDA, `serverMs`+
+cliente, cooldown anti-duplicado, lista negra API, aforo atómico, cámara (BarcodeDetector
++ jsQR Safari) + cola offline, búsqueda + gafete **5×8**, informes (zona/código/
+dispositivo/origen/CSV/XLSX). Rol `interno` opera puerta/impresión; `promotor`
+informes (y búsqueda sin imprimir).
 
 No hay iframe Nest, no hay proxy `/embed|/scanner` a Hetzner, no hay Jinja Accesos.
 Flask residual solo para login/registros/Excel — no Accesos.

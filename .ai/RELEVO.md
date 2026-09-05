@@ -5,14 +5,14 @@
 - **Rama:** main
 
 ## 3 líneas
-Docs: Accesos FICTI en DO es React + API TypeScript (no Flask Accesos, no Nest).
-Trabajo runtime en EVENTO-ELISA-app.
+Docs Accesos actualizados: variables + latencia en FICTI DO (TS).
+Runtime en EVENTO-ELISA `58e0e4d`.
 
 ## Hecho
-- `docs/PANEL-ACCESS-EMBED.md` + `docs/MAPA-PANELES.md`: Accesos API = Hono/TS.
+- `docs/PANEL-ACCESS-EMBED.md`: códigos, dispositivo, latencia, cooldown, blacklist API, Safari jsQR.
 
 ## A medias
-- Nada en este repo; runtime Accesos vive en EVENTO-ELISA.
+- Nada en este repo.
 
 ## No tocar
 Runtime Nest/Hetzner; cutover DNS.
