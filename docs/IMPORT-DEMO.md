@@ -98,31 +98,13 @@ El importador **no borra** tablas Flask. Guarda `legacyNumericId` para QRs impre
 - [ ] Cero filas `elisa` en el destino de plataforma.
 - [ ] Carpeta EVENTO-ELISA-app intacta.
 
-## Panel manager FICTI (Nest — sin cutover de panel./demo.)
+## FICTI en DO (no Nest / no cutover)
 
-El panel organizador con **Control de accesos** vive en `apps/admin` bajo la
-superficie `event_manager`. Host Nest (Traefik en Hetzner):
+| Host | Qué |
+|------|-----|
+| `panel.experiencebt.com.mx` | Flask panel ops (registros, Excel, Accesos nativo) |
+| `demo.experiencebt.com.mx` | Flask registro público + `/escanear` |
 
-| Host | Superficie |
-|------|------------|
-| `manager.demo.experiencebt.com.mx` | event_manager · brand FICTI · **A → 5.78.215.109** |
-| `panel.experiencebt.com.mx` | Flask DO registros/Excel — **sin cutover** |
-| `demo.experiencebt.com.mx` | Flask DO formulario público — **sin cutover** |
+**No** desplegar Accesos FICTI en Hetzner ni bajo `manager.demo`. Terror Nest es otro producto.
 
-Seed: `admin@demo.experiencebt.com.mx` (ADMIN ops) + `promotor@demo…` (PROMOTER informes).
-Default password `Demo.2026` / `SEED_PASSWORD` — **rotar**.
-
-**GoDaddy (Adam):** crear A `manager.demo` → `5.78.215.109` (host nuevo; no mueve panel.).
-
-**Fuerza local** (sin DNS):
-
-```bash
-# Admin en localhost con org demo
-NEXT_PUBLIC_EVENT_SLUG=demo pnpm --filter @boletera/admin dev
-# o en el navegador:
-# http://localhost:3001/access-control?tenant=demo
-# http://localhost:3001/scanner?forceManager=1
-```
-
-Rutas: `/scanner`, `/scanner/mobile`, `/access-zones`, `/access/reports`, `/orders`.
-APIs: `GET/POST …/access-zones`, `GET /access/reports/scans`, `POST /access/scan`.
+Seed Nest `admin@demo…` en Hetzner es **solo** para experiments boletera — no es el panel FICTI de producción.

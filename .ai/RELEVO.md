@@ -6,34 +6,19 @@
 - **HEAD:** (cerrar escribe el hash)
 
 ## 3 líneas
-Accesos FICTI ya no depende de `manager.demo` (NXDOMAIN). Panel embebe Nest **same-origin** (`panel…/embed/access`); nginx DO → Hetzner `manager.terror` con `X-EBT-Public-Host=panel` → tenant demo.
+Adam corrigió la frontera: **FICTI = solo panel + demo en DO**. Docs ya no dicen embed Nest bajo panel. Hetzner/terror intacto. No se tocó runtime Nest salvo docs.
 
 ## Hecho (este turno)
+- Docs: `MAPA-PANELES.md`, `PANEL-ACCESS-EMBED.md`, `CHECKLIST-VENTA-TERROR.md`, `IMPORT-DEMO.md`, `deploy/README.md` — frontera clara, sin proxy Nest→FICTI.
+- **No** se redeployó Hetzner. Código Nest `/embed/*` puede quedar huérfano; no es el camino FICTI.
 
-### Causa raíz
-Iframe/links a `https://manager.demo.experiencebt.com.mx` → **NXDOMAIN** (sin A/ACME). UI “manda a subdominios que no existen”.
-
-### Fix arquitectura
-- **DO nginx** `zz-panel.conf`: proxy `/embed/`, `/_next/`, `/scanner`, `/access-zones`, `/access/` → `https://manager.terror…` + `X-EBT-Public-Host: panel.experiencebt.com.mx`.
-- **Flask:** `NEST_ACCESS_BASE_URL=https://panel.experiencebt.com.mx` (iframe same-origin).
-- **Nest:** `X-EBT-Public-Host` en middleware; login embed en `/embed/login` (no choca con Flask `/login`); CORS API incluye panel.
-- Docs: `PANEL-ACCESS-EMBED.md`, `MAPA-PANELES.md`, checklist.
-
-### Smoke
-- `panel…/embed/access` → 200, title **FICTI · Panel**
-- `panel…/scanner?embed=1`, `/access-zones`, `/access/reports` → 200
-- `panel…/login` (Flask) → 200
-- `manager.terror…` → sigue Casa del Terror
+## Smoke (desde ELISA DO)
+- panel login 200; `/embed/access` y `/scanner` en panel → 404 Flask
+- demo `/escanear` 200
+- manager.terror scanner 200
 
 ## A medias / blockers — Adam
-1. Rotar seed `Demo.2026`.
-2. (Opcional) A `manager.demo` ya **no** es necesario para Accesos.
-3. (Opcional) quitar `typescript.ignoreBuildErrors` en VPS admin.
-
-## Cómo abrir
-1. `https://panel.experiencebt.com.mx` → **Control de accesos → Accesos**
-2. Iframe: `https://panel.experiencebt.com.mx/embed/access`
-3. Login Nest en iframe: `/embed/login` · `admin@demo.experiencebt.com.mx`
+Ninguno para esta corrección. Accesos panel es minimal (enlace a escáner demo + KPIs). Ampliar solo si Adam lo pide **dentro de Flask DO**.
 
 ## No tocar
-Cutover DNS `panel.` a Nest; apex/admin/demo; terror aparte; nexara ACME; `git reset --hard` / `clean` / `stash drop`
+Terror Hetzner; cutover panel/demo DNS; reintroducir nginx Nest bajo panel.
