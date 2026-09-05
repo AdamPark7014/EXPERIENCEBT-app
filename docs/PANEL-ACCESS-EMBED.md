@@ -1,13 +1,14 @@
-# FICTI Accesos — frontera (no Nest)
+# FICTI Accesos — React en panel DO (no Nest)
 
-**Actualizado 2026-09-04:** Accesos FICTI **no** se embebe desde Nest/Hetzner.
+**Actualizado 2026-09-04:** Accesos FICTI es **React + TypeScript** en
+`https://panel.experiencebt.com.mx/accesos` (repo EVENTO-ELISA `panel/ui`).
 
 | Pieza | Host | Stack |
 |-------|------|--------|
-| Panel ops FICTI | `panel.experiencebt.com.mx` | Flask DO (ELISA `panel/`) |
-| Registro + escáner gafetes | `demo.experiencebt.com.mx` | Flask DO (`/escanear`) |
-| Boletera / terror | `manager.terror…` etc. | Nest Hetzner — **aparte** |
+| Panel ops + Accesos SPA | `panel.experiencebt.com.mx` | Flask (registros) + React Accesos |
+| Registro + escáner PDA | `demo.experiencebt.com.mx` | React registro + `/escanear` |
+| Boletera / terror | `manager.terror…` | Nest Hetzner — **aparte, se deja** |
 
-El nav **Accesos** del panel apunta al escáner nativo de `demo` y muestra asistencias del resumen Flask. No hay iframe Nest, no hay proxy `/embed|/scanner` a Hetzner, no hay tenant Nest `demo` para FICTI.
+Módulos: pulso, escáner ENTRY/EXIT/**reingreso**, zonas/aforo, búsqueda + gafete **5×8**, informes CSV/XLSX. Rol `interno` opera puerta/impresión; `promotor` informes (y búsqueda sin imprimir).
 
-Histórico (revertido): nginx DO → `manager.terror` + iframe `/embed/access`. No reintroducir.
+No hay iframe Nest, no hay proxy `/embed|/scanner` a Hetzner, no hay Jinja Accesos.

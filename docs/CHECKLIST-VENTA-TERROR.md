@@ -12,7 +12,7 @@ Mapa completo feature→URL: [`MAPA-PANELES.md`](./MAPA-PANELES.md).
 | Taquilla terror | `https://taquilla.terror.experiencebt.com.mx` | POS + reimpresión 5×8 + resend/edit email |
 | Admin plataforma (SUPER_ADMIN / multi-tenant) | **Ninguna URL pública** | Código listo en `apps/admin` para `admin.` / `admin-preview.`; Traefik preview **comentado**; `admin-preview…` = NXDOMAIN |
 | `https://admin.experiencebt.com.mx` | DO `147.182.128.128` (Flask gafetes) | “Formulario de registro” — **no** es el admin interno. Cert solo cubre apex/`www` → Chrome “No es seguro” |
-| Ops FICTI (Flask DO) | `https://panel.experiencebt.com.mx` | “PANEL DE CONTROL” — registros/Excel + Accesos nativo (enlace a `demo…/escanear`) |
+| Ops FICTI (panel DO) | `https://panel.experiencebt.com.mx` | registros/Excel + Accesos React `/accesos` |
 | Registro FICTI | `https://demo.experiencebt.com.mx` | Formulario público + escáner `/escanear` |
 | `admin.terror…` | NXDOMAIN | A propósito — no existe |
 

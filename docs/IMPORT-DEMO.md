@@ -102,7 +102,7 @@ El importador **no borra** tablas Flask. Guarda `legacyNumericId` para QRs impre
 
 | Host | Qué |
 |------|-----|
-| `panel.experiencebt.com.mx` | Flask panel ops (registros, Excel, Accesos nativo) |
+| `panel.experiencebt.com.mx` | Flask + Accesos React `/accesos` (registros, Excel, puerta, 5×8, informes) |
 | `demo.experiencebt.com.mx` | Flask registro público + `/escanear` |
 
 **No** desplegar Accesos FICTI en Hetzner ni bajo `manager.demo`. Terror Nest es otro producto.

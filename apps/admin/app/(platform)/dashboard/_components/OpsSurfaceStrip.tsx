@@ -7,7 +7,7 @@ import styles from '../dashboard.module.scss';
 /**
  * Clarifies that this manager host is the Nest ops surface — not Flask
  * panel.experiencebt (“Interno admin” registros) nor platform SUPER_ADMIN.
- * FICTI: panel Flask embebe este motor vía same-origin /embed/access (no DNS cutover).
+ * FICTI Accesos vive en panel DO React `/accesos` — no embeber Nest aquí.
  */
 export function OpsSurfaceStrip() {
   const host =
@@ -27,17 +27,16 @@ export function OpsSurfaceStrip() {
         {isFicti ? (
           <>
             {' '}
-            Entrada UX FICTI:{' '}
-            <a href="https://panel.experiencebt.com.mx" rel="noreferrer">
-              panel.experiencebt.com.mx
+            Ops FICTI reales:{' '}
+            <a href="https://panel.experiencebt.com.mx/accesos" rel="noreferrer">
+              panel…/accesos
             </a>{' '}
-            → nav <strong>Accesos</strong> (iframe a este host). Registros/Excel
-            siguen en el Flask del panel.
+            (React en DigitalOcean). Este host Nest no es el runtime FICTI.
           </>
         ) : (
           <>
             {' '}
-            No es <code>panel.experiencebt…</code> (stats Flask FICTI /
+            No es <code>panel.experiencebt…</code> (ops Flask/React FICTI /
             registros).
           </>
         )}
@@ -60,8 +59,8 @@ export function OpsSurfaceStrip() {
         </li>
         {isFicti ? (
           <li>
-            <a href="https://panel.experiencebt.com.mx" rel="noreferrer">
-              Flask FICTI · panel (registros + Accesos embebidos)
+            <a href="https://panel.experiencebt.com.mx/accesos" rel="noreferrer">
+              FICTI Accesos React · panel DO
             </a>
           </li>
         ) : (
