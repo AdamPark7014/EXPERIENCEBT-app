@@ -6,41 +6,35 @@
 - **HEAD:** (cerrar escribe el hash)
 
 ## 3 líneas
-Adam corrigió: no cutover DNS de `panel.` a Nest. Terror aparte; demo+panel juntos. Embebimos control de accesos Nest (manager.demo) **dentro** del Flask panel vía iframe `/embed/access`. Cutover abortado (archivos restaurados a HEAD previo).
+Embed accesos quedó **vivo en deploy**: panel Flask Accesos en DO; Nest `/embed/access` en Hetzner manager. Falta solo DNS A `manager.demo` → Hetzner para HTTPS del iframe.
 
 ## Hecho (este turno)
 
-### Abort cutover panel → Nest
-- Revertidos cambios Traefik/docs/host-routing que apuntaban `panel.` a Hetzner.
-- Compose sigue: Flask `panel.` en DO; Nest FICTI en `manager.demo` (+ CORS/Traefik ya cableados del turno anterior).
+### Hetzner (`5.78.215.109`)
+- Sync embed + AuthShell cast; rebuild on-server `pumpkin-admin` + recreate `ebt-manager`.
+- Smoke in-container: `GET /embed/access` → **200** + CSP `frame-ancestors` panel.
+- Traefik labels `manager.demo` ya presentes; ACME falla por **NXDOMAIN** (esperado hasta DNS).
+- Smoke Host `manager.terror…/embed/access` vía Traefik → **200**.
 
-### Embed Nest (EXPERIENCEBT-app)
-- `apps/admin/app/embed/access` — hub chrome-less
-- `?embed=1` en scanner / access-zones / access/reports — sin sidebar Nest
-- Middleware + next.config: `frame-ancestors` permite `panel.experiencebt.com.mx`
-- postMessage `experiencebt-embed` / `ready`
-- Docs: `docs/PANEL-ACCESS-EMBED.md`, MAPA + CHECKLIST actualizados
+### DO panel (`147.182.128.128`)
+- Path live: `/opt/EVENTOS-app/panel` · service `eventos_panel_web`.
+- Subidos `app.py`, `templates/panel.html`, `static/js/panel.js`, `static/css/panel.css` (Accesos iframe).
+- Compose + `.env`: `NEST_ACCESS_BASE_URL=https://manager.demo.experiencebt.com.mx`.
+- Rebuild `--no-cache` + recreate; health **200**; nav Accesos + iframe src en imagen.
 
-### Embed Flask (EVENTO-ELISA-app/panel — Adam lo nombró)
-- Nav **Control de accesos → Accesos**
-- Vista iframe + deep links a `NEST_ACCESS_BASE_URL` (default manager.demo)
-- CSS/JS/app.py quirúrgicos
+### Código local
+- `AuthShell.tsx`: cast `brandId` (desbloquea typecheck en rebuild).
+- ELISA `docker-compose.panel.yml`: pasa `NEST_ACCESS_BASE_URL` (para próximos deploys).
 
 ## A medias / blockers — Adam
-1. **GoDaddy:** A `manager.demo.experiencebt.com.mx` → `5.78.215.109` (motor iframe; **no** mover panel.)
-2. Rebuild/recreate `manager` en Hetzner con `/embed/*` (imagen anterior no tiene hub)
-3. Redeploy `eventos_panel_web` en DO con templates Accesos
-4. Rotar `Demo.2026`
+1. **GoDaddy:** A `manager.demo.experiencebt.com.mx` → `5.78.215.109` (sin esto el iframe no tiene TLS; Traefik log ACME NXDOMAIN).
+2. Rotar seed `Demo.2026`.
+3. (Opcional) quitar `typescript.ignoreBuildErrors` del `next.config` en VPS cuando se limpien errores TS (`RealtimeDashboardPanel` refetch, etc.).
 
-## Cómo abrir (Adam)
-1. `https://panel.experiencebt.com.mx` → **Accesos**
-2. Login Nest en iframe: `admin@demo.experiencebt.com.mx` / `Demo.2026`
-3. Fallback: botones Abrir hub / Escáner / Zonas / Informes
-
-## Siguiente
-1. DNS manager.demo + ACME
-2. Deploy manager image + panel Flask
-3. Smoke iframe desde panel
+## Cómo abrir
+1. `https://panel.experiencebt.com.mx` → **Control de accesos → Accesos**
+2. Tras DNS: iframe `https://manager.demo.experiencebt.com.mx/embed/access`
+3. Fallback botones Abrir hub / Escáner / Zonas / Informes
 
 ## No tocar
-apex/admin/demo/**panel** DNS cutover a Nest; EVENTO-ELISA fuera de panel embed; nexara ACME; `git reset --hard` / `clean` / `stash drop`
+Cutover DNS `panel.` a Nest; apex/admin/demo; terror aparte; nexara ACME; `git reset --hard` / `clean` / `stash drop`

@@ -65,7 +65,7 @@ export function AuthShell({ children, compact = false }: AuthShellProps) {
           <div className={styles.brandTop}>
             <div className={styles.logoBlock}>
               <div className={styles.logoMark}>
-                <LogoMark brandId={brand.id} />
+                <LogoMark brandId={brand.id as 'experiencebt' | 'terror' | 'pumpkin'} />
               </div>
               <div>
                 <p className={styles.logoText}>{brand.wordmark}</p>
@@ -224,7 +224,7 @@ export function MobileBrand() {
   return (
     <div className={styles.mobileBrand} data-brand={brand.dataBrand}>
       <div className={styles.logoMark}>
-        <LogoMark inverted brandId={brand.id} />
+        <LogoMark inverted brandId={brand.id as 'experiencebt' | 'terror' | 'pumpkin'} />
       </div>
       <div>
         <p className={styles.logoTextDark}>{brand.wordmark}</p>
