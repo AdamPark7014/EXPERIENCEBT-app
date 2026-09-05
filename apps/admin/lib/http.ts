@@ -1,5 +1,6 @@
 import { clearSession, getTokenStorage } from './session';
 import { addCsrfHeader } from './auth-cookies';
+import { nestEmbedLoginHref, shouldUseEmbedLogin } from './embed-auth';
 
 const API_URL =
   process.env.NEXT_PUBLIC_ADMIN_API_URL || 'http://localhost:4000/api/v1';
@@ -94,8 +95,15 @@ async function errorBody(response: Response): Promise<unknown> {
 }
 
 function redirectToLogin(): void {
-  if (typeof window === 'undefined' || window.location.pathname.startsWith('/login')) return;
-  window.location.replace('/login');
+  if (typeof window === 'undefined') return;
+  const pathname = window.location.pathname;
+  if (pathname.startsWith('/login') || pathname.startsWith('/embed/login')) return;
+  const next = `${pathname}${window.location.search}`;
+  window.location.replace(
+    shouldUseEmbedLogin(pathname, window.location.search)
+      ? nestEmbedLoginHref(next)
+      : '/login',
+  );
 }
 
 function requestBody(

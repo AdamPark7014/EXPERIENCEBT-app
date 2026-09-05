@@ -6,8 +6,9 @@ import { useSession } from '@/lib/use-session';
 import styles from '../embed.module.scss';
 
 /**
- * Embed hub for Flask panel.experiencebt.com.mx iframe.
- * Tenant comes from Host (manager.demo → slug demo). Terror stays on manager.terror.
+ * Embed hub for Flask panel.experiencebt.com.mx iframe (same-origin /embed/*).
+ * Tenant: panel. → demo via parseExperienceHost (nginx sets X-EBT-Public-Host).
+ * Terror ops stay on manager.terror (not this iframe).
  */
 const MODULES = [
   {
@@ -57,7 +58,7 @@ export default function EmbedAccessHubPage() {
       </div>
       <p className={styles.foot}>
         Login Nest: admin@demo.experiencebt.com.mx (ops) o promotor@demo… (informes).
-        Abrir en pestaña completa si el iframe bloquea cookies de terceros.
+        Misma origen que panel (/embed/…) — sin subdominio manager.demo.
       </p>
     </div>
   );

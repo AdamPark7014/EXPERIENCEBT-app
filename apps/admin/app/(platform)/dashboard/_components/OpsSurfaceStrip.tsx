@@ -7,7 +7,7 @@ import styles from '../dashboard.module.scss';
 /**
  * Clarifies that this manager host is the Nest ops surface — not Flask
  * panel.experiencebt (“Interno admin” registros) nor platform SUPER_ADMIN.
- * FICTI: panel Flask embebe este motor vía /embed/access (no DNS cutover).
+ * FICTI: panel Flask embebe este motor vía same-origin /embed/access (no DNS cutover).
  */
 export function OpsSurfaceStrip() {
   const host =

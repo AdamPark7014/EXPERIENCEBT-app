@@ -10,7 +10,14 @@ const ACCESS_OPS_PREFIXES = [
   '/access-control',
 ] as const;
 
+/**
+ * Prefer X-EBT-Public-Host when panel nginx reverse-proxies Nest under
+ * panel.experiencebt.com.mx (Traefik still sees Host manager.terror for TLS).
+ * panel. → legacy_panel → tenant demo via parseExperienceHost.
+ */
 function readHost(req: NextRequest): string {
+  const publicHost = req.headers.get('x-ebt-public-host');
+  if (publicHost) return publicHost.split(',')[0]!.trim();
   const forwarded = req.headers.get('x-forwarded-host');
   if (forwarded) return forwarded.split(',')[0]!.trim();
   return req.headers.get('host') ?? '';
@@ -86,6 +93,10 @@ export function middleware(req: NextRequest) {
   const host = readHost(req);
   const parsed = parseExperienceHost(host);
   const requestHeaders = new Headers(req.headers);
+  // Keep SSR brand/tenant aligned with the browser origin (panel → demo).
+  if (req.headers.get('x-ebt-public-host')) {
+    requestHeaders.set('x-forwarded-host', host);
+  }
   requestHeaders.set('x-ebt-surface', parsed.surface);
   requestHeaders.set('x-ebt-tenant', parsed.tenantSlug ?? '');
 

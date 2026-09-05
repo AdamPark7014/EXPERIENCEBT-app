@@ -100,7 +100,7 @@ services:
       # Multi-evento: NO fijar DEMO_TENANT_SLUG. Resolver por Host.
       DEMO_TENANT_SLUG: ${DEMO_TENANT_SLUG:-}
       PAYMENTS_GATEWAY: mercadopago
-      CORS_ORIGIN: https://terror.experiencebt.com.mx,https://taquilla.terror.experiencebt.com.mx,https://manager.terror.experiencebt.com.mx,https://manager.demo.experiencebt.com.mx,https://corporate.experiencebt.com.mx
+      CORS_ORIGIN: https://terror.experiencebt.com.mx,https://taquilla.terror.experiencebt.com.mx,https://manager.terror.experiencebt.com.mx,https://panel.experiencebt.com.mx,https://manager.demo.experiencebt.com.mx,https://corporate.experiencebt.com.mx
       TRUST_PROXY_HOPS: "1"
       WEB_URL: https://terror.experiencebt.com.mx
       ADMIN_URL: https://manager.terror.experiencebt.com.mx

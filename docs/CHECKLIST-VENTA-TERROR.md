@@ -12,15 +12,15 @@ Mapa completo feature→URL: [`MAPA-PANELES.md`](./MAPA-PANELES.md).
 | Taquilla terror | `https://taquilla.terror.experiencebt.com.mx` | POS + reimpresión 5×8 + resend/edit email |
 | Admin plataforma (SUPER_ADMIN / multi-tenant) | **Ninguna URL pública** | Código listo en `apps/admin` para `admin.` / `admin-preview.`; Traefik preview **comentado**; `admin-preview…` = NXDOMAIN |
 | `https://admin.experiencebt.com.mx` | DO `147.182.128.128` (Flask gafetes) | “Formulario de registro” — **no** es el admin interno. Cert solo cubre apex/`www` → Chrome “No es seguro” |
-| Ops FICTI (legacy Flask) | `https://panel.experiencebt.com.mx` | Flask “PANEL DE CONTROL” + badge **“Interno admin”** = stats registros + Excel. Nav **Accesos** embebe Nest demo |
-| **Motor Nest FICTI** | `https://manager.demo.experiencebt.com.mx` | Nest organizer (slug `demo`) — iframe desde panel. Requiere A → Hetzner. **No** cutover de panel. |
+| Ops FICTI (legacy Flask) | `https://panel.experiencebt.com.mx` | Flask “PANEL DE CONTROL” + badge **“Interno admin”** = stats registros + Excel. Nav **Accesos** embebe Nest **same-origin** `/embed/access` |
+| **Motor Nest FICTI** | `https://panel.experiencebt.com.mx/embed/access` | Nest organizer (slug `demo`) vía nginx → Hetzner. **No** `manager.demo` (NXDOMAIN). |
 | `admin.terror…` | NXDOMAIN | A propósito — no existe |
 
-**Confusión frecuente:** el badge “Interno admin” de `panel.` es modo de sesión del Flask FICTI. Accesos Nest = sidebar **Accesos** (embed) o `manager.demo…` directo. Contrato: [`PANEL-ACCESS-EMBED.md`](./PANEL-ACCESS-EMBED.md).
+**Confusión frecuente:** el badge “Interno admin” de `panel.` es modo de sesión del Flask FICTI. Accesos Nest = sidebar **Accesos** (iframe same-origin). Contrato: [`PANEL-ACCESS-EMBED.md`](./PANEL-ACCESS-EMBED.md).
 
 Cutover de `admin.` → Hetzner = fase 9; **no** sin que Adam lo nombre. Alternativa sin tocar `admin.`: A de `admin-preview.experiencebt.com.mx` → `5.78.215.109` + descomentar labels Traefik en `deploy/experiencebt-platform.yml`.
 
-**GoDaddy (host nuevo, no cutover panel.):** A `manager.demo.experiencebt.com.mx` → `5.78.215.109`.
+**DNS:** Accesos FICTI **no** depende de A `manager.demo`. Opcional/legacy solamente.
 ## Antes de la 1ª venta
 
 - [ ] `.env` en `/opt/experiencebt` desde `deploy/experiencebt.env.example` (secretos reales, no placeholders).

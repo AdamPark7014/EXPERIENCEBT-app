@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Skeleton } from '@boletera/ui';
+import { nestEmbedLoginHref, shouldUseEmbedLogin } from '@/lib/embed-auth';
 import { usePrefetchNavigation } from '@/lib/prefetch';
 import { useSession } from '@/lib/use-session';
 import { useToast } from '@/components/Toast/ToastProvider';
@@ -81,10 +82,14 @@ function PlatformShellInner({ children }: PlatformShellProps) {
   const [commandMode, setCommandMode] = useState<CommandPaletteMode>('all');
 
   useEffect(() => {
-    if (status === 'unauthenticated') {
-      router.replace('/login');
-    }
-  }, [router, status]);
+    if (status !== 'unauthenticated') return;
+    const next = `${pathname}${searchParams.toString() ? `?${searchParams}` : ''}`;
+    router.replace(
+      shouldUseEmbedLogin(pathname, searchParams)
+        ? nestEmbedLoginHref(next)
+        : '/login',
+    );
+  }, [pathname, router, searchParams, status]);
 
   useEffect(() => {
     setMobileOpen(false);
