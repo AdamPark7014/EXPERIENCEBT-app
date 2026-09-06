@@ -3,22 +3,23 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-06
 - **Rama:** main
+- **HEAD:** 851f1c1
 
 ## 3 líneas
-Cierre de fixes sin commitear: campaign JSONB lookup (sin full Event scan) + TicketScan.idempotencyKey @unique.
-Commit local listo; en Hetzner hace falta `prisma migrate deploy` + rebuild/recreate **api** para que la columna/índice y el código vivan juntos.
+Campaign JSONB lookup + TicketScan.idempotencyKey @unique en main (`851f1c1`).
+Hetzner: migrate `20260906120000_ticket_scan_idempotency_key` aplicada; **api** rebuild+recreate OK; health 200; columna+unique index vivos.
 demo/panel DO y FICTI sin tocar.
 
 ## Hecho
-- `campaign-execution.service.ts`: lookup por `metadata` JSONB `array_contains` / `$queryRaw` loyalty (ya no `findMany` de todos los Event)
-- `TicketScan.idempotencyKey` String? @unique + migración `20260906120000_ticket_scan_idempotency_key`
-- `access.service.ts`: replay vía `ticketScan.findUnique({ idempotencyKey })`; solo scans exitosos guardan la key
-- Cliente Prisma regenerado alineado al schema
+- `campaign-execution.service.ts`: lookup JSONB `array_contains` / `$queryRaw` loyalty (sin full Event scan)
+- `TicketScan.idempotencyKey` String? @unique + migración + `access.service.ts` (solo success guarda key)
+- Commit `851f1c1` + sync `/opt/experiencebt/src` + `prisma migrate deploy` + rebuild `pumpkin-api` + `remote-recreate.sh api`
+- Smoke: `GET /api/v1/health` 200; `\d TicketScan` muestra `idempotencyKey` + `TicketScan_idempotencyKey_key`
 
 ## A medias
-- Deploy Hetzner: migrate + rebuild **api** (este turno lo intenta tras el commit)
 - Quitar `ignoreBuildErrors` cuando se limpie deuda TS admin
 - Worker/taquilla no rebuild este turno
+- `paymentsConfigured: false` en health (MP token VPS — preexistente)
 
 ## No tocar
 - `demo.` / `panel.` en DO (FICTI)
