@@ -5,19 +5,19 @@
 - **Rama:** main
 
 ## 3 líneas
-Sprint P0 Agent E: compose sin hosts ACME-burn; CORS limpio (sin manager.demo/corporate NXDOMAIN); subtítulos chrome distintos admin.terror vs manager.terror; sync compose → VPS ambas rutas.
+Sprint P0 multi-agente cerrado: accesos direction/aforo, holds+MP-only, order capability tokens, admin IA unificada, Traefik/CORS.
+Rebuild Hetzner admin+api+web pendiente/en curso tras sync src.
 
 ## Hecho
-- `deploy/experiencebt-platform.yml`: CORS sin ghosts; Traefik ya sin manager.demo / corporate. SAN
-- `surface-brand`: `adminSubtitleForSurface` — event_admin «Ops boletera del evento», event_manager preset, event_access «Control de accesos»
-- Admin `useSurfaceBrand` overlay Host surface subtitle
-- Docs MAPA + deploy README (CORS / chrome copy)
-- scp compose → `/opt/experiencebt/experiencebt-platform.yml` + `src/deploy/…`; recreate api
+- A `a87562c`: TicketScan.direction aforo/metrics/export; capacidad atómica; Idempotency-Key; offline no = admitido
+- B `48fca5d`: holds expiresAt API + release; cart tenant/host; checkout MP-only
+- C `85beb37`: publicId UUID; capability token QR/PDF; Banorte return gated; scan throttle 60/min
+- D `bd8986e`: ACCESS_OPS_ROLES único; 301 legacy access; static en acceso.*; PlatformHome ES
+- E `1b69206`: CORS limpio; subtítulos admin vs manager; compose sync VPS
 
 ## A medias
-- Subtítulos brand en live requieren rebuild admin (parent hace rebuild imágenes)
-- pnpm-lock local roto para builds Docker en laptop (VPS lockfile OK)
+- Nada de código P0. Deploy/smoke en este cierre.
 
 ## No tocar
 - `demo.` / `panel.` en DO (FICTI)
-- No reintroducir manager.demo Traefik ni corporate. en SAN sin A DNS (quema ACME)
+- No reintroducir manager.demo / corporate. en SAN ACME sin A DNS
