@@ -9,7 +9,7 @@ import {
 import styles from '../_styles/ops.module.scss';
 
 /**
- * SaaS / platform billing stub.
+ * SaaS / platform billing — coming soon.
  * Per-org CFDI APIs exist under /billing/:orgId — not a platform catalog yet.
  */
 export default function PlatformBillingPage() {
@@ -21,17 +21,17 @@ export default function PlatformBillingPage() {
       <PageHeader
         eyebrow="Plataforma"
         title="Facturación"
-        description="Planes SaaS, cargos a organizers y liquidación ExperienceBT. API de catálogo aún no existe."
+        description="Planes, cargos a organizadores y liquidación de plataforma ExperienceBT."
       />
 
       <div className={styles.layout}>
         <Section
-          title="Estado"
-          description="Stub honesto: sin planes, sin invoices de plataforma, sin inventar MP credentials."
+          title="Catálogo de plataforma"
+          description="Planes SaaS e invoices de plataforma en preparación."
         >
           <EmptyState
-            title="Facturación de plataforma pendiente"
-            description="Hoy solo hay perfil fiscal / CFDI por organización (endpoint /billing/:orgId). El cobro SaaS a clientes ExperienceBT no está modelado."
+            title="Próximamente"
+            description="La facturación SaaS de plataforma aún no está disponible. Mientras tanto, el perfil fiscal y CFDI por organización siguen en Ajustes."
             illustration="inbox"
           />
         </Section>
@@ -39,18 +39,18 @@ export default function PlatformBillingPage() {
         <aside className={styles.card}>
           <div className={styles.cardHead}>
             <div>
-              <h2>Qué sí existe</h2>
-              <p>Fiscal por org (RFC, CFDI) cuando hay organizationId de sesión.</p>
+              <h2>Disponible hoy</h2>
+              <p>Perfil fiscal y CFDI por organización activa.</p>
             </div>
           </div>
           <ul className={styles.hintList}>
-            <li>GET/POST /billing/:orgId/fiscal-profile</li>
-            <li>GET /billing/:orgId/cfdi · stamp</li>
-            <li>Liquidaciones de promoter → /payouts (otro panel)</li>
+            <li>Perfil fiscal (RFC) por organización</li>
+            <li>Emisión / consulta de CFDI</li>
+            <li>Liquidaciones de promoter en Liquidaciones</li>
           </ul>
           <div className={styles.linkRow}>
             <Link href="/payouts">Liquidaciones</Link>
-            <Link href="/settings/organization">Org activa</Link>
+            <Link href="/settings/organization">Organización activa</Link>
           </div>
         </aside>
       </div>

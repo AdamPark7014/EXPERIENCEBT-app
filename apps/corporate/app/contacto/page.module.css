@@ -30,8 +30,8 @@
 }
 
 .panel {
-  max-width: 28rem;
-  padding: 1.5rem 0;
+  max-width: 34rem;
+  padding: 1.5rem 0 1.75rem;
   border-top: 1px solid var(--ebt-hairline);
   border-bottom: 1px solid var(--ebt-hairline);
 }
@@ -45,6 +45,7 @@
 }
 
 .email {
+  display: inline-block;
   font-family: var(--font-brand), Syne, sans-serif;
   color: var(--ebt-fg);
   font-size: clamp(1.15rem, 2.4vw, 1.4rem);
@@ -56,4 +57,41 @@
 
 .email:hover {
   color: var(--ebt-silver);
+}
+
+.hint {
+  margin: 1rem 0 0;
+  max-width: 28rem;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--ebt-muted);
+}
+
+.secondary {
+  margin-top: clamp(2rem, 5vh, 2.75rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.75rem 1.5rem;
+}
+
+.secondaryBody {
+  margin: 0;
+  max-width: 28rem;
+  line-height: 1.6;
+  color: var(--ebt-muted);
+}
+
+.secondaryLink {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ebt-silver);
+  transition: color 0.2s ease;
+}
+
+.secondaryLink:hover {
+  color: var(--ebt-fg);
 }

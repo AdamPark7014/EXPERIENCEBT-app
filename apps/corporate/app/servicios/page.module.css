@@ -60,3 +60,52 @@
   color: var(--ebt-fg);
   opacity: 0.88;
 }
+
+.cta {
+  margin-top: clamp(2.5rem, 6vh, 3.5rem);
+  padding-top: clamp(1.75rem, 4vh, 2.25rem);
+  border-top: 1px solid var(--ebt-hairline);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
+}
+
+.ctaBody {
+  margin: 0;
+  max-width: 32rem;
+  line-height: 1.65;
+  color: var(--ebt-muted);
+}
+
+.ctaLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.7rem 1.35rem;
+  border: 1px solid var(--ebt-silver);
+  background: var(--ebt-silver);
+  color: #0a0a0a;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.ctaLink:hover {
+  background: var(--ebt-silver-bright);
+  border-color: var(--ebt-silver-bright);
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ctaLink:hover {
+    transform: none;
+  }
+}

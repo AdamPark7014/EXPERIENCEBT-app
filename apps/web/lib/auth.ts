@@ -1,7 +1,11 @@
 // Llaves propias del proyecto: compartir origen (localhost:3000) con otra
 // app no debe compartir sesión.
-export const TOKEN_KEY = 'pumpkin_token';
-export const USER_KEY = 'pumpkin_user';
+export const TOKEN_KEY = 'ebt_token';
+export const USER_KEY = 'ebt_user';
+
+/** One-release dual-read until sessions migrate off pumpkin_* keys. */
+const LEGACY_TOKEN_KEY = 'pumpkin_token';
+const LEGACY_USER_KEY = 'pumpkin_user';
 
 export type AuthUser = {
   id: string;
@@ -11,14 +15,24 @@ export type AuthUser = {
   role: string;
 };
 
+function migrateKey(nextKey: string, legacyKey: string): string | null {
+  const next = localStorage.getItem(nextKey);
+  if (next) return next;
+  const legacy = localStorage.getItem(legacyKey);
+  if (!legacy) return null;
+  localStorage.setItem(nextKey, legacy);
+  localStorage.removeItem(legacyKey);
+  return legacy;
+}
+
 export function getToken(): string | null {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem(TOKEN_KEY);
+  return migrateKey(TOKEN_KEY, LEGACY_TOKEN_KEY);
 }
 
 export function getStoredUser(): AuthUser | null {
   if (typeof window === 'undefined') return null;
-  const raw = localStorage.getItem(USER_KEY);
+  const raw = migrateKey(USER_KEY, LEGACY_USER_KEY);
   if (!raw) return null;
   try {
     return JSON.parse(raw) as AuthUser;
@@ -30,11 +44,15 @@ export function getStoredUser(): AuthUser | null {
 export function saveSession(accessToken: string, user: AuthUser) {
   localStorage.setItem(TOKEN_KEY, accessToken);
   localStorage.setItem(USER_KEY, JSON.stringify(user));
+  localStorage.removeItem(LEGACY_TOKEN_KEY);
+  localStorage.removeItem(LEGACY_USER_KEY);
 }
 
 export function clearSession() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
+  localStorage.removeItem(LEGACY_TOKEN_KEY);
+  localStorage.removeItem(LEGACY_USER_KEY);
 }
 
 export function isLoggedIn(): boolean {

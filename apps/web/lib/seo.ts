@@ -22,6 +22,12 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_WEB_URL || 'http://localhost:30
   '',
 );
 
+/**
+ * Default Open Graph / Twitter image. Verified under `public/pumpkin/night.svg`
+ * (1200×675). Prefer event banner/image when the route has one.
+ */
+export const DEFAULT_OG_IMAGE = '/pumpkin/night.svg';
+
 /** Nombre del sitio según tenant / NEXT_PUBLIC_EVENT_SLUG (default Pumpkin). */
 export function resolveSiteName(tenantSlug?: string | null): string {
   return resolveEventConfig(tenantSlug).name;

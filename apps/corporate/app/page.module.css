@@ -23,11 +23,12 @@
   color: var(--ebt-fg);
   text-wrap: balance;
   animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  text-shadow: 0 0 80px rgba(192, 192, 192, 0.18);
 }
 
 .headline {
   margin: 0 0 1rem;
-  max-width: 18ch;
+  max-width: 22ch;
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: clamp(1.35rem, 2.8vw, 2rem);
   font-weight: 600;
@@ -112,6 +113,62 @@
   animation: pulseLine 4.5s ease-in-out infinite;
 }
 
+.proof {
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding: clamp(2.5rem, 5vh, 3.5rem) clamp(1.25rem, 4vw, 2.5rem)
+    clamp(3rem, 7vh, 4.5rem);
+  border-top: 1px solid var(--ebt-hairline);
+}
+
+.proofTitle {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(1.15rem, 2.2vw, 1.45rem);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ebt-fg);
+}
+
+.proofLead {
+  margin: 0 0 2rem;
+  max-width: 34rem;
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: var(--ebt-muted);
+}
+
+.proofList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ebt-hairline);
+}
+
+.proofItem {
+  padding: 1.55rem 0;
+  border-bottom: 1px solid var(--ebt-hairline);
+}
+
+.proofItemTitle {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ebt-silver);
+}
+
+.proofItemBody {
+  margin: 0;
+  max-width: 40rem;
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: var(--ebt-fg);
+  opacity: 0.88;
+}
+
 .strip {
   max-width: var(--ebt-max);
   margin: 0 auto;
@@ -130,11 +187,32 @@
 }
 
 .stripBody {
-  margin: 0;
+  margin: 0 0 1.75rem;
   max-width: 36rem;
   font-size: 1.02rem;
   line-height: 1.7;
   color: var(--ebt-muted);
+}
+
+.stripActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.textLink {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ebt-silver);
+  transition: color 0.2s ease;
+}
+
+.textLink:hover {
+  color: var(--ebt-fg);
 }
 
 @keyframes rise {

@@ -23,7 +23,7 @@ function toneForStatus(status: string): 'success' | 'warning' | 'danger' | 'neut
   return 'neutral';
 }
 
-/** Canonical devices page — POS terminals + honest scanner-station stub. */
+/** Canonical devices page — POS terminals + scanner stations (próximamente). */
 export default function AccessDevicesPage() {
   const devices = useAccessDevices();
   const rows = devices.data?.devices ?? [];
@@ -34,7 +34,7 @@ export default function AccessDevicesPage() {
         <PageHeader
           eyebrow="Control de accesos"
           title="Dispositivos y terminales"
-          description="Estado de hardware de piso. POS reales; estaciones de escáner aún sin modelo en DB."
+          description="Estado de terminales de piso y estaciones de puerta."
           breadcrumbs={[
             { label: 'Inicio', href: '/dashboard' },
             { label: 'Control de accesos', href: '/access' },
@@ -42,12 +42,10 @@ export default function AccessDevicesPage() {
           ]}
         />
 
-        {devices.data?.note ? <p className={styles.stubBanner}>{devices.data.note}</p> : null}
-
         <Card padding="md">
           <CardHeader
             title="Terminales POS"
-            description="PosTerminal de taquilla · lastSyncAt como heartbeat"
+            description="Terminales de taquilla · último sync como heartbeat"
             actions={
               <Badge tone={rows.length ? 'success' : 'neutral'} variant="soft" size="sm">
                 {rows.length} dispositivo(s)
@@ -74,20 +72,20 @@ export default function AccessDevicesPage() {
           ) : rows.length === 0 ? (
             <EmptyState
               title="Sin terminales registrados"
-              description="No hay PosTerminal en esta organización. La taquilla crea el primero al iniciar caja; el escáner web no registra dispositivo en servidor todavía."
+              description="No hay terminales de taquilla en esta organización. Se registran al iniciar caja en el POS."
               illustration="inbox"
               hints={[
-                'Abrir taquilla.{slug} e iniciar terminal',
-                'O usar el escáner web como estación de puerta (nombre local)',
+                'Abrir taquilla e iniciar terminal',
+                'El escáner web opera como estación de puerta local',
               ]}
               action={
                 <Link href="/scanner" className={styles.note}>
-                  Configurar estación en escáner →
+                  Ir al escáner →
                 </Link>
               }
               secondaryAction={
                 <Link href="/staff" className={styles.note}>
-                  Invitar rol SCANNER
+                  Invitar personal de acceso
                 </Link>
               }
             />
@@ -121,20 +119,15 @@ export default function AccessDevicesPage() {
         <Card padding="md">
           <CardHeader
             title="Estaciones de escáner"
-            description="Stub honesto — no existe ScannerDevice / heartbeat en el esquema"
+            description="Registro y heartbeat de dispositivos de puerta en el servidor"
           />
           <EmptyState
-            title="Registrar primer dispositivo de puerta"
-            description="Hoy el nombre de estación vive en localStorage del navegador (campo Estación del escáner). Cuando exista un modelo de dispositivo, el registro y el heartbeat aparecerán aquí."
+            title="Próximamente"
+            description="El nombre de estación se configura hoy en el escáner del navegador. El inventario centralizado de puertas llegará en una próxima versión."
             illustration="inbox"
-            hints={[
-              'Abrir /scanner y poner nombre a la estación',
-              'Usar contraste alto y modo Entrada/Salida en puerta',
-              'Zebra / DataWedge sigue el camino legacy de registro-api',
-            ]}
             action={
               <Link href="/scanner" className={styles.note}>
-                Abrir escáner y nombrar estación →
+                Abrir escáner →
               </Link>
             }
           />

@@ -13,6 +13,7 @@ import {
   useCartStore,
   type CartItem,
 } from '@/lib/cart-store';
+import { holdMinutesFromSeconds } from '@/lib/hold';
 import { countdown, countdownSpoken, dateTime, money } from '@/lib/format';
 import styles from './cart.module.scss';
 
@@ -271,7 +272,7 @@ export default function CartPage() {
             {emptyArt}
             <EmptyState
               title="Carrito vacío"
-              description="Elige tus boletos y apártalos 10 minutos mientras pagas."
+              description={`Elige tus boletos y apártalos ${holdMinutesFromSeconds()} minutos mientras pagas.`}
               action={
                 <div className={styles.emptyActions}>
                   <Link href="/boletos" className={styles.primary}>

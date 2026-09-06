@@ -18,6 +18,7 @@ import {
   trustTransfer,
 } from '@/components/storefront/TrustRow';
 import { apiCached, apiCachedSafe, apiSafe, REVALIDATE } from '@/lib/api';
+import { holdMinutesFromSeconds } from '@/lib/hold';
 import {
   categoryLabel,
   fromPrice,
@@ -203,7 +204,7 @@ export default async function EventPage({
     { name: event.title },
   ];
 
-  const holdMinutes = Math.round((event.holdExpiration ?? 900) / 60);
+  const holdMinutes = holdMinutesFromSeconds(event.holdExpiration);
   const venueMaps =
     event.venue
       ? mapsUrl({
@@ -370,7 +371,6 @@ export default async function EventPage({
                     canPurchase={canPurchase}
                     saleMessage={saleMessage}
                     maxTickets={event.maxTicketsPerOrder ?? 8}
-                    holdMinutes={holdMinutes}
                   />
                 )}
               </section>

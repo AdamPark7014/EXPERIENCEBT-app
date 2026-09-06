@@ -8,6 +8,7 @@ import {
   resolveEventConfig,
   type EventConfig,
 } from '@/lib/event-config';
+import { DEFAULT_OG_IMAGE, absoluteUrl } from '@/lib/seo';
 import styles from './page.module.scss';
 
 async function tenantEvent(): Promise<EventConfig> {
@@ -19,6 +20,7 @@ async function tenantEvent(): Promise<EventConfig> {
 
 export async function generateMetadata(): Promise<Metadata> {
   const event = await tenantEvent();
+  const ogImage = absoluteUrl(DEFAULT_OG_IMAGE);
   return {
     title: `${event.name} ${event.edition} · ${event.venue.city}`,
     description: `${event.tagline}. ${event.scheduleLabel} en ${event.venue.name}, ${event.venue.city}.`,
@@ -27,6 +29,13 @@ export async function generateMetadata(): Promise<Metadata> {
       description: event.tagline,
       type: 'website',
       locale: 'es_MX',
+      images: ogImage ? [{ url: ogImage }] : undefined,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${event.name} · ${event.edition}`,
+      description: event.tagline,
+      images: ogImage ? [ogImage] : undefined,
     },
   };
 }
@@ -47,8 +56,6 @@ export default async function Home() {
         <Tickets event={event} />
         <PracticalInfo event={event} />
       </main>
-
-      <Footer event={event} />
     </div>
   );
 }
@@ -351,22 +358,3 @@ function Check() {
   );
 }
 
-function Footer({ event }: { event: EventConfig }) {
-  return (
-    <footer className={styles.footer}>
-      <div className={`${styles.shell} ${styles.footerInner}`}>
-        <p className={styles.footerBrand}>
-          {event.name} <span>{event.edition}</span>
-        </p>
-        <nav className={styles.footerNav} aria-label="Enlaces del sitio">
-          <Link href="/ayuda">Ayuda</Link>
-          <Link href="/terminos">Términos</Link>
-          <Link href="/privacidad">Privacidad</Link>
-        </nav>
-        <p className={styles.footerNote}>
-          Boletos oficiales. Comprar fuera de este sitio no garantiza tu acceso.
-        </p>
-      </div>
-    </footer>
-  );
-}

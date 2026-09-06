@@ -49,7 +49,7 @@ export class MailService {
     return (
       this.config.get<string>('MAIL_FROM')?.trim() ||
       this.config.get<string>('SMTP_FROM')?.trim() ||
-      'noreply@boletera.com'
+      'noreply@experiencebt.com.mx'
     );
   }
 
@@ -60,9 +60,7 @@ export class MailService {
   private brandName() {
     const branded = this.config.get<string>('MAIL_BRAND')?.trim();
     if (branded) return branded;
-    const tenant = (this.config.get<string>('DEMO_TENANT_SLUG') ?? '').trim().toLowerCase();
-    if (tenant === 'pumpkin-zone') return 'Pumpkin Zone';
-    return 'BOLETERA';
+    return 'ExperienceBT';
   }
 
   wrapHtml(body: string, title: string) {

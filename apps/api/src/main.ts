@@ -100,39 +100,47 @@ async function bootstrap() {
     exposedHeaders: ['X-Correlation-Id'],
   });
 
-  // Swagger documentation
-  const config = new DocumentBuilder()
-    .setTitle('Boletera Platform API')
-    .setDescription(
-      'Enterprise Ticketing System - Official API Documentation. Handles discovery, inventory, pricing, orders, payments, fraud detection, resale marketplace, and analytics.',
-    )
-    .setVersion('1.0.0')
-    .addBearerAuth()
-    .addServer('http://localhost:4000', 'Development')
-    .addServer('https://api.boletera.com', 'Production')
-    .addTag('Discovery', 'Event search and discovery endpoints')
-    .addTag('Inventory', 'Ticket availability and inventory management')
-    .addTag('Pricing', 'Dynamic pricing and pricing information')
-    .addTag('Orders', 'Order management and transaction processing')
-    .addTag('Payments', 'Payment processing and methods')
-    .addTag('Resale', 'Secondary market and resale functionality')
-    .addTag('Analytics', 'Reporting and analytics endpoints')
-    .addTag('Fraud', 'Fraud detection and security')
-    .addTag('Admin', 'Admin operations')
-    .addTag('Event Scheduling', 'Series, recurrence, sale windows and venue availability')
-    .addTag('Access', 'Venue entry scanning and QR validation')
-    .addTag('Tenant', 'Multi-tenant resolution')
-    .build();
+  // Swagger — local/dev only (no public docs gate; keep closed in production)
+  const isProd = process.env.NODE_ENV === 'production';
+  if (!isProd) {
+    const publicApi =
+      process.env.API_PUBLIC_URL?.replace(/\/$/, '') ||
+      'https://terror.experiencebt.com.mx';
+    const config = new DocumentBuilder()
+      .setTitle('ExperienceBT API')
+      .setDescription(
+        'API de ExperienceBT: descubrimiento, inventario, precios, órdenes, pagos, accesos y operaciones multi-tenant.',
+      )
+      .setVersion('1.0.0')
+      .addBearerAuth()
+      .addServer('http://localhost:4000', 'Development')
+      .addServer(publicApi, 'Production (Hetzner · PathPrefix /api)')
+      .addTag('Discovery', 'Event search and discovery endpoints')
+      .addTag('Inventory', 'Ticket availability and inventory management')
+      .addTag('Pricing', 'Dynamic pricing and pricing information')
+      .addTag('Orders', 'Order management and transaction processing')
+      .addTag('Payments', 'Payment processing and methods')
+      .addTag('Resale', 'Secondary market and resale functionality')
+      .addTag('Analytics', 'Reporting and analytics endpoints')
+      .addTag('Fraud', 'Fraud detection and security')
+      .addTag('Admin', 'Admin operations')
+      .addTag('Event Scheduling', 'Series, recurrence, sale windows and venue availability')
+      .addTag('Access', 'Venue entry scanning and QR validation')
+      .addTag('Tenant', 'Multi-tenant resolution')
+      .build();
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document);
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   const port = process.env.API_PORT || 4000;
   const host = process.env.API_HOST || '0.0.0.0';
 
   await app.listen(port, host);
-  console.log(`Boletera API running on ${host}:${port}`);
-  console.log(`API Documentation: http://localhost:${port}/api/docs`);
+  console.log(`ExperienceBT API running on ${host}:${port}`);
+  if (!isProd) {
+    console.log(`API Documentation: http://localhost:${port}/api/docs`);
+  }
 }
 
 void bootstrap().catch((error) => {

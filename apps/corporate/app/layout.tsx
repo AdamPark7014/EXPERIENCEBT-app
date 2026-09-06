@@ -19,13 +19,43 @@ const bodyFont = Instrument_Sans({
   display: 'swap',
 });
 
+const siteDescription =
+  'Infraestructura de boletera, taquilla y acceso para productores y venues. Marca corporativa ExperienceBT — operación sin ruido de marketplace.';
+
 export const metadata: Metadata = {
+  metadataBase: new URL('https://experiencebt.com.mx'),
   title: {
-    default: 'EXPERIENCEBT',
-    template: '%s · EXPERIENCEBT',
+    default: 'ExperienceBT',
+    template: '%s · ExperienceBT',
   },
-  description:
-    'Infraestructura de boletera, taquilla y operación de eventos. Marca corporativa ExperienceBT.',
+  description: siteDescription,
+  applicationName: 'ExperienceBT',
+  keywords: [
+    'ExperienceBT',
+    'boletera',
+    'taquilla',
+    'acceso eventos',
+    'plataforma eventos',
+    'México',
+  ],
+  authors: [{ name: 'ExperienceBT' }],
+  openGraph: {
+    type: 'website',
+    locale: 'es_MX',
+    url: 'https://experiencebt.com.mx',
+    siteName: 'ExperienceBT',
+    title: 'ExperienceBT',
+    description: siteDescription,
+  },
+  twitter: {
+    card: 'summary',
+    title: 'ExperienceBT',
+    description: siteDescription,
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export const viewport: Viewport = {

@@ -72,7 +72,6 @@ export function EventPurchaseClient({
   canPurchase = true,
   saleMessage = null,
   maxTickets = 8,
-  holdMinutes = 15,
 }: {
   eventId: string;
   eventTitle?: string;
@@ -88,7 +87,6 @@ export function EventPurchaseClient({
   canPurchase?: boolean;
   saleMessage?: string | null;
   maxTickets?: number;
-  holdMinutes?: number;
 }) {
   const router = useRouter();
   const addToCart = useCartStore((s) => s.addItem);
@@ -402,9 +400,10 @@ export function EventPurchaseClient({
       }
       const lines = groupLines(selectedInfo, holdBySeat);
       if (!lines.length) throw new Error('No se pudo asociar ofertas a los asientos');
-      const expiresAt =
-        holdData.expiresAt ?? new Date(Date.now() + holdMinutes * 60_000).toISOString();
-      goCheckout(lines, expiresAt);
+      if (!holdData.expiresAt) {
+        throw new Error('La reserva no devolvió tiempo de expiración. Inténtalo de nuevo.');
+      }
+      goCheckout(lines, holdData.expiresAt);
     } catch (e) {
       setError(errorMessage(e, 'No se pudieron reservar los asientos. Inténtalo de nuevo.'));
     } finally {
@@ -468,9 +467,10 @@ export function EventPurchaseClient({
           lineTotal: Number(focusedOffer.basePrice) * holds.length,
         },
       ];
-      const expiresAt =
-        holdData.expiresAt ?? new Date(Date.now() + holdMinutes * 60_000).toISOString();
-      goCheckout(lines, expiresAt);
+      if (!holdData.expiresAt) {
+        throw new Error('La reserva no devolvió tiempo de expiración. Inténtalo de nuevo.');
+      }
+      goCheckout(lines, holdData.expiresAt);
     } catch (e) {
       setError(errorMessage(e, 'No se pudieron reservar boletos. Inténtalo de nuevo.'));
     } finally {
