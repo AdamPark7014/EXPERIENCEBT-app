@@ -5,18 +5,19 @@
 - **Rama:** main
 
 ## 3 líneas
-Fase 9 enrutación boletera: apex/www → corporate; admin. → platform; admin.terror + acceso.terror + manager.terror en Hetzner.
-demo/panel siguen en DO (FICTI). Host-routing: event_admin / event_access.
+Sprint P0 Agent E: compose sin hosts ACME-burn; CORS limpio (sin manager.demo/corporate NXDOMAIN); subtítulos chrome distintos admin.terror vs manager.terror; sync compose → VPS ambas rutas.
 
 ## Hecho
-- `parseExperienceHost`: `admin.{slug}` → event_admin; `acceso.{slug}` → event_access
-- Admin surfaces + nav ACCESS_NAV_GROUPS; middleware acceso → /access
-- Compose Traefik + CORS; rebuild on-server admin/api/corporate; recreate live
-- Docs MAPA-PANELES / deploy README / PLATAFORMA fase 9
+- `deploy/experiencebt-platform.yml`: CORS sin ghosts; Traefik ya sin manager.demo / corporate. SAN
+- `surface-brand`: `adminSubtitleForSurface` — event_admin «Ops boletera del evento», event_manager preset, event_access «Control de accesos»
+- Admin `useSurfaceBrand` overlay Host surface subtitle
+- Docs MAPA + deploy README (CORS / chrome copy)
+- scp compose → `/opt/experiencebt/experiencebt-platform.yml` + `src/deploy/…`; recreate api
 
 ## A medias
-- Nada crítico. pnpm-lock local roto para builds Docker en laptop (VPS lockfile OK).
+- Subtítulos brand en live requieren rebuild admin (parent hace rebuild imágenes)
+- pnpm-lock local roto para builds Docker en laptop (VPS lockfile OK)
 
 ## No tocar
 - `demo.` / `panel.` en DO (FICTI)
-- No reintroducir manager.demo Traefik sin A DNS (quema ACME)
+- No reintroducir manager.demo Traefik ni corporate. en SAN sin A DNS (quema ACME)

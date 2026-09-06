@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import {
+  adminSubtitleForSurface,
   formatBrandFooter,
   hydrateSurfaceBrandFromTenantApi,
   parseExperienceHost,
@@ -32,9 +33,20 @@ function slugFromHost(host: string): string | null {
   );
 }
 
+function withHostAdminSubtitle(
+  brand: ThemeDrivenBrand,
+  host: string,
+): ThemeDrivenBrand {
+  const surface = parseExperienceHost(host).surface;
+  const adminSubtitle = adminSubtitleForSurface(surface, brand);
+  if (adminSubtitle === brand.adminSubtitle) return brand;
+  return { ...brand, adminSubtitle };
+}
+
 /**
  * Client: Host slug presets first, then hydrate from GET /tenant/current
  * when the API (nuevo-cliente-wizard schema) is available.
+ * Overlay Host surface subtitle (admin.{slug} ≠ manager.{slug}).
  */
 export function useSurfaceBrand(): ThemeDrivenBrand {
   const [brand, setBrand] = useState<ThemeDrivenBrand>(defaultSurfaceBrand);
@@ -42,14 +54,14 @@ export function useSurfaceBrand(): ThemeDrivenBrand {
   useEffect(() => {
     const host = window.location.host;
     const fallbackSlug = slugFromHost(host);
-    setBrand(resolveSurfaceBrandWithTheme(fallbackSlug));
+    setBrand(withHostAdminSubtitle(resolveSurfaceBrandWithTheme(fallbackSlug), host));
 
     const ac = new AbortController();
     void hydrateSurfaceBrandFromTenantApi(API, fallbackSlug, {
       signal: ac.signal,
       headers: { 'x-forwarded-host': host },
     }).then((next) => {
-      if (!ac.signal.aborted) setBrand(next);
+      if (!ac.signal.aborted) setBrand(withHostAdminSubtitle(next, host));
     });
 
     return () => ac.abort();

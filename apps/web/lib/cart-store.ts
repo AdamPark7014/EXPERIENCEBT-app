@@ -2,7 +2,8 @@
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { EVENT } from './event-config';
+import { parseExperienceHost } from '@boletera/shared';
+import { API_BASE } from './api';
 
 export type CartOfferLine = {
   offerId: string;
@@ -74,15 +75,41 @@ export function cartHoldIds(item: CartItem): string[] {
   return normalized.lines.flatMap((l) => l.holdIds);
 }
 
+/** Libera holds en API (best-effort; no bloquea la UI). */
+export async function releaseHoldIds(holdIds: string[]): Promise<void> {
+  const ids = [...new Set(holdIds.filter(Boolean))];
+  if (!ids.length) return;
+  await Promise.allSettled(
+    ids.map((id) =>
+      fetch(`${API_BASE}/inventory/holds/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        cache: 'no-store',
+      }),
+    ),
+  );
+}
+
 /**
- * Llave de almacenamiento propia del evento.
- *
- * Antes era `boletera-cart`, global: al correr dos proyectos distintos en el
- * mismo origen (localhost:3000) el carrito de uno aparecía en el otro. La
- * llave lleva ahora el slug del evento, así que carritos ajenos son
- * invisibles aunque compartan dominio.
+ * Llave de persistencia por tenant/host (no por EVENT.slug de build-time).
+ * Así terror.experiencebt.com y pumpkin no comparten carrito en el mismo browser,
+ * y localhost queda aislado del host de producción.
  */
-const CART_STORAGE_KEY = `pumpkin-cart:${EVENT.slug}`;
+export function resolveCartStorageKey(
+  host?: string | null,
+  envSlug = process.env.NEXT_PUBLIC_EVENT_SLUG,
+): string {
+  const env = (envSlug ?? '').trim().toLowerCase();
+  const rawHost =
+    (host ?? (typeof window !== 'undefined' ? window.location.host : '')).trim().toLowerCase();
+  if (rawHost) {
+    const tenant = parseExperienceHost(rawHost).tenantSlug?.trim().toLowerCase();
+    const scope = tenant || rawHost.replace(/:\d+$/, '') || env || 'local';
+    return `ebt-cart:${scope}`;
+  }
+  return `ebt-cart:${env || 'ssr'}`;
+}
+
+const CART_STORAGE_KEY = resolveCartStorageKey();
 
 export const useCartStore = create<CartState>()(
   persist(
@@ -96,13 +123,20 @@ export const useCartStore = create<CartState>()(
           ],
         })),
       removeAt: (index) =>
-        set((s) => ({ items: s.items.filter((_, i) => i !== index) })),
-      clear: () => set({ items: [] }),
+        set((s) => {
+          const item = s.items[index];
+          if (item) void releaseHoldIds(cartHoldIds(item));
+          return { items: s.items.filter((_, i) => i !== index) };
+        }),
+      clear: () =>
+        set((s) => {
+          const ids = s.items.flatMap((item) => cartHoldIds(item));
+          if (ids.length) void releaseHoldIds(ids);
+          return { items: [] };
+        }),
     }),
     {
       name: CART_STORAGE_KEY,
-      // Sistema de un solo evento: un item de otro evento no puede comprarse
-      // ni mostrarse. Se descarta al rehidratar en vez de arrastrar basura.
       merge: (persisted, current) => {
         const saved = (persisted as Partial<CartState> | undefined)?.items ?? [];
         return { ...current, items: saved.filter((i) => Boolean(i?.eventId)) };

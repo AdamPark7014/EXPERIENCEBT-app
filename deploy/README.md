@@ -20,7 +20,10 @@ Day-to-day rebuild / push / recreate:
 | `acceso.terror.experiencebt.com.mx` | same `manager` + `/api` | Access-only chrome — **A → Hetzner required** |
 | `panel.experiencebt.com.mx` | DigitalOcean | FICTI ops — **do not route here** |
 | `demo.experiencebt.com.mx` | DigitalOcean | FICTI registro — **do not route here** |
-| `manager.demo…` | optional Traefik label | Not for FICTI panel/demo |
+| `manager.demo…` | optional Traefik label | **Disabled** — NXDOMAIN burns ACME |
+| `corporate.` | not in Traefik SAN | Apex/www only until A exists |
+
+`CORS_ORIGIN` (api): live hosts above + `panel.` (DO). No `manager.demo` / `corporate.` ghosts.
 
 ## Let's Encrypt
 

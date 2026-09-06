@@ -234,6 +234,14 @@ export type GatewayConfig = {
   };
 };
 
+/** Venta online lista: gateway MP y token presente (sin inventar otros medios). */
+export function isMercadoPagoOnlineReady(
+  cfg: Pick<GatewayConfig, 'gateway' | 'validation'> | null | undefined,
+): boolean {
+  if (!cfg || cfg.gateway !== 'MERCADOPAGO') return false;
+  return !(cfg.validation?.missing ?? []).includes('MP_ACCESS_TOKEN');
+}
+
 export type PaymentAction = {
   gateway: string;
   intentId: string;

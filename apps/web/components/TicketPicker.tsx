@@ -4,7 +4,12 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { API_BASE } from '@/lib/api';
 import { EVENT, formatPrice } from '@/lib/event-config';
-import { useCartStore, type CartOfferLine } from '@/lib/cart-store';
+import { releaseHoldIds, useCartStore, type CartOfferLine } from '@/lib/cart-store';
+import {
+  isMercadoPagoOnlineReady,
+  type GatewayConfig,
+  type HoldResponse,
+} from '@/lib/storefront-types';
 import styles from './TicketPicker.module.scss';
 
 export type PickerTier = {
@@ -30,10 +35,18 @@ type Props = {
   venueCity?: string;
 };
 
-type HoldResponse = {
-  holds?: { id: string }[];
-  message?: string;
-};
+type HoldApiResponse = HoldResponse & { message?: string };
+
+function earliestExpiresAt(candidates: (string | undefined)[]): string | null {
+  let soonest: string | null = null;
+  for (const iso of candidates) {
+    if (!iso) continue;
+    const t = new Date(iso).getTime();
+    if (Number.isNaN(t)) continue;
+    if (!soonest || t < new Date(soonest).getTime()) soonest = iso;
+  }
+  return soonest;
+}
 
 export function TicketPicker({
   eventId,
@@ -68,13 +81,29 @@ export function TicketPicker({
 
   async function reserve() {
     if (!selected.length || loading) return;
+    if (!canPurchase) {
+      setError('La venta en línea no está abierta en este momento.');
+      return;
+    }
     setLoading(true);
     setError(null);
 
+    const createdHoldIds: string[] = [];
+    const expiresCandidates: (string | undefined)[] = [];
+
     try {
-      // Un hold por acceso elegido. Si alguno falla, se aborta completo: es
-      // preferible no reservar nada a mandar al checkout media compra.
+      const payRes = await fetch(`${API_BASE}/payments/config`, { cache: 'no-store' });
+      const payCfg = payRes.ok ? ((await payRes.json()) as GatewayConfig) : null;
+      if (!isMercadoPagoOnlineReady(payCfg)) {
+        throw new Error(
+          payCfg?.buyerNote ||
+            'Pago en línea no disponible. Compra en taquilla o vuelve más tarde.',
+        );
+      }
+
+      // Un hold por acceso. Si alguno falla, se liberan los ya creados.
       const lines: CartOfferLine[] = [];
+      const sessionId = crypto.randomUUID();
 
       for (const tier of selected) {
         const quantity = qty[tier.id] ?? 0;
@@ -85,19 +114,22 @@ export function TicketPicker({
             eventId,
             offerId: tier.offerId,
             quantity,
-            sessionId: crypto.randomUUID(),
+            sessionId,
           }),
         });
-        const data = (await res.json()) as HoldResponse;
+        const data = (await res.json()) as HoldApiResponse;
         if (!res.ok) {
           throw new Error(data.message || `No se pudo reservar ${tier.name}`);
         }
         const holds = data.holds ?? [];
         if (holds.length < quantity) {
+          createdHoldIds.push(...holds.map((h) => h.id));
           throw new Error(
             `Sólo quedan ${holds.length} de ${tier.name}. Ajusta la cantidad.`,
           );
         }
+        createdHoldIds.push(...holds.map((h) => h.id));
+        expiresCandidates.push(data.expiresAt);
         lines.push({
           offerId: tier.offerId,
           offerName: tier.name,
@@ -106,6 +138,11 @@ export function TicketPicker({
           quantity: holds.length,
           lineTotal: tier.price * holds.length,
         });
+      }
+
+      const expiresAt = earliestExpiresAt(expiresCandidates);
+      if (!expiresAt) {
+        throw new Error('La reserva no devolvió tiempo de expiración. Inténtalo de nuevo.');
       }
 
       addToCart({
@@ -117,14 +154,19 @@ export function TicketPicker({
         venueCity: venueCity ?? EVENT.venue.city,
         lines,
         seatCount: lines.reduce((n, l) => n + l.quantity, 0),
-        expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+        expiresAt,
       });
 
       const holdIds = lines.flatMap((l) => l.holdIds).join(',');
-      router.push(
-        `/checkout?eventId=${eventId}&offerId=${lines[0]!.offerId}&holdIds=${holdIds}`,
-      );
+      const params = new URLSearchParams({
+        eventId,
+        holdIds,
+        expiresAt,
+        offerId: lines[0]!.offerId,
+      });
+      router.push(`/checkout?${params}`);
     } catch (e) {
+      if (createdHoldIds.length) void releaseHoldIds(createdHoldIds);
       setError(e instanceof Error ? e.message : 'No se pudieron reservar los boletos');
       setLoading(false);
     }
@@ -259,7 +301,7 @@ export function TicketPicker({
         )}
 
         <p className={styles.reassure}>
-          Tus boletos se apartan 10 minutos mientras completas el pago.
+          Tus boletos se apartan el tiempo que indique la reserva mientras completas el pago.
         </p>
       </aside>
     </div>

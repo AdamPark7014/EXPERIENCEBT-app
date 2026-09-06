@@ -1,6 +1,11 @@
 import type { HostSurface } from '@boletera/shared';
 import type { IconName } from './icons';
 import type { AdminSurfaceMode } from '@/lib/admin-surface';
+import {
+  ACCESS_OPS_ROLES,
+  isAccessOpsRole,
+  isPromoterRole,
+} from '@/lib/access-ops';
 
 export type NavItemId = string;
 
@@ -15,14 +20,8 @@ export type AdminNavSurface = 'platform_admin' | 'event_manager' | 'event_access
  */
 export type NavAudience = 'all' | 'access_ops' | 'access_reports';
 
-/** Internal ops roles that may control doors / scan / zones. */
-export const ACCESS_OPS_ROLES = [
-  'SUPER_ADMIN',
-  'ADMIN',
-  'VENUE_MANAGER',
-  'TAQUILLA',
-  'SCANNER',
-] as const;
+/** Re-export single source — do not redefine the role list here. */
+export { ACCESS_OPS_ROLES, isAccessOpsRole, isPromoterRole };
 
 export type NavItemDef = {
   id: NavItemId;
@@ -303,10 +302,10 @@ export const ACCESS_NAV_GROUPS: readonly NavGroupDef[] = [
       },
       {
         id: 'dispositivos',
-        href: '/dispositivos',
+        href: '/access/devices',
         label: 'Dispositivos',
         icon: 'channels',
-        blurb: 'Terminales y latencia de escaneo.',
+        blurb: 'Terminales POS y estaciones de puerta.',
         keywords: ['terminal', 'pda', 'latencia', 'dispositivo'],
         match: 'prefix',
         audience: 'access_ops',

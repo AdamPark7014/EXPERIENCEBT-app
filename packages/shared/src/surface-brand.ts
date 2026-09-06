@@ -161,8 +161,45 @@ export function isPlatformAdminSurface(surface: HostSurface): boolean {
 }
 
 /**
+ * Same tenant brand, distinct chrome subtitle by Host surface.
+ * manager.{slug} vs admin.{slug} vs acceso.{slug} share tokens but not copy.
+ */
+export function adminSubtitleForSurface(
+  surface: HostSurface,
+  brand: Pick<SurfaceBrand, 'adminSubtitle'>,
+): string {
+  switch (surface) {
+    case 'event_admin':
+      return 'Ops boletera del evento';
+    case 'event_access':
+      return 'Control de accesos';
+    case 'event_manager':
+    case 'legacy_pumpkin':
+    case 'platform_admin':
+    case 'legacy_demo':
+    case 'legacy_panel':
+    case 'corporate':
+    case 'event_storefront':
+    case 'event_boxoffice':
+    case 'unknown':
+    default:
+      return brand.adminSubtitle;
+  }
+}
+
+function withSurfaceAdminSubtitle(
+  brand: SurfaceBrand,
+  surface: HostSurface,
+): SurfaceBrand {
+  const adminSubtitle = adminSubtitleForSurface(surface, brand);
+  if (adminSubtitle === brand.adminSubtitle) return brand;
+  return { ...brand, adminSubtitle };
+}
+
+/**
  * Resolve brand from a Host / x-forwarded-host value.
  * `admin.` / `admin-preview.` → ExperienceBT; `manager.{slug}.` → tenant brand.
+ * `admin.{slug}.` keeps tenant tokens but subtitle = ops boletera.
  */
 export function resolveSurfaceBrandFromHost(host?: string | null): SurfaceBrand {
   if (!host) {
@@ -171,19 +208,27 @@ export function resolveSurfaceBrandFromHost(host?: string | null): SurfaceBrand 
   }
   const parsed = parseExperienceHost(host);
   if (isPlatformAdminSurface(parsed.surface) || parsed.surface === 'corporate') {
-    return EXPERIENCEBT;
+    return withSurfaceAdminSubtitle(EXPERIENCEBT, parsed.surface);
   }
   if (
     parsed.surface === 'legacy_demo' ||
     parsed.surface === 'legacy_panel' ||
     isDemoTenantSlug(parsed.tenantSlug)
   ) {
-    return DEMO;
+    return withSurfaceAdminSubtitle(DEMO, parsed.surface);
   }
-  if (parsed.tenantSlug) return resolveSurfaceBrand(parsed.tenantSlug);
+  if (parsed.tenantSlug) {
+    return withSurfaceAdminSubtitle(
+      resolveSurfaceBrand(parsed.tenantSlug),
+      parsed.surface,
+    );
+  }
   if (process.env.NEXT_PUBLIC_ADMIN_SURFACE === 'platform') return EXPERIENCEBT;
   // manager.terror… always has tenantSlug; local / unknown → env default.
-  return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
+  return withSurfaceAdminSubtitle(
+    resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null),
+    parsed.surface,
+  );
 }
 
 export function formatBrandFooter(

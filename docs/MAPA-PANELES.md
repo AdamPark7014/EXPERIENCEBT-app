@@ -19,9 +19,9 @@
 | **Admin plataforma** (todos los eventos) | https://admin.experiencebt.com.mx | Nest `platform_admin` · SUPER_ADMIN |
 | Storefront terror | https://terror.experiencebt.com.mx | Nest web |
 | Taquilla terror | https://taquilla.terror.experiencebt.com.mx | Nest POS |
-| Manager organizador | https://manager.terror.experiencebt.com.mx | Nest organizer (cliente) |
-| **Admin terror** (boletera ops evento) | https://admin.terror.experiencebt.com.mx | Nest `event_admin` · mismo container manager |
-| **Acceso terror** | https://acceso.terror.experiencebt.com.mx | Nest `event_access` · escáner/zonas/informes (**crear A** si NXDOMAIN) |
+| Manager organizador | https://manager.terror.experiencebt.com.mx | Nest `event_manager` · chrome «Panel del organizador» |
+| **Admin terror** (boletera ops evento) | https://admin.terror.experiencebt.com.mx | Nest `event_admin` · mismo container · chrome «Ops boletera del evento» |
+| **Acceso terror** | https://acceso.terror.experiencebt.com.mx | Nest `event_access` · chrome «Control de accesos» |
 | **Panel FICTI** | https://panel.experiencebt.com.mx | DO · Flask + React Accesos |
 | **Registro FICTI** | https://demo.experiencebt.com.mx | DO · formulario + `/escanear` |
 
