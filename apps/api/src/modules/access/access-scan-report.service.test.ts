@@ -19,15 +19,21 @@ describe('tenantReportSlug', () => {
 });
 
 describe('resolveScanDirection', () => {
-  it('reads ENTRY/EXIT from success reason', () => {
-    expect(resolveScanDirection(true, 'ENTRY')).toBe('ENTRY');
-    expect(resolveScanDirection(true, 'EXIT')).toBe('EXIT');
-    expect(resolveScanDirection(true, null)).toBe('ENTRY');
+  it('prefers TicketScan.direction over reason', () => {
+    expect(resolveScanDirection(true, 'ENTRY', null)).toBe('ENTRY');
+    expect(resolveScanDirection(true, 'EXIT', null)).toBe('EXIT');
+    expect(resolveScanDirection(false, 'EXIT', 'Not inside')).toBe('EXIT');
   });
 
-  it('infers deny direction from reason text', () => {
-    expect(resolveScanDirection(false, 'Already used')).toBe('ENTRY');
-    expect(resolveScanDirection(false, 'Not inside')).toBe('EXIT');
+  it('falls back to legacy reason when direction is null', () => {
+    expect(resolveScanDirection(true, null, 'ENTRY')).toBe('ENTRY');
+    expect(resolveScanDirection(true, null, 'EXIT')).toBe('EXIT');
+    expect(resolveScanDirection(true, null, null)).toBe('ENTRY');
+  });
+
+  it('infers deny direction from reason text when direction missing', () => {
+    expect(resolveScanDirection(false, null, 'Already used')).toBe('ENTRY');
+    expect(resolveScanDirection(false, null, 'Not inside')).toBe('EXIT');
   });
 });
 

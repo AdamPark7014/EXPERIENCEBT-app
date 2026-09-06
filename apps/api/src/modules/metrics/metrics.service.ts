@@ -891,8 +891,8 @@ export class MetricsService {
   // ---------------------------------------------------------------------------
   // Access / attendance
   // Complexity: 1 raw hourly series + ticket counts + direction/zone aggregates
-  // Direction lives in TicketScan.reason ('ENTRY' | 'EXIT'); legacy success+null
-  // reason counts as ENTRY.
+  // Direction lives in TicketScan.direction ('ENTRY' | 'EXIT'); legacy null
+  // direction falls back to reason, else ENTRY on success.
   // ---------------------------------------------------------------------------
 
   async getAccessMetrics(
@@ -904,7 +904,7 @@ export class MetricsService {
     const range = this.resolveRange(from, to);
     const cacheKey = this.cache.wrapKey([
       'access',
-      'v2',
+      'v3',
       organizationId,
       eventId,
       range.from.toISOString(),
@@ -926,7 +926,6 @@ export class MetricsService {
         INNER JOIN "Event" e ON e.id = t."eventId"
         WHERE e."organizationId" = ${organizationId}
           AND ts.success = true
-          AND (ts.reason IS NULL OR ts.reason = 'ENTRY' OR ts.reason = 'EXIT')
           AND ts."scannedAt" >= ${range.from}
           AND ts."scannedAt" < ${range.to}
           ${eventWhere}
@@ -966,7 +965,9 @@ export class MetricsService {
             Array<{ direction: string; value: bigint | number }>
           >`
             SELECT CASE
-                     WHEN ts.reason = 'EXIT' THEN 'EXIT'
+                     WHEN ts.direction = 'EXIT'
+                       OR (ts.direction IS NULL AND ts.reason = 'EXIT')
+                     THEN 'EXIT'
                      ELSE 'ENTRY'
                    END AS direction,
                    COUNT(*)::bigint AS value
@@ -975,7 +976,6 @@ export class MetricsService {
             INNER JOIN "Event" e ON e.id = t."eventId"
             WHERE e."organizationId" = ${organizationId}
               AND ts.success = true
-              AND (ts.reason IS NULL OR ts.reason = 'ENTRY' OR ts.reason = 'EXIT')
               AND ts."scannedAt" >= ${range.from}
               AND ts."scannedAt" < ${range.to}
               ${eventWhere}
@@ -990,23 +990,30 @@ export class MetricsService {
           >`
             SELECT COALESCE(az.name, 'Sin zona') AS zone,
                    COUNT(*) FILTER (
-                     WHERE ts.reason IS NULL OR ts.reason = 'ENTRY'
+                     WHERE ts.direction = 'ENTRY'
+                        OR (ts.direction IS NULL AND (ts.reason IS NULL OR ts.reason <> 'EXIT'))
                    )::bigint AS entries,
-                   COUNT(*) FILTER (WHERE ts.reason = 'EXIT')::bigint AS exits
+                   COUNT(*) FILTER (
+                     WHERE ts.direction = 'EXIT'
+                        OR (ts.direction IS NULL AND ts.reason = 'EXIT')
+                   )::bigint AS exits
             FROM "TicketScan" ts
             INNER JOIN "Ticket" t ON t.id = ts."ticketId"
             INNER JOIN "Event" e ON e.id = t."eventId"
             LEFT JOIN "AccessZone" az ON az.id = ts."zoneId"
             WHERE e."organizationId" = ${organizationId}
               AND ts.success = true
-              AND (ts.reason IS NULL OR ts.reason = 'ENTRY' OR ts.reason = 'EXIT')
               AND ts."scannedAt" >= ${range.from}
               AND ts."scannedAt" < ${range.to}
               ${eventWhere}
             GROUP BY 1
             ORDER BY (COUNT(*) FILTER (
-              WHERE ts.reason IS NULL OR ts.reason = 'ENTRY'
-            ) + COUNT(*) FILTER (WHERE ts.reason = 'EXIT')) DESC
+                     WHERE ts.direction = 'ENTRY'
+                        OR (ts.direction IS NULL AND (ts.reason IS NULL OR ts.reason <> 'EXIT'))
+                   ) + COUNT(*) FILTER (
+                     WHERE ts.direction = 'EXIT'
+                        OR (ts.direction IS NULL AND ts.reason = 'EXIT')
+                   )) DESC
           `,
         ]);
 
@@ -1067,7 +1074,7 @@ export class MetricsService {
   /**
    * Live gate ops: currently inside (Ticket.status=USED), today's ENTRY/EXIT/deny,
    * re-entries (ENTRY after a prior EXIT), per-zone rollup, recent scan feed.
-   * Direction is TicketScan.reason for successful scans ('ENTRY'|'EXIT').
+   * Direction is TicketScan.direction for successful scans ('ENTRY'|'EXIT').
    */
   async getAccessLiveOps(
     organizationId: string,
@@ -1077,6 +1084,7 @@ export class MetricsService {
     const now = new Date();
     const cacheKey = this.cache.wrapKey([
       'access-live',
+      'v3',
       organizationId,
       eventId,
       today.toISOString().slice(0, 10),
@@ -1113,7 +1121,9 @@ export class MetricsService {
           SELECT
             CASE
               WHEN ts.success = false THEN 'deny'
-              WHEN ts.reason = 'EXIT' THEN 'exit'
+              WHEN ts.direction = 'EXIT'
+                OR (ts.direction IS NULL AND ts.reason = 'EXIT')
+              THEN 'exit'
               ELSE 'entry'
             END AS kind,
             COUNT(*)::bigint AS value
@@ -1133,7 +1143,10 @@ export class MetricsService {
           INNER JOIN "Event" e ON e.id = t."eventId"
           WHERE e."organizationId" = ${organizationId}
             AND ts.success = true
-            AND (ts.reason = 'ENTRY' OR ts.reason IS NULL)
+            AND (
+              ts.direction = 'ENTRY'
+              OR (ts.direction IS NULL AND (ts.reason IS NULL OR ts.reason <> 'EXIT'))
+            )
             AND ts."scannedAt" >= ${today}
             AND ts."scannedAt" < ${now}
             ${eventWhere}
@@ -1142,7 +1155,10 @@ export class MetricsService {
               FROM "TicketScan" prev
               WHERE prev."ticketId" = ts."ticketId"
                 AND prev.success = true
-                AND prev.reason = 'EXIT'
+                AND (
+                  prev.direction = 'EXIT'
+                  OR (prev.direction IS NULL AND prev.reason = 'EXIT')
+                )
                 AND prev."scannedAt" < ts."scannedAt"
             )
         `,
@@ -1161,21 +1177,34 @@ export class MetricsService {
             COALESCE(az.name, 'Sin zona') AS "zoneName",
             COUNT(*) FILTER (
               WHERE ts.success = true
-                AND (ts.reason = 'ENTRY' OR ts.reason IS NULL)
+                AND (
+                  ts.direction = 'ENTRY'
+                  OR (ts.direction IS NULL AND (ts.reason IS NULL OR ts.reason <> 'EXIT'))
+                )
             )::bigint AS entries,
             COUNT(*) FILTER (
-              WHERE ts.success = true AND ts.reason = 'EXIT'
+              WHERE ts.success = true
+                AND (
+                  ts.direction = 'EXIT'
+                  OR (ts.direction IS NULL AND ts.reason = 'EXIT')
+                )
             )::bigint AS exits,
             COUNT(*) FILTER (WHERE ts.success = false)::bigint AS denies,
             COUNT(*) FILTER (
               WHERE ts.success = true
-                AND (ts.reason = 'ENTRY' OR ts.reason IS NULL)
+                AND (
+                  ts.direction = 'ENTRY'
+                  OR (ts.direction IS NULL AND (ts.reason IS NULL OR ts.reason <> 'EXIT'))
+                )
                 AND EXISTS (
                   SELECT 1
                   FROM "TicketScan" prev
                   WHERE prev."ticketId" = ts."ticketId"
                     AND prev.success = true
-                    AND prev.reason = 'EXIT'
+                    AND (
+                      prev.direction = 'EXIT'
+                      OR (prev.direction IS NULL AND prev.reason = 'EXIT')
+                    )
                     AND prev."scannedAt" < ts."scannedAt"
                 )
             )::bigint AS "reEntries"
@@ -1207,7 +1236,10 @@ export class MetricsService {
             WHERE e."organizationId" = ${organizationId}
               AND t.status = 'USED'
               AND ts.success = true
-              AND (ts.reason = 'ENTRY' OR ts.reason IS NULL)
+              AND (
+                ts.direction = 'ENTRY'
+                OR (ts.direction IS NULL AND (ts.reason IS NULL OR ts.reason <> 'EXIT'))
+              )
               ${eventWhere}
             ORDER BY ts."ticketId", ts."scannedAt" DESC
           )
@@ -1231,6 +1263,7 @@ export class MetricsService {
             id: true,
             scannedAt: true,
             success: true,
+            direction: true,
             reason: true,
             zoneId: true,
             zone: { select: { name: true } },
@@ -1329,7 +1362,7 @@ export class MetricsService {
         id: row.id,
         scannedAt: row.scannedAt.toISOString(),
         success: row.success,
-        direction: this.scanDirection(row.success, row.reason),
+        direction: this.scanDirection(row.success, row.direction, row.reason),
         reason: row.reason,
         ticketCode: row.ticket.code,
         zoneId: row.zoneId,
@@ -1389,9 +1422,11 @@ export class MetricsService {
 
   private scanDirection(
     success: boolean,
+    direction: string | null | undefined,
     reason: string | null,
   ): AccessScanDirection | null {
     if (!success) return null;
+    if (direction === 'EXIT' || direction === 'ENTRY') return direction;
     if (reason === 'EXIT') return 'EXIT';
     if (reason === 'ENTRY' || reason == null) return 'ENTRY';
     return null;

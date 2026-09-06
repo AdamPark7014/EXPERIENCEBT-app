@@ -70,11 +70,16 @@ function formatTimestamp(value: Date): string {
   });
 }
 
-/** Derive ENTRY/EXIT from TicketScan.reason + success (denies store message, not direction). */
+/**
+ * Prefer TicketScan.direction. Legacy rows may lack direction and (wrongly) stored
+ * ENTRY/EXIT in reason on success; denies keep a message in reason.
+ */
 export function resolveScanDirection(
   success: boolean,
-  reason: string | null,
+  direction: ScanReportDirection | null | undefined,
+  reason: string | null = null,
 ): ScanReportDirection | '' {
+  if (direction === 'ENTRY' || direction === 'EXIT') return direction;
   if (reason === 'ENTRY' || reason === 'EXIT') return reason;
   if (success && (reason == null || reason === '')) return 'ENTRY';
   if (!success) {
@@ -243,6 +248,7 @@ export class AccessScanReportService {
       select: {
         scannedAt: true,
         success: true,
+        direction: true,
         reason: true,
         scannedBy: true,
         channel: true,
@@ -274,7 +280,7 @@ export class AccessScanReportService {
     );
 
     const mapped = scans.map((s): ScanReportRow => {
-      const direction = resolveScanDirection(s.success, s.reason);
+      const direction = resolveScanDirection(s.success, s.direction, s.reason);
       const device =
         userLabel.get(s.scannedBy) ||
         (s.channel ? String(s.channel) : '') ||

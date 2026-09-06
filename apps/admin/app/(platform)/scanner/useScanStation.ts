@@ -83,7 +83,7 @@ function computeStats(log: readonly ScanRecord[], queuedCount: number): ScanStat
 
   let approved = 0;
   let rejected = 0;
-  let queued = 0;
+  let queuedInLog = 0;
   let lastMinute = 0;
   let lastHour = 0;
   const latencies: number[] = [];
@@ -92,14 +92,17 @@ function computeStats(log: readonly ScanRecord[], queuedCount: number): ScanStat
   for (const entry of log) {
     const at = Date.parse(entry.at);
     if (!Number.isFinite(at)) continue;
+    // queued is never an admission — only approved counts as gate success.
     if (entry.verdict === 'approved') approved += 1;
     else if (entry.verdict === 'rejected') rejected += 1;
-    else queued += 1;
-    if (typeof entry.latencyMs === 'number') latencies.push(entry.latencyMs);
-    if (at >= minuteAgo) lastMinute += 1;
-    if (at >= hourAgo) lastHour += 1;
-    const bucket = Math.floor(at / 60_000);
-    buckets.set(bucket, (buckets.get(bucket) ?? 0) + 1);
+    else if (entry.verdict === 'queued') queuedInLog += 1;
+    if (entry.verdict === 'approved' || entry.verdict === 'rejected') {
+      if (typeof entry.latencyMs === 'number') latencies.push(entry.latencyMs);
+      if (at >= minuteAgo) lastMinute += 1;
+      if (at >= hourAgo) lastHour += 1;
+      const bucket = Math.floor(at / 60_000);
+      buckets.set(bucket, (buckets.get(bucket) ?? 0) + 1);
+    }
   }
 
   let peak = 0;
@@ -117,7 +120,7 @@ function computeStats(log: readonly ScanRecord[], queuedCount: number): ScanStat
     total: log.length,
     approved,
     rejected,
-    queued: Math.max(queued, queuedCount),
+    queued: Math.max(queuedInLog, queuedCount),
     approvalRate: resolved > 0 ? approved / resolved : null,
     throughputPerMin: lastMinute,
     peakPerMin: peak,
@@ -427,6 +430,24 @@ export function useScanStation(): UseScanStationResult {
     [persistLog],
   );
 
+  /** Replace a queued log row with the server outcome (same id). Never treat queued as admitted. */
+  const resolveQueuedRecord = useCallback(
+    (record: ScanRecord) => {
+      const enriched = enrichRecord(record);
+      const current = readLog();
+      const idx = current.findIndex((row) => row.id === enriched.id);
+      const next =
+        idx >= 0
+          ? current.map((row, i) => (i === idx ? enriched : row))
+          : [enriched, ...current];
+      persistLog(next.slice(0, LOG_LIMIT));
+      setLastResult(feedbackFrom(enriched));
+      playTone(enriched, soundRef.current);
+      haptic(enriched);
+    },
+    [persistLog],
+  );
+
   const flushQueue = useCallback(async () => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) return;
     const items = readQueue();
@@ -440,6 +461,7 @@ export function useScanStation(): UseScanStationResult {
       try {
         const res = await http<ScanApiResponse>('/access/scan', {
           method: 'POST',
+          headers: { 'Idempotency-Key': item.id.slice(0, 128) },
           body: {
             ...scanBody(
               item.raw,
@@ -452,8 +474,9 @@ export function useScanStation(): UseScanStationResult {
         });
         const latencyMs = Math.round(performance.now() - started);
         reportClientLatency(res.scanId, latencyMs);
-        pushRecord({
-          id: createId(),
+        // Only mark approved after a successful server response — never while still queued.
+        resolveQueuedRecord({
+          id: item.id,
           raw: item.raw,
           verdict: res.success ? 'approved' : 'rejected',
           at: new Date().toISOString(),
@@ -463,12 +486,13 @@ export function useScanStation(): UseScanStationResult {
           zoneId: item.zoneId || zoneIdRef.current || undefined,
           ticket: res.ticket,
           latencyMs,
+          reason: res.success ? undefined : 'Sin éxito',
         });
       } catch (cause) {
         hadFailure = true;
         if (cause instanceof HttpError && cause.status !== null && cause.status < 500) {
-          pushRecord({
-            id: createId(),
+          resolveQueuedRecord({
+            id: item.id,
             raw: item.raw,
             verdict: 'rejected',
             at: new Date().toISOString(),
@@ -488,7 +512,7 @@ export function useScanStation(): UseScanStationResult {
     persistQueue(remaining);
     setDegraded(hadFailure && remaining.length > 0);
     if (!remaining.length) setDegraded(false);
-  }, [persistQueue, pushRecord]);
+  }, [persistQueue, resolveQueuedRecord]);
 
   useEffect(() => {
     const onOnline = () => {
@@ -518,11 +542,13 @@ export function useScanStation(): UseScanStationResult {
       const stationName = stationRef.current.trim() || 'admin-scanner';
       const activeZoneId = zoneIdRef.current.trim() || undefined;
       const started = performance.now();
+      // Stable across offline enqueue → flush retries (server Idempotency-Key).
+      const attemptId = createId();
 
       try {
         if (typeof navigator !== 'undefined' && !navigator.onLine) {
           const item: QueuedScan = {
-            id: createId(),
+            id: attemptId,
             raw: value,
             at: new Date().toISOString(),
             station: stationName,
@@ -540,7 +566,7 @@ export function useScanStation(): UseScanStationResult {
             station: stationName,
             direction: directionRef.current,
             zoneId: activeZoneId,
-            reason: 'Sin red',
+            reason: 'Sin red — no es acceso confirmado',
             ticket: { code: value.slice(0, 48), eventTitle: 'Cola local' },
           });
           return;
@@ -549,6 +575,7 @@ export function useScanStation(): UseScanStationResult {
         try {
           const res = await http<ScanApiResponse>('/access/scan', {
             method: 'POST',
+            headers: { 'Idempotency-Key': attemptId.slice(0, 128) },
             body: {
               ...scanBody(value, directionRef.current, activeZoneId),
               scannedBy: stationName,
@@ -559,7 +586,7 @@ export function useScanStation(): UseScanStationResult {
           const latencyMs = Math.round(performance.now() - started);
           reportClientLatency(res.scanId, latencyMs);
           pushRecord({
-            id: createId(),
+            id: attemptId,
             raw: value,
             verdict: res.success ? 'approved' : 'rejected',
             at: new Date().toISOString(),
@@ -577,7 +604,7 @@ export function useScanStation(): UseScanStationResult {
           if (networkish) {
             setDegraded(true);
             const item: QueuedScan = {
-              id: createId(),
+              id: attemptId,
               raw: value,
               at: new Date().toISOString(),
               station: stationName,
@@ -595,12 +622,12 @@ export function useScanStation(): UseScanStationResult {
               station: stationName,
               direction: directionRef.current,
               zoneId: activeZoneId,
-              reason: 'API inestable',
+              reason: 'API inestable — no es acceso confirmado',
               ticket: { code: value.slice(0, 48), eventTitle: 'Cola' },
             });
           } else {
             pushRecord({
-              id: createId(),
+              id: attemptId,
               raw: value,
               verdict: 'rejected',
               at: new Date().toISOString(),

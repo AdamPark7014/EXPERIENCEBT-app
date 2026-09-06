@@ -22,7 +22,11 @@ Auth JWT + tenant scope.
 | DELETE | `/venues/:venueId/access-zones/:zoneId` | Borrar |
 | GET | `/access/events/:eventId/zones` | Zonas del venue del evento (contexto escáner) |
 
-`POST /access/scan` acepta `zoneId` opcional; debe pertenecer al venue del evento del boleto.
+`POST /access/scan` acepta `zoneId` opcional **solo** si el venue no tiene
+zonas con `capacity`. Si existe al menos una zona con aforo, el escáner ops
+**debe** enviar `zoneId` (validado contra el venue del evento); si no, 400.
+El aforo se calcula con `TicketScan.direction` (ENTRY−EXIT) bajo
+`SELECT … FOR UPDATE` de la zona en la misma transacción que la admisión.
 
 ## Admin UI
 

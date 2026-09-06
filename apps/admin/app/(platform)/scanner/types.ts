@@ -49,7 +49,8 @@ export type ScanRecord = {
   latencyMs?: number;
 };
 
-/** Escaneo pendiente de sincronizar mientras la estación está offline. */
+/** Escaneo pendiente de sincronizar mientras la estación está offline.
+ *  `id` is also the Idempotency-Key sent on flush — never treat as admitted. */
 export type QueuedScan = {
   id: string;
   raw: string;

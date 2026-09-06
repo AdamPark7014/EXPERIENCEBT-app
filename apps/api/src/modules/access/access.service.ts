@@ -236,6 +236,7 @@ export class AccessService {
       select: {
         id: true,
         success: true,
+        direction: true,
         reason: true,
         scannedBy: true,
         channel: true,
@@ -254,10 +255,10 @@ export class AccessService {
       organizationId: orgId,
       scans: scans.map((s) => {
         const direction =
-          s.reason === 'ENTRY' || s.reason === 'EXIT'
-            ? s.reason
-            : s.success
-              ? null
+          s.direction === 'ENTRY' || s.direction === 'EXIT'
+            ? s.direction
+            : s.reason === 'ENTRY' || s.reason === 'EXIT'
+              ? s.reason
               : null;
         return {
           id: s.id,
@@ -335,6 +336,7 @@ export class AccessService {
       await this.verifyQrEnvelope(envelope, ticket, command, direction);
     }
     const zoneId = await this.resolveZone(ticket, command.zoneId);
+    await this.assertZoneRequiredWhenCapacityExists(ticket, command, zoneId, direction, startedAt);
 
     if (command.idempotencyKey) {
       const alreadyHandled = await this.hasAdmissionWithKey(ticket.id, command.idempotencyKey);
@@ -383,6 +385,8 @@ export class AccessService {
   /**
    * Gate ENTRY: only if never entered or last successful scan was EXIT
    * (`currentlyInside` false / SOLD). Sets USED + currentlyInside.
+   * Capacity + ticket flip + TicketScan run in one transaction (zone row locked)
+   * to close the TOCTOU between occupancy read and admission.
    */
   private async admitTicket(
     ticket: ScannableTicket,
@@ -395,41 +399,99 @@ export class AccessService {
       await this.rejectScan(ticket, command, zoneId, 'ENTRY', denial.reason, denial.message, startedAt);
     }
 
-    await this.assertZoneCapacity(ticket, command, zoneId);
+    type AdmitOutcome =
+      | { ok: true; scanId: string; serverMs: number }
+      | { ok: false; kind: 'capacity'; occupancy: number; capacity: number }
+      | { ok: false; kind: 'race' };
 
-    const admittedAt = new Date();
-    const admission = await this.prisma.ticket.updateMany({
-      where: { id: ticket.id, currentlyInside: false, status: TicketStatus.SOLD },
-      data: {
-        currentlyInside: true,
-        status: TicketStatus.USED,
-        usedAt: admittedAt,
-        checkedInAt: admittedAt,
-        // Sticky: EXIT must never clear this (see markEmailDeliveryBlockedAfterEntry).
-        emailDeliveryBlocked: true,
-      },
+    const outcome = await this.prisma.$transaction(async (tx): Promise<AdmitOutcome> => {
+      if (zoneId) {
+        const locked = await tx.$queryRaw<
+          Array<{ id: string; capacity: number | null; name: string }>
+        >`
+          SELECT id, capacity, name
+          FROM "AccessZone"
+          WHERE id = ${zoneId}
+          FOR UPDATE
+        `;
+        const zone = locked[0];
+        if (zone?.capacity != null) {
+          const [entries, exits] = await Promise.all([
+            tx.ticketScan.count({ where: successfulEntryWhere(zone.id) }),
+            tx.ticketScan.count({ where: successfulExitWhere(zone.id) }),
+          ]);
+          const occupancy = Math.max(0, entries - exits);
+          if (occupancy >= zone.capacity) {
+            return {
+              ok: false,
+              kind: 'capacity',
+              occupancy,
+              capacity: zone.capacity,
+            };
+          }
+        }
+      }
+
+      const admittedAt = new Date();
+      const admission = await tx.ticket.updateMany({
+        where: { id: ticket.id, currentlyInside: false, status: TicketStatus.SOLD },
+        data: {
+          currentlyInside: true,
+          status: TicketStatus.USED,
+          usedAt: admittedAt,
+          checkedInAt: admittedAt,
+          // Sticky: EXIT must never clear this (see markEmailDeliveryBlockedAfterEntry).
+          emailDeliveryBlocked: true,
+        },
+      });
+      if (admission.count === 0) {
+        return { ok: false, kind: 'race' };
+      }
+
+      const serverMs = Math.max(0, Math.round(Date.now() - startedAt));
+      const clientLatencyMs = normalizeClientLatencyMs(command.clientLatencyMs);
+      const row = await tx.ticketScan.create({
+        data: {
+          ticketId: ticket.id,
+          zoneId,
+          scannedBy: command.scannedByUserId,
+          channel: command.channel,
+          direction: ScanDirection.ENTRY,
+          success: true,
+          reason: null,
+          serverMs,
+          ...(clientLatencyMs !== undefined ? { clientLatencyMs } : {}),
+        },
+        select: { id: true },
+      });
+      return { ok: true, scanId: row.id, serverMs };
     });
-    if (admission.count === 0) {
-      await this.rejectScan(
-        ticket,
-        command,
-        zoneId,
-        'ENTRY',
-        'Concurrent scan lost the admission race',
-        ENTRY_RACE_ES,
-        startedAt,
-      );
+
+    if (!outcome.ok) {
+      if (outcome.kind === 'capacity') {
+        await this.rejectScan(
+          ticket,
+          command,
+          zoneId,
+          'ENTRY',
+          `Zone at capacity (${outcome.occupancy}/${outcome.capacity})`,
+          `Zona llena (${outcome.occupancy}/${outcome.capacity}) — espera salidas antes de entrar`,
+          startedAt,
+        );
+      } else {
+        await this.rejectScan(
+          ticket,
+          command,
+          zoneId,
+          'ENTRY',
+          'Concurrent scan lost the admission race',
+          ENTRY_RACE_ES,
+          startedAt,
+        );
+      }
     }
 
-    const { scanId, serverMs } = await this.recordScan(
-      ticket.id,
-      command,
-      zoneId,
-      true,
-      'ENTRY',
-      undefined,
-      startedAt,
-    );
+    const { scanId, serverMs } = outcome;
     // Order-level flag + rotate ticketsEmailToken (EXIT must not clear).
     await markEmailDeliveryBlockedAfterEntry(this.prisma, ticket.id);
     await this.audit.log({
@@ -642,41 +704,30 @@ export class AccessService {
   }
 
   /**
-   * When AccessZone.capacity is set, deny ENTRY if net successful
-   * ENTRY−EXIT scans for that zone already fill the cupo.
-   * Null/undefined capacity = no limit (legacy zones).
+   * Ops path: when the venue has any capacity-limited zone, zoneId is required
+   * on every scan so aforo is attributable. Enforced in POST /access/scan.
    */
-  private async assertZoneCapacity(
+  private async assertZoneRequiredWhenCapacityExists(
     ticket: ScannableTicket,
     command: ScanTicketCommand,
     zoneId: string | undefined,
+    direction: GateDirection,
+    startedAt: number,
   ): Promise<void> {
-    if (!zoneId) return;
-
-    const zone = await this.prisma.accessZone.findFirst({
-      where: { id: zoneId },
-      select: { id: true, name: true, capacity: true },
+    if (zoneId) return;
+    const capped = await this.prisma.accessZone.count({
+      where: { venueId: ticket.event.venueId, capacity: { not: null } },
     });
-    if (!zone || zone.capacity == null) return;
-
-    const [entries, exits] = await Promise.all([
-      this.prisma.ticketScan.count({
-        where: { zoneId: zone.id, success: true, reason: 'ENTRY' },
-      }),
-      this.prisma.ticketScan.count({
-        where: { zoneId: zone.id, success: true, reason: 'EXIT' },
-      }),
-    ]);
-    const occupancy = Math.max(0, entries - exits);
-    if (occupancy < zone.capacity) return;
+    if (capped === 0) return;
 
     await this.rejectScan(
       ticket,
       command,
-      zoneId,
-      'ENTRY',
-      `Zone at capacity (${occupancy}/${zone.capacity})`,
-      `Zona llena (${occupancy}/${zone.capacity}) — espera salidas antes de entrar`,
+      undefined,
+      direction,
+      'Zone required when venue has capacity-limited zones',
+      'Selecciona una zona: este venue tiene aforo por zona',
+      startedAt,
     );
   }
 
@@ -742,13 +793,7 @@ export class AccessService {
     startedAt = Date.now(),
   ): Promise<{ scanId: string; serverMs: number }> {
     const serverMs = Math.max(0, Math.round(Date.now() - startedAt));
-    const clientLatencyMs =
-      typeof command.clientLatencyMs === 'number' &&
-      Number.isFinite(command.clientLatencyMs) &&
-      command.clientLatencyMs >= 0 &&
-      command.clientLatencyMs <= 120_000
-        ? Math.round(command.clientLatencyMs)
-        : undefined;
+    const clientLatencyMs = normalizeClientLatencyMs(command.clientLatencyMs);
 
     const row = await this.prisma.ticketScan.create({
       data: {
@@ -879,3 +924,32 @@ const ENTRY_RACE_ES =
   'Entrada denegada: el boleto ya fue admitido por otra estación. Registra salida antes de reingresar.';
 const EXIT_RACE_ES =
   'Salida denegada: el boleto ya no figura como dentro (otra estación pudo haber registrado la salida).';
+
+/** Occupancy uses TicketScan.direction (not reason). Legacy null direction ≈ ENTRY unless reason=EXIT. */
+function successfulEntryWhere(zoneId: string): Prisma.TicketScanWhereInput {
+  return {
+    zoneId,
+    success: true,
+    OR: [{ direction: ScanDirection.ENTRY }, { direction: null, NOT: { reason: 'EXIT' } }],
+  };
+}
+
+function successfulExitWhere(zoneId: string): Prisma.TicketScanWhereInput {
+  return {
+    zoneId,
+    success: true,
+    OR: [{ direction: ScanDirection.EXIT }, { direction: null, reason: 'EXIT' }],
+  };
+}
+
+function normalizeClientLatencyMs(value: number | undefined): number | undefined {
+  if (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 120_000
+  ) {
+    return Math.round(value);
+  }
+  return undefined;
+}
