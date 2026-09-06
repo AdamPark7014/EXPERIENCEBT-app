@@ -4,11 +4,25 @@ import { parseExperienceHost } from '@boletera/shared';
 const ACCESS_OPS_PREFIXES = [
   '/scanner',
   '/access-zones',
+  '/access/devices',
   '/zones',
   '/validaciones',
   '/dispositivos',
   '/access-control',
 ] as const;
+
+/** Legacy paths → canonical access tree (301). */
+const LEGACY_ACCESS_REDIRECTS: ReadonlyArray<readonly [string, string]> = [
+  ['/access-control/zones', '/access-zones'],
+  ['/access-control/devices', '/access/devices'],
+  ['/access-control/validations', '/access/reports'],
+  ['/access-control/reports', '/access/reports'],
+  ['/access-control/traffic', '/access'],
+  ['/access-control', '/access'],
+  ['/zones', '/access-zones'],
+  ['/dispositivos', '/access/devices'],
+  ['/validaciones', '/access/reports'],
+];
 
 /**
  * Prefer X-EBT-Public-Host when panel nginx reverse-proxies Nest under
@@ -40,6 +54,31 @@ function isAccessOpsPath(pathname: string): boolean {
     return !pathname.startsWith('/access/reports');
   }
   return false;
+}
+
+function isStaticAssetPath(pathname: string): boolean {
+  if (pathname.startsWith('/_next/')) return true;
+  if (pathname === '/favicon.ico') return true;
+  if (pathname === '/manifest.json' || pathname === '/sw.js') return true;
+  if (/^\/icon-\d+\.(png|jpg|jpeg|webp|svg)$/i.test(pathname)) return true;
+  if (/\.(?:png|jpg|jpeg|gif|webp|svg|ico|txt|json|webmanifest|map)$/i.test(pathname)) {
+    return true;
+  }
+  return false;
+}
+
+function legacyAccessRedirect(pathname: string): string | null {
+  for (const [from, to] of LEGACY_ACCESS_REDIRECTS) {
+    if (pathname === from) return to;
+    if (pathname.startsWith(`${from}/`)) {
+      // Keep trailing subpath only for zones → access-zones symmetry.
+      if (from === '/access-control/zones' || from === '/zones') {
+        return `${to}${pathname.slice(from.length)}`;
+      }
+      return to;
+    }
+  }
+  return null;
 }
 
 /** Best-effort role from legacy cookie JWT (session is usually memory/localStorage). */
@@ -82,7 +121,9 @@ function isEmbeddablePath(pathname: string): boolean {
     pathname === '/access-zones' ||
     pathname.startsWith('/access-zones/') ||
     pathname === '/access/reports' ||
-    pathname.startsWith('/access/reports/')
+    pathname.startsWith('/access/reports/') ||
+    pathname === '/access/devices' ||
+    pathname.startsWith('/access/devices/')
   ) {
     return true;
   }
@@ -101,6 +142,19 @@ export function middleware(req: NextRequest) {
   requestHeaders.set('x-ebt-tenant', parsed.tenantSlug ?? '');
 
   const pathname = req.nextUrl.pathname;
+
+  // Never redirect static / PWA assets (acceso.* used to 302 icons → /access).
+  if (isStaticAssetPath(pathname)) {
+    return NextResponse.next({ request: { headers: requestHeaders } });
+  }
+
+  const legacyTarget = legacyAccessRedirect(pathname);
+  if (legacyTarget) {
+    const url = req.nextUrl.clone();
+    url.pathname = legacyTarget;
+    return NextResponse.redirect(url, 301);
+  }
+
   const isEmbedRoute =
     pathname === '/embed' || pathname.startsWith('/embed/');
   const embedRequested =
@@ -152,10 +206,7 @@ export function middleware(req: NextRequest) {
       isAccessOpsPath(pathname) ||
       pathname === '/access/reports' ||
       pathname.startsWith('/access/reports/') ||
-      pathname === '/dispositivos' ||
-      pathname.startsWith('/dispositivos/') ||
-      pathname.startsWith('/_next/') ||
-      pathname === '/favicon.ico';
+      isStaticAssetPath(pathname);
     if (!allowed) {
       const url = req.nextUrl.clone();
       url.pathname = '/access';
@@ -201,5 +252,7 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|icon-.*\\.png|manifest\\.json|sw\\.js).*)',
+  ],
 };

@@ -422,28 +422,10 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
   {
     id: 'governance',
     label: 'Gobierno',
-    hubHref: '/team',
-    hubDescription: 'Equipo ops, facturación SaaS y auditoría.',
+    hubHref: '/audit',
+    hubDescription: 'Auditoría y cumplimiento. Equipo y facturación SaaS aún no están en chrome.',
     surfaces: ['platform_admin'],
     items: [
-      {
-        id: 'team',
-        href: '/team',
-        label: 'Equipo',
-        icon: 'team',
-        blurb: 'Operadores de plataforma.',
-        keywords: ['ops', 'operadores', 'staff plataforma'],
-        match: 'prefix',
-      },
-      {
-        id: 'billing',
-        href: '/billing',
-        label: 'Facturación',
-        icon: 'billing',
-        blurb: 'Planes y cargos.',
-        keywords: ['saas', 'planes', 'cfdi', 'cargo'],
-        match: 'prefix',
-      },
       {
         id: 'audit',
         href: '/audit',
@@ -492,21 +474,12 @@ export const NAV_GROUPS: readonly NavGroupDef[] = MANAGER_NAV_GROUPS;
 export const ACCESS_OPS_PATH_PREFIXES = [
   '/scanner',
   '/access-zones',
+  '/access/devices',
   '/zones',
   '/validaciones',
   '/dispositivos',
   '/access-control',
 ] as const;
-
-export function isAccessOpsRole(role: string | null | undefined): boolean {
-  if (!role) return false;
-  const normalized = role.toUpperCase();
-  return (ACCESS_OPS_ROLES as readonly string[]).includes(normalized);
-}
-
-export function isPromoterRole(role: string | null | undefined): boolean {
-  return role?.toUpperCase() === 'PROMOTER';
-}
 
 export function canSeeNavItem(
   item: NavItemDef,

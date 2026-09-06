@@ -8,7 +8,7 @@ import { useSession } from '@/lib/use-session';
 /** Redirect PROMOTER (and other non-ops) away from gate-control surfaces. */
 export function RequireAccessOps({
   children,
-  fallbackHref = '/access-control',
+  fallbackHref = '/access/reports',
 }: {
   children: ReactNode;
   fallbackHref?: string;

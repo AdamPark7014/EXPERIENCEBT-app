@@ -20,43 +20,31 @@ const SHORTCUTS: readonly {
   {
     href: '/clients',
     label: 'Clientes',
-    hint: 'Alta Organization + TenantTheme',
+    hint: 'Organizaciones y temas de marca',
     icon: 'building',
   },
   {
     href: '/tenants',
     label: 'Tenants',
-    hint: 'Subdomains / slugs',
+    hint: 'Subdominios y slugs por cliente',
     icon: 'platform',
   },
   {
     href: '/themes',
     label: 'Temas',
-    hint: 'Colores y logos',
+    hint: 'Colores, logos y marca',
     icon: 'branding',
   },
   {
     href: '/domains',
     label: 'Dominios',
-    hint: 'Tres hosts por evento',
+    hint: 'Storefront, manager y taquilla',
     icon: 'external',
-  },
-  {
-    href: '/billing',
-    label: 'Facturación',
-    hint: 'Stub SaaS',
-    icon: 'billing',
-  },
-  {
-    href: '/team',
-    label: 'Equipo',
-    hint: 'Ops plataforma',
-    icon: 'team',
   },
   {
     href: '/audit',
     label: 'Auditoría',
-    hint: 'Bitácora (org sesión)',
+    hint: 'Bitácora de la organización activa',
     icon: 'audit',
   },
 ] as const;
@@ -76,8 +64,8 @@ export function PlatformHome() {
     <div className={styles.page}>
       <PageHeader
         eyebrow="EXPERIENCEBT · Plataforma"
-        title="Operaciones"
-        description="Chrome corporativo negro/blanco/plata. Subdivisiones de aprovisionamiento — no es manager.{evento}."
+        title="Operaciones de plataforma"
+        description="Panel corporativo para aprovisionar clientes, tenants y dominios. No es el manager de un evento."
         actions={
           <Button
             type="button"
@@ -109,7 +97,7 @@ export function PlatformHome() {
           </div>
           <div className={styles.stat}>
             <strong>{withCustomDomain}</strong>
-            <span>Con customDomain</span>
+            <span>Con dominio propio</span>
           </div>
           <div className={styles.stat}>
             <strong>{rows.length * 3}</strong>
@@ -119,10 +107,10 @@ export function PlatformHome() {
       )}
 
       <Section
-        title="Subdivisiones"
-        description="Hubs de plataforma. Live donde hay API; stubs honestos donde falta."
+        title="Áreas de trabajo"
+        description="Atajos a las subdivisiones listas. Facturación SaaS y equipo de plataforma se ocultan hasta que existan."
       >
-        <ul className={styles.hubGrid} aria-label="Subdivisiones de plataforma">
+        <ul className={styles.hubGrid} aria-label="Áreas de plataforma">
           {SHORTCUTS.map((item) => (
             <li key={item.href}>
               <Link href={item.href} className={styles.hubCard}>
@@ -145,10 +133,10 @@ export function PlatformHome() {
       <aside className={styles.card}>
         <div className={styles.cardHead}>
           <div>
-            <h2>Cutover</h2>
+            <h2>Despliegue</h2>
             <p>
-              Preview: admin-preview (compose). DNS de admin./apex/demo/panel no
-              se toca desde este código.
+              Vista previa en admin-preview. Los DNS de admin., apex, demo y panel
+              no se cambian desde este panel.
             </p>
           </div>
         </div>

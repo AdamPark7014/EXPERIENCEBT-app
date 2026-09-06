@@ -29,8 +29,8 @@ export const REPORT_CATALOG: readonly ReportCatalogItem[] = [
   {
     id: 'scan-log',
     title: 'Bitácora de escaneos',
-    description: 'CSV/XLSX de TicketScan con filtros (Control de accesos → Reportes).',
-    href: '/access-control/reports',
+    description: 'CSV/XLSX de TicketScan con filtros (Control de accesos → Informes).',
+    href: '/access/reports',
     tone: 'info',
     live: true,
   },
