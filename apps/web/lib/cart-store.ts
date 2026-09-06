@@ -116,12 +116,18 @@ export const useCartStore = create<CartState>()(
     (set) => ({
       items: [],
       addItem: (item) =>
-        set((s) => ({
-          items: [
-            ...s.items.filter((i) => i.eventId !== item.eventId),
-            normalizeCartItem(item),
-          ],
-        })),
+        set((s) => {
+          const replaced = s.items.filter((i) => i.eventId === item.eventId);
+          if (replaced.length) {
+            void releaseHoldIds(replaced.flatMap((i) => cartHoldIds(i)));
+          }
+          return {
+            items: [
+              ...s.items.filter((i) => i.eventId !== item.eventId),
+              normalizeCartItem(item),
+            ],
+          };
+        }),
       removeAt: (index) =>
         set((s) => {
           const item = s.items[index];

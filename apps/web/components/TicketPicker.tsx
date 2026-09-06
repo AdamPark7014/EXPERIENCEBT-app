@@ -119,6 +119,7 @@ export function TicketPicker({
         });
         const data = (await res.json()) as HoldApiResponse;
         if (!res.ok) {
+          createdHoldIds.push(...(data.holds ?? []).map((h) => h.id));
           throw new Error(data.message || `No se pudo reservar ${tier.name}`);
         }
         const holds = data.holds ?? [];

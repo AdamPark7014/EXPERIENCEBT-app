@@ -34,11 +34,11 @@ import {
   type CheckoutFormErrors,
 } from '@/lib/checkout-guards';
 import { dateTime, moneyExact } from '@/lib/format';
-import type {
-  CartPricing,
-  GatewayConfig,
-  PaymentAction,
-  PaymentMethodId,
+import {
+  isMercadoPagoOnlineReady,
+  type CartPricing,
+  type GatewayConfig,
+  type PaymentAction,
 } from '@/lib/storefront-types';
 import styles from './checkout.module.scss';
 
@@ -49,27 +49,8 @@ type OrderCreationResponse = {
 
 type RequestState = 'idle' | 'loading' | 'ready' | 'error';
 
-const METHODS: readonly {
-  id: PaymentMethodId;
-  label: string;
-  detail: string;
-}[] = [
-  {
-    id: 'CARD',
-    label: 'Tarjeta',
-    detail: 'Visa / Mastercard · Pago seguro',
-  },
-  {
-    id: 'SPEI',
-    label: 'SPEI',
-    detail: 'Transferencia bancaria (CLABE)',
-  },
-  {
-    id: 'OXXO',
-    label: 'OXXO',
-    detail: 'Paga en tienda con referencia',
-  },
-] as const;
+/** Un solo camino online: Mercado Pago Checkout Pro (elige medio allá). */
+const CHECKOUT_PAYMENT_METHOD = 'CARD' as const;
 
 function CheckoutForm() {
   const params = useSearchParams();
@@ -112,7 +93,6 @@ function CheckoutForm() {
   const [promoMsg, setPromoMsg] = useState<string | null>(null);
   const [promoValid, setPromoValid] = useState(false);
   const [promoLoading, setPromoLoading] = useState(false);
-  const [method, setMethod] = useState<PaymentMethodId>('CARD');
   const [loading, setLoading] = useState(false);
   const [pricing, setPricing] = useState<CartPricing | null>(null);
   const [pricingState, setPricingState] = useState<RequestState>('idle');
@@ -134,9 +114,26 @@ function CheckoutForm() {
     })
       .then((r) => (r.ok ? (r.json() as Promise<GatewayConfig>) : null))
       .then((data) => {
-        if (data) setGatewayInfo(data);
+        setGatewayInfo(
+          data ?? {
+            gateway: 'UNKNOWN',
+            settlement: '',
+            demo: false,
+            buyerNote:
+              'No pudimos comprobar el pago en línea. Inténtalo de nuevo o compra en taquilla.',
+          },
+        );
       })
-      .catch(() => undefined);
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setGatewayInfo({
+          gateway: 'UNKNOWN',
+          settlement: '',
+          demo: false,
+          buyerNote:
+            'No pudimos comprobar el pago en línea. Inténtalo de nuevo o compra en taquilla.',
+        });
+      });
     return () => controller.abort();
   }, []);
 
@@ -253,6 +250,13 @@ function CheckoutForm() {
       setError('No hay boletos reservados. Vuelve a elegir para continuar.');
       return;
     }
+    if (!isMercadoPagoOnlineReady(gatewayInfo)) {
+      setError(
+        gatewayInfo?.buyerNote ??
+          'Pago en línea no disponible. Compra en taquilla o vuelve más tarde.',
+      );
+      return;
+    }
 
     submittingRef.current = true;
     setLoading(true);
@@ -272,7 +276,7 @@ function CheckoutForm() {
           holdIds,
           buyerName: name.trim(),
           buyerEmail: email.trim().toLowerCase(),
-          paymentMethod: method,
+          paymentMethod: CHECKOUT_PAYMENT_METHOD,
           promotionCode: promoValid ? promo.trim() : undefined,
         }),
       });
@@ -283,7 +287,7 @@ function CheckoutForm() {
           window.location.href = action.redirectUrl;
           return;
         }
-        router.push(`/orders/${order.publicId}/pago?method=${method}`);
+        router.push(`/orders/${order.publicId}/pago`);
         return;
       }
 
@@ -312,31 +316,26 @@ function CheckoutForm() {
   );
   const currency = cartItem?.currency || 'MXN';
   const demo = gatewayInfo?.demo === true;
-  const mpMissingToken =
-    gatewayInfo?.gateway === 'MERCADOPAGO' &&
-    (gatewayInfo.validation?.missing ?? []).includes('MP_ACCESS_TOKEN');
-  const paymentsBlocked = mpMissingToken;
+  const mpReady = isMercadoPagoOnlineReady(gatewayInfo);
+  const paymentsBlocked = gatewayInfo !== null && !mpReady;
   const canSubmit =
     !loading &&
     !holdExpired &&
-    !paymentsBlocked &&
+    mpReady &&
     holdIds.length > 0 &&
     Boolean(eventId) &&
     orderLines.length > 0;
-  const methodHint =
-    method === 'SPEI'
-      ? 'Te mostraremos CLABE y concepto exactos para transferir.'
-      : method === 'OXXO'
-        ? 'Recibirás una referencia para pagar en tienda.'
-        : demo
-          ? 'Simulación local sin cargo real ni datos de tarjeta.'
-          : 'Serás redirigido a Mercado Pago (tarjeta, OXXO, transferencia o saldo).';
+  const payHint = demo
+    ? 'Simulación local sin cargo real ni datos de tarjeta.'
+    : 'Serás redirigido a Mercado Pago para pagar con tarjeta, OXXO, transferencia o saldo.';
   const recoverHref = TICKETS_HREF;
-  const payLabel = paymentsBlocked
-    ? 'Pago en línea no disponible'
+  const payLabel = !mpReady
+    ? gatewayInfo === null
+      ? 'Comprobando pago…'
+      : 'Pago en línea no disponible'
     : demo
       ? `Simular pago${pricing ? ` ${moneyExact(pricing.total, currency)}` : ''}`
-      : `Pagar${pricing ? ` ${moneyExact(pricing.total, currency)}` : ''}`;
+      : `Pagar con Mercado Pago${pricing ? ` ${moneyExact(pricing.total, currency)}` : ''}`;
 
   return (
     <div className={styles.shell}>
@@ -481,31 +480,12 @@ function CheckoutForm() {
               )}
             </div>
 
-            <fieldset className={styles.methods} disabled={loading || holdExpired}>
-              <legend>Método de pago</legend>
-              <div className={styles.methodGrid} role="radiogroup" aria-label="Método de pago">
-                {METHODS.map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={method === m.id}
-                    className={`${styles.methodCard} ${method === m.id ? styles.methodOn : ''}`}
-                    onClick={() => setMethod(m.id)}
-                  >
-                    <strong>{m.label}</strong>
-                    <span>
-                      {demo && m.id === 'CARD'
-                        ? 'Simulación local · sin cargo real'
-                        : m.detail}
-                    </span>
-                  </button>
-                ))}
-              </div>
+            <div className={styles.methods} role="status">
+              <strong>Pago con Mercado Pago</strong>
               <p className={styles.methodHint} id="checkout-method-hint">
-                {methodHint}
+                {payHint}
               </p>
-            </fieldset>
+            </div>
 
             {error && (
               <div className={styles.errorBox} role="alert" aria-live="assertive">
@@ -601,8 +581,8 @@ function CheckoutForm() {
             </div>
 
             <ol className={styles.nextSteps}>
-              <li>Revisa total y método</li>
-              <li>{demo ? 'Simula el pago (sin cargo)' : 'Confirma tu pago'}</li>
+              <li>Revisa el total</li>
+              <li>{demo ? 'Simula el pago (sin cargo)' : 'Paga en Mercado Pago'}</li>
               <li>Recibe QR de acceso</li>
             </ol>
 
