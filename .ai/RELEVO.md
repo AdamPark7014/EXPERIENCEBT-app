@@ -3,24 +3,25 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-06
 - **Rama:** main
-- **HEAD:** (cerrar este turno)
+- **HEAD:** cc547b0
 
 ## 3 líneas
-Polish profesionalización sin commitear de 3 agentes: storefront (footer único, hold copy, OG, ebt_* auth), corporate (home/servicios/contacto + metadata), API/admin (Swagger off en prod + brand ExperienceBT, mail, devices/billing Próximamente).
-Commit + deploy Hetzner web/corporate/admin/api; smoke apex + terror + /api/docs 404 + health.
-demo/panel DO y FICTI sin tocar.
+Polish profesionalización en main (`cc547b0`): storefront footer/hold/OG/ebt_* + corporate apex + Swagger off prod / mail ExperienceBT / admin Próximamente.
+Hetzner: sync `/opt/experiencebt/src` + rebuild api/web/corporate/admin + recreate OK.
+Smoke: apex 200, terror 200, `/api/docs` 404, health 200. demo/panel DO sin tocar.
 
 ## Hecho
-- **Storefront (`apps/web`):** footer único vía `SiteFooterHost` (quitado Footer duplicado en `page.tsx`); `hold.ts` + copy dinámico en cart/event; `DEFAULT_OG_IMAGE` en layout/home; auth keys `ebt_token`/`ebt_user` con migración one-shot desde `pumpkin_*`
-- **Corporate (`apps/corporate`):** home/servicios/contacto enriquecidos + CSS; metadata ExperienceBT en layout (OG/twitter/robots)
-- **API:** Swagger solo si `NODE_ENV !== 'production'`; título/descripción ExperienceBT; log sin URL docs en prod
-- **Mail:** default from `noreply@experiencebt.com.mx`, brand `ExperienceBT` (sin fallback BOLETERA/Pumpkin)
-- **Admin:** devices estaciones escáner + billing plataforma → EmptyState «Próximamente»
+- **Storefront:** footer único (`SiteFooterHost`); `hold.ts` + copy dinámico; `DEFAULT_OG_IMAGE`; auth `ebt_token`/`ebt_user` (+ migrate from `pumpkin_*`)
+- **Corporate:** home/servicios/contacto + metadata ExperienceBT
+- **API:** Swagger solo fuera de prod; brand ExperienceBT; mail from/brand ExperienceBT
+- **Admin:** devices escáner + billing → «Próximamente»
+- **Deploy Hetzner:** rebuild `pumpkin-api`, `pumpkin-web`, `experiencebt-corporate`, `pumpkin-admin` + `remote-recreate.sh api web manager corporate`
+- Smoke: `https://experiencebt.com.mx` 200; `https://terror.experiencebt.com.mx` 200; `/api/docs` 404; `/api/v1/health` 200; log `ExperienceBT API running`
 
 ## A medias / P1 restante
 - Quitar `ignoreBuildErrors` cuando se limpie deuda TS admin
 - Asset OG real (hoy placeholder `/pumpkin/night.svg`)
-- Modelo `ScannerDevice` + heartbeat en servidor (UI ya dice Próximamente)
+- Modelo `ScannerDevice` + heartbeat en servidor
 - Redis throttle (scan/rate-limit durable)
 - `paymentsConfigured: false` en health (MP token VPS — preexistente)
 
