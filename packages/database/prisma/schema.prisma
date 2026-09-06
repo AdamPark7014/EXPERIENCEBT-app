@@ -326,6 +326,8 @@ model TicketScan {
   clientLatencyMs  Int?
   /// Server processing time for this scan decision, ms.
   serverMs         Int?
+  /// Set only on successful scans when the client sends a key (failed retries must not collide).
+  idempotencyKey   String?  @unique
 
   @@index([ticketId])
   @@index([scannedAt])

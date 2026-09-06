@@ -461,6 +461,7 @@ export class AccessService {
           reason: null,
           serverMs,
           ...(clientLatencyMs !== undefined ? { clientLatencyMs } : {}),
+          ...(command.idempotencyKey ? { idempotencyKey: command.idempotencyKey } : {}),
         },
         select: { id: true },
       });
@@ -734,18 +735,14 @@ export class AccessService {
   /**
    * A replayed request carries the key of an admission that already succeeded,
    * so it is answered with the original outcome instead of a duplicate entry.
+   * Only successful TicketScan rows store idempotencyKey (failed retries may reuse it).
    */
   private async hasAdmissionWithKey(ticketId: string, idempotencyKey: string): Promise<boolean> {
-    const previous = await this.prisma.auditEvent.findFirst({
-      where: {
-        entityType: 'Ticket',
-        entityId: ticketId,
-        action: SCAN_ACTION,
-        metadata: { path: ['idempotencyKey'], equals: idempotencyKey },
-      },
-      select: { id: true },
+    const previous = await this.prisma.ticketScan.findUnique({
+      where: { idempotencyKey },
+      select: { id: true, ticketId: true, success: true },
     });
-    return previous !== null;
+    return previous !== null && previous.ticketId === ticketId && previous.success;
   }
 
   private async rejectScan(
@@ -806,6 +803,8 @@ export class AccessService {
         reason: reason ?? null,
         serverMs,
         ...(clientLatencyMs !== undefined ? { clientLatencyMs } : {}),
+        // Only successful scans claim the key so a failed attempt does not block retry.
+        ...(success && command.idempotencyKey ? { idempotencyKey: command.idempotencyKey } : {}),
       },
       select: { id: true },
     });

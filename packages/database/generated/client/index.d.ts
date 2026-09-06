@@ -19422,8 +19422,20 @@ export namespace Prisma {
 
   export type AggregateTicketScan = {
     _count: TicketScanCountAggregateOutputType | null
+    _avg: TicketScanAvgAggregateOutputType | null
+    _sum: TicketScanSumAggregateOutputType | null
     _min: TicketScanMinAggregateOutputType | null
     _max: TicketScanMaxAggregateOutputType | null
+  }
+
+  export type TicketScanAvgAggregateOutputType = {
+    clientLatencyMs: number | null
+    serverMs: number | null
+  }
+
+  export type TicketScanSumAggregateOutputType = {
+    clientLatencyMs: number | null
+    serverMs: number | null
   }
 
   export type TicketScanMinAggregateOutputType = {
@@ -19436,6 +19448,9 @@ export namespace Prisma {
     success: boolean | null
     reason: string | null
     scannedAt: Date | null
+    clientLatencyMs: number | null
+    serverMs: number | null
+    idempotencyKey: string | null
   }
 
   export type TicketScanMaxAggregateOutputType = {
@@ -19448,6 +19463,9 @@ export namespace Prisma {
     success: boolean | null
     reason: string | null
     scannedAt: Date | null
+    clientLatencyMs: number | null
+    serverMs: number | null
+    idempotencyKey: string | null
   }
 
   export type TicketScanCountAggregateOutputType = {
@@ -19460,9 +19478,22 @@ export namespace Prisma {
     success: number
     reason: number
     scannedAt: number
+    clientLatencyMs: number
+    serverMs: number
+    idempotencyKey: number
     _all: number
   }
 
+
+  export type TicketScanAvgAggregateInputType = {
+    clientLatencyMs?: true
+    serverMs?: true
+  }
+
+  export type TicketScanSumAggregateInputType = {
+    clientLatencyMs?: true
+    serverMs?: true
+  }
 
   export type TicketScanMinAggregateInputType = {
     id?: true
@@ -19474,6 +19505,9 @@ export namespace Prisma {
     success?: true
     reason?: true
     scannedAt?: true
+    clientLatencyMs?: true
+    serverMs?: true
+    idempotencyKey?: true
   }
 
   export type TicketScanMaxAggregateInputType = {
@@ -19486,6 +19520,9 @@ export namespace Prisma {
     success?: true
     reason?: true
     scannedAt?: true
+    clientLatencyMs?: true
+    serverMs?: true
+    idempotencyKey?: true
   }
 
   export type TicketScanCountAggregateInputType = {
@@ -19498,6 +19535,9 @@ export namespace Prisma {
     success?: true
     reason?: true
     scannedAt?: true
+    clientLatencyMs?: true
+    serverMs?: true
+    idempotencyKey?: true
     _all?: true
   }
 
@@ -19539,6 +19579,18 @@ export namespace Prisma {
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
      * 
+     * Select which fields to average
+    **/
+    _avg?: TicketScanAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: TicketScanSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
      * Select which fields to find the minimum value
     **/
     _min?: TicketScanMinAggregateInputType
@@ -19569,6 +19621,8 @@ export namespace Prisma {
     take?: number
     skip?: number
     _count?: TicketScanCountAggregateInputType | true
+    _avg?: TicketScanAvgAggregateInputType
+    _sum?: TicketScanSumAggregateInputType
     _min?: TicketScanMinAggregateInputType
     _max?: TicketScanMaxAggregateInputType
   }
@@ -19583,7 +19637,12 @@ export namespace Prisma {
     success: boolean
     reason: string | null
     scannedAt: Date
+    clientLatencyMs: number | null
+    serverMs: number | null
+    idempotencyKey: string | null
     _count: TicketScanCountAggregateOutputType | null
+    _avg: TicketScanAvgAggregateOutputType | null
+    _sum: TicketScanSumAggregateOutputType | null
     _min: TicketScanMinAggregateOutputType | null
     _max: TicketScanMaxAggregateOutputType | null
   }
@@ -19612,6 +19671,9 @@ export namespace Prisma {
     success?: boolean
     reason?: boolean
     scannedAt?: boolean
+    clientLatencyMs?: boolean
+    serverMs?: boolean
+    idempotencyKey?: boolean
     ticket?: boolean | TicketDefaultArgs<ExtArgs>
     zone?: boolean | TicketScan$zoneArgs<ExtArgs>
   }, ExtArgs["result"]["ticketScan"]>
@@ -19626,6 +19688,9 @@ export namespace Prisma {
     success?: boolean
     reason?: boolean
     scannedAt?: boolean
+    clientLatencyMs?: boolean
+    serverMs?: boolean
+    idempotencyKey?: boolean
     ticket?: boolean | TicketDefaultArgs<ExtArgs>
     zone?: boolean | TicketScan$zoneArgs<ExtArgs>
   }, ExtArgs["result"]["ticketScan"]>
@@ -19640,6 +19705,9 @@ export namespace Prisma {
     success?: boolean
     reason?: boolean
     scannedAt?: boolean
+    clientLatencyMs?: boolean
+    serverMs?: boolean
+    idempotencyKey?: boolean
     ticket?: boolean | TicketDefaultArgs<ExtArgs>
     zone?: boolean | TicketScan$zoneArgs<ExtArgs>
   }, ExtArgs["result"]["ticketScan"]>
@@ -19654,9 +19722,12 @@ export namespace Prisma {
     success?: boolean
     reason?: boolean
     scannedAt?: boolean
+    clientLatencyMs?: boolean
+    serverMs?: boolean
+    idempotencyKey?: boolean
   }
 
-  export type TicketScanOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "ticketId" | "zoneId" | "scannedBy" | "channel" | "direction" | "success" | "reason" | "scannedAt", ExtArgs["result"]["ticketScan"]>
+  export type TicketScanOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "ticketId" | "zoneId" | "scannedBy" | "channel" | "direction" | "success" | "reason" | "scannedAt" | "clientLatencyMs" | "serverMs" | "idempotencyKey", ExtArgs["result"]["ticketScan"]>
   export type TicketScanInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     ticket?: boolean | TicketDefaultArgs<ExtArgs>
     zone?: boolean | TicketScan$zoneArgs<ExtArgs>
@@ -19689,6 +19760,18 @@ export namespace Prisma {
       success: boolean
       reason: string | null
       scannedAt: Date
+      /**
+       * Client round-trip (submit→response), ms. Optional; often PATCHed after the scan.
+       */
+      clientLatencyMs: number | null
+      /**
+       * Server processing time for this scan decision, ms.
+       */
+      serverMs: number | null
+      /**
+       * Set only on successful scans when the client sends a key (failed retries must not collide).
+       */
+      idempotencyKey: string | null
     }, ExtArgs["result"]["ticketScan"]>
     composites: {}
   }
@@ -20123,6 +20206,9 @@ export namespace Prisma {
     readonly success: FieldRef<"TicketScan", 'Boolean'>
     readonly reason: FieldRef<"TicketScan", 'String'>
     readonly scannedAt: FieldRef<"TicketScan", 'DateTime'>
+    readonly clientLatencyMs: FieldRef<"TicketScan", 'Int'>
+    readonly serverMs: FieldRef<"TicketScan", 'Int'>
+    readonly idempotencyKey: FieldRef<"TicketScan", 'String'>
   }
     
 
@@ -63846,7 +63932,10 @@ export namespace Prisma {
     direction: 'direction',
     success: 'success',
     reason: 'reason',
-    scannedAt: 'scannedAt'
+    scannedAt: 'scannedAt',
+    clientLatencyMs: 'clientLatencyMs',
+    serverMs: 'serverMs',
+    idempotencyKey: 'idempotencyKey'
   };
 
   export type TicketScanScalarFieldEnum = (typeof TicketScanScalarFieldEnum)[keyof typeof TicketScanScalarFieldEnum]
@@ -66332,6 +66421,9 @@ export namespace Prisma {
     success?: BoolFilter<"TicketScan"> | boolean
     reason?: StringNullableFilter<"TicketScan"> | string | null
     scannedAt?: DateTimeFilter<"TicketScan"> | Date | string
+    clientLatencyMs?: IntNullableFilter<"TicketScan"> | number | null
+    serverMs?: IntNullableFilter<"TicketScan"> | number | null
+    idempotencyKey?: StringNullableFilter<"TicketScan"> | string | null
     ticket?: XOR<TicketScalarRelationFilter, TicketWhereInput>
     zone?: XOR<AccessZoneNullableScalarRelationFilter, AccessZoneWhereInput> | null
   }
@@ -66346,12 +66438,16 @@ export namespace Prisma {
     success?: SortOrder
     reason?: SortOrderInput | SortOrder
     scannedAt?: SortOrder
+    clientLatencyMs?: SortOrderInput | SortOrder
+    serverMs?: SortOrderInput | SortOrder
+    idempotencyKey?: SortOrderInput | SortOrder
     ticket?: TicketOrderByWithRelationInput
     zone?: AccessZoneOrderByWithRelationInput
   }
 
   export type TicketScanWhereUniqueInput = Prisma.AtLeast<{
     id?: string
+    idempotencyKey?: string
     AND?: TicketScanWhereInput | TicketScanWhereInput[]
     OR?: TicketScanWhereInput[]
     NOT?: TicketScanWhereInput | TicketScanWhereInput[]
@@ -66363,9 +66459,11 @@ export namespace Prisma {
     success?: BoolFilter<"TicketScan"> | boolean
     reason?: StringNullableFilter<"TicketScan"> | string | null
     scannedAt?: DateTimeFilter<"TicketScan"> | Date | string
+    clientLatencyMs?: IntNullableFilter<"TicketScan"> | number | null
+    serverMs?: IntNullableFilter<"TicketScan"> | number | null
     ticket?: XOR<TicketScalarRelationFilter, TicketWhereInput>
     zone?: XOR<AccessZoneNullableScalarRelationFilter, AccessZoneWhereInput> | null
-  }, "id">
+  }, "id" | "idempotencyKey">
 
   export type TicketScanOrderByWithAggregationInput = {
     id?: SortOrder
@@ -66377,9 +66475,14 @@ export namespace Prisma {
     success?: SortOrder
     reason?: SortOrderInput | SortOrder
     scannedAt?: SortOrder
+    clientLatencyMs?: SortOrderInput | SortOrder
+    serverMs?: SortOrderInput | SortOrder
+    idempotencyKey?: SortOrderInput | SortOrder
     _count?: TicketScanCountOrderByAggregateInput
+    _avg?: TicketScanAvgOrderByAggregateInput
     _max?: TicketScanMaxOrderByAggregateInput
     _min?: TicketScanMinOrderByAggregateInput
+    _sum?: TicketScanSumOrderByAggregateInput
   }
 
   export type TicketScanScalarWhereWithAggregatesInput = {
@@ -66395,6 +66498,9 @@ export namespace Prisma {
     success?: BoolWithAggregatesFilter<"TicketScan"> | boolean
     reason?: StringNullableWithAggregatesFilter<"TicketScan"> | string | null
     scannedAt?: DateTimeWithAggregatesFilter<"TicketScan"> | Date | string
+    clientLatencyMs?: IntNullableWithAggregatesFilter<"TicketScan"> | number | null
+    serverMs?: IntNullableWithAggregatesFilter<"TicketScan"> | number | null
+    idempotencyKey?: StringNullableWithAggregatesFilter<"TicketScan"> | string | null
   }
 
   export type PaymentIntentWhereInput = {
@@ -71393,6 +71499,9 @@ export namespace Prisma {
     success: boolean
     reason?: string | null
     scannedAt?: Date | string
+    clientLatencyMs?: number | null
+    serverMs?: number | null
+    idempotencyKey?: string | null
     ticket: TicketCreateNestedOneWithoutScansInput
     zone?: AccessZoneCreateNestedOneWithoutScansInput
   }
@@ -71407,6 +71516,9 @@ export namespace Prisma {
     success: boolean
     reason?: string | null
     scannedAt?: Date | string
+    clientLatencyMs?: number | null
+    serverMs?: number | null
+    idempotencyKey?: string | null
   }
 
   export type TicketScanUpdateInput = {
@@ -71417,6 +71529,9 @@ export namespace Prisma {
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    clientLatencyMs?: NullableIntFieldUpdateOperationsInput | number | null
+    serverMs?: NullableIntFieldUpdateOperationsInput | number | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     ticket?: TicketUpdateOneRequiredWithoutScansNestedInput
     zone?: AccessZoneUpdateOneWithoutScansNestedInput
   }
@@ -71431,6 +71546,9 @@ export namespace Prisma {
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    clientLatencyMs?: NullableIntFieldUpdateOperationsInput | number | null
+    serverMs?: NullableIntFieldUpdateOperationsInput | number | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type TicketScanCreateManyInput = {
@@ -71443,6 +71561,9 @@ export namespace Prisma {
     success: boolean
     reason?: string | null
     scannedAt?: Date | string
+    clientLatencyMs?: number | null
+    serverMs?: number | null
+    idempotencyKey?: string | null
   }
 
   export type TicketScanUpdateManyMutationInput = {
@@ -71453,6 +71574,9 @@ export namespace Prisma {
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    clientLatencyMs?: NullableIntFieldUpdateOperationsInput | number | null
+    serverMs?: NullableIntFieldUpdateOperationsInput | number | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type TicketScanUncheckedUpdateManyInput = {
@@ -71465,6 +71589,9 @@ export namespace Prisma {
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    clientLatencyMs?: NullableIntFieldUpdateOperationsInput | number | null
+    serverMs?: NullableIntFieldUpdateOperationsInput | number | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type PaymentIntentCreateInput = {
@@ -76974,6 +77101,14 @@ export namespace Prisma {
     success?: SortOrder
     reason?: SortOrder
     scannedAt?: SortOrder
+    clientLatencyMs?: SortOrder
+    serverMs?: SortOrder
+    idempotencyKey?: SortOrder
+  }
+
+  export type TicketScanAvgOrderByAggregateInput = {
+    clientLatencyMs?: SortOrder
+    serverMs?: SortOrder
   }
 
   export type TicketScanMaxOrderByAggregateInput = {
@@ -76986,6 +77121,9 @@ export namespace Prisma {
     success?: SortOrder
     reason?: SortOrder
     scannedAt?: SortOrder
+    clientLatencyMs?: SortOrder
+    serverMs?: SortOrder
+    idempotencyKey?: SortOrder
   }
 
   export type TicketScanMinOrderByAggregateInput = {
@@ -76998,6 +77136,14 @@ export namespace Prisma {
     success?: SortOrder
     reason?: SortOrder
     scannedAt?: SortOrder
+    clientLatencyMs?: SortOrder
+    serverMs?: SortOrder
+    idempotencyKey?: SortOrder
+  }
+
+  export type TicketScanSumOrderByAggregateInput = {
+    clientLatencyMs?: SortOrder
+    serverMs?: SortOrder
   }
 
   export type EnumScanDirectionNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -88187,6 +88333,9 @@ export namespace Prisma {
     success: boolean
     reason?: string | null
     scannedAt?: Date | string
+    clientLatencyMs?: number | null
+    serverMs?: number | null
+    idempotencyKey?: string | null
     ticket: TicketCreateNestedOneWithoutScansInput
   }
 
@@ -88199,6 +88348,9 @@ export namespace Prisma {
     success: boolean
     reason?: string | null
     scannedAt?: Date | string
+    clientLatencyMs?: number | null
+    serverMs?: number | null
+    idempotencyKey?: string | null
   }
 
   export type TicketScanCreateOrConnectWithoutZoneInput = {
@@ -88315,6 +88467,9 @@ export namespace Prisma {
     success?: BoolFilter<"TicketScan"> | boolean
     reason?: StringNullableFilter<"TicketScan"> | string | null
     scannedAt?: DateTimeFilter<"TicketScan"> | Date | string
+    clientLatencyMs?: IntNullableFilter<"TicketScan"> | number | null
+    serverMs?: IntNullableFilter<"TicketScan"> | number | null
+    idempotencyKey?: StringNullableFilter<"TicketScan"> | string | null
   }
 
   export type TicketCreateWithoutScansInput = {
@@ -91451,6 +91606,9 @@ export namespace Prisma {
     success: boolean
     reason?: string | null
     scannedAt?: Date | string
+    clientLatencyMs?: number | null
+    serverMs?: number | null
+    idempotencyKey?: string | null
     zone?: AccessZoneCreateNestedOneWithoutScansInput
   }
 
@@ -91463,6 +91621,9 @@ export namespace Prisma {
     success: boolean
     reason?: string | null
     scannedAt?: Date | string
+    clientLatencyMs?: number | null
+    serverMs?: number | null
+    idempotencyKey?: string | null
   }
 
   export type TicketScanCreateOrConnectWithoutTicketInput = {
@@ -100734,6 +100895,9 @@ export namespace Prisma {
     success: boolean
     reason?: string | null
     scannedAt?: Date | string
+    clientLatencyMs?: number | null
+    serverMs?: number | null
+    idempotencyKey?: string | null
   }
 
   export type TicketScanUpdateWithoutZoneInput = {
@@ -100744,6 +100908,9 @@ export namespace Prisma {
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    clientLatencyMs?: NullableIntFieldUpdateOperationsInput | number | null
+    serverMs?: NullableIntFieldUpdateOperationsInput | number | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     ticket?: TicketUpdateOneRequiredWithoutScansNestedInput
   }
 
@@ -100756,6 +100923,9 @@ export namespace Prisma {
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    clientLatencyMs?: NullableIntFieldUpdateOperationsInput | number | null
+    serverMs?: NullableIntFieldUpdateOperationsInput | number | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type TicketScanUncheckedUpdateManyWithoutZoneInput = {
@@ -100767,6 +100937,9 @@ export namespace Prisma {
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    clientLatencyMs?: NullableIntFieldUpdateOperationsInput | number | null
+    serverMs?: NullableIntFieldUpdateOperationsInput | number | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type OfferCreateManyEventInput = {
@@ -101933,6 +102106,9 @@ export namespace Prisma {
     success: boolean
     reason?: string | null
     scannedAt?: Date | string
+    clientLatencyMs?: number | null
+    serverMs?: number | null
+    idempotencyKey?: string | null
   }
 
   export type FraudFlagUpdateWithoutTicketInput = {
@@ -102042,6 +102218,9 @@ export namespace Prisma {
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    clientLatencyMs?: NullableIntFieldUpdateOperationsInput | number | null
+    serverMs?: NullableIntFieldUpdateOperationsInput | number | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     zone?: AccessZoneUpdateOneWithoutScansNestedInput
   }
 
@@ -102054,6 +102233,9 @@ export namespace Prisma {
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    clientLatencyMs?: NullableIntFieldUpdateOperationsInput | number | null
+    serverMs?: NullableIntFieldUpdateOperationsInput | number | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type TicketScanUncheckedUpdateManyWithoutTicketInput = {
@@ -102065,6 +102247,9 @@ export namespace Prisma {
     success?: BoolFieldUpdateOperationsInput | boolean
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     scannedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    clientLatencyMs?: NullableIntFieldUpdateOperationsInput | number | null
+    serverMs?: NullableIntFieldUpdateOperationsInput | number | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type OrderItemCreateManyOrderInput = {

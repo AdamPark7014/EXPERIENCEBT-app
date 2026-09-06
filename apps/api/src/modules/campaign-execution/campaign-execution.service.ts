@@ -91,28 +91,46 @@ export class CampaignExecutionService {
     return event;
   }
 
-  private async findCampaignForTenant(campaignId: string): Promise<CampaignLookup> {
-    const events = await this.prisma.event.findMany({
-      where: this.tenantEventWhere(),
+  /** JSONB containment: Event.metadata.campaigns contains an object with this id. */
+  private campaignMetadataWhere(campaignId: string): Prisma.JsonNullableFilter<'Event'> {
+    return {
+      path: ['campaigns'],
+      array_contains: [{ id: campaignId }],
+    };
+  }
+
+  private async findCampaignById(
+    campaignId: string,
+    tenantWhere: Prisma.EventWhereInput = {},
+  ): Promise<CampaignLookup | null> {
+    const event = await this.prisma.event.findFirst({
+      where: {
+        ...tenantWhere,
+        metadata: this.campaignMetadataWhere(campaignId),
+      },
       select: { id: true, organizationId: true, metadata: true },
     });
+    if (!event) return null;
 
-    for (const event of events) {
-      const metadata = this.asMetadata(event.metadata);
-      const campaigns = this.readCampaigns(metadata);
-      const campaign = campaigns.find((item) => item.id === campaignId);
-      if (!campaign) continue;
-      this.tenant.assertOrganization(event.organizationId);
-      return {
-        eventId: event.id,
-        organizationId: event.organizationId,
-        campaign,
-        campaigns,
-        metadata,
-      };
-    }
+    const metadata = this.asMetadata(event.metadata);
+    const campaigns = this.readCampaigns(metadata);
+    const campaign = campaigns.find((item) => item.id === campaignId);
+    if (!campaign) return null;
 
-    throw new NotFoundException('Campaña no encontrada');
+    return {
+      eventId: event.id,
+      organizationId: event.organizationId,
+      campaign,
+      campaigns,
+      metadata,
+    };
+  }
+
+  private async findCampaignForTenant(campaignId: string): Promise<CampaignLookup> {
+    const found = await this.findCampaignById(campaignId, this.tenantEventWhere());
+    if (!found) throw new NotFoundException('Campaña no encontrada');
+    this.tenant.assertOrganization(found.organizationId);
+    return found;
   }
 
   private async persistCampaigns(
@@ -336,26 +354,21 @@ export class CampaignExecutionService {
   }
 
   async applyDiscount(campaignId: string, basePrice: number, quantity: number) {
-    // Public checkout preview: resolve by campaign id without staff JWT.
-    const events = await this.prisma.event.findMany({
-      select: { id: true, metadata: true },
-    });
-
-    for (const event of events) {
-      const campaign = this.readCampaigns(event.metadata).find((item) => item.id === campaignId);
-      if (campaign?.status === 'ACTIVE') {
-        const unit =
-          campaign.discountType === 'percentage'
-            ? basePrice * (campaign.discountValue / 100)
-            : campaign.discountValue;
-        return {
-          basePrice,
-          discountAmount: unit,
-          finalPrice: Math.max(0, basePrice - unit) * quantity,
-        };
-      }
+    // Public checkout preview: resolve by campaign id without staff JWT / org filter.
+    const found = await this.findCampaignById(campaignId);
+    if (!found || found.campaign.status !== 'ACTIVE') {
+      throw new BadRequestException('Campaña no encontrada o inactiva');
     }
-    throw new BadRequestException('Campaña no encontrada o inactiva');
+    const campaign = found.campaign;
+    const unit =
+      campaign.discountType === 'percentage'
+        ? basePrice * (campaign.discountValue / 100)
+        : campaign.discountValue;
+    return {
+      basePrice,
+      discountAmount: unit,
+      finalPrice: Math.max(0, basePrice - unit) * quantity,
+    };
   }
 
   async getCampaignAnalytics(campaignId: string) {
@@ -499,17 +512,31 @@ export class CampaignExecutionService {
       organizationId = user?.organizationId ?? undefined;
     }
 
-    const events = await this.prisma.event.findMany({
-      where: this.tenantEventWhere(organizationId),
-      select: { metadata: true },
-    });
+    const tenantWhere = this.tenantEventWhere(organizationId);
+    const orgId =
+      typeof tenantWhere.organizationId === 'string' ? tenantWhere.organizationId : undefined;
 
-    let points = 0;
-    for (const event of events) {
-      const ledger = this.asMetadata(event.metadata).loyaltyLedger?.[userId];
-      if (ledger?.points) points += ledger.points;
-    }
+    const rows = await this.prisma.$queryRaw<Array<{ points: bigint | number }>>(
+      orgId
+        ? Prisma.sql`
+            SELECT COALESCE(
+              SUM((metadata->'loyaltyLedger'->${userId}->>'points')::int),
+              0
+            ) AS points
+            FROM "Event"
+            WHERE "organizationId" = ${orgId}
+              AND metadata->'loyaltyLedger' ? ${userId}
+          `
+        : Prisma.sql`
+            SELECT COALESCE(
+              SUM((metadata->'loyaltyLedger'->${userId}->>'points')::int),
+              0
+            ) AS points
+            FROM "Event"
+            WHERE metadata->'loyaltyLedger' ? ${userId}
+          `,
+    );
 
-    return { userId, points };
+    return { userId, points: Number(rows[0]?.points ?? 0) };
   }
 }

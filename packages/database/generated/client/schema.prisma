@@ -310,18 +310,24 @@ model AccessZone {
 }
 
 model TicketScan {
-  id        String         @id @default(cuid())
-  ticketId  String
-  ticket    Ticket         @relation(fields: [ticketId], references: [id], onDelete: Cascade)
-  zoneId    String?
-  zone      AccessZone?    @relation(fields: [zoneId], references: [id], onDelete: SetNull)
-  scannedBy String
-  channel   SalesChannel
+  id              String         @id @default(cuid())
+  ticketId        String
+  ticket          Ticket         @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  zoneId          String?
+  zone            AccessZone?    @relation(fields: [zoneId], references: [id], onDelete: SetNull)
+  scannedBy       String
+  channel         SalesChannel
   /// ENTRY/EXIT attempted at the gate (null only on legacy rows before this column).
-  direction ScanDirection?
-  success   Boolean
-  reason    String?
-  scannedAt DateTime       @default(now())
+  direction       ScanDirection?
+  success         Boolean
+  reason          String?
+  scannedAt       DateTime       @default(now())
+  /// Client round-trip (submit→response), ms. Optional; often PATCHed after the scan.
+  clientLatencyMs Int?
+  /// Server processing time for this scan decision, ms.
+  serverMs        Int?
+  /// Set only on successful scans when the client sends a key (failed retries must not collide).
+  idempotencyKey  String?        @unique
 
   @@index([ticketId])
   @@index([scannedAt])
@@ -331,6 +337,7 @@ model TicketScan {
   @@index([ticketId, success, scannedAt])
   /// presence history: last successful direction per ticket
   @@index([ticketId, success, direction, scannedAt])
+  @@index([scannedAt, serverMs])
 }
 
 model PaymentIntent {
@@ -789,6 +796,10 @@ model Order {
   @@index([organizationId, channel, status, createdAt])
   /// taquilla session summary: cashier sales window
   @@index([cashierId, channel, createdAt])
+  /// will-call / buscar: completed orders by buyer name
+  @@index([organizationId, status, buyerName])
+  /// will-call / buscar: completed orders by buyer email
+  @@index([organizationId, status, buyerEmail])
   /// payment link
   @@index([paymentId])
   /// promo attribution
