@@ -38,6 +38,12 @@ export type Attraction = {
 export type EventConfig = {
   /** Identidad de marca del storefront (no confundir con slug de API). */
   brand: 'pumpkin' | 'terror';
+  /**
+   * Tarjeta Open Graph del evento (PNG 1200x630 bajo `public/og/`).
+   * PNG y no SVG a proposito: WhatsApp, Facebook y X descartan el SVG y el
+   * enlace se comparte sin imagen. Es el canal por el que mas se difunde.
+   */
+  ogImage: string;
   name: string;
   slug: string;
   edition: string;
@@ -61,6 +67,7 @@ export type EventConfig = {
 
 const PUMPKIN: EventConfig = {
   brand: 'pumpkin',
+  ogImage: '/og/pumpkin.png',
   name: 'Pumpkin Zone',
   /**
    * TODO(confirmar): slug del evento sembrado en la base. El CTA de boletos
@@ -167,6 +174,7 @@ const PUMPKIN: EventConfig = {
 /** Placeholder Casa del Terror — TODO confirmar operador. */
 const TERROR: EventConfig = {
   brand: 'terror',
+  ogImage: '/og/terror.png',
   name: 'Casa del Terror',
   slug: 'terror-2026',
   edition: 'Temporada 2026',

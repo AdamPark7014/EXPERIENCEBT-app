@@ -8,7 +8,7 @@ import {
   resolveEventConfig,
   type EventConfig,
 } from '@/lib/event-config';
-import { DEFAULT_OG_IMAGE, absoluteUrl } from '@/lib/seo';
+import { OG_IMAGE_SIZE, absoluteUrl } from '@/lib/seo';
 import styles from './page.module.scss';
 
 async function tenantEvent(): Promise<EventConfig> {
@@ -20,7 +20,7 @@ async function tenantEvent(): Promise<EventConfig> {
 
 export async function generateMetadata(): Promise<Metadata> {
   const event = await tenantEvent();
-  const ogImage = absoluteUrl(DEFAULT_OG_IMAGE);
+  const ogImage = absoluteUrl(event.ogImage);
   return {
     title: `${event.name} ${event.edition} · ${event.venue.city}`,
     description: `${event.tagline}. ${event.scheduleLabel} en ${event.venue.name}, ${event.venue.city}.`,
@@ -29,7 +29,16 @@ export async function generateMetadata(): Promise<Metadata> {
       description: event.tagline,
       type: 'website',
       locale: 'es_MX',
-      images: ogImage ? [{ url: ogImage }] : undefined,
+      images: ogImage
+        ? [
+            {
+              url: ogImage,
+              ...OG_IMAGE_SIZE,
+              alt: `${event.name} · ${event.edition}`,
+              type: 'image/png',
+            },
+          ]
+        : undefined,
     },
     twitter: {
       card: 'summary_large_image',

@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { CartBar } from '@/components/CartBar';
 import { SiteFooterHost } from '@/components/SiteFooterHost';
 import { resolveEventConfig } from '@/lib/event-config';
-import { DEFAULT_OG_IMAGE, SITE_URL, absoluteUrl, resolveSiteName } from '@/lib/seo';
+import { OG_IMAGE_SIZE, SITE_URL, absoluteUrl, resolveOgImage, resolveSiteName } from '@/lib/seo';
 import '@boletera/ui/src/styles/brands.scss';
 import './globals.css';
 
@@ -42,7 +42,8 @@ export async function generateMetadata(): Promise<Metadata> {
     event.brand === 'terror'
       ? 'Turnos guiados en Puebla. Boletos oficiales por horario.'
       : 'El festival de otoño y Halloween más grande de Puebla. Boletos oficiales.';
-  const ogImage = absoluteUrl(DEFAULT_OG_IMAGE);
+  const ogImage = absoluteUrl(resolveOgImage(tenantSlug));
+  const ogAlt = `${siteName} · Boletos oficiales`;
 
   return {
     metadataBase: new URL(SITE_URL),
@@ -59,7 +60,9 @@ export async function generateMetadata(): Promise<Metadata> {
       title: `${siteName} | Boletos oficiales`,
       description: ogDescription,
       url: SITE_URL,
-      images: ogImage ? [{ url: ogImage }] : undefined,
+      images: ogImage
+        ? [{ url: ogImage, ...OG_IMAGE_SIZE, alt: ogAlt, type: 'image/png' }]
+        : undefined,
     },
     twitter: {
       card: 'summary_large_image',

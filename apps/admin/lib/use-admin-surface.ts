@@ -2,7 +2,10 @@
 
 import { useMemo } from 'react';
 import type { HostSurface } from '@boletera/shared';
-import { useAdminSurface as useAdminSurfaceMode } from '@/lib/admin-surface';
+import {
+  useAdminSurface as useAdminSurfaceMode,
+  type AdminSurfaceMode,
+} from '@/lib/admin-surface';
 import {
   homeHrefForMode,
   toAdminNavSurface,
@@ -15,8 +18,8 @@ export type AdminSurfaceState = {
   tenantSlug: string | null;
   homeHref: string;
   ready: boolean;
-  /** platform-admin mode alias */
-  mode: 'platform' | 'manager';
+  /** Superficie resuelta por Host: plataforma, organizador o control de accesos. */
+  mode: AdminSurfaceMode;
 };
 
 /**

@@ -1,10 +1,6 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  typescript: {
-    // Pre-existing admin type debt; P0 deploy must ship IA/routing.
-    ignoreBuildErrors: true,
-  },
   transpilePackages: ['@boletera/ui', '@boletera/venue-3d', '@boletera/venue-engine'],
   experimental: {
     serverActions: {
@@ -14,6 +10,8 @@ const nextConfig: NextConfig = {
         'terror.experiencebt.com.mx',
         'taquilla.terror.experiencebt.com.mx',
         'manager.terror.experiencebt.com.mx',
+        'admin.terror.experiencebt.com.mx',
+        'acceso.terror.experiencebt.com.mx',
         'manager.demo.experiencebt.com.mx',
         'taquilla.demo.experiencebt.com.mx',
         'demo.experiencebt.com.mx',
@@ -26,6 +24,8 @@ const nextConfig: NextConfig = {
         'terror.experiencebt.com',
         'taquilla.terror.experiencebt.com',
         'manager.terror.experiencebt.com',
+        'admin.terror.experiencebt.com',
+        'acceso.terror.experiencebt.com',
         'manager.demo.experiencebt.com',
         'taquilla.demo.experiencebt.com',
         'demo.experiencebt.com',

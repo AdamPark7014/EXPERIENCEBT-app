@@ -23,10 +23,23 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_WEB_URL || 'http://localhost:30
 );
 
 /**
- * Default Open Graph / Twitter image. Verified under `public/pumpkin/night.svg`
- * (1200×675). Prefer event banner/image when the route has one.
+ * Medidas de la tarjeta social. Declararlas evita que el primer rastreo de
+ * Facebook/WhatsApp muestre el enlace sin imagen mientras mide el archivo.
  */
-export const DEFAULT_OG_IMAGE = '/pumpkin/night.svg';
+export const OG_IMAGE_SIZE = { width: 1200, height: 630 } as const;
+
+/**
+ * Tarjeta Open Graph del tenant. Antes era `/pumpkin/night.svg`: los
+ * rastreadores de WhatsApp, Facebook y X no aceptan SVG, asi que cada enlace
+ * compartido salia sin imagen. Preferir el banner del evento cuando la ruta
+ * tenga uno propio.
+ */
+export function resolveOgImage(tenantSlug?: string | null): string {
+  return resolveEventConfig(tenantSlug).ogImage;
+}
+
+/** @deprecated Usar `resolveOgImage(tenantSlug)`; esto es el default local. */
+export const DEFAULT_OG_IMAGE = resolveOgImage();
 
 /** Nombre del sitio según tenant / NEXT_PUBLIC_EVENT_SLUG (default Pumpkin). */
 export function resolveSiteName(tenantSlug?: string | null): string {

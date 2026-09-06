@@ -46,11 +46,23 @@ export const metadata: Metadata = {
     siteName: 'ExperienceBT',
     title: 'ExperienceBT',
     description: siteDescription,
+    // PNG 1200x630: los rastreadores sociales descartan SVG y el enlace
+    // se compartiria sin imagen.
+    images: [
+      {
+        url: '/og/experiencebt.png',
+        width: 1200,
+        height: 630,
+        alt: 'ExperienceBT · Boletería digital para eventos',
+        type: 'image/png',
+      },
+    ],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'ExperienceBT',
     description: siteDescription,
+    images: ['/og/experiencebt.png'],
   },
   robots: {
     index: true,

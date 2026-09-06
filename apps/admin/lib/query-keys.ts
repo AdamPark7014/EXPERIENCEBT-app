@@ -34,10 +34,6 @@ export const queryKeys = {
     egressOverview: () => scope('venues', 'egress-overview'),
     accessZones: (venueId: string) => scope('venues', venueId, 'access-zones'),
   },
-  access: {
-    all: scope('access'),
-    eventZones: (eventId: string) => scope('access', 'event-zones', eventId),
-  },
   analytics: {
     all: scope('analytics'),
     promoter: (organizationId: string, period: string) =>
