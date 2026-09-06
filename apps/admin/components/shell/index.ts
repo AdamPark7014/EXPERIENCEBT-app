@@ -3,6 +3,7 @@ export { ShellIcon, LogoMark } from './icons';
 export type { IconName } from './icons';
 export {
   NAV_GROUPS,
+  ACCESS_NAV_GROUPS,
   MANAGER_NAV_GROUPS,
   PLATFORM_NAV_GROUPS,
   flattenNavItems,

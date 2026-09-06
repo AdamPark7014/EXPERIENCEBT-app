@@ -5,7 +5,7 @@ import type { AdminSurfaceMode } from '@/lib/admin-surface';
 export type NavItemId = string;
 
 /** Surfaces that share the admin shell (ia-panels compat). */
-export type AdminNavSurface = 'platform_admin' | 'event_manager';
+export type AdminNavSurface = 'platform_admin' | 'event_manager' | 'event_access';
 
 /**
  * Who may see an access-related nav item.
@@ -233,6 +233,83 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
         blurb: 'Mercado Pago y pasarela.',
         keywords: ['mercado pago', 'pasarela', 'cobros'],
         match: 'prefix',
+      },
+    ],
+  },
+];
+
+/**
+ * Access-only host (`acceso.{evento}.`) — puerta, zonas, informes, dispositivos.
+ * Same event tenant as manager/admin; reduced chrome for ops de acceso.
+ */
+export const ACCESS_NAV_GROUPS: readonly NavGroupDef[] = [
+  {
+    id: 'access',
+    label: 'Control de accesos',
+    hubHref: '/access',
+    hubDescription:
+      'Escáner, zonas, aforo e informes. Host dedicado acceso.{evento}.',
+    surfaces: ['event_access'],
+    items: [
+      {
+        id: 'access-hub',
+        href: '/access',
+        label: 'Hub accesos',
+        icon: 'home',
+        blurb: 'Resumen de puerta y atajos.',
+        keywords: ['hub', 'acceso', 'inicio'],
+        match: 'exact',
+        audience: 'access_ops',
+      },
+      {
+        id: 'scanner',
+        href: '/scanner',
+        label: 'Escáner',
+        icon: 'scanner',
+        blurb: 'Check-in en puerta y lectura QR.',
+        keywords: ['acceso', 'puerta', 'qr', 'check-in', 'escáner'],
+        match: 'prefix',
+        audience: 'access_ops',
+      },
+      {
+        id: 'scanner-mobile',
+        href: '/scanner/mobile',
+        label: 'Escáner móvil',
+        icon: 'scanner',
+        blurb: 'PDA / teléfono en puerta.',
+        keywords: ['pda', 'móvil', 'celular'],
+        match: 'prefix',
+        audience: 'access_ops',
+      },
+      {
+        id: 'access-zones',
+        href: '/access-zones',
+        label: 'Zonas',
+        icon: 'mapPin',
+        blurb: 'Áreas, gates y aforo del venue.',
+        keywords: ['acceso', 'zona', 'puerta', 'gate', 'aforo', 'venue'],
+        match: 'prefix',
+        audience: 'access_ops',
+      },
+      {
+        id: 'access-reports',
+        href: '/access/reports',
+        label: 'Informes de acceso',
+        icon: 'reports',
+        blurb: 'KPIs y descarga CSV. Sin control de puertas.',
+        keywords: ['informe', 'reporte', 'csv', 'entradas', 'salidas', 'acceso'],
+        match: 'prefix',
+        audience: 'access_reports',
+      },
+      {
+        id: 'dispositivos',
+        href: '/dispositivos',
+        label: 'Dispositivos',
+        icon: 'channels',
+        blurb: 'Terminales y latencia de escaneo.',
+        keywords: ['terminal', 'pda', 'latencia', 'dispositivo'],
+        match: 'prefix',
+        audience: 'access_ops',
       },
     ],
   },
@@ -480,7 +557,12 @@ export function getNavGroups(
   mode: AdminSurfaceMode,
   role?: string | null,
 ): readonly NavGroupDef[] {
-  const groups = mode === 'platform' ? PLATFORM_NAV_GROUPS : MANAGER_NAV_GROUPS;
+  const groups =
+    mode === 'platform'
+      ? PLATFORM_NAV_GROUPS
+      : mode === 'access'
+        ? ACCESS_NAV_GROUPS
+        : MANAGER_NAV_GROUPS;
   if (role === undefined) return groups;
   return groups
     .map((group) => adaptGroupForRole(group, role))
@@ -496,14 +578,17 @@ export function flattenNavItems(
 
 export function toAdminNavSurface(surface: HostSurface | string | null | undefined): AdminNavSurface {
   if (surface === 'platform_admin') return 'platform_admin';
+  if (surface === 'event_access') return 'event_access';
   return 'event_manager';
 }
 
 export function homeHrefForSurface(surface: AdminNavSurface): string {
-  return surface === 'platform_admin' ? '/dashboard' : '/dashboard';
+  if (surface === 'event_access') return '/access';
+  return '/dashboard';
 }
 
 export function homeHrefForMode(mode: AdminSurfaceMode): string {
+  if (mode === 'access') return '/access';
   return '/dashboard';
 }
 
@@ -512,7 +597,12 @@ export function navGroupsForSurface(
   surface: AdminNavSurface,
   role?: string | null,
 ): NavGroupDef[] {
-  const mode: AdminSurfaceMode = surface === 'platform_admin' ? 'platform' : 'manager';
+  const mode: AdminSurfaceMode =
+    surface === 'platform_admin'
+      ? 'platform'
+      : surface === 'event_access'
+        ? 'access'
+        : 'manager';
   return [...getNavGroups(mode, role)];
 }
 

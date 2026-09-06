@@ -106,9 +106,11 @@ export function middleware(req: NextRequest) {
   const embedRequested =
     req.nextUrl.searchParams.get('embed') === '1' || isEmbedRoute;
   const role = roleFromCookie(req);
-  // manager.terror + manager.demo (event_manager): PROMOTER off ops paths.
+  // manager / admin.{slug} / acceso.{slug}: PROMOTER off ops paths.
   if (
-    parsed.surface === 'event_manager' &&
+    (parsed.surface === 'event_manager' ||
+      parsed.surface === 'event_admin' ||
+      parsed.surface === 'event_access') &&
     role?.toUpperCase() === 'PROMOTER' &&
     isAccessOpsPath(pathname)
   ) {
@@ -130,10 +132,43 @@ export function middleware(req: NextRequest) {
     return finish(NextResponse.next({ request: { headers: requestHeaders } }));
   }
 
+  // Access-only host: land on hub /access when hitting root.
+  if (
+    parsed.surface === 'event_access' &&
+    (pathname === '/' || pathname === '')
+  ) {
+    const url = req.nextUrl.clone();
+    url.pathname = '/access';
+    return finish(NextResponse.redirect(url, 302));
+  }
+
+  // Access-only host: keep users inside access chrome (except login/static).
+  if (parsed.surface === 'event_access') {
+    const allowed =
+      pathname === '/login' ||
+      pathname.startsWith('/login/') ||
+      pathname === '/embed' ||
+      pathname.startsWith('/embed/') ||
+      isAccessOpsPath(pathname) ||
+      pathname === '/access/reports' ||
+      pathname.startsWith('/access/reports/') ||
+      pathname === '/dispositivos' ||
+      pathname.startsWith('/dispositivos/') ||
+      pathname.startsWith('/_next/') ||
+      pathname === '/favicon.ico';
+    if (!allowed) {
+      const url = req.nextUrl.clone();
+      url.pathname = '/access';
+      return finish(NextResponse.redirect(url, 302));
+    }
+  }
+
   // Belt-and-suspenders: parser maps admin-preview → platform_admin; also allow by hostname prefix.
   if (
     parsed.hostname.toLowerCase().startsWith('admin-preview.') ||
     parsed.surface === 'event_manager' ||
+    parsed.surface === 'event_admin' ||
+    parsed.surface === 'event_access' ||
     parsed.surface === 'platform_admin' ||
     parsed.surface === 'legacy_pumpkin' ||
     parsed.surface === 'legacy_demo' ||

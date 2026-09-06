@@ -39,13 +39,15 @@ export function buildClientOpsKit(input: ClientOpsKitInput): ClientOpsKit {
 
   const corsNote =
     `Añadir a CORS_ORIGIN del API (sin quitar terror): ` +
-    `https://${hosts.storefront},https://${hosts.boxoffice},https://${hosts.manager}`;
+    `https://${hosts.storefront},https://${hosts.boxoffice},https://${hosts.manager},https://${hosts.admin},https://${hosts.access}`;
 
   const dnsChecklist = [
     `Crear A record: ${hosts.storefront} → ${ip} (Hetzner Traefik)`,
     `Crear A record: ${hosts.boxoffice} → ${ip}`,
     `Crear A record: ${hosts.manager} → ${ip}`,
-    'NO tocar apex (@), www, admin, demo ni panel (siguen en DigitalOcean hasta cutover).',
+    `Crear A record: ${hosts.admin} → ${ip}`,
+    `Crear A record: ${hosts.access} → ${ip}`,
+    'NO tocar demo ni panel (FICTI en DigitalOcean).',
     'NO reiniciar Traefik de producción ni tocar ACME de nexara/acrobat.',
     `Tras DNS propagado: pegar labels Traefik (snippet abajo) en el compose del stack EBT y recrear solo los servicios EBT afectados.`,
     `Certs: primer up con certresolver=${resolver}; tras smoke OK cambiar a letsencrypt (prod) solo en hosts de este cliente.`,
@@ -54,12 +56,12 @@ export function buildClientOpsKit(input: ClientOpsKitInput): ClientOpsKit {
   ];
 
   const nextSteps = [
-    `1. DNS A → ${ip} para ${hosts.storefront}, ${hosts.boxoffice}, ${hosts.manager}`,
+    `1. DNS A → ${ip} para storefront, taquilla, manager, admin, acceso`,
     '2. Pegar labels Traefik (staging) y recrear solo servicios EBT — NO reiniciar Traefik global',
     `3. ${corsNote}`,
-    '4. Smoke HTTPS en los tres hosts; luego certresolver=letsencrypt solo en este cliente',
+    '4. Smoke HTTPS en los cinco hosts; luego certresolver=letsencrypt solo en este cliente',
     '5. Entregar temp passwords / reset URLs al organizador (una sola vez)',
-    '6. NO cutover de apex / admin / demo / panel',
+    '6. NO cutover de demo / panel (FICTI)',
   ];
 
   const traefikLabelsSnippet = [
@@ -67,8 +69,8 @@ export function buildClientOpsKit(input: ClientOpsKitInput): ClientOpsKit {
     `# Pegar / fusionar en deploy compose. NO auto-aplicar.`,
     `# certresolver inicial: ${resolver}`,
     '',
-    `# --- API PathPrefix on all three hosts ---`,
-    `- "traefik.http.routers.ebt-api-${safeSlug}.rule=Host(\`${hosts.storefront}\`) && PathPrefix(\`/api\`) || Host(\`${hosts.boxoffice}\`) && PathPrefix(\`/api\`) || Host(\`${hosts.manager}\`) && PathPrefix(\`/api\`)"`,
+    `# --- API PathPrefix on event hosts ---`,
+    `- "traefik.http.routers.ebt-api-${safeSlug}.rule=Host(\`${hosts.storefront}\`) && PathPrefix(\`/api\`) || Host(\`${hosts.boxoffice}\`) && PathPrefix(\`/api\`) || Host(\`${hosts.manager}\`) && PathPrefix(\`/api\`) || Host(\`${hosts.admin}\`) && PathPrefix(\`/api\`) || Host(\`${hosts.access}\`) && PathPrefix(\`/api\`)"`,
     `- "traefik.http.routers.ebt-api-${safeSlug}.priority=100"`,
     `- "traefik.http.routers.ebt-api-${safeSlug}.entrypoints=websecure"`,
     `- "traefik.http.routers.ebt-api-${safeSlug}.tls.certresolver=${resolver}"`,
@@ -88,6 +90,18 @@ export function buildClientOpsKit(input: ClientOpsKitInput): ClientOpsKit {
     `- "traefik.http.routers.ebt-manager-${safeSlug}.entrypoints=websecure"`,
     `- "traefik.http.routers.ebt-manager-${safeSlug}.tls.certresolver=${resolver}"`,
     '',
+    `# --- Admin (organizer full) ---`,
+    `- "traefik.http.routers.ebt-admin-${safeSlug}.rule=Host(\`${hosts.admin}\`)"`,
+    `- "traefik.http.routers.ebt-admin-${safeSlug}.entrypoints=websecure"`,
+    `- "traefik.http.routers.ebt-admin-${safeSlug}.tls.certresolver=${resolver}"`,
+    `- "traefik.http.routers.ebt-admin-${safeSlug}.service=ebt-manager"`,
+    '',
+    `# --- Acceso (access-only) ---`,
+    `- "traefik.http.routers.ebt-acceso-${safeSlug}.rule=Host(\`${hosts.access}\`)"`,
+    `- "traefik.http.routers.ebt-acceso-${safeSlug}.entrypoints=websecure"`,
+    `- "traefik.http.routers.ebt-acceso-${safeSlug}.tls.certresolver=${resolver}"`,
+    `- "traefik.http.routers.ebt-acceso-${safeSlug}.service=ebt-manager"`,
+    '',
     `# CORS / URLs (añadir a env del API, no reemplazar terror):`,
     `# ${corsNote}`,
   ].join('\n');
@@ -99,6 +113,8 @@ export function buildClientOpsKit(input: ClientOpsKitInput): ClientOpsKit {
     `- Storefront: \`${hosts.storefront}\``,
     `- Taquilla: \`${hosts.boxoffice}\``,
     `- Manager: \`${hosts.manager}\``,
+    `- Admin: \`${hosts.admin}\``,
+    `- Acceso: \`${hosts.access}\``,
     '',
     '## Next steps',
     ...nextSteps.map((line) => `- ${line}`),

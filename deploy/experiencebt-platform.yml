@@ -1,35 +1,23 @@
 name: experiencebt
 
 # Stack destino en Hetzner (Traefik red `proxy`, HTTP-01).
-# NO enrutar apex ni admin.experiencebt.com.mx hasta el cutover final (fase 9):
-# esos A records siguen en DigitalOcean (Flask + panel demo).
-# Tampoco apuntar demo. / panel. desde este compose.
+# Fase 9 (Adam): apex + admin. → Hetzner boletera/plataforma.
+# demo. / panel. siguen en DigitalOcean (FICTI) — NO enrutarlos aquí.
 #
-# DNS vivo hoy: experiencebt.com.mx (experiencebt.com no resuelve / NXDOMAIN).
+# DNS vivo: experiencebt.com.mx (Hetzner 5.78.215.109 salvo demo/panel → DO).
 #
-# Primer `up` OBLIGATORIO con Let's Encrypt STAGING (rate-limit prod).
-# PREFERRED: resolver aparte `letsencrypt` en traefik-main (additive)
-# + estas labels. NO poner caServer staging sobre el resolver `letsencrypt`
-# (afectaría renovaciones nexara/acrobat/…). Ver docs/TRAEFIK-STAGING-EBT.md.
-# Tras smoke OK: cambiar certresolver → letsencrypt (prod) solo en EBT.
+# Hosts Nest en este compose:
+#   terror.experiencebt.com.mx              → storefront
+#   taquilla.terror.experiencebt.com.mx     → POS
+#   manager.terror.experiencebt.com.mx      → organizador (cliente)
+#   admin.terror.experiencebt.com.mx        → organizer full (boletera ops evento)
+#   acceso.terror.experiencebt.com.mx       → control de accesos only
+#   experiencebt.com.mx / www               → corporate landing (boletera)
+#   admin.experiencebt.com.mx               → platform SUPER_ADMIN (todos los eventos)
+#   PathPrefix /api en hosts de API         → API
 #
-# Fase terror (DNS ya en 5.78.215.109):
-#   terror.experiencebt.com.mx            → storefront
-#   taquilla.terror.experiencebt.com.mx   → POS
-#   manager.terror.experiencebt.com.mx    → organizador
-#   PathPrefix /api en esos hosts         → API
-#
-# FICTI / demo organizer (parity multi-evento; Flask panel./demo. siguen en DO):
-#   manager.demo.experiencebt.com.mx      → mismo contenedor manager + /api
-#   Requiere A → 5.78.215.109 (nuevo host; NO cutover de panel./demo.)
-#
-# Preview (fase 8; NO cutover; crear A records antes de --profile preview):
-#   corporate.experiencebt.com.mx         → landing (apex sigue en DO hasta fase 9)
-#   NO admin.experiencebt.com.mx aquí
-#
-# Imágenes: se construyen desde PUMPKIN-app hasta completar la fusión
-# en este repo. Renombrar pumpkin-* → experiencebt-* en el mismo PR
-# que copie apps/{api,web,admin,taquilla,worker}.
+# Primer `up` OBLIGATORIO con Let's Encrypt STAGING (rate-limit prod) en hosts nuevos.
+# Ver docs/TRAEFIK-STAGING-EBT.md.
 
 networks:
   proxy:
@@ -44,7 +32,7 @@ volumes:
 x-api-hosts: &api-hosts
   - "traefik.enable=true"
   - "traefik.docker.network=proxy"
-  - "traefik.http.routers.ebt-api.rule=Host(`terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`taquilla.terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`manager.terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`manager.demo.experiencebt.com.mx`) && PathPrefix(`/api`)"
+  - "traefik.http.routers.ebt-api.rule=Host(`terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`taquilla.terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`manager.terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`admin.terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`acceso.terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`admin.experiencebt.com.mx`) && PathPrefix(`/api`)"
   - "traefik.http.routers.ebt-api.priority=100"
   - "traefik.http.routers.ebt-api.entrypoints=websecure"
   - "traefik.http.routers.ebt-api.tls=true"
@@ -100,10 +88,10 @@ services:
       # Multi-evento: NO fijar DEMO_TENANT_SLUG. Resolver por Host.
       DEMO_TENANT_SLUG: ${DEMO_TENANT_SLUG:-}
       PAYMENTS_GATEWAY: mercadopago
-      CORS_ORIGIN: https://terror.experiencebt.com.mx,https://taquilla.terror.experiencebt.com.mx,https://manager.terror.experiencebt.com.mx,https://panel.experiencebt.com.mx,https://manager.demo.experiencebt.com.mx,https://corporate.experiencebt.com.mx
+      CORS_ORIGIN: https://terror.experiencebt.com.mx,https://taquilla.terror.experiencebt.com.mx,https://manager.terror.experiencebt.com.mx,https://admin.terror.experiencebt.com.mx,https://acceso.terror.experiencebt.com.mx,https://admin.experiencebt.com.mx,https://experiencebt.com.mx,https://www.experiencebt.com.mx,https://panel.experiencebt.com.mx,https://manager.demo.experiencebt.com.mx,https://corporate.experiencebt.com.mx
       TRUST_PROXY_HOPS: "1"
       WEB_URL: https://terror.experiencebt.com.mx
-      ADMIN_URL: https://manager.terror.experiencebt.com.mx
+      ADMIN_URL: https://admin.terror.experiencebt.com.mx
       # Host-only cookies. No Domain=.experiencebt.com.mx (XSS en taquilla ≠ sesión admin).
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
       WEB_PUBLIC_URL: https://terror.experiencebt.com.mx
@@ -159,20 +147,26 @@ services:
       - "traefik.http.routers.ebt-manager.entrypoints=websecure"
       - "traefik.http.routers.ebt-manager.tls.certresolver=letsencrypt"
       - "traefik.http.services.ebt-manager.loadbalancer.server.port=3001"
-      # FICTI / demo organizer — same image; Host selects brand via parseExperienceHost.
-      # Enable only after A manager.demo.experiencebt.com.mx → 5.78.215.109 (HTTP-01).
-      # Does NOT touch panel./demo. on DigitalOcean (Flask gafetes/registros).
-      - "traefik.http.routers.ebt-manager-demo.rule=Host(`manager.demo.experiencebt.com.mx`)"
-      - "traefik.http.routers.ebt-manager-demo.entrypoints=websecure"
-      - "traefik.http.routers.ebt-manager-demo.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.ebt-manager-demo.service=ebt-manager"
-      # Do NOT add Host(`admin.experiencebt.com.mx`); that A record stays on DO.
-      # Platform preview Host — enable ONLY after A record admin-preview… → Hetzner
-      # exists (otherwise HTTP-01 ACME fails). Same service as manager; Host selects IA.
-      # - "traefik.http.routers.ebt-admin-preview.rule=Host(`admin-preview.experiencebt.com.mx`)"
-      # - "traefik.http.routers.ebt-admin-preview.entrypoints=websecure"
-      # - "traefik.http.routers.ebt-admin-preview.tls.certresolver=letsencrypt"
-      # - "traefik.http.routers.ebt-admin-preview.service=ebt-manager"
+      # Organizer full (boletera ops on this event) — same image; Host → event_admin.
+      - "traefik.http.routers.ebt-admin-terror.rule=Host(`admin.terror.experiencebt.com.mx`)"
+      - "traefik.http.routers.ebt-admin-terror.entrypoints=websecure"
+      - "traefik.http.routers.ebt-admin-terror.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.ebt-admin-terror.service=ebt-manager"
+      # Access-only chrome — Host → event_access.
+      - "traefik.http.routers.ebt-acceso-terror.rule=Host(`acceso.terror.experiencebt.com.mx`)"
+      - "traefik.http.routers.ebt-acceso-terror.entrypoints=websecure"
+      - "traefik.http.routers.ebt-acceso-terror.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.ebt-acceso-terror.service=ebt-manager"
+      # Platform SUPER_ADMIN (all events) — Host → platform_admin. Requires A admin. → Hetzner.
+      - "traefik.http.routers.ebt-admin-platform.rule=Host(`admin.experiencebt.com.mx`)"
+      - "traefik.http.routers.ebt-admin-platform.entrypoints=websecure"
+      - "traefik.http.routers.ebt-admin-platform.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.ebt-admin-platform.service=ebt-manager"
+      # Optional manager.demo — disabled: NXDOMAIN burns ACME. Enable only after A → Hetzner.
+      # - "traefik.http.routers.ebt-manager-demo.rule=Host(`manager.demo.experiencebt.com.mx`)"
+      # - "traefik.http.routers.ebt-manager-demo.entrypoints=websecure"
+      # - "traefik.http.routers.ebt-manager-demo.tls.certresolver=letsencrypt"
+      # - "traefik.http.routers.ebt-manager-demo.service=ebt-manager"
 
   taquilla:
     image: ${EBT_TAQUILLA_IMAGE:-pumpkin-taquilla:latest}
@@ -191,16 +185,11 @@ services:
       - "traefik.http.routers.ebt-taquilla.tls.certresolver=letsencrypt"
       - "traefik.http.services.ebt-taquilla.loadbalancer.server.port=3002"
 
-  # SAFE PREVIEW ONLY. Host: corporate.experiencebt.com.mx
-  # NEVER point apex / www / admin. / demo. / panel. here (phase 9 cutover).
-  # Needs A record corporate.experiencebt.com.mx → Hetzner before --profile preview.
-  # Start with: docker compose -f experiencebt-platform.yml --profile preview up -d
-  # No PathPrefix /api — static marketing, no API.
+  # Corporate boletera landing — apex + www (fase 9) + optional corporate. preview host.
   corporate:
     image: ${EBT_CORPORATE_IMAGE:-experiencebt-corporate:latest}
     container_name: ebt-corporate
     restart: unless-stopped
-    profiles: [preview]
     environment:
       NODE_ENV: production
       PORT: 3010
@@ -208,7 +197,9 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=proxy"
-      - "traefik.http.routers.ebt-corporate.rule=Host(`corporate.experiencebt.com.mx`)"
+      # Apex + www only. Do NOT include corporate. in the same cert SAN until that A exists
+      # (LE fails the whole router if any Host is NXDOMAIN).
+      - "traefik.http.routers.ebt-corporate.rule=Host(`experiencebt.com.mx`) || Host(`www.experiencebt.com.mx`)"
       - "traefik.http.routers.ebt-corporate.entrypoints=websecure"
       - "traefik.http.routers.ebt-corporate.tls.certresolver=letsencrypt"
       - "traefik.http.services.ebt-corporate.loadbalancer.server.port=3010"

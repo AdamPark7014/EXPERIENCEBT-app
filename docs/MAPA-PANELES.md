@@ -6,46 +6,49 @@
 |-------|--------|-----|
 | **FICTI panel** | DO `panel.experiencebt.com.mx` | Flask login/registros/Excel + Accesos React; APIs Accesos = **TS/Hono** |
 | **FICTI registro** | DO `demo.experiencebt.com.mx` | Formulario público + escáner `/escanear` → API TS |
-| **Terror / boletera** | Hetzner `manager.terror` / `taquilla.terror` / `terror.` | Nest ExperienceBT — **solo** Casa del Terror |
+| **Terror / boletera** | Hetzner `5.78.215.109` | Nest ExperienceBT — Casa del Terror + plataforma |
+| **Apex / platform** | Hetzner (fase 9) | Landing boletera + admin multi-evento |
 
-**No** proxyar Nest bajo `panel.`. **No** meter FICTI en Hetzner. **No** `manager.demo` para FICTI.
-
-Si ves “PANEL DE CONTROL / Resumen del evento” con badge “Interno admin” en `panel.`, estás en el **Flask FICTI** (sesión interna vs promotor). No es el admin Nest multi-cliente ni terror.
+**No** proxyar Nest bajo `panel.`. **No** meter FICTI Accesos en Hetzner. `demo.` / `panel.` permanecen en DO.
 
 ## Dónde abrir cada cosa (hoy)
 
 | Qué | URL | Notas |
 |-----|-----|--------|
-| Ops terror | https://manager.terror.experiencebt.com.mx | Nest admin · Casa del Terror |
-| Taquilla terror | https://taquilla.terror.experiencebt.com.mx | Nest POS |
+| Landing boletera | https://experiencebt.com.mx | Corporate Nest (`ebt-corporate`) |
+| **Admin plataforma** (todos los eventos) | https://admin.experiencebt.com.mx | Nest `platform_admin` · SUPER_ADMIN |
 | Storefront terror | https://terror.experiencebt.com.mx | Nest web |
-| **Panel FICTI** | https://panel.experiencebt.com.mx | Flask registros + React Accesos; `/api/accesos/*` = TS |
-| **Registro FICTI** | https://demo.experiencebt.com.mx | Flask formulario + `/escanear`; PDA APIs = TS |
-| Admin plataforma SUPER_ADMIN | **Sin URL pública** | Código listo; cutover `admin.` solo si Adam lo nombra |
-| `admin.experiencebt.com.mx` | Flask DO formulario | **No** es plataforma |
-| `manager.demo…` | NXDOMAIN | No usar para FICTI |
+| Taquilla terror | https://taquilla.terror.experiencebt.com.mx | Nest POS |
+| Manager organizador | https://manager.terror.experiencebt.com.mx | Nest organizer (cliente) |
+| **Admin terror** (boletera ops evento) | https://admin.terror.experiencebt.com.mx | Nest `event_admin` · mismo container manager |
+| **Acceso terror** | https://acceso.terror.experiencebt.com.mx | Nest `event_access` · escáner/zonas/informes (**crear A** si NXDOMAIN) |
+| **Panel FICTI** | https://panel.experiencebt.com.mx | DO · Flask + React Accesos |
+| **Registro FICTI** | https://demo.experiencebt.com.mx | DO · formulario + `/escanear` |
 
 ## Feature → dónde vive
 
 | Feature | Terror (Hetzner Nest) | FICTI (DO) |
 |---------|----------------------|------------|
-| Escáner / reingreso | `manager.terror…/scanner` | `panel…/accesos/escanear` + `demo…/escanear` |
-| Zonas / aforo | `manager.terror…/access-zones` | `panel…/accesos/zonas` |
-| Informes acceso | `manager.terror…/access/reports` | `panel…/accesos/reportes` |
-| Buscar + gafete 5×8 | registro-web / taquilla | `panel…/accesos/buscar` |
+| Escáner / reingreso | `acceso.terror…` o `manager.terror…/scanner` | `panel…/accesos/escanear` + `demo…/escanear` |
+| Zonas / aforo | `acceso.terror…/access-zones` | `panel…/accesos/zonas` |
+| Informes acceso | `…/access/reports` | `panel…/accesos/reportes` |
+| Órdenes / eventos / staff | `manager.terror` / `admin.terror` | — |
+| Todos los clientes | `admin.experiencebt.com.mx` | — |
 | KPIs registros + Excel | — | `panel.` nativo |
 | Formulario gafetes | — | `demo.` |
 
-## Qué no hacer sin que Adam lo diga por nombre
+## DNS canónico
 
-- Cutover DNS de `admin.`, apex, `demo.`, `panel.` → Hetzner
-- Embebido Nest / proxy nginx panel → `manager.terror`
-- Apagar Flask DO mientras FICTI opera registros ahí
+| Host | IP |
+|------|-----|
+| apex, `www`, `admin`, `terror`, `manager.terror`, `taquilla.terror`, `admin.terror` | `5.78.215.109` |
+| `acceso.terror` | `5.78.215.109` (crear A si falta) |
+| `demo.`, `panel.` | `147.182.128.128` (DO — no mover) |
 
-## Camino mínimo
+## Qué no hacer
 
-1. **Terror:** `manager.terror…` + `taquilla.terror…`
-2. **FICTI:** `panel.` (ops) + `demo.` (registro / escáner)
-3. Plataforma SUPER_ADMIN: solo si Adam nombra cutover
+- Mover `demo.` / `panel.` a Hetzner mientras FICTI opera ahí
+- Embebido Nest / proxy panel → `manager.terror` para FICTI
+- Apagar Flask DO de registros FICTI sin plan de migración
 
-Ver también: [`CHECKLIST-VENTA-TERROR.md`](./CHECKLIST-VENTA-TERROR.md), [`deploy/README.md`](../deploy/README.md).
+Ver también: [`CHECKLIST-VENTA-TERROR.md`](./CHECKLIST-VENTA-TERROR.md), [`deploy/README.md`](../deploy/README.md), [`PLATAFORMA.md`](./PLATAFORMA.md).

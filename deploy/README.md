@@ -1,52 +1,47 @@
 # Deploy — ExperienceBT platform (Hetzner / Traefik)
 
 Compose: [`experiencebt-platform.yml`](./experiencebt-platform.yml).  
-Live terror hosts use **`.com.mx`**. Do not change GoDaddy.  
-Do **not** point apex, `admin.`, `demo.`, or `panel.` at Hetzner until phase 9.
+Live zone: **`.com.mx`**. Hetzner `5.78.215.109`.  
+**demo. / panel.** stay on DigitalOcean (`147.182.128.128`) — FICTI.
 
-Day-to-day rebuild / push / recreate (dry-run friendly):  
+Day-to-day rebuild / push / recreate:  
 [`docs/DEPLOY-ITERATE.md`](../docs/DEPLOY-ITERATE.md).
 
-## Hosts (live / fase terror)
+## Hosts (fase 9 — boletera + terror)
 
 | Host | Service | Notes |
 |------|---------|--------|
-| `terror.experiencebt.com.mx` | `web` + `/api` | Live terror storefront |
+| `experiencebt.com.mx` / `www` | `corporate` | Landing boletera |
+| `admin.experiencebt.com.mx` | `manager` + `/api` | Platform SUPER_ADMIN (todos los eventos) |
+| `terror.experiencebt.com.mx` | `web` + `/api` | Storefront Casa del Terror |
 | `taquilla.terror.experiencebt.com.mx` | `taquilla` + `/api` | POS |
-| `manager.terror.experiencebt.com.mx` | `manager` (pumpkin-admin) + `/api` | Organizer Casa del Terror |
-| `manager.demo.experiencebt.com.mx` | same `manager` + `/api` (Traefik label) | **NXDOMAIN** — no usar para FICTI |
-| `admin-preview.experiencebt.com.mx` | same `manager` + `/api` (labels commented) | Platform preview — **NXDOMAIN**; enable A→Hetzner + uncomment Traefik first |
-| `admin.experiencebt.com.mx` | DigitalOcean `147.182.128.128` Flask | **Not** platform admin — serves “Formulario de registro”; cert SAN = apex/`www` only |
-| `panel.experiencebt.com.mx` | DigitalOcean Flask | FICTI ops panel (registros/Excel/Accesos nativo) — **no** Nest proxy |
-| `demo.experiencebt.com.mx` | DigitalOcean Flask | FICTI registro público + `/escanear` |
-| `corporate.experiencebt.com.mx` | `corporate` (profile `preview`) | Landing preview only. **Apex / www / admin. / demo. / panel. stay off Hetzner until phase 9.** No `/api`. |
+| `manager.terror.experiencebt.com.mx` | `manager` + `/api` | Organizer (cliente) |
+| `admin.terror.experiencebt.com.mx` | same `manager` + `/api` | Organizer full / boletera ops del evento |
+| `acceso.terror.experiencebt.com.mx` | same `manager` + `/api` | Access-only chrome — **A → Hetzner required** |
+| `panel.experiencebt.com.mx` | DigitalOcean | FICTI ops — **do not route here** |
+| `demo.experiencebt.com.mx` | DigitalOcean | FICTI registro — **do not route here** |
+| `manager.demo…` | optional Traefik label | Not for FICTI panel/demo |
 
 ## Let's Encrypt
 
-Prod certs already on terror hosts (YR1/YR2). Do **not** restart `traefik-main` / touch nexara ACME from iterate scripts.
+Prod certs on existing terror hosts. New hosts (`admin.`, apex, `admin.terror`, `acceso.terror`) get HTTP-01 via Traefik labels — ensure DNS A exists **before** recreate or ACME fails for that host only.
 
-Staging notes (historical): [`docs/TRAEFIK-STAGING-EBT.md`](../docs/TRAEFIK-STAGING-EBT.md).
+## Out of scope
 
-## Out of scope here
-
-- Apex / `admin.experiencebt.com.mx` cutover (phase 9)
-- `demo.` / `panel.`
-- Traefik recreate
+- Moving `demo.` / `panel.` off DO
+- Restarting global Traefik / nexara ACME
 
 ## Scripts
-
-First bring-up: [`docs/DEPLOY-HETZNER-TERROR.md`](../docs/DEPLOY-HETZNER-TERROR.md).  
-Iterate: [`docs/DEPLOY-ITERATE.md`](../docs/DEPLOY-ITERATE.md).
 
 ```powershell
 pwsh -File deploy/scripts/push-to-hetzner.ps1
 pwsh -File deploy/scripts/rebuild-and-push.ps1 -Preset frontends
-pwsh -File deploy/scripts/push-images-to-hetzner.ps1 -Preset frontends -DryRun
 ```
 
 ```bash
-bash /opt/experiencebt/scripts/remote-up.sh --dry-run
-bash /opt/experiencebt/scripts/remote-recreate.sh --dry-run manager taquilla web
+# On VPS after image build:
+cd /opt/experiencebt && bash scripts/remote-recreate.sh api manager
+docker compose -f experiencebt-platform.yml up -d --force-recreate --no-deps corporate
 ```
 
 Env template: [`.env.example`](./.env.example) — no real MP secrets.

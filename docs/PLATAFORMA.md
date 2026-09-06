@@ -12,9 +12,9 @@ Fecha de este documento: 2026-09-03.
 
 | Tema | Decisión |
 |------|----------|
-| Cutover DNS apex + `admin.` | **Al final.** Hoy `@` / `www` / `admin` / `demo` / `panel` = DigitalOcean `147.182.128.128`. Terror ya está en Hetzner `5.78.215.109`. |
+| Cutover DNS apex + `admin.` | **Hecho 2026-09-06** (Adam). `@` / `www` / `admin` / terror hosts → Hetzner `5.78.215.109`. `demo` / `panel` **siguen en DO**. |
 | Entrada casa del terror | **Turno con cupo** (slot). v1 = un `Event` PUMPKIN por ventana dentro de un `EventSeries`. |
-| Roles | `admin.` = TI ExperienceBT (todos los clientes). `manager.{evento}.` = organizador de ese evento. |
+| Roles | `admin.` = TI ExperienceBT (todos los clientes). `manager.{evento}.` = organizador. `admin.{evento}.` = ops boletera del evento. `acceso.{evento}.` = control de accesos. |
 | Demo FICTI | Entra al admin como **cliente**, con org + evento + registros. `demo.` y `panel.` **siguen vivos** en DO hasta que el admin los sirva. |
 | Formulario Elisa | Se retira. No se toca la carpeta `EVENTO-ELISA-app` para mapear tablas (el importador vive aquí). |
 | Dump gafetes | Obligatorio **antes** de apagar Flask. Bloqueado: la llave `id_ed25519_nexara_hetzner` da `Permission denied` en el droplet DO. Falta la llave de `root@147.182.128.128`. |
@@ -27,19 +27,16 @@ Fecha de este documento: 2026-09-03.
 
 ---
 
-## Mapa DNS real (2026-09-03)
+## Mapa DNS real (2026-09-06)
 
 Zona viva: **`experiencebt.com.mx`** (GoDaddy). `experiencebt.com` **no resuelve** (NXDOMAIN) — no usarlo en Traefik.
 
 | Host | IP | Debe servir |
 |------|-----|-------------|
-| `@` `www` | DO 147.182.128.128 | Sitio corporativo (hoy Flask gafetes — se apaga en cutover) |
-| `admin` | DO | Panel plataforma (hoy Flask/viejo; después PUMPKIN admin con rol platform) |
-| `demo` `panel` | DO | Cliente FICTI — **no apagar** |
-| `terror` `taquilla.terror` `manager.terror` | Hetzner 5.78.215.109 | Evento casa del terror |
-| Certs LE huérfanos en Traefik | `pumpkin.` `app.` `taq.` | Stack PUMPKIN **no está corriendo**. Reciclar imágenes, no esos hosts. |
-
-Hetzner ahora: Traefik + Nexara/Arta/Acrobat/… **cero** contenedores ExperienceBT/PUMPKIN.
+| `@` `www` | Hetzner 5.78.215.109 | Landing boletera (`ebt-corporate`) |
+| `admin` | Hetzner | Platform SUPER_ADMIN (`ebt-manager`) |
+| `demo` `panel` | DO 147.182.128.128 | Cliente FICTI — **no apagar** |
+| `terror` `taquilla.terror` `manager.terror` `admin.terror` `acceso.terror` | Hetzner | Evento Casa del Terror |
 
 ---
 
@@ -127,7 +124,7 @@ Definición de **80%**: terror. / taquilla.terror. / manager.terror. venden y es
 | 6 | Import demo → Organization; panel/demo siguen en DO | Hecho (prep; no toca DO) |
 | 7 | Dump gafetes a PC (llave DO) + retirar canal `elisa` | Prep hecho; **dump real + llave DO pendiente** |
 | 8 | Build imágenes, ACME staging, `experiencebt-platform.yml` en `/opt/experiencebt` | Prep hecho (`deploy/experiencebt-platform.yml`); **Hetzner `up` real pendiente** |
-| 9 | Cutover apex+admin A → Hetzner; Flask gafetes off | Pendiente — sesión propia con rollback |
+| 9 | Cutover apex+admin A → Hetzner; Flask gafetes off apex | **Hecho 2026-09-06** — apex/www/admin + admin.terror/acceso.terror; demo/panel siguen DO |
 
 El compose listo para el paso 8 está en `deploy/experiencebt-platform.yml`. Primer `up` con `caServer` staging de Let's Encrypt.
 

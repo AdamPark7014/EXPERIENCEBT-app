@@ -23,6 +23,26 @@ describe('parseExperienceHost', () => {
     assert.equal(parsed.tenantSlug, null);
   });
 
+  it('maps admin.terror.experiencebt.com.mx to event_admin terror', () => {
+    const parsed = parseExperienceHost('admin.terror.experiencebt.com.mx');
+    assert.equal(parsed.surface, 'event_admin');
+    assert.equal(parsed.tenantSlug, 'terror');
+    assert.equal(parsed.role, 'admin');
+  });
+
+  it('maps acceso.terror.experiencebt.com.mx to event_access terror', () => {
+    const parsed = parseExperienceHost('acceso.terror.experiencebt.com.mx');
+    assert.equal(parsed.surface, 'event_access');
+    assert.equal(parsed.tenantSlug, 'terror');
+    assert.equal(parsed.role, 'acceso');
+  });
+
+  it('maps manager.terror.experiencebt.com.mx to event_manager', () => {
+    const parsed = parseExperienceHost('manager.terror.experiencebt.com.mx');
+    assert.equal(parsed.surface, 'event_manager');
+    assert.equal(parsed.tenantSlug, 'terror');
+  });
+
   it('maps corporate.experiencebt.com to corporate', () => {
     const parsed = parseExperienceHost('corporate.experiencebt.com');
     assert.equal(parsed.surface, 'corporate');

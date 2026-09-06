@@ -20,6 +20,10 @@ export type HostSurface =
   | 'event_storefront'
   | 'event_boxoffice'
   | 'event_manager'
+  /** Organizer full admin on admin.{slug}. (boletera ops for that event). */
+  | 'event_admin'
+  /** Access-control-only chrome on acceso.{slug}. */
+  | 'event_access'
   | 'legacy_demo'
   | 'legacy_panel'
   | 'legacy_pumpkin'
@@ -31,11 +35,11 @@ export type ParsedHost = {
   surface: HostSurface;
   /** Organization / event slug (e.g. "terror"). Null on platform/corporate. */
   tenantSlug: string | null;
-  /** First label when it is an app role (taquilla | manager | admin). */
+  /** First label when it is an app role (taquilla | manager | admin | acceso). */
   role: string | null;
 };
 
-const ROLE_LABELS = new Set(['taquilla', 'manager', 'admin']);
+const ROLE_LABELS = new Set(['taquilla', 'manager', 'admin', 'acceso']);
 
 const LEGACY_PUMPKIN_HOSTS = new Set([
   'pumpkin',
@@ -189,6 +193,24 @@ export function parseExperienceHost(
         role: 'manager',
       };
     }
+    if (role === 'admin') {
+      return {
+        hostname,
+        root,
+        surface: 'event_admin',
+        tenantSlug: eventSlug,
+        role: 'admin',
+      };
+    }
+    if (role === 'acceso') {
+      return {
+        hostname,
+        root,
+        surface: 'event_access',
+        tenantSlug: eventSlug,
+        role: 'acceso',
+      };
+    }
     if (ROLE_LABELS.has(role)) {
       return {
         hostname,
@@ -208,10 +230,37 @@ export function eventHostnames(slug: string, root: string): {
   storefront: string;
   boxoffice: string;
   manager: string;
+  admin: string;
+  access: string;
 } {
   return {
     storefront: `${slug}.${root}`,
     boxoffice: `taquilla.${slug}.${root}`,
     manager: `manager.${slug}.${root}`,
+    admin: `admin.${slug}.${root}`,
+    access: `acceso.${slug}.${root}`,
   };
+}
+
+/** Organizer chrome surfaces (full panel or access-only). */
+export function isEventOrganizerSurface(surface: HostSurface): boolean {
+  return (
+    surface === 'event_manager' ||
+    surface === 'event_admin' ||
+    surface === 'event_access' ||
+    surface === 'legacy_pumpkin'
+  );
+}
+
+export function isExperienceSurfaceOrigin(origin: string, roots = DEFAULT_ROOTS): boolean {
+  let url: URL;
+  try { url = new URL(origin); } catch { return false; }
+  if (url.protocol !== 'https:' && process.env.NODE_ENV === 'production') return false;
+  return parseExperienceHost(url.host, roots).surface !== 'unknown';
+}
+
+export function experienceHostRootsFromEnv(): string[] {
+  const raw = process.env.EXPERIENCE_HOST_ROOTS?.trim();
+  if (!raw) return [...DEFAULT_ROOTS];
+  return raw.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 }
