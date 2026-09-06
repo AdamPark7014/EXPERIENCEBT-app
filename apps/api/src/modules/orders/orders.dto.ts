@@ -102,6 +102,14 @@ export class PublicIdParamDto {
   publicId!: string;
 }
 
+export class OrderCapabilityQueryDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(20)
+  @MaxLength(2048)
+  token?: string;
+}
+
 export class ListMineQueryDto {
   @IsOptional()
   @Type(() => Number)

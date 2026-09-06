@@ -12,7 +12,7 @@ import {
   StreamableFile,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { SalesChannel } from '@prisma/client';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -20,9 +20,11 @@ import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { Permissions } from '../auth/permissions.decorator';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import {
   CreateOrderDto,
   ListMineQueryDto,
+  OrderCapabilityQueryDto,
   PublicIdParamDto,
   RequestCfdiDto,
 } from './orders.dto';
@@ -35,7 +37,9 @@ export class OrdersController {
 
   @Post()
   @UseGuards(OptionalJwtAuthGuard)
-  @ApiOperation({ summary: 'Create order from active holds (idempotent)' })
+  @ApiOperation({
+    summary: 'Create order from active holds (idempotent). Returns capabilityToken for buyer GETs.',
+  })
   create(
     @Body() body: CreateOrderDto,
     @Request() req: { user?: { sub: string } },
@@ -61,7 +65,7 @@ export class OrdersController {
   @Roles('CUSTOMER', 'TAQUILLA', 'PROMOTER', 'ADMIN', 'SUPER_ADMIN')
   @Permissions('order:read')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'List orders for the authenticated buyer' })
+  @ApiOperation({ summary: 'List orders for the authenticated buyer (includes capabilityToken)' })
   myOrders(
     @Request() req: { user: { sub: string } },
     @Query() query: ListMineQueryDto,
@@ -70,24 +74,42 @@ export class OrdersController {
   }
 
   @Get(':publicId/status')
-  @ApiOperation({ summary: 'Public order status (no PII)' })
+  @ApiOperation({ summary: 'Public order status (no PII; no capability token required)' })
   status(@Param() params: PublicIdParamDto) {
     return this.orders.getStatus(params.publicId);
   }
 
   @Get(':publicId/qrcodes')
-  @ApiOperation({ summary: 'QR payloads for completed order tickets' })
-  qrcodes(@Param() params: PublicIdParamDto) {
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiQuery({ name: 'token', required: false, description: 'Order capability token from checkout' })
+  @ApiOperation({ summary: 'QR payloads for completed order tickets (capability or session)' })
+  async qrcodes(
+    @Param() params: PublicIdParamDto,
+    @Query() query: OrderCapabilityQueryDto,
+    @Request() req: { user?: AuthenticatedUser },
+  ) {
+    await this.orders.assertSensitiveOrderAccess(params.publicId, {
+      token: query.token,
+      user: req.user,
+    });
     return this.orders.getQrCodesForOrder(params.publicId);
   }
 
   @Get(':publicId/tickets.pdf')
+  @UseGuards(OptionalJwtAuthGuard)
   @Header('Content-Type', 'application/pdf')
-  @ApiOperation({ summary: 'Download ticket PDF' })
+  @ApiQuery({ name: 'token', required: false, description: 'Order capability token from checkout' })
+  @ApiOperation({ summary: 'Download ticket PDF (capability or session)' })
   async ticketsPdf(
     @Param() params: PublicIdParamDto,
+    @Query() query: OrderCapabilityQueryDto,
+    @Request() req: { user?: AuthenticatedUser },
     @Res({ passthrough: true }) res: Response,
   ) {
+    await this.orders.assertSensitiveOrderAccess(params.publicId, {
+      token: query.token,
+      user: req.user,
+    });
     const buf = await this.orders.buildTicketsPdf(params.publicId);
     res.set({
       'Content-Disposition': `attachment; filename="boletera-${params.publicId}.pdf"`,
@@ -110,8 +132,19 @@ export class OrdersController {
   }
 
   @Get(':publicId')
-  @ApiOperation({ summary: 'Order detail by public id' })
-  get(@Param() params: PublicIdParamDto) {
-    return this.orders.getByPublicId(params.publicId);
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiQuery({ name: 'token', required: false, description: 'Order capability token from checkout' })
+  @ApiOperation({ summary: 'Order detail by public id (capability or session)' })
+  async get(
+    @Param() params: PublicIdParamDto,
+    @Query() query: OrderCapabilityQueryDto,
+    @Request() req: { user?: AuthenticatedUser },
+  ) {
+    await this.orders.assertSensitiveOrderAccess(params.publicId, {
+      token: query.token,
+      user: req.user,
+    });
+    const order = await this.orders.getByPublicId(params.publicId);
+    return this.orders.withCapabilityToken(order);
   }
 }

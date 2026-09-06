@@ -12,6 +12,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { SalesChannel } from '@prisma/client';
 import type { Response } from 'express';
 import { ACCESS_SCAN_ROLES } from '../auth/access-rbac';
@@ -42,7 +43,18 @@ export class AccessController {
     private readonly scanReports: AccessScanReportService,
   ) {}
 
+  /**
+   * Strict per-IP throttle for gate scans.
+   * Storage: Nest default in-memory (ThrottlerModule has no Redis storage wired).
+   * Multi-replica: limits are per process — set THROTTLE_SCAN_LIMIT_PER_MIN if needed.
+   */
   @Post('scan')
+  @Throttle({
+    default: {
+      limit: Number(process.env.THROTTLE_SCAN_LIMIT_PER_MIN) || 60,
+      ttl: 60_000,
+    },
+  })
   @UseGuards(JwtAuthGuard, RolesGuard)
   // Hierarchy alone would over-grant PROMOTER/ARTIST (rank ≥ SCANNER). Require ticket:scan.
   // Entry email-delivery block (sibling entry-email-block) rides on successful ENTRY here.
@@ -51,7 +63,7 @@ export class AccessController {
   @ApiBearerAuth()
   @ApiOperation({
     summary:
-      'ENTRY or EXIT at the gate (internal ops). PROMOTER denied. Idempotency-Key for safe retries.',
+      'ENTRY or EXIT at the gate (internal ops). PROMOTER denied. Idempotency-Key for safe retries. Throttled 60/min/IP (in-memory).',
   })
   scan(
     @CurrentUser() user: AuthenticatedUser,

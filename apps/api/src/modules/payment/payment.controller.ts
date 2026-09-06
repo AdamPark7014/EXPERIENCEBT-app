@@ -16,6 +16,7 @@ import { Roles } from '../auth/roles.decorator';
 import { Permissions } from '../auth/permissions.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { issueOrderCapabilityToken } from '../auth/order-capability';
 import { BanorteReconciliationService } from './banorte-reconciliation.service';
 import {
   CompleteManualRefundDto,
@@ -147,22 +148,58 @@ export class PaymentController {
   }
 
   @Get('webhooks/banorte/return')
-  @ApiOperation({ summary: 'Return URL after Payworks (redirect handler)' })
+  @ApiOperation({
+    summary:
+      'Return URL after Payworks (redirect handler). completeOrder only on truly local Banorte demo.',
+  })
   async payworksReturn(
     @Query('orderId') orderId?: string,
     @Query('result') result?: string,
   ) {
-    // Pumpkin / MP-only: never free-complete via Banorte demo return.
-    const { isMercadoPagoOnlyMode, getBanorteConfig } = await import('@boletera/payments');
-    if (isMercadoPagoOnlyMode()) {
-      return { ok: false, orderId: orderId ?? null, ignored: 'mercadopago_only' };
+    // Never free-complete via browser return in MP mode, production, or remote "demo".
+    const {
+      isMercadoPagoOnlyMode,
+      isMercadoPagoConfigured,
+      getBanorteConfig,
+    } = await import('@boletera/payments');
+
+    if (isMercadoPagoOnlyMode() || isMercadoPagoConfigured()) {
+      return { ok: false, orderId: orderId ?? null, ignored: 'mercadopago' };
     }
-    if (result === 'ok' && orderId) {
-      const cfg = getBanorteConfig();
-      if (cfg.isDemo) {
-        await this.paymentService.completeOrder(orderId, `banorte_return_${Date.now()}`);
+
+    const cfg = getBanorteConfig();
+    const returnHost = (() => {
+      try {
+        return new URL(cfg.returnUrl).hostname;
+      } catch {
+        return '';
       }
+    })();
+    const localReturnHost =
+      returnHost === 'localhost' || returnHost === '127.0.0.1';
+    const allowEnv = process.env.ALLOW_BANORTE_DEMO_COMPLETE === '1';
+    const isTrulyLocalDemo =
+      process.env.NODE_ENV !== 'production' &&
+      cfg.isDemo &&
+      (allowEnv || localReturnHost);
+
+    if (!(result === 'ok' && orderId && isTrulyLocalDemo)) {
+      return {
+        ok: false,
+        orderId: orderId ?? null,
+        ignored: isTrulyLocalDemo ? 'result_or_order' : 'non_local_or_not_demo',
+      };
     }
-    return { ok: result === 'ok', orderId: orderId ?? null };
+
+    await this.paymentService.completeOrder(orderId, `banorte_return_${Date.now()}`, {
+      source: 'banorte_local_demo_return',
+    });
+    const locator = await this.paymentService.findOrderLocator(orderId);
+    return {
+      ok: true,
+      orderId,
+      publicId: locator?.publicId ?? null,
+      capabilityToken: locator ? issueOrderCapabilityToken(locator) : null,
+    };
   }
 }

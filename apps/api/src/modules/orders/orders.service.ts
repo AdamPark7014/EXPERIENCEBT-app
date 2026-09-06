@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import {
   HoldStatus,
@@ -14,7 +15,9 @@ import {
   Prisma,
   SalesChannel,
   TicketStatus,
+  UserRole,
 } from '@prisma/client';
+import { randomUUID } from 'crypto';
 import { generateTicketCode } from '@boletera/crypto';
 import {
   initDefaultProviders,
@@ -26,6 +29,12 @@ import {
 import QRCode from 'qrcode';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
+import type { AuthenticatedUser } from '../auth/auth.types';
+import {
+  issueOrderCapabilityToken,
+  verifyOrderCapabilityToken,
+} from '../auth/order-capability';
+import { ROLE_PERMISSIONS } from '../auth/role-permissions';
 import { PrismaService } from '../prisma/prisma.service';
 import { PricingService } from '../pricing/pricing.service';
 import { FraudService } from '../fraud/fraud.service';
@@ -78,10 +87,70 @@ export class OrdersService {
     this.tenant.assertOrganization(organizationId);
   }
 
+  /** High-entropy public locator (unguessable; not ORD-{timestamp}). */
+  private newPublicId(): string {
+    return randomUUID();
+  }
+
+  issueCapabilityToken(order: { id: string; publicId: string }): string {
+    return issueOrderCapabilityToken(order);
+  }
+
+  withCapabilityToken<T extends { id: string; publicId: string }>(
+    order: T,
+  ): T & { capabilityToken: string } {
+    return { ...order, capabilityToken: this.issueCapabilityToken(order) };
+  }
+
+  /**
+   * Sensitive order GETs: capability `?token=` OR authenticated session that
+   * owns the order / has order:read as staff.
+   */
+  async assertSensitiveOrderAccess(
+    publicId: string,
+    opts: { token?: string; user?: AuthenticatedUser },
+  ): Promise<void> {
+    if (verifyOrderCapabilityToken(opts.token, publicId)) return;
+
+    const user = opts.user;
+    if (!user?.sub) {
+      throw new UnauthorizedException(
+        'Order access requires capability token (?token=) or sign-in',
+      );
+    }
+
+    const order = await this.prisma.order.findFirst({
+      where: { publicId },
+      select: {
+        id: true,
+        userId: true,
+        buyerEmail: true,
+        organizationId: true,
+      },
+    });
+    if (!order) throw new NotFoundException('Order not found');
+    this.assertTenantIfPresent(order.organizationId);
+
+    if (order.userId && order.userId === user.sub) return;
+
+    const email = (user.email || '').trim().toLowerCase();
+    if (email && order.buyerEmail.trim().toLowerCase() === email) return;
+
+    const perms = ROLE_PERMISSIONS[user.role as UserRole];
+    if (perms?.has('order:read') && user.role !== 'CUSTOMER') {
+      if (user.role === 'SUPER_ADMIN') return;
+      if (user.organizationId && user.organizationId === order.organizationId) {
+        return;
+      }
+    }
+
+    throw new ForbiddenException('Not allowed to view this order');
+  }
+
   async createOrder(dto: CreateOrderInput) {
     if (dto.idempotencyKey) {
       const existing = await this.findByIdempotencyKey(dto.idempotencyKey);
-      if (existing) return existing;
+      if (existing) return this.withCapabilityToken(existing);
     }
 
     await this.inventory.expireStaleHolds(dto.eventId);
@@ -150,7 +219,7 @@ export class OrdersService {
       totalAmount = 0;
     }
 
-    const publicId = `ORD-${Date.now().toString(36).toUpperCase()}`;
+    const publicId = this.newPublicId();
     const fraudResult = await this.fraud.analyzeFraud({
       userId,
       eventId: dto.eventId,
@@ -273,7 +342,7 @@ export class OrdersService {
 
           if (!isPosClaim) {
             const existing = await this.waitForIdempotentOrder(dto.idempotencyKey);
-            if (existing) return existing;
+            if (existing) return this.withCapabilityToken(existing);
             throw new ConflictException('Order is already being processed');
           }
 
@@ -475,7 +544,7 @@ export class OrdersService {
         dto.idempotencyKey
       ) {
         const existing = await this.waitForIdempotentOrder(dto.idempotencyKey);
-        if (existing) return existing;
+        if (existing) return this.withCapabilityToken(existing);
       }
       throw error;
     }
@@ -559,8 +628,9 @@ export class OrdersService {
         where: { id: order.id, organizationId: event.organizationId },
         include: { items: true, event: true },
       });
+      if (!full) throw new NotFoundException('Order not found');
 
-      return {
+      return this.withCapabilityToken({
         ...full,
         paymentAction: {
           gateway: providerId.toUpperCase(),
@@ -570,7 +640,7 @@ export class OrdersService {
           metadata: intent.metadata,
           status: 'PENDING_PAYMENT',
         },
-      };
+      });
     }
 
     await this.audit.log({
@@ -593,10 +663,12 @@ export class OrdersService {
       await this.campaigns.recordPromotionUse(dto.eventId, dto.promotionCode);
     }
 
-    return this.prisma.order.findFirst({
+    const completed = await this.prisma.order.findFirst({
       where: { id: order.id, organizationId: event.organizationId },
       include: { items: { include: { tickets: true } }, payment: true, event: true },
     });
+    if (!completed) throw new NotFoundException('Order not found');
+    return this.withCapabilityToken(completed);
   }
 
   private async findByIdempotencyKey(idempotencyKey: string) {
@@ -982,7 +1054,7 @@ export class OrdersService {
       : { userId };
 
     // Keep array contract for GET /orders/mine (web cuenta).
-    return this.prisma.order.findMany({
+    const rows = await this.prisma.order.findMany({
       where,
       orderBy: { createdAt: 'desc' },
       take,
@@ -1022,6 +1094,7 @@ export class OrdersService {
         },
       },
     });
+    return rows.map((row) => this.withCapabilityToken(row));
   }
 
   async getQrCodesForOrder(publicId: string) {

@@ -200,6 +200,18 @@ export class PaymentService {
     };
   }
 
+  /**
+   * Locator for buyer capability token after Banorte local-demo return.
+   */
+  async findOrderLocator(orderIdOrPublicId: string) {
+    return this.prisma.order.findFirst({
+      where: {
+        OR: [{ id: orderIdOrPublicId }, { publicId: orderIdOrPublicId }],
+      },
+      select: { id: true, publicId: true },
+    });
+  }
+
   async confirmBanortePayment(data: {
     orderId: string;
     intentId?: string;
