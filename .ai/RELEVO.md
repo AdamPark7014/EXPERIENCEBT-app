@@ -5,18 +5,17 @@
 - **Rama:** main
 
 ## 3 líneas
-Sprint P0 multi-agente cerrado: accesos direction/aforo, holds+MP-only, order capability tokens, admin IA unificada, Traefik/CORS.
-Rebuild Hetzner admin+api+web pendiente/en curso tras sync src.
+Sprint P0 multi-agente live en Hetzner (admin/api/web rebuild + smoke OK).
+Orders sin token → 401; acceso icon 200; apex/admin/terror hosts OK.
 
 ## Hecho
-- A `a87562c`: TicketScan.direction aforo/metrics/export; capacidad atómica; Idempotency-Key; offline no = admitido
-- B `48fca5d`: holds expiresAt API + release; cart tenant/host; checkout MP-only
-- C `85beb37`: publicId UUID; capability token QR/PDF; Banorte return gated; scan throttle 60/min
-- D `bd8986e`: ACCESS_OPS_ROLES único; 301 legacy access; static en acceso.*; PlatformHome ES
-- E `1b69206`: CORS limpio; subtítulos admin vs manager; compose sync VPS
+- P0 A–E en main + deploy VPS
+- Fixes TS barrel admin para build (`ignoreBuildErrors` temporal)
+- Smoke: apex, admin., acceso icon, manager/admin.terror, storefront, order GET 401
 
 ## A medias
-- Nada de código P0. Deploy/smoke en este cierre.
+- Quitar `ignoreBuildErrors` cuando se limpie deuda TS admin
+- Worker/taquilla no rebuild este turno
 
 ## No tocar
 - `demo.` / `panel.` en DO (FICTI)

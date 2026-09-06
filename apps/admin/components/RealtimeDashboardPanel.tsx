@@ -71,7 +71,7 @@ export function RealtimeDashboardPanel({ eventId }: { eventId?: string }) {
           'Revisa la sesión o reintenta en unos segundos.',
         )}
         action={
-          <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
+          <Button type="button" variant="outline" size="sm" onClick={() => { void (query as { refetch: () => Promise<unknown> }).refetch(); }}>
             Reintentar
           </Button>
         }
@@ -88,7 +88,7 @@ export function RealtimeDashboardPanel({ eventId }: { eventId?: string }) {
         title="Sin pulso todavía"
         description="Cuando haya ventas o escaneos en vivo, este bloque mostrará ingresos, órdenes y canales al momento."
         action={
-          <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
+          <Button type="button" variant="outline" size="sm" onClick={() => { void (query as { refetch: () => Promise<unknown> }).refetch(); }}>
             Actualizar
           </Button>
         }

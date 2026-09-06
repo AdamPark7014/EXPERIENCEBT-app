@@ -51,6 +51,9 @@ export function useRealtimeDashboard(
   return useQuery({
     queryKey: queryKeys.analytics.realtime(organizationId ?? '', eventId),
     queryFn: ({ signal }) => {
+      if (!organizationId) {
+        throw new Error("organizationId required");
+      }
       const query = eventId ? `?eventId=${encodeURIComponent(eventId)}` : '';
       return http<RealtimeDashboard>(
         `/reports/dashboard/realtime/${organizationId}${query}`,

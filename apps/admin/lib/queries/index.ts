@@ -2,7 +2,17 @@ export * from './access-scan-reports';
 export * from './ai';
 export * from './access-zones';
 export * from './analytics';
-export * from './access-control';
+export {
+  useAccessZones,
+  useAccessScans,
+  useAccessDevices,
+  type AccessScanRow,
+  type AccessScansResponse,
+  type AccessDeviceRow,
+  type AccessDevicesResponse,
+  type AccessZonesResponse,
+  type CreateAccessZoneInput,
+} from './access-control';
 export {
   QUOTA_TEMPLATES,
   useApiManagementKeys,
@@ -26,7 +36,6 @@ export * from './crm';
 export * from './events';
 export {
   useEventAccessZones,
-  type AccessZoneOption,
   type EventAccessZonesResponse,
 } from './access-zones';
 export * from './fraud';
