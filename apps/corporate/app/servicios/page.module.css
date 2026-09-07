@@ -12,7 +12,7 @@
 
 .kicker {
   margin: 0 0 0.75rem;
-  color: var(--ebt-silver);
+  color: var(--ebt-accent-bright);
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.22em;
@@ -115,9 +115,9 @@
   align-items: center;
   min-height: 2.85rem;
   padding: 0.75rem 1.4rem;
-  border: 1px solid var(--ebt-silver-bright);
-  background: var(--ebt-silver-bright);
-  color: #080808;
+  border: 1px solid var(--ebt-accent);
+  background: var(--ebt-accent);
+  color: var(--ebt-cta-fg);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.16em;
@@ -131,10 +131,10 @@
 }
 
 .ctaLink:hover {
-  background: #fff;
-  border-color: #fff;
+  background: var(--ebt-accent-bright);
+  border-color: var(--ebt-accent-bright);
   transform: translateY(-2px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 12px 32px rgba(107, 155, 184, 0.28);
 }
 
 @media (prefers-reduced-motion: reduce) {

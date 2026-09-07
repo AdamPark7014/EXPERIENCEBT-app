@@ -3,7 +3,7 @@
   z-index: 1;
   border-top: 1px solid var(--ebt-hairline);
   margin-top: auto;
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(7, 8, 10, 0.55);
 }
 
 .inner {

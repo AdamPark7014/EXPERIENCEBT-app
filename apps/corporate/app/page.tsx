@@ -125,77 +125,83 @@ function HeroGraphic() {
         >
           <defs>
             <linearGradient id="metal" x1="40" y1="20" x2="380" y2="500" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#f2f2f2" stopOpacity="0.95" />
-              <stop offset="0.35" stopColor="#a8a8a8" stopOpacity="0.55" />
-              <stop offset="0.55" stopColor="#e8e8e8" stopOpacity="0.85" />
-              <stop offset="1" stopColor="#6e6e6e" stopOpacity="0.4" />
+              <stop stopColor="#e8ecf2" stopOpacity="0.98" />
+              <stop offset="0.28" stopColor="#8bb4c9" stopOpacity="0.72" />
+              <stop offset="0.52" stopColor="#c5ccd6" stopOpacity="0.9" />
+              <stop offset="0.78" stopColor="#6b9bb8" stopOpacity="0.55" />
+              <stop offset="1" stopColor="#7a8796" stopOpacity="0.45" />
+            </linearGradient>
+            <linearGradient id="accentEdge" x1="36" y1="24" x2="384" y2="496" gradientUnits="userSpaceOnUse">
+              <stop stopColor="#8bb4c9" stopOpacity="0.95" />
+              <stop offset="0.45" stopColor="#c5ccd6" stopOpacity="0.55" />
+              <stop offset="1" stopColor="#6b9bb8" stopOpacity="0.85" />
             </linearGradient>
             <linearGradient id="fillPlane" x1="70" y1="60" x2="350" y2="460" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#1a1a1a" />
-              <stop offset="0.45" stopColor="#0c0c0c" />
-              <stop offset="1" stopColor="#151515" />
+              <stop stopColor="#171a22" />
+              <stop offset="0.4" stopColor="#0b0c0f" />
+              <stop offset="1" stopColor="#12141a" />
             </linearGradient>
             <linearGradient id="sheenSweep" x1="0" y1="0" x2="420" y2="0" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#fff" stopOpacity="0" />
-              <stop offset="0.45" stopColor="#fff" stopOpacity="0.12" />
-              <stop offset="0.5" stopColor="#fff" stopOpacity="0.28" />
-              <stop offset="0.55" stopColor="#fff" stopOpacity="0.1" />
-              <stop offset="1" stopColor="#fff" stopOpacity="0" />
+              <stop stopColor="#8bb4c9" stopOpacity="0" />
+              <stop offset="0.45" stopColor="#e8ecf2" stopOpacity="0.1" />
+              <stop offset="0.5" stopColor="#8bb4c9" stopOpacity="0.22" />
+              <stop offset="0.55" stopColor="#e8ecf2" stopOpacity="0.08" />
+              <stop offset="1" stopColor="#8bb4c9" stopOpacity="0" />
             </linearGradient>
             <clipPath id="stageClip">
               <path d="M48 36h324v448H48z" />
             </clipPath>
           </defs>
 
-          {/* Outer portal frame */}
+          {/* Outer portal frame — accent catch light */}
           <path
             d="M36 24h348v472H36z"
-            stroke="url(#metal)"
-            strokeWidth="1.25"
-            opacity="0.9"
+            stroke="url(#accentEdge)"
+            strokeWidth="1.5"
+            opacity="0.95"
           />
           <path
             d="M52 40h316v440H52z"
             fill="url(#fillPlane)"
-            stroke="rgba(200,200,200,0.35)"
+            stroke="rgba(139,180,201,0.35)"
             strokeWidth="1"
           />
 
           {/* Perspective venue lines */}
-          <g clipPath="url(#stageClip)" opacity="0.55">
-            <path d="M210 40v440" stroke="rgba(200,200,200,0.25)" strokeWidth="1" />
-            <path d="M52 180h316" stroke="rgba(200,200,200,0.18)" strokeWidth="1" />
-            <path d="M52 320h316" stroke="rgba(200,200,200,0.14)" strokeWidth="1" />
+          <g clipPath="url(#stageClip)" opacity="0.6">
+            <path d="M210 40v440" stroke="rgba(165,180,200,0.28)" strokeWidth="1" />
+            <path d="M52 180h316" stroke="rgba(165,180,200,0.2)" strokeWidth="1" />
+            <path d="M52 320h316" stroke="rgba(165,180,200,0.16)" strokeWidth="1" />
             <path
               d="M52 40L210 180L368 40"
-              stroke="rgba(220,220,220,0.22)"
+              stroke="rgba(139,180,201,0.28)"
               strokeWidth="1"
             />
             <path
               d="M52 480L210 320L368 480"
-              stroke="rgba(220,220,220,0.18)"
+              stroke="rgba(139,180,201,0.2)"
               strokeWidth="1"
             />
             {/* Seat / row suggestion */}
             <path
               d="M90 380c40-28 80-42 120-42s80 14 120 42"
-              stroke="rgba(200,200,200,0.28)"
+              stroke="rgba(165,180,200,0.32)"
               strokeWidth="1.25"
             />
             <path
               d="M110 410c34-22 66-32 100-32s66 10 100 32"
-              stroke="rgba(200,200,200,0.2)"
+              stroke="rgba(165,180,200,0.22)"
               strokeWidth="1"
             />
             <path
               d="M130 438c28-16 52-24 80-24s52 8 80 24"
-              stroke="rgba(200,200,200,0.16)"
+              stroke="rgba(165,180,200,0.18)"
               strokeWidth="1"
             />
           </g>
 
           {/* Ticket perforation strip */}
-          <g opacity="0.7">
+          <g opacity="0.75">
             {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
               <circle
                 key={i}
@@ -203,7 +209,7 @@ function HeroGraphic() {
                 cy={90 + i * 38}
                 r="3"
                 fill="none"
-                stroke="rgba(200,200,200,0.45)"
+                stroke="rgba(139,180,201,0.5)"
                 strokeWidth="1"
               />
             ))}
@@ -231,10 +237,10 @@ function HeroGraphic() {
           />
 
           {/* Corner marks */}
-          <path d="M52 56h18M52 56v18" stroke="url(#metal)" strokeWidth="1.5" />
-          <path d="M368 56h-18M368 56v18" stroke="url(#metal)" strokeWidth="1.5" />
-          <path d="M52 464h18M52 464v-18" stroke="url(#metal)" strokeWidth="1.5" />
-          <path d="M368 464h-18M368 464v-18" stroke="url(#metal)" strokeWidth="1.5" />
+          <path d="M52 56h18M52 56v18" stroke="url(#accentEdge)" strokeWidth="1.75" />
+          <path d="M368 56h-18M368 56v18" stroke="url(#accentEdge)" strokeWidth="1.75" />
+          <path d="M52 464h18M52 464v-18" stroke="url(#accentEdge)" strokeWidth="1.75" />
+          <path d="M368 464h-18M368 464v-18" stroke="url(#accentEdge)" strokeWidth="1.75" />
         </svg>
         <div className={styles.heroGlow} />
       </div>
@@ -320,7 +326,7 @@ export default function HomePage() {
           </h2>
           <p className={styles.stripBody}>
             El storefront de cada evento lleva su identidad. Este sitio es la
-            cara corporativa: criterios claros, marca B/N/plata y contacto
+            cara corporativa: criterios claros, marca industrial y contacto
             directo con la operación ExperienceBT.
           </p>
           <div className={styles.stripActions}>

@@ -12,7 +12,7 @@
 
 .kicker {
   margin: 0 0 0.75rem;
-  color: var(--ebt-silver);
+  color: var(--ebt-accent-bright);
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.22em;
@@ -48,8 +48,8 @@
 }
 
 .panelMark {
-  color: var(--ebt-silver);
-  opacity: 0.85;
+  color: var(--ebt-accent-bright);
+  opacity: 0.9;
 }
 
 .markSvg {
@@ -84,7 +84,7 @@
 }
 
 .email:hover {
-  color: var(--ebt-silver-bright);
+  color: var(--ebt-accent-bright);
 }
 
 .hint {
@@ -121,7 +121,7 @@
 }
 
 .secondaryLink:hover {
-  color: var(--ebt-fg);
+  color: var(--ebt-accent-bright);
 }
 
 @media (max-width: 480px) {
