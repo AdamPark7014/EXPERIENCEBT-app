@@ -3,56 +3,102 @@
 }
 
 .hero {
-  min-height: min(100svh, 56rem);
+  position: relative;
+  min-height: min(100svh, 52rem);
   display: flex;
   flex-direction: column;
   justify-content: center;
   max-width: var(--ebt-max);
   margin: 0 auto;
-  padding: clamp(5.5rem, 12vh, 8rem) clamp(1.25rem, 4vw, 2.5rem)
-    clamp(3rem, 8vh, 5rem);
+  padding: clamp(5.25rem, 11vh, 7.5rem) clamp(1.25rem, 4vw, 2.5rem)
+    clamp(2.75rem, 7vh, 4.5rem);
+  overflow: hidden;
+}
+
+.heroPlane {
+  pointer-events: none;
+  position: absolute;
+  inset: 8% 0 auto auto;
+  width: min(42vw, 22rem);
+  height: min(55vh, 28rem);
+  border-left: 1px solid var(--ebt-hairline);
+  border-bottom: 1px solid var(--ebt-hairline);
+  opacity: 0.55;
+  animation: fadePlane 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+
+.heroMark {
+  position: absolute;
+  right: 0.35rem;
+  bottom: -0.15em;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(6rem, 18vw, 12rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.8;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(200, 200, 200, 0.22);
+  user-select: none;
+}
+
+.heroCopy {
+  position: relative;
+  z-index: 1;
+  max-width: 40rem;
 }
 
 .brand {
-  margin: 0 0 clamp(1.25rem, 3vh, 2rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.12em 0.08em;
+  margin: 0 0 clamp(1.1rem, 2.8vh, 1.65rem);
+  max-width: 100%;
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: clamp(2.75rem, 9vw, 6.5rem);
+  font-size: clamp(1.85rem, 4.6vw, 3.35rem);
   font-weight: 800;
-  letter-spacing: 0.08em;
-  line-height: 0.95;
+  letter-spacing: 0.14em;
+  line-height: 1.05;
   color: var(--ebt-fg);
   text-wrap: balance;
-  animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
-  text-shadow: 0 0 80px rgba(192, 192, 192, 0.18);
+  animation: rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.brandLead {
+  color: var(--ebt-fg);
+}
+
+.brandTail {
+  color: var(--ebt-silver-bright);
 }
 
 .headline {
   margin: 0 0 1rem;
-  max-width: 22ch;
+  max-width: 18ch;
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: clamp(1.35rem, 2.8vw, 2rem);
+  font-size: clamp(1.45rem, 3vw, 2.15rem);
   font-weight: 600;
-  letter-spacing: 0.02em;
-  line-height: 1.2;
+  letter-spacing: 0.015em;
+  line-height: 1.18;
   color: var(--ebt-silver-bright);
-  animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  animation: rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
 }
 
 .lead {
   margin: 0 0 2rem;
-  max-width: 32rem;
-  font-size: clamp(1rem, 1.6vw, 1.125rem);
+  max-width: 34rem;
+  font-size: clamp(1.02rem, 1.55vw, 1.15rem);
   font-weight: 400;
   line-height: 1.65;
-  color: var(--ebt-muted);
-  animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+  color: var(--ebt-silver);
+  animation: rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.85rem 1rem;
-  animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+  animation: rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
 }
 
 .primary,
@@ -99,15 +145,17 @@
 }
 
 .rule {
-  margin-top: clamp(2.5rem, 6vh, 4rem);
-  width: min(12rem, 40vw);
+  position: relative;
+  z-index: 1;
+  margin-top: clamp(2.25rem, 5.5vh, 3.5rem);
+  width: min(14rem, 48vw);
   height: 1px;
   background: linear-gradient(
     90deg,
     transparent,
-    var(--ebt-silver) 20%,
+    var(--ebt-silver) 18%,
     var(--ebt-silver-bright) 50%,
-    var(--ebt-silver) 80%,
+    var(--ebt-silver) 82%,
     transparent
   );
   animation: pulseLine 4.5s ease-in-out infinite;
@@ -121,6 +169,10 @@
   border-top: 1px solid var(--ebt-hairline);
 }
 
+.proofIntro {
+  margin-bottom: 2rem;
+}
+
 .proofTitle {
   margin: 0 0 0.75rem;
   font-family: var(--font-brand), Syne, sans-serif;
@@ -131,7 +183,7 @@
 }
 
 .proofLead {
-  margin: 0 0 2rem;
+  margin: 0;
   max-width: 34rem;
   font-size: 1.02rem;
   line-height: 1.65;
@@ -142,6 +194,8 @@
   list-style: none;
   margin: 0;
   padding: 0;
+  display: grid;
+  gap: 0;
   border-top: 1px solid var(--ebt-hairline);
 }
 
@@ -150,14 +204,25 @@
   border-bottom: 1px solid var(--ebt-hairline);
 }
 
+.proofIndex {
+  display: block;
+  margin-bottom: 0.65rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--ebt-silver);
+  opacity: 0.7;
+}
+
 .proofItemTitle {
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.55rem;
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: 0.88rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--ebt-silver);
+  color: var(--ebt-silver-bright);
 }
 
 .proofItemBody {
@@ -166,7 +231,7 @@
   font-size: 1.02rem;
   line-height: 1.65;
   color: var(--ebt-fg);
-  opacity: 0.88;
+  opacity: 0.92;
 }
 
 .strip {
@@ -218,11 +283,22 @@
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(1.1rem);
+    transform: translateY(1rem);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes fadePlane {
+  from {
+    opacity: 0;
+    transform: translateX(1.25rem);
+  }
+  to {
+    opacity: 0.55;
+    transform: translateX(0);
   }
 }
 
@@ -236,11 +312,55 @@
   }
 }
 
+@media (min-width: 860px) {
+  .proofList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: none;
+    gap: 0;
+  }
+
+  .proofItem {
+    padding: 0 1.5rem 0 0;
+    border-bottom: none;
+    border-right: 1px solid var(--ebt-hairline);
+  }
+
+  .proofItem:first-child {
+    padding-left: 0;
+  }
+
+  .proofItem:last-child {
+    padding-right: 0;
+    border-right: none;
+  }
+
+  .proofItemBody {
+    max-width: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .heroPlane {
+    width: min(58vw, 14rem);
+    height: min(38vh, 16rem);
+    opacity: 0.4;
+  }
+
+  .heroMark {
+    font-size: clamp(5rem, 28vw, 8rem);
+  }
+
+  .brand {
+    letter-spacing: 0.1em;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .brand,
   .headline,
   .lead,
-  .actions {
+  .actions,
+  .heroPlane {
     animation: none;
   }
 

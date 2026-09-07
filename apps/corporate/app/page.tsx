@@ -22,35 +22,49 @@ export default function HomePage() {
   return (
     <div className={styles.page}>
       <section className={styles.hero} aria-label="EXPERIENCEBT">
-        <p className={styles.brand}>EXPERIENCEBT</p>
-        <h1 className={styles.headline}>
-          Operación de eventos bajo control.
-        </h1>
-        <p className={styles.lead}>
-          Boletera, taquilla y acceso en una infraestructura soberbia — pensada
-          para productores y venues, no para vitrina de marketplace.
-        </p>
-        <div className={styles.actions}>
-          <Link className={styles.primary} href="/contacto">
-            Hablar con nosotros
-          </Link>
-          <Link className={styles.secondary} href="/servicios">
-            Ver servicios
-          </Link>
+        <div className={styles.heroPlane} aria-hidden>
+          <span className={styles.heroMark}>BT</span>
+        </div>
+        <div className={styles.heroCopy}>
+          <p className={styles.brand}>
+            <span className={styles.brandLead}>EXPERIENCE</span>
+            <span className={styles.brandTail}>BT</span>
+          </p>
+          <h1 className={styles.headline}>
+            Operación de eventos bajo control.
+          </h1>
+          <p className={styles.lead}>
+            Boletera, taquilla y acceso en una infraestructura soberbia —
+            pensada para productores y venues, no para vitrina de marketplace.
+          </p>
+          <div className={styles.actions}>
+            <Link className={styles.primary} href="/contacto">
+              Hablar con nosotros
+            </Link>
+            <Link className={styles.secondary} href="/servicios">
+              Ver servicios
+            </Link>
+          </div>
         </div>
         <div className={styles.rule} aria-hidden />
       </section>
 
       <section className={styles.proof} aria-labelledby="proof-heading">
-        <h2 id="proof-heading" className={styles.proofTitle}>
-          Lo que cubre la plataforma
-        </h2>
-        <p className={styles.proofLead}>
-          Tres capas del día del evento. Misma operación, superficies distintas.
-        </p>
+        <div className={styles.proofIntro}>
+          <h2 id="proof-heading" className={styles.proofTitle}>
+            Lo que cubre la plataforma
+          </h2>
+          <p className={styles.proofLead}>
+            Tres capas del día del evento. Misma operación, superficies
+            distintas.
+          </p>
+        </div>
         <ul className={styles.proofList}>
-          {PROOF.map((item) => (
+          {PROOF.map((item, index) => (
             <li key={item.title} className={styles.proofItem}>
+              <span className={styles.proofIndex} aria-hidden>
+                {String(index + 1).padStart(2, '0')}
+              </span>
               <h3 className={styles.proofItemTitle}>{item.title}</h3>
               <p className={styles.proofItemBody}>{item.body}</p>
             </li>

@@ -2,10 +2,10 @@
   --ebt-bg: #050505;
   --ebt-bg-deep: #000000;
   --ebt-fg: #f4f4f4;
-  --ebt-muted: #9a9a9a;
-  --ebt-silver: #c0c0c0;
-  --ebt-silver-bright: #e8e8e8;
-  --ebt-hairline: rgba(192, 192, 192, 0.28);
+  --ebt-muted: #b7b7b7;
+  --ebt-silver: #c8c8c8;
+  --ebt-silver-bright: #ececec;
+  --ebt-hairline: rgba(200, 200, 200, 0.32);
   --ebt-max: 72rem;
 }
 
@@ -46,22 +46,25 @@
   inset: 0;
   z-index: 0;
   background:
-    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(192, 192, 192, 0.16), transparent 55%),
-    radial-gradient(ellipse 45% 40% at 90% 20%, rgba(255, 255, 255, 0.04), transparent 50%),
-    radial-gradient(ellipse 40% 35% at 10% 70%, rgba(192, 192, 192, 0.05), transparent 55%),
-    linear-gradient(180deg, #080808 0%, var(--ebt-bg) 40%, #030303 100%);
+    radial-gradient(ellipse 95% 70% at 18% -8%, rgba(210, 210, 210, 0.22), transparent 58%),
+    radial-gradient(ellipse 55% 48% at 92% 12%, rgba(255, 255, 255, 0.07), transparent 52%),
+    radial-gradient(ellipse 50% 42% at 8% 78%, rgba(192, 192, 192, 0.08), transparent 58%),
+    radial-gradient(ellipse 70% 50% at 70% 100%, rgba(255, 255, 255, 0.035), transparent 55%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.45'/%3E%3C/svg%3E"),
+    linear-gradient(165deg, #0c0c0c 0%, var(--ebt-bg) 38%, #020202 100%);
+  background-size: auto, auto, auto, auto, 180px 180px, auto;
 }
 
 .atmosphere::before {
   content: '';
   position: absolute;
   inset: 0;
-  opacity: 0.35;
+  opacity: 0.55;
   background-image:
-    linear-gradient(rgba(192, 192, 192, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(192, 192, 192, 0.04) 1px, transparent 1px);
-  background-size: 72px 72px;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 20%, transparent 75%);
+    linear-gradient(rgba(200, 200, 200, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(200, 200, 200, 0.055) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 85% 70% at 40% 25%, #000 15%, transparent 78%);
 }
 
 .atmosphere::after {
@@ -69,25 +72,26 @@
   position: absolute;
   inset: -20% -10%;
   background: linear-gradient(
-    115deg,
-    transparent 40%,
-    rgba(232, 232, 232, 0.06) 49%,
-    rgba(192, 192, 192, 0.12) 50%,
-    rgba(232, 232, 232, 0.05) 51%,
-    transparent 60%
+    118deg,
+    transparent 38%,
+    rgba(236, 236, 236, 0.05) 47.5%,
+    rgba(200, 200, 200, 0.16) 50%,
+    rgba(236, 236, 236, 0.045) 52.5%,
+    transparent 62%
   );
-  animation: sheen 14s ease-in-out infinite;
+  opacity: 0.75;
+  animation: sheen 16s ease-in-out infinite;
 }
 
 @keyframes sheen {
   0%,
   100% {
-    transform: translateX(-8%) translateY(2%);
+    transform: translateX(-4%) translateY(1%);
     opacity: 0.55;
   }
   50% {
-    transform: translateX(8%) translateY(-2%);
-    opacity: 1;
+    transform: translateX(5%) translateY(-2%);
+    opacity: 0.85;
   }
 }
 
