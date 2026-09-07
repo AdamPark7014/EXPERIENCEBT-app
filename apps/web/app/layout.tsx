@@ -71,8 +71,15 @@ export async function generateMetadata(): Promise<Metadata> {
       images: ogImage ? [ogImage] : undefined,
     },
     alternates: { canonical: SITE_URL },
+    // Marca propia de Casa del Terror. Antes declaraba solo `/favicon.ico`,
+    // que no existía: la pestaña salía con el icono en blanco del navegador.
     icons: {
-      icon: absoluteUrl('/favicon.ico'),
+      icon: [
+        { url: '/favicon.ico', sizes: '48x48', type: 'image/x-icon' },
+        { url: '/brand/terror-192.png', sizes: '192x192', type: 'image/png' },
+        { url: '/brand/terror-512.png', sizes: '512x512', type: 'image/png' },
+      ],
+      apple: [{ url: '/brand/terror-180.png', sizes: '180x180', type: 'image/png' }],
     },
   };
 }
