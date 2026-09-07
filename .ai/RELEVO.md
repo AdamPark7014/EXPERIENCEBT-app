@@ -3,13 +3,13 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-06
 - **Rama:** main
-- **HEAD anterior:** `1e07dbf` (rescate WIP launch scripts)
+- **HEAD anterior:** `b774a82` (Dockerfile scripts COPY + checklist)
 
 ## 3 líneas
 Empaqueté los scripts de operación del API en la imagen (`COPY` explícito a
-`/app/scripts`), pulí el opener del checklist con `admin.terror` /
-`acceso.terror`, y desplegué solo `api` en Hetzner para poder correr
-`launch-readiness` en prod. `demo.` / `panel.` (DO) sin tocar.
+`/app/scripts`), quité 469 deps espurias del `package.json` raíz (rompían
+`pnpm install --frozen-lockfile` al rebuild), y desplegué solo `api` en
+Hetzner para `launch-readiness` en prod. `demo.` / `panel.` (DO) sin tocar.
 
 ## Qué dejó el turno anterior y sigue en pie
 
@@ -29,6 +29,13 @@ Tras el overlay de `/deploy`, COPY explícito desde el stage `pruner`:
 
 Así `docker exec ebt-api node /app/scripts/*.cjs` no depende de que `pnpm deploy`
 incluya esa carpeta.
+
+### `package.json` raíz
+Tenía **469** `dependencies` flat (accepts, express, next…) que **no** están en
+el importer `.` del `pnpm-lock.yaml` (solo 4 `devDependencies`). Eso hacía fallar
+todo rebuild de `pumpkin-api` con `ERR_PNPM_OUTDATED_LOCKFILE`; los frontends
+seguían “pasando” porque BuildKit reusaba capas CACHED. Limpiado para coincidir
+con el lockfile.
 
 ### Checklist
 Opener de `docs/CHECKLIST-VENTA-TERROR.md` menciona también `admin.terror` y
