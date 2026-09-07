@@ -6,28 +6,52 @@ Ops corto antes de abrir venta real. DNS terror / taquilla.terror / manager.terr
 
 Mapa completo feature→URL: [`MAPA-PANELES.md`](./MAPA-PANELES.md).
 
-| Superficie | URL que funciona hoy | Qué ves |
-|------------|----------------------|---------|
-| Organizador terror | `https://manager.terror.experiencebt.com.mx` | Panel Casa del Terror (`apps/admin` / contenedor `manager`) — escáner, zonas, órdenes, informes |
+| Superficie | URL | Qué ves |
+|------------|-----|---------|
+| Landing boletera | `https://experiencebt.com.mx` (+ `www`) | Corporativo ExperienceBT (`ebt-corporate`) |
+| **Admin plataforma** (SUPER_ADMIN, todos los clientes) | `https://admin.experiencebt.com.mx` | `apps/admin` en modo `platform_admin` — clientes, tenants, temas, dominios |
+| Storefront terror | `https://terror.experiencebt.com.mx` | Catálogo de turnos + compra |
 | Taquilla terror | `https://taquilla.terror.experiencebt.com.mx` | POS + reimpresión 5×8 + resend/edit email |
-| Admin plataforma (SUPER_ADMIN / multi-tenant) | **Ninguna URL pública** | Código listo en `apps/admin` para `admin.` / `admin-preview.`; Traefik preview **comentado**; `admin-preview…` = NXDOMAIN |
-| `https://admin.experiencebt.com.mx` | DO `147.182.128.128` (Flask gafetes) | “Formulario de registro” — **no** es el admin interno. Cert solo cubre apex/`www` → Chrome “No es seguro” |
+| Organizador terror (cliente) | `https://manager.terror.experiencebt.com.mx` | `event_manager` — órdenes, informes |
+| **Ops boletera del evento** (nosotros) | `https://admin.terror.experiencebt.com.mx` | `event_admin` — mismo contenedor, chrome propio |
+| **Control de accesos** | `https://acceso.terror.experiencebt.com.mx` | `event_access` — escáner, zonas, dispositivos |
 | Ops FICTI (panel DO) | `https://panel.experiencebt.com.mx` | registros/Excel + Accesos React `/accesos` |
 | Registro FICTI | `https://demo.experiencebt.com.mx` | Formulario público + escáner `/escanear` |
-| `admin.terror…` | NXDOMAIN | A propósito — no existe |
+
+Cutover de fase 9 **hecho el 2026-09-06**: apex, `www`, `admin`, `admin.terror` y
+`acceso.terror` sirven desde Hetzner. `demo.` y `panel.` siguen en DigitalOcean.
 
 **Confusión frecuente:** el badge “Interno admin” de `panel.` es modo de sesión del Flask FICTI. **No** mezclar con Nest/Hetzner (terror). Frontera: [`PANEL-ACCESS-EMBED.md`](./PANEL-ACCESS-EMBED.md) / [`MAPA-PANELES.md`](./MAPA-PANELES.md).
 
-Cutover de `admin.` → Hetzner = fase 9; **no** sin que Adam lo nombre. Alternativa sin tocar `admin.`: A de `admin-preview.experiencebt.com.mx` → `5.78.215.109` + descomentar labels Traefik en `deploy/experiencebt-platform.yml`.
-
 **DNS:** FICTI no usa `manager.demo`.
+
+## Paso 0 — pregúntale al sistema qué le falta
+
+Antes de recorrer la lista a mano:
+
+```bash
+docker exec ebt-api node /app/scripts/launch-readiness.cjs
+docker exec ebt-api node /app/scripts/launch-readiness.cjs --org terror
+```
+
+Recorre configuración de plataforma e inventario por cliente y separa lo que
+**bloquea** la venta de lo que solo se ve mal. Sale con código 1 si hay
+bloqueantes, así que sirve en CI o en un cron. Solo lee; no escribe nada.
+
 ## Antes de la 1ª venta
 
 - [ ] `.env` en `/opt/experiencebt` desde `deploy/experiencebt.env.example` (secretos reales, no placeholders).
 - [ ] **Cargo por servicio:** Separado vs Incluido decidido; `PRICING_*` fijados (no cambiar después).
 - [ ] Traefik: ACME **`letsencrypt`** prod (YR1/YR2 ya OK si el turno anterior cerró certs).
 - [ ] `migrate deploy` + seed terror en Postgres del stack.
-- [ ] **Cambiar contraseñas del seed** (`admin@terror.experiencebt.com.mx` / default `Terror.2026` — no dejar en prod). Login en **manager.terror…** (no existe `admin.terror…`; `admin.experiencebt…` es plataforma y sigue en DO).
+- [ ] **Crear el operador de plataforma** — sin esto nadie entra a `admin.experiencebt.com.mx`:
+      ```bash
+      docker exec -e PLATFORM_ADMIN_EMAIL='tu@correo'                   -e PLATFORM_ADMIN_PASSWORD='...'                   ebt-api node /app/scripts/create-platform-admin.cjs
+      ```
+- [ ] **Cambiar contraseñas del seed.** `packages/database/scripts/seed-terror.ts`
+      trae `'Terror.2026'` como default en el código; si el seed corrió sin
+      `SEED_PASSWORD`, ese es el password vivo de `admin@terror.experiencebt.com.mx`
+      — una credencial publicada en el repo. Login en `manager.terror…`.
 - [ ] Mercado Pago — ver sección siguiente.
 - [ ] Smoke: storefront, checkout test/sandbox, webhook recibe, QR en mail/manager, scan taquilla.
 
@@ -70,5 +94,5 @@ Canal `TAQUILLA` usa provider `cash` (efectivo / terminal ya cobrada). No requie
 
 ## No hacer aún
 
-- Cutover apex / `admin.experiencebt.com.mx` (fase 9).
-- Apuntar `demo.` / `panel.` a este stack.
+- Apuntar `demo.` / `panel.` a este stack: son producción de FICTI con registros
+  diarios y viven en DigitalOcean.
