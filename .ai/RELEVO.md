@@ -3,36 +3,40 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-07
 - **Rama:** main
-- **HEAD anterior:** `765d81e` (chore relevo api scripts image)
+- **HEAD:** `3fe080a` — design: corporate apex home redesign
 
 ## 3 líneas
-Rediseño visual del apex corporate (`apps/corporate`): hero sin wordmark
-roto/clipping, atmósfera B/N/plata intensificada, contraste de copy, pilares
-boletera/taquilla/acceso. Deploy Hetzner solo `corporate`. FICTI/demo sin tocar.
+Apex corporate rediseñado y desplegado en Hetzner (`ebt-corporate` healthy).
+Smoke `experiencebt.com.mx` / www / servicios / contacto → **200**. FICTI,
+storefront terror y API sin tocar. Disco VPS ~87 %.
 
 ## Qué dejó el turno anterior y sigue en pie
 
-- Scripts API en imagen (`b774a82` / `e4888ad`); launch-readiness en VPS.
+- Scripts API en imagen; launch-readiness en VPS.
 - Bloqueos launch: MP token/webhook, Brevo/SMTP, cero SUPER_ADMIN.
-- Hardening fase 9 + enrutación viva.
 
 ## Hecho en este turno
 
-### Corporate home redesign
-- Hero: `EXPERIENCE` + `BT` a escala contenida (sin clipping); headline lleva el mensaje.
-- Atmósfera: mesh/grid + grain SVG + haz plata animado; muted/silver más legibles.
-- Plano decorativo “BT” outline (no card); proof en 3 columnas hairline en desktop.
-- Servicios/contacto: copy de intro con mejor contraste (mismas variables).
+### Commits
+- `3fe080a` — redesign home + atmósfera + contraste; servicios/contacto alineados
 
-### Fuera de alcance (sin tocar)
-- `demo.` / `panel.` DO, storefront terror, Nest API, Traefik/DNS.
+### Visual (before → after)
+- Wordmark gigante clipado “EXPERIENCEE” → `EXPERIENCE`+`BT` contenido + headline
+- Fondo casi plano → grid + grain + haz plata + radiantes
+- Lead gris bajo contraste → plata legible
+- Proof: lista hairline → 3 columnas en desktop (boletera / taquilla / acceso)
+
+### Deploy Hetzner (solo corporate)
+- Sync CSS/TSX → `/opt/experiencebt/src/apps/corporate`
+- `./docker/build.sh docker/corporate.Dockerfile experiencebt-corporate:latest`
+- `remote-recreate.sh corporate` → `ebt-corporate` healthy
+- Smoke público 200 en apex, www, /servicios, /contacto
 
 ## A medias / siguiente
 
 - Adam: secretos launch (MP, mail, PLATFORM_ADMIN_*) → seed SUPER_ADMIN.
-- Chrome `admin.terror` / `acceso.terror` parpadeo brand SSR.
-- Disco VPS ~84 % — podar capas huérfanas con cuidado.
-- Pulido residual corporate: foto/asset real de venue si Adam aporta; OG PNG sigue el layout anterior.
+- Disco VPS ~87 % — podar capas huérfanas con cuidado.
+- Pulido residual: foto/asset real de venue si Adam aporta; OG PNG aún del layout anterior; mark “BT” outline es CSS, no foto.
 
 ## No tocar
 
