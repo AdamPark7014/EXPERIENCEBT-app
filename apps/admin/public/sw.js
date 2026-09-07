@@ -1,8 +1,10 @@
 /* ExperienceBT Admin — shell PWA (instalable en escritorio).
  * Cache-first same-origin GET; no cachea /api.
  * Cache name bumped so old pumpkin-* shells drop on activate.
+ * v3: los iconos y el manifiesto pasaron a resolverse por Host; sin subir
+ * la version, el shell cacheado seguiria sirviendo la calabaza de Pumpkin.
  */
-const CACHE = 'ebt-admin-shell-v2';
+const CACHE = 'ebt-admin-shell-v3';
 const PRECACHE = ['/', '/login', '/scanner', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', (event) => {

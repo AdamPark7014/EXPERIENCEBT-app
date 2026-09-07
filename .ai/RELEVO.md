@@ -3,38 +3,40 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-07
 - **Rama:** main
-- **HEAD:** (cerrar actualiza) — design: corporate apex v2 richer composition
+- **HEAD:** `90dc6b3` — design: corporate apex v2 richer composition
 
 ## 3 líneas
-Apex corporate v2: hero asimétrico con plano SVG (portal/venue + monograma BT),
-pilares con iconos geométricos, strip “cómo operamos”, servicios/contacto alineados.
-Pendiente deploy Hetzner + smoke; foto real de venue sigue siendo upgrade opcional.
+Apex corporate v2 desplegado: hero asimétrico + SVG portal/venue, pilares con
+iconos, “cómo operamos”, servicios/contacto alineados. Smoke apex/www/servicios/
+contacto → **200**; `ebt-corporate` healthy. Disco VPS ~84 %.
 
 ## Qué dejó el turno anterior y sigue en pie
 
 - Scripts API en imagen; launch-readiness en VPS.
 - Bloqueos launch: MP token/webhook, Brevo/SMTP, cero SUPER_ADMIN.
-- Disco VPS ~87 % — podar dangling antes de rebuild si hace falta.
 
 ## Hecho en este turno
 
 ### Commits
-- (cerrar) design: corporate apex v2 richer composition
+- `90dc6b3` — design: corporate apex v2 richer composition
 
 ### Visual (before → after)
-- Hero vacío + outline BT → split copy + plano SVG arquitectónico (portal, filas, metal, sheen)
-- Pilares = 3 columnas de texto → iconos SVG + jerarquía fuerte
-- Strip genérico “casa” → sección “cómo operamos” (infra propia / multi-tenant / acceso) + cierre institucional
-- Header/footer y páginas servicios/contacto alineados al mismo lenguaje B/N/plata
+- Hero vacío + outline BT → split editorial + plano SVG arquitectónico (portal, filas, metal, sheen ambient)
+- Pilares = columnas de texto → iconos geométricos SVG + jerarquía
+- Strip genérico → “cómo operamos” (infra propia / multi-tenant / acceso) + cierre institucional
+- Header/footer y servicios/contacto alineados al mismo lenguaje
 
 ### Deploy Hetzner (solo corporate)
-- Pendiente al cierre: sync → prune si disco tight → build → recreate → smoke 200
+- Sync `apps/corporate/{app,components}` → `/opt/experiencebt/src/apps/corporate`
+- Prune dangling (0B; disco ya ~82–84 %)
+- `./docker/build.sh docker/corporate.Dockerfile experiencebt-corporate:latest` desde `/opt/experiencebt/src`
+- `scripts/remote-recreate.sh corporate` → `ebt-corporate` healthy
+- Smoke público **200**: apex, www, `/servicios`, `/contacto`
 
 ## A medias / siguiente
 
 - Adam: secretos launch (MP, mail, PLATFORM_ADMIN_*) → seed SUPER_ADMIN.
-- Disco VPS ~87 % — prune dangling images con cuidado antes de rebuild.
-- Asset fotográfico real de venue/escenario si Adam aporta (SVG actual cubre vacío, no sustituye foto).
+- Asset fotográfico real de venue/escenario: el SVG cubre el vacío; una foto full-bleed lo llevaría al siguiente nivel.
 - OG PNG aún del layout anterior.
 
 ## No tocar
@@ -43,4 +45,4 @@ Pendiente deploy Hetzner + smoke; foto real de venue sigue siendo upgrade opcion
 - No `frameDeny` / `Permissions-Policy` en superficies admin.
 - No `includeSubDomains` en HSTS mientras demo/panel estén en DO.
 - No reintroducir `manager.demo` / `corporate.` en SAN ACME sin registro A.
-- No tocar apps/web, API, Traefik/DNS en este turno.
+- No tocar apps/web, API, Traefik/DNS.
