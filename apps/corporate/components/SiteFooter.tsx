@@ -5,7 +5,9 @@ export function SiteFooter() {
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <span className={styles.brand}>EXPERIENCEBT</span>
-        <span className={styles.note}>Corporativo · negro / plata</span>
+        <span className={styles.note}>
+          Boletera · taquilla · acceso · México
+        </span>
       </div>
     </footer>
   );

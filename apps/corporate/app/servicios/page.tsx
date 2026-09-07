@@ -34,25 +34,37 @@ const SERVICES = [
 export default function ServiciosPage() {
   return (
     <div className={styles.page}>
-      <p className={styles.kicker}>Servicios</p>
-      <h1 className={styles.title}>Capas claras para operar</h1>
-      <p className={styles.intro}>
-        Cada superficie tiene un rol concreto: venta al público, caja, acceso,
-        organizador o plataforma. Sin mezclar vitrina con operación.
-      </p>
-      <ul className={styles.list}>
-        {SERVICES.map((service) => (
+      <header className={styles.intro}>
+        <p className={styles.kicker}>Servicios</p>
+        <h1 className={styles.title}>Capas claras para operar</h1>
+        <p className={styles.lead}>
+          Cada superficie tiene un rol concreto: venta al público, caja, acceso,
+          organizador o plataforma. Sin mezclar vitrina con operación.
+        </p>
+      </header>
+
+      <ol className={styles.list}>
+        {SERVICES.map((service, index) => (
           <li key={service.title} className={styles.item}>
-            <h2>{service.title}</h2>
-            <p>{service.body}</p>
+            <span className={styles.index} aria-hidden>
+              {String(index + 1).padStart(2, '0')}
+            </span>
+            <div className={styles.itemCopy}>
+              <h2>{service.title}</h2>
+              <p>{service.body}</p>
+            </div>
           </li>
         ))}
-      </ul>
+      </ol>
+
       <div className={styles.cta}>
-        <p className={styles.ctaBody}>
-          ¿Evaluando un venue, un festival o una temporada? Contanos el caso y
-          te respondemos desde la operación.
-        </p>
+        <div className={styles.ctaCopy}>
+          <h2 className={styles.ctaTitle}>Siguiente paso</h2>
+          <p className={styles.ctaBody}>
+            ¿Evaluando un venue, un festival o una temporada? Contanos el caso y
+            te respondemos desde la operación.
+          </p>
+        </div>
         <Link className={styles.ctaLink} href="/contacto">
           Ir a contacto
         </Link>

@@ -5,10 +5,16 @@
     clamp(4rem, 10vh, 6rem);
 }
 
+.intro {
+  margin-bottom: clamp(2.5rem, 5vh, 3.5rem);
+  max-width: 38rem;
+}
+
 .kicker {
   margin: 0 0 0.75rem;
   color: var(--ebt-silver);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
+  font-weight: 600;
   letter-spacing: 0.22em;
   text-transform: uppercase;
 }
@@ -18,13 +24,13 @@
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: clamp(1.85rem, 4vw, 2.75rem);
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
   color: var(--ebt-fg);
 }
 
-.intro {
-  margin: 0 0 2.75rem;
-  max-width: 36rem;
+.lead {
+  margin: 0;
   font-size: 1.05rem;
   line-height: 1.7;
   color: var(--ebt-silver);
@@ -34,48 +40,72 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 0;
   border-top: 1px solid var(--ebt-hairline);
 }
 
 .item {
-  padding: 1.65rem 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1rem 1.5rem;
+  padding: 1.75rem 0;
   border-bottom: 1px solid var(--ebt-hairline);
 }
 
-.item h2 {
+.index {
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--ebt-silver);
+  opacity: 0.55;
+  padding-top: 0.2rem;
+}
+
+.itemCopy h2 {
   margin: 0 0 0.55rem;
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--ebt-silver);
+  color: var(--ebt-silver-bright);
 }
 
-.item p {
+.itemCopy p {
   margin: 0;
-  max-width: 40rem;
+  max-width: 42rem;
   line-height: 1.65;
   color: var(--ebt-fg);
-  opacity: 0.88;
+  opacity: 0.9;
 }
 
 .cta {
-  margin-top: clamp(2.5rem, 6vh, 3.5rem);
-  padding-top: clamp(1.75rem, 4vh, 2.25rem);
+  margin-top: clamp(2.75rem, 6vh, 3.75rem);
+  padding: clamp(1.75rem, 4vh, 2.35rem) 0 0;
   border-top: 1px solid var(--ebt-hairline);
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 1.25rem 2rem;
+  gap: 1.5rem 2rem;
+}
+
+.ctaCopy {
+  max-width: 32rem;
+}
+
+.ctaTitle {
+  margin: 0 0 0.55rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ebt-fg);
 }
 
 .ctaBody {
   margin: 0;
-  max-width: 32rem;
   line-height: 1.65;
   color: var(--ebt-silver);
 }
@@ -83,30 +113,33 @@
 .ctaLink {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
-  padding: 0.7rem 1.35rem;
-  border: 1px solid var(--ebt-silver);
-  background: var(--ebt-silver);
-  color: #0a0a0a;
+  min-height: 2.85rem;
+  padding: 0.75rem 1.4rem;
+  border: 1px solid var(--ebt-silver-bright);
+  background: var(--ebt-silver-bright);
+  color: #080808;
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   text-decoration: none;
   transition:
-    background 0.2s ease,
-    border-color 0.2s ease,
-    transform 0.2s ease;
+    background 0.22s ease,
+    border-color 0.22s ease,
+    transform 0.22s ease,
+    box-shadow 0.22s ease;
 }
 
 .ctaLink:hover {
-  background: var(--ebt-silver-bright);
-  border-color: var(--ebt-silver-bright);
-  transform: translateY(-1px);
+  background: #fff;
+  border-color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ctaLink:hover {
     transform: none;
+    box-shadow: none;
   }
 }

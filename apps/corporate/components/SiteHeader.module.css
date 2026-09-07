@@ -3,32 +3,34 @@
   top: 0;
   z-index: 20;
   border-bottom: 1px solid var(--ebt-hairline);
-  background: rgba(5, 5, 5, 0.78);
-  backdrop-filter: blur(14px);
+  background: rgba(5, 5, 5, 0.82);
+  backdrop-filter: blur(16px);
 }
 
 .inner {
   max-width: var(--ebt-max);
   margin: 0 auto;
-  padding: 1.1rem clamp(1.25rem, 4vw, 2.5rem);
+  padding: 1rem clamp(1.25rem, 4vw, 2.5rem);
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
 }
 
 .logo {
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.26em;
   text-decoration: none;
   color: var(--ebt-fg);
-  transition: color 0.2s ease, opacity 0.2s ease;
+  transition:
+    color 0.2s ease,
+    opacity 0.2s ease;
 }
 
 .logoQuiet {
-  opacity: 0.45;
+  opacity: 0.4;
 }
 
 .logo:hover {
@@ -39,11 +41,13 @@
 .nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.15rem;
+  align-items: center;
+  gap: 0.35rem 1.35rem;
 }
 
 .link {
-  font-size: 0.72rem;
+  position: relative;
+  font-size: 0.7rem;
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -58,7 +62,29 @@
 
 .linkActive {
   color: var(--ebt-silver-bright);
-  text-decoration: underline;
-  text-underline-offset: 0.4em;
-  text-decoration-thickness: 1px;
+}
+
+.linkActive::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.45rem;
+  height: 1px;
+  background: var(--ebt-silver);
+}
+
+@media (max-width: 480px) {
+  .inner {
+    padding-block: 0.9rem;
+  }
+
+  .logo {
+    letter-spacing: 0.18em;
+    font-size: 0.72rem;
+  }
+
+  .nav {
+    gap: 0.25rem 0.95rem;
+  }
 }
