@@ -136,3 +136,44 @@ Tarjetas Open Graph regeneradas con el símbolo de cada marca.
 - **No devolver `icon-*.png` ni `manifest.json` a `apps/admin/public/`**:
   sombrean los route handlers y las siete superficies volverían a compartir
   icono.
+
+---
+
+# Turno claude-code — 2026-09-07 (plantilla de usuarios)
+
+## 3 líneas
+Casa del Terror no tenía a nadie que pudiera crear zonas de acceso ni registrar
+dispositivos, ni un usuario de puerta. Se añadió `create-event-user.cjs` y se
+dieron de alta `ops@terror` (ADMIN) y `acceso@terror` (SCANNER). Las nueve
+credenciales de la plataforma están probadas una por una.
+
+## Por qué faltaban
+Medido en `modules/auth/role-permissions.ts` y `access-rbac.ts`:
+- **PROMOTER es solo informes**: no tiene `access:manage` ni `ticket:scan`.
+  `admin@terror` es PROMOTER, así que el evento no tenía a nadie —salvo el
+  operador de plataforma— que pudiera crear una zona o registrar una terminal.
+- No existía ningún **SCANNER**: el personal de puerta habría tenido que entrar
+  con la cuenta de taquilla, la misma que cobra y ve el dinero.
+
+## Hecho
+- `apps/api/scripts/create-event-user.cjs` — alta por organización con rol
+  ADMIN/TAQUILLA/SCANNER/PROMOTER/VENUE_MANAGER. Sin contraseña por defecto,
+  valida fortaleza, idempotente, y **se niega a mover un usuario de una
+  organización a otra** (sería darle acceso a los datos de otro cliente).
+- Altas en producción: `ops@terror.experiencebt.com.mx` (ADMIN),
+  `acceso@terror.experiencebt.com.mx` (SCANNER). Contraseñas aleatorias de 20
+  caracteres, generadas y escritas al documento sin pasar por consola.
+
+## Verificado
+Se abrió sesión con **las nueve** credenciales: las siete de Hetzner devolvieron
+201 con el rol y los permisos esperados (`ops@` → ADMIN con `access:manage`;
+`acceso@` → SCANNER con solo `ticket:scan`); las dos del panel FICTI, 302 con
+sesión iniciada. El API limita intentos por IP: en cadena devuelve 429, hay que
+espaciar las pruebas.
+
+## A medias / no tocar
+- El inventario de credenciales vive **fuera del repo**, en
+  `C:\Users\adpoz\Documents\experiencebt-credenciales.{md,pdf}`. No traerlo aquí.
+- Siguen sin rotar `Terror.2026`, `Demo.2026` y el PIN `4826`, que están en
+  texto plano en `seed-terror.ts` / `seed-demo-client.ts`.
+- Bloqueos de venta sin resolver: MP token/webhook y Brevo/SMTP vacíos.
