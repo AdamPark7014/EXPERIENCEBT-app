@@ -1,12 +1,12 @@
 :root {
-  --sidebar: #1a1412;
-  --bg: var(--bl-surface, #f3ece2);
+  --sidebar: var(--bl-text-primary, #0a0a0a);
+  --bg: var(--bl-surface, var(--bl-surface-hover, #f4f4f5));
   --surface: var(--bl-elevated, #ffffff);
-  --border: var(--bl-border, #e6dccf);
-  --text: var(--bl-text-primary, #1a1412);
-  --muted: var(--bl-text-secondary, #786d64);
-  --accent: var(--bl-accent, #1a1412);
-  --ink-900: var(--bl-text-primary, #1a1412);
+  --border: var(--bl-border, var(--bl-border, #e4e4e7));
+  --text: var(--bl-text-primary, var(--bl-text-primary, #0a0a0a));
+  --muted: var(--bl-text-secondary, var(--bl-text-secondary, #52525b));
+  --accent: var(--bl-accent, var(--bl-text-primary, #0a0a0a));
+  --ink-900: var(--bl-text-primary, var(--bl-text-primary, #0a0a0a));
 }
 
 * {
@@ -41,7 +41,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--bl-focus-ring, #ff6a13);
+  outline: 2px solid var(--bl-focus-ring, var(--bl-accent, #52525b));
   outline-offset: 2px;
 }
 

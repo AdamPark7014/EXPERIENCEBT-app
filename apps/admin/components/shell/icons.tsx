@@ -1,6 +1,5 @@
 'use client';
 
-import { PumpkinMark } from '@boletera/ui';
 import type { SVGProps } from 'react';
 import { useSurfaceBrand } from '@/lib/surface-brand';
 
@@ -137,26 +136,38 @@ export function ShellIcon({ name, size = 18, ...rest }: IconProps) {
 /** Marca en el shell. Platform = EBT; terror = geométrica B/N; pumpkin = calabaza. */
 export function LogoMark({ size = 32 }: { size?: number }) {
   const brand = useSurfaceBrand();
-  if (brand.id === 'experiencebt') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <rect width="32" height="32" rx="8" fill="#0a0a0a" />
-        <path
-          d="M8 22V10h4.2c2.4 0 3.9 1.3 3.9 3.2 0 1.3-.7 2.3-1.9 2.8L18.5 22h-3.1l-3.8-5.4H11V22H8zm3-8.2h1.1c1.1 0 1.7-.5 1.7-1.3s-.6-1.3-1.7-1.3H11v2.6z"
-          fill="#f4f4f5"
-        />
-        <rect x="20" y="10" width="4" height="12" rx="1" fill="#a1a1aa" />
-      </svg>
-    );
-  }
+
+  // Casa del Terror: el vano con la puerta entreabierta. La rendija roja es el
+  // unico color de la marca y lo que la distingue de un arco cualquiera.
   if (brand.id === 'terror') {
     return (
       <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <rect width="32" height="32" rx="9" fill="#f4f4f5" />
-        <path d="M9 11h14M9 16h14M9 21h9" stroke="#0a0a0a" strokeWidth="2.2" strokeLinecap="round" />
-        <circle cx="22" cy="21" r="2.5" fill="#0a0a0a" />
+        <rect width="32" height="32" rx="8" fill="#0a0a0c" />
+        <path
+          d="M8.5 25.5V13.5a7.5 7.5 0 0 1 15 0v12z"
+          fill="none"
+          stroke="#c9ccd1"
+          strokeWidth="2.8"
+        />
+        <rect x="17.2" y="8.4" width="2.2" height="17.1" fill="#961a1e" />
+        <rect x="17.2" y="8.4" width="0.9" height="17.1" fill="#ce2a2a" />
+        <rect x="7" y="25" width="18" height="1.8" rx="0.9" fill="#c9ccd1" />
       </svg>
     );
   }
-  return <PumpkinMark size={size} aria-hidden="true" />;
+
+  // ExperienceBT: la E de tres barras dentro del aro. De lejos lee como un
+  // talonario de boletos apilados.
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#0a0a0c" />
+      <circle cx="16" cy="16" r="11.5" stroke="#747a84" strokeWidth="1.4" />
+      <g fill="#c9ccd1">
+        <rect x="11" y="10.4" width="2.4" height="11.2" rx="1.2" />
+        <rect x="11" y="10.4" width="10" height="2.4" rx="1.2" />
+        <rect x="11" y="14.8" width="7.6" height="2.4" rx="1.2" />
+        <rect x="11" y="19.2" width="10" height="2.4" rx="1.2" />
+      </g>
+    </svg>
+  );
 }

@@ -19,13 +19,13 @@
   text-decoration: none;
   color: inherit;
   background: var(--surface, #fff);
-  border: 1px solid var(--border, #e6dccf);
+  border: 1px solid var(--border, var(--bl-border, #e4e4e7));
   border-radius: 12px;
   transition: border-color 0.15s, box-shadow 0.15s;
 
   &:hover,
   &:focus-visible {
-    border-color: var(--muted, #9f9388);
+    border-color: var(--muted, var(--bl-text-tertiary, #71717a));
     box-shadow: 0 1px 0 rgba(24, 24, 27, 0.04);
     outline: none;
   }
@@ -41,7 +41,7 @@
     margin: 0;
     font-size: 0.8125rem;
     line-height: 1.4;
-    color: var(--muted, #786d64);
+    color: var(--muted, var(--bl-text-secondary, #52525b));
   }
 }
 
@@ -59,7 +59,7 @@
   min-width: 0;
   padding: 1rem 1.1rem;
   background: var(--surface, #fff);
-  border: 1px solid var(--border, #e6dccf);
+  border: 1px solid var(--border, var(--bl-border, #e4e4e7));
   border-radius: 12px;
 }
 
@@ -91,7 +91,7 @@
 .muted {
   margin: 0;
   font-size: 0.8125rem;
-  color: var(--muted, #786d64);
+  color: var(--muted, var(--bl-text-secondary, #52525b));
 }
 
 .refCell {
@@ -126,8 +126,8 @@
 .statItem {
   padding: 0.75rem 0.85rem;
   border-radius: 10px;
-  background: var(--surface-sunken, #fbf7f1);
-  border: 1px solid var(--border, #f3ece2);
+  background: var(--surface-sunken, var(--bl-elevated-hover, #fafafa));
+  border: 1px solid var(--border, var(--bl-surface-hover, #f4f4f5));
 
   span {
     display: block;
@@ -135,7 +135,7 @@
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: var(--muted, #786d64);
+    color: var(--muted, var(--bl-text-secondary, #52525b));
     margin-bottom: 0.35rem;
   }
 
@@ -149,7 +149,7 @@
 .footerNote {
   margin: 0;
   font-size: 0.75rem;
-  color: var(--muted, #9f9388);
+  color: var(--muted, var(--bl-text-tertiary, #71717a));
 }
 
 .scannerCta {
@@ -159,7 +159,7 @@
   min-height: 2rem;
   padding: 0 0.85rem;
   border-radius: 8px;
-  border: 1px solid var(--border, #e6dccf);
+  border: 1px solid var(--border, var(--bl-border, #e4e4e7));
   background: var(--surface, #fff);
   color: inherit;
   font-size: 0.8125rem;
@@ -168,7 +168,7 @@
 
   &:hover,
   &:focus-visible {
-    border-color: var(--muted, #9f9388);
+    border-color: var(--muted, var(--bl-text-tertiary, #71717a));
     outline: none;
   }
 }

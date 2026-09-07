@@ -227,7 +227,7 @@ $danger: #b91c1c;
 
 .completed {
   background: #f6f0e7;
-  color: #7b6f66;
+  color: var(--bl-text-secondary, #52525b);
 }
 
 .channelBar {

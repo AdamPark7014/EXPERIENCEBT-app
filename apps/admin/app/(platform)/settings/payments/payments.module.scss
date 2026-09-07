@@ -115,7 +115,7 @@
 
 .note {
   margin: 0 0 0.75rem;
-  color: #594e47;
+  color: var(--bl-text-secondary, #3f3f46);
   font-size: 0.9rem;
   line-height: 1.45;
 }
@@ -260,7 +260,7 @@
   background: var(--pay-sunken);
   border: 1px solid var(--pay-border);
   border-radius: 0.7rem;
-  color: #594e47;
+  color: var(--bl-text-secondary, #3f3f46);
   font-size: 0.8rem;
   line-height: 1.45;
 
@@ -272,9 +272,9 @@
 .secureCallout {
   margin: 0;
   padding: 0.85rem;
-  border: 1px solid #d4c7b7;
+  border: 1px solid var(--bl-border-strong, #d4d4d8);
   border-radius: 0.7rem;
-  background: #fbf7f1;
+  background: var(--bl-elevated-hover, #fafafa);
   color: #443a34;
   font-size: 0.8rem;
   line-height: 1.45;

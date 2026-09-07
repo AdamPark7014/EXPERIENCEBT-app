@@ -6,7 +6,7 @@
   justify-content: center;
   padding: 1.5rem;
   background: #141013;
-  color: #f5efe6;
+  color: var(--bl-text-inverse, #f4f4f5);
 }
 
 .aurora {
@@ -60,7 +60,7 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 2.25rem;
-  background: #f5efe6;
+  background: var(--bl-text-inverse, #f4f4f5);
   color: #0b0709;
   border-right: 1px solid #f0e9dd;
 
@@ -307,7 +307,7 @@
   font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: #f5efe6;
+  color: var(--bl-text-inverse, #f4f4f5);
 }
 
 .logoSubDark {
@@ -331,7 +331,7 @@
     font-size: 1.5rem;
     font-weight: 600;
     letter-spacing: -0.02em;
-    color: #f5efe6;
+    color: var(--bl-text-inverse, #f4f4f5);
   }
 
   p {
@@ -372,7 +372,7 @@
   text-decoration: none;
 
   &:hover {
-    color: #f5efe6;
+    color: var(--bl-text-inverse, #f4f4f5);
   }
 }
 
@@ -385,7 +385,7 @@
     width: 100%;
     padding: 0.75rem 0.875rem 0.75rem 2.625rem;
     font-size: 0.9375rem;
-    color: #f5efe6;
+    color: var(--bl-text-inverse, #f4f4f5);
     background: #0b0709;
     border: 1px solid rgba(255, 214, 170, 0.14);
     border-radius: 10px;
@@ -459,7 +459,7 @@
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    color: #f5efe6;
+    color: var(--bl-text-inverse, #f4f4f5);
     background: #141013;
   }
 
@@ -492,8 +492,8 @@
     position: relative;
 
     &:checked {
-      background: #f5efe6;
-      border-color: #f5efe6;
+      background: var(--bl-text-inverse, #f4f4f5);
+      border-color: var(--bl-text-inverse, #f4f4f5);
 
       &::after {
         content: '';
@@ -569,7 +569,7 @@
     margin: 0;
     font-size: 1.25rem;
     font-weight: 600;
-    color: #f5efe6;
+    color: var(--bl-text-inverse, #f4f4f5);
   }
 
   p {
@@ -585,7 +585,7 @@
   width: 1.5rem;
   height: 1.5rem;
   border: 2px solid rgba(255, 214, 170, 0.14);
-  border-top-color: #f5efe6;
+  border-top-color: var(--bl-text-inverse, #f4f4f5);
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
@@ -598,7 +598,7 @@
   margin-top: 0.5rem;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #f5efe6;
+  color: var(--bl-text-inverse, #f4f4f5);
   text-decoration: none;
 
   &:hover {
@@ -617,7 +617,7 @@
   font-size: 0.9375rem;
   font-weight: 600;
   color: #0b0709;
-  background: #f5efe6;
+  background: var(--bl-text-inverse, #f4f4f5);
   border: none;
   border-radius: 10px;
   text-decoration: none;
@@ -655,7 +655,7 @@
   font-size: 0.9375rem;
   font-weight: 700;
   color: #1a0d05;
-  background: linear-gradient(180deg, #ff8a3c, #ff6a13 55%, #e05a0e);
+  background: linear-gradient(180deg, var(--bl-accent-hover, #71717a), var(--bl-accent, #52525b) 55%, var(--bl-accent-hover, #3f3f46));
   border: none;
   border-radius: 10px;
   cursor: pointer;
@@ -903,7 +903,7 @@
   color: #b3a89e;
 
   a {
-    color: #f5efe6;
+    color: var(--bl-text-inverse, #f4f4f5);
     text-decoration: none;
     font-weight: 500;
 

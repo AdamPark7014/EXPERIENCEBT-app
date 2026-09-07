@@ -1,12 +1,12 @@
 /* Enterprise events list — Stripe/Linear density, es-MX portfolio */
 
 .page {
-  --ev-ink: var(--bl-text-primary, #1a1412);
-  --ev-muted: var(--bl-text-secondary, #786d64);
-  --ev-border: var(--bl-border, #e6dccf);
+  --ev-ink: var(--bl-text-primary, var(--bl-text-primary, #0a0a0a));
+  --ev-muted: var(--bl-text-secondary, var(--bl-text-secondary, #52525b));
+  --ev-border: var(--bl-border, var(--bl-border, #e4e4e7));
   --ev-surface: var(--bl-elevated, #ffffff);
-  --ev-sunken: var(--bl-surface-sunken, #fbf7f1);
-  --ev-focus: var(--bl-focus-ring, #1a1412);
+  --ev-sunken: var(--bl-surface-sunken, var(--bl-elevated-hover, #fafafa));
+  --ev-focus: var(--bl-focus-ring, var(--bl-text-primary, #0a0a0a));
   --ev-radius: 12px;
   --ev-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
@@ -131,7 +131,7 @@
   flex-shrink: 0;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--bl-surface-sunken, #fbf7f1);
+  color: var(--bl-surface-sunken, var(--bl-elevated-hover, #fafafa));
   background: var(--bl-text-secondary, #443a34);
   border-radius: 8px;
 }

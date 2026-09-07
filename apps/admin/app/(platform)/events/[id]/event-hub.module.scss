@@ -1,10 +1,10 @@
 .page {
-  --hub-ink: var(--bl-text-primary, #1a1412);
-  --hub-muted: var(--bl-text-secondary, #786d64);
-  --hub-border: var(--bl-border, #e6dccf);
-  --hub-border-strong: var(--bl-border-strong, #d4c7b7);
+  --hub-ink: var(--bl-text-primary, var(--bl-text-primary, #0a0a0a));
+  --hub-muted: var(--bl-text-secondary, var(--bl-text-secondary, #52525b));
+  --hub-border: var(--bl-border, var(--bl-border, #e4e4e7));
+  --hub-border-strong: var(--bl-border-strong, var(--bl-border-strong, #d4d4d8));
   --hub-surface: var(--bl-elevated, #ffffff);
-  --hub-sunken: var(--bl-surface-sunken, #fbf7f1);
+  --hub-sunken: var(--bl-surface-sunken, var(--bl-elevated-hover, #fafafa));
   --hub-success: #16a34a;
   --hub-danger: #dc2626;
   --hub-warning: var(--bl-warning, #ca8a04);

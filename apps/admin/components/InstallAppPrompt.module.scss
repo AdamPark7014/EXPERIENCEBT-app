@@ -10,7 +10,7 @@
   padding: 0.7rem 1rem;
   background: #1a100c;
   border-bottom: 1px solid rgba(255, 214, 170, 0.28);
-  color: #f5efe6;
+  color: var(--shell-sidebar-text, #f4f4f5);
   font-size: 0.875rem;
 
   p {
@@ -20,7 +20,7 @@
   }
 
   strong {
-    color: #ffb454;
+    color: var(--shell-accent, #c9ccd1);
   }
 }
 
@@ -40,14 +40,17 @@
 
 .primary {
   border: 0;
-  background: linear-gradient(180deg, #ff8a3c, #ff6a13 55%, #e05a0e);
+  // Plata sobre negro, como el resto de la plataforma. Antes era el
+  // degradado naranja de Pumpkin, la marca que ya no existe.
+  background: var(--shell-accent, #c9ccd1);
+  color: #0a0a0c;
   color: #1a0d05;
 }
 
 .ghost {
   border: 1px solid rgba(255, 214, 170, 0.25);
   background: transparent;
-  color: #f5efe6;
+  color: var(--shell-sidebar-text, #f4f4f5);
 }
 
 :global(html[data-brand='terror']) .bar,

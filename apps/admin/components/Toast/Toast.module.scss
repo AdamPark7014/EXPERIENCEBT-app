@@ -17,9 +17,9 @@
   gap: 0.75rem;
   padding: 0.75rem 0.9rem;
   border-radius: 9px;
-  border: 1px solid #e6dccf;
+  border: 1px solid var(--bl-border, #e4e4e7);
   background: #ffffff;
-  color: #1a1412;
+  color: var(--bl-text-primary, #0a0a0a);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
   font-size: 0.8125rem;
   line-height: 1.4;
@@ -52,7 +52,7 @@
 }
 
 .info {
-  border-left: 3px solid #1a1412;
+  border-left: 3px solid var(--bl-text-primary, #0a0a0a);
 }
 
 @keyframes slide-in {

@@ -16,35 +16,41 @@
 // Paleta primitiva — valores crudos. Usalos solo para construir semantica.
 // -----------------------------------------------------------------------------
 
-// Neutros frios (base de la interfaz)
-$gray-0: #fffaf3;
-$gray-25: #fbf5ec;
-$gray-50: #f5efe6;
-$gray-100: #ece4d8;
-$gray-150: #e2d8ca;
-$gray-200: #d5c8b8;
-$gray-300: #b9aa98;
-$gray-400: #8f8376;
-$gray-500: #6e6359;
-$gray-600: #564b43;
-$gray-700: #3d332e;
-$gray-800: #261d1c;
-$gray-850: #1c1417;
-$gray-900: #141013;
-$gray-950: #0b0709;
+// Neutros frios (base de la interfaz).
+// Antes decian "frios" pero los valores eran cremas (#fffaf3, #f5efe6, #ece4d8):
+// la escala venia de Pumpkin y le daba a toda la interfaz un tinte calido que
+// peleaba con el negro/blanco/plata de plataforma. Ahora si son neutros.
+$gray-0: #ffffff;
+$gray-25: #fafafa;
+$gray-50: #f4f4f5;
+$gray-100: #ececee;
+$gray-150: #e4e4e7;
+$gray-200: #d4d4d8;
+$gray-300: #b4b4bb;
+$gray-400: #8e8e97;
+$gray-500: #71717a;
+$gray-600: #52525b;
+$gray-700: #3f3f46;
+$gray-800: #27272a;
+$gray-850: #1c1c1f;
+$gray-900: #131316;
+$gray-950: #0a0a0c;
 
-// Acento de marca — Pumpkin legacy (#ff6a13). Plataforma / terror remapean
-// via `brands.scss` (`data-brand=experiencebt|terror` → plateado).
-$accent-50: #fff3e8;
-$accent-100: #ffe2c7;
-$accent-200: #ffc59a;
-$accent-300: #ffb454;
-$accent-400: #ff8a3c;
-$accent-500: #ff6a13;
-$accent-600: #e05a0e;
-$accent-700: #c2410c;
-$accent-800: #9a3412;
-$accent-900: #7a2d0a;
+// Acento de marca — plata.
+// Era el naranja de Pumpkin (#ff6a13). `brands.scss` remapeaba las variables
+// CSS, pero estas son variables de Sass: se compilan dentro de cada componente
+// y ningun `data-brand` podia alcanzarlas. Por eso seguia saliendo naranja en
+// botones, insignias y tarjetas pese al tema negro/plata.
+$accent-50: #f7f7f8;
+$accent-100: #ededf0;
+$accent-200: #dcdde1;
+$accent-300: #c9ccd1;
+$accent-400: #a5a9b1;
+$accent-500: #83888f;
+$accent-600: #676c74;
+$accent-700: #4e525a;
+$accent-800: #383b41;
+$accent-900: #26282d;
 
 // Exito (emerald)
 $success-50: #ecfdf5;

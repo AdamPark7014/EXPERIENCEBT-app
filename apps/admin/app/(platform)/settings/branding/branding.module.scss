@@ -618,11 +618,11 @@
   height: 2.75rem;
   border-radius: 0.35rem;
   background:
-    linear-gradient(#1a1412 0 0) 0 0 / 35% 35%,
-    linear-gradient(#1a1412 0 0) 100% 0 / 35% 35%,
-    linear-gradient(#1a1412 0 0) 0 100% / 35% 35%,
-    linear-gradient(#1a1412 0 0) 100% 100% / 25% 25%,
-    repeating-linear-gradient(90deg, #1a1412 0 2px, transparent 2px 5px);
+    linear-gradient(var(--bl-text-primary, #0a0a0a) 0 0) 0 0 / 35% 35%,
+    linear-gradient(var(--bl-text-primary, #0a0a0a) 0 0) 100% 0 / 35% 35%,
+    linear-gradient(var(--bl-text-primary, #0a0a0a) 0 0) 0 100% / 35% 35%,
+    linear-gradient(var(--bl-text-primary, #0a0a0a) 0 0) 100% 100% / 25% 25%,
+    repeating-linear-gradient(90deg, var(--bl-text-primary, #0a0a0a) 0 2px, transparent 2px 5px);
   background-repeat: no-repeat;
   opacity: 0.85;
 }
@@ -663,7 +663,7 @@
 
 .emailBody p {
   margin: 0;
-  color: #594e47;
+  color: var(--bl-text-secondary, #3f3f46);
   font-size: 0.82rem;
   line-height: 1.45;
 }
@@ -697,7 +697,7 @@
 
 .confirmCopy {
   margin: 0;
-  color: #594e47;
+  color: var(--bl-text-secondary, #3f3f46);
   font-size: 0.88rem;
   line-height: 1.45;
 }

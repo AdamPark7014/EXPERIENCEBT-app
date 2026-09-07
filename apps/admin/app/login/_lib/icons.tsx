@@ -64,34 +64,46 @@ export function IconArrowRight() {
 
 export function LogoMark({
   inverted = false,
-  brandId = 'terror',
+  brandId = 'experiencebt',
 }: {
   inverted?: boolean;
   brandId?: 'experiencebt' | 'terror' | 'pumpkin';
 }) {
-  if (brandId === 'experiencebt') {
-    const bg = inverted ? '#f4f4f5' : '#0a0a0a';
-    const fg = inverted ? '#0a0a0a' : '#f4f4f5';
-    const bar = inverted ? '#525252' : '#a1a1aa';
+  // Mismas marcas que el chrome del panel (components/shell/icons.tsx).
+  // Antes la de ExperienceBT era una R generica —en pantalla leia «RI»— y la de
+  // terror, tres rayas que parecian un menu de hamburguesa.
+  if (brandId === 'terror') {
+    const campo = inverted ? '#f4f4f5' : '#0a0a0c';
+    const trazo = inverted ? '#0a0a0c' : '#c9ccd1';
     return (
       <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <rect width="32" height="32" rx="8" fill={bg} />
+        <rect width="32" height="32" rx="8" fill={campo} />
         <path
-          d="M8 22V10h4.2c2.4 0 3.9 1.3 3.9 3.2 0 1.3-.7 2.3-1.9 2.8L18.5 22h-3.1l-3.8-5.4H11V22H8zm3-8.2h1.1c1.1 0 1.7-.5 1.7-1.3s-.6-1.3-1.7-1.3H11v2.6z"
-          fill={fg}
+          d="M8.5 25.5V13.5a7.5 7.5 0 0 1 15 0v12z"
+          fill="none"
+          stroke={trazo}
+          strokeWidth="2.8"
         />
-        <rect x="20" y="10" width="4" height="12" rx="1" fill={bar} />
+        <rect x="17.2" y="8.4" width="2.2" height="17.1" fill="#961a1e" />
+        <rect x="17.2" y="8.4" width="0.9" height="17.1" fill="#ce2a2a" />
+        <rect x="7" y="25" width="18" height="1.8" rx="0.9" fill={trazo} />
       </svg>
     );
   }
 
-  const bg = inverted ? '#0a0a0a' : '#fafafa';
-  const fg = inverted ? '#fafafa' : '#0a0a0a';
+  const campo = inverted ? '#f4f4f5' : '#0a0a0c';
+  const tinta = inverted ? '#0a0a0c' : '#c9ccd1';
+  const aro = inverted ? '#a1a1aa' : '#747a84';
   return (
     <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <rect width="32" height="32" rx="9" fill={bg} />
-      <path d="M9 11h14M9 16h14M9 21h9" stroke={fg} strokeWidth="2.2" strokeLinecap="round" />
-      <circle cx="22" cy="21" r="2.5" fill={fg} />
+      <rect width="32" height="32" rx="8" fill={campo} />
+      <circle cx="16" cy="16" r="11.5" stroke={aro} strokeWidth="1.4" />
+      <g fill={tinta}>
+        <rect x="11" y="10.4" width="2.4" height="11.2" rx="1.2" />
+        <rect x="11" y="10.4" width="10" height="2.4" rx="1.2" />
+        <rect x="11" y="14.8" width="7.6" height="2.4" rx="1.2" />
+        <rect x="11" y="19.2" width="10" height="2.4" rx="1.2" />
+      </g>
     </svg>
   );
 }

@@ -24,12 +24,12 @@
   --bl-text-disabled: #9ba3b4;
   --bl-text-inverse: #ffffff;
 
-  --bl-accent: #ff6a13;
-  --bl-accent-hover: #e05a0e;
+  --bl-accent: var(--bl-accent, #52525b);
+  --bl-accent-hover: var(--bl-accent-hover, #3f3f46);
   --bl-accent-active: #9f1239;
   --bl-accent-subtle: #fff1f3;
   --bl-accent-border: #ffc6d2;
-  --bl-accent-text: #e05a0e;
+  --bl-accent-text: var(--bl-accent-hover, #3f3f46);
   --bl-on-accent: #ffffff;
 
   --bl-success: #059669;
@@ -48,12 +48,12 @@
   --bl-danger-border: #fca5a5;
   --bl-danger-text: #b91c1c;
 
-  --bl-info: #e05a0e;
+  --bl-info: var(--bl-accent-hover, #3f3f46);
   --bl-info-subtle: #eff6ff;
   --bl-info-border: #93c5fd;
   --bl-info-text: #1d4ed8;
 
-  --bl-focus-ring: #ff6a13;
+  --bl-focus-ring: var(--bl-accent, #52525b);
   --bl-overlay: rgba(11, 13, 17, 0.45);
   --bl-skeleton: #e9ebf1;
   --bl-skeleton-shine: rgba(255, 255, 255, 0.72);
@@ -943,7 +943,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #9f9388;
+  background: var(--bl-text-tertiary, #71717a);
 }
 
 .rtLive .rtDot {

@@ -11,6 +11,32 @@ type BeforeInstallPromptEvent = Event & {
 const DISMISS_KEY = 'ebt.admin.pwa.install.dismissed';
 const DISMISS_KEY_LEGACY = 'pumpkin.admin.pwa.install.dismissed';
 
+/**
+ * Se descarta en `localStorage` y no en `sessionStorage`: con sesión el aviso
+ * volvía en cada pestaña y cada ventana nueva, que es justo lo que molesta.
+ * Aquí se cierra una vez por equipo y no reaparece.
+ */
+function descartar(): void {
+  try {
+    window.localStorage.setItem(DISMISS_KEY, '1');
+  } catch {
+    /* almacenamiento bloqueado: se oculta solo en esta sesión */
+  }
+}
+
+function yaDescartado(): boolean {
+  try {
+    return (
+      window.localStorage.getItem(DISMISS_KEY) === '1' ||
+      // Compatibilidad con quien lo cerró antes de este cambio.
+      window.sessionStorage.getItem(DISMISS_KEY) === '1' ||
+      window.sessionStorage.getItem(DISMISS_KEY_LEGACY) === '1'
+    );
+  } catch {
+    return false;
+  }
+}
+
 function isStandaloneDisplay(): boolean {
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
@@ -46,12 +72,7 @@ export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (isStandaloneDisplay()) return;
-    if (
-      sessionStorage.getItem(DISMISS_KEY) === '1' ||
-      sessionStorage.getItem(DISMISS_KEY_LEGACY) === '1'
-    ) {
-      return;
-    }
+    if (yaDescartado()) return;
 
     if (isIosSafari() && isOpsDevice()) {
       setMode('ios');
@@ -64,8 +85,19 @@ export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
       setDeferred(e as BeforeInstallPromptEvent);
       setMode('chromium');
     };
+    // Si acaba instalándose (aquí o desde el menú del navegador), no hay nada
+    // más que ofrecer: se marca como descartado para siempre.
+    const onInstalled = () => {
+      descartar();
+      setMode('hidden');
+      setDeferred(null);
+    };
     window.addEventListener('beforeinstallprompt', onBip);
-    return () => window.removeEventListener('beforeinstallprompt', onBip);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBip);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
   }, []);
 
   if (mode === 'hidden') return null;
@@ -98,6 +130,10 @@ export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
               void (async () => {
                 await deferred.prompt();
                 await deferred.userChoice;
+                // Se descarta pase lo que pase: si aceptó ya está instalada, y
+                // si canceló dentro del diálogo del navegador tampoco quiere
+                // que el aviso siga apareciendo.
+                descartar();
                 setMode('hidden');
                 setDeferred(null);
               })();
@@ -110,7 +146,7 @@ export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
           type="button"
           className={styles.ghost}
           onClick={() => {
-            sessionStorage.setItem(DISMISS_KEY, '1');
+            descartar();
             setMode('hidden');
           }}
         >
