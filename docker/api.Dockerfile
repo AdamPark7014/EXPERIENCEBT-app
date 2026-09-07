@@ -109,6 +109,9 @@ ENV NODE_ENV=production \
     API_PORT=4000 \
     API_HOST=0.0.0.0
 COPY --from=builder --chown=boletera:boletera /deploy/ ./
+# Ops scripts for docker exec (launch-readiness, create-platform-admin, smoke).
+# Explicit COPY — do not rely on pnpm deploy including apps/api/scripts.
+COPY --from=pruner --chown=boletera:boletera /app/apps/api/scripts ./scripts
 # Never ship local smoke env into production containers.
 # load-env.ts also refuses to override Compose env when NODE_ENV=production.
 # After rebuild+load, VPS must NOT keep a Cmd/entrypoint-clean overlay that

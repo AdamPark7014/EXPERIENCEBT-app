@@ -1,6 +1,7 @@
 # Checklist — vender en terror.experiencebt.com.mx
 
-Ops corto antes de abrir venta real. DNS terror / taquilla.terror / manager.terror → Hetzner **ya está** (raíz viva `.com.mx`; `.com` es NXDOMAIN).
+Ops corto antes de abrir venta real. DNS terror / taquilla.terror / manager.terror /
+admin.terror / acceso.terror → Hetzner **ya está** (raíz viva `.com.mx`; `.com` es NXDOMAIN).
 
 ## Dónde está cada “admin” (hoy)
 
