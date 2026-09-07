@@ -3,72 +3,65 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-06
 - **Rama:** main
-- **HEAD anterior:** `b774a82` (Dockerfile scripts COPY + checklist)
+- **HEAD anterior:** `1e07dbf` (rescate WIP launch scripts)
 
 ## 3 líneas
-Empaqueté los scripts de operación del API en la imagen (`COPY` explícito a
-`/app/scripts`), quité 469 deps espurias del `package.json` raíz (rompían
-`pnpm install --frozen-lockfile` al rebuild), y desplegué solo `api` en
-Hetzner para `launch-readiness` en prod. `demo.` / `panel.` (DO) sin tocar.
+Scripts de ops del API van en la imagen (`/app/scripts`), se limpió el
+`package.json` raíz (469 deps espurias que rompían rebuild), y `ebt-api` en
+Hetzner ya corre `launch-readiness`. Seed SUPER_ADMIN **no** corrido — faltan
+secretos de Adam. `demo.` / `panel.` (DO) sin tocar.
 
 ## Qué dejó el turno anterior y sigue en pie
 
-- `1e07dbf` rescató: `create-platform-admin.cjs`, `launch-readiness.cjs`,
-  checklist actualizado (Paso 0 + seed SUPER_ADMIN).
-- Hardening fase 9 de claude-code (`6df3a70`): HSTS/sec headers, robots/sitemap,
-  OG PNG, tipos admin + `ignoreBuildErrors` fuera, `allowedOrigins` para
-  `admin.terror` / `acceso.terror`.
-- Enrutación fase 9 viva (una imagen `pumpkin-admin`, cuatro superficies Host).
+- `1e07dbf`: `create-platform-admin.cjs`, `launch-readiness.cjs`, checklist Paso 0.
+- Hardening fase 9 (`6df3a70`): HSTS, robots/sitemap, OG PNG, tipos admin,
+  `allowedOrigins` para `admin.terror` / `acceso.terror`.
+- Enrutación fase 9 viva.
 
 ## Hecho en este turno
 
+### Commits
+- `b774a82` — COPY scripts en `docker/api.Dockerfile` + opener checklist
+- `e4888ad` — strip 469 deps espurias del `package.json` raíz (lockfile match)
+
 ### `docker/api.Dockerfile`
-Tras el overlay de `/deploy`, COPY explícito desde el stage `pruner`:
-
-`apps/api/scripts` → `/app/scripts`
-
-Así `docker exec ebt-api node /app/scripts/*.cjs` no depende de que `pnpm deploy`
-incluya esa carpeta.
-
-### `package.json` raíz
-Tenía **469** `dependencies` flat (accepts, express, next…) que **no** están en
-el importer `.` del `pnpm-lock.yaml` (solo 4 `devDependencies`). Eso hacía fallar
-todo rebuild de `pumpkin-api` con `ERR_PNPM_OUTDATED_LOCKFILE`; los frontends
-seguían “pasando” porque BuildKit reusaba capas CACHED. Limpiado para coincidir
-con el lockfile.
+Tras `/deploy`, COPY explícito desde `pruner`:
+`apps/api/scripts` → `/app/scripts`.
 
 ### Checklist
-Opener de `docs/CHECKLIST-VENTA-TERROR.md` menciona también `admin.terror` y
-`acceso.terror` (ya estaban en la tabla; el DNS one-liner seguía corto).
+Opener menciona `admin.terror` / `acceso.terror`. AccessZone en readiness ya era
+**AVISO** (escáner funciona sin zonas) — sin cambio.
 
-### Launch-readiness AccessZone
-Sin cambio: ya es **AVISO** (el escáner funciona sin zonas; solo falta aforo por
-puerta). Medido contra `AccessService.assertZoneRequiredWhenCapacityExists`.
+### Deploy Hetzner (solo api) — verificado
+- Sync → `/opt/experiencebt/src` (Dockerfile, scripts, `package.json` limpio)
+- Build `pumpkin-api:latest` OK; `remote-recreate.sh api` OK
+- `docker exec ebt-api ls /app/scripts/` → 5 `.cjs` (boletera owner)
+- Health público **200**; `/api/docs` **404**; `paymentsConfigured: false`
+- `launch-readiness` corrido (all + `--org terror`)
+- **No** se corrió `create-platform-admin.cjs` (`PLATFORM_ADMIN_*` vacíos)
 
-### Deploy Hetzner (solo api)
-- Sync fuentes → `/opt/experiencebt/src`
-- Rebuild `pumpkin-api:latest` + `remote-recreate.sh api`
-- Verificación: `ls /app/scripts/`, `launch-readiness.cjs` (+ `--org terror`),
-  health 200, `/api/docs` 404
-- **No** se corrió `create-platform-admin.cjs` sin `PLATFORM_ADMIN_*` de Adam
+### Launch-readiness BLOQUEA (terror / plataforma)
+1. `MP_ACCESS_TOKEN` vacío
+2. `MP_WEBHOOK_SECRET` vacío
+3. Sin Brevo ni SMTP
+4. Cero `SUPER_ADMIN` activos
+
+AVISOS terror: sin logo, sin supportEmail, sin AccessZone (aforo), recinto sin
+coords. (MAIL_FROM/SMTP_FROM y MP_STATEMENT sí están SET; JWT/QR secrets OK.)
 
 ## A medias / siguiente
 
-- **Chrome de `admin.terror` / `acceso.terror` parpadea** (SSR vs hidratación de
-  `useSurfaceBrand`). Resolver subtítulo desde `x-ebt-surface` en layout.
-- `apps/web/tsconfig.tsbuildinfo` versionado → `git rm --cached` + `.gitignore`.
-- P1: modelo `ScannerDevice` + heartbeat; throttle durable en Redis;
-  `paymentsConfigured: false` hasta token MP en VPS.
-- Disco Hetzner alto (~85 %): podar capas huérfanas con cuidado tras builds.
-- Adam debe suministrar: `MP_ACCESS_TOKEN` / `MP_WEBHOOK_SECRET`, correo
-  (Brevo o SMTP + `MAIL_FROM`), y `PLATFORM_ADMIN_EMAIL` +
-  `PLATFORM_ADMIN_PASSWORD` para el seed SUPER_ADMIN. Cambiar passwords del
-  seed terror (`Terror.2026` si corrió sin `SEED_PASSWORD`).
+- Adam: meter MP token + webhook secret, Brevo/SMTP, y
+  `PLATFORM_ADMIN_EMAIL` + `PLATFORM_ADMIN_PASSWORD` → recrear api → seed.
+- Cambiar passwords seed terror si aún es `Terror.2026`.
+- Chrome `admin.terror` / `acceso.terror` parpadea (SSR vs `useSurfaceBrand`).
+- `apps/web/tsconfig.tsbuildinfo` versionado.
+- P1: ScannerDevice + heartbeat; throttle Redis.
+- Disco VPS ~84 % — podar capas huérfanas con cuidado.
 
 ## No tocar
 
-- `demo.` / `panel.` en DigitalOcean (FICTI). Producción con registros diarios.
-- No poner `frameDeny` ni `Permissions-Policy` en las superficies del admin
-  (rompe el embed de `panel.` y el `KeepAwake` de las PDA).
-- No añadir `includeSubDomains` al HSTS mientras `demo.`/`panel.` estén en DO.
-- No reintroducir `manager.demo` / `corporate.` en el SAN de ACME sin registro A.
+- `demo.` / `panel.` en DigitalOcean (FICTI).
+- No `frameDeny` / `Permissions-Policy` en superficies admin.
+- No `includeSubDomains` en HSTS mientras demo/panel estén en DO.
+- No reintroducir `manager.demo` / `corporate.` en SAN ACME sin registro A.
