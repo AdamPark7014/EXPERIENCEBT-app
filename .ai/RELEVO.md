@@ -3,12 +3,12 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-07
 - **Rama:** main
-- **HEAD:** (cerrar actualiza)
+- **HEAD:** `d7ca9fe` — design: corporate palette contrast + accent
 
 ## 3 líneas
 Palette corporate overhaul: charcoal ink + platinum silver + **un** acento
 steel-cyan. Grain bajado (~3–4 %), contraste body mejorado, CTA/portal con
-acento. Servicios/contacto alineados. Deploy solo corporate en Hetzner.
+acento. Servicios/contacto alineados. Deploy solo corporate en Hetzner — **OK**.
 
 ## Qué dejó el turno anterior y sigue en pie
 
@@ -19,6 +19,9 @@ acento. Servicios/contacto alineados. Deploy solo corporate en Hetzner.
 - Rescate WIP admin SCSS/UI (`2ed7b39`) — **no tocado** en este turno.
 
 ## Hecho en este turno
+
+### Commits
+- `d7ca9fe` — design: corporate palette contrast + accent
 
 ### Visual (before → after)
 - Mono B/N puro + grain sucio → ink `#0B0C0F` / surfaces steel-blue undertone
@@ -49,9 +52,12 @@ acento. Servicios/contacto alineados. Deploy solo corporate en Hetzner.
 - `apps/corporate/app/servicios/page.module.css`, `contacto/page.module.css`
 
 ### Deploy Hetzner (solo corporate)
-- Sync + rebuild `experiencebt-corporate` → recreate `ebt-corporate`
-- Smoke apex / www / servicios / contacto → 200
-- Prune si disco apretado
+- Sync `apps/corporate/{app,components}` → `/opt/experiencebt/src/apps/corporate`
+- Prune dangling (~217 MB); disco **85 % → 82–84 %**
+- `./docker/build.sh docker/corporate.Dockerfile experiencebt-corporate:latest`
+- `scripts/remote-recreate.sh corporate` → `ebt-corporate` **healthy**
+- Smoke público **200**: apex, www, `/servicios`, `/contacto`
+- CSS live contiene `#6b9bb8` / `#0b0c0f`
 
 ## A medias / siguiente
 
