@@ -1,7 +1,7 @@
 # RELEVO
 
 - **Último turno:** claude-code
-- **Fecha:** 2026-09-07
+- **Fecha:** 2026-09-08
 - **Rama:** main
 - **HEAD:** `d7ca9fe` — design: corporate palette contrast + accent
 
@@ -124,3 +124,60 @@ en el login. Apex: 9 secciones, `--ebt-accent` = `#8f959f`, página de ~2000 a
 ## Concurrencia
 Cursor trabajó la misma rama durante todo el turno: rescató trabajo sin
 commitear y reescribió `.ai/RELEVO.md` varias veces. Conviene un agente a la vez.
+
+---
+
+# Turno claude-code — 2026-09-08 (sitio corporativo a fondo)
+
+## 3 líneas
+El apex pasó de 9 a 12 secciones con carrusel en el hero, contacto flotante en
+todas las páginas e imaginería propia. Construido con cuatro agentes en
+paralelo, cada uno dueño de sus propios archivos para no pisarse.
+
+## Cómo se hizo
+Workflow de 4 agentes constructores + 4 revisores (`ebt-corporate-pro`). Regla
+que hizo que funcionara: **propiedad estricta de archivos** — cada agente creaba
+solo sus dos archivos nuevos y ninguno tocaba `page.tsx` ni los estilos
+compartidos. La integración la hice yo al final. Con Cursor trabajando la misma
+rama, dejar que varios agentes editaran los mismos archivos habría sido
+destructivo.
+
+## Hecho
+- `components/HeroCarousel.tsx` — 3 diapositivas, autoavance de 6 s que se
+  detiene al pasar el ratón, al enfocar y con `prefers-reduced-motion`;
+  indicadores, flechas y navegación por teclado; `aria-roledescription`.
+- `components/ContactDock.tsx` — contacto flotante con 6 campos etiquetados,
+  validación en cliente con `aria-live`, foco atrapado, cierre con Escape.
+  **Sin `createPortal`**: el app no trae `@types/react-dom` y añadirlo obligaba a
+  tocar el lockfile con Cursor activo. Se monta fuera de `.shell` (que lleva
+  `isolation` y `overflow-x: clip`), colgado del `<body>` desde el layout.
+- `components/CapabilityShowcase.tsx` — «cómo se ve en operación» (3 bloques
+  alternados con imagen) + «con qué se conecta».
+- `components/TrustBlocks.tsx` — «qué garantizamos» + banda de cierre.
+- `app/api/contacto/route.ts` — valida, limpia saltos de línea de los campos
+  cortos (inyección de cabeceras el día que esto mande correo) y **registra en
+  el log** con prefijo `CONTACTO_EBT`. Gancho listo para `CONTACT_WEBHOOK_URL`.
+- `public/media/*.jpg` — 6 piezas generadas: butacas en fuga, identidades
+  superpuestas, la puerta con la fila; boletos, mostrador y matriz QR.
+
+## Decisiones que conviene conocer
+- **No son fotos.** Es arte gráfico de marca. No hay banco de imágenes del
+  cliente; fingir fotografía de un evento que no ocurrió no era opción.
+  Sustituirlas por fotografía real del montaje mejoraría el sitio de inmediato.
+- **JPEG y no PNG**: los PNG pesaban 3.4 MB en total. A calidad 86 quedan en
+  188 KB sin diferencia visible — son degradados oscuros, justo donde PNG es
+  ineficiente.
+- **Sin cifras inventadas** en todo el copy: nada de clientes, boletos ni años.
+
+## Verificado en producción (2026-09-08)
+- 12 secciones; carrusel avanza y gestiona `aria-hidden` correctamente.
+- `POST /api/contacto` válido → 200 `{ok:true}`; inválido → 400 con el detalle.
+  El mensaje de prueba aparece en `docker logs ebt-corporate | grep CONTACTO_EBT`.
+- Las 6 imágenes sirven 200; hero-01 ahora 44 KB (antes 770 KB).
+
+## A medias / siguiente
+- **El contacto no avisa a nadie.** `BREVO_API_KEY` y `SMTP_*` siguen vacíos en
+  Hetzner, así que los prospectos solo quedan en el log del contenedor — que
+  rota. Es lo más urgente del sitio: o se configura correo, o se define
+  `CONTACT_WEBHOOK_URL` a un WhatsApp/Slack.
+- Falta fotografía real y datos duros (clientes, volumen) que solo Adam tiene.

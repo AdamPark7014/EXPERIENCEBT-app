@@ -1,0 +1,351 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  overflow: hidden;
+  background: var(--ebt-bg-deep);
+  border-bottom: 1px solid var(--ebt-hairline);
+}
+
+/* Todas las diapositivas ocupan la misma celda: la altura la manda la más alta,
+   así que el cambio no provoca reflow. */
+.stage {
+  display: grid;
+  grid-template-areas: 'slide';
+  min-height: 32rem;
+  min-height: min(78svh, 46rem);
+}
+
+.slide {
+  grid-area: slide;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.8s ease,
+    visibility 0s linear 0.8s;
+}
+
+.slideActive {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.8s ease,
+    visibility 0s linear 0s;
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* El velo se deriva del token de fondo, no de un hex suelto: si la marca cambia
+   --ebt-bg-deep, el degradado la sigue. La primera declaración es el respaldo
+   para navegadores sin color-mix — también en tokens, nunca en literales. */
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to top, var(--ebt-bg-deep) 0%, transparent 72%);
+  background:
+    linear-gradient(
+      to top,
+      color-mix(in srgb, var(--ebt-bg-deep) 95%, transparent) 0%,
+      color-mix(in srgb, var(--ebt-bg-deep) 74%, transparent) 32%,
+      color-mix(in srgb, var(--ebt-bg-deep) 36%, transparent) 66%,
+      color-mix(in srgb, var(--ebt-bg-deep) 55%, transparent) 100%
+    ),
+    linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--ebt-bg-deep) 88%, transparent) 0%,
+      color-mix(in srgb, var(--ebt-bg-deep) 52%, transparent) 46%,
+      color-mix(in srgb, var(--ebt-bg-deep) 14%, transparent) 78%
+    );
+}
+
+.copy {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding: clamp(3.5rem, 9vw, 6.5rem) clamp(1.25rem, 4vw, 2.5rem) clamp(6rem, 11vw, 8rem);
+}
+
+.slideActive .copy {
+  animation: copyIn 0.75s ease both;
+}
+
+@keyframes copyIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0 0 1.1rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--ebt-silver);
+}
+
+.kicker::before {
+  content: '';
+  width: 2.25rem;
+  height: 1px;
+  background: var(--ebt-accent-bright);
+  flex: none;
+}
+
+.title {
+  margin: 0 0 1.05rem;
+  max-width: 17ch;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(2.05rem, 6.4vw, 4.1rem);
+  font-weight: 700;
+  line-height: 1.03;
+  letter-spacing: -0.022em;
+  color: var(--ebt-fg);
+  text-wrap: balance;
+}
+
+.lead {
+  margin: 0 0 2.15rem;
+  max-width: 46ch;
+  font-size: clamp(1rem, 2.1vw, 1.16rem);
+  line-height: 1.62;
+  color: var(--ebt-silver);
+  text-wrap: pretty;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.95rem;
+  max-width: 100%;
+  padding: 0.85rem 1.6rem;
+  border: 1px solid transparent;
+  font-size: 0.71rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.btnPrimary {
+  background: var(--ebt-silver-bright);
+  border-color: var(--ebt-silver-bright);
+  color: var(--ebt-cta-fg);
+}
+
+.btnPrimary:hover {
+  background: var(--ebt-fg);
+  border-color: var(--ebt-fg);
+}
+
+.btnGhost {
+  background: var(--ebt-surface);
+  background: color-mix(in srgb, var(--ebt-surface) 55%, transparent);
+  border-color: var(--ebt-hairline-strong);
+  color: var(--ebt-silver);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.btnGhost:hover {
+  border-color: var(--ebt-silver);
+  color: var(--ebt-fg);
+}
+
+/* flex-wrap + row-gap: con root font grande y pantalla de 320 px, puntos y
+   flechas juntos superan el ancho; sin envolver quedarían recortados por el
+   overflow:hidden del hero. */
+.controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  row-gap: 0.5rem;
+  width: 100%;
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding: 0 clamp(1.25rem, 4vw, 2.5rem) clamp(1.1rem, 2.5vw, 1.9rem);
+}
+
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.4rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.dotMark {
+  display: block;
+  width: 1.6rem;
+  height: 2px;
+  background: var(--ebt-hairline-strong);
+  transition:
+    background-color 0.25s ease,
+    width 0.25s ease;
+}
+
+.dot:hover .dotMark {
+  background: var(--ebt-silver);
+}
+
+.dotActive .dotMark {
+  width: 2.6rem;
+  background: var(--ebt-silver-bright);
+}
+
+.arrows {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.arrow {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--ebt-hairline);
+  background: var(--ebt-surface);
+  background: color-mix(in srgb, var(--ebt-surface) 55%, transparent);
+  color: var(--ebt-silver);
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.arrow:hover {
+  border-color: var(--ebt-hairline-strong);
+  background: var(--ebt-surface-elevated);
+  color: var(--ebt-silver-bright);
+}
+
+.icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .stage {
+    min-height: 28rem;
+    min-height: min(72svh, 34rem);
+  }
+
+  /* Deja hueco por si la barra de controles envuelve a dos filas. */
+  .copy {
+    padding-bottom: 7.5rem;
+  }
+
+  .title {
+    max-width: 100%;
+  }
+
+  .lead {
+    margin-bottom: 1.75rem;
+  }
+
+  .btn {
+    flex: 1 1 100%;
+  }
+
+  .controls {
+    gap: 0.6rem;
+    row-gap: 0.45rem;
+  }
+
+  .dot {
+    min-width: 2rem;
+  }
+
+  .dotMark {
+    width: 1.25rem;
+  }
+
+  .dotActive .dotMark {
+    width: 2rem;
+  }
+
+  .arrow {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .slideActive {
+    transition: none;
+  }
+
+  .slideActive .copy {
+    animation: none;
+  }
+
+  .btn,
+  .arrow,
+  .dotMark {
+    transition: none;
+  }
+}

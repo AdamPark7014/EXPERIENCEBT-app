@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Metadata, Viewport } from 'next';
 import { Instrument_Sans, Syne } from 'next/font/google';
 import { SiteFooter } from '@/components/SiteFooter';
+import { ContactDock } from '@/components/ContactDock';
 import { SiteHeader } from '@/components/SiteHeader';
 import styles from './layout.module.css';
 
@@ -96,6 +97,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <main className={styles.main}>{children}</main>
           <SiteFooter />
         </div>
+        {/* Fuera de .shell a propósito: ese contenedor lleva `isolation` y
+            `overflow-x: clip`, y el dock es `position: fixed`. Colgarlo del
+            body evita depender de cómo se comporte el recorte del ancestro.
+            Va en el layout para estar en todas las páginas, no solo la home. */}
+        <ContactDock />
       </body>
     </html>
   );

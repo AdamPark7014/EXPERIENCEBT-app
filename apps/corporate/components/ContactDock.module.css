@@ -1,0 +1,582 @@
+/* Contacto flotante. Vive en un portal sobre <body>, por encima del
+   encabezado (z-index 20) pero sin invadir el flujo del documento. */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 88;
+  background: rgba(7, 8, 10, 0.3);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease;
+}
+
+.scrimOpen {
+  opacity: 1;
+  /* Bloquea el clic accidental sobre el contenido de atrás: el gesto solo
+     cierra el panel, no activa enlaces. */
+  pointer-events: auto;
+}
+
+.dock {
+  position: fixed;
+  z-index: 90;
+  right: clamp(1.25rem, 3vw, 2.25rem);
+  bottom: calc(clamp(1.25rem, 3vw, 2.25rem) + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.75rem;
+  /* El contenedor no intercepta nada; solo sus hijos reales. */
+  pointer-events: none;
+}
+
+/* ── Disparador ── */
+
+.launcher {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.85rem;
+  padding: 0.7rem 1.15rem;
+  border: 1px solid var(--ebt-accent);
+  border-radius: 999px;
+  background: var(--ebt-accent);
+  color: var(--ebt-cta-fg);
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 14px 34px rgba(7, 8, 10, 0.5);
+  transition:
+    background 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    transform 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.launcher:hover {
+  background: var(--ebt-accent-bright);
+  border-color: var(--ebt-accent-bright);
+  transform: translateY(-2px);
+  box-shadow: 0 18px 40px rgba(143, 149, 159, 0.26);
+}
+
+.launcher:active {
+  transform: translateY(0);
+}
+
+.launcherOpen {
+  border-color: var(--ebt-hairline-strong);
+  background: var(--ebt-surface-elevated);
+  color: var(--ebt-silver-bright);
+}
+
+.launcherOpen:hover {
+  background: var(--ebt-surface-elevated);
+  border-color: var(--ebt-accent);
+  color: var(--ebt-fg);
+}
+
+.launcherIcon {
+  display: inline-flex;
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: none;
+}
+
+.launcherIcon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.launcherLabel {
+  white-space: nowrap;
+}
+
+/* ── Panel ── */
+
+.panel {
+  pointer-events: auto;
+  /* Los desplegables nativos y la barra de scroll heredan el tema oscuro. */
+  color-scheme: dark;
+  width: min(23.5rem, calc(100vw - 2.5rem));
+  /* La segunda declaración gana donde haya `dvh`; la primera evita que un
+     motor sin soporte deje el panel sin tope de altura. */
+  max-height: min(34rem, calc(100vh - 8rem));
+  max-height: min(34rem, calc(100dvh - 8rem));
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ebt-hairline-strong);
+  border-radius: 14px;
+  background: var(--ebt-surface);
+  box-shadow:
+    0 28px 70px rgba(7, 8, 10, 0.62),
+    0 2px 0 rgba(232, 236, 242, 0.04) inset;
+  overflow: hidden;
+  animation: panelIn 0.2s ease both;
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.panel:focus {
+  outline: none;
+}
+
+.panelHead {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 1.15rem 0.9rem;
+  border-bottom: 1px solid var(--ebt-hairline);
+  background: var(--ebt-surface-elevated);
+}
+
+.panelHeadText {
+  min-width: 0;
+}
+
+.kicker {
+  margin: 0 0 0.4rem;
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ebt-muted);
+}
+
+.panelTitle {
+  margin: 0;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.005em;
+  color: var(--ebt-fg);
+}
+
+.closeButton {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ebt-muted);
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease;
+}
+
+.closeButton svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.closeButton:hover {
+  color: var(--ebt-fg);
+  border-color: var(--ebt-hairline-strong);
+  background: rgba(232, 236, 242, 0.05);
+}
+
+.panelBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.05rem 1.15rem 1.2rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ebt-hairline-strong) transparent;
+}
+
+/* ── Formulario ── */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.intro {
+  margin: 0 0 0.15rem;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--ebt-muted);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.label {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ebt-silver);
+}
+
+.optional {
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: none;
+  color: var(--ebt-muted);
+}
+
+.control {
+  width: 100%;
+  min-height: 2.6rem;
+  padding: 0.62rem 0.78rem;
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 10px;
+  background: rgba(232, 236, 242, 0.035);
+  color: var(--ebt-fg);
+  font-family: inherit;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  appearance: none;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease;
+}
+
+.control::placeholder {
+  color: rgba(168, 176, 188, 0.55);
+}
+
+.control:hover:not(:disabled) {
+  border-color: var(--ebt-hairline-strong);
+}
+
+.control:focus {
+  border-color: var(--ebt-accent);
+  background: rgba(232, 236, 242, 0.06);
+}
+
+.control:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.control[aria-invalid='true'] {
+  border-color: var(--ebt-accent-bright);
+  background: var(--ebt-accent-soft);
+}
+
+.selectWrap {
+  position: relative;
+  display: block;
+}
+
+.select {
+  padding-right: 2.4rem;
+  cursor: pointer;
+}
+
+.select option {
+  background: var(--ebt-surface-elevated);
+  color: var(--ebt-fg);
+}
+
+.selectArrow {
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  width: 1rem;
+  height: 1rem;
+  transform: translateY(-50%);
+  color: var(--ebt-muted);
+  pointer-events: none;
+}
+
+.textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--ebt-muted);
+}
+
+.fieldError {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0.1rem 0 0;
+  padding-left: 0;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  font-weight: 500;
+  /* Sin color de sistema: la marca es blanco y plata, así que el error se
+     distingue por contraste, peso y el glifo, no por un rojo ajeno. */
+  color: var(--ebt-silver-bright);
+}
+
+.fieldError::before {
+  content: '!';
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: 0.05rem;
+  border: 1px solid var(--ebt-accent-bright);
+  border-radius: 50%;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.submit {
+  margin-top: 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.85rem;
+  padding: 0.75rem 1.4rem;
+  border: 1px solid var(--ebt-accent);
+  border-radius: 999px;
+  background: var(--ebt-accent);
+  color: var(--ebt-cta-fg);
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background 0.22s ease,
+    border-color 0.22s ease,
+    transform 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.submit:hover:not(:disabled) {
+  background: var(--ebt-accent-bright);
+  border-color: var(--ebt-accent-bright);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px rgba(143, 149, 159, 0.26);
+}
+
+.submit:disabled {
+  cursor: progress;
+  opacity: 0.6;
+  transform: none;
+  box-shadow: none;
+}
+
+/* ── Avisos (región aria-live única) ── */
+
+.feedbackRegion {
+  display: block;
+}
+
+.feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem;
+  margin: 0.9rem 0 0;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--ebt-hairline);
+  border-left-width: 3px;
+  border-radius: 10px;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.feedbackInfo {
+  border-left-color: var(--ebt-accent);
+  background: rgba(232, 236, 242, 0.03);
+  color: var(--ebt-muted);
+}
+
+.feedbackError {
+  border-left-color: var(--ebt-accent-bright);
+  background: var(--ebt-accent-soft);
+  color: var(--ebt-silver-bright);
+}
+
+.inlineLink {
+  color: var(--ebt-fg);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--ebt-accent);
+  overflow-wrap: anywhere;
+}
+
+.inlineLink:hover {
+  text-decoration-color: var(--ebt-silver-bright);
+}
+
+/* ── Éxito ── */
+
+.success {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.4rem 0 0.2rem;
+}
+
+.successMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--ebt-accent);
+  border-radius: 50%;
+  color: var(--ebt-silver-bright);
+}
+
+.successMark svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.successTitle {
+  margin: 0;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ebt-fg);
+}
+
+.successTitle:focus {
+  outline: none;
+}
+
+.successTitle:focus-visible {
+  outline: 2px solid var(--ebt-accent);
+  outline-offset: 3px;
+}
+
+.successText {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--ebt-muted);
+}
+
+.ghostButton {
+  margin-top: 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--ebt-hairline-strong);
+  border-radius: 999px;
+  background: rgba(232, 236, 242, 0.03);
+  color: var(--ebt-silver-bright);
+  font-family: inherit;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.ghostButton:hover {
+  border-color: var(--ebt-accent);
+  background: var(--ebt-accent-soft);
+  color: var(--ebt-fg);
+}
+
+/* ── Móvil: ancho completo y sin chocar con la barra del navegador ── */
+
+@media (max-width: 560px) {
+  .scrim {
+    background: rgba(7, 8, 10, 0.55);
+  }
+
+  .dock {
+    right: 0;
+    left: 0;
+    bottom: 0;
+    align-items: stretch;
+    gap: 0.6rem;
+    padding: 0 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .launcher {
+    align-self: flex-end;
+  }
+
+  .panel {
+    width: 100%;
+    max-height: min(80vh, calc(100vh - 5.5rem));
+    max-height: min(80dvh, calc(100dvh - 5.5rem));
+    border-radius: 16px;
+  }
+
+  /* 16px reales: por debajo de eso iOS hace zoom al enfocar el campo. */
+  .control {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 360px) {
+  .launcherLabel {
+    display: none;
+  }
+
+  .launcher {
+    padding: 0.7rem 0.85rem;
+  }
+}
+
+/* ── Movimiento reducido ── */
+
+@media (prefers-reduced-motion: reduce) {
+  .scrim,
+  .launcher,
+  .closeButton,
+  .control,
+  .submit,
+  .ghostButton {
+    transition: none;
+  }
+
+  .panel {
+    animation: none;
+  }
+
+  .launcher:hover,
+  .submit:hover:not(:disabled) {
+    transform: none;
+  }
+}

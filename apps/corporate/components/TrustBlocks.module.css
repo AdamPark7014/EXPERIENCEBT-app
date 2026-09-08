@@ -1,0 +1,349 @@
+/* ─────────────────────────────────────────────────────────────
+   TrustBlocks — OperatingPrinciples + ContactBand
+   Paleta corporativa: negro / blanco / plata. Sin acentos ajenos.
+   ───────────────────────────────────────────────────────────── */
+
+/* ── Sección: Qué garantizamos en operación ── */
+
+.principles {
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding: clamp(2.5rem, 5.5vh, 3.75rem) clamp(1.25rem, 4vw, 2.5rem)
+    clamp(3rem, 7vh, 4.5rem);
+  border-top: 1px solid var(--ebt-hairline);
+}
+
+.head {
+  margin-bottom: clamp(1.85rem, 4vh, 2.6rem);
+}
+
+.kicker {
+  margin: 0 0 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ebt-accent-bright);
+}
+
+.title {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(1.35rem, 2.6vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  color: var(--ebt-fg);
+  text-wrap: balance;
+}
+
+.lead {
+  margin: 0;
+  max-width: 38rem;
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: var(--ebt-muted);
+}
+
+/* Móvil primero: una columna; el grid crece por breakpoints.
+   Tarjetas con borde propio y no un fondo compartido: son cinco criterios y
+   en la última fila queda un hueco — con la técnica de "gap de 1px sobre
+   fondo hairline" ese hueco se pintaba como un bloque claro. */
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(0.9rem, 2vw, 1.35rem);
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.35rem, 3vw, 1.85rem);
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ebt-silver-bright) 2%, transparent);
+  overflow: hidden;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.25s ease;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    var(--ebt-accent) 0%,
+    var(--ebt-accent-bright) 22%,
+    transparent 78%
+  );
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.card:hover {
+  border-color: var(--ebt-hairline-strong);
+  background: color-mix(in srgb, var(--ebt-silver-bright) 4%, transparent);
+}
+
+.card:hover::before {
+  opacity: 0.9;
+}
+
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.iconWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  flex: none;
+  border: 1px solid var(--ebt-hairline-strong);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ebt-silver-bright) 3%, transparent);
+  color: var(--ebt-accent-bright);
+  transition:
+    border-color 0.25s ease,
+    color 0.25s ease,
+    background 0.25s ease;
+}
+
+.card:hover .iconWrap {
+  border-color: var(--ebt-accent);
+  background: var(--ebt-accent-soft);
+  color: var(--ebt-silver-bright);
+}
+
+.icon {
+  display: block;
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.index {
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--ebt-silver);
+  opacity: 0.55;
+}
+
+.cardTitle {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  color: var(--ebt-silver-bright);
+  text-wrap: balance;
+}
+
+.cardBody {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.62;
+  color: var(--ebt-muted);
+}
+
+.footnote {
+  margin: clamp(1.5rem, 3vh, 2rem) 0 0;
+  max-width: 40rem;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  color: var(--ebt-muted);
+  opacity: 0.8;
+}
+
+@media (min-width: 40rem) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 64rem) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .card:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* ── Banda de cierre ── */
+
+.band {
+  position: relative;
+  width: 100%;
+  margin-top: clamp(1rem, 3vh, 2rem);
+  padding: clamp(3.25rem, 8vh, 5.25rem) clamp(1.25rem, 4vw, 2.5rem)
+    clamp(3.5rem, 8.5vh, 5.5rem);
+  background:
+    radial-gradient(
+      ellipse 70% 100% at 50% 0%,
+      var(--ebt-accent-glow),
+      transparent 68%
+    ),
+    linear-gradient(
+      180deg,
+      var(--ebt-surface-elevated) 0%,
+      var(--ebt-surface) 58%,
+      var(--ebt-bg-deep) 100%
+    );
+  overflow: hidden;
+}
+
+/* Filete de plata: el corte visual que cierra el recorrido. */
+.band::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--ebt-accent) 18%,
+    var(--ebt-silver-bright) 50%,
+    var(--ebt-accent) 82%,
+    transparent 100%
+  );
+}
+
+.bandInner {
+  position: relative;
+  z-index: 1;
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+}
+
+.bandKicker {
+  margin: 0 0 0.85rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ebt-accent-bright);
+}
+
+.bandTitle {
+  margin: 0 0 1.05rem;
+  max-width: 20ch;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(1.75rem, 4.6vw, 2.85rem);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.08;
+  color: var(--ebt-fg);
+  text-wrap: balance;
+}
+
+.bandLead {
+  margin: 0 0 2.1rem;
+  max-width: 36rem;
+  font-size: clamp(1rem, 1.5vw, 1.1rem);
+  line-height: 1.65;
+  color: var(--ebt-muted);
+}
+
+.bandActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.6rem;
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.95rem;
+  padding: 0.8rem 1.65rem;
+  border: 1px solid var(--ebt-accent);
+  background: var(--ebt-accent);
+  color: var(--ebt-cta-fg);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition:
+    background 0.22s ease,
+    border-color 0.22s ease,
+    transform 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.primary:hover {
+  background: var(--ebt-accent-bright);
+  border-color: var(--ebt-accent-bright);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--ebt-accent) 28%, transparent);
+}
+
+/* Subrayado por text-decoration y no por pseudoelemento absoluto: el correo es
+   una sola palabra larga y en pantallas estrechas puede partirse en dos líneas;
+   un ::after con left/right: 0 dibujaba entonces un filete cruzado. */
+.mailLink {
+  max-width: 100%;
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ebt-silver);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: var(--ebt-hairline-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3rem;
+  transition:
+    color 0.22s ease,
+    text-decoration-color 0.22s ease;
+}
+
+.mailLink:hover {
+  color: var(--ebt-silver-bright);
+  text-decoration-color: var(--ebt-accent);
+}
+
+/* Foco visible propio: la banda tiene overflow: hidden y el contorno global
+   depende del offset; aquí se garantiza con tokens de marca. */
+.primary:focus-visible,
+.mailLink:focus-visible {
+  outline: 2px solid var(--ebt-accent-bright);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card::before,
+  .iconWrap,
+  .primary,
+  .mailLink {
+    transition: none;
+  }
+
+  .card:hover,
+  .primary:hover {
+    transform: none;
+  }
+}

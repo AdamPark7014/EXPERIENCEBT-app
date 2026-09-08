@@ -1,0 +1,340 @@
+/* ==================================================================
+   CapabilityShowcase + IntegrationsGrid
+   Dos secciones de contenido. Paleta negro / blanco / plata.
+   Movil primero: todo apila en una columna antes de 62rem.
+   ================================================================== */
+
+.showcase,
+.integrations {
+  position: relative;
+}
+
+.showcase {
+  padding-block: clamp(4.5rem, 11vh, 7.5rem);
+}
+
+.integrations {
+  padding-block: clamp(4.5rem, 11vh, 7.5rem);
+  border-top: 1px solid var(--ebt-hairline);
+}
+
+.inner {
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+/* ── Encabezado de seccion ───────────────────────────────────────── */
+
+.head {
+  max-width: 44rem;
+  margin-bottom: clamp(3rem, 7vh, 5rem);
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  /* El filete ::before no encoge (flex: none) y el rotulo va en versalitas con
+     letter-spacing amplio: sin wrap, a 200% de texto la linea se sale del
+     contenedor y aparece scroll horizontal. */
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0 0 1.1rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ebt-accent-bright);
+}
+
+.eyebrow::before {
+  content: '';
+  width: clamp(1.5rem, 4vw, 2.5rem);
+  height: 1px;
+  flex: none;
+  background: var(--ebt-accent);
+}
+
+.headTitle {
+  margin: 0 0 1.05rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(1.65rem, 3.6vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  line-height: 1.12;
+  color: var(--ebt-fg);
+  text-wrap: balance;
+}
+
+.headLead {
+  margin: 0;
+  max-width: 40rem;
+  font-size: clamp(1rem, 1.35vw, 1.08rem);
+  line-height: 1.68;
+  color: var(--ebt-muted);
+}
+
+/* ── Bloques alternados ──────────────────────────────────────────── */
+
+.blocks {
+  display: grid;
+  gap: clamp(3.5rem, 9vh, 6.5rem);
+}
+
+.block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.75rem, 4vw, 3.25rem);
+  align-items: center;
+}
+
+.figure {
+  position: relative;
+  margin: 0;
+  min-width: 0;
+  border: 1px solid var(--ebt-hairline);
+  background: var(--ebt-surface);
+  overflow: hidden;
+}
+
+/* Filo plateado superior: separa la imagen del fondo sin usar color. */
+.figure::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--ebt-hairline-strong) 30%,
+    transparent 90%
+  );
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  filter: saturate(0.72) contrast(1.02);
+  transition: filter 0.4s ease;
+}
+
+.block:hover .image {
+  filter: saturate(0.92) contrast(1.03);
+}
+
+.body {
+  min-width: 0;
+}
+
+.blockLabel {
+  display: flex;
+  align-items: center;
+  /* Mismo motivo que .eyebrow: indice + filete no encogen. */
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin: 0 0 0.9rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ebt-silver);
+}
+
+.blockIndex {
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ebt-accent-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.blockRule {
+  width: 1.5rem;
+  height: 1px;
+  flex: none;
+  background: var(--ebt-hairline-strong);
+}
+
+.blockTitle {
+  margin: 0 0 0.95rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(1.28rem, 2.3vw, 1.72rem);
+  font-weight: 600;
+  line-height: 1.22;
+  color: var(--ebt-silver-bright);
+  text-wrap: balance;
+}
+
+.blockText {
+  margin: 0 0 1.7rem;
+  max-width: 34rem;
+  font-size: clamp(0.98rem, 1.3vw, 1.04rem);
+  line-height: 1.72;
+  color: var(--ebt-muted);
+}
+
+.points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.8rem;
+  max-width: 34rem;
+  border-top: 1px solid var(--ebt-hairline);
+  padding-top: 1.35rem;
+}
+
+.point {
+  position: relative;
+  padding-left: 1.6rem;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--ebt-silver);
+}
+
+.point::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.72em;
+  width: 0.85rem;
+  height: 1px;
+  background: var(--ebt-accent);
+}
+
+/* ── Rejilla de capacidades ──────────────────────────────────────── */
+
+.grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  background: var(--ebt-hairline);
+  border: 1px solid var(--ebt-hairline);
+}
+
+.card {
+  position: relative;
+  min-width: 0;
+  padding: clamp(1.6rem, 3vw, 2.15rem);
+  background: var(--ebt-surface);
+  transition: background 0.28s ease;
+}
+
+.card:hover {
+  background: var(--ebt-surface-elevated);
+}
+
+.cardIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--ebt-hairline);
+  color: var(--ebt-silver);
+  transition:
+    color 0.28s ease,
+    border-color 0.28s ease;
+}
+
+.cardIcon svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.card:hover .cardIcon {
+  color: var(--ebt-silver-bright);
+  border-color: var(--ebt-hairline-strong);
+}
+
+.cardTitle {
+  margin: 0 0 0.7rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  color: var(--ebt-fg);
+  text-wrap: balance;
+}
+
+.cardText {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.68;
+  color: var(--ebt-muted);
+}
+
+/* ── Escritorio ──────────────────────────────────────────────────── */
+
+@media (min-width: 48rem) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 62rem) {
+  .block {
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+    gap: clamp(2.5rem, 5vw, 4.5rem);
+  }
+
+  /* Alterna el lado de la imagen sin cambiar el orden del DOM. */
+  .blockAlt .figure {
+    order: 2;
+  }
+
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ── Aparicion ligada al scroll (progresiva, sin JS) ─────────────── */
+
+@supports (animation-timeline: view()) {
+  .block,
+  .card {
+    animation: ebtReveal linear both;
+    animation-timeline: view();
+    animation-range: entry 4% entry 46%;
+  }
+}
+
+@keyframes ebtReveal {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Accesibilidad ───────────────────────────────────────────────── */
+
+.showcase :focus-visible,
+.integrations :focus-visible {
+  outline: 2px solid var(--ebt-accent-bright);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block,
+  .card,
+  .image,
+  .cardIcon {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
