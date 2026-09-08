@@ -181,3 +181,64 @@ destructivo.
   rota. Es lo más urgente del sitio: o se configura correo, o se define
   `CONTACT_WEBHOOK_URL` a un WhatsApp/Slack.
 - Falta fotografía real y datos duros (clientes, volumen) que solo Adam tiene.
+
+---
+
+# Turno claude-code — 2026-09-08 (sitio corporativo, segunda tanda)
+
+## 3 líneas
+La portada pasó de 12 a 17 secciones y /servicios y /contacto se reescribieron
+enteras. Trece agentes en dos tandas, cada uno dueño de archivos distintos.
+Datos de contacto centralizados en `app/site.ts` con el teléfono real.
+
+## El fallo que explicaba la queja
+Adam veía «solo 3 secciones» donde yo medía 12. La causa: Next servía la
+portada con `Cache-Control: s-maxage=31536000` — **un año**. Su navegador le
+mostraba la versión vieja de días atrás. Corregido en `next.config.ts`: el HTML
+revalida siempre (`max-age=0, must-revalidate`) y solo el CDN lo guarda 60 s;
+los assets con hash siguen inmutables. Si algo así vuelve a pasar, mirar las
+cabeceras ANTES de dudar del despliegue.
+
+## Datos falsos que estaban publicados
+- `/contacto` anunciaba `hola@experiencebt.com`: dominio equivocado y sin `.mx`.
+  Estaba también en `ContactDock` como salida de emergencia cuando falla el
+  envío, así que el respaldo no llevaba a ninguna parte.
+- La misma página decía «podés revisar» — **voseo argentino**, no español de
+  México.
+- Los `alt` del carrusel describían fotografías inexistentes: uno decía
+  «personal escaneando el QR de un boleto» sobre una ilustración sin personas.
+  Es literalmente lo que oye quien usa lector de pantalla.
+
+Todo corregido. Contacto ahora vive solo en `app/site.ts`:
+`contacto@experiencebt.com.mx`, `+52 222 696 0350`, WhatsApp y ciudad.
+
+## Hecho
+- Secciones nuevas: `UseCases`, `Comparison` (honesta: reconoce dónde gana un
+  marketplace), `EventDayTimeline`, `SecurityDetail` (sin prometer ISO/SOC2/PCI,
+  que no tenemos), `Coverage`.
+- `/servicios` y `/contacto` reescritas; `/contacto` con formulario real contra
+  `/api/contacto`.
+- `SiteHeader` fija con menú móvil accesible; `SiteFooter` con columnas.
+- Imaginería de segunda generación: haces volumétricos, bruma y siluetas de
+  público en vez de línea plana. JPEG: 3.4 MB → 188 KB.
+
+## Deuda que dejo anotada
+- **`apps/corporate/types/react-dom.d.ts` es un parche.** El menú móvil necesita
+  `createPortal` (el panel vive en `.shell`, que lleva `isolation: isolate`, y
+  desde ahí ningún z-index supera al dock colgado del body). Lo correcto es
+  añadir `@types/react-dom` a `apps/corporate/package.json` y regenerar el
+  lockfile; no lo hice porque la imagen usa `--frozen-lockfile` y Cursor estaba
+  en la misma rama. **Al añadir la dependencia, borra ese `.d.ts`.**
+- **El storefront de terror publica fechas sin confirmar**: muestra «vie–dom ·
+  oct–nov 2026» y «19:00 — 22:00», y `lib/event-config.ts` las marca con
+  `TODO(confirmar operador)`. Si no son las definitivas, alguien compra para la
+  noche equivocada. Es el único hallazgo con riesgo comercial directo.
+- Sigue sin haber fotografía real: la imaginería es generada. Con fotos del
+  montaje de Casa del Terror el sitio sube otro escalón.
+- El formulario **sigue sin avisar a nadie**: BREVO/SMTP vacíos. Los mensajes
+  solo quedan en `docker logs ebt-corporate | grep CONTACTO_EBT`.
+
+## Verificado en producción (2026-09-08)
+Portada 17 secciones y 269 KB de HTML (antes 101 KB). `/servicios` 17 secciones.
+`/contacto` con formulario, teléfono y correo correctos, sin voseo. Cero
+colores fuera de marca en todo `apps/corporate`.

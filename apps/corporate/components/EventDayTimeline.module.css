@@ -234,10 +234,17 @@
 
 /* auto-fit y no un breakpoint: la tarjeta mide casi toda la pantalla en
    tableta (caben dos carriles) y la mitad del ancho en escritorio, donde
-   dos columnas dejarían renglones de veinte caracteres. */
+   dos columnas dejarían renglones de veinte caracteres.
+
+   El min() del minmax no es adorno: minmax(17rem, 1fr) impone 17rem de piso
+   incluso cuando la tarjeta mide menos —a 320 px, o a 1024 px con el texto al
+   200 %, donde la media query de escritorio ya entró porque las media queries
+   miden rem contra 16 px y no contra el tamaño de raíz del usuario—. El
+   carril se salía del borde de la tarjeta. Con min(17rem, 100%) el piso cede
+   al ancho disponible. */
 .lanes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
   gap: clamp(1rem, 2.5vw, 1.5rem);
 }
 

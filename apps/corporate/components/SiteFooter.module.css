@@ -6,10 +6,14 @@
   z-index: 1;
   margin-top: auto;
   border-top: 1px solid var(--ebt-hairline);
+  /* Las paradas eran `rgba(18,20,26,.55)` y `rgba(7,8,10,.9)`: copias a mano de
+     --ebt-surface y --ebt-bg-deep que quedaban fuera del sistema de tokens y no
+     seguían un cambio de paleta. `color-mix` da el mismo resultado tomando el
+     color del token. */
   background: linear-gradient(
     180deg,
-    rgba(18, 20, 26, 0.55) 0%,
-    rgba(7, 8, 10, 0.9) 100%
+    color-mix(in srgb, var(--ebt-surface) 55%, transparent) 0%,
+    color-mix(in srgb, var(--ebt-bg-deep) 90%, transparent) 100%
   );
   color: var(--ebt-muted);
 }
@@ -58,15 +62,19 @@
   min-width: 0;
 }
 
-/* El lockup es un PNG con fondo negro opaco (#0a0a0c), no transparente: sobre
-   el degradado del pie se vería un recuadro accidental. Se monta en una placa
-   con el mismo negro, filete y radio, para que el corte sea intencional. */
+/* El lockup es un PNG con fondo negro opaco, no transparente: sobre el
+   degradado del pie se vería un recuadro accidental. Se monta en una placa con
+   filete y radio para que el corte sea intencional. El fondo era el hex suelto
+   #0a0a0c; ahora sale de --ebt-bg-deep, que es el negro de marca y difiere del
+   del PNG en menos de un 1,5 % de luminancia (sin costura visible). */
 .plate {
   display: inline-flex;
+  /* Sin esto la placa podía desbordar la columna en pantallas estrechas. */
+  max-width: 100%;
   padding: 0.85rem 1.1rem;
   border: 1px solid var(--ebt-hairline);
   border-radius: 10px;
-  background: #0a0a0c;
+  background: var(--ebt-bg-deep);
 }
 
 .lockup {
@@ -132,14 +140,20 @@
   color: var(--ebt-silver-bright);
 }
 
+/* El anillo de foco se declara aquí y no solo en la regla global de
+   app/layout.module.css: si esa regla cambia o la pisa otra hoja, el pie se
+   queda sin foco visible y solo cambia de color, que no basta. */
 .link:focus-visible {
   color: var(--ebt-silver-bright);
+  outline: 2px solid var(--ebt-accent);
+  outline-offset: 3px;
 }
 
 .linkStack {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
+  min-width: 0;
 }
 
 .linkLabel {
@@ -171,6 +185,9 @@
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  /* `.link` hereda `overflow-wrap: anywhere`, que en una columna estrecha
+     partía «privado» a media palabra dentro de la píldora. */
+  overflow-wrap: normal;
   color: var(--ebt-silver);
   background: var(--ebt-accent-soft);
 }
@@ -178,6 +195,9 @@
 .host {
   font-size: 0.68rem;
   letter-spacing: 0.06em;
+  /* El dominio es una sola palabra larga: sin esto desbordaba la columna en
+     pantallas estrechas en vez de partirse. */
+  overflow-wrap: anywhere;
   color: var(--ebt-muted);
   /* No baja de 0.8: por debajo, este cuerpo pequeño se queda corto de
      contraste sobre el fondo del pie. */
@@ -239,7 +259,10 @@
   padding: 0;
   margin: -1px;
   overflow: hidden;
+  /* `clip` está obsoleto; se deja como respaldo y `clip-path` es lo que
+     aplican los navegadores actuales. */
   clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
 }

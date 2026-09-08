@@ -121,13 +121,15 @@ export function SiteFooter() {
                 rel="noopener noreferrer"
                 target="_blank"
               >
-                WhatsApp
-                <span aria-hidden="true" className={styles.arrow}>
-                  ↗
-                </span>
-                <span className={styles.srOnly}>
-                  {' '}
-                  (se abre en una pestaña nueva)
+                <span className={styles.linkLabel}>
+                  WhatsApp
+                  <span aria-hidden="true" className={styles.arrow}>
+                    ↗
+                  </span>
+                  <span className={styles.srOnly}>
+                    {' '}
+                    (se abre en una pestaña nueva)
+                  </span>
                 </span>
               </a>
               <span className={styles.place}>{CONTACTO.ciudad}</span>
