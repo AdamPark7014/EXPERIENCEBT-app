@@ -1,0 +1,142 @@
+import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { EventScopeGuard } from './event-scope.guard';
+import type { AuthenticatedUser } from './auth.types';
+
+type ScopeRequest = {
+  user?: Partial<AuthenticatedUser>;
+  params?: Record<string, string>;
+  query?: Record<string, unknown>;
+  body?: Record<string, unknown>;
+};
+
+function mockContext(req: ScopeRequest): ExecutionContext {
+  return {
+    getHandler: () => ({}),
+    getClass: () => ({}),
+    switchToHttp: () => ({
+      getRequest: () => req,
+    }),
+  } as ExecutionContext;
+}
+
+describe('EventScopeGuard', () => {
+  const findUnique = jest.fn();
+  const prisma = { eventAssignment: { findUnique } } as never;
+  let guard: EventScopeGuard;
+
+  beforeEach(() => {
+    findUnique.mockReset();
+    guard = new EventScopeGuard(prisma);
+  });
+
+  it('passes when eventScoped is false (org-wide user)', async () => {
+    await expect(
+      guard.canActivate(
+        mockContext({
+          user: { sub: 'u1', role: 'ADMIN', eventScoped: false },
+          params: { eventId: 'evt-other' },
+        }),
+      ),
+    ).resolves.toBe(true);
+    expect(findUnique).not.toHaveBeenCalled();
+  });
+
+  it('passes when eventScoped is undefined (treat as not scoped)', async () => {
+    await expect(
+      guard.canActivate(
+        mockContext({
+          user: { sub: 'u1', role: 'TAQUILLA' },
+          params: { eventId: 'evt-1' },
+        }),
+      ),
+    ).resolves.toBe(true);
+    expect(findUnique).not.toHaveBeenCalled();
+  });
+
+  it('passes scoped user assigned to the eventId', async () => {
+    findUnique.mockResolvedValue({ id: 'asg-1' });
+    await expect(
+      guard.canActivate(
+        mockContext({
+          user: { sub: 'u1', role: 'SCANNER', eventScoped: true },
+          params: { eventId: 'evt-assigned' },
+        }),
+      ),
+    ).resolves.toBe(true);
+    expect(findUnique).toHaveBeenCalledWith({
+      where: { userId_eventId: { userId: 'u1', eventId: 'evt-assigned' } },
+      select: { id: true },
+    });
+  });
+
+  it('throws 403 when scoped user is not assigned to the event', async () => {
+    findUnique.mockResolvedValue(null);
+    await expect(
+      guard.canActivate(
+        mockContext({
+          user: { sub: 'u1', role: 'SCANNER', eventScoped: true },
+          params: { eventId: 'evt-foreign' },
+        }),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('SUPER_ADMIN bypasses even when eventScoped is true', async () => {
+    await expect(
+      guard.canActivate(
+        mockContext({
+          user: { sub: 'sa', role: 'SUPER_ADMIN', eventScoped: true },
+          params: { eventId: 'evt-any' },
+        }),
+      ),
+    ).resolves.toBe(true);
+    expect(findUnique).not.toHaveBeenCalled();
+  });
+
+  it('passes when scoped but no eventId in params/query/body', async () => {
+    // Sin id de evento no hay nada que acotar; el guard no inventa un deniego.
+    await expect(
+      guard.canActivate(
+        mockContext({
+          user: { sub: 'u1', role: 'TAQUILLA', eventScoped: true },
+          params: {},
+          query: {},
+          body: {},
+        }),
+      ),
+    ).resolves.toBe(true);
+    expect(findUnique).not.toHaveBeenCalled();
+  });
+
+  it('reads eventId from query and body (event_id alias)', async () => {
+    findUnique.mockResolvedValue({ id: 'asg-2' });
+    await expect(
+      guard.canActivate(
+        mockContext({
+          user: { sub: 'u1', role: 'SCANNER', eventScoped: true },
+          query: { event_id: '  evt-q  ' },
+        }),
+      ),
+    ).resolves.toBe(true);
+    expect(findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId_eventId: { userId: 'u1', eventId: 'evt-q' } },
+      }),
+    );
+
+    findUnique.mockResolvedValue({ id: 'asg-3' });
+    await expect(
+      guard.canActivate(
+        mockContext({
+          user: { sub: 'u1', role: 'SCANNER', eventScoped: true },
+          body: { eventId: 'evt-body' },
+        }),
+      ),
+    ).resolves.toBe(true);
+  });
+
+  it('passes when there is no user on the request', async () => {
+    await expect(guard.canActivate(mockContext({}))).resolves.toBe(true);
+    expect(findUnique).not.toHaveBeenCalled();
+  });
+});

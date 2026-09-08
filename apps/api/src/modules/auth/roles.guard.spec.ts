@@ -4,12 +4,24 @@ import { ROLES_KEY } from './roles.decorator';
 import { PERMISSIONS_KEY } from './permissions.decorator';
 import { RolesGuard } from './roles.guard';
 
-function mockContext(role?: string): ExecutionContext {
+function mockContext(
+  role?: string,
+  permissions?: string[],
+): ExecutionContext {
   return {
     getHandler: () => ({}),
     getClass: () => ({}),
     switchToHttp: () => ({
-      getRequest: () => ({ user: role ? { role } : undefined }),
+      getRequest: () => ({
+        user: role
+          ? {
+              role,
+              // Solo incluir el campo cuando el test lo pide: sin `permissions`
+              // el guard cae al mapa del enum (comportamiento legado).
+              ...(permissions !== undefined ? { permissions } : {}),
+            }
+          : undefined,
+      }),
     }),
   } as ExecutionContext;
 }
@@ -94,6 +106,59 @@ describe('RolesGuard', () => {
     it('still allows higher ranks when only @Roles is set', () => {
       expect(guard.canActivate(mockContext('PROMOTER'))).toBe(true);
       expect(guard.canActivate(mockContext('ADMIN'))).toBe(true);
+    });
+  });
+
+  describe('effective permissions from JwtStrategy (user.permissions set)', () => {
+    beforeEach(() => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key: unknown) => {
+        if (key === ROLES_KEY) return ['SCANNER', 'TAQUILLA', 'VENUE_MANAGER', 'ADMIN', 'SUPER_ADMIN'];
+        if (key === PERMISSIONS_KEY) return ['ticket:scan'];
+        return undefined;
+      });
+    });
+
+    it('allows PROMOTER when custom grants include ticket:scan beyond enum', () => {
+      // Enum PROMOTER no trae ticket:scan; con grant efectivo sí debe pasar.
+      expect(guard.canActivate(mockContext('PROMOTER', ['event:read', 'ticket:scan']))).toBe(true);
+    });
+
+    it('denies TAQUILLA when ticket:scan was revoked despite enum map', () => {
+      // Enum TAQUILLA sí trae ticket:scan; sin él en permissions efectivos, 403.
+      expect(
+        guard.canActivate(mockContext('TAQUILLA', ['event:read', 'order:read', 'order:write'])),
+      ).toBe(false);
+    });
+
+    it('denies SCANNER when permissions is an empty array (explicit revoke-all)', () => {
+      // Array vacío es truthy como campo presente: no cae al enum.
+      expect(guard.canActivate(mockContext('SCANNER', []))).toBe(false);
+    });
+
+    it('SUPER_ADMIN still bypasses even with empty effective permissions', () => {
+      expect(guard.canActivate(mockContext('SUPER_ADMIN', []))).toBe(true);
+    });
+  });
+
+  describe('permissions-only endpoint with effective grants', () => {
+    beforeEach(() => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key: unknown) => {
+        if (key === ROLES_KEY) return undefined;
+        if (key === PERMISSIONS_KEY) return ['access:manage'];
+        return undefined;
+      });
+    });
+
+    it('allows VENUE_MANAGER when effective permissions include access:manage', () => {
+      expect(
+        guard.canActivate(
+          mockContext('VENUE_MANAGER', ['event:read', 'ticket:scan', 'venue:manage', 'access:manage']),
+        ),
+      ).toBe(true);
+    });
+
+    it('denies VENUE_MANAGER via enum fallback without access:manage', () => {
+      expect(guard.canActivate(mockContext('VENUE_MANAGER'))).toBe(false);
     });
   });
 });
