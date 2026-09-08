@@ -1,14 +1,7 @@
 import Link from 'next/link';
 
 import styles from './SiteFooter.module.css';
-import { CONTACTO } from '@/app/site';
-
-/* Año fijo a propósito. `new Date()` aquí se evaluaría en el build (el pie es
-   un componente de servidor y el sitio se genera estático), así que quedaría
-   congelado igual, y en cuanto algo del árbol se hidrate provoca desajuste
-   servidor/cliente. Se cambia a mano cada enero. */
-const YEAR = 2026;
-
+import { ANIO, CONTACTO, ENLACES_PLATAFORMA } from '@/app/site';
 
 const NAV_LINKS = [
   { href: '/', label: 'Inicio' },
@@ -16,22 +9,26 @@ const NAV_LINKS = [
   { href: '/contacto', label: 'Contacto' },
 ] as const;
 
-const PLATFORM_LINKS = [
-  {
-    href: 'https://terror.experiencebt.com.mx',
-    label: 'Tienda del evento',
-    host: 'terror.experiencebt.com.mx',
-    /* Panel de operación: privado, no debe entrar al índice ni repartir
-       autoridad de enlace desde el sitio público. */
-    priv: false,
-  },
-  {
-    href: 'https://admin.experiencebt.com.mx',
-    label: 'Acceso al panel',
-    host: 'admin.experiencebt.com.mx',
-    priv: true,
-  },
-] as const;
+/* El host visible se deriva del propio href en vez de escribirse aparte: así
+   no puede quedarse desfasado del enlace si el dominio cambia en `site.ts`.
+   `new URL()` se resuelve una sola vez al cargar el módulo y es determinista
+   (no es `Date` ni `random`), así que servidor y cliente rinden lo mismo. */
+const PLATFORM_LINKS = (
+  [
+    {
+      href: ENLACES_PLATAFORMA.tienda,
+      label: 'Tienda del evento',
+      priv: false,
+    },
+    {
+      /* Panel de operación: privado. Se enlaza con `nofollow` para no repartir
+         autoridad de enlace desde el sitio público. */
+      href: ENLACES_PLATAFORMA.panel,
+      label: 'Acceso al panel',
+      priv: true,
+    },
+  ] as const
+).map((item) => ({ ...item, host: new URL(item.href).host }));
 
 export function SiteFooter() {
   return (
@@ -125,6 +122,13 @@ export function SiteFooter() {
                 target="_blank"
               >
                 WhatsApp
+                <span aria-hidden="true" className={styles.arrow}>
+                  ↗
+                </span>
+                <span className={styles.srOnly}>
+                  {' '}
+                  (se abre en una pestaña nueva)
+                </span>
               </a>
               <span className={styles.place}>{CONTACTO.ciudad}</span>
             </address>
@@ -133,7 +137,9 @@ export function SiteFooter() {
 
         <div className={styles.bottom}>
           <p className={styles.copy}>
-            © {YEAR} <span className={styles.copyBrand}>ExperienceBT</span>
+            {/* `ANIO` es una constante de `site.ts`, no `new Date()`: el año
+                calculado en render desajusta la hidratación. */}
+            © {ANIO} <span className={styles.copyBrand}>ExperienceBT</span>
           </p>
           <p className={styles.note}>
             Boletera · taquilla · control de acceso
