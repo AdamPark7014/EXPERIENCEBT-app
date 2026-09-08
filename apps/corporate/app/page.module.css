@@ -50,9 +50,9 @@
     115deg,
     #7a8796 0%,
     #e8ecf2 36%,
-    #8bb4c9 48%,
+    #c9ccd1 48%,
     #f2f4f7 68%,
-    #6b9bb8 100%
+    #8f959f 100%
   );
   background-clip: text;
   -webkit-background-clip: text;
@@ -118,7 +118,7 @@
   background: var(--ebt-accent-bright);
   border-color: var(--ebt-accent-bright);
   transform: translateY(-2px);
-  box-shadow: 0 12px 32px rgba(107, 155, 184, 0.28);
+  box-shadow: 0 12px 32px rgba(143, 149, 159, 0.28);
 }
 
 .secondary {
@@ -175,7 +175,7 @@
   inset: 12% 8% 18%;
   background: radial-gradient(
     ellipse at 50% 42%,
-    rgba(107, 155, 184, 0.16),
+    rgba(143, 149, 159, 0.16),
     rgba(232, 236, 242, 0.06) 42%,
     transparent 70%
   );
@@ -307,7 +307,7 @@
   background:
     linear-gradient(
       180deg,
-      rgba(107, 155, 184, 0.045) 0%,
+      rgba(143, 149, 159, 0.045) 0%,
       transparent 42%,
       transparent 100%
     );
@@ -557,4 +557,309 @@
     transform: none;
     box-shadow: none;
   }
+}
+
+/* =============================================================================
+   Contenido institucional — quiénes somos, propósito, proceso, público y FAQ.
+   La home tenía cuatro secciones y ninguna decía quién es ExperienceBT.
+   Reutiliza los mismos tokens y ritmos que el resto de la página para que no se
+   note el injerto.
+   ============================================================================= */
+
+.nosotros {
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding: clamp(2.75rem, 6vh, 4rem) clamp(1.25rem, 4vw, 2.5rem);
+  border-top: 1px solid var(--ebt-hairline);
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: clamp(1.75rem, 5vw, 3.5rem);
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .nosotros {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nosotrosBody {
+  margin: 0 0 0.9rem;
+  max-width: 62ch;
+  font-size: 0.975rem;
+  line-height: 1.7;
+  color: var(--ebt-muted);
+}
+
+.nosotrosArt {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.018);
+  text-align: center;
+}
+
+.nosotrosLockup {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  /* El lockup ya viene sobre negro: el radio lo integra con la tarjeta. */
+  border-radius: 10px;
+}
+
+.nosotrosArtNote {
+  margin: 1rem 0 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ebt-muted);
+}
+
+/* ---------------- Propósito: misión, visión, valores ---------------- */
+
+.proposito {
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding: clamp(2.5rem, 5.5vh, 3.75rem) clamp(1.25rem, 4vw, 2.5rem);
+  border-top: 1px solid var(--ebt-hairline);
+}
+
+.propositoGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.propositoCard {
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.propositoTag {
+  display: inline-block;
+  margin-bottom: 0.85rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--ebt-hairline-strong);
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ebt-silver-bright);
+}
+
+.propositoTitle {
+  margin: 0 0 0.65rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ebt-fg);
+}
+
+.propositoBody {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.65;
+  color: var(--ebt-muted);
+}
+
+.valoresHeading {
+  margin: clamp(2rem, 4vh, 2.75rem) 0 1.25rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ebt-fg);
+}
+
+.valoresList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: clamp(0.9rem, 2vw, 1.35rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.valor {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--ebt-hairline);
+}
+
+.valorIndex {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--ebt-accent-bright);
+}
+
+.valorName {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--ebt-fg);
+}
+
+.valorBody {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--ebt-muted);
+}
+
+/* ---------------- Proceso ---------------- */
+
+.proceso {
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding: clamp(2.5rem, 5.5vh, 3.75rem) clamp(1.25rem, 4vw, 2.5rem);
+  border-top: 1px solid var(--ebt-hairline);
+}
+
+.procesoList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: clamp(1rem, 2.5vw, 1.75rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+}
+
+.procesoItem {
+  display: flex;
+  gap: 0.9rem;
+  align-items: flex-start;
+  padding-top: 1rem;
+  border-top: 2px solid var(--ebt-hairline-strong);
+}
+
+.procesoNum {
+  flex: none;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ebt-accent);
+}
+
+.procesoStep {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: var(--ebt-fg);
+}
+
+.procesoBody {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--ebt-muted);
+}
+
+/* ---------------- Público ---------------- */
+
+.publico {
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding: clamp(2.5rem, 5.5vh, 3.75rem) clamp(1.25rem, 4vw, 2.5rem);
+  border-top: 1px solid var(--ebt-hairline);
+}
+
+.publicoList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: clamp(0.9rem, 2vw, 1.35rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.publicoItem {
+  padding: clamp(1.1rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.publicoWho {
+  margin: 0 0 0.45rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--ebt-fg);
+}
+
+.publicoBody {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--ebt-muted);
+}
+
+/* ---------------- Preguntas frecuentes ---------------- */
+
+.faq {
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding: clamp(2.5rem, 5.5vh, 3.75rem) clamp(1.25rem, 4vw, 2.5rem);
+  border-top: 1px solid var(--ebt-hairline);
+}
+
+.faqList {
+  display: grid;
+  gap: 0.55rem;
+  max-width: 78ch;
+}
+
+/* `details` nativo: se abre sin JavaScript y es accesible por teclado. */
+.faqItem {
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.faqQ {
+  padding: 0.95rem 1.1rem;
+  font-size: 0.93rem;
+  font-weight: 600;
+  color: var(--ebt-fg);
+  cursor: pointer;
+  list-style: none;
+}
+
+.faqQ::-webkit-details-marker {
+  display: none;
+}
+
+.faqQ::after {
+  content: '+';
+  float: right;
+  margin-left: 1rem;
+  color: var(--ebt-accent-bright);
+  font-weight: 400;
+}
+
+.faqItem[open] .faqQ::after {
+  content: '–';
+}
+
+.faqQ:focus-visible {
+  outline: 2px solid var(--ebt-accent-bright);
+  outline-offset: -2px;
+  border-radius: 12px;
+}
+
+.faqA {
+  margin: 0;
+  padding: 0 1.1rem 1.05rem;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--ebt-muted);
 }

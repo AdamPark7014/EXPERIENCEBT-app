@@ -184,21 +184,21 @@
   --bl-elevated: #{$gray-900};
   --bl-elevated-hover: #{$gray-850};
 
-  --bl-border: rgba(255, 214, 170, 0.12);
-  --bl-border-subtle: rgba(255, 214, 170, 0.07);
-  --bl-border-strong: rgba(255, 214, 170, 0.2);
+  --bl-border: rgba(228, 228, 231, 0.12);
+  --bl-border-subtle: rgba(228, 228, 231, 0.07);
+  --bl-border-strong: rgba(228, 228, 231, 0.2);
 
-  --bl-text-primary: #f5efe6;
-  --bl-text-secondary: #b3a89e;
-  --bl-text-tertiary: #8a7f74;
-  --bl-text-disabled: #5f564e;
+  --bl-text-primary: #f4f4f5;
+  --bl-text-secondary: #a8abb2;
+  --bl-text-tertiary: #7d818a;
+  --bl-text-disabled: #55585f;
   --bl-text-inverse: #{$gray-950};
 
   --bl-accent: #{$accent-500};
   --bl-accent-hover: #{$accent-400};
   --bl-accent-active: #{$accent-300};
-  --bl-accent-subtle: rgba(255, 106, 19, 0.14);
-  --bl-accent-border: rgba(255, 106, 19, 0.34);
+  --bl-accent-subtle: rgba(201, 204, 209, 0.14);
+  --bl-accent-border: rgba(201, 204, 209, 0.34);
   --bl-accent-text: #{$accent-300};
   --bl-on-accent: #1a0d05;
 

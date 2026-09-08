@@ -12,10 +12,10 @@
   --ebt-silver-bright: #e8ecf2;
 
   /* One accent: cool steel-cyan — CTAs, focus, key edges */
-  --ebt-accent: #6b9bb8;
-  --ebt-accent-bright: #8bb4c9;
-  --ebt-accent-soft: rgba(107, 155, 184, 0.22);
-  --ebt-accent-glow: rgba(107, 155, 184, 0.14);
+  --ebt-accent: #8f959f;
+  --ebt-accent-bright: #c9ccd1;
+  --ebt-accent-soft: rgba(143, 149, 159, 0.22);
+  --ebt-accent-glow: rgba(143, 149, 159, 0.14);
   --ebt-cta-fg: #0b0c0f;
 
   --ebt-hairline: rgba(165, 180, 200, 0.22);
@@ -65,9 +65,9 @@
   inset: 0;
   z-index: 0;
   background:
-    radial-gradient(ellipse 78% 52% at 10% 6%, rgba(107, 155, 184, 0.13), transparent 58%),
+    radial-gradient(ellipse 78% 52% at 10% 6%, rgba(143, 149, 159, 0.13), transparent 58%),
     radial-gradient(ellipse 48% 42% at 92% 14%, rgba(232, 236, 242, 0.07), transparent 52%),
-    radial-gradient(ellipse 58% 38% at 72% 90%, rgba(107, 155, 184, 0.06), transparent 58%),
+    radial-gradient(ellipse 58% 38% at 72% 90%, rgba(143, 149, 159, 0.06), transparent 58%),
     radial-gradient(ellipse 42% 32% at 4% 74%, rgba(197, 204, 214, 0.04), transparent 62%),
     url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E"),
     linear-gradient(168deg, #12141a 0%, var(--ebt-bg) 44%, var(--ebt-bg-deep) 100%);
@@ -93,9 +93,9 @@
   background: linear-gradient(
     122deg,
     transparent 36%,
-    rgba(139, 180, 201, 0.03) 46%,
+    rgba(201, 204, 209, 0.03) 46%,
     rgba(232, 236, 242, 0.08) 50%,
-    rgba(139, 180, 201, 0.03) 54%,
+    rgba(201, 204, 209, 0.03) 54%,
     transparent 64%
   );
   opacity: 0.65;

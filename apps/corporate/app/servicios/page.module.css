@@ -134,7 +134,7 @@
   background: var(--ebt-accent-bright);
   border-color: var(--ebt-accent-bright);
   transform: translateY(-2px);
-  box-shadow: 0 12px 32px rgba(107, 155, 184, 0.28);
+  box-shadow: 0 12px 32px rgba(143, 149, 159, 0.28);
 }
 
 @media (prefers-reduced-motion: reduce) {
