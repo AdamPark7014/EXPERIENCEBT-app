@@ -3,12 +3,12 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-08
 - **Rama:** main
-- **HEAD:** (ver commit de cierre) — fix(print): QL-800 62mm continuous defaults
+- **HEAD:** 5d0844a — fix(print): QL-800 62mm continuous defaults
 
 ## 3 líneas
-Defaults del puente local y docs pasan de die-cut 62×29 a **cinta continua
-62×100 mm** (`62mm Cinta continua`). El CSS/PDF de FICTI Accesos vive en
-`EVENTO-ELISA-app` (turno paralelo).
+Puente local QL-800 ya en **62×100 mm**. FICTI Accesos en DO también live
+(`4287fc0` / `panel_web`+`accesos_api` recreados). Adam imprime en panel con
+papel «62mm Cinta continua» y debe rotar root DO.
 
 ## Qué dejó el turno anterior y sigue en pie
 
@@ -18,10 +18,9 @@ Defaults del puente local y docs pasan de die-cut 62×29 a **cinta continua
 
 ## Hecho en este turno
 
-- `tools/print-bridge`: `LABEL_HEIGHT_MM=100`, media `62mm Cinta continua`;
-  match continuo en `print-label.ps1`.
-- `docs/IMPRESORA-QL800.md`: media debe coincidir; Chrome pies OFF; flujo FICTI.
-- `.env` local laptop actualizado (no commiteado).
+- Deploy verificación DO FICTI (`147.182.128.128`, `/opt/EVENTOS-app`): CSS/PDF
+  62×100 confirmado en contenedores; smoke panel OK.
+- Print-bridge EXPERIENCEBT ya en 62×100 (turno previo `5d0844a`).
 
 ## A medias / siguiente
 
@@ -29,11 +28,12 @@ Defaults del puente local y docs pasan de die-cut 62×29 a **cinta continua
 - Agent 6 ES→EN middleware.
 - Migración RBAC prod.
 - QR en etiqueta del puente aún no.
+- Adam: Chrome print dialog + rotar password root DO.
 
 ## No tocar
 
 - Android / iOS.
-- FICTI código (está en EVENTO-ELISA) salvo docs cruzados.
+- FICTI código (EVENTO-ELISA) salvo docs cruzados.
 - Corporativo / `apps/api` auth.
 - No `git reset --hard` / stash drop.
 - No migraciones prod.

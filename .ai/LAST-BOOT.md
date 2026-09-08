@@ -1,10 +1,10 @@
-# LAST-BOOT FUSION — 2026-09-08 15:28:24
+# LAST-BOOT FUSION — 2026-09-08 16:35:34
 
 Surface: **cursor**
 Repo: `C:/dev/apps/NO TOCAR LIBREMENTE/EXPERIENCEBT-app`
 Perfil: **generic**
 Tier: **CURSOR**
-Task: deploy EXPERIENCEBT to Hetzner (print-bridge/QL); smoke health; note if panel Accesos needs DO
+Task: Continue QL-800 print config and deploy EVENTO-ELISA Accesos fix to DigitalOcean FICTI panel 147.182.128.128
 
 ## Tools de este proyecto
 - relevo
@@ -57,6 +57,9 @@ Repo : C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app
 Rama : main
 
 --- Ultimos commits (que agente los hizo) ---
+5d0844a  2026-09-08  [cursor     ] fix(print): QL-800 defaults 62mm continuous 100mm cut + docs
+967af68  2026-09-08  [cursor     ] feat(print): portable QL-800 bridge auto-detect + start script
+19d5a7c  2026-09-08  [rescatado-por-cursor] WIP: rescate de trabajo sin commitear (2026-09-08 15:28)
 7e71acd  2026-09-08  [rescatado-por-cursor] WIP: rescate de trabajo sin commitear (2026-09-08 15:27)
 31c1afd  2026-09-08  [cursor     ] feat(print): agente local Brother QL-800 + Imprimir prueba (taquilla/admin)
 c9f9e2b  2026-09-08  [cursor     ] feat(admin): deepen event workspace modules
@@ -66,20 +69,9 @@ c8d212b  2026-09-08  [cursor     ] feat(admin): Cmd-K EVENT ranking + breadcrumb
 5272b07  2026-09-08  [cursor     ] feat(admin): shell GLOBAL vs EVENT MODE nav
 31c2d63  2026-09-08  [cursor     ] feat(admin): role landings via SurfaceResolver web
 33141f7  2026-09-08  [cursor     ] feat(admin): event workspace shell + dual nav
-1dd3840  2026-09-08  [cursor     ] docs: Experience web IA audit GLOBAL vs EVENT
-494f7a7  2026-09-08  [cursor     ] fix(auth): resolve eventId from X-Event-Id header
-1db872c  2026-09-08  [cursor     ] fix(auth): JwtStrategy event-scoped effective permissions
 
 --- Sin commitear ahora mismo ---
- M apps/taquilla/app/ajustes/page.tsx
-
-!! 1 archivo(s) sin commitear. Es trabajo del turno ANTERIOR.
-!! NO los reescribas. Antes de tocar nada, ejecuta:
-!!     pwsh -File C:\dev\scripts\relevo\relevo.ps1 salvar
-
---- Alcance de esos cambios ---
- apps/taquilla/app/ajustes/page.tsx | 107 +++++++++++++++++++++++++++----------
- 1 file changed, 78 insertions(+), 29 deletions(-)
+(limpio)
 
 --- .ai/RELEVO.md ---
 # RELEVO
@@ -87,54 +79,40 @@ c8d212b  2026-09-08  [cursor     ] feat(admin): Cmd-K EVENT ranking + breadcrumb
 - **Último turno:** cursor
 - **Fecha:** 2026-09-08
 - **Rama:** main
-- **HEAD:** (ver commit de cierre) — feat(print): agente local QL-800 + Imprimir prueba
+- **HEAD:** (ver commit de cierre) — fix(print): QL-800 62mm continuous defaults
 
 ## 3 líneas
-Agente local `tools/print-bridge` (127.0.0.1:9631) imprime etiquetas vía spooler
-Windows `Brother QL-800`. Botón «Imprimir prueba» en taquilla Ajustes y admin
-Dispositivos. Docs: `docs/IMPRESORA-QL800.md`. No toca Hetzner.
+Defaults del puente local y docs pasan de die-cut 62×29 a **cinta continua
+62×100 mm** (`62mm Cinta continua`). El CSS/PDF de FICTI Accesos vive en
+`EVENTO-ELISA-app` (turno paralelo).
 
 ## Qué dejó el turno anterior y sigue en pie
 
-- HEAD previo: `c9f9e2b` — deepen event workspace modules (Agent 5).
-- Shell GLOBAL↔EVENT, landings, workspace EN, density tokens.
-- JwtStrategy event-scoped permissions; login/`/me` org-level.
-- Migración prod RBAC **no aplicada**.
-- Corporativo Hetzner estable; bloqueos venta MP/Brevo.
+- WIP print-bridge rescatado (`7e71acd` / `19d5a7c`).
+- Shell GLOBAL↔EVENT, landings, workspace EN.
+- Migración RBAC prod **no aplicada**.
 
 ## Hecho en este turno
 
-- Disco: Windows tiene **Brother QL-800** (USB002), no Epson LabelWorks.
-- Stack previo: taquilla ESC/POS + Web Serial + puente referenciado pero **sin** `tools/print-bridge`; face 5×8 Chrome; gafetes PDF.
-- Nuevo: `tools/print-bridge` (server.mjs + print-label.ps1 + .env.example).
-- `thermal.ts`: `printTestLabelViaBridge` + health enriquecido.
-- UI: taquilla `/ajustes` «Imprimir prueba»; admin `/access/devices`.
-- Smoke local: `POST /test` → paper `62mm x 29mm` OK.
+- `tools/print-bridge`: `LABEL_HEIGHT_MM=100`, media `62mm Cinta continua`;
+  match continuo en `print-label.ps1`.
+- `docs/IMPRESORA-QL800.md`: media debe coincidir; Chrome pies OFF; flujo FICTI.
+- `.env` local laptop actualizado (no commiteado).
 
 ## A medias / siguiente
 
-- Filtrado órdenes por `eventId` en API (list select aún sin `event.id`).
-- Agent 6: 301 ES→EN en middleware; no romper `acceso.*`.
-- Migración RBAC prod pendiente de Adam.
-- Alta/edición team por evento en web.
-- QL: ajustar `LABEL_*` al rollo DK real si 62×29 no es el cargado; QR en etiqueta aún no.
+- Filtrado órdenes por `eventId`.
+- Agent 6 ES→EN middleware.
+- Migración RBAC prod.
+- QR en etiqueta del puente aún no.
 
 ## No tocar
 
-- Android / iOS (salvo que Adam lo pida).
-- FICTI (`demo.` / `panel.` en DigitalOcean).
-- Corporativo (salvo que Adam lo pida).
-- `apps/api` auth.
+- Android / iOS.
+- FICTI código (está en EVENTO-ELISA) salvo docs cruzados.
+- Corporativo / `apps/api` auth.
 - No `git reset --hard` / stash drop.
 - No migraciones prod.
-
----
-
-# Turnos corporativos anteriores (referencia; no retomar aquí)
-
-Ver historial git `412701f`…`d7ca9fe` y commits corporate del 2026-09-08.
-Pendientes corporativos que siguen vivos: BREVO/SMTP vacíos, `types/react-dom.d.ts`
-parche, fechas terror `TODO(confirmar operador)`, fotos propias del venue.
 
 
 
