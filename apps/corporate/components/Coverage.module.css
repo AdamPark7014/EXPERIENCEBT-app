@@ -1,0 +1,288 @@
+/* ─────────────────────────────────────────────────────────────
+   Coverage — dónde operamos
+   Paleta corporativa: negro / blanco / plata. Sin acentos ajenos.
+   Móvil primero; el mapa nunca desborda porque escala por viewBox.
+   ───────────────────────────────────────────────────────────── */
+
+.section {
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding: clamp(2.5rem, 5.5vh, 3.75rem) clamp(1.25rem, 4vw, 2.5rem)
+    clamp(3rem, 7vh, 4.5rem);
+  border-top: 1px solid var(--ebt-hairline);
+}
+
+/* ── Encabezado ── */
+
+.head {
+  margin-bottom: clamp(1.85rem, 4vh, 2.6rem);
+}
+
+.kicker {
+  margin: 0 0 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ebt-accent-bright);
+}
+
+.title {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(1.35rem, 2.6vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  color: var(--ebt-fg);
+  text-wrap: balance;
+}
+
+.lead {
+  margin: 0;
+  max-width: 40rem;
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: var(--ebt-muted);
+}
+
+/* ── Rejilla mapa + texto ──
+   Una columna en móvil. A partir de 64rem el mapa toma algo más de ancho que
+   la columna de texto: es la pieza que necesita superficie para leerse. */
+
+.body {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(1.5rem, 4vw, 2.75rem);
+  align-items: start;
+}
+
+@media (min-width: 64rem) {
+  .body {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: clamp(2rem, 4vw, 3.25rem);
+  }
+}
+
+/* ── Mapa ── */
+
+.mapFigure {
+  margin: 0;
+  min-width: 0;
+}
+
+.mapFrame {
+  padding: clamp(0.75rem, 2.5vw, 1.35rem);
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 14px;
+  background:
+    radial-gradient(
+      120% 90% at 62% 74%,
+      color-mix(in srgb, var(--ebt-silver-bright) 5%, transparent) 0%,
+      transparent 62%
+    ),
+    var(--ebt-surface);
+  overflow: hidden;
+}
+
+/* El SVG escala con el contenedor: sin ancho fijo no hay desborde horizontal
+   en ninguna pantalla. La relación de aspecto la fija el viewBox. */
+.map {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.grid line {
+  stroke: var(--ebt-hairline);
+  stroke-width: 1;
+  opacity: 0.35;
+}
+
+.land {
+  fill: color-mix(in srgb, var(--ebt-silver-bright) 9%, transparent);
+  stroke: var(--ebt-silver);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  paint-order: stroke fill;
+}
+
+/* Marca de Puebla. El halo y el pulso son señalización de un solo punto, no
+   una "zona de cobertura": no se dibuja nada que sugiera alcance geográfico. */
+.halo {
+  fill: url(#ebt-cov-halo);
+}
+
+.pulse {
+  fill: none;
+  stroke: var(--ebt-accent-bright);
+  stroke-width: 1.2;
+  transform-origin: 468.2px 358.7px;
+  transform-box: view-box;
+  animation: coveragePulse 3.4s ease-out infinite;
+}
+
+.pin {
+  fill: var(--ebt-silver-bright);
+  stroke: var(--ebt-bg-deep);
+  stroke-width: 1.5;
+}
+
+.leader {
+  fill: none;
+  stroke: var(--ebt-hairline-strong);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.pinLabel {
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  fill: var(--ebt-fg);
+}
+
+.pinSub {
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  fill: var(--ebt-accent-bright);
+}
+
+@keyframes coveragePulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(2.5);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.5);
+    opacity: 0;
+  }
+}
+
+.caption {
+  margin: 0.9rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--ebt-muted);
+  max-width: 34rem;
+}
+
+/* ── Columna de texto ── */
+
+.panel {
+  min-width: 0;
+}
+
+.modes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: clamp(1.35rem, 3vw, 1.85rem);
+}
+
+.mode {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 clamp(0.85rem, 2vw, 1.15rem);
+  padding-bottom: clamp(1.35rem, 3vw, 1.85rem);
+  border-bottom: 1px solid var(--ebt-hairline);
+}
+
+.mode:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.modeIndex {
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.7;
+  color: var(--ebt-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.modeText {
+  min-width: 0;
+}
+
+.modeTitle {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  color: var(--ebt-silver-bright);
+  text-wrap: balance;
+}
+
+.modeBody {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.68;
+  color: var(--ebt-muted);
+}
+
+/* ── Datos de operación ── */
+
+.facts {
+  margin: clamp(1.5rem, 3.5vw, 2.1rem) 0 0;
+  padding: clamp(1.1rem, 2.5vw, 1.4rem) clamp(1.1rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ebt-silver-bright) 2%, transparent);
+  display: grid;
+  gap: 0.95rem;
+}
+
+.fact {
+  display: grid;
+  gap: 0.2rem;
+}
+
+@media (min-width: 30rem) {
+  .fact {
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    gap: 0 1rem;
+    align-items: baseline;
+  }
+}
+
+.factKey {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ebt-accent-bright);
+}
+
+.factValue {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--ebt-silver);
+}
+
+/* ── Movimiento reducido ──
+   El pulso es puramente decorativo: se detiene por completo, no se ralentiza.
+   El punto y su halo siguen marcando Puebla sin animación. */
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+    opacity: 0.5;
+  }
+}

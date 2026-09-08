@@ -1,0 +1,490 @@
+/* Formulario amplio de /contacto. Todo color sale de los tokens --ebt-*
+   declarados en app/layout.module.css; las mezclas se hacen con color-mix
+   para no fijar aquí ningún canal suelto que se despegue de la marca. */
+
+.form {
+  /* Los desplegables nativos y la barra de scroll heredan el tema oscuro. */
+  color-scheme: dark;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  /* Sin esto, un campo dentro de un grid empuja scroll horizontal en móvil. */
+  min-width: 0;
+}
+
+.formHead {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.formTitle {
+  margin: 0;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(1.15rem, 2.4vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  color: var(--ebt-fg);
+}
+
+.formIntro {
+  margin: 0;
+  max-width: 44rem;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--ebt-muted);
+}
+
+.requiredMark {
+  color: var(--ebt-accent-bright);
+  font-weight: 700;
+}
+
+/* ── Resumen de validación ── */
+
+.summary {
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--ebt-hairline-strong);
+  border-left-width: 3px;
+  border-left-color: var(--ebt-accent-bright);
+  border-radius: 12px;
+  background: var(--ebt-accent-soft);
+}
+
+.summary:focus {
+  outline: none;
+}
+
+.summary:focus-visible {
+  outline: 2px solid var(--ebt-accent);
+  outline-offset: 3px;
+}
+
+.summaryTitle {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ebt-silver-bright);
+}
+
+.summaryList {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.summaryList li {
+  color: var(--ebt-silver);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.summaryLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ebt-silver-bright);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--ebt-accent);
+  cursor: pointer;
+}
+
+.summaryLink:hover {
+  color: var(--ebt-fg);
+  text-decoration-color: var(--ebt-silver-bright);
+}
+
+/* ── Rejilla de campos ── */
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.15rem 1.25rem;
+}
+
+@media (min-width: 40rem) {
+  .grid {
+    /* minmax(0,…): sin el 0, un valor largo sin espacios ensancha la columna
+       y el formulario desborda a la derecha. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fieldWide {
+    grid-column: 1 / -1;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ebt-silver);
+}
+
+.optional {
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  color: var(--ebt-muted);
+}
+
+.control {
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ebt-silver-bright) 3.5%, transparent);
+  color: var(--ebt-fg);
+  font-family: inherit;
+  /* 16px reales: por debajo de eso iOS hace zoom al enfocar el campo. */
+  font-size: 1rem;
+  line-height: 1.5;
+  appearance: none;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease;
+}
+
+.control::placeholder {
+  color: color-mix(in srgb, var(--ebt-muted) 55%, transparent);
+}
+
+.control:hover:not(:disabled) {
+  border-color: var(--ebt-hairline-strong);
+}
+
+.control:focus {
+  border-color: var(--ebt-accent);
+  background: color-mix(in srgb, var(--ebt-silver-bright) 6%, transparent);
+}
+
+.control:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.control[aria-invalid='true'] {
+  border-color: var(--ebt-accent-bright);
+  background: var(--ebt-accent-soft);
+}
+
+.selectWrap {
+  position: relative;
+  display: block;
+}
+
+.select {
+  padding-right: 2.6rem;
+  cursor: pointer;
+}
+
+.select option {
+  background: var(--ebt-surface-elevated);
+  color: var(--ebt-fg);
+}
+
+.selectArrow {
+  position: absolute;
+  top: 50%;
+  right: 0.85rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  transform: translateY(-50%);
+  color: var(--ebt-muted);
+  pointer-events: none;
+}
+
+.textarea {
+  min-height: 9.5rem;
+  resize: vertical;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--ebt-muted);
+}
+
+.fieldError {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0.1rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.45;
+  /* Sin rojo de sistema: la marca es blanco y plata, así que el error se
+     distingue por contraste, peso y el glifo, no por un color ajeno. */
+  color: var(--ebt-silver-bright);
+}
+
+.fieldError::before {
+  content: '!';
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.05rem;
+  border: 1px solid var(--ebt-accent-bright);
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ── Acciones ── */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem 1.5rem;
+  padding-top: 0.35rem;
+}
+
+.submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.8rem 1.75rem;
+  border: 1px solid var(--ebt-accent);
+  border-radius: 999px;
+  background: var(--ebt-accent);
+  color: var(--ebt-cta-fg);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background 0.22s ease,
+    border-color 0.22s ease,
+    transform 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.submit:hover:not(:disabled) {
+  background: var(--ebt-accent-bright);
+  border-color: var(--ebt-accent-bright);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--ebt-accent) 26%, transparent);
+}
+
+.submit:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.submit:disabled {
+  cursor: progress;
+  opacity: 0.6;
+  transform: none;
+  box-shadow: none;
+}
+
+.actionsNote {
+  margin: 0;
+  max-width: 22rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--ebt-muted);
+}
+
+/* ── Estado del envío (región aria-live única) ── */
+
+.statusRegion {
+  display: block;
+}
+
+.statusBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.65rem;
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--ebt-hairline);
+  border-left-width: 3px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+/* Los hijos son ítems flex: sin esto su `min-width: auto` impide que el texto
+   se encoja y el aviso empuja scroll horizontal. */
+.statusBox > * {
+  min-width: 0;
+}
+
+.statusSending {
+  border-left-color: var(--ebt-accent);
+  background: color-mix(in srgb, var(--ebt-silver-bright) 3%, transparent);
+  color: var(--ebt-silver);
+}
+
+.statusError {
+  border-left-color: var(--ebt-accent-bright);
+  background: var(--ebt-accent-soft);
+  color: var(--ebt-silver-bright);
+}
+
+.spinner {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--ebt-hairline-strong);
+  border-top-color: var(--ebt-silver-bright);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.inlineLink {
+  color: var(--ebt-fg);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--ebt-accent);
+  overflow-wrap: anywhere;
+}
+
+.inlineLink:hover {
+  text-decoration-color: var(--ebt-silver-bright);
+}
+
+/* ── Acuse de recibo ── */
+
+.success {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: clamp(1.5rem, 4vw, 2.25rem);
+  border: 1px solid var(--ebt-hairline-strong);
+  border-radius: 14px;
+  background: var(--ebt-surface);
+}
+
+.successMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.85rem;
+  height: 2.85rem;
+  border: 1px solid var(--ebt-accent);
+  border-radius: 50%;
+  color: var(--ebt-silver-bright);
+}
+
+.successMark svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.successTitle {
+  margin: 0;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(1.15rem, 2.4vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ebt-fg);
+}
+
+.successTitle:focus {
+  outline: none;
+}
+
+.successTitle:focus-visible {
+  outline: 2px solid var(--ebt-accent);
+  outline-offset: 4px;
+}
+
+.successText {
+  margin: 0;
+  max-width: 40rem;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--ebt-muted);
+  /* Un correo largo sin espacios no debe romper la caja en móvil. */
+  overflow-wrap: anywhere;
+}
+
+.successStrong {
+  color: var(--ebt-silver-bright);
+  font-weight: 600;
+}
+
+.ghost {
+  margin-top: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.7rem;
+  padding: 0.7rem 1.35rem;
+  border: 1px solid var(--ebt-hairline-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ebt-silver-bright) 3%, transparent);
+  color: var(--ebt-silver-bright);
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.ghost:hover {
+  border-color: var(--ebt-accent);
+  background: var(--ebt-accent-soft);
+  color: var(--ebt-fg);
+}
+
+/* ── Movimiento reducido ── */
+
+@media (prefers-reduced-motion: reduce) {
+  .control,
+  .submit,
+  .ghost,
+  .summaryLink {
+    transition: none;
+  }
+
+  .submit:hover:not(:disabled) {
+    transform: none;
+  }
+
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}

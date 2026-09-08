@@ -1,0 +1,398 @@
+/* ==================================================================
+   UseCases — cuatro casos de uso por vertical
+   Paleta negro / blanco / plata. Sin acentos de color ajenos.
+   Movil primero: la tarjeta apila (raiz -> cuerpo, columnas -> filas)
+   y solo se abre en dos columnas a partir de 48rem / 62rem.
+   ================================================================== */
+
+.section {
+  position: relative;
+  padding-block: clamp(4.5rem, 11vh, 7.5rem);
+  border-top: 1px solid var(--ebt-hairline);
+}
+
+.inner {
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+/* ── Encabezado de seccion ───────────────────────────────────────── */
+
+.head {
+  max-width: 44rem;
+  margin-bottom: clamp(2.5rem, 6vh, 4rem);
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  /* El filete ::before no encoge (flex: none): sin wrap, a 200% de texto el
+     rotulo en versalitas se sale del contenedor y aparece scroll horizontal. */
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0 0 1.1rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ebt-accent-bright);
+}
+
+.eyebrow::before {
+  content: '';
+  width: clamp(1.5rem, 4vw, 2.5rem);
+  height: 1px;
+  flex: none;
+  background: var(--ebt-accent);
+}
+
+.headTitle {
+  margin: 0 0 1.05rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(1.65rem, 3.6vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  line-height: 1.12;
+  color: var(--ebt-fg);
+  text-wrap: balance;
+}
+
+.headLead {
+  margin: 0;
+  max-width: 40rem;
+  font-size: clamp(1rem, 1.35vw, 1.08rem);
+  line-height: 1.68;
+  color: var(--ebt-muted);
+}
+
+/* ── Lista de casos ──────────────────────────────────────────────── */
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: clamp(1.15rem, 2.6vw, 1.75rem);
+}
+
+.case {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.15rem, 2.6vw, 1.6rem);
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ebt-silver-bright) 2%, transparent);
+  overflow: hidden;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease;
+}
+
+/* Filo plateado superior, apagado hasta el hover: da relieve sin usar color. */
+.case::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    var(--ebt-accent) 0%,
+    var(--ebt-accent-bright) 22%,
+    transparent 78%
+  );
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.case:hover {
+  border-color: var(--ebt-hairline-strong);
+  background: color-mix(in srgb, var(--ebt-silver-bright) 3.5%, transparent);
+}
+
+.case:hover::before {
+  opacity: 0.9;
+}
+
+/* ── Raiz: indice + vertical ─────────────────────────────────────── */
+
+.rail {
+  min-width: 0;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  /* Idem .eyebrow: indice y filete no encogen. */
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ebt-silver);
+}
+
+.index {
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ebt-accent-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.rule {
+  width: 1.5rem;
+  height: 1px;
+  flex: none;
+  background: var(--ebt-hairline-strong);
+}
+
+.vertical {
+  min-width: 0;
+}
+
+/* ── Cuerpo del caso ─────────────────────────────────────────────── */
+
+.body {
+  min-width: 0;
+}
+
+.caseTitle {
+  margin: 0 0 0.8rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(1.22rem, 2.3vw, 1.6rem);
+  font-weight: 600;
+  line-height: 1.22;
+  color: var(--ebt-silver-bright);
+  text-wrap: balance;
+}
+
+.scene {
+  margin: 0;
+  max-width: 46rem;
+  font-size: clamp(0.96rem, 1.3vw, 1.02rem);
+  line-height: 1.7;
+  color: var(--ebt-muted);
+}
+
+/* ── Hoy / Con la plataforma ─────────────────────────────────────── */
+
+.compare {
+  margin: clamp(1.35rem, 3vw, 1.75rem) 0 0;
+  padding-top: clamp(1.35rem, 3vw, 1.75rem);
+  border-top: 1px solid var(--ebt-hairline);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.25rem, 3vw, 1.6rem);
+}
+
+.pane {
+  min-width: 0;
+}
+
+.paneTerm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0 0 0.65rem;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* Filete que hereda el color del termino: distingue el "antes" del "despues"
+   sin recurrir a un color de estado (verde/rojo) fuera de la paleta. */
+.paneTerm::before {
+  content: '';
+  width: 0.85rem;
+  height: 1px;
+  flex: none;
+  background: currentColor;
+  opacity: 0.75;
+}
+
+.paneNow .paneTerm {
+  color: var(--ebt-muted);
+}
+
+.paneNext .paneTerm {
+  color: var(--ebt-accent-bright);
+}
+
+/* <dd> trae margin-inline-start: 40px del user agent: sin este reset el texto
+   se recorre y en movil empuja el ancho de la tarjeta. */
+.paneText {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.7;
+  color: var(--ebt-muted);
+}
+
+.paneNext .paneText {
+  color: var(--ebt-silver);
+}
+
+/* ── Superficies que usa el caso ─────────────────────────────────── */
+
+.surfaces {
+  margin: clamp(1.35rem, 3vw, 1.75rem) 0 0;
+  padding-top: clamp(1.2rem, 2.6vw, 1.5rem);
+  border-top: 1px solid var(--ebt-hairline);
+  display: grid;
+  gap: clamp(0.85rem, 2vw, 1.1rem);
+}
+
+.surfaceRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.surfaceTerm {
+  justify-self: start;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ebt-silver-bright) 3%, transparent);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ebt-silver);
+  transition:
+    border-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.case:hover .surfaceTerm {
+  border-color: var(--ebt-hairline-strong);
+  color: var(--ebt-silver-bright);
+}
+
+.surfaceText {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.62;
+  color: var(--ebt-muted);
+}
+
+.footnote {
+  margin: clamp(1.75rem, 4vh, 2.5rem) 0 0;
+  max-width: 44rem;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+  color: var(--ebt-muted);
+  opacity: 0.82;
+}
+
+/* ── Tableta ─────────────────────────────────────────────────────── */
+
+@media (min-width: 48rem) {
+  .compare {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(1.5rem, 3vw, 2.25rem);
+  }
+
+  /* El filete vertical solo existe cuando hay dos columnas: apilado seria una
+     raya suelta sobre el texto. */
+  .paneNext {
+    padding-left: clamp(1.5rem, 3vw, 2.25rem);
+    border-left: 1px solid var(--ebt-hairline);
+  }
+
+  .surfaceRow {
+    grid-template-columns: 7.25rem minmax(0, 1fr);
+    gap: 1.1rem;
+    align-items: start;
+  }
+
+  .surfaceTerm {
+    margin-top: 0.1rem;
+  }
+}
+
+/* ── Escritorio ──────────────────────────────────────────────────── */
+
+@media (min-width: 62rem) {
+  .case {
+    grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
+    column-gap: clamp(2rem, 4vw, 3.25rem);
+    align-items: start;
+  }
+
+  /* La raiz pasa de renglon a columna: indice arriba, vertical debajo. */
+  .meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding-top: 0.35rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    line-height: 1.5;
+    color: var(--ebt-silver-bright);
+  }
+
+  .rule {
+    width: 2.25rem;
+  }
+}
+
+/* ── Aparicion ligada al scroll (progresiva, sin JS) ─────────────── */
+
+@supports (animation-timeline: view()) {
+  .case {
+    animation: ebtCaseReveal linear both;
+    animation-timeline: view();
+    animation-range: entry 4% entry 42%;
+  }
+}
+
+@keyframes ebtCaseReveal {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Accesibilidad ───────────────────────────────────────────────── */
+
+.section :focus-visible {
+  outline: 2px solid var(--ebt-accent-bright);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .case,
+  .case::before,
+  .surfaceTerm {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  /* opacity: 1 !important arriba dejaria el filo del hover siempre encendido:
+     aqui se devuelve a su estado apagado. */
+  .case::before {
+    opacity: 0 !important;
+  }
+
+  .case:hover::before {
+    opacity: 0.9 !important;
+  }
+}

@@ -1,0 +1,216 @@
+/* ─────────────────────────────────────────────────────────────
+   SecurityDetail — seguridad y manejo de datos
+   Paleta corporativa: negro / blanco / plata. Sin acentos ajenos.
+
+   Forma deliberadamente distinta a TrustBlocks: aquello es una rejilla de
+   tarjetas con los compromisos; esto es una ficha técnica en filas, para que
+   al hojear la página no se lean como la misma sección dos veces.
+   ───────────────────────────────────────────────────────────── */
+
+.security {
+  border-top: 1px solid var(--ebt-hairline);
+  background: var(--ebt-bg);
+}
+
+.inner {
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding: clamp(2.5rem, 5.5vh, 3.75rem) clamp(1.25rem, 4vw, 2.5rem)
+    clamp(3rem, 7vh, 4.5rem);
+}
+
+/* ── Encabezado ── */
+
+.head {
+  margin-bottom: clamp(1.75rem, 4vh, 2.5rem);
+}
+
+.eyebrow {
+  margin: 0 0 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ebt-accent-bright);
+}
+
+.title {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(1.35rem, 2.6vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  color: var(--ebt-fg);
+  text-wrap: balance;
+}
+
+.lead {
+  margin: 0;
+  max-width: 40rem;
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: var(--ebt-muted);
+}
+
+/* ── Ficha ──
+   Las filas se separan con una hairline en lugar de tarjetas: el bloque se
+   lee como una tabla de especificación y no compite con la rejilla de
+   compromisos que va más arriba en la página. */
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ebt-hairline);
+}
+
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem clamp(1.25rem, 3vw, 2.5rem);
+  padding: clamp(1.35rem, 3vw, 1.75rem) 0;
+  border-bottom: 1px solid var(--ebt-hairline);
+  transition: background 0.25s ease;
+}
+
+/* Realce discreto al pasar el puntero: ayuda a no perder el renglón en una
+   ficha larga. Solo en dispositivos con puntero fino; en táctil el estado
+   :hover se queda pegado después de tocar. */
+@media (hover: hover) and (pointer: fine) {
+  .item:hover {
+    background: color-mix(in srgb, var(--ebt-silver-bright) 3%, transparent);
+  }
+}
+
+.itemHead {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.index {
+  flex: none;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ebt-accent);
+}
+
+.itemTitle {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(1.02rem, 1.9vw, 1.14rem);
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  line-height: 1.3;
+  color: var(--ebt-silver-bright);
+  text-wrap: balance;
+}
+
+.itemBody {
+  min-width: 0;
+}
+
+.text {
+  margin: 0;
+  max-width: 46rem;
+  font-size: 0.97rem;
+  line-height: 1.68;
+  color: var(--ebt-muted);
+}
+
+/* ── "Por qué importa" ──
+   Es la mitad útil del argumento, así que se separa del cuerpo con un filete
+   de plata en vez de esconderse en el mismo párrafo. */
+
+.why {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.95rem 0 0;
+  max-width: 46rem;
+  padding: 0.7rem 0 0.7rem clamp(0.75rem, 2vw, 1rem);
+  border-left: 2px solid var(--ebt-hairline-strong);
+  background: color-mix(in srgb, var(--ebt-silver-bright) 3%, transparent);
+  border-radius: 0 8px 8px 0;
+}
+
+.whyLabel {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ebt-accent-bright);
+}
+
+.whyText {
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--ebt-silver);
+  text-wrap: pretty;
+}
+
+/* ── Cierre ── */
+
+.note {
+  margin: clamp(1.5rem, 3.5vh, 2rem) 0 0;
+  max-width: 44rem;
+  font-size: 0.9rem;
+  line-height: 1.62;
+  color: var(--ebt-muted);
+}
+
+/* ── A partir de tableta: título a la izquierda, desarrollo a la derecha ──
+   minmax(0, …) en ambas columnas para que una palabra larga no empuje la
+   rejilla y aparezca desplazamiento horizontal. */
+
+@media (min-width: 62rem) {
+  .item {
+    grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
+    align-items: start;
+    padding: clamp(1.6rem, 3vw, 2rem) 0;
+  }
+
+  .itemHead {
+    position: sticky;
+    top: clamp(4.5rem, 12vh, 6.5rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    padding-right: 1rem;
+  }
+
+  .index {
+    font-size: 0.72rem;
+  }
+}
+
+/* La posición sticky del encabezado de fila es un adorno: si el usuario pidió
+   menos movimiento, la columna se queda quieta. */
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    transition: none;
+  }
+
+  .itemHead {
+    position: static;
+  }
+}
+
+/* Impresión y modo de alto contraste: los fondos por color-mix desaparecen,
+   así que el filete tiene que sostener solo la jerarquía. */
+@media (forced-colors: active) {
+  .item,
+  .why {
+    background: none;
+  }
+
+  .why {
+    border-left-color: currentColor;
+  }
+}

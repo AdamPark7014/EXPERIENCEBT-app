@@ -1,11 +1,16 @@
-/* Contacto flotante. Vive en un portal sobre <body>, por encima del
-   encabezado (z-index 20) pero sin invadir el flujo del documento. */
+/* Contacto flotante. El layout lo cuelga directamente del <body>, fuera de
+   `.shell`, por encima del encabezado (z-index 20) y sin invadir el flujo
+   del documento.
+
+   Todo color sale de los tokens --ebt-* de app/layout.module.css: las mezclas
+   con `transparent` se hacen con color-mix para no fijar aquí ningún canal
+   suelto que se despegue de la marca si el token cambia. */
 
 .scrim {
   position: fixed;
   inset: 0;
   z-index: 88;
-  background: rgba(7, 8, 10, 0.3);
+  background: color-mix(in srgb, var(--ebt-bg-deep) 30%, transparent);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.24s ease;
@@ -50,7 +55,7 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
   cursor: pointer;
-  box-shadow: 0 14px 34px rgba(7, 8, 10, 0.5);
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--ebt-bg-deep) 50%, transparent);
   transition:
     background 0.22s ease,
     border-color 0.22s ease,
@@ -63,7 +68,7 @@
   background: var(--ebt-accent-bright);
   border-color: var(--ebt-accent-bright);
   transform: translateY(-2px);
-  box-shadow: 0 18px 40px rgba(143, 149, 159, 0.26);
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--ebt-accent) 26%, transparent);
 }
 
 .launcher:active {
@@ -115,8 +120,8 @@
   border-radius: 14px;
   background: var(--ebt-surface);
   box-shadow:
-    0 28px 70px rgba(7, 8, 10, 0.62),
-    0 2px 0 rgba(232, 236, 242, 0.04) inset;
+    0 28px 70px color-mix(in srgb, var(--ebt-bg-deep) 62%, transparent),
+    0 2px 0 color-mix(in srgb, var(--ebt-silver-bright) 4%, transparent) inset;
   overflow: hidden;
   animation: panelIn 0.2s ease both;
 }
@@ -132,7 +137,10 @@
   }
 }
 
-.panel:focus {
+/* El panel recibe el foco por código (tabIndex -1), y ahí el anillo sobra.
+   Se limita a `:not(:focus-visible)` para no ganarle por especificidad al
+   `:focus-visible` global del layout si el navegador sí decide mostrarlo. */
+.panel:focus:not(:focus-visible) {
   outline: none;
 }
 
@@ -197,7 +205,7 @@
 .closeButton:hover {
   color: var(--ebt-fg);
   border-color: var(--ebt-hairline-strong);
-  background: rgba(232, 236, 242, 0.05);
+  background: color-mix(in srgb, var(--ebt-silver-bright) 5%, transparent);
 }
 
 .panelBody {
@@ -252,7 +260,7 @@
   padding: 0.62rem 0.78rem;
   border: 1px solid var(--ebt-hairline);
   border-radius: 10px;
-  background: rgba(232, 236, 242, 0.035);
+  background: color-mix(in srgb, var(--ebt-silver-bright) 3.5%, transparent);
   color: var(--ebt-fg);
   font-family: inherit;
   font-size: 0.86rem;
@@ -264,7 +272,7 @@
 }
 
 .control::placeholder {
-  color: rgba(168, 176, 188, 0.55);
+  color: color-mix(in srgb, var(--ebt-muted) 55%, transparent);
 }
 
 .control:hover:not(:disabled) {
@@ -273,7 +281,7 @@
 
 .control:focus {
   border-color: var(--ebt-accent);
-  background: rgba(232, 236, 242, 0.06);
+  background: color-mix(in srgb, var(--ebt-silver-bright) 6%, transparent);
 }
 
 .control:disabled {
@@ -382,7 +390,7 @@
   background: var(--ebt-accent-bright);
   border-color: var(--ebt-accent-bright);
   transform: translateY(-2px);
-  box-shadow: 0 12px 32px rgba(143, 149, 159, 0.26);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--ebt-accent) 26%, transparent);
 }
 
 .submit:disabled {
@@ -412,9 +420,15 @@
   line-height: 1.5;
 }
 
+/* Los hijos son ítems flex: sin esto su `min-width: auto` impide que el texto
+   se encoja y el aviso empuja scroll horizontal dentro del panel. */
+.feedback > * {
+  min-width: 0;
+}
+
 .feedbackInfo {
   border-left-color: var(--ebt-accent);
-  background: rgba(232, 236, 242, 0.03);
+  background: color-mix(in srgb, var(--ebt-silver-bright) 3%, transparent);
   color: var(--ebt-muted);
 }
 
@@ -496,7 +510,7 @@
   padding: 0.6rem 1.1rem;
   border: 1px solid var(--ebt-hairline-strong);
   border-radius: 999px;
-  background: rgba(232, 236, 242, 0.03);
+  background: color-mix(in srgb, var(--ebt-silver-bright) 3%, transparent);
   color: var(--ebt-silver-bright);
   font-family: inherit;
   font-size: 0.66rem;
@@ -520,7 +534,7 @@
 
 @media (max-width: 560px) {
   .scrim {
-    background: rgba(7, 8, 10, 0.55);
+    background: color-mix(in srgb, var(--ebt-bg-deep) 55%, transparent);
   }
 
   .dock {

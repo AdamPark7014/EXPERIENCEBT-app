@@ -1,34 +1,281 @@
+/* Pie del sitio. Todo el color sale de los tokens --ebt-* de
+   app/layout.module.css; aquí no se define ninguno nuevo. */
+
 .footer {
   position: relative;
   z-index: 1;
-  border-top: 1px solid var(--ebt-hairline);
   margin-top: auto;
-  background: rgba(7, 8, 10, 0.55);
+  border-top: 1px solid var(--ebt-hairline);
+  background: linear-gradient(
+    180deg,
+    rgba(18, 20, 26, 0.55) 0%,
+    rgba(7, 8, 10, 0.9) 100%
+  );
+  color: var(--ebt-muted);
+}
+
+/* Filo de plata sobre la línea superior: se apaga hacia los extremos. */
+.footer::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--ebt-hairline-strong) 20%,
+    var(--ebt-hairline-strong) 60%,
+    transparent 100%
+  );
 }
 
 .inner {
   max-width: var(--ebt-max);
   margin: 0 auto;
-  padding: 1.65rem clamp(1.25rem, 4vw, 2.5rem);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.85rem 1.5rem;
-  color: var(--ebt-muted);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
+  padding: clamp(2.5rem, 6vw, 3.75rem) clamp(1.25rem, 4vw, 2.5rem);
+  /* El dock de contacto es `position: fixed` abajo a la derecha (~5rem de
+     banda). Este relleno extra deja la última línea del pie por encima de él
+     cuando se llega al final del documento. */
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
-.brand {
+/* ── Columnas ── */
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.25rem 2rem;
+}
+
+.brandCol {
+  min-width: 0;
+}
+
+.col {
+  min-width: 0;
+}
+
+/* El lockup es un PNG con fondo negro opaco (#0a0a0c), no transparente: sobre
+   el degradado del pie se vería un recuadro accidental. Se monta en una placa
+   con el mismo negro, filete y radio, para que el corte sea intencional. */
+.plate {
+  display: inline-flex;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 10px;
+  background: #0a0a0c;
+}
+
+.lockup {
+  display: block;
+  width: clamp(8.5rem, 22vw, 10.5rem);
+  height: auto;
+  opacity: 0.95;
+}
+
+.tagline {
+  margin: 1.1rem 0 0;
+  max-width: 38ch;
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: var(--ebt-muted);
+}
+
+.colTitle {
+  margin: 0 0 0.95rem;
   font-family: var(--font-brand), Syne, sans-serif;
-  color: var(--ebt-silver);
-  letter-spacing: 0.22em;
+  font-size: 0.68rem;
   font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ebt-silver-bright);
+}
+
+.colTitle::after {
+  content: '';
+  display: block;
+  width: 1.75rem;
+  height: 1px;
+  margin-top: 0.6rem;
+  background: var(--ebt-accent);
+  opacity: 0.55;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* ── Enlaces ── */
+
+.link {
+  display: inline-block;
+  max-width: 100%;
+  padding-block: 0.2rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--ebt-muted);
+  text-decoration: none;
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+  transition: color 0.2s ease;
+}
+
+.link:hover {
+  color: var(--ebt-silver-bright);
+}
+
+.link:focus-visible {
+  color: var(--ebt-silver-bright);
+}
+
+.linkStack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.linkLabel {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.arrow {
+  font-size: 0.72em;
+  color: var(--ebt-accent);
+  transition:
+    transform 0.2s ease,
+    color 0.2s ease;
+}
+
+.link:hover .arrow,
+.link:focus-visible .arrow {
+  color: var(--ebt-accent-bright);
+  transform: translate(1px, -1px);
+}
+
+.badge {
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ebt-silver);
+  background: var(--ebt-accent-soft);
+}
+
+.host {
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: var(--ebt-muted);
+  /* No baja de 0.8: por debajo, este cuerpo pequeño se queda corto de
+     contraste sobre el fondo del pie. */
+  opacity: 0.8;
+}
+
+/* ── Contacto ── */
+
+.address {
+  font-style: normal;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.place {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--ebt-muted);
+}
+
+/* ── Línea inferior ── */
+
+.bottom {
+  margin-top: clamp(2rem, 5vw, 3rem);
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--ebt-hairline);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem 1.5rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+}
+
+.copy {
+  margin: 0;
+  color: var(--ebt-silver);
+}
+
+.copyBrand {
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--ebt-silver-bright);
 }
 
 .note {
-  letter-spacing: 0.1em;
+  margin: 0;
   color: var(--ebt-muted);
   opacity: 0.85;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Adaptación ── */
+
+@media (min-width: 34rem) {
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.5rem;
+  }
+
+  .brandCol {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 62rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+    gap: 3rem;
+  }
+
+  .brandCol {
+    grid-column: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link,
+  .arrow {
+    transition: none;
+  }
+
+  .link:hover .arrow,
+  .link:focus-visible .arrow {
+    transform: none;
+  }
 }

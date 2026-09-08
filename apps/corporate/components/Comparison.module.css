@@ -1,0 +1,362 @@
+/* ─────────────────────────────────────────────────────────────
+   Comparison — marketplace de boletos vs. infraestructura propia
+   Paleta corporativa: negro / blanco / plata. Sin acentos ajenos.
+
+   Estrategia responsive: móvil primero y de verdad. Por defecto la tabla se
+   pinta como tarjetas apiladas (display: block) y cada celda lleva su propio
+   rótulo de columna; a partir de 62rem se promueve a tabla real de tres
+   columnas. En ningún punto hay scroll horizontal.
+
+   Nota de accesibilidad: cambiar `display` en <table> borra la semántica de
+   tabla del árbol de accesibilidad, por eso el marcado trae roles ARIA
+   explícitos (table / rowgroup / row / rowheader / columnheader / cell). Los
+   roles no dependen del CSS, así que la estructura se lee igual en las dos
+   presentaciones. El rótulo por celda (.cellLabel) y el <thead> nunca están
+   visibles a la vez: cada uno cubre el modo en el que el otro está oculto.
+   ───────────────────────────────────────────────────────────── */
+
+.section {
+  border-top: 1px solid var(--ebt-hairline);
+}
+
+.inner {
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding: clamp(2.5rem, 5.5vh, 3.75rem) clamp(1.25rem, 4vw, 2.5rem)
+    clamp(3rem, 7vh, 4.5rem);
+}
+
+/* ── Encabezado de sección ── */
+
+.head {
+  margin-bottom: clamp(1.85rem, 4vh, 2.6rem);
+}
+
+.kicker {
+  margin: 0 0 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ebt-accent-bright);
+}
+
+.title {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(1.35rem, 2.6vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  color: var(--ebt-fg);
+  text-wrap: balance;
+}
+
+.lead {
+  margin: 0;
+  max-width: 40rem;
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: var(--ebt-muted);
+}
+
+/* ── Tabla / tarjetas ── */
+
+.tableWrap {
+  /* En móvil el contenedor no dibuja nada: cada fila es su propia tarjeta. */
+  margin: 0;
+}
+
+.table {
+  display: block;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--ebt-fg);
+}
+
+/* El <caption> describe la tabla para lectores de pantalla; en pantalla ya lo
+   dice el párrafo de entrada, así que se oculta sin sacarlo del árbol. */
+.caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Encabezado de columnas: solo existe en la presentación de tabla. */
+.thead {
+  display: none;
+}
+
+.tbody {
+  display: block;
+}
+
+/* ── Fila = tarjeta (móvil) ── */
+
+.row {
+  display: block;
+  padding: clamp(1.15rem, 3.5vw, 1.5rem);
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ebt-silver-bright) 2%, transparent);
+}
+
+.row + .row {
+  margin-top: clamp(0.85rem, 2.5vw, 1.15rem);
+}
+
+/* Criterio: título de la tarjeta en móvil, celda de encabezado de fila en
+   escritorio. */
+.criterion {
+  display: block;
+  padding: 0 0 0.9rem;
+  text-align: left;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: var(--ebt-fg);
+  border-bottom: 1px solid var(--ebt-hairline);
+  text-wrap: balance;
+}
+
+.criterionText {
+  display: block;
+}
+
+/* Marca de honestidad: aparece únicamente en las filas donde la ventaja no es
+   nuestra. Es el detalle que sostiene la credibilidad de toda la tabla. */
+.edge {
+  display: inline-block;
+  margin-top: 0.6rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--ebt-hairline-strong);
+  border-radius: 999px;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  color: var(--ebt-silver);
+  background: color-mix(in srgb, var(--ebt-silver-bright) 5%, transparent);
+  white-space: normal;
+}
+
+/* Celdas */
+
+.cellMarket,
+.cellOwn {
+  display: block;
+  padding: 0.95rem 0 0;
+  vertical-align: top;
+}
+
+/* En móvil, el lado de ExperienceBT se separa del otro con una línea propia y
+   un fondo apenas más claro: se distingue sin gritar. */
+.cellOwn {
+  margin-top: 0.95rem;
+  padding: 0.95rem 0.9rem 0.9rem;
+  border-top: 1px solid var(--ebt-hairline);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ebt-silver-bright) 4%, transparent);
+}
+
+/* Rótulo de columna dentro de la celda: visible solo mientras el <thead> está
+   oculto. */
+.cellLabel {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  color: var(--ebt-accent);
+}
+
+.cellOwn .cellLabel {
+  color: var(--ebt-accent-bright);
+}
+
+.cellText {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--ebt-muted);
+  text-wrap: pretty;
+}
+
+.cellOwn .cellText {
+  color: var(--ebt-silver);
+}
+
+/* ── Nota de cierre ── */
+
+.note {
+  margin: clamp(1.5rem, 3.5vh, 2.1rem) 0 0;
+  max-width: 46rem;
+  padding-top: clamp(1.15rem, 2.5vh, 1.5rem);
+  border-top: 1px solid var(--ebt-hairline);
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--ebt-muted);
+  text-wrap: pretty;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Escritorio: se promueve a tabla real de tres columnas.
+   62rem es el punto donde tres columnas de texto siguen siendo legibles.
+   ───────────────────────────────────────────────────────────── */
+
+@media (min-width: 62rem) {
+  .tableWrap {
+    border: 1px solid var(--ebt-hairline);
+    border-radius: 16px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--ebt-silver-bright) 2%, transparent);
+  }
+
+  .table {
+    display: table;
+    table-layout: fixed;
+  }
+
+  .thead {
+    display: table-header-group;
+  }
+
+  .tbody {
+    display: table-row-group;
+  }
+
+  .thead tr {
+    display: table-row;
+  }
+
+  .colCriterion,
+  .colMarket,
+  .colOwn {
+    display: table-cell;
+    padding: 1.05rem 1.35rem;
+    text-align: left;
+    vertical-align: bottom;
+    font-family: var(--font-body), system-ui, sans-serif;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    line-height: 1.4;
+    color: var(--ebt-accent);
+    background: color-mix(in srgb, var(--ebt-silver-bright) 4%, transparent);
+    border-bottom: 1px solid var(--ebt-hairline-strong);
+  }
+
+  .colCriterion {
+    width: 22%;
+  }
+
+  .colMarket {
+    width: 39%;
+  }
+
+  /* Columna propia: única con algo de peso visual, y aun así dentro de la
+     escala de plata. */
+  .colOwn {
+    width: 39%;
+    color: var(--ebt-silver-bright);
+    background: color-mix(in srgb, var(--ebt-silver-bright) 8%, transparent);
+    border-left: 1px solid var(--ebt-hairline);
+  }
+
+  .colOwnBrand {
+    display: block;
+    margin-top: 0.3rem;
+    font-family: var(--font-brand), Syne, sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: none;
+    color: var(--ebt-fg);
+  }
+
+  .row {
+    display: table-row;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    transition: background-color 180ms ease;
+  }
+
+  .row + .row {
+    margin-top: 0;
+  }
+
+  .row:hover {
+    background: color-mix(in srgb, var(--ebt-silver-bright) 3%, transparent);
+  }
+
+  .criterion,
+  .cellMarket,
+  .cellOwn {
+    display: table-cell;
+    vertical-align: top;
+    padding: 1.35rem;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    border-top: 1px solid var(--ebt-hairline);
+    background: none;
+  }
+
+  .row:first-child .criterion,
+  .row:first-child .cellMarket,
+  .row:first-child .cellOwn {
+    border-top: 0;
+  }
+
+  .criterion {
+    font-size: 0.98rem;
+    color: var(--ebt-fg);
+  }
+
+  .cellOwn {
+    border-left: 1px solid var(--ebt-hairline);
+    background: color-mix(in srgb, var(--ebt-silver-bright) 4%, transparent);
+  }
+
+  /* El encabezado de columna ya dice de qué lado es cada celda. */
+  .cellLabel {
+    display: none;
+  }
+
+  .cellText {
+    font-size: 0.93rem;
+  }
+}
+
+/* ── Movimiento reducido ── */
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    transition: none;
+  }
+}
+
+/* ── Foco visible ──
+   La tabla no tiene controles, pero sí puede recibir foco vía navegación por
+   tabla del lector de pantalla o búsqueda del navegador. */
+.section :focus-visible {
+  outline: 2px solid var(--ebt-silver-bright);
+  outline-offset: 3px;
+  border-radius: 4px;
+}

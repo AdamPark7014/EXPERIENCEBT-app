@@ -1,13 +1,21 @@
+/* Página /servicios — móvil primero. Todas las rejillas usan minmax(0, …)
+   y min-width: 0 en los hijos para que ningún texto largo empuje el ancho
+   y provoque desplazamiento horizontal. */
+
 .page {
   max-width: var(--ebt-max);
   margin: 0 auto;
-  padding: clamp(3rem, 8vh, 5rem) clamp(1.25rem, 4vw, 2.5rem)
-    clamp(4rem, 10vh, 6rem);
+  padding: clamp(3rem, 8vh, 5rem) clamp(1.25rem, 4vw, 2.5rem);
+  /* Holgura extra abajo: el dock de contacto es `position: fixed` y en móvil
+     ocupa todo el ancho inferior. Sin esto tapa el CTA de cierre. */
+  padding-bottom: clamp(7rem, 14vh, 9rem);
 }
 
+/* ── Encabezado ──────────────────────────────────────────────────── */
+
 .intro {
-  margin-bottom: clamp(2.5rem, 5vh, 3.5rem);
-  max-width: 38rem;
+  max-width: 46rem;
+  margin-bottom: clamp(3rem, 7vh, 4.5rem);
 }
 
 .kicker {
@@ -20,68 +28,341 @@
 }
 
 .title {
-  margin: 0 0 1rem;
+  margin: 0 0 1.1rem;
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: clamp(1.85rem, 4vw, 2.75rem);
   font-weight: 700;
   letter-spacing: 0.03em;
   line-height: 1.1;
   color: var(--ebt-fg);
+  text-wrap: balance;
 }
 
 .lead {
-  margin: 0;
+  margin: 0 0 1rem;
   font-size: 1.05rem;
   line-height: 1.7;
   color: var(--ebt-silver);
 }
 
-.list {
-  list-style: none;
+.leadNote {
+  margin: 0;
+  max-width: 38rem;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--ebt-muted);
+}
+
+/* ── Índice de anclas ────────────────────────────────────────────── */
+
+.jump {
+  margin-top: clamp(1.75rem, 4vh, 2.5rem);
+}
+
+.jumpList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--ebt-hairline);
+  list-style: none;
 }
 
-.item {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 1rem 1.5rem;
-  padding: 1.75rem 0;
-  border-bottom: 1px solid var(--ebt-hairline);
-}
-
-.index {
-  font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+.jumpLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--ebt-hairline);
+  background: var(--ebt-surface);
   color: var(--ebt-silver);
-  opacity: 0.55;
-  padding-top: 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition:
+    border-color 0.22s ease,
+    background 0.22s ease,
+    color 0.22s ease;
 }
 
-.itemCopy h2 {
-  margin: 0 0 0.55rem;
+.jumpLink:hover {
+  border-color: var(--ebt-hairline-strong);
+  background: var(--ebt-surface-elevated);
+  color: var(--ebt-fg);
+}
+
+.jumpIndex {
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 0.92rem;
+  font-size: 0.66rem;
+  color: var(--ebt-accent-bright);
+  opacity: 0.75;
+}
+
+/* ── Bloque de servicio ──────────────────────────────────────────── */
+
+.service {
+  padding-top: clamp(2.5rem, 6vh, 4rem);
+  padding-bottom: clamp(2.5rem, 6vh, 4rem);
+  border-top: 1px solid var(--ebt-hairline);
+  /* El encabezado es sticky: sin este margen el ancla deja el título debajo. */
+  scroll-margin-top: 5rem;
+}
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 2.75rem);
+  align-items: center;
+}
+
+.figure {
+  position: relative;
+  margin: 0;
+  min-width: 0;
+  border: 1px solid var(--ebt-hairline);
+  background: var(--ebt-surface);
+  overflow: hidden;
+}
+
+/* Filo plateado superior: separa la imagen del fondo sin recurrir al color. */
+.figure::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--ebt-hairline-strong) 30%,
+    transparent 90%
+  );
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  filter: saturate(0.72) contrast(1.02);
+  transition: filter 0.4s ease;
+}
+
+.service:hover .image {
+  filter: saturate(0.92) contrast(1.03);
+}
+
+.lede {
+  min-width: 0;
+}
+
+.serviceLabel {
+  display: flex;
+  align-items: center;
+  /* Que el índice y el filete no se compriman en pantallas angostas. */
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin: 0 0 0.85rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ebt-muted);
+}
+
+.serviceIndex {
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-weight: 700;
+  color: var(--ebt-accent-bright);
+}
+
+.serviceRule {
+  width: 2.25rem;
+  height: 1px;
+  flex: none;
+  background: var(--ebt-hairline-strong);
+}
+
+.serviceName {
+  margin: 0 0 0.9rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(1.4rem, 3vw, 1.95rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  color: var(--ebt-silver-bright);
+  text-wrap: balance;
+}
+
+.serviceLede {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--ebt-fg);
+  opacity: 0.9;
+  overflow-wrap: break-word;
+}
+
+/* ── Fichas: incluye / para quién / requisitos / límites ─────────── */
+
+.specs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: clamp(1.75rem, 4vh, 2.5rem);
+}
+
+.spec {
+  min-width: 0;
+  padding: clamp(1.15rem, 3vw, 1.5rem);
+  border: 1px solid var(--ebt-hairline);
+  background: var(--ebt-surface);
+}
+
+.specTitle {
+  margin: 0 0 0.9rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--ebt-hairline);
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ebt-silver-bright);
 }
 
-.itemCopy p {
+.specList {
+  display: grid;
+  gap: 0.7rem;
   margin: 0;
-  max-width: 42rem;
-  line-height: 1.65;
-  color: var(--ebt-fg);
-  opacity: 0.9;
+  padding: 0;
+  list-style: none;
 }
+
+.specItem {
+  position: relative;
+  min-width: 0;
+  padding-left: 1.15rem;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--ebt-silver);
+  overflow-wrap: break-word;
+}
+
+/* Viñeta como filete: la marca no usa color, así que tampoco la lista. */
+.specItem::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.72em;
+  width: 0.6rem;
+  height: 1px;
+  background: var(--ebt-accent-bright);
+  opacity: 0.85;
+}
+
+/* Los límites se leen distinto sin salirse de la paleta: fondo hueco,
+   contorno discontinuo y viñeta en aspa. */
+.specLimits {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--ebt-hairline);
+}
+
+.specLimits .specTitle {
+  color: var(--ebt-muted);
+}
+
+.specLimits .specItem {
+  color: var(--ebt-muted);
+}
+
+.specLimits .specItem::before {
+  content: '\00d7';
+  top: 0;
+  width: auto;
+  height: auto;
+  background: none;
+  color: var(--ebt-silver);
+  font-size: 0.85rem;
+  line-height: 1.75;
+  opacity: 0.7;
+}
+
+/* ── Base común ─────────────────────────────────────────────────── */
+
+.base {
+  padding-top: clamp(2.5rem, 6vh, 4rem);
+  border-top: 1px solid var(--ebt-hairline);
+}
+
+.baseHead {
+  max-width: 42rem;
+  margin-bottom: clamp(1.75rem, 4vh, 2.5rem);
+}
+
+.baseTitle {
+  margin: 0 0 0.9rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(1.35rem, 3vw, 1.8rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  color: var(--ebt-fg);
+  text-wrap: balance;
+}
+
+.baseLead {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.7;
+  color: var(--ebt-silver);
+}
+
+.baseList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--ebt-hairline);
+  background: var(--ebt-hairline);
+}
+
+.baseItem {
+  min-width: 0;
+  padding: clamp(1.15rem, 3vw, 1.5rem);
+  background: var(--ebt-surface);
+}
+
+.baseItemTitle {
+  margin: 0 0 0.55rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ebt-silver-bright);
+}
+
+.baseItemBody {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--ebt-muted);
+  overflow-wrap: break-word;
+}
+
+/* ── Cierre ─────────────────────────────────────────────────────── */
 
 .cta {
   margin-top: clamp(2.75rem, 6vh, 3.75rem);
-  padding: clamp(1.75rem, 4vh, 2.35rem) 0 0;
+  padding-top: clamp(1.75rem, 4vh, 2.35rem);
   border-top: 1px solid var(--ebt-hairline);
   display: flex;
   flex-wrap: wrap;
@@ -91,7 +372,8 @@
 }
 
 .ctaCopy {
-  max-width: 32rem;
+  min-width: 0;
+  max-width: 34rem;
 }
 
 .ctaTitle {
@@ -137,7 +419,75 @@
   box-shadow: 0 12px 32px rgba(143, 149, 159, 0.28);
 }
 
+/* ── Escritorio ─────────────────────────────────────────────────── */
+
+@media (min-width: 48rem) {
+  .specs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .baseList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 62rem) {
+  .top {
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+    gap: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  /* Alterna el lado de la imagen sin alterar el orden del DOM. */
+  .topAlt .figure {
+    order: 2;
+  }
+
+  .baseList {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ── Aparición ligada al scroll (progresiva, sin JS) ─────────────── */
+
+@supports (animation-timeline: view()) {
+  .spec,
+  .baseItem {
+    animation: ebtServiceReveal linear both;
+    animation-timeline: view();
+    animation-range: entry 4% entry 46%;
+  }
+}
+
+@keyframes ebtServiceReveal {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Accesibilidad ──────────────────────────────────────────────── */
+
+.page :focus-visible {
+  outline: 2px solid var(--ebt-accent-bright);
+  outline-offset: 3px;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .spec,
+  .baseItem,
+  .image,
+  .ctaLink,
+  .jumpLink {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
   .ctaLink:hover {
     transform: none;
     box-shadow: none;

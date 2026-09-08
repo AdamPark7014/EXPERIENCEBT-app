@@ -1,0 +1,436 @@
+/* ==================================================================
+   EventDayTimeline — la noche del evento, momento por momento.
+   Paleta corporativa: negro / blanco / plata. Sin acentos ajenos.
+
+   Móvil primero: riel vertical a la izquierda, marca y tarjeta en una
+   sola columna de lectura. A partir de 64rem el riel se va al centro y
+   los momentos se escalonan a izquierda y derecha; el orden del DOM no
+   cambia, así que la lectura sigue siendo 01 → 06.
+   ================================================================== */
+
+.section {
+  position: relative;
+  padding-block: clamp(4.5rem, 11vh, 7.5rem);
+  border-top: 1px solid var(--ebt-hairline);
+}
+
+.inner {
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+/* ── Encabezado de sección ───────────────────────────────────────── */
+
+.head {
+  display: grid;
+  gap: clamp(1.75rem, 4vw, 2.75rem);
+  margin-bottom: clamp(2.75rem, 7vh, 4.5rem);
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  /* El filete ::before no encoge y el rótulo va en versalitas con mucho
+     letter-spacing: sin wrap, a 200 % de texto la línea se sale y aparece
+     scroll horizontal. */
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0 0 1.1rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ebt-accent-bright);
+}
+
+.eyebrow::before {
+  content: '';
+  width: clamp(1.5rem, 4vw, 2.5rem);
+  height: 1px;
+  flex: none;
+  background: var(--ebt-accent);
+}
+
+.headTitle {
+  margin: 0 0 1.05rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(1.65rem, 3.6vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  line-height: 1.12;
+  color: var(--ebt-fg);
+  text-wrap: balance;
+}
+
+.headLead {
+  margin: 0;
+  max-width: 40rem;
+  font-size: clamp(1rem, 1.35vw, 1.08rem);
+  line-height: 1.68;
+  color: var(--ebt-muted);
+}
+
+.headFigure {
+  margin: 0;
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--ebt-surface);
+}
+
+.headImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+/* ── Riel y momentos ─────────────────────────────────────────────── */
+
+.timeline {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: clamp(1.85rem, 4.5vh, 2.75rem);
+}
+
+/* Riel continuo del contenedor y no un segmento por momento: así los
+   extremos se desvanecen una sola vez y no aparece un corte por tarjeta. */
+.timeline::before {
+  content: '';
+  position: absolute;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  left: 1.375rem;
+  width: 1px;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--ebt-hairline-strong) 6%,
+    var(--ebt-hairline) 45%,
+    var(--ebt-hairline) 62%,
+    var(--ebt-hairline-strong) 94%,
+    transparent 100%
+  );
+}
+
+.moment {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 0.9rem;
+}
+
+.marker {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: start;
+  justify-self: center;
+  display: block;
+}
+
+/* Fondo sólido: el nodo tiene que tapar el riel, no dejarlo cruzarlo. */
+.markerDot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--ebt-hairline-strong);
+  border-radius: 50%;
+  background: var(--ebt-surface);
+  color: var(--ebt-accent-bright);
+  transition:
+    border-color 0.25s ease,
+    background 0.25s ease,
+    color 0.25s ease;
+}
+
+.moment:hover .markerDot {
+  border-color: var(--ebt-accent);
+  background: var(--ebt-surface-elevated);
+  color: var(--ebt-silver-bright);
+}
+
+.icon {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.phase {
+  grid-column: 2;
+  grid-row: 1;
+  /* min-height igual al nodo para que el rótulo quede centrado con él. */
+  min-height: 2.5rem;
+  margin: 0 0 0.75rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+}
+
+.phaseIndex {
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--ebt-silver);
+  opacity: 0.6;
+}
+
+.phaseName {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ebt-accent-bright);
+}
+
+/* ── Tarjeta del momento ─────────────────────────────────────────── */
+
+.card {
+  position: relative;
+  grid-column: 2;
+  grid-row: 2;
+  padding: clamp(1.15rem, 3vw, 1.65rem);
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ebt-silver-bright) 2%, transparent);
+  /* Sin overflow: hidden — el conector de escritorio sale del borde. */
+  transition:
+    border-color 0.25s ease,
+    background 0.25s ease;
+}
+
+.card:hover {
+  border-color: var(--ebt-hairline-strong);
+  background: color-mix(in srgb, var(--ebt-silver-bright) 4%, transparent);
+}
+
+.cardTitle {
+  margin: 0 0 0.55rem;
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: clamp(1rem, 1.6vw, 1.14rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  color: var(--ebt-fg);
+  text-wrap: balance;
+}
+
+.cardSummary {
+  margin: 0 0 1.15rem;
+  max-width: 46rem;
+  font-size: 0.95rem;
+  line-height: 1.62;
+  color: var(--ebt-muted);
+  overflow-wrap: break-word;
+}
+
+/* auto-fit y no un breakpoint: la tarjeta mide casi toda la pantalla en
+   tableta (caben dos carriles) y la mitad del ancho en escritorio, donde
+   dos columnas dejarían renglones de veinte caracteres. */
+.lanes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.laneOperator,
+.laneSystem {
+  padding-left: 0.9rem;
+}
+
+.laneOperator {
+  border-left: 1px solid var(--ebt-hairline-strong);
+}
+
+.laneSystem {
+  border-left: 1px solid var(--ebt-hairline);
+}
+
+.laneLabel {
+  margin: 0 0 0.6rem;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.laneOperator .laneLabel {
+  color: var(--ebt-silver-bright);
+}
+
+.laneSystem .laneLabel {
+  color: var(--ebt-accent-bright);
+}
+
+.laneList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.laneItem {
+  display: grid;
+  grid-template-columns: 1.05rem minmax(0, 1fr);
+  gap: 0.55rem;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--ebt-muted);
+  overflow-wrap: break-word;
+}
+
+/* Alto fijo igual al primer renglón: así la viñeta se alinea con la
+   primera línea y no con el centro del párrafo cuando son tres líneas. */
+.bulletWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.36rem;
+}
+
+.laneOperator .bulletWrap {
+  color: var(--ebt-silver-bright);
+}
+
+.laneSystem .bulletWrap {
+  color: var(--ebt-accent);
+}
+
+.bullet {
+  display: block;
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.footnote {
+  margin: clamp(2.25rem, 5vh, 3.25rem) 0 0;
+  max-width: 44rem;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  color: var(--ebt-muted);
+  opacity: 0.8;
+}
+
+/* ── Tableta ─────────────────────────────────────────────────────── */
+
+@media (min-width: 48rem) {
+  .moment {
+    grid-template-columns: 3rem minmax(0, 1fr);
+    column-gap: 1.1rem;
+  }
+
+  .timeline::before {
+    left: 1.5rem;
+  }
+
+  .markerDot {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+
+  .phase {
+    min-height: 2.6rem;
+  }
+}
+
+/* ── Escritorio: riel al centro, momentos escalonados ────────────── */
+
+@media (min-width: 64rem) {
+  .head {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    align-items: center;
+    gap: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .timeline {
+    gap: clamp(2.25rem, 5vh, 3.5rem);
+  }
+
+  .timeline::before {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  /* Tres columnas: tarjeta · nodo · rótulo. Los 1fr de los extremos son
+     iguales, así que la columna central queda exactamente sobre el riel. */
+  .moment {
+    grid-template-columns: minmax(0, 1fr) 6rem minmax(0, 1fr);
+    grid-template-rows: auto;
+    column-gap: 0;
+    align-items: start;
+  }
+
+  .marker {
+    grid-column: 2;
+    grid-row: 1;
+    /* 2.1rem (altura del conector) − 1.3rem (radio del nodo). */
+    margin-top: 0.8rem;
+  }
+
+  .phase {
+    grid-column: 3;
+    grid-row: 1;
+    margin: 0.8rem 0 0;
+    padding-left: 1.7rem;
+    min-height: 2.6rem;
+  }
+
+  .card {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  /* Conector del borde de la tarjeta al nodo: 3rem de media columna menos
+     1.3rem de radio. */
+  .card::after {
+    content: '';
+    position: absolute;
+    top: 2.1rem;
+    right: -1.7rem;
+    width: 1.7rem;
+    height: 1px;
+    background: var(--ebt-hairline);
+  }
+
+  .moment:nth-child(even) .card {
+    grid-column: 3;
+  }
+
+  .moment:nth-child(even) .card::after {
+    right: auto;
+    left: -1.7rem;
+  }
+
+  .moment:nth-child(even) .phase {
+    grid-column: 1;
+    justify-content: flex-end;
+    padding-left: 0;
+    padding-right: 1.7rem;
+    text-align: right;
+  }
+
+  .footnote {
+    margin-inline: auto;
+    text-align: center;
+    max-width: 46rem;
+  }
+}
+
+/* ── Movimiento reducido ─────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .markerDot {
+    transition: none;
+  }
+}

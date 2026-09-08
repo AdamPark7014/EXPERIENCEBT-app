@@ -1,68 +1,160 @@
+/* Encabezado del sitio corporativo.
+
+   Móvil primero: por debajo de 52rem manda el botón hamburguesa y el panel
+   lateral; a partir de ahí aparece la navegación en línea. Todo color sale de
+   los tokens --ebt-* de app/layout.module.css.
+
+   Nota de apilamiento: este encabezado vive dentro de `.shell`, que lleva
+   `isolation: isolate`. Cualquier z-index de aquí queda encerrado en ese
+   contexto, así que el panel se monta por portal en el <body> y sus capas
+   (.overlay) sí pueden superar al dock de contacto (z-index 90). */
+
 .header {
   position: sticky;
   top: 0;
   z-index: 20;
-  border-bottom: 1px solid var(--ebt-hairline);
-  background: rgba(11, 12, 15, 0.86);
-  backdrop-filter: blur(16px);
-}
-
-.inner {
-  max-width: var(--ebt-max);
-  margin: 0 auto;
-  padding: 1rem clamp(1.25rem, 4vw, 2.5rem);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-}
-
-.logo {
-  position: relative;
-  font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.26em;
-  text-decoration: none;
-  color: var(--ebt-fg);
+  border-bottom: 1px solid transparent;
+  background-color: transparent;
   transition:
-    color 0.2s ease,
-    opacity 0.2s ease;
+    background-color 0.28s ease,
+    border-color 0.28s ease,
+    box-shadow 0.28s ease;
 }
 
-.logo::after {
+/* El desenfoque y el fondo translúcido solo aparecen cuando la página ya se
+   desplazó: arriba del todo el encabezado se funde con el fondo del documento
+   y no dibuja una banda sobre la primera pantalla. */
+.header[data-scrolled] {
+  background-color: color-mix(in srgb, var(--ebt-bg) 76%, transparent);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-bottom-color: var(--ebt-hairline);
+  box-shadow: 0 20px 44px -30px color-mix(in srgb, var(--ebt-bg-deep) 92%, transparent);
+}
+
+/* Sin soporte de desenfoque el fondo tiene que ser casi opaco o el texto de
+   la página se leería a través de la barra. */
+@supports not ((backdrop-filter: blur(4px)) or (-webkit-backdrop-filter: blur(4px))) {
+  .header[data-scrolled] {
+    background-color: color-mix(in srgb, var(--ebt-bg) 96%, transparent);
+  }
+}
+
+/* Filo plata que se enciende con el mismo gesto, encima del borde inferior. */
+.header::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -0.35rem;
+  bottom: -1px;
   height: 1px;
+  pointer-events: none;
+  opacity: 0;
   background: linear-gradient(
     90deg,
-    var(--ebt-accent) 0%,
-    transparent 85%
+    transparent 0%,
+    var(--ebt-hairline-strong) 24%,
+    var(--ebt-hairline-strong) 76%,
+    transparent 100%
   );
-  opacity: 0.7;
+  transition: opacity 0.28s ease;
 }
 
-.logoQuiet {
-  opacity: 0.4;
-}
-
-.logo:hover {
-  color: var(--ebt-silver-bright);
+.header[data-scrolled]::after {
   opacity: 1;
 }
 
-.nav {
+.bar {
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding: 0.7rem clamp(1rem, 4vw, 2.5rem);
+  min-height: 3.6rem;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem 1.35rem;
+  gap: clamp(0.5rem, 2vw, 1.4rem);
+}
+
+/* ── Marca ── */
+
+.brand {
+  /* Empuja navegación y acciones al extremo derecho. */
+  margin-right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  text-decoration: none;
+  color: var(--ebt-fg);
+  border-radius: 0.75rem;
+}
+
+.mark {
+  display: block;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+}
+
+.markPlate {
+  fill: var(--ebt-bg-deep);
+  stroke: var(--ebt-hairline);
+  stroke-width: 1.4;
+  transition: stroke 0.22s ease;
+}
+
+.markRing {
+  fill: none;
+  stroke: var(--ebt-silver);
+  stroke-width: 1;
+  opacity: 0.55;
+  transition: opacity 0.22s ease;
+}
+
+.markBars rect {
+  fill: var(--ebt-silver-bright);
+}
+
+.wordmark {
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.19em;
+  white-space: nowrap;
+  color: var(--ebt-fg);
+  transition: color 0.22s ease;
+}
+
+.brand:hover .wordmark {
+  color: var(--ebt-silver-bright);
+}
+
+.brand:hover .markRing {
+  opacity: 0.9;
+}
+
+.brand:hover .markPlate {
+  stroke: var(--ebt-hairline-strong);
+}
+
+/* ── Navegación en línea (escritorio) ── */
+
+.nav {
+  display: none;
+}
+
+.navList {
+  display: flex;
+  align-items: center;
+  gap: clamp(1.1rem, 2.4vw, 2rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .link {
   position: relative;
+  display: inline-block;
+  padding: 0.4rem 0;
   font-size: 0.7rem;
   font-weight: 500;
   letter-spacing: 0.14em;
@@ -72,35 +164,441 @@
   transition: color 0.2s ease;
 }
 
-.link:hover {
-  color: var(--ebt-fg);
-}
-
-.linkActive {
-  color: var(--ebt-silver-bright);
-}
-
-.linkActive::after {
+.link::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -0.45rem;
+  bottom: 0;
   height: 1px;
-  background: var(--ebt-accent);
+  background: var(--ebt-accent-bright);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.24s ease;
 }
 
-@media (max-width: 480px) {
-  .inner {
-    padding-block: 0.9rem;
-  }
+.link:hover {
+  color: var(--ebt-fg);
+}
 
-  .logo {
-    letter-spacing: 0.18em;
-    font-size: 0.72rem;
+.link:hover::after {
+  transform: scaleX(0.5);
+}
+
+.linkCurrent {
+  color: var(--ebt-silver-bright);
+}
+
+.linkCurrent::after,
+.linkCurrent:hover::after {
+  background: var(--ebt-accent);
+  transform: scaleX(1);
+}
+
+/* ── Acciones ── */
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.4rem, 1.6vw, 0.75rem);
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.4rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--ebt-hairline-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ebt-surface-elevated) 80%, transparent);
+  color: var(--ebt-silver-bright);
+  font-family: inherit;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.cta:hover {
+  background: var(--ebt-silver-bright);
+  border-color: transparent;
+  color: var(--ebt-cta-fg);
+  box-shadow: 0 12px 26px -16px color-mix(in srgb, var(--ebt-silver) 70%, transparent);
+}
+
+/* Estando ya en /contacto el botón deja de invitar y solo marca dónde estás. */
+.ctaCurrent {
+  background: var(--ebt-accent-bright);
+  border-color: transparent;
+  color: var(--ebt-cta-fg);
+}
+
+.menuButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--ebt-surface) 74%, transparent);
+  color: var(--ebt-silver);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.menuButton:hover {
+  border-color: var(--ebt-hairline-strong);
+  color: var(--ebt-silver-bright);
+}
+
+/* Tres barras con la de en medio corta: el mismo ritmo que la E del monograma. */
+.menuIcon {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 1.05rem;
+}
+
+.menuIcon span {
+  display: block;
+  width: 100%;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transition: width 0.24s ease;
+}
+
+.menuIcon span:nth-child(2) {
+  width: 58%;
+}
+
+.menuButton:hover .menuIcon span:nth-child(2) {
+  width: 100%;
+}
+
+/* ── Salida sin JavaScript ──
+   Solo se materializa cuando el script está deshabilitado; con JS activo el
+   navegador mantiene el contenido de <noscript> como texto y oculto. */
+
+.noscriptNav {
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding: 0.7rem clamp(1rem, 4vw, 2.5rem) 0.85rem;
+  border-top: 1px solid var(--ebt-hairline);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+}
+
+.noscriptLink {
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ebt-silver);
+}
+
+/* ── Panel móvil (portal sobre el <body>) ── */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  /* Por encima del dock de contacto (88 velo / 90 disparador). */
+  z-index: 94;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--ebt-bg-deep) 64%, transparent);
+  cursor: pointer;
+  animation: scrimIn 0.2s ease both;
+}
+
+.panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(21.5rem, 88vw);
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  padding: 0.85rem clamp(1.1rem, 5vw, 1.6rem)
+    calc(1.4rem + env(safe-area-inset-bottom, 0px));
+  padding-right: calc(clamp(1.1rem, 5vw, 1.6rem) + env(safe-area-inset-right, 0px));
+  border-left: 1px solid var(--ebt-hairline);
+  background: color-mix(in srgb, var(--ebt-surface) 94%, transparent);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow: -34px 0 76px -44px color-mix(in srgb, var(--ebt-bg-deep) 95%, transparent);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: panelIn 0.26s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@supports not ((backdrop-filter: blur(4px)) or (-webkit-backdrop-filter: blur(4px))) {
+  .panel {
+    background: var(--ebt-surface);
+  }
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.5rem;
+}
+
+.panelBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.panelWordmark {
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.19em;
+  white-space: nowrap;
+  color: var(--ebt-fg);
+}
+
+.panelClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  border: 1px solid var(--ebt-hairline);
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--ebt-silver);
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.panelClose:hover {
+  border-color: var(--ebt-hairline-strong);
+  color: var(--ebt-silver-bright);
+}
+
+.panelClose svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.panelNav {
+  margin-top: 0.25rem;
+}
+
+.panelList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panelLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  /* Objetivo táctil holgado: la altura no baja de 3rem. */
+  padding: 0.95rem 0.15rem;
+  border-bottom: 1px solid var(--ebt-hairline);
+  font-family: var(--font-brand), Syne, sans-serif;
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  text-decoration: none;
+  color: var(--ebt-silver);
+  transition:
+    color 0.2s ease,
+    padding-left 0.2s ease;
+}
+
+.panelLink:hover {
+  color: var(--ebt-silver-bright);
+  padding-left: 0.5rem;
+}
+
+.panelLinkCurrent {
+  color: var(--ebt-silver-bright);
+}
+
+.panelArrow {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  opacity: 0.4;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.panelLink:hover .panelArrow {
+  opacity: 0.9;
+  transform: translateX(3px);
+}
+
+.panelLinkCurrent .panelArrow {
+  opacity: 0.85;
+}
+
+.panelFoot {
+  margin-top: auto;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--ebt-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.panelKicker {
+  margin: 0 0 0.25rem;
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--ebt-accent);
+}
+
+.panelDetail {
+  font-size: 0.82rem;
+  text-decoration: none;
+  color: var(--ebt-silver);
+  overflow-wrap: anywhere;
+  transition: color 0.2s ease;
+}
+
+.panelDetail:hover {
+  color: var(--ebt-silver-bright);
+  text-decoration: underline;
+}
+
+.panelCity {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  color: var(--ebt-muted);
+}
+
+@keyframes scrimIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Cortes ── */
+
+/* Pantallas muy estrechas: la palabra cede el sitio al monograma. El nombre
+   accesible del enlace lo sigue dando su aria-label. */
+@media (max-width: 22.5rem) {
+  .wordmark {
+    display: none;
+  }
+}
+
+@media (min-width: 52rem) {
+  .bar {
+    padding-block: 0.85rem;
+    min-height: 4.1rem;
   }
 
   .nav {
-    gap: 0.25rem 0.95rem;
+    display: block;
+  }
+
+  .menuButton,
+  .noscriptNav {
+    display: none;
+  }
+
+  .mark {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+
+  .wordmark {
+    font-size: 0.74rem;
+    letter-spacing: 0.22em;
+  }
+
+  .cta {
+    font-size: 0.66rem;
+    padding-inline: 1.15rem;
+  }
+}
+
+/* ── Movimiento reducido ── */
+
+@media (prefers-reduced-motion: reduce) {
+  .header,
+  .header::after,
+  .link,
+  .link::after,
+  .cta,
+  .menuButton,
+  .menuIcon span,
+  .panelClose,
+  .panelLink,
+  .panelArrow,
+  .panelDetail,
+  .wordmark,
+  .markPlate,
+  .markRing {
+    transition: none;
+  }
+
+  .scrim,
+  .panel {
+    animation: none;
+  }
+
+  .panelLink:hover {
+    padding-left: 0.15rem;
+  }
+
+  .panelLink:hover .panelArrow {
+    transform: none;
   }
 }

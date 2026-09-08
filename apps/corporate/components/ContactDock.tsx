@@ -10,12 +10,13 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import styles from './ContactDock.module.css';
+import { CONTACTO } from '@/app/site';
 
 /**
- * Correo institucional. Es la salida de emergencia cuando el POST no llega:
- * el mismo que publica /contacto, para no dar dos direcciones distintas.
+ * Correo institucional. Es la salida de emergencia cuando el POST no llega,
+ * así que tiene que existir de verdad: es el mismo que publica TrustBlocks en
+ * la home, sobre el dominio real del sitio (SITE_URL = experiencebt.com.mx).
  */
-const CONTACT_EMAIL = 'hola@experiencebt.com';
 
 const EVENT_TYPES = [
   'Productora',
@@ -135,7 +136,7 @@ function buildMailto(values: FormValues): string {
     .filter((linea) => linea !== null)
     .join('\n');
 
-  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
+  return `mailto:${CONTACTO.correo}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
 }
 
 export function ContactDock() {
@@ -150,6 +151,7 @@ export function ContactDock() {
   const panelRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const successRef = useRef<HTMLParagraphElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
 
   const baseId = useId();
@@ -230,6 +232,27 @@ export function ContactDock() {
     }
   }, [status]);
 
+  // Mientras se envía, los campos pasan a `disabled` y el navegador manda el
+  // foco al <body>. Ahí el onKeyDown del panel ya no corre: el Tab se escapa
+  // a la página de detrás, que `aria-modal` mantiene oculta para el lector de
+  // pantalla. Recogemos el foco en el panel durante el envío y lo devolvemos
+  // al botón cuando el intento falla, para no perder el sitio.
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+
+    if (status === 'sending') {
+      if (!panel.contains(document.activeElement)) {
+        panel.focus();
+      }
+      return;
+    }
+
+    if (status === 'error' && document.activeElement === panel) {
+      submitRef.current?.focus();
+    }
+  }, [status]);
+
   function handleChange(field: FieldName, value: string) {
     setValues((previous) => ({ ...previous, [field]: value }));
     // El error de un campo se retira en cuanto la persona lo corrige.
@@ -256,10 +279,15 @@ export function ContactDock() {
     const last = focusables[focusables.length - 1];
     const active = document.activeElement;
 
-    if (event.shiftKey && (active === first || !panel.contains(active))) {
+    // `panel.contains(panel)` es true, así que el contenedor hay que nombrarlo
+    // aparte: mientras se envía el foco descansa en él, y sin este caso un
+    // Shift+Tab se escapaba hacia atrás, a la página que `aria-modal` oculta.
+    const atStart = active === first || active === panel || !panel.contains(active);
+
+    if (event.shiftKey && atStart) {
       event.preventDefault();
       last.focus();
-    } else if (!event.shiftKey && active === last) {
+    } else if (!event.shiftKey && (active === last || !panel.contains(active))) {
       event.preventDefault();
       first.focus();
     }
@@ -426,8 +454,8 @@ export function ContactDock() {
                   <p className={styles.successText}>
                     Lo revisamos y te respondemos al correo que dejaste. Si es
                     urgente, escríbenos a{' '}
-                    <a className={styles.inlineLink} href={`mailto:${CONTACT_EMAIL}`}>
-                      {CONTACT_EMAIL}
+                    <a className={styles.inlineLink} href={`mailto:${CONTACTO.correo}`}>
+                      {CONTACTO.correo}
                     </a>
                     .
                   </p>
@@ -625,7 +653,12 @@ export function ContactDock() {
                     ) : null}
                   </div>
 
-                  <button type="submit" className={styles.submit} disabled={sending}>
+                  <button
+                    ref={submitRef}
+                    type="submit"
+                    className={styles.submit}
+                    disabled={sending}
+                  >
                     {sending ? 'Enviando…' : 'Enviar mensaje'}
                   </button>
                 </form>
@@ -649,7 +682,7 @@ export function ContactDock() {
                     <span>{feedback.text}</span>
                     {feedback.offerEmail ? (
                       <a className={styles.inlineLink} href={buildMailto(values)}>
-                        {CONTACT_EMAIL}
+                        {CONTACTO.correo}
                       </a>
                     ) : null}
                   </p>

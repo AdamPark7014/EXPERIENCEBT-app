@@ -1,6 +1,11 @@
 import { HeroCarousel } from '@/components/HeroCarousel';
 import { CapabilityShowcase, IntegrationsGrid } from '@/components/CapabilityShowcase';
 import { OperatingPrinciples, ContactBand } from '@/components/TrustBlocks';
+import { UseCases } from '@/components/UseCases';
+import { Comparison } from '@/components/Comparison';
+import { EventDayTimeline } from '@/components/EventDayTimeline';
+import { SecurityDetail } from '@/components/SecurityDetail';
+import { Coverage } from '@/components/Coverage';
 import styles from './page.module.css';
 
 
@@ -265,6 +270,8 @@ export default function HomePage() {
 
       <CapabilityShowcase />
 
+      <EventDayTimeline />
+
       <section className={styles.ops} aria-labelledby="ops-heading">
         <div className={styles.opsIntro}>
           <p className={styles.sectionKicker}>Cómo operamos</p>
@@ -314,6 +321,8 @@ export default function HomePage() {
           </p>
         </div>
       </section>
+
+      <Comparison />
 
       <section className={styles.proposito} aria-labelledby="proposito-heading">
         <div className={styles.sectionHead}>
@@ -387,7 +396,11 @@ export default function HomePage() {
         </ul>
       </section>
 
+      <UseCases />
+
       <OperatingPrinciples />
+
+      <SecurityDetail />
 
       <section className={styles.faq} aria-labelledby="faq-heading">
         <div className={styles.sectionHead}>
@@ -405,6 +418,8 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      <Coverage />
 
       <ContactBand />
     </div>
