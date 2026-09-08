@@ -1,13 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { requireJwtSecret } from './jwt-secret';
 import { ACCESS_COOKIE } from './cookie-security';
 import type { AuthenticatedUser } from './auth.types';
-import { organizationPermissions } from './effective-permissions';
+import { resolveEffectivePermissions } from './effective-permissions';
+import { resolveRequestEventId } from './request-event-id';
 import type { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
-import { UnauthorizedException } from '@nestjs/common';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -64,6 +64,17 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         throw new UnauthorizedException();
       }
     }
+
+    // Misma resolucion que EventScopeGuard: params → query → body.
+    const eventId = resolveRequestEventId(request);
+    let eventPolicy: { grants: string[]; revokes: string[] } | null = null;
+    if (eventId) {
+      eventPolicy = await this.prisma.eventAssignment.findUnique({
+        where: { userId_eventId: { userId: user.id, eventId } },
+        select: { grants: true, revokes: true },
+      });
+    }
+
     return {
       sub: user.id,
       email: user.email,
@@ -71,7 +82,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       organizationId: user.organizationId ?? undefined,
       sid: payload.sid,
       authSource: request.authSource,
-      permissions: organizationPermissions(user.role, user.accessPolicy, user.accessRole),
+      permissions: resolveEffectivePermissions(
+        user.role,
+        user.accessPolicy,
+        user.accessRole,
+        eventId,
+        eventPolicy,
+      ),
       eventScoped: user.eventScoped,
     };
   }

@@ -9,7 +9,8 @@ import { AuditService } from '../../common/audit.service';
 import { LoginProtectionService } from './login-protection.service';
 import type { SessionContext } from './auth.types';
 import { newCsrfToken } from './cookie-security';
-import { permissionsForRole } from './role-permissions';
+import { organizationPermissions } from './effective-permissions';
+import type { Permission } from './permissions.decorator';
 
 const BCRYPT_ROUNDS = 12;
 const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -65,12 +66,13 @@ export class AuthService {
       });
     }
     const session = await this.createSession(user.id, context);
+    const permissions = await this.orgPermissionsFor(user.id, user.role);
     const payload = {
       sub: user.id,
       email: user.email,
       role: user.role,
       organizationId: user.organizationId,
-      permissions: permissionsForRole(user.role),
+      permissions,
       sid: session.id,
     };
     const accessToken = this.jwt.sign(payload, { expiresIn: ACCESS_TOKEN_TTL_SECONDS });
@@ -98,7 +100,7 @@ export class AuthService {
         lastName: user.lastName,
         role: user.role,
         organizationId: user.organizationId,
-        permissions: permissionsForRole(user.role),
+        permissions,
       },
     };
   }
@@ -136,12 +138,19 @@ export class AuthService {
         lastName: true,
         role: true,
         organizationId: true,
+        accessPolicy: { select: { grants: true, revokes: true } },
+        accessRole: { select: { permissions: true } },
       },
     });
     if (!user) return null;
     return {
-      ...user,
-      permissions: permissionsForRole(user.role),
+      id: user.id,
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      role: user.role,
+      organizationId: user.organizationId,
+      permissions: organizationPermissions(user.role, user.accessPolicy, user.accessRole),
     };
   }
 
@@ -215,12 +224,13 @@ export class AuthService {
     }
 
     const session = await this.createSession(user.id, context);
+    const permissions = await this.orgPermissionsFor(user.id, user.role);
     const payload = {
       sub: user.id,
       email: user.email,
       role: user.role,
       organizationId: user.organizationId,
-      permissions: permissionsForRole(user.role),
+      permissions,
       sid: session.id,
     };
     const accessToken = this.jwt.sign(payload, { expiresIn: ACCESS_TOKEN_TTL_SECONDS });
@@ -245,7 +255,7 @@ export class AuthService {
         lastName: user.lastName,
         role: user.role,
         organizationId: user.organizationId,
-        permissions: permissionsForRole(user.role),
+        permissions,
       },
     };
   }
@@ -438,6 +448,7 @@ export class AuthService {
       throw new UnauthorizedException('Refresh token reuse detected');
     }
     const user = session.user;
+    const permissions = await this.orgPermissionsFor(user.id, user.role);
     return {
       accessToken: this.jwt.sign(
         {
@@ -445,7 +456,7 @@ export class AuthService {
           email: user.email,
           role: user.role,
           organizationId: user.organizationId,
-          permissions: permissionsForRole(user.role),
+          permissions,
           sid: session.id,
         },
         { expiresIn: ACCESS_TOKEN_TTL_SECONDS },
@@ -459,7 +470,7 @@ export class AuthService {
         lastName: user.lastName,
         role: user.role,
         organizationId: user.organizationId,
-        permissions: permissionsForRole(user.role),
+        permissions,
       },
     };
   }
@@ -518,6 +529,18 @@ export class AuthService {
       },
     });
     return { id, token: rawToken };
+  }
+
+  /** Org-level effective permissions (login / me / refresh have no event context). */
+  private async orgPermissionsFor(userId: string, role: UserRole): Promise<Permission[]> {
+    const row = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        accessPolicy: { select: { grants: true, revokes: true } },
+        accessRole: { select: { permissions: true } },
+      },
+    });
+    return organizationPermissions(role, row?.accessPolicy, row?.accessRole);
   }
 
   private hash(value: string): string {

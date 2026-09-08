@@ -8,8 +8,8 @@ export interface AuthenticatedUser {
   authSource?: 'bearer' | 'cookie';
   sid?: string;
   /**
-   * Permisos efectivos en la organizacion (rol personalizado + politica del
-   * usuario). Los calcula `JwtStrategy` con la fila fresca de la base de datos
+   * Permisos efectivos (org, o org+evento si la peticion trae eventId).
+   * Los calcula `JwtStrategy` con la fila fresca de la base de datos
    * en cada peticion, asi que un cambio de permisos surte efecto en la
    * siguiente llamada, sin esperar a que caduque el token.
    *

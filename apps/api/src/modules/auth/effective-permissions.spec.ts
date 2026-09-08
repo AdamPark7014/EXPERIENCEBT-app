@@ -2,6 +2,7 @@ import {
   applyPolicy,
   eventPermissions,
   organizationPermissions,
+  resolveEffectivePermissions,
   sanitizePermissions,
 } from './effective-permissions';
 import { permissionsForRole } from './role-permissions';
@@ -61,5 +62,59 @@ describe('effective-permissions', () => {
     expect(out).toContain('order:read'); // concedido en el evento
     expect(out).toContain('ticket:scan'); // PROMOTER no lo trae; concedido en el evento
     expect(out).not.toContain('event:write'); // retirado en el evento
+  });
+
+  describe('resolveEffectivePermissions', () => {
+    it('sin eventId usa solo la org (incluye grants/revokes de usuario)', () => {
+      const out = resolveEffectivePermissions(
+        'TAQUILLA',
+        { grants: ['analytics:read'], revokes: ['order:write'] },
+        null,
+        null,
+      );
+      expect(out).toContain('analytics:read');
+      expect(out).not.toContain('order:write');
+      expect(out).toEqual(
+        organizationPermissions('TAQUILLA', { grants: ['analytics:read'], revokes: ['order:write'] }),
+      );
+    });
+
+    it('con eventId aplica la capa del EventAssignment', () => {
+      const out = resolveEffectivePermissions(
+        'TAQUILLA',
+        { grants: [], revokes: ['order:write'] },
+        null,
+        'evt-1',
+        { grants: ['order:write'], revokes: ['ticket:scan'] },
+      );
+      expect(out).toContain('order:write');
+      expect(out).not.toContain('ticket:scan');
+      expect(out).toEqual(
+        eventPermissions(
+          'TAQUILLA',
+          { grants: [], revokes: ['order:write'] },
+          { grants: ['order:write'], revokes: ['ticket:scan'] },
+        ),
+      );
+    });
+
+    it('con eventId pero sin assignment (policy null) deja la org intacta', () => {
+      const org = organizationPermissions('SCANNER', { grants: ['event:read'] }, null);
+      const out = resolveEffectivePermissions('SCANNER', { grants: ['event:read'] }, null, 'evt-x', null);
+      expect(out).toEqual(org);
+    });
+
+    it('SUPER_ADMIN ignora eventPolicy aunque haya eventId', () => {
+      const base = [...permissionsForRole('SUPER_ADMIN')].sort();
+      expect(
+        resolveEffectivePermissions(
+          'SUPER_ADMIN',
+          { revokes: ['tenant:manage'] },
+          null,
+          'evt-any',
+          { revokes: ['ticket:scan'] },
+        ),
+      ).toEqual(base);
+    });
   });
 });

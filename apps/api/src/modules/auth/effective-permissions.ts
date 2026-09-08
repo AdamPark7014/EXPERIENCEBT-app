@@ -82,3 +82,23 @@ export function eventPermissions(
   if (role === 'SUPER_ADMIN') return org;
   return applyPolicy(org, eventPolicy);
 }
+
+/**
+ * Permisos efectivos para un usuario + evento opcional.
+ *
+ * Sin `eventId`: solo organizacion. Con `eventId`: org + politica del
+ * `EventAssignment` (null = sin grants/revokes de evento, queda la org).
+ * SUPER_ADMIN queda en el mapa del rol via los helpers de arriba.
+ */
+export function resolveEffectivePermissions(
+  role: UserRole,
+  orgPolicy: PermissionPolicy | null | undefined,
+  customRole: CustomRole | null | undefined,
+  eventId: string | null | undefined,
+  eventPolicy: PermissionPolicy | null | undefined = null,
+): Permission[] {
+  if (eventId) {
+    return eventPermissions(role, orgPolicy, eventPolicy, customRole);
+  }
+  return organizationPermissions(role, orgPolicy, customRole);
+}

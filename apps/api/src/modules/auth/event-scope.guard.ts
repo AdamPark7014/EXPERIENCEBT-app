@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthenticatedUser } from './auth.types';
+import { resolveRequestEventId } from './request-event-id';
 
 /**
  * Hace cumplir el alcance por evento en la API, no solo en la interfaz.
@@ -29,7 +30,7 @@ export class EventScopeGuard implements CanActivate {
     const user = request.user;
     if (!user || !user.eventScoped || user.role === 'SUPER_ADMIN') return true;
 
-    const eventId = pickEventId(request.params) ?? pickEventId(request.query) ?? pickEventId(request.body);
+    const eventId = resolveRequestEventId(request);
     if (!eventId) return true;
 
     const assigned = await this.prisma.eventAssignment.findUnique({
@@ -39,13 +40,4 @@ export class EventScopeGuard implements CanActivate {
     if (!assigned) throw new ForbiddenException('Sin acceso a este evento');
     return true;
   }
-}
-
-function pickEventId(source: Record<string, unknown> | undefined): string | null {
-  if (!source) return null;
-  for (const key of ['eventId', 'event_id']) {
-    const value = source[key];
-    if (typeof value === 'string' && value.trim()) return value.trim();
-  }
-  return null;
 }

@@ -3,50 +3,43 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-08
 - **Rama:** main
-- **HEAD:** (ver commit de cierre) — test(auth): effective permissions + RolesGuard/EventScope specs
+- **HEAD:** (ver commit de cierre) — fix(auth): JwtStrategy event-scoped effective permissions
 
 ## 3 líneas
-RBAC Phase 2 sigue en Experience (API auth). Specs verdes para
-`effective-permissions`, `RolesGuard` (enum + grants/revokes efectivos) y
-`EventScopeGuard`. Corporativo queda atrás; no se tocó Android/iOS/FICTI.
+RBAC Phase 2: JwtStrategy ya aplica `eventPermissions` cuando la request
+trae `eventId` (misma resolución que EventScopeGuard). Login/`/me`/refresh
+emiten permisos org efectivos, no solo el mapa del enum.
 
 ## Qué dejó el turno anterior y sigue en pie
 
-- HEAD previo: `8b1da8f` — WIP rescue limpio (trabajo sin commitear rescatado).
-- Corporativo en Hetzner estable (paleta + fotos Unsplash + páginas partidas).
-- Bloqueos venta: MP token/webhook, Brevo/SMTP vacíos.
+- HEAD previo: `e37113d` — specs effective-permissions + RolesGuard + EventScope.
+- Corporativo en Hetzner estable; bloqueos venta MP/Brevo.
 - SUPER_ADMIN `admin@experiencebt.com.mx`; ops/acceso terror vía `create-event-user.cjs`.
 - Migración prod RBAC **no aplicada** (a propósito).
 
 ## Hecho en este turno
 
-### Auth / RBAC Phase 2 (tests)
-- `effective-permissions.spec.ts` — ya verde (sanitize, revokes>grants, custom role, SUPER_ADMIN).
-- `roles.guard.spec.ts` — extendido: `user.permissions` (grants más allá del enum, revoke, `[]` no cae al enum, SUPER_ADMIN bypass); se conservan casos enum-fallback.
-- `event-scope.guard.spec.ts` — nuevo: no scoped / sin eventId → pass; assigned → pass; unassigned → 403; SUPER_ADMIN bypass; query/body `event_id`.
+### Auth / RBAC Phase 2 (JwtStrategy + session payload)
+- `request-event-id.ts` — `pickEventId` / `resolveRequestEventId` (params → query → body; `eventId`|`event_id`). EventScopeGuard lo reutiliza.
+- `resolveEffectivePermissions(...)` — helper puro: sin eventId → org; con eventId → org + EventAssignment grants/revokes. SUPER_ADMIN intacto.
+- `jwt.strategy.ts` — si hay eventId, carga assignment y setea `request.user.permissions` vía el helper (RolesGuard ya consume eso).
+- `auth.service.ts` — login / oauth / me / refresh usan `organizationPermissions` (política + rol personalizado), no `permissionsForRole` solo.
 
 ### Cómo correr
 ```
 pnpm --filter @boletera/api exec jest --config src/modules/auth/jest.config.cjs
 ```
-(El `pnpm test -- …` raíz de `@boletera/api` no usa ts-jest; hay que pasar el config del módulo.)
 
 ### Resultado
-- 3 suites / **36 tests passed**.
+- 4 suites / **42 tests passed**.
 
 ## A medias / siguiente (RBAC Phase 2)
 
-- `JwtStrategy` calcula solo `organizationPermissions` — **no** aplica
-  `eventPermissions` por `eventId` de la request. Grants/revokes a nivel evento
-  aún no llegan a `RolesGuard`.
-- `auth.service` sigue emitiendo `permissionsForRole(role)` en login/`/me` en
-  varios sitios; el request path ya refresca desde BD en JWT validate, pero
-  respuestas de sesión pueden mentir el mapa efectivo.
-- `EventScopeGuard` existe + specs; falta confirmar en qué controllers está
-  registrado (APP_GUARD o por ruta).
-- Migración Prisma / tablas `AccessPolicy` / `AccessRole` / `EventAssignment`:
-  **no aplicar en prod** hasta que Adam lo autorice.
-- Admin UI WIP rescatado (`2ed7b39` / rescue) pendiente de retomar.
+- Login/`/me`/refresh siguen siendo **org-level** (no hay eventId en esos endpoints). Permisos por evento solo en requests autenticadas con eventId.
+- No hay header `x-event-id` (ni EventScopeGuard ni JwtStrategy lo leen). Si el cliente nativo lo necesita, hay que añadirlo en `request-event-id.ts`.
+- JWT firmado en login aún embebe el snapshot org; el source of truth por request sigue siendo JwtStrategy validate (BD fresca).
+- Migración Prisma / tablas AccessPolicy / AccessRole / EventAssignment: **no aplicar en prod** hasta que Adam lo autorice.
+- Admin UI WIP rescatado pendiente de retomar.
 
 ## No tocar
 
