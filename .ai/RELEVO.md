@@ -3,38 +3,37 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-08
 - **Rama:** main
-- **HEAD:** (ver commit de cierre) — feat(admin): deepen event workspace modules
+- **HEAD:** (ver commit de cierre) — feat(print): agente local QL-800 + Imprimir prueba
 
 ## 3 líneas
-Agent 5: módulos EVENT (sales→settings) con gramática enterprise — tablas/filtros
-reales, estados loading/empty/error+retry, sin KPIs inventados. Sales anida
-detalle de orden con back al evento; users cablea GET /mobile/team?eventId=.
+Agente local `tools/print-bridge` (127.0.0.1:9631) imprime etiquetas vía spooler
+Windows `Brother QL-800`. Botón «Imprimir prueba» en taquilla Ajustes y admin
+Dispositivos. Docs: `docs/IMPRESORA-QL800.md`. No toca Hetzner.
 
 ## Qué dejó el turno anterior y sigue en pie
 
-- HEAD previo: `c8d212b` — Cmd-K EVENT ranking + breadcrumbs hub title (Agent 8).
+- HEAD previo: `c9f9e2b` — deepen event workspace modules (Agent 5).
 - Shell GLOBAL↔EVENT, landings, workspace EN, density tokens.
 - JwtStrategy event-scoped permissions; login/`/me` org-level.
 - Migración prod RBAC **no aplicada**.
 - Corporativo Hetzner estable; bloqueos venta MP/Brevo.
 
-## Hecho en este turno (Agent 5 — module bodies ONLY)
+## Hecho en este turno
 
-- Shared: `components/event-workspace/modules/*` (skeleton, error retry, SCSS).
-- `useOrders` ahora manda `limit`/`cursor` al API; `useMobileTeam` → `/mobile/team`.
-- **sales**: FilterBar + paginación cliente; fila → `/sales/orders/:id` con volver.
-- **access**: densidad, filtros resultado/dirección, tope 50/100/200.
-- **users**: lista real `/mobile/team?eventId=` o empty/error honestos + `/staff`.
-- **settings**: anclas GENERAL / VENTAS / OPERACIÓN / PUBLICACIÓN (campos hub).
-- **public-page**: chrome tipo frame (URL bar) sin salir del shell.
-- **box-office / channels / analytics**: retry, search, tablas densas; KPIs solo API.
+- Disco: Windows tiene **Brother QL-800** (USB002), no Epson LabelWorks.
+- Stack previo: taquilla ESC/POS + Web Serial + puente referenciado pero **sin** `tools/print-bridge`; face 5×8 Chrome; gafetes PDF.
+- Nuevo: `tools/print-bridge` (server.mjs + print-label.ps1 + .env.example).
+- `thermal.ts`: `printTestLabelViaBridge` + health enriquecido.
+- UI: taquilla `/ajustes` «Imprimir prueba»; admin `/access/devices`.
+- Smoke local: `POST /test` → paper `62mm x 29mm` OK.
 
 ## A medias / siguiente
 
 - Filtrado órdenes por `eventId` en API (list select aún sin `event.id`).
 - Agent 6: 301 ES→EN en middleware; no romper `acceso.*`.
 - Migración RBAC prod pendiente de Adam.
-- Alta/edición team por evento en web (hoy listado + Personal org).
+- Alta/edición team por evento en web.
+- QL: ajustar `LABEL_*` al rollo DK real si 62×29 no es el cargado; QR en etiqueta aún no.
 
 ## No tocar
 

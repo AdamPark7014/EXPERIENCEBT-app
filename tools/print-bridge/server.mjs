@@ -1,0 +1,334 @@
+/**
+ * Puente local de impresión para ExperienceBT (laptop del operador).
+ *
+ * Escucha solo en 127.0.0.1 — no expuesto a Hetzner ni a otros tenants.
+ *
+ * Env:
+ *   PORT=9631
+ *   PRINTER_NAME=Brother QL-800     # spooler Windows (etiqueta)
+ *   PRINTER_HOST=                   # opcional: Epson térmica Ethernet
+ *   PRINTER_PORT=9100
+ *   LABEL_WIDTH_MM=62
+ *   LABEL_HEIGHT_MM=29
+ *   LABEL_MEDIA_NAME=62mm x 29mm    # opcional: nombre exacto del driver
+ *
+ * Endpoints:
+ *   GET  /health
+ *   POST /print          raw ESC/POS → TCP 9100 (si PRINTER_HOST)
+ *   POST /print-label    JSON → GDI Windows (QL-800)
+ *   POST /test           etiqueta de prueba
+ */
+
+import { createServer } from 'node:http';
+import { spawn } from 'node:child_process';
+import { createConnection } from 'node:net';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { readFileSync, existsSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
+
+const POWERSHELL =
+  process.env.POWERSHELL_PATH ||
+  (process.platform === 'win32'
+    ? `${process.env.SystemRoot || 'C:\\Windows'}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`
+    : 'powershell');
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
+function loadDotEnv() {
+  const envPath = join(__dirname, '.env');
+  if (!existsSync(envPath)) return;
+  for (const line of readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq <= 0) continue;
+    const key = trimmed.slice(0, eq).trim();
+    let val = trimmed.slice(eq + 1).trim();
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1);
+    }
+    if (!(key in process.env)) process.env[key] = val;
+  }
+}
+
+loadDotEnv();
+
+const PORT = Number(process.env.PORT || 9631);
+const BIND = process.env.BIND || '127.0.0.1';
+const PRINTER_NAME = (process.env.PRINTER_NAME || '').trim();
+const PRINTER_HOST = (process.env.PRINTER_HOST || '').trim();
+const PRINTER_PORT = Number(process.env.PRINTER_PORT || 9100);
+const LABEL_WIDTH_MM = Number(process.env.LABEL_WIDTH_MM || 62);
+const LABEL_HEIGHT_MM = Number(process.env.LABEL_HEIGHT_MM || 29);
+const LABEL_MEDIA_NAME = (process.env.LABEL_MEDIA_NAME || '62mm x 29mm').trim();
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+  'Access-Control-Allow-Headers': 'content-type',
+};
+
+function json(res, status, body) {
+  const payload = JSON.stringify(body);
+  res.writeHead(status, {
+    ...CORS,
+    'content-type': 'application/json; charset=utf-8',
+    'content-length': Buffer.byteLength(payload),
+  });
+  res.end(payload);
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+function mmToHmm(mm) {
+  return Math.round(mm * 100);
+}
+
+async function probeTcp() {
+  if (!PRINTER_HOST) return { configured: false, reachable: false };
+  return new Promise((resolve) => {
+    const socket = createConnection({ host: PRINTER_HOST, port: PRINTER_PORT });
+    const timer = setTimeout(() => {
+      socket.destroy();
+      resolve({ configured: true, reachable: false });
+    }, 2500);
+    socket.on('connect', () => {
+      clearTimeout(timer);
+      socket.end();
+      resolve({ configured: true, reachable: true });
+    });
+    socket.on('error', () => {
+      clearTimeout(timer);
+      resolve({ configured: true, reachable: false });
+    });
+  });
+}
+
+async function listWindowsPrinters() {
+  if (process.platform !== 'win32') return [];
+  try {
+    const { stdout } = await execFileAsync(
+      POWERSHELL,
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        'Get-Printer | Select-Object -ExpandProperty Name | ConvertTo-Json -Compress',
+      ],
+      { windowsHide: true, timeout: 8000 },
+    );
+    const parsed = JSON.parse(stdout.trim() || '[]');
+    return Array.isArray(parsed) ? parsed : [parsed];
+  } catch {
+    return [];
+  }
+}
+
+function printLabelWindows({ title, body, footer, widthMm, heightMm, mediaName }) {
+  return new Promise((resolve, reject) => {
+    if (process.platform !== 'win32') {
+      reject(new Error('Impresión Windows solo disponible en win32'));
+      return;
+    }
+    if (!PRINTER_NAME) {
+      reject(new Error('PRINTER_NAME no configurado en tools/print-bridge/.env'));
+      return;
+    }
+
+    const script = join(__dirname, 'print-label.ps1');
+    const args = [
+      '-NoProfile',
+      '-NonInteractive',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-File',
+      script,
+      '-PrinterName',
+      PRINTER_NAME,
+      '-Title',
+      title,
+      '-Body',
+      body || '',
+      '-Footer',
+      footer || '',
+      '-WidthHmm',
+      String(mmToHmm(widthMm ?? LABEL_WIDTH_MM)),
+      '-HeightHmm',
+      String(mmToHmm(heightMm ?? LABEL_HEIGHT_MM)),
+    ];
+    if (mediaName || LABEL_MEDIA_NAME) {
+      args.push('-MediaName', mediaName || LABEL_MEDIA_NAME);
+    }
+
+    const ps = spawn(POWERSHELL, args, { windowsHide: true });
+    let stdout = '';
+    let stderr = '';
+    ps.stdout.on('data', (d) => {
+      stdout += d.toString();
+    });
+    ps.stderr.on('data', (d) => {
+      stderr += d.toString();
+    });
+    ps.on('close', (code) => {
+      if (code === 0) {
+        resolve({ ok: true, stdout: stdout.trim(), via: 'windows' });
+        return;
+      }
+      reject(new Error(stderr.trim() || stdout.trim() || `PowerShell exit ${code}`));
+    });
+    ps.on('error', reject);
+  });
+}
+
+function printRawTcp(bytes) {
+  return new Promise((resolve, reject) => {
+    if (!PRINTER_HOST) {
+      reject(new Error('PRINTER_HOST no configurado (modo TCP ESC/POS)'));
+      return;
+    }
+    const socket = createConnection({ host: PRINTER_HOST, port: PRINTER_PORT });
+    const timer = setTimeout(() => {
+      socket.destroy();
+      reject(new Error(`Timeout conectando a ${PRINTER_HOST}:${PRINTER_PORT}`));
+    }, 8000);
+    socket.on('connect', () => {
+      socket.write(bytes, (err) => {
+        clearTimeout(timer);
+        if (err) {
+          socket.destroy();
+          reject(err);
+          return;
+        }
+        socket.end();
+        resolve({ ok: true, via: 'tcp', bytes: bytes.length });
+      });
+    });
+    socket.on('error', (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+  });
+}
+
+const server = createServer(async (req, res) => {
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, CORS);
+    res.end();
+    return;
+  }
+
+  const url = new URL(req.url || '/', `http://${BIND}:${PORT}`);
+
+  try {
+    if (req.method === 'GET' && url.pathname === '/health') {
+      const printers = await listWindowsPrinters();
+      const tcp = await probeTcp();
+      const namedOk = PRINTER_NAME ? printers.includes(PRINTER_NAME) : false;
+      const reachable = namedOk || tcp.reachable;
+      json(res, 200, {
+        ok: true,
+        reachable,
+        mode: PRINTER_NAME ? 'windows' : tcp.configured ? 'tcp' : 'none',
+        printerName: PRINTER_NAME || null,
+        printerHost: PRINTER_HOST || null,
+        printerListed: namedOk,
+        label: {
+          widthMm: LABEL_WIDTH_MM,
+          heightMm: LABEL_HEIGHT_MM,
+          mediaName: LABEL_MEDIA_NAME || null,
+        },
+        printers: printers.filter(
+          (n) => /brother|ql|epson|label|térmic|termic/i.test(n) || n === PRINTER_NAME,
+        ),
+      });
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/print') {
+      const body = await readBody(req);
+      if (!body.length) {
+        json(res, 400, { ok: false, error: 'Cuerpo vacío' });
+        return;
+      }
+      // Prefer TCP ESC/POS when host is set; otherwise reject (QL needs /print-label).
+      if (PRINTER_HOST) {
+        const result = await printRawTcp(body);
+        json(res, 200, result);
+        return;
+      }
+      json(res, 400, {
+        ok: false,
+        error:
+          'POST /print es ESC/POS crudo (Ethernet 9100). Para Brother QL-800 usa POST /test o /print-label. Configura PRINTER_HOST solo para térmicas Epson.',
+      });
+      return;
+    }
+
+    if (req.method === 'POST' && (url.pathname === '/print-label' || url.pathname === '/test')) {
+      let payload = {};
+      const raw = await readBody(req);
+      if (raw.length) {
+        try {
+          payload = JSON.parse(raw.toString('utf8'));
+        } catch {
+          json(res, 400, { ok: false, error: 'JSON inválido' });
+          return;
+        }
+      }
+
+      const now = new Date().toLocaleString('es-MX');
+      const title =
+        payload.title ||
+        (url.pathname === '/test' ? 'EXPERIENCEBT · PRUEBA' : 'EXPERIENCEBT');
+      const body =
+        payload.body ||
+        (url.pathname === '/test'
+          ? `Etiqueta de prueba\n${now}\nImpresora: ${PRINTER_NAME || '(sin nombre)'}`
+          : '');
+      const footer = payload.footer || 'QL local · no prod Hetzner';
+
+      const result = await printLabelWindows({
+        title,
+        body,
+        footer,
+        widthMm: payload.widthMm,
+        heightMm: payload.heightMm,
+        mediaName: payload.mediaName,
+      });
+      json(res, 200, { ...result, printer: PRINTER_NAME });
+      return;
+    }
+
+    json(res, 404, { ok: false, error: 'Not found' });
+  } catch (err) {
+    json(res, 500, {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+});
+
+server.listen(PORT, BIND, () => {
+  console.log(`[print-bridge] http://${BIND}:${PORT}`);
+  console.log(`[print-bridge] PRINTER_NAME=${PRINTER_NAME || '(vacío)'}`);
+  console.log(
+    `[print-bridge] label ${LABEL_WIDTH_MM}×${LABEL_HEIGHT_MM} mm · media=${LABEL_MEDIA_NAME || '(auto)'}`,
+  );
+  if (PRINTER_HOST) {
+    console.log(`[print-bridge] TCP ESC/POS ${PRINTER_HOST}:${PRINTER_PORT}`);
+  }
+});

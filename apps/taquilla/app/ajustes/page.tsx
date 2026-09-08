@@ -10,6 +10,7 @@ import {
   getSerialPort,
   isSerialSupported,
   printJobSafe,
+  printTestLabelViaBridge,
   probeBridge,
   setBridgeUrl,
 } from '@/lib/thermal';
@@ -74,7 +75,11 @@ export default function AjustesPage() {
   useEffect(() => {
     if (!getTaquillaToken()) router.replace('/login');
     setSerialOk(Boolean(getSerialPort()));
-    setBridge(getBridgeUrl() || 'http://127.0.0.1:9631');
+    setBridge(
+      getBridgeUrl() ||
+        process.env.NEXT_PUBLIC_PRINT_AGENT_URL?.replace(/\/$/, '') ||
+        'http://127.0.0.1:9631',
+    );
   }, [router]);
 
   useEffect(() => {
@@ -98,10 +103,16 @@ export default function AjustesPage() {
     setBridgeState('Probando…');
     const res = await probeBridge();
     if (res.ok && res.reachable) {
-      setBridgeState('Puente e impresora en línea ✓');
+      const label =
+        res.label?.widthMm && res.label?.heightMm
+          ? ` · etiqueta ${res.label.widthMm}×${res.label.heightMm} mm`
+          : '';
+      setBridgeState(
+        `Puente en línea ✓${res.printerName ? ` · ${res.printerName}` : ''}${label}`,
+      );
     } else if (res.ok) {
       setBridgeState(
-        'Puente responde, pero NO ve la impresora (revisa PRINTER_HOST y que esté encendida)',
+        'Puente responde, pero NO ve la impresora (revisa PRINTER_NAME / PRINTER_HOST y que esté encendida)',
       );
     } else {
       setBridgeState(
@@ -123,6 +134,21 @@ export default function AjustesPage() {
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'No se pudo imprimir la prueba');
     }
+  }
+
+  async function testPrintLabel() {
+    setBridgeUrl(bridge);
+    setMsg('Enviando etiqueta de prueba al agente local…');
+    const result = await printTestLabelViaBridge({
+      title: 'EXPERIENCEBT · PRUEBA',
+      body: `Taquilla · ${new Date().toLocaleString('es-MX')}\nMarca: ${brand.printHeader}`,
+      footer: 'Imprimir prueba · QL',
+    });
+    setMsg(
+      result.ok
+        ? 'Etiqueta de prueba enviada a la impresora local ✓'
+        : (result.error ?? 'No se pudo imprimir la etiqueta'),
+    );
   }
 
   async function testPrint5x8() {
@@ -175,6 +201,33 @@ export default function AjustesPage() {
       </section>
 
       <section className={styles.section}>
+        <h2>Etiqueta QL (Brother / LabelWorks)</h2>
+        <p>
+          Impresora de etiquetas USB vía <strong>agente local</strong> en esta laptop (
+          <code>tools/print-bridge</code>). No pasa por Hetzner. Nombre Windows típico:{' '}
+          <strong>Brother QL-800</strong> (no es Epson 80 mm).
+        </p>
+        <input
+          type="url"
+          placeholder="http://127.0.0.1:9631"
+          value={bridge}
+          onChange={(e) => setBridge(e.target.value)}
+          aria-label="URL del agente de impresión local"
+        />
+        <button type="button" onClick={() => void saveAndProbeBridge()}>
+          Guardar y probar agente
+        </button>
+        <button type="button" onClick={() => void testPrintLabel()}>
+          Imprimir prueba
+        </button>
+        {bridgeState && <p>{bridgeState}</p>}
+        <p className={styles.smoke}>
+          Arranque: <code>cd tools/print-bridge && copy .env.example .env && node server.mjs</code>.
+          Ver <code>docs/IMPRESORA-QL800.md</code>.
+        </p>
+      </section>
+
+      <section className={styles.section}>
         <h2>Impresora térmica</h2>
         <p>
           Rollo Epson 80 mm (ESC/POS). Dos formas: <strong>puente de red</strong> (recomendada) o{' '}
@@ -183,13 +236,10 @@ export default function AjustesPage() {
         </p>
 
         <h3>Puente de red (Epson Ethernet)</h3>
-        <input
-          type="url"
-          placeholder="http://127.0.0.1:9631"
-          value={bridge}
-          onChange={(e) => setBridge(e.target.value)}
-          aria-label="URL del puente de impresión"
-        />
+        <p>
+          Misma URL del agente. Con <code>PRINTER_HOST</code> el puente reenvía ESC/POS a puerto
+          9100. Sin host, usa solo etiquetas Windows.
+        </p>
         <button type="button" onClick={() => void saveAndProbeBridge()}>
           Guardar y probar puente
         </button>

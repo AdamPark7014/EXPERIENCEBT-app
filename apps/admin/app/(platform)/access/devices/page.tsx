@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import {
   Badge,
@@ -11,6 +12,12 @@ import {
   StatusDot,
 } from '@boletera/ui';
 import { useAccessDevices } from '@/lib/queries';
+import {
+  getPrintAgentUrl,
+  printTestLabel,
+  probePrintAgent,
+  setPrintAgentUrl,
+} from '@/lib/print-agent';
 import { RequireAccessOps } from '@/components/shell/RequireAccessOps';
 import { formatRelative } from '../../scanner/format';
 import styles from '../../access-control/access-control.module.scss';
@@ -27,6 +34,41 @@ function toneForStatus(status: string): 'success' | 'warning' | 'danger' | 'neut
 export default function AccessDevicesPage() {
   const devices = useAccessDevices();
   const rows = devices.data?.devices ?? [];
+  const [agentUrl, setAgentUrl] = useState(() => getPrintAgentUrl());
+  const [agentMsg, setAgentMsg] = useState<string | null>(null);
+  const [agentBusy, setAgentBusy] = useState(false);
+
+  async function onProbeAgent() {
+    setAgentBusy(true);
+    setPrintAgentUrl(agentUrl);
+    const res = await probePrintAgent(agentUrl);
+    setAgentBusy(false);
+    if (res.ok && res.reachable) {
+      setAgentMsg(
+        `Agente OK${res.printerName ? ` · ${res.printerName}` : ''}${
+          res.label?.widthMm ? ` · ${res.label.widthMm}×${res.label.heightMm} mm` : ''
+        }`,
+      );
+      return;
+    }
+    if (res.ok) {
+      setAgentMsg('Agente responde, pero no ve la impresora (PRINTER_NAME / USB).');
+      return;
+    }
+    setAgentMsg(`Sin agente: ${res.error ?? 'arranca tools/print-bridge en esta PC'}`);
+  }
+
+  async function onTestLabel() {
+    setAgentBusy(true);
+    setPrintAgentUrl(agentUrl);
+    const res = await printTestLabel(agentUrl);
+    setAgentBusy(false);
+    setAgentMsg(
+      res.ok
+        ? 'Etiqueta de prueba enviada ✓'
+        : (res.error ?? 'No se pudo imprimir'),
+    );
+  }
 
   return (
     <RequireAccessOps>
@@ -41,6 +83,45 @@ export default function AccessDevicesPage() {
             { label: 'Dispositivos' },
           ]}
         />
+
+        <Card padding="md">
+          <CardHeader
+            title="Impresora de etiquetas (local)"
+            description="Agente en esta laptop (localhost). No afecta Hetzner ni otros tenants. Ver docs/IMPRESORA-QL800.md."
+            actions={
+              <Badge tone="neutral" variant="soft" size="sm">
+                PRINT_AGENT_URL
+              </Badge>
+            }
+          />
+          <div className={styles.deviceMeta} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+            <label className={styles.note} htmlFor="print-agent-url">
+              URL del agente
+            </label>
+            <input
+              id="print-agent-url"
+              type="url"
+              value={agentUrl}
+              onChange={(e) => setAgentUrl(e.target.value)}
+              placeholder="http://127.0.0.1:9631"
+              style={{
+                padding: '0.55rem 0.75rem',
+                borderRadius: 8,
+                border: '1px solid var(--border, #ccc)',
+                fontSize: '0.875rem',
+              }}
+            />
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <Button type="button" size="sm" disabled={agentBusy} onClick={() => void onProbeAgent()}>
+                Probar agente
+              </Button>
+              <Button type="button" size="sm" disabled={agentBusy} onClick={() => void onTestLabel()}>
+                Imprimir prueba
+              </Button>
+            </div>
+            {agentMsg ? <p className={styles.note}>{agentMsg}</p> : null}
+          </div>
+        </Card>
 
         <Card padding="md">
           <CardHeader

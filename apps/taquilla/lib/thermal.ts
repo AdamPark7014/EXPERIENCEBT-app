@@ -339,19 +339,81 @@ export async function printViaBridgeDetailed(bytes: Uint8Array): Promise<PrintRe
   }
 }
 
+export type BridgeHealth = {
+  ok: boolean;
+  reachable: boolean;
+  error?: string;
+  mode?: string;
+  printerName?: string | null;
+  label?: { widthMm?: number; heightMm?: number; mediaName?: string | null };
+};
+
 /** Prueba de conectividad puente → impresora. Para el botón de Ajustes. */
-export async function probeBridge(): Promise<{ ok: boolean; reachable: boolean; error?: string }> {
+export async function probeBridge(): Promise<BridgeHealth> {
   const base = getBridgeUrl();
   if (!base) return { ok: false, reachable: false, error: 'Sin URL de puente' };
   try {
     const res = await fetch(`${base}/health`, { signal: AbortSignal.timeout(4000) });
-    const data = (await res.json()) as { ok?: boolean; reachable?: boolean };
-    return { ok: Boolean(data?.ok), reachable: Boolean(data?.reachable) };
+    const data = (await res.json()) as {
+      ok?: boolean;
+      reachable?: boolean;
+      mode?: string;
+      printerName?: string | null;
+      label?: { widthMm?: number; heightMm?: number; mediaName?: string | null };
+    };
+    return {
+      ok: Boolean(data?.ok),
+      reachable: Boolean(data?.reachable),
+      mode: data?.mode,
+      printerName: data?.printerName,
+      label: data?.label,
+    };
   } catch (cause) {
     return {
       ok: false,
       reachable: false,
       error: cause instanceof Error ? cause.message : 'Sin respuesta',
+    };
+  }
+}
+
+/**
+ * Etiqueta de prueba vía agente local (Windows spooler → Brother QL-800).
+ * No envía ESC/POS: el QL no es térmica Epson 80 mm.
+ */
+export async function printTestLabelViaBridge(
+  payload?: { title?: string; body?: string; footer?: string },
+): Promise<PrintResult> {
+  const base = getBridgeUrl();
+  if (!base) {
+    return { ok: false, code: 'PORT_MISSING', error: 'Puente de impresión no configurado' };
+  }
+  try {
+    const res = await fetch(`${base}/test`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload ?? {}),
+      signal: AbortSignal.timeout(20_000),
+    });
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      error?: string;
+      printer?: string;
+    } | null;
+    if (res.ok && data?.ok) return { ok: true };
+    return {
+      ok: false,
+      code: 'WRITE_FAILED',
+      error: data?.error ?? `Puente respondió ${res.status}`,
+    };
+  } catch (cause) {
+    return {
+      ok: false,
+      code: 'WRITE_FAILED',
+      error:
+        cause instanceof Error
+          ? `Puente inaccesible: ${cause.message}`
+          : 'Puente de impresión inaccesible',
     };
   }
 }

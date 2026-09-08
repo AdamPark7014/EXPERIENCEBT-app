@@ -1,0 +1,14 @@
+{
+  "name": "@experiencebt/print-bridge",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Agente local de impresión (Windows QL / ESC/POS Ethernet). Solo localhost.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
