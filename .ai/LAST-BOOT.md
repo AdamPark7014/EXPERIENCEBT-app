@@ -1,10 +1,10 @@
-# LAST-BOOT FUSION — 2026-09-08 16:53:57
+# LAST-BOOT FUSION — 2026-09-08 17:01:17
 
 Surface: **cursor**
 Repo: `C:/dev/apps/NO TOCAR LIBREMENTE/EXPERIENCEBT-app`
 Perfil: **generic**
 Tier: **CURSOR**
-Task: Print bridge zero-friction: standalone zip agent + Accesos UI probe + deploy panel Accesos on DO + prove QL-800 62mm from any PC via local agent
+Task: Check print-bridge health on :9631; restart if down/old; confirm 62mm paper and CORS
 
 ## Tools de este proyecto
 - relevo
@@ -57,6 +57,7 @@ Repo : C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app
 Rama : main
 
 --- Ultimos commits (que agente los hizo) ---
+762f615  2026-09-08  [cursor     ] print-bridge ZIP standalone + CORS + job ExperienceBT-QL-62x100 + set-ql-media 62mm
 8cfd9f5  2026-09-08  [rescatado-por-cursor] WIP: rescate de trabajo sin commitear (2026-09-08 16:53)
 029ca81  2026-09-08  [cursor     ] print-bridge PNG full-bleed + docs Accesos QL evita 29x90
 58cc5ff  2026-09-08  [cursor     ] Hetzner deploy manager+taquilla print UI; smoke 200; panel Accesos ya en DO
@@ -68,7 +69,6 @@ e2d1d73  2026-09-08  [cursor     ] DO FICTI Accesos print verified live
 7e71acd  2026-09-08  [rescatado-por-cursor] WIP: rescate de trabajo sin commitear (2026-09-08 15:27)
 31c1afd  2026-09-08  [cursor     ] feat(print): agente local Brother QL-800 + Imprimir prueba (taquilla/admin)
 c9f9e2b  2026-09-08  [cursor     ] feat(admin): deepen event workspace modules
-c8d212b  2026-09-08  [cursor     ] feat(admin): Cmd-K EVENT ranking + breadcrumbs hub title
 
 --- Sin commitear ahora mismo ---
 (limpio)
@@ -79,30 +79,37 @@ c8d212b  2026-09-08  [cursor     ] feat(admin): Cmd-K EVENT ranking + breadcrumb
 - **Último turno:** cursor
 - **Fecha:** 2026-09-08
 - **Rama:** main
-- **HEAD:** (cerrar) — print-bridge PNG + Accesos QL docs
+- **HEAD:** (cerrar) — QL-800 force 62mm continuous + Accesos no Chrome fallback
 
 ## 3 líneas
-print-bridge acepta **PNG** en `/print-label` (media 62mm continua). FICTI Accesos
-usa ese camino para evitar el remap Chrome→29×90. Docs QL-800 actualizados.
+Adam veía job **«Accesos · FICTI» 29×90** = Chrome `window.print()` (SPA title),
+no el puente. Windows default estaba en die-cut 29×90; GDI paper se llama **62mm**.
+Puente ahora fuerza `ExperienceBT-QL-62x100` + paper `62mm`; Accesos sin fallback.
 
 ## Qué dejó el turno anterior y sigue en pie
 
 - WIP print-bridge / shell GLOBAL↔EVENT / landings.
 - Migración RBAC prod **no aplicada**.
-- FICTI DO Accesos redeployed este turno (repo ELISA).
+- FICTI Accesos redeployed (ELISA) con JS `index-DUx04nJC.js`.
 
 ## Hecho en este turno
 
-- `tools/print-bridge`: `pngBase64` → temp PNG → GDI full-bleed + media continua.
-- `docs/IMPRESORA-QL800.md`: flujo Accesos A (agente) / B (Chrome) + preferencias Windows.
+- Windows one-time: `Set-PrintConfiguration -PrintTicketXml` → **CustomMediaSize259**
+  (`ContinuousLengthTape`). Script: `tools/print-bridge/set-ql-media.ps1`.
+- `print-label.ps1`: match GDI `62mm` (no solo «Cinta continua»), job name fijo,
+  `-RequireMediaMatch`, log paper used.
+- `server.mjs`: CORS panel/localhost, JSON error claro, documentName forzado.
+- Smoke local: `POST /test` → paper=`62mm`, job=`ExperienceBT-QL-62x100`.
+- Accesos (ELISA): QL verde primario; Chrome demoted + warning; alert on QL fail;
+  **nunca** `window.print()` fallback desde QL. Deploy DO live.
 
 ## A medias / siguiente
 
 - Filtrado órdenes por `eventId`.
 - Agent 6 ES→EN middleware.
 - Migración RBAC prod.
-- QR en etiqueta texto del puente (Accesos ya manda PNG con QR).
 - Adam: rotar password root DO.
+- Hard-refresh Accesos y usar **solo** el botón verde QL.
 
 ## No tocar
 
