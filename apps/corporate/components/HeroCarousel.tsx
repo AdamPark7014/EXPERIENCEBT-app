@@ -20,7 +20,7 @@ const SLIDES: readonly Slide[] = [
   {
     id: 'operacion',
     src: '/media/hero-01.jpg',
-    alt: 'Ilustración: hileras de butacas en perspectiva frente a un escenario iluminado.',
+    alt: 'Público con los brazos en alto frente a un escenario entre haces de luz y humo.',
     kicker: 'Plataforma de eventos',
     title: 'Operación de eventos bajo control',
     lead: 'Boletera, taquilla y control de acceso trabajando sobre un mismo inventario, en tiempo real.',
@@ -28,7 +28,7 @@ const SLIDES: readonly Slide[] = [
   {
     id: 'marca',
     src: '/media/hero-02.jpg',
-    alt: 'Ilustración: varias pantallas de venta superpuestas, cada una con su propio diseño.',
+    alt: 'Focos de escenario iluminando a la audiencia desde arriba en un recinto a oscuras.',
     kicker: 'Multi-tenant',
     title: 'Tu marca, tu dominio, tu audiencia',
     lead: 'Cada evento vende con su identidad y su propio dominio. Nosotros somos la infraestructura que va debajo.',
@@ -36,7 +36,7 @@ const SLIDES: readonly Slide[] = [
   {
     id: 'acceso',
     src: '/media/hero-03.jpg',
-    alt: 'Ilustración: un acceso iluminado con una fila de puntos avanzando hacia la entrada.',
+    alt: 'Multitud reunida en la explanada de un concierto al caer la noche.',
     kicker: 'Control de acceso',
     title: 'La puerta es el momento de la verdad',
     lead: 'Escaneo por QR, aforo por zona y reingresos resueltos sin detener la fila.',

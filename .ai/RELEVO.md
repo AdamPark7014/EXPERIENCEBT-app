@@ -331,3 +331,40 @@ El sitemap lista las seis rutas.
 - Terror publica fechas marcadas `TODO(confirmar operador)`.
 - El formulario no avisa a nadie: BREVO/SMTP vacíos.
 - Falta fotografía real.
+
+---
+
+# Turno claude-code — 2026-09-08 (fotografía real en el corporativo)
+
+## 3 líneas
+Las seis piezas generadas se sustituyeron por **fotografía real de Unsplash**,
+cuya licencia permite uso comercial. El sitio pasa de arte vectorial simple a
+imagen de recinto de verdad.
+
+## Por qué así y no bajando fotos de una búsqueda
+Adam pidió dos veces "sacar fotos de internet". Tomar imágenes de una búsqueda
+cualquiera y publicarlas en un sitio comercial es infracción de derechos y el
+reclamo cae sobre el cliente. Unsplash resuelve lo mismo sin ese riesgo: su
+licencia permite uso comercial sin pedir permiso ni atribuir.
+
+Origen y correspondencia de cada archivo en
+`apps/corporate/public/media/CREDITOS.txt`.
+
+## Hecho
+- Seis fotografías: público frente al escenario, luces sobre la audiencia,
+  multitud en explanada, manos con boletos, mostrador de taquilla con letreros
+  luminosos, y el QR de un boleto en el teléfono en la puerta.
+- **Los seis `alt` reescritos.** Describían el arte generado anterior
+  ("hileras de butacas en perspectiva", "un acceso iluminado con puntos"). Dejar
+  eso habría repetido exactamente el fallo que un revisor ya marcó en este
+  proyecto: quien usa lector de pantalla oye una escena que no existe.
+- `CREDITOS.txt` con id de Unsplash por archivo, para trazabilidad.
+
+## Verificado
+Portada servida con la fotografía de concierto y la navegación de seis enlaces.
+Peso por imagen entre 56 y 300 KB.
+
+## Siguiente paso natural
+Son fotos de archivo, no de eventos de ExperienceBT. Con fotografía propia del
+montaje de Casa del Terror se sustituyen y el sitio gana otra vez: una foto del
+evento real vende más que una de banco.

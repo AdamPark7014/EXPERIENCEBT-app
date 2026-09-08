@@ -35,7 +35,7 @@ const BLOCKS: readonly Block[] = [
       'Cortesías emitidas contra ese mismo inventario, con su motivo registrado en la orden.',
     ],
     image: '/media/sec-boletera.jpg',
-    alt: 'Pantalla de venta en línea con la disponibilidad de un evento',
+    alt: 'Manos sosteniendo dos boletos de entrada.',
   },
   {
     id: 'taquilla',
@@ -49,7 +49,7 @@ const BLOCKS: readonly Block[] = [
       'Cancelaciones y devoluciones documentadas, nunca borradas del historial.',
     ],
     image: '/media/sec-taquilla.jpg',
-    alt: 'Punto de taquilla presencial con la vista de cobro y corte de caja',
+    alt: 'Mostrador de taquilla de un recinto, con letreros luminosos de taquilla y función.',
   },
   {
     id: 'acceso',
@@ -63,7 +63,7 @@ const BLOCKS: readonly Block[] = [
       'Informe del día al cierre: escaneos, rechazos y ritmo de entrada por hora.',
     ],
     image: '/media/sec-acceso.jpg',
-    alt: 'Control de acceso escaneando el código QR de un boleto en la entrada',
+    alt: 'Una persona muestra en su teléfono el código QR de su boleto en la entrada.',
   },
 ];
 
