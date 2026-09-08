@@ -3,12 +3,32 @@
 El camino correcto es **browser → agente local en la misma PC → spooler Windows → USB**.
 Hetzner no imprime etiquetas: la QL-800 es USB en la laptop del operador.
 
+**FICTI Accesos** (`panel.experiencebt.com.mx/accesos/buscar`) imprime por
+`window.print()` + CSS `@page 62mm × 100mm` (repo `EVENTO-ELISA-app`), no por
+este puente. El media instalado y el del job **deben coincidir**.
+
+## Media: cinta continua 62 mm (default actual)
+
+| Qué | Valor |
+|-----|--------|
+| Rollo físico | **62mm Cinta continua** (DK continuous, p. ej. DK-2205 / DK-2211) |
+| Tamaño de página / corte | **62 mm × ~100 mm** (un gafete: nombre + QR + folio) |
+| Nombre en Windows (ES) | `62mm Cinta continua` |
+| Nombre en Windows (EN) | `62mm Continuous` |
+
+**No uses** `62mm × 29mm` (die-cut DK-11209) ni `29mm × 90mm` (die-cut angosto)
+si el rollo cargado es cinta continua 62 mm: Brother rechaza el job con
+«el rollo… no coincide con el seleccionado en la aplicación».
+
+Si cambias de rollo, edita `LABEL_*` en `tools/print-bridge/.env` y reinicia el agente.
+
 ## Requisitos por laptop
 
 1. Driver Brother QL-800 instalado (aparece en Impresoras de Windows).
-2. QL-800 conectada por USB y encendida (cola no Offline).
-3. Node.js 20+ en PATH.
-4. Repo clonado (o al menos la carpeta `tools/print-bridge`).
+2. QL-800 conectada por USB y encendida (cola no offline).
+3. Rollo **62mm Cinta continua** cargado (o el que hayas puesto en `LABEL_*`).
+4. Node.js 20+ en PATH.
+5. Repo clonado (o al menos la carpeta `tools/print-bridge`).
 
 ## Arranque en un clic (recomendado)
 
@@ -28,13 +48,30 @@ cd tools\print-bridge
 pwsh -File .\start.ps1 -OpenBrowser
 ```
 
-## Flujo en Taquilla / Admin
+## Flujo en Taquilla / Admin (ExperienceBT Nest)
 
 1. Arrancar el agente en **esa** laptop (`start.cmd`).
 2. Abrir **Taquilla → Ajustes** o **Admin → Control de accesos → Dispositivos**.
 3. URL del agente: `http://127.0.0.1:9631` (por defecto; se guarda en localStorage).
 4. **Probar agente** → carga el dropdown de impresoras Windows.
 5. Elegir la QL-800 (o dejar auto-detect) → **Imprimir prueba**.
+
+## Flujo FICTI Accesos (panel.experiencebt.com.mx)
+
+1. Buscar persona → **Imprimir boleto**.
+2. En Chrome → Destino: **Brother QL-800**.
+3. **Más ajustes**:
+   - Papel / tamaño: **62mm Cinta continua** (no Letter, no 29×90, no 62×29 die-cut).
+   - Márgenes: **Ninguno**.
+   - **Encabezados y pies de página: desactivados** (quita fecha/URL y reduce
+     páginas fantasma). CSS ya pone `@page { margin: 0 }`, pero Chrome aún
+     puede dibujar headers si el checkbox está on.
+4. Vista previa debe mostrar **1 hoja**, no 4.
+5. Imprimir.
+
+Si el diálogo sigue pidiendo 29×90: el papel del job no se actualizó — cámbialo
+a mano a **62mm Cinta continua** o recarga el panel (Ctrl+F5) tras el deploy
+del CSS 62×100.
 
 ## Auto-detect de impresora
 
@@ -72,9 +109,13 @@ Invoke-RestMethod -Method POST http://127.0.0.1:9631/test -ContentType 'applicat
 |----------|---------|--------|
 | `PORT` / `BIND` | `9631` / `127.0.0.1` | Solo localhost |
 | `PRINTER_NAME` | vacío | Opcional; vacío = auto-detect |
-| `LABEL_*` | 62×29 mm | Ajusta al rollo DK real |
-| `PRINT_BRIDGE_TOKEN` | vacío | Opcional; si se define, exige `Authorization` (útil si más adelante usas LAN) |
+| `LABEL_WIDTH_MM` | `62` | Ancho cinta continua |
+| `LABEL_HEIGHT_MM` | `100` | Largo de corte (~un gafete) |
+| `LABEL_MEDIA_NAME` | `62mm Cinta continua` | Match spooler ES; EN: `62mm Continuous` |
+| `PRINT_BRIDGE_TOKEN` | vacío | Opcional; si se define, exige `Authorization` |
 | `PRINTER_HOST` | vacío | Solo térmica Epson :9100 |
+
+Si ya tenías `.env` con `62×29`, actualízalo a mano (start.cmd no sobrescribe `.env` existente).
 
 ## Arquitectura
 
@@ -96,11 +137,14 @@ Spooler Windows → Brother QL-800 → USB
 | `apps/taquilla/lib/thermal.ts` | Cliente puente + dropdown |
 | `apps/admin/lib/print-agent.ts` | Cliente admin |
 | `apps/taquilla` Ajustes · `apps/admin` Dispositivos | UI «Imprimir prueba» |
-| Térmica Epson 80 mm | Camino aparte (ESC/POS / Web Serial / face 5×8) |
+| Térmica Epson 80 mm | Camino aparte (ESC/POS / Web Serial / face) |
+| FICTI Accesos print | `EVENTO-ELISA-app` panel UI CSS `@page 62mm 100mm` |
 
 ## Bloqueadores típicos
 
 - Driver no instalado / USB desconectado / Offline en Windows.
 - Agente no corriendo → «Puente inaccesible» → `start.cmd`.
-- Rollo DK distinto a `LABEL_*` → corte raro.
+- **Rollo DK ≠ tamaño del job** → error Brother «no coincide». Instala/elige
+  **62mm Cinta continua** en el diálogo y en `LABEL_*`.
+- Chrome con encabezados/pies on → espacio muerto + páginas de más.
 - Confundir QL con térmica 80 mm: usar `/test`, no `/print` ESC/POS.

@@ -12,8 +12,8 @@
  *   PRINTER_HOST=                 # opcional: Epson térmica Ethernet
  *   PRINTER_PORT=9100
  *   LABEL_WIDTH_MM=62
- *   LABEL_HEIGHT_MM=29
- *   LABEL_MEDIA_NAME=62mm x 29mm
+ *   LABEL_HEIGHT_MM=100
+ *   LABEL_MEDIA_NAME=62mm Cinta continua
  *   PRINT_BRIDGE_TOKEN=           # opcional; si se define, exige header Authorization
  *
  * Endpoints:
@@ -71,8 +71,8 @@ const PRINTER_NAME_ENV = (process.env.PRINTER_NAME || '').trim();
 const PRINTER_HOST = (process.env.PRINTER_HOST || '').trim();
 const PRINTER_PORT = Number(process.env.PRINTER_PORT || 9100);
 const LABEL_WIDTH_MM = Number(process.env.LABEL_WIDTH_MM || 62);
-const LABEL_HEIGHT_MM = Number(process.env.LABEL_HEIGHT_MM || 29);
-const LABEL_MEDIA_NAME = (process.env.LABEL_MEDIA_NAME || '62mm x 29mm').trim();
+const LABEL_HEIGHT_MM = Number(process.env.LABEL_HEIGHT_MM || 100);
+const LABEL_MEDIA_NAME = (process.env.LABEL_MEDIA_NAME || '62mm Cinta continua').trim();
 const PRINT_BRIDGE_TOKEN = (process.env.PRINT_BRIDGE_TOKEN || '').trim();
 
 const CORS = {

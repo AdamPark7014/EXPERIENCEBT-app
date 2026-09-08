@@ -3,50 +3,37 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-08
 - **Rama:** main
-- **HEAD:** (ver commit de cierre) — feat(print): portable QL-800 bridge auto-detect + start script
+- **HEAD:** (ver commit de cierre) — fix(print): QL-800 62mm continuous defaults
 
 ## 3 líneas
-Puente QL-800 portable: auto-detect Brother/QL-800, `GET /printers`, dropdown en
-taquilla/admin (localStorage), `start.cmd`/`start.ps1` + `pnpm print-bridge`.
-Docs multi-laptop; sin hostname fijo ni Hetzner→USB.
+Defaults del puente local y docs pasan de die-cut 62×29 a **cinta continua
+62×100 mm** (`62mm Cinta continua`). El CSS/PDF de FICTI Accesos vive en
+`EVENTO-ELISA-app` (turno paralelo).
 
 ## Qué dejó el turno anterior y sigue en pie
 
-- HEAD previo: `31c1afd` — agente local QL-800 + Imprimir prueba.
-- Shell GLOBAL↔EVENT, landings, workspace EN, density tokens.
-- JwtStrategy event-scoped permissions; login/`/me` org-level.
-- Migración prod RBAC **no aplicada**.
-- Corporativo Hetzner estable; bloqueos venta MP/Brevo.
+- WIP print-bridge rescatado (`7e71acd` / `19d5a7c`).
+- Shell GLOBAL↔EVENT, landings, workspace EN.
+- Migración RBAC prod **no aplicada**.
 
 ## Hecho en este turno
 
-- `tools/print-bridge/server.mjs`: resolve override → env listado → `/Brother\s*QL-?800/i` → `QL-800`; `GET /printers`; `PRINT_BRIDGE_TOKEN` opcional.
-- `start.ps1` + `start.cmd`; `.env.example` con `PRINTER_NAME` vacío; root `pnpm print-bridge`.
-- UI: dropdown impresoras (taquilla Ajustes + admin Dispositivos); URL default `127.0.0.1:9631`.
-- `docs/IMPRESORA-QL800.md` reescrito para cualquier laptop.
-- Smoke: `GET /health` + `/printers` en :9632 → `Brother QL-800` fuente `auto`.
+- `tools/print-bridge`: `LABEL_HEIGHT_MM=100`, media `62mm Cinta continua`;
+  match continuo en `print-label.ps1`.
+- `docs/IMPRESORA-QL800.md`: media debe coincidir; Chrome pies OFF; flujo FICTI.
+- `.env` local laptop actualizado (no commiteado).
 
 ## A medias / siguiente
 
-- Filtrado órdenes por `eventId` en API (list select aún sin `event.id`).
-- Agent 6: 301 ES→EN en middleware; no romper `acceso.*`.
-- Migración RBAC prod pendiente de Adam.
-- Alta/edición team por evento en web.
-- QL: QR en etiqueta aún no; ajustar `LABEL_*` al DK real si hace falta.
+- Filtrado órdenes por `eventId`.
+- Agent 6 ES→EN middleware.
+- Migración RBAC prod.
+- QR en etiqueta del puente aún no.
 
 ## No tocar
 
-- Android / iOS (salvo que Adam lo pida).
-- FICTI (`demo.` / `panel.` en DigitalOcean).
-- Corporativo (salvo que Adam lo pida).
-- `apps/api` auth.
+- Android / iOS.
+- FICTI código (está en EVENTO-ELISA) salvo docs cruzados.
+- Corporativo / `apps/api` auth.
 - No `git reset --hard` / stash drop.
 - No migraciones prod.
-
----
-
-# Turnos corporativos anteriores (referencia; no retomar aquí)
-
-Ver historial git `412701f`…`d7ca9fe` y commits corporate del 2026-09-08.
-Pendientes corporativos que siguen vivos: BREVO/SMTP vacíos, `types/react-dom.d.ts`
-parche, fechas terror `TODO(confirmar operador)`, fotos propias del venue.

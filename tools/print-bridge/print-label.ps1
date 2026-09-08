@@ -19,9 +19,9 @@ param(
   # Hundredths of mm (Windows Print Schema / PaperSize.Width units): 62mm = 6200
   [int]$WidthHmm = 6200,
 
-  [int]$HeightHmm = 2900,
+  [int]$HeightHmm = 10000,
 
-  # Optional exact PaperSize.PaperName match (e.g. "62mm x 29mm")
+  # Optional PaperSize.PaperName match (ES: "62mm Cinta continua"; EN: "62mm Continuous")
   [string]$MediaName = ''
 )
 
@@ -47,6 +47,17 @@ if ($MediaName) {
       break
     }
   }
+  # Cinta continua: match by width + "continua/continuous" if exact name missed
+  if (-not $matched -and ($MediaName -match 'continua|continuous|62')) {
+    foreach ($ps in $doc.PrinterSettings.PaperSizes) {
+      $n = $ps.PaperName
+      if ($n -match '62' -and $n -match 'continua|continuous|cinta') {
+        $doc.DefaultPageSettings.PaperSize = $ps
+        $matched = $true
+        break
+      }
+    }
+  }
 }
 
 if (-not $matched) {
@@ -54,14 +65,17 @@ if (-not $matched) {
   $bestDelta = [int]::MaxValue
   foreach ($ps in $doc.PrinterSettings.PaperSizes) {
     $dw = [Math]::Abs($ps.Width - $WidthHmm)
-    $dh = [Math]::Abs($ps.Height - $HeightHmm)
+    # Continuous rolls often report a huge/odd height — prefer width match
+    $isCont = $ps.PaperName -match 'continua|continuous|cinta'
+    $dh = if ($isCont) { [Math]::Min([Math]::Abs($ps.Height - $HeightHmm), 500) } else { [Math]::Abs($ps.Height - $HeightHmm) }
     $delta = $dw + $dh
+    if ($isCont -and $dw -lt 200) { $delta = [Math]::Min($delta, $dw) }
     if ($delta -lt $bestDelta) {
       $bestDelta = $delta
       $best = $ps
     }
   }
-  if ($best -and $bestDelta -lt 800) {
+  if ($best -and $bestDelta -lt 1200) {
     $doc.DefaultPageSettings.PaperSize = $best
     $matched = $true
   }
