@@ -36,12 +36,29 @@ Si cambias de rollo, edita `LABEL_*` en `tools/print-bridge/.env` y reinicia el 
 
 ## Arranque en un clic (recomendado)
 
+**Sin clonar el monorepo:** descarga el ZIP standalone
+
+- Accesos offline panel: `https://panel.experiencebt.com.mx/static/print-bridge.zip`
+- O genera local: `pwsh -File tools/print-bridge/pack.ps1` → `dist/print-bridge-windows.zip`
+
+Descomprime → doble clic `start.cmd` (pide Node 20+ en PATH).
+
+Desde el repo:
+
 ```text
 tools\print-bridge\start.cmd
 ```
 
 Eso: comprueba Node, crea `.env` desde `.env.example` si falta, arranca el agente en
 `http://127.0.0.1:9631` y abre `/health` en el navegador.
+
+Opcional una vez por PC (papel default Windows):
+
+```powershell
+pwsh -File tools\print-bridge\set-ql-media.ps1
+```
+
+Fija PrintTicket Brother a **62mm** `ContinuousLengthTape` (evita que Chrome herede 29×90).
 
 Alternativas:
 
@@ -64,26 +81,20 @@ pwsh -File .\start.ps1 -OpenBrowser
 
 ### A) Agente local (recomendado — evita 29×90)
 
-1. `tools\print-bridge\start.cmd` en **esa** laptop (health OK en :9631).
+1. En esa PC: USB QL-800 + drivers + ZIP → `start.cmd` (health OK en :9631).
 2. Buscar persona → **Ver e imprimir**.
-3. **Imprimir en QL (agente local)** — manda PNG 62×100 con
-   `LABEL_MEDIA_NAME=62mm Cinta continua`. En el estado Brother el job debe
-   decir **62mm**, no 29×90.
+3. Si el modal dice **QL lista · Brother QL-800** → **Imprimir en QL (agente local)**.
+4. Job en cola Windows: **ExperienceBT-QL-62x100**, papel **62mm** (no 29×90).
 
-### B) Chrome print / PDF
+Si el agente está offline, el modal muestra los 3 pasos + link a
+`/static/print-bridge.zip`. **No** hay fallback silencioso a `window.print`.
 
-1. Buscar persona → **Imprimir boleto** (ventana `Gafete 62x100 mm`) o **Abrir PDF**.
-2. Destino: **Brother QL-800**.
-3. **Más ajustes**:
-   - Papel / tamaño: **62mm Cinta continua** (no Letter, no 29×90, no 62×29 die-cut).
-   - Márgenes: **Ninguno**.
-   - **Encabezados y pies de página: desactivados**.
-4. Vista previa: **1 hoja**.
-5. **Una vez por PC:** Impresoras y escáneres → Brother QL-800 →
-   Preferencias de impresión → papel por defecto **62mm Cinta continua**.
+### B) Chrome print (secundario, con aviso)
 
-Si el diálogo / Brother Status sigue en **29×90**, Chrome ignoró `@page` y
-tomó el default del driver → usa el camino A o cambia preferencias (paso 5).
+1. Solo si el agente no está disponible y aceptas el riesgo.
+2. Botón **Imprimir con Chrome (no recomendado)** — aviso grande en UI.
+3. Destino: **Brother QL-800** · papel **62mm Cinta continua** · márgenes ninguno · pies OFF.
+4. Preferible: `set-ql-media.ps1` una vez para fijar el default del driver.
 
 ## Auto-detect de impresora
 

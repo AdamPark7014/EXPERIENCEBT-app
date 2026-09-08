@@ -1,10 +1,10 @@
-# LAST-BOOT FUSION — 2026-09-08 16:53:24
+# LAST-BOOT FUSION — 2026-09-08 16:53:57
 
 Surface: **cursor**
 Repo: `C:/dev/apps/NO TOCAR LIBREMENTE/EXPERIENCEBT-app`
 Perfil: **generic**
 Tier: **CURSOR**
-Task: Brother QL-800: forzar 62mm en print-bridge + UI Accesos sin fallback Chrome + default Windows + deploy DO
+Task: Print bridge zero-friction: standalone zip agent + Accesos UI probe + deploy panel Accesos on DO + prove QL-800 62mm from any PC via local agent
 
 ## Tools de este proyecto
 - relevo
@@ -57,6 +57,7 @@ Repo : C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app
 Rama : main
 
 --- Ultimos commits (que agente los hizo) ---
+8cfd9f5  2026-09-08  [rescatado-por-cursor] WIP: rescate de trabajo sin commitear (2026-09-08 16:53)
 029ca81  2026-09-08  [cursor     ] print-bridge PNG full-bleed + docs Accesos QL evita 29x90
 58cc5ff  2026-09-08  [cursor     ] Hetzner deploy manager+taquilla print UI; smoke 200; panel Accesos ya en DO
 8fdf362  2026-09-08  [rescatado-por-cursor] WIP: rescate de trabajo sin commitear (2026-09-08 16:44)
@@ -68,14 +69,9 @@ e2d1d73  2026-09-08  [cursor     ] DO FICTI Accesos print verified live
 31c1afd  2026-09-08  [cursor     ] feat(print): agente local Brother QL-800 + Imprimir prueba (taquilla/admin)
 c9f9e2b  2026-09-08  [cursor     ] feat(admin): deepen event workspace modules
 c8d212b  2026-09-08  [cursor     ] feat(admin): Cmd-K EVENT ranking + breadcrumbs hub title
-61371d9  2026-09-08  [cursor     ] fix(admin): redirect ES event workspace paths to EN canon
 
 --- Sin commitear ahora mismo ---
-?? tools/print-bridge/pnpm-lock.yaml
-
-!! 1 archivo(s) sin commitear. Es trabajo del turno ANTERIOR.
-!! NO los reescribas. Antes de tocar nada, ejecuta:
-!!     pwsh -File C:\dev\scripts\relevo\relevo.ps1 salvar
+(limpio)
 
 --- .ai/RELEVO.md ---
 # RELEVO

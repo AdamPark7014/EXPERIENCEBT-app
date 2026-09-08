@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "node --watch server.mjs",
-    "start:win": "pwsh -NoProfile -ExecutionPolicy Bypass -File ./start.ps1"
+    "start:win": "pwsh -NoProfile -ExecutionPolicy Bypass -File ./start.ps1",
+    "pack": "pwsh -NoProfile -ExecutionPolicy Bypass -File ./pack.ps1"
   },
   "engines": {
     "node": ">=20"

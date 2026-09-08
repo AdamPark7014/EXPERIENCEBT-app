@@ -3,30 +3,37 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-08
 - **Rama:** main
-- **HEAD:** (cerrar) — print-bridge PNG + Accesos QL docs
+- **HEAD:** (cerrar) — QL-800 force 62mm continuous + Accesos no Chrome fallback
 
 ## 3 líneas
-print-bridge acepta **PNG** en `/print-label` (media 62mm continua). FICTI Accesos
-usa ese camino para evitar el remap Chrome→29×90. Docs QL-800 actualizados.
+Adam veía job **«Accesos · FICTI» 29×90** = Chrome `window.print()` (SPA title),
+no el puente. Windows default estaba en die-cut 29×90; GDI paper se llama **62mm**.
+Puente ahora fuerza `ExperienceBT-QL-62x100` + paper `62mm`; Accesos sin fallback.
 
 ## Qué dejó el turno anterior y sigue en pie
 
 - WIP print-bridge / shell GLOBAL↔EVENT / landings.
 - Migración RBAC prod **no aplicada**.
-- FICTI DO Accesos redeployed este turno (repo ELISA).
+- FICTI Accesos redeployed (ELISA) con JS `index-DUx04nJC.js`.
 
 ## Hecho en este turno
 
-- `tools/print-bridge`: `pngBase64` → temp PNG → GDI full-bleed + media continua.
-- `docs/IMPRESORA-QL800.md`: flujo Accesos A (agente) / B (Chrome) + preferencias Windows.
+- Windows one-time: `Set-PrintConfiguration -PrintTicketXml` → **CustomMediaSize259**
+  (`ContinuousLengthTape`). Script: `tools/print-bridge/set-ql-media.ps1`.
+- `print-label.ps1`: match GDI `62mm` (no solo «Cinta continua»), job name fijo,
+  `-RequireMediaMatch`, log paper used.
+- `server.mjs`: CORS panel/localhost, JSON error claro, documentName forzado.
+- Smoke local: `POST /test` → paper=`62mm`, job=`ExperienceBT-QL-62x100`.
+- Accesos (ELISA): QL verde primario; Chrome demoted + warning; alert on QL fail;
+  **nunca** `window.print()` fallback desde QL. Deploy DO live.
 
 ## A medias / siguiente
 
 - Filtrado órdenes por `eventId`.
 - Agent 6 ES→EN middleware.
 - Migración RBAC prod.
-- QR en etiqueta texto del puente (Accesos ya manda PNG con QR).
 - Adam: rotar password root DO.
+- Hard-refresh Accesos y usar **solo** el botón verde QL.
 
 ## No tocar
 

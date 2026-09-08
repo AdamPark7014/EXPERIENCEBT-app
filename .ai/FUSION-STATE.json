@@ -1,10 +1,10 @@
 {
-  "stamped": "2026-09-08 16:53:24",
+  "stamped": "2026-09-08 16:53:57",
   "surface": "cursor",
   "repo": "C:/dev/apps/NO TOCAR LIBREMENTE/EXPERIENCEBT-app",
   "profile": "generic",
   "tier": "CURSOR",
-  "task": "Brother QL-800: forzar 62mm en print-bridge + UI Accesos sin fallback Chrome + default Windows + deploy DO",
+  "task": "Print bridge zero-friction: standalone zip agent + Accesos UI probe + deploy panel Accesos on DO + prove QL-800 62mm from any PC via local agent",
   "tools": [
     "relevo",
     "project-index",

@@ -77,11 +77,24 @@ const LABEL_HEIGHT_MM = Number(process.env.LABEL_HEIGHT_MM || 100);
 const LABEL_MEDIA_NAME = (process.env.LABEL_MEDIA_NAME || '62mm Cinta continua').trim();
 const PRINT_BRIDGE_TOKEN = (process.env.PRINT_BRIDGE_TOKEN || '').trim();
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-  'Access-Control-Allow-Headers': 'content-type, authorization',
-};
+const JOB_NAME = 'ExperienceBT-QL-62x100';
+
+const ALLOWED_ORIGIN_RE =
+  /^(https:\/\/(panel|demo)\.experiencebt\.com\.mx|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/i;
+
+function corsHeaders(req) {
+  const origin = String(req?.headers?.origin || '').trim();
+  const allow =
+    !origin || ALLOWED_ORIGIN_RE.test(origin)
+      ? origin || '*'
+      : 'https://panel.experiencebt.com.mx';
+  return {
+    'Access-Control-Allow-Origin': allow,
+    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    'Access-Control-Allow-Headers': 'content-type, authorization',
+    Vary: 'Origin',
+  };
+}
 
 /** Preferencia: Brother QL-800 exacto → cualquier QL-800 → null. */
 export function pickQl800(printers) {
@@ -120,10 +133,10 @@ export function resolvePrinterName(printers, override) {
   return { name: null, source: 'none' };
 }
 
-function json(res, status, body) {
+function json(res, status, body, req) {
   const payload = JSON.stringify(body);
   res.writeHead(status, {
-    ...CORS,
+    ...corsHeaders(req),
     'content-type': 'application/json; charset=utf-8',
     'content-length': Buffer.byteLength(payload),
   });
@@ -200,6 +213,7 @@ function printLabelWindows({
   heightMm,
   mediaName,
   pngBase64,
+  jobName,
 }) {
   return new Promise((resolve, reject) => {
     if (process.platform !== 'win32') {
@@ -237,6 +251,8 @@ function printLabelWindows({
       script,
       '-PrinterName',
       printerName,
+      '-JobName',
+      jobName || JOB_NAME,
       '-Title',
       title,
       '-Body',
@@ -254,6 +270,7 @@ function printLabelWindows({
     if (pngPath) {
       args.push('-PngPath', pngPath);
     }
+    args.push('-RequireMediaMatch');
 
     const cleanup = () => {
       if (!pngPath) return;
@@ -263,6 +280,11 @@ function printLabelWindows({
         /* ignore */
       }
     };
+
+    const resolvedJob = jobName || JOB_NAME;
+    console.log(
+      `[print-bridge] print job=${resolvedJob} printer=${printerName} media=${mediaName || LABEL_MEDIA_NAME || '62mm'} png=${Boolean(pngPath)}`,
+    );
 
     const ps = spawn(POWERSHELL, args, { windowsHide: true });
     let stdout = '';
@@ -275,11 +297,46 @@ function printLabelWindows({
     });
     ps.on('close', (code) => {
       cleanup();
+      const out = stdout.trim();
+      const err = stderr.trim();
+      let parsed = null;
+      try {
+        const jsonLine = out
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .reverse()
+          .find((l) => l.startsWith('{'));
+        if (jsonLine) parsed = JSON.parse(jsonLine);
+      } catch {
+        /* ignore parse */
+      }
       if (code === 0) {
-        resolve({ ok: true, stdout: stdout.trim(), via: 'windows', printer: printerName });
+        const paper = parsed?.paper || null;
+        console.log(
+          `[print-bridge] OK job=${resolvedJob} paper=${paper || '(unknown)'} how=${parsed?.matchHow || '?'}`,
+        );
+        resolve({
+          ok: true,
+          via: 'windows',
+          printer: printerName,
+          documentName: resolvedJob,
+          paper,
+          paperWidthHi: parsed?.paperWidthHi ?? null,
+          paperHeightHi: parsed?.paperHeightHi ?? null,
+          matchHow: parsed?.matchHow || null,
+          mode: parsed?.mode || (pngPath ? 'png' : 'text'),
+          stdout: out,
+        });
         return;
       }
-      reject(new Error(stderr.trim() || stdout.trim() || `PowerShell exit ${code}`));
+      const msg =
+        err ||
+        parsed?.error ||
+        out ||
+        `PowerShell exit ${code} (impresión fallida; no se usó Chrome)`;
+      console.error(`[print-bridge] FAIL job=${resolvedJob}: ${msg}`);
+      reject(new Error(msg));
     });
     ps.on('error', (err) => {
       cleanup();
@@ -342,13 +399,13 @@ async function buildPrinterStatus(override) {
 
 const server = createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, CORS);
+    res.writeHead(204, corsHeaders(req));
     res.end();
     return;
   }
 
   if (!authOk(req)) {
-    json(res, 401, { ok: false, error: 'Token inválido (PRINT_BRIDGE_TOKEN)' });
+    json(res, 401, { ok: false, error: 'Token inválido (PRINT_BRIDGE_TOKEN)' }, req);
     return;
   }
 
@@ -357,56 +414,72 @@ const server = createServer(async (req, res) => {
   try {
     if (req.method === 'GET' && url.pathname === '/health') {
       const status = await buildPrinterStatus(url.searchParams.get('printer') || '');
-      json(res, 200, {
-        ok: true,
-        reachable: status.reachable,
-        mode: status.mode,
-        printerName: status.resolved.name,
-        printerSource: status.resolved.source,
-        printerEnv: PRINTER_NAME_ENV || null,
-        printerHost: PRINTER_HOST || null,
-        printerListed: status.namedOk,
-        authRequired: Boolean(PRINT_BRIDGE_TOKEN),
-        label: {
-          widthMm: LABEL_WIDTH_MM,
-          heightMm: LABEL_HEIGHT_MM,
-          mediaName: LABEL_MEDIA_NAME || null,
+      json(
+        res,
+        200,
+        {
+          ok: true,
+          reachable: status.reachable,
+          mode: status.mode,
+          printerName: status.resolved.name,
+          printerSource: status.resolved.source,
+          printerEnv: PRINTER_NAME_ENV || null,
+          printerHost: PRINTER_HOST || null,
+          printerListed: status.namedOk,
+          authRequired: Boolean(PRINT_BRIDGE_TOKEN),
+          jobName: JOB_NAME,
+          label: {
+            widthMm: LABEL_WIDTH_MM,
+            heightMm: LABEL_HEIGHT_MM,
+            mediaName: LABEL_MEDIA_NAME || null,
+          },
+          printers: status.qlHints,
+          printersAll: status.printers,
         },
-        printers: status.qlHints,
-        printersAll: status.printers,
-      });
+        req,
+      );
       return;
     }
 
     if (req.method === 'GET' && url.pathname === '/printers') {
       const status = await buildPrinterStatus(url.searchParams.get('printer') || '');
-      json(res, 200, {
-        ok: true,
-        printers: status.printers,
-        preferred: status.qlHints,
-        selected: status.resolved.name,
-        source: status.resolved.source,
-        printerEnv: PRINTER_NAME_ENV || null,
-      });
+      json(
+        res,
+        200,
+        {
+          ok: true,
+          printers: status.printers,
+          preferred: status.qlHints,
+          selected: status.resolved.name,
+          source: status.resolved.source,
+          printerEnv: PRINTER_NAME_ENV || null,
+        },
+        req,
+      );
       return;
     }
 
     if (req.method === 'POST' && url.pathname === '/print') {
       const body = await readBody(req);
       if (!body.length) {
-        json(res, 400, { ok: false, error: 'Cuerpo vacío' });
+        json(res, 400, { ok: false, error: 'Cuerpo vacío' }, req);
         return;
       }
       if (PRINTER_HOST) {
         const result = await printRawTcp(body);
-        json(res, 200, result);
+        json(res, 200, result, req);
         return;
       }
-      json(res, 400, {
-        ok: false,
-        error:
-          'POST /print es ESC/POS crudo (Ethernet 9100). Para Brother QL-800 usa POST /test o /print-label. Configura PRINTER_HOST solo para térmicas Epson.',
-      });
+      json(
+        res,
+        400,
+        {
+          ok: false,
+          error:
+            'POST /print es ESC/POS crudo (Ethernet 9100). Para Brother QL-800 usa POST /test o /print-label. Configura PRINTER_HOST solo para térmicas Epson.',
+        },
+        req,
+      );
       return;
     }
 
@@ -417,7 +490,7 @@ const server = createServer(async (req, res) => {
         try {
           payload = JSON.parse(raw.toString('utf8'));
         } catch {
-          json(res, 400, { ok: false, error: 'JSON inválido' });
+          json(res, 400, { ok: false, error: 'JSON inválido' }, req);
           return;
         }
       }
@@ -448,25 +521,40 @@ const server = createServer(async (req, res) => {
         title,
         body,
         footer,
-        widthMm: payload.widthMm,
-        heightMm: payload.heightMm,
-        mediaName: payload.mediaName,
+        widthMm: payload.widthMm ?? LABEL_WIDTH_MM,
+        heightMm: payload.heightMm ?? LABEL_HEIGHT_MM,
+        mediaName: payload.mediaName || LABEL_MEDIA_NAME,
         pngBase64: pngBase64 || undefined,
+        jobName: JOB_NAME,
       });
-      json(res, 200, {
-        ...result,
-        printer: printerName,
-        printerSource: status.resolved.source,
-      });
+      json(
+        res,
+        200,
+        {
+          ...result,
+          printer: printerName,
+          printerSource: status.resolved.source,
+          jobName: JOB_NAME,
+          mediaName: payload.mediaName || LABEL_MEDIA_NAME,
+          widthMm: payload.widthMm ?? LABEL_WIDTH_MM,
+          heightMm: payload.heightMm ?? LABEL_HEIGHT_MM,
+        },
+        req,
+      );
       return;
     }
 
-    json(res, 404, { ok: false, error: 'Not found' });
+    json(res, 404, { ok: false, error: 'Not found' }, req);
   } catch (err) {
-    json(res, 500, {
-      ok: false,
-      error: err instanceof Error ? err.message : String(err),
-    });
+    json(
+      res,
+      500,
+      {
+        ok: false,
+        error: err instanceof Error ? err.message : String(err),
+      },
+      req,
+    );
   }
 });
 

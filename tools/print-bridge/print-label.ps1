@@ -1,9 +1,10 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Imprime una etiqueta de prueba en una impresora Windows (p. ej. Brother QL-800).
+  Imprime una etiqueta en Brother QL-800 (u otra impresora Windows) forzando media 62mm continua.
 .DESCRIPTION
-  Usado por tools/print-bridge. No hardcodea tenants: PRINTER_NAME + tamaño vienen por args.
+  Usado por tools/print-bridge. DocumentName fijo ExperienceBT-QL-62x100 (nunca hereda título del browser).
+  PaperSize.Width/Height en System.Drawing son hundredths of an inch (62mm ≈ 244).
 #>
 param(
   [Parameter(Mandatory = $true)]
@@ -16,22 +17,104 @@ param(
 
   [string]$Footer = '',
 
-  # Hundredths of mm (Windows Print Schema / PaperSize.Width units): 62mm = 6200
+  # Label size in hundredths of mm (bridge convention): 62mm = 6200
   [int]$WidthHmm = 6200,
 
   [int]$HeightHmm = 10000,
 
-  # Optional PaperSize.PaperName match (ES: "62mm Cinta continua"; EN: "62mm Continuous")
-  [string]$MediaName = '',
+  # Preferred media: UI/driver may say "62mm Cinta continua"; GDI PaperName is often just "62mm"
+  [string]$MediaName = '62mm Cinta continua',
 
-  # Optional full-bleed PNG path (preferred) or base64 (small labels only)
+  # Spooler / Brother status job title — never inherit SPA/browser document title
+  [string]$JobName = 'ExperienceBT-QL-62x100',
+
   [string]$PngPath = '',
 
-  [string]$PngBase64 = ''
+  [string]$PngBase64 = '',
+
+  # Fail instead of printing on wrong / unmatched media
+  [switch]$RequireMediaMatch
 )
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
+
+function Convert-HmmToHi {
+  param([int]$Hmm)
+  # hundredths of mm → hundredths of inch
+  return [int][Math]::Round($Hmm * 100.0 / 2540.0)
+}
+
+function Find-QlContinuous62 {
+  param(
+    [System.Drawing.Printing.PrinterSettings]$Settings,
+    [string]$WantedName,
+    [int]$WidthHi,
+    [int]$HeightHi
+  )
+
+  $candidates = @($Settings.PaperSizes)
+  $exactAliases = @(
+    $WantedName,
+    '62mm Cinta continua',
+    '62mm Continuous Length',
+    '62mm Continuous',
+    '62 mm Continuous',
+    '62mm'
+  ) | Where-Object { $_ } | Select-Object -Unique
+
+  foreach ($alias in $exactAliases) {
+    foreach ($ps in $candidates) {
+      if ($ps.PaperName -eq $alias) {
+        return @{ Paper = $ps; How = "exact:$alias" }
+      }
+    }
+  }
+
+  # Continuous roll: name is often just "62mm" (no "x NN"). Prefer that over "62mm x 100mm" die-cut.
+  foreach ($ps in $candidates) {
+    $n = $ps.PaperName
+    if ($n -match 'continua|continuous|cinta') {
+      if ($n -match '62') {
+        return @{ Paper = $ps; How = "name-continua:$n" }
+      }
+    }
+  }
+
+  foreach ($ps in $candidates) {
+    $n = $ps.PaperName
+    # Exact continuous form: "62mm" / "62 mm" without "x" (die-cuts are "62mm x 100mm")
+    if ($n -match '^\s*62\s*mm\s*$' -and $n -notmatch 'x') {
+      return @{ Paper = $ps; How = "name-roll:$n" }
+    }
+  }
+
+  # Width match in hundredths of inch (±8 ≈ 2mm), prefer non-diecut names
+  $best = $null
+  $bestDelta = [int]::MaxValue
+  $bestHow = ''
+  foreach ($ps in $candidates) {
+    $n = $ps.PaperName
+    if ($n -match '29\s*mm' -and $n -notmatch '62') { continue }
+    $dw = [Math]::Abs($ps.Width - $WidthHi)
+    if ($dw -gt 12) { continue }
+    $isDiecut = $n -match 'x\s*\d'
+    $isCont = ($n -match 'continua|continuous|cinta') -or ($n -match '^\s*62\s*mm\s*$')
+    $dh = [Math]::Abs($ps.Height - $HeightHi)
+    $delta = $dw + $(if ($isCont) { [Math]::Min($dh, 40) } else { $dh })
+    if ($isDiecut -and -not $isCont) { $delta += 80 }
+    if ($delta -lt $bestDelta) {
+      $bestDelta = $delta
+      $best = $ps
+      $bestHow = "width:$n(d=$delta)"
+    }
+  }
+  if ($best) {
+    return @{ Paper = $best; How = $bestHow }
+  }
+
+  return $null
+}
 
 $doc = New-Object System.Drawing.Printing.PrintDocument
 $doc.PrinterSettings.PrinterName = $PrinterName
@@ -39,60 +122,42 @@ if (-not $doc.PrinterSettings.IsValid) {
   throw "Impresora no válida o no instalada: $PrinterName"
 }
 
-$doc.DocumentName = 'ExperienceBT etiqueta'
+# NEVER inherit browser/SPA title — Brother status shows this string
+if (-not $JobName) { $JobName = 'ExperienceBT-QL-62x100' }
+$doc.DocumentName = $JobName
 $doc.OriginAtMargins = $false
-$doc.DefaultPageSettings.Margins = New-Object System.Drawing.Printing.Margins 40, 40, 40, 40
+$doc.DefaultPageSettings.Margins = New-Object System.Drawing.Printing.Margins 0, 0, 0, 0
+$doc.DefaultPageSettings.Landscape = $false
 
+$widthHi = Convert-HmmToHi $WidthHmm
+$heightHi = Convert-HmmToHi $HeightHmm
+
+$found = Find-QlContinuous62 -Settings $doc.PrinterSettings -WantedName $MediaName -WidthHi $widthHi -HeightHi $heightHi
 $matched = $false
-if ($MediaName) {
-  foreach ($ps in $doc.PrinterSettings.PaperSizes) {
-    if ($ps.PaperName -eq $MediaName -or $ps.PaperName -like "*$MediaName*") {
-      $doc.DefaultPageSettings.PaperSize = $ps
-      $matched = $true
-      break
-    }
-  }
-  # Cinta continua: match by width + "continua/continuous" if exact name missed
-  if (-not $matched -and ($MediaName -match 'continua|continuous|62')) {
-    foreach ($ps in $doc.PrinterSettings.PaperSizes) {
-      $n = $ps.PaperName
-      if ($n -match '62' -and $n -match 'continua|continuous|cinta') {
-        $doc.DefaultPageSettings.PaperSize = $ps
-        $matched = $true
-        break
-      }
-    }
-  }
+$matchHow = 'none'
+
+if ($found) {
+  $doc.DefaultPageSettings.PaperSize = $found.Paper
+  $doc.PrinterSettings.DefaultPageSettings.PaperSize = $found.Paper
+  $matched = $true
+  $matchHow = $found.How
 }
 
 if (-not $matched) {
-  $best = $null
-  $bestDelta = [int]::MaxValue
-  foreach ($ps in $doc.PrinterSettings.PaperSizes) {
-    $dw = [Math]::Abs($ps.Width - $WidthHmm)
-    # Continuous rolls often report a huge/odd height — prefer width match
-    $isCont = $ps.PaperName -match 'continua|continuous|cinta'
-    $dh = if ($isCont) { [Math]::Min([Math]::Abs($ps.Height - $HeightHmm), 500) } else { [Math]::Abs($ps.Height - $HeightHmm) }
-    $delta = $dw + $dh
-    if ($isCont -and $dw -lt 200) { $delta = [Math]::Min($delta, $dw) }
-    if ($delta -lt $bestDelta) {
-      $bestDelta = $delta
-      $best = $ps
-    }
-  }
-  if ($best -and $bestDelta -lt 1200) {
-    $doc.DefaultPageSettings.PaperSize = $best
-    $matched = $true
-  }
-}
-
-if (-not $matched) {
-  # Custom size in hundredths of mm → PaperSize ctor wants hundredths of an inch.
-  # 1 mm = 3.937 hundredths of inch ≈ 100/25.4
-  $wIn = [int][Math]::Round($WidthHmm * 100.0 / 2540.0)
-  $hIn = [int][Math]::Round($HeightHmm * 100.0 / 2540.0)
-  $custom = New-Object System.Drawing.Printing.PaperSize('ExperienceLabel', $wIn, $hIn)
+  $custom = New-Object System.Drawing.Printing.PaperSize('ExperienceBT-62x100', $widthHi, $heightHi)
   $doc.DefaultPageSettings.PaperSize = $custom
+  $doc.PrinterSettings.DefaultPageSettings.PaperSize = $custom
+  $matchHow = 'custom-hi'
+  if ($RequireMediaMatch) {
+    $names = ($doc.PrinterSettings.PaperSizes | ForEach-Object { $_.PaperName }) -join '; '
+    throw "Media 62mm continua no encontrada en driver. Pedido='$MediaName'. Disponibles: $names"
+  }
+}
+
+# Reject obvious 29mm die-cut if we somehow landed there
+$paperName = $doc.DefaultPageSettings.PaperSize.PaperName
+if ($paperName -match '29\s*mm\s*x\s*90' -or ($paperName -match '29\s*mm' -and $paperName -match '90')) {
+  throw "Abortado: paper resuelto a '$paperName' (29×90). Fuerza form 62mm continua en el driver Brother."
 }
 
 $script:titleText = $Title
@@ -119,7 +184,6 @@ $doc.add_PrintPage({
   param($sender, $e)
 
   if ($null -ne $script:pngImage) {
-    # Full page (bleed) — PaperSize already forced to 62mm continuous
     $e.Graphics.DrawImage($script:pngImage, $e.PageBounds)
     $e.HasMorePages = $false
     return
@@ -173,8 +237,12 @@ $doc.add_PrintPage({
   $e.HasMorePages = $false
 })
 
-$paperName = $doc.DefaultPageSettings.PaperSize.PaperName
+$paperUsed = $doc.DefaultPageSettings.PaperSize.PaperName
+$paperW = $doc.DefaultPageSettings.PaperSize.Width
+$paperH = $doc.DefaultPageSettings.PaperSize.Height
+
 try {
+  Write-Host "[print-label] job=$JobName paper='$paperUsed' W=$paperW H=$paperH how=$matchHow"
   $doc.Print()
 }
 finally {
@@ -186,6 +254,10 @@ finally {
 Write-Output (@{
   ok = $true
   printer = $PrinterName
-  paper = $paperName
-  mode = $(if ($script:pngImage) { 'png' } else { 'text' })
+  paper = $paperUsed
+  paperWidthHi = $paperW
+  paperHeightHi = $paperH
+  matchHow = $matchHow
+  documentName = $JobName
+  mode = $(if ($PngPath -or $PngBase64) { 'png' } else { 'text' })
 } | ConvertTo-Json -Compress)

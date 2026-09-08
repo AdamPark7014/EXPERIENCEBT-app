@@ -71,7 +71,8 @@ if (Test-Path $envFile) {
 }
 
 Write-Step "URL http://127.0.0.1:$port"
-Write-Step 'Ctrl+C para detener. En Taquilla/Admin: elegir impresora → Imprimir prueba.'
+Write-Step 'Ctrl+C para detener. En Accesos: Imprimir en QL (agente local).'
+Write-Step 'Opcional una vez: pwsh -File .\set-ql-media.ps1 (papel default 62mm continua)'
 
 if ($OpenBrowser) {
   Start-Process "http://127.0.0.1:$port/health"
