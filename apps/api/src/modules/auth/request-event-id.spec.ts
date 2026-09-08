@@ -1,4 +1,4 @@
-import { pickEventId, resolveRequestEventId } from './request-event-id';
+import { pickEventId, pickEventIdFromHeaders, resolveRequestEventId } from './request-event-id';
 
 describe('request-event-id', () => {
   it('pickEventId lee eventId y event_id, trimea, ignora vacios', () => {
@@ -9,11 +9,21 @@ describe('request-event-id', () => {
     expect(pickEventId(undefined)).toBeNull();
   });
 
-  it('resolveRequestEventId prioriza params → query → body', () => {
+  it('pickEventIdFromHeaders lee x-event-id / X-Event-Id', () => {
+    expect(pickEventIdFromHeaders({ 'x-event-id': '  evt-h  ' })).toBe('evt-h');
+    expect(pickEventIdFromHeaders({ 'X-Event-Id': 'evt-H' })).toBe('evt-H');
+    expect(pickEventIdFromHeaders({ 'X-EVENT-ID': 'evt-ci' })).toBe('evt-ci');
+    expect(pickEventIdFromHeaders({ 'x-event-id': ['evt-arr', 'other'] })).toBe('evt-arr');
+    expect(pickEventIdFromHeaders({ 'x-event-id': '   ' })).toBeNull();
+    expect(pickEventIdFromHeaders(undefined)).toBeNull();
+  });
+
+  it('resolveRequestEventId prioriza params → query → header → body', () => {
     expect(
       resolveRequestEventId({
         params: { eventId: 'from-params' },
         query: { eventId: 'from-query' },
+        headers: { 'x-event-id': 'from-header' },
         body: { eventId: 'from-body' },
       }),
     ).toBe('from-params');
@@ -22,9 +32,17 @@ describe('request-event-id', () => {
       resolveRequestEventId({
         params: {},
         query: { event_id: 'from-query' },
+        headers: { 'x-event-id': 'from-header' },
         body: { eventId: 'from-body' },
       }),
     ).toBe('from-query');
+
+    expect(
+      resolveRequestEventId({
+        headers: { 'X-Event-Id': 'from-header' },
+        body: { eventId: 'from-body' },
+      }),
+    ).toBe('from-header');
 
     expect(
       resolveRequestEventId({

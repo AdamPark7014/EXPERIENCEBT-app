@@ -8,13 +8,16 @@ import { resolveRequestEventId } from './request-event-id';
  *
  * Un usuario con `eventScoped = true` solo puede tocar los eventos que tenga en
  * `EventAssignment`. Esconder el evento en la app no basta: quien conozca un
- * id podria pedirlo directo. Este guard mira el `eventId` de la ruta, la query
- * o el cuerpo, y si el usuario esta limitado y no tiene asignacion, responde
- * 403 — no 404, para no convertir la respuesta en un oraculo de que ids existen
- * (misma politica que `TenantContextService`).
+ * id podria pedirlo directo. Este guard mira el `eventId` de la ruta, la query,
+ * el header `x-event-id` o el cuerpo, y si el usuario esta limitado y no tiene
+ * asignacion, responde 403 — no 404, para no convertir la respuesta en un
+ * oraculo de que ids existen (misma politica que `TenantContextService`).
  *
  * Solo consulta la base de datos en el caso raro (usuario limitado); para todos
  * los demas no cuesta nada. Va DESPUES de `JwtAuthGuard`.
+ *
+ * `eventId` se resuelve en `resolveRequestEventId`: params → query → header
+ * (`x-event-id`) → body.
  */
 @Injectable()
 export class EventScopeGuard implements CanActivate {
@@ -25,6 +28,7 @@ export class EventScopeGuard implements CanActivate {
       user?: AuthenticatedUser;
       params?: Record<string, string>;
       query?: Record<string, unknown>;
+      headers?: Record<string, unknown>;
       body?: Record<string, unknown>;
     }>();
     const user = request.user;

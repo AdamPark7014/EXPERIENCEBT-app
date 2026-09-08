@@ -6,6 +6,7 @@ type ScopeRequest = {
   user?: Partial<AuthenticatedUser>;
   params?: Record<string, string>;
   query?: Record<string, unknown>;
+  headers?: Record<string, unknown>;
   body?: Record<string, unknown>;
 };
 
@@ -79,6 +80,22 @@ describe('EventScopeGuard', () => {
         }),
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('throws 403 when foreign eventId comes from X-Event-Id header', async () => {
+    findUnique.mockResolvedValue(null);
+    await expect(
+      guard.canActivate(
+        mockContext({
+          user: { sub: 'u1', role: 'SCANNER', eventScoped: true },
+          headers: { 'x-event-id': 'evt-foreign-header' },
+        }),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(findUnique).toHaveBeenCalledWith({
+      where: { userId_eventId: { userId: 'u1', eventId: 'evt-foreign-header' } },
+      select: { id: true },
+    });
   });
 
   it('SUPER_ADMIN bypasses even when eventScoped is true', async () => {
