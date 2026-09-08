@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import { type ReactNode, useMemo } from 'react';
-import { Badge, Button, EmptyState, Skeleton } from '@boletera/ui';
+import { Button, EmptyState, Skeleton } from '@boletera/ui';
 import { ShellIcon } from '@/components/shell/icons';
 import { useSession } from '@/lib/use-session';
 import {
@@ -12,9 +12,8 @@ import {
   eventWorkspaceHref,
   filterEventNav,
 } from './event-nav';
-import { EventSwitcher } from './EventSwitcher';
+import { EventHeader } from './EventHeader';
 import { EventWorkspaceProvider, useEventWorkspace } from './EventWorkspaceContext';
-import { formatDateTime, statusTone } from '@/app/(platform)/events/[eventId]/format';
 import styles from './event-workspace.module.scss';
 
 function WorkspaceChrome({ children }: { children: ReactNode }) {
@@ -25,7 +24,9 @@ function WorkspaceChrome({ children }: { children: ReactNode }) {
   const nav = useMemo(() => filterEventNav(EVENT_WORKSPACE_NAV, can), [can]);
   const active = activeEventSection(pathname, eventId);
   const sectionSegment =
-    EVENT_WORKSPACE_NAV.find((item) => item.id === active)?.segment ?? '';
+    active === 'hub'
+      ? 'hub'
+      : (EVENT_WORKSPACE_NAV.find((item) => item.id === active)?.segment ?? '');
 
   if (hubPending && !event) {
     return (
@@ -57,45 +58,9 @@ function WorkspaceChrome({ children }: { children: ReactNode }) {
     );
   }
 
-  const title = event?.title ?? 'Evento';
-
   return (
     <div className={styles.workspace}>
-      <div className={styles.workspaceHeader}>
-        <div className={styles.workspaceTitleBlock}>
-          <p className={styles.workspaceEyebrow}>Workspace de evento</p>
-          <h1 className={styles.workspaceTitle}>{title}</h1>
-          <div className={styles.workspaceMeta}>
-            {event?.status ? (
-              <Badge tone={statusTone(event.status)} variant="soft" size="sm" dot>
-                {event.status}
-              </Badge>
-            ) : null}
-            <p className={styles.workspaceMetaText}>
-              {event && 'startsAt' in event && event.startsAt
-                ? formatDateTime(event.startsAt)
-                : 'Sin fecha'}
-              {event && 'venue' in event && event.venue?.name
-                ? ` · ${event.venue.name}`
-                : ''}
-            </p>
-          </div>
-        </div>
-        <div className={styles.actionsRow}>
-          <div style={{ minWidth: '14rem', maxWidth: '18rem' }}>
-            <EventSwitcher
-              currentEventId={eventId}
-              sectionSegment={sectionSegment}
-              variant="surface"
-            />
-          </div>
-          <Link href="/events">
-            <Button type="button" variant="ghost" size="sm">
-              ← Eventos
-            </Button>
-          </Link>
-        </div>
-      </div>
+      <EventHeader sectionSegment={sectionSegment} />
 
       <nav className={styles.subnav} aria-label="Secciones del evento">
         {nav.map((item) => {

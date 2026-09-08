@@ -1,24 +1,34 @@
 'use client';
 
 import Link from 'next/link';
-import { Badge, Button, EmptyState, KpiCard, PageHeader } from '@boletera/ui';
+import { useMemo } from 'react';
+import { Badge, Button, EmptyState, KpiCard, PageHeader, Skeleton } from '@boletera/ui';
 import { useEventWorkspace } from '@/components/event-workspace/EventWorkspaceContext';
 import { eventWorkspaceHref } from '@/components/event-workspace/event-nav';
-import styles from '@/components/event-workspace/event-workspace.module.scss';
+import { useAccessMetrics, useAccessScans } from '@/lib/queries';
+import { buildHubMetricsRange } from './range';
 import {
   formatCount,
   formatDateTime,
   formatPercentPoints,
   statusTone,
 } from './format';
+import styles from '@/components/event-workspace/event-workspace.module.scss';
 
 export default function EventOverviewPage() {
   const { eventId, hub, event, hubPending, hubError, refetchHub } = useEventWorkspace();
+  const range = useMemo(() => buildHubMetricsRange(), []);
+  const accessMetrics = useAccessMetrics({
+    eventId,
+    from: range.from,
+    to: range.to,
+  });
+  const recentScans = useAccessScans({ eventId, limit: 5 });
 
   if (hubPending && !hub) {
     return (
       <EmptyState
-        title="Cargando overview…"
+        title="Cargando centro de control…"
         description="Consultando /events/manage/{id}/hub."
         illustration="inbox"
       />
@@ -44,23 +54,29 @@ export default function EventOverviewPage() {
   const inventory = hub?.inventory;
   const venueName =
     'venue' in event && event.venue?.name ? event.venue.name : null;
+  const scanCount = recentScans.data?.scans?.length;
 
   return (
-    <div>
+    <div className={styles.sectionStack}>
       <PageHeader
-        eyebrow="Overview"
+        eyebrow="Centro de control"
         title={event.title}
-        description="Resumen operativo desde el hub del evento. Sin datos inventados."
+        description="Overview operativo con datos reales del hub y métricas de acceso. Sin KPIs inventados."
         actions={
           <div className={styles.actionsRow}>
-            <Link href={eventWorkspaceHref(eventId, 'hub')}>
+            <Link href={eventWorkspaceHref(eventId, 'sales')}>
               <Button type="button" variant="primary" size="sm">
-                Abrir centro de mando
+                Ventas
               </Button>
             </Link>
-            <Link href={eventWorkspaceHref(eventId, 'ventas')}>
+            <Link href={eventWorkspaceHref(eventId, 'access')}>
               <Button type="button" variant="outline" size="sm">
-                Ver ventas
+                Accesos
+              </Button>
+            </Link>
+            <Link href={eventWorkspaceHref(eventId, 'hub')}>
+              <Button type="button" variant="ghost" size="sm">
+                Centro de mando
               </Button>
             </Link>
           </div>
@@ -99,7 +115,7 @@ export default function EventOverviewPage() {
       </dl>
 
       {inventory ? (
-        <div className={styles.kpiGrid} style={{ marginTop: '1.25rem' }} aria-label="Inventario">
+        <div className={styles.kpiGrid} aria-label="Inventario (hub)">
           <KpiCard
             label="Ocupación"
             value={formatPercentPoints(inventory.occupancyPercent)}
@@ -115,7 +131,7 @@ export default function EventOverviewPage() {
           <KpiCard
             label="Órdenes"
             value={formatCount(event._count?.orders ?? 0)}
-            hint="Registradas en hub"
+            hint="Conteo del hub"
             tone="neutral"
           />
           <KpiCard
@@ -133,6 +149,82 @@ export default function EventOverviewPage() {
           illustration="seats"
         />
       )}
+
+      {accessMetrics.isPending ? <Skeleton shape="rect" height={96} /> : null}
+
+      {accessMetrics.data ? (
+        <div className={styles.kpiGrid} aria-label="Accesos (métricas)">
+          <KpiCard
+            label="Entradas (30d)"
+            value={formatCount(accessMetrics.data.entries)}
+            hint="GET /metrics/access"
+            tone="success"
+          />
+          <KpiCard
+            label="Dentro ahora"
+            value={formatCount(accessMetrics.data.currentlyInside)}
+            hint="Boletos USED"
+            tone="neutral"
+          />
+          <KpiCard
+            label="Check-ins"
+            value={formatCount(accessMetrics.data.ticketsCheckedIn)}
+            hint={`${formatCount(accessMetrics.data.ticketsSold)} vendidos`}
+            tone="neutral"
+          />
+        </div>
+      ) : null}
+
+      {accessMetrics.error ? (
+        <EmptyState
+          size="sm"
+          title="Métricas de acceso no disponibles"
+          description={
+            accessMetrics.error instanceof Error
+              ? accessMetrics.error.message
+              : 'Falló /metrics/access.'
+          }
+          illustration="error"
+          tone="danger"
+          action={
+            <Link href={eventWorkspaceHref(eventId, 'access')}>
+              <Button type="button" variant="secondary" size="sm">
+                Ver escaneos
+              </Button>
+            </Link>
+          }
+        />
+      ) : null}
+
+      {!recentScans.isPending && scanCount != null && scanCount > 0 ? (
+        <p className={styles.muted}>
+          Últimos escaneos cargados: {formatCount(scanCount)} (muestra de{' '}
+          <Link href={eventWorkspaceHref(eventId, 'access')}>Accesos</Link>).
+        </p>
+      ) : null}
+
+      <nav className={styles.quickLinks} aria-label="Atajos del evento">
+        <Link href={eventWorkspaceHref(eventId, 'box-office')}>
+          <Button type="button" variant="outline" size="sm">
+            Taquillas
+          </Button>
+        </Link>
+        <Link href={eventWorkspaceHref(eventId, 'channels')}>
+          <Button type="button" variant="outline" size="sm">
+            Canales
+          </Button>
+        </Link>
+        <Link href={eventWorkspaceHref(eventId, 'analytics')}>
+          <Button type="button" variant="outline" size="sm">
+            Analítica
+          </Button>
+        </Link>
+        <Link href={eventWorkspaceHref(eventId, 'settings')}>
+          <Button type="button" variant="outline" size="sm">
+            Configuración
+          </Button>
+        </Link>
+      </nav>
     </div>
   );
 }

@@ -19,6 +19,20 @@
   --shell-sidebar-muted: #a1a1aa; /* 7.7:1 sobre #0a0a0a */
   --shell-sidebar-hover: rgba(255, 255, 255, 0.06);
   --shell-sidebar-border: rgba(255, 255, 255, 0.08);
+
+  /* Densidad GLOBAL/EVENT — espejo de @boletera/ui theme.scss (--bl-density-*).
+     Shell/pages pueden leer --admin-page-* sin importar Sass del paquete.
+     Activar: html[data-admin-mode="global|event"] (o data-density). */
+  --admin-page-x: var(--bl-density-page-x, 24px);
+  --admin-page-y: var(--bl-density-page-y, 24px);
+  --admin-section-gap: var(--bl-density-section-gap, 24px);
+  --admin-stack-gap: var(--bl-density-stack-gap, 16px);
+  --admin-row-y: var(--bl-density-row-y, 10px);
+  --admin-card-pad: var(--bl-density-card-pad, 16px);
+  --admin-control-h: var(--bl-density-control-h, 36px);
+  --admin-focus-ring: var(--bl-focus-ring, #a1a1aa);
+  --admin-focus-ring-width: var(--bl-focus-ring-width, 2px);
+  --admin-focus-ring-offset: var(--bl-focus-ring-offset, 2px);
 }
 
 * {
@@ -53,8 +67,9 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--bl-focus-ring, var(--bl-accent, #52525b));
-  outline-offset: 2px;
+  outline: var(--admin-focus-ring-width, 2px) solid
+    var(--admin-focus-ring, var(--bl-focus-ring, var(--bl-accent, #52525b)));
+  outline-offset: var(--admin-focus-ring-offset, 2px);
 }
 
 @media (prefers-reduced-motion: reduce) {

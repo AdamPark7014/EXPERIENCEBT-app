@@ -1,13 +1,16 @@
 import type { IconName } from '@/components/shell/icons';
 
+/** Canon IA segments (EN). UI labels remain Spanish. */
 export type EventWorkspaceSectionId =
   | 'overview'
-  | 'ventas'
-  | 'taquillas'
-  | 'accesos'
-  | 'usuarios'
-  | 'pagina-publica'
-  | 'configuracion'
+  | 'sales'
+  | 'box-office'
+  | 'access'
+  | 'channels'
+  | 'users'
+  | 'analytics'
+  | 'public-page'
+  | 'settings'
   | 'hub';
 
 export type EventNavItem = {
@@ -26,73 +29,91 @@ export type EventNavItem = {
   anyOf?: readonly string[];
 };
 
-/** Event-level nav for the dual-chrome workspace (Phase 3). */
+/** Event-level nav for EVENT MODE (IA §3.2 / §5). */
 export const EVENT_WORKSPACE_NAV: readonly EventNavItem[] = [
   {
     id: 'overview',
     segment: '',
     label: 'Overview',
     icon: 'home',
-    blurb: 'Estado, fechas e inventario del evento.',
+    blurb: 'Centro de control: estado, inventario y accesos.',
     permission: 'event:read',
   },
   {
-    id: 'ventas',
-    segment: 'ventas',
+    id: 'sales',
+    segment: 'sales',
     label: 'Ventas',
     icon: 'orders',
     blurb: 'Órdenes de este evento.',
     permission: 'order:read',
   },
   {
-    id: 'taquillas',
-    segment: 'taquillas',
+    id: 'box-office',
+    segment: 'box-office',
     label: 'Taquillas',
     icon: 'channels',
-    blurb: 'Salud y asignación de canales.',
+    blurb: 'Salud de taquilla y canales de venta presencial.',
     permission: 'event:read',
   },
   {
-    id: 'accesos',
-    segment: 'accesos',
+    id: 'access',
+    segment: 'access',
     label: 'Accesos',
     icon: 'scanner',
     blurb: 'Escaneos y aforo de puerta.',
     anyOf: ['ticket:scan', 'access:manage', 'analytics:read'],
   },
   {
-    id: 'usuarios',
-    segment: 'usuarios',
+    id: 'channels',
+    segment: 'channels',
+    label: 'Canales',
+    icon: 'channels',
+    blurb: 'Desglose y salud multi-canal.',
+    permission: 'event:read',
+  },
+  {
+    id: 'users',
+    segment: 'users',
     label: 'Usuarios',
     icon: 'team',
     blurb: 'Equipo con alcance a este evento.',
     permission: 'role:write',
   },
   {
-    id: 'pagina-publica',
-    segment: 'pagina-publica',
+    id: 'analytics',
+    segment: 'analytics',
+    label: 'Analítica',
+    icon: 'analytics',
+    blurb: 'Ritmo de ventas, inventario y aforo.',
+    anyOf: ['analytics:read', 'event:read'],
+  },
+  {
+    id: 'public-page',
+    segment: 'public-page',
     label: 'Página pública',
     icon: 'external',
     blurb: 'Storefront del tenant embebido.',
     permission: 'event:read',
   },
   {
-    id: 'configuracion',
-    segment: 'configuracion',
+    id: 'settings',
+    segment: 'settings',
     label: 'Configuración',
     icon: 'payments',
-    blurb: 'Publicar, precios y centro de mando.',
+    blurb: 'Publicar inventario y atajos de operación.',
     anyOf: ['event:read', 'event:write'],
   },
-  {
-    id: 'hub',
-    segment: 'hub',
-    label: 'Centro de mando',
-    icon: 'analytics',
-    blurb: 'Inventario, precios, agenda y marketing.',
-    permission: 'event:read',
-  },
 ];
+
+/** Legacy ES segments → EN (Agent 6 / local stubs). */
+export const EVENT_SEGMENT_ALIASES: Readonly<Record<string, string>> = {
+  ventas: 'sales',
+  taquillas: 'box-office',
+  accesos: 'access',
+  usuarios: 'users',
+  'pagina-publica': 'public-page',
+  configuracion: 'settings',
+};
 
 const RESERVED_EVENT_SEGMENTS = new Set([
   'nuevo',
@@ -141,17 +162,30 @@ export function activeEventSection(
 ): EventWorkspaceSectionId {
   const parsed = parseEventWorkspacePath(pathname);
   if (!parsed || parsed.eventId !== eventId) return 'overview';
-  const segment = parsed.section.split('/')[0] ?? '';
+  const raw = parsed.section.split('/')[0] ?? '';
+  const segment = EVENT_SEGMENT_ALIASES[raw] ?? raw;
+  if (segment === 'hub') return 'hub';
   const match = EVENT_WORKSPACE_NAV.find((item) => item.segment === segment);
   return match?.id ?? 'overview';
 }
 
+/** Breadcrumb / UI labels for path segments (EN + legacy ES). */
 export const EVENT_SECTION_LABELS: Record<string, string> = {
+  sales: 'Ventas',
+  'box-office': 'Taquillas',
+  access: 'Accesos',
+  channels: 'Canales',
+  users: 'Usuarios',
+  analytics: 'Analítica',
+  'public-page': 'Página pública',
+  settings: 'Configuración',
+  hub: 'Centro de mando',
+  overview: 'Overview',
+  // legacy ES
   ventas: 'Ventas',
   taquillas: 'Taquillas',
   accesos: 'Accesos',
   usuarios: 'Usuarios',
   'pagina-publica': 'Página pública',
   configuracion: 'Configuración',
-  hub: 'Centro de mando',
 };

@@ -1,10 +1,18 @@
 // =============================================================================
-// @boletera/ui — Design tokens (capa SCSS)
+// @boletera/ui — Design tokens (capa SCSS) · Experience identity
 //
-// Este archivo NO emite CSS: solo declara variables y mapas, por lo que puede
-// ser consumido con `@use` desde cualquier CSS Module sin duplicar reglas.
-// Las custom properties globales viven en `theme.scss` (se importa una sola vez
-// en el layout raiz de cada app).
+// Identity: negro / blanco / plata (zinc + #c0c0c0). No purple, no cream Pumpkin
+// as platform default. Pumpkin stays opt-in via data-brand=pumpkin in brands.scss.
+//
+// Layers:
+//   · Primitives below (gray/accent/status) → build semantic --bl-* in theme.scss
+//   · Brands (experiencebt|terror|demo|platform) remap accent/surfaces to silver
+//   · Density GLOBAL vs EVENT (CSS vars --bl-density-*) — see theme.scss + density
+//     section at bottom. Set data-admin-mode="global|event" (or data-density) on
+//     <html>/shell; components read the vars, not hardcoded padding.
+//
+// This file emits NO CSS: @use-safe maps/vars/mixins only. Custom properties live
+// in theme.scss (one import per app root layout).
 // =============================================================================
 
 @use 'sass:list';
@@ -88,15 +96,15 @@ $info-600: #2563eb;
 $info-700: #1d4ed8;
 $info-900: #1e3a8a;
 
-// Serie categorica para visualizacion de datos (8 tonos discriminables)
-$viz-1: #6366f1;
-$viz-2: #14b8a6;
-$viz-3: #f59e0b;
-$viz-4: #ec4899;
-$viz-5: #22c55e;
-$viz-6: #8b5cf6;
-$viz-7: #06b6d4;
-$viz-8: #f43f5e;
+// Serie categorica — acero / teal / ámbar (sin indigo/violeta de plantilla)
+$viz-1: #5b6b7c;
+$viz-2: #0d9488;
+$viz-3: #d97706;
+$viz-4: #be123c;
+$viz-5: #15803d;
+$viz-6: #475569;
+$viz-7: #0891b2;
+$viz-8: #b45309;
 $viz-series: ($viz-1, $viz-2, $viz-3, $viz-4, $viz-5, $viz-6, $viz-7, $viz-8);
 
 // -----------------------------------------------------------------------------
@@ -155,11 +163,17 @@ $c-info-subtle: var(--bl-info-subtle, #{$info-50});
 $c-info-border: var(--bl-info-border, #{$info-300});
 $c-info-text: var(--bl-info-text, #{$info-700});
 
-$c-focus-ring: var(--bl-focus-ring, #{$info-500});
+$c-focus-ring: var(--bl-focus-ring, #{$accent-400});
 $c-overlay: var(--bl-overlay, rgba(11, 13, 17, 0.45));
 $c-skeleton: var(--bl-skeleton, #{$gray-150});
 $c-skeleton-shine: var(--bl-skeleton-shine, rgba(255, 255, 255, 0.72));
 $c-grid-line: var(--bl-grid-line, #{$gray-150});
+
+// Bordes / anillos (anchos fijos; el color sigue --bl-*)
+$border-width: var(--bl-border-width, 1px);
+$border-width-strong: var(--bl-border-width-strong, 1.5px);
+$focus-ring-width: var(--bl-focus-ring-width, 2px);
+$focus-ring-offset: var(--bl-focus-ring-offset, 2px);
 
 // -----------------------------------------------------------------------------
 // Tipografia
@@ -383,14 +397,11 @@ $danger: $danger-700;
 }
 
 /// Anillo de foco unificado; solo visible con navegacion por teclado.
-@mixin focus-ring($offset: 2px, $color: null) {
+/// Usa --bl-focus-ring / --bl-focus-ring-width / --bl-focus-ring-offset.
+@mixin focus-ring($offset: null, $color: null) {
   &:focus-visible {
-    @if $color == null {
-      outline: 2px solid $c-focus-ring;
-    } @else {
-      outline: 2px solid $color;
-    }
-    outline-offset: $offset;
+    outline: $focus-ring-width solid if($color == null, $c-focus-ring, $color);
+    outline-offset: if($offset == null, $focus-ring-offset, $offset);
   }
 }
 
@@ -458,3 +469,22 @@ $danger: $danger-700;
     background-color: $c-text-tertiary;
   }
 }
+
+// -----------------------------------------------------------------------------
+// Densidad GLOBAL vs EVENT (espejo SCSS de --bl-density-* en theme.scss)
+//
+// GLOBAL — listados / overview multi-entidad: más compacto.
+// EVENT  — workspace operativo: más aire entre bloques y controles.
+// -----------------------------------------------------------------------------
+
+$density-page-x: var(--bl-density-page-x, #{$space-6});
+$density-page-y: var(--bl-density-page-y, #{$space-6});
+$density-section-gap: var(--bl-density-section-gap, #{$space-6});
+$density-stack-gap: var(--bl-density-stack-gap, #{$space-4});
+$density-header-gap: var(--bl-density-header-gap, #{$space-4});
+$density-header-pad-bottom: var(--bl-density-header-pad-bottom, #{$space-5});
+$density-row-y: var(--bl-density-row-y, #{$space-2-5});
+$density-card-pad: var(--bl-density-card-pad, #{$space-4});
+$density-control-h: var(--bl-density-control-h, 36px);
+$density-control-h-sm: var(--bl-density-control-h-sm, 32px);
+$density-control-h-lg: var(--bl-density-control-h-lg, 40px);

@@ -13,9 +13,11 @@
 
 export {
   SPACE_UNIT,
+  border,
   breakpoints,
   color,
   colorVar,
+  density,
   duration,
   easing,
   fontFamily,
@@ -31,6 +33,7 @@ export {
 } from './styles/tokens';
 export type {
   Breakpoint,
+  DensityMode,
   DurationToken,
   EasingToken,
   PaletteToken,

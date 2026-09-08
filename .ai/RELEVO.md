@@ -3,47 +3,43 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-08
 - **Rama:** main
-- **HEAD:** (ver commit de cierre) — feat(admin): shell GLOBAL vs EVENT MODE
+- **HEAD:** (ver commit de cierre) — feat(admin): EN event workspace + design density tokens
 
 ## 3 líneas
-Agent 3 (App Shell): sidebar GLOBAL↔EVENT, chip de modo, switcher +
-«← Todos los eventos», nav por dominios (Operación/Gestión/Configuración)
-con URLs EN canónicas, migas + stubs cmd-k. Hosts platform/manager/acceso intactos.
+Cierre multiagente web IA: Agent 2 (tokens densos + PageHeader) y Agent 4
+(rutas EN canónicas + redirects ES + EventHeader). Shell GLOBAL/EVENT y
+landings ya en commits previos (`5272b07`, `31c2d63`, workspace v1 `33141f7`).
 
 ## Qué dejó el turno anterior y sigue en pie
 
-- HEAD previo: `33141f7` — event workspace shell + dual nav (ES paths).
+- HEAD previo: `5272b07` — shell GLOBAL vs EVENT MODE nav.
+- Landings: `31c2d63` — role landings via SurfaceResolver.
+- Workspace v1 ES: `33141f7` — event workspace shell + dual nav.
 - JwtStrategy event-scoped permissions; login/`/me` org-level.
 - Migración prod RBAC **no aplicada**.
 - Corporativo Hetzner estable; bloqueos venta MP/Brevo.
 
-## Hecho en este turno (Agent 3 — App Shell ONLY)
+## Hecho en este turno (Agent 2 + Agent 4 — commit conjunto)
 
-### Shell GLOBAL vs EVENT MODE
-- `event-mode-nav.ts`: grupos Operación / Gestión / Configuración; segmentos EN
-  (`sales`, `box-office`, `access`, `channels`, `users`, `analytics`,
-  `public-page`, `settings`) + aliases ES para active-state.
-- `ShellSidebar`: swap de nav por modo; chip Global/Evento; contexto con
-  `EventSwitcher` (consume event-workspace) + «← Todos los eventos».
-  Host `acceso.*` **no** entra a EVENT MODE (jail preservada).
-- `shell.module.scss`: estilos `sidebarEventMode`, `modeChip`, `eventContext`,
-  `backToEvents` (sin tocar tokens Agent 2).
-- `useShellBreadcrumbs` + `routes.ts`: Experience / Eventos / {título} / módulo
-  (labels EN/ES bajo evento).
-- `ShellCommandPalette`: stubs grupo «Evento» con hrefs EN; Agent 8 debe pulir.
-- `PlatformShell`: `data-shell-mode=global|event`.
-- **No se tocó** `events/[eventId]/**`, `event-workspace/**` (Agent 4),
-  middleware (Agent 6), ni `packages/ui` tokens (Agent 2).
+### Agent 2 — design density tokens
+- `packages/ui` tokens / theme / brands / `_variables.scss` + export en `index.ts`.
+- `PageHeader.module.scss` densidad.
+- `apps/admin/app/globals.scss` aliases de tokens admin.
+
+### Agent 4 — EN event workspace
+- Rutas canónicas EN bajo `events/[eventId]/{sales,box-office,access,channels,users,analytics,public-page,settings}`.
+- Páginas ES → redirect/thin wrappers hacia EN.
+- `event-nav.ts` alineado con segmentos EN; `EventHeader`; layout/workspace SCSS/index.
+
+### Ya committed (no rehacer)
+- Shell GLOBAL↔EVENT: `5272b07`
+- Landings por rol: `31c2d63`
+- Workspace shell v1 (paths ES): `33141f7`
 
 ## A medias / siguiente
 
-- **Disco paralelo dirty (NO es de este turno):** Agent 2 (`packages/ui`,
-  `globals.scss`) y Agent 4 (EN folders bajo `events/[eventId]/{sales,…}`,
-  cambios a `event-workspace/**` y páginas ES). **No mezclar en este commit.**
-- Agent 4: terminar rutas EN + redirects ES; alinear `event-nav.ts` con shell EN.
-- Agent 6: 301 ES→EN; no romper `acceso.*`.
-- Agent 8: cmd-k ranking, keywords profundas, título de evento en crumbs sin
-  depender solo de lista `/admin/events`.
+- Agent 6: 301 ES→EN en middleware; no romper `acceso.*`.
+- Agent 8: cmd-k ranking, keywords profundas, título de evento en crumbs.
 - Filtrado órdenes por `eventId` en API; UI team evento; migración RBAC prod
   pendiente de Adam.
 
@@ -53,8 +49,6 @@ con URLs EN canónicas, migas + stubs cmd-k. Hosts platform/manager/acceso intac
 - FICTI (`demo.` / `panel.` en DigitalOcean).
 - Corporativo (salvo que Adam lo pida).
 - `apps/api` auth.
-- WIP paralelo Agent 2 / Agent 4 en disco — no `git add -A` ni `salvar` que
-  los meta en un commit ajeno.
 - No `git reset --hard` / stash drop.
 - No migraciones prod.
 

@@ -4,6 +4,10 @@
 // Import once via `theme.scss`, or alone from apps that skip the full theme:
 //   import '@boletera/ui/src/styles/brands.scss';
 //
+// Experience identity (default platform): negro / blanco / plata — not purple,
+// not cream. Density GLOBAL|EVENT lives in theme.scss (--bl-density-*); brands
+// only remap color accents/surfaces.
+//
 // | data-brand      | Uso                         | Acento         | Fondos         |
 // |-----------------|-----------------------------|----------------|----------------|
 // | experiencebt    | Plataforma / corporativo    | plata #c0c0c0  | negro / blanco |

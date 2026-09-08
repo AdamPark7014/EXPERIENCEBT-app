@@ -3,13 +3,13 @@
 .header {
   display: flex;
   flex-direction: column;
-  gap: $space-4;
-  padding-bottom: $space-5;
+  gap: $density-header-gap;
+  padding-bottom: $density-header-pad-bottom;
   font-family: $font-sans;
 }
 
 .bordered {
-  border-bottom: 1px solid $c-border;
+  border-bottom: $border-width solid $c-border;
 }
 
 .breadcrumbs {
@@ -45,7 +45,7 @@
     text-underline-offset: 2px;
   }
 
-  @include focus-ring(2px);
+  @include focus-ring;
 }
 
 .separator {
@@ -56,7 +56,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: $space-5;
+  gap: $density-stack-gap;
   flex-wrap: wrap;
 }
 
@@ -75,7 +75,10 @@
 
 .title {
   margin: 0;
-  @include type('3xl', $weight-semibold);
+  font-size: var(--bl-density-title-size, var(--bl-text-3xl, 26px));
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+  font-weight: $weight-semibold;
   color: $c-text-primary;
   text-wrap: balance;
 }
@@ -98,5 +101,5 @@
 .extra {
   display: flex;
   flex-direction: column;
-  gap: $space-4;
+  gap: $density-stack-gap;
 }

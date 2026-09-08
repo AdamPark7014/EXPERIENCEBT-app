@@ -4,9 +4,11 @@
 // Importar UNA sola vez por app, en el layout raiz:
 //   import '@boletera/ui/src/styles/theme.scss';
 //
-// El tema se controla con el atributo `data-theme` en <html>:
-//   <html data-theme="light">  |  <html data-theme="dark">
-// Sin atributo se respeta la preferencia del sistema.
+// Tema: `data-theme="light|dark"` en <html> (sin atributo → prefers-color-scheme).
+// Marca: `data-brand` → brands.scss (experiencebt = negro/blanco/plata).
+// Densidad admin: `data-admin-mode="global|event"` o `data-density="global|event"`.
+//   GLOBAL → compacto (listados / overview)
+//   EVENT  → más aire (workspace operativo)
 // =============================================================================
 
 @use './variables' as *;
@@ -67,6 +69,12 @@
   --bl-radius-2xl: 20px;
   --bl-radius-full: 9999px;
 
+  // Bordes / foco (anchos; color en paletas)
+  --bl-border-width: 1px;
+  --bl-border-width-strong: 1.5px;
+  --bl-focus-ring-width: 2px;
+  --bl-focus-ring-offset: 2px;
+
   // Capas
   --bl-z-base: 0;
   --bl-z-raised: 10;
@@ -101,6 +109,61 @@
   --bl-viz-6: #{$viz-6};
   --bl-viz-7: #{$viz-7};
   --bl-viz-8: #{$viz-8};
+
+  // -------------------------------------------------------------------------
+  // Densidad admin — default = GLOBAL (compacto)
+  // Override: data-admin-mode / data-density = event|global
+  // -------------------------------------------------------------------------
+  --bl-density-page-x: #{$space-6};
+  --bl-density-page-y: #{$space-6};
+  --bl-density-section-gap: #{$space-6};
+  --bl-density-stack-gap: #{$space-4};
+  --bl-density-header-gap: #{$space-4};
+  --bl-density-header-pad-bottom: #{$space-5};
+  --bl-density-row-y: #{$space-2-5};
+  --bl-density-card-pad: #{$space-4};
+  --bl-density-control-h: 36px;
+  --bl-density-control-h-sm: 32px;
+  --bl-density-control-h-lg: 40px;
+  --bl-density-title-size: var(--bl-text-3xl);
+}
+
+// EVENT workspace — más aire operacional
+html[data-admin-mode='event'],
+html[data-density='event'],
+[data-admin-mode='event'],
+[data-density='event'] {
+  --bl-density-page-x: #{$space-8};
+  --bl-density-page-y: #{$space-7};
+  --bl-density-section-gap: #{$space-8};
+  --bl-density-stack-gap: #{$space-5};
+  --bl-density-header-gap: #{$space-5};
+  --bl-density-header-pad-bottom: #{$space-6};
+  --bl-density-row-y: #{$space-3};
+  --bl-density-card-pad: #{$space-5};
+  --bl-density-control-h: 40px;
+  --bl-density-control-h-sm: 34px;
+  --bl-density-control-h-lg: 44px;
+  --bl-density-title-size: var(--bl-text-4xl);
+}
+
+// GLOBAL explícito (mismo que :root; útil al setear en shell)
+html[data-admin-mode='global'],
+html[data-density='global'],
+[data-admin-mode='global'],
+[data-density='global'] {
+  --bl-density-page-x: #{$space-6};
+  --bl-density-page-y: #{$space-6};
+  --bl-density-section-gap: #{$space-6};
+  --bl-density-stack-gap: #{$space-4};
+  --bl-density-header-gap: #{$space-4};
+  --bl-density-header-pad-bottom: #{$space-5};
+  --bl-density-row-y: #{$space-2-5};
+  --bl-density-card-pad: #{$space-4};
+  --bl-density-control-h: 36px;
+  --bl-density-control-h-sm: 32px;
+  --bl-density-control-h-lg: 40px;
+  --bl-density-title-size: var(--bl-text-3xl);
 }
 
 // -----------------------------------------------------------------------------
@@ -133,7 +196,7 @@
   --bl-accent-subtle: #{$accent-50};
   --bl-accent-border: #{$accent-200};
   --bl-accent-text: #{$accent-700};
-  --bl-on-accent: #1a0d05;
+  --bl-on-accent: #{$gray-0};
 
   --bl-success: #{$success-600};
   --bl-success-subtle: #{$success-50};
@@ -200,7 +263,7 @@
   --bl-accent-subtle: rgba(201, 204, 209, 0.14);
   --bl-accent-border: rgba(201, 204, 209, 0.34);
   --bl-accent-text: #{$accent-300};
-  --bl-on-accent: #1a0d05;
+  --bl-on-accent: #{$gray-950};
 
   --bl-success: #{$success-500};
   --bl-success-subtle: rgba(16, 185, 129, 0.14);
@@ -223,7 +286,7 @@
   --bl-info-border: rgba(59, 130, 246, 0.34);
   --bl-info-text: #{$info-300};
 
-  --bl-focus-ring: #{$info-300};
+  --bl-focus-ring: #{$accent-300};
   --bl-overlay: rgba(0, 0, 0, 0.66);
   --bl-skeleton: rgba(255, 255, 255, 0.06);
   --bl-skeleton-shine: rgba(255, 255, 255, 0.11);

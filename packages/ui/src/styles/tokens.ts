@@ -1,46 +1,44 @@
 /**
- * Espejo tipado de los design tokens declarados en `_variables.scss` / `theme.scss`.
+ * Espejo tipado de los design tokens en `_variables.scss` / `theme.scss`.
  *
- * Se usa desde JS cuando el valor no puede resolverse en CSS: atributos SVG de
- * los charts, calculos de layout virtualizado y medidas de animacion.
+ * Experience identity: negro / blanco / plata (no purple template).
+ * Densidad admin: ver `density` + `data-admin-mode` / `data-density` en theme.scss.
  *
- * Los colores dependientes del tema se exponen como referencias `var(--bl-*)`
- * (via {@link colorVar}) para que sigan respondiendo a `data-theme`. Los valores
- * crudos de la paleta viven en {@link palette} y solo deben usarse cuando se
- * necesita un literal (por ejemplo, interpolacion de color en una escala).
+ * Uso JS: SVG charts, layout virtualizado, animaciones. Colores de tema →
+ * `colorVar()` / `color` (`var(--bl-*)`). Literales solo en {@link palette}.
  */
 
 // -----------------------------------------------------------------------------
-// Paleta primitiva
+// Paleta primitiva (alineada a _variables.scss)
 // -----------------------------------------------------------------------------
 
 export const palette = {
   gray0: '#ffffff',
-  gray25: '#fcfcfd',
-  gray50: '#f8f9fb',
-  gray100: '#f1f2f6',
-  gray150: '#e9ebf1',
-  gray200: '#e0e3ea',
-  gray300: '#cbd0db',
-  gray400: '#9ba3b4',
-  gray500: '#6f7887',
-  gray600: '#545c6b',
-  gray700: '#3d4451',
-  gray800: '#272c36',
-  gray850: '#1b1f27',
-  gray900: '#14171d',
-  gray950: '#0b0d11',
+  gray25: '#fafafa',
+  gray50: '#f4f4f5',
+  gray100: '#ececee',
+  gray150: '#e4e4e7',
+  gray200: '#d4d4d8',
+  gray300: '#b4b4bb',
+  gray400: '#8e8e97',
+  gray500: '#71717a',
+  gray600: '#52525b',
+  gray700: '#3f3f46',
+  gray800: '#27272a',
+  gray850: '#1c1c1f',
+  gray900: '#131316',
+  gray950: '#0a0a0c',
 
-  accent50: '#fff1f3',
-  accent100: '#ffe0e6',
-  accent200: '#ffc6d2',
-  accent300: '#ff9db1',
-  accent400: '#fb6486',
-  accent500: '#f03562',
-  accent600: '#e11d48',
-  accent700: '#be123c',
-  accent800: '#9f1239',
-  accent900: '#881337',
+  accent50: '#f7f7f8',
+  accent100: '#ededf0',
+  accent200: '#dcdde1',
+  accent300: '#c9ccd1',
+  accent400: '#a5a9b1',
+  accent500: '#83888f',
+  accent600: '#676c74',
+  accent700: '#4e525a',
+  accent800: '#383b41',
+  accent900: '#26282d',
 
   success500: '#10b981',
   success600: '#059669',
@@ -120,16 +118,16 @@ export const color = Object.fromEntries(
   SEMANTIC_COLORS.map((name) => [name, `var(--bl-${name})`]),
 ) as Record<SemanticColor, string>;
 
-/** Serie categorica para visualizacion de datos, en orden de asignacion. */
+/** Serie categorica — acero / teal / ámbar (sin indigo/violeta). */
 export const vizSeries = [
-  '#6366f1',
-  '#14b8a6',
-  '#f59e0b',
-  '#ec4899',
-  '#22c55e',
-  '#8b5cf6',
-  '#06b6d4',
-  '#f43f5e',
+  '#5b6b7c',
+  '#0d9488',
+  '#d97706',
+  '#be123c',
+  '#15803d',
+  '#475569',
+  '#0891b2',
+  '#b45309',
 ] as const;
 
 /** Devuelve el color categorico `index`, ciclando la serie si se desborda. */
@@ -173,7 +171,7 @@ export const fontWeight = {
 } as const;
 
 // -----------------------------------------------------------------------------
-// Espaciado, radios, capas
+// Espaciado, radios, capas, bordes, foco
 // -----------------------------------------------------------------------------
 
 /** Unidad base del sistema de espaciado, en pixeles. */
@@ -196,6 +194,48 @@ export const radius = {
 } as const;
 
 export type RadiusToken = keyof typeof radius;
+
+export const border = {
+  width: 1,
+  widthStrong: 1.5,
+  focusRingWidth: 2,
+  focusRingOffset: 2,
+} as const;
+
+/**
+ * Densidad GLOBAL vs EVENT (valores default GLOBAL en px).
+ * En runtime preferir `var(--bl-density-*)` tras setear data-admin-mode.
+ */
+export const density = {
+  global: {
+    pageX: 24,
+    pageY: 24,
+    sectionGap: 24,
+    stackGap: 16,
+    headerGap: 16,
+    headerPadBottom: 20,
+    rowY: 10,
+    cardPad: 16,
+    controlH: 36,
+    controlHSm: 32,
+    controlHLg: 40,
+  },
+  event: {
+    pageX: 32,
+    pageY: 28,
+    sectionGap: 32,
+    stackGap: 20,
+    headerGap: 20,
+    headerPadBottom: 24,
+    rowY: 12,
+    cardPad: 20,
+    controlH: 40,
+    controlHSm: 34,
+    controlHLg: 44,
+  },
+} as const;
+
+export type DensityMode = keyof typeof density;
 
 export const zIndex = {
   base: 0,
@@ -263,6 +303,8 @@ export const tokens = {
   typeScale,
   fontWeight,
   radius,
+  border,
+  density,
   zIndex,
   breakpoints,
   duration,
