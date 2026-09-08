@@ -52,11 +52,12 @@
   background: var(--ebt-accent-soft);
 }
 
+/* El resumen recibe el foco por script cuando el envio trae errores. Con
+   `:focus-visible` a secas el anillo no se pinta si el envio vino de un clic
+   (el navegador no lo considera interaccion de teclado), asi que el foco
+   saltaba aqui sin ninguna senal visible. Se estiliza `:focus`: este bloque
+   solo es enfocable por script, nunca se enfoca por accidente. */
 .summary:focus {
-  outline: none;
-}
-
-.summary:focus-visible {
   outline: 2px solid var(--ebt-accent);
   outline-offset: 3px;
 }
@@ -417,11 +418,8 @@
   color: var(--ebt-fg);
 }
 
+/* Mismo caso que .summary: el acuse mueve el foco a este titulo por script. */
 .successTitle:focus {
-  outline: none;
-}
-
-.successTitle:focus-visible {
   outline: 2px solid var(--ebt-accent);
   outline-offset: 4px;
 }

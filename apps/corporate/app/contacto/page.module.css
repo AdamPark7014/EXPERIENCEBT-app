@@ -188,8 +188,10 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   line-height: 1.5;
-  color: var(--ebt-silver);
-  opacity: 0.55;
+  /* Antes: --ebt-silver al 55% de opacidad. Sobre el fondo daba 4.3:1 en
+     texto de 11.5px, por debajo del 4.5:1 de AA. El tono apagado se consigue
+     ahora con un token, sin bajar la opacidad. */
+  color: var(--ebt-muted);
 }
 
 .stepBody {

@@ -117,7 +117,7 @@ export default function ContactoPage() {
 
           <section className={styles.card}>
             <h2 className={styles.cardTitle}>Qué pasa después</h2>
-            <ol className={styles.steps}>
+            <ol className={styles.steps} role="list">
               {PASOS.map((paso, indice) => (
                 <li key={paso.titulo} className={styles.step}>
                   <span className={styles.stepIndex} aria-hidden>
@@ -155,7 +155,7 @@ export default function ContactoPage() {
             Estas son las piezas que ya operan hoy en la plataforma. Menciona en
             tu mensaje las que te interesen y respondemos sobre eso, sin rodeos.
           </p>
-          <ul className={styles.temas}>
+          <ul className={styles.temas} role="list">
             {TEMAS.map((tema) => (
               <li key={tema} className={styles.tema}>
                 {tema}

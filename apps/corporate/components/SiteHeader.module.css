@@ -24,17 +24,21 @@
 /* El desenfoque y el fondo translúcido solo aparecen cuando la página ya se
    desplazó: arriba del todo el encabezado se funde con el fondo del documento
    y no dibuja una banda sobre la primera pantalla. */
+/* Ojo con el prefijo: escribir a mano `-webkit-backdrop-filter` junto al
+   estándar hace que el compilador de CSS de Next deduplique y deje SOLO el
+   prefijado, y Chrome ya no reconoce ese alias — el desenfoque desaparecía sin
+   error visible. Se declara únicamente la propiedad estándar y que la cadena
+   de compilación añada lo que haga falta. */
 .header[data-scrolled] {
   background-color: color-mix(in srgb, var(--ebt-bg) 76%, transparent);
   backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
   border-bottom-color: var(--ebt-hairline);
   box-shadow: 0 20px 44px -30px color-mix(in srgb, var(--ebt-bg-deep) 92%, transparent);
 }
 
 /* Sin soporte de desenfoque el fondo tiene que ser casi opaco o el texto de
    la página se leería a través de la barra. */
-@supports not ((backdrop-filter: blur(4px)) or (-webkit-backdrop-filter: blur(4px))) {
+@supports not (backdrop-filter: blur(4px)) {
   .header[data-scrolled] {
     background-color: color-mix(in srgb, var(--ebt-bg) 96%, transparent);
   }
@@ -347,19 +351,19 @@
     calc(1.4rem + env(safe-area-inset-bottom, 0px));
   padding-right: calc(clamp(1.1rem, 5vw, 1.6rem) + env(safe-area-inset-right, 0px));
   border-left: 1px solid var(--ebt-hairline);
-  background: color-mix(in srgb, var(--ebt-surface) 94%, transparent);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
+  /* Opaco a propósito: un panel de navegación traslúcido deja pasar un
+     fantasma del titular de la página y se lee peor. El velo ya separa del
+     fondo; aquí manda la legibilidad. */
+  background: var(--ebt-surface);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ebt-surface-elevated) 85%, transparent) 0%,
+    transparent 42%
+  );
   box-shadow: -34px 0 76px -44px color-mix(in srgb, var(--ebt-bg-deep) 95%, transparent);
   overflow-y: auto;
   overscroll-behavior: contain;
   animation: panelIn 0.26s cubic-bezier(0.2, 0.7, 0.3, 1) both;
-}
-
-@supports not ((backdrop-filter: blur(4px)) or (-webkit-backdrop-filter: blur(4px))) {
-  .panel {
-    background: var(--ebt-surface);
-  }
 }
 
 .panelHead {

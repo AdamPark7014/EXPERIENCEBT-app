@@ -90,6 +90,15 @@
 /* ── Riel y momentos ─────────────────────────────────────────────── */
 
 .timeline {
+  /* Medidas estructurales del riel, todas con tope en vw.
+     Un canalón en rem crece con el zoom de texto del navegador: a 320 px con
+     el texto al 200 %, 2.75rem son 88 px —el 37 % de la pantalla— y el renglón
+     se queda sin sitio. El min() deja que la retícula ceda mientras el texto
+     sigue creciendo, que es justo lo que se busca al ampliar. */
+  --rail-col: min(2.75rem, 12vw);
+  --rail-gap: min(0.9rem, 3.5vw);
+  --node: min(2.5rem, 11vw);
+
   position: relative;
   list-style: none;
   margin: 0;
@@ -105,7 +114,7 @@
   position: absolute;
   top: 0.5rem;
   bottom: 0.5rem;
-  left: 1.375rem;
+  left: calc(var(--rail-col) / 2);
   width: 1px;
   background: linear-gradient(
     180deg,
@@ -120,9 +129,9 @@
 
 .moment {
   display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr);
+  grid-template-columns: var(--rail-col) minmax(0, 1fr);
   grid-template-rows: auto auto;
-  column-gap: 0.9rem;
+  column-gap: var(--rail-gap);
 }
 
 .marker {
@@ -138,8 +147,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--node);
+  height: var(--node);
   border: 1px solid var(--ebt-hairline-strong);
   border-radius: 50%;
   background: var(--ebt-surface);
@@ -158,15 +167,16 @@
 
 .icon {
   display: block;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: min(1.25rem, 5.5vw);
+  height: min(1.25rem, 5.5vw);
 }
 
 .phase {
   grid-column: 2;
   grid-row: 1;
   /* min-height igual al nodo para que el rótulo quede centrado con él. */
-  min-height: 2.5rem;
+  min-height: var(--node);
+  min-width: 0;
   margin: 0 0 0.75rem;
   display: flex;
   align-items: center;
@@ -183,12 +193,17 @@
   opacity: 0.6;
 }
 
+/* overflow-wrap: anywhere y no break-word: solo `anywhere` reduce el tamaño
+   min-content, que es lo que hace que el rótulo quepa en una columna estrecha
+   en vez de empujarla. Con el texto al 200 % en un teléfono chico, «APERTURA»
+   en versalitas y con 0.2em de tracking no cabe entero en ningún renglón. */
 .phaseName {
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--ebt-accent-bright);
+  overflow-wrap: anywhere;
 }
 
 /* ── Tarjeta del momento ─────────────────────────────────────────── */
@@ -197,7 +212,7 @@
   position: relative;
   grid-column: 2;
   grid-row: 2;
-  padding: clamp(1.15rem, 3vw, 1.65rem);
+  padding: min(clamp(1.15rem, 3vw, 1.65rem), 5vw);
   border: 1px solid var(--ebt-hairline);
   border-radius: 14px;
   background: color-mix(in srgb, var(--ebt-silver-bright) 2%, transparent);
@@ -250,7 +265,8 @@
 
 .laneOperator,
 .laneSystem {
-  padding-left: 0.9rem;
+  min-width: 0;
+  padding-left: min(0.9rem, 3.5vw);
 }
 
 .laneOperator {
@@ -267,6 +283,7 @@
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
 .laneOperator .laneLabel {
@@ -331,22 +348,10 @@
 /* ── Tableta ─────────────────────────────────────────────────────── */
 
 @media (min-width: 48rem) {
-  .moment {
-    grid-template-columns: 3rem minmax(0, 1fr);
-    column-gap: 1.1rem;
-  }
-
-  .timeline::before {
-    left: 1.5rem;
-  }
-
-  .markerDot {
-    width: 2.6rem;
-    height: 2.6rem;
-  }
-
-  .phase {
-    min-height: 2.6rem;
+  .timeline {
+    --rail-col: min(3rem, 12vw);
+    --rail-gap: min(1.1rem, 3.5vw);
+    --node: min(2.6rem, 11vw);
   }
 }
 
@@ -370,8 +375,16 @@
 
   /* Tres columnas: tarjeta · nodo · rótulo. Los 1fr de los extremos son
      iguales, así que la columna central queda exactamente sobre el riel. */
+  .timeline {
+    /* Media columna central, altura a la que sale el conector de la tarjeta y
+       longitud del conector: del centro de la columna al borde del nodo. */
+    --mid: 3rem;
+    --connector-y: 2.1rem;
+    --connector-w: calc(var(--mid) - var(--node) / 2);
+  }
+
   .moment {
-    grid-template-columns: minmax(0, 1fr) 6rem minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) calc(var(--mid) * 2) minmax(0, 1fr);
     grid-template-rows: auto;
     column-gap: 0;
     align-items: start;
@@ -380,8 +393,8 @@
   .marker {
     grid-column: 2;
     grid-row: 1;
-    /* 2.1rem (altura del conector) − 1.3rem (radio del nodo). */
-    margin-top: 0.8rem;
+    /* El centro del nodo cae justo a la altura del conector. */
+    margin-top: calc(var(--connector-y) - var(--node) / 2);
   }
 
   /* La columna opuesta a la tarjeta se queda casi vacía por construcción —el

@@ -176,7 +176,7 @@ export function Coverage({ id = 'cobertura' }: { id?: string }) {
         </figure>
 
         <div className={styles.panel}>
-          <ul className={styles.modes}>
+          <ul className={styles.modes} role="list">
             {MODES.map((mode) => (
               <li key={mode.n} className={styles.mode}>
                 <span className={styles.modeIndex} aria-hidden="true">

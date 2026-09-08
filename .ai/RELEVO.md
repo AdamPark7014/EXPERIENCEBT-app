@@ -242,3 +242,52 @@ Todo corregido. Contacto ahora vive solo en `app/site.ts`:
 Portada 17 secciones y 269 KB de HTML (antes 101 KB). `/servicios` 17 secciones.
 `/contacto` con formulario, teléfono y correo correctos, sin voseo. Cero
 colores fuera de marca en todo `apps/corporate`.
+
+---
+
+# Turno claude-code — 2026-09-08 (cierre del sitio corporativo)
+
+## 3 líneas
+Seis de dieciséis agentes murieron por límite de sesión, pero habían escrito sus
+archivos antes: lo que se perdió fueron cuatro revisiones, que hice a mano.
+Sitio desplegado y verificado.
+
+## Incidente de concurrencia — revisado, nada perdido
+Un agente hizo `git commit --amend` y pisó el mensaje del commit `a31adc3`
+(mío). Él mismo lo detectó, recuperó el mensaje del reflog y lo restauró en
+`0c1b848`. **Verificado**: `a31adc3` sigue existiendo y `0c1b848` tiene el mismo
+contenido y mensaje. No se perdió trabajo.
+Queda un cosmético sin arreglar: `cd0dc32` tiene el asunto `@ fix(corporate/...`
+— se coló sintaxis de here-string de PowerShell. Corregirlo exige rebase, que
+reescribiría commits de otro agente; no compensa.
+
+**Lección**: los agentes de un workflow no deben commitear. En la próxima tanda
+hay que decirlo explícitamente en el prompt.
+
+## Revisiones que hice yo (las que fallaron)
+`casos-de-uso`, `comparativa`, `cobertura`, `pagina-contacto`:
+- Colores fuera de token: **0** en los cuatro.
+- Datos inventados, `new Date()`, anchos fijos en px: ninguno.
+- **Corregido**: `Coverage` y `/contacto` tenían `list-style: none` sin
+  `role="list"`. En Safari con VoiceOver eso borra la semántica y deja de
+  anunciarse "lista de N elementos".
+- `Comparison` estaba bien resuelto: en móvil pasa a tarjetas apiladas con
+  `display: block`, y como eso borra la semántica de tabla, lleva roles ARIA
+  explícitos en cada `tr`, `th` y `td`. Buen trabajo del agente.
+
+## Verificado en producción (2026-09-08)
+| Página | Secciones | h2 | HTML |
+|--------|-----------|-----|------|
+| `/` | 17 | 22 | 270 KB |
+| `/servicios` | 17 | 8 | 66 KB |
+| `/contacto` | 5 | 8 | 40 KB |
+
+Teléfono, `tel:` y WhatsApp presentes en contacto. Las 6 imágenes sirven 200.
+20 `role="list"` en la portada.
+
+## Pendiente (sin cambios respecto al turno anterior)
+- `types/react-dom.d.ts` es un parche: al añadir `@types/react-dom` al
+  workspace, **bórralo**.
+- El storefront de terror publica fechas marcadas `TODO(confirmar operador)`.
+- El formulario no avisa a nadie: BREVO/SMTP vacíos.
+- Falta fotografía real; la imaginería es generada.
