@@ -6,12 +6,15 @@ import { getOrgId, getTaquillaToken, apiFetch } from '@/lib/auth';
 import { PosShell } from '@/components/PosShell';
 import {
   connectSerialPrinter,
+  getBridgePrinterName,
   getBridgeUrl,
   getSerialPort,
   isSerialSupported,
+  listBridgePrinters,
   printJobSafe,
   printTestLabelViaBridge,
   probeBridge,
+  setBridgePrinterName,
   setBridgeUrl,
 } from '@/lib/thermal';
 import { buildTicketsJob } from '@/lib/ticket-print';
@@ -62,6 +65,8 @@ export default function AjustesPage() {
   const router = useRouter();
   const [serialOk, setSerialOk] = useState(false);
   const [bridge, setBridge] = useState('');
+  const [bridgePrinter, setBridgePrinter] = useState('');
+  const [printerOptions, setPrinterOptions] = useState<string[]>([]);
   const [bridgeState, setBridgeState] = useState<string | null>(null);
   const [pin, setPin] = useState('');
   const [currentPin, setCurrentPin] = useState('');

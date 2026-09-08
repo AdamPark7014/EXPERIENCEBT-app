@@ -45,6 +45,7 @@
     "test:e2e:critical": "playwright test -c e2e/playwright.config.ts e2e/storefront e2e/inventory e2e/operations e2e/security",
     "test:e2e:api": "playwright test -c e2e/playwright.config.ts e2e/contracts e2e/security e2e/inventory e2e/operations",
     "smoke:venue-engine": "pnpm --filter @boletera/venue-engine build && pnpm --filter @boletera/venue-engine smoke",
+    "print-bridge": "pwsh -NoProfile -ExecutionPolicy Bypass -File ./tools/print-bridge/start.ps1",
     "smoke:api": "node apps/api/scripts/smoke-interactive-status.cjs",
     "docker:config": "docker compose config",
     "docker:build": "docker compose build",

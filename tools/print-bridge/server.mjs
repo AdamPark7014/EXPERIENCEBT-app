@@ -1,19 +1,24 @@
 /**
- * Puente local de impresión para ExperienceBT (laptop del operador).
+ * Puente local de impresión para ExperienceBT (cualquier laptop del operador).
  *
- * Escucha solo en 127.0.0.1 — no expuesto a Hetzner ni a otros tenants.
+ * Escucha solo en 127.0.0.1 por defecto — no expuesto a Hetzner.
+ * Auto-detecta Brother QL-800 en el spooler Windows si PRINTER_NAME está vacío
+ * o no coincide con ninguna impresora instalada.
  *
  * Env:
  *   PORT=9631
- *   PRINTER_NAME=Brother QL-800     # spooler Windows (etiqueta)
- *   PRINTER_HOST=                   # opcional: Epson térmica Ethernet
+ *   BIND=127.0.0.1
+ *   PRINTER_NAME=                 # opcional; vacío = auto-detect
+ *   PRINTER_HOST=                 # opcional: Epson térmica Ethernet
  *   PRINTER_PORT=9100
  *   LABEL_WIDTH_MM=62
  *   LABEL_HEIGHT_MM=29
- *   LABEL_MEDIA_NAME=62mm x 29mm    # opcional: nombre exacto del driver
+ *   LABEL_MEDIA_NAME=62mm x 29mm
+ *   PRINT_BRIDGE_TOKEN=           # opcional; si se define, exige header Authorization
  *
  * Endpoints:
  *   GET  /health
+ *   GET  /printers
  *   POST /print          raw ESC/POS → TCP 9100 (si PRINTER_HOST)
  *   POST /print-label    JSON → GDI Windows (QL-800)
  *   POST /test           etiqueta de prueba
@@ -62,18 +67,56 @@ loadDotEnv();
 
 const PORT = Number(process.env.PORT || 9631);
 const BIND = process.env.BIND || '127.0.0.1';
-const PRINTER_NAME = (process.env.PRINTER_NAME || '').trim();
+const PRINTER_NAME_ENV = (process.env.PRINTER_NAME || '').trim();
 const PRINTER_HOST = (process.env.PRINTER_HOST || '').trim();
 const PRINTER_PORT = Number(process.env.PRINTER_PORT || 9100);
 const LABEL_WIDTH_MM = Number(process.env.LABEL_WIDTH_MM || 62);
 const LABEL_HEIGHT_MM = Number(process.env.LABEL_HEIGHT_MM || 29);
 const LABEL_MEDIA_NAME = (process.env.LABEL_MEDIA_NAME || '62mm x 29mm').trim();
+const PRINT_BRIDGE_TOKEN = (process.env.PRINT_BRIDGE_TOKEN || '').trim();
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-  'Access-Control-Allow-Headers': 'content-type',
+  'Access-Control-Allow-Headers': 'content-type, authorization',
 };
+
+/** Preferencia: Brother QL-800 exacto → cualquier QL-800 → null. */
+export function pickQl800(printers) {
+  const list = Array.isArray(printers) ? printers : [];
+  const brother = list.find((n) => /Brother\s*QL-?800/i.test(String(n)));
+  if (brother) return brother;
+  const ql = list.find((n) => /QL-?800/i.test(String(n)));
+  return ql || null;
+}
+
+/**
+ * Resuelve impresora activa.
+ * 1) override (UI / body) si está en la lista
+ * 2) PRINTER_NAME env si no vacío y está listada
+ * 3) auto-detect Brother QL-800 / QL-800
+ */
+export function resolvePrinterName(printers, override) {
+  const list = Array.isArray(printers) ? printers : [];
+  const wanted = (override || '').trim();
+  if (wanted && list.includes(wanted)) {
+    return { name: wanted, source: 'override' };
+  }
+  if (PRINTER_NAME_ENV && list.includes(PRINTER_NAME_ENV)) {
+    return { name: PRINTER_NAME_ENV, source: 'env' };
+  }
+  const auto = pickQl800(list);
+  if (auto) {
+    return {
+      name: auto,
+      source:
+        PRINTER_NAME_ENV && !list.includes(PRINTER_NAME_ENV)
+          ? 'auto-fallback'
+          : 'auto',
+    };
+  }
+  return { name: null, source: 'none' };
+}
 
 function json(res, status, body) {
   const payload = JSON.stringify(body);
@@ -96,6 +139,14 @@ function readBody(req) {
 
 function mmToHmm(mm) {
   return Math.round(mm * 100);
+}
+
+function authOk(req) {
+  if (!PRINT_BRIDGE_TOKEN) return true;
+  const header = req.headers.authorization || '';
+  if (header === `Bearer ${PRINT_BRIDGE_TOKEN}`) return true;
+  if (header === PRINT_BRIDGE_TOKEN) return true;
+  return false;
 }
 
 async function probeTcp() {
@@ -138,14 +189,18 @@ async function listWindowsPrinters() {
   }
 }
 
-function printLabelWindows({ title, body, footer, widthMm, heightMm, mediaName }) {
+function printLabelWindows({ printerName, title, body, footer, widthMm, heightMm, mediaName }) {
   return new Promise((resolve, reject) => {
     if (process.platform !== 'win32') {
       reject(new Error('Impresión Windows solo disponible en win32'));
       return;
     }
-    if (!PRINTER_NAME) {
-      reject(new Error('PRINTER_NAME no configurado en tools/print-bridge/.env'));
+    if (!printerName) {
+      reject(
+        new Error(
+          'No hay impresora QL-800. Instala el driver Brother, conecta USB y reinicia el agente (o elige una en la UI).',
+        ),
+      );
       return;
     }
 
@@ -158,7 +213,7 @@ function printLabelWindows({ title, body, footer, widthMm, heightMm, mediaName }
       '-File',
       script,
       '-PrinterName',
-      PRINTER_NAME,
+      printerName,
       '-Title',
       title,
       '-Body',
@@ -185,7 +240,7 @@ function printLabelWindows({ title, body, footer, widthMm, heightMm, mediaName }
     });
     ps.on('close', (code) => {
       if (code === 0) {
-        resolve({ ok: true, stdout: stdout.trim(), via: 'windows' });
+        resolve({ ok: true, stdout: stdout.trim(), via: 'windows', printer: printerName });
         return;
       }
       reject(new Error(stderr.trim() || stdout.trim() || `PowerShell exit ${code}`));
@@ -224,6 +279,28 @@ function printRawTcp(bytes) {
   });
 }
 
+async function buildPrinterStatus(override) {
+  const printers = await listWindowsPrinters();
+  const resolved = resolvePrinterName(printers, override);
+  const tcp = await probeTcp();
+  const namedOk = Boolean(resolved.name && printers.includes(resolved.name));
+  const qlHints = printers.filter(
+    (n) =>
+      /brother|ql|epson|label|térmic|termic/i.test(n) ||
+      n === resolved.name ||
+      n === PRINTER_NAME_ENV,
+  );
+  return {
+    printers,
+    qlHints,
+    resolved,
+    namedOk,
+    tcp,
+    reachable: namedOk || tcp.reachable,
+    mode: resolved.name ? 'windows' : tcp.configured ? 'tcp' : 'none',
+  };
+}
+
 const server = createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, CORS);
@@ -231,29 +308,46 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  if (!authOk(req)) {
+    json(res, 401, { ok: false, error: 'Token inválido (PRINT_BRIDGE_TOKEN)' });
+    return;
+  }
+
   const url = new URL(req.url || '/', `http://${BIND}:${PORT}`);
 
   try {
     if (req.method === 'GET' && url.pathname === '/health') {
-      const printers = await listWindowsPrinters();
-      const tcp = await probeTcp();
-      const namedOk = PRINTER_NAME ? printers.includes(PRINTER_NAME) : false;
-      const reachable = namedOk || tcp.reachable;
+      const status = await buildPrinterStatus(url.searchParams.get('printer') || '');
       json(res, 200, {
         ok: true,
-        reachable,
-        mode: PRINTER_NAME ? 'windows' : tcp.configured ? 'tcp' : 'none',
-        printerName: PRINTER_NAME || null,
+        reachable: status.reachable,
+        mode: status.mode,
+        printerName: status.resolved.name,
+        printerSource: status.resolved.source,
+        printerEnv: PRINTER_NAME_ENV || null,
         printerHost: PRINTER_HOST || null,
-        printerListed: namedOk,
+        printerListed: status.namedOk,
+        authRequired: Boolean(PRINT_BRIDGE_TOKEN),
         label: {
           widthMm: LABEL_WIDTH_MM,
           heightMm: LABEL_HEIGHT_MM,
           mediaName: LABEL_MEDIA_NAME || null,
         },
-        printers: printers.filter(
-          (n) => /brother|ql|epson|label|térmic|termic/i.test(n) || n === PRINTER_NAME,
-        ),
+        printers: status.qlHints,
+        printersAll: status.printers,
+      });
+      return;
+    }
+
+    if (req.method === 'GET' && url.pathname === '/printers') {
+      const status = await buildPrinterStatus(url.searchParams.get('printer') || '');
+      json(res, 200, {
+        ok: true,
+        printers: status.printers,
+        preferred: status.qlHints,
+        selected: status.resolved.name,
+        source: status.resolved.source,
+        printerEnv: PRINTER_NAME_ENV || null,
       });
       return;
     }
@@ -264,7 +358,6 @@ const server = createServer(async (req, res) => {
         json(res, 400, { ok: false, error: 'Cuerpo vacío' });
         return;
       }
-      // Prefer TCP ESC/POS when host is set; otherwise reject (QL needs /print-label).
       if (PRINTER_HOST) {
         const result = await printRawTcp(body);
         json(res, 200, result);
@@ -290,6 +383,10 @@ const server = createServer(async (req, res) => {
         }
       }
 
+      const override = (payload.printerName || payload.printer || '').trim();
+      const status = await buildPrinterStatus(override);
+      const printerName = status.resolved.name;
+
       const now = new Date().toLocaleString('es-MX');
       const title =
         payload.title ||
@@ -297,11 +394,12 @@ const server = createServer(async (req, res) => {
       const body =
         payload.body ||
         (url.pathname === '/test'
-          ? `Etiqueta de prueba\n${now}\nImpresora: ${PRINTER_NAME || '(sin nombre)'}`
+          ? `Etiqueta de prueba\n${now}\nImpresora: ${printerName || '(sin nombre)'}`
           : '');
       const footer = payload.footer || 'QL local · no prod Hetzner';
 
       const result = await printLabelWindows({
+        printerName,
         title,
         body,
         footer,
@@ -309,7 +407,11 @@ const server = createServer(async (req, res) => {
         heightMm: payload.heightMm,
         mediaName: payload.mediaName,
       });
-      json(res, 200, { ...result, printer: PRINTER_NAME });
+      json(res, 200, {
+        ...result,
+        printer: printerName,
+        printerSource: status.resolved.source,
+      });
       return;
     }
 
@@ -322,13 +424,28 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, BIND, () => {
+server.listen(PORT, BIND, async () => {
   console.log(`[print-bridge] http://${BIND}:${PORT}`);
-  console.log(`[print-bridge] PRINTER_NAME=${PRINTER_NAME || '(vacío)'}`);
+  console.log(
+    `[print-bridge] PRINTER_NAME env=${PRINTER_NAME_ENV || '(vacío → auto-detect)'}`,
+  );
   console.log(
     `[print-bridge] label ${LABEL_WIDTH_MM}×${LABEL_HEIGHT_MM} mm · media=${LABEL_MEDIA_NAME || '(auto)'}`,
   );
+  if (PRINT_BRIDGE_TOKEN) {
+    console.log('[print-bridge] PRINT_BRIDGE_TOKEN activo (Authorization requerido)');
+  }
   if (PRINTER_HOST) {
     console.log(`[print-bridge] TCP ESC/POS ${PRINTER_HOST}:${PRINTER_PORT}`);
+  }
+  try {
+    const status = await buildPrinterStatus('');
+    console.log(
+      `[print-bridge] resuelto=${status.resolved.name || '(ninguna)'} · fuente=${status.resolved.source} · instaladas=${status.printers.length}`,
+    );
+  } catch (err) {
+    console.warn(
+      `[print-bridge] no se pudo listar impresoras: ${err instanceof Error ? err.message : err}`,
+    );
   }
 });

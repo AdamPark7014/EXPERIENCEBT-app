@@ -285,14 +285,20 @@ export async function printBytesViaSerialDetailed(bytes: Uint8Array): Promise<Pr
 }
 
 const BRIDGE_URL_KEY = 'boletera_print_bridge';
+const BRIDGE_PRINTER_KEY = 'boletera_print_bridge_printer';
+const DEFAULT_BRIDGE_URL = 'http://127.0.0.1:9631';
 
 /**
- * URL del puente de impresión local (tools/print-bridge). Vacío = deshabilitado.
- * Se configura desde Ajustes; típicamente http://127.0.0.1:9631.
+ * URL del puente de impresión local (tools/print-bridge).
+ * Por defecto http://127.0.0.1:9631 (agente en esta laptop).
  */
 export function getBridgeUrl(): string {
-  if (typeof localStorage === 'undefined') return '';
-  return (localStorage.getItem(BRIDGE_URL_KEY) ?? '').trim().replace(/\/$/, '');
+  if (typeof localStorage === 'undefined') {
+    return (process.env.NEXT_PUBLIC_PRINT_AGENT_URL || DEFAULT_BRIDGE_URL).replace(/\/$/, '');
+  }
+  const stored = (localStorage.getItem(BRIDGE_URL_KEY) ?? '').trim().replace(/\/$/, '');
+  if (stored) return stored;
+  return (process.env.NEXT_PUBLIC_PRINT_AGENT_URL || DEFAULT_BRIDGE_URL).replace(/\/$/, '');
 }
 
 export function setBridgeUrl(url: string): void {
@@ -300,6 +306,19 @@ export function setBridgeUrl(url: string): void {
   const clean = url.trim().replace(/\/$/, '');
   if (clean) localStorage.setItem(BRIDGE_URL_KEY, clean);
   else localStorage.removeItem(BRIDGE_URL_KEY);
+}
+
+/** Nombre de impresora Windows elegido en Ajustes (spooler). */
+export function getBridgePrinterName(): string {
+  if (typeof localStorage === 'undefined') return '';
+  return (localStorage.getItem(BRIDGE_PRINTER_KEY) ?? '').trim();
+}
+
+export function setBridgePrinterName(name: string): void {
+  if (typeof localStorage === 'undefined') return;
+  const clean = name.trim();
+  if (clean) localStorage.setItem(BRIDGE_PRINTER_KEY, clean);
+  else localStorage.removeItem(BRIDGE_PRINTER_KEY);
 }
 
 /**
@@ -345,7 +364,19 @@ export type BridgeHealth = {
   error?: string;
   mode?: string;
   printerName?: string | null;
+  printerSource?: string;
+  printers?: string[];
+  printersAll?: string[];
   label?: { widthMm?: number; heightMm?: number; mediaName?: string | null };
+};
+
+export type BridgePrinters = {
+  ok: boolean;
+  printers: string[];
+  preferred: string[];
+  selected: string | null;
+  source?: string;
+  error?: string;
 };
 
 /** Prueba de conectividad puente → impresora. Para el botón de Ajustes. */
@@ -353,12 +384,17 @@ export async function probeBridge(): Promise<BridgeHealth> {
   const base = getBridgeUrl();
   if (!base) return { ok: false, reachable: false, error: 'Sin URL de puente' };
   try {
-    const res = await fetch(`${base}/health`, { signal: AbortSignal.timeout(4000) });
+    const printer = getBridgePrinterName();
+    const qs = printer ? `?printer=${encodeURIComponent(printer)}` : '';
+    const res = await fetch(`${base}/health${qs}`, { signal: AbortSignal.timeout(4000) });
     const data = (await res.json()) as {
       ok?: boolean;
       reachable?: boolean;
       mode?: string;
       printerName?: string | null;
+      printerSource?: string;
+      printers?: string[];
+      printersAll?: string[];
       label?: { widthMm?: number; heightMm?: number; mediaName?: string | null };
     };
     return {
@@ -366,6 +402,9 @@ export async function probeBridge(): Promise<BridgeHealth> {
       reachable: Boolean(data?.reachable),
       mode: data?.mode,
       printerName: data?.printerName,
+      printerSource: data?.printerSource,
+      printers: data?.printers,
+      printersAll: data?.printersAll,
       label: data?.label,
     };
   } catch (cause) {
@@ -377,22 +416,63 @@ export async function probeBridge(): Promise<BridgeHealth> {
   }
 }
 
+/** Lista impresoras Windows vistas por el agente local. */
+export async function listBridgePrinters(): Promise<BridgePrinters> {
+  const base = getBridgeUrl();
+  if (!base) {
+    return { ok: false, printers: [], preferred: [], selected: null, error: 'Sin URL de puente' };
+  }
+  try {
+    const res = await fetch(`${base}/printers`, { signal: AbortSignal.timeout(5000) });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      printers?: string[];
+      preferred?: string[];
+      selected?: string | null;
+      source?: string;
+      error?: string;
+    };
+    return {
+      ok: Boolean(data?.ok),
+      printers: Array.isArray(data?.printers) ? data.printers : [],
+      preferred: Array.isArray(data?.preferred) ? data.preferred : [],
+      selected: data?.selected ?? null,
+      source: data?.source,
+      error: data?.error,
+    };
+  } catch (cause) {
+    return {
+      ok: false,
+      printers: [],
+      preferred: [],
+      selected: null,
+      error: cause instanceof Error ? cause.message : 'Sin respuesta',
+    };
+  }
+}
+
 /**
  * Etiqueta de prueba vía agente local (Windows spooler → Brother QL-800).
  * No envía ESC/POS: el QL no es térmica Epson 80 mm.
  */
 export async function printTestLabelViaBridge(
-  payload?: { title?: string; body?: string; footer?: string },
+  payload?: { title?: string; body?: string; footer?: string; printerName?: string },
 ): Promise<PrintResult> {
   const base = getBridgeUrl();
   if (!base) {
     return { ok: false, code: 'PORT_MISSING', error: 'Puente de impresión no configurado' };
   }
   try {
+    const printerName = (payload?.printerName || getBridgePrinterName() || '').trim();
     const res = await fetch(`${base}/test`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload ?? {}),
+      body: JSON.stringify({
+        title: payload?.title,
+        body: payload?.body,
+        footer: payload?.footer,
+        ...(printerName ? { printerName } : {}),
+      }),
       signal: AbortSignal.timeout(20_000),
     });
     const data = (await res.json().catch(() => null)) as {
