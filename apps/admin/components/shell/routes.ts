@@ -57,11 +57,37 @@ const SEGMENT_LABELS: Record<string, string> = {
   venues: 'Venues',
   '3d': 'Estudio 3D',
   map: 'Vista planta',
+  // EVENT MODE segments (EN canon + ES aliases while Agent 4 migrates)
+  sales: 'Ventas',
   ventas: 'Ventas',
+  'box-office': 'Taquillas',
   taquillas: 'Taquillas',
   accesos: 'Accesos',
+  users: 'Usuarios',
   usuarios: 'Usuarios',
+  'public-page': 'Página pública',
   'pagina-publica': 'Página pública',
+  configuracion: 'Configuración',
+  hub: 'Centro de mando',
+  overview: 'Overview',
+  nuevo: 'Nuevo',
+};
+
+/** Module labels under `/events/:eventId/…` (overrides flat GLOBAL labels). */
+const EVENT_MODULE_LABELS: Record<string, string> = {
+  sales: 'Ventas',
+  ventas: 'Ventas',
+  'box-office': 'Taquillas',
+  taquillas: 'Taquillas',
+  access: 'Accesos',
+  accesos: 'Accesos',
+  channels: 'Canales',
+  users: 'Usuarios',
+  usuarios: 'Usuarios',
+  analytics: 'Analítica',
+  'public-page': 'Página pública',
+  'pagina-publica': 'Página pública',
+  settings: 'Configuración',
   configuracion: 'Configuración',
   hub: 'Centro de mando',
   overview: 'Overview',
@@ -93,7 +119,7 @@ export type EventNameLookup = ReadonlyMap<string, string>;
 /**
  * Builds readable breadcrumbs from the current pathname.
  * Skips raw identifiers; resolves venue/event names when available.
- * Event workspace: Experience / Eventos / {title} / …
+ * EVENT MODE: Experience / Eventos / {title} / {módulo}
  */
 export function buildBreadcrumbs(
   pathname: string,
@@ -107,6 +133,7 @@ export function buildBreadcrumbs(
 
   const crumbs: BreadcrumbCrumb[] = [{ label: 'Experience', href: '/dashboard' }];
   let acc = '';
+  let underEventWorkspace = false;
 
   for (let i = 0; i < segments.length; i += 1) {
     const segment = segments[i]!;
@@ -120,8 +147,10 @@ export function buildBreadcrumbs(
         label = venueNames.get(segment)!;
       } else if (parent === 'events' && eventNames?.has(segment)) {
         label = eventNames.get(segment)!;
+        underEventWorkspace = true;
       } else if (parent && PARENT_DETAIL_LABEL[parent]) {
         label = PARENT_DETAIL_LABEL[parent]!;
+        if (parent === 'events') underEventWorkspace = true;
       }
       crumbs.push({
         label,
@@ -131,6 +160,7 @@ export function buildBreadcrumbs(
     }
 
     const label =
+      (underEventWorkspace ? EVENT_MODULE_LABELS[segment] : undefined) ??
       SEGMENT_LABELS[segment] ??
       segment
         .split('-')

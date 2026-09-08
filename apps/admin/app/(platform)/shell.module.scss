@@ -156,6 +156,88 @@
   color: var(--shell-sidebar-muted);
 }
 
+/* GLOBAL vs EVENT MODE chrome */
+
+.sidebarEventMode {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--shell-accent, #ff6a13) 18%, transparent) 0%,
+      transparent 140px
+    ),
+    radial-gradient(120% 22% at 0% 0%, var(--shell-accent-soft, rgba(255, 106, 19, 0.16)), transparent 70%),
+    var(--shell-sidebar-bg, #0a0a0a);
+  border-right-color: color-mix(in srgb, var(--shell-accent, #ff6a13) 35%, var(--shell-sidebar-border, rgba(255, 214, 170, 0.12)));
+}
+
+.modeChip {
+  display: inline-flex;
+  align-self: flex-start;
+  margin: 0 0.625rem 0.75rem;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  border: 1px solid var(--shell-sidebar-border, rgba(255, 214, 170, 0.12));
+  color: var(--shell-sidebar-muted);
+
+  &[data-mode='event'] {
+    color: var(--shell-sidebar-text, #f4f4f5);
+    border-color: color-mix(in srgb, var(--shell-accent, #ff6a13) 45%, transparent);
+    background: var(--shell-accent-soft, rgba(255, 106, 19, 0.16));
+  }
+
+  &[data-mode='global'] {
+    background: rgba(255, 255, 255, 0.04);
+  }
+}
+
+.eventContext {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.375rem 0.625rem;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--shell-accent, #ff6a13) 28%, transparent);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.backToEvents {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  padding: 0.4375rem 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: rgba(245, 239, 230, 0.72);
+  text-decoration: none;
+  border-radius: 7px;
+  transition: background 0.15s, color 0.15s;
+
+  &:hover {
+    background: var(--shell-sidebar-hover);
+    color: var(--shell-sidebar-text, #f4f4f5);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--shell-focus);
+    outline-offset: 2px;
+  }
+
+  .sidebarCompact & {
+    justify-content: center;
+    padding: 0.625rem;
+  }
+
+  .navIcon {
+    transform: rotate(180deg);
+  }
+}
+
 .closeBtn {
   display: none;
   width: 28px;

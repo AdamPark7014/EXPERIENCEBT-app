@@ -4,17 +4,21 @@ import Link from 'next/link';
 import { memo, useMemo } from 'react';
 import { Tooltip } from '@boletera/ui';
 import { EventSwitcher } from '@/components/event-workspace/EventSwitcher';
-import {
-  EVENT_WORKSPACE_NAV,
-  activeEventSection,
-  eventWorkspaceHref,
-  filterEventNav,
-  parseEventWorkspacePath,
-} from '@/components/event-workspace/event-nav';
 import { useAdminSurface } from '@/lib/admin-surface';
 import { useVenues } from '@/lib/queries';
 import { useSession } from '@/lib/use-session';
 import { useSurfaceBrand } from '@/lib/surface-brand';
+import {
+  EVENT_MODE_NAV_GROUPS,
+  activeEventModeSection,
+  eventModeHref,
+  filterEventModeGroups,
+  flattenEventModeItems,
+  isEventModeNavItemActive,
+  parseEventWorkspacePath,
+  resolveShellNavMode,
+  type EventModeNavItem,
+} from './event-mode-nav';
 import { LogoMark, ShellIcon } from './icons';
 import {
   flattenNavItems,
@@ -102,6 +106,49 @@ function NavLink({
   );
 }
 
+function EventModeLink({
+  item,
+  eventId,
+  pathname,
+  compact,
+  onNavigate,
+  linkProps,
+}: {
+  item: EventModeNavItem;
+  eventId: string;
+  pathname: string;
+  compact: boolean;
+  onNavigate: () => void;
+  linkProps: LinkPropsFn;
+}) {
+  const href = eventModeHref(eventId, item.segment);
+  const active = isEventModeNavItemActive(pathname, eventId, item);
+  const link = (
+    <Link
+      href={href}
+      className={active ? styles.active : styles.navItem}
+      aria-current={active ? 'page' : undefined}
+      onClick={onNavigate}
+      title={compact ? item.label : item.blurb}
+      {...linkProps(href)}
+    >
+      <span className={styles.navIcon}>
+        <ShellIcon name={item.icon} size={18} />
+      </span>
+      {!compact ? <span className={styles.navText}>{item.label}</span> : null}
+    </Link>
+  );
+
+  if (compact) {
+    return (
+      <Tooltip content={item.label} placement="right">
+        {link}
+      </Tooltip>
+    );
+  }
+  return <div className={styles.navItemRow}>{link}</div>;
+}
+
 function ShellSidebarComponent({
   pathname,
   mobileOpen,
@@ -115,14 +162,22 @@ function ShellSidebarComponent({
   const { role, can } = useSession();
   const { mode: surfaceMode } = useAdminSurface();
   const homeHref = homeHrefForMode(surfaceMode);
-  const eventWorkspace = useMemo(
-    () => parseEventWorkspacePath(pathname),
-    [pathname],
-  );
-  const eventNav = useMemo(
-    () => (eventWorkspace ? filterEventNav(EVENT_WORKSPACE_NAV, can) : []),
+  const shellNavMode = resolveShellNavMode(pathname, surfaceMode);
+  const eventWorkspace =
+    shellNavMode === 'event' ? parseEventWorkspacePath(pathname) : null;
+
+  const eventGroups = useMemo(
+    () => (eventWorkspace ? filterEventModeGroups(EVENT_MODE_NAV_GROUPS, can) : []),
     [can, eventWorkspace],
   );
+  const activeEventSegment = useMemo(() => {
+    if (!eventWorkspace) return '';
+    const sectionId = activeEventModeSection(pathname, eventWorkspace.eventId);
+    return (
+      flattenEventModeItems().find((item) => item.id === sectionId)?.segment ?? ''
+    );
+  }, [eventWorkspace, pathname]);
+
   const navGroups = useMemo(
     () => getNavGroups(surfaceMode, role),
     [surfaceMode, role],
@@ -135,16 +190,17 @@ function ShellSidebarComponent({
   }, [surfaceMode, role]);
 
   const favoriteItems = useMemo(() => {
-    if (eventWorkspace) return [];
+    if (shellNavMode === 'event') return [];
     return prefs.favorites
       .map((href) => itemsByHref.get(href))
       .filter((item): item is NavItemDef => Boolean(item));
-  }, [eventWorkspace, itemsByHref, prefs.favorites]);
+  }, [shellNavMode, itemsByHref, prefs.favorites]);
 
   const sidebarClass = [
     styles.sidebar,
     prefs.compact ? styles.sidebarCompact : '',
     mobileOpen ? styles.sidebarOpen : '',
+    shellNavMode === 'event' ? styles.sidebarEventMode : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -154,6 +210,7 @@ function ShellSidebarComponent({
       className={sidebarClass}
       aria-label="Navegación principal"
       data-compact={prefs.compact ? 'true' : 'false'}
+      data-shell-mode={shellNavMode}
     >
       <div className={styles.sidebarTop}>
         <Link
@@ -168,7 +225,9 @@ function ShellSidebarComponent({
           {!prefs.compact ? (
             <div>
               <p className={styles.logoText}>{brand.name}</p>
-              <p className={styles.logoSub}>{brand.adminSubtitle}</p>
+              <p className={styles.logoSub}>
+                {shellNavMode === 'event' ? 'Modo evento' : brand.adminSubtitle}
+              </p>
             </div>
           ) : null}
         </Link>
@@ -195,6 +254,16 @@ function ShellSidebarComponent({
         </div>
       </div>
 
+      {!prefs.compact ? (
+        <div
+          className={styles.modeChip}
+          data-mode={shellNavMode}
+          aria-live="polite"
+        >
+          {shellNavMode === 'event' ? 'Evento' : 'Global'}
+        </div>
+      ) : null}
+
       <button
         type="button"
         className={styles.searchTrigger}
@@ -210,68 +279,57 @@ function ShellSidebarComponent({
         ) : null}
       </button>
 
-      <nav className={styles.nav} aria-label="Módulos">
+      <nav
+        className={styles.nav}
+        aria-label={shellNavMode === 'event' ? 'Módulos del evento' : 'Módulos'}
+      >
         {eventWorkspace ? (
-          <div className={styles.navGroup}>
-            {!prefs.compact ? (
-              <p className={styles.navLabel}>Workspace de evento</p>
-            ) : null}
-            <div style={{ marginBottom: '0.65rem' }}>
+          <>
+            <div className={styles.eventContext}>
               <EventSwitcher
                 currentEventId={eventWorkspace.eventId}
-                sectionSegment={
-                  EVENT_WORKSPACE_NAV.find(
-                    (item) =>
-                      item.id ===
-                      activeEventSection(pathname, eventWorkspace.eventId),
-                  )?.segment ?? ''
-                }
+                sectionSegment={activeEventSegment}
                 compact={prefs.compact}
               />
+              <Link
+                href="/events"
+                className={styles.backToEvents}
+                onClick={onCloseMobile}
+                title={prefs.compact ? 'Todos los eventos' : undefined}
+                {...linkProps('/events')}
+              >
+                <span className={styles.navIcon}>
+                  <ShellIcon name="chevronRight" size={18} />
+                </span>
+                {!prefs.compact ? (
+                  <span className={styles.navText}>← Todos los eventos</span>
+                ) : null}
+              </Link>
             </div>
-            <Link
-              href="/events"
-              className={styles.navItem}
-              onClick={onCloseMobile}
-              {...linkProps('/events')}
-            >
-              <span className={styles.navIcon}>
-                <ShellIcon name="chevronRight" size={18} />
-              </span>
-              {!prefs.compact ? (
-                <span className={styles.navText}>← Volver a plataforma</span>
-              ) : null}
-            </Link>
-            {eventNav.map((item) => {
-              const href = eventWorkspaceHref(eventWorkspace.eventId, item.segment);
-              const active =
-                activeEventSection(pathname, eventWorkspace.eventId) === item.id;
-              const link = (
-                <Link
-                  href={href}
-                  className={active ? styles.active : styles.navItem}
-                  aria-current={active ? 'page' : undefined}
-                  onClick={onCloseMobile}
-                  title={prefs.compact ? item.label : item.blurb}
-                  {...linkProps(href)}
-                >
-                  <span className={styles.navIcon}>
-                    <ShellIcon name={item.icon} size={18} />
-                  </span>
-                  {!prefs.compact ? (
-                    <span className={styles.navText}>{item.label}</span>
-                  ) : null}
-                </Link>
-              );
-              return prefs.compact ? (
-                <Tooltip key={item.id} content={item.label} placement="right">
-                  {link}
-                </Tooltip>
-              ) : (
-                <div key={item.id}>{link}</div>
-              );
-            })}
-          </div>
+
+            {eventGroups.map((group) => (
+              <div
+                key={group.id}
+                className={styles.navGroup}
+                data-group={group.id}
+              >
+                {!prefs.compact ? (
+                  <p className={styles.navLabel}>{group.label}</p>
+                ) : null}
+                {group.items.map((item) => (
+                  <EventModeLink
+                    key={item.id}
+                    item={item}
+                    eventId={eventWorkspace.eventId}
+                    pathname={pathname}
+                    compact={prefs.compact}
+                    onNavigate={onCloseMobile}
+                    linkProps={linkProps}
+                  />
+                ))}
+              </div>
+            ))}
+          </>
         ) : (
           <>
             {favoriteItems.length > 0 ? (

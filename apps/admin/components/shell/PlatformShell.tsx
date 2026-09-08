@@ -15,6 +15,8 @@ import { nestEmbedLoginHref, shouldUseEmbedLogin } from '@/lib/embed-auth';
 import { usePrefetchNavigation } from '@/lib/prefetch';
 import { useSession } from '@/lib/use-session';
 import { useToast } from '@/components/Toast/ToastProvider';
+import { useAdminSurface } from '@/lib/admin-surface';
+import { resolveShellNavMode } from './event-mode-nav';
 import {
   isAccessOpsPath,
   isPromoterRole,
@@ -71,6 +73,8 @@ function PlatformShellInner({ children }: PlatformShellProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { status, role } = useSession();
+  const { mode: surfaceMode } = useAdminSurface();
+  const shellNavMode = resolveShellNavMode(pathname, surfaceMode);
   const toast = useToast();
   const toastRef = useRef(toast);
   toastRef.current = toast;
@@ -175,6 +179,7 @@ function PlatformShellInner({ children }: PlatformShellProps) {
   return (
     <div
       className={styles.shell}
+      data-shell-mode={shellNavMode}
       data-scanner-kiosk={scannerKiosk ? 'true' : undefined}
       data-scanner-station={scannerStation ? 'true' : undefined}
     >
