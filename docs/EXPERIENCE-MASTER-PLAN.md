@@ -148,6 +148,8 @@ Deep links: `experiencebt://plataforma` · `experiencebt://evento/{id}[/{módulo
 
 ### 2.5 Web (admin)
 
+> **IA audit (GLOBAL vs EVENT):** ver [`docs/EXPERIENCE-WEB-IA.md`](./EXPERIENCE-WEB-IA.md) — route map, gaps, target URLs, file locks Agents 2–9.
+
 - Workspace de evento **dentro** de `admin.experiencebt.com.mx`: `/events/[eventId]/{overview,schedule,orders,channels,boxoffices,zones,access,team,roles,audit,public,domain,settings}` con migas, event switcher y "volver a plataforma".
 - Sidebar rehecho: dos niveles (global / evento), colapsable, filtrado por permisos efectivos (los trae `GET /mobile/bootstrap`, que la web también puede usar).
 - Página pública embebida (`<iframe>` del storefront; ya se permite: `admin` no lleva `frameDeny`).
