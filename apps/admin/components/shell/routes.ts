@@ -69,7 +69,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   'pagina-publica': 'Página pública',
   configuracion: 'Configuración',
   hub: 'Centro de mando',
-  overview: 'Overview',
+  overview: 'Resumen',
   nuevo: 'Nuevo',
 };
 
@@ -90,7 +90,7 @@ const EVENT_MODULE_LABELS: Record<string, string> = {
   settings: 'Configuración',
   configuracion: 'Configuración',
   hub: 'Centro de mando',
-  overview: 'Overview',
+  overview: 'Resumen',
 };
 
 const PARENT_DETAIL_LABEL: Record<string, string> = {

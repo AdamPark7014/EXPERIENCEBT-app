@@ -7,10 +7,14 @@ import { CommandPalette, type CommandAction } from '@boletera/ui';
 import { http } from '@/lib/http';
 import { queryKeys } from '@/lib/query-keys';
 import type { EventRow } from '@/lib/platform-api';
-import { useVenues } from '@/lib/queries';
+import { useEventHub, useVenues } from '@/lib/queries';
 import type { OrderRow } from '@/lib/queries/orders';
 import { useAdminSurface } from '@/lib/admin-surface';
 import { useSession } from '@/lib/use-session';
+import {
+  EVENT_MODULE_CMD_LABELS,
+  EVENT_MODULE_KEYWORDS,
+} from './event-cmd-keywords';
 import {
   EVENT_MODE_NAV_GROUPS,
   eventModeHref,
@@ -45,8 +49,15 @@ function ShellCommandPaletteComponent({
   const shellNavMode = resolveShellNavMode(pathname, surfaceMode);
   const eventWorkspace =
     shellNavMode === 'event' ? parseEventWorkspacePath(pathname) : null;
+  const eventId = eventWorkspace?.eventId ?? '';
   const canOpenScanner = can('ticket:scan');
   const { data: venues = [] } = useVenues();
+
+  /** Prefer hub title (same cache as workspace) over the org events list. */
+  const hubQuery = useEventHub(eventId);
+  const currentEventTitle =
+    hubQuery.data?.event?.title?.trim() ||
+    undefined;
 
   const eventsQuery = useQuery({
     queryKey: queryKeys.events.list({}),
@@ -57,11 +68,16 @@ function ShellCommandPaletteComponent({
   const ordersQuery = useQuery({
     queryKey: queryKeys.orders.list({}),
     queryFn: ({ signal }) => http<OrderRow[]>('/admin/orders', { signal }),
-    enabled: open && mode === 'all',
+    enabled: open && mode === 'all' && shellNavMode !== 'event',
   });
 
   const events = eventsQuery.data ?? [];
   const orders = ordersQuery.data ?? [];
+
+  const resolvedEventTitle =
+    currentEventTitle ||
+    events.find((event) => event.id === eventId)?.title ||
+    undefined;
 
   const actions = useMemo<CommandAction[]>(() => {
     const go = (href: string) => () => {
@@ -110,7 +126,7 @@ function ShellCommandPaletteComponent({
       return shortcutHelp;
     }
 
-    /** Stub EVENT MODE jumps — Agent 8 polishes ranking / keywords / nesting. */
+    /** EVENT MODE: module jumps ranked first (groupOrder + array order). */
     const eventModuleActions: CommandAction[] =
       eventWorkspace != null
         ? [
@@ -119,23 +135,46 @@ function ShellCommandPaletteComponent({
               label: 'Todos los eventos',
               description: 'Salir del modo evento',
               group: 'Evento',
-              keywords: ['global', 'lista', 'volver'],
+              keywords: [
+                'global',
+                'lista',
+                'volver',
+                'events',
+                'eventos',
+                'salir',
+              ],
               icon: <ShellIcon name="events" size={16} />,
               onSelect: go('/events'),
             },
-            ...filterEventModeGroups(EVENT_MODE_NAV_GROUPS, can).flatMap((group) =>
-              group.items.map((item) => {
-                const href = eventModeHref(eventWorkspace.eventId, item.segment);
-                return {
-                  id: `event-mod-${item.id}`,
-                  label: item.label,
-                  description: href,
-                  group: 'Evento',
-                  keywords: [group.label, item.segment, ...(item.blurb ? [item.blurb] : [])],
-                  icon: <ShellIcon name={item.icon} size={16} />,
-                  onSelect: go(href),
-                } satisfies CommandAction;
-              }),
+            ...filterEventModeGroups(EVENT_MODE_NAV_GROUPS, can).flatMap(
+              (group) =>
+                group.items.map((item) => {
+                  const href = eventModeHref(
+                    eventWorkspace.eventId,
+                    item.segment,
+                  );
+                  const label =
+                    EVENT_MODULE_CMD_LABELS[item.id] ?? item.label;
+                  const moduleKeywords = EVENT_MODULE_KEYWORDS[item.id] ?? [];
+                  return {
+                    id: `event-mod-${item.id}`,
+                    label,
+                    description: resolvedEventTitle
+                      ? `${resolvedEventTitle} · ${group.label}`
+                      : group.label,
+                    group: 'Evento',
+                    keywords: [
+                      ...moduleKeywords,
+                      group.label,
+                      item.segment,
+                      ...(item.aliases ?? []),
+                      ...(item.blurb ? [item.blurb] : []),
+                      ...(resolvedEventTitle ? [resolvedEventTitle] : []),
+                    ],
+                    icon: <ShellIcon name={item.icon} size={16} />,
+                    onSelect: go(href),
+                  } satisfies CommandAction;
+                }),
             ),
           ]
         : [];
@@ -158,7 +197,7 @@ function ShellCommandPaletteComponent({
         id: 'action-orders',
         label: 'Revisar órdenes',
         group: 'Acciones',
-        keywords: ['pedidos'],
+        keywords: ['pedidos', 'sales', 'ventas', 'orders'],
         icon: <ShellIcon name="orders" size={16} />,
         onSelect: go(
           eventWorkspace
@@ -172,7 +211,13 @@ function ShellCommandPaletteComponent({
               id: 'action-scanner',
               label: 'Abrir escáner',
               group: 'Acciones',
-              keywords: ['check-in', 'entrada'],
+              keywords: [
+                'check-in',
+                'entrada',
+                'access',
+                'accesos',
+                'scanner',
+              ],
               icon: <ShellIcon name="scanner" size={16} />,
               onSelect: go(
                 eventWorkspace
@@ -186,7 +231,7 @@ function ShellCommandPaletteComponent({
               id: 'action-access-reports',
               label: 'Informes de acceso',
               group: 'Acciones',
-              keywords: ['csv', 'entradas', 'acceso'],
+              keywords: ['csv', 'entradas', 'acceso', 'access', 'accesos'],
               icon: <ShellIcon name="reports" size={16} />,
               onSelect: go('/access/reports'),
             } satisfies CommandAction,
@@ -195,6 +240,7 @@ function ShellCommandPaletteComponent({
         id: 'action-reports',
         label: 'Ver reportes',
         group: 'Acciones',
+        keywords: ['analytics', 'analítica', 'métricas', 'reportes'],
         icon: <ShellIcon name="analytics" size={16} />,
         onSelect: go(
           eventWorkspace
@@ -282,15 +328,102 @@ function ShellCommandPaletteComponent({
             },
           ]);
 
-    const eventActions: CommandAction[] = events.slice(0, 40).map((event) => ({
-      id: `event-${event.id}`,
-      label: event.title,
-      description: event.venue?.name ? `${event.venue.name} · ${event.status}` : event.status,
-      group: 'Eventos',
-      keywords: [event.slug, event.status],
-      icon: <ShellIcon name="events" size={16} />,
-      onSelect: go(`/events/${event.id}`),
-    }));
+    const eventListStatus: CommandAction[] = [];
+    if (eventsQuery.isPending) {
+      eventListStatus.push({
+        id: 'events-loading',
+        label: 'Cargando eventos…',
+        description: 'Sin datos inventados mientras llega la lista',
+        group: 'Eventos',
+        icon: <ShellIcon name="events" size={16} />,
+        onSelect: () => undefined,
+      });
+    } else if (eventsQuery.isError) {
+      eventListStatus.push({
+        id: 'events-error',
+        label: 'No se pudieron cargar los eventos',
+        description: 'Elige para reintentar',
+        group: 'Eventos',
+        keywords: ['error', 'reintentar', 'retry'],
+        icon: <ShellIcon name="events" size={16} />,
+        onSelect: () => {
+          void eventsQuery.refetch();
+        },
+      });
+    } else if (events.length === 0) {
+      eventListStatus.push({
+        id: 'events-empty',
+        label: 'No hay eventos',
+        description: 'La organización aún no tiene eventos',
+        group: 'Eventos',
+        icon: <ShellIcon name="events" size={16} />,
+        onSelect: () => undefined,
+      });
+    }
+
+    const sortedEvents = [...events].sort((a, b) => {
+      if (eventId && a.id === eventId) return -1;
+      if (eventId && b.id === eventId) return 1;
+      return a.title.localeCompare(b.title, 'es');
+    });
+
+    const eventActions: CommandAction[] = sortedEvents
+      .slice(0, 40)
+      .map((event) => {
+        const isCurrent = event.id === eventId;
+        const title =
+          isCurrent && resolvedEventTitle ? resolvedEventTitle : event.title;
+        return {
+          id: `event-${event.id}`,
+          label: isCurrent ? `${title} (actual)` : title,
+          description: event.venue?.name
+            ? `${event.venue.name} · ${event.status}`
+            : event.status,
+          group: 'Eventos',
+          keywords: [
+            event.slug,
+            event.status,
+            event.title,
+            ...(isCurrent && resolvedEventTitle ? [resolvedEventTitle] : []),
+            ...(isCurrent ? ['actual', 'current', 'este evento'] : []),
+          ],
+          icon: <ShellIcon name="events" size={16} />,
+          onSelect: go(`/events/${event.id}`),
+        } satisfies CommandAction;
+      });
+
+    const orderListStatus: CommandAction[] = [];
+    if (shellNavMode !== 'event') {
+      if (ordersQuery.isPending) {
+        orderListStatus.push({
+          id: 'orders-loading',
+          label: 'Cargando órdenes…',
+          group: 'Órdenes',
+          icon: <ShellIcon name="orders" size={16} />,
+          onSelect: () => undefined,
+        });
+      } else if (ordersQuery.isError) {
+        orderListStatus.push({
+          id: 'orders-error',
+          label: 'No se pudieron cargar las órdenes',
+          description: 'Elige para reintentar',
+          group: 'Órdenes',
+          keywords: ['error', 'reintentar', 'retry'],
+          icon: <ShellIcon name="orders" size={16} />,
+          onSelect: () => {
+            void ordersQuery.refetch();
+          },
+        });
+      } else if (orders.length === 0) {
+        orderListStatus.push({
+          id: 'orders-empty',
+          label: 'No hay órdenes recientes',
+          group: 'Órdenes',
+          icon: <ShellIcon name="orders" size={16} />,
+          onSelect: () => undefined,
+        });
+      }
+    }
 
     const orderActions: CommandAction[] =
       shellNavMode === 'event'
@@ -300,7 +433,12 @@ function ShellCommandPaletteComponent({
             label: order.publicId || `Orden · ${order.buyerName}`,
             description: `${order.buyerName} · ${order.event.title}`,
             group: 'Órdenes',
-            keywords: [order.buyerEmail, order.buyerName, order.status, order.publicId],
+            keywords: [
+              order.buyerEmail,
+              order.buyerName,
+              order.status,
+              order.publicId,
+            ],
             icon: <ShellIcon name="orders" size={16} />,
             onSelect: go(`/orders/${order.id}`),
           }));
@@ -311,18 +449,28 @@ function ShellCommandPaletteComponent({
       ...actionItems,
       ...shortcutHelp,
       ...venueActions,
+      ...eventListStatus,
       ...eventActions,
+      ...orderListStatus,
       ...orderActions,
     ];
   }, [
     can,
     canOpenScanner,
     cycle,
+    eventId,
     eventWorkspace,
     events,
+    eventsQuery.isError,
+    eventsQuery.isPending,
+    eventsQuery.refetch,
     mode,
     onToggleCompact,
     orders,
+    ordersQuery.isError,
+    ordersQuery.isPending,
+    ordersQuery.refetch,
+    resolvedEventTitle,
     revokeAll,
     role,
     router,
@@ -333,18 +481,30 @@ function ShellCommandPaletteComponent({
     venues,
   ]);
 
+  const placeholder = (() => {
+    if (mode === 'shortcuts') return 'Atajos de teclado…';
+    if (shellNavMode === 'event') {
+      if (hubQuery.isPending && !resolvedEventTitle) {
+        return 'Cargando evento…';
+      }
+      if (hubQuery.isError && !resolvedEventTitle) {
+        return 'Evento sin título (error de hub) — busca módulos…';
+      }
+      return resolvedEventTitle
+        ? `Buscar en ${resolvedEventTitle}…`
+        : 'Buscar módulos del evento…';
+    }
+    if (eventsQuery.isPending) return 'Cargando eventos…';
+    if (eventsQuery.isError) return 'Error al cargar eventos — busca igual…';
+    return 'Buscar módulos, acciones, eventos, órdenes…';
+  })();
+
   return (
     <CommandPalette
       open={open}
       onOpenChange={onOpenChange}
       actions={actions}
-      placeholder={
-        mode === 'shortcuts'
-          ? 'Atajos de teclado…'
-          : shellNavMode === 'event'
-            ? 'Buscar módulos del evento…'
-            : 'Buscar módulos, acciones, eventos, órdenes…'
-      }
+      placeholder={placeholder}
       emptyMessage="Sin coincidencias. Prueba con otro término."
       groupOrder={[
         'Evento',
