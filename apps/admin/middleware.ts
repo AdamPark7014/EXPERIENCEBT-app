@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { parseExperienceHost } from '@boletera/shared';
+import { resolveEventWorkspaceEsAlias } from '@/lib/event-route-aliases';
 
 const ACCESS_OPS_PREFIXES = [
   '/scanner',
@@ -152,6 +153,14 @@ export function middleware(req: NextRequest) {
   if (legacyTarget) {
     const url = req.nextUrl.clone();
     url.pathname = legacyTarget;
+    return NextResponse.redirect(url, 301);
+  }
+
+  // Event workspace ES → EN (301). Does not touch flat `/access` (acceso.* jail).
+  const eventEsTarget = resolveEventWorkspaceEsAlias(pathname);
+  if (eventEsTarget) {
+    const url = req.nextUrl.clone();
+    url.pathname = eventEsTarget;
     return NextResponse.redirect(url, 301);
   }
 
