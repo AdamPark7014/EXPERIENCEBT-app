@@ -1,10 +1,10 @@
-# LAST-BOOT FUSION — 2026-09-08 16:35:34
+# LAST-BOOT FUSION — 2026-09-08 16:44:14
 
 Surface: **cursor**
 Repo: `C:/dev/apps/NO TOCAR LIBREMENTE/EXPERIENCEBT-app`
 Perfil: **generic**
 Tier: **CURSOR**
-Task: Continue QL-800 print config and deploy EVENTO-ELISA Accesos fix to DigitalOcean FICTI panel 147.182.128.128
+Task: Fix Brother QL-800 29x90 vs 62x100 mismatch on Accesos Imprimir boleto; deploy panel+accesos
 
 ## Tools de este proyecto
 - relevo
@@ -57,6 +57,7 @@ Repo : C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app
 Rama : main
 
 --- Ultimos commits (que agente los hizo) ---
+e2d1d73  2026-09-08  [cursor     ] DO FICTI Accesos print verified live
 5d0844a  2026-09-08  [cursor     ] fix(print): QL-800 defaults 62mm continuous 100mm cut + docs
 967af68  2026-09-08  [cursor     ] feat(print): portable QL-800 bridge auto-detect + start script
 19d5a7c  2026-09-08  [rescatado-por-cursor] WIP: rescate de trabajo sin commitear (2026-09-08 15:28)
@@ -68,7 +69,6 @@ c8d212b  2026-09-08  [cursor     ] feat(admin): Cmd-K EVENT ranking + breadcrumb
 17857c4  2026-09-08  [cursor     ] feat(admin): EN event workspace + design density tokens
 5272b07  2026-09-08  [cursor     ] feat(admin): shell GLOBAL vs EVENT MODE nav
 31c2d63  2026-09-08  [cursor     ] feat(admin): role landings via SurfaceResolver web
-33141f7  2026-09-08  [cursor     ] feat(admin): event workspace shell + dual nav
 
 --- Sin commitear ahora mismo ---
 (limpio)
@@ -79,12 +79,12 @@ c8d212b  2026-09-08  [cursor     ] feat(admin): Cmd-K EVENT ranking + breadcrumb
 - **Último turno:** cursor
 - **Fecha:** 2026-09-08
 - **Rama:** main
-- **HEAD:** (ver commit de cierre) — fix(print): QL-800 62mm continuous defaults
+- **HEAD:** 5d0844a — fix(print): QL-800 62mm continuous defaults
 
 ## 3 líneas
-Defaults del puente local y docs pasan de die-cut 62×29 a **cinta continua
-62×100 mm** (`62mm Cinta continua`). El CSS/PDF de FICTI Accesos vive en
-`EVENTO-ELISA-app` (turno paralelo).
+Puente local QL-800 ya en **62×100 mm**. FICTI Accesos en DO también live
+(`4287fc0` / `panel_web`+`accesos_api` recreados). Adam imprime en panel con
+papel «62mm Cinta continua» y debe rotar root DO.
 
 ## Qué dejó el turno anterior y sigue en pie
 
@@ -94,10 +94,9 @@ Defaults del puente local y docs pasan de die-cut 62×29 a **cinta continua
 
 ## Hecho en este turno
 
-- `tools/print-bridge`: `LABEL_HEIGHT_MM=100`, media `62mm Cinta continua`;
-  match continuo en `print-label.ps1`.
-- `docs/IMPRESORA-QL800.md`: media debe coincidir; Chrome pies OFF; flujo FICTI.
-- `.env` local laptop actualizado (no commiteado).
+- Deploy verificación DO FICTI (`147.182.128.128`, `/opt/EVENTOS-app`): CSS/PDF
+  62×100 confirmado en contenedores; smoke panel OK.
+- Print-bridge EXPERIENCEBT ya en 62×100 (turno previo `5d0844a`).
 
 ## A medias / siguiente
 
@@ -105,11 +104,12 @@ Defaults del puente local y docs pasan de die-cut 62×29 a **cinta continua
 - Agent 6 ES→EN middleware.
 - Migración RBAC prod.
 - QR en etiqueta del puente aún no.
+- Adam: Chrome print dialog + rotar password root DO.
 
 ## No tocar
 
 - Android / iOS.
-- FICTI código (está en EVENTO-ELISA) salvo docs cruzados.
+- FICTI código (EVENTO-ELISA) salvo docs cruzados.
 - Corporativo / `apps/api` auth.
 - No `git reset --hard` / stash drop.
 - No migraciones prod.
