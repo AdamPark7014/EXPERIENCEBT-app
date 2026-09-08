@@ -21,7 +21,10 @@ import styles from './SiteHeader.module.css';
  */
 const NAV_LINKS = [
   { href: '/', label: 'Inicio' },
+  { href: '/plataforma', label: 'Plataforma' },
+  { href: '/casos', label: 'Casos' },
   { href: '/servicios', label: 'Servicios' },
+  { href: '/nosotros', label: 'Nosotros' },
 ] as const;
 
 const CTA_LINK = { href: '/contacto', label: 'Contacto' } as const;
@@ -370,7 +373,7 @@ export function SiteHeader() {
           y así no hay discrepancia entre servidor y cliente. */}
       <noscript
         dangerouslySetInnerHTML={{
-          __html: `<div class="${styles.noscriptNav}"><a class="${styles.noscriptLink}" href="/">Inicio</a><a class="${styles.noscriptLink}" href="/servicios">Servicios</a><a class="${styles.noscriptLink}" href="/contacto">Contacto</a></div>`,
+          __html: `<div class="${styles.noscriptNav}"><a class="${styles.noscriptLink}" href="/">Inicio</a><a class="${styles.noscriptLink}" href="/plataforma">Plataforma</a><a class="${styles.noscriptLink}" href="/casos">Casos</a><a class="${styles.noscriptLink}" href="/servicios">Servicios</a><a class="${styles.noscriptLink}" href="/nosotros">Nosotros</a><a class="${styles.noscriptLink}" href="/contacto">Contacto</a></div>`,
         }}
       />
 

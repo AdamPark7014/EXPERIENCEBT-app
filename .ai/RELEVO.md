@@ -291,3 +291,43 @@ Teléfono, `tel:` y WhatsApp presentes en contacto. Las 6 imágenes sirven 200.
 - El storefront de terror publica fechas marcadas `TODO(confirmar operador)`.
 - El formulario no avisa a nadie: BREVO/SMTP vacíos.
 - Falta fotografía real; la imaginería es generada.
+
+---
+
+# Turno claude-code — 2026-09-08 (portada partida en páginas)
+
+## 3 líneas
+La portada tenía 17 secciones en una sola página interminable. Se repartió en
+seis páginas; la home queda en 4 secciones y 53 KB (antes 270 KB). De paso se
+resuelve la queja anterior de que solo existían Inicio, Servicios y Contacto.
+
+## Cómo quedó
+| Página | Secciones | HTML | Contenido |
+|--------|-----------|------|-----------|
+| `/` | 4 | 53 KB | carrusel, tres capas, muestra de operación, cierre |
+| `/plataforma` | 7 | 147 KB | criterios, día del evento, piezas, garantías, seguridad, FAQ |
+| `/casos` | 4 | 83 KB | para quién, casos por vertical, comparativa |
+| `/servicios` | 17 | 65 KB | (sin cambios) |
+| `/nosotros` | 5 | 60 KB | quiénes somos, propósito y valores, proceso, cobertura |
+| `/contacto` | 5 | 40 KB | (sin cambios) |
+
+## Hecho
+- `components/PageSections.tsx`: las siete secciones que vivían **dentro** de
+  `app/page.tsx` (Pillars, OpsCriteria, AboutUs, Purpose, Process, Audience,
+  Faq) salen a componentes. Sin esto no se podían componer desde otra página.
+  Se llevaron también los iconos de los pilares, que solo ellas usan.
+  Comparten `page.module.css` a propósito: duplicar los estilos por página es
+  la vía rápida a que se desincronicen.
+- Tres páginas nuevas con su `metadata` y `canonical` propios.
+- Navegación de cabecera, del pie, el `noscript` de la cabecera y el sitemap:
+  los cuatro actualizados. **Si se añade otra página, hay que tocar los cuatro.**
+
+## Verificado en producción (2026-09-08)
+Las seis páginas responden 200. La navegación servida muestra los seis enlaces.
+El sitemap lista las seis rutas.
+
+## Pendiente (sin cambios)
+- `types/react-dom.d.ts` es un parche; bórralo al añadir `@types/react-dom`.
+- Terror publica fechas marcadas `TODO(confirmar operador)`.
+- El formulario no avisa a nadie: BREVO/SMTP vacíos.
+- Falta fotografía real.

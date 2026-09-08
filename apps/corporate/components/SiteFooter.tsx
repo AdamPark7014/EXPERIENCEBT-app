@@ -5,7 +5,10 @@ import { ANIO, CONTACTO, ENLACES_PLATAFORMA } from '@/app/site';
 
 const NAV_LINKS = [
   { href: '/', label: 'Inicio' },
+  { href: '/plataforma', label: 'Plataforma' },
+  { href: '/casos', label: 'Casos' },
   { href: '/servicios', label: 'Servicios' },
+  { href: '/nosotros', label: 'Nosotros' },
   { href: '/contacto', label: 'Contacto' },
 ] as const;
 
