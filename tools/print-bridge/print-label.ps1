@@ -22,7 +22,12 @@ param(
   [int]$HeightHmm = 10000,
 
   # Optional PaperSize.PaperName match (ES: "62mm Cinta continua"; EN: "62mm Continuous")
-  [string]$MediaName = ''
+  [string]$MediaName = '',
+
+  # Optional full-bleed PNG path (preferred) or base64 (small labels only)
+  [string]$PngPath = '',
+
+  [string]$PngBase64 = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -93,9 +98,33 @@ if (-not $matched) {
 $script:titleText = $Title
 $script:bodyText = $Body
 $script:footerText = $Footer
+$script:pngImage = $null
+$script:pngStream = $null
+
+if ($PngPath -and (Test-Path -LiteralPath $PngPath)) {
+  $script:pngImage = [System.Drawing.Image]::FromFile((Resolve-Path -LiteralPath $PngPath))
+}
+elseif ($PngBase64) {
+  $raw = $PngBase64.Trim()
+  if ($raw -match '^data:image/[^;]+;base64,(.+)$') {
+    $raw = $Matches[1]
+  }
+  $bytes = [Convert]::FromBase64String($raw)
+  $ms = New-Object System.IO.MemoryStream(,$bytes)
+  $script:pngImage = [System.Drawing.Image]::FromStream($ms)
+  $script:pngStream = $ms
+}
 
 $doc.add_PrintPage({
   param($sender, $e)
+
+  if ($null -ne $script:pngImage) {
+    # Full page (bleed) — PaperSize already forced to 62mm continuous
+    $e.Graphics.DrawImage($script:pngImage, $e.PageBounds)
+    $e.HasMorePages = $false
+    return
+  }
+
   $bounds = $e.MarginBounds
   if ($bounds.Width -le 0 -or $bounds.Height -le 0) {
     $bounds = $e.PageBounds
@@ -145,11 +174,18 @@ $doc.add_PrintPage({
 })
 
 $paperName = $doc.DefaultPageSettings.PaperSize.PaperName
-$doc.Print()
-$doc.Dispose()
+try {
+  $doc.Print()
+}
+finally {
+  $doc.Dispose()
+  if ($null -ne $script:pngImage) { $script:pngImage.Dispose() }
+  if ($null -ne $script:pngStream) { $script:pngStream.Dispose() }
+}
 
 Write-Output (@{
   ok = $true
   printer = $PrinterName
   paper = $paperName
+  mode = $(if ($script:pngImage) { 'png' } else { 'text' })
 } | ConvertTo-Json -Compress)

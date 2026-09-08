@@ -29,7 +29,9 @@ import { spawn } from 'node:child_process';
 import { createConnection } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync, unlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { randomBytes } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
@@ -189,7 +191,16 @@ async function listWindowsPrinters() {
   }
 }
 
-function printLabelWindows({ printerName, title, body, footer, widthMm, heightMm, mediaName }) {
+function printLabelWindows({
+  printerName,
+  title,
+  body,
+  footer,
+  widthMm,
+  heightMm,
+  mediaName,
+  pngBase64,
+}) {
   return new Promise((resolve, reject) => {
     if (process.platform !== 'win32') {
       reject(new Error('Impresión Windows solo disponible en win32'));
@@ -202,6 +213,18 @@ function printLabelWindows({ printerName, title, body, footer, widthMm, heightMm
         ),
       );
       return;
+    }
+
+    let pngPath = '';
+    if (pngBase64) {
+      try {
+        const buf = Buffer.from(String(pngBase64).replace(/\s/g, ''), 'base64');
+        pngPath = join(tmpdir(), `ql-label-${randomBytes(8).toString('hex')}.png`);
+        writeFileSync(pngPath, buf);
+      } catch (err) {
+        reject(err instanceof Error ? err : new Error(String(err)));
+        return;
+      }
     }
 
     const script = join(__dirname, 'print-label.ps1');
@@ -228,6 +251,18 @@ function printLabelWindows({ printerName, title, body, footer, widthMm, heightMm
     if (mediaName || LABEL_MEDIA_NAME) {
       args.push('-MediaName', mediaName || LABEL_MEDIA_NAME);
     }
+    if (pngPath) {
+      args.push('-PngPath', pngPath);
+    }
+
+    const cleanup = () => {
+      if (!pngPath) return;
+      try {
+        unlinkSync(pngPath);
+      } catch {
+        /* ignore */
+      }
+    };
 
     const ps = spawn(POWERSHELL, args, { windowsHide: true });
     let stdout = '';
@@ -239,13 +274,17 @@ function printLabelWindows({ printerName, title, body, footer, widthMm, heightMm
       stderr += d.toString();
     });
     ps.on('close', (code) => {
+      cleanup();
       if (code === 0) {
         resolve({ ok: true, stdout: stdout.trim(), via: 'windows', printer: printerName });
         return;
       }
       reject(new Error(stderr.trim() || stdout.trim() || `PowerShell exit ${code}`));
     });
-    ps.on('error', reject);
+    ps.on('error', (err) => {
+      cleanup();
+      reject(err);
+    });
   });
 }
 
@@ -398,6 +437,12 @@ const server = createServer(async (req, res) => {
           : '');
       const footer = payload.footer || 'QL local · no prod Hetzner';
 
+      const pngBase64 = String(
+        payload.pngBase64 || payload.imageBase64 || payload.png || '',
+      )
+        .replace(/^data:image\/\w+;base64,/, '')
+        .trim();
+
       const result = await printLabelWindows({
         printerName,
         title,
@@ -406,6 +451,7 @@ const server = createServer(async (req, res) => {
         widthMm: payload.widthMm,
         heightMm: payload.heightMm,
         mediaName: payload.mediaName,
+        pngBase64: pngBase64 || undefined,
       });
       json(res, 200, {
         ...result,

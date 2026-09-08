@@ -3,9 +3,13 @@
 El camino correcto es **browser → agente local en la misma PC → spooler Windows → USB**.
 Hetzner no imprime etiquetas: la QL-800 es USB en la laptop del operador.
 
-**FICTI Accesos** (`panel.experiencebt.com.mx/accesos/buscar`) imprime por
-`window.print()` + CSS `@page 62mm × 100mm` (repo `EVENTO-ELISA-app`), no por
-este puente. El media instalado y el del job **deben coincidir**.
+**FICTI Accesos** (`panel.experiencebt.com.mx/accesos/buscar`):
+
+- Preferido: botón **Imprimir en QL (agente local)** → PNG a
+  `POST http://127.0.0.1:9631/print-label` con media `62mm Cinta continua`.
+- Alternativa: **Imprimir boleto** (ventana aislada `@page 62mm 100mm`) o
+  **Abrir PDF**. Chrome **no** fija el form Brother; si el job sale
+  `29mm × 90mm`, el driver usó el papel por defecto de Windows.
 
 ## Media: cinta continua 62 mm (default actual)
 
@@ -58,20 +62,28 @@ pwsh -File .\start.ps1 -OpenBrowser
 
 ## Flujo FICTI Accesos (panel.experiencebt.com.mx)
 
-1. Buscar persona → **Imprimir boleto**.
-2. En Chrome → Destino: **Brother QL-800**.
+### A) Agente local (recomendado — evita 29×90)
+
+1. `tools\print-bridge\start.cmd` en **esa** laptop (health OK en :9631).
+2. Buscar persona → **Ver e imprimir**.
+3. **Imprimir en QL (agente local)** — manda PNG 62×100 con
+   `LABEL_MEDIA_NAME=62mm Cinta continua`. En el estado Brother el job debe
+   decir **62mm**, no 29×90.
+
+### B) Chrome print / PDF
+
+1. Buscar persona → **Imprimir boleto** (ventana `Gafete 62x100 mm`) o **Abrir PDF**.
+2. Destino: **Brother QL-800**.
 3. **Más ajustes**:
    - Papel / tamaño: **62mm Cinta continua** (no Letter, no 29×90, no 62×29 die-cut).
    - Márgenes: **Ninguno**.
-   - **Encabezados y pies de página: desactivados** (quita fecha/URL y reduce
-     páginas fantasma). CSS ya pone `@page { margin: 0 }`, pero Chrome aún
-     puede dibujar headers si el checkbox está on.
-4. Vista previa debe mostrar **1 hoja**, no 4.
-5. Imprimir.
+   - **Encabezados y pies de página: desactivados**.
+4. Vista previa: **1 hoja**.
+5. **Una vez por PC:** Impresoras y escáneres → Brother QL-800 →
+   Preferencias de impresión → papel por defecto **62mm Cinta continua**.
 
-Si el diálogo sigue pidiendo 29×90: el papel del job no se actualizó — cámbialo
-a mano a **62mm Cinta continua** o recarga el panel (Ctrl+F5) tras el deploy
-del CSS 62×100.
+Si el diálogo / Brother Status sigue en **29×90**, Chrome ignoró `@page` y
+tomó el default del driver → usa el camino A o cambia preferencias (paso 5).
 
 ## Auto-detect de impresora
 
@@ -92,7 +104,7 @@ No hace falta hardcodear hostname ni un solo nombre de PC.
 | `GET` | `/health` | Estado + impresora resuelta + listas |
 | `GET` | `/printers` | Todas las impresoras Windows + `selected` |
 | `POST` | `/test` | Etiqueta de prueba (JSON opcional `printerName`) |
-| `POST` | `/print-label` | Etiqueta GDI |
+| `POST` | `/print-label` | Etiqueta GDI (texto **o** `pngBase64` full-bleed) |
 | `POST` | `/print` | ESC/POS crudo solo si `PRINTER_HOST` (Epson red) |
 
 Smoke:
