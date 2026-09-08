@@ -10,6 +10,7 @@ import { OptionalJwtAuthGuard } from './optional-jwt-auth.guard';
 import { OrgAccessGuard } from './org-access.guard';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { RolesGuard } from './roles.guard';
+import { EventScopeGuard } from './event-scope.guard';
 import { requireJwtSecret } from './jwt-secret';
 import { LoginProtectionService } from './login-protection.service';
 import { APP_INTERCEPTOR } from '@nestjs/core';
@@ -33,6 +34,7 @@ import { AntiAbuseInterceptor } from '../../common/anti-abuse.interceptor';
     JwtStrategy,
     OptionalJwtAuthGuard,
     OrgAccessGuard,
+    EventScopeGuard,
     JwtAuthGuard,
     RolesGuard,
     LoginProtectionService,
@@ -47,6 +49,7 @@ import { AntiAbuseInterceptor } from '../../common/anti-abuse.interceptor';
     JwtModule,
     OptionalJwtAuthGuard,
     OrgAccessGuard,
+    EventScopeGuard,
     JwtAuthGuard,
     RolesGuard,
     TenantContextService,

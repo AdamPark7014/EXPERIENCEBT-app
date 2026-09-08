@@ -1,0 +1,12 @@
+# Retrofit / Moshi: los DTO se leen por reflexion.
+-keep class mx.experiencebt.mobile.core.model.** { *; }
+-keep class mx.experiencebt.mobile.core.api.** { *; }
+-keepclassmembers class * { @com.squareup.moshi.Json <fields>; }
+-keep @com.squareup.moshi.JsonClass class * { *; }
+-dontwarn org.bouncycastle.**
+-dontwarn org.conscrypt.**
+-dontwarn org.openjsse.**
+-keepattributes Signature, InnerClasses, EnclosingMethod, *Annotation*
+-keep,allowobfuscation,allowshrinking interface retrofit2.Call
+-keep,allowobfuscation,allowshrinking class retrofit2.Response
+-keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation

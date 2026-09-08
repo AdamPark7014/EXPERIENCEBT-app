@@ -38,6 +38,7 @@ import {
 } from './modules';
 import { MetricsModule } from './modules/metrics/metrics.module';
 import { AiEngineModule } from './modules/ai-engine/ai-engine.module';
+import { MobileModule } from './modules/mobile/mobile.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -102,6 +103,7 @@ import { AppService } from './app.service';
     SeasonModule,
     MetricsModule,
     AiEngineModule,
+    MobileModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],

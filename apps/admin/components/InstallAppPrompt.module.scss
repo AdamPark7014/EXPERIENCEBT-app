@@ -8,8 +8,10 @@
   justify-content: space-between;
   gap: 0.75rem 1rem;
   padding: 0.7rem 1rem;
-  background: #1a100c;
-  border-bottom: 1px solid rgba(255, 214, 170, 0.28);
+  // Base neutra. Antes era marron (#1a100c) con filo crema: los restos de
+  // Pumpkin. Las marcas vivas ya lo pisaban abajo, pero el defecto no.
+  background: #0a0a0a;
+  border-bottom: 1px solid rgba(192, 192, 192, 0.28);
   color: var(--shell-sidebar-text, #f4f4f5);
   font-size: 0.875rem;
 
@@ -43,12 +45,12 @@
   // Plata sobre negro, como el resto de la plataforma. Antes era el
   // degradado naranja de Pumpkin, la marca que ya no existe.
   background: var(--shell-accent, #c9ccd1);
+  // Habia dos `color` seguidos y ganaba el segundo, un marron de Pumpkin.
   color: #0a0a0c;
-  color: #1a0d05;
 }
 
 .ghost {
-  border: 1px solid rgba(255, 214, 170, 0.25);
+  border: 1px solid rgba(192, 192, 192, 0.25);
   background: transparent;
   color: var(--shell-sidebar-text, #f4f4f5);
 }

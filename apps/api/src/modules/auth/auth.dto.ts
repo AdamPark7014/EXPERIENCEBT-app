@@ -58,3 +58,20 @@ export class OauthCallbackDto {
   @MaxLength(256)
   state?: string;
 }
+
+/**
+ * Body opcional de `POST /auth/refresh`.
+ *
+ * El navegador no manda nada: su refresh viaja en la cookie `HttpOnly` y el
+ * CSRF lo cubre. El cliente nativo no tiene cookies, asi que manda el token
+ * aqui. Que el token venga explicito en el body es, por si solo, la prueba de
+ * que quien llama lo conoce — que es justo lo que el CSRF verifica en el otro
+ * camino. Por eso esa ruta no exige `X-CSRF-Token`.
+ */
+export class RefreshDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(32)
+  @MaxLength(512)
+  refreshToken?: string;
+}

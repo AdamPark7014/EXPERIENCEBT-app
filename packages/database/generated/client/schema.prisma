@@ -65,6 +65,7 @@ model Organization {
   events          Event[]
   eventSeries     EventSeries[]
   users           User[]           @relation("OrgUsers")
+  accessRoles     AccessRole[]
   orders          Order[]          @relation("OrgOrders")
   promoterPayouts PromoterPayout[]
   tenantTheme     TenantTheme?
@@ -487,6 +488,7 @@ model Event {
   waitlistEntries  WaitlistEntry[]
   seasonPassEvents SeasonPassEvent[]
   salePhases       SalePhase[]
+  staffAssignments EventAssignment[]
 
   // Audit
   createdAt DateTime @default(now())
@@ -930,13 +932,29 @@ model User {
   active    Boolean   @default(true)
   lastLogin DateTime?
 
+  /// Cuando es `true`, el usuario solo alcanza los eventos que tenga asignados
+  /// en `EventAssignment`. Por defecto `false`: el comportamiento historico
+  /// —ve todos los eventos de su organizacion— se conserva intacto para las
+  /// cuentas que ya existen. Sin esta bandera, activar el modelo por evento
+  /// habria dejado fuera a todo el mundo de golpe.
+  eventScoped Boolean @default(false)
+
+  /// Rol personalizado ("Supervisor de taquilla", "Marketing"). Cuando esta
+  /// puesto, su conjunto de permisos SUSTITUYE al del enum `role`; el enum se
+  /// conserva porque fija el rango jerarquico y lo consultan los guards viejos.
+  accessRoleId String?
+  accessRole   AccessRole? @relation(fields: [accessRoleId], references: [id], onDelete: SetNull)
+
   // Relations
-  orders     Order[]
-  reviews    Review[]
-  fraudFlags FraudFlag[] @relation("UserFraudFlags")
-  cart       Cart?
-  wishlist   Wishlist[]
-  sessions   Session[]
+  orders           Order[]
+  reviews          Review[]
+  fraudFlags       FraudFlag[]       @relation("UserFraudFlags")
+  cart             Cart?
+  wishlist         Wishlist[]
+  sessions         Session[]
+  accessPolicy     UserAccessPolicy?
+  eventAssignments EventAssignment[] @relation("AssignedUser")
+  assignmentsMade  EventAssignment[] @relation("AssignmentAuthor")
 
   // Audit
   createdAt DateTime @default(now())
@@ -961,6 +979,98 @@ model Session {
 
   @@index([userId])
   @@index([token])
+}
+
+/// Permisos concedidos o retirados a UN usuario por encima de lo que le da su
+/// rol, validos en toda su organizacion.
+///
+/// Hasta ahora los permisos salian solo del enum de rol, en un mapa estatico de
+/// codigo (`role-permissions.ts`). Eso obliga a cambiarle el rol entero a
+/// alguien para darle una sola capacidad — y el rol arrastra rango jerarquico,
+/// asi que subir a un cajero para que pueda ver un reporte le abria de paso
+/// media plataforma. Con esta tabla el rol sigue siendo la base y aqui se
+/// afina, sin tocar el rango.
+model UserAccessPolicy {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Permisos anadidos a los del rol. Valores de `Permission` (permissions.decorator.ts).
+  grants  String[] @default([])
+  /// Permisos retirados aunque el rol los traiga. Se aplican DESPUES de `grants`.
+  revokes String[] @default([])
+
+  note String? @db.VarChar(500)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+/// Rol personalizado de una organizacion: un nombre y un conjunto de permisos
+/// elegidos casilla por casilla ("Supervisor de taquilla": vende, cierra caja,
+/// no crea usuarios). Los cinco roles del enum son la base; esto es lo que
+/// permite afinar sin tocar codigo.
+model AccessRole {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  name        String   @db.VarChar(80)
+  description String?  @db.VarChar(300)
+  /// Valores de `Permission`. Sustituye al mapa del enum para quien lo lleve.
+  permissions String[] @default([])
+
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users User[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+}
+
+/// Asignacion de un usuario a UN evento concreto, con sus permisos afinados
+/// dentro de ese evento.
+///
+/// El unico eje de aislamiento que existia era la organizacion: cualquier
+/// PROMOTER o TAQUILLA de una org veia TODOS sus eventos. Para una plataforma
+/// que opera varios clientes y varios eventos por cliente, eso no alcanza: el
+/// taquillero de una funcion no tiene por que ver la caja de otra.
+///
+/// Solo restringe si el usuario lleva `eventScoped = true`. En cualquier otro
+/// caso estas filas son informativas y no quitan nada.
+model EventAssignment {
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation("AssignedUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  eventId String
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  /// Denormalizado desde el evento: permite filtrar por organizacion sin join
+  /// y detectar una asignacion cruzada entre tenants antes de aplicarla.
+  organizationId String
+
+  grants  String[] @default([])
+  revokes String[] @default([])
+
+  /// Etiqueta operativa: "Puerta Norte", "Taquilla 2". Se muestra en la app.
+  station String? @db.VarChar(120)
+
+  createdById String?
+  createdBy   User?   @relation("AssignmentAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, eventId])
+  @@index([eventId])
+  @@index([organizationId])
+  @@index([userId])
 }
 
 model PosTerminal {

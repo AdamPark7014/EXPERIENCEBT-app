@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema base: Compose pinta todo; esto solo cubre la ventana antes del primer frame. -->
+    <style name="Theme.ExperienceBt" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@color/ebt_ink</item>
+        <item name="android:navigationBarColor">@color/ebt_ink</item>
+        <item name="android:windowBackground">@color/ebt_ink</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.ExperienceBt.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ebt_ink</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_mark</item>
+        <item name="postSplashScreenTheme">@style/Theme.ExperienceBt</item>
+    </style>
+</resources>

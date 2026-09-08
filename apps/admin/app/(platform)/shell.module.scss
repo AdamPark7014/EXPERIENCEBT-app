@@ -306,6 +306,12 @@
   gap: 0.25rem;
   color: var(--shell-sidebar-muted);
   border-radius: 6px;
+  /* Sin esto el <button> conserva `buttonface` y su borde: sobre el lateral
+     negro se veia como una caja gris clara. `.navGroupChevron` ya lo hacia. */
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
 
   .navLabel {
     margin: 0;

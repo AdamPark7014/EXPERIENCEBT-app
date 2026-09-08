@@ -14,6 +14,13 @@ import { permissionsForRole } from './role-permissions';
 const BCRYPT_ROUNDS = 12;
 const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
+/**
+ * Vida del access token. Estaba escrito como '15m' en las tres firmas del
+ * servicio; el cliente nativo necesita el numero para programar la renovacion,
+ * y dos fuentes que digan lo mismo acaban divergiendo.
+ */
+export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -66,7 +73,7 @@ export class AuthService {
       permissions: permissionsForRole(user.role),
       sid: session.id,
     };
-    const accessToken = this.jwt.sign(payload, { expiresIn: '15m' });
+    const accessToken = this.jwt.sign(payload, { expiresIn: ACCESS_TOKEN_TTL_SECONDS });
     await this.prisma.user.update({
       where: { id: user.id },
       data: { lastLogin: new Date() },
@@ -216,7 +223,7 @@ export class AuthService {
       permissions: permissionsForRole(user.role),
       sid: session.id,
     };
-    const accessToken = this.jwt.sign(payload, { expiresIn: '15m' });
+    const accessToken = this.jwt.sign(payload, { expiresIn: ACCESS_TOKEN_TTL_SECONDS });
     await this.audit.log({
       action: 'AUTH_OAUTH_LOGIN_SUCCEEDED',
       entityType: 'User',
@@ -441,7 +448,7 @@ export class AuthService {
           permissions: permissionsForRole(user.role),
           sid: session.id,
         },
-        { expiresIn: '15m' },
+        { expiresIn: ACCESS_TOKEN_TTL_SECONDS },
       ),
       refreshToken: nextRawToken,
       csrfToken: newCsrfToken(),

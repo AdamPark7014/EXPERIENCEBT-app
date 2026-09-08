@@ -147,6 +147,41 @@ export type User = $Result.DefaultSelection<Prisma.$UserPayload>
  */
 export type Session = $Result.DefaultSelection<Prisma.$SessionPayload>
 /**
+ * Model UserAccessPolicy
+ * Permisos concedidos o retirados a UN usuario por encima de lo que le da su
+ * rol, validos en toda su organizacion.
+ * 
+ * Hasta ahora los permisos salian solo del enum de rol, en un mapa estatico de
+ * codigo (`role-permissions.ts`). Eso obliga a cambiarle el rol entero a
+ * alguien para darle una sola capacidad — y el rol arrastra rango jerarquico,
+ * asi que subir a un cajero para que pueda ver un reporte le abria de paso
+ * media plataforma. Con esta tabla el rol sigue siendo la base y aqui se
+ * afina, sin tocar el rango.
+ */
+export type UserAccessPolicy = $Result.DefaultSelection<Prisma.$UserAccessPolicyPayload>
+/**
+ * Model AccessRole
+ * Rol personalizado de una organizacion: un nombre y un conjunto de permisos
+ * elegidos casilla por casilla ("Supervisor de taquilla": vende, cierra caja,
+ * no crea usuarios). Los cinco roles del enum son la base; esto es lo que
+ * permite afinar sin tocar codigo.
+ */
+export type AccessRole = $Result.DefaultSelection<Prisma.$AccessRolePayload>
+/**
+ * Model EventAssignment
+ * Asignacion de un usuario a UN evento concreto, con sus permisos afinados
+ * dentro de ese evento.
+ * 
+ * El unico eje de aislamiento que existia era la organizacion: cualquier
+ * PROMOTER o TAQUILLA de una org veia TODOS sus eventos. Para una plataforma
+ * que opera varios clientes y varios eventos por cliente, eso no alcanza: el
+ * taquillero de una funcion no tiene por que ver la caja de otra.
+ * 
+ * Solo restringe si el usuario lleva `eventScoped = true`. En cualquier otro
+ * caso estas filas son informativas y no quitan nada.
+ */
+export type EventAssignment = $Result.DefaultSelection<Prisma.$EventAssignmentPayload>
+/**
  * Model PosTerminal
  * 
  */
@@ -1166,6 +1201,36 @@ export class PrismaClient<
   get session(): Prisma.SessionDelegate<ExtArgs, ClientOptions>;
 
   /**
+   * `prisma.userAccessPolicy`: Exposes CRUD operations for the **UserAccessPolicy** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more UserAccessPolicies
+    * const userAccessPolicies = await prisma.userAccessPolicy.findMany()
+    * ```
+    */
+  get userAccessPolicy(): Prisma.UserAccessPolicyDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.accessRole`: Exposes CRUD operations for the **AccessRole** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more AccessRoles
+    * const accessRoles = await prisma.accessRole.findMany()
+    * ```
+    */
+  get accessRole(): Prisma.AccessRoleDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.eventAssignment`: Exposes CRUD operations for the **EventAssignment** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more EventAssignments
+    * const eventAssignments = await prisma.eventAssignment.findMany()
+    * ```
+    */
+  get eventAssignment(): Prisma.EventAssignmentDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.posTerminal`: Exposes CRUD operations for the **PosTerminal** model.
     * Example usage:
     * ```ts
@@ -1831,6 +1896,9 @@ export namespace Prisma {
     Refund: 'Refund',
     User: 'User',
     Session: 'Session',
+    UserAccessPolicy: 'UserAccessPolicy',
+    AccessRole: 'AccessRole',
+    EventAssignment: 'EventAssignment',
     PosTerminal: 'PosTerminal',
     PosCashierSession: 'PosCashierSession',
     ResaleListing: 'ResaleListing',
@@ -1869,7 +1937,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "organization" | "venue" | "venueLayout" | "section" | "seatRow" | "seat" | "eventSeatMap" | "seatHold" | "tenantTheme" | "accessZone" | "ticketScan" | "paymentIntent" | "auditEvent" | "cashierShift" | "event" | "eventSeries" | "salePhase" | "venueBlackout" | "offer" | "ticket" | "order" | "orderItem" | "payment" | "refund" | "user" | "session" | "posTerminal" | "posCashierSession" | "resaleListing" | "resaleOffer" | "dynamicPrice" | "promotion" | "fraudFlag" | "eventAnalytics" | "promoterPayout" | "cart" | "wishlist" | "review" | "waitlistEntry" | "ticketTransfer" | "apiKey" | "fiscalProfile" | "cfdiInvoice" | "seasonPass" | "seasonPassEvent" | "seasonPassPurchase"
+      modelProps: "organization" | "venue" | "venueLayout" | "section" | "seatRow" | "seat" | "eventSeatMap" | "seatHold" | "tenantTheme" | "accessZone" | "ticketScan" | "paymentIntent" | "auditEvent" | "cashierShift" | "event" | "eventSeries" | "salePhase" | "venueBlackout" | "offer" | "ticket" | "order" | "orderItem" | "payment" | "refund" | "user" | "session" | "userAccessPolicy" | "accessRole" | "eventAssignment" | "posTerminal" | "posCashierSession" | "resaleListing" | "resaleOffer" | "dynamicPrice" | "promotion" | "fraudFlag" | "eventAnalytics" | "promoterPayout" | "cart" | "wishlist" | "review" | "waitlistEntry" | "ticketTransfer" | "apiKey" | "fiscalProfile" | "cfdiInvoice" | "seasonPass" | "seasonPassEvent" | "seasonPassPurchase"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -3797,6 +3865,228 @@ export namespace Prisma {
           }
         }
       }
+      UserAccessPolicy: {
+        payload: Prisma.$UserAccessPolicyPayload<ExtArgs>
+        fields: Prisma.UserAccessPolicyFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.UserAccessPolicyFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserAccessPolicyPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.UserAccessPolicyFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserAccessPolicyPayload>
+          }
+          findFirst: {
+            args: Prisma.UserAccessPolicyFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserAccessPolicyPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.UserAccessPolicyFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserAccessPolicyPayload>
+          }
+          findMany: {
+            args: Prisma.UserAccessPolicyFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserAccessPolicyPayload>[]
+          }
+          create: {
+            args: Prisma.UserAccessPolicyCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserAccessPolicyPayload>
+          }
+          createMany: {
+            args: Prisma.UserAccessPolicyCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.UserAccessPolicyCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserAccessPolicyPayload>[]
+          }
+          delete: {
+            args: Prisma.UserAccessPolicyDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserAccessPolicyPayload>
+          }
+          update: {
+            args: Prisma.UserAccessPolicyUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserAccessPolicyPayload>
+          }
+          deleteMany: {
+            args: Prisma.UserAccessPolicyDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.UserAccessPolicyUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.UserAccessPolicyUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserAccessPolicyPayload>[]
+          }
+          upsert: {
+            args: Prisma.UserAccessPolicyUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UserAccessPolicyPayload>
+          }
+          aggregate: {
+            args: Prisma.UserAccessPolicyAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateUserAccessPolicy>
+          }
+          groupBy: {
+            args: Prisma.UserAccessPolicyGroupByArgs<ExtArgs>
+            result: $Utils.Optional<UserAccessPolicyGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.UserAccessPolicyCountArgs<ExtArgs>
+            result: $Utils.Optional<UserAccessPolicyCountAggregateOutputType> | number
+          }
+        }
+      }
+      AccessRole: {
+        payload: Prisma.$AccessRolePayload<ExtArgs>
+        fields: Prisma.AccessRoleFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.AccessRoleFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccessRolePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.AccessRoleFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccessRolePayload>
+          }
+          findFirst: {
+            args: Prisma.AccessRoleFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccessRolePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.AccessRoleFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccessRolePayload>
+          }
+          findMany: {
+            args: Prisma.AccessRoleFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccessRolePayload>[]
+          }
+          create: {
+            args: Prisma.AccessRoleCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccessRolePayload>
+          }
+          createMany: {
+            args: Prisma.AccessRoleCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.AccessRoleCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccessRolePayload>[]
+          }
+          delete: {
+            args: Prisma.AccessRoleDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccessRolePayload>
+          }
+          update: {
+            args: Prisma.AccessRoleUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccessRolePayload>
+          }
+          deleteMany: {
+            args: Prisma.AccessRoleDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.AccessRoleUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.AccessRoleUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccessRolePayload>[]
+          }
+          upsert: {
+            args: Prisma.AccessRoleUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$AccessRolePayload>
+          }
+          aggregate: {
+            args: Prisma.AccessRoleAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateAccessRole>
+          }
+          groupBy: {
+            args: Prisma.AccessRoleGroupByArgs<ExtArgs>
+            result: $Utils.Optional<AccessRoleGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.AccessRoleCountArgs<ExtArgs>
+            result: $Utils.Optional<AccessRoleCountAggregateOutputType> | number
+          }
+        }
+      }
+      EventAssignment: {
+        payload: Prisma.$EventAssignmentPayload<ExtArgs>
+        fields: Prisma.EventAssignmentFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.EventAssignmentFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventAssignmentPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.EventAssignmentFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventAssignmentPayload>
+          }
+          findFirst: {
+            args: Prisma.EventAssignmentFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventAssignmentPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.EventAssignmentFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventAssignmentPayload>
+          }
+          findMany: {
+            args: Prisma.EventAssignmentFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventAssignmentPayload>[]
+          }
+          create: {
+            args: Prisma.EventAssignmentCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventAssignmentPayload>
+          }
+          createMany: {
+            args: Prisma.EventAssignmentCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.EventAssignmentCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventAssignmentPayload>[]
+          }
+          delete: {
+            args: Prisma.EventAssignmentDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventAssignmentPayload>
+          }
+          update: {
+            args: Prisma.EventAssignmentUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventAssignmentPayload>
+          }
+          deleteMany: {
+            args: Prisma.EventAssignmentDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.EventAssignmentUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.EventAssignmentUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventAssignmentPayload>[]
+          }
+          upsert: {
+            args: Prisma.EventAssignmentUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventAssignmentPayload>
+          }
+          aggregate: {
+            args: Prisma.EventAssignmentAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateEventAssignment>
+          }
+          groupBy: {
+            args: Prisma.EventAssignmentGroupByArgs<ExtArgs>
+            result: $Utils.Optional<EventAssignmentGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.EventAssignmentCountArgs<ExtArgs>
+            result: $Utils.Optional<EventAssignmentCountAggregateOutputType> | number
+          }
+        }
+      }
       PosTerminal: {
         payload: Prisma.$PosTerminalPayload<ExtArgs>
         fields: Prisma.PosTerminalFieldRefs
@@ -5399,6 +5689,9 @@ export namespace Prisma {
     refund?: RefundOmit
     user?: UserOmit
     session?: SessionOmit
+    userAccessPolicy?: UserAccessPolicyOmit
+    accessRole?: AccessRoleOmit
+    eventAssignment?: EventAssignmentOmit
     posTerminal?: PosTerminalOmit
     posCashierSession?: PosCashierSessionOmit
     resaleListing?: ResaleListingOmit
@@ -5503,6 +5796,7 @@ export namespace Prisma {
     events: number
     eventSeries: number
     users: number
+    accessRoles: number
     orders: number
     promoterPayouts: number
     posTerminals: number
@@ -5516,6 +5810,7 @@ export namespace Prisma {
     events?: boolean | OrganizationCountOutputTypeCountEventsArgs
     eventSeries?: boolean | OrganizationCountOutputTypeCountEventSeriesArgs
     users?: boolean | OrganizationCountOutputTypeCountUsersArgs
+    accessRoles?: boolean | OrganizationCountOutputTypeCountAccessRolesArgs
     orders?: boolean | OrganizationCountOutputTypeCountOrdersArgs
     promoterPayouts?: boolean | OrganizationCountOutputTypeCountPromoterPayoutsArgs
     posTerminals?: boolean | OrganizationCountOutputTypeCountPosTerminalsArgs
@@ -5561,6 +5856,13 @@ export namespace Prisma {
    */
   export type OrganizationCountOutputTypeCountUsersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: UserWhereInput
+  }
+
+  /**
+   * OrganizationCountOutputType without action
+   */
+  export type OrganizationCountOutputTypeCountAccessRolesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AccessRoleWhereInput
   }
 
   /**
@@ -5879,6 +6181,7 @@ export namespace Prisma {
     waitlistEntries: number
     seasonPassEvents: number
     salePhases: number
+    staffAssignments: number
   }
 
   export type EventCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -5892,6 +6195,7 @@ export namespace Prisma {
     waitlistEntries?: boolean | EventCountOutputTypeCountWaitlistEntriesArgs
     seasonPassEvents?: boolean | EventCountOutputTypeCountSeasonPassEventsArgs
     salePhases?: boolean | EventCountOutputTypeCountSalePhasesArgs
+    staffAssignments?: boolean | EventCountOutputTypeCountStaffAssignmentsArgs
   }
 
   // Custom InputTypes
@@ -5973,6 +6277,13 @@ export namespace Prisma {
    */
   export type EventCountOutputTypeCountSalePhasesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: SalePhaseWhereInput
+  }
+
+  /**
+   * EventCountOutputType without action
+   */
+  export type EventCountOutputTypeCountStaffAssignmentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EventAssignmentWhereInput
   }
 
 
@@ -6235,6 +6546,8 @@ export namespace Prisma {
     fraudFlags: number
     wishlist: number
     sessions: number
+    eventAssignments: number
+    assignmentsMade: number
   }
 
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -6243,6 +6556,8 @@ export namespace Prisma {
     fraudFlags?: boolean | UserCountOutputTypeCountFraudFlagsArgs
     wishlist?: boolean | UserCountOutputTypeCountWishlistArgs
     sessions?: boolean | UserCountOutputTypeCountSessionsArgs
+    eventAssignments?: boolean | UserCountOutputTypeCountEventAssignmentsArgs
+    assignmentsMade?: boolean | UserCountOutputTypeCountAssignmentsMadeArgs
   }
 
   // Custom InputTypes
@@ -6289,6 +6604,51 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountSessionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: SessionWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountEventAssignmentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EventAssignmentWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountAssignmentsMadeArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EventAssignmentWhereInput
+  }
+
+
+  /**
+   * Count Type AccessRoleCountOutputType
+   */
+
+  export type AccessRoleCountOutputType = {
+    users: number
+  }
+
+  export type AccessRoleCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    users?: boolean | AccessRoleCountOutputTypeCountUsersArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * AccessRoleCountOutputType without action
+   */
+  export type AccessRoleCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccessRoleCountOutputType
+     */
+    select?: AccessRoleCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * AccessRoleCountOutputType without action
+   */
+  export type AccessRoleCountOutputTypeCountUsersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: UserWhereInput
   }
 
 
@@ -6871,6 +7231,7 @@ export namespace Prisma {
     events?: boolean | Organization$eventsArgs<ExtArgs>
     eventSeries?: boolean | Organization$eventSeriesArgs<ExtArgs>
     users?: boolean | Organization$usersArgs<ExtArgs>
+    accessRoles?: boolean | Organization$accessRolesArgs<ExtArgs>
     orders?: boolean | Organization$ordersArgs<ExtArgs>
     promoterPayouts?: boolean | Organization$promoterPayoutsArgs<ExtArgs>
     tenantTheme?: boolean | Organization$tenantThemeArgs<ExtArgs>
@@ -7002,6 +7363,7 @@ export namespace Prisma {
     events?: boolean | Organization$eventsArgs<ExtArgs>
     eventSeries?: boolean | Organization$eventSeriesArgs<ExtArgs>
     users?: boolean | Organization$usersArgs<ExtArgs>
+    accessRoles?: boolean | Organization$accessRolesArgs<ExtArgs>
     orders?: boolean | Organization$ordersArgs<ExtArgs>
     promoterPayouts?: boolean | Organization$promoterPayoutsArgs<ExtArgs>
     tenantTheme?: boolean | Organization$tenantThemeArgs<ExtArgs>
@@ -7022,6 +7384,7 @@ export namespace Prisma {
       events: Prisma.$EventPayload<ExtArgs>[]
       eventSeries: Prisma.$EventSeriesPayload<ExtArgs>[]
       users: Prisma.$UserPayload<ExtArgs>[]
+      accessRoles: Prisma.$AccessRolePayload<ExtArgs>[]
       orders: Prisma.$OrderPayload<ExtArgs>[]
       promoterPayouts: Prisma.$PromoterPayoutPayload<ExtArgs>[]
       tenantTheme: Prisma.$TenantThemePayload<ExtArgs> | null
@@ -7471,6 +7834,7 @@ export namespace Prisma {
     events<T extends Organization$eventsArgs<ExtArgs> = {}>(args?: Subset<T, Organization$eventsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     eventSeries<T extends Organization$eventSeriesArgs<ExtArgs> = {}>(args?: Subset<T, Organization$eventSeriesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventSeriesPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     users<T extends Organization$usersArgs<ExtArgs> = {}>(args?: Subset<T, Organization$usersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    accessRoles<T extends Organization$accessRolesArgs<ExtArgs> = {}>(args?: Subset<T, Organization$accessRolesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccessRolePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     orders<T extends Organization$ordersArgs<ExtArgs> = {}>(args?: Subset<T, Organization$ordersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     promoterPayouts<T extends Organization$promoterPayoutsArgs<ExtArgs> = {}>(args?: Subset<T, Organization$promoterPayoutsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PromoterPayoutPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     tenantTheme<T extends Organization$tenantThemeArgs<ExtArgs> = {}>(args?: Subset<T, Organization$tenantThemeArgs<ExtArgs>>): Prisma__TenantThemeClient<$Result.GetResult<Prisma.$TenantThemePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
@@ -8024,6 +8388,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: UserScalarFieldEnum | UserScalarFieldEnum[]
+  }
+
+  /**
+   * Organization.accessRoles
+   */
+  export type Organization$accessRolesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccessRole
+     */
+    select?: AccessRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccessRole
+     */
+    omit?: AccessRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccessRoleInclude<ExtArgs> | null
+    where?: AccessRoleWhereInput
+    orderBy?: AccessRoleOrderByWithRelationInput | AccessRoleOrderByWithRelationInput[]
+    cursor?: AccessRoleWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: AccessRoleScalarFieldEnum | AccessRoleScalarFieldEnum[]
   }
 
   /**
@@ -24451,6 +24839,7 @@ export namespace Prisma {
     waitlistEntries?: boolean | Event$waitlistEntriesArgs<ExtArgs>
     seasonPassEvents?: boolean | Event$seasonPassEventsArgs<ExtArgs>
     salePhases?: boolean | Event$salePhasesArgs<ExtArgs>
+    staffAssignments?: boolean | Event$staffAssignmentsArgs<ExtArgs>
     _count?: boolean | EventCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["event"]>
 
@@ -24617,6 +25006,7 @@ export namespace Prisma {
     waitlistEntries?: boolean | Event$waitlistEntriesArgs<ExtArgs>
     seasonPassEvents?: boolean | Event$seasonPassEventsArgs<ExtArgs>
     salePhases?: boolean | Event$salePhasesArgs<ExtArgs>
+    staffAssignments?: boolean | Event$staffAssignmentsArgs<ExtArgs>
     _count?: boolean | EventCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type EventIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -24647,6 +25037,7 @@ export namespace Prisma {
       waitlistEntries: Prisma.$WaitlistEntryPayload<ExtArgs>[]
       seasonPassEvents: Prisma.$SeasonPassEventPayload<ExtArgs>[]
       salePhases: Prisma.$SalePhasePayload<ExtArgs>[]
+      staffAssignments: Prisma.$EventAssignmentPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -25119,6 +25510,7 @@ export namespace Prisma {
     waitlistEntries<T extends Event$waitlistEntriesArgs<ExtArgs> = {}>(args?: Subset<T, Event$waitlistEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WaitlistEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     seasonPassEvents<T extends Event$seasonPassEventsArgs<ExtArgs> = {}>(args?: Subset<T, Event$seasonPassEventsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SeasonPassEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     salePhases<T extends Event$salePhasesArgs<ExtArgs> = {}>(args?: Subset<T, Event$salePhasesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SalePhasePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    staffAssignments<T extends Event$staffAssignmentsArgs<ExtArgs> = {}>(args?: Subset<T, Event$staffAssignmentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventAssignmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -25863,6 +26255,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: SalePhaseScalarFieldEnum | SalePhaseScalarFieldEnum[]
+  }
+
+  /**
+   * Event.staffAssignments
+   */
+  export type Event$staffAssignmentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventAssignment
+     */
+    select?: EventAssignmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventAssignment
+     */
+    omit?: EventAssignmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventAssignmentInclude<ExtArgs> | null
+    where?: EventAssignmentWhereInput
+    orderBy?: EventAssignmentOrderByWithRelationInput | EventAssignmentOrderByWithRelationInput[]
+    cursor?: EventAssignmentWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: EventAssignmentScalarFieldEnum | EventAssignmentScalarFieldEnum[]
   }
 
   /**
@@ -37624,6 +38040,8 @@ export namespace Prisma {
     twoFactorSecret: string | null
     active: boolean | null
     lastLogin: Date | null
+    eventScoped: boolean | null
+    accessRoleId: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -37648,6 +38066,8 @@ export namespace Prisma {
     twoFactorSecret: string | null
     active: boolean | null
     lastLogin: Date | null
+    eventScoped: boolean | null
+    accessRoleId: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -37672,6 +38092,8 @@ export namespace Prisma {
     twoFactorSecret: number
     active: number
     lastLogin: number
+    eventScoped: number
+    accessRoleId: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -37698,6 +38120,8 @@ export namespace Prisma {
     twoFactorSecret?: true
     active?: true
     lastLogin?: true
+    eventScoped?: true
+    accessRoleId?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -37722,6 +38146,8 @@ export namespace Prisma {
     twoFactorSecret?: true
     active?: true
     lastLogin?: true
+    eventScoped?: true
+    accessRoleId?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -37746,6 +38172,8 @@ export namespace Prisma {
     twoFactorSecret?: true
     active?: true
     lastLogin?: true
+    eventScoped?: true
+    accessRoleId?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -37843,6 +38271,8 @@ export namespace Prisma {
     twoFactorSecret: string | null
     active: boolean
     lastLogin: Date | null
+    eventScoped: boolean
+    accessRoleId: string | null
     createdAt: Date
     updatedAt: Date
     _count: UserCountAggregateOutputType | null
@@ -37884,15 +38314,21 @@ export namespace Prisma {
     twoFactorSecret?: boolean
     active?: boolean
     lastLogin?: boolean
+    eventScoped?: boolean
+    accessRoleId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     organization?: boolean | User$organizationArgs<ExtArgs>
+    accessRole?: boolean | User$accessRoleArgs<ExtArgs>
     orders?: boolean | User$ordersArgs<ExtArgs>
     reviews?: boolean | User$reviewsArgs<ExtArgs>
     fraudFlags?: boolean | User$fraudFlagsArgs<ExtArgs>
     cart?: boolean | User$cartArgs<ExtArgs>
     wishlist?: boolean | User$wishlistArgs<ExtArgs>
     sessions?: boolean | User$sessionsArgs<ExtArgs>
+    accessPolicy?: boolean | User$accessPolicyArgs<ExtArgs>
+    eventAssignments?: boolean | User$eventAssignmentsArgs<ExtArgs>
+    assignmentsMade?: boolean | User$assignmentsMadeArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
 
@@ -37916,9 +38352,12 @@ export namespace Prisma {
     twoFactorSecret?: boolean
     active?: boolean
     lastLogin?: boolean
+    eventScoped?: boolean
+    accessRoleId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     organization?: boolean | User$organizationArgs<ExtArgs>
+    accessRole?: boolean | User$accessRoleArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
 
   export type UserSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -37941,9 +38380,12 @@ export namespace Prisma {
     twoFactorSecret?: boolean
     active?: boolean
     lastLogin?: boolean
+    eventScoped?: boolean
+    accessRoleId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     organization?: boolean | User$organizationArgs<ExtArgs>
+    accessRole?: boolean | User$accessRoleArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
 
   export type UserSelectScalar = {
@@ -37966,38 +38408,50 @@ export namespace Prisma {
     twoFactorSecret?: boolean
     active?: boolean
     lastLogin?: boolean
+    eventScoped?: boolean
+    accessRoleId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "emailVerified" | "emailVerifiedAt" | "firstName" | "lastName" | "profileImage" | "phone" | "role" | "organizationId" | "password" | "passwordResetToken" | "passwordResetAt" | "provider" | "providerId" | "twoFactorEnabled" | "twoFactorSecret" | "active" | "lastLogin" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "emailVerified" | "emailVerifiedAt" | "firstName" | "lastName" | "profileImage" | "phone" | "role" | "organizationId" | "password" | "passwordResetToken" | "passwordResetAt" | "provider" | "providerId" | "twoFactorEnabled" | "twoFactorSecret" | "active" | "lastLogin" | "eventScoped" | "accessRoleId" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     organization?: boolean | User$organizationArgs<ExtArgs>
+    accessRole?: boolean | User$accessRoleArgs<ExtArgs>
     orders?: boolean | User$ordersArgs<ExtArgs>
     reviews?: boolean | User$reviewsArgs<ExtArgs>
     fraudFlags?: boolean | User$fraudFlagsArgs<ExtArgs>
     cart?: boolean | User$cartArgs<ExtArgs>
     wishlist?: boolean | User$wishlistArgs<ExtArgs>
     sessions?: boolean | User$sessionsArgs<ExtArgs>
+    accessPolicy?: boolean | User$accessPolicyArgs<ExtArgs>
+    eventAssignments?: boolean | User$eventAssignmentsArgs<ExtArgs>
+    assignmentsMade?: boolean | User$assignmentsMadeArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type UserIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     organization?: boolean | User$organizationArgs<ExtArgs>
+    accessRole?: boolean | User$accessRoleArgs<ExtArgs>
   }
   export type UserIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     organization?: boolean | User$organizationArgs<ExtArgs>
+    accessRole?: boolean | User$accessRoleArgs<ExtArgs>
   }
 
   export type $UserPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "User"
     objects: {
       organization: Prisma.$OrganizationPayload<ExtArgs> | null
+      accessRole: Prisma.$AccessRolePayload<ExtArgs> | null
       orders: Prisma.$OrderPayload<ExtArgs>[]
       reviews: Prisma.$ReviewPayload<ExtArgs>[]
       fraudFlags: Prisma.$FraudFlagPayload<ExtArgs>[]
       cart: Prisma.$CartPayload<ExtArgs> | null
       wishlist: Prisma.$WishlistPayload<ExtArgs>[]
       sessions: Prisma.$SessionPayload<ExtArgs>[]
+      accessPolicy: Prisma.$UserAccessPolicyPayload<ExtArgs> | null
+      eventAssignments: Prisma.$EventAssignmentPayload<ExtArgs>[]
+      assignmentsMade: Prisma.$EventAssignmentPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -38019,6 +38473,20 @@ export namespace Prisma {
       twoFactorSecret: string | null
       active: boolean
       lastLogin: Date | null
+      /**
+       * Cuando es `true`, el usuario solo alcanza los eventos que tenga asignados
+       * en `EventAssignment`. Por defecto `false`: el comportamiento historico
+       * —ve todos los eventos de su organizacion— se conserva intacto para las
+       * cuentas que ya existen. Sin esta bandera, activar el modelo por evento
+       * habria dejado fuera a todo el mundo de golpe.
+       */
+      eventScoped: boolean
+      /**
+       * Rol personalizado ("Supervisor de taquilla", "Marketing"). Cuando esta
+       * puesto, su conjunto de permisos SUSTITUYE al del enum `role`; el enum se
+       * conserva porque fija el rango jerarquico y lo consultan los guards viejos.
+       */
+      accessRoleId: string | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["user"]>
@@ -38416,12 +38884,16 @@ export namespace Prisma {
   export interface Prisma__UserClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     organization<T extends User$organizationArgs<ExtArgs> = {}>(args?: Subset<T, User$organizationArgs<ExtArgs>>): Prisma__OrganizationClient<$Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    accessRole<T extends User$accessRoleArgs<ExtArgs> = {}>(args?: Subset<T, User$accessRoleArgs<ExtArgs>>): Prisma__AccessRoleClient<$Result.GetResult<Prisma.$AccessRolePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     orders<T extends User$ordersArgs<ExtArgs> = {}>(args?: Subset<T, User$ordersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     reviews<T extends User$reviewsArgs<ExtArgs> = {}>(args?: Subset<T, User$reviewsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReviewPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     fraudFlags<T extends User$fraudFlagsArgs<ExtArgs> = {}>(args?: Subset<T, User$fraudFlagsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$FraudFlagPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     cart<T extends User$cartArgs<ExtArgs> = {}>(args?: Subset<T, User$cartArgs<ExtArgs>>): Prisma__CartClient<$Result.GetResult<Prisma.$CartPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     wishlist<T extends User$wishlistArgs<ExtArgs> = {}>(args?: Subset<T, User$wishlistArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WishlistPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     sessions<T extends User$sessionsArgs<ExtArgs> = {}>(args?: Subset<T, User$sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    accessPolicy<T extends User$accessPolicyArgs<ExtArgs> = {}>(args?: Subset<T, User$accessPolicyArgs<ExtArgs>>): Prisma__UserAccessPolicyClient<$Result.GetResult<Prisma.$UserAccessPolicyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    eventAssignments<T extends User$eventAssignmentsArgs<ExtArgs> = {}>(args?: Subset<T, User$eventAssignmentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventAssignmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    assignmentsMade<T extends User$assignmentsMadeArgs<ExtArgs> = {}>(args?: Subset<T, User$assignmentsMadeArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventAssignmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -38470,6 +38942,8 @@ export namespace Prisma {
     readonly twoFactorSecret: FieldRef<"User", 'String'>
     readonly active: FieldRef<"User", 'Boolean'>
     readonly lastLogin: FieldRef<"User", 'DateTime'>
+    readonly eventScoped: FieldRef<"User", 'Boolean'>
+    readonly accessRoleId: FieldRef<"User", 'String'>
     readonly createdAt: FieldRef<"User", 'DateTime'>
     readonly updatedAt: FieldRef<"User", 'DateTime'>
   }
@@ -38887,6 +39361,25 @@ export namespace Prisma {
   }
 
   /**
+   * User.accessRole
+   */
+  export type User$accessRoleArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccessRole
+     */
+    select?: AccessRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccessRole
+     */
+    omit?: AccessRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccessRoleInclude<ExtArgs> | null
+    where?: AccessRoleWhereInput
+  }
+
+  /**
    * User.orders
    */
   export type User$ordersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -39023,6 +39516,73 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: SessionScalarFieldEnum | SessionScalarFieldEnum[]
+  }
+
+  /**
+   * User.accessPolicy
+   */
+  export type User$accessPolicyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserAccessPolicy
+     */
+    select?: UserAccessPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserAccessPolicy
+     */
+    omit?: UserAccessPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserAccessPolicyInclude<ExtArgs> | null
+    where?: UserAccessPolicyWhereInput
+  }
+
+  /**
+   * User.eventAssignments
+   */
+  export type User$eventAssignmentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventAssignment
+     */
+    select?: EventAssignmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventAssignment
+     */
+    omit?: EventAssignmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventAssignmentInclude<ExtArgs> | null
+    where?: EventAssignmentWhereInput
+    orderBy?: EventAssignmentOrderByWithRelationInput | EventAssignmentOrderByWithRelationInput[]
+    cursor?: EventAssignmentWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: EventAssignmentScalarFieldEnum | EventAssignmentScalarFieldEnum[]
+  }
+
+  /**
+   * User.assignmentsMade
+   */
+  export type User$assignmentsMadeArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventAssignment
+     */
+    select?: EventAssignmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventAssignment
+     */
+    omit?: EventAssignmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventAssignmentInclude<ExtArgs> | null
+    where?: EventAssignmentWhereInput
+    orderBy?: EventAssignmentOrderByWithRelationInput | EventAssignmentOrderByWithRelationInput[]
+    cursor?: EventAssignmentWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: EventAssignmentScalarFieldEnum | EventAssignmentScalarFieldEnum[]
   }
 
   /**
@@ -40125,6 +40685,3371 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: SessionInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model UserAccessPolicy
+   */
+
+  export type AggregateUserAccessPolicy = {
+    _count: UserAccessPolicyCountAggregateOutputType | null
+    _min: UserAccessPolicyMinAggregateOutputType | null
+    _max: UserAccessPolicyMaxAggregateOutputType | null
+  }
+
+  export type UserAccessPolicyMinAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    note: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type UserAccessPolicyMaxAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    note: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type UserAccessPolicyCountAggregateOutputType = {
+    id: number
+    userId: number
+    grants: number
+    revokes: number
+    note: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type UserAccessPolicyMinAggregateInputType = {
+    id?: true
+    userId?: true
+    note?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type UserAccessPolicyMaxAggregateInputType = {
+    id?: true
+    userId?: true
+    note?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type UserAccessPolicyCountAggregateInputType = {
+    id?: true
+    userId?: true
+    grants?: true
+    revokes?: true
+    note?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type UserAccessPolicyAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which UserAccessPolicy to aggregate.
+     */
+    where?: UserAccessPolicyWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UserAccessPolicies to fetch.
+     */
+    orderBy?: UserAccessPolicyOrderByWithRelationInput | UserAccessPolicyOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: UserAccessPolicyWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UserAccessPolicies from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UserAccessPolicies.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned UserAccessPolicies
+    **/
+    _count?: true | UserAccessPolicyCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: UserAccessPolicyMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: UserAccessPolicyMaxAggregateInputType
+  }
+
+  export type GetUserAccessPolicyAggregateType<T extends UserAccessPolicyAggregateArgs> = {
+        [P in keyof T & keyof AggregateUserAccessPolicy]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateUserAccessPolicy[P]>
+      : GetScalarType<T[P], AggregateUserAccessPolicy[P]>
+  }
+
+
+
+
+  export type UserAccessPolicyGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: UserAccessPolicyWhereInput
+    orderBy?: UserAccessPolicyOrderByWithAggregationInput | UserAccessPolicyOrderByWithAggregationInput[]
+    by: UserAccessPolicyScalarFieldEnum[] | UserAccessPolicyScalarFieldEnum
+    having?: UserAccessPolicyScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: UserAccessPolicyCountAggregateInputType | true
+    _min?: UserAccessPolicyMinAggregateInputType
+    _max?: UserAccessPolicyMaxAggregateInputType
+  }
+
+  export type UserAccessPolicyGroupByOutputType = {
+    id: string
+    userId: string
+    grants: string[]
+    revokes: string[]
+    note: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: UserAccessPolicyCountAggregateOutputType | null
+    _min: UserAccessPolicyMinAggregateOutputType | null
+    _max: UserAccessPolicyMaxAggregateOutputType | null
+  }
+
+  type GetUserAccessPolicyGroupByPayload<T extends UserAccessPolicyGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<UserAccessPolicyGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof UserAccessPolicyGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], UserAccessPolicyGroupByOutputType[P]>
+            : GetScalarType<T[P], UserAccessPolicyGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type UserAccessPolicySelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    grants?: boolean
+    revokes?: boolean
+    note?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["userAccessPolicy"]>
+
+  export type UserAccessPolicySelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    grants?: boolean
+    revokes?: boolean
+    note?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["userAccessPolicy"]>
+
+  export type UserAccessPolicySelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    grants?: boolean
+    revokes?: boolean
+    note?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["userAccessPolicy"]>
+
+  export type UserAccessPolicySelectScalar = {
+    id?: boolean
+    userId?: boolean
+    grants?: boolean
+    revokes?: boolean
+    note?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type UserAccessPolicyOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "grants" | "revokes" | "note" | "createdAt" | "updatedAt", ExtArgs["result"]["userAccessPolicy"]>
+  export type UserAccessPolicyInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type UserAccessPolicyIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type UserAccessPolicyIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $UserAccessPolicyPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "UserAccessPolicy"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      userId: string
+      /**
+       * Permisos anadidos a los del rol. Valores de `Permission` (permissions.decorator.ts).
+       */
+      grants: string[]
+      /**
+       * Permisos retirados aunque el rol los traiga. Se aplican DESPUES de `grants`.
+       */
+      revokes: string[]
+      note: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["userAccessPolicy"]>
+    composites: {}
+  }
+
+  type UserAccessPolicyGetPayload<S extends boolean | null | undefined | UserAccessPolicyDefaultArgs> = $Result.GetResult<Prisma.$UserAccessPolicyPayload, S>
+
+  type UserAccessPolicyCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<UserAccessPolicyFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: UserAccessPolicyCountAggregateInputType | true
+    }
+
+  export interface UserAccessPolicyDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['UserAccessPolicy'], meta: { name: 'UserAccessPolicy' } }
+    /**
+     * Find zero or one UserAccessPolicy that matches the filter.
+     * @param {UserAccessPolicyFindUniqueArgs} args - Arguments to find a UserAccessPolicy
+     * @example
+     * // Get one UserAccessPolicy
+     * const userAccessPolicy = await prisma.userAccessPolicy.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends UserAccessPolicyFindUniqueArgs>(args: SelectSubset<T, UserAccessPolicyFindUniqueArgs<ExtArgs>>): Prisma__UserAccessPolicyClient<$Result.GetResult<Prisma.$UserAccessPolicyPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one UserAccessPolicy that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {UserAccessPolicyFindUniqueOrThrowArgs} args - Arguments to find a UserAccessPolicy
+     * @example
+     * // Get one UserAccessPolicy
+     * const userAccessPolicy = await prisma.userAccessPolicy.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends UserAccessPolicyFindUniqueOrThrowArgs>(args: SelectSubset<T, UserAccessPolicyFindUniqueOrThrowArgs<ExtArgs>>): Prisma__UserAccessPolicyClient<$Result.GetResult<Prisma.$UserAccessPolicyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first UserAccessPolicy that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserAccessPolicyFindFirstArgs} args - Arguments to find a UserAccessPolicy
+     * @example
+     * // Get one UserAccessPolicy
+     * const userAccessPolicy = await prisma.userAccessPolicy.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends UserAccessPolicyFindFirstArgs>(args?: SelectSubset<T, UserAccessPolicyFindFirstArgs<ExtArgs>>): Prisma__UserAccessPolicyClient<$Result.GetResult<Prisma.$UserAccessPolicyPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first UserAccessPolicy that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserAccessPolicyFindFirstOrThrowArgs} args - Arguments to find a UserAccessPolicy
+     * @example
+     * // Get one UserAccessPolicy
+     * const userAccessPolicy = await prisma.userAccessPolicy.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends UserAccessPolicyFindFirstOrThrowArgs>(args?: SelectSubset<T, UserAccessPolicyFindFirstOrThrowArgs<ExtArgs>>): Prisma__UserAccessPolicyClient<$Result.GetResult<Prisma.$UserAccessPolicyPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more UserAccessPolicies that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserAccessPolicyFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all UserAccessPolicies
+     * const userAccessPolicies = await prisma.userAccessPolicy.findMany()
+     * 
+     * // Get first 10 UserAccessPolicies
+     * const userAccessPolicies = await prisma.userAccessPolicy.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const userAccessPolicyWithIdOnly = await prisma.userAccessPolicy.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends UserAccessPolicyFindManyArgs>(args?: SelectSubset<T, UserAccessPolicyFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UserAccessPolicyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a UserAccessPolicy.
+     * @param {UserAccessPolicyCreateArgs} args - Arguments to create a UserAccessPolicy.
+     * @example
+     * // Create one UserAccessPolicy
+     * const UserAccessPolicy = await prisma.userAccessPolicy.create({
+     *   data: {
+     *     // ... data to create a UserAccessPolicy
+     *   }
+     * })
+     * 
+     */
+    create<T extends UserAccessPolicyCreateArgs>(args: SelectSubset<T, UserAccessPolicyCreateArgs<ExtArgs>>): Prisma__UserAccessPolicyClient<$Result.GetResult<Prisma.$UserAccessPolicyPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many UserAccessPolicies.
+     * @param {UserAccessPolicyCreateManyArgs} args - Arguments to create many UserAccessPolicies.
+     * @example
+     * // Create many UserAccessPolicies
+     * const userAccessPolicy = await prisma.userAccessPolicy.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends UserAccessPolicyCreateManyArgs>(args?: SelectSubset<T, UserAccessPolicyCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many UserAccessPolicies and returns the data saved in the database.
+     * @param {UserAccessPolicyCreateManyAndReturnArgs} args - Arguments to create many UserAccessPolicies.
+     * @example
+     * // Create many UserAccessPolicies
+     * const userAccessPolicy = await prisma.userAccessPolicy.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many UserAccessPolicies and only return the `id`
+     * const userAccessPolicyWithIdOnly = await prisma.userAccessPolicy.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends UserAccessPolicyCreateManyAndReturnArgs>(args?: SelectSubset<T, UserAccessPolicyCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UserAccessPolicyPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a UserAccessPolicy.
+     * @param {UserAccessPolicyDeleteArgs} args - Arguments to delete one UserAccessPolicy.
+     * @example
+     * // Delete one UserAccessPolicy
+     * const UserAccessPolicy = await prisma.userAccessPolicy.delete({
+     *   where: {
+     *     // ... filter to delete one UserAccessPolicy
+     *   }
+     * })
+     * 
+     */
+    delete<T extends UserAccessPolicyDeleteArgs>(args: SelectSubset<T, UserAccessPolicyDeleteArgs<ExtArgs>>): Prisma__UserAccessPolicyClient<$Result.GetResult<Prisma.$UserAccessPolicyPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one UserAccessPolicy.
+     * @param {UserAccessPolicyUpdateArgs} args - Arguments to update one UserAccessPolicy.
+     * @example
+     * // Update one UserAccessPolicy
+     * const userAccessPolicy = await prisma.userAccessPolicy.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends UserAccessPolicyUpdateArgs>(args: SelectSubset<T, UserAccessPolicyUpdateArgs<ExtArgs>>): Prisma__UserAccessPolicyClient<$Result.GetResult<Prisma.$UserAccessPolicyPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more UserAccessPolicies.
+     * @param {UserAccessPolicyDeleteManyArgs} args - Arguments to filter UserAccessPolicies to delete.
+     * @example
+     * // Delete a few UserAccessPolicies
+     * const { count } = await prisma.userAccessPolicy.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends UserAccessPolicyDeleteManyArgs>(args?: SelectSubset<T, UserAccessPolicyDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more UserAccessPolicies.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserAccessPolicyUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many UserAccessPolicies
+     * const userAccessPolicy = await prisma.userAccessPolicy.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends UserAccessPolicyUpdateManyArgs>(args: SelectSubset<T, UserAccessPolicyUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more UserAccessPolicies and returns the data updated in the database.
+     * @param {UserAccessPolicyUpdateManyAndReturnArgs} args - Arguments to update many UserAccessPolicies.
+     * @example
+     * // Update many UserAccessPolicies
+     * const userAccessPolicy = await prisma.userAccessPolicy.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more UserAccessPolicies and only return the `id`
+     * const userAccessPolicyWithIdOnly = await prisma.userAccessPolicy.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends UserAccessPolicyUpdateManyAndReturnArgs>(args: SelectSubset<T, UserAccessPolicyUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UserAccessPolicyPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one UserAccessPolicy.
+     * @param {UserAccessPolicyUpsertArgs} args - Arguments to update or create a UserAccessPolicy.
+     * @example
+     * // Update or create a UserAccessPolicy
+     * const userAccessPolicy = await prisma.userAccessPolicy.upsert({
+     *   create: {
+     *     // ... data to create a UserAccessPolicy
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the UserAccessPolicy we want to update
+     *   }
+     * })
+     */
+    upsert<T extends UserAccessPolicyUpsertArgs>(args: SelectSubset<T, UserAccessPolicyUpsertArgs<ExtArgs>>): Prisma__UserAccessPolicyClient<$Result.GetResult<Prisma.$UserAccessPolicyPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of UserAccessPolicies.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserAccessPolicyCountArgs} args - Arguments to filter UserAccessPolicies to count.
+     * @example
+     * // Count the number of UserAccessPolicies
+     * const count = await prisma.userAccessPolicy.count({
+     *   where: {
+     *     // ... the filter for the UserAccessPolicies we want to count
+     *   }
+     * })
+    **/
+    count<T extends UserAccessPolicyCountArgs>(
+      args?: Subset<T, UserAccessPolicyCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], UserAccessPolicyCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a UserAccessPolicy.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserAccessPolicyAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends UserAccessPolicyAggregateArgs>(args: Subset<T, UserAccessPolicyAggregateArgs>): Prisma.PrismaPromise<GetUserAccessPolicyAggregateType<T>>
+
+    /**
+     * Group by UserAccessPolicy.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UserAccessPolicyGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends UserAccessPolicyGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: UserAccessPolicyGroupByArgs['orderBy'] }
+        : { orderBy?: UserAccessPolicyGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, UserAccessPolicyGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetUserAccessPolicyGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the UserAccessPolicy model
+   */
+  readonly fields: UserAccessPolicyFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for UserAccessPolicy.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__UserAccessPolicyClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the UserAccessPolicy model
+   */
+  interface UserAccessPolicyFieldRefs {
+    readonly id: FieldRef<"UserAccessPolicy", 'String'>
+    readonly userId: FieldRef<"UserAccessPolicy", 'String'>
+    readonly grants: FieldRef<"UserAccessPolicy", 'String[]'>
+    readonly revokes: FieldRef<"UserAccessPolicy", 'String[]'>
+    readonly note: FieldRef<"UserAccessPolicy", 'String'>
+    readonly createdAt: FieldRef<"UserAccessPolicy", 'DateTime'>
+    readonly updatedAt: FieldRef<"UserAccessPolicy", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * UserAccessPolicy findUnique
+   */
+  export type UserAccessPolicyFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserAccessPolicy
+     */
+    select?: UserAccessPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserAccessPolicy
+     */
+    omit?: UserAccessPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserAccessPolicyInclude<ExtArgs> | null
+    /**
+     * Filter, which UserAccessPolicy to fetch.
+     */
+    where: UserAccessPolicyWhereUniqueInput
+  }
+
+  /**
+   * UserAccessPolicy findUniqueOrThrow
+   */
+  export type UserAccessPolicyFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserAccessPolicy
+     */
+    select?: UserAccessPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserAccessPolicy
+     */
+    omit?: UserAccessPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserAccessPolicyInclude<ExtArgs> | null
+    /**
+     * Filter, which UserAccessPolicy to fetch.
+     */
+    where: UserAccessPolicyWhereUniqueInput
+  }
+
+  /**
+   * UserAccessPolicy findFirst
+   */
+  export type UserAccessPolicyFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserAccessPolicy
+     */
+    select?: UserAccessPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserAccessPolicy
+     */
+    omit?: UserAccessPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserAccessPolicyInclude<ExtArgs> | null
+    /**
+     * Filter, which UserAccessPolicy to fetch.
+     */
+    where?: UserAccessPolicyWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UserAccessPolicies to fetch.
+     */
+    orderBy?: UserAccessPolicyOrderByWithRelationInput | UserAccessPolicyOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for UserAccessPolicies.
+     */
+    cursor?: UserAccessPolicyWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UserAccessPolicies from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UserAccessPolicies.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of UserAccessPolicies.
+     */
+    distinct?: UserAccessPolicyScalarFieldEnum | UserAccessPolicyScalarFieldEnum[]
+  }
+
+  /**
+   * UserAccessPolicy findFirstOrThrow
+   */
+  export type UserAccessPolicyFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserAccessPolicy
+     */
+    select?: UserAccessPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserAccessPolicy
+     */
+    omit?: UserAccessPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserAccessPolicyInclude<ExtArgs> | null
+    /**
+     * Filter, which UserAccessPolicy to fetch.
+     */
+    where?: UserAccessPolicyWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UserAccessPolicies to fetch.
+     */
+    orderBy?: UserAccessPolicyOrderByWithRelationInput | UserAccessPolicyOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for UserAccessPolicies.
+     */
+    cursor?: UserAccessPolicyWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UserAccessPolicies from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UserAccessPolicies.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of UserAccessPolicies.
+     */
+    distinct?: UserAccessPolicyScalarFieldEnum | UserAccessPolicyScalarFieldEnum[]
+  }
+
+  /**
+   * UserAccessPolicy findMany
+   */
+  export type UserAccessPolicyFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserAccessPolicy
+     */
+    select?: UserAccessPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserAccessPolicy
+     */
+    omit?: UserAccessPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserAccessPolicyInclude<ExtArgs> | null
+    /**
+     * Filter, which UserAccessPolicies to fetch.
+     */
+    where?: UserAccessPolicyWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UserAccessPolicies to fetch.
+     */
+    orderBy?: UserAccessPolicyOrderByWithRelationInput | UserAccessPolicyOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing UserAccessPolicies.
+     */
+    cursor?: UserAccessPolicyWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UserAccessPolicies from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UserAccessPolicies.
+     */
+    skip?: number
+    distinct?: UserAccessPolicyScalarFieldEnum | UserAccessPolicyScalarFieldEnum[]
+  }
+
+  /**
+   * UserAccessPolicy create
+   */
+  export type UserAccessPolicyCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserAccessPolicy
+     */
+    select?: UserAccessPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserAccessPolicy
+     */
+    omit?: UserAccessPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserAccessPolicyInclude<ExtArgs> | null
+    /**
+     * The data needed to create a UserAccessPolicy.
+     */
+    data: XOR<UserAccessPolicyCreateInput, UserAccessPolicyUncheckedCreateInput>
+  }
+
+  /**
+   * UserAccessPolicy createMany
+   */
+  export type UserAccessPolicyCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many UserAccessPolicies.
+     */
+    data: UserAccessPolicyCreateManyInput | UserAccessPolicyCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * UserAccessPolicy createManyAndReturn
+   */
+  export type UserAccessPolicyCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserAccessPolicy
+     */
+    select?: UserAccessPolicySelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserAccessPolicy
+     */
+    omit?: UserAccessPolicyOmit<ExtArgs> | null
+    /**
+     * The data used to create many UserAccessPolicies.
+     */
+    data: UserAccessPolicyCreateManyInput | UserAccessPolicyCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserAccessPolicyIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * UserAccessPolicy update
+   */
+  export type UserAccessPolicyUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserAccessPolicy
+     */
+    select?: UserAccessPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserAccessPolicy
+     */
+    omit?: UserAccessPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserAccessPolicyInclude<ExtArgs> | null
+    /**
+     * The data needed to update a UserAccessPolicy.
+     */
+    data: XOR<UserAccessPolicyUpdateInput, UserAccessPolicyUncheckedUpdateInput>
+    /**
+     * Choose, which UserAccessPolicy to update.
+     */
+    where: UserAccessPolicyWhereUniqueInput
+  }
+
+  /**
+   * UserAccessPolicy updateMany
+   */
+  export type UserAccessPolicyUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update UserAccessPolicies.
+     */
+    data: XOR<UserAccessPolicyUpdateManyMutationInput, UserAccessPolicyUncheckedUpdateManyInput>
+    /**
+     * Filter which UserAccessPolicies to update
+     */
+    where?: UserAccessPolicyWhereInput
+    /**
+     * Limit how many UserAccessPolicies to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * UserAccessPolicy updateManyAndReturn
+   */
+  export type UserAccessPolicyUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserAccessPolicy
+     */
+    select?: UserAccessPolicySelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserAccessPolicy
+     */
+    omit?: UserAccessPolicyOmit<ExtArgs> | null
+    /**
+     * The data used to update UserAccessPolicies.
+     */
+    data: XOR<UserAccessPolicyUpdateManyMutationInput, UserAccessPolicyUncheckedUpdateManyInput>
+    /**
+     * Filter which UserAccessPolicies to update
+     */
+    where?: UserAccessPolicyWhereInput
+    /**
+     * Limit how many UserAccessPolicies to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserAccessPolicyIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * UserAccessPolicy upsert
+   */
+  export type UserAccessPolicyUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserAccessPolicy
+     */
+    select?: UserAccessPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserAccessPolicy
+     */
+    omit?: UserAccessPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserAccessPolicyInclude<ExtArgs> | null
+    /**
+     * The filter to search for the UserAccessPolicy to update in case it exists.
+     */
+    where: UserAccessPolicyWhereUniqueInput
+    /**
+     * In case the UserAccessPolicy found by the `where` argument doesn't exist, create a new UserAccessPolicy with this data.
+     */
+    create: XOR<UserAccessPolicyCreateInput, UserAccessPolicyUncheckedCreateInput>
+    /**
+     * In case the UserAccessPolicy was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<UserAccessPolicyUpdateInput, UserAccessPolicyUncheckedUpdateInput>
+  }
+
+  /**
+   * UserAccessPolicy delete
+   */
+  export type UserAccessPolicyDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserAccessPolicy
+     */
+    select?: UserAccessPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserAccessPolicy
+     */
+    omit?: UserAccessPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserAccessPolicyInclude<ExtArgs> | null
+    /**
+     * Filter which UserAccessPolicy to delete.
+     */
+    where: UserAccessPolicyWhereUniqueInput
+  }
+
+  /**
+   * UserAccessPolicy deleteMany
+   */
+  export type UserAccessPolicyDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which UserAccessPolicies to delete
+     */
+    where?: UserAccessPolicyWhereInput
+    /**
+     * Limit how many UserAccessPolicies to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * UserAccessPolicy without action
+   */
+  export type UserAccessPolicyDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UserAccessPolicy
+     */
+    select?: UserAccessPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UserAccessPolicy
+     */
+    omit?: UserAccessPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserAccessPolicyInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model AccessRole
+   */
+
+  export type AggregateAccessRole = {
+    _count: AccessRoleCountAggregateOutputType | null
+    _min: AccessRoleMinAggregateOutputType | null
+    _max: AccessRoleMaxAggregateOutputType | null
+  }
+
+  export type AccessRoleMinAggregateOutputType = {
+    id: string | null
+    organizationId: string | null
+    name: string | null
+    description: string | null
+    createdById: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type AccessRoleMaxAggregateOutputType = {
+    id: string | null
+    organizationId: string | null
+    name: string | null
+    description: string | null
+    createdById: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type AccessRoleCountAggregateOutputType = {
+    id: number
+    organizationId: number
+    name: number
+    description: number
+    permissions: number
+    createdById: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type AccessRoleMinAggregateInputType = {
+    id?: true
+    organizationId?: true
+    name?: true
+    description?: true
+    createdById?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type AccessRoleMaxAggregateInputType = {
+    id?: true
+    organizationId?: true
+    name?: true
+    description?: true
+    createdById?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type AccessRoleCountAggregateInputType = {
+    id?: true
+    organizationId?: true
+    name?: true
+    description?: true
+    permissions?: true
+    createdById?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type AccessRoleAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AccessRole to aggregate.
+     */
+    where?: AccessRoleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccessRoles to fetch.
+     */
+    orderBy?: AccessRoleOrderByWithRelationInput | AccessRoleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: AccessRoleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccessRoles from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccessRoles.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned AccessRoles
+    **/
+    _count?: true | AccessRoleCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: AccessRoleMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: AccessRoleMaxAggregateInputType
+  }
+
+  export type GetAccessRoleAggregateType<T extends AccessRoleAggregateArgs> = {
+        [P in keyof T & keyof AggregateAccessRole]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateAccessRole[P]>
+      : GetScalarType<T[P], AggregateAccessRole[P]>
+  }
+
+
+
+
+  export type AccessRoleGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AccessRoleWhereInput
+    orderBy?: AccessRoleOrderByWithAggregationInput | AccessRoleOrderByWithAggregationInput[]
+    by: AccessRoleScalarFieldEnum[] | AccessRoleScalarFieldEnum
+    having?: AccessRoleScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: AccessRoleCountAggregateInputType | true
+    _min?: AccessRoleMinAggregateInputType
+    _max?: AccessRoleMaxAggregateInputType
+  }
+
+  export type AccessRoleGroupByOutputType = {
+    id: string
+    organizationId: string
+    name: string
+    description: string | null
+    permissions: string[]
+    createdById: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: AccessRoleCountAggregateOutputType | null
+    _min: AccessRoleMinAggregateOutputType | null
+    _max: AccessRoleMaxAggregateOutputType | null
+  }
+
+  type GetAccessRoleGroupByPayload<T extends AccessRoleGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<AccessRoleGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof AccessRoleGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], AccessRoleGroupByOutputType[P]>
+            : GetScalarType<T[P], AccessRoleGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type AccessRoleSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    organizationId?: boolean
+    name?: boolean
+    description?: boolean
+    permissions?: boolean
+    createdById?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+    users?: boolean | AccessRole$usersArgs<ExtArgs>
+    _count?: boolean | AccessRoleCountOutputTypeDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["accessRole"]>
+
+  export type AccessRoleSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    organizationId?: boolean
+    name?: boolean
+    description?: boolean
+    permissions?: boolean
+    createdById?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["accessRole"]>
+
+  export type AccessRoleSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    organizationId?: boolean
+    name?: boolean
+    description?: boolean
+    permissions?: boolean
+    createdById?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["accessRole"]>
+
+  export type AccessRoleSelectScalar = {
+    id?: boolean
+    organizationId?: boolean
+    name?: boolean
+    description?: boolean
+    permissions?: boolean
+    createdById?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type AccessRoleOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "name" | "description" | "permissions" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["accessRole"]>
+  export type AccessRoleInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+    users?: boolean | AccessRole$usersArgs<ExtArgs>
+    _count?: boolean | AccessRoleCountOutputTypeDefaultArgs<ExtArgs>
+  }
+  export type AccessRoleIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+  }
+  export type AccessRoleIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+  }
+
+  export type $AccessRolePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "AccessRole"
+    objects: {
+      organization: Prisma.$OrganizationPayload<ExtArgs>
+      users: Prisma.$UserPayload<ExtArgs>[]
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      organizationId: string
+      name: string
+      description: string | null
+      /**
+       * Valores de `Permission`. Sustituye al mapa del enum para quien lo lleve.
+       */
+      permissions: string[]
+      createdById: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["accessRole"]>
+    composites: {}
+  }
+
+  type AccessRoleGetPayload<S extends boolean | null | undefined | AccessRoleDefaultArgs> = $Result.GetResult<Prisma.$AccessRolePayload, S>
+
+  type AccessRoleCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<AccessRoleFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: AccessRoleCountAggregateInputType | true
+    }
+
+  export interface AccessRoleDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['AccessRole'], meta: { name: 'AccessRole' } }
+    /**
+     * Find zero or one AccessRole that matches the filter.
+     * @param {AccessRoleFindUniqueArgs} args - Arguments to find a AccessRole
+     * @example
+     * // Get one AccessRole
+     * const accessRole = await prisma.accessRole.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends AccessRoleFindUniqueArgs>(args: SelectSubset<T, AccessRoleFindUniqueArgs<ExtArgs>>): Prisma__AccessRoleClient<$Result.GetResult<Prisma.$AccessRolePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one AccessRole that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {AccessRoleFindUniqueOrThrowArgs} args - Arguments to find a AccessRole
+     * @example
+     * // Get one AccessRole
+     * const accessRole = await prisma.accessRole.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends AccessRoleFindUniqueOrThrowArgs>(args: SelectSubset<T, AccessRoleFindUniqueOrThrowArgs<ExtArgs>>): Prisma__AccessRoleClient<$Result.GetResult<Prisma.$AccessRolePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AccessRole that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccessRoleFindFirstArgs} args - Arguments to find a AccessRole
+     * @example
+     * // Get one AccessRole
+     * const accessRole = await prisma.accessRole.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends AccessRoleFindFirstArgs>(args?: SelectSubset<T, AccessRoleFindFirstArgs<ExtArgs>>): Prisma__AccessRoleClient<$Result.GetResult<Prisma.$AccessRolePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first AccessRole that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccessRoleFindFirstOrThrowArgs} args - Arguments to find a AccessRole
+     * @example
+     * // Get one AccessRole
+     * const accessRole = await prisma.accessRole.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends AccessRoleFindFirstOrThrowArgs>(args?: SelectSubset<T, AccessRoleFindFirstOrThrowArgs<ExtArgs>>): Prisma__AccessRoleClient<$Result.GetResult<Prisma.$AccessRolePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more AccessRoles that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccessRoleFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all AccessRoles
+     * const accessRoles = await prisma.accessRole.findMany()
+     * 
+     * // Get first 10 AccessRoles
+     * const accessRoles = await prisma.accessRole.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const accessRoleWithIdOnly = await prisma.accessRole.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends AccessRoleFindManyArgs>(args?: SelectSubset<T, AccessRoleFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccessRolePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a AccessRole.
+     * @param {AccessRoleCreateArgs} args - Arguments to create a AccessRole.
+     * @example
+     * // Create one AccessRole
+     * const AccessRole = await prisma.accessRole.create({
+     *   data: {
+     *     // ... data to create a AccessRole
+     *   }
+     * })
+     * 
+     */
+    create<T extends AccessRoleCreateArgs>(args: SelectSubset<T, AccessRoleCreateArgs<ExtArgs>>): Prisma__AccessRoleClient<$Result.GetResult<Prisma.$AccessRolePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many AccessRoles.
+     * @param {AccessRoleCreateManyArgs} args - Arguments to create many AccessRoles.
+     * @example
+     * // Create many AccessRoles
+     * const accessRole = await prisma.accessRole.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends AccessRoleCreateManyArgs>(args?: SelectSubset<T, AccessRoleCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many AccessRoles and returns the data saved in the database.
+     * @param {AccessRoleCreateManyAndReturnArgs} args - Arguments to create many AccessRoles.
+     * @example
+     * // Create many AccessRoles
+     * const accessRole = await prisma.accessRole.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many AccessRoles and only return the `id`
+     * const accessRoleWithIdOnly = await prisma.accessRole.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends AccessRoleCreateManyAndReturnArgs>(args?: SelectSubset<T, AccessRoleCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccessRolePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a AccessRole.
+     * @param {AccessRoleDeleteArgs} args - Arguments to delete one AccessRole.
+     * @example
+     * // Delete one AccessRole
+     * const AccessRole = await prisma.accessRole.delete({
+     *   where: {
+     *     // ... filter to delete one AccessRole
+     *   }
+     * })
+     * 
+     */
+    delete<T extends AccessRoleDeleteArgs>(args: SelectSubset<T, AccessRoleDeleteArgs<ExtArgs>>): Prisma__AccessRoleClient<$Result.GetResult<Prisma.$AccessRolePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one AccessRole.
+     * @param {AccessRoleUpdateArgs} args - Arguments to update one AccessRole.
+     * @example
+     * // Update one AccessRole
+     * const accessRole = await prisma.accessRole.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends AccessRoleUpdateArgs>(args: SelectSubset<T, AccessRoleUpdateArgs<ExtArgs>>): Prisma__AccessRoleClient<$Result.GetResult<Prisma.$AccessRolePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more AccessRoles.
+     * @param {AccessRoleDeleteManyArgs} args - Arguments to filter AccessRoles to delete.
+     * @example
+     * // Delete a few AccessRoles
+     * const { count } = await prisma.accessRole.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends AccessRoleDeleteManyArgs>(args?: SelectSubset<T, AccessRoleDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AccessRoles.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccessRoleUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many AccessRoles
+     * const accessRole = await prisma.accessRole.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends AccessRoleUpdateManyArgs>(args: SelectSubset<T, AccessRoleUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more AccessRoles and returns the data updated in the database.
+     * @param {AccessRoleUpdateManyAndReturnArgs} args - Arguments to update many AccessRoles.
+     * @example
+     * // Update many AccessRoles
+     * const accessRole = await prisma.accessRole.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more AccessRoles and only return the `id`
+     * const accessRoleWithIdOnly = await prisma.accessRole.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends AccessRoleUpdateManyAndReturnArgs>(args: SelectSubset<T, AccessRoleUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccessRolePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one AccessRole.
+     * @param {AccessRoleUpsertArgs} args - Arguments to update or create a AccessRole.
+     * @example
+     * // Update or create a AccessRole
+     * const accessRole = await prisma.accessRole.upsert({
+     *   create: {
+     *     // ... data to create a AccessRole
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the AccessRole we want to update
+     *   }
+     * })
+     */
+    upsert<T extends AccessRoleUpsertArgs>(args: SelectSubset<T, AccessRoleUpsertArgs<ExtArgs>>): Prisma__AccessRoleClient<$Result.GetResult<Prisma.$AccessRolePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of AccessRoles.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccessRoleCountArgs} args - Arguments to filter AccessRoles to count.
+     * @example
+     * // Count the number of AccessRoles
+     * const count = await prisma.accessRole.count({
+     *   where: {
+     *     // ... the filter for the AccessRoles we want to count
+     *   }
+     * })
+    **/
+    count<T extends AccessRoleCountArgs>(
+      args?: Subset<T, AccessRoleCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], AccessRoleCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a AccessRole.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccessRoleAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends AccessRoleAggregateArgs>(args: Subset<T, AccessRoleAggregateArgs>): Prisma.PrismaPromise<GetAccessRoleAggregateType<T>>
+
+    /**
+     * Group by AccessRole.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {AccessRoleGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends AccessRoleGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: AccessRoleGroupByArgs['orderBy'] }
+        : { orderBy?: AccessRoleGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, AccessRoleGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetAccessRoleGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the AccessRole model
+   */
+  readonly fields: AccessRoleFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for AccessRole.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__AccessRoleClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    organization<T extends OrganizationDefaultArgs<ExtArgs> = {}>(args?: Subset<T, OrganizationDefaultArgs<ExtArgs>>): Prisma__OrganizationClient<$Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    users<T extends AccessRole$usersArgs<ExtArgs> = {}>(args?: Subset<T, AccessRole$usersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the AccessRole model
+   */
+  interface AccessRoleFieldRefs {
+    readonly id: FieldRef<"AccessRole", 'String'>
+    readonly organizationId: FieldRef<"AccessRole", 'String'>
+    readonly name: FieldRef<"AccessRole", 'String'>
+    readonly description: FieldRef<"AccessRole", 'String'>
+    readonly permissions: FieldRef<"AccessRole", 'String[]'>
+    readonly createdById: FieldRef<"AccessRole", 'String'>
+    readonly createdAt: FieldRef<"AccessRole", 'DateTime'>
+    readonly updatedAt: FieldRef<"AccessRole", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * AccessRole findUnique
+   */
+  export type AccessRoleFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccessRole
+     */
+    select?: AccessRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccessRole
+     */
+    omit?: AccessRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccessRoleInclude<ExtArgs> | null
+    /**
+     * Filter, which AccessRole to fetch.
+     */
+    where: AccessRoleWhereUniqueInput
+  }
+
+  /**
+   * AccessRole findUniqueOrThrow
+   */
+  export type AccessRoleFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccessRole
+     */
+    select?: AccessRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccessRole
+     */
+    omit?: AccessRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccessRoleInclude<ExtArgs> | null
+    /**
+     * Filter, which AccessRole to fetch.
+     */
+    where: AccessRoleWhereUniqueInput
+  }
+
+  /**
+   * AccessRole findFirst
+   */
+  export type AccessRoleFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccessRole
+     */
+    select?: AccessRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccessRole
+     */
+    omit?: AccessRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccessRoleInclude<ExtArgs> | null
+    /**
+     * Filter, which AccessRole to fetch.
+     */
+    where?: AccessRoleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccessRoles to fetch.
+     */
+    orderBy?: AccessRoleOrderByWithRelationInput | AccessRoleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AccessRoles.
+     */
+    cursor?: AccessRoleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccessRoles from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccessRoles.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AccessRoles.
+     */
+    distinct?: AccessRoleScalarFieldEnum | AccessRoleScalarFieldEnum[]
+  }
+
+  /**
+   * AccessRole findFirstOrThrow
+   */
+  export type AccessRoleFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccessRole
+     */
+    select?: AccessRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccessRole
+     */
+    omit?: AccessRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccessRoleInclude<ExtArgs> | null
+    /**
+     * Filter, which AccessRole to fetch.
+     */
+    where?: AccessRoleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccessRoles to fetch.
+     */
+    orderBy?: AccessRoleOrderByWithRelationInput | AccessRoleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for AccessRoles.
+     */
+    cursor?: AccessRoleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccessRoles from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccessRoles.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of AccessRoles.
+     */
+    distinct?: AccessRoleScalarFieldEnum | AccessRoleScalarFieldEnum[]
+  }
+
+  /**
+   * AccessRole findMany
+   */
+  export type AccessRoleFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccessRole
+     */
+    select?: AccessRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccessRole
+     */
+    omit?: AccessRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccessRoleInclude<ExtArgs> | null
+    /**
+     * Filter, which AccessRoles to fetch.
+     */
+    where?: AccessRoleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of AccessRoles to fetch.
+     */
+    orderBy?: AccessRoleOrderByWithRelationInput | AccessRoleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing AccessRoles.
+     */
+    cursor?: AccessRoleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` AccessRoles from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` AccessRoles.
+     */
+    skip?: number
+    distinct?: AccessRoleScalarFieldEnum | AccessRoleScalarFieldEnum[]
+  }
+
+  /**
+   * AccessRole create
+   */
+  export type AccessRoleCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccessRole
+     */
+    select?: AccessRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccessRole
+     */
+    omit?: AccessRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccessRoleInclude<ExtArgs> | null
+    /**
+     * The data needed to create a AccessRole.
+     */
+    data: XOR<AccessRoleCreateInput, AccessRoleUncheckedCreateInput>
+  }
+
+  /**
+   * AccessRole createMany
+   */
+  export type AccessRoleCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many AccessRoles.
+     */
+    data: AccessRoleCreateManyInput | AccessRoleCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * AccessRole createManyAndReturn
+   */
+  export type AccessRoleCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccessRole
+     */
+    select?: AccessRoleSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccessRole
+     */
+    omit?: AccessRoleOmit<ExtArgs> | null
+    /**
+     * The data used to create many AccessRoles.
+     */
+    data: AccessRoleCreateManyInput | AccessRoleCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccessRoleIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * AccessRole update
+   */
+  export type AccessRoleUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccessRole
+     */
+    select?: AccessRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccessRole
+     */
+    omit?: AccessRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccessRoleInclude<ExtArgs> | null
+    /**
+     * The data needed to update a AccessRole.
+     */
+    data: XOR<AccessRoleUpdateInput, AccessRoleUncheckedUpdateInput>
+    /**
+     * Choose, which AccessRole to update.
+     */
+    where: AccessRoleWhereUniqueInput
+  }
+
+  /**
+   * AccessRole updateMany
+   */
+  export type AccessRoleUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update AccessRoles.
+     */
+    data: XOR<AccessRoleUpdateManyMutationInput, AccessRoleUncheckedUpdateManyInput>
+    /**
+     * Filter which AccessRoles to update
+     */
+    where?: AccessRoleWhereInput
+    /**
+     * Limit how many AccessRoles to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * AccessRole updateManyAndReturn
+   */
+  export type AccessRoleUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccessRole
+     */
+    select?: AccessRoleSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccessRole
+     */
+    omit?: AccessRoleOmit<ExtArgs> | null
+    /**
+     * The data used to update AccessRoles.
+     */
+    data: XOR<AccessRoleUpdateManyMutationInput, AccessRoleUncheckedUpdateManyInput>
+    /**
+     * Filter which AccessRoles to update
+     */
+    where?: AccessRoleWhereInput
+    /**
+     * Limit how many AccessRoles to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccessRoleIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * AccessRole upsert
+   */
+  export type AccessRoleUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccessRole
+     */
+    select?: AccessRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccessRole
+     */
+    omit?: AccessRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccessRoleInclude<ExtArgs> | null
+    /**
+     * The filter to search for the AccessRole to update in case it exists.
+     */
+    where: AccessRoleWhereUniqueInput
+    /**
+     * In case the AccessRole found by the `where` argument doesn't exist, create a new AccessRole with this data.
+     */
+    create: XOR<AccessRoleCreateInput, AccessRoleUncheckedCreateInput>
+    /**
+     * In case the AccessRole was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<AccessRoleUpdateInput, AccessRoleUncheckedUpdateInput>
+  }
+
+  /**
+   * AccessRole delete
+   */
+  export type AccessRoleDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccessRole
+     */
+    select?: AccessRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccessRole
+     */
+    omit?: AccessRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccessRoleInclude<ExtArgs> | null
+    /**
+     * Filter which AccessRole to delete.
+     */
+    where: AccessRoleWhereUniqueInput
+  }
+
+  /**
+   * AccessRole deleteMany
+   */
+  export type AccessRoleDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which AccessRoles to delete
+     */
+    where?: AccessRoleWhereInput
+    /**
+     * Limit how many AccessRoles to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * AccessRole.users
+   */
+  export type AccessRole$usersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the User
+     */
+    select?: UserSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the User
+     */
+    omit?: UserOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserInclude<ExtArgs> | null
+    where?: UserWhereInput
+    orderBy?: UserOrderByWithRelationInput | UserOrderByWithRelationInput[]
+    cursor?: UserWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: UserScalarFieldEnum | UserScalarFieldEnum[]
+  }
+
+  /**
+   * AccessRole without action
+   */
+  export type AccessRoleDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccessRole
+     */
+    select?: AccessRoleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccessRole
+     */
+    omit?: AccessRoleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccessRoleInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model EventAssignment
+   */
+
+  export type AggregateEventAssignment = {
+    _count: EventAssignmentCountAggregateOutputType | null
+    _min: EventAssignmentMinAggregateOutputType | null
+    _max: EventAssignmentMaxAggregateOutputType | null
+  }
+
+  export type EventAssignmentMinAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    eventId: string | null
+    organizationId: string | null
+    station: string | null
+    createdById: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type EventAssignmentMaxAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    eventId: string | null
+    organizationId: string | null
+    station: string | null
+    createdById: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type EventAssignmentCountAggregateOutputType = {
+    id: number
+    userId: number
+    eventId: number
+    organizationId: number
+    grants: number
+    revokes: number
+    station: number
+    createdById: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type EventAssignmentMinAggregateInputType = {
+    id?: true
+    userId?: true
+    eventId?: true
+    organizationId?: true
+    station?: true
+    createdById?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type EventAssignmentMaxAggregateInputType = {
+    id?: true
+    userId?: true
+    eventId?: true
+    organizationId?: true
+    station?: true
+    createdById?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type EventAssignmentCountAggregateInputType = {
+    id?: true
+    userId?: true
+    eventId?: true
+    organizationId?: true
+    grants?: true
+    revokes?: true
+    station?: true
+    createdById?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type EventAssignmentAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EventAssignment to aggregate.
+     */
+    where?: EventAssignmentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EventAssignments to fetch.
+     */
+    orderBy?: EventAssignmentOrderByWithRelationInput | EventAssignmentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: EventAssignmentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EventAssignments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EventAssignments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned EventAssignments
+    **/
+    _count?: true | EventAssignmentCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: EventAssignmentMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: EventAssignmentMaxAggregateInputType
+  }
+
+  export type GetEventAssignmentAggregateType<T extends EventAssignmentAggregateArgs> = {
+        [P in keyof T & keyof AggregateEventAssignment]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateEventAssignment[P]>
+      : GetScalarType<T[P], AggregateEventAssignment[P]>
+  }
+
+
+
+
+  export type EventAssignmentGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EventAssignmentWhereInput
+    orderBy?: EventAssignmentOrderByWithAggregationInput | EventAssignmentOrderByWithAggregationInput[]
+    by: EventAssignmentScalarFieldEnum[] | EventAssignmentScalarFieldEnum
+    having?: EventAssignmentScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: EventAssignmentCountAggregateInputType | true
+    _min?: EventAssignmentMinAggregateInputType
+    _max?: EventAssignmentMaxAggregateInputType
+  }
+
+  export type EventAssignmentGroupByOutputType = {
+    id: string
+    userId: string
+    eventId: string
+    organizationId: string
+    grants: string[]
+    revokes: string[]
+    station: string | null
+    createdById: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: EventAssignmentCountAggregateOutputType | null
+    _min: EventAssignmentMinAggregateOutputType | null
+    _max: EventAssignmentMaxAggregateOutputType | null
+  }
+
+  type GetEventAssignmentGroupByPayload<T extends EventAssignmentGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<EventAssignmentGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof EventAssignmentGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], EventAssignmentGroupByOutputType[P]>
+            : GetScalarType<T[P], EventAssignmentGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type EventAssignmentSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    eventId?: boolean
+    organizationId?: boolean
+    grants?: boolean
+    revokes?: boolean
+    station?: boolean
+    createdById?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    event?: boolean | EventDefaultArgs<ExtArgs>
+    createdBy?: boolean | EventAssignment$createdByArgs<ExtArgs>
+  }, ExtArgs["result"]["eventAssignment"]>
+
+  export type EventAssignmentSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    eventId?: boolean
+    organizationId?: boolean
+    grants?: boolean
+    revokes?: boolean
+    station?: boolean
+    createdById?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    event?: boolean | EventDefaultArgs<ExtArgs>
+    createdBy?: boolean | EventAssignment$createdByArgs<ExtArgs>
+  }, ExtArgs["result"]["eventAssignment"]>
+
+  export type EventAssignmentSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    eventId?: boolean
+    organizationId?: boolean
+    grants?: boolean
+    revokes?: boolean
+    station?: boolean
+    createdById?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    event?: boolean | EventDefaultArgs<ExtArgs>
+    createdBy?: boolean | EventAssignment$createdByArgs<ExtArgs>
+  }, ExtArgs["result"]["eventAssignment"]>
+
+  export type EventAssignmentSelectScalar = {
+    id?: boolean
+    userId?: boolean
+    eventId?: boolean
+    organizationId?: boolean
+    grants?: boolean
+    revokes?: boolean
+    station?: boolean
+    createdById?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type EventAssignmentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "eventId" | "organizationId" | "grants" | "revokes" | "station" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["eventAssignment"]>
+  export type EventAssignmentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    event?: boolean | EventDefaultArgs<ExtArgs>
+    createdBy?: boolean | EventAssignment$createdByArgs<ExtArgs>
+  }
+  export type EventAssignmentIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    event?: boolean | EventDefaultArgs<ExtArgs>
+    createdBy?: boolean | EventAssignment$createdByArgs<ExtArgs>
+  }
+  export type EventAssignmentIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    event?: boolean | EventDefaultArgs<ExtArgs>
+    createdBy?: boolean | EventAssignment$createdByArgs<ExtArgs>
+  }
+
+  export type $EventAssignmentPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "EventAssignment"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+      event: Prisma.$EventPayload<ExtArgs>
+      createdBy: Prisma.$UserPayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      userId: string
+      eventId: string
+      /**
+       * Denormalizado desde el evento: permite filtrar por organizacion sin join
+       * y detectar una asignacion cruzada entre tenants antes de aplicarla.
+       */
+      organizationId: string
+      grants: string[]
+      revokes: string[]
+      /**
+       * Etiqueta operativa: "Puerta Norte", "Taquilla 2". Se muestra en la app.
+       */
+      station: string | null
+      createdById: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["eventAssignment"]>
+    composites: {}
+  }
+
+  type EventAssignmentGetPayload<S extends boolean | null | undefined | EventAssignmentDefaultArgs> = $Result.GetResult<Prisma.$EventAssignmentPayload, S>
+
+  type EventAssignmentCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<EventAssignmentFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: EventAssignmentCountAggregateInputType | true
+    }
+
+  export interface EventAssignmentDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['EventAssignment'], meta: { name: 'EventAssignment' } }
+    /**
+     * Find zero or one EventAssignment that matches the filter.
+     * @param {EventAssignmentFindUniqueArgs} args - Arguments to find a EventAssignment
+     * @example
+     * // Get one EventAssignment
+     * const eventAssignment = await prisma.eventAssignment.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends EventAssignmentFindUniqueArgs>(args: SelectSubset<T, EventAssignmentFindUniqueArgs<ExtArgs>>): Prisma__EventAssignmentClient<$Result.GetResult<Prisma.$EventAssignmentPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one EventAssignment that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {EventAssignmentFindUniqueOrThrowArgs} args - Arguments to find a EventAssignment
+     * @example
+     * // Get one EventAssignment
+     * const eventAssignment = await prisma.eventAssignment.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends EventAssignmentFindUniqueOrThrowArgs>(args: SelectSubset<T, EventAssignmentFindUniqueOrThrowArgs<ExtArgs>>): Prisma__EventAssignmentClient<$Result.GetResult<Prisma.$EventAssignmentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EventAssignment that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventAssignmentFindFirstArgs} args - Arguments to find a EventAssignment
+     * @example
+     * // Get one EventAssignment
+     * const eventAssignment = await prisma.eventAssignment.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends EventAssignmentFindFirstArgs>(args?: SelectSubset<T, EventAssignmentFindFirstArgs<ExtArgs>>): Prisma__EventAssignmentClient<$Result.GetResult<Prisma.$EventAssignmentPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EventAssignment that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventAssignmentFindFirstOrThrowArgs} args - Arguments to find a EventAssignment
+     * @example
+     * // Get one EventAssignment
+     * const eventAssignment = await prisma.eventAssignment.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends EventAssignmentFindFirstOrThrowArgs>(args?: SelectSubset<T, EventAssignmentFindFirstOrThrowArgs<ExtArgs>>): Prisma__EventAssignmentClient<$Result.GetResult<Prisma.$EventAssignmentPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more EventAssignments that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventAssignmentFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all EventAssignments
+     * const eventAssignments = await prisma.eventAssignment.findMany()
+     * 
+     * // Get first 10 EventAssignments
+     * const eventAssignments = await prisma.eventAssignment.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const eventAssignmentWithIdOnly = await prisma.eventAssignment.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends EventAssignmentFindManyArgs>(args?: SelectSubset<T, EventAssignmentFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventAssignmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a EventAssignment.
+     * @param {EventAssignmentCreateArgs} args - Arguments to create a EventAssignment.
+     * @example
+     * // Create one EventAssignment
+     * const EventAssignment = await prisma.eventAssignment.create({
+     *   data: {
+     *     // ... data to create a EventAssignment
+     *   }
+     * })
+     * 
+     */
+    create<T extends EventAssignmentCreateArgs>(args: SelectSubset<T, EventAssignmentCreateArgs<ExtArgs>>): Prisma__EventAssignmentClient<$Result.GetResult<Prisma.$EventAssignmentPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many EventAssignments.
+     * @param {EventAssignmentCreateManyArgs} args - Arguments to create many EventAssignments.
+     * @example
+     * // Create many EventAssignments
+     * const eventAssignment = await prisma.eventAssignment.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends EventAssignmentCreateManyArgs>(args?: SelectSubset<T, EventAssignmentCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many EventAssignments and returns the data saved in the database.
+     * @param {EventAssignmentCreateManyAndReturnArgs} args - Arguments to create many EventAssignments.
+     * @example
+     * // Create many EventAssignments
+     * const eventAssignment = await prisma.eventAssignment.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many EventAssignments and only return the `id`
+     * const eventAssignmentWithIdOnly = await prisma.eventAssignment.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends EventAssignmentCreateManyAndReturnArgs>(args?: SelectSubset<T, EventAssignmentCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventAssignmentPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a EventAssignment.
+     * @param {EventAssignmentDeleteArgs} args - Arguments to delete one EventAssignment.
+     * @example
+     * // Delete one EventAssignment
+     * const EventAssignment = await prisma.eventAssignment.delete({
+     *   where: {
+     *     // ... filter to delete one EventAssignment
+     *   }
+     * })
+     * 
+     */
+    delete<T extends EventAssignmentDeleteArgs>(args: SelectSubset<T, EventAssignmentDeleteArgs<ExtArgs>>): Prisma__EventAssignmentClient<$Result.GetResult<Prisma.$EventAssignmentPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one EventAssignment.
+     * @param {EventAssignmentUpdateArgs} args - Arguments to update one EventAssignment.
+     * @example
+     * // Update one EventAssignment
+     * const eventAssignment = await prisma.eventAssignment.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends EventAssignmentUpdateArgs>(args: SelectSubset<T, EventAssignmentUpdateArgs<ExtArgs>>): Prisma__EventAssignmentClient<$Result.GetResult<Prisma.$EventAssignmentPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more EventAssignments.
+     * @param {EventAssignmentDeleteManyArgs} args - Arguments to filter EventAssignments to delete.
+     * @example
+     * // Delete a few EventAssignments
+     * const { count } = await prisma.eventAssignment.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends EventAssignmentDeleteManyArgs>(args?: SelectSubset<T, EventAssignmentDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EventAssignments.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventAssignmentUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many EventAssignments
+     * const eventAssignment = await prisma.eventAssignment.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends EventAssignmentUpdateManyArgs>(args: SelectSubset<T, EventAssignmentUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EventAssignments and returns the data updated in the database.
+     * @param {EventAssignmentUpdateManyAndReturnArgs} args - Arguments to update many EventAssignments.
+     * @example
+     * // Update many EventAssignments
+     * const eventAssignment = await prisma.eventAssignment.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more EventAssignments and only return the `id`
+     * const eventAssignmentWithIdOnly = await prisma.eventAssignment.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends EventAssignmentUpdateManyAndReturnArgs>(args: SelectSubset<T, EventAssignmentUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventAssignmentPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one EventAssignment.
+     * @param {EventAssignmentUpsertArgs} args - Arguments to update or create a EventAssignment.
+     * @example
+     * // Update or create a EventAssignment
+     * const eventAssignment = await prisma.eventAssignment.upsert({
+     *   create: {
+     *     // ... data to create a EventAssignment
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the EventAssignment we want to update
+     *   }
+     * })
+     */
+    upsert<T extends EventAssignmentUpsertArgs>(args: SelectSubset<T, EventAssignmentUpsertArgs<ExtArgs>>): Prisma__EventAssignmentClient<$Result.GetResult<Prisma.$EventAssignmentPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of EventAssignments.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventAssignmentCountArgs} args - Arguments to filter EventAssignments to count.
+     * @example
+     * // Count the number of EventAssignments
+     * const count = await prisma.eventAssignment.count({
+     *   where: {
+     *     // ... the filter for the EventAssignments we want to count
+     *   }
+     * })
+    **/
+    count<T extends EventAssignmentCountArgs>(
+      args?: Subset<T, EventAssignmentCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], EventAssignmentCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a EventAssignment.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventAssignmentAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends EventAssignmentAggregateArgs>(args: Subset<T, EventAssignmentAggregateArgs>): Prisma.PrismaPromise<GetEventAssignmentAggregateType<T>>
+
+    /**
+     * Group by EventAssignment.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventAssignmentGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends EventAssignmentGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: EventAssignmentGroupByArgs['orderBy'] }
+        : { orderBy?: EventAssignmentGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, EventAssignmentGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetEventAssignmentGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the EventAssignment model
+   */
+  readonly fields: EventAssignmentFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for EventAssignment.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__EventAssignmentClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    event<T extends EventDefaultArgs<ExtArgs> = {}>(args?: Subset<T, EventDefaultArgs<ExtArgs>>): Prisma__EventClient<$Result.GetResult<Prisma.$EventPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    createdBy<T extends EventAssignment$createdByArgs<ExtArgs> = {}>(args?: Subset<T, EventAssignment$createdByArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the EventAssignment model
+   */
+  interface EventAssignmentFieldRefs {
+    readonly id: FieldRef<"EventAssignment", 'String'>
+    readonly userId: FieldRef<"EventAssignment", 'String'>
+    readonly eventId: FieldRef<"EventAssignment", 'String'>
+    readonly organizationId: FieldRef<"EventAssignment", 'String'>
+    readonly grants: FieldRef<"EventAssignment", 'String[]'>
+    readonly revokes: FieldRef<"EventAssignment", 'String[]'>
+    readonly station: FieldRef<"EventAssignment", 'String'>
+    readonly createdById: FieldRef<"EventAssignment", 'String'>
+    readonly createdAt: FieldRef<"EventAssignment", 'DateTime'>
+    readonly updatedAt: FieldRef<"EventAssignment", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * EventAssignment findUnique
+   */
+  export type EventAssignmentFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventAssignment
+     */
+    select?: EventAssignmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventAssignment
+     */
+    omit?: EventAssignmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventAssignmentInclude<ExtArgs> | null
+    /**
+     * Filter, which EventAssignment to fetch.
+     */
+    where: EventAssignmentWhereUniqueInput
+  }
+
+  /**
+   * EventAssignment findUniqueOrThrow
+   */
+  export type EventAssignmentFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventAssignment
+     */
+    select?: EventAssignmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventAssignment
+     */
+    omit?: EventAssignmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventAssignmentInclude<ExtArgs> | null
+    /**
+     * Filter, which EventAssignment to fetch.
+     */
+    where: EventAssignmentWhereUniqueInput
+  }
+
+  /**
+   * EventAssignment findFirst
+   */
+  export type EventAssignmentFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventAssignment
+     */
+    select?: EventAssignmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventAssignment
+     */
+    omit?: EventAssignmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventAssignmentInclude<ExtArgs> | null
+    /**
+     * Filter, which EventAssignment to fetch.
+     */
+    where?: EventAssignmentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EventAssignments to fetch.
+     */
+    orderBy?: EventAssignmentOrderByWithRelationInput | EventAssignmentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EventAssignments.
+     */
+    cursor?: EventAssignmentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EventAssignments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EventAssignments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EventAssignments.
+     */
+    distinct?: EventAssignmentScalarFieldEnum | EventAssignmentScalarFieldEnum[]
+  }
+
+  /**
+   * EventAssignment findFirstOrThrow
+   */
+  export type EventAssignmentFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventAssignment
+     */
+    select?: EventAssignmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventAssignment
+     */
+    omit?: EventAssignmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventAssignmentInclude<ExtArgs> | null
+    /**
+     * Filter, which EventAssignment to fetch.
+     */
+    where?: EventAssignmentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EventAssignments to fetch.
+     */
+    orderBy?: EventAssignmentOrderByWithRelationInput | EventAssignmentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EventAssignments.
+     */
+    cursor?: EventAssignmentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EventAssignments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EventAssignments.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EventAssignments.
+     */
+    distinct?: EventAssignmentScalarFieldEnum | EventAssignmentScalarFieldEnum[]
+  }
+
+  /**
+   * EventAssignment findMany
+   */
+  export type EventAssignmentFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventAssignment
+     */
+    select?: EventAssignmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventAssignment
+     */
+    omit?: EventAssignmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventAssignmentInclude<ExtArgs> | null
+    /**
+     * Filter, which EventAssignments to fetch.
+     */
+    where?: EventAssignmentWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EventAssignments to fetch.
+     */
+    orderBy?: EventAssignmentOrderByWithRelationInput | EventAssignmentOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing EventAssignments.
+     */
+    cursor?: EventAssignmentWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EventAssignments from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EventAssignments.
+     */
+    skip?: number
+    distinct?: EventAssignmentScalarFieldEnum | EventAssignmentScalarFieldEnum[]
+  }
+
+  /**
+   * EventAssignment create
+   */
+  export type EventAssignmentCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventAssignment
+     */
+    select?: EventAssignmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventAssignment
+     */
+    omit?: EventAssignmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventAssignmentInclude<ExtArgs> | null
+    /**
+     * The data needed to create a EventAssignment.
+     */
+    data: XOR<EventAssignmentCreateInput, EventAssignmentUncheckedCreateInput>
+  }
+
+  /**
+   * EventAssignment createMany
+   */
+  export type EventAssignmentCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many EventAssignments.
+     */
+    data: EventAssignmentCreateManyInput | EventAssignmentCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * EventAssignment createManyAndReturn
+   */
+  export type EventAssignmentCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventAssignment
+     */
+    select?: EventAssignmentSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventAssignment
+     */
+    omit?: EventAssignmentOmit<ExtArgs> | null
+    /**
+     * The data used to create many EventAssignments.
+     */
+    data: EventAssignmentCreateManyInput | EventAssignmentCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventAssignmentIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EventAssignment update
+   */
+  export type EventAssignmentUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventAssignment
+     */
+    select?: EventAssignmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventAssignment
+     */
+    omit?: EventAssignmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventAssignmentInclude<ExtArgs> | null
+    /**
+     * The data needed to update a EventAssignment.
+     */
+    data: XOR<EventAssignmentUpdateInput, EventAssignmentUncheckedUpdateInput>
+    /**
+     * Choose, which EventAssignment to update.
+     */
+    where: EventAssignmentWhereUniqueInput
+  }
+
+  /**
+   * EventAssignment updateMany
+   */
+  export type EventAssignmentUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update EventAssignments.
+     */
+    data: XOR<EventAssignmentUpdateManyMutationInput, EventAssignmentUncheckedUpdateManyInput>
+    /**
+     * Filter which EventAssignments to update
+     */
+    where?: EventAssignmentWhereInput
+    /**
+     * Limit how many EventAssignments to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * EventAssignment updateManyAndReturn
+   */
+  export type EventAssignmentUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventAssignment
+     */
+    select?: EventAssignmentSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventAssignment
+     */
+    omit?: EventAssignmentOmit<ExtArgs> | null
+    /**
+     * The data used to update EventAssignments.
+     */
+    data: XOR<EventAssignmentUpdateManyMutationInput, EventAssignmentUncheckedUpdateManyInput>
+    /**
+     * Filter which EventAssignments to update
+     */
+    where?: EventAssignmentWhereInput
+    /**
+     * Limit how many EventAssignments to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventAssignmentIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EventAssignment upsert
+   */
+  export type EventAssignmentUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventAssignment
+     */
+    select?: EventAssignmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventAssignment
+     */
+    omit?: EventAssignmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventAssignmentInclude<ExtArgs> | null
+    /**
+     * The filter to search for the EventAssignment to update in case it exists.
+     */
+    where: EventAssignmentWhereUniqueInput
+    /**
+     * In case the EventAssignment found by the `where` argument doesn't exist, create a new EventAssignment with this data.
+     */
+    create: XOR<EventAssignmentCreateInput, EventAssignmentUncheckedCreateInput>
+    /**
+     * In case the EventAssignment was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<EventAssignmentUpdateInput, EventAssignmentUncheckedUpdateInput>
+  }
+
+  /**
+   * EventAssignment delete
+   */
+  export type EventAssignmentDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventAssignment
+     */
+    select?: EventAssignmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventAssignment
+     */
+    omit?: EventAssignmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventAssignmentInclude<ExtArgs> | null
+    /**
+     * Filter which EventAssignment to delete.
+     */
+    where: EventAssignmentWhereUniqueInput
+  }
+
+  /**
+   * EventAssignment deleteMany
+   */
+  export type EventAssignmentDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EventAssignments to delete
+     */
+    where?: EventAssignmentWhereInput
+    /**
+     * Limit how many EventAssignments to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * EventAssignment.createdBy
+   */
+  export type EventAssignment$createdByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the User
+     */
+    select?: UserSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the User
+     */
+    omit?: UserOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserInclude<ExtArgs> | null
+    where?: UserWhereInput
+  }
+
+  /**
+   * EventAssignment without action
+   */
+  export type EventAssignmentDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventAssignment
+     */
+    select?: EventAssignmentSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventAssignment
+     */
+    omit?: EventAssignmentOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventAssignmentInclude<ExtArgs> | null
   }
 
 
@@ -64260,6 +68185,8 @@ export namespace Prisma {
     twoFactorSecret: 'twoFactorSecret',
     active: 'active',
     lastLogin: 'lastLogin',
+    eventScoped: 'eventScoped',
+    accessRoleId: 'accessRoleId',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -64278,6 +68205,49 @@ export namespace Prisma {
   };
 
   export type SessionScalarFieldEnum = (typeof SessionScalarFieldEnum)[keyof typeof SessionScalarFieldEnum]
+
+
+  export const UserAccessPolicyScalarFieldEnum: {
+    id: 'id',
+    userId: 'userId',
+    grants: 'grants',
+    revokes: 'revokes',
+    note: 'note',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type UserAccessPolicyScalarFieldEnum = (typeof UserAccessPolicyScalarFieldEnum)[keyof typeof UserAccessPolicyScalarFieldEnum]
+
+
+  export const AccessRoleScalarFieldEnum: {
+    id: 'id',
+    organizationId: 'organizationId',
+    name: 'name',
+    description: 'description',
+    permissions: 'permissions',
+    createdById: 'createdById',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type AccessRoleScalarFieldEnum = (typeof AccessRoleScalarFieldEnum)[keyof typeof AccessRoleScalarFieldEnum]
+
+
+  export const EventAssignmentScalarFieldEnum: {
+    id: 'id',
+    userId: 'userId',
+    eventId: 'eventId',
+    organizationId: 'organizationId',
+    grants: 'grants',
+    revokes: 'revokes',
+    station: 'station',
+    createdById: 'createdById',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type EventAssignmentScalarFieldEnum = (typeof EventAssignmentScalarFieldEnum)[keyof typeof EventAssignmentScalarFieldEnum]
 
 
   export const PosTerminalScalarFieldEnum: {
@@ -65292,6 +69262,7 @@ export namespace Prisma {
     events?: EventListRelationFilter
     eventSeries?: EventSeriesListRelationFilter
     users?: UserListRelationFilter
+    accessRoles?: AccessRoleListRelationFilter
     orders?: OrderListRelationFilter
     promoterPayouts?: PromoterPayoutListRelationFilter
     tenantTheme?: XOR<TenantThemeNullableScalarRelationFilter, TenantThemeWhereInput> | null
@@ -65342,6 +69313,7 @@ export namespace Prisma {
     events?: EventOrderByRelationAggregateInput
     eventSeries?: EventSeriesOrderByRelationAggregateInput
     users?: UserOrderByRelationAggregateInput
+    accessRoles?: AccessRoleOrderByRelationAggregateInput
     orders?: OrderOrderByRelationAggregateInput
     promoterPayouts?: PromoterPayoutOrderByRelationAggregateInput
     tenantTheme?: TenantThemeOrderByWithRelationInput
@@ -65395,6 +69367,7 @@ export namespace Prisma {
     events?: EventListRelationFilter
     eventSeries?: EventSeriesListRelationFilter
     users?: UserListRelationFilter
+    accessRoles?: AccessRoleListRelationFilter
     orders?: OrderListRelationFilter
     promoterPayouts?: PromoterPayoutListRelationFilter
     tenantTheme?: XOR<TenantThemeNullableScalarRelationFilter, TenantThemeWhereInput> | null
@@ -66805,6 +70778,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryListRelationFilter
     seasonPassEvents?: SeasonPassEventListRelationFilter
     salePhases?: SalePhaseListRelationFilter
+    staffAssignments?: EventAssignmentListRelationFilter
   }
 
   export type EventOrderByWithRelationInput = {
@@ -66866,6 +70840,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryOrderByRelationAggregateInput
     seasonPassEvents?: SeasonPassEventOrderByRelationAggregateInput
     salePhases?: SalePhaseOrderByRelationAggregateInput
+    staffAssignments?: EventAssignmentOrderByRelationAggregateInput
   }
 
   export type EventWhereUniqueInput = Prisma.AtLeast<{
@@ -66930,6 +70905,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryListRelationFilter
     seasonPassEvents?: SeasonPassEventListRelationFilter
     salePhases?: SalePhaseListRelationFilter
+    staffAssignments?: EventAssignmentListRelationFilter
   }, "id" | "externalId" | "slug">
 
   export type EventOrderByWithAggregationInput = {
@@ -68140,15 +72116,21 @@ export namespace Prisma {
     twoFactorSecret?: StringNullableFilter<"User"> | string | null
     active?: BoolFilter<"User"> | boolean
     lastLogin?: DateTimeNullableFilter<"User"> | Date | string | null
+    eventScoped?: BoolFilter<"User"> | boolean
+    accessRoleId?: StringNullableFilter<"User"> | string | null
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
     organization?: XOR<OrganizationNullableScalarRelationFilter, OrganizationWhereInput> | null
+    accessRole?: XOR<AccessRoleNullableScalarRelationFilter, AccessRoleWhereInput> | null
     orders?: OrderListRelationFilter
     reviews?: ReviewListRelationFilter
     fraudFlags?: FraudFlagListRelationFilter
     cart?: XOR<CartNullableScalarRelationFilter, CartWhereInput> | null
     wishlist?: WishlistListRelationFilter
     sessions?: SessionListRelationFilter
+    accessPolicy?: XOR<UserAccessPolicyNullableScalarRelationFilter, UserAccessPolicyWhereInput> | null
+    eventAssignments?: EventAssignmentListRelationFilter
+    assignmentsMade?: EventAssignmentListRelationFilter
   }
 
   export type UserOrderByWithRelationInput = {
@@ -68171,15 +72153,21 @@ export namespace Prisma {
     twoFactorSecret?: SortOrderInput | SortOrder
     active?: SortOrder
     lastLogin?: SortOrderInput | SortOrder
+    eventScoped?: SortOrder
+    accessRoleId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     organization?: OrganizationOrderByWithRelationInput
+    accessRole?: AccessRoleOrderByWithRelationInput
     orders?: OrderOrderByRelationAggregateInput
     reviews?: ReviewOrderByRelationAggregateInput
     fraudFlags?: FraudFlagOrderByRelationAggregateInput
     cart?: CartOrderByWithRelationInput
     wishlist?: WishlistOrderByRelationAggregateInput
     sessions?: SessionOrderByRelationAggregateInput
+    accessPolicy?: UserAccessPolicyOrderByWithRelationInput
+    eventAssignments?: EventAssignmentOrderByRelationAggregateInput
+    assignmentsMade?: EventAssignmentOrderByRelationAggregateInput
   }
 
   export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -68205,15 +72193,21 @@ export namespace Prisma {
     twoFactorSecret?: StringNullableFilter<"User"> | string | null
     active?: BoolFilter<"User"> | boolean
     lastLogin?: DateTimeNullableFilter<"User"> | Date | string | null
+    eventScoped?: BoolFilter<"User"> | boolean
+    accessRoleId?: StringNullableFilter<"User"> | string | null
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
     organization?: XOR<OrganizationNullableScalarRelationFilter, OrganizationWhereInput> | null
+    accessRole?: XOR<AccessRoleNullableScalarRelationFilter, AccessRoleWhereInput> | null
     orders?: OrderListRelationFilter
     reviews?: ReviewListRelationFilter
     fraudFlags?: FraudFlagListRelationFilter
     cart?: XOR<CartNullableScalarRelationFilter, CartWhereInput> | null
     wishlist?: WishlistListRelationFilter
     sessions?: SessionListRelationFilter
+    accessPolicy?: XOR<UserAccessPolicyNullableScalarRelationFilter, UserAccessPolicyWhereInput> | null
+    eventAssignments?: EventAssignmentListRelationFilter
+    assignmentsMade?: EventAssignmentListRelationFilter
   }, "id" | "email">
 
   export type UserOrderByWithAggregationInput = {
@@ -68236,6 +72230,8 @@ export namespace Prisma {
     twoFactorSecret?: SortOrderInput | SortOrder
     active?: SortOrder
     lastLogin?: SortOrderInput | SortOrder
+    eventScoped?: SortOrder
+    accessRoleId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: UserCountOrderByAggregateInput
@@ -68266,6 +72262,8 @@ export namespace Prisma {
     twoFactorSecret?: StringNullableWithAggregatesFilter<"User"> | string | null
     active?: BoolWithAggregatesFilter<"User"> | boolean
     lastLogin?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+    eventScoped?: BoolWithAggregatesFilter<"User"> | boolean
+    accessRoleId?: StringNullableWithAggregatesFilter<"User"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
   }
@@ -68333,6 +72331,232 @@ export namespace Prisma {
     ipAddress?: StringNullableWithAggregatesFilter<"Session"> | string | null
     expiresAt?: DateTimeWithAggregatesFilter<"Session"> | Date | string
     createdAt?: DateTimeWithAggregatesFilter<"Session"> | Date | string
+  }
+
+  export type UserAccessPolicyWhereInput = {
+    AND?: UserAccessPolicyWhereInput | UserAccessPolicyWhereInput[]
+    OR?: UserAccessPolicyWhereInput[]
+    NOT?: UserAccessPolicyWhereInput | UserAccessPolicyWhereInput[]
+    id?: StringFilter<"UserAccessPolicy"> | string
+    userId?: StringFilter<"UserAccessPolicy"> | string
+    grants?: StringNullableListFilter<"UserAccessPolicy">
+    revokes?: StringNullableListFilter<"UserAccessPolicy">
+    note?: StringNullableFilter<"UserAccessPolicy"> | string | null
+    createdAt?: DateTimeFilter<"UserAccessPolicy"> | Date | string
+    updatedAt?: DateTimeFilter<"UserAccessPolicy"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }
+
+  export type UserAccessPolicyOrderByWithRelationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    grants?: SortOrder
+    revokes?: SortOrder
+    note?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type UserAccessPolicyWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    userId?: string
+    AND?: UserAccessPolicyWhereInput | UserAccessPolicyWhereInput[]
+    OR?: UserAccessPolicyWhereInput[]
+    NOT?: UserAccessPolicyWhereInput | UserAccessPolicyWhereInput[]
+    grants?: StringNullableListFilter<"UserAccessPolicy">
+    revokes?: StringNullableListFilter<"UserAccessPolicy">
+    note?: StringNullableFilter<"UserAccessPolicy"> | string | null
+    createdAt?: DateTimeFilter<"UserAccessPolicy"> | Date | string
+    updatedAt?: DateTimeFilter<"UserAccessPolicy"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }, "id" | "userId">
+
+  export type UserAccessPolicyOrderByWithAggregationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    grants?: SortOrder
+    revokes?: SortOrder
+    note?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: UserAccessPolicyCountOrderByAggregateInput
+    _max?: UserAccessPolicyMaxOrderByAggregateInput
+    _min?: UserAccessPolicyMinOrderByAggregateInput
+  }
+
+  export type UserAccessPolicyScalarWhereWithAggregatesInput = {
+    AND?: UserAccessPolicyScalarWhereWithAggregatesInput | UserAccessPolicyScalarWhereWithAggregatesInput[]
+    OR?: UserAccessPolicyScalarWhereWithAggregatesInput[]
+    NOT?: UserAccessPolicyScalarWhereWithAggregatesInput | UserAccessPolicyScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"UserAccessPolicy"> | string
+    userId?: StringWithAggregatesFilter<"UserAccessPolicy"> | string
+    grants?: StringNullableListFilter<"UserAccessPolicy">
+    revokes?: StringNullableListFilter<"UserAccessPolicy">
+    note?: StringNullableWithAggregatesFilter<"UserAccessPolicy"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"UserAccessPolicy"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"UserAccessPolicy"> | Date | string
+  }
+
+  export type AccessRoleWhereInput = {
+    AND?: AccessRoleWhereInput | AccessRoleWhereInput[]
+    OR?: AccessRoleWhereInput[]
+    NOT?: AccessRoleWhereInput | AccessRoleWhereInput[]
+    id?: StringFilter<"AccessRole"> | string
+    organizationId?: StringFilter<"AccessRole"> | string
+    name?: StringFilter<"AccessRole"> | string
+    description?: StringNullableFilter<"AccessRole"> | string | null
+    permissions?: StringNullableListFilter<"AccessRole">
+    createdById?: StringNullableFilter<"AccessRole"> | string | null
+    createdAt?: DateTimeFilter<"AccessRole"> | Date | string
+    updatedAt?: DateTimeFilter<"AccessRole"> | Date | string
+    organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
+    users?: UserListRelationFilter
+  }
+
+  export type AccessRoleOrderByWithRelationInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    name?: SortOrder
+    description?: SortOrderInput | SortOrder
+    permissions?: SortOrder
+    createdById?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    organization?: OrganizationOrderByWithRelationInput
+    users?: UserOrderByRelationAggregateInput
+  }
+
+  export type AccessRoleWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    organizationId_name?: AccessRoleOrganizationIdNameCompoundUniqueInput
+    AND?: AccessRoleWhereInput | AccessRoleWhereInput[]
+    OR?: AccessRoleWhereInput[]
+    NOT?: AccessRoleWhereInput | AccessRoleWhereInput[]
+    organizationId?: StringFilter<"AccessRole"> | string
+    name?: StringFilter<"AccessRole"> | string
+    description?: StringNullableFilter<"AccessRole"> | string | null
+    permissions?: StringNullableListFilter<"AccessRole">
+    createdById?: StringNullableFilter<"AccessRole"> | string | null
+    createdAt?: DateTimeFilter<"AccessRole"> | Date | string
+    updatedAt?: DateTimeFilter<"AccessRole"> | Date | string
+    organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
+    users?: UserListRelationFilter
+  }, "id" | "organizationId_name">
+
+  export type AccessRoleOrderByWithAggregationInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    name?: SortOrder
+    description?: SortOrderInput | SortOrder
+    permissions?: SortOrder
+    createdById?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: AccessRoleCountOrderByAggregateInput
+    _max?: AccessRoleMaxOrderByAggregateInput
+    _min?: AccessRoleMinOrderByAggregateInput
+  }
+
+  export type AccessRoleScalarWhereWithAggregatesInput = {
+    AND?: AccessRoleScalarWhereWithAggregatesInput | AccessRoleScalarWhereWithAggregatesInput[]
+    OR?: AccessRoleScalarWhereWithAggregatesInput[]
+    NOT?: AccessRoleScalarWhereWithAggregatesInput | AccessRoleScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"AccessRole"> | string
+    organizationId?: StringWithAggregatesFilter<"AccessRole"> | string
+    name?: StringWithAggregatesFilter<"AccessRole"> | string
+    description?: StringNullableWithAggregatesFilter<"AccessRole"> | string | null
+    permissions?: StringNullableListFilter<"AccessRole">
+    createdById?: StringNullableWithAggregatesFilter<"AccessRole"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"AccessRole"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"AccessRole"> | Date | string
+  }
+
+  export type EventAssignmentWhereInput = {
+    AND?: EventAssignmentWhereInput | EventAssignmentWhereInput[]
+    OR?: EventAssignmentWhereInput[]
+    NOT?: EventAssignmentWhereInput | EventAssignmentWhereInput[]
+    id?: StringFilter<"EventAssignment"> | string
+    userId?: StringFilter<"EventAssignment"> | string
+    eventId?: StringFilter<"EventAssignment"> | string
+    organizationId?: StringFilter<"EventAssignment"> | string
+    grants?: StringNullableListFilter<"EventAssignment">
+    revokes?: StringNullableListFilter<"EventAssignment">
+    station?: StringNullableFilter<"EventAssignment"> | string | null
+    createdById?: StringNullableFilter<"EventAssignment"> | string | null
+    createdAt?: DateTimeFilter<"EventAssignment"> | Date | string
+    updatedAt?: DateTimeFilter<"EventAssignment"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+    event?: XOR<EventScalarRelationFilter, EventWhereInput>
+    createdBy?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+  }
+
+  export type EventAssignmentOrderByWithRelationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    eventId?: SortOrder
+    organizationId?: SortOrder
+    grants?: SortOrder
+    revokes?: SortOrder
+    station?: SortOrderInput | SortOrder
+    createdById?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    user?: UserOrderByWithRelationInput
+    event?: EventOrderByWithRelationInput
+    createdBy?: UserOrderByWithRelationInput
+  }
+
+  export type EventAssignmentWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    userId_eventId?: EventAssignmentUserIdEventIdCompoundUniqueInput
+    AND?: EventAssignmentWhereInput | EventAssignmentWhereInput[]
+    OR?: EventAssignmentWhereInput[]
+    NOT?: EventAssignmentWhereInput | EventAssignmentWhereInput[]
+    userId?: StringFilter<"EventAssignment"> | string
+    eventId?: StringFilter<"EventAssignment"> | string
+    organizationId?: StringFilter<"EventAssignment"> | string
+    grants?: StringNullableListFilter<"EventAssignment">
+    revokes?: StringNullableListFilter<"EventAssignment">
+    station?: StringNullableFilter<"EventAssignment"> | string | null
+    createdById?: StringNullableFilter<"EventAssignment"> | string | null
+    createdAt?: DateTimeFilter<"EventAssignment"> | Date | string
+    updatedAt?: DateTimeFilter<"EventAssignment"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+    event?: XOR<EventScalarRelationFilter, EventWhereInput>
+    createdBy?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+  }, "id" | "userId_eventId">
+
+  export type EventAssignmentOrderByWithAggregationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    eventId?: SortOrder
+    organizationId?: SortOrder
+    grants?: SortOrder
+    revokes?: SortOrder
+    station?: SortOrderInput | SortOrder
+    createdById?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: EventAssignmentCountOrderByAggregateInput
+    _max?: EventAssignmentMaxOrderByAggregateInput
+    _min?: EventAssignmentMinOrderByAggregateInput
+  }
+
+  export type EventAssignmentScalarWhereWithAggregatesInput = {
+    AND?: EventAssignmentScalarWhereWithAggregatesInput | EventAssignmentScalarWhereWithAggregatesInput[]
+    OR?: EventAssignmentScalarWhereWithAggregatesInput[]
+    NOT?: EventAssignmentScalarWhereWithAggregatesInput | EventAssignmentScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"EventAssignment"> | string
+    userId?: StringWithAggregatesFilter<"EventAssignment"> | string
+    eventId?: StringWithAggregatesFilter<"EventAssignment"> | string
+    organizationId?: StringWithAggregatesFilter<"EventAssignment"> | string
+    grants?: StringNullableListFilter<"EventAssignment">
+    revokes?: StringNullableListFilter<"EventAssignment">
+    station?: StringNullableWithAggregatesFilter<"EventAssignment"> | string | null
+    createdById?: StringNullableWithAggregatesFilter<"EventAssignment"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"EventAssignment"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"EventAssignment"> | Date | string
   }
 
   export type PosTerminalWhereInput = {
@@ -70172,6 +74396,7 @@ export namespace Prisma {
     events?: EventCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesCreateNestedManyWithoutOrganizationInput
     users?: UserCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleCreateNestedManyWithoutOrganizationInput
     orders?: OrderCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
@@ -70222,6 +74447,7 @@ export namespace Prisma {
     events?: EventUncheckedCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesUncheckedCreateNestedManyWithoutOrganizationInput
     users?: UserUncheckedCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleUncheckedCreateNestedManyWithoutOrganizationInput
     orders?: OrderUncheckedCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
@@ -70272,6 +74498,7 @@ export namespace Prisma {
     events?: EventUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUpdateManyWithoutOrganizationNestedInput
     users?: UserUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
@@ -70322,6 +74549,7 @@ export namespace Prisma {
     events?: EventUncheckedUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUncheckedUpdateManyWithoutOrganizationNestedInput
     users?: UserUncheckedUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUncheckedUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUncheckedUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
@@ -71930,6 +76158,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateInput = {
@@ -71988,6 +76217,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventUpdateInput = {
@@ -72046,6 +76276,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateInput = {
@@ -72104,6 +76335,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type EventCreateManyInput = {
@@ -73513,15 +77745,20 @@ export namespace Prisma {
     twoFactorSecret?: string | null
     active?: boolean
     lastLogin?: Date | string | null
+    eventScoped?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     organization?: OrganizationCreateNestedOneWithoutUsersInput
+    accessRole?: AccessRoleCreateNestedOneWithoutUsersInput
     orders?: OrderCreateNestedManyWithoutUserInput
     reviews?: ReviewCreateNestedManyWithoutUserInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutUserInput
     cart?: CartCreateNestedOneWithoutUserInput
     wishlist?: WishlistCreateNestedManyWithoutUserInput
     sessions?: SessionCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserUncheckedCreateInput = {
@@ -73544,6 +77781,8 @@ export namespace Prisma {
     twoFactorSecret?: string | null
     active?: boolean
     lastLogin?: Date | string | null
+    eventScoped?: boolean
+    accessRoleId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     orders?: OrderUncheckedCreateNestedManyWithoutUserInput
@@ -73552,6 +77791,9 @@ export namespace Prisma {
     cart?: CartUncheckedCreateNestedOneWithoutUserInput
     wishlist?: WishlistUncheckedCreateNestedManyWithoutUserInput
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserUpdateInput = {
@@ -73573,15 +77815,20 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneWithoutUsersNestedInput
+    accessRole?: AccessRoleUpdateOneWithoutUsersNestedInput
     orders?: OrderUpdateManyWithoutUserNestedInput
     reviews?: ReviewUpdateManyWithoutUserNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutUserNestedInput
     cart?: CartUpdateOneWithoutUserNestedInput
     wishlist?: WishlistUpdateManyWithoutUserNestedInput
     sessions?: SessionUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
   }
 
   export type UserUncheckedUpdateInput = {
@@ -73604,6 +77851,8 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    accessRoleId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     orders?: OrderUncheckedUpdateManyWithoutUserNestedInput
@@ -73612,6 +77861,9 @@ export namespace Prisma {
     cart?: CartUncheckedUpdateOneWithoutUserNestedInput
     wishlist?: WishlistUncheckedUpdateManyWithoutUserNestedInput
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
   }
 
   export type UserCreateManyInput = {
@@ -73634,6 +77886,8 @@ export namespace Prisma {
     twoFactorSecret?: string | null
     active?: boolean
     lastLogin?: Date | string | null
+    eventScoped?: boolean
+    accessRoleId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -73657,6 +77911,7 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -73681,6 +77936,8 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    accessRoleId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -73752,6 +78009,243 @@ export namespace Prisma {
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UserAccessPolicyCreateInput = {
+    id?: string
+    grants?: UserAccessPolicyCreategrantsInput | string[]
+    revokes?: UserAccessPolicyCreaterevokesInput | string[]
+    note?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutAccessPolicyInput
+  }
+
+  export type UserAccessPolicyUncheckedCreateInput = {
+    id?: string
+    userId: string
+    grants?: UserAccessPolicyCreategrantsInput | string[]
+    revokes?: UserAccessPolicyCreaterevokesInput | string[]
+    note?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type UserAccessPolicyUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    grants?: UserAccessPolicyUpdategrantsInput | string[]
+    revokes?: UserAccessPolicyUpdaterevokesInput | string[]
+    note?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutAccessPolicyNestedInput
+  }
+
+  export type UserAccessPolicyUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    grants?: UserAccessPolicyUpdategrantsInput | string[]
+    revokes?: UserAccessPolicyUpdaterevokesInput | string[]
+    note?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UserAccessPolicyCreateManyInput = {
+    id?: string
+    userId: string
+    grants?: UserAccessPolicyCreategrantsInput | string[]
+    revokes?: UserAccessPolicyCreaterevokesInput | string[]
+    note?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type UserAccessPolicyUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    grants?: UserAccessPolicyUpdategrantsInput | string[]
+    revokes?: UserAccessPolicyUpdaterevokesInput | string[]
+    note?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UserAccessPolicyUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    grants?: UserAccessPolicyUpdategrantsInput | string[]
+    revokes?: UserAccessPolicyUpdaterevokesInput | string[]
+    note?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccessRoleCreateInput = {
+    id?: string
+    name: string
+    description?: string | null
+    permissions?: AccessRoleCreatepermissionsInput | string[]
+    createdById?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization: OrganizationCreateNestedOneWithoutAccessRolesInput
+    users?: UserCreateNestedManyWithoutAccessRoleInput
+  }
+
+  export type AccessRoleUncheckedCreateInput = {
+    id?: string
+    organizationId: string
+    name: string
+    description?: string | null
+    permissions?: AccessRoleCreatepermissionsInput | string[]
+    createdById?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    users?: UserUncheckedCreateNestedManyWithoutAccessRoleInput
+  }
+
+  export type AccessRoleUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    permissions?: AccessRoleUpdatepermissionsInput | string[]
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneRequiredWithoutAccessRolesNestedInput
+    users?: UserUpdateManyWithoutAccessRoleNestedInput
+  }
+
+  export type AccessRoleUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    permissions?: AccessRoleUpdatepermissionsInput | string[]
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    users?: UserUncheckedUpdateManyWithoutAccessRoleNestedInput
+  }
+
+  export type AccessRoleCreateManyInput = {
+    id?: string
+    organizationId: string
+    name: string
+    description?: string | null
+    permissions?: AccessRoleCreatepermissionsInput | string[]
+    createdById?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type AccessRoleUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    permissions?: AccessRoleUpdatepermissionsInput | string[]
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccessRoleUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    permissions?: AccessRoleUpdatepermissionsInput | string[]
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventAssignmentCreateInput = {
+    id?: string
+    organizationId: string
+    grants?: EventAssignmentCreategrantsInput | string[]
+    revokes?: EventAssignmentCreaterevokesInput | string[]
+    station?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutEventAssignmentsInput
+    event: EventCreateNestedOneWithoutStaffAssignmentsInput
+    createdBy?: UserCreateNestedOneWithoutAssignmentsMadeInput
+  }
+
+  export type EventAssignmentUncheckedCreateInput = {
+    id?: string
+    userId: string
+    eventId: string
+    organizationId: string
+    grants?: EventAssignmentCreategrantsInput | string[]
+    revokes?: EventAssignmentCreaterevokesInput | string[]
+    station?: string | null
+    createdById?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type EventAssignmentUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    grants?: EventAssignmentUpdategrantsInput | string[]
+    revokes?: EventAssignmentUpdaterevokesInput | string[]
+    station?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutEventAssignmentsNestedInput
+    event?: EventUpdateOneRequiredWithoutStaffAssignmentsNestedInput
+    createdBy?: UserUpdateOneWithoutAssignmentsMadeNestedInput
+  }
+
+  export type EventAssignmentUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    grants?: EventAssignmentUpdategrantsInput | string[]
+    revokes?: EventAssignmentUpdaterevokesInput | string[]
+    station?: NullableStringFieldUpdateOperationsInput | string | null
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventAssignmentCreateManyInput = {
+    id?: string
+    userId: string
+    eventId: string
+    organizationId: string
+    grants?: EventAssignmentCreategrantsInput | string[]
+    revokes?: EventAssignmentCreaterevokesInput | string[]
+    station?: string | null
+    createdById?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type EventAssignmentUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    grants?: EventAssignmentUpdategrantsInput | string[]
+    revokes?: EventAssignmentUpdaterevokesInput | string[]
+    station?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventAssignmentUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    grants?: EventAssignmentUpdategrantsInput | string[]
+    revokes?: EventAssignmentUpdaterevokesInput | string[]
+    station?: NullableStringFieldUpdateOperationsInput | string | null
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type PosTerminalCreateInput = {
@@ -75893,6 +80387,12 @@ export namespace Prisma {
     none?: UserWhereInput
   }
 
+  export type AccessRoleListRelationFilter = {
+    every?: AccessRoleWhereInput
+    some?: AccessRoleWhereInput
+    none?: AccessRoleWhereInput
+  }
+
   export type OrderListRelationFilter = {
     every?: OrderWhereInput
     some?: OrderWhereInput
@@ -75957,6 +80457,10 @@ export namespace Prisma {
   }
 
   export type UserOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type AccessRoleOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -77444,6 +81948,12 @@ export namespace Prisma {
     none?: SalePhaseWhereInput
   }
 
+  export type EventAssignmentListRelationFilter = {
+    every?: EventAssignmentWhereInput
+    some?: EventAssignmentWhereInput
+    none?: EventAssignmentWhereInput
+  }
+
   export type OfferOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
@@ -77469,6 +81979,10 @@ export namespace Prisma {
   }
 
   export type SalePhaseOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type EventAssignmentOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -78516,6 +83030,11 @@ export namespace Prisma {
     isNot?: OrganizationWhereInput | null
   }
 
+  export type AccessRoleNullableScalarRelationFilter = {
+    is?: AccessRoleWhereInput | null
+    isNot?: AccessRoleWhereInput | null
+  }
+
   export type CartNullableScalarRelationFilter = {
     is?: CartWhereInput | null
     isNot?: CartWhereInput | null
@@ -78531,6 +83050,11 @@ export namespace Prisma {
     every?: SessionWhereInput
     some?: SessionWhereInput
     none?: SessionWhereInput
+  }
+
+  export type UserAccessPolicyNullableScalarRelationFilter = {
+    is?: UserAccessPolicyWhereInput | null
+    isNot?: UserAccessPolicyWhereInput | null
   }
 
   export type WishlistOrderByRelationAggregateInput = {
@@ -78561,6 +83085,8 @@ export namespace Prisma {
     twoFactorSecret?: SortOrder
     active?: SortOrder
     lastLogin?: SortOrder
+    eventScoped?: SortOrder
+    accessRoleId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -78585,6 +83111,8 @@ export namespace Prisma {
     twoFactorSecret?: SortOrder
     active?: SortOrder
     lastLogin?: SortOrder
+    eventScoped?: SortOrder
+    accessRoleId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -78609,6 +83137,8 @@ export namespace Prisma {
     twoFactorSecret?: SortOrder
     active?: SortOrder
     lastLogin?: SortOrder
+    eventScoped?: SortOrder
+    accessRoleId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -78651,6 +83181,113 @@ export namespace Prisma {
     ipAddress?: SortOrder
     expiresAt?: SortOrder
     createdAt?: SortOrder
+  }
+
+  export type UserAccessPolicyCountOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    grants?: SortOrder
+    revokes?: SortOrder
+    note?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type UserAccessPolicyMaxOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    note?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type UserAccessPolicyMinOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    note?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type AccessRoleOrganizationIdNameCompoundUniqueInput = {
+    organizationId: string
+    name: string
+  }
+
+  export type AccessRoleCountOrderByAggregateInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    name?: SortOrder
+    description?: SortOrder
+    permissions?: SortOrder
+    createdById?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type AccessRoleMaxOrderByAggregateInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    name?: SortOrder
+    description?: SortOrder
+    createdById?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type AccessRoleMinOrderByAggregateInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    name?: SortOrder
+    description?: SortOrder
+    createdById?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type UserNullableScalarRelationFilter = {
+    is?: UserWhereInput | null
+    isNot?: UserWhereInput | null
+  }
+
+  export type EventAssignmentUserIdEventIdCompoundUniqueInput = {
+    userId: string
+    eventId: string
+  }
+
+  export type EventAssignmentCountOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    eventId?: SortOrder
+    organizationId?: SortOrder
+    grants?: SortOrder
+    revokes?: SortOrder
+    station?: SortOrder
+    createdById?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type EventAssignmentMaxOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    eventId?: SortOrder
+    organizationId?: SortOrder
+    station?: SortOrder
+    createdById?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type EventAssignmentMinOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    eventId?: SortOrder
+    organizationId?: SortOrder
+    station?: SortOrder
+    createdById?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
   }
 
   export type EnumPosTerminalStatusFilter<$PrismaModel = never> = {
@@ -79094,11 +83731,6 @@ export namespace Prisma {
   export type TicketNullableScalarRelationFilter = {
     is?: TicketWhereInput | null
     isNot?: TicketWhereInput | null
-  }
-
-  export type UserNullableScalarRelationFilter = {
-    is?: UserWhereInput | null
-    isNot?: UserWhereInput | null
   }
 
   export type FraudFlagCountOrderByAggregateInput = {
@@ -79992,6 +84624,13 @@ export namespace Prisma {
     connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
   }
 
+  export type AccessRoleCreateNestedManyWithoutOrganizationInput = {
+    create?: XOR<AccessRoleCreateWithoutOrganizationInput, AccessRoleUncheckedCreateWithoutOrganizationInput> | AccessRoleCreateWithoutOrganizationInput[] | AccessRoleUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: AccessRoleCreateOrConnectWithoutOrganizationInput | AccessRoleCreateOrConnectWithoutOrganizationInput[]
+    createMany?: AccessRoleCreateManyOrganizationInputEnvelope
+    connect?: AccessRoleWhereUniqueInput | AccessRoleWhereUniqueInput[]
+  }
+
   export type OrderCreateNestedManyWithoutOrganizationInput = {
     create?: XOR<OrderCreateWithoutOrganizationInput, OrderUncheckedCreateWithoutOrganizationInput> | OrderCreateWithoutOrganizationInput[] | OrderUncheckedCreateWithoutOrganizationInput[]
     connectOrCreate?: OrderCreateOrConnectWithoutOrganizationInput | OrderCreateOrConnectWithoutOrganizationInput[]
@@ -80072,6 +84711,13 @@ export namespace Prisma {
     connectOrCreate?: UserCreateOrConnectWithoutOrganizationInput | UserCreateOrConnectWithoutOrganizationInput[]
     createMany?: UserCreateManyOrganizationInputEnvelope
     connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
+  }
+
+  export type AccessRoleUncheckedCreateNestedManyWithoutOrganizationInput = {
+    create?: XOR<AccessRoleCreateWithoutOrganizationInput, AccessRoleUncheckedCreateWithoutOrganizationInput> | AccessRoleCreateWithoutOrganizationInput[] | AccessRoleUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: AccessRoleCreateOrConnectWithoutOrganizationInput | AccessRoleCreateOrConnectWithoutOrganizationInput[]
+    createMany?: AccessRoleCreateManyOrganizationInputEnvelope
+    connect?: AccessRoleWhereUniqueInput | AccessRoleWhereUniqueInput[]
   }
 
   export type OrderUncheckedCreateNestedManyWithoutOrganizationInput = {
@@ -80226,6 +84872,20 @@ export namespace Prisma {
     update?: UserUpdateWithWhereUniqueWithoutOrganizationInput | UserUpdateWithWhereUniqueWithoutOrganizationInput[]
     updateMany?: UserUpdateManyWithWhereWithoutOrganizationInput | UserUpdateManyWithWhereWithoutOrganizationInput[]
     deleteMany?: UserScalarWhereInput | UserScalarWhereInput[]
+  }
+
+  export type AccessRoleUpdateManyWithoutOrganizationNestedInput = {
+    create?: XOR<AccessRoleCreateWithoutOrganizationInput, AccessRoleUncheckedCreateWithoutOrganizationInput> | AccessRoleCreateWithoutOrganizationInput[] | AccessRoleUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: AccessRoleCreateOrConnectWithoutOrganizationInput | AccessRoleCreateOrConnectWithoutOrganizationInput[]
+    upsert?: AccessRoleUpsertWithWhereUniqueWithoutOrganizationInput | AccessRoleUpsertWithWhereUniqueWithoutOrganizationInput[]
+    createMany?: AccessRoleCreateManyOrganizationInputEnvelope
+    set?: AccessRoleWhereUniqueInput | AccessRoleWhereUniqueInput[]
+    disconnect?: AccessRoleWhereUniqueInput | AccessRoleWhereUniqueInput[]
+    delete?: AccessRoleWhereUniqueInput | AccessRoleWhereUniqueInput[]
+    connect?: AccessRoleWhereUniqueInput | AccessRoleWhereUniqueInput[]
+    update?: AccessRoleUpdateWithWhereUniqueWithoutOrganizationInput | AccessRoleUpdateWithWhereUniqueWithoutOrganizationInput[]
+    updateMany?: AccessRoleUpdateManyWithWhereWithoutOrganizationInput | AccessRoleUpdateManyWithWhereWithoutOrganizationInput[]
+    deleteMany?: AccessRoleScalarWhereInput | AccessRoleScalarWhereInput[]
   }
 
   export type OrderUpdateManyWithoutOrganizationNestedInput = {
@@ -80386,6 +85046,20 @@ export namespace Prisma {
     update?: UserUpdateWithWhereUniqueWithoutOrganizationInput | UserUpdateWithWhereUniqueWithoutOrganizationInput[]
     updateMany?: UserUpdateManyWithWhereWithoutOrganizationInput | UserUpdateManyWithWhereWithoutOrganizationInput[]
     deleteMany?: UserScalarWhereInput | UserScalarWhereInput[]
+  }
+
+  export type AccessRoleUncheckedUpdateManyWithoutOrganizationNestedInput = {
+    create?: XOR<AccessRoleCreateWithoutOrganizationInput, AccessRoleUncheckedCreateWithoutOrganizationInput> | AccessRoleCreateWithoutOrganizationInput[] | AccessRoleUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: AccessRoleCreateOrConnectWithoutOrganizationInput | AccessRoleCreateOrConnectWithoutOrganizationInput[]
+    upsert?: AccessRoleUpsertWithWhereUniqueWithoutOrganizationInput | AccessRoleUpsertWithWhereUniqueWithoutOrganizationInput[]
+    createMany?: AccessRoleCreateManyOrganizationInputEnvelope
+    set?: AccessRoleWhereUniqueInput | AccessRoleWhereUniqueInput[]
+    disconnect?: AccessRoleWhereUniqueInput | AccessRoleWhereUniqueInput[]
+    delete?: AccessRoleWhereUniqueInput | AccessRoleWhereUniqueInput[]
+    connect?: AccessRoleWhereUniqueInput | AccessRoleWhereUniqueInput[]
+    update?: AccessRoleUpdateWithWhereUniqueWithoutOrganizationInput | AccessRoleUpdateWithWhereUniqueWithoutOrganizationInput[]
+    updateMany?: AccessRoleUpdateManyWithWhereWithoutOrganizationInput | AccessRoleUpdateManyWithWhereWithoutOrganizationInput[]
+    deleteMany?: AccessRoleScalarWhereInput | AccessRoleScalarWhereInput[]
   }
 
   export type OrderUncheckedUpdateManyWithoutOrganizationNestedInput = {
@@ -81445,6 +86119,13 @@ export namespace Prisma {
     connect?: SalePhaseWhereUniqueInput | SalePhaseWhereUniqueInput[]
   }
 
+  export type EventAssignmentCreateNestedManyWithoutEventInput = {
+    create?: XOR<EventAssignmentCreateWithoutEventInput, EventAssignmentUncheckedCreateWithoutEventInput> | EventAssignmentCreateWithoutEventInput[] | EventAssignmentUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: EventAssignmentCreateOrConnectWithoutEventInput | EventAssignmentCreateOrConnectWithoutEventInput[]
+    createMany?: EventAssignmentCreateManyEventInputEnvelope
+    connect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+  }
+
   export type OfferUncheckedCreateNestedManyWithoutEventInput = {
     create?: XOR<OfferCreateWithoutEventInput, OfferUncheckedCreateWithoutEventInput> | OfferCreateWithoutEventInput[] | OfferUncheckedCreateWithoutEventInput[]
     connectOrCreate?: OfferCreateOrConnectWithoutEventInput | OfferCreateOrConnectWithoutEventInput[]
@@ -81519,6 +86200,13 @@ export namespace Prisma {
     connectOrCreate?: SalePhaseCreateOrConnectWithoutEventInput | SalePhaseCreateOrConnectWithoutEventInput[]
     createMany?: SalePhaseCreateManyEventInputEnvelope
     connect?: SalePhaseWhereUniqueInput | SalePhaseWhereUniqueInput[]
+  }
+
+  export type EventAssignmentUncheckedCreateNestedManyWithoutEventInput = {
+    create?: XOR<EventAssignmentCreateWithoutEventInput, EventAssignmentUncheckedCreateWithoutEventInput> | EventAssignmentCreateWithoutEventInput[] | EventAssignmentUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: EventAssignmentCreateOrConnectWithoutEventInput | EventAssignmentCreateOrConnectWithoutEventInput[]
+    createMany?: EventAssignmentCreateManyEventInputEnvelope
+    connect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
   }
 
   export type EnumEventCategoryFieldUpdateOperationsInput = {
@@ -81705,6 +86393,20 @@ export namespace Prisma {
     deleteMany?: SalePhaseScalarWhereInput | SalePhaseScalarWhereInput[]
   }
 
+  export type EventAssignmentUpdateManyWithoutEventNestedInput = {
+    create?: XOR<EventAssignmentCreateWithoutEventInput, EventAssignmentUncheckedCreateWithoutEventInput> | EventAssignmentCreateWithoutEventInput[] | EventAssignmentUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: EventAssignmentCreateOrConnectWithoutEventInput | EventAssignmentCreateOrConnectWithoutEventInput[]
+    upsert?: EventAssignmentUpsertWithWhereUniqueWithoutEventInput | EventAssignmentUpsertWithWhereUniqueWithoutEventInput[]
+    createMany?: EventAssignmentCreateManyEventInputEnvelope
+    set?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    disconnect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    delete?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    connect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    update?: EventAssignmentUpdateWithWhereUniqueWithoutEventInput | EventAssignmentUpdateWithWhereUniqueWithoutEventInput[]
+    updateMany?: EventAssignmentUpdateManyWithWhereWithoutEventInput | EventAssignmentUpdateManyWithWhereWithoutEventInput[]
+    deleteMany?: EventAssignmentScalarWhereInput | EventAssignmentScalarWhereInput[]
+  }
+
   export type OfferUncheckedUpdateManyWithoutEventNestedInput = {
     create?: XOR<OfferCreateWithoutEventInput, OfferUncheckedCreateWithoutEventInput> | OfferCreateWithoutEventInput[] | OfferUncheckedCreateWithoutEventInput[]
     connectOrCreate?: OfferCreateOrConnectWithoutEventInput | OfferCreateOrConnectWithoutEventInput[]
@@ -81853,6 +86555,20 @@ export namespace Prisma {
     update?: SalePhaseUpdateWithWhereUniqueWithoutEventInput | SalePhaseUpdateWithWhereUniqueWithoutEventInput[]
     updateMany?: SalePhaseUpdateManyWithWhereWithoutEventInput | SalePhaseUpdateManyWithWhereWithoutEventInput[]
     deleteMany?: SalePhaseScalarWhereInput | SalePhaseScalarWhereInput[]
+  }
+
+  export type EventAssignmentUncheckedUpdateManyWithoutEventNestedInput = {
+    create?: XOR<EventAssignmentCreateWithoutEventInput, EventAssignmentUncheckedCreateWithoutEventInput> | EventAssignmentCreateWithoutEventInput[] | EventAssignmentUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: EventAssignmentCreateOrConnectWithoutEventInput | EventAssignmentCreateOrConnectWithoutEventInput[]
+    upsert?: EventAssignmentUpsertWithWhereUniqueWithoutEventInput | EventAssignmentUpsertWithWhereUniqueWithoutEventInput[]
+    createMany?: EventAssignmentCreateManyEventInputEnvelope
+    set?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    disconnect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    delete?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    connect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    update?: EventAssignmentUpdateWithWhereUniqueWithoutEventInput | EventAssignmentUpdateWithWhereUniqueWithoutEventInput[]
+    updateMany?: EventAssignmentUpdateManyWithWhereWithoutEventInput | EventAssignmentUpdateManyWithWhereWithoutEventInput[]
+    deleteMany?: EventAssignmentScalarWhereInput | EventAssignmentScalarWhereInput[]
   }
 
   export type OrganizationCreateNestedOneWithoutEventSeriesInput = {
@@ -82741,6 +87457,12 @@ export namespace Prisma {
     connect?: OrganizationWhereUniqueInput
   }
 
+  export type AccessRoleCreateNestedOneWithoutUsersInput = {
+    create?: XOR<AccessRoleCreateWithoutUsersInput, AccessRoleUncheckedCreateWithoutUsersInput>
+    connectOrCreate?: AccessRoleCreateOrConnectWithoutUsersInput
+    connect?: AccessRoleWhereUniqueInput
+  }
+
   export type OrderCreateNestedManyWithoutUserInput = {
     create?: XOR<OrderCreateWithoutUserInput, OrderUncheckedCreateWithoutUserInput> | OrderCreateWithoutUserInput[] | OrderUncheckedCreateWithoutUserInput[]
     connectOrCreate?: OrderCreateOrConnectWithoutUserInput | OrderCreateOrConnectWithoutUserInput[]
@@ -82780,6 +87502,26 @@ export namespace Prisma {
     connectOrCreate?: SessionCreateOrConnectWithoutUserInput | SessionCreateOrConnectWithoutUserInput[]
     createMany?: SessionCreateManyUserInputEnvelope
     connect?: SessionWhereUniqueInput | SessionWhereUniqueInput[]
+  }
+
+  export type UserAccessPolicyCreateNestedOneWithoutUserInput = {
+    create?: XOR<UserAccessPolicyCreateWithoutUserInput, UserAccessPolicyUncheckedCreateWithoutUserInput>
+    connectOrCreate?: UserAccessPolicyCreateOrConnectWithoutUserInput
+    connect?: UserAccessPolicyWhereUniqueInput
+  }
+
+  export type EventAssignmentCreateNestedManyWithoutUserInput = {
+    create?: XOR<EventAssignmentCreateWithoutUserInput, EventAssignmentUncheckedCreateWithoutUserInput> | EventAssignmentCreateWithoutUserInput[] | EventAssignmentUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: EventAssignmentCreateOrConnectWithoutUserInput | EventAssignmentCreateOrConnectWithoutUserInput[]
+    createMany?: EventAssignmentCreateManyUserInputEnvelope
+    connect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+  }
+
+  export type EventAssignmentCreateNestedManyWithoutCreatedByInput = {
+    create?: XOR<EventAssignmentCreateWithoutCreatedByInput, EventAssignmentUncheckedCreateWithoutCreatedByInput> | EventAssignmentCreateWithoutCreatedByInput[] | EventAssignmentUncheckedCreateWithoutCreatedByInput[]
+    connectOrCreate?: EventAssignmentCreateOrConnectWithoutCreatedByInput | EventAssignmentCreateOrConnectWithoutCreatedByInput[]
+    createMany?: EventAssignmentCreateManyCreatedByInputEnvelope
+    connect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
   }
 
   export type OrderUncheckedCreateNestedManyWithoutUserInput = {
@@ -82823,6 +87565,26 @@ export namespace Prisma {
     connect?: SessionWhereUniqueInput | SessionWhereUniqueInput[]
   }
 
+  export type UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput = {
+    create?: XOR<UserAccessPolicyCreateWithoutUserInput, UserAccessPolicyUncheckedCreateWithoutUserInput>
+    connectOrCreate?: UserAccessPolicyCreateOrConnectWithoutUserInput
+    connect?: UserAccessPolicyWhereUniqueInput
+  }
+
+  export type EventAssignmentUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<EventAssignmentCreateWithoutUserInput, EventAssignmentUncheckedCreateWithoutUserInput> | EventAssignmentCreateWithoutUserInput[] | EventAssignmentUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: EventAssignmentCreateOrConnectWithoutUserInput | EventAssignmentCreateOrConnectWithoutUserInput[]
+    createMany?: EventAssignmentCreateManyUserInputEnvelope
+    connect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+  }
+
+  export type EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput = {
+    create?: XOR<EventAssignmentCreateWithoutCreatedByInput, EventAssignmentUncheckedCreateWithoutCreatedByInput> | EventAssignmentCreateWithoutCreatedByInput[] | EventAssignmentUncheckedCreateWithoutCreatedByInput[]
+    connectOrCreate?: EventAssignmentCreateOrConnectWithoutCreatedByInput | EventAssignmentCreateOrConnectWithoutCreatedByInput[]
+    createMany?: EventAssignmentCreateManyCreatedByInputEnvelope
+    connect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+  }
+
   export type EnumUserRoleFieldUpdateOperationsInput = {
     set?: $Enums.UserRole
   }
@@ -82835,6 +87597,16 @@ export namespace Prisma {
     delete?: OrganizationWhereInput | boolean
     connect?: OrganizationWhereUniqueInput
     update?: XOR<XOR<OrganizationUpdateToOneWithWhereWithoutUsersInput, OrganizationUpdateWithoutUsersInput>, OrganizationUncheckedUpdateWithoutUsersInput>
+  }
+
+  export type AccessRoleUpdateOneWithoutUsersNestedInput = {
+    create?: XOR<AccessRoleCreateWithoutUsersInput, AccessRoleUncheckedCreateWithoutUsersInput>
+    connectOrCreate?: AccessRoleCreateOrConnectWithoutUsersInput
+    upsert?: AccessRoleUpsertWithoutUsersInput
+    disconnect?: AccessRoleWhereInput | boolean
+    delete?: AccessRoleWhereInput | boolean
+    connect?: AccessRoleWhereUniqueInput
+    update?: XOR<XOR<AccessRoleUpdateToOneWithWhereWithoutUsersInput, AccessRoleUpdateWithoutUsersInput>, AccessRoleUncheckedUpdateWithoutUsersInput>
   }
 
   export type OrderUpdateManyWithoutUserNestedInput = {
@@ -82917,6 +87689,44 @@ export namespace Prisma {
     deleteMany?: SessionScalarWhereInput | SessionScalarWhereInput[]
   }
 
+  export type UserAccessPolicyUpdateOneWithoutUserNestedInput = {
+    create?: XOR<UserAccessPolicyCreateWithoutUserInput, UserAccessPolicyUncheckedCreateWithoutUserInput>
+    connectOrCreate?: UserAccessPolicyCreateOrConnectWithoutUserInput
+    upsert?: UserAccessPolicyUpsertWithoutUserInput
+    disconnect?: UserAccessPolicyWhereInput | boolean
+    delete?: UserAccessPolicyWhereInput | boolean
+    connect?: UserAccessPolicyWhereUniqueInput
+    update?: XOR<XOR<UserAccessPolicyUpdateToOneWithWhereWithoutUserInput, UserAccessPolicyUpdateWithoutUserInput>, UserAccessPolicyUncheckedUpdateWithoutUserInput>
+  }
+
+  export type EventAssignmentUpdateManyWithoutUserNestedInput = {
+    create?: XOR<EventAssignmentCreateWithoutUserInput, EventAssignmentUncheckedCreateWithoutUserInput> | EventAssignmentCreateWithoutUserInput[] | EventAssignmentUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: EventAssignmentCreateOrConnectWithoutUserInput | EventAssignmentCreateOrConnectWithoutUserInput[]
+    upsert?: EventAssignmentUpsertWithWhereUniqueWithoutUserInput | EventAssignmentUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: EventAssignmentCreateManyUserInputEnvelope
+    set?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    disconnect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    delete?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    connect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    update?: EventAssignmentUpdateWithWhereUniqueWithoutUserInput | EventAssignmentUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: EventAssignmentUpdateManyWithWhereWithoutUserInput | EventAssignmentUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: EventAssignmentScalarWhereInput | EventAssignmentScalarWhereInput[]
+  }
+
+  export type EventAssignmentUpdateManyWithoutCreatedByNestedInput = {
+    create?: XOR<EventAssignmentCreateWithoutCreatedByInput, EventAssignmentUncheckedCreateWithoutCreatedByInput> | EventAssignmentCreateWithoutCreatedByInput[] | EventAssignmentUncheckedCreateWithoutCreatedByInput[]
+    connectOrCreate?: EventAssignmentCreateOrConnectWithoutCreatedByInput | EventAssignmentCreateOrConnectWithoutCreatedByInput[]
+    upsert?: EventAssignmentUpsertWithWhereUniqueWithoutCreatedByInput | EventAssignmentUpsertWithWhereUniqueWithoutCreatedByInput[]
+    createMany?: EventAssignmentCreateManyCreatedByInputEnvelope
+    set?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    disconnect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    delete?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    connect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    update?: EventAssignmentUpdateWithWhereUniqueWithoutCreatedByInput | EventAssignmentUpdateWithWhereUniqueWithoutCreatedByInput[]
+    updateMany?: EventAssignmentUpdateManyWithWhereWithoutCreatedByInput | EventAssignmentUpdateManyWithWhereWithoutCreatedByInput[]
+    deleteMany?: EventAssignmentScalarWhereInput | EventAssignmentScalarWhereInput[]
+  }
+
   export type OrderUncheckedUpdateManyWithoutUserNestedInput = {
     create?: XOR<OrderCreateWithoutUserInput, OrderUncheckedCreateWithoutUserInput> | OrderCreateWithoutUserInput[] | OrderUncheckedCreateWithoutUserInput[]
     connectOrCreate?: OrderCreateOrConnectWithoutUserInput | OrderCreateOrConnectWithoutUserInput[]
@@ -82997,6 +87807,44 @@ export namespace Prisma {
     deleteMany?: SessionScalarWhereInput | SessionScalarWhereInput[]
   }
 
+  export type UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput = {
+    create?: XOR<UserAccessPolicyCreateWithoutUserInput, UserAccessPolicyUncheckedCreateWithoutUserInput>
+    connectOrCreate?: UserAccessPolicyCreateOrConnectWithoutUserInput
+    upsert?: UserAccessPolicyUpsertWithoutUserInput
+    disconnect?: UserAccessPolicyWhereInput | boolean
+    delete?: UserAccessPolicyWhereInput | boolean
+    connect?: UserAccessPolicyWhereUniqueInput
+    update?: XOR<XOR<UserAccessPolicyUpdateToOneWithWhereWithoutUserInput, UserAccessPolicyUpdateWithoutUserInput>, UserAccessPolicyUncheckedUpdateWithoutUserInput>
+  }
+
+  export type EventAssignmentUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<EventAssignmentCreateWithoutUserInput, EventAssignmentUncheckedCreateWithoutUserInput> | EventAssignmentCreateWithoutUserInput[] | EventAssignmentUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: EventAssignmentCreateOrConnectWithoutUserInput | EventAssignmentCreateOrConnectWithoutUserInput[]
+    upsert?: EventAssignmentUpsertWithWhereUniqueWithoutUserInput | EventAssignmentUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: EventAssignmentCreateManyUserInputEnvelope
+    set?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    disconnect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    delete?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    connect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    update?: EventAssignmentUpdateWithWhereUniqueWithoutUserInput | EventAssignmentUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: EventAssignmentUpdateManyWithWhereWithoutUserInput | EventAssignmentUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: EventAssignmentScalarWhereInput | EventAssignmentScalarWhereInput[]
+  }
+
+  export type EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput = {
+    create?: XOR<EventAssignmentCreateWithoutCreatedByInput, EventAssignmentUncheckedCreateWithoutCreatedByInput> | EventAssignmentCreateWithoutCreatedByInput[] | EventAssignmentUncheckedCreateWithoutCreatedByInput[]
+    connectOrCreate?: EventAssignmentCreateOrConnectWithoutCreatedByInput | EventAssignmentCreateOrConnectWithoutCreatedByInput[]
+    upsert?: EventAssignmentUpsertWithWhereUniqueWithoutCreatedByInput | EventAssignmentUpsertWithWhereUniqueWithoutCreatedByInput[]
+    createMany?: EventAssignmentCreateManyCreatedByInputEnvelope
+    set?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    disconnect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    delete?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    connect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+    update?: EventAssignmentUpdateWithWhereUniqueWithoutCreatedByInput | EventAssignmentUpdateWithWhereUniqueWithoutCreatedByInput[]
+    updateMany?: EventAssignmentUpdateManyWithWhereWithoutCreatedByInput | EventAssignmentUpdateManyWithWhereWithoutCreatedByInput[]
+    deleteMany?: EventAssignmentScalarWhereInput | EventAssignmentScalarWhereInput[]
+  }
+
   export type UserCreateNestedOneWithoutSessionsInput = {
     create?: XOR<UserCreateWithoutSessionsInput, UserUncheckedCreateWithoutSessionsInput>
     connectOrCreate?: UserCreateOrConnectWithoutSessionsInput
@@ -83009,6 +87857,165 @@ export namespace Prisma {
     upsert?: UserUpsertWithoutSessionsInput
     connect?: UserWhereUniqueInput
     update?: XOR<XOR<UserUpdateToOneWithWhereWithoutSessionsInput, UserUpdateWithoutSessionsInput>, UserUncheckedUpdateWithoutSessionsInput>
+  }
+
+  export type UserAccessPolicyCreategrantsInput = {
+    set: string[]
+  }
+
+  export type UserAccessPolicyCreaterevokesInput = {
+    set: string[]
+  }
+
+  export type UserCreateNestedOneWithoutAccessPolicyInput = {
+    create?: XOR<UserCreateWithoutAccessPolicyInput, UserUncheckedCreateWithoutAccessPolicyInput>
+    connectOrCreate?: UserCreateOrConnectWithoutAccessPolicyInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type UserAccessPolicyUpdategrantsInput = {
+    set?: string[]
+    push?: string | string[]
+  }
+
+  export type UserAccessPolicyUpdaterevokesInput = {
+    set?: string[]
+    push?: string | string[]
+  }
+
+  export type UserUpdateOneRequiredWithoutAccessPolicyNestedInput = {
+    create?: XOR<UserCreateWithoutAccessPolicyInput, UserUncheckedCreateWithoutAccessPolicyInput>
+    connectOrCreate?: UserCreateOrConnectWithoutAccessPolicyInput
+    upsert?: UserUpsertWithoutAccessPolicyInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutAccessPolicyInput, UserUpdateWithoutAccessPolicyInput>, UserUncheckedUpdateWithoutAccessPolicyInput>
+  }
+
+  export type AccessRoleCreatepermissionsInput = {
+    set: string[]
+  }
+
+  export type OrganizationCreateNestedOneWithoutAccessRolesInput = {
+    create?: XOR<OrganizationCreateWithoutAccessRolesInput, OrganizationUncheckedCreateWithoutAccessRolesInput>
+    connectOrCreate?: OrganizationCreateOrConnectWithoutAccessRolesInput
+    connect?: OrganizationWhereUniqueInput
+  }
+
+  export type UserCreateNestedManyWithoutAccessRoleInput = {
+    create?: XOR<UserCreateWithoutAccessRoleInput, UserUncheckedCreateWithoutAccessRoleInput> | UserCreateWithoutAccessRoleInput[] | UserUncheckedCreateWithoutAccessRoleInput[]
+    connectOrCreate?: UserCreateOrConnectWithoutAccessRoleInput | UserCreateOrConnectWithoutAccessRoleInput[]
+    createMany?: UserCreateManyAccessRoleInputEnvelope
+    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
+  }
+
+  export type UserUncheckedCreateNestedManyWithoutAccessRoleInput = {
+    create?: XOR<UserCreateWithoutAccessRoleInput, UserUncheckedCreateWithoutAccessRoleInput> | UserCreateWithoutAccessRoleInput[] | UserUncheckedCreateWithoutAccessRoleInput[]
+    connectOrCreate?: UserCreateOrConnectWithoutAccessRoleInput | UserCreateOrConnectWithoutAccessRoleInput[]
+    createMany?: UserCreateManyAccessRoleInputEnvelope
+    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
+  }
+
+  export type AccessRoleUpdatepermissionsInput = {
+    set?: string[]
+    push?: string | string[]
+  }
+
+  export type OrganizationUpdateOneRequiredWithoutAccessRolesNestedInput = {
+    create?: XOR<OrganizationCreateWithoutAccessRolesInput, OrganizationUncheckedCreateWithoutAccessRolesInput>
+    connectOrCreate?: OrganizationCreateOrConnectWithoutAccessRolesInput
+    upsert?: OrganizationUpsertWithoutAccessRolesInput
+    connect?: OrganizationWhereUniqueInput
+    update?: XOR<XOR<OrganizationUpdateToOneWithWhereWithoutAccessRolesInput, OrganizationUpdateWithoutAccessRolesInput>, OrganizationUncheckedUpdateWithoutAccessRolesInput>
+  }
+
+  export type UserUpdateManyWithoutAccessRoleNestedInput = {
+    create?: XOR<UserCreateWithoutAccessRoleInput, UserUncheckedCreateWithoutAccessRoleInput> | UserCreateWithoutAccessRoleInput[] | UserUncheckedCreateWithoutAccessRoleInput[]
+    connectOrCreate?: UserCreateOrConnectWithoutAccessRoleInput | UserCreateOrConnectWithoutAccessRoleInput[]
+    upsert?: UserUpsertWithWhereUniqueWithoutAccessRoleInput | UserUpsertWithWhereUniqueWithoutAccessRoleInput[]
+    createMany?: UserCreateManyAccessRoleInputEnvelope
+    set?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    disconnect?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    delete?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    update?: UserUpdateWithWhereUniqueWithoutAccessRoleInput | UserUpdateWithWhereUniqueWithoutAccessRoleInput[]
+    updateMany?: UserUpdateManyWithWhereWithoutAccessRoleInput | UserUpdateManyWithWhereWithoutAccessRoleInput[]
+    deleteMany?: UserScalarWhereInput | UserScalarWhereInput[]
+  }
+
+  export type UserUncheckedUpdateManyWithoutAccessRoleNestedInput = {
+    create?: XOR<UserCreateWithoutAccessRoleInput, UserUncheckedCreateWithoutAccessRoleInput> | UserCreateWithoutAccessRoleInput[] | UserUncheckedCreateWithoutAccessRoleInput[]
+    connectOrCreate?: UserCreateOrConnectWithoutAccessRoleInput | UserCreateOrConnectWithoutAccessRoleInput[]
+    upsert?: UserUpsertWithWhereUniqueWithoutAccessRoleInput | UserUpsertWithWhereUniqueWithoutAccessRoleInput[]
+    createMany?: UserCreateManyAccessRoleInputEnvelope
+    set?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    disconnect?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    delete?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    connect?: UserWhereUniqueInput | UserWhereUniqueInput[]
+    update?: UserUpdateWithWhereUniqueWithoutAccessRoleInput | UserUpdateWithWhereUniqueWithoutAccessRoleInput[]
+    updateMany?: UserUpdateManyWithWhereWithoutAccessRoleInput | UserUpdateManyWithWhereWithoutAccessRoleInput[]
+    deleteMany?: UserScalarWhereInput | UserScalarWhereInput[]
+  }
+
+  export type EventAssignmentCreategrantsInput = {
+    set: string[]
+  }
+
+  export type EventAssignmentCreaterevokesInput = {
+    set: string[]
+  }
+
+  export type UserCreateNestedOneWithoutEventAssignmentsInput = {
+    create?: XOR<UserCreateWithoutEventAssignmentsInput, UserUncheckedCreateWithoutEventAssignmentsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutEventAssignmentsInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type EventCreateNestedOneWithoutStaffAssignmentsInput = {
+    create?: XOR<EventCreateWithoutStaffAssignmentsInput, EventUncheckedCreateWithoutStaffAssignmentsInput>
+    connectOrCreate?: EventCreateOrConnectWithoutStaffAssignmentsInput
+    connect?: EventWhereUniqueInput
+  }
+
+  export type UserCreateNestedOneWithoutAssignmentsMadeInput = {
+    create?: XOR<UserCreateWithoutAssignmentsMadeInput, UserUncheckedCreateWithoutAssignmentsMadeInput>
+    connectOrCreate?: UserCreateOrConnectWithoutAssignmentsMadeInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type EventAssignmentUpdategrantsInput = {
+    set?: string[]
+    push?: string | string[]
+  }
+
+  export type EventAssignmentUpdaterevokesInput = {
+    set?: string[]
+    push?: string | string[]
+  }
+
+  export type UserUpdateOneRequiredWithoutEventAssignmentsNestedInput = {
+    create?: XOR<UserCreateWithoutEventAssignmentsInput, UserUncheckedCreateWithoutEventAssignmentsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutEventAssignmentsInput
+    upsert?: UserUpsertWithoutEventAssignmentsInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutEventAssignmentsInput, UserUpdateWithoutEventAssignmentsInput>, UserUncheckedUpdateWithoutEventAssignmentsInput>
+  }
+
+  export type EventUpdateOneRequiredWithoutStaffAssignmentsNestedInput = {
+    create?: XOR<EventCreateWithoutStaffAssignmentsInput, EventUncheckedCreateWithoutStaffAssignmentsInput>
+    connectOrCreate?: EventCreateOrConnectWithoutStaffAssignmentsInput
+    upsert?: EventUpsertWithoutStaffAssignmentsInput
+    connect?: EventWhereUniqueInput
+    update?: XOR<XOR<EventUpdateToOneWithWhereWithoutStaffAssignmentsInput, EventUpdateWithoutStaffAssignmentsInput>, EventUncheckedUpdateWithoutStaffAssignmentsInput>
+  }
+
+  export type UserUpdateOneWithoutAssignmentsMadeNestedInput = {
+    create?: XOR<UserCreateWithoutAssignmentsMadeInput, UserUncheckedCreateWithoutAssignmentsMadeInput>
+    connectOrCreate?: UserCreateOrConnectWithoutAssignmentsMadeInput
+    upsert?: UserUpsertWithoutAssignmentsMadeInput
+    disconnect?: UserWhereInput | boolean
+    delete?: UserWhereInput | boolean
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutAssignmentsMadeInput, UserUpdateWithoutAssignmentsMadeInput>, UserUncheckedUpdateWithoutAssignmentsMadeInput>
   }
 
   export type OrganizationCreateNestedOneWithoutPosTerminalsInput = {
@@ -84698,6 +89705,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutOrganizationInput = {
@@ -84755,6 +89763,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutOrganizationInput = {
@@ -84830,14 +89839,19 @@ export namespace Prisma {
     twoFactorSecret?: string | null
     active?: boolean
     lastLogin?: Date | string | null
+    eventScoped?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
+    accessRole?: AccessRoleCreateNestedOneWithoutUsersInput
     orders?: OrderCreateNestedManyWithoutUserInput
     reviews?: ReviewCreateNestedManyWithoutUserInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutUserInput
     cart?: CartCreateNestedOneWithoutUserInput
     wishlist?: WishlistCreateNestedManyWithoutUserInput
     sessions?: SessionCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserUncheckedCreateWithoutOrganizationInput = {
@@ -84859,6 +89873,8 @@ export namespace Prisma {
     twoFactorSecret?: string | null
     active?: boolean
     lastLogin?: Date | string | null
+    eventScoped?: boolean
+    accessRoleId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     orders?: OrderUncheckedCreateNestedManyWithoutUserInput
@@ -84867,6 +89883,9 @@ export namespace Prisma {
     cart?: CartUncheckedCreateNestedOneWithoutUserInput
     wishlist?: WishlistUncheckedCreateNestedManyWithoutUserInput
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserCreateOrConnectWithoutOrganizationInput = {
@@ -84876,6 +89895,38 @@ export namespace Prisma {
 
   export type UserCreateManyOrganizationInputEnvelope = {
     data: UserCreateManyOrganizationInput | UserCreateManyOrganizationInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type AccessRoleCreateWithoutOrganizationInput = {
+    id?: string
+    name: string
+    description?: string | null
+    permissions?: AccessRoleCreatepermissionsInput | string[]
+    createdById?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    users?: UserCreateNestedManyWithoutAccessRoleInput
+  }
+
+  export type AccessRoleUncheckedCreateWithoutOrganizationInput = {
+    id?: string
+    name: string
+    description?: string | null
+    permissions?: AccessRoleCreatepermissionsInput | string[]
+    createdById?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    users?: UserUncheckedCreateNestedManyWithoutAccessRoleInput
+  }
+
+  export type AccessRoleCreateOrConnectWithoutOrganizationInput = {
+    where: AccessRoleWhereUniqueInput
+    create: XOR<AccessRoleCreateWithoutOrganizationInput, AccessRoleUncheckedCreateWithoutOrganizationInput>
+  }
+
+  export type AccessRoleCreateManyOrganizationInputEnvelope = {
+    data: AccessRoleCreateManyOrganizationInput | AccessRoleCreateManyOrganizationInput[]
     skipDuplicates?: boolean
   }
 
@@ -85482,8 +90533,40 @@ export namespace Prisma {
     twoFactorSecret?: StringNullableFilter<"User"> | string | null
     active?: BoolFilter<"User"> | boolean
     lastLogin?: DateTimeNullableFilter<"User"> | Date | string | null
+    eventScoped?: BoolFilter<"User"> | boolean
+    accessRoleId?: StringNullableFilter<"User"> | string | null
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
+  }
+
+  export type AccessRoleUpsertWithWhereUniqueWithoutOrganizationInput = {
+    where: AccessRoleWhereUniqueInput
+    update: XOR<AccessRoleUpdateWithoutOrganizationInput, AccessRoleUncheckedUpdateWithoutOrganizationInput>
+    create: XOR<AccessRoleCreateWithoutOrganizationInput, AccessRoleUncheckedCreateWithoutOrganizationInput>
+  }
+
+  export type AccessRoleUpdateWithWhereUniqueWithoutOrganizationInput = {
+    where: AccessRoleWhereUniqueInput
+    data: XOR<AccessRoleUpdateWithoutOrganizationInput, AccessRoleUncheckedUpdateWithoutOrganizationInput>
+  }
+
+  export type AccessRoleUpdateManyWithWhereWithoutOrganizationInput = {
+    where: AccessRoleScalarWhereInput
+    data: XOR<AccessRoleUpdateManyMutationInput, AccessRoleUncheckedUpdateManyWithoutOrganizationInput>
+  }
+
+  export type AccessRoleScalarWhereInput = {
+    AND?: AccessRoleScalarWhereInput | AccessRoleScalarWhereInput[]
+    OR?: AccessRoleScalarWhereInput[]
+    NOT?: AccessRoleScalarWhereInput | AccessRoleScalarWhereInput[]
+    id?: StringFilter<"AccessRole"> | string
+    organizationId?: StringFilter<"AccessRole"> | string
+    name?: StringFilter<"AccessRole"> | string
+    description?: StringNullableFilter<"AccessRole"> | string | null
+    permissions?: StringNullableListFilter<"AccessRole">
+    createdById?: StringNullableFilter<"AccessRole"> | string | null
+    createdAt?: DateTimeFilter<"AccessRole"> | Date | string
+    updatedAt?: DateTimeFilter<"AccessRole"> | Date | string
   }
 
   export type OrderUpsertWithWhereUniqueWithoutOrganizationInput = {
@@ -85880,6 +90963,7 @@ export namespace Prisma {
     events?: EventCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesCreateNestedManyWithoutOrganizationInput
     users?: UserCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleCreateNestedManyWithoutOrganizationInput
     orders?: OrderCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
@@ -85929,6 +91013,7 @@ export namespace Prisma {
     events?: EventUncheckedCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesUncheckedCreateNestedManyWithoutOrganizationInput
     users?: UserUncheckedCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleUncheckedCreateNestedManyWithoutOrganizationInput
     orders?: OrderUncheckedCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
@@ -85999,6 +91084,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutVenueInput = {
@@ -86056,6 +91142,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutVenueInput = {
@@ -86314,6 +91401,7 @@ export namespace Prisma {
     events?: EventUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUpdateManyWithoutOrganizationNestedInput
     users?: UserUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
@@ -86363,6 +91451,7 @@ export namespace Prisma {
     events?: EventUncheckedUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUncheckedUpdateManyWithoutOrganizationNestedInput
     users?: UserUncheckedUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUncheckedUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUncheckedUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
@@ -87459,6 +92548,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutSeatMapInput = {
@@ -87516,6 +92606,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutSeatMapInput = {
@@ -87620,6 +92711,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutSeatMapInput = {
@@ -87677,6 +92769,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type VenueLayoutUpsertWithoutEventMapsInput = {
@@ -87771,6 +92864,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutHoldsInput = {
@@ -87828,6 +92922,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutHoldsInput = {
@@ -87940,6 +93035,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutHoldsInput = {
@@ -87997,6 +93093,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type SeatUpsertWithoutHoldsInput = {
@@ -88084,6 +93181,7 @@ export namespace Prisma {
     events?: EventCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesCreateNestedManyWithoutOrganizationInput
     users?: UserCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleCreateNestedManyWithoutOrganizationInput
     orders?: OrderCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
@@ -88133,6 +93231,7 @@ export namespace Prisma {
     events?: EventUncheckedCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesUncheckedCreateNestedManyWithoutOrganizationInput
     users?: UserUncheckedCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleUncheckedCreateNestedManyWithoutOrganizationInput
     orders?: OrderUncheckedCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
@@ -88198,6 +93297,7 @@ export namespace Prisma {
     events?: EventUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUpdateManyWithoutOrganizationNestedInput
     users?: UserUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
@@ -88247,6 +93347,7 @@ export namespace Prisma {
     events?: EventUncheckedUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUncheckedUpdateManyWithoutOrganizationNestedInput
     users?: UserUncheckedUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUncheckedUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUncheckedUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -88695,6 +93796,7 @@ export namespace Prisma {
     venues?: VenueCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesCreateNestedManyWithoutOrganizationInput
     users?: UserCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleCreateNestedManyWithoutOrganizationInput
     orders?: OrderCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
@@ -88744,6 +93846,7 @@ export namespace Prisma {
     venues?: VenueUncheckedCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesUncheckedCreateNestedManyWithoutOrganizationInput
     users?: UserUncheckedCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleUncheckedCreateNestedManyWithoutOrganizationInput
     orders?: OrderUncheckedCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
@@ -89360,6 +94463,40 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type EventAssignmentCreateWithoutEventInput = {
+    id?: string
+    organizationId: string
+    grants?: EventAssignmentCreategrantsInput | string[]
+    revokes?: EventAssignmentCreaterevokesInput | string[]
+    station?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutEventAssignmentsInput
+    createdBy?: UserCreateNestedOneWithoutAssignmentsMadeInput
+  }
+
+  export type EventAssignmentUncheckedCreateWithoutEventInput = {
+    id?: string
+    userId: string
+    organizationId: string
+    grants?: EventAssignmentCreategrantsInput | string[]
+    revokes?: EventAssignmentCreaterevokesInput | string[]
+    station?: string | null
+    createdById?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type EventAssignmentCreateOrConnectWithoutEventInput = {
+    where: EventAssignmentWhereUniqueInput
+    create: XOR<EventAssignmentCreateWithoutEventInput, EventAssignmentUncheckedCreateWithoutEventInput>
+  }
+
+  export type EventAssignmentCreateManyEventInputEnvelope = {
+    data: EventAssignmentCreateManyEventInput | EventAssignmentCreateManyEventInput[]
+    skipDuplicates?: boolean
+  }
+
   export type OrganizationUpsertWithoutEventsInput = {
     update: XOR<OrganizationUpdateWithoutEventsInput, OrganizationUncheckedUpdateWithoutEventsInput>
     create: XOR<OrganizationCreateWithoutEventsInput, OrganizationUncheckedCreateWithoutEventsInput>
@@ -89410,6 +94547,7 @@ export namespace Prisma {
     venues?: VenueUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUpdateManyWithoutOrganizationNestedInput
     users?: UserUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
@@ -89459,6 +94597,7 @@ export namespace Prisma {
     venues?: VenueUncheckedUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUncheckedUpdateManyWithoutOrganizationNestedInput
     users?: UserUncheckedUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUncheckedUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUncheckedUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
@@ -89908,6 +95047,38 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"SalePhase"> | Date | string
   }
 
+  export type EventAssignmentUpsertWithWhereUniqueWithoutEventInput = {
+    where: EventAssignmentWhereUniqueInput
+    update: XOR<EventAssignmentUpdateWithoutEventInput, EventAssignmentUncheckedUpdateWithoutEventInput>
+    create: XOR<EventAssignmentCreateWithoutEventInput, EventAssignmentUncheckedCreateWithoutEventInput>
+  }
+
+  export type EventAssignmentUpdateWithWhereUniqueWithoutEventInput = {
+    where: EventAssignmentWhereUniqueInput
+    data: XOR<EventAssignmentUpdateWithoutEventInput, EventAssignmentUncheckedUpdateWithoutEventInput>
+  }
+
+  export type EventAssignmentUpdateManyWithWhereWithoutEventInput = {
+    where: EventAssignmentScalarWhereInput
+    data: XOR<EventAssignmentUpdateManyMutationInput, EventAssignmentUncheckedUpdateManyWithoutEventInput>
+  }
+
+  export type EventAssignmentScalarWhereInput = {
+    AND?: EventAssignmentScalarWhereInput | EventAssignmentScalarWhereInput[]
+    OR?: EventAssignmentScalarWhereInput[]
+    NOT?: EventAssignmentScalarWhereInput | EventAssignmentScalarWhereInput[]
+    id?: StringFilter<"EventAssignment"> | string
+    userId?: StringFilter<"EventAssignment"> | string
+    eventId?: StringFilter<"EventAssignment"> | string
+    organizationId?: StringFilter<"EventAssignment"> | string
+    grants?: StringNullableListFilter<"EventAssignment">
+    revokes?: StringNullableListFilter<"EventAssignment">
+    station?: StringNullableFilter<"EventAssignment"> | string | null
+    createdById?: StringNullableFilter<"EventAssignment"> | string | null
+    createdAt?: DateTimeFilter<"EventAssignment"> | Date | string
+    updatedAt?: DateTimeFilter<"EventAssignment"> | Date | string
+  }
+
   export type OrganizationCreateWithoutEventSeriesInput = {
     id?: string
     name: string
@@ -89947,6 +95118,7 @@ export namespace Prisma {
     venues?: VenueCreateNestedManyWithoutOrganizationInput
     events?: EventCreateNestedManyWithoutOrganizationInput
     users?: UserCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleCreateNestedManyWithoutOrganizationInput
     orders?: OrderCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
@@ -89996,6 +95168,7 @@ export namespace Prisma {
     venues?: VenueUncheckedCreateNestedManyWithoutOrganizationInput
     events?: EventUncheckedCreateNestedManyWithoutOrganizationInput
     users?: UserUncheckedCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleUncheckedCreateNestedManyWithoutOrganizationInput
     orders?: OrderUncheckedCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
@@ -90135,6 +95308,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutSeriesInput = {
@@ -90192,6 +95366,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutSeriesInput = {
@@ -90254,6 +95429,7 @@ export namespace Prisma {
     venues?: VenueUpdateManyWithoutOrganizationNestedInput
     events?: EventUpdateManyWithoutOrganizationNestedInput
     users?: UserUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
@@ -90303,6 +95479,7 @@ export namespace Prisma {
     venues?: VenueUncheckedUpdateManyWithoutOrganizationNestedInput
     events?: EventUncheckedUpdateManyWithoutOrganizationNestedInput
     users?: UserUncheckedUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUncheckedUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUncheckedUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
@@ -90459,6 +95636,7 @@ export namespace Prisma {
     holds?: SeatHoldCreateNestedManyWithoutEventInput
     waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutSalePhasesInput = {
@@ -90516,6 +95694,7 @@ export namespace Prisma {
     holds?: SeatHoldUncheckedCreateNestedManyWithoutEventInput
     waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutSalePhasesInput = {
@@ -90589,6 +95768,7 @@ export namespace Prisma {
     holds?: SeatHoldUpdateManyWithoutEventNestedInput
     waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutSalePhasesInput = {
@@ -90646,6 +95826,7 @@ export namespace Prisma {
     holds?: SeatHoldUncheckedUpdateManyWithoutEventNestedInput
     waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type VenueCreateWithoutBlackoutsInput = {
@@ -90847,6 +96028,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutOffersInput = {
@@ -90904,6 +96086,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutOffersInput = {
@@ -91109,6 +96292,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutOffersInput = {
@@ -91166,6 +96350,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type TicketUpsertWithWhereUniqueWithoutOfferInput = {
@@ -91286,6 +96471,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutTicketsInput = {
@@ -91343,6 +96529,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutTicketsInput = {
@@ -91702,6 +96889,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutTicketsInput = {
@@ -91759,6 +96947,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type OfferUpsertWithoutTicketsInput = {
@@ -92052,6 +97241,7 @@ export namespace Prisma {
     events?: EventCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesCreateNestedManyWithoutOrganizationInput
     users?: UserCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
@@ -92101,6 +97291,7 @@ export namespace Prisma {
     events?: EventUncheckedCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesUncheckedCreateNestedManyWithoutOrganizationInput
     users?: UserUncheckedCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleUncheckedCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
@@ -92170,6 +97361,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutOrdersInput = {
@@ -92227,6 +97419,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutOrdersInput = {
@@ -92253,14 +97446,19 @@ export namespace Prisma {
     twoFactorSecret?: string | null
     active?: boolean
     lastLogin?: Date | string | null
+    eventScoped?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     organization?: OrganizationCreateNestedOneWithoutUsersInput
+    accessRole?: AccessRoleCreateNestedOneWithoutUsersInput
     reviews?: ReviewCreateNestedManyWithoutUserInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutUserInput
     cart?: CartCreateNestedOneWithoutUserInput
     wishlist?: WishlistCreateNestedManyWithoutUserInput
     sessions?: SessionCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserUncheckedCreateWithoutOrdersInput = {
@@ -92283,6 +97481,8 @@ export namespace Prisma {
     twoFactorSecret?: string | null
     active?: boolean
     lastLogin?: Date | string | null
+    eventScoped?: boolean
+    accessRoleId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     reviews?: ReviewUncheckedCreateNestedManyWithoutUserInput
@@ -92290,6 +97490,9 @@ export namespace Prisma {
     cart?: CartUncheckedCreateNestedOneWithoutUserInput
     wishlist?: WishlistUncheckedCreateNestedManyWithoutUserInput
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserCreateOrConnectWithoutOrdersInput = {
@@ -92608,6 +97811,7 @@ export namespace Prisma {
     events?: EventUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUpdateManyWithoutOrganizationNestedInput
     users?: UserUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
@@ -92657,6 +97861,7 @@ export namespace Prisma {
     events?: EventUncheckedUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUncheckedUpdateManyWithoutOrganizationNestedInput
     users?: UserUncheckedUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUncheckedUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -92732,6 +97937,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutOrdersInput = {
@@ -92789,6 +97995,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type UserUpsertWithoutOrdersInput = {
@@ -92821,14 +98028,19 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneWithoutUsersNestedInput
+    accessRole?: AccessRoleUpdateOneWithoutUsersNestedInput
     reviews?: ReviewUpdateManyWithoutUserNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutUserNestedInput
     cart?: CartUpdateOneWithoutUserNestedInput
     wishlist?: WishlistUpdateManyWithoutUserNestedInput
     sessions?: SessionUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
   }
 
   export type UserUncheckedUpdateWithoutOrdersInput = {
@@ -92851,6 +98063,8 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    accessRoleId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     reviews?: ReviewUncheckedUpdateManyWithoutUserNestedInput
@@ -92858,6 +98072,9 @@ export namespace Prisma {
     cart?: CartUncheckedUpdateOneWithoutUserNestedInput
     wishlist?: WishlistUncheckedUpdateManyWithoutUserNestedInput
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
   }
 
   export type PromotionUpsertWithoutOrdersInput = {
@@ -93702,6 +98919,7 @@ export namespace Prisma {
     venues?: VenueCreateNestedManyWithoutOrganizationInput
     events?: EventCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleCreateNestedManyWithoutOrganizationInput
     orders?: OrderCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
@@ -93751,6 +98969,7 @@ export namespace Prisma {
     venues?: VenueUncheckedCreateNestedManyWithoutOrganizationInput
     events?: EventUncheckedCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesUncheckedCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleUncheckedCreateNestedManyWithoutOrganizationInput
     orders?: OrderUncheckedCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
@@ -93764,6 +98983,33 @@ export namespace Prisma {
   export type OrganizationCreateOrConnectWithoutUsersInput = {
     where: OrganizationWhereUniqueInput
     create: XOR<OrganizationCreateWithoutUsersInput, OrganizationUncheckedCreateWithoutUsersInput>
+  }
+
+  export type AccessRoleCreateWithoutUsersInput = {
+    id?: string
+    name: string
+    description?: string | null
+    permissions?: AccessRoleCreatepermissionsInput | string[]
+    createdById?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization: OrganizationCreateNestedOneWithoutAccessRolesInput
+  }
+
+  export type AccessRoleUncheckedCreateWithoutUsersInput = {
+    id?: string
+    organizationId: string
+    name: string
+    description?: string | null
+    permissions?: AccessRoleCreatepermissionsInput | string[]
+    createdById?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type AccessRoleCreateOrConnectWithoutUsersInput = {
+    where: AccessRoleWhereUniqueInput
+    create: XOR<AccessRoleCreateWithoutUsersInput, AccessRoleUncheckedCreateWithoutUsersInput>
   }
 
   export type OrderCreateWithoutUserInput = {
@@ -93995,6 +99241,97 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type UserAccessPolicyCreateWithoutUserInput = {
+    id?: string
+    grants?: UserAccessPolicyCreategrantsInput | string[]
+    revokes?: UserAccessPolicyCreaterevokesInput | string[]
+    note?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type UserAccessPolicyUncheckedCreateWithoutUserInput = {
+    id?: string
+    grants?: UserAccessPolicyCreategrantsInput | string[]
+    revokes?: UserAccessPolicyCreaterevokesInput | string[]
+    note?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type UserAccessPolicyCreateOrConnectWithoutUserInput = {
+    where: UserAccessPolicyWhereUniqueInput
+    create: XOR<UserAccessPolicyCreateWithoutUserInput, UserAccessPolicyUncheckedCreateWithoutUserInput>
+  }
+
+  export type EventAssignmentCreateWithoutUserInput = {
+    id?: string
+    organizationId: string
+    grants?: EventAssignmentCreategrantsInput | string[]
+    revokes?: EventAssignmentCreaterevokesInput | string[]
+    station?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    event: EventCreateNestedOneWithoutStaffAssignmentsInput
+    createdBy?: UserCreateNestedOneWithoutAssignmentsMadeInput
+  }
+
+  export type EventAssignmentUncheckedCreateWithoutUserInput = {
+    id?: string
+    eventId: string
+    organizationId: string
+    grants?: EventAssignmentCreategrantsInput | string[]
+    revokes?: EventAssignmentCreaterevokesInput | string[]
+    station?: string | null
+    createdById?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type EventAssignmentCreateOrConnectWithoutUserInput = {
+    where: EventAssignmentWhereUniqueInput
+    create: XOR<EventAssignmentCreateWithoutUserInput, EventAssignmentUncheckedCreateWithoutUserInput>
+  }
+
+  export type EventAssignmentCreateManyUserInputEnvelope = {
+    data: EventAssignmentCreateManyUserInput | EventAssignmentCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type EventAssignmentCreateWithoutCreatedByInput = {
+    id?: string
+    organizationId: string
+    grants?: EventAssignmentCreategrantsInput | string[]
+    revokes?: EventAssignmentCreaterevokesInput | string[]
+    station?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutEventAssignmentsInput
+    event: EventCreateNestedOneWithoutStaffAssignmentsInput
+  }
+
+  export type EventAssignmentUncheckedCreateWithoutCreatedByInput = {
+    id?: string
+    userId: string
+    eventId: string
+    organizationId: string
+    grants?: EventAssignmentCreategrantsInput | string[]
+    revokes?: EventAssignmentCreaterevokesInput | string[]
+    station?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type EventAssignmentCreateOrConnectWithoutCreatedByInput = {
+    where: EventAssignmentWhereUniqueInput
+    create: XOR<EventAssignmentCreateWithoutCreatedByInput, EventAssignmentUncheckedCreateWithoutCreatedByInput>
+  }
+
+  export type EventAssignmentCreateManyCreatedByInputEnvelope = {
+    data: EventAssignmentCreateManyCreatedByInput | EventAssignmentCreateManyCreatedByInput[]
+    skipDuplicates?: boolean
+  }
+
   export type OrganizationUpsertWithoutUsersInput = {
     update: XOR<OrganizationUpdateWithoutUsersInput, OrganizationUncheckedUpdateWithoutUsersInput>
     create: XOR<OrganizationCreateWithoutUsersInput, OrganizationUncheckedCreateWithoutUsersInput>
@@ -94045,6 +99382,7 @@ export namespace Prisma {
     venues?: VenueUpdateManyWithoutOrganizationNestedInput
     events?: EventUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
@@ -94094,6 +99432,7 @@ export namespace Prisma {
     venues?: VenueUncheckedUpdateManyWithoutOrganizationNestedInput
     events?: EventUncheckedUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUncheckedUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUncheckedUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUncheckedUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
@@ -94102,6 +99441,39 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
+  }
+
+  export type AccessRoleUpsertWithoutUsersInput = {
+    update: XOR<AccessRoleUpdateWithoutUsersInput, AccessRoleUncheckedUpdateWithoutUsersInput>
+    create: XOR<AccessRoleCreateWithoutUsersInput, AccessRoleUncheckedCreateWithoutUsersInput>
+    where?: AccessRoleWhereInput
+  }
+
+  export type AccessRoleUpdateToOneWithWhereWithoutUsersInput = {
+    where?: AccessRoleWhereInput
+    data: XOR<AccessRoleUpdateWithoutUsersInput, AccessRoleUncheckedUpdateWithoutUsersInput>
+  }
+
+  export type AccessRoleUpdateWithoutUsersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    permissions?: AccessRoleUpdatepermissionsInput | string[]
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneRequiredWithoutAccessRolesNestedInput
+  }
+
+  export type AccessRoleUncheckedUpdateWithoutUsersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    permissions?: AccessRoleUpdatepermissionsInput | string[]
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type OrderUpsertWithWhereUniqueWithoutUserInput = {
@@ -94230,6 +99602,67 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Session"> | Date | string
   }
 
+  export type UserAccessPolicyUpsertWithoutUserInput = {
+    update: XOR<UserAccessPolicyUpdateWithoutUserInput, UserAccessPolicyUncheckedUpdateWithoutUserInput>
+    create: XOR<UserAccessPolicyCreateWithoutUserInput, UserAccessPolicyUncheckedCreateWithoutUserInput>
+    where?: UserAccessPolicyWhereInput
+  }
+
+  export type UserAccessPolicyUpdateToOneWithWhereWithoutUserInput = {
+    where?: UserAccessPolicyWhereInput
+    data: XOR<UserAccessPolicyUpdateWithoutUserInput, UserAccessPolicyUncheckedUpdateWithoutUserInput>
+  }
+
+  export type UserAccessPolicyUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    grants?: UserAccessPolicyUpdategrantsInput | string[]
+    revokes?: UserAccessPolicyUpdaterevokesInput | string[]
+    note?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UserAccessPolicyUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    grants?: UserAccessPolicyUpdategrantsInput | string[]
+    revokes?: UserAccessPolicyUpdaterevokesInput | string[]
+    note?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventAssignmentUpsertWithWhereUniqueWithoutUserInput = {
+    where: EventAssignmentWhereUniqueInput
+    update: XOR<EventAssignmentUpdateWithoutUserInput, EventAssignmentUncheckedUpdateWithoutUserInput>
+    create: XOR<EventAssignmentCreateWithoutUserInput, EventAssignmentUncheckedCreateWithoutUserInput>
+  }
+
+  export type EventAssignmentUpdateWithWhereUniqueWithoutUserInput = {
+    where: EventAssignmentWhereUniqueInput
+    data: XOR<EventAssignmentUpdateWithoutUserInput, EventAssignmentUncheckedUpdateWithoutUserInput>
+  }
+
+  export type EventAssignmentUpdateManyWithWhereWithoutUserInput = {
+    where: EventAssignmentScalarWhereInput
+    data: XOR<EventAssignmentUpdateManyMutationInput, EventAssignmentUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type EventAssignmentUpsertWithWhereUniqueWithoutCreatedByInput = {
+    where: EventAssignmentWhereUniqueInput
+    update: XOR<EventAssignmentUpdateWithoutCreatedByInput, EventAssignmentUncheckedUpdateWithoutCreatedByInput>
+    create: XOR<EventAssignmentCreateWithoutCreatedByInput, EventAssignmentUncheckedCreateWithoutCreatedByInput>
+  }
+
+  export type EventAssignmentUpdateWithWhereUniqueWithoutCreatedByInput = {
+    where: EventAssignmentWhereUniqueInput
+    data: XOR<EventAssignmentUpdateWithoutCreatedByInput, EventAssignmentUncheckedUpdateWithoutCreatedByInput>
+  }
+
+  export type EventAssignmentUpdateManyWithWhereWithoutCreatedByInput = {
+    where: EventAssignmentScalarWhereInput
+    data: XOR<EventAssignmentUpdateManyMutationInput, EventAssignmentUncheckedUpdateManyWithoutCreatedByInput>
+  }
+
   export type UserCreateWithoutSessionsInput = {
     id?: string
     email: string
@@ -94249,14 +99682,19 @@ export namespace Prisma {
     twoFactorSecret?: string | null
     active?: boolean
     lastLogin?: Date | string | null
+    eventScoped?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     organization?: OrganizationCreateNestedOneWithoutUsersInput
+    accessRole?: AccessRoleCreateNestedOneWithoutUsersInput
     orders?: OrderCreateNestedManyWithoutUserInput
     reviews?: ReviewCreateNestedManyWithoutUserInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutUserInput
     cart?: CartCreateNestedOneWithoutUserInput
     wishlist?: WishlistCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserUncheckedCreateWithoutSessionsInput = {
@@ -94279,6 +99717,8 @@ export namespace Prisma {
     twoFactorSecret?: string | null
     active?: boolean
     lastLogin?: Date | string | null
+    eventScoped?: boolean
+    accessRoleId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     orders?: OrderUncheckedCreateNestedManyWithoutUserInput
@@ -94286,6 +99726,9 @@ export namespace Prisma {
     fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutUserInput
     cart?: CartUncheckedCreateNestedOneWithoutUserInput
     wishlist?: WishlistUncheckedCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserCreateOrConnectWithoutSessionsInput = {
@@ -94323,14 +99766,19 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneWithoutUsersNestedInput
+    accessRole?: AccessRoleUpdateOneWithoutUsersNestedInput
     orders?: OrderUpdateManyWithoutUserNestedInput
     reviews?: ReviewUpdateManyWithoutUserNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutUserNestedInput
     cart?: CartUpdateOneWithoutUserNestedInput
     wishlist?: WishlistUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -94353,6 +99801,8 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    accessRoleId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     orders?: OrderUncheckedUpdateManyWithoutUserNestedInput
@@ -94360,6 +99810,1023 @@ export namespace Prisma {
     fraudFlags?: FraudFlagUncheckedUpdateManyWithoutUserNestedInput
     cart?: CartUncheckedUpdateOneWithoutUserNestedInput
     wishlist?: WishlistUncheckedUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+  }
+
+  export type UserCreateWithoutAccessPolicyInput = {
+    id?: string
+    email: string
+    emailVerified?: boolean
+    emailVerifiedAt?: Date | string | null
+    firstName: string
+    lastName: string
+    profileImage?: string | null
+    phone?: string | null
+    role?: $Enums.UserRole
+    password?: string | null
+    passwordResetToken?: string | null
+    passwordResetAt?: Date | string | null
+    provider?: string | null
+    providerId?: string | null
+    twoFactorEnabled?: boolean
+    twoFactorSecret?: string | null
+    active?: boolean
+    lastLogin?: Date | string | null
+    eventScoped?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization?: OrganizationCreateNestedOneWithoutUsersInput
+    accessRole?: AccessRoleCreateNestedOneWithoutUsersInput
+    orders?: OrderCreateNestedManyWithoutUserInput
+    reviews?: ReviewCreateNestedManyWithoutUserInput
+    fraudFlags?: FraudFlagCreateNestedManyWithoutUserInput
+    cart?: CartCreateNestedOneWithoutUserInput
+    wishlist?: WishlistCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
+  }
+
+  export type UserUncheckedCreateWithoutAccessPolicyInput = {
+    id?: string
+    email: string
+    emailVerified?: boolean
+    emailVerifiedAt?: Date | string | null
+    firstName: string
+    lastName: string
+    profileImage?: string | null
+    phone?: string | null
+    role?: $Enums.UserRole
+    organizationId?: string | null
+    password?: string | null
+    passwordResetToken?: string | null
+    passwordResetAt?: Date | string | null
+    provider?: string | null
+    providerId?: string | null
+    twoFactorEnabled?: boolean
+    twoFactorSecret?: string | null
+    active?: boolean
+    lastLogin?: Date | string | null
+    eventScoped?: boolean
+    accessRoleId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    orders?: OrderUncheckedCreateNestedManyWithoutUserInput
+    reviews?: ReviewUncheckedCreateNestedManyWithoutUserInput
+    fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutUserInput
+    cart?: CartUncheckedCreateNestedOneWithoutUserInput
+    wishlist?: WishlistUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
+  }
+
+  export type UserCreateOrConnectWithoutAccessPolicyInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutAccessPolicyInput, UserUncheckedCreateWithoutAccessPolicyInput>
+  }
+
+  export type UserUpsertWithoutAccessPolicyInput = {
+    update: XOR<UserUpdateWithoutAccessPolicyInput, UserUncheckedUpdateWithoutAccessPolicyInput>
+    create: XOR<UserCreateWithoutAccessPolicyInput, UserUncheckedCreateWithoutAccessPolicyInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutAccessPolicyInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutAccessPolicyInput, UserUncheckedUpdateWithoutAccessPolicyInput>
+  }
+
+  export type UserUpdateWithoutAccessPolicyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerId?: NullableStringFieldUpdateOperationsInput | string | null
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneWithoutUsersNestedInput
+    accessRole?: AccessRoleUpdateOneWithoutUsersNestedInput
+    orders?: OrderUpdateManyWithoutUserNestedInput
+    reviews?: ReviewUpdateManyWithoutUserNestedInput
+    fraudFlags?: FraudFlagUpdateManyWithoutUserNestedInput
+    cart?: CartUpdateOneWithoutUserNestedInput
+    wishlist?: WishlistUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutAccessPolicyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    organizationId?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerId?: NullableStringFieldUpdateOperationsInput | string | null
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    accessRoleId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    orders?: OrderUncheckedUpdateManyWithoutUserNestedInput
+    reviews?: ReviewUncheckedUpdateManyWithoutUserNestedInput
+    fraudFlags?: FraudFlagUncheckedUpdateManyWithoutUserNestedInput
+    cart?: CartUncheckedUpdateOneWithoutUserNestedInput
+    wishlist?: WishlistUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+  }
+
+  export type OrganizationCreateWithoutAccessRolesInput = {
+    id?: string
+    name: string
+    slug: string
+    description?: string | null
+    type?: $Enums.OrgType
+    website?: string | null
+    logoUrl?: string | null
+    bannerUrl?: string | null
+    email: string
+    phone?: string | null
+    country: string
+    timezone?: string
+    currency?: $Enums.Currency
+    address?: string | null
+    city?: string | null
+    state?: string | null
+    postalCode?: string | null
+    bankAccountName?: string | null
+    bankCode?: string | null
+    bankRoutingNumber?: string | null
+    bankAccountNumber?: string | null
+    paypalEmail?: string | null
+    stripeAccountId?: string | null
+    taxId?: string | null
+    verified?: boolean
+    verifiedAt?: Date | string | null
+    kycStatus?: $Enums.KYCStatus
+    amlStatus?: $Enums.AMLStatus
+    commissionRate?: number
+    feesInclusive?: boolean
+    allowResale?: boolean
+    resaleCommission?: number
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    venues?: VenueCreateNestedManyWithoutOrganizationInput
+    events?: EventCreateNestedManyWithoutOrganizationInput
+    eventSeries?: EventSeriesCreateNestedManyWithoutOrganizationInput
+    users?: UserCreateNestedManyWithoutOrganizationInput
+    orders?: OrderCreateNestedManyWithoutOrganizationInput
+    promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
+    tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
+    posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
+    fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
+    cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
+    seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
+  }
+
+  export type OrganizationUncheckedCreateWithoutAccessRolesInput = {
+    id?: string
+    name: string
+    slug: string
+    description?: string | null
+    type?: $Enums.OrgType
+    website?: string | null
+    logoUrl?: string | null
+    bannerUrl?: string | null
+    email: string
+    phone?: string | null
+    country: string
+    timezone?: string
+    currency?: $Enums.Currency
+    address?: string | null
+    city?: string | null
+    state?: string | null
+    postalCode?: string | null
+    bankAccountName?: string | null
+    bankCode?: string | null
+    bankRoutingNumber?: string | null
+    bankAccountNumber?: string | null
+    paypalEmail?: string | null
+    stripeAccountId?: string | null
+    taxId?: string | null
+    verified?: boolean
+    verifiedAt?: Date | string | null
+    kycStatus?: $Enums.KYCStatus
+    amlStatus?: $Enums.AMLStatus
+    commissionRate?: number
+    feesInclusive?: boolean
+    allowResale?: boolean
+    resaleCommission?: number
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    venues?: VenueUncheckedCreateNestedManyWithoutOrganizationInput
+    events?: EventUncheckedCreateNestedManyWithoutOrganizationInput
+    eventSeries?: EventSeriesUncheckedCreateNestedManyWithoutOrganizationInput
+    users?: UserUncheckedCreateNestedManyWithoutOrganizationInput
+    orders?: OrderUncheckedCreateNestedManyWithoutOrganizationInput
+    promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
+    tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
+    posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
+    fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
+    cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+    seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
+  }
+
+  export type OrganizationCreateOrConnectWithoutAccessRolesInput = {
+    where: OrganizationWhereUniqueInput
+    create: XOR<OrganizationCreateWithoutAccessRolesInput, OrganizationUncheckedCreateWithoutAccessRolesInput>
+  }
+
+  export type UserCreateWithoutAccessRoleInput = {
+    id?: string
+    email: string
+    emailVerified?: boolean
+    emailVerifiedAt?: Date | string | null
+    firstName: string
+    lastName: string
+    profileImage?: string | null
+    phone?: string | null
+    role?: $Enums.UserRole
+    password?: string | null
+    passwordResetToken?: string | null
+    passwordResetAt?: Date | string | null
+    provider?: string | null
+    providerId?: string | null
+    twoFactorEnabled?: boolean
+    twoFactorSecret?: string | null
+    active?: boolean
+    lastLogin?: Date | string | null
+    eventScoped?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization?: OrganizationCreateNestedOneWithoutUsersInput
+    orders?: OrderCreateNestedManyWithoutUserInput
+    reviews?: ReviewCreateNestedManyWithoutUserInput
+    fraudFlags?: FraudFlagCreateNestedManyWithoutUserInput
+    cart?: CartCreateNestedOneWithoutUserInput
+    wishlist?: WishlistCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
+  }
+
+  export type UserUncheckedCreateWithoutAccessRoleInput = {
+    id?: string
+    email: string
+    emailVerified?: boolean
+    emailVerifiedAt?: Date | string | null
+    firstName: string
+    lastName: string
+    profileImage?: string | null
+    phone?: string | null
+    role?: $Enums.UserRole
+    organizationId?: string | null
+    password?: string | null
+    passwordResetToken?: string | null
+    passwordResetAt?: Date | string | null
+    provider?: string | null
+    providerId?: string | null
+    twoFactorEnabled?: boolean
+    twoFactorSecret?: string | null
+    active?: boolean
+    lastLogin?: Date | string | null
+    eventScoped?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    orders?: OrderUncheckedCreateNestedManyWithoutUserInput
+    reviews?: ReviewUncheckedCreateNestedManyWithoutUserInput
+    fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutUserInput
+    cart?: CartUncheckedCreateNestedOneWithoutUserInput
+    wishlist?: WishlistUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
+  }
+
+  export type UserCreateOrConnectWithoutAccessRoleInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutAccessRoleInput, UserUncheckedCreateWithoutAccessRoleInput>
+  }
+
+  export type UserCreateManyAccessRoleInputEnvelope = {
+    data: UserCreateManyAccessRoleInput | UserCreateManyAccessRoleInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type OrganizationUpsertWithoutAccessRolesInput = {
+    update: XOR<OrganizationUpdateWithoutAccessRolesInput, OrganizationUncheckedUpdateWithoutAccessRolesInput>
+    create: XOR<OrganizationCreateWithoutAccessRolesInput, OrganizationUncheckedCreateWithoutAccessRolesInput>
+    where?: OrganizationWhereInput
+  }
+
+  export type OrganizationUpdateToOneWithWhereWithoutAccessRolesInput = {
+    where?: OrganizationWhereInput
+    data: XOR<OrganizationUpdateWithoutAccessRolesInput, OrganizationUncheckedUpdateWithoutAccessRolesInput>
+  }
+
+  export type OrganizationUpdateWithoutAccessRolesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    type?: EnumOrgTypeFieldUpdateOperationsInput | $Enums.OrgType
+    website?: NullableStringFieldUpdateOperationsInput | string | null
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    bannerUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: StringFieldUpdateOperationsInput | string
+    timezone?: StringFieldUpdateOperationsInput | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    city?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
+    postalCode?: NullableStringFieldUpdateOperationsInput | string | null
+    bankAccountName?: NullableStringFieldUpdateOperationsInput | string | null
+    bankCode?: NullableStringFieldUpdateOperationsInput | string | null
+    bankRoutingNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    bankAccountNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    paypalEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeAccountId?: NullableStringFieldUpdateOperationsInput | string | null
+    taxId?: NullableStringFieldUpdateOperationsInput | string | null
+    verified?: BoolFieldUpdateOperationsInput | boolean
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
+    amlStatus?: EnumAMLStatusFieldUpdateOperationsInput | $Enums.AMLStatus
+    commissionRate?: FloatFieldUpdateOperationsInput | number
+    feesInclusive?: BoolFieldUpdateOperationsInput | boolean
+    allowResale?: BoolFieldUpdateOperationsInput | boolean
+    resaleCommission?: FloatFieldUpdateOperationsInput | number
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    venues?: VenueUpdateManyWithoutOrganizationNestedInput
+    events?: EventUpdateManyWithoutOrganizationNestedInput
+    eventSeries?: EventSeriesUpdateManyWithoutOrganizationNestedInput
+    users?: UserUpdateManyWithoutOrganizationNestedInput
+    orders?: OrderUpdateManyWithoutOrganizationNestedInput
+    promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
+    tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
+    posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
+    fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
+    cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
+    seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
+  }
+
+  export type OrganizationUncheckedUpdateWithoutAccessRolesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    type?: EnumOrgTypeFieldUpdateOperationsInput | $Enums.OrgType
+    website?: NullableStringFieldUpdateOperationsInput | string | null
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    bannerUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: StringFieldUpdateOperationsInput | string
+    timezone?: StringFieldUpdateOperationsInput | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    city?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
+    postalCode?: NullableStringFieldUpdateOperationsInput | string | null
+    bankAccountName?: NullableStringFieldUpdateOperationsInput | string | null
+    bankCode?: NullableStringFieldUpdateOperationsInput | string | null
+    bankRoutingNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    bankAccountNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    paypalEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeAccountId?: NullableStringFieldUpdateOperationsInput | string | null
+    taxId?: NullableStringFieldUpdateOperationsInput | string | null
+    verified?: BoolFieldUpdateOperationsInput | boolean
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
+    amlStatus?: EnumAMLStatusFieldUpdateOperationsInput | $Enums.AMLStatus
+    commissionRate?: FloatFieldUpdateOperationsInput | number
+    feesInclusive?: BoolFieldUpdateOperationsInput | boolean
+    allowResale?: BoolFieldUpdateOperationsInput | boolean
+    resaleCommission?: FloatFieldUpdateOperationsInput | number
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    venues?: VenueUncheckedUpdateManyWithoutOrganizationNestedInput
+    events?: EventUncheckedUpdateManyWithoutOrganizationNestedInput
+    eventSeries?: EventSeriesUncheckedUpdateManyWithoutOrganizationNestedInput
+    users?: UserUncheckedUpdateManyWithoutOrganizationNestedInput
+    orders?: OrderUncheckedUpdateManyWithoutOrganizationNestedInput
+    promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
+    tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
+    posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+    fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
+    cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+    seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
+  }
+
+  export type UserUpsertWithWhereUniqueWithoutAccessRoleInput = {
+    where: UserWhereUniqueInput
+    update: XOR<UserUpdateWithoutAccessRoleInput, UserUncheckedUpdateWithoutAccessRoleInput>
+    create: XOR<UserCreateWithoutAccessRoleInput, UserUncheckedCreateWithoutAccessRoleInput>
+  }
+
+  export type UserUpdateWithWhereUniqueWithoutAccessRoleInput = {
+    where: UserWhereUniqueInput
+    data: XOR<UserUpdateWithoutAccessRoleInput, UserUncheckedUpdateWithoutAccessRoleInput>
+  }
+
+  export type UserUpdateManyWithWhereWithoutAccessRoleInput = {
+    where: UserScalarWhereInput
+    data: XOR<UserUpdateManyMutationInput, UserUncheckedUpdateManyWithoutAccessRoleInput>
+  }
+
+  export type UserCreateWithoutEventAssignmentsInput = {
+    id?: string
+    email: string
+    emailVerified?: boolean
+    emailVerifiedAt?: Date | string | null
+    firstName: string
+    lastName: string
+    profileImage?: string | null
+    phone?: string | null
+    role?: $Enums.UserRole
+    password?: string | null
+    passwordResetToken?: string | null
+    passwordResetAt?: Date | string | null
+    provider?: string | null
+    providerId?: string | null
+    twoFactorEnabled?: boolean
+    twoFactorSecret?: string | null
+    active?: boolean
+    lastLogin?: Date | string | null
+    eventScoped?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization?: OrganizationCreateNestedOneWithoutUsersInput
+    accessRole?: AccessRoleCreateNestedOneWithoutUsersInput
+    orders?: OrderCreateNestedManyWithoutUserInput
+    reviews?: ReviewCreateNestedManyWithoutUserInput
+    fraudFlags?: FraudFlagCreateNestedManyWithoutUserInput
+    cart?: CartCreateNestedOneWithoutUserInput
+    wishlist?: WishlistCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
+    assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
+  }
+
+  export type UserUncheckedCreateWithoutEventAssignmentsInput = {
+    id?: string
+    email: string
+    emailVerified?: boolean
+    emailVerifiedAt?: Date | string | null
+    firstName: string
+    lastName: string
+    profileImage?: string | null
+    phone?: string | null
+    role?: $Enums.UserRole
+    organizationId?: string | null
+    password?: string | null
+    passwordResetToken?: string | null
+    passwordResetAt?: Date | string | null
+    provider?: string | null
+    providerId?: string | null
+    twoFactorEnabled?: boolean
+    twoFactorSecret?: string | null
+    active?: boolean
+    lastLogin?: Date | string | null
+    eventScoped?: boolean
+    accessRoleId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    orders?: OrderUncheckedCreateNestedManyWithoutUserInput
+    reviews?: ReviewUncheckedCreateNestedManyWithoutUserInput
+    fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutUserInput
+    cart?: CartUncheckedCreateNestedOneWithoutUserInput
+    wishlist?: WishlistUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
+    assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
+  }
+
+  export type UserCreateOrConnectWithoutEventAssignmentsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutEventAssignmentsInput, UserUncheckedCreateWithoutEventAssignmentsInput>
+  }
+
+  export type EventCreateWithoutStaffAssignmentsInput = {
+    id?: string
+    externalId?: string | null
+    slug: string
+    title: string
+    description?: string | null
+    image?: string | null
+    bannerImage?: string | null
+    category?: $Enums.EventCategory
+    genre?: string | null
+    rating?: string | null
+    startsAt: Date | string
+    endsAt?: Date | string | null
+    timezone: string
+    doorsAt?: Date | string | null
+    durationMinutes?: number | null
+    status?: $Enums.EventStatus
+    publishedAt?: Date | string | null
+    cancelledAt?: Date | string | null
+    announceAt?: Date | string | null
+    publishAt?: Date | string | null
+    salesStartAt?: Date | string | null
+    salesEndAt?: Date | string | null
+    rescheduledFrom?: Date | string | null
+    scheduleNote?: string | null
+    seriesOrder?: number | null
+    minPrice?: Decimal | DecimalJsLike | number | string
+    maxPrice?: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    totalCapacity: number
+    holdableCapacity?: number | null
+    allowResale?: boolean
+    transferAllowed?: boolean
+    refundable?: boolean
+    nonTransferable?: boolean
+    holdExpiration?: number
+    enableDynamic?: boolean
+    surgeThreshold?: number
+    surgePriceMultiplier?: number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization: OrganizationCreateNestedOneWithoutEventsInput
+    venue: VenueCreateNestedOneWithoutEventsInput
+    series?: EventSeriesCreateNestedOneWithoutEventsInput
+    offers?: OfferCreateNestedManyWithoutEventInput
+    tickets?: TicketCreateNestedManyWithoutEventInput
+    orders?: OrderCreateNestedManyWithoutEventInput
+    dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
+    reviews?: ReviewCreateNestedManyWithoutEventInput
+    fraudFlags?: FraudFlagCreateNestedManyWithoutEventInput
+    seatMap?: EventSeatMapCreateNestedOneWithoutEventInput
+    holds?: SeatHoldCreateNestedManyWithoutEventInput
+    waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
+    seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
+    salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+  }
+
+  export type EventUncheckedCreateWithoutStaffAssignmentsInput = {
+    id?: string
+    externalId?: string | null
+    slug: string
+    organizationId: string
+    venueId: string
+    title: string
+    description?: string | null
+    image?: string | null
+    bannerImage?: string | null
+    category?: $Enums.EventCategory
+    genre?: string | null
+    rating?: string | null
+    startsAt: Date | string
+    endsAt?: Date | string | null
+    timezone: string
+    doorsAt?: Date | string | null
+    durationMinutes?: number | null
+    status?: $Enums.EventStatus
+    publishedAt?: Date | string | null
+    cancelledAt?: Date | string | null
+    announceAt?: Date | string | null
+    publishAt?: Date | string | null
+    salesStartAt?: Date | string | null
+    salesEndAt?: Date | string | null
+    rescheduledFrom?: Date | string | null
+    scheduleNote?: string | null
+    seriesId?: string | null
+    seriesOrder?: number | null
+    minPrice?: Decimal | DecimalJsLike | number | string
+    maxPrice?: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    totalCapacity: number
+    holdableCapacity?: number | null
+    allowResale?: boolean
+    transferAllowed?: boolean
+    refundable?: boolean
+    nonTransferable?: boolean
+    holdExpiration?: number
+    enableDynamic?: boolean
+    surgeThreshold?: number
+    surgePriceMultiplier?: number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    offers?: OfferUncheckedCreateNestedManyWithoutEventInput
+    tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    orders?: OrderUncheckedCreateNestedManyWithoutEventInput
+    dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
+    reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
+    fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutEventInput
+    seatMap?: EventSeatMapUncheckedCreateNestedOneWithoutEventInput
+    holds?: SeatHoldUncheckedCreateNestedManyWithoutEventInput
+    waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
+    seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
+    salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+  }
+
+  export type EventCreateOrConnectWithoutStaffAssignmentsInput = {
+    where: EventWhereUniqueInput
+    create: XOR<EventCreateWithoutStaffAssignmentsInput, EventUncheckedCreateWithoutStaffAssignmentsInput>
+  }
+
+  export type UserCreateWithoutAssignmentsMadeInput = {
+    id?: string
+    email: string
+    emailVerified?: boolean
+    emailVerifiedAt?: Date | string | null
+    firstName: string
+    lastName: string
+    profileImage?: string | null
+    phone?: string | null
+    role?: $Enums.UserRole
+    password?: string | null
+    passwordResetToken?: string | null
+    passwordResetAt?: Date | string | null
+    provider?: string | null
+    providerId?: string | null
+    twoFactorEnabled?: boolean
+    twoFactorSecret?: string | null
+    active?: boolean
+    lastLogin?: Date | string | null
+    eventScoped?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization?: OrganizationCreateNestedOneWithoutUsersInput
+    accessRole?: AccessRoleCreateNestedOneWithoutUsersInput
+    orders?: OrderCreateNestedManyWithoutUserInput
+    reviews?: ReviewCreateNestedManyWithoutUserInput
+    fraudFlags?: FraudFlagCreateNestedManyWithoutUserInput
+    cart?: CartCreateNestedOneWithoutUserInput
+    wishlist?: WishlistCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutAssignmentsMadeInput = {
+    id?: string
+    email: string
+    emailVerified?: boolean
+    emailVerifiedAt?: Date | string | null
+    firstName: string
+    lastName: string
+    profileImage?: string | null
+    phone?: string | null
+    role?: $Enums.UserRole
+    organizationId?: string | null
+    password?: string | null
+    passwordResetToken?: string | null
+    passwordResetAt?: Date | string | null
+    provider?: string | null
+    providerId?: string | null
+    twoFactorEnabled?: boolean
+    twoFactorSecret?: string | null
+    active?: boolean
+    lastLogin?: Date | string | null
+    eventScoped?: boolean
+    accessRoleId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    orders?: OrderUncheckedCreateNestedManyWithoutUserInput
+    reviews?: ReviewUncheckedCreateNestedManyWithoutUserInput
+    fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutUserInput
+    cart?: CartUncheckedCreateNestedOneWithoutUserInput
+    wishlist?: WishlistUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutAssignmentsMadeInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutAssignmentsMadeInput, UserUncheckedCreateWithoutAssignmentsMadeInput>
+  }
+
+  export type UserUpsertWithoutEventAssignmentsInput = {
+    update: XOR<UserUpdateWithoutEventAssignmentsInput, UserUncheckedUpdateWithoutEventAssignmentsInput>
+    create: XOR<UserCreateWithoutEventAssignmentsInput, UserUncheckedCreateWithoutEventAssignmentsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutEventAssignmentsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutEventAssignmentsInput, UserUncheckedUpdateWithoutEventAssignmentsInput>
+  }
+
+  export type UserUpdateWithoutEventAssignmentsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerId?: NullableStringFieldUpdateOperationsInput | string | null
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneWithoutUsersNestedInput
+    accessRole?: AccessRoleUpdateOneWithoutUsersNestedInput
+    orders?: OrderUpdateManyWithoutUserNestedInput
+    reviews?: ReviewUpdateManyWithoutUserNestedInput
+    fraudFlags?: FraudFlagUpdateManyWithoutUserNestedInput
+    cart?: CartUpdateOneWithoutUserNestedInput
+    wishlist?: WishlistUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutEventAssignmentsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    organizationId?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerId?: NullableStringFieldUpdateOperationsInput | string | null
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    accessRoleId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    orders?: OrderUncheckedUpdateManyWithoutUserNestedInput
+    reviews?: ReviewUncheckedUpdateManyWithoutUserNestedInput
+    fraudFlags?: FraudFlagUncheckedUpdateManyWithoutUserNestedInput
+    cart?: CartUncheckedUpdateOneWithoutUserNestedInput
+    wishlist?: WishlistUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+  }
+
+  export type EventUpsertWithoutStaffAssignmentsInput = {
+    update: XOR<EventUpdateWithoutStaffAssignmentsInput, EventUncheckedUpdateWithoutStaffAssignmentsInput>
+    create: XOR<EventCreateWithoutStaffAssignmentsInput, EventUncheckedCreateWithoutStaffAssignmentsInput>
+    where?: EventWhereInput
+  }
+
+  export type EventUpdateToOneWithWhereWithoutStaffAssignmentsInput = {
+    where?: EventWhereInput
+    data: XOR<EventUpdateWithoutStaffAssignmentsInput, EventUncheckedUpdateWithoutStaffAssignmentsInput>
+  }
+
+  export type EventUpdateWithoutStaffAssignmentsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    externalId?: NullableStringFieldUpdateOperationsInput | string | null
+    slug?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    bannerImage?: NullableStringFieldUpdateOperationsInput | string | null
+    category?: EnumEventCategoryFieldUpdateOperationsInput | $Enums.EventCategory
+    genre?: NullableStringFieldUpdateOperationsInput | string | null
+    rating?: NullableStringFieldUpdateOperationsInput | string | null
+    startsAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    timezone?: StringFieldUpdateOperationsInput | string
+    doorsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    durationMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    status?: EnumEventStatusFieldUpdateOperationsInput | $Enums.EventStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    announceAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    publishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesStartAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesEndAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rescheduledFrom?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    scheduleNote?: NullableStringFieldUpdateOperationsInput | string | null
+    seriesOrder?: NullableIntFieldUpdateOperationsInput | number | null
+    minPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    maxPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    totalCapacity?: IntFieldUpdateOperationsInput | number
+    holdableCapacity?: NullableIntFieldUpdateOperationsInput | number | null
+    allowResale?: BoolFieldUpdateOperationsInput | boolean
+    transferAllowed?: BoolFieldUpdateOperationsInput | boolean
+    refundable?: BoolFieldUpdateOperationsInput | boolean
+    nonTransferable?: BoolFieldUpdateOperationsInput | boolean
+    holdExpiration?: IntFieldUpdateOperationsInput | number
+    enableDynamic?: BoolFieldUpdateOperationsInput | boolean
+    surgeThreshold?: FloatFieldUpdateOperationsInput | number
+    surgePriceMultiplier?: FloatFieldUpdateOperationsInput | number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneRequiredWithoutEventsNestedInput
+    venue?: VenueUpdateOneRequiredWithoutEventsNestedInput
+    series?: EventSeriesUpdateOneWithoutEventsNestedInput
+    offers?: OfferUpdateManyWithoutEventNestedInput
+    tickets?: TicketUpdateManyWithoutEventNestedInput
+    orders?: OrderUpdateManyWithoutEventNestedInput
+    dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
+    reviews?: ReviewUpdateManyWithoutEventNestedInput
+    fraudFlags?: FraudFlagUpdateManyWithoutEventNestedInput
+    seatMap?: EventSeatMapUpdateOneWithoutEventNestedInput
+    holds?: SeatHoldUpdateManyWithoutEventNestedInput
+    waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
+    seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
+    salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+  }
+
+  export type EventUncheckedUpdateWithoutStaffAssignmentsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    externalId?: NullableStringFieldUpdateOperationsInput | string | null
+    slug?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    venueId?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    bannerImage?: NullableStringFieldUpdateOperationsInput | string | null
+    category?: EnumEventCategoryFieldUpdateOperationsInput | $Enums.EventCategory
+    genre?: NullableStringFieldUpdateOperationsInput | string | null
+    rating?: NullableStringFieldUpdateOperationsInput | string | null
+    startsAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    timezone?: StringFieldUpdateOperationsInput | string
+    doorsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    durationMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    status?: EnumEventStatusFieldUpdateOperationsInput | $Enums.EventStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    announceAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    publishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesStartAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesEndAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rescheduledFrom?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    scheduleNote?: NullableStringFieldUpdateOperationsInput | string | null
+    seriesId?: NullableStringFieldUpdateOperationsInput | string | null
+    seriesOrder?: NullableIntFieldUpdateOperationsInput | number | null
+    minPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    maxPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    totalCapacity?: IntFieldUpdateOperationsInput | number
+    holdableCapacity?: NullableIntFieldUpdateOperationsInput | number | null
+    allowResale?: BoolFieldUpdateOperationsInput | boolean
+    transferAllowed?: BoolFieldUpdateOperationsInput | boolean
+    refundable?: BoolFieldUpdateOperationsInput | boolean
+    nonTransferable?: BoolFieldUpdateOperationsInput | boolean
+    holdExpiration?: IntFieldUpdateOperationsInput | number
+    enableDynamic?: BoolFieldUpdateOperationsInput | boolean
+    surgeThreshold?: FloatFieldUpdateOperationsInput | number
+    surgePriceMultiplier?: FloatFieldUpdateOperationsInput | number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
+    tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
+    dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
+    reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
+    fraudFlags?: FraudFlagUncheckedUpdateManyWithoutEventNestedInput
+    seatMap?: EventSeatMapUncheckedUpdateOneWithoutEventNestedInput
+    holds?: SeatHoldUncheckedUpdateManyWithoutEventNestedInput
+    waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
+    seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
+    salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+  }
+
+  export type UserUpsertWithoutAssignmentsMadeInput = {
+    update: XOR<UserUpdateWithoutAssignmentsMadeInput, UserUncheckedUpdateWithoutAssignmentsMadeInput>
+    create: XOR<UserCreateWithoutAssignmentsMadeInput, UserUncheckedCreateWithoutAssignmentsMadeInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutAssignmentsMadeInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutAssignmentsMadeInput, UserUncheckedUpdateWithoutAssignmentsMadeInput>
+  }
+
+  export type UserUpdateWithoutAssignmentsMadeInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerId?: NullableStringFieldUpdateOperationsInput | string | null
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneWithoutUsersNestedInput
+    accessRole?: AccessRoleUpdateOneWithoutUsersNestedInput
+    orders?: OrderUpdateManyWithoutUserNestedInput
+    reviews?: ReviewUpdateManyWithoutUserNestedInput
+    fraudFlags?: FraudFlagUpdateManyWithoutUserNestedInput
+    cart?: CartUpdateOneWithoutUserNestedInput
+    wishlist?: WishlistUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutAssignmentsMadeInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    organizationId?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerId?: NullableStringFieldUpdateOperationsInput | string | null
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    accessRoleId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    orders?: OrderUncheckedUpdateManyWithoutUserNestedInput
+    reviews?: ReviewUncheckedUpdateManyWithoutUserNestedInput
+    fraudFlags?: FraudFlagUncheckedUpdateManyWithoutUserNestedInput
+    cart?: CartUncheckedUpdateOneWithoutUserNestedInput
+    wishlist?: WishlistUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type OrganizationCreateWithoutPosTerminalsInput = {
@@ -94402,6 +100869,7 @@ export namespace Prisma {
     events?: EventCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesCreateNestedManyWithoutOrganizationInput
     users?: UserCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleCreateNestedManyWithoutOrganizationInput
     orders?: OrderCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
@@ -94451,6 +100919,7 @@ export namespace Prisma {
     events?: EventUncheckedCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesUncheckedCreateNestedManyWithoutOrganizationInput
     users?: UserUncheckedCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleUncheckedCreateNestedManyWithoutOrganizationInput
     orders?: OrderUncheckedCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
@@ -94544,6 +101013,7 @@ export namespace Prisma {
     events?: EventUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUpdateManyWithoutOrganizationNestedInput
     users?: UserUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
@@ -94593,6 +101063,7 @@ export namespace Prisma {
     events?: EventUncheckedUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUncheckedUpdateManyWithoutOrganizationNestedInput
     users?: UserUncheckedUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUncheckedUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUncheckedUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
@@ -95025,6 +101496,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutDynamicPricesInput = {
@@ -95082,6 +101554,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutDynamicPricesInput = {
@@ -95212,6 +101685,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutDynamicPricesInput = {
@@ -95269,6 +101743,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type OfferUpsertWithoutDynamicPricesInput = {
@@ -95489,6 +101964,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutFraudFlagsInput = {
@@ -95546,6 +102022,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutFraudFlagsInput = {
@@ -95710,14 +102187,19 @@ export namespace Prisma {
     twoFactorSecret?: string | null
     active?: boolean
     lastLogin?: Date | string | null
+    eventScoped?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     organization?: OrganizationCreateNestedOneWithoutUsersInput
+    accessRole?: AccessRoleCreateNestedOneWithoutUsersInput
     orders?: OrderCreateNestedManyWithoutUserInput
     reviews?: ReviewCreateNestedManyWithoutUserInput
     cart?: CartCreateNestedOneWithoutUserInput
     wishlist?: WishlistCreateNestedManyWithoutUserInput
     sessions?: SessionCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserUncheckedCreateWithoutFraudFlagsInput = {
@@ -95740,6 +102222,8 @@ export namespace Prisma {
     twoFactorSecret?: string | null
     active?: boolean
     lastLogin?: Date | string | null
+    eventScoped?: boolean
+    accessRoleId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     orders?: OrderUncheckedCreateNestedManyWithoutUserInput
@@ -95747,6 +102231,9 @@ export namespace Prisma {
     cart?: CartUncheckedCreateNestedOneWithoutUserInput
     wishlist?: WishlistUncheckedCreateNestedManyWithoutUserInput
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserCreateOrConnectWithoutFraudFlagsInput = {
@@ -95820,6 +102307,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutFraudFlagsInput = {
@@ -95877,6 +102365,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type OrderUpsertWithoutFraudFlagsInput = {
@@ -96059,14 +102548,19 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneWithoutUsersNestedInput
+    accessRole?: AccessRoleUpdateOneWithoutUsersNestedInput
     orders?: OrderUpdateManyWithoutUserNestedInput
     reviews?: ReviewUpdateManyWithoutUserNestedInput
     cart?: CartUpdateOneWithoutUserNestedInput
     wishlist?: WishlistUpdateManyWithoutUserNestedInput
     sessions?: SessionUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
   }
 
   export type UserUncheckedUpdateWithoutFraudFlagsInput = {
@@ -96089,6 +102583,8 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    accessRoleId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     orders?: OrderUncheckedUpdateManyWithoutUserNestedInput
@@ -96096,6 +102592,9 @@ export namespace Prisma {
     cart?: CartUncheckedUpdateOneWithoutUserNestedInput
     wishlist?: WishlistUncheckedUpdateManyWithoutUserNestedInput
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
   }
 
   export type OrganizationCreateWithoutPromoterPayoutsInput = {
@@ -96138,6 +102637,7 @@ export namespace Prisma {
     events?: EventCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesCreateNestedManyWithoutOrganizationInput
     users?: UserCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleCreateNestedManyWithoutOrganizationInput
     orders?: OrderCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
@@ -96187,6 +102687,7 @@ export namespace Prisma {
     events?: EventUncheckedCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesUncheckedCreateNestedManyWithoutOrganizationInput
     users?: UserUncheckedCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleUncheckedCreateNestedManyWithoutOrganizationInput
     orders?: OrderUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
@@ -96252,6 +102753,7 @@ export namespace Prisma {
     events?: EventUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUpdateManyWithoutOrganizationNestedInput
     users?: UserUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
@@ -96301,6 +102803,7 @@ export namespace Prisma {
     events?: EventUncheckedUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUncheckedUpdateManyWithoutOrganizationNestedInput
     users?: UserUncheckedUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUncheckedUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -96329,14 +102832,19 @@ export namespace Prisma {
     twoFactorSecret?: string | null
     active?: boolean
     lastLogin?: Date | string | null
+    eventScoped?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     organization?: OrganizationCreateNestedOneWithoutUsersInput
+    accessRole?: AccessRoleCreateNestedOneWithoutUsersInput
     orders?: OrderCreateNestedManyWithoutUserInput
     reviews?: ReviewCreateNestedManyWithoutUserInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutUserInput
     wishlist?: WishlistCreateNestedManyWithoutUserInput
     sessions?: SessionCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserUncheckedCreateWithoutCartInput = {
@@ -96359,6 +102867,8 @@ export namespace Prisma {
     twoFactorSecret?: string | null
     active?: boolean
     lastLogin?: Date | string | null
+    eventScoped?: boolean
+    accessRoleId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     orders?: OrderUncheckedCreateNestedManyWithoutUserInput
@@ -96366,6 +102876,9 @@ export namespace Prisma {
     fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutUserInput
     wishlist?: WishlistUncheckedCreateNestedManyWithoutUserInput
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserCreateOrConnectWithoutCartInput = {
@@ -96403,14 +102916,19 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneWithoutUsersNestedInput
+    accessRole?: AccessRoleUpdateOneWithoutUsersNestedInput
     orders?: OrderUpdateManyWithoutUserNestedInput
     reviews?: ReviewUpdateManyWithoutUserNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutUserNestedInput
     wishlist?: WishlistUpdateManyWithoutUserNestedInput
     sessions?: SessionUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
   }
 
   export type UserUncheckedUpdateWithoutCartInput = {
@@ -96433,6 +102951,8 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    accessRoleId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     orders?: OrderUncheckedUpdateManyWithoutUserNestedInput
@@ -96440,6 +102960,9 @@ export namespace Prisma {
     fraudFlags?: FraudFlagUncheckedUpdateManyWithoutUserNestedInput
     wishlist?: WishlistUncheckedUpdateManyWithoutUserNestedInput
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
   }
 
   export type UserCreateWithoutWishlistInput = {
@@ -96461,14 +102984,19 @@ export namespace Prisma {
     twoFactorSecret?: string | null
     active?: boolean
     lastLogin?: Date | string | null
+    eventScoped?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     organization?: OrganizationCreateNestedOneWithoutUsersInput
+    accessRole?: AccessRoleCreateNestedOneWithoutUsersInput
     orders?: OrderCreateNestedManyWithoutUserInput
     reviews?: ReviewCreateNestedManyWithoutUserInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutUserInput
     cart?: CartCreateNestedOneWithoutUserInput
     sessions?: SessionCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserUncheckedCreateWithoutWishlistInput = {
@@ -96491,6 +103019,8 @@ export namespace Prisma {
     twoFactorSecret?: string | null
     active?: boolean
     lastLogin?: Date | string | null
+    eventScoped?: boolean
+    accessRoleId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     orders?: OrderUncheckedCreateNestedManyWithoutUserInput
@@ -96498,6 +103028,9 @@ export namespace Prisma {
     fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutUserInput
     cart?: CartUncheckedCreateNestedOneWithoutUserInput
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserCreateOrConnectWithoutWishlistInput = {
@@ -96535,14 +103068,19 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneWithoutUsersNestedInput
+    accessRole?: AccessRoleUpdateOneWithoutUsersNestedInput
     orders?: OrderUpdateManyWithoutUserNestedInput
     reviews?: ReviewUpdateManyWithoutUserNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutUserNestedInput
     cart?: CartUpdateOneWithoutUserNestedInput
     sessions?: SessionUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
   }
 
   export type UserUncheckedUpdateWithoutWishlistInput = {
@@ -96565,6 +103103,8 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    accessRoleId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     orders?: OrderUncheckedUpdateManyWithoutUserNestedInput
@@ -96572,6 +103112,9 @@ export namespace Prisma {
     fraudFlags?: FraudFlagUncheckedUpdateManyWithoutUserNestedInput
     cart?: CartUncheckedUpdateOneWithoutUserNestedInput
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
   }
 
   export type EventCreateWithoutReviewsInput = {
@@ -96629,6 +103172,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutReviewsInput = {
@@ -96686,6 +103230,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutReviewsInput = {
@@ -96712,14 +103257,19 @@ export namespace Prisma {
     twoFactorSecret?: string | null
     active?: boolean
     lastLogin?: Date | string | null
+    eventScoped?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     organization?: OrganizationCreateNestedOneWithoutUsersInput
+    accessRole?: AccessRoleCreateNestedOneWithoutUsersInput
     orders?: OrderCreateNestedManyWithoutUserInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutUserInput
     cart?: CartCreateNestedOneWithoutUserInput
     wishlist?: WishlistCreateNestedManyWithoutUserInput
     sessions?: SessionCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserUncheckedCreateWithoutReviewsInput = {
@@ -96742,6 +103292,8 @@ export namespace Prisma {
     twoFactorSecret?: string | null
     active?: boolean
     lastLogin?: Date | string | null
+    eventScoped?: boolean
+    accessRoleId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     orders?: OrderUncheckedCreateNestedManyWithoutUserInput
@@ -96749,6 +103301,9 @@ export namespace Prisma {
     cart?: CartUncheckedCreateNestedOneWithoutUserInput
     wishlist?: WishlistUncheckedCreateNestedManyWithoutUserInput
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
   }
 
   export type UserCreateOrConnectWithoutReviewsInput = {
@@ -96822,6 +103377,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutReviewsInput = {
@@ -96879,6 +103435,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type UserUpsertWithoutReviewsInput = {
@@ -96911,14 +103468,19 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneWithoutUsersNestedInput
+    accessRole?: AccessRoleUpdateOneWithoutUsersNestedInput
     orders?: OrderUpdateManyWithoutUserNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutUserNestedInput
     cart?: CartUpdateOneWithoutUserNestedInput
     wishlist?: WishlistUpdateManyWithoutUserNestedInput
     sessions?: SessionUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
   }
 
   export type UserUncheckedUpdateWithoutReviewsInput = {
@@ -96941,6 +103503,8 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    accessRoleId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     orders?: OrderUncheckedUpdateManyWithoutUserNestedInput
@@ -96948,6 +103512,9 @@ export namespace Prisma {
     cart?: CartUncheckedUpdateOneWithoutUserNestedInput
     wishlist?: WishlistUncheckedUpdateManyWithoutUserNestedInput
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
   }
 
   export type EventCreateWithoutWaitlistEntriesInput = {
@@ -97005,6 +103572,7 @@ export namespace Prisma {
     holds?: SeatHoldCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutWaitlistEntriesInput = {
@@ -97062,6 +103630,7 @@ export namespace Prisma {
     holds?: SeatHoldUncheckedCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutWaitlistEntriesInput = {
@@ -97135,6 +103704,7 @@ export namespace Prisma {
     holds?: SeatHoldUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutWaitlistEntriesInput = {
@@ -97192,6 +103762,7 @@ export namespace Prisma {
     holds?: SeatHoldUncheckedUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type TicketCreateWithoutTransfersInput = {
@@ -97358,6 +103929,7 @@ export namespace Prisma {
     events?: EventCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesCreateNestedManyWithoutOrganizationInput
     users?: UserCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleCreateNestedManyWithoutOrganizationInput
     orders?: OrderCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
@@ -97407,6 +103979,7 @@ export namespace Prisma {
     events?: EventUncheckedCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesUncheckedCreateNestedManyWithoutOrganizationInput
     users?: UserUncheckedCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleUncheckedCreateNestedManyWithoutOrganizationInput
     orders?: OrderUncheckedCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
@@ -97472,6 +104045,7 @@ export namespace Prisma {
     events?: EventUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUpdateManyWithoutOrganizationNestedInput
     users?: UserUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
@@ -97521,6 +104095,7 @@ export namespace Prisma {
     events?: EventUncheckedUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUncheckedUpdateManyWithoutOrganizationNestedInput
     users?: UserUncheckedUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUncheckedUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUncheckedUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
@@ -97570,6 +104145,7 @@ export namespace Prisma {
     events?: EventCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesCreateNestedManyWithoutOrganizationInput
     users?: UserCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleCreateNestedManyWithoutOrganizationInput
     orders?: OrderCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
@@ -97619,6 +104195,7 @@ export namespace Prisma {
     events?: EventUncheckedCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesUncheckedCreateNestedManyWithoutOrganizationInput
     users?: UserUncheckedCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleUncheckedCreateNestedManyWithoutOrganizationInput
     orders?: OrderUncheckedCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
@@ -97684,6 +104261,7 @@ export namespace Prisma {
     events?: EventUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUpdateManyWithoutOrganizationNestedInput
     users?: UserUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
@@ -97733,6 +104311,7 @@ export namespace Prisma {
     events?: EventUncheckedUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUncheckedUpdateManyWithoutOrganizationNestedInput
     users?: UserUncheckedUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUncheckedUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUncheckedUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
@@ -97782,6 +104361,7 @@ export namespace Prisma {
     events?: EventCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesCreateNestedManyWithoutOrganizationInput
     users?: UserCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleCreateNestedManyWithoutOrganizationInput
     orders?: OrderCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
@@ -97831,6 +104411,7 @@ export namespace Prisma {
     events?: EventUncheckedCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesUncheckedCreateNestedManyWithoutOrganizationInput
     users?: UserUncheckedCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleUncheckedCreateNestedManyWithoutOrganizationInput
     orders?: OrderUncheckedCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
@@ -97975,6 +104556,7 @@ export namespace Prisma {
     events?: EventUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUpdateManyWithoutOrganizationNestedInput
     users?: UserUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
@@ -98024,6 +104606,7 @@ export namespace Prisma {
     events?: EventUncheckedUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUncheckedUpdateManyWithoutOrganizationNestedInput
     users?: UserUncheckedUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUncheckedUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUncheckedUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
@@ -98158,6 +104741,7 @@ export namespace Prisma {
     events?: EventCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesCreateNestedManyWithoutOrganizationInput
     users?: UserCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleCreateNestedManyWithoutOrganizationInput
     orders?: OrderCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
@@ -98207,6 +104791,7 @@ export namespace Prisma {
     events?: EventUncheckedCreateNestedManyWithoutOrganizationInput
     eventSeries?: EventSeriesUncheckedCreateNestedManyWithoutOrganizationInput
     users?: UserUncheckedCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleUncheckedCreateNestedManyWithoutOrganizationInput
     orders?: OrderUncheckedCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
@@ -98395,6 +104980,7 @@ export namespace Prisma {
     events?: EventUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUpdateManyWithoutOrganizationNestedInput
     users?: UserUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
@@ -98444,6 +105030,7 @@ export namespace Prisma {
     events?: EventUncheckedUpdateManyWithoutOrganizationNestedInput
     eventSeries?: EventSeriesUncheckedUpdateManyWithoutOrganizationNestedInput
     users?: UserUncheckedUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUncheckedUpdateManyWithoutOrganizationNestedInput
     orders?: OrderUncheckedUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
@@ -98678,6 +105265,7 @@ export namespace Prisma {
     holds?: SeatHoldCreateNestedManyWithoutEventInput
     waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutSeasonPassEventsInput = {
@@ -98735,6 +105323,7 @@ export namespace Prisma {
     holds?: SeatHoldUncheckedCreateNestedManyWithoutEventInput
     waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutSeasonPassEventsInput = {
@@ -98861,6 +105450,7 @@ export namespace Prisma {
     holds?: SeatHoldUpdateManyWithoutEventNestedInput
     waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutSeasonPassEventsInput = {
@@ -98918,6 +105508,7 @@ export namespace Prisma {
     holds?: SeatHoldUncheckedUpdateManyWithoutEventNestedInput
     waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type SeasonPassCreateWithoutPurchasesInput = {
@@ -99127,6 +105718,18 @@ export namespace Prisma {
     twoFactorSecret?: string | null
     active?: boolean
     lastLogin?: Date | string | null
+    eventScoped?: boolean
+    accessRoleId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type AccessRoleCreateManyOrganizationInput = {
+    id?: string
+    name: string
+    description?: string | null
+    permissions?: AccessRoleCreatepermissionsInput | string[]
+    createdById?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -99395,6 +105998,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutOrganizationInput = {
@@ -99452,6 +106056,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateManyWithoutOrganizationInput = {
@@ -99569,14 +106174,19 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accessRole?: AccessRoleUpdateOneWithoutUsersNestedInput
     orders?: OrderUpdateManyWithoutUserNestedInput
     reviews?: ReviewUpdateManyWithoutUserNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutUserNestedInput
     cart?: CartUpdateOneWithoutUserNestedInput
     wishlist?: WishlistUpdateManyWithoutUserNestedInput
     sessions?: SessionUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
   }
 
   export type UserUncheckedUpdateWithoutOrganizationInput = {
@@ -99598,6 +106208,8 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    accessRoleId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     orders?: OrderUncheckedUpdateManyWithoutUserNestedInput
@@ -99606,6 +106218,9 @@ export namespace Prisma {
     cart?: CartUncheckedUpdateOneWithoutUserNestedInput
     wishlist?: WishlistUncheckedUpdateManyWithoutUserNestedInput
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
   }
 
   export type UserUncheckedUpdateManyWithoutOrganizationInput = {
@@ -99627,6 +106242,40 @@ export namespace Prisma {
     twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    accessRoleId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccessRoleUpdateWithoutOrganizationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    permissions?: AccessRoleUpdatepermissionsInput | string[]
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    users?: UserUpdateManyWithoutAccessRoleNestedInput
+  }
+
+  export type AccessRoleUncheckedUpdateWithoutOrganizationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    permissions?: AccessRoleUpdatepermissionsInput | string[]
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    users?: UserUncheckedUpdateManyWithoutAccessRoleNestedInput
+  }
+
+  export type AccessRoleUncheckedUpdateManyWithoutOrganizationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    permissions?: AccessRoleUpdatepermissionsInput | string[]
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -100170,6 +106819,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutVenueInput = {
@@ -100227,6 +106877,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateManyWithoutVenueInput = {
@@ -101117,6 +107768,18 @@ export namespace Prisma {
     updatedAt?: Date | string
   }
 
+  export type EventAssignmentCreateManyEventInput = {
+    id?: string
+    userId: string
+    organizationId: string
+    grants?: EventAssignmentCreategrantsInput | string[]
+    revokes?: EventAssignmentCreaterevokesInput | string[]
+    station?: string | null
+    createdById?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
   export type OfferUpdateWithoutEventInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
@@ -101664,6 +108327,42 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type EventAssignmentUpdateWithoutEventInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    grants?: EventAssignmentUpdategrantsInput | string[]
+    revokes?: EventAssignmentUpdaterevokesInput | string[]
+    station?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutEventAssignmentsNestedInput
+    createdBy?: UserUpdateOneWithoutAssignmentsMadeNestedInput
+  }
+
+  export type EventAssignmentUncheckedUpdateWithoutEventInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    grants?: EventAssignmentUpdategrantsInput | string[]
+    revokes?: EventAssignmentUpdaterevokesInput | string[]
+    station?: NullableStringFieldUpdateOperationsInput | string | null
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventAssignmentUncheckedUpdateManyWithoutEventInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    grants?: EventAssignmentUpdategrantsInput | string[]
+    revokes?: EventAssignmentUpdaterevokesInput | string[]
+    station?: NullableStringFieldUpdateOperationsInput | string | null
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type EventCreateManySeriesInput = {
     id?: string
     externalId?: string | null
@@ -101765,6 +108464,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutSeriesInput = {
@@ -101822,6 +108522,7 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateManyWithoutSeriesInput = {
@@ -102843,6 +109544,30 @@ export namespace Prisma {
     createdAt?: Date | string
   }
 
+  export type EventAssignmentCreateManyUserInput = {
+    id?: string
+    eventId: string
+    organizationId: string
+    grants?: EventAssignmentCreategrantsInput | string[]
+    revokes?: EventAssignmentCreaterevokesInput | string[]
+    station?: string | null
+    createdById?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type EventAssignmentCreateManyCreatedByInput = {
+    id?: string
+    userId: string
+    eventId: string
+    organizationId: string
+    grants?: EventAssignmentCreategrantsInput | string[]
+    revokes?: EventAssignmentCreaterevokesInput | string[]
+    station?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
   export type OrderUpdateWithoutUserInput = {
     id?: StringFieldUpdateOperationsInput | string
     publicId?: StringFieldUpdateOperationsInput | string
@@ -103080,6 +109805,196 @@ export namespace Prisma {
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventAssignmentUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    grants?: EventAssignmentUpdategrantsInput | string[]
+    revokes?: EventAssignmentUpdaterevokesInput | string[]
+    station?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    event?: EventUpdateOneRequiredWithoutStaffAssignmentsNestedInput
+    createdBy?: UserUpdateOneWithoutAssignmentsMadeNestedInput
+  }
+
+  export type EventAssignmentUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    grants?: EventAssignmentUpdategrantsInput | string[]
+    revokes?: EventAssignmentUpdaterevokesInput | string[]
+    station?: NullableStringFieldUpdateOperationsInput | string | null
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventAssignmentUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    grants?: EventAssignmentUpdategrantsInput | string[]
+    revokes?: EventAssignmentUpdaterevokesInput | string[]
+    station?: NullableStringFieldUpdateOperationsInput | string | null
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventAssignmentUpdateWithoutCreatedByInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    grants?: EventAssignmentUpdategrantsInput | string[]
+    revokes?: EventAssignmentUpdaterevokesInput | string[]
+    station?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutEventAssignmentsNestedInput
+    event?: EventUpdateOneRequiredWithoutStaffAssignmentsNestedInput
+  }
+
+  export type EventAssignmentUncheckedUpdateWithoutCreatedByInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    grants?: EventAssignmentUpdategrantsInput | string[]
+    revokes?: EventAssignmentUpdaterevokesInput | string[]
+    station?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventAssignmentUncheckedUpdateManyWithoutCreatedByInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    grants?: EventAssignmentUpdategrantsInput | string[]
+    revokes?: EventAssignmentUpdaterevokesInput | string[]
+    station?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UserCreateManyAccessRoleInput = {
+    id?: string
+    email: string
+    emailVerified?: boolean
+    emailVerifiedAt?: Date | string | null
+    firstName: string
+    lastName: string
+    profileImage?: string | null
+    phone?: string | null
+    role?: $Enums.UserRole
+    organizationId?: string | null
+    password?: string | null
+    passwordResetToken?: string | null
+    passwordResetAt?: Date | string | null
+    provider?: string | null
+    providerId?: string | null
+    twoFactorEnabled?: boolean
+    twoFactorSecret?: string | null
+    active?: boolean
+    lastLogin?: Date | string | null
+    eventScoped?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type UserUpdateWithoutAccessRoleInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerId?: NullableStringFieldUpdateOperationsInput | string | null
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneWithoutUsersNestedInput
+    orders?: OrderUpdateManyWithoutUserNestedInput
+    reviews?: ReviewUpdateManyWithoutUserNestedInput
+    fraudFlags?: FraudFlagUpdateManyWithoutUserNestedInput
+    cart?: CartUpdateOneWithoutUserNestedInput
+    wishlist?: WishlistUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutAccessRoleInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    organizationId?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerId?: NullableStringFieldUpdateOperationsInput | string | null
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    orders?: OrderUncheckedUpdateManyWithoutUserNestedInput
+    reviews?: ReviewUncheckedUpdateManyWithoutUserNestedInput
+    fraudFlags?: FraudFlagUncheckedUpdateManyWithoutUserNestedInput
+    cart?: CartUncheckedUpdateOneWithoutUserNestedInput
+    wishlist?: WishlistUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+  }
+
+  export type UserUncheckedUpdateManyWithoutAccessRoleInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    organizationId?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerId?: NullableStringFieldUpdateOperationsInput | string | null
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type PosCashierSessionCreateManyTerminalInput = {

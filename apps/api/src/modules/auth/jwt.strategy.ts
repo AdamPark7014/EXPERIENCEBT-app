@@ -4,6 +4,7 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { requireJwtSecret } from './jwt-secret';
 import { ACCESS_COOKIE } from './cookie-security';
 import type { AuthenticatedUser } from './auth.types';
+import { organizationPermissions } from './effective-permissions';
 import type { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { UnauthorizedException } from '@nestjs/common';
@@ -42,6 +43,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         role: true,
         organizationId: true,
         active: true,
+        eventScoped: true,
+        // Van en la misma consulta que ya existia: cero viajes extra a la base
+        // de datos para calcular los permisos efectivos en cada peticion.
+        accessPolicy: { select: { grants: true, revokes: true } },
+        accessRole: { select: { permissions: true } },
       },
     });
     if (!user?.active) throw new UnauthorizedException();
@@ -65,6 +71,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       organizationId: user.organizationId ?? undefined,
       sid: payload.sid,
       authSource: request.authSource,
+      permissions: organizationPermissions(user.role, user.accessPolicy, user.accessRole),
+      eventScoped: user.eventScoped,
     };
   }
 }

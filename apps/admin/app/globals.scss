@@ -7,6 +7,18 @@
   --muted: var(--bl-text-secondary, var(--bl-text-secondary, #52525b));
   --accent: var(--bl-accent, var(--bl-text-primary, #0a0a0a));
   --ink-900: var(--bl-text-primary, var(--bl-text-primary, #0a0a0a));
+
+  /* Tokens del chrome lateral. Se usaban en 35 sitios (`shell.module.scss` e
+     `InstallAppPrompt`) sin estar declarados en ninguna parte: un `var()` que no
+     resuelve invalida la declaracion completa, asi que `color` caia a heredado y
+     los titulos de grupo salian del color del texto claro sobre la cara gris
+     por defecto del <button>. De ahi las cajas vacias en el sidebar.
+     Van en :root y no por marca porque el lateral es negro en las dos. */
+  --shell-sidebar-bg: var(--sidebar, #0a0a0a);
+  --shell-sidebar-text: #f4f4f5;
+  --shell-sidebar-muted: #a1a1aa; /* 7.7:1 sobre #0a0a0a */
+  --shell-sidebar-hover: rgba(255, 255, 255, 0.06);
+  --shell-sidebar-border: rgba(255, 255, 255, 0.08);
 }
 
 * {

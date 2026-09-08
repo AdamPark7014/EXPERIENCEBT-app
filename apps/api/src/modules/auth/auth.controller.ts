@@ -2,7 +2,7 @@ import { Body, Controller, Get, Post, Query, Res, UseGuards, Request } from '@ne
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request as ExpressRequest, Response } from 'express';
-import { AuthService } from './auth.service';
+import { ACCESS_TOKEN_TTL_SECONDS, AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import {
   assertCsrf,
@@ -16,9 +16,11 @@ import {
   ForgotPasswordDto,
   LoginDto,
   OauthCallbackDto,
+  RefreshDto,
   RegisterDto,
   ResetPasswordDto,
 } from './auth.dto';
+import { isNativeClient } from './native-client';
 import type { AuthenticatedUser, SessionContext } from './auth.types';
 import { randomBytes } from 'crypto';
 
@@ -38,7 +40,7 @@ export class AuthController {
   ) {
     const result = await this.auth.login(body.email, body.password, this.context(request));
     issueAuthCookies(response, result.accessToken, result.refreshToken, result.csrfToken);
-    return this.publicResult(result);
+    return this.publicResult(result, isNativeClient(request));
   }
 
   @Post('register')
@@ -50,7 +52,7 @@ export class AuthController {
   ) {
     const result = await this.auth.register(body, this.context(request));
     issueAuthCookies(response, result.accessToken, result.refreshToken, result.csrfToken);
-    return this.publicResult(result);
+    return this.publicResult(result, isNativeClient(request));
   }
 
   @Get('me')
@@ -107,7 +109,7 @@ export class AuthController {
       'http://localhost:3001/login/oauth/callback';
     const result = await this.auth.loginWithOauth('google', body.code, uri, this.context(request));
     issueAuthCookies(response, result.accessToken, result.refreshToken, result.csrfToken);
-    return this.publicResult(result);
+    return this.publicResult(result, isNativeClient(request));
   }
 
   @Post('oauth/microsoft/callback')
@@ -128,21 +130,27 @@ export class AuthController {
       this.context(request),
     );
     issueAuthCookies(response, result.accessToken, result.refreshToken, result.csrfToken);
-    return this.publicResult(result);
+    return this.publicResult(result, isNativeClient(request));
   }
 
   @Post('refresh')
   @Throttle({ default: { limit: 120, ttl: 60_000 } })
   async refresh(
+    @Body() body: RefreshDto,
     @Request() request: ExpressRequest,
     @Res({ passthrough: true }) response: Response,
   ) {
-    assertCsrf(request);
-    const token = request.cookies?.[REFRESH_COOKIE];
+    // El CSRF existe para el caso en que el navegador adjunta la cookie solo.
+    // Si el token viene explicito en el body, quien llama ya lo conoce, que es
+    // exactamente lo que el CSRF prueba: exigirlo ahi no anade nada y deja al
+    // cliente nativo sin salida.
+    const bodyToken = body?.refreshToken;
+    if (!bodyToken) assertCsrf(request);
+    const token = bodyToken ?? request.cookies?.[REFRESH_COOKIE];
     if (!token) return this.auth.refresh('', this.context(request));
     const result = await this.auth.refresh(token, this.context(request));
     issueAuthCookies(response, result.accessToken, result.refreshToken, result.csrfToken);
-    return this.publicResult(result);
+    return this.publicResult(result, isNativeClient(request));
   }
 
   @Post('logout')
@@ -181,9 +189,26 @@ export class AuthController {
     };
   }
 
-  private publicResult<T extends { accessToken: string; user: unknown }>(
+  /**
+   * Lo que sale por el body.
+   *
+   * El navegador recibe solo el access token: su refresh vive en la cookie
+   * `HttpOnly`, que es donde tiene que estar para que un XSS no se lo lleve.
+   * El cliente nativo no tiene ese mecanismo —ni la superficie de ataque que lo
+   * justifica— asi que recibe tambien el refresh y la caducidad, y renueva
+   * mandandolo de vuelta. Sin esto la app se desconecta cada 15 minutos.
+   */
+  private publicResult<T extends { accessToken: string; refreshToken?: string; user: unknown }>(
     result: T,
-  ): Pick<T, 'accessToken' | 'user'> {
-    return { accessToken: result.accessToken, user: result.user };
+    native: boolean,
+  ) {
+    const base = { accessToken: result.accessToken, user: result.user };
+    if (!native) return base;
+    return {
+      ...base,
+      refreshToken: result.refreshToken,
+      /** Segundos de vida del access token. Debe seguir a `expiresIn` de auth.service. */
+      expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+    };
   }
 }

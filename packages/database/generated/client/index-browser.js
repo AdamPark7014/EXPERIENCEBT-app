@@ -597,6 +597,8 @@ exports.Prisma.UserScalarFieldEnum = {
   twoFactorSecret: 'twoFactorSecret',
   active: 'active',
   lastLogin: 'lastLogin',
+  eventScoped: 'eventScoped',
+  accessRoleId: 'accessRoleId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -609,6 +611,40 @@ exports.Prisma.SessionScalarFieldEnum = {
   ipAddress: 'ipAddress',
   expiresAt: 'expiresAt',
   createdAt: 'createdAt'
+};
+
+exports.Prisma.UserAccessPolicyScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  grants: 'grants',
+  revokes: 'revokes',
+  note: 'note',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.AccessRoleScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  name: 'name',
+  description: 'description',
+  permissions: 'permissions',
+  createdById: 'createdById',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.EventAssignmentScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  eventId: 'eventId',
+  organizationId: 'organizationId',
+  grants: 'grants',
+  revokes: 'revokes',
+  station: 'station',
+  createdById: 'createdById',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.PosTerminalScalarFieldEnum = {
@@ -1250,6 +1286,9 @@ exports.Prisma.ModelName = {
   Refund: 'Refund',
   User: 'User',
   Session: 'Session',
+  UserAccessPolicy: 'UserAccessPolicy',
+  AccessRole: 'AccessRole',
+  EventAssignment: 'EventAssignment',
   PosTerminal: 'PosTerminal',
   PosCashierSession: 'PosCashierSession',
   ResaleListing: 'ResaleListing',

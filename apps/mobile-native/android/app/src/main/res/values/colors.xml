@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Marca ExperienceBT: negro, blanco y plata. Sin acentos calidos. -->
+    <color name="ebt_ink">#0A0A0C</color>
+    <color name="ebt_ink_soft">#111114</color>
+    <color name="ebt_paper">#F4F4F5</color>
+    <color name="ebt_silver">#C0C0C0</color>
+    <color name="ebt_silver_bright">#E4E4E7</color>
+    <color name="ebt_muted">#A1A1AA</color>
+    <color name="ic_launcher_background">#0A0A0C</color>
+</resources>

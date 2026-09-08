@@ -30,15 +30,24 @@ export class RolesGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
     if (!roles?.length && !requiredPermissions?.length) return true;
-    const request = context.switchToHttp().getRequest<{ user?: { role?: UserRole } }>();
+    const request = context
+      .switchToHttp()
+      .getRequest<{ user?: { role?: UserRole; permissions?: string[] } }>();
     const role = request.user?.role;
     if (!role || hierarchy[role] === undefined) return false;
     if (role === 'SUPER_ADMIN') return true;
     const roleAllowed =
       !roles?.length || roles.some((requiredRole) => hierarchy[role] >= hierarchy[requiredRole]);
+
+    // Los permisos efectivos —rol personalizado, concesiones y retiros por
+    // usuario— llegan calculados en `request.user` desde `JwtStrategy`. Si no
+    // vienen (un test que arma el usuario a mano), se cae al mapa del enum,
+    // que era el unico comportamiento que existia antes.
+    const effective = request.user?.permissions;
+    const granted: ReadonlySet<string> = effective ? new Set(effective) : ROLE_PERMISSIONS[role];
     const permissionAllowed =
       !requiredPermissions?.length ||
-      requiredPermissions.every((permission) => ROLE_PERMISSIONS[role].has(permission));
+      requiredPermissions.every((permission) => granted.has(permission));
     return roleAllowed && permissionAllowed;
   }
 }
