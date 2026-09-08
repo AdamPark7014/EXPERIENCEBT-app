@@ -80,11 +80,8 @@ export default function AjustesPage() {
   useEffect(() => {
     if (!getTaquillaToken()) router.replace('/login');
     setSerialOk(Boolean(getSerialPort()));
-    setBridge(
-      getBridgeUrl() ||
-        process.env.NEXT_PUBLIC_PRINT_AGENT_URL?.replace(/\/$/, '') ||
-        'http://127.0.0.1:9631',
-    );
+    setBridge(getBridgeUrl());
+    setBridgePrinter(getBridgePrinterName());
   }, [router]);
 
   useEffect(() => {
@@ -97,33 +94,38 @@ export default function AjustesPage() {
     };
   }, []);
 
+  async function refreshPrinters(url?: string) {
+    if (url) setBridgeUrl(url);
+    const list = await listBridgePrinters();
+    if (!list.ok) {
+      setPrinterOptions([]);
+      return list;
+    }
+    const options =
+      list.printers.length > 0
+        ? list.printers
+        : list.preferred.length > 0
+          ? list.preferred
+          : [];
+    setPrinterOptions(options);
+    const stored = getBridgePrinterName();
+    const next =
+      (stored && options.includes(stored) ? stored : null) ||
+      list.selected ||
+      options.find((n) => /Brother\s*QL-?800/i.test(n)) ||
+      options.find((n) => /QL-?800/i.test(n)) ||
+      '';
+    if (next) {
+      setBridgePrinter(next);
+      setBridgePrinterName(next);
+    }
+    return list;
+  }
+
   async function connectPrinter() {
     const ok = await connectSerialPrinter();
     setSerialOk(ok);
     setMsg(ok ? 'Impresora conectada' : 'No se pudo conectar (Chrome + USB)');
-  }
-
-  async function saveAndProbeBridge() {
-    setBridgeUrl(bridge);
-    setBridgeState('Probando…');
-    const res = await probeBridge();
-    if (res.ok && res.reachable) {
-      const label =
-        res.label?.widthMm && res.label?.heightMm
-          ? ` · etiqueta ${res.label.widthMm}×${res.label.heightMm} mm`
-          : '';
-      setBridgeState(
-        `Puente en línea ✓${res.printerName ? ` · ${res.printerName}` : ''}${label}`,
-      );
-    } else if (res.ok) {
-      setBridgeState(
-        'Puente responde, pero NO ve la impresora (revisa PRINTER_NAME / PRINTER_HOST y que esté encendida)',
-      );
-    } else {
-      setBridgeState(
-        `Sin conexión con el puente: ${res.error ?? 'verifica que esté corriendo en esta PC'}`,
-      );
-    }
   }
 
   async function testPrint() {
@@ -141,13 +143,41 @@ export default function AjustesPage() {
     }
   }
 
+  async function saveAndProbeBridge() {
+    setBridgeUrl(bridge);
+    setBridgePrinterName(bridgePrinter);
+    setBridgeState('Probando…');
+    await refreshPrinters(bridge);
+    const res = await probeBridge();
+    if (res.ok && res.reachable) {
+      const label =
+        res.label?.widthMm && res.label?.heightMm
+          ? ` · etiqueta ${res.label.widthMm}×${res.label.heightMm} mm`
+          : '';
+      const src = res.printerSource ? ` (${res.printerSource})` : '';
+      setBridgeState(
+        `Puente en línea ✓${res.printerName ? ` · ${res.printerName}${src}` : ''}${label}`,
+      );
+    } else if (res.ok) {
+      setBridgeState(
+        'Puente responde, pero NO ve la impresora (conecta USB QL-800 / instala driver Brother)',
+      );
+    } else {
+      setBridgeState(
+        `Sin conexión con el puente: ${res.error ?? 'corre tools/print-bridge/start.cmd en esta PC'}`,
+      );
+    }
+  }
+
   async function testPrintLabel() {
     setBridgeUrl(bridge);
+    setBridgePrinterName(bridgePrinter);
     setMsg('Enviando etiqueta de prueba al agente local…');
     const result = await printTestLabelViaBridge({
       title: 'EXPERIENCEBT · PRUEBA',
       body: `Taquilla · ${new Date().toLocaleString('es-MX')}\nMarca: ${brand.printHeader}`,
       footer: 'Imprimir prueba · QL',
+      printerName: bridgePrinter || undefined,
     });
     setMsg(
       result.ok
@@ -206,11 +236,11 @@ export default function AjustesPage() {
       </section>
 
       <section className={styles.section}>
-        <h2>Etiqueta QL (Brother / LabelWorks)</h2>
+        <h2>Etiqueta QL (Brother QL-800)</h2>
         <p>
-          Impresora de etiquetas USB vía <strong>agente local</strong> en esta laptop (
-          <code>tools/print-bridge</code>). No pasa por Hetzner. Nombre Windows típico:{' '}
-          <strong>Brother QL-800</strong> (no es Epson 80 mm).
+          Impresora USB vía <strong>agente local</strong> en esta laptop (
+          <code>tools/print-bridge</code>). No pasa por Hetzner. En cada PC: driver Brother → USB →{' '}
+          <code>start.cmd</code>.
         </p>
         <input
           type="url"
@@ -219,6 +249,25 @@ export default function AjustesPage() {
           onChange={(e) => setBridge(e.target.value)}
           aria-label="URL del agente de impresión local"
         />
+        <label htmlFor="ql-printer-select">Impresora Windows</label>
+        <select
+          id="ql-printer-select"
+          value={bridgePrinter}
+          onChange={(e) => {
+            setBridgePrinter(e.target.value);
+            setBridgePrinterName(e.target.value);
+          }}
+          aria-label="Impresora Windows del spooler"
+        >
+          <option value="">
+            {printerOptions.length ? 'Auto-detectar QL-800' : 'Probar agente para listar…'}
+          </option>
+          {printerOptions.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
         <button type="button" onClick={() => void saveAndProbeBridge()}>
           Guardar y probar agente
         </button>
@@ -227,8 +276,8 @@ export default function AjustesPage() {
         </button>
         {bridgeState && <p>{bridgeState}</p>}
         <p className={styles.smoke}>
-          Arranque: <code>cd tools/print-bridge && copy .env.example .env && node server.mjs</code>.
-          Ver <code>docs/IMPRESORA-QL800.md</code>.
+          Arranque: doble clic <code>tools/print-bridge/start.cmd</code> (o{' '}
+          <code>pnpm print-bridge</code>). Ver <code>docs/IMPRESORA-QL800.md</code>.
         </p>
       </section>
 

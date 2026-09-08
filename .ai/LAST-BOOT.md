@@ -1,10 +1,10 @@
-# LAST-BOOT FUSION — 2026-09-08 15:27:32
+# LAST-BOOT FUSION — 2026-09-08 15:28:24
 
 Surface: **cursor**
 Repo: `C:/dev/apps/NO TOCAR LIBREMENTE/EXPERIENCEBT-app`
 Perfil: **generic**
 Tier: **CURSOR**
-Task: Fix Brother QL-800 print: Accesos boleto 29x90 vs 62mm continuous, 4-page sprawl
+Task: deploy EXPERIENCEBT to Hetzner (print-bridge/QL); smoke health; note if panel Accesos needs DO
 
 ## Tools de este proyecto
 - relevo
@@ -57,6 +57,7 @@ Repo : C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app
 Rama : main
 
 --- Ultimos commits (que agente los hizo) ---
+7e71acd  2026-09-08  [rescatado-por-cursor] WIP: rescate de trabajo sin commitear (2026-09-08 15:27)
 31c1afd  2026-09-08  [cursor     ] feat(print): agente local Brother QL-800 + Imprimir prueba (taquilla/admin)
 c9f9e2b  2026-09-08  [cursor     ] feat(admin): deepen event workspace modules
 c8d212b  2026-09-08  [cursor     ] feat(admin): Cmd-K EVENT ranking + breadcrumbs hub title
@@ -68,35 +69,17 @@ c8d212b  2026-09-08  [cursor     ] feat(admin): Cmd-K EVENT ranking + breadcrumb
 1dd3840  2026-09-08  [cursor     ] docs: Experience web IA audit GLOBAL vs EVENT
 494f7a7  2026-09-08  [cursor     ] fix(auth): resolve eventId from X-Event-Id header
 1db872c  2026-09-08  [cursor     ] fix(auth): JwtStrategy event-scoped effective permissions
-e37113d  2026-09-08  [cursor     ] test(auth): effective permissions + RolesGuard/EventScope specs
 
 --- Sin commitear ahora mismo ---
- M apps/admin/lib/print-agent.ts
  M apps/taquilla/app/ajustes/page.tsx
- M apps/taquilla/lib/thermal.ts
- M package.json
- M tools/print-bridge/.env.example
- M tools/print-bridge/package.json
- M tools/print-bridge/server.mjs
-?? .ai/EXEC-PACKET.md
-?? .ai/FUSION-STATE.json
-?? .ai/LAST-BOOT.md
-?? tools/print-bridge/start.cmd
-?? tools/print-bridge/start.ps1
 
-!! 12 archivo(s) sin commitear. Es trabajo del turno ANTERIOR.
+!! 1 archivo(s) sin commitear. Es trabajo del turno ANTERIOR.
 !! NO los reescribas. Antes de tocar nada, ejecuta:
 !!     pwsh -File C:\dev\scripts\relevo\relevo.ps1 salvar
 
 --- Alcance de esos cambios ---
- apps/admin/lib/print-agent.ts      |  78 +++++++++++++++--
- apps/taquilla/app/ajustes/page.tsx |   3 +
- apps/taquilla/lib/thermal.ts       |  94 ++++++++++++++++++--
- package.json                       |   1 +
- tools/print-bridge/.env.example    |  11 ++-
- tools/print-bridge/package.json    |   3 +-
- tools/print-bridge/server.mjs      | 173 +++++++++++++++++++++++++++++++------
- 7 files changed, 317 insertions(+), 46 deletions(-)
+ apps/taquilla/app/ajustes/page.tsx | 107 +++++++++++++++++++++++++++----------
+ 1 file changed, 78 insertions(+), 29 deletions(-)
 
 --- .ai/RELEVO.md ---
 # RELEVO
