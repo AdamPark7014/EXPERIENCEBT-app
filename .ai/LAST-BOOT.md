@@ -1,10 +1,10 @@
-# LAST-BOOT FUSION — 2026-09-08 16:44:14
+# LAST-BOOT FUSION — 2026-09-08 16:53:24
 
 Surface: **cursor**
 Repo: `C:/dev/apps/NO TOCAR LIBREMENTE/EXPERIENCEBT-app`
 Perfil: **generic**
 Tier: **CURSOR**
-Task: Fix Brother QL-800 29x90 vs 62x100 mismatch on Accesos Imprimir boleto; deploy panel+accesos
+Task: Brother QL-800: forzar 62mm en print-bridge + UI Accesos sin fallback Chrome + default Windows + deploy DO
 
 ## Tools de este proyecto
 - relevo
@@ -57,6 +57,9 @@ Repo : C:\dev\apps\NO TOCAR LIBREMENTE\EXPERIENCEBT-app
 Rama : main
 
 --- Ultimos commits (que agente los hizo) ---
+029ca81  2026-09-08  [cursor     ] print-bridge PNG full-bleed + docs Accesos QL evita 29x90
+58cc5ff  2026-09-08  [cursor     ] Hetzner deploy manager+taquilla print UI; smoke 200; panel Accesos ya en DO
+8fdf362  2026-09-08  [rescatado-por-cursor] WIP: rescate de trabajo sin commitear (2026-09-08 16:44)
 e2d1d73  2026-09-08  [cursor     ] DO FICTI Accesos print verified live
 5d0844a  2026-09-08  [cursor     ] fix(print): QL-800 defaults 62mm continuous 100mm cut + docs
 967af68  2026-09-08  [cursor     ] feat(print): portable QL-800 bridge auto-detect + start script
@@ -66,12 +69,13 @@ e2d1d73  2026-09-08  [cursor     ] DO FICTI Accesos print verified live
 c9f9e2b  2026-09-08  [cursor     ] feat(admin): deepen event workspace modules
 c8d212b  2026-09-08  [cursor     ] feat(admin): Cmd-K EVENT ranking + breadcrumbs hub title
 61371d9  2026-09-08  [cursor     ] fix(admin): redirect ES event workspace paths to EN canon
-17857c4  2026-09-08  [cursor     ] feat(admin): EN event workspace + design density tokens
-5272b07  2026-09-08  [cursor     ] feat(admin): shell GLOBAL vs EVENT MODE nav
-31c2d63  2026-09-08  [cursor     ] feat(admin): role landings via SurfaceResolver web
 
 --- Sin commitear ahora mismo ---
-(limpio)
+?? tools/print-bridge/pnpm-lock.yaml
+
+!! 1 archivo(s) sin commitear. Es trabajo del turno ANTERIOR.
+!! NO los reescribas. Antes de tocar nada, ejecuta:
+!!     pwsh -File C:\dev\scripts\relevo\relevo.ps1 salvar
 
 --- .ai/RELEVO.md ---
 # RELEVO
@@ -79,40 +83,38 @@ c8d212b  2026-09-08  [cursor     ] feat(admin): Cmd-K EVENT ranking + breadcrumb
 - **Último turno:** cursor
 - **Fecha:** 2026-09-08
 - **Rama:** main
-- **HEAD:** 5d0844a — fix(print): QL-800 62mm continuous defaults
+- **HEAD:** (cerrar) — print-bridge PNG + Accesos QL docs
 
 ## 3 líneas
-Puente local QL-800 ya en **62×100 mm**. FICTI Accesos en DO también live
-(`4287fc0` / `panel_web`+`accesos_api` recreados). Adam imprime en panel con
-papel «62mm Cinta continua» y debe rotar root DO.
+print-bridge acepta **PNG** en `/print-label` (media 62mm continua). FICTI Accesos
+usa ese camino para evitar el remap Chrome→29×90. Docs QL-800 actualizados.
 
 ## Qué dejó el turno anterior y sigue en pie
 
-- WIP print-bridge rescatado (`7e71acd` / `19d5a7c`).
-- Shell GLOBAL↔EVENT, landings, workspace EN.
+- WIP print-bridge / shell GLOBAL↔EVENT / landings.
 - Migración RBAC prod **no aplicada**.
+- FICTI DO Accesos redeployed este turno (repo ELISA).
 
 ## Hecho en este turno
 
-- Deploy verificación DO FICTI (`147.182.128.128`, `/opt/EVENTOS-app`): CSS/PDF
-  62×100 confirmado en contenedores; smoke panel OK.
-- Print-bridge EXPERIENCEBT ya en 62×100 (turno previo `5d0844a`).
+- `tools/print-bridge`: `pngBase64` → temp PNG → GDI full-bleed + media continua.
+- `docs/IMPRESORA-QL800.md`: flujo Accesos A (agente) / B (Chrome) + preferencias Windows.
 
 ## A medias / siguiente
 
 - Filtrado órdenes por `eventId`.
 - Agent 6 ES→EN middleware.
 - Migración RBAC prod.
-- QR en etiqueta del puente aún no.
-- Adam: Chrome print dialog + rotar password root DO.
+- QR en etiqueta texto del puente (Accesos ya manda PNG con QR).
+- Adam: rotar password root DO.
 
 ## No tocar
 
 - Android / iOS.
-- FICTI código (EVENTO-ELISA) salvo docs cruzados.
 - Corporativo / `apps/api` auth.
 - No `git reset --hard` / stash drop.
 - No migraciones prod.
+- No escribir password DO en repo.
 
 
 

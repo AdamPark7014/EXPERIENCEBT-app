@@ -1,10 +1,10 @@
 {
-  "stamped": "2026-09-08 16:44:14",
+  "stamped": "2026-09-08 16:53:24",
   "surface": "cursor",
   "repo": "C:/dev/apps/NO TOCAR LIBREMENTE/EXPERIENCEBT-app",
   "profile": "generic",
   "tier": "CURSOR",
-  "task": "Fix Brother QL-800 29x90 vs 62x100 mismatch on Accesos Imprimir boleto; deploy panel+accesos",
+  "task": "Brother QL-800: forzar 62mm en print-bridge + UI Accesos sin fallback Chrome + default Windows + deploy DO",
   "tools": [
     "relevo",
     "project-index",
