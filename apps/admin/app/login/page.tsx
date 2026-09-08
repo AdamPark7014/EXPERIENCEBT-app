@@ -19,15 +19,12 @@ import {
 import { oauthStartUrl, type OauthProvider } from './_lib/oauth';
 import { useSurfaceBrand } from '@/lib/surface-brand';
 import { useAdminSurface } from '@/lib/use-admin-surface';
+import { resolveLoginLanding } from './_lib/post-login';
 import styles from './login.module.scss';
 
 type LoginResponse = {
   accessToken?: string;
 };
-
-function homeForRole(role: string | null | undefined, homeHref: string): string {
-  return role?.toUpperCase() === 'SCANNER' ? '/scanner' : homeHref;
-}
 
 /** Safe same-origin relative path for post-login redirect (embed hub, etc.). */
 function safeNextPath(raw: string | null): string | null {
@@ -41,7 +38,7 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const brand = useSurfaceBrand();
-  const { homeHref } = useAdminSurface();
+  const { homeHref, hostSurface } = useAdminSurface();
   const { status, refresh, setToken, role } = useSession();
   const errorId = useId();
   const emailErrorId = useId();
@@ -61,10 +58,21 @@ export default function LoginPage() {
   const [ssoProvider, setSsoProvider] = useState<OauthProvider | null>(null);
 
   useEffect(() => {
-    if (status === 'authenticated') {
-      router.replace(nextPath ?? homeForRole(role, homeHref));
+    if (status !== 'authenticated') return;
+    if (nextPath) {
+      router.replace(nextPath);
+      return;
     }
-  }, [homeHref, nextPath, router, status, role]);
+    let cancelled = false;
+    void resolveLoginLanding({ role, hostSurface, hostHomeHref: homeHref }).then(
+      (href) => {
+        if (!cancelled) router.replace(href);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [homeHref, hostSurface, nextPath, router, status, role]);
 
   useEffect(() => {
     if (error) errorRef.current?.focus();
@@ -110,7 +118,14 @@ export default function LoginPage() {
       if (accessToken) setToken(accessToken);
       await refresh();
       const decoded = decodeSessionToken(accessToken ?? '');
-      router.push(nextPath ?? homeForRole(decoded?.user.role, homeHref));
+      const href =
+        nextPath ??
+        (await resolveLoginLanding({
+          role: decoded?.user.role,
+          hostSurface,
+          hostHomeHref: homeHref,
+        }));
+      router.push(href);
     } catch (err) {
       setError(
         authErrorMessage(err, 'Credenciales inválidas. Verifica tu email y contraseña.'),

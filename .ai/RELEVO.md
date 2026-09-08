@@ -3,45 +3,55 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-08
 - **Rama:** main
-- **HEAD:** (ver commit de cierre) — feat(admin): event workspace shell + dual nav
+- **HEAD:** (ver commit de cierre) — feat(admin): role landings / SurfaceResolver web
 
 ## 3 líneas
-Phase 3 start: Event Workspace en admin web con rutas anidadas
-`/events/[eventId]/*`, dual nav (global ↔ evento), switcher y migas
-Experience / Eventos / {título}. No se tocó API auth.
+Agent 7: post-login landing por rol + bootstrap (`surface-resolver.ts`).
+SUPER_ADMIN→`/dashboard`; manager→`/events` o 1 evento; SCANNER/TAQUILLA→módulo.
+**No** se tocó shell / event-workspace / ui tokens / middleware.
 
 ## Qué dejó el turno anterior y sigue en pie
 
-- HEAD previo: `1db872c` — JwtStrategy event-scoped effective permissions.
-- Corporativo en Hetzner estable; bloqueos venta MP/Brevo.
+- HEAD previo: `33141f7` — event workspace shell + dual nav.
+- Corporativo Hetzner estable; bloqueos venta MP/Brevo.
 - SUPER_ADMIN `admin@experiencebt.com.mx`; ops/acceso terror vía `create-event-user.cjs`.
 - Migración prod RBAC **no aplicada** (a propósito).
-- Login/`/me`/refresh siguen org-level; permisos por evento solo con eventId en la request.
+- Login/`/me`/refresh org-level; permisos por evento con eventId en la request.
 
 ## Hecho en este turno
 
-### Admin — Event Workspace shell (Phase 3 start)
-- Renombrado `events/[id]` → `events/[eventId]`; hub tabulado vive en `/events/[eventId]/hub`.
-- Layout + contexto: `EventWorkspaceProvider`, subnav, EventSwitcher (`GET /admin/events`).
-- Dual nav: `ShellSidebar` cambia a nav de evento dentro del workspace; “← Volver a plataforma”.
-- Migas: `Experience / Eventos / {title} / …` (`routes.ts` + `ShellTopbar` con nombres de evento).
-- Overview real vía `GET /events/manage/:id/hub` (título, status, fechas, KPIs de inventario).
-- Secciones:
-  - `/ventas` → `GET /admin/orders` filtrado por slug/título
-  - `/taquillas` → `GET /channels/:id/health` + canales del hub
-  - `/accesos` → `GET /access/scans?eventId=`
-  - `/usuarios` → EmptyState honesto (falta cliente web `/mobile/team`)
-  - `/pagina-publica` → iframe storefront desde `/admin/branding`
-  - `/configuracion` → publicar inventario + atajos al hub
-- Listado de eventos y links existentes siguen apuntando a `/events/:id` (entra al overview).
-- **No se tocó** `apps/api` auth ni hosts manager/acceso/terror.
+### Agent 7 — Role landings / SurfaceResolver web
+- Nuevo `apps/admin/lib/surface-resolver.ts` (port web de mobile SurfaceResolver).
+- Login + OAuth callback: `resolveLoginLanding` → `GET /mobile/bootstrap` cuando se pueda;
+  fallback por rol/host si bootstrap falla.
+- `app/page.tsx` (`/`): host default vía `hostDefaultLandingPath` (platform→`/dashboard`,
+  acceso→`/access`, manager→`/events`).
+- Helper fino: `apps/admin/app/login/_lib/post-login.ts`.
 
-## A medias / siguiente (Phase 3–4)
+### Landing matrix (role → path)
 
-- Filtrado de órdenes por `eventId` en API (hoy es client-side por slug/título).
-- UI de usuarios/asignaciones por evento (`/mobile/team`).
-- URL pública por evento (hoy es storefront del tenant).
-- Phase 4: pulir dual sidebar / permisos efectivos vía bootstrap.
+| Rol / caso | Path |
+|---|---|
+| SUPER_ADMIN / platform operator | `/dashboard` (PlatformHome; no evento al azar) |
+| ADMIN / PROMOTER / VENUE_MANAGER, N eventos | `/events` |
+| Idem, 1 evento | `/events/:eventId` |
+| TAQUILLA, 1 evento (`order:write`) | `/events/:eventId/taquillas` |
+| TAQUILLA, N / 0 | `/events` |
+| SCANNER, 1 evento (`ticket:scan`) | `/events/:eventId/accesos` |
+| SCANNER, N eventos | `/events` (picker) |
+| SCANNER, 0 / sin bootstrap | `/scanner` |
+| Host `acceso.*` (sin eventId) | `/access` |
+| Host `admin.*` en `/` | `/dashboard` |
+| Host `manager.*` en `/` | `/events` |
+
+## A medias / siguiente
+
+- **Otros agentes en paralelo dejaron WIP sin commitear** (shell, event-workspace EN
+  routes `sales`/`box-office`/`access`, ui tokens). **No los toqué.** El siguiente
+  agente dueño debe `salvar` o cerrar **solo sus paths**.
+- Agent 6: ES→EN redirects (`/accesos`→`/access`, `/taquillas`→`/box-office`) cuando
+  las rutas EN estén estables; entonces actualizar paths en `landingPath`.
+- Phase 4: permisos efectivos vía bootstrap en chrome (no solo login).
 - Migración Prisma RBAC: **no aplicar en prod** hasta que Adam lo autorice.
 
 ## No tocar
@@ -49,14 +59,7 @@ Experience / Eventos / {título}. No se tocó API auth.
 - Android / iOS (salvo que Adam lo pida).
 - FICTI (`demo.` / `panel.` en DigitalOcean).
 - Corporativo (salvo que Adam lo pida).
-- `apps/api` auth (otro agente puede estar en `request-event-id*`).
+- `apps/api` auth.
+- Shell / event-workspace / ui tokens ajenos a Agent 7 (WIP paralelo).
 - No `git reset --hard` / stash drop.
 - No migraciones prod.
-
----
-
-# Turnos corporativos anteriores (referencia; no retomar aquí)
-
-Ver historial git `412701f`…`d7ca9fe` y commits corporate del 2026-09-08.
-Pendientes corporativos que siguen vivos: BREVO/SMTP vacíos, `types/react-dom.d.ts`
-parche, fechas terror `TODO(confirmar operador)`, fotos propias del venue.

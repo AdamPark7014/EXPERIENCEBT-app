@@ -14,6 +14,7 @@ import {
   resolveOauthProvider,
   type OauthProvider,
 } from '../../_lib/oauth';
+import { resolveLoginLanding } from '../../_lib/post-login';
 import styles from '../../login.module.scss';
 
 type OauthCallbackResponse = {
@@ -59,7 +60,7 @@ function exchangeOauthCode(
 function OauthCallbackContent() {
   const router = useRouter();
   const params = useSearchParams();
-  const { homeHref } = useAdminSurface();
+  const { homeHref, hostSurface } = useAdminSurface();
   const { refresh, setToken } = useSession();
   const [error, setError] = useState<string | null>(null);
 
@@ -89,7 +90,13 @@ function OauthCallbackContent() {
         const role = data.accessToken
           ? decodeSessionToken(data.accessToken)?.user.role
           : null;
-        router.replace(role?.toUpperCase() === 'SCANNER' ? '/scanner' : homeHref);
+        const href = await resolveLoginLanding({
+          role,
+          hostSurface,
+          hostHomeHref: homeHref,
+        });
+        if (cancelled) return;
+        router.replace(href);
       } catch (err) {
         if (cancelled) return;
         setError(
@@ -104,7 +111,7 @@ function OauthCallbackContent() {
     return () => {
       cancelled = true;
     };
-  }, [homeHref, params, refresh, router, setToken]);
+  }, [homeHref, hostSurface, params, refresh, router, setToken]);
 
   if (error) {
     return (
