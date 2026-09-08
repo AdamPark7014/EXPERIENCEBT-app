@@ -2,9 +2,14 @@
 
 import Link from 'next/link';
 import { useMemo } from 'react';
-import { Badge, Button, EmptyState, KpiCard, PageHeader, Skeleton } from '@boletera/ui';
+import { Badge, Button, EmptyState, KpiCard, PageHeader } from '@boletera/ui';
 import { useEventWorkspace } from '@/components/event-workspace/EventWorkspaceContext';
 import { eventWorkspaceHref } from '@/components/event-workspace/event-nav';
+import {
+  ModuleErrorState,
+  ModuleTableSkeleton,
+} from '@/components/event-workspace/modules';
+import moduleStyles from '@/components/event-workspace/modules/modules.module.scss';
 import {
   useAccessMetrics,
   useEventSalesPace,
@@ -45,22 +50,43 @@ export default function EventAnalyticsPage() {
   const loading =
     accessQuery.isPending || inventoryQuery.isPending || paceQuery.isPending;
 
+  function refetchAll() {
+    void accessQuery.refetch();
+    void inventoryQuery.refetch();
+    void paceQuery.refetch();
+  }
+
   return (
     <div className={styles.sectionStack}>
       <PageHeader
         eyebrow="Analítica"
         title={event ? `Métricas — ${event.title}` : 'Analítica del evento'}
-        description="Ventana de 30 días. Fuentes: /metrics/access, /metrics/inventory, /metrics/events/sales-pace con eventId."
+        description="Ventana de 30 días. Fuentes reales: /metrics/access, /metrics/inventory, /metrics/events/sales-pace con eventId. Sin KPIs inventados."
         actions={
-          <Link href={eventWorkspaceHref(eventId, 'hub')}>
-            <Button type="button" variant="outline" size="sm">
-              Centro de mando
+          <div className={styles.actionsRow}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={
+                accessQuery.isFetching ||
+                inventoryQuery.isFetching ||
+                paceQuery.isFetching
+              }
+              onClick={refetchAll}
+            >
+              Actualizar
             </Button>
-          </Link>
+            <Link href={eventWorkspaceHref(eventId, 'hub')}>
+              <Button type="button" variant="outline" size="sm">
+                Centro de mando
+              </Button>
+            </Link>
+          </div>
         }
       />
 
-      {loading ? <Skeleton shape="rect" height={140} /> : null}
+      {loading ? <ModuleTableSkeleton rows={5} /> : null}
 
       {!loading && accessQuery.data ? (
         <div className={styles.kpiGrid} aria-label="Aforo">
@@ -92,16 +118,10 @@ export default function EventAnalyticsPage() {
       ) : null}
 
       {accessQuery.error ? (
-        <EmptyState
-          size="sm"
+        <ModuleErrorState
           title="Métricas de acceso no disponibles"
-          description={
-            accessQuery.error instanceof Error
-              ? accessQuery.error.message
-              : 'Falló /metrics/access.'
-          }
-          illustration="error"
-          tone="danger"
+          error={accessQuery.error}
+          onRetry={() => void accessQuery.refetch()}
         />
       ) : null}
 
@@ -150,22 +170,16 @@ export default function EventAnalyticsPage() {
       ) : null}
 
       {paceQuery.error ? (
-        <EmptyState
-          size="sm"
+        <ModuleErrorState
           title="Ritmo de ventas no disponible"
-          description={
-            paceQuery.error instanceof Error
-              ? paceQuery.error.message
-              : 'Falló /metrics/events/sales-pace.'
-          }
-          illustration="error"
-          tone="danger"
+          error={paceQuery.error}
+          onRetry={() => void paceQuery.refetch()}
         />
       ) : null}
 
       {!loading && inventoryZones.length > 0 ? (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={moduleStyles.tableDense}>
             <thead>
               <tr>
                 <th>Zona</th>
@@ -202,16 +216,10 @@ export default function EventAnalyticsPage() {
       ) : null}
 
       {inventoryQuery.error ? (
-        <EmptyState
-          size="sm"
+        <ModuleErrorState
           title="Inventario métrico no disponible"
-          description={
-            inventoryQuery.error instanceof Error
-              ? inventoryQuery.error.message
-              : 'Falló /metrics/inventory.'
-          }
-          illustration="error"
-          tone="danger"
+          error={inventoryQuery.error}
+          onRetry={() => void inventoryQuery.refetch()}
         />
       ) : null}
     </div>

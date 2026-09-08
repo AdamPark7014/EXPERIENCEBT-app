@@ -1,25 +1,110 @@
 'use client';
 
 import Link from 'next/link';
-import { Badge, Button, EmptyState, PageHeader, Skeleton } from '@boletera/ui';
+import { useDeferredValue, useMemo, useState } from 'react';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  FilterBar,
+  PageHeader,
+  type FilterDefinition,
+  type FilterSelection,
+} from '@boletera/ui';
 import { useEventWorkspace } from '@/components/event-workspace/EventWorkspaceContext';
 import { eventWorkspaceHref } from '@/components/event-workspace/event-nav';
+import {
+  ModuleErrorState,
+  ModuleTableSkeleton,
+} from '@/components/event-workspace/modules';
+import moduleStyles from '@/components/event-workspace/modules/modules.module.scss';
 import { useAccessScans } from '@/lib/queries';
 import styles from '@/components/event-workspace/event-workspace.module.scss';
 
+const LIMIT_OPTIONS = [50, 100, 200] as const;
+
 export default function EventAccessPage() {
   const { eventId } = useEventWorkspace();
-  const scansQuery = useAccessScans({ eventId, limit: 50 });
+  const [limit, setLimit] = useState<(typeof LIMIT_OPTIONS)[number]>(50);
+  const [search, setSearch] = useState('');
+  const deferredSearch = useDeferredValue(search);
+  const [filters, setFilters] = useState<FilterSelection>({});
+
+  const scansQuery = useAccessScans({ eventId, limit });
   const scans = scansQuery.data?.scans ?? [];
+
+  const resultFilter = filters.result;
+  const directionFilter = filters.direction;
+
+  const filtered = useMemo(() => {
+    const q = deferredSearch.trim().toLowerCase();
+    return scans.filter((scan) => {
+      if (resultFilter?.length) {
+        const key = scan.success ? 'ok' : 'fail';
+        if (!resultFilter.includes(key)) return false;
+      }
+      if (directionFilter?.length) {
+        const dir = scan.direction ?? 'NONE';
+        if (!directionFilter.includes(dir)) return false;
+      }
+      if (!q) return true;
+      return (
+        scan.ticketCode.toLowerCase().includes(q) ||
+        scan.scannedBy.toLowerCase().includes(q) ||
+        (scan.zoneName?.toLowerCase().includes(q) ?? false) ||
+        (scan.reason?.toLowerCase().includes(q) ?? false)
+      );
+    });
+  }, [deferredSearch, directionFilter, resultFilter, scans]);
+
+  const filterDefs: FilterDefinition[] = useMemo(() => {
+    const ok = scans.filter((s) => s.success).length;
+    const fail = scans.length - ok;
+    const dirs = new Map<string, number>();
+    for (const scan of scans) {
+      const key = scan.direction ?? 'NONE';
+      dirs.set(key, (dirs.get(key) ?? 0) + 1);
+    }
+    return [
+      {
+        id: 'result',
+        label: 'Resultado',
+        multiple: true,
+        options: [
+          { value: 'ok', label: 'OK', count: ok },
+          { value: 'fail', label: 'Falló', count: fail },
+        ],
+      },
+      {
+        id: 'direction',
+        label: 'Dirección',
+        multiple: true,
+        options: [...dirs.entries()].map(([value, count]) => ({
+          value,
+          label: value === 'NONE' ? 'Sin dirección' : value,
+          count,
+        })),
+      },
+    ];
+  }, [scans]);
 
   return (
     <div>
       <PageHeader
         eyebrow="Accesos"
         title="Escaneos del evento"
-        description="Fuente: GET /access/scans?eventId=…"
+        description="Fuente: GET /access/scans?eventId=… (límite configurable; sin cursor en API)."
         actions={
           <div className={styles.actionsRow}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={scansQuery.isFetching}
+              onClick={() => void scansQuery.refetch()}
+            >
+              Actualizar
+            </Button>
             <Link href="/scanner">
               <Button type="button" variant="primary" size="sm">
                 Abrir escáner
@@ -35,17 +120,12 @@ export default function EventAccessPage() {
       />
 
       {scansQuery.isPending ? (
-        <Skeleton shape="rect" height={160} />
+        <ModuleTableSkeleton rows={10} />
       ) : scansQuery.error ? (
-        <EmptyState
+        <ModuleErrorState
           title="No se pudieron cargar los accesos"
-          description={
-            scansQuery.error instanceof Error
-              ? scansQuery.error.message
-              : 'Error al consultar /access/scans.'
-          }
-          illustration="error"
-          tone="danger"
+          error={scansQuery.error}
+          onRetry={() => void scansQuery.refetch()}
         />
       ) : scans.length === 0 ? (
         <EmptyState
@@ -61,46 +141,89 @@ export default function EventAccessPage() {
           }
         />
       ) : (
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Hora</th>
-                <th>Resultado</th>
-                <th>Dirección</th>
-                <th>Zona</th>
-                <th>Boleto</th>
-                <th>Estación</th>
-              </tr>
-            </thead>
-            <tbody>
-              {scans.map((scan) => (
-                <tr key={scan.id}>
-                  <td>
-                    {new Date(scan.scannedAt).toLocaleString('es-MX', {
-                      dateStyle: 'short',
-                      timeStyle: 'medium',
-                      timeZone: 'America/Mexico_City',
-                    })}
-                  </td>
-                  <td>
-                    <Badge
-                      tone={scan.success ? 'success' : 'danger'}
-                      variant="soft"
-                      size="sm"
-                    >
-                      {scan.success ? 'OK' : scan.reason || 'Falló'}
-                    </Badge>
-                  </td>
-                  <td>{scan.direction ?? '—'}</td>
-                  <td>{scan.zoneName ?? '—'}</td>
-                  <td>{scan.ticketCode}</td>
-                  <td>{scan.scannedBy}</td>
-                </tr>
+        <>
+          <div className={moduleStyles.toolbar}>
+            <FilterBar
+              filters={filterDefs}
+              value={filters}
+              onChange={setFilters}
+              search={{
+                value: search,
+                onChange: setSearch,
+                placeholder: 'Buscar boleto, estación, zona…',
+              }}
+            />
+            <div className={styles.actionsRow}>
+              {LIMIT_OPTIONS.map((value) => (
+                <Button
+                  key={value}
+                  type="button"
+                  size="sm"
+                  variant={limit === value ? 'secondary' : 'outline'}
+                  onClick={() => setLimit(value)}
+                >
+                  {value}
+                </Button>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          </div>
+
+          <p className={moduleStyles.toolbarMeta}>
+            Mostrando {filtered.length} de {scans.length} escaneos (tope API {limit})
+          </p>
+
+          {filtered.length === 0 ? (
+            <EmptyState
+              size="sm"
+              title="Sin coincidencias"
+              description="Ajusta la búsqueda o los filtros."
+              illustration="inbox"
+            />
+          ) : (
+            <div className={styles.tableWrap}>
+              <table className={moduleStyles.tableDense}>
+                <thead>
+                  <tr>
+                    <th>Hora</th>
+                    <th>Resultado</th>
+                    <th>Dir.</th>
+                    <th>Zona</th>
+                    <th>Boleto</th>
+                    <th>Estación</th>
+                    <th>Canal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((scan) => (
+                    <tr key={scan.id}>
+                      <td>
+                        {new Date(scan.scannedAt).toLocaleString('es-MX', {
+                          dateStyle: 'short',
+                          timeStyle: 'medium',
+                          timeZone: 'America/Mexico_City',
+                        })}
+                      </td>
+                      <td>
+                        <Badge
+                          tone={scan.success ? 'success' : 'danger'}
+                          variant="soft"
+                          size="sm"
+                        >
+                          {scan.success ? 'OK' : scan.reason || 'Falló'}
+                        </Badge>
+                      </td>
+                      <td>{scan.direction ?? '—'}</td>
+                      <td>{scan.zoneName ?? '—'}</td>
+                      <td className={moduleStyles.mono}>{scan.ticketCode}</td>
+                      <td>{scan.scannedBy}</td>
+                      <td>{scan.channel}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

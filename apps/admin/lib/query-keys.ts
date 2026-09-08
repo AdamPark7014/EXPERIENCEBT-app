@@ -239,6 +239,11 @@ export const queryKeys = {
       scope('organization', organizationId, 'capabilities'),
     team: (organizationId: string) => scope('organization', organizationId, 'team'),
   },
+  mobileTeam: {
+    all: scope('mobile-team'),
+    list: (params: { eventId?: string; organizationId?: string } = {}) =>
+      scope('mobile-team', 'list', params),
+  },
   branding: {
     all: scope('branding'),
     detail: () => scope('branding', 'detail'),

@@ -69,6 +69,11 @@ export {
 } from './inventory';
 export * from './memberships';
 export {
+  useMobileTeam,
+  type MobileTeamEventAssignment,
+  type MobileTeamMember,
+} from './mobile-team';
+export {
   useAccessLiveOps,
   useAccessMetrics,
   useCampaignMetrics,

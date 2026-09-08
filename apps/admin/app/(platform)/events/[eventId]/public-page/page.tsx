@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { Button, EmptyState, PageHeader } from '@boletera/ui';
+import { Button, EmptyState, PageHeader, Skeleton } from '@boletera/ui';
 import { useBranding } from '@/lib/queries';
 import { useEventWorkspace } from '@/components/event-workspace/EventWorkspaceContext';
+import { ModuleErrorState } from '@/components/event-workspace/modules';
+import moduleStyles from '@/components/event-workspace/modules/modules.module.scss';
 import styles from '@/components/event-workspace/event-workspace.module.scss';
 
 function storefrontUrl(
@@ -36,32 +38,46 @@ export default function EventPublicPagePage() {
         title={event?.title ?? 'Storefront'}
         description="Vista embebida del storefront del tenant (branding org). Aún no hay URL pública por eventId."
         actions={
-          url ? (
-            <a href={url} target="_blank" rel="noreferrer">
-              <Button type="button" variant="outline" size="sm">
-                Abrir en pestaña
-              </Button>
-            </a>
-          ) : null
+          <div className={styles.actionsRow}>
+            {url ? (
+              <a href={url} target="_blank" rel="noreferrer">
+                <Button type="button" variant="outline" size="sm">
+                  Abrir en pestaña
+                </Button>
+              </a>
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={brandingQuery.isFetching}
+              onClick={() => void brandingQuery.refetch()}
+            >
+              Actualizar
+            </Button>
+          </div>
         }
       />
 
       {brandingQuery.isPending ? (
-        <EmptyState
-          title="Cargando branding…"
-          description="Consultando GET /admin/branding."
-          illustration="inbox"
-        />
+        <div className={moduleStyles.previewFrame}>
+          <div className={moduleStyles.previewChrome}>
+            <div className={moduleStyles.previewDots} aria-hidden>
+              <span />
+              <span />
+              <span />
+            </div>
+            <div className={moduleStyles.previewUrlBar}>Cargando branding…</div>
+          </div>
+          <div className={moduleStyles.previewBody} style={{ padding: '1rem' }}>
+            <Skeleton shape="rect" height={420} />
+          </div>
+        </div>
       ) : brandingQuery.error ? (
-        <EmptyState
+        <ModuleErrorState
           title="No se pudo cargar el branding"
-          description={
-            brandingQuery.error instanceof Error
-              ? brandingQuery.error.message
-              : 'Error en /admin/branding.'
-          }
-          illustration="error"
-          tone="danger"
+          error={brandingQuery.error}
+          onRetry={() => void brandingQuery.refetch()}
         />
       ) : !url ? (
         <EmptyState
@@ -77,8 +93,25 @@ export default function EventPublicPagePage() {
           }
         />
       ) : (
-        <div className={styles.iframeShell}>
-          <iframe title={`Storefront — ${event?.title ?? 'evento'}`} src={url} />
+        <div className={moduleStyles.previewFrame}>
+          <div className={moduleStyles.previewChrome}>
+            <div className={moduleStyles.previewDots} aria-hidden>
+              <span />
+              <span />
+              <span />
+            </div>
+            <div className={moduleStyles.previewUrlBar} title={url}>
+              {url}
+            </div>
+            <a href={url} target="_blank" rel="noreferrer">
+              <Button type="button" variant="ghost" size="sm">
+                Nueva pestaña
+              </Button>
+            </a>
+          </div>
+          <div className={moduleStyles.previewBody}>
+            <iframe title={`Storefront — ${event?.title ?? 'evento'}`} src={url} />
+          </div>
         </div>
       )}
     </div>

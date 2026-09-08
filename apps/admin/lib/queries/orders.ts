@@ -22,10 +22,24 @@ export type OrderRow = {
 
 export type OrderDetail = OrderRow & Record<string, unknown>;
 
-export function useOrders(filters: Record<string, unknown> = {}) {
+export type OrdersListFilters = {
+  limit?: number;
+  cursor?: string;
+  /** Cache-scope only — API still lists by org (no eventId query yet). */
+  scope?: string;
+  eventId?: string;
+};
+
+export function useOrders(filters: OrdersListFilters = {}) {
   return useQuery({
     queryKey: queryKeys.orders.list(filters),
-    queryFn: ({ signal }) => http<OrderRow[]>('/admin/orders', { signal }),
+    queryFn: ({ signal }) => {
+      const search = new URLSearchParams();
+      if (filters.limit != null) search.set('limit', String(filters.limit));
+      if (filters.cursor) search.set('cursor', filters.cursor);
+      const qs = search.toString();
+      return http<OrderRow[]>(`/admin/orders${qs ? `?${qs}` : ''}`, { signal });
+    },
   });
 }
 

@@ -1,9 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { Button, EmptyState, PageHeader, Skeleton, StatusDot } from '@boletera/ui';
+import { useDeferredValue, useMemo, useState } from 'react';
+import {
+  Button,
+  EmptyState,
+  PageHeader,
+  SearchInput,
+  Skeleton,
+  StatusDot,
+} from '@boletera/ui';
 import { useEventWorkspace } from '@/components/event-workspace/EventWorkspaceContext';
 import { eventWorkspaceHref } from '@/components/event-workspace/event-nav';
+import { ModuleErrorState } from '@/components/event-workspace/modules';
+import moduleStyles from '@/components/event-workspace/modules/modules.module.scss';
 import { useBranding, useChannelHealth } from '@/lib/queries';
 import styles from '@/components/event-workspace/event-workspace.module.scss';
 
@@ -12,15 +22,39 @@ function taquillaUrl(subdomain: string | undefined): string | null {
   return `https://taquilla.${subdomain}.experiencebt.com.mx`;
 }
 
+function healthTone(status: string) {
+  if (status === 'healthy' || status === 'ok') return 'success' as const;
+  if (status === 'degraded') return 'warning' as const;
+  if (status === 'down' || status === 'error') return 'danger' as const;
+  return 'neutral' as const;
+}
+
 export default function EventBoxOfficePage() {
-  const { eventId, hub } = useEventWorkspace();
+  const { eventId, hub, hubPending, hubError, refetchHub } = useEventWorkspace();
   const healthQuery = useChannelHealth(eventId);
   const brandingQuery = useBranding();
   const posUrl = taquillaUrl(brandingQuery.data?.subdomain);
+  const [search, setSearch] = useState('');
+  const deferredSearch = useDeferredValue(search);
+
   const channelRows = hub?.channels ?? [];
   const taquillaHub = channelRows.filter((row) =>
     /taquilla|box.?office|pos/i.test(row.channel),
   );
+  const hubSource = taquillaHub.length > 0 ? taquillaHub : channelRows;
+
+  const healthEntries = useMemo(() => {
+    const q = deferredSearch.trim().toLowerCase();
+    const entries = Object.entries(healthQuery.data ?? {});
+    if (!q) return entries;
+    return entries.filter(([channel]) => channel.toLowerCase().includes(q));
+  }, [deferredSearch, healthQuery.data]);
+
+  const hubFiltered = useMemo(() => {
+    const q = deferredSearch.trim().toLowerCase();
+    if (!q) return hubSource;
+    return hubSource.filter((row) => row.channel.toLowerCase().includes(q));
+  }, [deferredSearch, hubSource]);
 
   return (
     <div className={styles.sectionStack}>
@@ -37,6 +71,18 @@ export default function EventBoxOfficePage() {
                 </Button>
               </a>
             ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={healthQuery.isFetching}
+              onClick={() => {
+                void healthQuery.refetch();
+                refetchHub();
+              }}
+            >
+              Actualizar
+            </Button>
             <Link href={eventWorkspaceHref(eventId, 'channels')}>
               <Button type="button" variant="outline" size="sm">
                 Ver canales
@@ -62,67 +108,80 @@ export default function EventBoxOfficePage() {
         />
       ) : null}
 
-      {healthQuery.isPending ? <Skeleton shape="rect" height={120} /> : null}
+      {(healthQuery.data || hubSource.length > 0) && (
+        <SearchInput
+          inputSize="sm"
+          value={search}
+          onValueChange={setSearch}
+          placeholder="Filtrar canal…"
+        />
+      )}
+
+      {healthQuery.isPending || hubPending ? <Skeleton shape="rect" height={120} /> : null}
 
       {healthQuery.error ? (
-        <EmptyState
+        <ModuleErrorState
           title="Salud de canales no disponible"
-          description={
-            healthQuery.error instanceof Error
-              ? healthQuery.error.message
-              : 'Falló /channels/{id}/health.'
-          }
-          illustration="error"
-          tone="danger"
+          error={healthQuery.error}
+          onRetry={() => void healthQuery.refetch()}
+        />
+      ) : null}
+
+      {hubError ? (
+        <ModuleErrorState
+          title="Hub del evento no disponible"
+          error={hubError}
+          onRetry={refetchHub}
         />
       ) : null}
 
       {healthQuery.data ? (
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Canal</th>
-                <th>Estado</th>
-                <th>Detalle</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(healthQuery.data).map(([channel, info]) => {
-                const status = info.status ?? '—';
-                const tone =
-                  status === 'healthy' || status === 'ok'
-                    ? 'success'
-                    : status === 'degraded'
-                      ? 'warning'
-                      : status === 'down' || status === 'error'
-                        ? 'danger'
-                        : 'neutral';
-                return (
-                  <tr key={channel}>
-                    <td>{channel}</td>
-                    <td>
-                      <StatusDot tone={tone} label={status} size="sm" />
-                    </td>
-                    <td>
-                      {[
-                        info.orders != null ? `${info.orders} órdenes` : null,
-                        info.revenue != null ? `ingreso ${info.revenue}` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ') || '—'}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        healthEntries.length === 0 ? (
+          <EmptyState
+            size="sm"
+            title="Sin coincidencias en salud"
+            description="Ningún canal de health coincide con el filtro."
+            illustration="inbox"
+          />
+        ) : (
+          <div className={styles.tableWrap}>
+            <table className={moduleStyles.tableDense}>
+              <thead>
+                <tr>
+                  <th>Canal</th>
+                  <th>Estado</th>
+                  <th>Detalle</th>
+                </tr>
+              </thead>
+              <tbody>
+                {healthEntries.map(([channel, info]) => {
+                  const status = info.status ?? '—';
+                  return (
+                    <tr key={channel}>
+                      <td>{channel}</td>
+                      <td>
+                        <StatusDot tone={healthTone(status)} label={status} size="sm" />
+                      </td>
+                      <td>
+                        {[
+                          info.orders != null ? `${info.orders} órdenes` : null,
+                          info.revenue != null ? `ingreso ${info.revenue}` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ') || '—'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )
       ) : null}
 
-      {taquillaHub.length > 0 || channelRows.length > 0 ? (
+      {hubFiltered.length > 0 ? (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
+          <table className={moduleStyles.tableDense}>
             <thead>
               <tr>
                 <th>Canal (hub)</th>
@@ -131,7 +190,7 @@ export default function EventBoxOfficePage() {
               </tr>
             </thead>
             <tbody>
-              {(taquillaHub.length > 0 ? taquillaHub : channelRows).map((row) => (
+              {hubFiltered.map((row) => (
                 <tr key={row.channel}>
                   <td>{row.channel}</td>
                   <td>{row._count}</td>
@@ -141,7 +200,7 @@ export default function EventBoxOfficePage() {
             </tbody>
           </table>
         </div>
-      ) : !healthQuery.isPending && !healthQuery.data ? (
+      ) : !healthQuery.isPending && !hubPending && !healthQuery.data ? (
         <EmptyState
           title="Sin datos de taquilla"
           description="El hub no reportó canales y no hay respuesta de health."

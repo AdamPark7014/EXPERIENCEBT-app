@@ -3,36 +3,38 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-08
 - **Rama:** main
-- **HEAD:** (ver commit de cierre) — feat(admin): Cmd-K EVENT ranking + breadcrumbs hub title
+- **HEAD:** (ver commit de cierre) — feat(admin): deepen event workspace modules
 
 ## 3 líneas
-Agent 8: Cmd-K prioriza módulos EVENT MODE, keywords ES+EN, título real
-desde hub; migas prefieren hub sobre lista `/admin/events`. Sin eventos fake;
-loading/empty/error honestos en la paleta.
+Agent 5: módulos EVENT (sales→settings) con gramática enterprise — tablas/filtros
+reales, estados loading/empty/error+retry, sin KPIs inventados. Sales anida
+detalle de orden con back al evento; users cablea GET /mobile/team?eventId=.
 
 ## Qué dejó el turno anterior y sigue en pie
 
-- HEAD previo: `17857c4` — EN event workspace + design density tokens (Agents 2+4).
-- Shell GLOBAL↔EVENT: `5272b07`.
-- Landings: `31c2d63`. Workspace v1: `33141f7`.
+- HEAD previo: `c8d212b` — Cmd-K EVENT ranking + breadcrumbs hub title (Agent 8).
+- Shell GLOBAL↔EVENT, landings, workspace EN, density tokens.
 - JwtStrategy event-scoped permissions; login/`/me` org-level.
 - Migración prod RBAC **no aplicada**.
 - Corporativo Hetzner estable; bloqueos venta MP/Brevo.
 
-## Hecho en este turno (Agent 8 — Cmd-K / breadcrumbs ONLY)
+## Hecho en este turno (Agent 5 — module bodies ONLY)
 
-- `event-cmd-keywords.ts`: keywords ES+EN por módulo + labels ES Cmd-K.
-- `ShellCommandPalette`: grupo Evento primero; descriptions con título hub;
-  estados loading/error/empty + retry; evento actual pinneado en lista.
-- `use-shell-breadcrumbs`: título desde `useEventHub` (cache workspace) antes
-  que lista org.
-- `routes.ts`: crumb `overview` → «Resumen».
+- Shared: `components/event-workspace/modules/*` (skeleton, error retry, SCSS).
+- `useOrders` ahora manda `limit`/`cursor` al API; `useMobileTeam` → `/mobile/team`.
+- **sales**: FilterBar + paginación cliente; fila → `/sales/orders/:id` con volver.
+- **access**: densidad, filtros resultado/dirección, tope 50/100/200.
+- **users**: lista real `/mobile/team?eventId=` o empty/error honestos + `/staff`.
+- **settings**: anclas GENERAL / VENTAS / OPERACIÓN / PUBLICACIÓN (campos hub).
+- **public-page**: chrome tipo frame (URL bar) sin salir del shell.
+- **box-office / channels / analytics**: retry, search, tablas densas; KPIs solo API.
 
 ## A medias / siguiente
 
+- Filtrado órdenes por `eventId` en API (list select aún sin `event.id`).
 - Agent 6: 301 ES→EN en middleware; no romper `acceso.*`.
-- Filtrado órdenes por `eventId` en API; UI team evento; migración RBAC prod
-  pendiente de Adam.
+- Migración RBAC prod pendiente de Adam.
+- Alta/edición team por evento en web (hoy listado + Personal org).
 
 ## No tocar
 
