@@ -3,6 +3,14 @@
 import Link from 'next/link';
 import { memo, useMemo } from 'react';
 import { Tooltip } from '@boletera/ui';
+import { EventSwitcher } from '@/components/event-workspace/EventSwitcher';
+import {
+  EVENT_WORKSPACE_NAV,
+  activeEventSection,
+  eventWorkspaceHref,
+  filterEventNav,
+  parseEventWorkspacePath,
+} from '@/components/event-workspace/event-nav';
 import { useAdminSurface } from '@/lib/admin-surface';
 import { useVenues } from '@/lib/queries';
 import { useSession } from '@/lib/use-session';
@@ -104,9 +112,17 @@ function ShellSidebarComponent({
   onOpenShortcuts,
 }: ShellSidebarProps) {
   const brand = useSurfaceBrand();
-  const { role } = useSession();
+  const { role, can } = useSession();
   const { mode: surfaceMode } = useAdminSurface();
   const homeHref = homeHrefForMode(surfaceMode);
+  const eventWorkspace = useMemo(
+    () => parseEventWorkspacePath(pathname),
+    [pathname],
+  );
+  const eventNav = useMemo(
+    () => (eventWorkspace ? filterEventNav(EVENT_WORKSPACE_NAV, can) : []),
+    [can, eventWorkspace],
+  );
   const navGroups = useMemo(
     () => getNavGroups(surfaceMode, role),
     [surfaceMode, role],
@@ -119,10 +135,11 @@ function ShellSidebarComponent({
   }, [surfaceMode, role]);
 
   const favoriteItems = useMemo(() => {
+    if (eventWorkspace) return [];
     return prefs.favorites
       .map((href) => itemsByHref.get(href))
       .filter((item): item is NavItemDef => Boolean(item));
-  }, [itemsByHref, prefs.favorites]);
+  }, [eventWorkspace, itemsByHref, prefs.favorites]);
 
   const sidebarClass = [
     styles.sidebar,
@@ -194,122 +211,196 @@ function ShellSidebarComponent({
       </button>
 
       <nav className={styles.nav} aria-label="Módulos">
-        {favoriteItems.length > 0 ? (
+        {eventWorkspace ? (
           <div className={styles.navGroup}>
-            {!prefs.compact ? <p className={styles.navLabel}>Favoritos</p> : null}
-            {favoriteItems.map((item) => (
-              <NavLink
-                key={`fav-${item.href}`}
-                item={item}
-                pathname={pathname}
+            {!prefs.compact ? (
+              <p className={styles.navLabel}>Workspace de evento</p>
+            ) : null}
+            <div style={{ marginBottom: '0.65rem' }}>
+              <EventSwitcher
+                currentEventId={eventWorkspace.eventId}
+                sectionSegment={
+                  EVENT_WORKSPACE_NAV.find(
+                    (item) =>
+                      item.id ===
+                      activeEventSection(pathname, eventWorkspace.eventId),
+                  )?.segment ?? ''
+                }
                 compact={prefs.compact}
-                favorite
-                onToggleFavorite={prefs.toggleFavorite}
-                onNavigate={onCloseMobile}
-                linkProps={linkProps}
               />
-            ))}
-          </div>
-        ) : null}
-
-        {navGroups.map((group) => {
-          const collapsed = prefs.isGroupCollapsed(group.id);
-          return (
-            <div key={group.id} className={styles.navGroup}>
-              {!prefs.compact ? (
-                <button
-                  type="button"
-                  className={styles.navGroupToggle}
-                  aria-expanded={!collapsed}
-                  onClick={() => prefs.toggleGroup(group.id)}
-                >
-                  <span className={styles.navLabel}>{group.label}</span>
-                  <ShellIcon name={collapsed ? 'chevronRight' : 'chevronDown'} size={14} />
-                </button>
-              ) : null}
-
-              {!collapsed || prefs.compact ? (
-                <>
-                  {group.items.map((item) => (
-                    <NavLink
-                      key={item.id}
-                      item={item}
-                      pathname={pathname}
-                      compact={prefs.compact}
-                      favorite={prefs.isFavorite(item.href)}
-                      onToggleFavorite={prefs.toggleFavorite}
-                      onNavigate={onCloseMobile}
-                      linkProps={linkProps}
-                    />
-                  ))}
-
-                  {group.showVenues
-                    ? venues.map((venue) => {
-                        const base = `/venues/${venue.id}`;
-                        const active = pathname.startsWith(`${base}/`);
-                        if (prefs.compact) {
-                          return (
-                            <Tooltip key={venue.id} content={venue.name} placement="right">
-                              <Link
-                                href={`${base}/3d?studio=1`}
-                                className={active ? styles.active : styles.navItem}
-                                onClick={onCloseMobile}
-                                aria-label={`${venue.name} — Estudio 3D`}
-                                {...linkProps(`${base}/3d?studio=1`)}
-                              >
-                                <span className={styles.navIcon}>
-                                  <ShellIcon name="mapPin" size={18} />
-                                </span>
-                              </Link>
-                            </Tooltip>
-                          );
-                        }
-                        return (
-                          <div key={venue.id} className={styles.navSubRow}>
-                            <Link
-                              href={`${base}/3d?studio=1`}
-                              className={active ? styles.navSubActive : styles.navSubItem}
-                              onClick={onCloseMobile}
-                              title={`Estudio 3D — ${venue.name}`}
-                              {...linkProps(`${base}/3d?studio=1`)}
-                            >
-                              {venue.name}
-                            </Link>
-                            <Link
-                              href={`${base}/3d?studio=1`}
-                              className={
-                                pathname.startsWith(`${base}/3d`)
-                                  ? styles.navSubTagActive
-                                  : styles.navSubTag
-                              }
-                              onClick={onCloseMobile}
-                              title={`Estudio 3D — ${venue.name}`}
-                              {...linkProps(`${base}/3d?studio=1`)}
-                            >
-                              3D
-                            </Link>
-                            <Link
-                              href={`${base}/map`}
-                              className={
-                                pathname === `${base}/map`
-                                  ? styles.navSubTagActive
-                                  : styles.navSubTag
-                              }
-                              onClick={onCloseMobile}
-                              title={`Vista planta — ${venue.name}`}
-                              {...linkProps(`${base}/map`)}
-                            >
-                              Planta
-                            </Link>
-                          </div>
-                        );
-                      })
-                    : null}
-                </>
-              ) : null}
             </div>
-          );
-        })}
+            <Link
+              href="/events"
+              className={styles.navItem}
+              onClick={onCloseMobile}
+              {...linkProps('/events')}
+            >
+              <span className={styles.navIcon}>
+                <ShellIcon name="chevronRight" size={18} />
+              </span>
+              {!prefs.compact ? (
+                <span className={styles.navText}>← Volver a plataforma</span>
+              ) : null}
+            </Link>
+            {eventNav.map((item) => {
+              const href = eventWorkspaceHref(eventWorkspace.eventId, item.segment);
+              const active =
+                activeEventSection(pathname, eventWorkspace.eventId) === item.id;
+              const link = (
+                <Link
+                  href={href}
+                  className={active ? styles.active : styles.navItem}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={onCloseMobile}
+                  title={prefs.compact ? item.label : item.blurb}
+                  {...linkProps(href)}
+                >
+                  <span className={styles.navIcon}>
+                    <ShellIcon name={item.icon} size={18} />
+                  </span>
+                  {!prefs.compact ? (
+                    <span className={styles.navText}>{item.label}</span>
+                  ) : null}
+                </Link>
+              );
+              return prefs.compact ? (
+                <Tooltip key={item.id} content={item.label} placement="right">
+                  {link}
+                </Tooltip>
+              ) : (
+                <div key={item.id}>{link}</div>
+              );
+            })}
+          </div>
+        ) : (
+          <>
+            {favoriteItems.length > 0 ? (
+              <div className={styles.navGroup}>
+                {!prefs.compact ? <p className={styles.navLabel}>Favoritos</p> : null}
+                {favoriteItems.map((item) => (
+                  <NavLink
+                    key={`fav-${item.href}`}
+                    item={item}
+                    pathname={pathname}
+                    compact={prefs.compact}
+                    favorite
+                    onToggleFavorite={prefs.toggleFavorite}
+                    onNavigate={onCloseMobile}
+                    linkProps={linkProps}
+                  />
+                ))}
+              </div>
+            ) : null}
+
+            {navGroups.map((group) => {
+              const collapsed = prefs.isGroupCollapsed(group.id);
+              return (
+                <div key={group.id} className={styles.navGroup}>
+                  {!prefs.compact ? (
+                    <button
+                      type="button"
+                      className={styles.navGroupToggle}
+                      aria-expanded={!collapsed}
+                      onClick={() => prefs.toggleGroup(group.id)}
+                    >
+                      <span className={styles.navLabel}>{group.label}</span>
+                      <ShellIcon
+                        name={collapsed ? 'chevronRight' : 'chevronDown'}
+                        size={14}
+                      />
+                    </button>
+                  ) : null}
+
+                  {!collapsed || prefs.compact ? (
+                    <>
+                      {group.items.map((item) => (
+                        <NavLink
+                          key={item.id}
+                          item={item}
+                          pathname={pathname}
+                          compact={prefs.compact}
+                          favorite={prefs.isFavorite(item.href)}
+                          onToggleFavorite={prefs.toggleFavorite}
+                          onNavigate={onCloseMobile}
+                          linkProps={linkProps}
+                        />
+                      ))}
+
+                      {group.showVenues
+                        ? venues.map((venue) => {
+                            const base = `/venues/${venue.id}`;
+                            const active = pathname.startsWith(`${base}/`);
+                            if (prefs.compact) {
+                              return (
+                                <Tooltip
+                                  key={venue.id}
+                                  content={venue.name}
+                                  placement="right"
+                                >
+                                  <Link
+                                    href={`${base}/3d?studio=1`}
+                                    className={active ? styles.active : styles.navItem}
+                                    onClick={onCloseMobile}
+                                    aria-label={`${venue.name} — Estudio 3D`}
+                                    {...linkProps(`${base}/3d?studio=1`)}
+                                  >
+                                    <span className={styles.navIcon}>
+                                      <ShellIcon name="mapPin" size={18} />
+                                    </span>
+                                  </Link>
+                                </Tooltip>
+                              );
+                            }
+                            return (
+                              <div key={venue.id} className={styles.navSubRow}>
+                                <Link
+                                  href={`${base}/3d?studio=1`}
+                                  className={
+                                    active ? styles.navSubActive : styles.navSubItem
+                                  }
+                                  onClick={onCloseMobile}
+                                  title={`Estudio 3D — ${venue.name}`}
+                                  {...linkProps(`${base}/3d?studio=1`)}
+                                >
+                                  {venue.name}
+                                </Link>
+                                <Link
+                                  href={`${base}/3d?studio=1`}
+                                  className={
+                                    pathname.startsWith(`${base}/3d`)
+                                      ? styles.navSubTagActive
+                                      : styles.navSubTag
+                                  }
+                                  onClick={onCloseMobile}
+                                  title={`Estudio 3D — ${venue.name}`}
+                                  {...linkProps(`${base}/3d?studio=1`)}
+                                >
+                                  3D
+                                </Link>
+                                <Link
+                                  href={`${base}/map`}
+                                  className={
+                                    pathname === `${base}/map`
+                                      ? styles.navSubTagActive
+                                      : styles.navSubTag
+                                  }
+                                  onClick={onCloseMobile}
+                                  title={`Vista planta — ${venue.name}`}
+                                  {...linkProps(`${base}/map`)}
+                                >
+                                  Planta
+                                </Link>
+                              </div>
+                            );
+                          })
+                        : null}
+                    </>
+                  ) : null}
+                </div>
+              );
+            })}
+          </>
+        )}
       </nav>
 
       <div className={styles.sidebarFooter}>

@@ -2,7 +2,7 @@
 
 import { memo, useMemo } from 'react';
 import { Tooltip } from '@boletera/ui';
-import { useVenues } from '@/lib/queries';
+import { useEvents, useVenues } from '@/lib/queries';
 import { ShellIcon } from './icons';
 import { buildBreadcrumbs } from './routes';
 import { ShellBreadcrumbs } from './ShellBreadcrumbs';
@@ -30,15 +30,21 @@ function ShellTopbarComponent({
   linkProps,
 }: ShellTopbarProps) {
   const { data: venues = [] } = useVenues();
+  const { data: events = [] } = useEvents();
   const venueNames = useMemo(() => {
     const map = new Map<string, string>();
     for (const venue of venues) map.set(venue.id, venue.name);
     return map;
   }, [venues]);
+  const eventNames = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const event of events) map.set(event.id, event.title);
+    return map;
+  }, [events]);
 
   const crumbs = useMemo(
-    () => buildBreadcrumbs(pathname, venueNames),
-    [pathname, venueNames],
+    () => buildBreadcrumbs(pathname, venueNames, eventNames),
+    [pathname, venueNames, eventNames],
   );
 
   return (

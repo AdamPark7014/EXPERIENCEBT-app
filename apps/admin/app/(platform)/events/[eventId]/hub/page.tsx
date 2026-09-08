@@ -34,19 +34,19 @@ import {
   useUpdateOffer,
 } from '@/lib/queries';
 import { useSession } from '@/lib/use-session';
-import { AccessPanel } from './AccessPanel';
-import { ActivityPanel } from './ActivityPanel';
-import { ChannelsPanel, type ChannelPct } from './ChannelsPanel';
-import { InventoryPanel } from './InventoryPanel';
-import { MarketingPanel } from './MarketingPanel';
-import { OverviewPanel } from './OverviewPanel';
-import { PricingPanel } from './PricingPanel';
-import { ScheduleTab } from './ScheduleTab';
-import { formatDateTime, formatPercentPoints, riskLabel, riskTone, statusTone } from './format';
-import { buildHubMetricsRange } from './range';
-import { HUB_TAB_LABELS, type HubTab } from './tabs';
-import { useHubTab } from './use-hub-tab';
-import styles from './event-hub.module.scss';
+import { AccessPanel } from '../AccessPanel';
+import { ActivityPanel } from '../ActivityPanel';
+import { ChannelsPanel, type ChannelPct } from '../ChannelsPanel';
+import { InventoryPanel } from '../InventoryPanel';
+import { MarketingPanel } from '../MarketingPanel';
+import { OverviewPanel } from '../OverviewPanel';
+import { PricingPanel } from '../PricingPanel';
+import { ScheduleTab } from '../ScheduleTab';
+import { formatDateTime, formatPercentPoints, riskLabel, riskTone, statusTone } from '../format';
+import { buildHubMetricsRange } from '../range';
+import { HUB_TAB_LABELS, type HubTab } from '../tabs';
+import { useHubTab } from '../use-hub-tab';
+import styles from '../event-hub.module.scss';
 
 function parseChannelAllocation(metadata: Record<string, unknown>): ChannelPct {
   const raw = metadata.channels ?? metadata.channelAllocation;
@@ -76,8 +76,8 @@ function errorMessage(error: unknown): string | null {
 }
 
 export default function EventHubPage() {
-  const { id } = useParams<{ id: string }>();
-  const eventId = String(id ?? '');
+  const { eventId: eventIdParam } = useParams<{ eventId: string }>();
+  const eventId = String(eventIdParam ?? '');
   const [tab, setTab] = useHubTab();
   const toast = useToast();
   const session = useSession();

@@ -101,7 +101,7 @@ export default function NuevoEventoPage() {
         publish,
       });
       toast.success(publish ? 'Evento creado y publicado' : 'Borrador de evento creado');
-      router.push(`/events/${created.event.id}?tab=schedule`);
+      router.push(`/events/${created.event.id}/hub?tab=schedule`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo crear el evento');
       setSaving(false);

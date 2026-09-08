@@ -57,6 +57,14 @@ const SEGMENT_LABELS: Record<string, string> = {
   venues: 'Venues',
   '3d': 'Estudio 3D',
   map: 'Vista planta',
+  ventas: 'Ventas',
+  taquillas: 'Taquillas',
+  accesos: 'Accesos',
+  usuarios: 'Usuarios',
+  'pagina-publica': 'Página pública',
+  configuracion: 'Configuración',
+  hub: 'Centro de mando',
+  overview: 'Overview',
 };
 
 const PARENT_DETAIL_LABEL: Record<string, string> = {
@@ -80,21 +88,24 @@ function isTechnicalId(segment: string): boolean {
 }
 
 export type VenueNameLookup = ReadonlyMap<string, string>;
+export type EventNameLookup = ReadonlyMap<string, string>;
 
 /**
  * Builds readable breadcrumbs from the current pathname.
- * Skips raw identifiers; resolves venue names when available.
+ * Skips raw identifiers; resolves venue/event names when available.
+ * Event workspace: Experience / Eventos / {title} / …
  */
 export function buildBreadcrumbs(
   pathname: string,
   venueNames?: VenueNameLookup,
+  eventNames?: EventNameLookup,
 ): BreadcrumbCrumb[] {
   const segments = pathname.split('/').filter(Boolean);
   if (segments.length === 0) {
     return [{ label: 'Inicio', href: '/dashboard' }];
   }
 
-  const crumbs: BreadcrumbCrumb[] = [{ label: 'Admin', href: '/dashboard' }];
+  const crumbs: BreadcrumbCrumb[] = [{ label: 'Experience', href: '/dashboard' }];
   let acc = '';
 
   for (let i = 0; i < segments.length; i += 1) {
@@ -107,6 +118,8 @@ export function buildBreadcrumbs(
       let label = 'Detalle';
       if (parent === 'venues' && venueNames?.has(segment)) {
         label = venueNames.get(segment)!;
+      } else if (parent === 'events' && eventNames?.has(segment)) {
+        label = eventNames.get(segment)!;
       } else if (parent && PARENT_DETAIL_LABEL[parent]) {
         label = PARENT_DETAIL_LABEL[parent]!;
       }

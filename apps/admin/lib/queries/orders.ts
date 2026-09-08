@@ -16,7 +16,7 @@ export type OrderRow = {
   emailDeliveryBlocked?: boolean;
   emailDeliveryBlockedAt?: string | null;
   createdAt: string;
-  event: { title: string };
+  event: { title: string; slug?: string; id?: string };
   payment: { gateway: string; status: string } | null;
 };
 
