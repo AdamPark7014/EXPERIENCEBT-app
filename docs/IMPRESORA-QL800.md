@@ -1,81 +1,106 @@
-# Impresora QL-800 (etiquetas) — laptop local
+# Impresora Brother QL-800 — cualquier laptop
 
-## Hallazgo importante
+El camino correcto es **browser → agente local en la misma PC → spooler Windows → USB**.
+Hetzner no imprime etiquetas: la QL-800 es USB en la laptop del operador.
 
-En la laptop de Adam Windows reporta **`Brother QL-800`** (driver Brother QL-800, puerto USB002). No aparece ninguna Epson LabelWorks QL. Brother fabrica la serie QL-800; Epson LabelWorks es otra familia. Experience usa el nombre del spooler Windows (`PRINTER_NAME`), configurable por entorno.
+## Requisitos por laptop
 
-## Qué ya existía en el repo
+1. Driver Brother QL-800 instalado (aparece en Impresoras de Windows).
+2. QL-800 conectada por USB y encendida (cola no Offline).
+3. Node.js 20+ en PATH.
+4. Repo clonado (o al menos la carpeta `tools/print-bridge`).
+
+## Arranque en un clic (recomendado)
+
+```text
+tools\print-bridge\start.cmd
+```
+
+Eso: comprueba Node, crea `.env` desde `.env.example` si falta, arranca el agente en
+`http://127.0.0.1:9631` y abre `/health` en el navegador.
+
+Alternativas:
+
+```powershell
+pnpm print-bridge
+# o
+cd tools\print-bridge
+pwsh -File .\start.ps1 -OpenBrowser
+```
+
+## Flujo en Taquilla / Admin
+
+1. Arrancar el agente en **esa** laptop (`start.cmd`).
+2. Abrir **Taquilla → Ajustes** o **Admin → Control de accesos → Dispositivos**.
+3. URL del agente: `http://127.0.0.1:9631` (por defecto; se guarda en localStorage).
+4. **Probar agente** → carga el dropdown de impresoras Windows.
+5. Elegir la QL-800 (o dejar auto-detect) → **Imprimir prueba**.
+
+## Auto-detect de impresora
+
+Orden al resolver el nombre del spooler:
+
+1. Nombre elegido en la UI (`printerName` en el POST / override en `?printer=`), si está instalado.
+2. `PRINTER_NAME` en `tools/print-bridge/.env`, si no vacío **y** aparece en `Get-Printer`.
+3. Primera impresora que coincida con `/Brother\s*QL-?800/i`.
+4. Si no, primera que coincida con `/QL-?800/i`.
+
+Si `PRINTER_NAME` apunta a un nombre que no existe en esa PC, se ignora y se usa auto-detect.
+No hace falta hardcodear hostname ni un solo nombre de PC.
+
+## API del agente
+
+| Método | Ruta | Uso |
+|--------|------|-----|
+| `GET` | `/health` | Estado + impresora resuelta + listas |
+| `GET` | `/printers` | Todas las impresoras Windows + `selected` |
+| `POST` | `/test` | Etiqueta de prueba (JSON opcional `printerName`) |
+| `POST` | `/print-label` | Etiqueta GDI |
+| `POST` | `/print` | ESC/POS crudo solo si `PRINTER_HOST` (Epson red) |
+
+Smoke:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:9631/health
+Invoke-RestMethod http://127.0.0.1:9631/printers
+Invoke-RestMethod -Method POST http://127.0.0.1:9631/test -ContentType 'application/json' -Body '{}'
+```
+
+## Variables de entorno (`.env` local)
+
+| Variable | Default | Notas |
+|----------|---------|--------|
+| `PORT` / `BIND` | `9631` / `127.0.0.1` | Solo localhost |
+| `PRINTER_NAME` | vacío | Opcional; vacío = auto-detect |
+| `LABEL_*` | 62×29 mm | Ajusta al rollo DK real |
+| `PRINT_BRIDGE_TOKEN` | vacío | Opcional; si se define, exige `Authorization` (útil si más adelante usas LAN) |
+| `PRINTER_HOST` | vacío | Solo térmica Epson :9100 |
+
+## Arquitectura
+
+```
+Admin / Taquilla (browser en la laptop)
+        │  GET/POST http://127.0.0.1:9631
+        ▼
+tools/print-bridge (BIND=127.0.0.1)
+        │  auto-detect / UI printerName
+        ▼
+Spooler Windows → Brother QL-800 → USB
+```
+
+## Qué ya existe en el repo
 
 | Pieza | Rol |
 |--------|-----|
-| `apps/taquilla/lib/thermal.ts` | ESC/POS: Web Serial → puente localhost → popup |
-| `apps/taquilla/lib/ticket-print.ts` | Boleto térmico 80 mm Epson |
-| `apps/taquilla/lib/ticket-face-print.ts` | Face 5×8 in vía `window.print` (Chrome) |
-| `apps/registro-web` gafetes | PDF + diálogo de impresión del sistema |
-| `tools/print-bridge` | **Nuevo** — agente local (antes solo referenciado en comentarios) |
-
-No hay `DeviceManager` de impresión ni endpoint Nest de impresión en Hetzner (correcto: la impresora USB vive en la laptop).
-
-## Arquitectura (sin romper prod)
-
-```
-Admin / Taquilla (browser)
-        │  POST http://127.0.0.1:9631/test
-        ▼
-tools/print-bridge (solo BIND=127.0.0.1)
-        │  GDI Windows / PrintDocument
-        ▼
-Spooler: PRINTER_NAME=Brother QL-800  →  USB
-```
-
-Variables locales (nunca hardcodear la laptop en el API de Hetzner):
-
-| Variable | Dónde | Ejemplo |
-|----------|--------|---------|
-| `PRINTER_NAME` | `tools/print-bridge/.env` | `Brother QL-800` |
-| `LABEL_WIDTH_MM` / `LABEL_HEIGHT_MM` | idem | `62` / `29` |
-| `LABEL_MEDIA_NAME` | idem | `62mm x 29mm` |
-| `PRINT_AGENT_URL` / `NEXT_PUBLIC_PRINT_AGENT_URL` | opcional en UI | `http://127.0.0.1:9631` |
-| `PRINTER_HOST` | opcional | IP Epson térmica Ethernet :9100 |
-
-## Pasos para imprimir una etiqueta de prueba hoy
-
-1. Confirmar impresora en Windows:
-   ```powershell
-   Get-Printer | Where-Object Name -match 'QL|Brother|Epson|Label'
-   ```
-   Debe listar `Brother QL-800` (o el nombre que copies a `.env`).
-
-2. Cargar el tamaño de cinta correcto en el driver Brother (recomendado de prueba: **62mm x 29mm**). Si usas otro DK, edita `LABEL_*` en `.env`.
-
-3. Arrancar el agente (terminal en el repo):
-   ```powershell
-   cd tools\print-bridge
-   copy .env.example .env   # solo la primera vez; ajusta PRINTER_NAME
-   node server.mjs
-   ```
-   Debe decir: `[print-bridge] http://127.0.0.1:9631`.
-
-4. Smoke sin UI:
-   ```powershell
-   Invoke-RestMethod http://127.0.0.1:9631/health
-   Invoke-RestMethod -Method POST http://127.0.0.1:9631/test -ContentType 'application/json' -Body '{}'
-   ```
-
-5. Desde Experience:
-   - **Taquilla** → Ajustes → sección «Etiqueta QL» → **Imprimir prueba**
-   - **Admin** → Control de accesos → Dispositivos → **Imprimir prueba**
-
-URL del agente por defecto: `http://127.0.0.1:9631` (localStorage / `NEXT_PUBLIC_PRINT_AGENT_URL`).
+| `tools/print-bridge` | Agente local + `start.cmd` / `start.ps1` |
+| `apps/taquilla/lib/thermal.ts` | Cliente puente + dropdown |
+| `apps/admin/lib/print-agent.ts` | Cliente admin |
+| `apps/taquilla` Ajustes · `apps/admin` Dispositivos | UI «Imprimir prueba» |
+| Térmica Epson 80 mm | Camino aparte (ESC/POS / Web Serial / face 5×8) |
 
 ## Bloqueadores típicos
 
-- Impresora apagada / cable USB desconectado / Offline en cola de Windows.
-- `PRINTER_NAME` distinto al de `Get-Printer` (espacios, idioma).
-- Tamaño de etiqueta en `.env` distinto al rollo físico → corte raro o vacío.
-- Agente no corriendo → UI: «Puente inaccesible».
-- Confundir con térmica Epson 80 mm: ESC/POS (`/print`) no alimenta el QL; usar `/test` o `/print-label`.
-
-## Relación con térmica Epson 80 mm
-
-Sigue el flujo de taquilla (serial / `PRINTER_HOST` :9100 / face 5×8). El QL-800 es camino aparte de etiquetas GDI.
+- Driver no instalado / USB desconectado / Offline en Windows.
+- Agente no corriendo → «Puente inaccesible» → `start.cmd`.
+- Rollo DK distinto a `LABEL_*` → corte raro.
+- Confundir QL con térmica 80 mm: usar `/test`, no `/print` ESC/POS.

@@ -13,9 +13,12 @@ import {
 } from '@boletera/ui';
 import { useAccessDevices } from '@/lib/queries';
 import {
+  getPrintAgentPrinter,
   getPrintAgentUrl,
+  listPrintAgentPrinters,
   printTestLabel,
   probePrintAgent,
+  setPrintAgentPrinter,
   setPrintAgentUrl,
 } from '@/lib/print-agent';
 import { RequireAccessOps } from '@/components/shell/RequireAccessOps';
@@ -35,32 +38,60 @@ export default function AccessDevicesPage() {
   const devices = useAccessDevices();
   const rows = devices.data?.devices ?? [];
   const [agentUrl, setAgentUrl] = useState(() => getPrintAgentUrl());
+  const [printerName, setPrinterName] = useState(() => getPrintAgentPrinter());
+  const [printerOptions, setPrinterOptions] = useState<string[]>([]);
   const [agentMsg, setAgentMsg] = useState<string | null>(null);
   const [agentBusy, setAgentBusy] = useState(false);
+
+  async function refreshPrinters(base: string) {
+    const list = await listPrintAgentPrinters(base);
+    if (!list.ok) {
+      setPrinterOptions([]);
+      return list;
+    }
+    const options = list.printers.length ? list.printers : list.preferred;
+    setPrinterOptions(options);
+    const stored = getPrintAgentPrinter();
+    const next =
+      (stored && options.includes(stored) ? stored : null) ||
+      list.selected ||
+      options.find((n) => /Brother\s*QL-?800/i.test(n)) ||
+      options.find((n) => /QL-?800/i.test(n)) ||
+      '';
+    if (next) {
+      setPrinterName(next);
+      setPrintAgentPrinter(next);
+    }
+    return list;
+  }
 
   async function onProbeAgent() {
     setAgentBusy(true);
     setPrintAgentUrl(agentUrl);
+    setPrintAgentPrinter(printerName);
+    await refreshPrinters(agentUrl);
     const res = await probePrintAgent(agentUrl);
     setAgentBusy(false);
     if (res.ok && res.reachable) {
+      const src = res.printerSource ? ` (${res.printerSource})` : '';
       setAgentMsg(
-        `Agente OK${res.printerName ? ` · ${res.printerName}` : ''}${
+        `Agente OK${res.printerName ? ` · ${res.printerName}${src}` : ''}${
           res.label?.widthMm ? ` · ${res.label.widthMm}×${res.label.heightMm} mm` : ''
         }`,
       );
       return;
     }
     if (res.ok) {
-      setAgentMsg('Agente responde, pero no ve la impresora (PRINTER_NAME / USB).');
+      setAgentMsg('Agente responde, pero no ve la impresora (USB QL-800 / driver Brother).');
       return;
     }
-    setAgentMsg(`Sin agente: ${res.error ?? 'arranca tools/print-bridge en esta PC'}`);
+    setAgentMsg(`Sin agente: ${res.error ?? 'corre tools/print-bridge/start.cmd en esta PC'}`);
   }
 
   async function onTestLabel() {
     setAgentBusy(true);
     setPrintAgentUrl(agentUrl);
+    setPrintAgentPrinter(printerName);
     const res = await printTestLabel(agentUrl);
     setAgentBusy(false);
     setAgentMsg(
@@ -87,14 +118,17 @@ export default function AccessDevicesPage() {
         <Card padding="md">
           <CardHeader
             title="Impresora de etiquetas (local)"
-            description="Agente en esta laptop (localhost). No afecta Hetzner ni otros tenants. Ver docs/IMPRESORA-QL800.md."
+            description="Agente en esta laptop (localhost). Portable: driver Brother + USB + start.cmd. Ver docs/IMPRESORA-QL800.md."
             actions={
               <Badge tone="neutral" variant="soft" size="sm">
                 PRINT_AGENT_URL
               </Badge>
             }
           />
-          <div className={styles.deviceMeta} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+          <div
+            className={styles.deviceMeta}
+            style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}
+          >
             <label className={styles.note} htmlFor="print-agent-url">
               URL del agente
             </label>
@@ -111,6 +145,32 @@ export default function AccessDevicesPage() {
                 fontSize: '0.875rem',
               }}
             />
+            <label className={styles.note} htmlFor="print-agent-printer">
+              Impresora Windows
+            </label>
+            <select
+              id="print-agent-printer"
+              value={printerName}
+              onChange={(e) => {
+                setPrinterName(e.target.value);
+                setPrintAgentPrinter(e.target.value);
+              }}
+              style={{
+                padding: '0.55rem 0.75rem',
+                borderRadius: 8,
+                border: '1px solid var(--border, #ccc)',
+                fontSize: '0.875rem',
+              }}
+            >
+              <option value="">
+                {printerOptions.length ? 'Auto-detectar QL-800' : 'Probar agente para listar…'}
+              </option>
+              {printerOptions.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               <Button type="button" size="sm" disabled={agentBusy} onClick={() => void onProbeAgent()}>
                 Probar agente

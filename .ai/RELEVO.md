@@ -3,16 +3,16 @@
 - **Último turno:** cursor
 - **Fecha:** 2026-09-08
 - **Rama:** main
-- **HEAD:** (ver commit de cierre) — feat(print): agente local QL-800 + Imprimir prueba
+- **HEAD:** (ver commit de cierre) — feat(print): portable QL-800 bridge auto-detect + start script
 
 ## 3 líneas
-Agente local `tools/print-bridge` (127.0.0.1:9631) imprime etiquetas vía spooler
-Windows `Brother QL-800`. Botón «Imprimir prueba» en taquilla Ajustes y admin
-Dispositivos. Docs: `docs/IMPRESORA-QL800.md`. No toca Hetzner.
+Puente QL-800 portable: auto-detect Brother/QL-800, `GET /printers`, dropdown en
+taquilla/admin (localStorage), `start.cmd`/`start.ps1` + `pnpm print-bridge`.
+Docs multi-laptop; sin hostname fijo ni Hetzner→USB.
 
 ## Qué dejó el turno anterior y sigue en pie
 
-- HEAD previo: `c9f9e2b` — deepen event workspace modules (Agent 5).
+- HEAD previo: `31c1afd` — agente local QL-800 + Imprimir prueba.
 - Shell GLOBAL↔EVENT, landings, workspace EN, density tokens.
 - JwtStrategy event-scoped permissions; login/`/me` org-level.
 - Migración prod RBAC **no aplicada**.
@@ -20,12 +20,11 @@ Dispositivos. Docs: `docs/IMPRESORA-QL800.md`. No toca Hetzner.
 
 ## Hecho en este turno
 
-- Disco: Windows tiene **Brother QL-800** (USB002), no Epson LabelWorks.
-- Stack previo: taquilla ESC/POS + Web Serial + puente referenciado pero **sin** `tools/print-bridge`; face 5×8 Chrome; gafetes PDF.
-- Nuevo: `tools/print-bridge` (server.mjs + print-label.ps1 + .env.example).
-- `thermal.ts`: `printTestLabelViaBridge` + health enriquecido.
-- UI: taquilla `/ajustes` «Imprimir prueba»; admin `/access/devices`.
-- Smoke local: `POST /test` → paper `62mm x 29mm` OK.
+- `tools/print-bridge/server.mjs`: resolve override → env listado → `/Brother\s*QL-?800/i` → `QL-800`; `GET /printers`; `PRINT_BRIDGE_TOKEN` opcional.
+- `start.ps1` + `start.cmd`; `.env.example` con `PRINTER_NAME` vacío; root `pnpm print-bridge`.
+- UI: dropdown impresoras (taquilla Ajustes + admin Dispositivos); URL default `127.0.0.1:9631`.
+- `docs/IMPRESORA-QL800.md` reescrito para cualquier laptop.
+- Smoke: `GET /health` + `/printers` en :9632 → `Brother QL-800` fuente `auto`.
 
 ## A medias / siguiente
 
@@ -33,7 +32,7 @@ Dispositivos. Docs: `docs/IMPRESORA-QL800.md`. No toca Hetzner.
 - Agent 6: 301 ES→EN en middleware; no romper `acceso.*`.
 - Migración RBAC prod pendiente de Adam.
 - Alta/edición team por evento en web.
-- QL: ajustar `LABEL_*` al rollo DK real si 62×29 no es el cargado; QR en etiqueta aún no.
+- QL: QR en etiqueta aún no; ajustar `LABEL_*` al DK real si hace falta.
 
 ## No tocar
 
