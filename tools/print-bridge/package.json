@@ -1,14 +1,17 @@
 {
   "name": "@experiencebt/print-bridge",
   "private": true,
-  "version": "0.1.0",
-  "description": "Agente local de impresión (Windows QL / ESC/POS Ethernet). Solo localhost.",
+  "version": "0.3.0",
+  "description": "Agente local de impresión Brother QL-800. Principal: agent.ps1 (PowerShell 5.1, sin Node). Alternativa: server.mjs (Node). Solo localhost.",
   "type": "module",
   "scripts": {
-    "start": "node server.mjs",
-    "dev": "node --watch server.mjs",
-    "start:win": "pwsh -NoProfile -ExecutionPolicy Bypass -File ./start.ps1",
-    "pack": "pwsh -NoProfile -ExecutionPolicy Bypass -File ./pack.ps1"
+    "start": "powershell -NoProfile -ExecutionPolicy Bypass -File ./agent.ps1",
+    "start:node": "node server.mjs",
+    "dev:node": "node --watch server.mjs",
+    "start:win": "powershell -NoProfile -ExecutionPolicy Bypass -File ./agent.ps1 -OpenBrowser",
+    "install:win": "powershell -NoProfile -ExecutionPolicy Bypass -File ./install.ps1",
+    "uninstall:win": "powershell -NoProfile -ExecutionPolicy Bypass -File ./uninstall.ps1",
+    "pack": "powershell -NoProfile -ExecutionPolicy Bypass -File ./pack.ps1"
   },
   "engines": {
     "node": ">=20"

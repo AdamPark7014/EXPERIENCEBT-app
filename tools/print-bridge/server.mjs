@@ -78,6 +78,7 @@ const LABEL_MEDIA_NAME = (process.env.LABEL_MEDIA_NAME || '62mm Cinta continua')
 const PRINT_BRIDGE_TOKEN = (process.env.PRINT_BRIDGE_TOKEN || '').trim();
 
 const JOB_NAME = 'ExperienceBT-QL-62x100';
+const BRIDGE_VERSION = '0.2.0';
 
 const ALLOWED_ORIGIN_RE =
   /^(https:\/\/(panel|demo)\.experiencebt\.com\.mx|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/i;
@@ -92,8 +93,33 @@ function corsHeaders(req) {
     'Access-Control-Allow-Origin': allow,
     'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
     'Access-Control-Allow-Headers': 'content-type, authorization',
+    // Chrome Private/Local Network Access: página https pública → 127.0.0.1
+    'Access-Control-Allow-Private-Network': 'true',
+    'Access-Control-Max-Age': '600',
     Vary: 'Origin',
   };
+}
+
+const COLOR_MODES = new Set(['auto', 'mono', 'redblack']);
+
+function normalizeColorMode(value) {
+  const v = String(value || 'auto').trim().toLowerCase();
+  if (v === 'color' || v === 'red' || v === 'rojo' || v === 'negro/rojo' || v === 'black/red') return 'redblack';
+  if (v === 'monochrome' || v === 'monocromo' || v === 'bw') return 'mono';
+  return COLOR_MODES.has(v) ? v : 'auto';
+}
+
+/** Modo de color que funcionó por última vez (lo escribe print-label.ps1). */
+function readBridgeState() {
+  try {
+    const base = process.env.LOCALAPPDATA || join(process.env.USERPROFILE || tmpdir(), 'AppData', 'Local');
+    const file = join(base, 'ExperienceBT', 'print-bridge', 'state.json');
+    if (!existsSync(file)) return { printers: {} };
+    const parsed = JSON.parse(readFileSync(file, 'utf8'));
+    return parsed && typeof parsed === 'object' && parsed.printers ? parsed : { printers: {} };
+  } catch {
+    return { printers: {} };
+  }
 }
 
 /** Preferencia: Brother QL-800 exacto → cualquier QL-800 → null. */
@@ -214,6 +240,7 @@ function printLabelWindows({
   mediaName,
   pngBase64,
   jobName,
+  colorMode,
 }) {
   return new Promise((resolve, reject) => {
     if (process.platform !== 'win32') {
@@ -270,6 +297,7 @@ function printLabelWindows({
     if (pngPath) {
       args.push('-PngPath', pngPath);
     }
+    args.push('-ColorMode', normalizeColorMode(colorMode));
     args.push('-RequireMediaMatch');
 
     const cleanup = () => {
@@ -314,7 +342,7 @@ function printLabelWindows({
       if (code === 0) {
         const paper = parsed?.paper || null;
         console.log(
-          `[print-bridge] OK job=${resolvedJob} paper=${paper || '(unknown)'} how=${parsed?.matchHow || '?'}`,
+          `[print-bridge] OK job=${resolvedJob} paper=${paper || '(unknown)'} how=${parsed?.matchHow || '?'} color=${parsed?.colorMode || '?'} watched=${parsed?.watched || '?'}`,
         );
         resolve({
           ok: true,
@@ -326,6 +354,13 @@ function printLabelWindows({
           paperHeightHi: parsed?.paperHeightHi ?? null,
           matchHow: parsed?.matchHow || null,
           mode: parsed?.mode || (pngPath ? 'png' : 'text'),
+          colorMode: parsed?.colorMode || null,
+          colorModeSource: parsed?.colorModeSource || null,
+          watched: parsed?.watched || null,
+          jobStatus: parsed?.jobStatus || null,
+          jobId: parsed?.jobId ?? null,
+          attempts: Array.isArray(parsed?.attempts) ? parsed.attempts : [],
+          windowsSynced: Boolean(parsed?.windowsSynced),
           stdout: out,
         });
         return;
@@ -428,6 +463,9 @@ const server = createServer(async (req, res) => {
           printerListed: status.namedOk,
           authRequired: Boolean(PRINT_BRIDGE_TOKEN),
           jobName: JOB_NAME,
+          colorMode: readBridgeState().printers?.[status.resolved.name || '']?.colorMode || null,
+          agent: 'node',
+          version: BRIDGE_VERSION,
           label: {
             widthMm: LABEL_WIDTH_MM,
             heightMm: LABEL_HEIGHT_MM,
@@ -526,6 +564,7 @@ const server = createServer(async (req, res) => {
         mediaName: payload.mediaName || LABEL_MEDIA_NAME,
         pngBase64: pngBase64 || undefined,
         jobName: JOB_NAME,
+        colorMode: payload.colorMode,
       });
       json(
         res,

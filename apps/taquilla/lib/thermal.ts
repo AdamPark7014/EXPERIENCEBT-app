@@ -289,6 +289,36 @@ const BRIDGE_PRINTER_KEY = 'boletera_print_bridge_printer';
 const DEFAULT_BRIDGE_URL = 'http://127.0.0.1:9631';
 
 /**
+ * Chrome 152+: una página https que llama a http://127.0.0.1 debe declarar el
+ * espacio de direcciones destino o el navegador puede bloquear el fetch.
+ * `targetAddressSpace` aún no es estándar; se tipa aparte.
+ */
+type LoopbackRequestInit = RequestInit & { targetAddressSpace?: 'loopback' };
+
+function loopbackInit(init: RequestInit = {}): RequestInit {
+  const withSpace: LoopbackRequestInit = { ...init, targetAddressSpace: 'loopback' };
+  return withSpace;
+}
+
+/** Modo de rollo que terminó funcionando en la Brother QL (mono o negro/rojo DK-2251). */
+export type BridgeColorMode = 'mono' | 'redblack';
+
+export type BridgeAttempt = {
+  mode?: BridgeColorMode;
+  source?: string;
+  result?: string;
+  status?: string;
+  jobId?: number | string | null;
+};
+
+/** `PrintResult` más lo que responde el agente QL (auto-rollo). */
+export type BridgePrintResult = PrintResult & {
+  colorMode?: BridgeColorMode;
+  watched?: 'printed' | 'timeout';
+  attempts?: BridgeAttempt[];
+};
+
+/**
  * URL del puente de impresión local (tools/print-bridge).
  * Por defecto http://127.0.0.1:9631 (agente en esta laptop).
  */
@@ -332,13 +362,16 @@ export async function printViaBridgeDetailed(bytes: Uint8Array): Promise<PrintRe
     return { ok: false, code: 'PORT_MISSING', error: 'Puente de impresión no configurado' };
   }
   try {
-    const res = await fetch(`${base}/print`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/octet-stream' },
-      // .slice() garantiza un ArrayBuffer exacto y propio (TS: BodyInit).
-      body: bytes.slice().buffer as ArrayBuffer,
-      signal: AbortSignal.timeout(12_000),
-    });
+    const res = await fetch(
+      `${base}/print`,
+      loopbackInit({
+        method: 'POST',
+        headers: { 'content-type': 'application/octet-stream' },
+        // .slice() garantiza un ArrayBuffer exacto y propio (TS: BodyInit).
+        body: bytes.slice().buffer as ArrayBuffer,
+        signal: AbortSignal.timeout(12_000),
+      }),
+    );
     const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
     if (res.ok && data?.ok) return { ok: true };
     return {
@@ -368,6 +401,11 @@ export type BridgeHealth = {
   printers?: string[];
   printersAll?: string[];
   label?: { widthMm?: number; heightMm?: number; mediaName?: string | null };
+  /** Último modo de rollo que imprimió bien, o null si aún no imprimió. */
+  colorMode?: BridgeColorMode | null;
+  agent?: 'node' | 'powershell';
+  version?: string;
+  installed?: boolean;
 };
 
 export type BridgePrinters = {
@@ -386,7 +424,10 @@ export async function probeBridge(): Promise<BridgeHealth> {
   try {
     const printer = getBridgePrinterName();
     const qs = printer ? `?printer=${encodeURIComponent(printer)}` : '';
-    const res = await fetch(`${base}/health${qs}`, { signal: AbortSignal.timeout(4000) });
+    const res = await fetch(
+      `${base}/health${qs}`,
+      loopbackInit({ signal: AbortSignal.timeout(4000) }),
+    );
     const data = (await res.json()) as {
       ok?: boolean;
       reachable?: boolean;
@@ -396,6 +437,10 @@ export async function probeBridge(): Promise<BridgeHealth> {
       printers?: string[];
       printersAll?: string[];
       label?: { widthMm?: number; heightMm?: number; mediaName?: string | null };
+      colorMode?: BridgeColorMode | null;
+      agent?: 'node' | 'powershell';
+      version?: string;
+      installed?: boolean;
     };
     return {
       ok: Boolean(data?.ok),
@@ -406,6 +451,10 @@ export async function probeBridge(): Promise<BridgeHealth> {
       printers: data?.printers,
       printersAll: data?.printersAll,
       label: data?.label,
+      colorMode: data?.colorMode ?? null,
+      agent: data?.agent,
+      version: data?.version,
+      installed: data?.installed,
     };
   } catch (cause) {
     return {
@@ -423,7 +472,7 @@ export async function listBridgePrinters(): Promise<BridgePrinters> {
     return { ok: false, printers: [], preferred: [], selected: null, error: 'Sin URL de puente' };
   }
   try {
-    const res = await fetch(`${base}/printers`, { signal: AbortSignal.timeout(5000) });
+    const res = await fetch(`${base}/printers`, loopbackInit({ signal: AbortSignal.timeout(5000) }));
     const data = (await res.json()) as {
       ok?: boolean;
       printers?: string[];
@@ -454,37 +503,52 @@ export async function listBridgePrinters(): Promise<BridgePrinters> {
 /**
  * Etiqueta de prueba vía agente local (Windows spooler → Brother QL-800).
  * No envía ESC/POS: el QL no es térmica Epson 80 mm.
+ * `colorMode: 'auto'` → el agente detecta el rollo (mono o negro/rojo) y reintenta solo.
  */
 export async function printTestLabelViaBridge(
   payload?: { title?: string; body?: string; footer?: string; printerName?: string },
-): Promise<PrintResult> {
+): Promise<BridgePrintResult> {
   const base = getBridgeUrl();
   if (!base) {
     return { ok: false, code: 'PORT_MISSING', error: 'Puente de impresión no configurado' };
   }
   try {
     const printerName = (payload?.printerName || getBridgePrinterName() || '').trim();
-    const res = await fetch(`${base}/test`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        title: payload?.title,
-        body: payload?.body,
-        footer: payload?.footer,
-        ...(printerName ? { printerName } : {}),
+    const res = await fetch(
+      `${base}/test`,
+      loopbackInit({
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          title: payload?.title,
+          body: payload?.body,
+          footer: payload?.footer,
+          colorMode: 'auto',
+          ...(printerName ? { printerName } : {}),
+        }),
+        // El agente puede reintentar con el otro modo de rollo: margen amplio.
+        signal: AbortSignal.timeout(45_000),
       }),
-      signal: AbortSignal.timeout(20_000),
-    });
+    );
     const data = (await res.json().catch(() => null)) as {
       ok?: boolean;
       error?: string;
       printer?: string;
+      colorMode?: BridgeColorMode;
+      watched?: 'printed' | 'timeout';
+      attempts?: BridgeAttempt[];
     } | null;
-    if (res.ok && data?.ok) return { ok: true };
+    const extra = {
+      colorMode: data?.colorMode,
+      watched: data?.watched,
+      attempts: Array.isArray(data?.attempts) ? data.attempts : undefined,
+    };
+    if (res.ok && data?.ok) return { ok: true, ...extra };
     return {
       ok: false,
       code: 'WRITE_FAILED',
       error: data?.error ?? `Puente respondió ${res.status}`,
+      ...extra,
     };
   } catch (cause) {
     return {

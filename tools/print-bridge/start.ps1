@@ -1,5 +1,7 @@
-# Arranca el agente local de impresión Brother QL-800 en esta laptop.
-# Uso: doble clic en start.cmd, o:
+# Arranca el puente Node (server.mjs) de impresión Brother QL-800 en esta laptop.
+# ALTERNATIVA que requiere Node 20+. El camino normal sin Node es agent.ps1
+# (Instalar-Impresora-QL.cmd o start.cmd).
+# Uso: doble clic en start-node.cmd, o:
 #   pwsh -File tools/print-bridge/start.ps1
 #   pwsh -File tools/print-bridge/start.ps1 -OpenBrowser
 

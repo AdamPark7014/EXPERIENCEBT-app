@@ -1,10 +1,11 @@
 @echo off
-REM One-click: agente local QL-800 en esta laptop (USB + driver Brother).
-REM Doble clic o: tools\print-bridge\start.cmd
+REM Agente local QL-800 VISIBLE (depuracion): deja esta ventana abierta y muestra el log.
+REM Uso normal: doble clic en Instalar-Impresora-QL.cmd (agente oculto + arranque con Windows).
+REM Solo necesita Windows PowerShell 5.1 (viene con Windows). Sin Node, sin admin.
 cd /d "%~dp0"
-pwsh -NoProfile -ExecutionPolicy Bypass -File "%~dp0start.ps1" -OpenBrowser
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "%~dp0agent.ps1" -OpenBrowser %*
 if errorlevel 1 (
   echo.
-  echo Si pwsh no existe, prueba: powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0start.ps1" -OpenBrowser
+  echo El agente termino con error. Revisa el log: %LOCALAPPDATA%\ExperienceBT\print-bridge\agent.log
   pause
 )
