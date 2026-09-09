@@ -286,54 +286,84 @@ function Get-QueueIds {
 
 function Watch-SpoolJob {
   <#
-    Devuelve @{ Result = 'printed'|'error'|'timeout'; Status; JobId }.
-    'error' = la Brother rechazo el job (Error, o Paused sostenido: tipo de papel / rollo / tapa).
+    Devuelve @{ Result = 'printed'|'error'|'timeout'; Status; JobId; Pages }.
+
+    IMPORTANTE: el driver de la Brother QL pausa y reanuda el trabajo varias veces
+    mientras lo procesa. El estado compuesto 'Paused, Error, Printing, Retained' es
+    NORMAL y termina en impresion real (evento 307 del spooler, "Paginas imprimidas: 1").
+    Tratarlo como rechazo cancelaba trabajos que ya estaban saliendo.
+
+    Solo es rechazo cuando el trabajo se queda quieto en Error/Paused SIN el bit
+    Printing durante $StallSeconds, o cuando pide intervencion fisica.
   #>
-  param([string]$Printer, [int[]]$ExistingIds, [string]$JobPrefix, [int]$Seconds)
+  param(
+    [string]$Printer,
+    [int[]]$ExistingIds,
+    [string]$JobPrefix,
+    [int]$Seconds,
+    # Segundos que el job debe seguir detenido (sin Printing) para darlo por rechazado.
+    [int]$StallSeconds = 8
+  )
 
   $deadline = (Get-Date).AddSeconds([Math]::Max(3, $Seconds))
-  $job = $null
+  $jobId = $null
   $sawJob = $false
   $lastStatus = ''
-  $pausedSince = $null
+  $pages = 0
+  $stalledSince = $null
 
   while ((Get-Date) -lt $deadline) {
-    Start-Sleep -Milliseconds 350
+    Start-Sleep -Milliseconds 300
     $jobs = @()
     try { $jobs = @(Get-PrintJob -PrinterName $Printer -ErrorAction Stop) } catch { $jobs = @() }
     $mine = @($jobs | Where-Object { ($ExistingIds -notcontains [int]$_.Id) -and ($_.DocumentName -like "$JobPrefix*") })
 
-    if ($mine.Count -gt 0) {
-      $job = $mine[0]
-      $sawJob = $true
-      $lastStatus = [string]$job.JobStatus
-      if ($lastStatus -match 'Error|Offline|PaperOut|UserIntervention|Blocked') {
-        return @{ Result = 'error'; Status = $lastStatus; JobId = [int]$job.Id }
+    if ($mine.Count -eq 0) {
+      if ($sawJob) {
+        # Estuvo en cola y desaparecio sin quedarse atorado: el spooler lo termino.
+        $st = $(if ($lastStatus) { $lastStatus } else { 'done' })
+        return @{ Result = 'printed'; Status = $st; JobId = $jobId; Pages = $pages }
       }
-      if ($lastStatus -match 'Paused') {
-        if ($null -eq $pausedSince) { $pausedSince = Get-Date }
-        elseif (((Get-Date) - $pausedSince).TotalSeconds -ge 3) {
-          return @{ Result = 'error'; Status = $lastStatus; JobId = [int]$job.Id }
-        }
-      }
-      else {
-        $pausedSince = $null
-      }
-      if ($lastStatus -match 'Printed|Deleting|Deleted' -and $lastStatus -notmatch 'Printing') {
-        return @{ Result = 'printed'; Status = $lastStatus; JobId = [int]$job.Id }
+      continue
+    }
+
+    $job = $mine[0]
+    $sawJob = $true
+    $jobId = [int]$job.Id
+    $lastStatus = [string]$job.JobStatus
+    try { if ($null -ne $job.PagesPrinted) { $pages = [int]$job.PagesPrinted } } catch { }
+
+    # Exito explicito: el spooler ya conto una pagina, o el job quedo marcado como impreso.
+    if ($pages -ge 1) {
+      return @{ Result = 'printed'; Status = $lastStatus; JobId = $jobId; Pages = $pages }
+    }
+    if ($lastStatus -match 'Printed|Complete' -and $lastStatus -notmatch 'Printing') {
+      return @{ Result = 'printed'; Status = $lastStatus; JobId = $jobId; Pages = $pages }
+    }
+
+    # Rechazo inequivoco: hace falta intervencion fisica, no hay nada que esperar.
+    if ($lastStatus -match 'Offline|PaperOut|UserIntervention|Blocked') {
+      return @{ Result = 'error'; Status = $lastStatus; JobId = $jobId; Pages = $pages }
+    }
+
+    # Error o Paused ACOMPANADOS de Printing/Spooling = el driver sigue trabajando.
+    $moving = $lastStatus -match 'Printing|Spooling'
+    if ((-not $moving) -and ($lastStatus -match 'Error|Paused')) {
+      if ($null -eq $stalledSince) { $stalledSince = Get-Date }
+      elseif (((Get-Date) - $stalledSince).TotalSeconds -ge $StallSeconds) {
+        return @{ Result = 'error'; Status = $lastStatus; JobId = $jobId; Pages = $pages }
       }
     }
-    elseif ($sawJob) {
-      # Estuvo en cola y desaparecio sin error: impreso.
-      return @{ Result = 'printed'; Status = 'done'; JobId = [int]$job.Id }
+    else {
+      $stalledSince = $null
     }
   }
 
   if (-not $sawJob) {
     # Job tan pequeno que salio antes del primer sondeo.
-    return @{ Result = 'printed'; Status = 'fast'; JobId = $null }
+    return @{ Result = 'printed'; Status = 'fast'; JobId = $null; Pages = 0 }
   }
-  return @{ Result = 'timeout'; Status = $lastStatus; JobId = [int]$job.Id }
+  return @{ Result = 'timeout'; Status = $lastStatus; JobId = $jobId; Pages = $pages }
 }
 
 function Remove-SpoolJob {

@@ -1,7 +1,7 @@
 {
   "name": "@experiencebt/print-bridge",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Agente local de impresión Brother QL-800. Principal: agent.ps1 (PowerShell 5.1, sin Node). Alternativa: server.mjs (Node). Solo localhost.",
   "type": "module",
   "scripts": {

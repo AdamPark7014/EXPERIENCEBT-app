@@ -43,7 +43,7 @@ $ErrorActionPreference = 'Stop'
 # Constantes y rutas
 # ---------------------------------------------------------------------------
 
-$script:Version = '0.3.0'
+$script:Version = '0.3.1'
 $script:JobName = 'ExperienceBT-QL-62x100'
 $script:Root = $PSScriptRoot
 $script:PowerShellExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
