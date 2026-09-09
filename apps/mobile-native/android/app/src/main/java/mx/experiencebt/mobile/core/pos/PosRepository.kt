@@ -1,0 +1,556 @@
+package mx.experiencebt.mobile.core.pos
+
+import android.content.Context
+import com.squareup.moshi.JsonDataException
+import com.squareup.moshi.Types
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import mx.experiencebt.mobile.core.api.EventsApi
+import mx.experiencebt.mobile.core.api.TaquillaApi
+import mx.experiencebt.mobile.core.model.CashDropRequest
+import mx.experiencebt.mobile.core.model.CheckoutData
+import mx.experiencebt.mobile.core.model.CheckoutRequest
+import mx.experiencebt.mobile.core.model.HoldRequest
+import mx.experiencebt.mobile.core.model.ManagerPinVerifyRequest
+import mx.experiencebt.mobile.core.model.Receipt
+import mx.experiencebt.mobile.core.model.SessionEndRequest
+import mx.experiencebt.mobile.core.model.SessionStartRequest
+import mx.experiencebt.mobile.core.model.TerminalInitRequest
+import mx.experiencebt.mobile.core.model.WillCallFulfillRequest
+import mx.experiencebt.mobile.core.model.WillCallLookupRequest
+import mx.experiencebt.mobile.core.net.ApiClient
+import mx.experiencebt.mobile.core.net.JsonMaps
+import mx.experiencebt.mobile.core.net.toUserMessage
+import mx.experiencebt.mobile.core.offline.NetworkMonitor
+import mx.experiencebt.mobile.core.offline.OfflineQueue
+import mx.experiencebt.mobile.core.offline.QueuedOp
+import mx.experiencebt.mobile.core.offline.SyncState
+import mx.experiencebt.mobile.core.offline.SyncStatusBus
+import mx.experiencebt.mobile.core.print.ReceiptDoc
+import mx.experiencebt.mobile.core.print.ReceiptLineDoc
+import mx.experiencebt.mobile.core.print.ReceiptTicketDoc
+import java.io.IOException
+import java.util.UUID
+
+/** Lo que el cajero capturo para cobrar. */
+data class PosSaleRequest(
+    val eventId: String,
+    val terminalId: String,
+    val sessionId: String,
+    val offer: PosOffer,
+    val quantity: Int,
+    val paymentMethod: String,
+    val holdIds: List<String> = emptyList(),
+    val tendered: Double? = null,
+    val buyerName: String? = null,
+    val buyerEmail: String? = null,
+    val buyerPhone: String? = null,
+    val cardLast4: String? = null,
+    val cardAuthCode: String? = null,
+    val compReason: String? = null,
+    val managerPin: String? = null,
+) {
+    val subtotal: Double get() = offer.price * quantity
+    val feesTotal: Double get() = offer.fees * quantity
+    val total: Double get() = offer.unitTotal * quantity
+    val change: Double? get() = tendered?.let { (it - total).coerceAtLeast(0.0) }
+}
+
+/** Resultado de vaciar la cola contra el servidor. */
+data class PosSyncOutcome(
+    val sent: Int,
+    val failed: Int,
+    val lastError: String?,
+)
+
+/** Una venta que sigue en la cola, con el motivo del ultimo intento. */
+data class PosPendingSale(
+    val id: String,
+    val reference: String,
+    val createdAt: Long,
+    val attempts: Int,
+    val lastError: String?,
+)
+
+/**
+ * Todo el trafico de la taquilla.
+ *
+ * Dos reglas mandan aqui:
+ *
+ *  1. Cobrar nunca se pierde. Si no hay red —o si se cae a media peticion— la
+ *     venta se guarda en `OfflineQueue` con su `clientSaleId`, que es la llave
+ *     con la que el servidor descarta duplicados al reenviarla.
+ *  2. Leer puede fallar. Los resumenes y busquedas propagan el error para que
+ *     la pantalla ofrezca reintentar; solo el cobro tiene red de seguridad.
+ */
+class PosRepository(@Suppress("unused") context: Context) {
+
+    private val api: TaquillaApi = ApiClient.service()
+    private val events: EventsApi = ApiClient.service()
+
+    // --------------------------------------------------------------- terminal y turno
+
+    suspend fun initTerminal(organizationId: String?, name: String, location: String): PosTerminalInfo =
+        withContext(Dispatchers.IO) {
+            val terminal = api.initTerminal(
+                TerminalInitRequest(organizationId = organizationId, name = name, locationName = location),
+            )
+            PosTerminalInfo(
+                id = terminal.id,
+                name = terminal.name?.takeIf { it.isNotBlank() } ?: name,
+                location = terminal.locationName?.takeIf { it.isNotBlank() } ?: location,
+            )
+        }
+
+    suspend fun startShift(terminalId: String, cashierId: String, openingCash: Double): PosShiftInfo =
+        withContext(Dispatchers.IO) {
+            val session = try {
+                api.startSession(SessionStartRequest(terminalId, cashierId, openingCash))
+            } catch (e: JsonDataException) {
+                throw PosContractException(
+                    "El servidor abrió el turno pero la app no pudo leer su identificador. " +
+                        "Avisa a soporte: la respuesta de taquilla/session/start no trae el campo esperado.",
+                )
+            }
+            PosShiftInfo(
+                id = session.id,
+                openingCash = session.openingCash ?: openingCash,
+                startedAt = session.startedAt,
+                cashierId = session.cashierId?.takeIf { it.isNotBlank() } ?: cashierId,
+            )
+        }
+
+    suspend fun summary(sessionId: String): PosShiftSummary = withContext(Dispatchers.IO) {
+        val body = JsonMaps.toMap(api.sessionSummary(sessionId))
+        PosShiftSummary(
+            transactions = JsonMaps.int(body, "totalTransactions") ?: 0,
+            revenue = JsonMaps.num(body, "totalRevenue") ?: 0.0,
+            cashSales = JsonMaps.num(body, "cashSales") ?: 0.0,
+            cardSales = JsonMaps.num(body, "cardSales") ?: 0.0,
+            compCount = JsonMaps.int(body, "compCount") ?: 0,
+            openingCash = JsonMaps.num(body, "openingCash") ?: 0.0,
+            dropsTotal = JsonMaps.num(body, "dropsTotal") ?: 0.0,
+            expectedCash = JsonMaps.num(body, "expectedCash") ?: 0.0,
+            startedAt = JsonMaps.str(body, "startTime").takeIf { it.isNotBlank() },
+            drops = JsonMaps.list(body, "cashDrops").map {
+                PosCashDrop(
+                    amount = JsonMaps.num(it, "amount") ?: 0.0,
+                    note = JsonMaps.str(it, "note").takeIf { n -> n.isNotBlank() },
+                    at = JsonMaps.str(it, "at").takeIf { a -> a.isNotBlank() },
+                )
+            },
+            recent = JsonMaps.list(body, "recentSales").mapNotNull {
+                val orderId = JsonMaps.str(it, "orderId")
+                if (orderId.isBlank()) return@mapNotNull null
+                PosRecentSale(
+                    orderId = orderId,
+                    publicId = JsonMaps.str(it, "publicId").takeIf { p -> p.isNotBlank() },
+                    eventTitle = JsonMaps.str(it, "eventTitle").takeIf { t -> t.isNotBlank() },
+                    total = JsonMaps.num(it, "total") ?: 0.0,
+                    paymentMethod = JsonMaps.str(it, "paymentMethod").takeIf { m -> m.isNotBlank() },
+                    quantity = JsonMaps.int(it, "quantity") ?: 0,
+                    createdAt = JsonMaps.str(it, "createdAt").takeIf { c -> c.isNotBlank() },
+                )
+            },
+        )
+    }
+
+    suspend fun cashDrop(sessionId: String, amount: Double, note: String?) = withContext(Dispatchers.IO) {
+        api.cashDrop(CashDropRequest(sessionId, amount, note?.takeIf { it.isNotBlank() })).close()
+    }
+
+    /** Verificacion previa del PIN: falla aqui y el turno sigue abierto. */
+    suspend fun verifyManagerPin(pin: String, organizationId: String?) = withContext(Dispatchers.IO) {
+        api.verifyManagerPin(ManagerPinVerifyRequest(pin, organizationId)).close()
+    }
+
+    suspend fun endShift(
+        sessionId: String,
+        cashierId: String,
+        closingCashCounted: Double,
+        managerPin: String,
+    ): PosZReport = withContext(Dispatchers.IO) {
+        val body = JsonMaps.toMap(api.endSession(SessionEndRequest(sessionId, cashierId, closingCashCounted, managerPin)))
+        PosZReport(
+            sessionId = JsonMaps.str(body, "sessionId").ifBlank { sessionId },
+            terminalName = null,
+            cashierId = JsonMaps.str(body, "cashierId").takeIf { it.isNotBlank() },
+            endedAt = JsonMaps.str(body, "endTime").takeIf { it.isNotBlank() },
+            revenue = JsonMaps.num(body, "totalRevenue"),
+            transactions = JsonMaps.int(body, "totalTransactions"),
+            closingCash = JsonMaps.num(body, "closingCashCounted"),
+            variance = JsonMaps.num(body, "variance"),
+        )
+    }
+
+    suspend fun zReports(organizationId: String?): List<PosZReport> = withContext(Dispatchers.IO) {
+        JsonMaps.toList(api.zReports(organizationId)).mapNotNull { row ->
+            val sessionId = JsonMaps.str(row, "sessionId")
+            if (sessionId.isBlank()) return@mapNotNull null
+            val report = JsonMaps.map(row, "report")
+            PosZReport(
+                sessionId = sessionId,
+                terminalName = JsonMaps.str(row, "terminalName").takeIf { it.isNotBlank() },
+                cashierId = JsonMaps.str(row, "cashierId").takeIf { it.isNotBlank() },
+                endedAt = JsonMaps.str(row, "endedAt").takeIf { it.isNotBlank() },
+                revenue = JsonMaps.num(report, "totalRevenue"),
+                transactions = JsonMaps.int(report, "totalTransactions"),
+                closingCash = JsonMaps.num(report, "closingCashCounted"),
+                variance = JsonMaps.num(report, "variance"),
+            )
+        }
+    }
+
+    // --------------------------------------------------------------- catalogo
+
+    /** Tipos de boleto del evento. Salen del hub porque taquilla no tiene ruta propia. */
+    suspend fun offers(eventId: String): List<PosOffer> = withContext(Dispatchers.IO) {
+        val hub = events.hub(eventId)
+        val event = hub.event.orEmpty()
+        JsonMaps.list(event, "offers").mapNotNull { raw ->
+            val id = JsonMaps.str(raw, "id")
+            if (id.isBlank()) return@mapNotNull null
+            PosOffer(
+                id = id,
+                name = JsonMaps.str(raw, "name").ifBlank { "Boleto" },
+                zone = JsonMaps.str(raw, "zone").takeIf { it.isNotBlank() },
+                description = JsonMaps.str(raw, "description").takeIf { it.isNotBlank() },
+                price = JsonMaps.num(raw, "basePrice", "price") ?: 0.0,
+                fees = JsonMaps.num(raw, "fees") ?: 0.0,
+                currency = JsonMaps.str(raw, "currency").ifBlank { "MXN" },
+                remaining = JsonMaps.int(raw, "remainingQuantity", "remaining"),
+                minPerOrder = JsonMaps.int(raw, "minPerOrder") ?: 1,
+                maxPerOrder = (JsonMaps.int(raw, "maxPerOrder") ?: 10).coerceAtLeast(1),
+                available = JsonMaps.bool(raw, "isAvailable") ?: true,
+            )
+        }
+    }
+
+    // --------------------------------------------------------------- venta
+
+    /**
+     * Aparta inventario mientras el cajero cobra. Es un intento: si falla, la
+     * venta sigue en pie porque el servidor vuelve a apartar al cerrar la orden.
+     */
+    suspend fun hold(eventId: String, offerId: String, quantity: Int): List<String> =
+        withContext(Dispatchers.IO) {
+            val response = api.hold(HoldRequest(eventId = eventId, quantity = quantity, offerId = offerId))
+            listOfNotNull(response.effectiveId)
+        }
+
+    /**
+     * Cobra. Online cierra la orden y trae el recibo con los codigos; sin red
+     * guarda la venta en la cola y devuelve un recibo marcado como pendiente.
+     */
+    suspend fun sell(request: PosSaleRequest): PosSale {
+        val clientSaleId = UUID.randomUUID().toString()
+        if (!NetworkMonitor.isOnline.value) return queueSale(request, clientSaleId)
+        return try {
+            withContext(Dispatchers.IO) { checkoutOnline(request, clientSaleId) }
+        } catch (e: IOException) {
+            queueSale(request, clientSaleId, e.toUserMessage())
+        }
+    }
+
+    private suspend fun checkoutOnline(request: PosSaleRequest, clientSaleId: String): PosSale {
+        val response = api.checkout(
+            CheckoutRequest(
+                terminalId = request.terminalId,
+                sessionId = request.sessionId,
+                checkoutData = CheckoutData(
+                    eventId = request.eventId,
+                    holdIds = request.holdIds.takeIf { it.isNotEmpty() },
+                    paymentMethod = request.paymentMethod,
+                    buyerName = request.buyerName?.takeIf { it.isNotBlank() },
+                    buyerEmail = request.buyerEmail?.takeIf { it.isNotBlank() },
+                    buyerPhone = request.buyerPhone?.takeIf { it.isNotBlank() },
+                    cardLast4 = request.cardLast4?.takeIf { it.isNotBlank() },
+                ),
+            ),
+            idempotencyKey = clientSaleId,
+        )
+        val orderId = response.orderId?.takeIf { it.isNotBlank() }
+        val receipt = orderId?.let { runCatching { api.receipt(it, request.terminalId) }.getOrNull() }
+        val total = response.total ?: receipt?.total ?: request.total
+        return PosSale(
+            orderId = orderId,
+            localizador = receipt?.localizador ?: response.publicId,
+            receiptNumber = receipt?.receiptNumber ?: response.receiptNumber,
+            offerName = request.offer.label,
+            quantity = request.quantity,
+            unitAmount = request.offer.unitTotal,
+            subtotal = receipt?.subtotal ?: request.subtotal,
+            fees = receipt?.fees ?: request.feesTotal,
+            total = total,
+            paymentMethod = request.paymentMethod,
+            tendered = request.tendered,
+            change = request.tendered?.let { (it - total).coerceAtLeast(0.0) },
+            buyerName = request.buyerName?.takeIf { it.isNotBlank() } ?: receipt?.buyerName,
+            tickets = receipt?.ticketCodes.orEmpty().mapNotNull { ticket ->
+                ticket.barcode?.takeIf { it.isNotBlank() }?.let { PosTicket(it, ticket.seatInfo) }
+            },
+            pending = false,
+            pendingReference = null,
+            issuedAtMs = System.currentTimeMillis(),
+        )
+    }
+
+    private fun queueSale(request: PosSaleRequest, clientSaleId: String, reason: String? = null): PosSale {
+        val payload = mutableMapOf<String, Any?>(
+            "sessionId" to request.sessionId,
+            "clientSaleId" to clientSaleId,
+            "checkoutData" to buildCheckoutData(request, clientSaleId),
+        )
+        OfflineQueue.enqueue(
+            QueuedOp(
+                kind = KIND_CHECKOUT,
+                eventId = request.eventId,
+                payloadJson = mapAdapter.toJson(payload),
+                idempotencyKey = clientSaleId,
+                lastError = reason,
+            ),
+        )
+        publishStatus(SyncState.OFFLINE, lastError = reason)
+        return PosSale(
+            orderId = null,
+            localizador = null,
+            receiptNumber = null,
+            offerName = request.offer.label,
+            quantity = request.quantity,
+            unitAmount = request.offer.unitTotal,
+            subtotal = request.subtotal,
+            fees = request.feesTotal,
+            total = request.total,
+            paymentMethod = request.paymentMethod,
+            tendered = request.tendered,
+            change = request.change,
+            buyerName = request.buyerName?.takeIf { it.isNotBlank() },
+            tickets = emptyList(),
+            pending = true,
+            pendingReference = clientSaleId.take(8).uppercase(),
+            issuedAtMs = System.currentTimeMillis(),
+        )
+    }
+
+    private fun buildCheckoutData(request: PosSaleRequest, clientSaleId: String): Map<String, Any?> {
+        val data = mutableMapOf<String, Any?>(
+            "eventId" to request.eventId,
+            "offerId" to request.offer.id,
+            "quantity" to request.quantity,
+            "paymentMethod" to request.paymentMethod,
+            "clientSaleId" to clientSaleId,
+        )
+        request.buyerName?.takeIf { it.isNotBlank() }?.let { data["buyerName"] = it }
+        request.buyerEmail?.takeIf { it.isNotBlank() }?.let { data["buyerEmail"] = it }
+        request.buyerPhone?.takeIf { it.isNotBlank() }?.let { data["buyerPhone"] = it }
+        request.cardLast4?.takeIf { it.isNotBlank() }?.let { data["cardLast4"] = it }
+        request.cardAuthCode?.takeIf { it.isNotBlank() }?.let { data["cardAuthCode"] = it }
+        request.managerPin?.takeIf { it.isNotBlank() }?.let { data["managerPin"] = it }
+        request.compReason?.takeIf { it.isNotBlank() }?.let { data["compReason"] = it }
+        if (request.paymentMethod == PosPayment.COMP) data["isComp"] = true
+        return data
+    }
+
+    // --------------------------------------------------------------- cola
+
+    fun pendingSales(): List<PosPendingSale> = OfflineQueue.load()
+        .filter { it.kind == KIND_CHECKOUT }
+        .map {
+            PosPendingSale(
+                id = it.id,
+                reference = it.idempotencyKey.take(8).uppercase(),
+                createdAt = it.createdAt,
+                attempts = it.attempts,
+                lastError = it.lastError,
+            )
+        }
+
+    /**
+     * Reenvia las ventas guardadas, de una en una: la respuesta de la API dice
+     * cuantas entraron pero no cuales, y una venta no se borra de la cola sin
+     * saber que quedo registrada.
+     */
+    suspend fun flushPending(terminalId: String): PosSyncOutcome = withContext(Dispatchers.IO) {
+        val queued = OfflineQueue.load().filter { it.kind == KIND_CHECKOUT }
+        if (queued.isEmpty()) {
+            publishStatus(SyncState.SYNCED, lastSyncAt = System.currentTimeMillis())
+            return@withContext PosSyncOutcome(0, 0, null)
+        }
+        publishStatus(SyncState.SYNCING)
+        var sent = 0
+        var failed = 0
+        var lastError: String? = null
+        for (op in queued) {
+            val transaction = JsonMaps.toMap(op.payloadJson)
+            if (transaction.isEmpty()) {
+                OfflineQueue.remove(setOf(op.id))
+                continue
+            }
+            val result = runCatching {
+                JsonMaps.toMap(api.syncOffline(terminalId, mapOf("transactions" to listOf(transaction))))
+            }
+            val body = result.getOrNull()
+            when {
+                body == null -> {
+                    val message = result.exceptionOrNull()?.toUserMessage() ?: "No se pudo sincronizar la venta."
+                    lastError = message
+                    failed += 1
+                    OfflineQueue.upsert(
+                        op.copy(attempts = op.attempts + 1, lastAttemptAt = System.currentTimeMillis(), lastError = message),
+                    )
+                    // Sin red no tiene sentido seguir gastando intentos.
+                    if (result.exceptionOrNull() is IOException) break
+                }
+                (JsonMaps.int(body, "synced") ?: 0) >= 1 -> {
+                    OfflineQueue.remove(setOf(op.id))
+                    sent += 1
+                }
+                else -> {
+                    val message = (body["errors"] as? List<*>)?.firstOrNull()?.toString()
+                        ?: "El servidor rechazó la venta guardada."
+                    lastError = message
+                    failed += 1
+                    OfflineQueue.upsert(
+                        op.copy(attempts = op.attempts + 1, lastAttemptAt = System.currentTimeMillis(), lastError = message),
+                    )
+                }
+            }
+        }
+        publishStatus(
+            if (failed > 0) SyncState.OFFLINE else SyncState.SYNCED,
+            lastSyncAt = System.currentTimeMillis(),
+            lastError = lastError,
+        )
+        PosSyncOutcome(sent, failed, lastError)
+    }
+
+    fun publishStatus(state: SyncState, lastSyncAt: Long? = null, lastError: String? = null) {
+        SyncStatusBus.update { current ->
+            current.copy(
+                state = state,
+                pending = OfflineQueue.pendingCount.value,
+                lastSyncAt = lastSyncAt ?: current.lastSyncAt,
+                lastError = lastError,
+            )
+        }
+    }
+
+    // --------------------------------------------------------------- will call
+
+    suspend fun willCall(query: String, eventId: String?): List<PosWillCallOrder> = withContext(Dispatchers.IO) {
+        JsonMaps.toList(api.willCallLookup(WillCallLookupRequest(query = query, eventId = eventId))).mapNotNull { row ->
+            val orderId = JsonMaps.str(row, "orderId", "id")
+            if (orderId.isBlank()) return@mapNotNull null
+            PosWillCallOrder(
+                orderId = orderId,
+                publicId = JsonMaps.str(row, "publicId").takeIf { it.isNotBlank() },
+                buyerName = JsonMaps.str(row, "buyerName").takeIf { it.isNotBlank() },
+                buyerEmail = JsonMaps.str(row, "buyerEmail").takeIf { it.isNotBlank() },
+                total = JsonMaps.num(row, "total"),
+                eventTitle = JsonMaps.str(row, "eventTitle").takeIf { it.isNotBlank() },
+                eventStartsAt = JsonMaps.str(row, "eventStartsAt").takeIf { it.isNotBlank() },
+                channel = JsonMaps.str(row, "channel").takeIf { it.isNotBlank() },
+                pickedUpAt = JsonMaps.str(row, "pickedUpAt").takeIf { it.isNotBlank() },
+                tickets = JsonMaps.list(row, "tickets").mapNotNull { ticket ->
+                    val code = JsonMaps.str(ticket, "code")
+                    if (code.isBlank()) null
+                    else PosWillCallTicket(
+                        code = code,
+                        status = JsonMaps.str(ticket, "status").takeIf { it.isNotBlank() },
+                        seatInfo = JsonMaps.str(ticket, "seatInfo").takeIf { it.isNotBlank() },
+                    )
+                },
+            )
+        }
+    }
+
+    suspend fun fulfillWillCall(orderId: String, terminalId: String) = withContext(Dispatchers.IO) {
+        api.willCallFulfill(WillCallFulfillRequest(orderId = orderId, terminalId = terminalId)).close()
+    }
+
+    suspend fun scan(terminalId: String, barcode: String): PosScanResult = withContext(Dispatchers.IO) {
+        val body = JsonMaps.toMap(api.posScan(mapOf("terminalId" to terminalId, "barcode" to barcode)))
+        PosScanResult(
+            valid = JsonMaps.bool(body, "valid") ?: false,
+            status = JsonMaps.str(body, "status").takeIf { it.isNotBlank() },
+            orderId = JsonMaps.str(body, "orderId").takeIf { it.isNotBlank() },
+            publicId = JsonMaps.str(body, "publicId").takeIf { it.isNotBlank() },
+            eventTitle = JsonMaps.str(body, "eventTitle").takeIf { it.isNotBlank() },
+            seatInfo = JsonMaps.str(body, "seatInfo").takeIf { it.isNotBlank() },
+            total = JsonMaps.num(body, "total"),
+            paymentMethod = JsonMaps.str(body, "paymentMethod").takeIf { it.isNotBlank() },
+        )
+    }
+
+    suspend fun receipt(orderId: String, terminalId: String?): Receipt = withContext(Dispatchers.IO) {
+        api.receipt(orderId, terminalId)
+    }
+
+    // --------------------------------------------------------------- impresion
+
+    /** Documento de una venta recien cobrada. */
+    fun receiptDoc(sale: PosSale, context: PosPrintContext, issuedAt: String): ReceiptDoc = ReceiptDoc(
+        brandName = context.brandName,
+        eventTitle = context.eventTitle,
+        eventDate = context.eventDate,
+        venue = context.venue,
+        receiptNumber = sale.receiptNumber,
+        localizador = sale.localizador,
+        terminalName = context.terminalName,
+        cashierName = context.cashierName,
+        issuedAt = issuedAt,
+        lines = listOf(
+            ReceiptLineDoc(
+                quantity = sale.quantity,
+                label = sale.offerName,
+                unitAmount = sale.unitAmount,
+                amount = sale.total,
+            ),
+        ),
+        subtotal = sale.subtotal,
+        fees = sale.fees,
+        total = sale.total,
+        paymentLabel = PosPayment.label(sale.paymentMethod),
+        tendered = sale.tendered,
+        change = sale.change,
+        buyerName = sale.buyerName,
+        tickets = sale.tickets.map { ReceiptTicketDoc(it.code, it.seatInfo) },
+        pending = sale.pending,
+        pendingReference = sale.pendingReference,
+        footer = null,
+    )
+
+    /** Documento de una reimpresion: los datos salen del recibo del servidor. */
+    fun receiptDoc(receipt: Receipt, context: PosPrintContext, issuedAt: String): ReceiptDoc = ReceiptDoc(
+        brandName = context.brandName,
+        eventTitle = receipt.eventTitle?.takeIf { it.isNotBlank() } ?: context.eventTitle,
+        eventDate = receipt.eventDate?.takeIf { it.isNotBlank() } ?: context.eventDate,
+        venue = receipt.venueName?.takeIf { it.isNotBlank() } ?: context.venue,
+        receiptNumber = receipt.receiptNumber,
+        localizador = receipt.localizador,
+        terminalName = context.terminalName,
+        cashierName = context.cashierName,
+        issuedAt = issuedAt,
+        lines = emptyList(),
+        subtotal = receipt.subtotal,
+        fees = receipt.fees,
+        total = receipt.total,
+        paymentLabel = PosPayment.label(receipt.paymentMethod),
+        tendered = null,
+        change = null,
+        buyerName = receipt.buyerName,
+        tickets = receipt.ticketCodes.orEmpty().mapNotNull { ticket ->
+            ticket.barcode?.takeIf { it.isNotBlank() }?.let { ReceiptTicketDoc(it, ticket.seatInfo) }
+        },
+        pending = false,
+        pendingReference = null,
+        footer = "Reimpresión",
+    )
+
+    companion object {
+        const val KIND_CHECKOUT = "checkout"
+
+        private val mapType = Types.newParameterizedType(Map::class.java, String::class.java, Any::class.java)
+        private val mapAdapter = ApiClient.moshi.adapter<Map<String, Any?>>(mapType)
+    }
+}

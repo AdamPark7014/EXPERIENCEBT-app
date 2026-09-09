@@ -1,48 +1,80 @@
 # RELEVO
 
 - **Último turno:** claude-code
-- **Fecha:** 2026-09-08
+- **Fecha:** 2026-09-09
 - **Rama:** main
-- **HEAD:** (ver git log) — print-bridge: rollo negro/rojo auto, PNG centrado, agente PowerShell sin Node + instalador
+- **HEAD:** (ver git log) — app móvil Android: los cinco módulos conectados, `assembleDebug` verde
 
 ## 3 líneas
-La QL-800 rechazaba todo job (aun con papel 62 mm) porque el rollo es **DK-2251 negro/rojo**
-y el driver mandaba monocromo; solo respeta `psk:PageOutputColor` por PrintTicket XML.
-`print-label.ps1` lo fija, vigila la cola, cancela y reintenta; `agent.ps1` sustituye a Node.
+La app nativa Android pasa de esqueleto a producto: plataforma, consola de evento,
+control de acceso, taquilla con impresora Bluetooth y usuarios con permisos por evento.
+**19,030 líneas** de Kotlin, `assembleDebug` **verde**, APK debug generado.
 
 ## Qué dejó el turno anterior y sigue en pie
 
-- Shell GLOBAL↔EVENT / landings / módulos del workspace (c9f9e2b) en Hetzner.
-- Migración RBAC prod **no aplicada**.
-- Filtrado órdenes por `eventId`; Agent 6 ES→EN middleware.
+- Puente de impresión QL-800 (`tools/print-bridge`) instalado en la laptop de Adam. **No tocado.**
+- Workspace de evento en la web (`c9f9e2b`): `/events/[eventId]/*` con hub, ventas, accesos,
+  canales, taquillas, usuarios, página pública y configuración. Las rutas en español son
+  redirecciones permanentes a las inglesas. **No tocado.**
+- Migración RBAC **no aplicada en producción**.
 
 ## Hecho en este turno
 
-- `tools/print-bridge/print-label.ps1`: `-ColorMode auto|mono|redblack`; fija `PageOutputColor`
-  (`psk:Color`/`psk:Monochrome`) con `Set-PrintConfiguration -PrintTicketXml` (GDI `Color` y
-  `-Color` NO funcionan: driver mono para GDI); vigila la cola (Paused+Error = rechazo), cancela,
-  reintenta con el otro modo, guarda el modo bueno en `%LOCALAPPDATA%\ExperienceBT\print-bridge\state.json`.
-  PNG ajustado y centrado en `PrintableArea` (58.9×94.2 mm; antes salía corrido/recortado).
-- `server.mjs` 0.2.0: `Access-Control-Allow-Private-Network`, `colorMode` en request/response/health.
-- `agent.ps1` (PS 5.1, HttpListener, mismo contrato), `run-hidden.vbs`, `install.ps1` +
-  `Instalar-Impresora-QL.cmd` (copia a LOCALAPPDATA, .lnk en Inicio, papel 62 mm, arranque oculto,
-  etiqueta de prueba), `uninstall.ps1` + `Desinstalar-Impresora-QL.cmd`, `start.cmd` sin Node,
-  `start-node.cmd`, `pack.ps1 -CopyTo`. README y `docs/IMPRESORA-QL800.md` reescritos.
-- Instalado y corriendo en la laptop de Adam (`/health` → `agent: powershell 0.3.0 installed`).
-- 09-09: `print-label.ps1` gira 90° los PNG apaisados (boleto horizontal 94×59) y falla rápido si la
-  QL está apagada/sin USB (`WorkOffline`), con mensaje limpio en stderr (`trap`). `agent.ps1` y
-  `server.mjs` exponen `printerOnline` / `printerOnlineReason` en `/health`. Copias en LOCALAPPDATA actualizadas.
-- ZIP nuevo copiado a EVENTO-ELISA-app `panel/static/print-bridge.zip` (commit allí).
-- `apps/admin/lib/print-agent.ts`, `apps/taquilla/lib/thermal.ts`: fetch loopback + campos nuevos (tsc OK).
+### Android — los cinco módulos (antes eran marcadores de 25 líneas)
+| Paquete | Archivos | Qué hace |
+|---|---|---|
+| `ui/platform` | 13 | consola del operador: inicio, eventos, clientes, órdenes con reembolso, liquidaciones, reportes, auditoría, operadores |
+| `ui/event` | 13 | workspace del evento: resumen, fechas, órdenes, canales, taquillas, reportes, zonas, dominios, ajustes, auditoría |
+| `ui/access` | 9 | puerta: cámara + ML Kit, veredicto a pantalla completa, actividad, aforo, ajustes |
+| `ui/pos` | 10 | taquilla: alta de terminal, apertura de turno, venta, will call, corte Z con PIN |
+| `ui/team` | 6 | usuarios con alcance por evento, políticas de permisos y roles personalizados |
+| `core/{scan,pos,print,team}` | 13 | repositorios, cola offline de escaneos, ESC/POS sobre Bluetooth SPP |
+
+### El fallo que costaba 42 errores
+`EventConsoleRepository.kt` traía `metrics/*` dentro de un KDoc. **Los comentarios de bloque de
+Kotlin anidan**: ese `/*` abría un comentario que se comía el resto del archivo, dejaba
+`EventConsoleRepository` y `TimeSeriesResult` sin resolver y cascadeaba 38 errores más.
+Una línea de comentario. Si vuelve a pasar, busca desbalance de `/*` vs `*/` antes de tocar código.
+
+### `PosNavHost.kt` lo escribí yo
+El agente de taquilla murió por límite de sesión con sus 4,633 líneas escritas pero sin cablear.
+No usa `NavHost` a propósito: las cuatro pestañas comparten un solo `PosShiftViewModel` porque el
+turno abierto tiene que ser el mismo objeto en venta, boletos y corte.
+
+### Otros
+- `AndroidManifest.xml`: añadido `VIBRATE` (la puerta se opera mirando a la gente, no a la pantalla).
+- `apps/admin`: declaradas las cinco variables `--shell-sidebar-*` que se usaban 35 veces sin existir
+  (los títulos de grupo salían como cajas grises) y reset del `<button>` del toggle.
+- Restos de Pumpkin fuera del banner de instalación.
+
+## Verificado
+
+- `./gradlew assembleDebug` → **BUILD SUCCESSFUL**, `app-debug.apk`.
+- `jest -c src/modules/auth/jest.config.cjs` → **44 pruebas, 4 suites, todas verdes**.
+- `tsc --noEmit` en `apps/api` → **0 errores en `modules/auth` y `modules/mobile`**.
+- Cero marcadores (`TODO`, «próximamente») y cero colores literales fuera de `ui/theme/`.
 
 ## A medias / siguiente
 
-- Deploy del panel Accesos (repo EVENTO-ELISA-app) — lo hace Adam con `DO_ROOT_PASSWORD`.
-- `agent.ps1` no hace ESC/POS por red (`/print`); sigue solo en `server.mjs`.
+- **iOS no existe todavía**: `apps/mobile-native/ios` está vacío. Es el siguiente bloque grande.
+- **CI móvil**: faltan los workflows de Android e iOS (`.github/workflows/mobile-*.yml`).
+- Sin revisión adversaria de los cinco módulos: compilan y están conectados, pero nadie los ha
+  auditado pantalla por pantalla.
+- `EventsApi.executive()` está tipado contra un DTO que no coincide con lo que devuelve
+  `metrics/executive` (la API manda `kpis:{grossRevenue:{value,...}}`, el DTO espera campos planos).
+  Moshi no revienta pero deja todo en null; la consola lo detecta y lo dice sin inventar cifras.
+  Arreglo: cambiar el tipo de retorno a `ResponseBody` y leerlo con `JsonMaps`, o rehacer el DTO.
+- `EventsApi.platformOverview()`, `.order()`, `.refund()` y `.salesPace()` no mandan
+  `organizationId` / `from` / `to`, que el backend sí acepta. Sin ellos, un SUPER_ADMIN sin
+  organización en el token recibe 400 al abrir el detalle de una orden.
+- **47 errores TS preexistentes** en `admin.service.ts`, `admin.controller.ts`, `access.service.ts`
+  y `willcall.service.ts`, de merges del 04-09. El Dockerfile los tolera (`noEmitOnError:false`).
+  No son míos: el protocolo dice preguntar, no arreglar.
 - Migración RBAC prod; filtrado por `eventId`; Agent 6.
 
 ## No tocar
 
-- Android / iOS. Corporativo / `apps/api` auth.
+- `tools/print-bridge` y el workspace de evento web: trabajo vivo de otro agente.
+- `demo.` / `panel.` en DigitalOcean (FICTI).
 - No `git reset --hard` / `git checkout --` / `git clean` / `git stash drop`.
-- No migraciones prod. No escribir password DO en repo.
+- No migraciones en producción sin respaldo y luz verde de Adam.

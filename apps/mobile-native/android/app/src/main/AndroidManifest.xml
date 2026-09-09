@@ -17,6 +17,9 @@
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <!-- La puerta no puede apagarse a media fila. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- La puerta se opera mirando a la gente, no a la pantalla: el veredicto
+         del escaneo tiene que sentirse en la mano. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:name=".ExperienceBtApp"

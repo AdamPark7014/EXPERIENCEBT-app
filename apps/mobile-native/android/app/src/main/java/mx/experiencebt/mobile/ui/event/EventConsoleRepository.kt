@@ -1,0 +1,152 @@
+package mx.experiencebt.mobile.ui.event
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import mx.experiencebt.mobile.core.api.AccessApi
+import mx.experiencebt.mobile.core.api.EventsApi
+import mx.experiencebt.mobile.core.api.TaquillaApi
+import mx.experiencebt.mobile.core.model.AccessLive
+import mx.experiencebt.mobile.core.model.ChannelHealth
+import mx.experiencebt.mobile.core.model.EventHub
+import mx.experiencebt.mobile.core.model.EventSchedule
+import mx.experiencebt.mobile.core.model.ExecutiveMetrics
+import mx.experiencebt.mobile.core.net.ApiClient
+import mx.experiencebt.mobile.core.net.JsonMaps
+
+/**
+ * Acceso a la API para toda la consola de evento.
+ *
+ * Las respuestas con DTO fijo se devuelven tipadas; las demas se leen con
+ * `JsonMaps` porque la API no envuelve ni tipa: unas rutas devuelven un array
+ * pelado (`admin/orders`, `venues/:id/access-zones`, `taquilla/z-reports`) y
+ * otras un objeto con la lista dentro (las rutas de `metrics`).
+ */
+class EventConsoleRepository {
+
+    private val events: EventsApi by lazy { ApiClient.service<EventsApi>() }
+    private val accessApi: AccessApi by lazy { ApiClient.service<AccessApi>() }
+    private val taquilla: TaquillaApi by lazy { ApiClient.service<TaquillaApi>() }
+
+    // ------------------------------------------------------------- evento
+
+    suspend fun hub(eventId: String): EventHub = withContext(Dispatchers.IO) { events.hub(eventId) }
+
+    suspend fun schedule(eventId: String): EventSchedule =
+        withContext(Dispatchers.IO) { events.schedule(eventId) }
+
+    /**
+     * `reason` es obligatorio en la API (1..500) y queda en la auditoria; por eso
+     * la pantalla lo pide en vez de inventar un texto.
+     */
+    suspend fun reschedule(eventId: String, startsAtIso: String, reason: String) {
+        withContext(Dispatchers.IO) {
+            events.reschedule(eventId, mapOf("startsAt" to startsAtIso, "reason" to reason)).close()
+        }
+    }
+
+    // ------------------------------------------------------------- metricas
+
+    suspend fun executive(organizationId: String, eventId: String): ExecutiveMetrics =
+        withContext(Dispatchers.IO) { events.executive(organizationId, eventId) }
+
+    suspend fun accessLive(organizationId: String, eventId: String): AccessLive =
+        withContext(Dispatchers.IO) { accessApi.live(organizationId, eventId) }
+
+    /** Filas de `metrics/events/sales-pace`; la API las devuelve de toda la organizacion. */
+    suspend fun salesPace(organizationId: String): List<Map<String, Any?>> =
+        withContext(Dispatchers.IO) {
+            val root = JsonMaps.toMap(events.salesPace(organizationId, null))
+            JsonMaps.list(root, "events")
+        }
+
+    /** Puntos de la primera serie de `metrics/timeseries`, ya filtrados por evento. */
+    suspend fun timeseries(
+        organizationId: String,
+        eventId: String,
+        metric: String,
+        granularity: String = "day",
+    ): TimeSeriesResult = withContext(Dispatchers.IO) {
+        val root = JsonMaps.toMap(
+            events.timeseries(organizationId, metric, granularity, eventId, null, null),
+        )
+        val series = JsonMaps.list(root, "series").firstOrNull().orEmpty()
+        TimeSeriesResult(
+            label = JsonMaps.str(series, "label").ifBlank { metric },
+            unit = JsonMaps.str(series, "unit"),
+            points = JsonMaps.list(series, "points"),
+        )
+    }
+
+    // ------------------------------------------------------------- ordenes
+
+    suspend fun orders(organizationId: String, cursor: String?, limit: Int): List<Map<String, Any?>> =
+        withContext(Dispatchers.IO) {
+            // `eventId` y `status` van en null a proposito: la API rechaza con 400
+            // cualquier query que no declare (`forbidNonWhitelisted`), y
+            // `admin/orders` solo acepta organizationId, cursor y limit.
+            JsonMaps.toList(events.orders(organizationId, null, null, cursor, limit))
+        }
+
+    suspend fun order(orderId: String): Map<String, Any?> =
+        withContext(Dispatchers.IO) { JsonMaps.toMap(events.order(orderId)) }
+
+    suspend fun refund(orderId: String, reason: String, notes: String?) {
+        withContext(Dispatchers.IO) {
+            val body = mutableMapOf<String, Any?>("reason" to reason)
+            if (!notes.isNullOrBlank()) body["notes"] = notes
+            events.refund(orderId, body).close()
+        }
+    }
+
+    // ------------------------------------------------------------- canales
+
+    suspend fun channelHealth(eventId: String): List<ChannelHealth> =
+        withContext(Dispatchers.IO) { events.channelHealth(eventId) }
+
+    suspend fun allocate(eventId: String, totalTickets: Int) {
+        withContext(Dispatchers.IO) {
+            events.allocate(eventId, mapOf("totalTickets" to totalTickets)).close()
+        }
+    }
+
+    // ------------------------------------------------------------- taquillas
+
+    suspend fun zReports(organizationId: String, take: Int, skip: Int): List<Map<String, Any?>> =
+        withContext(Dispatchers.IO) { JsonMaps.toList(taquilla.zReports(organizationId, take, skip)) }
+
+    suspend fun sessionSummary(sessionId: String): Map<String, Any?> =
+        withContext(Dispatchers.IO) { JsonMaps.toMap(taquilla.sessionSummary(sessionId)) }
+
+    // ------------------------------------------------------------- zonas
+
+    suspend fun zones(venueId: String): List<Map<String, Any?>> =
+        withContext(Dispatchers.IO) { JsonMaps.toList(events.accessZones(venueId)) }
+
+    suspend fun createZone(venueId: String, name: String, capacity: Int?) {
+        withContext(Dispatchers.IO) {
+            val body = mutableMapOf<String, Any?>("name" to name)
+            if (capacity != null) body["capacity"] = capacity
+            events.createZone(venueId, body).close()
+        }
+    }
+
+    suspend fun updateZone(venueId: String, zoneId: String, name: String?, capacity: Int?) {
+        withContext(Dispatchers.IO) {
+            val body = mutableMapOf<String, Any?>()
+            if (!name.isNullOrBlank()) body["name"] = name
+            if (capacity != null) body["capacity"] = capacity
+            events.updateZone(venueId, zoneId, body).close()
+        }
+    }
+
+    // ------------------------------------------------------------- auditoria
+
+    suspend fun audit(organizationId: String, cursor: String?, limit: Int): List<Map<String, Any?>> =
+        withContext(Dispatchers.IO) { JsonMaps.toList(events.audit(organizationId, cursor, limit, null)) }
+}
+
+data class TimeSeriesResult(
+    val label: String,
+    val unit: String,
+    val points: List<Map<String, Any?>>,
+)

@@ -1,0 +1,217 @@
+package mx.experiencebt.mobile.ui.platform
+
+import android.app.Application
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import mx.experiencebt.mobile.ui.components.EbtCard
+import mx.experiencebt.mobile.ui.components.EbtChip
+import mx.experiencebt.mobile.ui.components.EbtDivider
+import mx.experiencebt.mobile.ui.components.EbtEmpty
+import mx.experiencebt.mobile.ui.components.EbtEyebrow
+import mx.experiencebt.mobile.ui.components.EbtLoading
+import mx.experiencebt.mobile.ui.components.EbtModuleScaffold
+import mx.experiencebt.mobile.ui.components.EbtScreen
+import mx.experiencebt.mobile.ui.components.EbtSectionHeader
+import mx.experiencebt.mobile.ui.theme.EbtColors
+import mx.experiencebt.mobile.ui.theme.EbtDimens
+import mx.experiencebt.mobile.ui.util.formatDay
+import mx.experiencebt.mobile.ui.util.formatInt
+import mx.experiencebt.mobile.ui.util.formatMoney
+import mx.experiencebt.mobile.ui.util.statusLabel
+import mx.experiencebt.mobile.ui.util.statusTone
+
+data class PlatformPayoutsUiState(
+    val loading: Boolean = true,
+    val refreshing: Boolean = false,
+    val data: PayoutsView? = null,
+    val error: Throwable? = null,
+)
+
+class PlatformPayoutsViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val repo = PlatformRepository()
+    private val _state = MutableStateFlow(PlatformPayoutsUiState())
+    val state: StateFlow<PlatformPayoutsUiState> = _state
+    private var loadedScope: String? = null
+    private var started = false
+
+    fun load(organizationId: String?, force: Boolean = false) {
+        if (started && loadedScope == organizationId && !force) return
+        started = true
+        loadedScope = organizationId
+        _state.update { it.copy(loading = it.data == null, refreshing = it.data != null, error = null) }
+        viewModelScope.launch {
+            val result = attempt { repo.payouts(organizationId) }
+            _state.value = PlatformPayoutsUiState(
+                loading = false,
+                refreshing = false,
+                data = result.getOrNull(),
+                error = result.exceptionOrNull(),
+            )
+        }
+    }
+
+    fun refresh() {
+        load(loadedScope, force = true)
+    }
+}
+
+/**
+ * Liquidaciones a promotores y totales por canal. La app solo lee: marcar una
+ * liquidacion como procesada o completada exige endpoints que el cliente movil
+ * no expone, y un boton que no llega a ningun sitio no es una funcion.
+ */
+@Composable
+fun PlatformPayoutsScreen(onBack: () -> Unit, onHome: () -> Unit) {
+    val vm: PlatformPayoutsViewModel = viewModel()
+    val state by vm.state.collectAsState()
+    val orgs by PlatformScope.orgs.collectAsState()
+    val orgId by PlatformScope.selected.collectAsState()
+
+    LaunchedEffect(orgId) { vm.load(orgId) }
+
+    val clientName = orgs.firstOrNull { it.id == orgId }?.name
+    val data = state.data
+    val failure = state.error
+
+    EbtModuleScaffold(
+        title = "Liquidaciones",
+        context = clientName ?: "Todos los clientes",
+        showBack = true,
+        onBack = onBack,
+        onHome = onHome,
+    ) { padding ->
+        when {
+            data == null && state.loading -> EbtLoading("Cargando liquidaciones…", Modifier.padding(padding))
+            data == null && failure != null -> Column(Modifier.padding(padding)) {
+                if (orgs.isNotEmpty()) {
+                    Spacer(Modifier.height(EbtDimens.Gap))
+                    PlatformScopeBar(orgs, orgId, { PlatformScope.select(it) })
+                }
+                PlatformFailure(failure, "las liquidaciones", { vm.refresh() })
+                if (needsClient(failure)) {
+                    Text(
+                        "Las liquidaciones se calculan por cliente. Elige uno arriba.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = EbtColors.Faint,
+                        modifier = Modifier.padding(horizontal = 32.dp),
+                    )
+                }
+            }
+            data == null -> EbtEmpty("Sin datos", "La API no devolvió liquidaciones.", "Reintentar", { vm.refresh() }, Modifier.padding(padding))
+            else -> EbtScreen(isRefreshing = state.refreshing, onRefresh = { vm.refresh() }) {
+                LazyColumn(
+                    Modifier.padding(padding),
+                    contentPadding = PaddingValues(bottom = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
+                ) {
+                    if (orgs.isNotEmpty()) {
+                        item {
+                            Spacer(Modifier.height(EbtDimens.GapSmall))
+                            PlatformScopeBar(orgs, orgId, { PlatformScope.select(it) })
+                        }
+                    }
+                    item {
+                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
+                            EbtSectionHeader("Ventas por canal", "Órdenes completadas históricas")
+                            Spacer(Modifier.height(EbtDimens.GapSmall))
+                            if (data.byChannel.isEmpty()) {
+                                PlatformCardEmpty("Todavía no hay ventas completadas.")
+                            } else {
+                                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                    HeaderCell("Canal", 1.6f)
+                                    HeaderCell("Órdenes", 1f)
+                                    HeaderCell("Bruto", 1.4f)
+                                    HeaderCell("Comisión", 1.4f)
+                                }
+                                EbtDivider()
+                                data.byChannel.forEach { row ->
+                                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        BodyCell(channelLabel(row.channel), 1.6f, EbtColors.Paper)
+                                        BodyCell(formatInt(row.orders), 1f, EbtColors.Muted)
+                                        BodyCell(formatMoney(row.gross, row.currency), 1.4f, EbtColors.Paper)
+                                        BodyCell(formatMoney(row.commission, row.currency), 1.4f, EbtColors.Muted)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        EbtEyebrow(
+                            "Liquidaciones · ${data.payouts.size}",
+                            Modifier.padding(horizontal = EbtDimens.Gutter),
+                        )
+                    }
+                    if (data.payouts.isEmpty()) {
+                        item {
+                            EbtEmpty(
+                                "Sin liquidaciones",
+                                "Este cliente no tiene liquidaciones registradas.",
+                            )
+                        }
+                    } else {
+                        items(data.payouts, key = { it.id }) { payout ->
+                            EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
+                                EbtSectionHeader(
+                                    listOfNotNull(formatDay(payout.periodStart), formatDay(payout.periodEnd))
+                                        .joinToString(" — ")
+                                        .ifBlank { "Periodo sin fecha" },
+                                    payout.method,
+                                    trailing = { EbtChip(statusLabel(payout.status), statusTone(payout.status)) },
+                                )
+                                Spacer(Modifier.height(EbtDimens.GapSmall))
+                                PlatformField("Bruto", formatMoney(payout.gross))
+                                PlatformField("Comisión", formatMoney(payout.commission))
+                                PlatformField("Neto", formatMoney(payout.net))
+                                PlatformField("Referencia", payout.referenceId)
+                                PlatformField("Procesada", formatDay(payout.processedAt))
+                                PlatformField("Creada", formatDay(payout.createdAt))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.HeaderCell(text: String, weight: Float) {
+    Text(
+        text.uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        color = EbtColors.Faint,
+        modifier = Modifier.weight(weight),
+    )
+}
+
+@Composable
+private fun RowScope.BodyCell(text: String, weight: Float, color: Color) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = color, modifier = Modifier.weight(weight))
+}
