@@ -48,8 +48,9 @@ param(
   [ValidateSet('auto', 'mono', 'redblack')]
   [string]$ColorMode = 'auto',
 
-  # Segundos maximos vigilando la cola por intento
-  [int]$WatchSeconds = 12,
+  # Segundos maximos vigilando la cola por intento (un rechazo de la Brother aparece en ~2 s;
+  # un PNG grande a 300 dpi puede tardar 10-15 s en salir de la cola sin ser error)
+  [int]$WatchSeconds = 20,
 
   # No reintentar con el otro modo de color
   [switch]$NoRetry,
@@ -60,6 +61,19 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
+
+# Cualquier error termina con SOLO el mensaje en stderr (sin "En ...ps1: linea N"): el agente
+# lo muestra tal cual al operador.
+trap {
+  [Console]::Error.WriteLine($_.Exception.Message)
+  exit 1
+}
+
+function Exit-WithError {
+  param([string]$Message)
+  [Console]::Error.WriteLine($Message)
+  exit 1
+}
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -345,6 +359,29 @@ if (-not $probe.IsValid) {
   throw "Impresora no valida o no instalada: $PrinterName"
 }
 
+function Test-PrinterOnline {
+  # Windows acepta jobs aunque la impresora este apagada (quedan en cola en estado Normal
+  # hasta que vuelva). Para el operador eso es "no imprimio": fallar antes, con mensaje claro.
+  param([string]$Printer)
+  try {
+    $safe = $Printer -replace "'", "''"
+    $w = Get-CimInstance Win32_Printer -Filter "Name='$safe'" -ErrorAction Stop
+    if ($null -eq $w) { return @{ Online = $true; Reason = 'sin datos WMI' } }
+    if ($w.WorkOffline) { return @{ Online = $false; Reason = 'Windows la marca sin conexion (apagada o USB desconectado)' } }
+    # 1 Other, 2 Unknown, 3 Idle, 4 Printing, 5 Warmup ... 7 Offline
+    if ([int]$w.PrinterStatus -eq 7) { return @{ Online = $false; Reason = 'estado Offline' } }
+    return @{ Online = $true; Reason = "PrinterStatus=$($w.PrinterStatus)" }
+  }
+  catch {
+    return @{ Online = $true; Reason = "WMI no disponible: $($_.Exception.Message)" }
+  }
+}
+
+$online = Test-PrinterOnline -Printer $PrinterName
+if (-not $online.Online) {
+  Exit-WithError "La impresora '$PrinterName' esta apagada o desconectada del USB ($($online.Reason)). Enciendela, conecta el cable y vuelve a imprimir. No se envio nada a la cola."
+}
+
 if (-not $JobName) { $JobName = 'ExperienceBT-QL-62x100' }
 
 $widthHi = Convert-HmmToHi $WidthHmm
@@ -402,6 +439,13 @@ $printPageHandler = {
     $areaW = [double]$pa.Width
     $areaH = [double]$pa.Height
     if ($areaW -le 0 -or $areaH -le 0) { $areaW = [double]$e.PageBounds.Width; $areaH = [double]$e.PageBounds.Height }
+    # Boleto apaisado (ancho > alto) sobre cinta vertical: girar 90 grados en sentido horario.
+    # Sosteniendo la etiqueta con el inicio de la cinta a la izquierda, el diseno queda derecho.
+    $rotated = $false
+    if (($script:pngImage.Width -gt $script:pngImage.Height) -and ($areaH -gt $areaW)) {
+      $script:pngImage.RotateFlip([System.Drawing.RotateFlipType]::Rotate90FlipNone)
+      $rotated = $true
+    }
     $imgW = [double]$script:pngImage.Width
     $imgH = [double]$script:pngImage.Height
     $scale = [Math]::Min($areaW / $imgW, $areaH / $imgH)
@@ -409,7 +453,7 @@ $printPageHandler = {
     $drawH = $imgH * $scale
     $x = ($areaW - $drawW) / 2.0
     $y = ($areaH - $drawH) / 2.0
-    $script:printableInfo = @{ w = [Math]::Round($areaW); h = [Math]::Round($areaH); hardX = [Math]::Round([double]$e.PageSettings.HardMarginX); hardY = [Math]::Round([double]$e.PageSettings.HardMarginY); drawW = [Math]::Round($drawW); drawH = [Math]::Round($drawH) }
+    $script:printableInfo = @{ w = [Math]::Round($areaW); h = [Math]::Round($areaH); hardX = [Math]::Round([double]$e.PageSettings.HardMarginX); hardY = [Math]::Round([double]$e.PageSettings.HardMarginY); drawW = [Math]::Round($drawW); drawH = [Math]::Round($drawH); rotated = $rotated }
     $e.Graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
     $e.Graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
     $e.Graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
@@ -557,8 +601,7 @@ finally {
 if (-not $finalMode) {
   $tried = ($plan.Order -join ' y ')
   $msg = "No se imprimio. $failure Modos probados: $tried. Revisa: rollo 62 mm cinta continua cargado (monocromo o negro/rojo), tapa cerrada, sin atasco, USB conectado."
-  Write-Error $msg
-  exit 1
+  Exit-WithError $msg
 }
 
 # Recordar modo que funciono (el default de Windows ya quedo en ese modo: Chrome / P-touch coinciden)

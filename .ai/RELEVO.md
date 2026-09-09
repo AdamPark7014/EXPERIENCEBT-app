@@ -29,6 +29,9 @@ y el driver mandaba monocromo; solo respeta `psk:PageOutputColor` por PrintTicke
   etiqueta de prueba), `uninstall.ps1` + `Desinstalar-Impresora-QL.cmd`, `start.cmd` sin Node,
   `start-node.cmd`, `pack.ps1 -CopyTo`. README y `docs/IMPRESORA-QL800.md` reescritos.
 - Instalado y corriendo en la laptop de Adam (`/health` → `agent: powershell 0.3.0 installed`).
+- 09-09: `print-label.ps1` gira 90° los PNG apaisados (boleto horizontal 94×59) y falla rápido si la
+  QL está apagada/sin USB (`WorkOffline`), con mensaje limpio en stderr (`trap`). `agent.ps1` y
+  `server.mjs` exponen `printerOnline` / `printerOnlineReason` en `/health`. Copias en LOCALAPPDATA actualizadas.
 - ZIP nuevo copiado a EVENTO-ELISA-app `panel/static/print-bridge.zip` (commit allí).
 - `apps/admin/lib/print-agent.ts`, `apps/taquilla/lib/thermal.ts`: fetch loopback + campos nuevos (tsc OK).
 

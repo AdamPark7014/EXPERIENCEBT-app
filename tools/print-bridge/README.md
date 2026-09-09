@@ -19,7 +19,7 @@ Solo necesita **Windows PowerShell 5.1** (viene con Windows 10/11). **Sin Node, 
 
 Al terminar verás **«Listo. En Accesos usa Imprimir en QL.»**, se abre `/health` en el
 navegador y sale una etiqueta de prueba. Desde entonces el agente arranca solo con Windows,
-sin ventana. En Accesos → Buscar → Ver e imprimir → **Imprimir en QL (agente local)**.
+sin ventana. En Accesos → Buscar → Ver e imprimir → **Imprimir boleto**.
 
 Si Windows muestra «Windows protegió su PC» (SmartScreen) al abrir el `.cmd`: **Más
 información → Ejecutar de todas formas**. El instalador quita la marca de Internet de los
@@ -53,6 +53,24 @@ job con error, lo cancela y reintenta con el otro modo. El modo que funcionó se
 (así Chrome y P-touch también coinciden). Puedes forzarlo con `colorMode: "mono" | "redblack"`
 en el POST.
 
+## Impresora apagada o desconectada
+
+Windows acepta trabajos aunque la QL-800 esté apagada: se quedan en cola en estado «Normal»
+y para el operador eso es «no imprimió». Por eso `print-label.ps1` comprueba antes
+`Win32_Printer.WorkOffline` y falla en 2–5 s con «La impresora … está apagada o desconectada
+del USB» **sin encolar nada**, y `/health` devuelve `printerOnline: false` con
+`printerOnlineReason` para que Accesos lo muestre en el chip de estado.
+
+## Boleto horizontal y centrado
+
+`print-label.ps1` dibuja el PNG dentro del **área imprimible** real del driver (58.9 × 94.2 mm
+en cinta 62 mm; márgenes duros 1.5 / 2.8 mm), manteniendo proporción y centrado: antes se
+dibujaba sobre la página física y salía corrido y recortado. Si el PNG es **apaisado**
+(ancho > alto, p. ej. 94 × 59 mm a 300 dpi = 1110 × 697 px) se **gira 90° en sentido
+horario** automáticamente: sosteniendo la etiqueta con el inicio de la cinta a la izquierda,
+el diseño queda derecho. El panel Accesos manda el boleto apaisado (QR a un lado, tipo y
+nombre al otro). La respuesta incluye `printable` (`w`, `h`, `drawW`, `drawH`, `rotated`).
+
 ## Qué hace el agente (`agent.ps1`)
 
 - Escucha en `http://127.0.0.1:9631` (y `localhost`) con `System.Net.HttpListener`.
@@ -85,6 +103,8 @@ Para ver el agente en una ventana (depuración): doble clic en `start.cmd`.
 | Síntoma | Qué hacer |
 |---------|-----------|
 | Chrome pregunta si permite acceder a la **red local** / dispositivos locales | **Permitir**. Si lo negaste: candado de la barra de direcciones → Permisos del sitio → Red local → Permitir, y recarga. |
+| Accesos dice «Impresora apagada o desconectada» (`printerOnline: false`) | Enciende la QL-800 y revisa el cable USB; Windows la marca «sin conexión». El agente no encola nada hasta que vuelva. |
+| El boleto sale girado o cortado | El agente gira solo los PNG apaisados y centra en el área imprimible. Si sale cortado, el papel del driver no es `62mm` (cinta continua): vuelve a ejecutar el instalador. |
 | La Brother parpadea y en el estado dice «cambie el tipo de papel» / «el rollo no coincide» | El agente reintenta solo con el otro modo. Si sigue: comprueba que el rollo sea **62 mm cinta continua** (no 29×90 ni 62×29 troquelado). |
 | «Tapa abierta» / luz roja | Cierra la tapa hasta que haga clic, comprueba que el rollo esté bien asentado y reintenta. |
 | Cola atascada (trabajos en Error / Pausado) | Configuración → Impresoras → Brother QL-800 → Abrir cola → cancelar todos; apaga y enciende la impresora; reintenta. |
@@ -114,7 +134,7 @@ acceso directo de Inicio y borra `%LOCALAPPDATA%\ExperienceBT\print-bridge\app`.
 | Método | Ruta | Uso |
 |--------|------|-----|
 | `OPTIONS` | `*` | Preflight CORS (204) |
-| `GET` | `/health` | Estado, impresora resuelta, `colorMode`, `agent`, `version`, `installed` |
+| `GET` | `/health` | Estado, impresora resuelta, `printerOnline` / `printerOnlineReason`, `colorMode`, `agent`, `version`, `installed` |
 | `GET` | `/printers` | Impresoras Windows + `selected` |
 | `POST` | `/test` | Etiqueta de prueba |
 | `POST` | `/print-label` | Etiqueta: `title`, `body`, `footer`, `pngBase64` (o `imageBase64` / `png`, con o sin `data:`), `widthMm`, `heightMm`, `mediaName`, `printerName`, `colorMode` (`auto` / `mono` / `redblack`) |

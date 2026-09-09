@@ -410,11 +410,40 @@ function printRawTcp(bytes) {
   });
 }
 
+/**
+ * Windows acepta jobs con la impresora apagada (quedan en cola). Para la UI eso es
+ * "no imprime": consultamos WorkOffline/PrinterStatus por WMI.
+ */
+async function probeWindowsPrinterOnline(name) {
+  if (process.platform !== 'win32' || !name) return { online: null, reason: 'sin impresora' };
+  try {
+    const safe = String(name).replace(/'/g, "''");
+    const { stdout } = await execFileAsync(
+      POWERSHELL,
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        `Get-CimInstance Win32_Printer -Filter "Name='${safe}'" | Select-Object WorkOffline,PrinterStatus | ConvertTo-Json -Compress`,
+      ],
+      { windowsHide: true, timeout: 8000 },
+    );
+    const parsed = JSON.parse(stdout.trim() || 'null');
+    if (!parsed) return { online: null, reason: 'sin datos WMI' };
+    if (parsed.WorkOffline) return { online: false, reason: 'apagada o USB desconectado' };
+    if (Number(parsed.PrinterStatus) === 7) return { online: false, reason: 'offline' };
+    return { online: true, reason: `PrinterStatus=${parsed.PrinterStatus}` };
+  } catch (err) {
+    return { online: null, reason: err instanceof Error ? err.message : String(err) };
+  }
+}
+
 async function buildPrinterStatus(override) {
   const printers = await listWindowsPrinters();
   const resolved = resolvePrinterName(printers, override);
   const tcp = await probeTcp();
   const namedOk = Boolean(resolved.name && printers.includes(resolved.name));
+  const onlineProbe = namedOk ? await probeWindowsPrinterOnline(resolved.name) : { online: null, reason: 'no listada' };
   const qlHints = printers.filter(
     (n) =>
       /brother|ql|epson|label|térmic|termic/i.test(n) ||
@@ -428,6 +457,8 @@ async function buildPrinterStatus(override) {
     namedOk,
     tcp,
     reachable: namedOk || tcp.reachable,
+    printerOnline: onlineProbe.online,
+    printerOnlineReason: onlineProbe.reason,
     mode: resolved.name ? 'windows' : tcp.configured ? 'tcp' : 'none',
   };
 }
@@ -461,6 +492,8 @@ const server = createServer(async (req, res) => {
           printerEnv: PRINTER_NAME_ENV || null,
           printerHost: PRINTER_HOST || null,
           printerListed: status.namedOk,
+          printerOnline: status.printerOnline,
+          printerOnlineReason: status.printerOnlineReason,
           authRequired: Boolean(PRINT_BRIDGE_TOKEN),
           jobName: JOB_NAME,
           colorMode: readBridgeState().printers?.[status.resolved.name || '']?.colorMode || null,

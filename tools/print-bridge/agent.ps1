@@ -156,6 +156,24 @@ function Get-WindowsPrinterNames {
   return @($names)
 }
 
+function Get-PrinterOnline {
+  # Windows acepta jobs con la impresora apagada (se quedan en cola en estado Normal).
+  # Para el operador eso es "no imprime": consultamos WorkOffline / PrinterStatus por WMI.
+  param([string]$Printer)
+  if (-not $Printer) { return @{ online = $null; reason = 'sin impresora' } }
+  try {
+    $safe = $Printer -replace "'", "''"
+    $w = Get-CimInstance Win32_Printer -Filter "Name='$safe'" -ErrorAction Stop
+    if ($null -eq $w) { return @{ online = $null; reason = 'sin datos WMI' } }
+    if ($w.WorkOffline) { return @{ online = $false; reason = 'apagada o USB desconectado (Windows: sin conexion)' } }
+    if ([int]$w.PrinterStatus -eq 7) { return @{ online = $false; reason = 'estado Offline' } }
+    return @{ online = $true; reason = ('PrinterStatus=' + $w.PrinterStatus) }
+  }
+  catch {
+    return @{ online = $null; reason = ('WMI no disponible: ' + $_.Exception.Message) }
+  }
+}
+
 function Select-Ql800 {
   # Preferencia: Brother QL-800 exacto -> cualquier QL-800 -> $null.
   param([string[]]$Printers)
@@ -191,13 +209,17 @@ function Get-PrinterStatus {
     })
   $mode = 'none'
   if ($resolved.name) { $mode = 'windows' }
+  $online = @{ online = $null; reason = 'no listada' }
+  if ($namedOk) { $online = Get-PrinterOnline -Printer $resolved.name }
   return @{
-    printers  = @($printers)
-    qlHints   = @($hints)
-    resolved  = $resolved
-    namedOk   = $namedOk
-    reachable = $namedOk
-    mode      = $mode
+    printers            = @($printers)
+    qlHints             = @($hints)
+    resolved            = $resolved
+    namedOk             = $namedOk
+    reachable           = $namedOk
+    printerOnline       = $online.online
+    printerOnlineReason = $online.reason
+    mode                = $mode
   }
 }
 
@@ -550,6 +572,8 @@ function Invoke-HealthRoute {
     printerEnv    = $printerEnv
     printerHost   = $null
     printerListed = $status.namedOk
+    printerOnline = $status.printerOnline
+    printerOnlineReason = $status.printerOnlineReason
     authRequired  = [bool]$script:Token
     jobName       = $script:JobName
     colorMode     = Get-RememberedColorMode -Printer $name

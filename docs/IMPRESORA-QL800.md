@@ -121,12 +121,18 @@ Invoke-RestMethod -Method POST http://127.0.0.1:9631/test -ContentType 'applicat
 
 1. En esa PC: USB QL-800 + driver + `Instalar-Impresora-QL.cmd` (health OK en :9631).
 2. Buscar persona → **Ver e imprimir**.
-3. Si el modal dice **QL lista · Brother QL-800** → **Imprimir en QL (agente local)**.
+3. Si el modal dice **QL lista · Brother QL-800 · rollo negro/rojo** → **Imprimir boleto** (botón único).
 4. Chrome pregunta por la **red local** la primera vez → **Permitir**.
-5. Job en cola Windows: **ExperienceBT-QL-62x100**, papel **62mm** (no 29×90).
+5. Job en cola Windows: **ExperienceBT-QL-62x100**, papel **62mm** (no 29×90). El boleto es
+   **apaisado** (94 × 59 mm: QR a un lado, tipo y nombre al otro); el agente lo gira 90° y lo
+   centra en el área imprimible (58.9 × 94.2 mm).
+6. Al salir, el panel registra la impresión (`accesos_impresiones`) y muestra «Impreso ×N»;
+   «Marcar como no impreso» lo deshace.
 
-Si el agente está offline, el modal muestra los 3 pasos + link a
-`/static/print-bridge.zip`. **No** hay fallback silencioso a `window.print`.
+Si el agente está offline, el modal muestra **Instalar impresora en esta PC** (ZIP + 3 pasos)
+y «Ya la instalé, comprobar». Si la QL-800 está apagada o sin USB, el chip dice «Impresora
+apagada o desconectada» (`printerOnline: false`) y el agente no encola nada.
+**No** hay fallback silencioso a `window.print`.
 
 ### B) Chrome print (secundario, con aviso)
 
@@ -152,7 +158,7 @@ No hace falta hardcodear hostname ni un solo nombre de PC.
 | Método | Ruta | Uso |
 |--------|------|-----|
 | `OPTIONS` | `*` | Preflight CORS: 204 + `Access-Control-Allow-Private-Network: true` |
-| `GET` | `/health` | Estado + impresora resuelta + `colorMode` + `agent` / `version` / `installed` |
+| `GET` | `/health` | Estado + impresora resuelta + `printerOnline` / `printerOnlineReason` + `colorMode` + `agent` / `version` / `installed` |
 | `GET` | `/printers` | Todas las impresoras Windows + `selected` |
 | `POST` | `/test` | Etiqueta de prueba (JSON opcional `printerName`) |
 | `POST` | `/print-label` | Etiqueta GDI (texto **o** `pngBase64` full-bleed); `colorMode` opcional |
@@ -218,6 +224,8 @@ Spooler Windows → Brother QL-800 → USB
 | Cola atascada (Error / Pausado) | Impresoras → Brother QL-800 → Abrir cola → cancelar todo; apagar y encender; reintentar. |
 | «Puente inaccesible» | `Invoke-RestMethod http://127.0.0.1:9631/health`; si no responde, `start.cmd` (visible) o repetir el instalador; ver `agent.log`. |
 | Sin `QL-800` en `printersAll` | Driver no instalado / USB desconectado / Offline en Windows. |
+| «Impresora apagada o desconectada» (`printerOnline: false`) | Encender la QL-800 y revisar el USB; Windows la marca «sin conexión» y el agente falla en segundos sin encolar. |
+| Boleto girado, corrido o cortado | El agente gira los PNG apaisados y centra en `PrintableArea`; si sale cortado, el papel del driver no es `62mm` continuo: repetir el instalador. |
 | No arranca al iniciar sesión | Debe existir `ExperienceBT Impresora QL.lnk` en `shell:startup`; repetir el instalador. |
 | Chrome con encabezados/pies on (ruta B) | Espacio muerto + páginas de más: desactivar pies. |
 | Confundir QL con térmica 80 mm | Usar `/test`, no `/print` ESC/POS. |
