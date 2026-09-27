@@ -35,3 +35,5 @@ scripts/_tmp_*
 /temp_print/
 /legacy/
 /requirements.txt
+.ai/index/
+apps/mobile-native/android/.kotlin/

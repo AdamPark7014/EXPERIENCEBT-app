@@ -59,6 +59,9 @@
     "observability:down": "docker compose -f infra/observability/compose.yaml down",
     "bootstrap": "pwsh -NoProfile -ExecutionPolicy Bypass -File ./scripts/bootstrap.ps1 -SkipDev",
     "infra:verify": "pwsh -NoProfile -ExecutionPolicy Bypass -File ./scripts/verify-infra.ps1",
+    "mobile:android:preview": "pwsh -NoProfile -ExecutionPolicy Bypass -File ./scripts/mobile/preview-android-emulator.ps1",
+    "mobile:android:play-aab": "pwsh -NoProfile -ExecutionPolicy Bypass -File ./scripts/mobile/build-play-aab.ps1",
+    "mobile:ios:check": "python scripts/mobile/ios-static-check.py",
     "ci:verify": "turbo run check-types lint test build"
   },
   "workspaces": [

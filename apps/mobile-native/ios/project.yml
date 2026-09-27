@@ -1,0 +1,92 @@
+name: ExperienceBTApp
+
+# Este fichero es la UNICA definicion del proyecto Xcode. `ExperienceBTApp.xcodeproj`
+# NO se versiona: lo genera XcodeGen dentro del runner de macOS
+# (.github/workflows/mobile-ios.yml). Todo lo que en Xcode se haria a mano
+# —firmar, capacidades, icono, esquema— esta declarado aqui para que la
+# construccion no necesite una Mac delante.
+
+options:
+  bundleIdPrefix: mx.experiencebt.mobile
+  deploymentTarget:
+    # iOS 17 y no 16: el codigo usa `onChange(of:) { old, new in }` de dos
+    # parametros y `ContentUnavailableView`, ambos de iOS 17, sin guardas
+    # `@available`. iOS 17 cubre iPhone XS (2018) en adelante, que es de sobra
+    # para tablets de taquilla y telefonos de puerta.
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+configs:
+  Debug: debug
+  Release: release
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    # La version real la inyecta el flujo por linea de ordenes
+    # (`MARKETING_VERSION` de la entrada, `CURRENT_PROJECT_VERSION` del numero
+    # de ejecucion). Estos valores solo sirven para compilar en local.
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+# SIN paquetes SPM a proposito. Todo lo que la app usa viene del sistema:
+# URLSession, Security (Keychain), Network (NWPathMonitor), LocalAuthentication
+# y VisionKit. Cada paquete anadido son minutos de compilacion en cada
+# construccion y un punto mas donde la firma puede fallar.
+
+targets:
+  ExperienceBTApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: ExperienceBTApp
+      - path: Resources/Assets.xcassets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: mx.experiencebt.mobile.ExperienceBTApp
+        PRODUCT_NAME: ExperienceBTApp
+        # 1,2 = iPhone y iPad: la puerta va con telefono, la taquilla con tablet.
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        # `INFOPLIST_FILE` en vez del bloque `info:` a proposito. Con `info:`,
+        # XcodeGen REGENERA la plist con las claves que se listen aqui y borra
+        # el resto: se llevaria por delante las descripciones de camara y
+        # Bluetooth, y Apple rechaza cualquier binario que use esas API sin
+        # su cadena de permiso.
+        INFOPLIST_FILE: Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: false
+        CODE_SIGN_STYLE: Automatic
+        # El identificador de equipo lo inyecta el flujo desde un secreto.
+        DEVELOPMENT_TEAM: ""
+        SWIFT_EMIT_LOC_STRINGS: false
+        ENABLE_USER_SCRIPT_SANDBOXING: true
+      configs:
+        # Dos ficheros, uno por configuracion. Hoy los dos van vacios porque la
+        # app no tiene notificaciones remotas; el dia que se cableen, APNs
+        # distingue entorno y el token de uno no vale en el otro: `development`
+        # en Debug, `production` en Release (TestFlight incluido).
+        Debug:
+          CODE_SIGN_ENTITLEMENTS: Resources/ExperienceBTApp.Debug.entitlements
+        Release:
+          CODE_SIGN_ENTITLEMENTS: Resources/ExperienceBTApp.Release.entitlements
+
+# XcodeGen no crea esquemas compartidos por su cuenta y `xcodebuild -scheme`
+# solo ve los compartidos. Sin este bloque la construccion falla con
+# "scheme ExperienceBTApp not found" aunque el proyecto se haya generado bien.
+schemes:
+  ExperienceBTApp:
+    build:
+      targets:
+        ExperienceBTApp: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release

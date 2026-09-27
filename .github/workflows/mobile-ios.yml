@@ -1,0 +1,112 @@
+name: iOS · mobile-native
+
+# LA REGLA: el codigo de iOS se compila en CI desde el primer PR.
+#
+# El motivo no es teorico. En NEXARA el arbol de Swift crecio hasta 45.000
+# lineas sin que `xcodebuild` lo mirara una sola vez, porque el unico flujo que
+# tocaba iOS era el de TestFlight y ese exige seis secretos de Apple que aun no
+# existian. Cuando por fin se compilo, el primer intento saco cinco tipos
+# declarados dos veces, una llave sobrante que dejaba dos modificadores fuera
+# de su `struct`, y un objetivo de despliegue (iOS 16) incompatible con APIs ya
+# usadas en 27 ficheros. Nada de eso se arregla en una tarde.
+#
+# Compilar NO necesita cuenta de Apple ni certificado: con el SDK del simulador
+# y la firma desactivada, `xcodebuild` comprueba los tipos de todo el arbol.
+# Por eso este flujo es gratis de arrancar y se ejecuta en cada PR.
+
+on:
+  push:
+    paths:
+      - 'apps/mobile-native/ios/**'
+      - 'scripts/mobile/ios-static-check.py'
+      - '.github/workflows/mobile-ios.yml'
+  pull_request:
+    paths:
+      - 'apps/mobile-native/ios/**'
+      - 'scripts/mobile/ios-static-check.py'
+      - '.github/workflows/mobile-ios.yml'
+
+concurrency:
+  group: mobile-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  estructura:
+    name: Estructura (sin Mac)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Barato y rapido: caza redeclaraciones, extensiones huerfanas, llaves
+      # desbalanceadas y modulos del catalogo que el router no resuelve, en
+      # segundos y sin arrancar un runner de macOS. No sustituye a
+      # `xcodebuild` (ese es el trabajo `compilar`), pero da el aviso antes.
+      - name: Comprobacion estatica de Swift
+        run: python3 scripts/mobile/ios-static-check.py
+
+  compilar:
+    name: Compilar para simulador
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    env:
+      IOS_DIR: apps/mobile-native/ios
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Este flujo tambien se dispara cuando cambia el guion de comprobacion
+      # estatica, que vive fuera de `ios/`. Si en ese momento todavia no hay
+      # proyecto que compilar, el trabajo lo dice y termina en verde en vez de
+      # dejar un rojo permanente que nadie sabe interpretar. En cuanto exista
+      # `project.yml`, este paso deja de saltarse y compila de verdad.
+      - name: Ver si hay proyecto iOS
+        id: proyecto
+        run: |
+          if [ -f "$IOS_DIR/project.yml" ]; then
+            echo "existe=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "existe=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No existe $IOS_DIR/project.yml, no hay proyecto Xcode que generar. Nada que compilar en este cambio."
+          fi
+
+      - name: Instalar XcodeGen
+        if: steps.proyecto.outputs.existe == 'true'
+        run: brew install xcodegen
+
+      # `ExperienceBTApp.xcodeproj` NO se versiona: es un fichero de miles de
+      # lineas con identificadores generados que ningun humano revisa en un
+      # diff y que provoca conflictos en cada rama. La unica definicion del
+      # proyecto es `project.yml`.
+      - name: Generar ExperienceBTApp.xcodeproj
+        if: steps.proyecto.outputs.existe == 'true'
+        working-directory: ${{ env.IOS_DIR }}
+        run: |
+          set -euo pipefail
+          xcodegen generate
+          echo "--- esquemas compartidos generados ---"
+          ls -1 ExperienceBTApp.xcodeproj/xcshareddata/xcschemes/
+
+      # `-sdk iphonesimulator` + firma desactivada = compilacion completa sin
+      # Apple Developer Program. Es el trabajo que hace que el codigo Swift no
+      # pueda acumular deuda invisible.
+      - name: Compilar (simulador, sin firmar)
+        if: steps.proyecto.outputs.existe == 'true'
+        working-directory: ${{ env.IOS_DIR }}
+        run: |
+          set -euo pipefail
+          xcodebuild build \
+            -project ExperienceBTApp.xcodeproj \
+            -scheme ExperienceBTApp \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM=""

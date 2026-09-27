@@ -1,0 +1,709 @@
+import SwiftUI
+
+/*
+ * Sistema de diseno de la app. Todo lo que pinta una pantalla sale de aqui;
+ * ninguna pantalla declara colores ni radios propios. Si falta una pieza, se
+ * anade aqui y la usan todas.
+ *
+ * Los nombres son los mismos que en `EbtComponents.kt` de Android para que una
+ * pantalla se pueda leer en paralelo en los dos repositorios.
+ */
+
+// MARK: - Superficie
+
+/// Fondo de pantalla completa. No trae "tirar para recargar": eso lo pone cada
+/// pantalla en su propia `List` o `ScrollView` con `.refreshable`, que es donde
+/// SwiftUI lo espera.
+struct EbtScreen<Content: View>: View {
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        ZStack {
+            EbtColors.ink.ignoresSafeArea()
+            content
+        }
+    }
+}
+
+struct EbtCard<Content: View>: View {
+    private let padding: CGFloat
+    private let action: (() -> Void)?
+    private let content: Content
+
+    init(padding: CGFloat = EbtDimens.gutter, action: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
+        self.padding = padding
+        self.action = action
+        self.content = content()
+    }
+
+    private var card: some View {
+        VStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(padding)
+        .background(EbtColors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous)
+                .stroke(EbtColors.border, lineWidth: 1)
+        )
+    }
+
+    var body: some View {
+        if let action {
+            Button(action: action) { card }
+                .buttonStyle(.plain)
+        } else {
+            card
+        }
+    }
+}
+
+struct EbtSectionHeader<Trailing: View>: View {
+    private let title: String
+    private let subtitle: String?
+    private let trailing: Trailing
+
+    init(_ title: String, subtitle: String? = nil, @ViewBuilder trailing: () -> Trailing) {
+        self.title = title
+        self.subtitle = subtitle
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(EbtColors.paper)
+                if let subtitle, !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(EbtColors.muted)
+                }
+            }
+            Spacer(minLength: EbtDimens.gapSmall)
+            trailing
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension EbtSectionHeader where Trailing == EmptyView {
+    init(_ title: String, subtitle: String? = nil) {
+        self.init(title, subtitle: subtitle) { EmptyView() }
+    }
+}
+
+struct EbtEyebrow: View {
+    private let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text.uppercased())
+            .font(.caption2.weight(.semibold))
+            .kerning(0.8)
+            .foregroundStyle(EbtColors.faint)
+    }
+}
+
+// MARK: - Datos
+
+struct EbtKpi: View {
+    private let label: String
+    private let value: String
+    private let hint: String?
+    private let tone: EbtTone
+
+    init(label: String, value: String, hint: String? = nil, tone: EbtTone = .neutral) {
+        self.label = label
+        self.value = value
+        self.hint = hint
+        self.tone = tone
+    }
+
+    var body: some View {
+        EbtCard(padding: 14) {
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(EbtColors.muted)
+            Text(value)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(EbtColors.paper)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            if let hint, !hint.isEmpty {
+                Text(hint)
+                    .font(.caption2)
+                    .foregroundStyle(tone == .neutral ? EbtColors.faint : tone.fg)
+            }
+        }
+    }
+}
+
+struct EbtChip: View {
+    private let text: String
+    private let tone: EbtTone
+
+    init(_ text: String, tone: EbtTone = .neutral) {
+        self.text = text
+        self.tone = tone
+    }
+
+    var body: some View {
+        Text(text)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(tone.fg)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(tone.bg)
+            .clipShape(Capsule())
+    }
+}
+
+struct EbtStatusDot: View {
+    private let tone: EbtTone
+
+    init(_ tone: EbtTone) { self.tone = tone }
+
+    var body: some View {
+        Circle()
+            .fill(tone.fg)
+            .frame(width: 8, height: 8)
+    }
+}
+
+/// Fila de lista con titulo, subtitulo, meta y galon. Toca toda la fila.
+struct EbtRow<Trailing: View>: View {
+    private let title: String
+    private let subtitle: String?
+    private let meta: String?
+    private let icon: String?
+    private let action: (() -> Void)?
+    private let showsChevron: Bool?
+    private let trailing: Trailing
+
+    init(
+        title: String,
+        subtitle: String? = nil,
+        meta: String? = nil,
+        icon: String? = nil,
+        action: (() -> Void)? = nil,
+        showsChevron: Bool? = nil,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.meta = meta
+        self.icon = icon
+        self.action = action
+        self.showsChevron = showsChevron
+        self.trailing = trailing()
+    }
+
+    /// Por omision el galon sale cuando la fila lleva a algun sitio y no hay
+    /// nada mas a la derecha. Quien pone contenido a la derecha y ademas quiere
+    /// galon lo pide explicitamente.
+    private var wantsChevron: Bool {
+        if let showsChevron { return showsChevron }
+        return action != nil && Trailing.self == EmptyView.self
+    }
+
+    private var row: some View {
+        HStack(spacing: EbtDimens.gap) {
+            if let icon {
+                Image(systemName: icon)
+                    .font(.system(size: 18))
+                    .foregroundStyle(EbtColors.silver)
+                    .frame(width: 36, height: 36)
+                    .background(EbtColors.surfaceHigh)
+                    .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.body)
+                    .foregroundStyle(EbtColors.paper)
+                    .lineLimit(1)
+                if let subtitle, !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(EbtColors.muted)
+                        .lineLimit(2)
+                }
+                if let meta, !meta.isEmpty {
+                    Text(meta)
+                        .font(.caption2)
+                        .foregroundStyle(EbtColors.faint)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: EbtDimens.gapSmall)
+            trailing
+            if wantsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(EbtColors.faint)
+            }
+        }
+        .padding(.horizontal, EbtDimens.gutter)
+        .padding(.vertical, 12)
+        .frame(minHeight: EbtDimens.touch)
+        .contentShape(Rectangle())
+    }
+
+    var body: some View {
+        if let action {
+            Button(action: action) { row }
+                .buttonStyle(.plain)
+        } else {
+            row
+        }
+    }
+}
+
+extension EbtRow where Trailing == EmptyView {
+    init(
+        title: String,
+        subtitle: String? = nil,
+        meta: String? = nil,
+        icon: String? = nil,
+        action: (() -> Void)? = nil,
+        showsChevron: Bool? = nil
+    ) {
+        self.init(
+            title: title,
+            subtitle: subtitle,
+            meta: meta,
+            icon: icon,
+            action: action,
+            showsChevron: showsChevron
+        ) { EmptyView() }
+    }
+}
+
+struct EbtDivider: View {
+    var body: some View {
+        Rectangle()
+            .fill(EbtColors.border)
+            .frame(height: 1)
+            .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - Estados
+//
+// Las cinco situaciones que toda pantalla tiene que saber pintar: cargando,
+// vacio, error con reintento, sin permiso y sin conexion.
+
+struct EbtLoading: View {
+    private let message: String
+
+    init(_ message: String = "Cargando…") { self.message = message }
+
+    var body: some View {
+        VStack(spacing: EbtDimens.gap) {
+            ProgressView()
+                .progressViewStyle(.circular)
+                .tint(EbtColors.silver)
+            Text(message)
+                .font(.caption)
+                .foregroundStyle(EbtColors.muted)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(32)
+    }
+}
+
+/// Bloque comun de los cuatro estados no felices.
+private struct EbtStateBlock: View {
+    let icon: String
+    let title: String
+    let message: String?
+    let actionLabel: String?
+    let onAction: (() -> Void)?
+    let tone: EbtTone
+
+    var body: some View {
+        VStack(spacing: EbtDimens.gap) {
+            Image(systemName: icon)
+                .font(.system(size: 26))
+                .foregroundStyle(tone.fg)
+                .frame(width: 56, height: 56)
+                .background(tone.bg)
+                .clipShape(Circle())
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(EbtColors.paper)
+                .multilineTextAlignment(.center)
+            if let message, !message.isEmpty {
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(EbtColors.muted)
+                    .multilineTextAlignment(.center)
+            }
+            if let actionLabel, let onAction {
+                EbtSecondaryButton(actionLabel, action: onAction)
+                    .padding(.top, 4)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(32)
+    }
+}
+
+struct EbtEmpty: View {
+    private let title: String
+    private let message: String?
+    private let actionLabel: String?
+    private let onAction: (() -> Void)?
+
+    init(_ title: String, body message: String? = nil, actionLabel: String? = nil, onAction: (() -> Void)? = nil) {
+        self.title = title
+        self.message = message
+        self.actionLabel = actionLabel
+        self.onAction = onAction
+    }
+
+    var body: some View {
+        EbtStateBlock(
+            icon: "tray",
+            title: title,
+            message: message,
+            actionLabel: onAction == nil ? nil : actionLabel,
+            onAction: onAction,
+            tone: .neutral
+        )
+    }
+}
+
+struct EbtError: View {
+    private let message: String
+    private let onRetry: (() -> Void)?
+
+    init(_ message: String, onRetry: (() -> Void)? = nil) {
+        self.message = message
+        self.onRetry = onRetry
+    }
+
+    var body: some View {
+        EbtStateBlock(
+            icon: "exclamationmark.triangle",
+            title: "Algo falló",
+            message: message,
+            actionLabel: onRetry == nil ? nil : "Reintentar",
+            onAction: onRetry,
+            tone: .danger
+        )
+    }
+}
+
+struct EbtForbidden: View {
+    private let what: String
+
+    init(_ what: String = "esta sección") { self.what = what }
+
+    var body: some View {
+        EbtStateBlock(
+            icon: "lock",
+            title: "Sin permiso",
+            message: "Tu cuenta no puede ver \(what). Pídele acceso a quien administra el evento.",
+            actionLabel: nil,
+            onAction: nil,
+            tone: .warning
+        )
+    }
+}
+
+struct EbtOffline: View {
+    private let pending: Int
+    private let onRetry: (() -> Void)?
+
+    init(pending: Int = 0, onRetry: (() -> Void)? = nil) {
+        self.pending = pending
+        self.onRetry = onRetry
+    }
+
+    var body: some View {
+        EbtStateBlock(
+            icon: "wifi.slash",
+            title: "Sin conexión",
+            message: pending > 0
+                ? "Hay \(pending) operaciones guardadas que se enviarán al volver la red."
+                : "Los datos se cargarán cuando vuelva la red.",
+            actionLabel: onRetry == nil ? nil : "Reintentar",
+            onAction: onRetry,
+            tone: .warning
+        )
+    }
+}
+
+// MARK: - Acciones
+
+struct EbtPrimaryButton: View {
+    private let text: String
+    private let isEnabled: Bool
+    private let isLoading: Bool
+    private let action: () -> Void
+
+    init(_ text: String, isEnabled: Bool = true, isLoading: Bool = false, action: @escaping () -> Void) {
+        self.text = text
+        self.isEnabled = isEnabled
+        self.isLoading = isLoading
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                if isLoading {
+                    ProgressView()
+                        .progressViewStyle(.circular)
+                        .tint(EbtColors.ink)
+                } else {
+                    Text(text).font(.body.weight(.semibold))
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: EbtDimens.touch)
+            .foregroundStyle(isEnabled && !isLoading ? EbtColors.ink : EbtColors.faint)
+            .background(isEnabled && !isLoading ? EbtColors.silver : EbtColors.surfaceHigh)
+            .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled || isLoading)
+    }
+}
+
+struct EbtSecondaryButton: View {
+    private let text: String
+    private let isEnabled: Bool
+    private let action: () -> Void
+
+    init(_ text: String, isEnabled: Bool = true, action: @escaping () -> Void) {
+        self.text = text
+        self.isEnabled = isEnabled
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(text)
+                .font(.body.weight(.medium))
+                .frame(maxWidth: .infinity, minHeight: EbtDimens.touch)
+                .foregroundStyle(isEnabled ? EbtColors.paper : EbtColors.faint)
+                .padding(.horizontal, EbtDimens.gutter)
+                .overlay(
+                    RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous)
+                        .stroke(EbtColors.borderStrong, lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+    }
+}
+
+struct EbtDangerButton: View {
+    private let text: String
+    private let isEnabled: Bool
+    private let action: () -> Void
+
+    init(_ text: String, isEnabled: Bool = true, action: @escaping () -> Void) {
+        self.text = text
+        self.isEnabled = isEnabled
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(text)
+                .font(.body.weight(.medium))
+                .frame(maxWidth: .infinity, minHeight: EbtDimens.touch)
+                .foregroundStyle(isEnabled ? EbtColors.danger : EbtColors.faint)
+                .padding(.horizontal, EbtDimens.gutter)
+                .overlay(
+                    RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous)
+                        .stroke(EbtColors.danger.opacity(0.5), lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+    }
+}
+
+struct EbtTextButton: View {
+    private let text: String
+    private let action: () -> Void
+
+    init(_ text: String, action: @escaping () -> Void) {
+        self.text = text
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(text)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(EbtColors.silver)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Formularios
+
+struct EbtTextField: View {
+    private let label: String
+    @Binding private var text: String
+    private let error: String?
+    private let hint: String?
+    private let isSecure: Bool
+    private let isEnabled: Bool
+    private let keyboard: UIKeyboardType
+    private let contentType: UITextContentType?
+    private let submitLabel: SubmitLabel
+    private let onSubmit: (() -> Void)?
+    /// El foco lo tiene que declarar la pantalla (`@FocusState private var x: Bool`)
+    /// y pasarlo aqui: aplicar `.focused` por fuera de este componente no llega
+    /// al campo real que hay dentro.
+    private let focused: FocusState<Bool>.Binding?
+
+    init(
+        _ label: String,
+        text: Binding<String>,
+        error: String? = nil,
+        hint: String? = nil,
+        isSecure: Bool = false,
+        isEnabled: Bool = true,
+        keyboard: UIKeyboardType = .default,
+        contentType: UITextContentType? = nil,
+        submitLabel: SubmitLabel = .next,
+        focused: FocusState<Bool>.Binding? = nil,
+        onSubmit: (() -> Void)? = nil
+    ) {
+        self.label = label
+        self._text = text
+        self.error = error
+        self.hint = hint
+        self.isSecure = isSecure
+        self.isEnabled = isEnabled
+        self.keyboard = keyboard
+        self.contentType = contentType
+        self.submitLabel = submitLabel
+        self.focused = focused
+        self.onSubmit = onSubmit
+    }
+
+    @ViewBuilder
+    private var inputField: some View {
+        if isSecure {
+            SecureField("", text: $text)
+        } else {
+            TextField("", text: $text)
+        }
+    }
+
+    @ViewBuilder
+    private var focusableField: some View {
+        if let focused {
+            inputField.focused(focused)
+        } else {
+            inputField
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(error == nil ? EbtColors.muted : EbtColors.danger)
+            focusableField
+            .font(.body)
+            .foregroundStyle(EbtColors.paper)
+            .keyboardType(keyboard)
+            .textContentType(contentType)
+            .textInputAutocapitalization(keyboard == .emailAddress ? .never : .sentences)
+            .autocorrectionDisabled(keyboard == .emailAddress)
+            .submitLabel(submitLabel)
+            .onSubmit { onSubmit?() }
+            .disabled(!isEnabled)
+            .padding(.horizontal, 12)
+            .frame(minHeight: EbtDimens.touch)
+            .background(EbtColors.inkSoft)
+            .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous)
+                    .stroke(error == nil ? EbtColors.borderStrong : EbtColors.danger, lineWidth: 1)
+            )
+            if let error, !error.isEmpty {
+                Text(error)
+                    .font(.caption2)
+                    .foregroundStyle(EbtColors.danger)
+            } else if let hint, !hint.isEmpty {
+                Text(hint)
+                    .font(.caption2)
+                    .foregroundStyle(EbtColors.faint)
+            }
+        }
+    }
+}
+
+/// Barra fina de estado de red / sincronizacion, siempre visible en operacion.
+struct EbtSyncBar: View {
+    private let text: String
+    private let tone: EbtTone
+    private let action: (() -> Void)?
+
+    init(_ text: String, tone: EbtTone = .neutral, action: (() -> Void)? = nil) {
+        self.text = text
+        self.tone = tone
+        self.action = action
+    }
+
+    private var bar: some View {
+        HStack(spacing: EbtDimens.gapSmall) {
+            EbtStatusDot(tone)
+            Text(text)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(tone.fg)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, EbtDimens.gutter)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity)
+        .background(tone.bg)
+        .contentShape(Rectangle())
+    }
+
+    var body: some View {
+        if let action {
+            Button(action: action) { bar }
+                .buttonStyle(.plain)
+        } else {
+            bar
+        }
+    }
+}
+
+/// Marca: la E dentro del aro.
+struct EbtMark: View {
+    private let size: CGFloat
+    private let color: Color
+
+    init(size: CGFloat = 40, color: Color = EbtColors.silver) {
+        self.size = size
+        self.color = color
+    }
+
+    var body: some View {
+        Text("E")
+            .font(.system(size: size * 0.45, weight: .bold, design: .default))
+            .foregroundStyle(EbtColors.paper)
+            .frame(width: size, height: size)
+            .overlay(Circle().stroke(color, lineWidth: 2))
+    }
+}

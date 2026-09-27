@@ -1,0 +1,85 @@
+name: Android · mobile-native
+
+# Compila la app nativa de Android en cada empujon y en cada PR que toque su
+# arbol. No firma nada ni sube nada: solo garantiza que lo que entra a la rama
+# COMPILA. La firma para Google Play se hace desde Windows con
+# `scripts/mobile/build-play-aab.ps1`, que necesita el keystore local.
+#
+# Por que el filtro de rutas: el monorepo tiene siete aplicaciones de
+# TypeScript. Levantar un JDK y el SDK de Android en cada cambio de la web
+# gastaria minutos de runner sin comprobar nada nuevo.
+
+on:
+  push:
+    paths:
+      - 'apps/mobile-native/android/**'
+      - '.github/workflows/mobile-android.yml'
+  pull_request:
+    paths:
+      - 'apps/mobile-native/android/**'
+      - '.github/workflows/mobile-android.yml'
+
+# Un empujon nuevo cancela la ejecucion anterior de la misma rama.
+concurrency:
+  group: mobile-android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  compilar:
+    name: assembleDebug
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      ANDROID_DIR: apps/mobile-native/android
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # JDK 17 y no 21: `app/build.gradle.kts` fija sourceCompatibility,
+      # targetCompatibility y jvmTarget en 17. Compilar con un JDK mayor
+      # funciona, pero deja de reproducir lo que corre en la maquina de Adam,
+      # que es exactamente lo que este trabajo existe para evitar.
+      #
+      # `cache: gradle` guarda ~/.gradle/caches y el wrapper con una clave
+      # derivada de los ficheros de Gradle. La primera ejecucion se baja AGP
+      # 8.13 y Compose entero (varios minutos); a partir de ahi son segundos.
+      - name: JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      # Acepta las licencias y deja `cmdline-tools` en el PATH. Sin esto, AGP
+      # no puede descargar por su cuenta la plataforma 36 ni las build-tools
+      # que pide `compileSdk = 36`, y el fallo que se ve es un opaco
+      # "Failed to install the following Android SDK packages".
+      - name: SDK de Android
+        uses: android-actions/setup-android@v3
+
+      # Git en Windows no siempre conserva el bit de ejecucion, y el runner es
+      # Linux: sin esto el paso siguiente muere con "Permission denied".
+      - name: Permiso de ejecucion al wrapper
+        run: chmod +x ./gradlew
+        working-directory: ${{ env.ANDROID_DIR }}
+
+      # `--no-daemon`: el runner es efimero, un demonio residente no se
+      # reaprovecha y solo se lleva memoria del contenedor.
+      - name: Compilar APK de depuracion
+        working-directory: ${{ env.ANDROID_DIR }}
+        run: ./gradlew assembleDebug --no-daemon
+
+      # `if-no-files-found: error` a proposito: si el APK no esta donde se
+      # espera, el trabajo tiene que ponerse rojo. Un artefacto vacio que nadie
+      # mira es peor que un fallo.
+      - name: Guardar el APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: experiencebt-android-debug-${{ github.run_number }}
+          path: ${{ env.ANDROID_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14

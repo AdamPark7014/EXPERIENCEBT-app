@@ -1,0 +1,610 @@
+import Foundation
+
+/// Lo que el cajero capturó para cobrar.
+struct PosSaleRequest: Sendable {
+    let eventId: String
+    let terminalId: String
+    let sessionId: String
+    let offer: PosOffer
+    let quantity: Int
+    let paymentMethod: String
+    var holdIds: [String] = []
+    var tendered: Double?
+    var buyerName: String?
+    var buyerEmail: String?
+    var buyerPhone: String?
+    var cardLast4: String?
+    var cardAuthCode: String?
+    var compReason: String?
+    var managerPin: String?
+
+    var subtotal: Double { offer.price * Double(quantity) }
+    var feesTotal: Double { offer.fees * Double(quantity) }
+    var total: Double { offer.unitTotal * Double(quantity) }
+    var change: Double? { tendered.map { max($0 - total, 0) } }
+}
+
+/// Resultado de vaciar la cola contra el servidor.
+struct PosSyncOutcome: Equatable, Sendable {
+    let sent: Int
+    let failed: Int
+    let lastError: String?
+}
+
+/// Una venta que sigue en la cola, con el motivo del último intento.
+struct PosPendingSale: Identifiable, Equatable, Sendable {
+    let id: String
+    let reference: String
+    let createdAt: Date
+    let attempts: Int
+    let lastError: String?
+}
+
+/// La respuesta del servidor no encaja con el contrato que la app declara. No es
+/// un fallo de red ni de permisos: es contrato. Se distingue para que la
+/// pantalla no invite a «reintentar» eternamente y el mensaje diga a quién
+/// avisar.
+struct PosContractError: LocalizedError, Sendable {
+    let message: String
+    var errorDescription: String? { message }
+}
+
+/// `QueuedOp.kind` de una venta cobrada sin red.
+let queueKindCheckout = "checkout"
+
+/// Todo el tráfico de la taquilla. Espejo de `PosRepository.kt`.
+///
+/// Dos reglas mandan aquí:
+///
+///  1. Cobrar nunca se pierde. Si no hay red —o si se cae a media petición— la
+///     venta se guarda en `OfflineQueue` con su `clientSaleId`, que es la llave
+///     con la que el servidor descarta duplicados al reenviarla.
+///  2. Leer puede fallar. Los resúmenes y búsquedas propagan el error para que
+///     la pantalla ofrezca reintentar; solo el cobro tiene red de seguridad.
+struct PosRepository: Sendable {
+
+    // MARK: Terminal y turno
+
+    func initTerminal(organizationId: String?, name: String, location: String) async throws -> PosTerminalInfo {
+        let terminal = try await TaquillaApi.initTerminal(
+            TerminalInitRequest(organizationId: organizationId, name: name, locationName: location)
+        )
+        return PosTerminalInfo(
+            id: terminal.id,
+            name: nonBlank(terminal.name) ?? name,
+            location: nonBlank(terminal.locationName) ?? location
+        )
+    }
+
+    func startShift(terminalId: String, cashierId: String, openingCash: Double) async throws -> PosShiftInfo {
+        let session: PosSession
+        do {
+            session = try await TaquillaApi.startSession(
+                SessionStartRequest(terminalId: terminalId, cashierId: cashierId, openingCash: openingCash)
+            )
+        } catch let error as ApiError {
+            if case .decoding = error {
+                throw PosContractError(
+                    message: "El servidor abrió el turno pero la app no pudo leer su identificador. "
+                        + "Avisa a soporte: la respuesta de taquilla/session/start no trae el campo esperado."
+                )
+            }
+            throw error
+        }
+        return PosShiftInfo(
+            id: session.id,
+            openingCash: session.openingCash ?? openingCash,
+            startedAt: session.startedAt,
+            cashierId: nonBlank(session.cashierId) ?? cashierId
+        )
+    }
+
+    func summary(sessionId: String) async throws -> PosShiftSummary {
+        let body = try await TaquillaApi.sessionSummary(sessionId: sessionId)
+        return PosShiftSummary(
+            transactions: JsonMaps.int(body, "totalTransactions") ?? 0,
+            revenue: JsonMaps.num(body, "totalRevenue") ?? 0,
+            cashSales: JsonMaps.num(body, "cashSales") ?? 0,
+            cardSales: JsonMaps.num(body, "cardSales") ?? 0,
+            compCount: JsonMaps.int(body, "compCount") ?? 0,
+            openingCash: JsonMaps.num(body, "openingCash") ?? 0,
+            dropsTotal: JsonMaps.num(body, "dropsTotal") ?? 0,
+            expectedCash: JsonMaps.num(body, "expectedCash") ?? 0,
+            startedAt: JsonMaps.optionalStr(body, "startTime"),
+            drops: JsonMaps.list(body, "cashDrops").map { row in
+                PosCashDrop(
+                    amount: JsonMaps.num(row, "amount") ?? 0,
+                    note: JsonMaps.optionalStr(row, "note"),
+                    at: JsonMaps.optionalStr(row, "at")
+                )
+            },
+            recent: JsonMaps.list(body, "recentSales").compactMap { row in
+                let orderId = JsonMaps.str(row, "orderId")
+                guard !orderId.isEmpty else { return nil }
+                return PosRecentSale(
+                    orderId: orderId,
+                    publicId: JsonMaps.optionalStr(row, "publicId"),
+                    eventTitle: JsonMaps.optionalStr(row, "eventTitle"),
+                    total: JsonMaps.num(row, "total") ?? 0,
+                    paymentMethod: JsonMaps.optionalStr(row, "paymentMethod"),
+                    quantity: JsonMaps.int(row, "quantity") ?? 0,
+                    createdAt: JsonMaps.optionalStr(row, "createdAt")
+                )
+            }
+        )
+    }
+
+    func cashDrop(sessionId: String, amount: Double, note: String?) async throws {
+        _ = try await TaquillaApi.cashDrop(
+            CashDropRequest(sessionId: sessionId, amount: amount, note: nonBlank(note))
+        )
+    }
+
+    /// Verificación previa del PIN: falla aquí y el turno sigue abierto.
+    func verifyManagerPin(_ pin: String, organizationId: String?) async throws {
+        _ = try await TaquillaApi.verifyManagerPin(
+            ManagerPinVerifyRequest(pin: pin, organizationId: organizationId)
+        )
+    }
+
+    func endShift(
+        sessionId: String,
+        cashierId: String,
+        closingCashCounted: Double,
+        managerPin: String
+    ) async throws -> PosZReport {
+        let body = try await TaquillaApi.endSession(
+            SessionEndRequest(
+                sessionId: sessionId,
+                cashierId: cashierId,
+                closingCashCounted: closingCashCounted,
+                managerPin: managerPin
+            )
+        )
+        let reported = JsonMaps.str(body, "sessionId")
+        return PosZReport(
+            sessionId: reported.isEmpty ? sessionId : reported,
+            terminalName: nil,
+            cashierId: JsonMaps.optionalStr(body, "cashierId"),
+            endedAt: JsonMaps.optionalStr(body, "endTime"),
+            revenue: JsonMaps.num(body, "totalRevenue"),
+            transactions: JsonMaps.int(body, "totalTransactions"),
+            closingCash: JsonMaps.num(body, "closingCashCounted"),
+            variance: JsonMaps.num(body, "variance")
+        )
+    }
+
+    func zReports(organizationId: String?) async throws -> [PosZReport] {
+        try await TaquillaApi.zReports(organizationId: organizationId).compactMap { row in
+            let sessionId = JsonMaps.str(row, "sessionId")
+            guard !sessionId.isEmpty else { return nil }
+            let report = JsonMaps.object(row, "report")
+            return PosZReport(
+                sessionId: sessionId,
+                terminalName: JsonMaps.optionalStr(row, "terminalName"),
+                cashierId: JsonMaps.optionalStr(row, "cashierId"),
+                endedAt: JsonMaps.optionalStr(row, "endedAt"),
+                revenue: JsonMaps.num(report, "totalRevenue"),
+                transactions: JsonMaps.int(report, "totalTransactions"),
+                closingCash: JsonMaps.num(report, "closingCashCounted"),
+                variance: JsonMaps.num(report, "variance")
+            )
+        }
+    }
+
+    // MARK: Catálogo
+
+    /// Tipos de boleto del evento. Salen del hub porque taquilla no tiene ruta propia.
+    func offers(eventId: String) async throws -> [PosOffer] {
+        let hub = try await EventsApi.hub(eventId: eventId)
+        let event = hub.event ?? [:]
+        return JsonMaps.list(event, "offers").compactMap { raw in
+            let id = JsonMaps.str(raw, "id")
+            guard !id.isEmpty else { return nil }
+            let name = JsonMaps.str(raw, "name")
+            let currency = JsonMaps.str(raw, "currency")
+            return PosOffer(
+                id: id,
+                name: name.isEmpty ? "Boleto" : name,
+                zone: JsonMaps.optionalStr(raw, "zone"),
+                description: JsonMaps.optionalStr(raw, "description"),
+                price: JsonMaps.num(raw, "basePrice", "price") ?? 0,
+                fees: JsonMaps.num(raw, "fees") ?? 0,
+                currency: currency.isEmpty ? "MXN" : currency,
+                remaining: JsonMaps.int(raw, "remainingQuantity", "remaining"),
+                minPerOrder: JsonMaps.int(raw, "minPerOrder") ?? 1,
+                maxPerOrder: max(JsonMaps.int(raw, "maxPerOrder") ?? 10, 1),
+                available: JsonMaps.bool(raw, "isAvailable") ?? true
+            )
+        }
+    }
+
+    // MARK: Venta
+
+    /// Aparta inventario mientras el cajero cobra. Es un intento: si falla, la
+    /// venta sigue en pie porque el servidor vuelve a apartar al cerrar la orden.
+    func hold(eventId: String, offerId: String, quantity: Int) async throws -> [String] {
+        let response = try await TaquillaApi.hold(
+            HoldRequest(eventId: eventId, quantity: quantity, offerId: offerId)
+        )
+        return [response.effectiveId].compactMap { $0 }
+    }
+
+    /// Cobra. En línea cierra la orden y trae el recibo con los códigos; sin red
+    /// guarda la venta en la cola y devuelve un recibo marcado como pendiente.
+    @MainActor
+    func sell(_ request: PosSaleRequest) async throws -> PosSale {
+        let clientSaleId = UUID().uuidString
+        guard NetworkMonitor.shared.isOnline else {
+            return queueSale(request, clientSaleId: clientSaleId, reason: nil)
+        }
+        do {
+            return try await checkoutOnline(request, clientSaleId: clientSaleId)
+        } catch {
+            // Solo la caída de red se guarda. Un rechazo del servidor —inventario
+            // agotado, sesión cerrada, PIN inválido— se le dice al cajero: encolar
+            // algo que la API ya negó sería prometerle una venta que no existe.
+            guard error.isOffline else { throw error }
+            return queueSale(request, clientSaleId: clientSaleId, reason: error.toUserMessage())
+        }
+    }
+
+    private func checkoutOnline(_ request: PosSaleRequest, clientSaleId: String) async throws -> PosSale {
+        let response = try await TaquillaApi.checkout(
+            CheckoutRequest(
+                terminalId: request.terminalId,
+                sessionId: request.sessionId,
+                checkoutData: CheckoutData(
+                    eventId: request.eventId,
+                    holdIds: request.holdIds.isEmpty ? nil : request.holdIds,
+                    paymentMethod: request.paymentMethod,
+                    buyerName: nonBlank(request.buyerName),
+                    buyerEmail: nonBlank(request.buyerEmail),
+                    buyerPhone: nonBlank(request.buyerPhone),
+                    cardLast4: nonBlank(request.cardLast4)
+                )
+            ),
+            idempotencyKey: clientSaleId
+        )
+        let orderId = nonBlank(response.orderId)
+        var receipt: Receipt?
+        if let orderId {
+            receipt = try? await TaquillaApi.receipt(orderId: orderId, terminalId: request.terminalId)
+        }
+        let total = response.total ?? receipt?.total ?? request.total
+        return PosSale(
+            orderId: orderId,
+            localizador: receipt?.localizador ?? response.publicId,
+            receiptNumber: receipt?.receiptNumber ?? response.receiptNumber,
+            offerName: request.offer.label,
+            quantity: request.quantity,
+            unitAmount: request.offer.unitTotal,
+            subtotal: receipt?.subtotal ?? request.subtotal,
+            fees: receipt?.fees ?? request.feesTotal,
+            total: total,
+            paymentMethod: request.paymentMethod,
+            tendered: request.tendered,
+            change: request.tendered.map { max($0 - total, 0) },
+            buyerName: nonBlank(request.buyerName) ?? receipt?.buyerName,
+            tickets: (receipt?.ticketCodes ?? []).compactMap { ticket in
+                guard let code = nonBlank(ticket.barcode) else { return nil }
+                return PosTicket(code: code, seatInfo: ticket.seatInfo)
+            },
+            pending: false,
+            pendingReference: nil,
+            issuedAt: Date()
+        )
+    }
+
+    @MainActor
+    private func queueSale(_ request: PosSaleRequest, clientSaleId: String, reason: String?) -> PosSale {
+        let payload: JsonObject = [
+            "sessionId": .string(request.sessionId),
+            "clientSaleId": .string(clientSaleId),
+            "checkoutData": .object(buildCheckoutData(request, clientSaleId: clientSaleId))
+        ]
+        OfflineQueue.shared.enqueue(
+            QueuedOp(
+                kind: queueKindCheckout,
+                eventId: request.eventId,
+                payloadJson: encodeJson(payload),
+                idempotencyKey: clientSaleId,
+                lastError: reason
+            )
+        )
+        publishStatus(.offline, lastError: reason)
+        return PosSale(
+            orderId: nil,
+            localizador: nil,
+            receiptNumber: nil,
+            offerName: request.offer.label,
+            quantity: request.quantity,
+            unitAmount: request.offer.unitTotal,
+            subtotal: request.subtotal,
+            fees: request.feesTotal,
+            total: request.total,
+            paymentMethod: request.paymentMethod,
+            tendered: request.tendered,
+            change: request.change,
+            buyerName: nonBlank(request.buyerName),
+            tickets: [],
+            pending: true,
+            pendingReference: String(clientSaleId.prefix(8)).uppercased(),
+            issuedAt: Date()
+        )
+    }
+
+    private func buildCheckoutData(_ request: PosSaleRequest, clientSaleId: String) -> JsonObject {
+        var data: JsonObject = [
+            "eventId": .string(request.eventId),
+            "offerId": .string(request.offer.id),
+            "quantity": .number(Double(request.quantity)),
+            "paymentMethod": .string(request.paymentMethod),
+            "clientSaleId": .string(clientSaleId)
+        ]
+        if let value = nonBlank(request.buyerName) { data["buyerName"] = .string(value) }
+        if let value = nonBlank(request.buyerEmail) { data["buyerEmail"] = .string(value) }
+        if let value = nonBlank(request.buyerPhone) { data["buyerPhone"] = .string(value) }
+        if let value = nonBlank(request.cardLast4) { data["cardLast4"] = .string(value) }
+        if let value = nonBlank(request.cardAuthCode) { data["cardAuthCode"] = .string(value) }
+        if let value = nonBlank(request.managerPin) { data["managerPin"] = .string(value) }
+        if let value = nonBlank(request.compReason) { data["compReason"] = .string(value) }
+        if request.paymentMethod == PosPayment.comp { data["isComp"] = .bool(true) }
+        return data
+    }
+
+    // MARK: Cola
+
+    func pendingSales() -> [PosPendingSale] {
+        OfflineQueue.shared.load()
+            .filter { $0.kind == queueKindCheckout }
+            .map { op in
+                PosPendingSale(
+                    id: op.id,
+                    reference: String(op.idempotencyKey.prefix(8)).uppercased(),
+                    createdAt: Date(timeIntervalSince1970: op.createdAt / 1000),
+                    attempts: op.attempts,
+                    lastError: op.lastError
+                )
+            }
+    }
+
+    /// Reenvía las ventas guardadas, de una en una: la respuesta de la API dice
+    /// cuántas entraron pero no cuáles, y una venta no se borra de la cola sin
+    /// saber que quedó registrada.
+    @MainActor
+    func flushPending(terminalId: String) async -> PosSyncOutcome {
+        let queued = OfflineQueue.shared.load().filter { $0.kind == queueKindCheckout }
+        guard !queued.isEmpty else {
+            publishStatus(.synced, lastSyncAt: Date().timeIntervalSince1970 * 1000)
+            return PosSyncOutcome(sent: 0, failed: 0, lastError: nil)
+        }
+        publishStatus(.syncing)
+        var sent = 0
+        var failed = 0
+        var lastError: String?
+
+        for op in queued {
+            let transaction = JsonMaps.toObject(Data(op.payloadJson.utf8))
+            if transaction.isEmpty {
+                OfflineQueue.shared.remove(ids: [op.id])
+                continue
+            }
+            do {
+                let body = try await TaquillaApi.syncOffline(
+                    terminalId: terminalId,
+                    body: ["transactions": .array([.object(transaction)])]
+                )
+                if (JsonMaps.int(body, "synced") ?? 0) >= 1 {
+                    OfflineQueue.shared.remove(ids: [op.id])
+                    sent += 1
+                } else {
+                    let message = firstError(body) ?? "El servidor rechazó la venta guardada."
+                    lastError = message
+                    failed += 1
+                    keep(op, error: message)
+                }
+            } catch {
+                let message = error.toUserMessage(fallback: "No se pudo sincronizar la venta.")
+                lastError = message
+                failed += 1
+                keep(op, error: message)
+                // Sin red no tiene sentido seguir gastando intentos.
+                if error.isOffline { break }
+            }
+        }
+
+        publishStatus(
+            failed > 0 ? .offline : .synced,
+            lastSyncAt: Date().timeIntervalSince1970 * 1000,
+            lastError: lastError
+        )
+        return PosSyncOutcome(sent: sent, failed: failed, lastError: lastError)
+    }
+
+    private func keep(_ op: QueuedOp, error: String) {
+        OfflineQueue.shared.upsert(
+            QueuedOp(
+                id: op.id,
+                kind: op.kind,
+                eventId: op.eventId,
+                payloadJson: op.payloadJson,
+                idempotencyKey: op.idempotencyKey,
+                createdAt: op.createdAt,
+                attempts: op.attempts + 1,
+                lastAttemptAt: Date().timeIntervalSince1970 * 1000,
+                lastError: error
+            )
+        )
+    }
+
+    private func firstError(_ body: JsonObject) -> String? {
+        guard let list = body["errors"]?.arrayValue else { return nil }
+        for entry in list {
+            if let text = entry.stringValue, !text.isEmpty { return text }
+            if let object = entry.objectValue, let message = JsonMaps.optionalStr(object, "message", "error") {
+                return message
+            }
+        }
+        return nil
+    }
+
+    @MainActor
+    func publishStatus(_ state: SyncState, lastSyncAt: Double? = nil, lastError: String? = nil) {
+        let pending = OfflineQueue.shared.pendingCount
+        SyncStatusBus.shared.update { current in
+            var next = current
+            next.state = state
+            next.pending = pending
+            next.lastSyncAt = lastSyncAt ?? current.lastSyncAt
+            next.lastError = lastError
+            return next
+        }
+    }
+
+    // MARK: Will call
+
+    func willCall(query: String, eventId: String?) async throws -> [PosWillCallOrder] {
+        try await TaquillaApi.willCallLookup(
+            WillCallLookupRequest(query: query, eventId: eventId)
+        ).compactMap { row in
+            let orderId = JsonMaps.str(row, "orderId", "id")
+            guard !orderId.isEmpty else { return nil }
+            return PosWillCallOrder(
+                orderId: orderId,
+                publicId: JsonMaps.optionalStr(row, "publicId"),
+                buyerName: JsonMaps.optionalStr(row, "buyerName"),
+                buyerEmail: JsonMaps.optionalStr(row, "buyerEmail"),
+                total: JsonMaps.num(row, "total"),
+                eventTitle: JsonMaps.optionalStr(row, "eventTitle"),
+                eventStartsAt: JsonMaps.optionalStr(row, "eventStartsAt"),
+                channel: JsonMaps.optionalStr(row, "channel"),
+                pickedUpAt: JsonMaps.optionalStr(row, "pickedUpAt"),
+                tickets: JsonMaps.list(row, "tickets").compactMap { ticket in
+                    let code = JsonMaps.str(ticket, "code")
+                    guard !code.isEmpty else { return nil }
+                    return PosWillCallTicket(
+                        code: code,
+                        status: JsonMaps.optionalStr(ticket, "status"),
+                        seatInfo: JsonMaps.optionalStr(ticket, "seatInfo")
+                    )
+                }
+            )
+        }
+    }
+
+    func fulfillWillCall(orderId: String, terminalId: String) async throws {
+        _ = try await TaquillaApi.willCallFulfill(
+            WillCallFulfillRequest(orderId: orderId, terminalId: terminalId)
+        )
+    }
+
+    /// Lectura del código impreso en el recibo.
+    ///
+    /// Se manda `{terminalId, barcode}`, que es lo que espera la ruta y lo que
+    /// usa Android. `TaquillaApi.posScan` del núcleo envía `{code}`, así que aquí
+    /// se compone el cuerpo a mano sobre el mismo cliente y la misma ruta.
+    func scan(terminalId: String, barcode: String) async throws -> PosScanResult {
+        let data = try await ApiClient.shared.post(
+            "taquilla/scan",
+            body: ["terminalId": AnyJSON.string(terminalId), "barcode": AnyJSON.string(barcode)] as JsonObject,
+            headers: ["X-Channel": "TAQUILLA"]
+        )
+        let body = JsonMaps.toObject(data)
+        return PosScanResult(
+            valid: JsonMaps.bool(body, "valid") ?? false,
+            status: JsonMaps.optionalStr(body, "status"),
+            orderId: JsonMaps.optionalStr(body, "orderId"),
+            publicId: JsonMaps.optionalStr(body, "publicId"),
+            eventTitle: JsonMaps.optionalStr(body, "eventTitle"),
+            seatInfo: JsonMaps.optionalStr(body, "seatInfo"),
+            total: JsonMaps.num(body, "total"),
+            paymentMethod: JsonMaps.optionalStr(body, "paymentMethod")
+        )
+    }
+
+    func receipt(orderId: String, terminalId: String?) async throws -> Receipt {
+        try await TaquillaApi.receipt(orderId: orderId, terminalId: terminalId)
+    }
+
+    // MARK: Impresión
+
+    /// Documento de una venta recién cobrada.
+    func receiptDoc(sale: PosSale, context: PosPrintContext, issuedAt: String) -> ReceiptDoc {
+        ReceiptDoc(
+            brandName: context.brandName,
+            eventTitle: context.eventTitle,
+            eventDate: context.eventDate,
+            venue: context.venue,
+            receiptNumber: sale.receiptNumber,
+            localizador: sale.localizador,
+            terminalName: context.terminalName,
+            cashierName: context.cashierName,
+            issuedAt: issuedAt,
+            lines: [
+                ReceiptLineDoc(
+                    quantity: sale.quantity,
+                    label: sale.offerName,
+                    unitAmount: sale.unitAmount,
+                    amount: sale.total
+                )
+            ],
+            subtotal: sale.subtotal,
+            fees: sale.fees,
+            total: sale.total,
+            paymentLabel: PosPayment.label(sale.paymentMethod),
+            tendered: sale.tendered,
+            change: sale.change,
+            buyerName: sale.buyerName,
+            tickets: sale.tickets.map { ReceiptTicketDoc(code: $0.code, seatInfo: $0.seatInfo) },
+            pending: sale.pending,
+            pendingReference: sale.pendingReference,
+            footer: nil
+        )
+    }
+
+    /// Documento de una reimpresión: los datos salen del recibo del servidor.
+    func receiptDoc(receipt: Receipt, context: PosPrintContext, issuedAt: String) -> ReceiptDoc {
+        ReceiptDoc(
+            brandName: context.brandName,
+            eventTitle: nonBlank(receipt.eventTitle) ?? context.eventTitle,
+            eventDate: nonBlank(receipt.eventDate) ?? context.eventDate,
+            venue: nonBlank(receipt.venueName) ?? context.venue,
+            receiptNumber: receipt.receiptNumber,
+            localizador: receipt.localizador,
+            terminalName: context.terminalName,
+            cashierName: context.cashierName,
+            issuedAt: issuedAt,
+            lines: [],
+            subtotal: receipt.subtotal,
+            fees: receipt.fees,
+            total: receipt.total,
+            paymentLabel: PosPayment.label(receipt.paymentMethod),
+            tendered: nil,
+            change: nil,
+            buyerName: receipt.buyerName,
+            tickets: (receipt.ticketCodes ?? []).compactMap { ticket in
+                guard let code = nonBlank(ticket.barcode) else { return nil }
+                return ReceiptTicketDoc(code: code, seatInfo: ticket.seatInfo)
+            },
+            pending: false,
+            pendingReference: nil,
+            footer: "Reimpresión"
+        )
+    }
+
+    // MARK: Utilidades
+
+    private func nonBlank(_ value: String?) -> String? {
+        let clean = value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return clean.isEmpty ? nil : clean
+    }
+
+    private func encodeJson(_ object: JsonObject) -> String {
+        guard let data = try? JSONEncoder().encode(object),
+              let text = String(data: data, encoding: .utf8) else {
+            return "{}"
+        }
+        return text
+    }
+}

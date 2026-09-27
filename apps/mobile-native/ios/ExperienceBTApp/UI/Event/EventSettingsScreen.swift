@@ -1,0 +1,183 @@
+import SwiftUI
+
+struct SettingsUiState: Equatable, Sendable {
+    var load = LoadState()
+    var hub: EventHub?
+}
+
+/// Ficha del evento en solo lectura.
+///
+/// La API móvil no expone edición del evento (`EventsApi` solo tiene crear,
+/// reprogramar, ventanas, reparto de inventario y zonas), así que aquí no hay
+/// botones de guardar: hay datos y los atajos a los módulos que SÍ escriben.
+final class EventSettingsViewModel: ObservableObject {
+
+    @Published private(set) var state = SettingsUiState()
+
+    private let repository = EventConsoleRepository()
+    private var bound: String?
+
+    @MainActor
+    func bind(eventId: String) async {
+        guard bound != eventId else { return }
+        bound = eventId
+        await load(eventId: eventId, initial: true)
+    }
+
+    @MainActor
+    func load(eventId: String, initial: Bool) async {
+        state.load = LoadState(loading: initial, refreshing: !initial)
+        do {
+            state.hub = try await repository.hub(eventId: eventId)
+            state.load = .idle
+        } catch {
+            state.load = LoadState(error)
+        }
+    }
+}
+
+struct EventSettingsScreen: View {
+
+    let event: EventCard
+    let visibleModules: Set<String>
+    let onOpenModule: (String) -> Void
+
+    @StateObject private var viewModel = EventSettingsViewModel()
+
+    private var state: SettingsUiState { viewModel.state }
+    private var eventMap: JsonObject { state.hub?.event ?? [:] }
+    private var inventory: JsonObject { state.hub?.inventory ?? [:] }
+
+    private var currency: String {
+        let raw = JsonMaps.str(eventMap, "currency")
+        return raw.isEmpty ? "MXN" : raw
+    }
+
+    var body: some View {
+        ConsoleStateHost(
+            state: state.load,
+            hasContent: state.hub != nil,
+            what: "la configuración de este evento",
+            onRetry: { Task { await viewModel.load(eventId: event.id, initial: false) } }
+        ) {
+            content
+        }
+        .task(id: event.id) { await viewModel.bind(eventId: event.id) }
+    }
+
+    private var content: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: EbtDimens.gap) {
+                identityCard
+                venueCard
+                capacityCard
+                policiesCard
+                shortcuts
+                ConsoleNote("Nombre, imágenes, precios, categoría y políticas se editan en la consola web: la API móvil no expone un endpoint para modificar el evento.")
+                    .padding(.horizontal, EbtDimens.gutter)
+            }
+            .padding(.bottom, 32)
+        }
+        .refreshable { await viewModel.load(eventId: event.id, initial: false) }
+    }
+
+    private var identityCard: some View {
+        let title = JsonMaps.str(eventMap, "title")
+        let slug = JsonMaps.str(eventMap, "slug")
+        let statusRaw = JsonMaps.str(eventMap, "status")
+        let status = statusRaw.isEmpty ? event.status : statusRaw
+        return EbtCard {
+            EbtSectionHeader(
+                title.isEmpty ? event.title : title,
+                subtitle: slug.isEmpty ? event.slug : slug
+            ) {
+                EbtChip(EbtFormat.statusLabel(status), tone: EbtFormat.statusTone(status))
+            }
+            if let description = JsonMaps.optionalStr(eventMap, "description") {
+                DataRow("Descripción", description)
+            }
+            DataRow("Categoría", prettifyKey(JsonMaps.str(eventMap, "category")))
+            if let genre = JsonMaps.optionalStr(eventMap, "genre") { DataRow("Género", genre) }
+            if let rating = JsonMaps.optionalStr(eventMap, "rating") { DataRow("Clasificación", rating) }
+            if let externalId = JsonMaps.optionalStr(eventMap, "externalId") { DataRow("Id externo", externalId) }
+        }
+        .padding(.horizontal, EbtDimens.gutter)
+    }
+
+    private var venueCard: some View {
+        let venueName = JsonMaps.optionalStr(JsonMaps.object(eventMap, "venue"), "name")
+            ?? event.venue?.name
+            ?? "Sin recinto"
+        return EbtCard {
+            EbtSectionHeader("Recinto y fechas")
+            DataRow("Recinto", venueName)
+            DataRow("Inicio", EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "startsAt")) ?? "Sin definir")
+            DataRow("Fin", EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "endsAt")) ?? "Sin definir")
+            DataRow("Zona horaria", JsonMaps.optionalStr(eventMap, "timezone") ?? "Sin definir")
+            if let published = EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "publishedAt")) {
+                DataRow("Publicado", published)
+            }
+            if let cancelled = EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "cancelledAt")) {
+                DataRow("Cancelado", cancelled)
+            }
+        }
+        .padding(.horizontal, EbtDimens.gutter)
+    }
+
+    private var capacityCard: some View {
+        EbtCard {
+            EbtSectionHeader("Aforo y precios")
+            DataRow(
+                "Capacidad total",
+                EbtFormat.int(JsonMaps.int(eventMap, "totalCapacity") ?? JsonMaps.int(inventory, "total"))
+            )
+            if let holdable = JsonMaps.int(eventMap, "holdableCapacity") {
+                DataRow("Capacidad apartable", EbtFormat.int(holdable))
+            }
+            DataRow("Precio mínimo", EbtFormat.money(JsonMaps.num(eventMap, "minPrice"), currency: currency))
+            DataRow("Precio máximo", EbtFormat.money(JsonMaps.num(eventMap, "maxPrice"), currency: currency))
+            DataRow("Moneda", currency)
+        }
+        .padding(.horizontal, EbtDimens.gutter)
+    }
+
+    private var policiesCard: some View {
+        EbtCard {
+            EbtSectionHeader("Políticas")
+            DataRow("Reventa permitida", yesNo(JsonMaps.bool(eventMap, "allowResale")))
+            DataRow("Transferencias", yesNo(JsonMaps.bool(eventMap, "transferAllowed")))
+            DataRow("Reembolsable", yesNo(JsonMaps.bool(eventMap, "refundable")))
+            DataRow("Boleto intransferible", yesNo(JsonMaps.bool(eventMap, "nonTransferable")))
+            if let hold = JsonMaps.int(eventMap, "holdExpiration") {
+                DataRow("Apartado expira en", "\(hold / 60) minutos")
+            }
+            DataRow("Precio dinámico", yesNo(JsonMaps.bool(eventMap, "enableDynamic")))
+        }
+        .padding(.horizontal, EbtDimens.gutter)
+    }
+
+    @ViewBuilder
+    private var shortcuts: some View {
+        let links = [
+            ("schedule", "Fechas y funciones"),
+            ("channels", "Canales e inventario"),
+            ("zones", "Zonas de acceso"),
+            ("domains", "Dominios")
+        ].filter { visibleModules.contains($0.0) }
+
+        if !links.isEmpty {
+            VStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
+                EbtSectionHeader("Lo que sí se puede cambiar desde la app")
+                ForEach(links, id: \.0) { key, label in
+                    EbtSecondaryButton(label) { onOpenModule(key) }
+                }
+            }
+            .padding(.horizontal, EbtDimens.gutter)
+        }
+    }
+
+    private func yesNo(_ value: Bool?) -> String {
+        guard let value else { return "Sin definir" }
+        return value ? "Sí" : "No"
+    }
+}

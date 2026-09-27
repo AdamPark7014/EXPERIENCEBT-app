@@ -1,0 +1,306 @@
+import SwiftUI
+
+struct PlatformHomeUiState: Sendable {
+    var loading = true
+    var refreshing = false
+    var overview: PlatformOverview?
+    var overviewError: String?
+    var overviewNeedsClient = false
+    var executive: ExecutiveMetrics?
+    var executiveError: String?
+    var executiveNeedsClient = false
+    var alerts: [PlatformAlert] = []
+    var alertsError: String?
+
+    var anyData: Bool { overview != nil || executive != nil || !alerts.isEmpty }
+}
+
+/// Tablero de entrada. Tres fuentes independientes (resumen del cliente, resumen
+/// ejecutivo y alertas) que se piden a la vez y fallan por separado: que la API
+/// niegue una no puede dejar la pantalla en blanco.
+final class PlatformHomeViewModel: ObservableObject {
+
+    @Published private(set) var state = PlatformHomeUiState()
+
+    private let repository = PlatformRepository()
+    private var loadedScope: String?
+    private var started = false
+
+    @MainActor
+    func load(organizationId: String?, force: Bool = false) async {
+        if started && loadedScope == organizationId && !force { return }
+        started = true
+        loadedScope = organizationId
+        state.loading = !state.anyData
+        state.refreshing = state.anyData
+
+        var next = PlatformHomeUiState(loading: false, refreshing: false)
+        do {
+            next.overview = try await repository.overview()
+        } catch {
+            next.overviewError = error.toUserMessage()
+            next.overviewNeedsClient = needsClient(error)
+            next.overview = nil
+        }
+        do {
+            next.executive = try await repository.executive(organizationId: organizationId)
+        } catch {
+            next.executiveError = error.toUserMessage()
+            next.executiveNeedsClient = needsClient(error)
+        }
+        do {
+            next.alerts = try await repository.alerts(organizationId: organizationId)
+        } catch {
+            next.alertsError = error.toUserMessage()
+        }
+        state = next
+    }
+
+    @MainActor
+    func refresh() async {
+        await load(organizationId: loadedScope, force: true)
+    }
+}
+
+struct PlatformHomeScreen: View {
+
+    let onOpenEvent: (String) -> Void
+    let onOpenOrder: (String) -> Void
+    let onOpenClients: () -> Void
+    let onExit: () -> Void
+
+    @StateObject private var viewModel = PlatformHomeViewModel()
+    @ObservedObject private var auth = AuthRepository.shared
+    @ObservedObject private var scope = PlatformScope.shared
+    @ObservedObject private var network = NetworkMonitor.shared
+
+    private var state: PlatformHomeUiState { viewModel.state }
+    private var clientName: String? { scope.name(of: scope.selected) }
+    private var events: [EventCard] { auth.bootstrap?.events ?? [] }
+
+    var body: some View {
+        content
+            .task(id: scope.selected) {
+                await viewModel.load(organizationId: scope.selected)
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if state.loading && !state.anyData {
+            EbtLoading("Cargando la plataforma…")
+        } else {
+            board
+        }
+    }
+
+    private var board: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: EbtDimens.gap) {
+                if !scope.orgs.isEmpty {
+                    PlatformScopeBar(orgs: scope.orgs, selected: scope.selected) { scope.select($0) }
+                        .padding(.top, 4)
+                }
+                if !network.isOnline {
+                    EbtSyncBar("Sin conexión. Estás viendo la última carga.", tone: .warning) {
+                        Task { await viewModel.refresh() }
+                    }
+                }
+                overviewCard
+                executiveCard
+                alertsCard
+                channelsCard
+                upcomingSection
+                recentOrdersSection
+            }
+            .padding(.bottom, 32)
+        }
+        .refreshable { await viewModel.refresh() }
+    }
+
+    private var overviewCard: some View {
+        EbtCard {
+            EbtSectionHeader("Hoy", subtitle: "Resumen operativo del cliente")
+                .padding(.bottom, EbtDimens.gap)
+            if let overview = state.overview {
+                KpiGrid(items: overviewKpis(overview))
+            } else if let error = state.overviewError {
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(EbtColors.muted)
+                EbtSecondaryButton("Reintentar") { Task { await viewModel.refresh() } }
+                    .padding(.top, EbtDimens.gapSmall)
+                if state.overviewNeedsClient {
+                    Text("Este resumen se calcula por cliente y tu cuenta no tiene uno fijo.")
+                        .font(.caption)
+                        .foregroundStyle(EbtColors.faint)
+                        .padding(.top, EbtDimens.gapSmall)
+                    EbtTextButton("Ver clientes", action: onOpenClients)
+                }
+            } else {
+                PlatformCardEmpty("La API no devolvió cifras para este resumen.")
+            }
+        }
+        .padding(.horizontal, EbtDimens.gutter)
+    }
+
+    private var executiveCard: some View {
+        EbtCard {
+            EbtSectionHeader(
+                "Resumen ejecutivo",
+                subtitle: clientName.map { "\($0) · mes en curso" } ?? "Mes en curso"
+            )
+            .padding(.bottom, EbtDimens.gap)
+            if let executive = state.executive, executive.hasNumbers {
+                KpiGrid(items: platformExecutiveKpis(executive))
+            } else if let error = state.executiveError {
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(EbtColors.muted)
+                EbtSecondaryButton("Reintentar") { Task { await viewModel.refresh() } }
+                    .padding(.top, EbtDimens.gapSmall)
+                if state.executiveNeedsClient {
+                    EbtTextButton("Elegir cliente", action: onOpenClients)
+                        .padding(.top, EbtDimens.gapSmall)
+                }
+            } else {
+                PlatformCardEmpty("El resumen ejecutivo llegó sin cifras que esta versión de la app pueda leer. Las de arriba y las alertas sí son reales.")
+            }
+        }
+        .padding(.horizontal, EbtDimens.gutter)
+    }
+
+    private var alertsCard: some View {
+        let shown = Array(state.alerts.prefix(6))
+        return EbtCard {
+            EbtSectionHeader("Alertas", subtitle: "Calculadas por la API sobre el periodo en curso")
+            if !shown.isEmpty {
+                ForEach(shown) { alert in
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: EbtDimens.gapSmall) {
+                            EbtChip(severityLabel(alert.severity), tone: severityTone(alert.severity))
+                            Text(alert.title)
+                                .font(.subheadline)
+                                .foregroundStyle(EbtColors.paper)
+                            Spacer(minLength: 0)
+                        }
+                        if let explanation = alert.explanation {
+                            Text(explanation)
+                                .font(.caption)
+                                .foregroundStyle(EbtColors.muted)
+                        }
+                        if let action = alert.suggestedAction {
+                            Text(action)
+                                .font(.caption)
+                                .foregroundStyle(EbtColors.faint)
+                        }
+                    }
+                    .padding(.top, EbtDimens.gap)
+                }
+                if state.alerts.count > shown.count {
+                    Text("y \(state.alerts.count - shown.count) alertas más en el periodo")
+                        .font(.caption2)
+                        .foregroundStyle(EbtColors.faint)
+                        .padding(.top, EbtDimens.gapSmall)
+                }
+            } else if let error = state.alertsError {
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(EbtColors.muted)
+                    .padding(.top, EbtDimens.gapSmall)
+                EbtSecondaryButton("Reintentar") { Task { await viewModel.refresh() } }
+                    .padding(.top, EbtDimens.gapSmall)
+            } else {
+                PlatformCardEmpty("Sin alertas abiertas en el periodo.")
+                    .padding(.top, EbtDimens.gapSmall)
+            }
+        }
+        .padding(.horizontal, EbtDimens.gutter)
+    }
+
+    @ViewBuilder
+    private var channelsCard: some View {
+        let channels = state.overview?.channels ?? []
+        if !channels.isEmpty {
+            EbtCard {
+                EbtSectionHeader("Ventas de hoy por canal", subtitle: "Órdenes completadas del día")
+                ForEach(channels) { slice in
+                    HStack(spacing: EbtDimens.gap) {
+                        Text(platformChannelLabel(slice.channel))
+                            .font(.subheadline)
+                            .foregroundStyle(EbtColors.paper)
+                        Spacer(minLength: 0)
+                        Text("\(EbtFormat.int(slice.orders)) órd.")
+                            .font(.caption)
+                            .foregroundStyle(EbtColors.muted)
+                        Text(EbtFormat.money(slice.revenue))
+                            .font(.subheadline)
+                            .foregroundStyle(EbtColors.paper)
+                    }
+                    .padding(.vertical, 6)
+                }
+            }
+            .padding(.horizontal, EbtDimens.gutter)
+        }
+    }
+
+    @ViewBuilder
+    private var upcomingSection: some View {
+        let upcoming = upcomingEvents(events)
+        EbtSectionHeader(
+            "Próximos eventos",
+            subtitle: upcoming.isEmpty ? "Ninguno con fecha futura" : "Los \(upcoming.count) más cercanos"
+        )
+        .padding(.horizontal, EbtDimens.gutter)
+
+        if upcoming.isEmpty {
+            EbtCard {
+                PlatformCardEmpty(
+                    events.isEmpty
+                        ? "Todavía no hay eventos en la plataforma."
+                        : "Todos los eventos visibles ya ocurrieron o no tienen fecha."
+                )
+            }
+            .padding(.horizontal, EbtDimens.gutter)
+        } else {
+            ForEach(upcoming) { event in
+                EbtRow(
+                    title: event.title,
+                    subtitle: [EbtFormat.eventDate(event.startsAt), event.venue?.name].joinedNonEmpty(),
+                    meta: event.organization.name,
+                    action: { onOpenEvent(event.id) }
+                ) {
+                    EbtChip(EbtFormat.statusLabel(event.status), tone: EbtFormat.statusTone(event.status))
+                }
+                EbtDivider()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var recentOrdersSection: some View {
+        let recent = state.overview?.recentOrders ?? []
+        if !recent.isEmpty {
+            EbtSectionHeader("Últimas órdenes", subtitle: "Las más recientes del cliente")
+                .padding(.horizontal, EbtDimens.gutter)
+            ForEach(recent) { order in
+                EbtRow(
+                    title: order.publicId,
+                    subtitle: [order.eventTitle, platformChannelLabel(order.channel)].joinedNonEmpty(),
+                    meta: EbtFormat.eventDate(order.createdAt),
+                    action: { onOpenOrder(order.publicId) }
+                ) {
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Text(EbtFormat.money(order.total))
+                            .font(.subheadline)
+                            .foregroundStyle(EbtColors.paper)
+                        Text(EbtFormat.statusLabel(order.status))
+                            .font(.caption2)
+                            .foregroundStyle(EbtColors.muted)
+                    }
+                }
+                EbtDivider()
+            }
+        }
+    }
+}

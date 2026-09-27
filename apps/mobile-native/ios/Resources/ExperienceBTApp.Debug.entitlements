@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Configuración Debug.
+
+  Va vacío a propósito. La app no tiene código de notificaciones remotas (la de
+  Android tampoco: su manifiesto no declara FCM), y declarar `aps-environment`
+  sin haber activado la capacidad de Push en el identificador del portal hace
+  fallar la firma con "Provisioning profile doesn't include aps-environment".
+
+  El día que se cableen las notificaciones, aquí va:
+      <key>aps-environment</key><string>development</string>
+  y en el fichero Release, `production`.
+-->
+<plist version="1.0">
+<dict/>
+</plist>

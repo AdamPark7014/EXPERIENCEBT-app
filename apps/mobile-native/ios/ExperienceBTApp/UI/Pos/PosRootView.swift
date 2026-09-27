@@ -1,0 +1,175 @@
+import SwiftUI
+
+/// Las cuatro pestañas de la taquilla.
+enum PosTabs {
+    static let sell = "venta"
+    static let tickets = "boletos"
+    static let cash = "caja"
+    static let more = "mas"
+}
+
+/// Taquilla.
+///
+/// El taquillero no navega, opera. Las cuatro pestañas son estados de una misma
+/// pantalla y comparten el `PosShiftViewModel`, porque el turno abierto
+/// —cajero, fondo, ventas, cola sin sincronizar— tiene que ser el mismo objeto
+/// en las cuatro. Con pilas anidadas cada pestaña montaría su propio estado y el
+/// corte de caja saldría de uno distinto al de la venta.
+///
+/// Antes de vender hay dos puertas obligatorias y en este orden: dar de alta la
+/// terminal (una vez por aparato) y abrir turno con fondo de caja. La API rechaza
+/// un cobro sin `sessionId`, así que saltárselas solo produciría errores.
+struct PosRootView: View {
+
+    let eventId: String
+    let onExit: () -> Void
+    let onLogout: () -> Void
+
+    @ObservedObject private var auth = AuthRepository.shared
+    @StateObject private var shift = PosShiftViewModel()
+
+    @State private var tab = PosTabs.sell
+    @State private var confirmLogout = false
+
+    init(eventId: String, onExit: @escaping () -> Void, onLogout: @escaping () -> Void) {
+        self.eventId = eventId
+        self.onExit = onExit
+        self.onLogout = onLogout
+    }
+
+    private static let tabs = [
+        EbtTab(route: PosTabs.sell, label: "Venta", icon: "creditcard"),
+        EbtTab(route: PosTabs.tickets, label: "Boletos", icon: "ticket"),
+        EbtTab(route: PosTabs.cash, label: "Caja", icon: "banknote"),
+        EbtTab(route: PosTabs.more, label: "Más", icon: "ellipsis")
+    ]
+
+    private var state: PosShiftUiState { shift.state }
+
+    private var title: String {
+        if !state.hasTerminal { return "Alta de terminal" }
+        if !state.hasShift { return "Abrir turno" }
+        return Self.tabs.first { $0.route == tab }?.label ?? Surface.pos.title
+    }
+
+    var body: some View {
+        EbtModuleScaffold(
+            title: title,
+            context: state.eventTitle.isEmpty ? Surface.pos.title : state.eventTitle,
+            onBack: {
+                // Estando en una pestaña distinta de Venta, «atrás» vuelve a
+                // Venta antes de salir: el gesto de retroceso no debe tirar al
+                // cajero fuera del turno.
+                if state.ready && tab != PosTabs.sell {
+                    tab = PosTabs.sell
+                } else {
+                    onExit()
+                }
+            },
+            onHome: onExit
+        ) {
+            content
+        }
+        .actions {
+            Button {
+                confirmLogout = true
+            } label: {
+                Image(systemName: "rectangle.portrait.and.arrow.right")
+                    .foregroundStyle(EbtColors.muted)
+                    .frame(width: 40, height: 40)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Cerrar sesión")
+        }
+        .topExtra {
+            // La cinta de turno solo tiene sentido con turno abierto; antes no
+            // hay nada que sincronizar ni caja que reportar.
+            if state.ready {
+                PosShiftBar(state: state) { Task { await shift.retrySync() } }
+            }
+        }
+        .bottomBar {
+            if state.ready {
+                EbtBottomBar(tabs: Self.tabs, selected: tab) { tab = $0 }
+            }
+        }
+        .task(id: bindKey) {
+            await shift.bind(eventId: eventId, bootstrap: auth.bootstrap)
+        }
+        .alert("No se pudo completar", isPresented: actionErrorBinding) {
+            Button("Entendido", role: .cancel) { shift.dismissActionError() }
+        } message: {
+            Text(state.actionError ?? "")
+        }
+        .alert("¿Cerrar sesión?", isPresented: $confirmLogout) {
+            Button("Cerrar sesión", role: .destructive) { onLogout() }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text(state.hasShift
+                 ? "Tienes un turno abierto. Se queda abierto en el servidor y lo retomas al volver a entrar, pero el corte sigue pendiente."
+                 : "Se cerrará tu sesión en este dispositivo. La terminal dada de alta se conserva.")
+        }
+    }
+
+    /// Reenlaza cuando cambia el evento o cuando llega un bootstrap nuevo: los
+    /// permisos de una cuenta pueden cambiar a mitad de la función.
+    private var bindKey: String {
+        "\(eventId)|\(auth.bootstrap?.user.id ?? "")|\(auth.bootstrap?.events.count ?? 0)"
+    }
+
+    /// Un error de acción (cobro rechazado, PIN incorrecto, corte fallido) no
+    /// puede pasar desapercibido en una caja: se muestra hasta que lo cierran.
+    private var actionErrorBinding: Binding<Bool> {
+        Binding(
+            get: { shift.state.actionError != nil },
+            set: { showing in if !showing { shift.dismissActionError() } }
+        )
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if state.loading {
+            EbtScreen { EbtLoading("Preparando la taquilla…") }
+        } else if state.forbidden {
+            EbtScreen { EbtForbidden("la taquilla de este evento") }
+        } else if let error = state.loadError {
+            EbtScreen {
+                EbtError(error) {
+                    Task { await shift.bind(eventId: eventId, bootstrap: auth.bootstrap) }
+                }
+            }
+        } else if !state.hasTerminal {
+            EbtScreen {
+                PosTerminalSetupScreen(state: state) { name, location in
+                    Task { await shift.createTerminal(name: name, location: location) }
+                }
+            }
+        } else if !state.hasShift {
+            EbtScreen {
+                PosOpenShiftScreen(
+                    state: state,
+                    onOpen: { amount in Task { await shift.openShift(openingCash: amount) } },
+                    onChangeTerminal: { shift.forgetTerminal() },
+                    onDismissReport: { shift.dismissZReport() }
+                )
+            }
+        } else {
+            EbtScreen { tabContent }
+        }
+    }
+
+    @ViewBuilder
+    private var tabContent: some View {
+        switch tab {
+        case PosTabs.tickets:
+            PosTicketsScreen(shift: shift)
+        case PosTabs.cash:
+            PosCashScreen(shift: shift)
+        case PosTabs.more:
+            PosMoreScreen(shift: shift, onExit: onExit, onLogout: onLogout)
+        default:
+            PosSellScreen(shift: shift)
+        }
+    }
+}

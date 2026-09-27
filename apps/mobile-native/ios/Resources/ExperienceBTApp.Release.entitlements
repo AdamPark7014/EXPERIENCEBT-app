@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Configuración Release (TestFlight y App Store).
+
+  Va vacío a propósito, por el mismo motivo que el de Debug: no hay código de
+  notificaciones remotas y una capacidad declarada de más rompe la firma.
+
+  Cuando se cableen, aquí va:
+      <key>aps-environment</key><string>production</string>
+  TestFlight usa SIEMPRE `production`; solo la instalación directa desde Xcode
+  usa `development`.
+-->
+<plist version="1.0">
+<dict/>
+</plist>
