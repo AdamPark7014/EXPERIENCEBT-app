@@ -13,3 +13,11 @@ onlyBuiltDependencies:
   - msgpackr-extract
   - prisma
   - sharp
+
+# La API usa Express 4 con passport; los tipos de passport piden `@types/express: "*"` y, al resolver de nuevo,
+# pnpm les daba el 5 de registro-api: `jwt.strategy.ts` dejaba de compilar. Se fijan al 4 de la API.
+overrides:
+  '@types/passport>@types/express': ^4.17.25
+  '@types/passport-jwt>@types/express': ^4.17.25
+  '@types/passport-local>@types/express': ^4.17.25
+  '@types/passport-strategy>@types/express': ^4.17.25

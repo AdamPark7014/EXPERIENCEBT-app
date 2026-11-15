@@ -1,5 +1,25 @@
 # RELEVO
 
+- **2026-11-15 (claude-code) — Dependencias al día con Node 26.13.1 / pnpm 10.34.9 (solo parches y menores). NO desplegado.**
+  - 125 especificadores: next 16.4.6 (web/admin/taquilla/corporate) y 14.2.35 (registro-web), Nest 11.2.10 (api) y
+    10.4.22 (registro-api), Prisma 6.19.3, React 19.3.1, typescript 5.9.3 y el resto de menores. `better-sqlite3` no se subió.
+  - `pnpm-workspace.yaml` → `overrides`: los tipos de passport (`@types/passport*`) piden `@types/express: "*"` y al
+    reinstalar pnpm les dio el 5 (el de registro-api): `apps/api/src/modules/auth/jwt.strategy.ts` dejaba de compilar.
+    Se fijan a `^4.17.25`, como estaban en el lock anterior.
+  - pnpm pidió recrear `node_modules` (sin TTY: `pnpm install --config.confirmModulesPurge=false`). `bcrypt` 5.1.1 no
+    pudo bajar su binario: Node no valida la cadena nueva de Let's Encrypt (`YR1` → `Root YR`) de
+    `release-assets.githubusercontent.com` y node-gyp no tiene Visual Studio. Se instaló con
+    `NODE_EXTRA_CA_CERTS=<cadena YR>` (detalle en la memoria compartida `node26-npm12-trampas-instalar-y-probar.md`).
+  - Verificado con Node 26: `turbo run check-types lint test build` 33/39; `next start` de la web responde 200; bcrypt carga;
+    suite de auth de la API (`jest -c src/modules/auth/jest.config.cjs`) 44/44.
+  - Las 6 que fallan ya fallaban antes y no son de dependencias: API `check-types`/`build` (los mismos 47 errores de
+    `admin.service`, `admin.controller`, `access.service` y `willcall.service`), API `lint` (no hay configuración de
+    ESLint), API `test` (`jest` sin configuración no transforma TypeScript), `registro-api#build` (funciones duplicadas en
+    `registrations.service.ts` y cliente Prisma sin `registration`) y `@registro/web#build` (mezcla de tipos de React 18 y
+    19 en `app/layout.tsx`; el lock anterior ya tenía las dos copias).
+  - `package-lock.json` en la raíz es un resto viejo (el gestor es pnpm); no se tocó.
+  - Mayores pendientes y su costo: `C:\dev\.ai\dependencias-2026-11.md`.
+
 - **2026-11-14 (claude-code) — Limpieza de documentación (Adam: «quita documentación y unifica»).** Borrados 29 documentos obsoletos sin referencias (auditorías, planes y prompts viejos; están en el historial de git). Índice único del repo: `docs/INDICE.md`; índice de todos los proyectos: `C:\dev\DOCS.md`; memoria compartida de Codex/Claude/Cursor/Grok: `C:\dev\.ai\memoria`.
 
 - **Último turno:** claude-code

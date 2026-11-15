@@ -19,6 +19,6 @@
     "test": "pnpm build && node --test scripts/money.test.cjs scripts/scheduling.test.cjs scripts/host-routing.test.cjs && node scripts/smoke-scheduling.cjs"
   },
   "devDependencies": {
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.3"
   }
 }
