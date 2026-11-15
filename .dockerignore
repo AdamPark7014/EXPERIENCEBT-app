@@ -59,3 +59,5 @@ Dockerfile.api
 Dockerfile.web
 DOCKER_SETUP.md
 QUICK_START_LOCAL.md
+# respaldos nocturnos de produccion (no van a imagenes)
+.respaldos-prod
