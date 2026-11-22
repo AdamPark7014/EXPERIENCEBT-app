@@ -1,19 +1,25 @@
 {
-  "stamped": "2026-09-08 17:01:17",
+  "stamped": "2026-11-22 12:25:47",
   "surface": "cursor",
-  "repo": "C:/dev/apps/NO TOCAR LIBREMENTE/EXPERIENCEBT-app",
+  "repo": "C:\\dev\\apps\\EXPERIENCEBT-app",
+  "branch": "main",
   "profile": "generic",
   "tier": "CURSOR",
-  "task": "Check print-bridge health on :9631; restart if down/old; confirm 62mm paper and CORS",
+  "task": "CONTINUAR noche 22-11: 1-3 huecos + tests EXPERIENCEBT",
   "tools": [
     "relevo",
     "project-index",
     "rg",
     "git",
-    "worktree-new",
-    "ollama:qwen2.5-coder:7b",
+    "ollama:qwen3.5:9b",
     "open-webui"
   ],
-  "hasExecPacket": true,
+  "execPacket": "FILLED",
+  "worktrees": 1,
+  "dirty": false,
+  "ollamaUp": true,
+  "localCalls7d": 8319,
+  "localSaved7d": 12215015,
+  "hasDigest": true,
   "arsenal": "C:\\Users\\adpoz\\Projects\\ai-oss-2026"
 }

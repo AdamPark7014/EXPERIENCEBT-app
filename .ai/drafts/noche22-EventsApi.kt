@@ -1,0 +1,138 @@
+package mx.experiencebt.mobile.core.api
+
+import mx.experiencebt.mobile.core.model.ChannelHealth
+import mx.experiencebt.mobile.core.model.EventHub
+import mx.experiencebt.mobile.core.model.EventSchedule
+import okhttp3.ResponseBody
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.PATCH
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+/** Consola de evento y plataforma: eventos, fechas, canales, metricas, ordenes. */
+interface EventsApi {
+    @GET("events/manage/{eventId}/hub")
+    suspend fun hub(@Path("eventId") eventId: String): EventHub
+
+    @GET("events/manage/search")
+    suspend fun search(
+        @Query("q") query: String? = null,
+        @Query("status") status: String? = null,
+        @Query("organizationId") organizationId: String? = null,
+        @Query("limit") limit: Int = 50,
+    ): ResponseBody
+
+    @POST("events/manage")
+    suspend fun create(@Body body: Map<String, Any?>): ResponseBody
+
+    @GET("events/schedule/events/{eventId}")
+    suspend fun schedule(@Path("eventId") eventId: String): EventSchedule
+
+    @PATCH("events/schedule/events/{eventId}/reschedule")
+    suspend fun reschedule(@Path("eventId") eventId: String, @Body body: Map<String, Any?>): ResponseBody
+
+    @PUT("events/schedule/events/{eventId}/windows")
+    suspend fun windows(@Path("eventId") eventId: String, @Body body: Map<String, Any?>): ResponseBody
+
+    @GET("events/schedule/calendar")
+    suspend fun calendar(@Query("from") from: String, @Query("to") to: String): ResponseBody
+
+    @GET("channels/{eventId}/health")
+    suspend fun channelHealth(@Path("eventId") eventId: String): List<ChannelHealth>
+
+    @POST("channels/{eventId}/allocate-inventory")
+    suspend fun allocate(@Path("eventId") eventId: String, @Body body: Map<String, Any?>): ResponseBody
+
+    /** KPIs anidados bajo `kpis.*.value`; el repo los aplana con JsonMaps. */
+    @GET("metrics/executive")
+    suspend fun executive(
+        @Query("organizationId") organizationId: String?,
+        @Query("eventId") eventId: String? = null,
+        @Query("from") from: String? = null,
+        @Query("to") to: String? = null,
+    ): ResponseBody
+
+    @GET("metrics/orders")
+    suspend fun ordersMetrics(
+        @Query("organizationId") organizationId: String?,
+        @Query("eventId") eventId: String? = null,
+    ): ResponseBody
+
+    @GET("metrics/events/sales-pace")
+    suspend fun salesPace(
+        @Query("organizationId") organizationId: String?,
+        @Query("eventId") eventId: String? = null,
+        @Query("from") from: String? = null,
+        @Query("to") to: String? = null,
+    ): ResponseBody
+
+    @GET("metrics/timeseries")
+    suspend fun timeseries(
+        @Query("organizationId") organizationId: String?,
+        @Query("metric") metric: String,
+        @Query("granularity") granularity: String = "day",
+        @Query("eventId") eventId: String? = null,
+        @Query("from") from: String? = null,
+        @Query("to") to: String? = null,
+    ): ResponseBody
+
+    @GET("metrics/alerts")
+    suspend fun alerts(@Query("organizationId") organizationId: String?): ResponseBody
+
+    @GET("admin/orders")
+    suspend fun orders(
+        @Query("organizationId") organizationId: String? = null,
+        @Query("eventId") eventId: String? = null,
+        @Query("status") status: String? = null,
+        @Query("cursor") cursor: String? = null,
+        @Query("limit") limit: Int = 40,
+    ): ResponseBody
+
+    @GET("admin/orders/{orderId}")
+    suspend fun order(
+        @Path("orderId") orderId: String,
+        @Query("organizationId") organizationId: String? = null,
+    ): ResponseBody
+
+    @POST("admin/orders/{orderId}/refund")
+    suspend fun refund(
+        @Path("orderId") orderId: String,
+        @Body body: Map<String, Any?>,
+        @Query("organizationId") organizationId: String? = null,
+    ): ResponseBody
+
+    @GET("admin/platform/overview")
+    suspend fun platformOverview(
+        @Query("organizationId") organizationId: String? = null,
+    ): ResponseBody
+
+    @GET("admin/platform/clients")
+    suspend fun clients(): ResponseBody
+
+    @GET("admin/payouts")
+    suspend fun payouts(@Query("organizationId") organizationId: String? = null): ResponseBody
+
+    @GET("organization/{orgId}/audit")
+    suspend fun audit(
+        @Path("orgId") orgId: String,
+        @Query("cursor") cursor: String? = null,
+        @Query("limit") limit: Int = 50,
+        @Query("action") action: String? = null,
+    ): ResponseBody
+
+    @GET("venues/{venueId}/access-zones")
+    suspend fun accessZones(@Path("venueId") venueId: String): ResponseBody
+
+    @POST("venues/{venueId}/access-zones")
+    suspend fun createZone(@Path("venueId") venueId: String, @Body body: Map<String, Any?>): ResponseBody
+
+    @PATCH("venues/{venueId}/access-zones/{zoneId}")
+    suspend fun updateZone(
+        @Path("venueId") venueId: String,
+        @Path("zoneId") zoneId: String,
+        @Body body: Map<String, Any?>,
+    ): ResponseBody
+}

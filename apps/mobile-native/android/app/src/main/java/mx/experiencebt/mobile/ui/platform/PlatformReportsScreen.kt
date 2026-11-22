@@ -87,7 +87,7 @@ class PlatformReportsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val range = if (days > 0) PlatformRepository.rangeFrom(days) else null
             val executive = attempt { repo.executive(organizationId, range?.first, range?.second) }
-            val pace = attempt { repo.salesPace(organizationId) }
+            val pace = attempt { repo.salesPace(organizationId, range?.first, range?.second) }
             _state.value = PlatformReportsUiState(
                 loading = false,
                 refreshing = false,

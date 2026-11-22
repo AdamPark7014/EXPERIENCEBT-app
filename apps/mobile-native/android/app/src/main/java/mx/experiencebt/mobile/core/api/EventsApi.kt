@@ -3,7 +3,6 @@ package mx.experiencebt.mobile.core.api
 import mx.experiencebt.mobile.core.model.ChannelHealth
 import mx.experiencebt.mobile.core.model.EventHub
 import mx.experiencebt.mobile.core.model.EventSchedule
-import mx.experiencebt.mobile.core.model.ExecutiveMetrics
 import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -47,13 +46,14 @@ interface EventsApi {
     @POST("channels/{eventId}/allocate-inventory")
     suspend fun allocate(@Path("eventId") eventId: String, @Body body: Map<String, Any?>): ResponseBody
 
+    /** KPIs anidados bajo `kpis.*.value`; el repo los aplana con JsonMaps. */
     @GET("metrics/executive")
     suspend fun executive(
         @Query("organizationId") organizationId: String?,
         @Query("eventId") eventId: String? = null,
         @Query("from") from: String? = null,
         @Query("to") to: String? = null,
-    ): ExecutiveMetrics
+    ): ResponseBody
 
     @GET("metrics/orders")
     suspend fun ordersMetrics(
@@ -65,6 +65,8 @@ interface EventsApi {
     suspend fun salesPace(
         @Query("organizationId") organizationId: String?,
         @Query("eventId") eventId: String? = null,
+        @Query("from") from: String? = null,
+        @Query("to") to: String? = null,
     ): ResponseBody
 
     @GET("metrics/timeseries")
@@ -90,13 +92,22 @@ interface EventsApi {
     ): ResponseBody
 
     @GET("admin/orders/{orderId}")
-    suspend fun order(@Path("orderId") orderId: String): ResponseBody
+    suspend fun order(
+        @Path("orderId") orderId: String,
+        @Query("organizationId") organizationId: String? = null,
+    ): ResponseBody
 
     @POST("admin/orders/{orderId}/refund")
-    suspend fun refund(@Path("orderId") orderId: String, @Body body: Map<String, Any?>): ResponseBody
+    suspend fun refund(
+        @Path("orderId") orderId: String,
+        @Body body: Map<String, Any?>,
+        @Query("organizationId") organizationId: String? = null,
+    ): ResponseBody
 
     @GET("admin/platform/overview")
-    suspend fun platformOverview(): ResponseBody
+    suspend fun platformOverview(
+        @Query("organizationId") organizationId: String? = null,
+    ): ResponseBody
 
     @GET("admin/platform/clients")
     suspend fun clients(): ResponseBody

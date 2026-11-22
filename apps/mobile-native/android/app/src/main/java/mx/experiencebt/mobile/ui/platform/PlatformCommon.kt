@@ -163,9 +163,8 @@ internal suspend fun <T> attempt(block: suspend () -> T): Result<T> = try {
 }
 
 /**
- * `metrics/executive` responde sus KPIs agrupados; el DTO tipado del cliente
- * espera campos planos. Cuando no coincide ningun campo, la pantalla lo dice en
- * vez de pintar una rejilla de guiones.
+ * Tras `parseExecutiveMetrics`, los KPIs llegan planos desde `kpis.*.value`.
+ * Si aun asi no hay numeros, la pantalla lo dice en vez de pintar guiones.
  */
 internal fun ExecutiveMetrics.hasNumbers(): Boolean =
     revenue != null || netRevenue != null || refunds != null || avgTicket != null ||

@@ -291,20 +291,25 @@ class EventOrderDetailViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(OrderDetailUiState())
     val state: StateFlow<OrderDetailUiState> = _state.asStateFlow()
     private var bound: String? = null
+    private var organizationId: String? = null
 
-    fun bind(orderId: String) {
-        if (bound == orderId) return
+    fun bind(orderId: String, organizationId: String) {
+        if (bound == orderId && this.organizationId == organizationId) return
         bound = orderId
-        load(orderId, initial = true)
+        this.organizationId = organizationId
+        load(orderId, organizationId, initial = true)
     }
 
-    fun refresh(orderId: String) = load(orderId, initial = false)
+    fun refresh(orderId: String) {
+        val orgId = organizationId ?: return
+        load(orderId, orgId, initial = false)
+    }
 
-    private fun load(orderId: String, initial: Boolean) {
+    private fun load(orderId: String, organizationId: String, initial: Boolean) {
         _state.update { it.copy(load = LoadState(loading = initial, refreshing = !initial)) }
         viewModelScope.launch {
             try {
-                val order = repo.order(orderId)
+                val order = repo.order(orderId, organizationId)
                 _state.update { it.copy(load = LoadState.Idle, order = order) }
             } catch (e: Exception) {
                 _state.update { it.copy(load = e.toLoadState()) }
@@ -313,13 +318,14 @@ class EventOrderDetailViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refund(orderId: String, reason: String, notes: String?, onDone: () -> Unit) {
+        val orgId = organizationId ?: return
         _state.update { it.copy(working = true, actionError = null) }
         viewModelScope.launch {
             try {
-                repo.refund(orderId, reason, notes)
+                repo.refund(orderId, reason, notes, orgId)
                 _state.update { it.copy(working = false, refunded = true) }
                 onDone()
-                load(orderId, initial = false)
+                load(orderId, orgId, initial = false)
             } catch (e: Exception) {
                 _state.update { it.copy(working = false, actionError = e.toUserMessage()) }
             }
@@ -336,7 +342,7 @@ fun EventOrderDetailScreen(event: EventCard, orderId: String, padding: PaddingVa
     var showRefund by remember { mutableStateOf(false) }
     val canRefund = event.can("payment:refund")
 
-    LaunchedEffect(orderId) { vm.bind(orderId) }
+    LaunchedEffect(orderId, event.organization.id) { vm.bind(orderId, event.organization.id) }
 
     ConsoleStateHost(
         state = ui.load,

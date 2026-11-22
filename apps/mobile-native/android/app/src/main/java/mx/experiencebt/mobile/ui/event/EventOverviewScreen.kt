@@ -291,9 +291,8 @@ internal fun channelOrders(row: Map<String, Any?>): Int =
     JsonMaps.int(row, "_count") ?: JsonMaps.int(JsonMaps.map(row, "_count"), "_all") ?: 0
 
 /**
- * `metrics/executive` responde con los KPIs anidados bajo `kpis`; el DTO
- * `ExecutiveMetrics` solo lee campos planos, asi que hoy llega vacio. Se pinta
- * unicamente lo que traiga valor: cero KPIs inventados.
+ * Los KPIs ya vienen aplanados por `parseExecutiveMetrics`. Se pinta unicamente
+ * lo que traiga valor: cero KPIs inventados.
  */
 private fun executiveKpis(m: ExecutiveMetrics?, currency: String): List<Kpi> {
     if (m == null) return emptyList()

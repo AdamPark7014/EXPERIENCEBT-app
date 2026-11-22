@@ -285,15 +285,17 @@ class PlatformOrderViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(PlatformOrderUiState())
     val state: StateFlow<PlatformOrderUiState> = _state
     private var orderId: String? = null
+    private var organizationId: String? = null
     private var started = false
 
-    fun load(orderId: String, force: Boolean = false) {
-        if (started && this.orderId == orderId && !force) return
+    fun load(orderId: String, organizationId: String?, force: Boolean = false) {
+        if (started && this.orderId == orderId && this.organizationId == organizationId && !force) return
         started = true
         this.orderId = orderId
+        this.organizationId = organizationId
         _state.update { it.copy(loading = it.order == null, error = null) }
         viewModelScope.launch {
-            val result = attempt { repo.order(orderId) }
+            val result = attempt { repo.order(orderId, organizationId) }
             _state.update {
                 it.copy(loading = false, order = result.getOrNull() ?: it.order, error = result.exceptionOrNull())
             }
@@ -305,10 +307,10 @@ class PlatformOrderViewModel(app: Application) : AndroidViewModel(app) {
         if (_state.value.refunding) return
         _state.update { it.copy(refunding = true, refundError = null) }
         viewModelScope.launch {
-            val result = attempt { repo.refund(id, reason.trim()) }
+            val result = attempt { repo.refund(id, reason.trim(), organizationId) }
             if (result.isSuccess) {
                 _state.update { it.copy(refunding = false, refundDone = true) }
-                load(id, force = true)
+                load(id, organizationId, force = true)
             } else {
                 _state.update {
                     it.copy(refunding = false, refundError = result.exceptionOrNull()?.toUserMessage("No se pudo pedir el reembolso."))
@@ -329,11 +331,12 @@ fun PlatformOrderDetailScreen(
     val context = LocalContext.current
     val auth = remember(context) { AuthRepository.get(context) }
     val boot by auth.bootstrap.collectAsState()
+    val orgId by PlatformScope.selected.collectAsState()
     val vm: PlatformOrderViewModel = viewModel()
     val state by vm.state.collectAsState()
     var askRefund by remember { mutableStateOf(false) }
 
-    LaunchedEffect(orderId) { vm.load(orderId) }
+    LaunchedEffect(orderId, orgId) { vm.load(orderId, orgId) }
 
     val canRefund = boot?.permissions.orEmpty().contains("payment:refund")
     val order = state.order
@@ -348,15 +351,15 @@ fun PlatformOrderDetailScreen(
     ) { padding ->
         when {
             order == null && state.loading -> EbtLoading("Cargando la orden…", Modifier.padding(padding))
-            order == null && failure != null -> PlatformFailure(failure, "esta orden", { vm.load(orderId, force = true) }, Modifier.padding(padding))
+            order == null && failure != null -> PlatformFailure(failure, "esta orden", { vm.load(orderId, orgId, force = true) }, Modifier.padding(padding))
             order == null -> EbtEmpty(
                 "Orden no encontrada",
                 "La API no devolvió datos para esta orden.",
                 "Reintentar",
-                { vm.load(orderId, force = true) },
+                { vm.load(orderId, orgId, force = true) },
                 Modifier.padding(padding),
             )
-            else -> EbtScreen(isRefreshing = state.loading, onRefresh = { vm.load(orderId, force = true) }) {
+            else -> EbtScreen(isRefreshing = state.loading, onRefresh = { vm.load(orderId, orgId, force = true) }) {
                 LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
                     item {
                         EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = EbtDimens.Gutter)) {

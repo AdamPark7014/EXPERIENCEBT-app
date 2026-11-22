@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mx.experiencebt.mobile.core.api.EventsApi
 import mx.experiencebt.mobile.core.model.ExecutiveMetrics
+import mx.experiencebt.mobile.core.model.parseExecutiveMetrics
 import mx.experiencebt.mobile.core.net.ApiClient
 import mx.experiencebt.mobile.core.net.JsonMaps
 import java.time.Instant
@@ -24,12 +25,16 @@ class PlatformRepository {
 
     // ------------------------------------------------------------------ inicio
 
-    suspend fun overview(): PlatformOverview = withContext(Dispatchers.IO) {
-        parseOverview(JsonMaps.toMap(api.platformOverview()))
+    suspend fun overview(organizationId: String?): PlatformOverview = withContext(Dispatchers.IO) {
+        parseOverview(JsonMaps.toMap(api.platformOverview(organizationId)))
     }
 
     suspend fun executive(organizationId: String?, from: String? = null, to: String? = null): ExecutiveMetrics =
-        withContext(Dispatchers.IO) { api.executive(organizationId = organizationId, from = from, to = to) }
+        withContext(Dispatchers.IO) {
+            parseExecutiveMetrics(
+                JsonMaps.toMap(api.executive(organizationId = organizationId, from = from, to = to)),
+            )
+        }
 
     suspend fun alerts(organizationId: String?): List<PlatformAlert> = withContext(Dispatchers.IO) {
         parseAlerts(JsonMaps.toMap(api.alerts(organizationId)))
@@ -56,12 +61,12 @@ class PlatformRepository {
             OrdersPage(rows = rows, cursor = rows.lastOrNull()?.id, hasMore = rows.size >= limit)
         }
 
-    suspend fun order(orderId: String): OrderDetailView? = withContext(Dispatchers.IO) {
-        parseOrderDetail(JsonMaps.toMap(api.order(orderId)))
+    suspend fun order(orderId: String, organizationId: String?): OrderDetailView? = withContext(Dispatchers.IO) {
+        parseOrderDetail(JsonMaps.toMap(api.order(orderId, organizationId)))
     }
 
-    suspend fun refund(orderId: String, reason: String) = withContext(Dispatchers.IO) {
-        api.refund(orderId, mapOf("reason" to reason)).close()
+    suspend fun refund(orderId: String, reason: String, organizationId: String?) = withContext(Dispatchers.IO) {
+        api.refund(orderId, mapOf("reason" to reason), organizationId).close()
     }
 
     // ----------------------------------------------------------- liquidaciones
@@ -72,8 +77,12 @@ class PlatformRepository {
 
     // ---------------------------------------------------------------- reportes
 
-    suspend fun salesPace(organizationId: String?): List<SalesPaceRow> = withContext(Dispatchers.IO) {
-        parseSalesPace(JsonMaps.toList(api.salesPace(organizationId)))
+    suspend fun salesPace(
+        organizationId: String?,
+        from: String? = null,
+        to: String? = null,
+    ): List<SalesPaceRow> = withContext(Dispatchers.IO) {
+        parseSalesPace(JsonMaps.toList(api.salesPace(organizationId, null, from, to)))
     }
 
     // --------------------------------------------------------------- auditoria

@@ -10,6 +10,7 @@ import mx.experiencebt.mobile.core.model.ChannelHealth
 import mx.experiencebt.mobile.core.model.EventHub
 import mx.experiencebt.mobile.core.model.EventSchedule
 import mx.experiencebt.mobile.core.model.ExecutiveMetrics
+import mx.experiencebt.mobile.core.model.parseExecutiveMetrics
 import mx.experiencebt.mobile.core.net.ApiClient
 import mx.experiencebt.mobile.core.net.JsonMaps
 
@@ -47,7 +48,9 @@ class EventConsoleRepository {
     // ------------------------------------------------------------- metricas
 
     suspend fun executive(organizationId: String, eventId: String): ExecutiveMetrics =
-        withContext(Dispatchers.IO) { events.executive(organizationId, eventId) }
+        withContext(Dispatchers.IO) {
+            parseExecutiveMetrics(JsonMaps.toMap(events.executive(organizationId, eventId)))
+        }
 
     suspend fun accessLive(organizationId: String, eventId: String): AccessLive =
         withContext(Dispatchers.IO) { accessApi.live(organizationId, eventId) }
@@ -87,14 +90,14 @@ class EventConsoleRepository {
             JsonMaps.toList(events.orders(organizationId, null, null, cursor, limit))
         }
 
-    suspend fun order(orderId: String): Map<String, Any?> =
-        withContext(Dispatchers.IO) { JsonMaps.toMap(events.order(orderId)) }
+    suspend fun order(orderId: String, organizationId: String): Map<String, Any?> =
+        withContext(Dispatchers.IO) { JsonMaps.toMap(events.order(orderId, organizationId)) }
 
-    suspend fun refund(orderId: String, reason: String, notes: String?) {
+    suspend fun refund(orderId: String, reason: String, notes: String?, organizationId: String) {
         withContext(Dispatchers.IO) {
             val body = mutableMapOf<String, Any?>("reason" to reason)
             if (!notes.isNullOrBlank()) body["notes"] = notes
-            events.refund(orderId, body).close()
+            events.refund(orderId, body, organizationId).close()
         }
     }
 

@@ -89,7 +89,7 @@ class PlatformHomeViewModel(app: Application) : AndroidViewModel(app) {
         loadedScope = organizationId
         _state.update { it.copy(loading = !it.anyData, refreshing = it.anyData) }
         viewModelScope.launch {
-            val overview = attempt { repo.overview() }
+            val overview = attempt { repo.overview(organizationId) }
             val executive = attempt { repo.executive(organizationId) }
             val alerts = attempt { repo.alerts(organizationId) }
             _state.value = PlatformHomeUiState(
