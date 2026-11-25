@@ -6,6 +6,13 @@
 - **HEAD:** (ver git log) — Android: KPIs executive aplanados + organizationId en overview/orden/reembolso/sales-pace
 - **Tarea:** CONTINUAR noche 22-11 — 1-3 huecos del RELEVO Android + tests. Sin push/deploy.
 
+## 25-11-2026 (claude-code): seeds sin credenciales por omisión
+
+- Se borraron `seed-pumpkin.ts` y el compilado `seed.js` (copia en `C:/dev/secrets/seeders/casadelterror`). `seed-terror`,
+  `seed-demo-client` y `seed.ts` piden `SEED_PASSWORD` (y PIN) y se detienen si faltan; `seed.ts` ya no reescribe la
+  contraseña de una cuenta existente y ninguno la imprime. Solo sintaxis revisada: aquí no hay dependencias instaladas.
+- Sin desplegar. Si las cuentas o el PIN del evento usaban los valores por omisión, cambiarlos en el panel.
+
 ## 3 líneas
 La consola móvil ya lee de verdad los KPIs de `metrics/executive` (antes Moshi dejaba todo null)
 y manda `organizationId` / rango a overview, detalle de orden, reembolso y sales-pace, para que

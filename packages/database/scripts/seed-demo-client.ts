@@ -63,10 +63,10 @@ const PROMOTER_EMAIL = 'promotor@demo.experiencebt.com.mx';
 
 /**
  * Contraseña inicial del staff.
- * Preferir SEED_PASSWORD en el entorno; el default solo sirve para demos locales.
+ * Solo del entorno (SEED_PASSWORD); sin ella el sembrador se detiene.
  * Rotar en prod el primer día.
  */
-const SEED_PASSWORD = process.env.SEED_PASSWORD?.trim() || 'Demo.2026';
+const SEED_PASSWORD = process.env.SEED_PASSWORD?.trim() ?? '';
 
 const ORG_NOTES =
   'Importar registros empresa/estudiante desde registro DB; no importar kind elisa. panel./demo. siguen en DO (Flask). Ops Nest: manager.demo.experiencebt.com.mx.';
@@ -76,11 +76,8 @@ async function main(): Promise<void> {
   console.log(
     '⚠ panel. y demo. siguen en DigitalOcean hasta cutover. Este seed no toca esos hosts.',
   );
-  if (!process.env.SEED_PASSWORD?.trim()) {
-    console.warn(
-      '⚠ Usando password por defecto. En producción define SEED_PASSWORD, ' +
-        'o cámbialo en admin el primer día.',
-    );
+  if (SEED_PASSWORD.length < 8) {
+    throw new Error('Define SEED_PASSWORD (8 caracteres o más). No se escribió nada.');
   }
 
   const passwordHash = await bcrypt.hash(SEED_PASSWORD, 10);
@@ -313,8 +310,8 @@ async function main(): Promise<void> {
   );
 
   console.log('\nListo. Credenciales iniciales (rotar en prod):');
-  console.log(`  Ops ADMIN   ${ADMIN_EMAIL} / ${SEED_PASSWORD}`);
-  console.log(`  Promotor    ${PROMOTER_EMAIL} / ${SEED_PASSWORD}`);
+  console.log(`  Ops ADMIN   ${ADMIN_EMAIL}`);
+  console.log(`  Promotor    ${PROMOTER_EMAIL}`);
   console.log('  Nest manager: https://manager.demo.experiencebt.com.mx');
   console.log('  Sin cajero Nest. Sin inventario de boletos. Flask panel. intacto.');
   console.log('Siguiente: docs/IMPORT-DEMO.md (empresa/estudiante; nunca kind elisa).');

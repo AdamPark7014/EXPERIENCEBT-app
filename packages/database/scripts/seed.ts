@@ -232,6 +232,9 @@ async function createManyBatched<T extends object>(
 }
 
 async function main() {
+  if (SEED_PASSWORD.length < 8) {
+    throw new Error('Define SEED_PASSWORD (8 caracteres o más) para las cuentas demo. No se escribió nada.');
+  }
   const rng = new SeedRng(RNG_SEED);
   const counts: Counts = {};
   const started = Date.now();
@@ -373,7 +376,7 @@ async function main() {
       update: {
         firstName: s.firstName,
         lastName: s.lastName,
-        password: passwordHash,
+        // La contraseña solo se pone al crear.
         role: s.role,
         organizationId: s.role === UserRole.CUSTOMER ? null : s.organizationId,
         emailVerified: true,
@@ -1671,9 +1674,9 @@ async function main() {
     console.log(`  ${k}: ${v}`);
   }
   console.log('\nLogins:');
-  console.log('  admin@demo.boletera.com / Admin123!');
-  console.log('  taquilla@demo.boletera.com / Admin123!');
-  console.log('  promotor@ocesa-demo.mx / Admin123!');
+  console.log('  admin@demo.boletera.com / SEED_PASSWORD');
+  console.log('  taquilla@demo.boletera.com / SEED_PASSWORD');
+  console.log('  promotor@ocesa-demo.mx / SEED_PASSWORD');
   console.log(`Mega venue seats: ${mega.seatCount}`);
   console.log(`Events: ${builtEvents.length} | Orders buffered: ${orderRows.length}`);
 }

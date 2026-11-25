@@ -1,7 +1,7 @@
 /**
  * Seed temporada Casa del Terror 2026 — turnos (slots) en EventSeries.
  *
- * A diferencia de `seed-pumpkin.ts` (un solo evento GA), esto siembra:
+ * A diferencia de un sembrador de un solo evento GA, esto siembra:
  *
  *   1 Organization  (Casa del Terror)         slug: terror
  *   1 TenantTheme   subdomain terror / terror.experiencebt.com.mx
@@ -86,14 +86,14 @@ const LEGACY_CASHIER_EMAIL = 'taquilla@terror.experiencebt.com';
 
 /**
  * Contraseña inicial de ambos usuarios.
- * Preferir SEED_PASSWORD en el entorno; el default solo sirve para demos locales.
+ * Solo del entorno (SEED_PASSWORD); sin ella el sembrador se detiene.
  */
-const SEED_PASSWORD = process.env.SEED_PASSWORD?.trim() || 'Terror.2026';
+const SEED_PASSWORD = process.env.SEED_PASSWORD?.trim() ?? '';
 /**
  * PIN de gerente para cortesías/void.
- * Preferir SEED_MANAGER_PIN en el entorno.
+ * Solo del entorno (SEED_MANAGER_PIN); sin él el sembrador se detiene.
  */
-const MANAGER_PIN = process.env.SEED_MANAGER_PIN?.trim() || '4826';
+const MANAGER_PIN = process.env.SEED_MANAGER_PIN?.trim() ?? '';
 
 /** Igual que ManagerPinService.hashPin — mismo prefijo, mismo algoritmo. */
 function hashManagerPin(pin: string): string {
@@ -157,11 +157,8 @@ function slotStartsAt(night: string, hour: number): Date {
 
 async function main(): Promise<void> {
   console.log('— Seed Casa del Terror 2026 —');
-  if (!process.env.SEED_PASSWORD?.trim() || !process.env.SEED_MANAGER_PIN?.trim()) {
-    console.warn(
-      '⚠ Usando password/PIN por defecto. En producción define SEED_PASSWORD y SEED_MANAGER_PIN, ' +
-        'o cámbialos en admin el primer día.',
-    );
+  if (SEED_PASSWORD.length < 8 || !/^\d{4,8}$/.test(MANAGER_PIN)) {
+    throw new Error('Define SEED_PASSWORD (8 caracteres o más) y SEED_MANAGER_PIN (4 a 8 dígitos). No se escribió nada.');
   }
 
   const nights = listShowNights();
@@ -517,9 +514,9 @@ async function main(): Promise<void> {
   }
 
   console.log('\nListo. Credenciales iniciales (cámbialas el primer día):');
-  console.log(`  Admin    ${ADMIN_EMAIL} / ${SEED_PASSWORD}`);
-  console.log(`  Taquilla ${CASHIER_EMAIL} / ${SEED_PASSWORD}`);
-  console.log(`  PIN gerente ${MANAGER_PIN}`);
+  console.log(`  Admin    ${ADMIN_EMAIL}`);
+  console.log(`  Taquilla ${CASHIER_EMAIL}`);
+  console.log('  Contraseña y PIN: los del entorno');
   console.log(
     `\nInventario esperado (primera corrida): ${eventsTouched} events × ${CAPACITY} = ` +
       `${eventsTouched * CAPACITY} tickets`,
