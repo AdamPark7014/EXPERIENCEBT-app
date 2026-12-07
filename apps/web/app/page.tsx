@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { AttractionIcon } from '@/components/AttractionIcon';
 import { HeroVideo } from '@/components/HeroVideo';
+import { FeriaHome } from '@/components/feria/FeriaHome';
 import {
   formatPrice,
   resolveEventConfig,
@@ -51,6 +52,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Home() {
   const event = await tenantEvent();
+  if (event.brand === 'feria') return <FeriaHome event={event} />;
 
   return (
     <div className={styles.root} data-brand={event.brand}>

@@ -2,13 +2,13 @@
  * Surface brand copy for manager / taquilla / storefront / platform chrome.
  * Resolve from Host surface + tenant slug (prefer) or NEXT_PUBLIC_EVENT_SLUG.
  *
- * data-brand values (CSS): experiencebt | terror | pumpkin
+ * data-brand values (CSS): experiencebt | terror | pumpkin | feria
  * Token remaps: @boletera/ui/src/styles/brands.scss
  */
 
 import { parseExperienceHost, type HostSurface } from './host-routing';
 
-export type SurfaceBrandId = 'experiencebt' | 'terror' | 'pumpkin';
+export type SurfaceBrandId = 'experiencebt' | 'terror' | 'pumpkin' | 'feria';
 
 export type SurfaceBrand = {
   id: SurfaceBrandId;
@@ -115,6 +115,25 @@ const PUMPKIN: SurfaceBrand = {
   printTagline: 'DISFRUTA LA TEMPORADA',
 };
 
+/** Feria de Puebla — subdominio feriapuebla.experiencebt.com.mx. */
+const FERIA: SurfaceBrand = {
+  id: 'feria',
+  name: 'Feria de Puebla',
+  wordmark: 'FERIA DE PUEBLA',
+  adminSubtitle: 'Panel del organizador',
+  boxofficeSubtitle: 'Taquilla',
+  panelTitle: 'Feria de Puebla · Panel',
+  boxofficeTitle: 'Feria de Puebla · Taquilla',
+  description: 'Panel, taquilla y accesos — Feria de Puebla 2027',
+  emailPlaceholder: 'admin@feriapuebla.experiencebt.com.mx',
+  supportEmail: 'hola@experiencebt.com.mx',
+  footer: '© {year} Feria de Puebla · Boletos ExperienceBT',
+  dataBrand: 'feria',
+  themeColor: '#1a0b3b',
+  printHeader: 'FERIA DE PUEBLA',
+  printTagline: 'EDICIÓN 2027',
+};
+
 function normalizeSlug(slug?: string | null): string {
   return (slug ?? '').trim().toLowerCase();
 }
@@ -135,6 +154,11 @@ export function isPumpkinTenantSlug(slug?: string | null): boolean {
   );
 }
 
+export function isFeriaTenantSlug(slug?: string | null): boolean {
+  const s = normalizeSlug(slug);
+  return s === 'feriapuebla' || s.startsWith('feria-puebla') || s.startsWith('feriapuebla-');
+}
+
 export function isDemoTenantSlug(slug?: string | null): boolean {
   const s = normalizeSlug(slug);
   return s === 'demo' || s === 'ficti' || s.startsWith('demo-');
@@ -149,6 +173,7 @@ export function resolveSurfaceBrand(tenantSlug?: string | null): SurfaceBrand {
   const slug = normalizeSlug(tenantSlug);
   if (isTerrorTenantSlug(slug)) return TERROR;
   if (isPumpkinTenantSlug(slug)) return PUMPKIN;
+  if (isFeriaTenantSlug(slug)) return FERIA;
   if (isDemoTenantSlug(slug)) return DEMO;
   if (isExperiencebtSlug(slug)) return EXPERIENCEBT;
   // Empty / unknown → platform chrome (negro / blanco / plata), not Pumpkin.
@@ -493,4 +518,5 @@ export {
   DEMO as SURFACE_BRAND_DEMO,
   TERROR as SURFACE_BRAND_TERROR,
   PUMPKIN as SURFACE_BRAND_PUMPKIN,
+  FERIA as SURFACE_BRAND_FERIA,
 };

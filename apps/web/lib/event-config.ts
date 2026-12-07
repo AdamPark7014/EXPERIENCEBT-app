@@ -32,12 +32,12 @@ export type Attraction = {
   name: string;
   blurb: string;
   /** Clave del ícono en `AttractionIcon`. */
-  icon: 'pumpkin' | 'ghost' | 'film' | 'axe' | 'ferris' | 'market' | 'paw' | 'flame';
+  icon: 'pumpkin' | 'ghost' | 'film' | 'axe' | 'ferris' | 'market' | 'paw' | 'flame' | 'mic' | 'cow' | 'pavilion' | 'mole';
 };
 
 export type EventConfig = {
   /** Identidad de marca del storefront (no confundir con slug de API). */
-  brand: 'pumpkin' | 'terror';
+  brand: 'pumpkin' | 'terror' | 'feria';
   /**
    * Tarjeta Open Graph del evento (PNG 1200x630 bajo `public/og/`).
    * PNG y no SVG a proposito: WhatsApp, Facebook y X descartan el SVG y el
@@ -237,6 +237,101 @@ const TERROR: EventConfig = {
   ],
 };
 
+/**
+ * Feria de Puebla 2027 — feriapuebla.experiencebt.com.mx.
+ *
+ * Fuentes públicas (consultadas dic-2026): edición 2026 del 23-abr al 10-may en
+ * el Centro Expositor de Los Fuertes, entrada general $50, Teatro del Pueblo
+ * incluido con la entrada, Palenque aparte ($690–$6,900), +2 millones de
+ * visitantes y 10 pabellones (Chilango, Publimetro, Excélsior).
+ *
+ * TODO(confirmar con el Patronato): fechas y precio 2027. Se usan las fechas
+ * que circulan para 2027 (22-abr → 9-may) y el precio de 2026.
+ */
+const FERIA: EventConfig = {
+  brand: 'feria',
+  ogImage: '/og/feria.png',
+  name: 'Feria de Puebla',
+  slug: 'feria-puebla-2027',
+  edition: 'Edición 2027',
+  tagline: 'La fiesta más grande de Puebla',
+  intro:
+    'Dieciocho días de música, juegos, mole y fuegos artificiales en el corazón ' +
+    'histórico de Los Fuertes. Tu entrada incluye el Teatro del Pueblo.',
+
+  startsAt: '2027-04-22T10:00:00-06:00',
+  endsAt: '2027-05-09T23:59:00-06:00',
+  scheduleLabel: '22 abr — 9 may, 2027',
+  hoursLabel: '10:00 am — 2:00 am',
+
+  venue: {
+    name: 'Centro Expositor de Puebla',
+    city: 'Puebla',
+    state: 'Puebla',
+    exclusivityNote:
+      'Compra solo en este sitio o en taquillas autorizadas. Cada QR entra una sola vez: ' +
+      'un boleto comprado en redes o reventa puede estar duplicado.',
+    mapsUrl: 'https://maps.google.com/?q=Centro+Expositor+Los+Fuertes+Puebla',
+  },
+
+  producers: [],
+
+  attractions: [
+    {
+      id: 'teatro',
+      name: 'Teatro del Pueblo',
+      blurb: 'Conciertos cada noche desde las 21:00. Incluido con tu entrada.',
+      icon: 'mic',
+    },
+    {
+      id: 'palenque',
+      name: 'Palenque',
+      blurb: 'Los grandes del regional y el pop, en formato íntimo. Boleto aparte.',
+      icon: 'flame',
+    },
+    {
+      id: 'juegos',
+      name: 'Juegos mecánicos',
+      blurb: 'Rueda de la fortuna, montañas y la zona infantil, abiertos hasta tarde.',
+      icon: 'ferris',
+    },
+    {
+      id: 'pabellones',
+      name: 'Pabellones',
+      blurb: 'Tecnología, fútbol, Fuerzas Armadas, artesanos y el país invitado.',
+      icon: 'pavilion',
+    },
+    {
+      id: 'cocina',
+      name: 'Cocineras tradicionales',
+      blurb: 'Mole poblano, chalupas, cemitas y camotes hechos por manos de aquí.',
+      icon: 'mole',
+    },
+    {
+      id: 'ganadera',
+      name: 'Expo ganadera',
+      blurb: 'La tradición agropecuaria del estado, con exhibiciones y concursos.',
+      icon: 'cow',
+    },
+  ],
+
+  tickets: [
+    {
+      id: 'general',
+      zone: 'General',
+      name: 'Entrada General',
+      price: 50,
+      featured: true,
+      blurb: 'Un día completo de feria. Elige tu día al llegar: el QR vale una entrada.',
+      perks: [
+        'Teatro del Pueblo incluido',
+        'Pabellones, expo y zona gastronómica',
+        'Acceso rápido con QR en torniquete',
+      ],
+    },
+  ],
+};
+
 function normalizeTenantSlug(tenantSlug?: string | null): string {
   const fromArg = tenantSlug?.trim() ?? '';
   if (fromArg) return fromArg.toLowerCase();
@@ -247,6 +342,11 @@ function isTerrorSlug(slug: string): boolean {
   if (!slug) return false;
   if (slug === 'terror') return true;
   return slug.startsWith('terror-');
+}
+
+function isFeriaSlug(slug: string): boolean {
+  if (!slug) return false;
+  return slug === 'feriapuebla' || slug.startsWith('feria-puebla') || slug.startsWith('feriapuebla-');
 }
 
 function isPumpkinSlug(slug: string): boolean {
@@ -262,11 +362,13 @@ function isPumpkinSlug(slug: string): boolean {
 /**
  * Resuelve copy/precios del storefront según tenant.
  * - `terror` / `terror-*` → Casa del Terror (placeholder)
+ * - `feriapuebla` / `feria-puebla-*` → Feria de Puebla 2027
  * - `pumpkin` / `pumpkin-zone` / vacío / null → Pumpkin Zone (default local)
  */
 export function resolveEventConfig(tenantSlug?: string | null): EventConfig {
   const slug = normalizeTenantSlug(tenantSlug);
   if (isTerrorSlug(slug)) return TERROR;
+  if (isFeriaSlug(slug)) return FERIA;
   if (isPumpkinSlug(slug)) return PUMPKIN;
   // Tenant desconocido: no inventar marca ajena; default local Pumpkin.
   return PUMPKIN;

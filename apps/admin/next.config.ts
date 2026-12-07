@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
       // Multi-host: terror + demo (FICTI) + panel + platform — no DNS cutover.
       allowedOrigins: [
         'terror.experiencebt.com.mx',
+        'feriapuebla.experiencebt.com.mx',
+        'taquilla.feriapuebla.experiencebt.com.mx',
+        'manager.feriapuebla.experiencebt.com.mx',
+        'admin.feriapuebla.experiencebt.com.mx',
+        'acceso.feriapuebla.experiencebt.com.mx',
         'taquilla.terror.experiencebt.com.mx',
         'manager.terror.experiencebt.com.mx',
         'admin.terror.experiencebt.com.mx',

@@ -13,6 +13,7 @@
     "prisma:seed": "tsx --env-file=.env scripts/seed.ts",
     "prisma:seed:demo": "tsx --env-file=.env scripts/seed.ts",
     "prisma:seed:terror": "tsx --env-file=.env scripts/seed-terror.ts",
+    "prisma:seed:feria": "tsx --env-file=.env scripts/seed-feria.ts",
     "prisma:seed:demo-client": "tsx --env-file=.env scripts/seed-demo-client.ts",
     "prisma:studio": "prisma studio",
     "prisma:reset": "prisma migrate reset",

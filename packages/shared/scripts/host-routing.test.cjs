@@ -17,6 +17,18 @@ describe('parseExperienceHost', () => {
     assert.equal(parsed.role, 'taquilla');
   });
 
+  it('maps feriapuebla.experiencebt.com.mx to tenant feriapuebla', () => {
+    const parsed = parseExperienceHost('feriapuebla.experiencebt.com.mx');
+    assert.equal(parsed.surface, 'event_storefront');
+    assert.equal(parsed.tenantSlug, 'feriapuebla');
+  });
+
+  it('maps taquilla.feriapuebla.experiencebt.com.mx to feriapuebla box office', () => {
+    const parsed = parseExperienceHost('taquilla.feriapuebla.experiencebt.com.mx');
+    assert.equal(parsed.surface, 'event_boxoffice');
+    assert.equal(parsed.tenantSlug, 'feriapuebla');
+  });
+
   it('maps admin-preview.experiencebt.com to platform_admin', () => {
     const parsed = parseExperienceHost('admin-preview.experiencebt.com');
     assert.equal(parsed.surface, 'platform_admin');
