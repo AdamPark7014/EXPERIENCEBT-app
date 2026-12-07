@@ -7,11 +7,8 @@ name: experiencebt
 # DNS vivo: experiencebt.com.mx (Hetzner 5.78.215.109 salvo demo/panel → DO).
 #
 # Hosts Nest en este compose:
-#   terror.experiencebt.com.mx              → storefront
-#   taquilla.terror.experiencebt.com.mx     → POS
-#   manager.terror.experiencebt.com.mx      → organizador (cliente)
-#   admin.terror.experiencebt.com.mx        → organizer full (boletera ops evento)
-#   acceso.terror.experiencebt.com.mx       → control de accesos only
+#   (terror.* y pumpkin retirados 07-12-2026 por Adam: la feria es el único evento activo.
+#    Sus datos siguen en la base; solo dejaron de enrutarse.)
 #   feriapuebla.experiencebt.com.mx         → storefront Feria de Puebla (+ /api)
 #   experiencebt.com.mx / www               → corporate landing (boletera)
 #   admin.experiencebt.com.mx               → platform SUPER_ADMIN (todos los eventos)
@@ -33,7 +30,7 @@ volumes:
 x-api-hosts: &api-hosts
   - "traefik.enable=true"
   - "traefik.docker.network=proxy"
-  - "traefik.http.routers.ebt-api.rule=Host(`terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`taquilla.terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`manager.terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`admin.terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`acceso.terror.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`admin.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`feriapuebla.experiencebt.com.mx`) && PathPrefix(`/api`)"
+  - "traefik.http.routers.ebt-api.rule=Host(`admin.experiencebt.com.mx`) && PathPrefix(`/api`) || Host(`feriapuebla.experiencebt.com.mx`) && PathPrefix(`/api`)"
   - "traefik.http.routers.ebt-api.priority=100"
   - "traefik.http.routers.ebt-api.entrypoints=websecure"
   - "traefik.http.routers.ebt-api.tls=true"
@@ -94,14 +91,14 @@ services:
       DEMO_TENANT_SLUG: ${DEMO_TENANT_SLUG:-}
       PAYMENTS_GATEWAY: mercadopago
       # No manager.demo / corporate. (NXDOMAIN). panel. stays (DO FICTI).
-      CORS_ORIGIN: https://terror.experiencebt.com.mx,https://feriapuebla.experiencebt.com.mx,https://taquilla.terror.experiencebt.com.mx,https://manager.terror.experiencebt.com.mx,https://admin.terror.experiencebt.com.mx,https://acceso.terror.experiencebt.com.mx,https://admin.experiencebt.com.mx,https://experiencebt.com.mx,https://www.experiencebt.com.mx,https://panel.experiencebt.com.mx
+      CORS_ORIGIN: https://feriapuebla.experiencebt.com.mx,https://admin.experiencebt.com.mx,https://experiencebt.com.mx,https://www.experiencebt.com.mx,https://panel.experiencebt.com.mx
       TRUST_PROXY_HOPS: "1"
-      WEB_URL: https://terror.experiencebt.com.mx
-      ADMIN_URL: https://admin.terror.experiencebt.com.mx
+      WEB_URL: https://feriapuebla.experiencebt.com.mx
+      ADMIN_URL: https://admin.experiencebt.com.mx
       # Host-only cookies. No Domain=.experiencebt.com.mx (XSS en taquilla ≠ sesión admin).
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
-      WEB_PUBLIC_URL: https://terror.experiencebt.com.mx
-      API_PUBLIC_URL: https://terror.experiencebt.com.mx
+      WEB_PUBLIC_URL: https://feriapuebla.experiencebt.com.mx
+      API_PUBLIC_URL: https://feriapuebla.experiencebt.com.mx
     networks: [proxy, internal]
     labels: *api-hosts
 
@@ -132,7 +129,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=proxy"
-      - "traefik.http.routers.ebt-web.rule=Host(`terror.experiencebt.com.mx`) || Host(`feriapuebla.experiencebt.com.mx`)"
+      - "traefik.http.routers.ebt-web.rule=Host(`feriapuebla.experiencebt.com.mx`)"
       - "traefik.http.routers.ebt-web.entrypoints=websecure"
       - "traefik.http.routers.ebt-web.tls.certresolver=letsencrypt"
       - "traefik.http.routers.ebt-web.middlewares=ebt-sec-pub@docker"
@@ -157,26 +154,26 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=proxy"
-      - "traefik.http.routers.ebt-manager.rule=Host(`manager.terror.experiencebt.com.mx`)"
-      - "traefik.http.routers.ebt-manager.entrypoints=websecure"
-      - "traefik.http.routers.ebt-manager.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.ebt-manager.middlewares=ebt-sec@docker"
+      # - "traefik.http.routers.ebt-manager.rule=Host(`manager.terror.experiencebt.com.mx`)"
+      # - "traefik.http.routers.ebt-manager.entrypoints=websecure"
+      # - "traefik.http.routers.ebt-manager.tls.certresolver=letsencrypt"
+      # - "traefik.http.routers.ebt-manager.middlewares=ebt-sec@docker"
       - "traefik.http.services.ebt-manager.loadbalancer.server.port=3001"
       - "traefik.http.middlewares.ebt-sec.headers.stsSeconds=31536000"
       - "traefik.http.middlewares.ebt-sec.headers.contentTypeNosniff=true"
       - "traefik.http.middlewares.ebt-sec.headers.referrerPolicy=strict-origin-when-cross-origin"
-      # Organizer full (boletera ops on this event) — same image; Host → event_admin.
-      - "traefik.http.routers.ebt-admin-terror.rule=Host(`admin.terror.experiencebt.com.mx`)"
-      - "traefik.http.routers.ebt-admin-terror.entrypoints=websecure"
-      - "traefik.http.routers.ebt-admin-terror.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.ebt-admin-terror.middlewares=ebt-sec@docker"
-      - "traefik.http.routers.ebt-admin-terror.service=ebt-manager"
+      # Routers *.terror retirados 07-12-2026 (Adam). Organizer full — Host → event_admin.
+      # - "traefik.http.routers.ebt-admin-terror.rule=Host(`admin.terror.experiencebt.com.mx`)"
+      # - "traefik.http.routers.ebt-admin-terror.entrypoints=websecure"
+      # - "traefik.http.routers.ebt-admin-terror.tls.certresolver=letsencrypt"
+      # - "traefik.http.routers.ebt-admin-terror.middlewares=ebt-sec@docker"
+      # - "traefik.http.routers.ebt-admin-terror.service=ebt-manager"
       # Access-only chrome — Host → event_access.
-      - "traefik.http.routers.ebt-acceso-terror.rule=Host(`acceso.terror.experiencebt.com.mx`)"
-      - "traefik.http.routers.ebt-acceso-terror.entrypoints=websecure"
-      - "traefik.http.routers.ebt-acceso-terror.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.ebt-acceso-terror.middlewares=ebt-sec@docker"
-      - "traefik.http.routers.ebt-acceso-terror.service=ebt-manager"
+      # - "traefik.http.routers.ebt-acceso-terror.rule=Host(`acceso.terror.experiencebt.com.mx`)"
+      # - "traefik.http.routers.ebt-acceso-terror.entrypoints=websecure"
+      # - "traefik.http.routers.ebt-acceso-terror.tls.certresolver=letsencrypt"
+      # - "traefik.http.routers.ebt-acceso-terror.middlewares=ebt-sec@docker"
+      # - "traefik.http.routers.ebt-acceso-terror.service=ebt-manager"
       # Platform SUPER_ADMIN (all events) — Host → platform_admin. Requires A admin. → Hetzner.
       - "traefik.http.routers.ebt-admin-platform.rule=Host(`admin.experiencebt.com.mx`)"
       - "traefik.http.routers.ebt-admin-platform.entrypoints=websecure"
@@ -209,10 +206,10 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=proxy"
-      - "traefik.http.routers.ebt-taquilla.rule=Host(`taquilla.terror.experiencebt.com.mx`)"
-      - "traefik.http.routers.ebt-taquilla.entrypoints=websecure"
-      - "traefik.http.routers.ebt-taquilla.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.ebt-taquilla.middlewares=ebt-sec-pub@docker"
+      # - "traefik.http.routers.ebt-taquilla.rule=Host(`taquilla.terror.experiencebt.com.mx`)"
+      # - "traefik.http.routers.ebt-taquilla.entrypoints=websecure"
+      # - "traefik.http.routers.ebt-taquilla.tls.certresolver=letsencrypt"
+      # - "traefik.http.routers.ebt-taquilla.middlewares=ebt-sec-pub@docker"
       - "traefik.http.middlewares.ebt-sec.headers.stsSeconds=31536000"
       - "traefik.http.middlewares.ebt-sec.headers.contentTypeNosniff=true"
       - "traefik.http.middlewares.ebt-sec.headers.referrerPolicy=strict-origin-when-cross-origin"

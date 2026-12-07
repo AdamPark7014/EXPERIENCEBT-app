@@ -1,10 +1,36 @@
 # RELEVO
 
-- **Último turno:** cursor
-- **Fecha:** 2026-11-22
+- **Último turno:** claude-code
+- **Fecha:** 2026-12-07
 - **Rama:** main
 - **HEAD:** (ver git log) — Android: KPIs executive aplanados + organizationId en overview/orden/reembolso/sales-pace
 - **Tarea:** CONTINUAR noche 22-11 — 1-3 huecos del RELEVO Android + tests. Sin push/deploy.
+
+## 07-12-2026 (claude-code): Feria de Puebla en producción; terror/pumpkin retirados y borrados
+
+Adam: «elimina terror y asi ya no esta ni pumpkin… lo de la feria es el unico evento de experience activo» y «elimina
+los datos de ambas tambien pero copia el de pumpkin a mi laptop». Horas en UTC.
+
+- **Desplegado 104a56b** (feria clara) en el Hetzner: api y web reconstruidas (web con
+  `-ApiPublicBase https://feriapuebla.experiencebt.com.mx`, porque terror ya no tiene DNS), y manager/taquilla
+  recreados con la misma imagen por el cambio de rutas.
+- **Migración** `20260908120000_event_scoped_access` aplicada en producción (era la única pendiente) con
+  `prisma migrate deploy` por túnel SSH. Drift residual inocuo: default de `AccessZone.updatedAt`.
+- **Compose** (`deploy/experiencebt-platform.yml`, mismo en el servidor): sin hosts *.terror en Traefik ni CORS;
+  `WEB_URL`/`WEB_PUBLIC_URL`/`API_PUBLIC_URL` = feriapuebla, `ADMIN_URL` = admin.experiencebt.com.mx. Respaldo del
+  anterior en `/opt/experiencebt/backups/experiencebt-platform.yml.20261207`.
+- **Seed** `seed-feria.ts` corrido en producción: org `feriapuebla`, evento `feria-puebla-2027`, 20,000 boletos, 3
+  taquillas. Credenciales en `C:\dev\secrets\seeders\feriapuebla.txt` (cambiarlas el primer día).
+- **Borrado de terror** (org Casa del Terror = pumpkin) en una transacción: org, 44 funciones, 1,408 boletos, 44 ofertas,
+  4 usuarios (+12 sesiones), recinto, serie, tema, 3 POS, 1 turno, 14 auditorías. Quedan `feriapuebla`, `demo` (FICTI,
+  no pedido) y el SUPER_ADMIN.
+- **Respaldos:** servidor `/opt/experiencebt/backups/ebt-db-20261207-{premigracion,preborrado-terror}.dump`; laptop
+  `C:\dev\apps\PUMPKIN-app\.respaldos-prod\experiencebt-2026-12-07\` (dumps, CSV por tabla, README).
+- **Rollback de imágenes:** `pumpkin-api:rollback-20261207` y `pumpkin-web:rollback-20261207` en el servidor.
+- **Smoke:** feriapuebla `/`, `/boletos` (Entrada General $50), `/api/v1/tenant/current` = feriapuebla, discovery 200,
+  certificado Let's Encrypt válido hasta 07-03-2027; admin.experiencebt.com.mx login y health 200; terror 404.
+- **Pendiente:** DNS de taquilla/manager/admin/acceso.feriapuebla (routers comentados); datos 2027 oficiales; boleto
+  señuelo; capataz del sitio (`capataz.config.json`); decidir si se borra la org `demo` (FICTI).
 
 ## 25-11-2026 (claude-code): seeds sin credenciales por omisión
 

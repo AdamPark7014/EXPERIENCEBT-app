@@ -1,0 +1,9 @@
+{
+  "proyecto": "experiencebt-feria",
+  "tipo": "landing",
+  "url": "https://feriapuebla.experiencebt.com.mx",
+  "rutas": ["/", "/boletos"],
+  "anchos": "todos",
+  "esperar": "main",
+  "excepciones": []
+}
