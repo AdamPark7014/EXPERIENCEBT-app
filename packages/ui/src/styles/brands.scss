@@ -15,6 +15,7 @@
 // | demo            | FICTI organizer demo        | plata #c0c0c0  | negro / blanco |
 // | terror          | Casa del Terror (evento)    | plata #c0c0c0  | negro / blanco |
 // | pumpkin         | Pumpkin Zone (legacy)       | naranja #ff6a13| cream / soot   |
+// | feria           | Feria de Puebla 2027        | rosa #e6007e   | noche / crema  |
 //
 // Remapped here (prefer vars over hex in modules):
 //   --bl-*     @boletera/ui + admin shell/dashboard
@@ -174,6 +175,56 @@
   --pz-moss: #9db85c;
   --pz-accent-rgb: 255, 106, 19;
   --pz-on-accent: #1a0d05;
+}
+
+// Feria de Puebla: noche índigo, rosa mexicano de acento, cempasúchil de apoyo.
+@mixin brand-feria-bl {
+  --bl-accent: #e6007e;
+  --bl-accent-hover: #c8006e;
+  --bl-accent-active: #a3005a;
+  --bl-accent-subtle: #fff0f7;
+  --bl-accent-border: #ffb3d9;
+  --bl-accent-text: #a3005a;
+  --bl-on-accent: #ffffff;
+  --bl-focus-ring: #e6007e;
+}
+
+@mixin brand-feria-shell {
+  --shell-accent: #ff3fa4;
+  --shell-accent-soft: rgba(230, 0, 126, 0.16);
+  --shell-focus: #ff3fa4;
+  --shell-logo-ink: #1a0b3b;
+  --shell-sidebar-bg: #140a2e;
+  --shell-sidebar-text: rgba(255, 246, 229, 0.92);
+  --shell-sidebar-muted: rgba(255, 246, 229, 0.5);
+  --shell-sidebar-hover: rgba(255, 176, 0, 0.08);
+  --shell-sidebar-border: rgba(255, 246, 229, 0.12);
+}
+
+@mixin brand-feria-pz {
+  --pz-night: #0e0624;
+  --pz-soot: #160a33;
+  --pz-panel: #1f1045;
+  --pz-hairline: rgba(255, 246, 229, 0.16);
+  --pz-pumpkin: #ff3fa4;
+  --pz-ember: #e6007e;
+  --pz-candle: #ffb000;
+  --pz-bone: #fff6e5;
+  --pz-dim: #c9bfe0;
+  --pz-moss: #2fd3c5;
+  --pz-accent-rgb: 255, 63, 164;
+  --pz-on-accent: #ffffff;
+}
+
+html[data-brand='feria'] {
+  @include brand-silver-bl-light;
+  @include brand-feria-bl;
+  @include brand-feria-shell;
+  @include brand-feria-pz;
+}
+
+html[data-brand='feria'] :focus-visible {
+  outline-color: #e6007e;
 }
 
 html[data-brand='experiencebt'],

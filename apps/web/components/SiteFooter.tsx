@@ -20,7 +20,11 @@ export function SiteFooter(props?: {
           <p className={styles.tagline}>
             {event.scheduleLabel} · {event.venue.name}, {event.venue.city}
           </p>
-          <p className={styles.tagline}>Boletos oficiales · Pago seguro · Acceso con código QR</p>
+          <p className={styles.tagline}>
+            {event.brand === 'feria'
+              ? 'Boletos por ExperienceBT · Pago seguro · Acceso con código QR'
+              : 'Boletos oficiales · Pago seguro · Acceso con código QR'}
+          </p>
         </div>
 
         <div className={styles.col}>

@@ -1,0 +1,984 @@
+// Feria de Puebla — noche de feria.
+// Paleta: noche #0e0624 · índigo #1f1045 · crema #fff6e5 · rosa mexicano #ff3fa4 (acento único
+// de acción) · cempasúchil #ffb000, turquesa #2fd3c5 y talavera #7b8cff solo en ilustración.
+
+$night: #0e0624;
+$indigo: #1f1045;
+$indigo-2: #2a1660;
+$cream: #fff6e5;
+$dim: #c9bfe0;
+$pink: #ff3fa4;
+$pink-deep: #e6007e;
+$marigold: #ffb000;
+$teal: #2fd3c5;
+$talavera: #7b8cff;
+
+$display: var(--font-heading), 'Bebas Neue', Impact, sans-serif;
+$body: var(--font-body), system-ui, sans-serif;
+
+.root {
+  background: $night;
+  color: $cream;
+  font-family: $body;
+  overflow-x: clip;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.skipLink {
+  position: absolute;
+  left: 16px;
+  top: -64px;
+  z-index: 60;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: $cream;
+  color: $night;
+  font-weight: 700;
+  &:focus {
+    top: 16px;
+  }
+}
+
+.shell {
+  width: min(1200px, 100% - 40px);
+  margin-inline: auto;
+}
+
+:focus-visible {
+  outline: 3px solid $marigold;
+  outline-offset: 3px;
+}
+
+// ---------------------------------------------------------------- botones
+.ctaPrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: $pink;
+  color: #fff;
+  font-weight: 700;
+  font-size: 16px;
+  text-decoration: none;
+  box-shadow: 0 10px 40px -10px rgba($pink, 0.75);
+  transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
+  &:hover {
+    background: $pink-deep;
+    transform: translateY(-2px);
+    box-shadow: 0 16px 48px -12px rgba($pink, 0.9);
+  }
+}
+
+.ctaGhost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid rgba($cream, 0.35);
+  color: $cream;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 180ms ease, background 180ms ease;
+  &:hover {
+    border-color: $cream;
+    background: rgba($cream, 0.06);
+  }
+}
+
+// ---------------------------------------------------------------- menú
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 12px max(20px, calc((100% - 1200px) / 2));
+  background: rgba($night, 0.72);
+  backdrop-filter: blur(14px) saturate(1.3);
+  border-bottom: 1px solid rgba($cream, 0.08);
+}
+
+.navBrand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: $cream;
+  text-decoration: none;
+  font-family: $display;
+  font-size: 22px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  @media (min-width: 600px) {
+    font-size: 26px;
+  }
+  em {
+    font-style: normal;
+    color: $marigold;
+  }
+}
+
+.navMark {
+  width: 30px;
+  height: 33px;
+  display: inline-flex;
+}
+
+.navLinks {
+  display: none;
+  gap: 28px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+  a {
+    color: $dim;
+    text-decoration: none;
+    font-weight: 500;
+    &:hover {
+      color: $cream;
+    }
+  }
+  @media (min-width: 860px) {
+    display: flex;
+  }
+}
+
+.navCta {
+  margin-left: auto;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: $pink;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+  @media (min-width: 860px) {
+    margin-left: 8px;
+  }
+}
+
+// ---------------------------------------------------------------- hero
+.hero {
+  position: relative;
+  min-height: min(980px, calc(100svh - 64px));
+  display: grid;
+  align-items: end;
+  padding: 110px 0 56px;
+  isolation: isolate;
+  @media (min-width: 960px) {
+    align-items: center;
+    padding: 170px 0 96px;
+  }
+}
+
+.heroSky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 70% at 75% 100%, rgba($pink-deep, 0.42), transparent 60%),
+    radial-gradient(80% 60% at 10% 0%, rgba($talavera, 0.35), transparent 60%),
+    linear-gradient(180deg, #120838 0%, $night 55%, #1a0a3a 100%);
+
+  // estrellas
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 12% 18%, rgba($cream, 0.8), transparent),
+      radial-gradient(1px 1px at 32% 8%, rgba($cream, 0.6), transparent),
+      radial-gradient(1.5px 1.5px at 48% 26%, rgba($cream, 0.7), transparent),
+      radial-gradient(1px 1px at 66% 12%, rgba($cream, 0.5), transparent),
+      radial-gradient(1px 1px at 84% 30%, rgba($cream, 0.7), transparent),
+      radial-gradient(1.5px 1.5px at 92% 6%, rgba($cream, 0.6), transparent),
+      radial-gradient(1px 1px at 6% 42%, rgba($cream, 0.5), transparent);
+  }
+}
+
+.heroWheel {
+  position: absolute;
+  right: -28%;
+  bottom: -6%;
+  width: min(118vw, 760px);
+  opacity: 0.55;
+  @media (min-width: 960px) {
+    right: max(-60px, calc((100% - 1200px) / 2 - 40px));
+    bottom: -40px;
+    width: min(58vw, 760px);
+    opacity: 1;
+  }
+}
+
+.heroGlow {
+  position: absolute;
+  inset: auto 0 0;
+  height: 40%;
+  background: linear-gradient(0deg, $night 0%, transparent 100%);
+}
+
+.heroPicado {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+}
+
+.heroCopy {
+  position: relative;
+  z-index: 2;
+  width: min(1200px, 100% - 40px);
+  margin-inline: auto;
+}
+
+.heroMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 12px;
+  color: $marigold;
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.heroTitle {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: end;
+  column-gap: 14px;
+  font-family: $display;
+  font-weight: 400;
+  line-height: 0.82;
+  text-transform: uppercase;
+  max-width: 760px;
+}
+
+.heroFeria {
+  grid-column: 1 / -1;
+  font-size: clamp(88px, 22vw, 220px);
+  color: $cream;
+  text-shadow: 0 0 60px rgba($pink, 0.45);
+}
+
+.heroDe {
+  font-size: clamp(36px, 7vw, 72px);
+  color: $marigold;
+  padding-bottom: 0.18em;
+}
+
+.heroPuebla {
+  font-size: clamp(88px, 22vw, 220px);
+  color: $pink;
+  text-shadow: 0 0 80px rgba($pink, 0.55);
+}
+
+.heroYear {
+  grid-column: 1 / -1;
+  font-size: clamp(56px, 13vw, 132px);
+  color: transparent;
+  -webkit-text-stroke: 2px $cream;
+  letter-spacing: 0.06em;
+  margin-top: 6px;
+}
+
+.heroTagline {
+  margin: 24px 0 8px;
+  font-size: clamp(20px, 2.6vw, 28px);
+  font-weight: 700;
+}
+
+.heroIntro {
+  margin: 0;
+  max-width: 520px;
+  color: $dim;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.heroCtas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.heroCountdown {
+  margin-top: 36px;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: rgba($indigo, 0.55);
+  border: 1px solid rgba($cream, 0.12);
+  backdrop-filter: blur(10px);
+}
+
+.heroCountdownLabel {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: $dim;
+}
+
+// ---------------------------------------------------------------- ilustración
+.wheel {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 0 24px rgba($pink, 0.35));
+}
+
+.wheelCompact {
+  width: 100%;
+  height: 100%;
+}
+
+.wheelSpin {
+  animation: feria-spin 60s linear infinite;
+}
+
+.cabin {
+  animation: feria-spin 60s linear infinite reverse;
+}
+
+.bulb {
+  animation: feria-twinkle 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes feria-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes feria-twinkle {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.picado {
+  pointer-events: none;
+  height: 110px;
+  > svg {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 40px;
+  }
+  ul {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    padding: 0 8px;
+    list-style: none;
+  }
+  li {
+    width: clamp(34px, 6.4vw, 72px);
+    transform-origin: 50% 0;
+    transform: translateY(var(--drop));
+    animation: feria-sway var(--sway) ease-in-out infinite alternate;
+    &:nth-child(n + 9) {
+      display: none;
+      @media (min-width: 720px) {
+        display: block;
+      }
+    }
+  }
+  li svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    opacity: 0.92;
+  }
+}
+
+@keyframes feria-sway {
+  from {
+    transform: translateY(var(--drop)) rotate(-4deg);
+  }
+  to {
+    transform: translateY(var(--drop)) rotate(4deg);
+  }
+}
+
+.fireworks {
+  position: absolute;
+  inset: 0;
+}
+
+.burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform: scale(var(--scale));
+  i {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 3px;
+    height: 46px;
+    border-radius: 3px;
+    background: linear-gradient(0deg, transparent, var(--c));
+    transform-origin: 50% 0;
+    transform: rotate(var(--a)) translateY(0) scaleY(0);
+    opacity: 0;
+    animation: feria-burst 5.5s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+    animation-delay: var(--delay);
+  }
+}
+
+@keyframes feria-burst {
+  0%,
+  6% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(0) scaleY(0.2);
+  }
+  12% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.9;
+    transform: rotate(var(--a)) translateY(44px) scaleY(1);
+  }
+  42%,
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(70px) scaleY(0.4);
+  }
+}
+
+// ---------------------------------------------------------------- cifras
+.stats {
+  padding: 40px 0 8px;
+  border-block: 1px solid rgba($cream, 0.08);
+  background: linear-gradient(90deg, rgba($pink-deep, 0.12), rgba($talavera, 0.12));
+}
+
+.statsList {
+  width: min(1200px, 100% - 40px);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  @media (min-width: 760px) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  li {
+    display: flex;
+    flex-direction: column;
+  }
+  strong {
+    font-family: $display;
+    font-weight: 400;
+    font-size: clamp(56px, 8vw, 88px);
+    line-height: 0.9;
+    color: $cream;
+  }
+  span {
+    color: $dim;
+    font-size: 16px;
+  }
+}
+
+.statsNote {
+  width: min(1200px, 100% - 40px);
+  margin: 16px auto 24px;
+  color: rgba($dim, 0.7);
+  font-size: 12px;
+}
+
+// ---------------------------------------------------------------- secciones
+.h2 {
+  margin: 0 0 16px;
+  font-family: $display;
+  font-weight: 400;
+  font-size: clamp(48px, 7vw, 88px);
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+.lead {
+  margin: 0;
+  max-width: 600px;
+  color: $dim;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.venues {
+  padding: 96px 0;
+}
+
+.bento {
+  margin: 48px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr;
+  @media (min-width: 720px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (min-width: 1040px) {
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: minmax(200px, auto);
+  }
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 180px;
+  padding: 24px;
+  border-radius: 16px;
+  background: $indigo;
+  border: 1px solid rgba($cream, 0.08);
+  overflow: hidden;
+  h3 {
+    margin: 0;
+    font-size: 20px;
+  }
+  p {
+    margin: 0;
+    color: $dim;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+}
+
+.tileIcon {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba($cream, 0.08);
+  color: $marigold;
+}
+
+// Teatro del Pueblo: la pieza grande, con escenario de luz.
+.tile0 {
+  background:
+    radial-gradient(90% 80% at 50% 0%, rgba($pink, 0.55), transparent 70%),
+    repeating-conic-gradient(from 180deg at 50% -10%, rgba($cream, 0.08) 0 4deg, transparent 4deg 12deg),
+    $indigo-2;
+  min-height: 320px;
+  h3 {
+    font-family: $display;
+    font-weight: 400;
+    font-size: 48px;
+    line-height: 0.9;
+  }
+  @media (min-width: 1040px) {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+}
+
+.tile1 {
+  background: linear-gradient(160deg, rgba($marigold, 0.28), transparent 60%), $indigo;
+  @media (min-width: 1040px) {
+    grid-column: span 2;
+  }
+}
+
+.tile4 {
+  background: linear-gradient(200deg, rgba($teal, 0.22), transparent 60%), $indigo;
+}
+
+.tile4,
+.tile5 {
+  @media (min-width: 1040px) {
+    grid-column: span 2;
+    min-height: 160px;
+  }
+}
+
+// ---------------------------------------------------------------- cartelera
+.lineup {
+  padding: 96px 0;
+  background:
+    radial-gradient(60% 80% at 100% 0%, rgba($talavera, 0.25), transparent 60%),
+    #120833;
+}
+
+.lineupHead {
+  display: grid;
+  gap: 16px;
+  @media (min-width: 960px) {
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+  }
+}
+
+.recap {
+  margin-top: 56px;
+}
+
+.recapLabel {
+  margin: 0 0 16px;
+  color: $marigold;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.marquee {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  border-block: 1px solid rgba($cream, 0.12);
+  padding: 20px 0;
+}
+
+.marqueeTrack {
+  display: flex;
+  width: max-content;
+  gap: 48px;
+  animation: feria-marquee 60s linear infinite;
+  span {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 12px;
+    font-family: $display;
+    font-size: clamp(40px, 6vw, 72px);
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    &:nth-child(3n + 1) {
+      color: $pink;
+    }
+  }
+  i {
+    font-style: normal;
+    font-family: $body;
+    font-size: 14px;
+    color: $dim;
+  }
+}
+
+@keyframes feria-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+// ---------------------------------------------------------------- boletos
+.tickets {
+  padding: 96px 0;
+}
+
+.ticketRow {
+  display: grid;
+  gap: 24px;
+  margin-top: 40px;
+  @media (min-width: 1000px) {
+    grid-template-columns: 1.4fr 1fr;
+    align-items: stretch;
+  }
+}
+
+.stub {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  border-radius: 16px;
+  background: $cream;
+  color: $night;
+  overflow: hidden;
+  box-shadow: 0 30px 80px -30px rgba($pink, 0.55);
+  @media (min-width: 640px) {
+    grid-template-columns: 1fr 200px;
+  }
+  // muescas del talón
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: $night;
+    display: none;
+    @media (min-width: 640px) {
+      display: block;
+      right: 186px;
+    }
+  }
+  &::before {
+    top: -14px;
+  }
+  &::after {
+    bottom: -14px;
+  }
+}
+
+.stubMain {
+  padding: 32px;
+}
+
+.stubKicker {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: $pink-deep;
+}
+
+.stubPrice {
+  margin: 8px 0 12px;
+  font-family: $display;
+  font-size: clamp(88px, 12vw, 128px);
+  line-height: 0.85;
+  span {
+    margin-left: 8px;
+    font-family: $body;
+    font-size: 16px;
+    font-weight: 700;
+    color: #5b4d7a;
+  }
+}
+
+.stubBlurb {
+  margin: 0 0 16px;
+  max-width: 420px;
+  color: #3d3060;
+  line-height: 1.5;
+}
+
+.stubPerks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  svg {
+    color: $pink-deep;
+    flex: none;
+  }
+}
+
+.stubSide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px 32px 32px;
+  border-top: 2px dashed rgba($night, 0.18);
+  @media (min-width: 640px) {
+    border-top: 0;
+    border-left: 2px dashed rgba($night, 0.18);
+    padding: 32px 24px;
+  }
+  .ctaPrimary {
+    width: 100%;
+  }
+}
+
+.stubQr {
+  color: $night;
+}
+
+.upcoming {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 16px;
+  li {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 24px;
+    border-radius: 16px;
+    border: 1px dashed rgba($cream, 0.25);
+  }
+  h3 {
+    margin: 0 0 6px;
+    font-size: 20px;
+  }
+  p {
+    margin: 0;
+    color: $dim;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+}
+
+.upcomingTag {
+  flex: none;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba($marigold, 0.16);
+  color: $marigold;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+// ---------------------------------------------------------------- cómo llegar
+.arrive {
+  padding: 96px 0;
+  background: #120833;
+}
+
+.arriveGrid {
+  display: grid;
+  gap: 48px;
+  @media (min-width: 960px) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.arriveList {
+  margin: 24px 0 28px;
+  display: grid;
+  gap: 20px;
+  dt {
+    font-size: 12px;
+    font-weight: 700;
+    color: $marigold;
+    margin-bottom: 4px;
+  }
+  dd {
+    margin: 0;
+    line-height: 1.55;
+  }
+}
+
+.faq {
+  display: grid;
+  gap: 12px;
+  details {
+    border-radius: 16px;
+    background: $indigo;
+    border: 1px solid rgba($cream, 0.08);
+    padding: 0 20px;
+  }
+  summary {
+    cursor: pointer;
+    list-style: none;
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    font-weight: 700;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &::after {
+      content: '+';
+      font-size: 24px;
+      color: $pink;
+      transition: transform 180ms ease;
+    }
+  }
+  details[open] summary::after {
+    transform: rotate(45deg);
+  }
+  details p {
+    margin: 0 0 20px;
+    color: $dim;
+    line-height: 1.6;
+  }
+}
+
+.notice {
+  margin: 8px 0 0;
+  padding: 16px 20px;
+  border-radius: 16px;
+  border-left: 4px solid $marigold;
+  background: rgba($marigold, 0.08);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+// ---------------------------------------------------------------- cierre
+.final {
+  position: relative;
+  padding: 160px 0 120px;
+  text-align: center;
+  background: radial-gradient(70% 90% at 50% 100%, rgba($pink-deep, 0.45), transparent 70%), $night;
+  .lead {
+    margin: 0 auto 32px;
+  }
+}
+
+.finalPicado {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+.finalTitle {
+  margin: 0 0 12px;
+  font-family: $display;
+  font-weight: 400;
+  font-size: clamp(64px, 12vw, 160px);
+  line-height: 0.88;
+  text-transform: uppercase;
+}
+
+// ---------------------------------------------------------------- movimiento reducido
+@media (prefers-reduced-motion: reduce) {
+  .wheelSpin,
+  .cabin,
+  .bulb,
+  .picado li,
+  .marqueeTrack,
+  .burst i {
+    animation: none !important;
+  }
+  .burst {
+    display: none;
+  }
+  .marquee {
+    mask-image: none;
+  }
+  .marqueeTrack {
+    flex-wrap: wrap;
+    width: auto;
+    gap: 16px 32px;
+  }
+}

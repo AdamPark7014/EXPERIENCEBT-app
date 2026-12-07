@@ -49,11 +49,24 @@ export function resolveSiteName(tenantSlug?: string | null): string {
 /** Default de módulo — en rutas server preferir `resolveSiteName` + headers. */
 export const SITE_NAME = resolveSiteName();
 
+/**
+ * Origen público de la petición: un storefront multi-tenant sirve varios
+ * hosts con la misma imagen, así que `NEXT_PUBLIC_WEB_URL` (horneado al
+ * build) no basta para canonical/OG. Solo se aceptan hosts de ExperienceBT.
+ */
+export function siteUrlForHost(host?: string | null): string {
+  const value = (host ?? '').split(',')[0]!.trim().toLowerCase();
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)*\.experiencebt\.com\.mx$/.test(value)) {
+    return `https://${value}`;
+  }
+  return SITE_URL;
+}
+
 /** Convierte una ruta relativa en URL absoluta; deja pasar URLs completas. */
-export function absoluteUrl(path?: string | null): string | undefined {
+export function absoluteUrl(path?: string | null, base: string = SITE_URL): string | undefined {
   if (!path) return undefined;
   if (/^https?:\/\//i.test(path)) return path;
-  return `${SITE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+  return `${base}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
 export function canonical(path: string): string {

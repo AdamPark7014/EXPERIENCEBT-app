@@ -78,5 +78,33 @@ export function AttractionIcon({ name, className }: Props) {
           <path d="M12 21c3.3 0 5.5-2.1 5.5-5.1 0-3.6-3.2-5.4-3.9-9.4-2 1.2-2.8 3.1-2.6 5.1-1-.5-1.6-1.5-1.7-2.7C7.6 10.3 6.5 12.4 6.5 15c0 3.3 2.2 6 5.5 6Z" />
         </svg>
       );
+    case 'mic':
+      return (
+        <svg {...common}>
+          <rect x="9" y="3" width="6" height="11" rx="3" />
+          <path d="M6 11a6 6 0 0 0 12 0M12 17v4M8.5 21h7" />
+        </svg>
+      );
+    case 'cow':
+      return (
+        <svg {...common}>
+          <path d="M5 6.5 3 5m16 1.5L21 5" />
+          <path d="M6.5 7.5h11c.8 2.2.9 4.6.3 7-.6 2.7-2.8 4.5-5.8 4.5s-5.2-1.8-5.8-4.5c-.6-2.4-.5-4.8.3-7Z" />
+          <path d="M9 16.5h6M10 14.5h.01M14 14.5h.01M9.5 11h.01M14.5 11h.01" />
+        </svg>
+      );
+    case 'pavilion':
+      return (
+        <svg {...common}>
+          <path d="M3 10 12 4l9 6M5 10v9M19 10v9M9.5 10v9M14.5 10v9M3 20h18" />
+        </svg>
+      );
+    case 'mole':
+      return (
+        <svg {...common}>
+          <path d="M3.5 12h17a8.5 8.5 0 0 1-17 0Z" />
+          <path d="M9 9c0-1.2 1-1.6 1-2.8M13 9c0-1.2 1-1.6 1-2.8M7 20.5h10" />
+        </svg>
+      );
   }
 }

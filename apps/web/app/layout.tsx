@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { CartBar } from '@/components/CartBar';
 import { SiteFooterHost } from '@/components/SiteFooterHost';
 import { resolveEventConfig } from '@/lib/event-config';
-import { OG_IMAGE_SIZE, SITE_URL, absoluteUrl, resolveOgImage, resolveSiteName } from '@/lib/seo';
+import { OG_IMAGE_SIZE, absoluteUrl, resolveOgImage, resolveSiteName, siteUrlForHost } from '@/lib/seo';
 import '@boletera/ui/src/styles/brands.scss';
 import './globals.css';
 
@@ -34,21 +34,28 @@ export async function generateMetadata(): Promise<Metadata> {
     headerList.get('x-ebt-tenant') || process.env.NEXT_PUBLIC_EVENT_SLUG || null;
   const event = resolveEventConfig(tenantSlug);
   const siteName = resolveSiteName(tenantSlug);
+  const feria = event.brand === 'feria';
   const description =
     event.brand === 'terror'
       ? `Boletos oficiales para ${siteName} en Puebla. Turnos con cupo limitado y acceso con código QR.`
-      : `Boletos oficiales para ${siteName} en Puebla. Compra segura y acceso con código QR.`;
+      : feria
+        ? `Entradas para la ${siteName} ${event.edition}: ${event.scheduleLabel} en Los Fuertes. Teatro del Pueblo incluido, acceso con QR.`
+        : `Boletos oficiales para ${siteName} en Puebla. Compra segura y acceso con código QR.`;
   const ogDescription =
     event.brand === 'terror'
       ? 'Turnos guiados en Puebla. Boletos oficiales por horario.'
-      : 'El festival de otoño y Halloween más grande de Puebla. Boletos oficiales.';
-  const ogImage = absoluteUrl(resolveOgImage(tenantSlug));
-  const ogAlt = `${siteName} · Boletos oficiales`;
+      : feria
+        ? `${event.tagline}. ${event.scheduleLabel}. Compra tu entrada con QR.`
+        : 'El festival de otoño y Halloween más grande de Puebla. Boletos oficiales.';
+  const titleTail = feria ? 'Boletos y acceso con QR' : 'Boletos oficiales';
+  const siteUrl = siteUrlForHost(headerList.get('x-forwarded-host') || headerList.get('host'));
+  const ogImage = absoluteUrl(resolveOgImage(tenantSlug), siteUrl);
+  const ogAlt = `${siteName} · ${feria ? event.edition : 'Boletos oficiales'}`;
 
   return {
-    metadataBase: new URL(SITE_URL),
+    metadataBase: new URL(siteUrl),
     title: {
-      default: `${siteName} | Boletos oficiales`,
+      default: `${siteName} | ${titleTail}`,
       template: `%s | ${siteName}`,
     },
     description,
@@ -57,30 +64,38 @@ export async function generateMetadata(): Promise<Metadata> {
       type: 'website',
       locale: 'es_MX',
       siteName,
-      title: `${siteName} | Boletos oficiales`,
+      title: `${siteName} | ${titleTail}`,
       description: ogDescription,
-      url: SITE_URL,
+      url: siteUrl,
       images: ogImage
         ? [{ url: ogImage, ...OG_IMAGE_SIZE, alt: ogAlt, type: 'image/png' }]
         : undefined,
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${siteName} | Boletos oficiales`,
+      title: `${siteName} | ${titleTail}`,
       description: 'Boletos oficiales · Compra segura · Acceso con QR.',
       images: ogImage ? [ogImage] : undefined,
     },
-    alternates: { canonical: SITE_URL },
+    alternates: { canonical: siteUrl },
     // Marca propia de Casa del Terror. Antes declaraba solo `/favicon.ico`,
     // que no existía: la pestaña salía con el icono en blanco del navegador.
-    icons: {
-      icon: [
-        { url: '/favicon.ico', sizes: '48x48', type: 'image/x-icon' },
-        { url: '/brand/terror-192.png', sizes: '192x192', type: 'image/png' },
-        { url: '/brand/terror-512.png', sizes: '512x512', type: 'image/png' },
-      ],
-      apple: [{ url: '/brand/terror-180.png', sizes: '180x180', type: 'image/png' }],
-    },
+    icons: feria
+      ? {
+          icon: [
+            { url: '/brand/feria-192.png', sizes: '192x192', type: 'image/png' },
+            { url: '/brand/feria-512.png', sizes: '512x512', type: 'image/png' },
+          ],
+          apple: [{ url: '/brand/feria-180.png', sizes: '180x180', type: 'image/png' }],
+        }
+      : {
+          icon: [
+            { url: '/favicon.ico', sizes: '48x48', type: 'image/x-icon' },
+            { url: '/brand/terror-192.png', sizes: '192x192', type: 'image/png' },
+            { url: '/brand/terror-512.png', sizes: '512x512', type: 'image/png' },
+          ],
+          apple: [{ url: '/brand/terror-180.png', sizes: '180x180', type: 'image/png' }],
+        },
   };
 }
 

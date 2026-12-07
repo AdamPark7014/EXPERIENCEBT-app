@@ -9,7 +9,7 @@ export const DEFAULT_CLIENT_BRAND = {
   accentColor: '#c0c0c0',
 } as const;
 
-export type BrandPalettePresetId = 'bn_plata' | 'terror' | 'concert' | 'custom';
+export type BrandPalettePresetId = 'bn_plata' | 'terror' | 'feria' | 'concert' | 'custom';
 
 export type BrandPalettePreset = {
   id: BrandPalettePresetId;
@@ -44,6 +44,17 @@ export const BRAND_PALETTE_PRESETS: readonly BrandPalettePreset[] = [
     accentColor: '#c0c0c0',
     themeColor: '#0a0a0a',
     dataBrand: 'terror',
+    heroMode: 'immersive',
+  },
+  {
+    id: 'feria',
+    label: 'Feria de Puebla',
+    description: 'Noche índigo con rosa mexicano — feria multi-día.',
+    primaryColor: '#1a0b3b',
+    secondaryColor: '#fff6e5',
+    accentColor: '#e6007e',
+    themeColor: '#1a0b3b',
+    dataBrand: 'feria',
     heroMode: 'immersive',
   },
   {

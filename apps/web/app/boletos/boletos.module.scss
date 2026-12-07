@@ -24,6 +24,23 @@
   }
 }
 
+/* Feria de Puebla: noche índigo con rosa mexicano. */
+:global(html[data-brand='feria']) .root {
+  --pz-night: #0e0624;
+  --pz-soot: #160a33;
+  --pz-panel: #1f1045;
+  --pz-hairline: rgba(255, 246, 229, 0.16);
+  --pz-pumpkin: #ff3fa4;
+  --pz-candle: #ffb000;
+  --pz-bone: #fff6e5;
+  --pz-dim: #c9bfe0;
+  --pz-moss: #2fd3c5;
+
+  background:
+    radial-gradient(90% 40% at 50% 0%, rgba(255, 63, 164, 0.18), transparent 65%),
+    var(--pz-night);
+}
+
 /* Casa del Terror: plata, sin naranja Pumpkin (html[data-brand] viene del layout). */
 :global(html[data-brand='terror']) .root {
   --pz-night: #050505;

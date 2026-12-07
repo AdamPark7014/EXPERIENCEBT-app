@@ -115,3 +115,24 @@ $accent: #ff6a13;
     color: #71717a;
   }
 }
+
+:global(html[data-brand='feria']) {
+  .footer {
+    background: #0b051d;
+    border-top-color: rgba(255, 246, 229, 0.1);
+    color: #fff6e5;
+  }
+
+  .tagline,
+  .col h3 {
+    color: #c9bfe0;
+  }
+
+  .col a {
+    color: #fff6e5;
+
+    &:hover {
+      color: #ff3fa4;
+    }
+  }
+}

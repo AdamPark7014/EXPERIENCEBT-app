@@ -31,6 +31,7 @@
     "db:migrate:deploy": "pnpm --filter @boletera/database prisma:migrate:deploy",
     "db:seed": "pnpm --filter @boletera/database prisma:seed",
     "db:seed:terror": "pnpm --filter @boletera/database prisma:seed:terror",
+    "db:seed:feria": "pnpm --filter @boletera/database prisma:seed:feria",
     "db:seed:demo-client": "pnpm --filter @boletera/database prisma:seed:demo-client",
     "db:studio": "pnpm --filter @boletera/database prisma:studio",
     "db:reset": "pnpm --filter @boletera/database prisma:reset",

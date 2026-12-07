@@ -3,12 +3,13 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { AttractionIcon } from '@/components/AttractionIcon';
 import { HeroVideo } from '@/components/HeroVideo';
+import { FeriaHome } from '@/components/feria/FeriaHome';
 import {
   formatPrice,
   resolveEventConfig,
   type EventConfig,
 } from '@/lib/event-config';
-import { OG_IMAGE_SIZE, absoluteUrl } from '@/lib/seo';
+import { OG_IMAGE_SIZE, absoluteUrl, siteUrlForHost } from '@/lib/seo';
 import styles from './page.module.scss';
 
 async function tenantEvent(): Promise<EventConfig> {
@@ -20,7 +21,11 @@ async function tenantEvent(): Promise<EventConfig> {
 
 export async function generateMetadata(): Promise<Metadata> {
   const event = await tenantEvent();
-  const ogImage = absoluteUrl(event.ogImage);
+  const headerList = await headers();
+  const ogImage = absoluteUrl(
+    event.ogImage,
+    siteUrlForHost(headerList.get('x-forwarded-host') || headerList.get('host')),
+  );
   return {
     title: `${event.name} ${event.edition} · ${event.venue.city}`,
     description: `${event.tagline}. ${event.scheduleLabel} en ${event.venue.name}, ${event.venue.city}.`,
@@ -51,6 +56,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Home() {
   const event = await tenantEvent();
+  if (event.brand === 'feria') return <FeriaHome event={event} />;
 
   return (
     <div className={styles.root} data-brand={event.brand}>

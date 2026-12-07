@@ -173,7 +173,9 @@ export default async function BoletosPage() {
               ? eventConfig.brand === 'terror'
                 ? 'Casa del Terror · Turnos'
                 : 'Turnos'
-              : 'Boletos oficiales'}
+              : eventConfig.brand === 'feria'
+                ? 'Feria de Puebla · Boletos'
+                : 'Boletos oficiales'}
           </p>
           <h1 className={styles.title}>
             {showSlots
