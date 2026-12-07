@@ -2,8 +2,16 @@ import Link from 'next/link';
 import { AttractionIcon } from '@/components/AttractionIcon';
 import { EventCountdown } from '@/components/EventCountdown';
 import { formatPrice, type EventConfig } from '@/lib/event-config';
-import { FERIA_2026_LINEUP, FERIA_FAQ, FERIA_STATS, FERIA_UPCOMING } from './feria-content';
-import { FerrisWheel, Fireworks, PapelPicado } from './FeriaArt';
+import {
+  FERIA_2026_LINEUP,
+  FERIA_2027_PALENQUE,
+  FERIA_2027_TEATRO,
+  FERIA_FAQ,
+  FERIA_STATS,
+  FERIA_UPCOMING,
+  feriaNights,
+} from './feria-content';
+import { Confetti, FerrisWheel, Fireworks, PapelPicado } from './FeriaArt';
 import styles from './FeriaHome.module.scss';
 
 /**
@@ -16,6 +24,7 @@ import styles from './FeriaHome.module.scss';
  */
 export function FeriaHome({ event }: { event: EventConfig }) {
   const general = event.tickets.find((t) => t.featured) ?? event.tickets[0];
+  const nights = feriaNights(event.startsAt, event.endsAt);
 
   return (
     <div className={styles.root}>
@@ -28,50 +37,65 @@ export function FeriaHome({ event }: { event: EventConfig }) {
           <span className={styles.navMark} aria-hidden>
             <FerrisWheel compact />
           </span>
-          <span>
-            Feria <em>de</em> Puebla
+          <span className={styles.navWord}>
+            <span className={styles.wLine}>
+              <span className={styles.wFeria}>Feria</span>
+              <span className={styles.wDe}>de</span>
+              <span className={styles.wPuebla}>Puebla</span>
+            </span>
+            <span className={styles.wYear}>2027</span>
           </span>
         </Link>
         <ul className={styles.navLinks}>
           <li>
-            <a href="#recintos">Recintos</a>
+            <a href="#recintos">Atracciones</a>
           </li>
           <li>
-            <a href="#cartelera">Cartelera</a>
+            <a href="#teatro">Teatro del Pueblo</a>
+          </li>
+          <li>
+            <a href="#cartelera">Palenque</a>
+          </li>
+          <li>
+            <a href="#boletos">Boletos</a>
           </li>
           <li>
             <a href="#llegar">Cómo llegar</a>
           </li>
         </ul>
         <Link href="/boletos" className={styles.navCta}>
-          Comprar entrada
+          Comprar boletos
         </Link>
       </nav>
 
       <header className={styles.hero}>
-        <div className={styles.heroSky} aria-hidden>
-          <Fireworks />
-          <div className={styles.heroWheel}>
-            <FerrisWheel />
+        <div className={styles.heroArt} aria-hidden>
+          <div className={styles.heroSky}>
+            <Fireworks />
+            <div className={styles.heroWheel}>
+              <FerrisWheel />
+            </div>
           </div>
-          <div className={styles.heroGlow} />
+          <PapelPicado className={styles.heroPicado} />
         </div>
-        <PapelPicado className={styles.heroPicado} />
 
-        <div className={styles.heroCopy}>
+        <div className={styles.heroPanel}>
+          <Confetti />
           <p className={styles.heroMeta}>
             <span>{event.scheduleLabel}</span>
             <span aria-hidden>·</span>
             <span>Los Fuertes, Puebla</span>
           </p>
           <h1 className={styles.heroTitle}>
-            <span className={styles.heroFeria}>Feria</span>
-            <span className={styles.heroDe}>de</span>
-            <span className={styles.heroPuebla}>Puebla</span>
-            <span className={styles.heroYear}>2027</span>
+            <span className={styles.heroLight}>La fiesta más grande</span>
+            <span className={styles.heroBold}>de Puebla</span>
           </h1>
-          <p className={styles.heroTagline}>{event.tagline}</p>
           <p className={styles.heroIntro}>{event.intro}</p>
+
+          <div className={styles.heroCountdown}>
+            <p className={styles.heroCountdownLabel}>Nos vemos en:</p>
+            <EventCountdown target={event.startsAt} />
+          </div>
 
           <div className={styles.heroCtas}>
             <Link href="/boletos" className={styles.ctaPrimary}>
@@ -80,11 +104,6 @@ export function FeriaHome({ event }: { event: EventConfig }) {
             <a href="#cartelera" className={styles.ctaGhost}>
               Ver cartelera <span aria-hidden>→</span>
             </a>
-          </div>
-
-          <div className={styles.heroCountdown}>
-            <p className={styles.heroCountdownLabel}>Abrimos puertas en</p>
-            <EventCountdown target={event.startsAt} />
           </div>
         </div>
       </header>
@@ -126,38 +145,86 @@ export function FeriaHome({ event }: { event: EventConfig }) {
           </div>
         </section>
 
-        <section id="cartelera" className={styles.lineup} aria-labelledby="cartelera-h">
+        <section id="teatro" className={styles.teatro} aria-labelledby="teatro-h">
           <div className={styles.shell}>
             <div className={styles.lineupHead}>
-              <h2 id="cartelera-h" className={styles.h2}>
-                Cartelera 2027
+              <h2 id="teatro-h" className={styles.h2}>
+                Teatro del <em>Pueblo</em>
               </h2>
               <p className={styles.lead}>
-                Los artistas del Teatro del Pueblo y del Palenque se anuncian a inicios de año.
-                Cuando salgan, los boletos de Palenque se venden aquí mismo, por fecha y zona.
+                Un concierto cada noche desde las 21:00, incluido con tu entrada general. La cartelera
+                2027 se anuncia a inicios de año; cada noche se llena aquí en cuanto se confirma.
               </p>
             </div>
+          </div>
+          <ol className={styles.nightRail} aria-label="Noches del Teatro del Pueblo">
+            {nights.map((n) => {
+              const artist = FERIA_2027_TEATRO[n.iso];
+              return (
+                <li key={n.iso} className={styles.nightCard}>
+                  <p className={styles.nightArtist}>{artist ?? 'Por anunciar'}</p>
+                  <p className={styles.nightDate}>
+                    {n.weekday} {n.day}
+                    <br />
+                    de {n.month} 2027
+                  </p>
+                  <Link href="/boletos" className={styles.nightLink}>
+                    Entrada general <span aria-hidden>→</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
 
-            <div className={styles.recap}>
-              <p className={styles.recapLabel}>Así sonó el Teatro del Pueblo en 2026</p>
-              <div className={styles.marquee} aria-hidden>
-                <div className={styles.marqueeTrack}>
-                  {[...FERIA_2026_LINEUP, ...FERIA_2026_LINEUP].map((row, i) => (
-                    <span key={`${row.artist}-${i}`}>
-                      {row.artist}
-                      <i>{row.date}</i>
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <ul className={styles.srOnly}>
-                {FERIA_2026_LINEUP.map((row) => (
-                  <li key={row.artist}>
-                    {row.date}: {row.artist}
-                  </li>
-                ))}
-              </ul>
+        <section id="cartelera" className={styles.palenque} aria-labelledby="palenque-h">
+          <div className={styles.shell}>
+            <div className={styles.lineupHead}>
+              <h2 id="palenque-h" className={styles.h2}>
+                Palenque
+              </h2>
+              <p className={styles.lead}>
+                Boletos por noche en VIP, Preferente y General. Se venden aquí mismo, con QR, en
+                cuanto se anuncie cada artista.
+              </p>
             </div>
+          </div>
+          <ol className={styles.nightRail} aria-label="Noches del Palenque">
+            {nights.map((n) => {
+              const artist = FERIA_2027_PALENQUE[n.iso];
+              return (
+                <li key={n.iso} className={`${styles.nightCard} ${styles.nightCardDark}`}>
+                  <p className={styles.nightArtist}>{artist ?? 'Por anunciar'}</p>
+                  <p className={styles.nightDate}>
+                    {n.weekday} {n.day}
+                    <br />
+                    de {n.month} 2027
+                  </p>
+                  <span className={styles.nightSoon}>Venta con la cartelera</span>
+                </li>
+              );
+            })}
+          </ol>
+
+          <div className={`${styles.shell} ${styles.recap}`}>
+            <p className={styles.recapLabel}>Así sonó el Teatro del Pueblo en 2026</p>
+            <div className={styles.marquee} aria-hidden>
+              <div className={styles.marqueeTrack}>
+                {[...FERIA_2026_LINEUP, ...FERIA_2026_LINEUP].map((row, i) => (
+                  <span key={`${row.artist}-${i}`}>
+                    {row.artist}
+                    <i>{row.date}</i>
+                  </span>
+                ))}
+              </div>
+            </div>
+            <ul className={styles.srOnly}>
+              {FERIA_2026_LINEUP.map((row) => (
+                <li key={row.artist}>
+                  {row.date}: {row.artist}
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 

@@ -158,3 +158,27 @@ export function Fireworks() {
     </div>
   );
 }
+
+const CONFETTI = ['#e6007e', '#1f2a5c', '#00a99d', '#3dae2b', '#5b2a86', '#ffffff'];
+
+/** Confeti que cae despacio sobre el panel amarillo. */
+export function Confetti() {
+  return (
+    <div className={styles.confetti} aria-hidden="true">
+      {Array.from({ length: 18 }, (_, i) => (
+        <i
+          key={i}
+          style={
+            {
+              left: `${(i * 37) % 100}%`,
+              '--c': CONFETTI[i % CONFETTI.length],
+              '--d': `${7 + (i % 5) * 1.3}s`,
+              '--delay': `${-(i * 0.9)}s`,
+              '--r': `${(i * 47) % 360}deg`,
+            } as CSSProperties
+          }
+        />
+      ))}
+    </div>
+  );
+}

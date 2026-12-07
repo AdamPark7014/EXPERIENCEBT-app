@@ -1,24 +1,28 @@
-// Feria de Puebla — noche de feria.
-// Paleta: noche #0e0624 · índigo #1f1045 · crema #fff6e5 · rosa mexicano #ff3fa4 (acento único
-// de acción) · cempasúchil #ffb000, turquesa #2fd3c5 y talavera #7b8cff solo en ilustración.
+// Feria de Puebla — día de feria: claro, festivo y legible en celular.
+// Paleta: blanco · crema #fff8e8 · amarillo #ffb703 · morado #5b2a86 · marino #1f2a5c
+// · rosa mexicano #e6007e (acento único de acción) · turquesa #00a99d y verde #3dae2b de apoyo.
 
-$night: #0e0624;
-$indigo: #1f1045;
-$indigo-2: #2a1660;
-$cream: #fff6e5;
-$dim: #c9bfe0;
-$pink: #ff3fa4;
-$pink-deep: #e6007e;
-$marigold: #ffb000;
-$teal: #2fd3c5;
-$talavera: #7b8cff;
+$white: #ffffff;
+$cream: #fff8e8;
+$yellow: #ffb703;
+$purple: #5b2a86;
+$purple-dark: #4a2270;
+$navy: #1f2a5c;
+$navy-2: #2b3878;
+$ink: #1d1b2f;
+$muted: #5a5770;
+$pink: #e6007e;
+$pink-deep: #c2006a;
+$teal: #00a99d;
+$green: #3dae2b;
+$line: #ece6f3;
 
 $display: var(--font-heading), 'Bebas Neue', Impact, sans-serif;
 $body: var(--font-body), system-ui, sans-serif;
 
 .root {
-  background: $night;
-  color: $cream;
+  background: $white;
+  color: $ink;
   font-family: $body;
   overflow-x: clip;
 }
@@ -39,8 +43,8 @@ $body: var(--font-body), system-ui, sans-serif;
   z-index: 60;
   padding: 12px 16px;
   border-radius: 12px;
-  background: $cream;
-  color: $night;
+  background: $navy;
+  color: $white;
   font-weight: 700;
   &:focus {
     top: 16px;
@@ -53,7 +57,7 @@ $body: var(--font-body), system-ui, sans-serif;
 }
 
 :focus-visible {
-  outline: 3px solid $marigold;
+  outline: 3px solid $pink;
   outline-offset: 3px;
 }
 
@@ -67,16 +71,15 @@ $body: var(--font-body), system-ui, sans-serif;
   padding: 0 28px;
   border-radius: 999px;
   background: $pink;
-  color: #fff;
+  color: $white;
   font-weight: 700;
   font-size: 16px;
   text-decoration: none;
-  box-shadow: 0 10px 40px -10px rgba($pink, 0.75);
-  transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
+  box-shadow: 0 10px 28px -12px rgba($pink, 0.7);
+  transition: transform 180ms ease, background 180ms ease;
   &:hover {
     background: $pink-deep;
     transform: translateY(-2px);
-    box-shadow: 0 16px 48px -12px rgba($pink, 0.9);
   }
 }
 
@@ -85,16 +88,16 @@ $body: var(--font-body), system-ui, sans-serif;
   align-items: center;
   gap: 8px;
   min-height: 52px;
-  padding: 0 20px;
+  padding: 0 22px;
   border-radius: 999px;
-  border: 1px solid rgba($cream, 0.35);
-  color: $cream;
-  font-weight: 600;
+  border: 2px solid $navy;
+  color: $navy;
+  font-weight: 700;
   text-decoration: none;
-  transition: border-color 180ms ease, background 180ms ease;
+  transition: background 180ms ease, color 180ms ease;
   &:hover {
-    border-color: $cream;
-    background: rgba($cream, 0.06);
+    background: $navy;
+    color: $white;
   }
 }
 
@@ -106,52 +109,107 @@ $body: var(--font-body), system-ui, sans-serif;
   display: flex;
   align-items: center;
   gap: 24px;
-  padding: 12px max(20px, calc((100% - 1200px) / 2));
-  background: rgba($night, 0.72);
-  backdrop-filter: blur(14px) saturate(1.3);
-  border-bottom: 1px solid rgba($cream, 0.08);
+  padding: 10px max(20px, calc((100% - 1240px) / 2));
+  background: rgba($white, 0.95);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid $line;
+  box-shadow: 0 8px 24px -20px rgba($navy, 0.5);
+  @media (min-width: 1100px) {
+    padding-block: 14px;
+  }
 }
 
 .navBrand {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: $cream;
   text-decoration: none;
-  font-family: $display;
-  font-size: 22px;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  @media (min-width: 600px) {
-    font-size: 26px;
-  }
-  em {
-    font-style: normal;
-    color: $marigold;
-  }
 }
 
 .navMark {
-  width: 30px;
-  height: 33px;
+  width: 36px;
+  height: 40px;
   display: inline-flex;
+  @media (min-width: 1100px) {
+    width: 46px;
+    height: 51px;
+  }
+}
+
+.navWord {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: $display;
+  line-height: 0.86;
+  text-transform: uppercase;
+  font-size: 22px;
+  @media (min-width: 1100px) {
+    font-size: 27px;
+  }
+}
+
+.wLine {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+}
+.wFeria {
+  color: $navy;
+}
+.wDe {
+  color: $pink;
+  font-size: 0.62em;
+}
+.wPuebla {
+  color: $purple;
+}
+.wYear {
+  color: $teal;
+  font-size: 0.72em;
+  letter-spacing: 0.3em;
 }
 
 .navLinks {
   display: none;
-  gap: 28px;
+  gap: 8px;
   margin: 0 0 0 auto;
   padding: 0;
   list-style: none;
+  align-items: center;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  li + li::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    transform: rotate(45deg);
+    border-radius: 2px;
+    background: $yellow;
+  }
+  li:nth-child(3n + 2)::before {
+    background: $pink;
+  }
+  li:nth-child(3n)::before {
+    background: $teal;
+  }
   a {
-    color: $dim;
+    padding: 8px 6px;
+    color: $purple;
     text-decoration: none;
-    font-weight: 500;
+    font-weight: 800;
+    font-size: 15px;
+    text-transform: uppercase;
+    white-space: nowrap;
     &:hover {
-      color: $cream;
+      color: $pink;
     }
   }
-  @media (min-width: 860px) {
+  @media (min-width: 1100px) {
     display: flex;
   }
 }
@@ -165,75 +223,63 @@ $body: var(--font-body), system-ui, sans-serif;
   padding: 0 18px;
   border-radius: 999px;
   background: $pink;
-  color: #fff;
+  color: $white;
   font-weight: 700;
   font-size: 14px;
   text-decoration: none;
   white-space: nowrap;
-  @media (min-width: 860px) {
-    margin-left: 8px;
+  @media (min-width: 1100px) {
+    margin-left: 16px;
   }
 }
 
 // ---------------------------------------------------------------- hero
 .hero {
-  position: relative;
-  min-height: min(980px, calc(100svh - 64px));
   display: grid;
-  align-items: end;
-  padding: 110px 0 56px;
-  isolation: isolate;
+  grid-template-columns: 1fr;
   @media (min-width: 960px) {
-    align-items: center;
-    padding: 170px 0 96px;
+    grid-template-columns: 1fr 1fr;
+    min-height: min(720px, calc(100svh - 80px));
+  }
+}
+
+.heroArt {
+  position: relative;
+  min-height: 360px;
+  overflow: hidden;
+  order: 2;
+  @media (min-width: 960px) {
+    order: 0;
+    min-height: 0;
   }
 }
 
 .heroSky {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  overflow: hidden;
   background:
-    radial-gradient(120% 70% at 75% 100%, rgba($pink-deep, 0.42), transparent 60%),
-    radial-gradient(80% 60% at 10% 0%, rgba($talavera, 0.35), transparent 60%),
-    linear-gradient(180deg, #120838 0%, $night 55%, #1a0a3a 100%);
-
-  // estrellas
+    radial-gradient(90% 60% at 50% 100%, rgba($pink, 0.55), transparent 65%),
+    radial-gradient(70% 50% at 20% 10%, rgba($teal, 0.35), transparent 60%),
+    linear-gradient(180deg, #2a1a6b 0%, $purple 55%, #8a2f8f 100%);
   &::before {
     content: '';
     position: absolute;
     inset: 0;
     background-image:
-      radial-gradient(1px 1px at 12% 18%, rgba($cream, 0.8), transparent),
-      radial-gradient(1px 1px at 32% 8%, rgba($cream, 0.6), transparent),
-      radial-gradient(1.5px 1.5px at 48% 26%, rgba($cream, 0.7), transparent),
-      radial-gradient(1px 1px at 66% 12%, rgba($cream, 0.5), transparent),
-      radial-gradient(1px 1px at 84% 30%, rgba($cream, 0.7), transparent),
-      radial-gradient(1.5px 1.5px at 92% 6%, rgba($cream, 0.6), transparent),
-      radial-gradient(1px 1px at 6% 42%, rgba($cream, 0.5), transparent);
+      radial-gradient(1.5px 1.5px at 12% 18%, rgba($white, 0.9), transparent),
+      radial-gradient(1px 1px at 32% 30%, rgba($white, 0.7), transparent),
+      radial-gradient(1.5px 1.5px at 58% 12%, rgba($white, 0.8), transparent),
+      radial-gradient(1px 1px at 82% 26%, rgba($white, 0.6), transparent),
+      radial-gradient(1px 1px at 92% 8%, rgba($white, 0.8), transparent);
   }
 }
 
 .heroWheel {
   position: absolute;
-  right: -28%;
-  bottom: -6%;
-  width: min(118vw, 760px);
-  opacity: 0.55;
-  @media (min-width: 960px) {
-    right: max(-60px, calc((100% - 1200px) / 2 - 40px));
-    bottom: -40px;
-    width: min(58vw, 760px);
-    opacity: 1;
-  }
-}
-
-.heroGlow {
-  position: absolute;
-  inset: auto 0 0;
-  height: 40%;
-  background: linear-gradient(0deg, $night 0%, transparent 100%);
+  left: 50%;
+  bottom: -8%;
+  width: min(90%, 540px);
+  transform: translateX(-50%);
 }
 
 .heroPicado {
@@ -241,105 +287,117 @@ $body: var(--font-body), system-ui, sans-serif;
   top: 0;
   left: 0;
   right: 0;
-  z-index: 1;
 }
 
-.heroCopy {
+.heroPanel {
   position: relative;
-  z-index: 2;
-  width: min(1200px, 100% - 40px);
-  margin-inline: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 48px 20px 44px;
+  background: $yellow;
+  color: $navy;
+  @media (min-width: 960px) {
+    padding: 56px max(32px, calc((100vw - 1240px) / 2)) 56px 56px;
+  }
 }
 
 .heroMeta {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   margin: 0 0 12px;
-  color: $marigold;
-  font-weight: 600;
-  font-size: 16px;
+  font-weight: 800;
+  font-size: 15px;
+  color: $purple;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 .heroTitle {
+  position: relative;
   margin: 0;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: end;
-  column-gap: 14px;
-  font-family: $display;
+  display: flex;
+  flex-direction: column;
+  line-height: 0.95;
+}
+
+.heroLight {
   font-weight: 400;
-  line-height: 0.82;
-  text-transform: uppercase;
-  max-width: 760px;
+  font-size: clamp(34px, 4.8vw, 60px);
+  letter-spacing: -0.01em;
 }
 
-.heroFeria {
-  grid-column: 1 / -1;
-  font-size: clamp(88px, 22vw, 220px);
-  color: $cream;
-  text-shadow: 0 0 60px rgba($pink, 0.45);
-}
-
-.heroDe {
-  font-size: clamp(36px, 7vw, 72px);
-  color: $marigold;
-  padding-bottom: 0.18em;
-}
-
-.heroPuebla {
-  font-size: clamp(88px, 22vw, 220px);
-  color: $pink;
-  text-shadow: 0 0 80px rgba($pink, 0.55);
-}
-
-.heroYear {
-  grid-column: 1 / -1;
-  font-size: clamp(56px, 13vw, 132px);
-  color: transparent;
-  -webkit-text-stroke: 2px $cream;
-  letter-spacing: 0.06em;
-  margin-top: 6px;
-}
-
-.heroTagline {
-  margin: 24px 0 8px;
-  font-size: clamp(20px, 2.6vw, 28px);
-  font-weight: 700;
+.heroBold {
+  font-weight: 800;
+  font-size: clamp(56px, 8.2vw, 108px);
+  letter-spacing: -0.035em;
 }
 
 .heroIntro {
-  margin: 0;
-  max-width: 520px;
-  color: $dim;
+  position: relative;
+  margin: 16px 0 0;
+  max-width: 500px;
   font-size: 16px;
   line-height: 1.55;
+  color: #3a2f12;
+}
+
+.heroCountdown {
+  position: relative;
+  margin-top: 28px;
+
+  [role='timer'] {
+    display: flex;
+    gap: 10px;
+    min-height: 0;
+  }
+  [role='timer'] > div {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    backdrop-filter: none;
+  }
+  [role='timer'] > div > span:first-child {
+    display: grid;
+    place-items: center;
+    width: clamp(64px, 8vw, 96px);
+    height: clamp(68px, 8.6vw, 104px);
+    border-radius: 12px;
+    background: linear-gradient(180deg, $navy-2 0 50%, $navy 50% 100%);
+    color: $white;
+    font-family: $display;
+    font-size: clamp(40px, 5.6vw, 68px);
+    box-shadow: 0 12px 24px -12px rgba($navy, 0.7);
+  }
+  [role='timer'] > div > span:last-child {
+    margin: 0;
+    color: $navy;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+  }
+}
+
+.heroCountdownLabel {
+  margin: 0 0 12px;
+  font-size: clamp(22px, 2.4vw, 30px);
+  font-weight: 800;
 }
 
 .heroCtas {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 28px;
-}
-
-.heroCountdown {
-  margin-top: 36px;
-  display: inline-flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px 20px;
-  border-radius: 16px;
-  background: rgba($indigo, 0.55);
-  border: 1px solid rgba($cream, 0.12);
-  backdrop-filter: blur(10px);
-}
-
-.heroCountdownLabel {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 700;
-  color: $dim;
 }
 
 // ---------------------------------------------------------------- ilustración
@@ -347,7 +405,7 @@ $body: var(--font-body), system-ui, sans-serif;
   width: 100%;
   height: auto;
   display: block;
-  filter: drop-shadow(0 0 24px rgba($pink, 0.35));
+  filter: drop-shadow(0 0 22px rgba($pink, 0.45));
 }
 
 .wheelCompact {
@@ -400,22 +458,24 @@ $body: var(--font-body), system-ui, sans-serif;
     list-style: none;
   }
   li {
-    width: clamp(34px, 6.4vw, 72px);
+    width: clamp(34px, 6vw, 64px);
     transform-origin: 50% 0;
     transform: translateY(var(--drop));
     animation: feria-sway var(--sway) ease-in-out infinite alternate;
     &:nth-child(n + 9) {
       display: none;
-      @media (min-width: 720px) {
-        display: block;
-      }
     }
   }
   li svg {
     width: 100%;
     height: auto;
     display: block;
-    opacity: 0.92;
+  }
+}
+
+.finalPicado li:nth-child(n + 9) {
+  @media (min-width: 720px) {
+    display: block;
   }
 }
 
@@ -474,11 +534,35 @@ $body: var(--font-body), system-ui, sans-serif;
   }
 }
 
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  i {
+    position: absolute;
+    top: -20px;
+    width: 9px;
+    height: 15px;
+    border-radius: 2px;
+    background: var(--c);
+    opacity: 0.8;
+    transform: rotate(var(--r));
+    animation: feria-fall var(--d) linear infinite;
+    animation-delay: var(--delay);
+  }
+}
+
+@keyframes feria-fall {
+  to {
+    transform: translateY(820px) rotate(calc(var(--r) + 540deg));
+  }
+}
+
 // ---------------------------------------------------------------- cifras
 .stats {
-  padding: 40px 0 8px;
-  border-block: 1px solid rgba($cream, 0.08);
-  background: linear-gradient(90deg, rgba($pink-deep, 0.12), rgba($talavera, 0.12));
+  padding: 48px 0 8px;
+  background: $white;
+  border-bottom: 1px solid $line;
 }
 
 .statsList {
@@ -496,23 +580,35 @@ $body: var(--font-body), system-ui, sans-serif;
     display: flex;
     flex-direction: column;
   }
+  li:nth-child(1) strong {
+    color: $pink;
+  }
+  li:nth-child(2) strong {
+    color: $purple;
+  }
+  li:nth-child(3) strong {
+    color: $teal;
+  }
+  li:nth-child(4) strong {
+    color: $navy;
+  }
   strong {
     font-family: $display;
     font-weight: 400;
     font-size: clamp(56px, 8vw, 88px);
     line-height: 0.9;
-    color: $cream;
   }
   span {
-    color: $dim;
+    color: $muted;
     font-size: 16px;
+    font-weight: 600;
   }
 }
 
 .statsNote {
   width: min(1200px, 100% - 40px);
   margin: 16px auto 24px;
-  color: rgba($dim, 0.7);
+  color: $muted;
   font-size: 12px;
 }
 
@@ -524,18 +620,24 @@ $body: var(--font-body), system-ui, sans-serif;
   font-size: clamp(48px, 7vw, 88px);
   line-height: 0.92;
   text-transform: uppercase;
+  color: $navy;
+  em {
+    font-style: normal;
+    color: $yellow;
+  }
 }
 
 .lead {
   margin: 0;
   max-width: 600px;
-  color: $dim;
+  color: $muted;
   font-size: 16px;
   line-height: 1.6;
 }
 
 .venues {
   padding: 96px 0;
+  background: $cream;
 }
 
 .bento {
@@ -560,19 +662,21 @@ $body: var(--font-body), system-ui, sans-serif;
   flex-direction: column;
   justify-content: flex-end;
   gap: 8px;
-  min-height: 180px;
+  min-height: 190px;
   padding: 24px;
   border-radius: 16px;
-  background: $indigo;
-  border: 1px solid rgba($cream, 0.08);
+  background: $white;
+  border: 1px solid $line;
+  box-shadow: 0 12px 30px -24px rgba($navy, 0.45);
   overflow: hidden;
   h3 {
     margin: 0;
     font-size: 20px;
+    color: $navy;
   }
   p {
     margin: 0;
-    color: $dim;
+    color: $muted;
     font-size: 14px;
     line-height: 1.55;
   }
@@ -587,22 +691,30 @@ $body: var(--font-body), system-ui, sans-serif;
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: rgba($cream, 0.08);
-  color: $marigold;
+  background: rgba($yellow, 0.25);
+  color: $purple;
 }
 
-// Teatro del Pueblo: la pieza grande, con escenario de luz.
 .tile0 {
   background:
-    radial-gradient(90% 80% at 50% 0%, rgba($pink, 0.55), transparent 70%),
-    repeating-conic-gradient(from 180deg at 50% -10%, rgba($cream, 0.08) 0 4deg, transparent 4deg 12deg),
-    $indigo-2;
+    radial-gradient(90% 80% at 50% 0%, rgba($pink, 0.6), transparent 70%),
+    repeating-conic-gradient(from 180deg at 50% -10%, rgba($white, 0.1) 0 4deg, transparent 4deg 12deg),
+    $purple;
+  border: 0;
   min-height: 320px;
   h3 {
+    color: $white;
     font-family: $display;
     font-weight: 400;
-    font-size: 48px;
+    font-size: 52px;
     line-height: 0.9;
+  }
+  p {
+    color: rgba($white, 0.88);
+  }
+  .tileIcon {
+    background: rgba($white, 0.16);
+    color: $yellow;
   }
   @media (min-width: 1040px) {
     grid-column: span 2;
@@ -611,14 +723,34 @@ $body: var(--font-body), system-ui, sans-serif;
 }
 
 .tile1 {
-  background: linear-gradient(160deg, rgba($marigold, 0.28), transparent 60%), $indigo;
+  background: $navy;
+  border: 0;
+  h3 {
+    color: $white;
+  }
+  p {
+    color: rgba($white, 0.82);
+  }
+  .tileIcon {
+    background: rgba($white, 0.12);
+    color: $yellow;
+  }
   @media (min-width: 1040px) {
     grid-column: span 2;
   }
 }
 
+.tile2 {
+  border-top: 6px solid $pink;
+}
+.tile3 {
+  border-top: 6px solid $teal;
+}
 .tile4 {
-  background: linear-gradient(200deg, rgba($teal, 0.22), transparent 60%), $indigo;
+  border-top: 6px solid $yellow;
+}
+.tile5 {
+  border-top: 6px solid $green;
 }
 
 .tile4,
@@ -629,12 +761,33 @@ $body: var(--font-body), system-ui, sans-serif;
   }
 }
 
-// ---------------------------------------------------------------- cartelera
-.lineup {
-  padding: 96px 0;
-  background:
-    radial-gradient(60% 80% at 100% 0%, rgba($talavera, 0.25), transparent 60%),
-    #120833;
+// ---------------------------------------------------------------- cartelera por noche
+.teatro,
+.palenque {
+  padding: 96px 0 72px;
+}
+
+.teatro {
+  color: $white;
+  background-color: $purple;
+  background-image: radial-gradient(rgba($purple-dark, 0.9) 22%, transparent 24%);
+  background-size: 28px 28px;
+  .h2 {
+    color: $white;
+  }
+  .lead {
+    color: rgba($white, 0.88);
+  }
+}
+
+.palenque {
+  background: $yellow;
+  .h2 {
+    color: $navy;
+  }
+  .lead {
+    color: #3a2f12;
+  }
 }
 
 .lineupHead {
@@ -646,22 +799,95 @@ $body: var(--font-body), system-ui, sans-serif;
   }
 }
 
+.nightRail {
+  display: flex;
+  gap: 16px;
+  margin: 40px 0 0;
+  padding: 16px max(20px, calc((100% - 1200px) / 2)) 24px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: max(20px, calc((100% - 1200px) / 2));
+  scrollbar-width: thin;
+}
+
+// Tarjeta en forma de boleto: borde superior festoneado.
+.nightCard {
+  flex: 0 0 200px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  min-height: 220px;
+  padding: 28px 20px 20px;
+  border-radius: 4px 4px 16px 16px;
+  background: $white;
+  color: $navy;
+  box-shadow: 0 16px 30px -18px rgba(0, 0, 0, 0.45);
+  -webkit-mask:
+    radial-gradient(10px at 50% 0, transparent 98%, #000) 50% 0 / 25px 100% repeat-x;
+  mask:
+    radial-gradient(10px at 50% 0, transparent 98%, #000) 50% 0 / 25px 100% repeat-x;
+}
+
+.nightCardDark {
+  background: $navy;
+  color: $white;
+}
+
+.nightArtist {
+  margin: 0 0 auto;
+  font-family: $display;
+  font-size: 34px;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.nightDate {
+  margin: 16px 0 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: $muted;
+  .nightCardDark & {
+    color: rgba($white, 0.75);
+  }
+}
+
+.nightLink {
+  font-size: 13px;
+  font-weight: 800;
+  color: $pink;
+  text-decoration: none;
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.nightSoon {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba($yellow, 0.2);
+  color: $yellow;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .recap {
-  margin-top: 56px;
+  margin-top: 48px;
 }
 
 .recapLabel {
-  margin: 0 0 16px;
-  color: $marigold;
-  font-weight: 700;
+  margin: 0 0 12px;
+  color: $navy;
+  font-weight: 800;
   font-size: 14px;
 }
 
 .marquee {
   overflow: hidden;
   mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-  border-block: 1px solid rgba($cream, 0.12);
-  padding: 20px 0;
+  border-block: 2px solid rgba($navy, 0.2);
+  padding: 18px 0;
 }
 
 .marqueeTrack {
@@ -674,19 +900,23 @@ $body: var(--font-body), system-ui, sans-serif;
     align-items: baseline;
     gap: 12px;
     font-family: $display;
-    font-size: clamp(40px, 6vw, 72px);
+    font-size: clamp(40px, 6vw, 68px);
     line-height: 1;
     text-transform: uppercase;
     white-space: nowrap;
+    color: $navy;
     &:nth-child(3n + 1) {
       color: $pink;
+    }
+    &:nth-child(3n + 2) {
+      color: $purple;
     }
   }
   i {
     font-style: normal;
     font-family: $body;
     font-size: 14px;
-    color: $dim;
+    color: #3a2f12;
   }
 }
 
@@ -699,6 +929,7 @@ $body: var(--font-body), system-ui, sans-serif;
 // ---------------------------------------------------------------- boletos
 .tickets {
   padding: 96px 0;
+  background: $white;
 }
 
 .ticketRow {
@@ -716,33 +947,13 @@ $body: var(--font-body), system-ui, sans-serif;
   display: grid;
   grid-template-columns: 1fr;
   border-radius: 16px;
-  background: $cream;
-  color: $night;
+  background: $white;
+  color: $navy;
   overflow: hidden;
-  box-shadow: 0 30px 80px -30px rgba($pink, 0.55);
+  border: 2px solid $navy;
+  box-shadow: 8px 8px 0 $yellow;
   @media (min-width: 640px) {
     grid-template-columns: 1fr 200px;
-  }
-  // muescas del talón
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: $night;
-    display: none;
-    @media (min-width: 640px) {
-      display: block;
-      right: 186px;
-    }
-  }
-  &::before {
-    top: -14px;
-  }
-  &::after {
-    bottom: -14px;
   }
 }
 
@@ -753,8 +964,8 @@ $body: var(--font-body), system-ui, sans-serif;
 .stubKicker {
   margin: 0;
   font-size: 14px;
-  font-weight: 700;
-  color: $pink-deep;
+  font-weight: 800;
+  color: $pink;
 }
 
 .stubPrice {
@@ -762,19 +973,20 @@ $body: var(--font-body), system-ui, sans-serif;
   font-family: $display;
   font-size: clamp(88px, 12vw, 128px);
   line-height: 0.85;
+  color: $navy;
   span {
     margin-left: 8px;
     font-family: $body;
     font-size: 16px;
     font-weight: 700;
-    color: #5b4d7a;
+    color: $muted;
   }
 }
 
 .stubBlurb {
   margin: 0 0 16px;
   max-width: 420px;
-  color: #3d3060;
+  color: $muted;
   line-height: 1.5;
 }
 
@@ -790,9 +1002,10 @@ $body: var(--font-body), system-ui, sans-serif;
     gap: 8px;
     font-weight: 600;
     font-size: 14px;
+    color: $ink;
   }
   svg {
-    color: $pink-deep;
+    color: $teal;
     flex: none;
   }
 }
@@ -804,10 +1017,11 @@ $body: var(--font-body), system-ui, sans-serif;
   justify-content: center;
   gap: 20px;
   padding: 24px 32px 32px;
-  border-top: 2px dashed rgba($night, 0.18);
+  background: $cream;
+  border-top: 2px dashed rgba($navy, 0.35);
   @media (min-width: 640px) {
     border-top: 0;
-    border-left: 2px dashed rgba($night, 0.18);
+    border-left: 2px dashed rgba($navy, 0.35);
     padding: 32px 24px;
   }
   .ctaPrimary {
@@ -816,7 +1030,7 @@ $body: var(--font-body), system-ui, sans-serif;
 }
 
 .stubQr {
-  color: $night;
+  color: $navy;
 }
 
 .upcoming {
@@ -832,15 +1046,17 @@ $body: var(--font-body), system-ui, sans-serif;
     gap: 16px;
     padding: 24px;
     border-radius: 16px;
-    border: 1px dashed rgba($cream, 0.25);
+    background: $cream;
+    border: 1px solid $line;
   }
   h3 {
     margin: 0 0 6px;
     font-size: 20px;
+    color: $navy;
   }
   p {
     margin: 0;
-    color: $dim;
+    color: $muted;
     font-size: 14px;
     line-height: 1.5;
   }
@@ -850,8 +1066,8 @@ $body: var(--font-body), system-ui, sans-serif;
   flex: none;
   padding: 6px 10px;
   border-radius: 999px;
-  background: rgba($marigold, 0.16);
-  color: $marigold;
+  background: rgba($purple, 0.1);
+  color: $purple;
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
@@ -860,7 +1076,7 @@ $body: var(--font-body), system-ui, sans-serif;
 // ---------------------------------------------------------------- cómo llegar
 .arrive {
   padding: 96px 0;
-  background: #120833;
+  background: $cream;
 }
 
 .arriveGrid {
@@ -877,13 +1093,16 @@ $body: var(--font-body), system-ui, sans-serif;
   gap: 20px;
   dt {
     font-size: 12px;
-    font-weight: 700;
-    color: $marigold;
+    font-weight: 800;
+    color: $pink;
     margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
   }
   dd {
     margin: 0;
     line-height: 1.55;
+    color: $ink;
   }
 }
 
@@ -892,8 +1111,8 @@ $body: var(--font-body), system-ui, sans-serif;
   gap: 12px;
   details {
     border-radius: 16px;
-    background: $indigo;
-    border: 1px solid rgba($cream, 0.08);
+    background: $white;
+    border: 1px solid $line;
     padding: 0 20px;
   }
   summary {
@@ -905,6 +1124,7 @@ $body: var(--font-body), system-ui, sans-serif;
     justify-content: space-between;
     gap: 16px;
     font-weight: 700;
+    color: $navy;
     &::-webkit-details-marker {
       display: none;
     }
@@ -920,7 +1140,7 @@ $body: var(--font-body), system-ui, sans-serif;
   }
   details p {
     margin: 0 0 20px;
-    color: $dim;
+    color: $muted;
     line-height: 1.6;
   }
 }
@@ -929,8 +1149,9 @@ $body: var(--font-body), system-ui, sans-serif;
   margin: 8px 0 0;
   padding: 16px 20px;
   border-radius: 16px;
-  border-left: 4px solid $marigold;
-  background: rgba($marigold, 0.08);
+  border-left: 4px solid $yellow;
+  background: rgba($yellow, 0.16);
+  color: $ink;
   font-size: 14px;
   line-height: 1.55;
 }
@@ -938,11 +1159,16 @@ $body: var(--font-body), system-ui, sans-serif;
 // ---------------------------------------------------------------- cierre
 .final {
   position: relative;
-  padding: 160px 0 120px;
+  padding: 160px 0 112px;
   text-align: center;
-  background: radial-gradient(70% 90% at 50% 100%, rgba($pink-deep, 0.45), transparent 70%), $night;
+  background:
+    radial-gradient(70% 90% at 50% 100%, rgba($pink, 0.45), transparent 70%),
+    $purple;
+  color: $white;
   .lead {
     margin: 0 auto 32px;
+    color: rgba($white, 0.88);
+    font-weight: 600;
   }
 }
 
@@ -967,10 +1193,12 @@ $body: var(--font-body), system-ui, sans-serif;
   .bulb,
   .picado li,
   .marqueeTrack,
-  .burst i {
+  .burst i,
+  .confetti i {
     animation: none !important;
   }
-  .burst {
+  .burst,
+  .confetti {
     display: none;
   }
   .marquee {

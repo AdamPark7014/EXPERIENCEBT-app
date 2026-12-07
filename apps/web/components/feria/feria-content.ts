@@ -64,3 +64,35 @@ export const FERIA_FAQ = [
     a: 'En línea se paga con tarjeta o Mercado Pago. En las taquillas de la sede se acepta efectivo y tarjeta.',
   },
 ] as const;
+
+export type FeriaNight = { iso: string; weekday: string; day: string; month: string };
+
+const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
+  'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+/** Noches de la feria entre dos fechas locales (YYYY-MM-DD), inclusivas. */
+export function feriaNights(startIso: string, endIso: string): FeriaNight[] {
+  const out: FeriaNight[] = [];
+  const [sy, sm, sd] = startIso.slice(0, 10).split('-').map(Number);
+  const [ey, em, ed] = endIso.slice(0, 10).split('-').map(Number);
+  const cur = new Date(Date.UTC(sy, sm - 1, sd));
+  const end = new Date(Date.UTC(ey, em - 1, ed));
+  while (cur <= end) {
+    out.push({
+      iso: cur.toISOString().slice(0, 10),
+      weekday: WEEKDAYS[cur.getUTCDay()],
+      day: String(cur.getUTCDate()),
+      month: MONTHS[cur.getUTCMonth()],
+    });
+    cur.setUTCDate(cur.getUTCDate() + 1);
+  }
+  return out;
+}
+
+/**
+ * Cartelera 2027 por noche. Vacía hasta que el organizador la anuncie:
+ * cada tarjeta muestra «Por anunciar» y se llena aquí (iso → artista).
+ */
+export const FERIA_2027_TEATRO: Record<string, string> = {};
+export const FERIA_2027_PALENQUE: Record<string, string> = {};
