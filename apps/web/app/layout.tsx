@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { CartBar } from '@/components/CartBar';
 import { SiteFooterHost } from '@/components/SiteFooterHost';
 import { resolveEventConfig } from '@/lib/event-config';
-import { OG_IMAGE_SIZE, SITE_URL, absoluteUrl, resolveOgImage, resolveSiteName } from '@/lib/seo';
+import { OG_IMAGE_SIZE, absoluteUrl, resolveOgImage, resolveSiteName, siteUrlForHost } from '@/lib/seo';
 import '@boletera/ui/src/styles/brands.scss';
 import './globals.css';
 
@@ -48,11 +48,12 @@ export async function generateMetadata(): Promise<Metadata> {
         ? `${event.tagline}. ${event.scheduleLabel}. Compra tu entrada con QR.`
         : 'El festival de otoño y Halloween más grande de Puebla. Boletos oficiales.';
   const titleTail = feria ? 'Boletos y acceso con QR' : 'Boletos oficiales';
-  const ogImage = absoluteUrl(resolveOgImage(tenantSlug));
+  const siteUrl = siteUrlForHost(headerList.get('x-forwarded-host') || headerList.get('host'));
+  const ogImage = absoluteUrl(resolveOgImage(tenantSlug), siteUrl);
   const ogAlt = `${siteName} · ${feria ? event.edition : 'Boletos oficiales'}`;
 
   return {
-    metadataBase: new URL(SITE_URL),
+    metadataBase: new URL(siteUrl),
     title: {
       default: `${siteName} | ${titleTail}`,
       template: `%s | ${siteName}`,
@@ -65,7 +66,7 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName,
       title: `${siteName} | ${titleTail}`,
       description: ogDescription,
-      url: SITE_URL,
+      url: siteUrl,
       images: ogImage
         ? [{ url: ogImage, ...OG_IMAGE_SIZE, alt: ogAlt, type: 'image/png' }]
         : undefined,
@@ -76,7 +77,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description: 'Boletos oficiales · Compra segura · Acceso con QR.',
       images: ogImage ? [ogImage] : undefined,
     },
-    alternates: { canonical: SITE_URL },
+    alternates: { canonical: siteUrl },
     // Marca propia de Casa del Terror. Antes declaraba solo `/favicon.ico`,
     // que no existía: la pestaña salía con el icono en blanco del navegador.
     icons: feria
