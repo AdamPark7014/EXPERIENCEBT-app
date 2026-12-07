@@ -394,3 +394,46 @@
     text-transform: uppercase;
   }
 }
+
+/* Feria de Puebla: tarjetas blancas, botón rosa mexicano. */
+:global(html[data-brand='feria']) {
+  .tier {
+    box-shadow: 0 8px 24px rgba(31, 42, 92, 0.08);
+  }
+
+  .featured {
+    border-color: #5b2a86;
+    background:
+      linear-gradient(170deg, rgba(255, 183, 3, 0.16), transparent 45%),
+      #ffffff;
+  }
+
+  .flag {
+    color: #ffffff;
+    background: #e6007e;
+  }
+
+  .stepper button {
+    background: #f3ecfa;
+    color: #5b2a86;
+
+    &:hover:not(:disabled) { background: #e6d8f4; }
+  }
+
+  .cta {
+    background: #e6007e;
+    color: #ffffff;
+    box-shadow: 0 6px 20px rgba(230, 0, 126, 0.28);
+
+    &:hover:not(:disabled) { background: #c8006d; }
+    &:disabled { background: #e8c2d7; color: #ffffff; opacity: 1; }
+  }
+
+  .summary {
+    box-shadow: 0 8px 24px rgba(31, 42, 92, 0.08);
+
+    @media (max-width: 900px) {
+      box-shadow: 0 -10px 30px rgba(31, 42, 92, 0.14);
+    }
+  }
+}

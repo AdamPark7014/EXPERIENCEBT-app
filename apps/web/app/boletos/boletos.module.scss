@@ -24,21 +24,49 @@
   }
 }
 
-/* Feria de Puebla: noche índigo con rosa mexicano. */
+/* Feria de Puebla: tema claro (crema, morado, rosa mexicano como acción). */
 :global(html[data-brand='feria']) .root {
-  --pz-night: #0e0624;
-  --pz-soot: #160a33;
-  --pz-panel: #1f1045;
-  --pz-hairline: rgba(255, 246, 229, 0.16);
-  --pz-pumpkin: #ff3fa4;
-  --pz-candle: #ffb000;
-  --pz-bone: #fff6e5;
-  --pz-dim: #c9bfe0;
-  --pz-moss: #2fd3c5;
+  --pz-night: #fff8e8;
+  --pz-soot: #ffffff;
+  --pz-panel: #ffffff;
+  --pz-hairline: rgba(31, 42, 92, 0.14);
+  --pz-pumpkin: #e6007e;
+  --pz-candle: #5b2a86;
+  --pz-bone: #1f2a5c;
+  --pz-dim: #4f5878;
+  --pz-moss: #00a99d;
 
+  background: var(--pz-night);
+}
+
+:global(html[data-brand='feria']) .head {
+  margin-bottom: clamp(1.5rem, 4vh, 2.5rem);
+  border-bottom: 0;
   background:
-    radial-gradient(90% 40% at 50% 0%, rgba(255, 63, 164, 0.18), transparent 65%),
-    var(--pz-night);
+    radial-gradient(circle at 92% 20%, rgba(255, 255, 255, 0.35) 0 8rem, transparent 8rem),
+    #ffb703;
+}
+
+:global(html[data-brand='feria']) .back { color: #1f2a5c; }
+:global(html[data-brand='feria']) .back:hover { color: #5b2a86; }
+:global(html[data-brand='feria']) .kicker { color: #5b2a86; font-weight: 700; }
+:global(html[data-brand='feria']) .sub { color: #1f2a5c; }
+:global(html[data-brand='feria']) .sub span { color: #5b2a86; }
+:global(html[data-brand='feria']) .emptyCta { color: #ffffff; }
+
+:global(html[data-brand='feria']) .notice {
+  border-color: rgba(91, 42, 134, 0.25);
+  background: #f3ecfa;
+
+  h2 { color: #1f2a5c; }
+  p { color: #4f5878; }
+}
+
+:global(html[data-brand='feria']) .steps { background: #ffffff; }
+
+:global(html[data-brand='feria']) .selectedSlot {
+  border-color: rgba(91, 42, 134, 0.3);
+  box-shadow: 0 10px 28px rgba(31, 42, 92, 0.12);
 }
 
 /* Casa del Terror: plata, sin naranja Pumpkin (html[data-brand] viene del layout). */
