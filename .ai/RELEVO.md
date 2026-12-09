@@ -1,10 +1,27 @@
 # RELEVO
 
 - **Último turno:** claude-code
-- **Fecha:** 2026-12-07
+- **Fecha:** 2026-12-08
 - **Rama:** main
 - **HEAD:** (ver git log) — Android: KPIs executive aplanados + organizationId en overview/orden/reembolso/sales-pace
 - **Tarea:** CONTINUAR noche 22-11 — 1-3 huecos del RELEVO Android + tests. Sin push/deploy.
+
+## 08-12-2026 (claude-code): diseño de la feria a 10/10 y web redesplegada
+
+- **Commit 6ad3f2e** (solo web): rueda animada rehecha con capas de transform/opacidad (antes repintaba el SVG cada
+  cuadro y trababa la página); hero con `overflow: clip` y alto fijo de 680 px (con `hidden` el panel se desplazaba
+  por dentro y movía los botones); sin `scroll-behavior: smooth`; menú, secciones y pie en la misma columna
+  (1200 px, 1440 px en ≥2200); íconos de tarjetas en el flujo; confeti detrás del texto; fecha y lugar en renglones
+  en teléfono; botón deshabilitado legible; textos («a. m.», «manos poblanas», «Entrada general»).
+- **Botones honestos:** con la venta en línea cerrada (sin token de Mercado Pago) el inicio dice «Ver boletos · $50» y
+  «Boletos»; al abrir la venta vuelven a «Comprar…». Lógica compartida en `apps/web/lib/sales.ts`.
+- **Capataz:** 10/10 automático y a ojo en local (ronda 13) y en producción (informe
+  `C:\dev\datos\capataz\experiencebt-feria\2026-12-08_2206\INFORME.md`), 11 pantallas × `/` y `/boletos`.
+- **Desplegado:** `rebuild-and-push.ps1 -Preset web -ApiPublicBase https://feriapuebla.experiencebt.com.mx` →
+  `push-images-to-hetzner.ps1` → `remote-recreate.sh web`. Smoke: `/` 200 con «Ver boletos · $50», `/boletos` 200 con
+  «abre el 15 de enero», tenant feriapuebla, admin responde. manager/taquilla siguen con la imagen anterior (sin rutas).
+- **Pendiente (decisión de Adam):** cartelera con 18 tarjetas «Por anunciar» (¿un solo aviso hasta tener artistas?),
+  encabezado con logo en `/boletos`, datos de contacto/WhatsApp y política de reembolso en el pie, fotos reales.
 
 ## 07-12-2026 (claude-code): Feria de Puebla en producción; terror/pumpkin retirados y borrados
 
