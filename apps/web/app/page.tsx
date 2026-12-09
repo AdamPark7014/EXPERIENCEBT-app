@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { AttractionIcon } from '@/components/AttractionIcon';
 import { HeroVideo } from '@/components/HeroVideo';
 import { FeriaHome } from '@/components/feria/FeriaHome';
+import { fetchPaymentConfig, onlineSalesOpen } from '@/lib/sales';
 import {
   formatPrice,
   resolveEventConfig,
@@ -56,7 +57,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Home() {
   const event = await tenantEvent();
-  if (event.brand === 'feria') return <FeriaHome event={event} />;
+  if (event.brand === 'feria') {
+    const salesOpen = onlineSalesOpen(await fetchPaymentConfig());
+    return <FeriaHome event={event} salesOpen={salesOpen} />;
+  }
 
   return (
     <div className={styles.root} data-brand={event.brand}>

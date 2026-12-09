@@ -154,7 +154,7 @@ const PUMPKIN: EventConfig = {
     {
       id: 'general',
       zone: 'General',
-      name: 'Entrada General',
+      name: 'Entrada general',
       price: 50,
       featured: false,
       blurb:
@@ -262,7 +262,7 @@ const FERIA: EventConfig = {
   startsAt: '2027-04-22T10:00:00-06:00',
   endsAt: '2027-05-09T23:59:00-06:00',
   scheduleLabel: '22 abr — 9 may, 2027',
-  hoursLabel: '10:00 am — 2:00 am',
+  hoursLabel: '10:00 a. m. a 2:00 a. m.',
 
   venue: {
     name: 'Centro Expositor de Puebla',
@@ -304,7 +304,7 @@ const FERIA: EventConfig = {
     {
       id: 'cocina',
       name: 'Cocineras tradicionales',
-      blurb: 'Mole poblano, chalupas, cemitas y camotes hechos por manos de aquí.',
+      blurb: 'Mole poblano, chalupas, cemitas y camotes hechos por manos poblanas.',
       icon: 'mole',
     },
     {

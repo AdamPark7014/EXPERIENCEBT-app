@@ -14,6 +14,8 @@ $muted: #5a5770;
 $pink: #e6007e;
 $pink-deep: #c2006a;
 $teal: #00a99d;
+$teal-ink: #00756c; // turquesa para texto: 5.6:1 sobre blanco
+$pink-ink: #b8005f; // rosa para texto chico: 6:1 sobre crema
 $green: #3dae2b;
 $line: #ece6f3;
 
@@ -24,6 +26,7 @@ $body: var(--font-body), system-ui, sans-serif;
   background: $white;
   color: $ink;
   font-family: $body;
+  font-size: 16px;
   overflow-x: clip;
 }
 
@@ -54,6 +57,9 @@ $body: var(--font-body), system-ui, sans-serif;
 .shell {
   width: min(1200px, 100% - 40px);
   margin-inline: auto;
+  @media (min-width: 2200px) {
+    width: min(1440px, 100% - 64px);
+  }
 }
 
 :focus-visible {
@@ -76,10 +82,14 @@ $body: var(--font-body), system-ui, sans-serif;
   font-size: 16px;
   text-decoration: none;
   box-shadow: 0 10px 28px -12px rgba($pink, 0.7);
-  transition: transform 180ms ease, background 180ms ease;
+  transition: transform 180ms ease;
   &:hover {
     background: $pink-deep;
     transform: translateY(-2px);
+  }
+  &:active {
+    background: #a3005a;
+    transform: scale(0.97);
   }
 }
 
@@ -94,10 +104,14 @@ $body: var(--font-body), system-ui, sans-serif;
   color: $navy;
   font-weight: 700;
   text-decoration: none;
-  transition: background 180ms ease, color 180ms ease;
-  &:hover {
+  transition: transform 180ms ease;
+  &:hover,
+  &:active {
     background: $navy;
     color: $white;
+  }
+  &:active {
+    transform: scale(0.97);
   }
 }
 
@@ -109,7 +123,11 @@ $body: var(--font-body), system-ui, sans-serif;
   display: flex;
   align-items: center;
   gap: 24px;
-  padding: 10px max(20px, calc((100% - 1240px) / 2));
+  // Misma columna que las secciones: 1200 px (1440 en monitores 2K).
+  padding: 10px max(20px, calc((100% - 1200px) / 2));
+  @media (min-width: 2200px) {
+    padding-inline: calc((100% - 1440px) / 2);
+  }
   background: rgba($white, 0.95);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid $line;
@@ -122,6 +140,7 @@ $body: var(--font-body), system-ui, sans-serif;
 .navBrand {
   display: flex;
   align-items: center;
+  min-height: 48px;
   gap: 10px;
   text-decoration: none;
 }
@@ -144,9 +163,6 @@ $body: var(--font-body), system-ui, sans-serif;
   line-height: 0.86;
   text-transform: uppercase;
   font-size: 22px;
-  @media (min-width: 1100px) {
-    font-size: 27px;
-  }
 }
 
 .wLine {
@@ -160,14 +176,14 @@ $body: var(--font-body), system-ui, sans-serif;
 }
 .wDe {
   color: $pink;
-  font-size: 0.62em;
+  font-size: 14px;
 }
 .wPuebla {
   color: $purple;
 }
 .wYear {
-  color: $teal;
-  font-size: 0.72em;
+  color: $teal-ink;
+  font-size: 16px;
   letter-spacing: 0.3em;
 }
 
@@ -198,11 +214,14 @@ $body: var(--font-body), system-ui, sans-serif;
     background: $teal;
   }
   a {
-    padding: 8px 6px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 6px;
     color: $purple;
     text-decoration: none;
     font-weight: 800;
-    font-size: 15px;
+    font-size: 14px;
     text-transform: uppercase;
     white-space: nowrap;
     &:hover {
@@ -239,14 +258,23 @@ $body: var(--font-body), system-ui, sans-serif;
   grid-template-columns: 1fr;
   @media (min-width: 960px) {
     grid-template-columns: 1fr 1fr;
-    min-height: min(720px, calc(100svh - 80px));
+    // Alto fijo (no depende del alto de la ventana): cabe completo en una laptop de 768 px con el menú y no brinca
+    // cuando la ventana cambia de alto (barra del navegador, zoom, ventana redimensionada).
+    min-height: 680px;
+  }
+  // Monitores anchos: el hero se centra con ancho máximo para que el texto no quede cargado a un lado.
+  @media (min-width: 1720px) {
+    width: min(1680px, 100% - 64px);
+    margin: 32px auto 0;
+    border-radius: 24px;
+    overflow: clip;
   }
 }
 
 .heroArt {
   position: relative;
   min-height: 360px;
-  overflow: hidden;
+  overflow: clip;
   order: 2;
   @media (min-width: 960px) {
     order: 0;
@@ -258,9 +286,9 @@ $body: var(--font-body), system-ui, sans-serif;
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(90% 60% at 50% 100%, rgba($pink, 0.55), transparent 65%),
-    radial-gradient(70% 50% at 20% 10%, rgba($teal, 0.35), transparent 60%),
-    linear-gradient(180deg, #2a1a6b 0%, $purple 55%, #8a2f8f 100%);
+    radial-gradient(90% 60% at 50% 100%, rgba($pink, 0.5), transparent 65%),
+    radial-gradient(70% 50% at 20% 10%, rgba($teal, 0.3), transparent 60%),
+    linear-gradient(180deg, #0e1433 0%, $navy 60%, #24306a 100%);
   &::before {
     content: '';
     position: absolute;
@@ -291,7 +319,14 @@ $body: var(--font-body), system-ui, sans-serif;
 
 .heroPanel {
   position: relative;
-  overflow: hidden;
+  // clip y no hidden: con hidden el panel es un contenedor con scroll (el confeti que cae lo alarga) y un scrollIntoView
+  // o un salto de foco lo desplazaba por dentro, moviendo los botones de lugar.
+  overflow: clip;
+  // El confeti cae detrás del texto, nunca encima de una letra.
+  > :not(.confetti) {
+    position: relative;
+    z-index: 1;
+  }
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -300,6 +335,9 @@ $body: var(--font-body), system-ui, sans-serif;
   color: $navy;
   @media (min-width: 960px) {
     padding: 56px max(32px, calc((100vw - 1240px) / 2)) 56px 56px;
+  }
+  @media (min-width: 1720px) {
+    padding: 72px 80px;
   }
 }
 
@@ -310,10 +348,18 @@ $body: var(--font-body), system-ui, sans-serif;
   gap: 8px;
   margin: 0 0 12px;
   font-weight: 800;
-  font-size: 15px;
+  font-size: 16px;
   color: $purple;
   text-transform: uppercase;
   letter-spacing: 0.02em;
+  // Teléfono: fecha y lugar en dos renglones, sin un «·» huérfano al final de la línea.
+  @media (max-width: 559px) {
+    flex-direction: column;
+    gap: 4px;
+    > [aria-hidden] {
+      display: none;
+    }
+  }
 }
 
 .heroTitle {
@@ -321,25 +367,30 @@ $body: var(--font-body), system-ui, sans-serif;
   margin: 0;
   display: flex;
   flex-direction: column;
+  font-size: 56px;
+  @media (min-width: 960px) { font-size: 88px; }
+  @media (min-width: 1366px) { font-size: 96px; }
   line-height: 0.95;
 }
 
 .heroLight {
   font-weight: 400;
-  font-size: clamp(34px, 4.8vw, 60px);
+  font-size: 34px;
+  @media (min-width: 960px) { font-size: 48px; }
+  @media (min-width: 1366px) { font-size: 56px; }
   letter-spacing: -0.01em;
 }
 
 .heroBold {
   font-weight: 800;
-  font-size: clamp(56px, 8.2vw, 108px);
+  font-size: 1em;
   letter-spacing: -0.035em;
 }
 
 .heroIntro {
   position: relative;
   margin: 16px 0 0;
-  max-width: 500px;
+  max-width: 560px;
   font-size: 16px;
   line-height: 1.55;
   color: #3a2f12;
@@ -374,7 +425,8 @@ $body: var(--font-body), system-ui, sans-serif;
     background: linear-gradient(180deg, $navy-2 0 50%, $navy 50% 100%);
     color: $white;
     font-family: $display;
-    font-size: clamp(40px, 5.6vw, 68px);
+    font-size: 48px;
+    @media (min-width: 820px) { font-size: 56px; }
     box-shadow: 0 12px 24px -12px rgba($navy, 0.7);
   }
   [role='timer'] > div > span:last-child {
@@ -388,7 +440,7 @@ $body: var(--font-body), system-ui, sans-serif;
 
 .heroCountdownLabel {
   margin: 0 0 12px;
-  font-size: clamp(22px, 2.4vw, 30px);
+  font-size: 22px;
   font-weight: 800;
 }
 
@@ -398,14 +450,29 @@ $body: var(--font-body), system-ui, sans-serif;
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 28px;
+  @media (max-width: 559px) {
+    a {
+      flex: 1 1 100%;
+      justify-content: center;
+    }
+  }
 }
 
 // ---------------------------------------------------------------- ilustración
 .wheel {
+  position: relative;
   width: 100%;
-  height: auto;
+  aspect-ratio: 400 / 440;
+  // Resplandor fijo en lugar de filter: un drop-shadow sobre algo que gira se vuelve a rasterizar en cada cuadro.
+  background: radial-gradient(closest-side at 50% 45.45%, rgba($pink, 0.22), rgba($pink, 0) 100%);
+}
+
+.wheelLayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   display: block;
-  filter: drop-shadow(0 0 22px rgba($pink, 0.45));
 }
 
 .wheelCompact {
@@ -413,16 +480,34 @@ $body: var(--font-body), system-ui, sans-serif;
   height: 100%;
 }
 
-.wheelSpin {
+// Todo lo animado es transform u opacidad en su propia capa (lo mueve la tarjeta gráfica, sin repintar).
+.wheelRotor {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 45.4545%;
+  will-change: transform;
   animation: feria-spin 60s linear infinite;
 }
 
+// Cabina: cuelga de su punto en el aro (2 unidades arriba de su borde) y gira al revés para quedar siempre derecha.
 .cabin {
+  position: absolute;
+  width: 6.5%;
+  height: 4.5455%;
+  border-radius: 23% / 30%;
+  transform-origin: 50% -10%;
+  will-change: transform;
   animation: feria-spin 60s linear infinite reverse;
 }
 
-.bulb {
+.bulbsA,
+.bulbsB {
+  will-change: opacity;
   animation: feria-twinkle 1.5s ease-in-out infinite alternate;
+}
+
+.bulbsB {
+  animation-delay: -1.5s;
 }
 
 @keyframes feria-spin {
@@ -461,6 +546,7 @@ $body: var(--font-body), system-ui, sans-serif;
     width: clamp(34px, 6vw, 64px);
     transform-origin: 50% 0;
     transform: translateY(var(--drop));
+    will-change: transform;
     animation: feria-sway var(--sway) ease-in-out infinite alternate;
     &:nth-child(n + 9) {
       display: none;
@@ -509,6 +595,7 @@ $body: var(--font-body), system-ui, sans-serif;
     transform-origin: 50% 0;
     transform: rotate(var(--a)) translateY(0) scaleY(0);
     opacity: 0;
+    will-change: transform, opacity;
     animation: feria-burst 5.5s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
     animation-delay: var(--delay);
   }
@@ -547,6 +634,7 @@ $body: var(--font-body), system-ui, sans-serif;
     background: var(--c);
     opacity: 0.8;
     transform: rotate(var(--r));
+    will-change: transform;
     animation: feria-fall var(--d) linear infinite;
     animation-delay: var(--delay);
   }
@@ -560,13 +648,16 @@ $body: var(--font-body), system-ui, sans-serif;
 
 // ---------------------------------------------------------------- cifras
 .stats {
-  padding: 48px 0 8px;
+  padding: 48px 0 72px;
   background: $white;
   border-bottom: 1px solid $line;
 }
 
 .statsList {
   width: min(1200px, 100% - 40px);
+  @media (min-width: 2200px) {
+    width: min(1440px, 100% - 64px);
+  }
   margin: 0 auto;
   padding: 0;
   list-style: none;
@@ -579,6 +670,7 @@ $body: var(--font-body), system-ui, sans-serif;
   li {
     display: flex;
     flex-direction: column;
+    gap: 8px;
   }
   li:nth-child(1) strong {
     color: $pink;
@@ -587,7 +679,7 @@ $body: var(--font-body), system-ui, sans-serif;
     color: $purple;
   }
   li:nth-child(3) strong {
-    color: $teal;
+    color: $teal-ink;
   }
   li:nth-child(4) strong {
     color: $navy;
@@ -595,8 +687,9 @@ $body: var(--font-body), system-ui, sans-serif;
   strong {
     font-family: $display;
     font-weight: 400;
-    font-size: clamp(56px, 8vw, 88px);
-    line-height: 0.9;
+    font-size: 56px;
+    @media (min-width: 1366px) { font-size: 88px; }
+    line-height: 1;
   }
   span {
     color: $muted;
@@ -607,17 +700,20 @@ $body: var(--font-body), system-ui, sans-serif;
 
 .statsNote {
   width: min(1200px, 100% - 40px);
-  margin: 16px auto 24px;
+  margin: 24px auto 32px;
   color: $muted;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 // ---------------------------------------------------------------- secciones
 .h2 {
   margin: 0 0 16px;
+  text-wrap: balance;
   font-family: $display;
   font-weight: 400;
-  font-size: clamp(48px, 7vw, 88px);
+  font-size: 48px;
+  @media (min-width: 820px) { font-size: 56px; }
+  @media (min-width: 1366px) { font-size: 88px; }
   line-height: 0.92;
   text-transform: uppercase;
   color: $navy;
@@ -677,15 +773,14 @@ $body: var(--font-body), system-ui, sans-serif;
   p {
     margin: 0;
     color: $muted;
-    font-size: 14px;
+    font-size: 16px;
     line-height: 1.55;
   }
 }
 
 .tileIcon {
-  position: absolute;
-  top: 20px;
-  left: 24px;
+  // En el flujo (no absoluto): arriba de la tarjeta y empuja el texto; nunca se encima con el título.
+  margin-bottom: auto;
   display: grid;
   place-items: center;
   width: 44px;
@@ -700,14 +795,14 @@ $body: var(--font-body), system-ui, sans-serif;
     radial-gradient(90% 80% at 50% 0%, rgba($pink, 0.6), transparent 70%),
     repeating-conic-gradient(from 180deg at 50% -10%, rgba($white, 0.1) 0 4deg, transparent 4deg 12deg),
     $purple;
-  border: 0;
+  border-color: transparent;
   min-height: 320px;
   h3 {
     color: $white;
     font-family: $display;
     font-weight: 400;
-    font-size: 52px;
-    line-height: 0.9;
+    font-size: 48px;
+    line-height: 0.95;
   }
   p {
     color: rgba($white, 0.88);
@@ -724,7 +819,7 @@ $body: var(--font-body), system-ui, sans-serif;
 
 .tile1 {
   background: $navy;
-  border: 0;
+  border-color: transparent;
   h3 {
     color: $white;
   }
@@ -843,8 +938,8 @@ $body: var(--font-body), system-ui, sans-serif;
 }
 
 .nightDate {
-  margin: 16px 0 12px;
-  font-size: 13px;
+  margin: 16px 0 8px;
+  font-size: 14px;
   line-height: 1.4;
   color: $muted;
   .nightCardDark & {
@@ -853,9 +948,13 @@ $body: var(--font-body), system-ui, sans-serif;
 }
 
 .nightLink {
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  font-size: 14px;
   font-weight: 800;
-  color: $pink;
+  color: $pink-ink;
   text-decoration: none;
   &:hover {
     text-decoration: underline;
@@ -864,7 +963,8 @@ $body: var(--font-body), system-ui, sans-serif;
 
 .nightSoon {
   align-self: flex-start;
-  padding: 4px 10px;
+  margin-top: 8px;
+  padding: 4px 12px;
   border-radius: 999px;
   background: rgba($yellow, 0.2);
   color: $yellow;
@@ -884,7 +984,7 @@ $body: var(--font-body), system-ui, sans-serif;
 }
 
 .marquee {
-  overflow: hidden;
+  overflow: clip;
   mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   border-block: 2px solid rgba($navy, 0.2);
   padding: 18px 0;
@@ -900,7 +1000,8 @@ $body: var(--font-body), system-ui, sans-serif;
     align-items: baseline;
     gap: 12px;
     font-family: $display;
-    font-size: clamp(40px, 6vw, 68px);
+    font-size: 48px;
+    @media (min-width: 820px) { font-size: 56px; }
     line-height: 1;
     text-transform: uppercase;
     white-space: nowrap;
@@ -958,21 +1059,26 @@ $body: var(--font-body), system-ui, sans-serif;
 }
 
 .stubMain {
-  padding: 32px;
+  padding: 24px;
+  @media (min-width: 640px) {
+    padding: 32px;
+  }
 }
 
 .stubKicker {
   margin: 0;
   font-size: 14px;
   font-weight: 800;
-  color: $pink;
+  color: $pink-ink;
 }
 
 .stubPrice {
-  margin: 8px 0 12px;
+  margin: 12px 0 16px;
   font-family: $display;
-  font-size: clamp(88px, 12vw, 128px);
-  line-height: 0.85;
+  font-size: 56px;
+  @media (min-width: 820px) { font-size: 88px; }
+  @media (min-width: 1366px) { font-size: 96px; }
+  line-height: 1;
   color: $navy;
   span {
     margin-left: 8px;
@@ -1001,7 +1107,7 @@ $body: var(--font-body), system-ui, sans-serif;
     align-items: center;
     gap: 8px;
     font-weight: 600;
-    font-size: 14px;
+    font-size: 16px;
     color: $ink;
   }
   svg {
@@ -1031,6 +1137,9 @@ $body: var(--font-body), system-ui, sans-serif;
 
 .stubQr {
   color: $navy;
+  @media (max-width: 639px) {
+    display: none;
+  }
 }
 
 .upcoming {
@@ -1044,20 +1153,21 @@ $body: var(--font-body), system-ui, sans-serif;
     justify-content: space-between;
     align-items: flex-start;
     gap: 16px;
-    padding: 24px;
+    padding: 20px;
     border-radius: 16px;
     background: $cream;
     border: 1px solid $line;
   }
   h3 {
-    margin: 0 0 6px;
+    margin: 0 0 4px;
     font-size: 20px;
     color: $navy;
+    text-wrap: balance;
   }
   p {
     margin: 0;
     color: $muted;
-    font-size: 14px;
+    font-size: 16px;
     line-height: 1.5;
   }
 }
@@ -1094,7 +1204,7 @@ $body: var(--font-body), system-ui, sans-serif;
   dt {
     font-size: 12px;
     font-weight: 800;
-    color: $pink;
+    color: $pink-ink;
     margin-bottom: 4px;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -1152,14 +1262,14 @@ $body: var(--font-body), system-ui, sans-serif;
   border-left: 4px solid $yellow;
   background: rgba($yellow, 0.16);
   color: $ink;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.55;
 }
 
 // ---------------------------------------------------------------- cierre
 .final {
   position: relative;
-  padding: 160px 0 112px;
+  padding: 128px 0 96px;
   text-align: center;
   background:
     radial-gradient(70% 90% at 50% 100%, rgba($pink, 0.45), transparent 70%),
@@ -1178,19 +1288,23 @@ $body: var(--font-body), system-ui, sans-serif;
 }
 
 .finalTitle {
-  margin: 0 0 12px;
+  margin: 0 0 24px;
+  text-wrap: balance;
   font-family: $display;
   font-weight: 400;
-  font-size: clamp(64px, 12vw, 160px);
-  line-height: 0.88;
+  font-size: 56px;
+  @media (min-width: 820px) { font-size: 88px; }
+  @media (min-width: 1366px) { font-size: 96px; }
+  line-height: 0.95;
   text-transform: uppercase;
 }
 
 // ---------------------------------------------------------------- movimiento reducido
 @media (prefers-reduced-motion: reduce) {
-  .wheelSpin,
+  .wheelRotor,
   .cabin,
-  .bulb,
+  .bulbsA,
+  .bulbsB,
   .picado li,
   .marqueeTrack,
   .burst i,

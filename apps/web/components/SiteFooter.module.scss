@@ -12,19 +12,26 @@ $accent: #ff6a13;
 }
 
 .inner {
-  max-width: 72rem;
+  // content-box: el texto del pie arranca en la misma columna que las secciones (1200 px; 1440 en monitores 2K).
+  box-sizing: content-box;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 2.5rem clamp(1rem, 3vw, 2rem) 1.5rem;
+  padding: 2.5rem 20px 1.5rem;
   display: grid;
-  grid-template-columns: 1.4fr repeat(4, 1fr);
+  grid-template-columns: 2fr 1fr 1fr;
   gap: 1.75rem;
-
-  @media (max-width: 900px) {
-    grid-template-columns: 1fr 1fr;
-  }
 
   @media (max-width: 520px) {
     grid-template-columns: 1fr;
+  }
+  // Monitores 2K y ultrawide: misma columna de 1440 px que el resto de la página.
+  @media (min-width: 2200px) {
+    max-width: 1440px;
+    grid-template-columns: 2fr 1fr auto;
+    > :last-child {
+      justify-self: end;
+      min-width: 12rem;
+    }
   }
 }
 
@@ -41,16 +48,16 @@ $accent: #ff6a13;
 
 .tagline {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: $mute;
-  line-height: 1.45;
+  line-height: 1.5;
   max-width: 16rem;
 }
 
 .col {
   h3 {
-    margin: 0 0 0.75rem;
-    font-size: 0.7rem;
+    margin: 0 0 0.5rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -64,13 +71,16 @@ $accent: #ff6a13;
   }
 
   li {
-    margin-bottom: 0.4rem;
+    margin: 0;
   }
 
   a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     color: #d5c8b8;
     text-decoration: none;
-    font-size: 0.875rem;
+    font-size: 1rem;
 
     &:hover {
       color: $accent;
@@ -79,11 +89,15 @@ $accent: #ff6a13;
 }
 
 .copy {
-  max-width: 72rem;
+  box-sizing: content-box;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 0 clamp(1rem, 3vw, 2rem) 2rem;
+  padding: 0 20px 2rem;
   font-size: 0.75rem;
   color: $mute;
+  @media (min-width: 2200px) {
+    max-width: 1440px;
+  }
 }
 
 :global(html[data-brand='terror']) {
@@ -117,6 +131,10 @@ $accent: #ff6a13;
 }
 
 :global(html[data-brand='feria']) {
+  .brand {
+    font-size: 1.375rem;
+  }
+
   .footer {
     background: #1f2a5c;
     border-top-color: rgba(255, 246, 229, 0.1);
@@ -135,4 +153,8 @@ $accent: #ff6a13;
       color: #ff3fa4;
     }
   }
+}
+
+:global(html[data-brand='feria']) .brand {
+  margin-bottom: 8px;
 }

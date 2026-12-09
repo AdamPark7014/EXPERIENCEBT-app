@@ -12,87 +12,120 @@ const PALETTE = ['#ff3fa4', '#ffb000', '#2fd3c5', '#7b8cff', '#fff6e5'];
 
 /** Rueda de la fortuna iluminada. `compact` = marca del menú, sin animación. */
 export function FerrisWheel({ compact = false }: { compact?: boolean }) {
-  const cx = 200;
-  const cy = 200;
-  const r = 160;
+  return compact ? <WheelMark /> : <WheelAnimated />;
+}
+
+const CX = 200;
+const CY = 200;
+const R = 160;
+const at = (i: number, n: number, r = R) => {
+  const a = (i / n) * Math.PI * 2;
+  return { x: CX + Math.cos(a) * r, y: CY + Math.sin(a) * r };
+};
+
+/** Marca del menú: un solo SVG estático. */
+function WheelMark() {
   return (
-    <svg
-      viewBox="0 0 400 440"
-      className={compact ? styles.wheelCompact : styles.wheel}
-      aria-hidden="true"
-      focusable="false"
-    >
+    <svg viewBox="0 0 400 440" className={styles.wheelCompact} focusable="false" aria-hidden="true">
       <defs>
-        <radialGradient id="feria-hub" cx="50%" cy="50%" r="50%">
+        <radialGradient id="feria-hub-mark" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="#fff6e5" />
           <stop offset="100%" stopColor="#ffb000" />
         </radialGradient>
       </defs>
-      {/* Patas */}
       <path
-        d={`M${cx} ${cy} L${cx - 110} 432 M${cx} ${cy} L${cx + 110} 432 M${cx - 130} 432 H${cx + 130}`}
+        d={`M${CX} ${CY} L${CX - 110} 432 M${CX} ${CY} L${CX + 110} 432 M${CX - 130} 432 H${CX + 130}`}
         stroke="#3b2a78"
-        strokeWidth={compact ? 18 : 8}
+        strokeWidth={18}
         strokeLinecap="round"
         fill="none"
       />
-      <g className={compact ? undefined : styles.wheelSpin} style={{ transformOrigin: `${cx}px ${cy}px` }}>
-        <circle cx={cx} cy={cy} r={r} fill="none" stroke="#ff3fa4" strokeWidth={compact ? 22 : 5} />
-        {!compact && <circle cx={cx} cy={cy} r={r - 18} fill="none" stroke="#7b8cff" strokeWidth="2" opacity="0.6" />}
+      <circle cx={CX} cy={CY} r={R} fill="none" stroke="#ff3fa4" strokeWidth={22} />
+      {Array.from({ length: CABINS }, (_, i) => {
+        const { x, y } = at(i, CABINS);
+        return <line key={`s${i}`} x1={CX} y1={CY} x2={x} y2={y} stroke="#fff6e5" strokeWidth={10} />;
+      })}
+      {Array.from({ length: CABINS }, (_, i) => {
+        const { x, y } = at(i, CABINS);
+        return <rect key={`c${i}`} x={x - 20} y={y} width={40} height={32} rx={10} fill={PALETTE[i % 4]} />;
+      })}
+      <circle cx={CX} cy={CY} r={30} fill="url(#feria-hub-mark)" />
+    </svg>
+  );
+}
+
+/** Focos de la rueda; dos capas alternas que se encienden por turnos (solo opacidad, sin repintar el SVG). */
+function Bulbs({ odd }: { odd: boolean }) {
+  return (
+    <svg viewBox="0 0 400 440" className={`${styles.wheelLayer} ${odd ? styles.bulbsB : styles.bulbsA}`} focusable="false" aria-hidden="true">
+      {Array.from({ length: BULBS }, (_, i) =>
+        i % 2 === (odd ? 1 : 0) ? (
+          <circle key={i} cx={at(i, BULBS).x} cy={at(i, BULBS).y} r="3.2" fill={PALETTE[i % PALETTE.length]} />
+        ) : null,
+      )}
+    </svg>
+  );
+}
+
+/**
+ * Rueda animada. Todo lo que se mueve es transform u opacidad sobre capas propias: el navegador la gira en la
+ * tarjeta gráfica sin repintar cada cuadro (antes giraba un grupo dentro del SVG, con 36 focos animados y un
+ * drop-shadow, y en teléfonos modestos y monitores 2K se trababa y retrasaba la respuesta de los botones).
+ */
+function WheelAnimated() {
+  return (
+    <div className={styles.wheel}>
+      <svg
+        viewBox="0 0 400 440"
+        className={styles.wheelLayer}
+        focusable="false"
+        role="img"
+        aria-label="Rueda de la fortuna iluminada de noche"
+      >
+        <path
+          d={`M${CX} ${CY} L${CX - 110} 432 M${CX} ${CY} L${CX + 110} 432 M${CX - 130} 432 H${CX + 130}`}
+          stroke="#3b2a78"
+          strokeWidth={8}
+          strokeLinecap="round"
+          fill="none"
+        />
+      </svg>
+      <div className={styles.wheelRotor} aria-hidden="true">
+        <svg viewBox="0 0 400 440" className={styles.wheelLayer} focusable="false">
+          <defs>
+            <radialGradient id="feria-hub" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#fff6e5" />
+              <stop offset="100%" stopColor="#ffb000" />
+            </radialGradient>
+          </defs>
+          <circle cx={CX} cy={CY} r={R} fill="none" stroke="#ff3fa4" strokeWidth={5} />
+          <circle cx={CX} cy={CY} r={R - 18} fill="none" stroke="#7b8cff" strokeWidth="2" opacity="0.6" />
+          {Array.from({ length: CABINS }, (_, i) => {
+            const { x, y } = at(i, CABINS);
+            return <line key={`s${i}`} x1={CX} y1={CY} x2={x} y2={y} stroke="#fff6e5" strokeOpacity={0.35} strokeWidth={1.5} />;
+          })}
+          <circle cx={CX} cy={CY} r={16} fill="url(#feria-hub)" />
+        </svg>
+        <Bulbs odd={false} />
+        <Bulbs odd />
         {Array.from({ length: CABINS }, (_, i) => {
-          const a = (i / CABINS) * Math.PI * 2;
-          const x = cx + Math.cos(a) * r;
-          const y = cy + Math.sin(a) * r;
+          const { x, y } = at(i, CABINS);
           return (
-            <line
-              key={`s${i}`}
-              x1={cx}
-              y1={cy}
-              x2={x}
-              y2={y}
-              stroke="#fff6e5"
-              strokeOpacity={compact ? 1 : 0.35}
-              strokeWidth={compact ? 10 : 1.5}
+            <span
+              key={`c${i}`}
+              className={styles.cabin}
+              style={
+                {
+                  left: `${((x - 13) / 400) * 100}%`,
+                  top: `${((y + 2) / 440) * 100}%`,
+                  background: PALETTE[i % 4],
+                } as CSSProperties
+              }
             />
           );
         })}
-        {!compact &&
-          Array.from({ length: BULBS }, (_, i) => {
-            const a = (i / BULBS) * Math.PI * 2;
-            return (
-              <circle
-                key={`b${i}`}
-                className={styles.bulb}
-                cx={cx + Math.cos(a) * r}
-                cy={cy + Math.sin(a) * r}
-                r="3.2"
-                fill={PALETTE[i % PALETTE.length]}
-                style={{ animationDelay: `${(i % 6) * 0.25}s` } as CSSProperties}
-              />
-            );
-          })}
-        {Array.from({ length: CABINS }, (_, i) => {
-          const a = (i / CABINS) * Math.PI * 2;
-          const x = cx + Math.cos(a) * r;
-          const y = cy + Math.sin(a) * r;
-          return (
-            <g key={`c${i}`} transform={`translate(${x} ${y})`}>
-              <g className={compact ? undefined : styles.cabin}>
-                <rect
-                  x={compact ? -20 : -13}
-                  y={compact ? 0 : 2}
-                  width={compact ? 40 : 26}
-                  height={compact ? 32 : 20}
-                  rx={compact ? 10 : 6}
-                  fill={PALETTE[i % 4]}
-                />
-              </g>
-            </g>
-          );
-        })}
-        <circle cx={cx} cy={cy} r={compact ? 30 : 16} fill="url(#feria-hub)" />
-      </g>
-    </svg>
+      </div>
+    </div>
   );
 }
 

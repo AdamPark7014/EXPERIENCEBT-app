@@ -49,7 +49,7 @@ export const FERIA_UPCOMING = [
 export const FERIA_FAQ = [
   {
     q: '¿Mi entrada sirve para cualquier día?',
-    a: 'Sí. La Entrada General vale para un acceso en cualquier día de la feria; el QR se marca como usado al pasar el torniquete.',
+    a: 'Sí. La entrada general vale para un acceso en cualquier día de la feria; el QR se marca como usado al pasar el torniquete.',
   },
   {
     q: '¿El Teatro del Pueblo tiene costo extra?',

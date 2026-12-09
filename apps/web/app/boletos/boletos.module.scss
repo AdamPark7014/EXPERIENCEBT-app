@@ -19,8 +19,8 @@
   --buybar-height: 0px;
   padding-bottom: calc(var(--space-8) + var(--buybar-height));
 
-  @media (max-width: 900px) {
-    --buybar-height: 7.5rem;
+  @media (max-width: 900px) and (min-height: 520px) {
+    --buybar-height: 5.5rem;
   }
 }
 
@@ -47,7 +47,10 @@
     #ffb703;
 }
 
-:global(html[data-brand='feria']) .back { color: #1f2a5c; }
+:global(html[data-brand='feria']) .back { color: #1f2a5c; font-size: 1rem; }
+:global(html[data-brand='feria']) .sub { font-size: 1rem; }
+:global(html[data-brand='feria']) .notice h2 { font-size: 1.25rem; text-wrap: balance; }
+:global(html[data-brand='feria']) .notice p { font-size: 1rem; }
 :global(html[data-brand='feria']) .back:hover { color: #5b2a86; }
 :global(html[data-brand='feria']) .kicker { color: #5b2a86; font-weight: 700; }
 :global(html[data-brand='feria']) .sub { color: #1f2a5c; }
@@ -113,7 +116,9 @@
 }
 
 .back {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   margin-bottom: var(--space-4);
   font-size: var(--text-sm);
   color: var(--pz-dim);
@@ -149,6 +154,8 @@
 
   strong { color: var(--pz-bone); }
   span { color: var(--pz-pumpkin); }
+  /* Cada dato en su propia caja: al ocultar los «·» en el teléfono no se pegan («2:00 a. m.Centro…»). */
+  .subItem { color: inherit; }
 }
 
 .empty {
@@ -316,4 +323,34 @@
 
 :global(html[data-brand='terror']) .selectedSlot {
   border-color: rgba(232, 232, 232, 0.42);
+}
+
+/* Monitores 2K y ultrawide: más ancho útil para que la compra no quede como columna angosta. */
+@media (min-width: 2200px) {
+  :global(html[data-brand='feria']) .root {
+    --shell-max: 1440px;
+  }
+}
+
+:global(html[data-brand='feria'] .skip-link) {
+  font-size: 1rem;
+}
+
+/* Feria: espacios en la rejilla de 4 px. */
+:global(html[data-brand='feria']) {
+  .head { padding: 40px 0 32px; margin-bottom: 32px; }
+  .sub { column-gap: 12px; }
+  .notice { padding: 16px 24px; }
+  .notice h2 { margin-bottom: 4px; }
+}
+
+// Feria, teléfono: fecha, horario y lugar en renglones propios, sin «·» huérfanos al final de la línea.
+:global(html[data-brand='feria']) .sub {
+  @media (max-width: 559px) {
+    flex-direction: column;
+    gap: 4px;
+    > [aria-hidden='true'] {
+      display: none;
+    }
+  }
 }

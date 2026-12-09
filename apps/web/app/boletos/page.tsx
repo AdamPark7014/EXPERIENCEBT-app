@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { TicketPicker } from '@/components/TicketPicker';
 import { resolveEventConfig } from '@/lib/event-config';
 import { api } from '@/lib/api';
+import { fetchPaymentConfig, onlineSalesOpen, type PaymentConfig } from '@/lib/sales';
 import { isHauntTimedEntry } from '@/lib/slots';
 import type { EventDetail, EventListItem } from '@/lib/storefront-types';
 import { SlotsPanel, type SeriesEventHit } from './slots-panel';
@@ -43,33 +44,23 @@ type EventHit = {
   series?: { id: string } | null;
 };
 
-type PaymentConfig = {
-  gateway?: string;
-  mode?: string;
-  productionReady?: boolean;
-  buyerNote?: string;
-  validation?: { missing?: string[]; ready?: boolean };
-};
-
-/**
- * Compra online sólo con Mercado Pago configurado (token presente).
- * Gateway se fuerza a MP en terror; sin MP_ACCESS_TOKEN no se vende.
- */
-function onlineSalesOpen(cfg: PaymentConfig | null): boolean {
-  if (cfg?.gateway !== 'MERCADOPAGO') return false;
-  const missing = cfg.validation?.missing ?? [];
-  return !missing.includes('MP_ACCESS_TOKEN');
-}
-
-function salesClosedCopy(cfg: PaymentConfig | null): { title: string; body: string } {
+function salesClosedCopy(
+  cfg: PaymentConfig | null,
+  brand: string,
+): { title: string; body: string } {
+  // Nunca mostrar al comprador notas técnicas del backend (variables, llaves).
+  if (brand === 'feria') {
+    return {
+      title: 'La venta en línea abre el 15 de enero',
+      body: 'Ese día podrás comprar aquí con tarjeta y recibir tu QR al instante. Mientras tanto, revisa los precios y arma tu visita.',
+    };
+  }
   if (cfg?.gateway === 'MERCADOPAGO') {
     const missingToken = (cfg.validation?.missing ?? []).includes('MP_ACCESS_TOKEN');
     if (missingToken) {
       return {
         title: 'Pago en línea aún no disponible',
-        body:
-          cfg.buyerNote ??
-          'Mercado Pago está pendiente de configurar. Mientras tanto, compra en taquilla (efectivo o tarjeta).',
+        body: 'Muy pronto podrás pagar aquí con tarjeta. Mientras tanto, compra en taquilla (efectivo o tarjeta).',
       };
     }
   }
@@ -121,11 +112,7 @@ export default async function BoletosPage() {
   } catch {
     loadError = true;
   }
-  try {
-    payConfig = await api<PaymentConfig>('/payments/config');
-  } catch {
-    payConfig = null;
-  }
+  payConfig = await fetchPaymentConfig();
 
   const wantSeriesList = timedHint || Boolean(event?.series);
   if (wantSeriesList) {
@@ -144,11 +131,13 @@ export default async function BoletosPage() {
     }
   }
 
+  // La entrada de feria vale cualquier día: no hay turnos que elegir.
   const showSlots =
-    seriesEvents.length > 1 ||
-    (seriesEvents.length >= 1 && (timedHint || Boolean(event?.series)));
+    eventConfig.brand !== 'feria' &&
+    (seriesEvents.length > 1 ||
+      (seriesEvents.length >= 1 && (timedHint || Boolean(event?.series))));
   const salesOpen = onlineSalesOpen(payConfig);
-  const closedCopy = salesClosedCopy(payConfig);
+  const closedCopy = salesClosedCopy(payConfig, eventConfig.brand);
   const offers = (event?.offers ?? []).filter((o) => o.isAvailable !== false);
   const canPurchase = salesOpen && event?.sale?.canPurchase !== false;
 
@@ -174,7 +163,7 @@ export default async function BoletosPage() {
                 ? 'Casa del Terror · Turnos'
                 : 'Turnos'
               : eventConfig.brand === 'feria'
-                ? 'Feria de Puebla · Boletos'
+                ? 'Boletos oficiales'
                 : 'Boletos oficiales'}
           </p>
           <h1 className={styles.title}>
@@ -201,9 +190,9 @@ export default async function BoletosPage() {
               <>
                 <strong>{eventConfig.scheduleLabel}</strong>
                 <span aria-hidden="true">·</span>
-                {eventConfig.hoursLabel}
+                <span className={styles.subItem}>{eventConfig.hoursLabel}</span>
                 <span aria-hidden="true">·</span>
-                {eventConfig.venue.name}
+                <span className={styles.subItem}>{eventConfig.venue.name}</span>
               </>
             )}
           </p>

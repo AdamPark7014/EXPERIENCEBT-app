@@ -22,8 +22,13 @@ import styles from './FeriaHome.module.scss';
  * celular. Todo el copy viene de `EventConfig` y `feria-content.ts`; los
  * precios que se pueden comprar los respalda el inventario real en /boletos.
  */
-export function FeriaHome({ event }: { event: EventConfig }) {
+/**
+ * `salesOpen`: con la venta en línea cerrada los botones no prometen «Comprar» (en /boletos se avisa cuándo abre);
+ * llevan a ver precios.
+ */
+export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; salesOpen?: boolean }) {
   const general = event.tickets.find((t) => t.featured) ?? event.tickets[0];
+  const entryCta = `${salesOpen ? 'Comprar entrada' : 'Ver boletos'} · ${formatPrice(general.price)}`;
   const nights = feriaNights(event.startsAt, event.endsAt);
 
   return (
@@ -33,16 +38,16 @@ export function FeriaHome({ event }: { event: EventConfig }) {
       </a>
 
       <nav className={styles.nav} aria-label="Principal">
-        <Link href="/" className={styles.navBrand} aria-label={`${event.name} · inicio`}>
+        <Link href="/" className={styles.navBrand}>
           <span className={styles.navMark} aria-hidden>
             <FerrisWheel compact />
           </span>
           <span className={styles.navWord}>
             <span className={styles.wLine}>
-              <span className={styles.wFeria}>Feria</span>
-              <span className={styles.wDe}>de</span>
+              <span className={styles.wFeria}>Feria</span>{' '}
+              <span className={styles.wDe}>de</span>{' '}
               <span className={styles.wPuebla}>Puebla</span>
-            </span>
+            </span>{' '}
             <span className={styles.wYear}>2027</span>
           </span>
         </Link>
@@ -64,12 +69,12 @@ export function FeriaHome({ event }: { event: EventConfig }) {
           </li>
         </ul>
         <Link href="/boletos" className={styles.navCta}>
-          Comprar boletos
+          {salesOpen ? 'Comprar boletos' : 'Boletos'}
         </Link>
       </nav>
 
       <header className={styles.hero}>
-        <div className={styles.heroArt} aria-hidden>
+        <div className={styles.heroArt}>
           <div className={styles.heroSky}>
             <Fireworks />
             <div className={styles.heroWheel}>
@@ -99,7 +104,7 @@ export function FeriaHome({ event }: { event: EventConfig }) {
 
           <div className={styles.heroCtas}>
             <Link href="/boletos" className={styles.ctaPrimary}>
-              Comprar entrada · {formatPrice(general.price)}
+              {entryCta}
             </Link>
             <a href="#cartelera" className={styles.ctaGhost}>
               Ver cartelera <span aria-hidden>→</span>
@@ -124,8 +129,7 @@ export function FeriaHome({ event }: { event: EventConfig }) {
         <section id="recintos" className={styles.venues} aria-labelledby="recintos-h">
           <div className={styles.shell}>
             <h2 id="recintos-h" className={styles.h2}>
-              Una ciudad de fiesta <br />
-              dentro de Los Fuertes
+              Ciudad de fiesta
             </h2>
             <p className={styles.lead}>
               Entre los fuertes de Loreto y Guadalupe, donde se ganó la batalla del 5 de mayo,
@@ -157,7 +161,7 @@ export function FeriaHome({ event }: { event: EventConfig }) {
               </p>
             </div>
           </div>
-          <ol className={styles.nightRail} aria-label="Noches del Teatro del Pueblo">
+          <ol className={styles.nightRail} aria-label="Noches del Teatro del Pueblo" data-scroll-x tabIndex={0}>
             {nights.map((n) => {
               const artist = FERIA_2027_TEATRO[n.iso];
               return (
@@ -189,7 +193,7 @@ export function FeriaHome({ event }: { event: EventConfig }) {
               </p>
             </div>
           </div>
-          <ol className={styles.nightRail} aria-label="Noches del Palenque">
+          <ol className={styles.nightRail} aria-label="Noches del Palenque" data-scroll-x tabIndex={0}>
             {nights.map((n) => {
               const artist = FERIA_2027_PALENQUE[n.iso];
               return (
@@ -237,7 +241,7 @@ export function FeriaHome({ event }: { event: EventConfig }) {
             <div className={styles.ticketRow}>
               <article className={styles.stub}>
                 <div className={styles.stubMain}>
-                  <p className={styles.stubKicker}>Entrada General · 1 día</p>
+                  <p className={styles.stubKicker}>Entrada general · 1 día</p>
                   <p className={styles.stubPrice}>
                     {formatPrice(general.price)}
                     <span>MXN</span>
@@ -257,7 +261,7 @@ export function FeriaHome({ event }: { event: EventConfig }) {
                     <QrGlyph />
                   </span>
                   <Link href="/boletos" className={styles.ctaPrimary}>
-                    Comprar
+                    {salesOpen ? 'Comprar' : 'Ver boletos'}
                   </Link>
                 </div>
               </article>
@@ -338,7 +342,7 @@ export function FeriaHome({ event }: { event: EventConfig }) {
             </h2>
             <p className={styles.lead}>{event.scheduleLabel} · {event.venue.name}</p>
             <Link href="/boletos" className={styles.ctaPrimary}>
-              Comprar entrada · {formatPrice(general.price)}
+              {entryCta}
             </Link>
           </div>
         </section>

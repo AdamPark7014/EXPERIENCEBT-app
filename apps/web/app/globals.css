@@ -107,7 +107,8 @@ body {
 }
 
 html {
-  scroll-behavior: smooth;
+  /* Sin scroll-behavior: smooth: hacía que cualquier scroll por código siguiera moviéndose después de medir (botones que
+     no reciben el toque donde se calculó). Las anclas saltan directo, como en los sitios de boletos líderes. */
   /* Compensa el header fijo cuando se navega a un ancla del embudo. */
   scroll-padding-top: 84px;
 }
