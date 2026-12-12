@@ -35,7 +35,7 @@ const PLATFORM_LINKS = (
 
 export function SiteFooter() {
   return (
-    <footer className={styles.footer}>
+    <footer className={`${styles.footer} ebt-dark`}>
       <div className={styles.inner}>
         <div className={styles.columns}>
           <div className={styles.brandCol}>

@@ -1,33 +1,65 @@
 :global(:root) {
-  /* Negro y plata. Base casi negra neutra (sin tinte azul) y una escala de
-     platino: el plata vive en texto, filetes y el boton principal, nunca en
-     grises apagados que parezcan deshabilitados. */
-  --ebt-bg: #08090b;
-  --ebt-bg-deep: #050506;
-  --ebt-surface: #0f1013;
-  --ebt-surface-elevated: #16171b;
+  /* Base blanca y negra con color vivo (referencia de Adam 12-12-2026):
+     fondo blanco, texto casi negro, azul como acento principal, iconos de
+     colores y toques plateados en filetes y degradados. Las fotos van a todo
+     color. Las secciones oscuras (carrusel, cierre y pie) usan .ebt-dark. */
+  --ebt-bg: #ffffff;
+  --ebt-bg-deep: #f5f6f8;
+  --ebt-surface: #ffffff;
+  --ebt-surface-elevated: #f5f6f8;
 
-  --ebt-fg: #f5f6f8;
-  --ebt-muted: #9ba1ab;
-  --ebt-silver: #c9cdd4;
-  --ebt-silver-bright: #eceef1;
+  --ebt-fg: #0b0c10;
+  --ebt-muted: #5a606b;
+  --ebt-silver: #8b919b;
+  --ebt-silver-bright: #1b1d22;
 
-  /* Acento = platino. Boton principal platino con texto negro. */
-  --ebt-accent: #dfe2e7;
-  --ebt-accent-bright: #ffffff;
-  --ebt-accent-soft: rgba(236, 238, 241, 0.08);
-  --ebt-accent-glow: rgba(236, 238, 241, 0.06);
-  --ebt-cta-fg: #08090b;
+  --ebt-accent: #0a6cff;
+  --ebt-accent-bright: #0057d6;
+  --ebt-accent-soft: rgba(10, 108, 255, 0.1);
+  --ebt-accent-glow: rgba(10, 108, 255, 0.12);
+  --ebt-cta-fg: #ffffff;
 
-  /* Plata metalica para el boton principal y palabras destacadas. */
-  --ebt-metal: linear-gradient(180deg, #ffffff 0%, #e4e7eb 45%, #c3c8cf 100%);
-  --ebt-metal-text: linear-gradient(180deg, #ffffff 35%, #b7bdc6 120%);
+  --ebt-metal: linear-gradient(180deg, #2b82ff 0%, #0a6cff 100%);
+  --ebt-metal-text: linear-gradient(180deg, #0b0c10 45%, #6b7280 130%);
+  /* Plata: filetes y superficies con brillo frio. */
+  --ebt-silver-sheen: linear-gradient(135deg, #ffffff 0%, #eef0f3 45%, #dfe3e8 100%);
 
-  --ebt-hairline: rgba(255, 255, 255, 0.08);
-  --ebt-hairline-strong: rgba(255, 255, 255, 0.16);
-  --ebt-radius: 14px;
+  --ebt-hairline: rgba(11, 12, 16, 0.08);
+  --ebt-hairline-strong: rgba(11, 12, 16, 0.14);
+  --ebt-shadow-card: 0 1px 2px rgba(11, 12, 16, 0.04), 0 8px 24px rgba(11, 12, 16, 0.06);
+  --ebt-shadow-hover: 0 2px 4px rgba(11, 12, 16, 0.05), 0 18px 40px rgba(11, 12, 16, 0.1);
+
+  /* Colores de icono: cada pieza de la plataforma con el suyo. */
+  --ebt-c-blue: #0a6cff;
+  --ebt-c-orange: #ff8a00;
+  --ebt-c-red: #ff3b30;
+  --ebt-c-green: #1fa34a;
+  --ebt-c-violet: #7a5cff;
+  --ebt-c-teal: #0fb5c8;
+
+  --ebt-radius: 16px;
   --ebt-radius-sm: 10px;
   --ebt-max: 76rem;
+}
+
+:global(.ebt-dark) {
+  --ebt-bg: #0b0c10;
+  --ebt-bg-deep: #050608;
+  --ebt-surface: #121419;
+  --ebt-surface-elevated: #181b21;
+  --ebt-fg: #f5f6f8;
+  --ebt-muted: #a7adb7;
+  --ebt-silver: #c9cdd4;
+  --ebt-silver-bright: #eceef1;
+  --ebt-accent: #2f86ff;
+  --ebt-accent-bright: #5aa0ff;
+  --ebt-accent-soft: rgba(47, 134, 255, 0.16);
+  --ebt-accent-glow: rgba(47, 134, 255, 0.22);
+  --ebt-cta-fg: #ffffff;
+  --ebt-metal-text: linear-gradient(180deg, #ffffff 40%, #b7bdc6 130%);
+  --ebt-hairline: rgba(255, 255, 255, 0.1);
+  --ebt-hairline-strong: rgba(255, 255, 255, 0.2);
+  color: var(--ebt-fg);
 }
 
 :global(html),
@@ -43,8 +75,8 @@
 }
 
 :global(::selection) {
-  background: rgba(236, 238, 241, 0.9);
-  color: #08090b;
+  background: rgba(10, 108, 255, 0.18);
+  color: inherit;
 }
 
 :global(*),
@@ -79,8 +111,7 @@
   inset: 0;
   z-index: 0;
   background:
-    radial-gradient(ellipse 70% 45% at 50% -10%, rgba(255, 255, 255, 0.06), transparent 60%),
-    linear-gradient(180deg, var(--ebt-bg) 0%, var(--ebt-bg-deep) 100%);
+    var(--ebt-bg);
 }
 
 .main {
@@ -88,4 +119,10 @@
   z-index: 1;
   flex: 1;
   width: 100%;
+}
+
+/* sec-acceso.jpg es una foto de origen en blanco y negro. Mientras llega una
+   foto propia a color, se entinta en azul de marca para que no se vea gris. */
+:global(img[src*='sec-acceso']) {
+  filter: sepia(1) hue-rotate(182deg) saturate(2.6) brightness(0.98) contrast(1.05) !important;
 }

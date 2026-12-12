@@ -248,7 +248,7 @@
   height: auto;
   aspect-ratio: 3 / 2;
   object-fit: cover;
-  filter: grayscale(1) contrast(1.06);
+  filter: none;
 }
 
 .closingCopy {

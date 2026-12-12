@@ -303,3 +303,8 @@
     transform: none;
   }
 }
+
+/* Fondo opaco: sobre la pagina blanca el degradado translucido se veia gris. */
+.footer {
+  background-color: var(--ebt-bg);
+}

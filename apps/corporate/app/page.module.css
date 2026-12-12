@@ -310,7 +310,7 @@
   background:
     linear-gradient(
       180deg,
-      rgba(143, 149, 159, 0.045) 0%,
+      var(--ebt-accent-soft) 0%,
       transparent 42%,
       transparent 100%
     );
@@ -599,7 +599,7 @@
   padding: clamp(1.25rem, 3vw, 2rem);
   border: 1px solid var(--ebt-hairline);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.018);
+  background: color-mix(in srgb, var(--ebt-fg) 3%, transparent);
   text-align: center;
 }
 
@@ -639,7 +639,7 @@
   padding: clamp(1.25rem, 3vw, 1.75rem);
   border: 1px solid var(--ebt-hairline);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--ebt-fg) 3%, transparent);
 }
 
 .propositoTag {
@@ -794,7 +794,7 @@
   padding: clamp(1.1rem, 2.5vw, 1.5rem);
   border: 1px solid var(--ebt-hairline);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.015);
+  background: color-mix(in srgb, var(--ebt-fg) 3%, transparent);
 }
 
 .publicoWho {
@@ -830,7 +830,7 @@
 .faqItem {
   border: 1px solid var(--ebt-hairline);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.015);
+  background: color-mix(in srgb, var(--ebt-fg) 3%, transparent);
 }
 
 .faqQ {
@@ -879,7 +879,7 @@
    ================================================================== */
 
 .sectionKicker {
-  color: var(--ebt-silver);
+  color: var(--ebt-accent);
 }
 
 .sectionTitle {
@@ -909,16 +909,15 @@
   padding: clamp(1.6rem, 2.4vw, 2.1rem);
   border: 1px solid var(--ebt-hairline);
   border-radius: var(--ebt-radius);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.01));
-  transition: border-color 0.25s ease, transform 0.25s ease, background 0.25s ease;
+  background: var(--ebt-surface);
+  box-shadow: var(--ebt-shadow-card);
+  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 .pillar:hover {
   border-color: var(--ebt-hairline-strong);
-  transform: translateY(-2px);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+  transform: translateY(-3px);
+  box-shadow: var(--ebt-shadow-hover);
 }
 
 .pillarTop {
@@ -926,13 +925,19 @@
 }
 
 .pillarIcon {
-  width: 2.5rem;
-  height: 2.5rem;
-  padding: 0.5rem;
-  border: 1px solid var(--ebt-hairline-strong);
-  border-radius: var(--ebt-radius-sm);
-  background: rgba(255, 255, 255, 0.03);
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.6rem;
+  border-radius: 12px;
+  color: #ffffff;
+  opacity: 1;
+  background: var(--tile, var(--ebt-c-blue));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 16px -6px var(--tile, var(--ebt-c-blue));
 }
+
+.pillar:nth-child(1) { --tile: var(--ebt-c-blue); }
+.pillar:nth-child(2) { --tile: var(--ebt-c-orange); }
+.pillar:nth-child(3) { --tile: var(--ebt-c-green); }
 
 .pillarIndex {
   font-family: var(--font-mono), ui-monospace, monospace;
@@ -962,18 +967,18 @@
   }
 }
 
-/* Boton principal en plata metalica (sistema 12-12-2026). */
+/* Boton principal azul (sistema 12-12-2026). */
 .primary {
   background-image: var(--ebt-metal);
-  border-color: #e9ecf0;
+  border-color: var(--ebt-accent);
   color: var(--ebt-cta-fg);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(0, 0, 0, 0.45), 0 8px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(10, 60, 160, 0.25), 0 8px 22px rgba(10, 108, 255, 0.28);
 }
 
-/* Boton principal en plata metalica (sistema 12-12-2026). */
+/* Boton principal azul (sistema 12-12-2026). */
 .primary {
   background-image: var(--ebt-metal);
-  border-color: #e9ecf0;
+  border-color: var(--ebt-accent);
   color: var(--ebt-cta-fg);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(0, 0, 0, 0.45), 0 8px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(10, 60, 160, 0.25), 0 8px 22px rgba(10, 108, 255, 0.28);
 }

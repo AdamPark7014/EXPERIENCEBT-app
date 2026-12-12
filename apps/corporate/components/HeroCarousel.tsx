@@ -102,7 +102,7 @@ export function HeroCarousel() {
 
   return (
     <section
-      className={styles.hero}
+      className={`${styles.hero} ebt-dark`}
       aria-roledescription="carousel"
       aria-label="Qué hace la plataforma ExperienceBT"
       onKeyDown={onKeyDown}

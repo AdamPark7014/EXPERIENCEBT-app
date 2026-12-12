@@ -270,7 +270,7 @@ export function OperatingPrinciples() {
 
 export function ContactBand() {
   return (
-    <section className={styles.band} aria-labelledby="cierre-contacto-heading">
+    <section className={`${styles.band} ebt-dark`} aria-labelledby="cierre-contacto-heading">
       <div className={styles.bandInner}>
         <p className={styles.bandKicker}>Siguiente paso</p>
         <h2 id="cierre-contacto-heading" className={styles.bandTitle}>

@@ -48,6 +48,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Pregunta abierta a Adam:** si los promotores entran por su subdominio (`manager.{evento}`, recomendado) o además
   por un `app.experiencebt.com.mx` común. Sin desplegar: falta su visto bueno.
 - Detalle en `docs/IA-Y-DOMINIOS.md` §5.
+## 2026-12-12 18:45 UTC · Página corporativa, versión 2: blanca y negra con color
+
+- **Decisión de Adam (18:12 UTC):** no publicar la versión negro y plata: «sigues metiendo imágenes grises y todo se
+  ve muy gris». Pidió base blanca y negra **con color**, como su panel de Arta (azul principal, íconos de colores),
+  plateados solo como toque, y fotos a color.
+- **Hecho:** tokens claros en `app/layout.module.css` (blanco, texto casi negro, azul `#0a6cff`, paleta de íconos
+  azul/violeta/naranja/verde/rojo/turquesa, sombras suaves) y una clase `.ebt-dark` para carrusel, cierre y pie;
+  botones azules; íconos en mosaicos de color (Tres capas, Piezas, Garantías); puntos de color en la franja; fotos a
+  color (sin filtro gris). `sec-acceso.jpg` es blanco y negro de origen: se entinta en azul mientras llega una foto
+  propia (se intentó generar una con Higgsfield, pero la cuenta no tiene créditos).
+- **Revisión:** 6 páginas × 8 anchos sin desbordes ni errores; `next build` y `tsc` limpios.
+- **Sin desplegar:** espera visto bueno de Adam.
 
 ## 2026-12-12 18:30 UTC · Rediseño de la página pública experiencebt.com.mx (negro y plata)
 
@@ -188,5 +200,5 @@ Actualizado: 2026-12-12.
   `/opt/experiencebt/tenant-assets` (dueño 1001), subir el compose, reconstruir api + manager y recrearlos. Luego
   subir el arte y el logo de la feria desde el panel y probar el login en `manager.feriapuebla` (necesita su DNS).
   Decidir si se agrega `app.experiencebt.com.mx`.
-- **(p) Página corporativa rediseñada (12-12):** falta desplegar `corporate` y correr el capataz sobre
+- **(p) Página corporativa v2 (blanca con color, 12-12):** falta visto bueno de Adam, desplegar `corporate` y correr el capataz sobre
   experiencebt.com.mx. Pendiente aparte: conectar el correo a otro sistema con la llave de GoDaddy que Adam pasará.

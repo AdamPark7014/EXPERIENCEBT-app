@@ -351,10 +351,27 @@
   }
 }
 
-/* Boton principal en plata metalica (sistema 12-12-2026). */
+/* Boton principal azul (sistema 12-12-2026). */
 .primary {
   background-image: var(--ebt-metal);
-  border-color: #e9ecf0;
+  border-color: var(--ebt-accent);
   color: var(--ebt-cta-fg);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(0, 0, 0, 0.45), 0 8px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(10, 60, 160, 0.25), 0 8px 22px rgba(10, 108, 255, 0.28);
 }
+
+/* Iconos en mosaico de color (sistema 12-12-2026). */
+.iconWrap,
+.card:hover .iconWrap {
+  border: none;
+  border-radius: 12px;
+  color: #ffffff;
+  background: var(--tile, var(--ebt-c-blue));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 16px -6px var(--tile, var(--ebt-c-blue));
+}
+
+.card:nth-child(6n + 1) { --tile: var(--ebt-c-blue); }
+.card:nth-child(6n + 2) { --tile: var(--ebt-c-violet); }
+.card:nth-child(6n + 3) { --tile: var(--ebt-c-orange); }
+.card:nth-child(6n + 4) { --tile: var(--ebt-c-green); }
+.card:nth-child(6n + 5) { --tile: var(--ebt-c-red); }
+.card:nth-child(6n + 6) { --tile: var(--ebt-c-teal); }
