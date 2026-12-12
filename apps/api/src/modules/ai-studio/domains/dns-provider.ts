@@ -9,6 +9,8 @@ import { Logger } from '@nestjs/common';
  * de cada evento sin que nadie entre a ningún panel.
  *
  *   CLOUDFLARE_API_TOKEN   token con Zone.DNS:Edit (y Registrar:Edit para comprar)
+ *   CLOUDFLARE_API_KEY +   o, en su lugar, la Global API Key de la cuenta con su
+ *   CLOUDFLARE_EMAIL       correo (cabeceras X-Auth-Key / X-Auth-Email). El token gana.
  *   CLOUDFLARE_ZONE_ID     zona de experiencebt.com.mx
  *   CLOUDFLARE_ACCOUNT_ID  sólo para buscar/comprar dominios
  */
@@ -41,17 +43,32 @@ export class CloudflareDns {
     return (process.env.CLOUDFLARE_ACCOUNT_ID ?? '').trim();
   }
 
+  private get globalKey() {
+    return (process.env.CLOUDFLARE_API_KEY ?? '').trim();
+  }
+  private get email() {
+    return (process.env.CLOUDFLARE_EMAIL ?? '').trim();
+  }
+  /** Token con permisos acotados (preferido) o Global API Key + correo. */
+  private get hasAuth(): boolean {
+    return Boolean(this.token || (this.globalKey && this.email));
+  }
+  private authHeaders(): Record<string, string> {
+    if (this.token) return { authorization: `Bearer ${this.token}` };
+    return { 'x-auth-email': this.email, 'x-auth-key': this.globalKey };
+  }
+
   dnsConfigured(): boolean {
-    return Boolean(this.token && this.zone);
+    return Boolean(this.hasAuth && this.zone);
   }
   registrarConfigured(): boolean {
-    return Boolean(this.token && this.account);
+    return Boolean(this.hasAuth && this.account);
   }
 
   private async call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<{ status: number; data: CfEnvelope<T> }> {
     const res = await fetch(`${CF}${path}`, {
       method,
-      headers: { authorization: `Bearer ${this.token}`, 'content-type': 'application/json', ...headers },
+      headers: { ...this.authHeaders(), 'content-type': 'application/json', ...headers },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(20_000),
     });
