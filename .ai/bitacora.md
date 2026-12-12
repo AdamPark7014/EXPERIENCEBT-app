@@ -361,11 +361,13 @@ Actualizado: 2026-12-12 20:45 UTC.
 - **(m) Cargo por servicio de la feria:** la minuta propone $2 sobre $50; falta decisión de Adam y los
   porcentajes reales de la pasarela.
 - **(n) Fila virtual** para la preventa masiva de la feria (ver `docs/BENCHMARK-BOLETERAS.md`).
-- **(q) Alta de eventos y promotores (12-12):** código en main, sin desplegar; espera visto bueno de Adam. Para salir:
-  crear `/opt/experiencebt/tenant-assets` (dueño 1001), subir el compose, reconstruir api + manager (y web por el
-  dominio propio) y recrearlos. Luego subir arte y logo de la feria y mandar a su promotor
-  `https://admin.experiencebt.com.mx/login?evento=feriapuebla`. Para comprar dominios: permiso
-  `domains.domain:create` en el token de GoDaddy y tarjeta + datos del titular en la cuenta.
+- **(q) Alta de eventos y promotores (12-12):** desplegado (api, manager) el 12-12 20:45. Falta: desplegar b7afb3c
+  (archivar eventos) y archivar la demo FICTI; poner a la feria su logo y arte (`apps/web/public/brand/feria-512.png` y
+  `apps/web/public/og/feria.png` → `/opt/experiencebt/tenant-assets/<orgId>/logo-3fa6e2087d71911f.png` y
+  `cover-05085e8fce9d936a.png`, dueño 1001, y `Organization.logoUrl`/`TenantTheme.logoUrl`/`Organization.bannerUrl`
+  con `/api/v1/tenant/assets/<orgId>/<archivo>`); probar el panel con la cuenta del promotor y mandarle
+  `https://admin.experiencebt.com.mx/login`. Para comprar dominios: permiso `domains.domain:create` en el token de
+  GoDaddy y tarjeta + datos del titular en la cuenta.
 - **(p) Página corporativa v4 (portada estilo Arta en negro y cromo, 12-12):** en main hasta el commit de la portada
   con fotos propias; falta desplegar `corporate`, correr el capataz (ronda 3 en prod: 3.4/10) y visto bueno de Adam.
   Correo: en pausa por decisión de Adam.
