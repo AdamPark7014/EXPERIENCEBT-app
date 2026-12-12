@@ -4,9 +4,9 @@ import styles from './Coverage.module.css';
  * Coverage — dónde operamos.
  *
  * Reglas que gobiernan este componente:
- *  · El único punto marcado en el mapa es Puebla, que es donde está el equipo.
- *    No se marcan ciudades donde no hemos operado, ni se dibujan rutas, arcos
- *    o "zonas de cobertura": serían una afirmación falsa en un sitio comercial.
+ *  · Puebla es el único punto con nombre: es la sede. El resto del país se
+ *    pinta con una retícula de puntos (cobertura nacional, decisión de Adam del
+ *    12-12-2026), sin señalar ciudades donde no hay oficina.
  *  · No hay cifras. Ni eventos atendidos, ni estados alcanzados, ni tiempos de
  *    respuesta. Lo que se describe es la logística real: base en Puebla,
  *    traslado a la sede cuando el montaje lo pide, y operación remota porque
@@ -61,25 +61,19 @@ const MEXICO_PATH =
 const PUEBLA = { x: 468.2, y: 358.7 };
 
 const MODES = [
-  {
-    n: '01',
-    title: 'Puebla, nuestra base',
-    body:
-      'Aquí está el equipo. En la ciudad y su zona metropolitana llegamos a la sede a probar el flujo completo antes de abrir venta, a capacitar a quien va a estar en taquilla y en puerta, y a acompañar la operación el día del evento.',
-  },
-  {
-    n: '02',
-    title: 'Montaje en sitio en el resto del país',
-    body:
-      'Para eventos fuera de Puebla viajamos con el equipo de taquilla y de control de acceso. El traslado y los viáticos se cotizan aparte, caso por caso, y quedan por escrito antes de cerrar.',
-  },
-  {
-    n: '03',
-    title: 'Todo lo demás, en remoto',
-    body:
-      'La plataforma es web. Dar de alta el evento, abrir la venta en línea, ajustar el aforo por turno y revisar los reportes no exige que estemos físicamente en la sede: se hace desde cualquier punto con conexión.',
-  },
+  { n: '01', title: 'Sede en Puebla', body: 'Aquí está el equipo que configura, prueba y acompaña cada evento.' },
+  { n: '02', title: 'Montaje en todo el país', body: 'Viajamos con taquilla y control de acceso a cualquier estado.' },
+  { n: '03', title: 'Operación remota', body: 'Venta, aforo y reportes desde cualquier lugar con conexión.' },
 ] as const;
+
+/* Retícula de puntos que rellena la silueta: cobertura nacional, sin
+   señalar ciudades concretas (12-12-2026, pedido de Adam). */
+const DOTS: Array<[number, number]> = (() => {
+  const out: Array<[number, number]> = [];
+  for (let y = 18; y < 480; y += 12)
+    for (let x = (y / 12) % 2 ? 24 : 30; x < 740; x += 12) out.push([x, y]);
+  return out;
+})();
 
 const GRID_ROWS = [70, 140, 210, 280, 350, 420];
 const GRID_COLS = [90, 180, 270, 360, 450, 540, 630, 720];
@@ -90,11 +84,10 @@ export function Coverage({ id = 'cobertura' }: { id?: string }) {
       <div className={styles.head}>
         <p className={styles.kicker}>Cobertura</p>
         <h2 id="cobertura-heading" className={styles.title}>
-          Base en Puebla, operación en México
+          Sede en Puebla, operación en toda la República
         </h2>
         <p className={styles.lead}>
-          Somos un equipo con sede en Puebla. Desde aquí se configura, se prueba y se
-          da seguimiento a cada evento; cuando el montaje lo pide, viajamos a la sede.
+          Llevamos la boletería, la taquilla y el acceso a cualquier estado del país.
         </p>
       </div>
 
@@ -109,8 +102,8 @@ export function Coverage({ id = 'cobertura' }: { id?: string }) {
               xmlns="http://www.w3.org/2000/svg"
             >
               <title id="cobertura-mapa-titulo">
-                Silueta estilizada de la República Mexicana con Puebla marcada como
-                base del equipo. Ninguna otra ciudad aparece señalada.
+                República Mexicana cubierta de puntos, con Puebla marcada como
+                sede del equipo.
               </title>
 
               <defs>
@@ -146,7 +139,15 @@ export function Coverage({ id = 'cobertura' }: { id?: string }) {
                 ))}
               </g>
 
+              <clipPath id="ebt-cov-clip">
+                <path d={MEXICO_PATH} />
+              </clipPath>
               <path className={styles.land} d={MEXICO_PATH} />
+              <g className={styles.dots} clipPath="url(#ebt-cov-clip)">
+                {DOTS.map(([x, y]) => (
+                  <circle key={`${x}-${y}`} cx={x} cy={y} r="2.1" />
+                ))}
+              </g>
 
               {/* Puebla: único punto marcado del mapa. */}
               <g>
@@ -160,7 +161,7 @@ export function Coverage({ id = 'cobertura' }: { id?: string }) {
                   d={`M${PUEBLA.x + 11} ${PUEBLA.y - 11} L${PUEBLA.x + 62} ${PUEBLA.y - 62} L${PUEBLA.x + 204} ${PUEBLA.y - 62}`}
                 />
                 <text className={styles.pinSub} x={PUEBLA.x + 70} y={PUEBLA.y - 92}>
-                  Sede del equipo
+                  Sede
                 </text>
                 <text className={styles.pinLabel} x={PUEBLA.x + 70} y={PUEBLA.y - 70}>
                   Puebla
@@ -169,9 +170,7 @@ export function Coverage({ id = 'cobertura' }: { id?: string }) {
             </svg>
           </div>
           <figcaption className={styles.caption}>
-            Silueta de referencia, sin precisión cartográfica. El único punto marcado
-            es Puebla, donde está el equipo: no representa oficinas ni sedes en otras
-            ciudades.
+            <span className={styles.chip}>Cobertura nacional</span>
           </figcaption>
         </figure>
 
@@ -190,20 +189,6 @@ export function Coverage({ id = 'cobertura' }: { id?: string }) {
             ))}
           </ul>
 
-          <dl className={styles.facts}>
-            <div className={styles.fact}>
-              <dt className={styles.factKey}>Zona horaria</dt>
-              <dd className={styles.factValue}>
-                Centro de México, sin horario de verano
-              </dd>
-            </div>
-            <div className={styles.fact}>
-              <dt className={styles.factKey}>Idioma</dt>
-              <dd className={styles.factValue}>
-                Español en la plataforma, en los boletos y en los reportes
-              </dd>
-            </div>
-          </dl>
         </div>
       </div>
     </section>

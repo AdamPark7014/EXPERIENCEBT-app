@@ -374,3 +374,138 @@
   text-transform: none;
   letter-spacing: 0.01em;
 }
+
+/* ── Versión visual (12-12-2026) ── */
+.vs {
+  padding: 6rem 0;
+  border-top: 1px solid var(--ebt-hairline);
+}
+
+.vsInner {
+  box-sizing: border-box;
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 4vw, 2.5rem);
+}
+
+.vsEyebrow {
+  margin: 0 0 1rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ebt-ice);
+}
+
+.vsTitle {
+  margin: 0 0 3rem;
+  font-family: var(--font-brand), sans-serif;
+  font-size: clamp(1.75rem, 3.4vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.028em;
+  color: var(--ebt-fg);
+}
+
+.vsGrid {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 48rem) {
+  .vsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.vsCard {
+  padding: 2rem;
+  border: 1px solid var(--ebt-hairline-strong);
+  border-radius: var(--ebt-radius);
+  background: var(--ebt-surface);
+}
+
+.vsOwn {
+  border-color: rgba(226, 231, 238, 0.55);
+  background:
+    radial-gradient(ellipse 80% 60% at 100% 0%, rgba(143, 208, 255, 0.1), transparent 70%),
+    linear-gradient(180deg, var(--ebt-surface-elevated), var(--ebt-surface));
+  box-shadow: 0 30px 70px -40px rgba(143, 208, 255, 0.45);
+}
+
+.vsCardTitle {
+  margin: 0 0 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--ebt-fg);
+}
+
+.vsOwn .vsCardTitle {
+  background: var(--ebt-metal-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.vsList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vsRow {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: baseline;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--ebt-hairline);
+}
+
+.vsKey {
+  font-size: 0.875rem;
+  color: var(--ebt-muted);
+}
+
+.vsMarket,
+.vsYes {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.vsMarket {
+  color: #b9c0c9;
+}
+
+.vsMarket svg {
+  color: var(--ebt-muted);
+  flex: none;
+}
+
+.vsYes {
+  color: var(--ebt-fg);
+}
+
+.vsYes svg {
+  color: var(--ebt-ice);
+  flex: none;
+}
+
+.vsNote {
+  margin: 1.25rem 0 0;
+  font-size: 0.875rem;
+  color: var(--ebt-muted);
+}
+
+@media (max-width: 30rem) {
+  .vsCard {
+    padding: 1.5rem;
+  }
+
+  .vsRow {
+    grid-template-columns: 7rem minmax(0, 1fr);
+  }
+}

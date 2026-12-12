@@ -439,3 +439,19 @@
   text-transform: none;
   letter-spacing: 0.01em;
 }
+
+/* Cuatro casos en 2 × 2, meta arriba (12-12-2026: menos texto, más proporción). */
+@media (min-width: 52rem) {
+  .list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .case {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .meta {
+    flex-direction: row;
+    align-items: center;
+  }
+}

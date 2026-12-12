@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
 import { PageHero } from '@/components/PageHero';
 import { IntegrationsGrid } from '@/components/CapabilityShowcase';
-import { OperatingPrinciples, ContactBand } from '@/components/TrustBlocks';
-import { EventDayTimeline } from '@/components/EventDayTimeline';
-import { SecurityDetail } from '@/components/SecurityDetail';
-import { OpsCriteria, Faq } from '@/components/PageSections';
+import { ContactBand } from '@/components/TrustBlocks';
+import { NightFlow, SecurityGrid } from '@/components/PlatformVisual';
+import { Faq } from '@/components/PageSections';
 import styles from '../page.module.css';
 
 export const metadata: Metadata = {
@@ -21,13 +20,11 @@ export default function PlataformaPage() {
       <PageHero
         eyebrow="Plataforma"
         title="Vender, cobrar y dejar entrar en un solo sistema"
-        lead="Cómo opera ExperienceBT la noche del evento, qué piezas la sostienen y cómo protegemos la operación y los datos de cada cliente."
+        lead="Una plataforma para toda la noche: tienda en línea, taquilla y puerta sobre el mismo inventario."
       />
-      <OpsCriteria />
-      <EventDayTimeline />
+      <NightFlow />
       <IntegrationsGrid />
-      <OperatingPrinciples />
-      <SecurityDetail />
+      <SecurityGrid />
       <Faq />
       <ContactBand />
     </div>

@@ -36,7 +36,7 @@ type Moment = {
   icon: MomentIcon;
 };
 
-const MOMENTS: readonly Moment[] = [
+export const MOMENTS: readonly Moment[] = [
   {
     id: 'antes-de-abrir',
     phase: 'Antes de abrir',
@@ -321,7 +321,7 @@ function IconCorte() {
   );
 }
 
-function MomentIconMark({ name }: { name: MomentIcon }) {
+export function MomentIconMark({ name }: { name: MomentIcon }) {
   if (name === 'aforo') return <IconAforo />;
   if (name === 'puerta') return <IconPuerta />;
   if (name === 'pico') return <IconPico />;

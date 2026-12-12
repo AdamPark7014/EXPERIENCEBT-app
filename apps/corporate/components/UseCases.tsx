@@ -149,12 +149,7 @@ export function UseCases({ id = 'casos' }: { id?: string }) {
           <h2 className={styles.headTitle} id={headingId}>
             Cuatro operaciones distintas sobre el mismo sistema
           </h2>
-          <p className={styles.headLead}>
-            Nadie vende igual que su vecino. Una temporada de teatro, una sala
-            que se renta, una feria con acreditación y un recorrido por turnos
-            tienen problemas distintos en la caja y en la puerta. Esto es lo que
-            cambia en cada uno.
-          </p>
+
         </header>
 
         {/* role="list" explícito: con list-style: none, Safari/VoiceOver deja

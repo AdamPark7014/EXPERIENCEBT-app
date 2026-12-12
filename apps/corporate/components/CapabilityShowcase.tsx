@@ -27,7 +27,7 @@ const BLOCKS: readonly Block[] = [
     id: 'venta-en-linea',
     label: 'Venta en línea',
     title: 'Un inventario, muchos puntos de venta',
-    text: 'La página del evento, la taquilla y cualquier enlace que compartas leen y escriben sobre el mismo inventario. Cuando un lugar se aparta deja de estar disponible en todos lados al mismo tiempo, así que no hay dos boletos vendidos sobre el mismo asiento.',
+    text: 'Tienda, taquilla y enlaces comparten un solo inventario. Nunca hay dos boletos sobre el mismo lugar.',
     points: [
       'Inventario compartido entre el sitio del evento y la taquilla, sin conciliaciones manuales.',
       'Apartado temporal mientras el comprador paga: el lugar se libera solo si la compra no se concreta.',
@@ -41,7 +41,7 @@ const BLOCKS: readonly Block[] = [
     id: 'taquilla',
     label: 'Taquilla presencial',
     title: 'La puerta también vende',
-    text: 'Para quien llega sin boleto, la taquilla trabaja contra la misma disponibilidad que el sitio: cobra en efectivo o con terminal y deja registro de cada movimiento para que el corte cuadre al cerrar el turno.',
+    text: 'La caja vende del mismo inventario que la tienda y el corte cuadra al cerrar el turno.',
     points: [
       'Cobro en efectivo o con terminal, con el método registrado en cada venta.',
       'Corte de caja por turno y por vendedor, con el detalle de los movimientos.',
@@ -55,7 +55,7 @@ const BLOCKS: readonly Block[] = [
     id: 'acceso',
     label: 'Control de acceso',
     title: 'Escanear, dejar pasar y saber cuánta gente hay dentro',
-    text: 'En la puerta lo único que importa es la respuesta inmediata: este código sirve o no sirve. Cada escaneo queda en bitácora, de modo que al cerrar sabes por dónde entró la gente, a qué ritmo y cuántos accesos se rechazaron.',
+    text: 'Respuesta inmediata en cada escaneo y el registro de quién entró, por dónde y a qué hora.',
     points: [
       'Escaneo de QR con respuesta inmediata: válido, ya utilizado o fuera de zona.',
       'Reingresos permitidos según la regla del evento, con registro de cada paso.',
@@ -79,9 +79,7 @@ export function CapabilityShowcase({ id = 'operacion' }: { id?: string }) {
             Tres momentos del mismo evento
           </h2>
           <p className={styles.headLead}>
-            Vender, cobrar en puerta y dejar entrar son tres trabajos distintos
-            que suelen resolverse con tres herramientas que no se hablan entre
-            sí. Aquí son el mismo sistema visto desde tres lugares.
+            Vender, cobrar en puerta y dejar entrar, en un mismo sistema.
           </p>
         </header>
 
@@ -120,7 +118,7 @@ export function CapabilityShowcase({ id = 'operacion' }: { id?: string }) {
                 {/* role="list" repone la semantica que Safari/VoiceOver
                     descarta cuando la lista lleva list-style: none. */}
                 <ul className={styles.points} role="list">
-                  {block.points.map((point) => (
+                  {block.points.slice(0, 2).map((point) => (
                     <li className={styles.point} key={point}>
                       {point}
                     </li>
@@ -213,37 +211,37 @@ const CAPABILITIES: readonly Capability[] = [
     id: 'pagos',
     icon: IconPago,
     title: 'Pagos en línea',
-    text: 'Cobro con Mercado Pago desde la página del evento. El boleto se emite cuando el pago queda confirmado del lado del procesador, no cuando el navegador dice que salió bien.',
+    text: 'Mercado Pago en la página del evento. El boleto sale cuando el pago se confirma.',
   },
   {
     id: 'qr',
     icon: IconQr,
     title: 'Boleto digital con QR firmado',
-    text: 'Cada boleto lleva un código único y firmado que la puerta verifica contra el sistema. Una captura reenviada sirve una sola vez: el primero que entra la consume.',
+    text: 'Código único y firmado. Una captura reenviada solo entra una vez.',
   },
   {
     id: 'correo',
     icon: IconCorreo,
     title: 'Correo transaccional',
-    text: 'Confirmación de compra y entrega del boleto por correo en automático, desde un remitente verificado y con el mismo estado que tiene la orden en el sistema.',
+    text: 'Confirmación y boleto en el correo del comprador, al instante.',
   },
   {
     id: 'lectores',
     icon: IconLector,
     title: 'Lectores y PDA en puerta',
-    text: 'La aplicación de acceso corre en teléfono o en PDA con lector. Varias puertas escanean contra el mismo padrón al mismo tiempo sin pisarse entre ellas.',
+    text: 'Teléfono o PDA con lector. Varias puertas sobre el mismo padrón.',
   },
   {
     id: 'reportes',
     icon: IconReporte,
     title: 'Exportación de reportes',
-    text: 'Ventas, cortes de caja y escaneos se descargan en formato de hoja de cálculo para conciliar con contabilidad, con el venue o con quien reparta la taquilla.',
+    text: 'Ventas, cortes y escaneos en hoja de cálculo, listos para conciliar.',
   },
   {
     id: 'dominios',
     icon: IconDominio,
     title: 'Dominios y subdominios por cliente',
-    text: 'Cada cliente opera bajo su propio dominio o subdominio y con su marca. La plataforma es multi-tenant: los datos de un organizador no se cruzan con los de otro.',
+    text: 'Cada cliente con su dominio, su marca y sus datos aparte.',
   },
 ];
 
@@ -263,9 +261,7 @@ export function IntegrationsGrid({ id = 'conexiones' }: { id?: string }) {
             Las piezas que sostienen la operación
           </h2>
           <p className={styles.headLead}>
-            Nada de esto es un extra que se contrata aparte. Es lo que la
-            plataforma ya hace para que un evento se venda, se cobre y se
-            controle de principio a fin.
+            Todo viene incluido. Nada se contrata aparte.
           </p>
         </header>
 

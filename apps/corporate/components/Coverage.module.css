@@ -293,3 +293,43 @@
 .title {
   font-size: clamp(1.75rem, 3.4vw, 2.6rem);
 }
+
+/* Mapa lleno de puntos y textos cortos (12-12-2026). */
+.dots circle {
+  fill: rgba(214, 219, 226, 0.34);
+}
+
+.land {
+  fill: rgba(255, 255, 255, 0.025);
+  stroke: rgba(226, 231, 238, 0.5);
+}
+
+.caption {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ebt-hairline-strong);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ebt-fg);
+}
+
+.chip::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--ebt-ice);
+  box-shadow: 0 0 0 4px rgba(143, 208, 255, 0.15);
+}
+
+.modeTitle {
+  font-size: 1.25rem;
+}

@@ -3,7 +3,6 @@ import { PageHero } from '@/components/PageHero';
 import { ContactBand } from '@/components/TrustBlocks';
 import { UseCases } from '@/components/UseCases';
 import { Comparison } from '@/components/Comparison';
-import { Audience } from '@/components/PageSections';
 import styles from '../page.module.css';
 
 export const metadata: Metadata = {
@@ -22,7 +21,6 @@ export default function CasosPage() {
         title="Hecha para quien vive del día del evento"
         lead="Productoras, recintos, ferias y experiencias por turno: la misma plataforma, ajustada a cómo opera cada uno."
       />
-      <Audience />
       <UseCases />
       <Comparison />
       <ContactBand />

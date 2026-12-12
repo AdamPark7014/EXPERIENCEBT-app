@@ -101,8 +101,8 @@
 /* Medida de lectura: ningun parrafo pasa de ~75 caracteres por linea a 15 px.
    En rem y no en ch: con ch los rotulos en mono (12 px) se partian. */
 .main p,
-.main dd,
-.main li {
+.main dd:not([class]),
+.main li:not([class]) {
   max-width: 33rem;
 }
 
