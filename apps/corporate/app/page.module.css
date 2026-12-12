@@ -1044,3 +1044,24 @@
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
+
+/* Cuatro tarjetas: 1, 2 o 4 por fila, nunca una sola en la última fila
+   (capataz 12-12-2026, tablet 820/844). */
+.procesoList,
+.publicoList {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 36rem) {
+  .procesoList,
+  .publicoList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .procesoList,
+  .publicoList {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

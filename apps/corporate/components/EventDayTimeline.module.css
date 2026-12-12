@@ -490,3 +490,42 @@
   border: 1px solid rgba(255, 255, 255, 0.2);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 24px 60px -30px rgba(143, 208, 255, 0.25);
 }
+
+/* Carriles plegados: la tarjeta cabe en el teléfono (capataz 12-12-2026). */
+.more {
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--ebt-hairline);
+}
+
+.moreSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3rem;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--ebt-silver-bright);
+}
+
+.moreSummary::-webkit-details-marker {
+  display: none;
+}
+
+.moreSummary::after {
+  content: '+';
+  font-size: 1.25rem;
+  color: var(--ebt-ice);
+  transition: transform 0.2s ease;
+}
+
+.more[open] .moreSummary::after {
+  transform: rotate(45deg);
+}
+
+.moreSummary:focus-visible {
+  outline: 2px solid var(--ebt-ice);
+  outline-offset: 3px;
+}

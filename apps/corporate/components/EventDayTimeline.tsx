@@ -457,6 +457,8 @@ export function EventDayTimeline({ id = 'noche-del-evento' }: { id?: string }) {
                 <h3 className={styles.cardTitle}>{moment.title}</h3>
                 <p className={styles.cardSummary}>{moment.summary}</p>
 
+                <details className={styles.more}>
+                  <summary className={styles.moreSummary}>Qué hace el operador y qué hace el sistema</summary>
                 <div className={styles.lanes}>
                   <Lane
                     kind="operator"
@@ -471,6 +473,7 @@ export function EventDayTimeline({ id = 'noche-del-evento' }: { id?: string }) {
                     items={moment.system}
                   />
                 </div>
+                </details>
               </div>
             </li>
           ))}

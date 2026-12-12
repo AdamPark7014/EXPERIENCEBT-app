@@ -73,7 +73,7 @@ export function SecurityDetail({ id = 'seguridad' }: { id?: string }) {
     <section className={styles.security} id={id} aria-labelledby={headingId}>
       <div className={styles.inner}>
         <header className={styles.head}>
-          <p className={styles.eyebrow}>Seguridad y manejo de datos</p>
+          <p className={styles.eyebrow}>Seguridad</p>
           <h2 className={styles.title} id={headingId}>
             Cómo se protegen la operación y los datos de tu evento
           </h2>

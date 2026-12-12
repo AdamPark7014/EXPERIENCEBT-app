@@ -620,8 +620,8 @@
 
 /* Menu de telefono: boton grande y panel a pantalla completa (capataz 12-12). */
 .menuButton {
-  width: 2.9rem;
-  height: 2.9rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border-color: var(--ebt-hairline-strong);
   background-color: var(--ebt-surface-elevated);
   color: var(--ebt-fg);

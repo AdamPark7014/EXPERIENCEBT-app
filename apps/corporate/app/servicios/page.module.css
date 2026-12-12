@@ -518,3 +518,12 @@
   border: 1px solid rgba(255, 255, 255, 0.2);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 24px 60px -30px rgba(143, 208, 255, 0.25);
 }
+
+/* Títulos de ficha: sin mayúsculas largas (capataz 12-12-2026). */
+.specTitle {
+  font-family: var(--font-body), sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  text-transform: none;
+}

@@ -374,3 +374,8 @@
   text-transform: uppercase;
   color: var(--ebt-muted);
 }
+
+/* Enlaces cortos («Inicio», «Casos») también llegan a 44 px de ancho. */
+.link {
+  min-width: 2.75rem;
+}
