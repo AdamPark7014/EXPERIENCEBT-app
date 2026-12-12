@@ -1,6 +1,6 @@
 /*
  * Login del panel (12-12-2026, tercera versión).
- * Pantalla dividida al estilo de las referencias de Adam (Arta, Nexara): arte a
+ * Pantalla dividida al estilo de las referencias de Adam (Arta, Nexara): foto a
  * sangre a la izquierda con el logo y una sola línea; formulario claro a la
  * derecha, sin tarjetas ni texto de relleno. En teléfono el arte queda como una
  * franja arriba del formulario.
@@ -8,8 +8,8 @@
  * Reglas del capataz: contraste ≥ 4.5, nada bajo 12 px, objetivos de 44 px,
  * máximo 9 tamaños de letra (aquí: 12, 13, 14, 16, 18, 22, 28, 40).
  *
- * Marca ExperienceBT: negro y plata cromada. Marca de evento: variables --ev-*
- * que pone AuthShell con la paleta del tema.
+ * Login universal de ExperienceBT (negro y plata cromada) para el equipo y los
+ * promotores; la marca de cada evento se ve ya dentro del panel.
  */
 
 $ink: #0b0c0f;
@@ -37,13 +37,6 @@ $field: #f6f7f9;
     grid-template-columns: minmax(0, 1.08fr) minmax(28rem, 1fr);
     grid-template-rows: 1fr;
   }
-}
-
-.page[data-brand='event'] {
-  --login-accent: var(--ev-accent);
-  --login-accent-hover: var(--ev-accent-hover);
-  --login-on-accent: var(--ev-on-accent);
-  --login-ring: color-mix(in srgb, var(--ev-accent) 28%, transparent);
 }
 
 /* ── Arte (izquierda / franja superior) ───────────────────────────── */
@@ -80,17 +73,6 @@ $field: #f6f7f9;
   }
 }
 
-.page[data-brand='event'] .art {
-  background-color: var(--ev-primary-deep);
-  background-image: var(--ev-cover), linear-gradient(150deg, var(--ev-primary) 0%, var(--ev-primary-deep) 100%);
-
-  &[data-cover='false']::after {
-    background:
-      radial-gradient(60rem 40rem at 85% 10%, color-mix(in srgb, var(--ev-accent) 35%, transparent), transparent 60%),
-      radial-gradient(40rem 30rem at 0% 100%, color-mix(in srgb, var(--ev-secondary) 30%, transparent), transparent 60%);
-  }
-}
-
 .artTop {
   display: flex;
   align-items: center;
@@ -124,27 +106,6 @@ $field: #f6f7f9;
   color: #c9cfd7;
 }
 
-.eventLogo {
-  display: block;
-  max-height: 3.5rem;
-  max-width: 13rem;
-  width: auto;
-  object-fit: contain;
-  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.35));
-
-  @media (min-width: 960px) {
-    max-height: 4.5rem;
-    max-width: 16rem;
-  }
-}
-
-.eventWord {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
 .artBottom {
   display: none;
   max-width: 30rem;
@@ -161,22 +122,6 @@ $field: #f6f7f9;
   line-height: 1.08;
   letter-spacing: -0.025em;
   text-wrap: balance;
-}
-
-.artSub {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 1rem 0 0;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: rgba(255, 255, 255, 0.82);
-
-  svg {
-    width: 1.125rem;
-    height: 1.125rem;
-  }
 }
 
 /* ── Panel del formulario ─────────────────────────────────────────── */
@@ -215,21 +160,6 @@ $field: #f6f7f9;
   padding-top: 2.5rem;
   font-size: 0.75rem;
   color: $muted;
-}
-
-.switchLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0;
-  font: inherit;
-  font-size: 0.75rem;
-  color: $ink;
-  background: none;
-  border: 0;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
 }
 
 .cardHeader {

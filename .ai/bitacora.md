@@ -26,6 +26,17 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-12 20:20 UTC (14:20 CDMX) · Login universal de ExperienceBT
+
+- **Decisión de Adam (20:10 UTC):** el login es uno solo de ExperienceBT para todos; la Feria de Puebla (y cualquier
+  cliente) no tiene login propio. El promotor entra con las credenciales que le damos en el alta y ve su marca ya
+  dentro del panel.
+- **Hecho:** `AuthShell` siempre ExperienceBT (en cualquier host); fuera `?evento=`, el recuerdo en `localStorage` y
+  «¿No eres de…?» (`lib/surface-brand.ts` solo da marca de evento con sesión de promotor). El alta muestra
+  `admin.experiencebt.com.mx/login` sin parámetro y la vista previa es del panel, no del login. Docs:
+  `docs/IDENTIDAD-MARCA.md`, `docs/IA-Y-DOMINIOS.md` §5.
+- **Sin desplegar:** va con el próximo deploy de admin/manager.
+
 ## 2026-12-12 20:25 UTC · Login del admin rehecho (pantalla dividida, logo nuevo)
 
 - **Pedido de Adam (19:58 UTC):** el login aún no le encanta; mejorar el logo, sin palabras de más, profesional, con

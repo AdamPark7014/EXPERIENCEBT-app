@@ -26,7 +26,7 @@ import styles from './wizard.module.scss';
 
 const PLATFORM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 const DEFAULT_ROOT = 'experiencebt.com.mx';
-/** Todos los promotores entran al mismo panel; la marca sale de ?evento= y de su sesión. */
+/** Login universal: todos entran por admin; la marca del evento sale de su sesión, ya dentro del panel. */
 const PANEL_HOST = 'admin.experiencebt.com.mx';
 type SaleMode = 'subdomain' | 'own' | 'buy';
 const STEPS = ['Evento y promotor', 'Marca y arte', 'Subdominio', 'Listo'] as const;
@@ -142,7 +142,7 @@ export default function NuevoEventoWizardPage() {
 
   const root = form.rootDomain.trim() || DEFAULT_ROOT;
   const hosts = useMemo(() => hostsFor(form.slug, root), [form.slug, root]);
-  const panelLogin = `${PANEL_HOST}/login?evento=${form.slug || 'evento'}`;
+  const panelLogin = `${PANEL_HOST}/login`;
   const saleHost =
     form.saleMode !== 'subdomain' && cleanDomain(form.customDomain) ? cleanDomain(form.customDomain) : hosts[0].host;
   const dnsReady = Boolean(status.data?.domains.dnsProvider);
@@ -281,7 +281,7 @@ export default function NuevoEventoWizardPage() {
       const orgId = created.organization.id;
       for (const [kind, art, label] of [
         ['logo', logo, 'Logo'],
-        ['cover', cover, 'Arte del login'],
+        ['cover', cover, 'Arte del evento'],
       ] as const) {
         if (!art) {
           steps.push({ label, state: 'skipped', detail: 'No se subió imagen.' });
@@ -375,7 +375,7 @@ export default function NuevoEventoWizardPage() {
 
   const loginUrl = `https://${panelLogin}`;
   const resetUrl = result?.invite?.resetPath
-    ? `https://${PANEL_HOST}${result.invite.resetPath}&evento=${form.slug}`
+    ? `https://${PANEL_HOST}${result.invite.resetPath}`
     : null;
 
   return (
@@ -460,7 +460,7 @@ export default function NuevoEventoWizardPage() {
               <div className={styles.grid}>
                 <header className={styles.head}>
                   <h2>Marca y arte del evento</h2>
-                  <p>Sube el cartel o arte del evento y su logo. El login del promotor y la venta toman estos colores.</p>
+                  <p>Sube el cartel o arte del evento y su logo. El panel del promotor y la venta toman estos colores.</p>
                 </header>
                 <div className={styles.row}>
                   <div>
@@ -711,8 +711,8 @@ export default function NuevoEventoWizardPage() {
             </div>
           </div>
 
-          <aside className={styles.previewCol} aria-label="Vista previa del login del promotor">
-            <span className={styles.label}>Así verá el promotor su login</span>
+          <aside className={styles.previewCol} aria-label="Vista previa del panel del promotor">
+            <span className={styles.label}>Así verá el promotor su panel</span>
             <div className={styles.loginPreview} style={previewVars}>
               <div className={styles.lpArt}>
                 <div className={styles.lpBrand}>
@@ -725,11 +725,11 @@ export default function NuevoEventoWizardPage() {
                 </div>
               </div>
               <div className={styles.lpForm}>
-                <strong>Inicia sesión</strong>
+                <strong>Ventas de hoy</strong>
                 <span className={styles.lpField} />
                 <span className={styles.lpField} />
-                <span className={styles.lpButton}>Entrar</span>
-                <small>{PANEL_HOST}</small>
+                <span className={styles.lpButton}>Vender boletos</span>
+                <small>Entra por {PANEL_HOST}</small>
               </div>
             </div>
           </aside>
@@ -755,7 +755,7 @@ export default function NuevoEventoWizardPage() {
 
           <div className={styles.access}>
             <div>
-              <span className={styles.label}>Login del promotor</span>
+              <span className={styles.label}>Entrada al panel</span>
               <code>{loginUrl}</code>
             </div>
             {result.invite ? (

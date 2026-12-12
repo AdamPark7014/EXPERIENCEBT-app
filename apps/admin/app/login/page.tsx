@@ -9,7 +9,6 @@ import { useSession } from '@/lib/use-session';
 import { AuthShell, StatusBanner } from './_components/AuthShell';
 import { authErrorMessage, isValidEmail } from './_lib/errors';
 import { IconEye } from './_lib/icons';
-import { useSurfaceBrand } from '@/lib/surface-brand';
 import { useAdminSurface } from '@/lib/use-admin-surface';
 import { resolveLoginLanding } from './_lib/post-login';
 import styles from './login.module.scss';
@@ -29,7 +28,6 @@ function safeNextPath(raw: string | null): string | null {
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const brand = useSurfaceBrand();
   const { homeHref, hostSurface } = useAdminSurface();
   const { status, refresh, setToken, role } = useSession();
   const errorId = useId();
@@ -172,7 +170,7 @@ export default function LoginPage() {
                 if (emailError) setEmailError('');
                 if (error) setError('');
               }}
-              placeholder={brand.emailPlaceholder}
+              placeholder="tu@correo.com"
               required
               disabled={busy}
               aria-invalid={emailError ? true : undefined}

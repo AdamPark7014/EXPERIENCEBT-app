@@ -12,7 +12,8 @@ brandeado con nosotros, y… solamente en admin el logueo de ellos tiene que est
 | Panel de la plataforma (nosotros) | admin.experiencebt.com.mx/login | ExperienceBT; ve todos los eventos y da de alta clientes |
 | Taquilla (la operamos nosotros) | taquilla.experiencebt.com.mx | ExperienceBT; el cajero elige entre los eventos de todos los clientes. Una sola; nada de `taquilla.{cliente}` (redirige 308) |
 | Corporativo | experiencebt.com.mx | ExperienceBT |
-| Login del cliente en el panel | admin.experiencebt.com.mx/login?evento={slug} o su dominio | Marca del cliente (tenantTheme); solo ve su evento |
+| Login (todos: equipo y clientes) | admin.experiencebt.com.mx/login | ExperienceBT, universal (Adam, 12-12-2026); sin marca de evento |
+| Panel del cliente, ya con sesión | admin.experiencebt.com.mx | Marca del cliente (tenantTheme); solo ve su evento |
 | Tienda / sitio público del cliente | {slug}.experiencebt.com.mx o su dominio propio | Marca del cliente |
 
 - **Nunca marcas de prueba** (Pumpkin, Casa del Terror, Pasaje Siniestro u otras) en código, íconos, manifiestos,

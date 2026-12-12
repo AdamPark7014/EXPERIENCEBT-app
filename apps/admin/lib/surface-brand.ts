@@ -20,8 +20,6 @@ export type { ThemeDrivenBrand as SurfaceBrand };
 const API =
   process.env.NEXT_PUBLIC_ADMIN_API_URL || 'http://127.0.0.1:4000/api/v1';
 
-/** Último evento que entró en este equipo: su login sale con su marca. */
-const EVENT_BRAND_KEY = 'ebt.admin.eventBrand';
 const PLATFORM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 
 /**
@@ -52,28 +50,6 @@ function withHostAdminSubtitle(
   const adminSubtitle = adminSubtitleForSurface(surface, brand);
   if (adminSubtitle === brand.adminSubtitle) return brand;
   return { ...brand, adminSubtitle };
-}
-
-export function rememberEventBrand(slug: string | null): void {
-  try {
-    if (slug) window.localStorage.setItem(EVENT_BRAND_KEY, slug);
-    else window.localStorage.removeItem(EVENT_BRAND_KEY);
-  } catch {
-    /* modo privado */
-  }
-}
-
-function rememberedEventBrand(): string | null {
-  try {
-    const fromUrl = new URLSearchParams(window.location.search).get('evento')?.trim().toLowerCase();
-    if (fromUrl && /^[a-z0-9-]{1,63}$/.test(fromUrl)) {
-      rememberEventBrand(fromUrl);
-      return fromUrl;
-    }
-    return window.localStorage.getItem(EVENT_BRAND_KEY);
-  } catch {
-    return null;
-  }
 }
 
 const brandCache = new Map<string, Promise<ThemeDrivenBrand | null>>();
@@ -108,9 +84,9 @@ function fetchEventBrand(query: { slug?: string; org?: string }): Promise<ThemeD
  *
  * 1. Host de cliente (`manager.{slug}`…): presets por slug y después GET /tenant/current.
  * 2. Panel central (`admin.experiencebt.com.mx`), donde entran todos los promotores:
- *    - con sesión de promotor (no ADMIN/SUPER_ADMIN): la marca de su organización;
- *    - en el login: `?evento={slug}` de la liga que se le manda, o el último evento de este equipo.
- *    El equipo de ExperienceBT conserva su chrome negro y plata.
+ *    con sesión de promotor (no ADMIN/SUPER_ADMIN) toma la marca de su organización; el equipo de
+ *    ExperienceBT conserva su chrome negro y plata.
+ * El login es universal de ExperienceBT (Adam, 12-12-2026): no usa esta marca.
  */
 export function useSurfaceBrand(): ThemeDrivenBrand {
   const session = useOptionalSession();
@@ -146,14 +122,8 @@ export function useSurfaceBrand(): ThemeDrivenBrand {
       return;
     }
     if (status === 'loading') return;
-    let query: { slug?: string; org?: string } | null = null;
-    if (status === 'authenticated') {
-      if (!PLATFORM_ROLES.has(role) && orgId) query = { org: orgId };
-      else if (PLATFORM_ROLES.has(role)) rememberEventBrand(null);
-    } else {
-      const slug = rememberedEventBrand();
-      if (slug) query = { slug };
-    }
+    const query =
+      status === 'authenticated' && !PLATFORM_ROLES.has(role) && orgId ? { org: orgId } : null;
     if (!query) {
       setEventBrand(null);
       return;
@@ -162,7 +132,6 @@ export function useSurfaceBrand(): ThemeDrivenBrand {
     void fetchEventBrand(query).then((brand) => {
       if (!alive) return;
       setEventBrand(brand);
-      if (brand && status === 'authenticated') rememberEventBrand(brand.id);
     });
     return () => {
       alive = false;

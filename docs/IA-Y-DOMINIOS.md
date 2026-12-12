@@ -124,18 +124,17 @@ Panel → Clientes → «Nuevo» (`/clients/nuevo`, solo SUPER_ADMIN con `tenant
 1. **Evento y promotor:** nombre, subdominio, correo del evento y cuenta del promotor (rol PROMOTER, contraseña
    temporal + liga para elegir contraseña de 7 días; no se manda correo).
 2. **Marca y arte:** cartel/arte y logo (el navegador los reduce a ≤1600 px). «Sacar colores del arte» con IA (o
-   paleta medida). Vista previa del login.
+   paleta medida). Vista previa del panel del promotor.
 3. **Dónde se venden los boletos:** subdominio, dominio que ya tiene (`PUT /ai-studio/domains/:orgId/custom`) o
    comprar uno nuevo (GoDaddy, ver abajo). Al crear se da de alta la venta (`provision` con `surfaces: ['storefront']`).
-4. **Listo:** login del promotor `https://admin.experiencebt.com.mx/login?evento={slug}`, usuario, contraseña temporal
+4. **Listo:** entrada `https://admin.experiencebt.com.mx/login` (la misma para todos), usuario, contraseña temporal
    y «Copiar mensaje para el promotor».
 
-**Marca en el panel central** (`apps/admin/lib/surface-brand.ts`): en `admin.experiencebt.com.mx` el login toma la
-marca de `?evento={slug}` (o del último evento que entró en ese equipo, en `localStorage`) vía
-`GET /tenant/brand?slug=`; ya con sesión, un usuario que no es ADMIN/SUPER_ADMIN ve el panel de organizador con
-la marca de su organización (`GET /tenant/brand?org=`): colores de acento y barra lateral
-(`components/shell/use-event-brand-theme.ts`), logo y tarjeta con el arte de su evento. El login tiene «¿No eres de
-…? Entrar como equipo ExperienceBT». El equipo de ExperienceBT conserva el chrome negro y plata.
+**Marca en el panel central** (`apps/admin/lib/surface-brand.ts`): el login es universal de ExperienceBT para todos
+(Adam, 12-12-2026: equipo y promotores entran por la misma puerta, sin marca de evento). Ya con sesión, un usuario
+que no es ADMIN/SUPER_ADMIN ve el panel de organizador con la marca de su organización
+(`GET /tenant/brand?org=`): colores de acento y barra lateral (`components/shell/use-event-brand-theme.ts`), logo y
+tarjeta con el arte de su evento. El equipo de ExperienceBT conserva el chrome negro y plata.
 
 **Arte del evento:** `POST /admin/platform/clients/:orgId/assets` (`{kind: 'logo'|'cover', dataUrl}`) lo guarda en
 `TENANT_ASSETS_DIR` (servidor `/opt/experiencebt/tenant-assets` → `/data/tenant-assets`, dueño uid 1001), validado por
