@@ -558,13 +558,63 @@ export function normalizeDomain(raw: string): string {
   return d;
 }
 
-/** Resuelve contra DNS públicos para no depender de la caché negativa local. */
+/**
+ * IPs con las que responde el host, preguntando primero a los servidores de
+ * nombres autoritativos de su zona y después a 1.1.1.1/8.8.8.8.
+ *
+ * Por qué: al dar de alta un subdominio se pregunta enseguida si ya resuelve. El
+ * «no existe» de esa primera consulta queda en la caché de los resolvedores
+ * públicos hasta 10 min (TTL negativo del SOA de GoDaddy) y cada barrido lo
+ * volvía a renovar: acceso.feriapuebla tardó más de 25 min en activarse el
+ * 12-12-2026. Los autoritativos no tienen caché: en cuanto GoDaddy publica el
+ * registro, la ruta se activa (y Let's Encrypt también valida contra ellos).
+ */
 async function resolvePublic(host: string): Promise<string[]> {
-  const r = new Resolver({ timeout: 3000, tries: 1 });
-  r.setServers(['1.1.1.1', '8.8.8.8']);
-  try {
-    return await r.resolve4(host);
-  } catch {
-    return [];
+  const auth = await authoritativeServers(host);
+  if (auth.length) {
+    const r = new Resolver({ timeout: 3000, tries: 1 });
+    r.setServers(auth);
+    try {
+      const ips = await r.resolve4(host);
+      if (ips.length) return ips;
+    } catch {
+      /* sin respuesta autoritativa: se intenta con los públicos */
+    }
   }
+  for (const server of ['1.1.1.1', '8.8.8.8']) {
+    const r = new Resolver({ timeout: 3000, tries: 1 });
+    r.setServers([server]);
+    try {
+      const ips = await r.resolve4(host);
+      if (ips.length) return ips;
+    } catch {
+      /* siguiente */
+    }
+  }
+  return [];
+}
+
+const nsCache = new Map<string, { at: number; ips: string[] }>();
+
+/** IPs de los NS de la zona del host (se sube etiqueta por etiqueta hasta hallar NS). */
+async function authoritativeServers(host: string): Promise<string[]> {
+  const labels = host.toLowerCase().replace(/\.$/, '').split('.');
+  const pub = new Resolver({ timeout: 3000, tries: 1 });
+  pub.setServers(['1.1.1.1', '8.8.8.8']);
+  for (let i = 1; i < labels.length - 1; i++) {
+    const zone = labels.slice(i).join('.');
+    const hit = nsCache.get(zone);
+    if (hit && Date.now() - hit.at < 3_600_000) return hit.ips;
+    try {
+      const names = await pub.resolveNs(zone);
+      const ips = (await Promise.all(names.map((n) => pub.resolve4(n).catch(() => [] as string[])))).flat();
+      if (ips.length) {
+        nsCache.set(zone, { at: Date.now(), ips });
+        return ips;
+      }
+    } catch {
+      /* esta etiqueta no es zona: se sube una */
+    }
+  }
+  return [];
 }
