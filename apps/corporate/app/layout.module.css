@@ -1,41 +1,34 @@
 :global(:root) {
-  /* Base blanca y negra con color vivo (referencia de Adam 12-12-2026):
-     fondo blanco, texto casi negro, azul como acento principal, iconos de
-     colores y toques plateados en filetes y degradados. Las fotos van a todo
-     color. Las secciones oscuras (carrusel, cierre y pie) usan .ebt-dark. */
-  --ebt-bg: #ffffff;
-  --ebt-bg-deep: #f5f6f8;
-  --ebt-surface: #ffffff;
-  --ebt-surface-elevated: #f5f6f8;
+  /* Negro y plata cromada (referencia de Adam 12-12-2026: la elegancia de
+     Black Ticket, pero en plata y con identidad propia). El cromo es un
+     degradado con brillos, no un gris plano; una luz azul fria da vida. */
+  --ebt-bg: #060708;
+  --ebt-bg-deep: #030304;
+  --ebt-surface: #0d0f13;
+  --ebt-surface-elevated: #14171c;
 
-  --ebt-fg: #0b0c10;
-  --ebt-muted: #5a606b;
-  --ebt-silver: #8b919b;
-  --ebt-silver-bright: #1b1d22;
+  --ebt-fg: #f4f6f8;
+  --ebt-muted: #a3aab4;
+  --ebt-silver: #c7ccd4;
+  --ebt-silver-bright: #eef1f4;
 
-  --ebt-accent: #0a6cff;
-  --ebt-accent-bright: #0057d6;
-  --ebt-accent-soft: rgba(10, 108, 255, 0.1);
-  --ebt-accent-glow: rgba(10, 108, 255, 0.12);
-  --ebt-cta-fg: #ffffff;
+  --ebt-accent: #dfe4ea;
+  --ebt-accent-bright: #ffffff;
+  --ebt-accent-soft: rgba(124, 196, 255, 0.1);
+  --ebt-accent-glow: rgba(124, 196, 255, 0.16);
+  --ebt-cta-fg: #07080a;
+  /* Luz fria: rotulos, puntos y halos. */
+  --ebt-ice: #8fd0ff;
 
-  --ebt-metal: linear-gradient(180deg, #2b82ff 0%, #0a6cff 100%);
-  --ebt-metal-text: linear-gradient(180deg, #0b0c10 45%, #6b7280 130%);
-  /* Plata: filetes y superficies con brillo frio. */
-  --ebt-silver-sheen: linear-gradient(135deg, #ffffff 0%, #eef0f3 45%, #dfe3e8 100%);
+  --ebt-chrome: linear-gradient(135deg, #ffffff 0%, #d4d9e0 18%, #8e959f 38%, #f3f5f8 54%, #a9b0ba 72%, #e9edf2 88%, #ffffff 100%);
+  --ebt-metal: linear-gradient(180deg, #ffffff 0%, #e6e9ee 38%, #b9c0c9 72%, #dde2e8 100%);
+  --ebt-metal-text: linear-gradient(175deg, #ffffff 20%, #dfe3e9 45%, #8f97a2 62%, #eef1f5 80%, #b5bcc6 100%);
+  --ebt-silver-sheen: linear-gradient(180deg, #0f1216 0%, #08090b 100%);
 
-  --ebt-hairline: rgba(11, 12, 16, 0.08);
-  --ebt-hairline-strong: rgba(11, 12, 16, 0.14);
-  --ebt-shadow-card: 0 1px 2px rgba(11, 12, 16, 0.04), 0 8px 24px rgba(11, 12, 16, 0.06);
-  --ebt-shadow-hover: 0 2px 4px rgba(11, 12, 16, 0.05), 0 18px 40px rgba(11, 12, 16, 0.1);
-
-  /* Colores de icono: cada pieza de la plataforma con el suyo. */
-  --ebt-c-blue: #0a6cff;
-  --ebt-c-orange: #ff8a00;
-  --ebt-c-red: #ff3b30;
-  --ebt-c-green: #1fa34a;
-  --ebt-c-violet: #7a5cff;
-  --ebt-c-teal: #0fb5c8;
+  --ebt-hairline: rgba(255, 255, 255, 0.09);
+  --ebt-hairline-strong: rgba(255, 255, 255, 0.18);
+  --ebt-shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 20px 40px -24px rgba(0, 0, 0, 0.8);
+  --ebt-shadow-hover: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 28px 60px -28px rgba(143, 208, 255, 0.25);
 
   --ebt-radius: 16px;
   --ebt-radius-sm: 10px;
@@ -43,22 +36,6 @@
 }
 
 :global(.ebt-dark) {
-  --ebt-bg: #0b0c10;
-  --ebt-bg-deep: #050608;
-  --ebt-surface: #121419;
-  --ebt-surface-elevated: #181b21;
-  --ebt-fg: #f5f6f8;
-  --ebt-muted: #a7adb7;
-  --ebt-silver: #c9cdd4;
-  --ebt-silver-bright: #eceef1;
-  --ebt-accent: #2f86ff;
-  --ebt-accent-bright: #5aa0ff;
-  --ebt-accent-soft: rgba(47, 134, 255, 0.16);
-  --ebt-accent-glow: rgba(47, 134, 255, 0.22);
-  --ebt-cta-fg: #ffffff;
-  --ebt-metal-text: linear-gradient(180deg, #ffffff 40%, #b7bdc6 130%);
-  --ebt-hairline: rgba(255, 255, 255, 0.1);
-  --ebt-hairline-strong: rgba(255, 255, 255, 0.2);
   color: var(--ebt-fg);
 }
 
@@ -75,8 +52,8 @@
 }
 
 :global(::selection) {
-  background: rgba(10, 108, 255, 0.18);
-  color: inherit;
+  background: rgba(143, 208, 255, 0.3);
+  color: #ffffff;
 }
 
 :global(*),
@@ -122,7 +99,7 @@
 }
 
 /* sec-acceso.jpg es una foto de origen en blanco y negro. Mientras llega una
-   foto propia a color, se entinta en azul de marca para que no se vea gris. */
+   foto propia a color, se entinta en azul acero para que no se vea gris. */
 :global(img[src*='sec-acceso']) {
-  filter: sepia(1) hue-rotate(182deg) saturate(2.6) brightness(0.98) contrast(1.05) !important;
+  filter: sepia(0.55) hue-rotate(172deg) saturate(1.5) brightness(0.92) contrast(1.1) !important;
 }

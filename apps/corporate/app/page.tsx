@@ -1,4 +1,5 @@
-import { HeroCarousel } from '@/components/HeroCarousel';
+import { BrandHero } from '@/components/BrandHero';
+import { EventTypes } from '@/components/EventTypes';
 import { CapabilityShowcase } from '@/components/CapabilityShowcase';
 import { ContactBand } from '@/components/TrustBlocks';
 import { Pillars } from '@/components/PageSections';
@@ -16,10 +17,11 @@ import styles from './page.module.css';
 export default function HomePage() {
   return (
     <div className={styles.page}>
-      <HeroCarousel />
-      <TrustStrip />
+      <BrandHero />
+      <EventTypes />
       <Pillars />
       <CapabilityShowcase />
+      <TrustStrip />
       <ContactBand />
     </div>
   );
