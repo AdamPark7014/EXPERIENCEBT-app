@@ -309,3 +309,8 @@ Actualizado: 2026-12-12 19:35 UTC.
   Microsoft 365 directo.
 - **Error mío corregido:** el commit 1f0d2bb dejó `.ai/bitacora.md` vacío (git show falló por la conversión de rutas de
   Git Bash y se subió el archivo vacío). Restaurado en el commit siguiente desde 0754116 con las entradas nuevas.
+- **Squarespace (fase 2, 19:55–20:00):** leído en el Chrome de Adam: acrobat.mx (DNS ya en Cloudflare, vence 24-04-2027),
+  zynoratek.com (vence 10-04-2027) y cerhan.online (vence 26-12-2026). zynoratek.com: zona creada en Cloudflare con el
+  comando que Adam permitió, 31 registros, comparación 23/23 iguales, NS asignados byron/kay; **nameservers sin cambiar**
+  (los cambia Adam a mano en Squarespace). cerhan.online: Adam eligió dejarlo vencer; nada nuestro depende de él (el
+  sitio ya no responde). Detalle en `C:\dev\archivo\inventario-dominios-2026-12-12.md`.
