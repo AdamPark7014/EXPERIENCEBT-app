@@ -40,6 +40,9 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Capataz local (API simulada) en 12 pantallas de plataforma, 4 del promotor y 390 px: 5 tamaños, sin desbordes, un h1.
   Capturas en la carpeta del proyecto `admin-premium/`.
 - Pendiente: visto bueno de Adam a las capturas y desplegar `manager` (admin) desde main con el hilo de la minuta.
+- 22:37 Adam: «Le quitaste el color de los iconos y muchas cosas que estaban bien». Se agregaron mosaicos de color en
+  el menú y en los indicadores (`components/shell/icon-tones.ts`, `KpiCard` `iconColor`) y se regresó el filo de color
+  de las tarjetas. Sin desplegar; se le preguntó qué más extraña.
 
 ## 2026-12-12 21:35 UTC (15:35 CDMX) · Demo FICTI archivada (claude-code)
 
