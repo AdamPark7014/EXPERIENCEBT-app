@@ -26,6 +26,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-12 07:45 UTC · IA enlazada, deploy y seed de la feria
+
+- **Decisión de Adam (07:08 UTC):** «el registro en el servidor siempre lo generas tú… solo enlázalo» y «corre el
+  sitio de la feria sin tema»; el dominio está en GoDaddy.
+- **Hecho:** `experiencebt` dado de alta en la Puerta IA (10 USD/mes, 30 rpm, tope 16000) y token enlazado en
+  `/opt/experiencebt/.env` (modelo `claude-sonnet-5-5`); carpeta de rutas de Traefik montada y probada; api, web y
+  manager desplegados; `seed-feria.ts` corrido: la feria ya no permite reingreso.
+- **Respaldos:** `backups/ebt-db-20261212-0719-predeploy-ia.dump`, imágenes `rollback-20261212`, `.env` y compose.
+- **Verificado:** sitios de la feria y admin en 200, IA responde desde el contenedor, capataz 10/10 automático.
+- **No se pudo:** no hay llave de GoDaddy guardada, así que los subdominios automáticos siguen apagados.
+- Detalle técnico en `.ai/RELEVO.md`.
+
 ## 2026-12-12 · Minuta de la boletera + estudio con IA y dominios automáticos
 
 - **Pedido de Adam:** implementar lo de la minuta del 11-12 (junta de cierre NEXARA: boletera propia, acceso,
@@ -120,13 +132,14 @@ Actualizado: 2026-12-12.
 - **(h) Boleto señuelo:** ¿cómo funciona? No aparece en ningún repo.
 - **(i) Boleto térmico:** aprobarlo tal cual (~25 cm) o recortarlo a 14.8 cm.
 - **Seguridad:** cambiar las credenciales seed de feriapuebla el primer día.
-- **(j) IA:** dar de alta `experiencebt` en la Puerta IA (`pnpm alta`, ver `docs/IA-Y-DOMINIOS.md`) y poner
-  `ANTHROPIC_API_KEY` en `/opt/experiencebt/.env`. Hasta entonces mapas y marca funcionan sin IA.
-- **(k) Dominios automáticos:** el dominio está en GoDaddy: llave de producción `GODADDY_API_KEY`/`SECRET` en
-  `/opt/experiencebt/.env` (sin mover nameservers), carpeta `/opt/traefik/config/ebt-tenants` montada en api.
-  Cloudflare sólo si se quieren comprar dominios. Reemplaza el pendiente (d) cuando esté.
-- **(l) Deploy del 12-12:** api, admin (manager) y web con los cambios de IA/dominios/minuta. Correr
-  `seed-feria.ts` (o fijar `allowReentry=false`) para la feria.
+- **(j) IA:** HECHO 12-12. Falta probar en el panel un mapa y una marca reales; si sonnet no lee bien un plano,
+  cambiar `AI_MODEL` en `/opt/experiencebt/.env` y recrear api.
+- **(k) Dominios automáticos:** carpeta de Traefik montada y probada (12-12). Falta que Adam cree una llave
+  **Production** en developer.godaddy.com/keys y la guarde en `C:\dev\secrets\godaddy\` (no hay ninguna); luego se
+  ponen `GODADDY_API_KEY`/`SECRET` en el `.env` y se recrea api. Reemplaza el pendiente (d) cuando esté.
+- **(l) Deploy del 12-12:** HECHO (api, web, manager; seed con `allowReentry=false`).
+- **(o) Captura a 390 px de `/boletos`:** gran espacio vacío bajo la tarjeta (igual desde el 08-12; parece artefacto
+  de la captura de página completa con la barra fija). Revisar en un teléfono real.
 - **(m) Cargo por servicio de la feria:** la minuta propone $2 sobre $50; falta decisión de Adam y los
   porcentajes reales de la pasarela.
 - **(n) Fila virtual** para la preventa masiva de la feria (ver `docs/BENCHMARK-BOLETERAS.md`).

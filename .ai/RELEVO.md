@@ -3,8 +3,31 @@
 - **Último turno:** claude-code
 - **Fecha:** 2026-12-12
 - **Rama:** main
-- **HEAD:** (ver git log) — Android: KPIs executive aplanados + organizationId en overview/orden/reembolso/sales-pace
-- **Tarea:** CONTINUAR noche 22-11 — 1-3 huecos del RELEVO Android + tests. Sin push/deploy.
+- **HEAD:** (ver git log) — IA enlazada, deploy del 12-12 y seed de la feria
+- **Tarea:** enlazar Puerta IA, desplegar api/web/manager y correr seed-feria en producción (aprobado por Adam 07:08 UTC).
+
+## 12-12-2026 07:15–07:45 UTC (claude-code, PC de Adam): IA enlazada, deploy y seed de la feria
+
+- **Puerta IA:** proyecto `experiencebt` dado de alta (PUERTA-IA-app `7ad582f`, `4226f47`): haiku/sonnet/opus 5.5,
+  10 USD/mes, 30 rpm, tope 16000 max_tokens (el alta deja 4096 y el estudio pide hasta 16000). Token en
+  `C:\dev\secrets\puerta-ia\experiencebt.token` (…BPIA).
+- **Servidor `/opt/experiencebt/.env`** (respaldo `backups/env.20261212-*.bak`): `ANTHROPIC_API_KEY`,
+  `ANTHROPIC_BASE_URL=http://puerta-ia:8080`, `AI_MODEL=claude-sonnet-5-5` (regla de costo: opus solo con eval
+  medido; cambiar aquí si sonnet no lee bien los planos), `TRAEFIK_DYNAMIC_DIR=/traefik-dynamic`. Desde ebt-api:
+  `count_tokens` con el token → 200.
+- **Traefik:** `/opt/traefik/config/ebt-tenants` (uid 1001) montada en api. Probado: Traefik v2.11 carga y suelta
+  archivos de la subcarpeta sin tocar la raíz (access log con `ebt-subdir-test@file`).
+- **GoDaddy:** no hay llaves en `C:\dev\secrets`; DNS automático queda apagado hasta que Adam cree una llave Production.
+- **Deploy:** respaldo `backups/ebt-db-20261212-0719-predeploy-ia.dump`; rollback `pumpkin-{api,web,admin}:rollback-20261212`.
+  api, web (`-ApiPublicBase https://feriapuebla…`) y manager (`-ApiPublicBase https://admin.experiencebt.com.mx`;
+  antes apuntaba a terror) → `remote-recreate.sh api web manager`. Compose del servidor = repo (respaldo
+  `backups/experiencebt-platform.yml.20261212`). Sin migraciones.
+- **Seed:** `seed-feria.ts` por túnel SSH (script en scratchpad, sin imprimir secretos): 0 boletos nuevos,
+  `metadata.access.allowReentry=false` confirmado en la base.
+- **Smoke:** feriapuebla `/`, `/boletos`, health 200; admin `/`, `/login`, health 200; `ai-studio/status` 401 sin
+  sesión (ruta viva); logs de api sin errores. Capataz 10/10 automático
+  (`C:\dev\datos\capataz\experiencebt-feria\2026-12-12_0137\INFORME.md`); a ojo igual a la versión aprobada del 08-12.
+- **Pruebas:** ai-studio 27, access 13, pricing 14 en verde (antes `pnpm install`: faltaba `@anthropic-ai/sdk` local).
 
 ## 12-12-2026 (claude-code, proyecto claude.ai): minuta 11-12 + estudio con IA + dominios automáticos
 
