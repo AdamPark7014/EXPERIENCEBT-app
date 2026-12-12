@@ -39,9 +39,10 @@ const TERROR: BrandAssets = {
 };
 
 /** Marca por slug de evento. Al dar de alta un cliente nuevo se añade aquí. */
-const POR_TENANT: Record<string, BrandAssets> = {
-  terror: TERROR,
-};
+// Casa del Terror / Pumpkin fueron pruebas (Adam, 12-12): ya no se sirven. Los eventos reales
+// toman su marca del tema en la base (login y panel), no de esta tabla.
+const POR_TENANT: Record<string, BrandAssets> = {};
+void TERROR;
 
 export function brandAssetsForHost(host: string | null | undefined): BrandAssets {
   if (!host) return EBT;

@@ -7,30 +7,6 @@ import { brandFooter, rememberEventBrand, useSurfaceBrand, type SurfaceBrand } f
 import { LogoMark } from '../_lib/icons';
 import styles from '../login.module.scss';
 
-function Sparkline() {
-  return (
-    <svg className={styles.spark} viewBox="0 0 320 100" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="sparkGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="currentColor" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M0,80 C40,70 60,40 100,45 C140,50 160,20 200,28 C240,36 260,55 320,30 L320,100 L0,100 Z"
-        fill="url(#sparkGrad)"
-      />
-      <path
-        d="M0,80 C40,70 60,40 100,45 C140,50 160,20 200,28 C240,36 260,55 320,30"
-        fill="none"
-        stroke="currentColor"
-        strokeOpacity="0.85"
-        strokeWidth="1.5"
-      />
-    </svg>
-  );
-}
-
 type AuthShellProps = {
   children: ReactNode;
   compact?: boolean;
@@ -62,7 +38,7 @@ export function AuthShell({ children, compact = false }: AuthShellProps) {
   }
 
   return (
-    <main className={styles.page} data-brand={brand.dataBrand}>
+    <main className={styles.page} data-brand="experiencebt">
       <div className={styles.aurora} aria-hidden="true">
         <div className={styles.blob1} />
         <div className={styles.blob2} />
@@ -75,7 +51,7 @@ export function AuthShell({ children, compact = false }: AuthShellProps) {
           <div className={styles.brandTop}>
             <div className={styles.logoBlock}>
               <div className={styles.logoMark}>
-                <LogoMark brandId={brand.id as 'experiencebt' | 'terror' | 'pumpkin'} />
+                <LogoMark brandId="experiencebt" />
               </div>
               <div>
                 <p className={styles.logoText}>{brand.wordmark}</p>
@@ -89,132 +65,52 @@ export function AuthShell({ children, compact = false }: AuthShellProps) {
           </div>
 
           <div className={styles.brandHero}>
-            <p className={styles.brandKicker}>
-              {brand.id === 'experiencebt'
-                ? 'Panel de plataforma'
-                : brand.id === 'terror'
-                  ? 'Panel de organizador'
-                  : 'Panel de administración'}
-            </p>
+            <p className={styles.brandKicker}>Consola ExperienceBT</p>
             <h2 className={styles.brandTitle}>
-              {brand.id === 'experiencebt' ? (
-                <>
-                  Clientes, tenants
-                  <br />
-                  y aprovisionamiento.
-                </>
-              ) : brand.id === 'terror' ? (
-                <>
-                  Turnos, ventas
-                  <br />
-                  y control de acceso.
-                </>
-              ) : (
-                <>
-                  Eventos, ventas
-                  <br />
-                  y liquidaciones.
-                </>
-              )}
+              Todos los eventos,
+              <br />
+              en un solo lugar.
             </h2>
             <p className={styles.brandCopy}>
-              {brand.id === 'experiencebt'
-                ? 'Gobierno de todos los eventos ExperienceBT: hosts, temas y alta de clientes.'
-                : brand.id === 'terror'
-                  ? 'Inventario por horario, taquilla, Mercado Pago y reportes en un solo lugar.'
-                  : 'Inventario, taquilla, Banorte y reportes en un solo lugar.'}
+              Alta de eventos y promotores, venta en línea, taquilla y control de acceso. Cada promotor entra aquí
+              mismo y ve su evento con su marca.
             </p>
           </div>
 
-          {brand.id === 'experiencebt' ? (
-            <div className={styles.statCards}>
-              <div className={styles.statCard}>
-                <span>Superficie</span>
-                <strong>admin.*</strong>
-                <small>ops · no manager.evento</small>
+          <div className={styles.statCards}>
+            <div className={styles.statCard}>
+              <span>Venta en línea</span>
+              <strong>Subdominio o dominio propio</strong>
+              <small>DNS y HTTPS automáticos</small>
+            </div>
+            <div className={styles.statRow}>
+              <div className={styles.miniStat}>
+                <span>Panel</span>
+                <strong>admin</strong>
               </div>
-              <div className={styles.statRow}>
-                <div className={styles.miniStat}>
-                  <span>Clientes</span>
-                  <strong>Org</strong>
-                </div>
-                <div className={styles.miniStat}>
-                  <span>Hosts</span>
-                  <strong>×3</strong>
-                </div>
-                <div className={styles.miniStat}>
-                  <span>Look</span>
-                  <strong>B/N</strong>
-                </div>
+              <div className={styles.miniStat}>
+                <span>Taquilla</span>
+                <strong>general</strong>
+              </div>
+              <div className={styles.miniStat}>
+                <span>Acceso</span>
+                <strong>QR</strong>
               </div>
             </div>
-          ) : brand.id === 'terror' ? (
-            <div className={styles.statCards}>
-              <div className={styles.statCard}>
-                <span>Temporada</span>
-                <strong>2026</strong>
-                <small>vie–dom · turnos 19–22 h</small>
-              </div>
-              <div className={styles.statRow}>
-                <div className={styles.miniStat}>
-                  <span>Cupo / turno</span>
-                  <strong>32</strong>
-                </div>
-                <div className={styles.miniStat}>
-                  <span>General</span>
-                  <strong>$180</strong>
-                </div>
-                <div className={styles.miniStat}>
-                  <span>Acceso</span>
-                  <strong>QR</strong>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className={styles.statCards}>
-              <div className={styles.statCard}>
-                <span>Ventas hoy</span>
-                <strong>$284,930</strong>
-                <small className={styles.up}>▲ 12.4% vs ayer</small>
-                <Sparkline />
-              </div>
-              <div className={styles.statRow}>
-                <div className={styles.miniStat}>
-                  <span>Órdenes</span>
-                  <strong>1,283</strong>
-                </div>
-                <div className={styles.miniStat}>
-                  <span>Terminales</span>
-                  <strong>24/26</strong>
-                </div>
-                <div className={styles.miniStat}>
-                  <span>Scan rate</span>
-                  <strong>98.7%</strong>
-                </div>
-              </div>
-            </div>
-          )}
+          </div>
 
           <ul className={styles.features}>
             <li>
               <span className={styles.featDot} />
-              {brand.id === 'experiencebt'
-                ? 'Subdivisiones: clientes · tenants · temas · dominios'
-                : 'Multi-canal: web · POS · API · admin'}
+              Alta de eventos con su arte, colores y subdominio
             </li>
             <li>
               <span className={styles.featDot} />
-              {brand.id === 'experiencebt'
-                ? 'Chrome corporativo EXPERIENCEBT (negro / plata)'
-                : brand.id === 'terror'
-                  ? 'Turnos con cupo y holds en tiempo real'
-                  : 'Mapas 3D y holds en tiempo real'}
+              Cada promotor ve solo su evento, con su marca
             </li>
             <li>
               <span className={styles.featDot} />
-              {brand.id === 'experiencebt'
-                ? 'Sin cutover DNS: preview en admin-preview.*'
-                : 'Reportes, payouts y antifraude integrados'}
+              Taquilla general en taquilla.experiencebt.com.mx
             </li>
           </ul>
 
@@ -329,9 +225,9 @@ export function MobileBrand() {
     );
   }
   return (
-    <div className={styles.mobileBrand} data-brand={brand.dataBrand}>
+    <div className={styles.mobileBrand} data-brand="experiencebt">
       <div className={styles.logoMark}>
-        <LogoMark inverted brandId={brand.id as 'experiencebt' | 'terror' | 'pumpkin'} />
+        <LogoMark inverted brandId="experiencebt" />
       </div>
       <div>
         <p className={styles.logoTextDark}>{brand.wordmark}</p>

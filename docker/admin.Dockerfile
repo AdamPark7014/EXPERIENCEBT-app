@@ -33,7 +33,8 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 FROM base AS builder
 ARG NEXT_PUBLIC_ADMIN_API_URL=http://localhost:4000/api/v1
 ARG NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1
-ARG NEXT_PUBLIC_EVENT_SLUG=terror
+# Casa del Terror fue una prueba: sin evento fijo, la marca sale del Host y del tema en la base.
+ARG NEXT_PUBLIC_EVENT_SLUG=
 ENV CI=true \
     NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

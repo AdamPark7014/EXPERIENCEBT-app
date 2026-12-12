@@ -26,6 +26,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-12 20:05 UTC · Admin sin marcas de prueba (Terror, Pumpkin, Pasaje Siniestro)
+
+- **Pedido de Adam (19:52 UTC):** esos eventos fueron pruebas y no deben aparecer; admin y taquilla con marca
+  ExperienceBT, y solo el login/panel de cada cliente con su marca.
+- **Hecho (admin):** el panel ya no toma marca de Terror/Pumpkin/demo/Pasaje Siniestro aunque la imagen se construya con
+  `NEXT_PUBLIC_EVENT_SLUG` (ahora vacío por omisión en `docker/admin.Dockerfile`); sin iconos de Terror; login de
+  ExperienceBT con texto nuevo (sin cifras inventadas ni jerga). La taquilla la limpia el hilo de minuta/IA.
+
 ## 2026-12-12 19:55 UTC · Taquilla general: el alta ya no crea subdominios de taquilla
 
 - **Decisión de Adam (19:47 UTC):** una sola taquilla en `taquilla.experiencebt.com.mx` con todos los eventos y la

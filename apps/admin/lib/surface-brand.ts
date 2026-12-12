@@ -24,21 +24,24 @@ const API =
 const EVENT_BRAND_KEY = 'ebt.admin.eventBrand';
 const PLATFORM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 
-/** SSR / first paint: env slug (terror on Hetzner builds). */
+/**
+ * Marcas de prueba que nunca fueron eventos reales (Adam, 12-12-2026): Casa del Terror, Pumpkin,
+ * Pasaje Siniestro y el demo. Nunca deben vestir el panel; se usa ExperienceBT.
+ */
+const RETIRED_SLUGS = new Set(['terror', 'pumpkin', 'demo', 'pasaje-siniestro', 'pasajesiniestro', 'casadelterror']);
+
+function liveSlug(slug: string | null | undefined): string | null {
+  const s = slug?.trim().toLowerCase();
+  return s && !RETIRED_SLUGS.has(s) ? s : null;
+}
+
+/** SSR / primer pintado: ExperienceBT. La marca del evento llega después del tema en la base. */
 export function defaultSurfaceBrand(): ThemeDrivenBrand {
-  if (process.env.NEXT_PUBLIC_ADMIN_SURFACE === 'platform') {
-    return resolveSurfaceBrandWithTheme('experiencebt');
-  }
-  return resolveSurfaceBrandWithTheme(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
+  return resolveSurfaceBrandWithTheme('experiencebt');
 }
 
 function slugFromHost(host: string): string | null {
-  return (
-    parseExperienceHost(host).tenantSlug ||
-    resolveSurfaceBrandFromHost(host).id ||
-    process.env.NEXT_PUBLIC_EVENT_SLUG ||
-    null
-  );
+  return liveSlug(parseExperienceHost(host).tenantSlug) || liveSlug(resolveSurfaceBrandFromHost(host).id) || 'experiencebt';
 }
 
 function withHostAdminSubtitle(
@@ -124,7 +127,9 @@ export function useSurfaceBrand(): ThemeDrivenBrand {
       signal: ac.signal,
       headers: { 'x-forwarded-host': host },
     }).then((next) => {
-      if (!ac.signal.aborted) setHostBrand(withHostAdminSubtitle(next, host));
+      if (ac.signal.aborted) return;
+      const safe = liveSlug(next.id) ? next : resolveSurfaceBrandWithTheme('experiencebt');
+      setHostBrand(withHostAdminSubtitle(safe, host));
     });
 
     return () => ac.abort();
