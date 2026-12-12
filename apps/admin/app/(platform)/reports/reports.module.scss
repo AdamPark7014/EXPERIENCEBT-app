@@ -20,7 +20,7 @@
   color: inherit;
   background: var(--surface, #fff);
   border: 1px solid var(--border, var(--bl-border, #e4e4e7));
-  border-radius: 12px;
+  border-radius: 16px;
   transition: border-color 0.15s, box-shadow 0.15s;
 
   &:hover,
@@ -60,7 +60,7 @@
   padding: 1rem 1.1rem;
   background: var(--surface, #fff);
   border: 1px solid var(--border, var(--bl-border, #e4e4e7));
-  border-radius: 12px;
+  border-radius: 16px;
 }
 
 .panelHead {
@@ -156,7 +156,7 @@
   justify-content: center;
   min-height: 2rem;
   padding: 0 0.85rem;
-  border-radius: 8px;
+  border-radius: 10px;
   border: 1px solid var(--border, var(--bl-border, #e4e4e7));
   background: var(--surface, #fff);
   color: inherit;

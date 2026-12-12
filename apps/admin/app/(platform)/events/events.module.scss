@@ -133,7 +133,7 @@
   font-weight: 600;
   color: var(--bl-surface-sunken, var(--bl-elevated-hover, #fafafa));
   background: var(--bl-text-secondary, #443a34);
-  border-radius: 8px;
+  border-radius: 10px;
 }
 
 .eventText {
@@ -261,7 +261,7 @@
   display: grid;
   gap: 0.2rem;
   padding: 0.7rem 0.75rem;
-  border-radius: 0.7rem;
+  border-radius: 12px;
   border: 1px solid var(--ev-border);
   background: var(--ev-sunken);
   cursor: pointer;
@@ -310,7 +310,7 @@
   textarea {
     width: 100%;
     border: 1px solid var(--ev-border);
-    border-radius: 0.55rem;
+    border-radius: 12px;
     padding: 0.55rem 0.65rem;
     font: inherit;
     background: #fff;

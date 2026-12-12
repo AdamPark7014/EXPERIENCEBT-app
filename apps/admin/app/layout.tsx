@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Bebas_Neue, Nunito } from 'next/font/google';
+import { Bebas_Neue, M_PLUS_Rounded_1c } from 'next/font/google';
 import { headers } from 'next/headers';
 import { resolveSurfaceBrand, resolveSurfaceBrandFromHost } from '@boletera/shared';
 import { ToastProvider } from '@/components/Toast/ToastProvider';
@@ -10,8 +10,14 @@ import '@boletera/ui/src/styles/theme.scss';
 import './globals.scss';
 
 const heading = Bebas_Neue({ subsets: ['latin'], variable: '--font-heading', weight: '400' });
-// Sans redondeada (más amigable) para todo el panel; Bebas sólo en cifras grandes del tablero.
-const body = Nunito({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
+// Letra de puntas redondas en todo el panel (Adam, 12-12: «entre más redondeada, mejor»).
+// Nunito queda de respaldo en globals.scss. Bebas sólo en cifras grandes del tablero.
+const body = M_PLUS_Rounded_1c({
+  subsets: ['latin'],
+  weight: ['400', '500', '700', '800'],
+  variable: '--font-body',
+  display: 'swap',
+});
 
 async function brandFromRequest() {
   const h = await headers();

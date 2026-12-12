@@ -9,7 +9,7 @@
   gap: 0.55rem;
   width: 100%;
   padding: 0.55rem 0.65rem;
-  border-radius: 0.65rem;
+  border-radius: 12px;
   border: 1px solid var(--shell-sidebar-border, rgba(255, 255, 255, 0.12));
   background: rgba(255, 255, 255, 0.04);
   color: var(--shell-sidebar-text, #f4f4f5);
@@ -83,7 +83,7 @@
   list-style: none;
   max-height: min(320px, 50vh);
   overflow: auto;
-  border-radius: 0.75rem;
+  border-radius: 12px;
   border: 1px solid var(--shell-sidebar-border, rgba(255, 255, 255, 0.16));
   background: var(--shell-sidebar-bg, #0a0a0a);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
@@ -103,7 +103,7 @@
   width: 100%;
   padding: 0.55rem 0.65rem;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: 12px;
   background: transparent;
   color: var(--shell-sidebar-text, #f4f4f5);
   cursor: pointer;
@@ -212,7 +212,7 @@
   gap: 0.35rem;
   padding: 0.3rem;
   border: 1px solid var(--bl-border, #e4e4e7);
-  border-radius: 0.75rem;
+  border-radius: 12px;
   background: var(--bl-elevated, #fff);
 }
 
@@ -221,7 +221,7 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.45rem 0.85rem;
-  border-radius: 0.55rem;
+  border-radius: 12px;
   font-size: 0.8125rem;
   font-weight: 550;
   color: var(--bl-text-secondary, #71717a);
@@ -286,7 +286,7 @@
 .tableWrap {
   overflow: auto;
   border: 1px solid var(--bl-border, #e4e4e7);
-  border-radius: 0.75rem;
+  border-radius: 12px;
   background: var(--bl-elevated, #fff);
 }
 
@@ -317,7 +317,7 @@
   width: 100%;
   min-height: 70vh;
   border: 1px solid var(--bl-border, #e4e4e7);
-  border-radius: 0.75rem;
+  border-radius: 12px;
   overflow: hidden;
   background: var(--bl-elevated, #fff);
 

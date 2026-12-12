@@ -8,7 +8,7 @@
   padding: 2px;
   background: $c-surface-sunken;
   border: 1px solid $c-border-subtle;
-  border-radius: $radius-md;
+  border-radius: $radius-full;
   font-family: $font-sans;
 }
 
@@ -29,7 +29,7 @@
   gap: $space-1-5;
   flex: none;
   border: none;
-  border-radius: $radius-sm;
+  border-radius: $radius-full;
   background: transparent;
   color: $c-text-tertiary;
   font: inherit;

@@ -70,7 +70,7 @@
 .eventSelect {
   min-height: 2.5rem;
   min-width: min(18rem, 75vw);
-  border-radius: 0.6rem;
+  border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--ink);
@@ -247,7 +247,7 @@
   gap: 0.55rem 0.85rem;
   align-items: center;
   padding: 0.65rem 0.75rem;
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--sunken);
   font-size: 0.875rem;
 }
@@ -355,7 +355,7 @@
 .input {
   min-height: 2.5rem;
   width: 100%;
-  border-radius: 0.6rem;
+  border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--ink);
@@ -408,7 +408,7 @@
   margin-top: 0.85rem;
   padding: 0.85rem;
   border: 1px solid #c7d2fe;
-  border-radius: 0.7rem;
+  border-radius: 12px;
   background: #eef2ff;
   color: #312e81;
   font-size: 0.8125rem;
@@ -453,7 +453,7 @@
 
 .skeleton {
   min-height: 6rem;
-  border-radius: 0.9rem;
+  border-radius: 12px;
   background: linear-gradient(90deg, var(--bl-surface-hover, #f4f4f5) 25%, var(--bl-elevated-hover, #fafafa) 45%, var(--bl-surface-hover, #f4f4f5) 65%);
   background-size: 220% 100%;
   animation: pulse 1.4s infinite;
@@ -468,7 +468,7 @@
 .skeletonRow {
   height: 3rem;
   width: 100%;
-  border-radius: 8px;
+  border-radius: 10px;
   background: linear-gradient(90deg, var(--bl-surface-hover, #f4f4f5) 0%, var(--bl-border, #e4e4e7) 50%, var(--bl-surface-hover, #f4f4f5) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;

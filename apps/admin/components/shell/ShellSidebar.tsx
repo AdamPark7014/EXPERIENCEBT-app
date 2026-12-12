@@ -233,7 +233,7 @@ function ShellSidebarComponent({
               {brand.palette ? (
                 <p className={styles.logoText}>{brand.name}</p>
               ) : (
-                <p className={styles.logoText}>
+                <p className={`${styles.logoText} ${styles.logoWord}`}>
                   <LogoWordmark btClassName={styles.logoBt} />
                 </p>
               )}

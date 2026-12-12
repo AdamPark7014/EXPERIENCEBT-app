@@ -125,7 +125,7 @@
   justify-content: center;
   text-decoration: none;
   font-weight: 500;
-  border-radius: 9px;
+  border-radius: 999px;
   transition:
     background 160ms var(--dash-ease),
     border-color 160ms var(--dash-ease),
@@ -548,7 +548,7 @@
   gap: 0.65rem;
   min-height: 200px;
   padding: 1.25rem;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--dash-sunken);
   color: var(--dash-muted);
   font-size: 0.875rem;
@@ -584,7 +584,7 @@
   gap: 0.75rem;
   align-items: center;
   padding: 0.75rem 0.85rem;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--dash-sunken);
   text-decoration: none;
   color: inherit;
@@ -774,7 +774,7 @@
   flex-direction: column;
   gap: 0.35rem;
   padding: 0.85rem 0.95rem;
-  border-radius: 12px;
+  border-radius: 16px;
   border: 1px solid var(--dash-border);
   background: var(--dash-surface);
   border-left-width: 3px;
@@ -891,7 +891,7 @@
 
 .rtCard {
   padding: 0.9rem 1rem;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--dash-sunken);
   border: 1px solid transparent;
   transition:
@@ -964,7 +964,7 @@
   color: var(--dash-muted);
   font-size: 0.875rem;
   background: var(--dash-sunken);
-  border-radius: 12px;
+  border-radius: 16px;
 }
 
 .srOnly {

@@ -83,7 +83,7 @@
   padding: 0.3rem;
   margin-bottom: 1rem;
   border: 1px solid var(--bl-border, #e4e4e7);
-  border-radius: 0.75rem;
+  border-radius: 12px;
   background: var(--bl-elevated, #fff);
 }
 
@@ -91,7 +91,7 @@
   display: inline-flex;
   align-items: center;
   padding: 0.4rem 0.75rem;
-  border-radius: 0.5rem;
+  border-radius: 12px;
   font-size: 0.75rem;
   font-weight: 550;
   color: var(--bl-text-secondary, #71717a);
@@ -127,7 +127,7 @@
   flex-direction: column;
   min-height: 70vh;
   border: 1px solid var(--bl-border, #e4e4e7);
-  border-radius: 0.85rem;
+  border-radius: 12px;
   overflow: hidden;
   background: var(--bl-elevated, #fff);
   box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);

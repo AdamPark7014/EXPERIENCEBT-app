@@ -179,7 +179,7 @@
   align-items: center;
   min-height: 2rem;
   padding: 0 0.85rem;
-  border-radius: 8px;
+  border-radius: 10px;
   border: 1px solid var(--hub-border);
   color: inherit;
   font-size: 0.8125rem;
@@ -215,7 +215,7 @@
 .priceInput {
   appearance: none;
   border: 1px solid var(--hub-border-strong);
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 0.5rem 0.625rem;
   font: inherit;
   background: var(--hub-surface);

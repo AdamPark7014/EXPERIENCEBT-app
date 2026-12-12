@@ -13,7 +13,7 @@
   padding: 1.1rem 1.15rem;
   background: var(--surface, #fafafa);
   border: 1px solid var(--border, #e4e4e7);
-  border-radius: 12px;
+  border-radius: 16px;
 }
 
 .panelHead {
@@ -51,7 +51,7 @@
   input,
   select {
     border: 1px solid var(--border, #d4d4d8);
-    border-radius: 8px;
+    border-radius: 10px;
     background: var(--surface-raised, #fff);
     color: inherit;
     padding: 0.55rem 0.7rem;

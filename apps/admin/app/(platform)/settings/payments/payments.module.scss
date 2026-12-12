@@ -26,7 +26,7 @@
   align-items: flex-start;
   gap: 0.75rem;
   padding: 0.85rem 1rem;
-  border-radius: 0.75rem;
+  border-radius: 12px;
   font-size: 0.8125rem;
   line-height: 1.45;
 }
@@ -65,7 +65,7 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.85rem 1rem;
-  border-radius: 0.75rem;
+  border-radius: 12px;
   border: 1px solid var(--pay-border);
 
   p {
@@ -139,7 +139,7 @@
   gap: 0.75rem;
   padding: 0.7rem 0.75rem;
   border: 1px solid var(--pay-border);
-  border-radius: 0.7rem;
+  border-radius: 12px;
   background: var(--pay-sunken);
   font-size: 0.8125rem;
 }
@@ -189,7 +189,7 @@
 .feeCard {
   padding: 0.75rem;
   border: 1px solid var(--pay-border);
-  border-radius: 0.7rem;
+  border-radius: 12px;
   background: var(--pay-sunken);
 
   span {
@@ -255,7 +255,7 @@
   padding: 0.75rem 0.85rem;
   background: var(--pay-sunken);
   border: 1px solid var(--pay-border);
-  border-radius: 0.7rem;
+  border-radius: 12px;
   color: var(--bl-text-secondary, #3f3f46);
   font-size: 0.8125rem;
   line-height: 1.45;
@@ -269,7 +269,7 @@
   margin: 0;
   padding: 0.85rem;
   border: 1px solid var(--bl-border-strong, #d4d4d8);
-  border-radius: 0.7rem;
+  border-radius: 12px;
   background: var(--bl-elevated-hover, #fafafa);
   color: #443a34;
   font-size: 0.8125rem;
@@ -312,7 +312,7 @@
   div {
     padding: 0.65rem 0.7rem;
     border: 1px solid var(--pay-border);
-    border-radius: 0.65rem;
+    border-radius: 12px;
     background: var(--pay-sunken);
   }
 
@@ -334,7 +334,7 @@
 .healthWarn {
   margin: 0 0 0.75rem;
   padding: 0.65rem 0.75rem;
-  border-radius: 0.65rem;
+  border-radius: 12px;
   border: 1px solid #fecaca;
   background: #fef2f2;
   color: #7f1d1d;

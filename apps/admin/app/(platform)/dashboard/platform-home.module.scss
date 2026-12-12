@@ -12,8 +12,8 @@
   align-items: center;
   justify-content: center;
   height: 36px;
-  padding: 0 1rem;
-  border-radius: 10px;
+  padding: 0 1.25rem;
+  border-radius: 999px;
   background: var(--bl-accent);
   color: var(--bl-on-accent);
   font-size: 0.875rem;
@@ -59,7 +59,7 @@
   min-width: 0;
   padding: 1.25rem;
   border: 1px solid var(--bl-border);
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--bl-surface, #fff);
 }
 
@@ -145,7 +145,7 @@
   height: 2.25rem;
   flex-shrink: 0;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 10px;
 
   img {
     width: 100%;

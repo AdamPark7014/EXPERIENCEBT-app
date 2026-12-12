@@ -100,7 +100,7 @@
   width: 100%;
   padding: 0.45rem 0.65rem;
   border: 1px solid var(--bl-border, #e4e4e7);
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fff;
   color: var(--bl-text-primary, #0a0a0a);
   font: inherit;
@@ -180,7 +180,7 @@
   gap: 0.75rem;
   align-items: start;
   padding: 0.65rem 0.75rem;
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--bl-elevated-hover, #fafafa);
   border: 1px solid #f0f0f2;
 
@@ -212,7 +212,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.5rem 0.6rem;
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--bl-elevated-hover, #fafafa);
   border: 1px solid #f0f0f2;
   font-size: 0.8125rem;
