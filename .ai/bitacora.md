@@ -26,6 +26,23 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-12 20:25 UTC · Login del admin rehecho (pantalla dividida, logo nuevo)
+
+- **Pedido de Adam (19:58 UTC):** el login aún no le encanta; mejorar el logo, sin palabras de más, profesional, con
+  las referencias de Arta y Nexara (arte a la izquierda, formulario limpio a la derecha). Correos en pausa. A las 20:00
+  pidió usar a fondo los estándares de sus capataces.
+- **Hecho:** `apps/admin/app/login/` con pantalla dividida a sangre: foto de escenario (`public/login/escena.jpg`,
+  Unsplash, la misma del corporativo) con el logo nuevo de boleto cromado (`components/brand/EbtLogo.tsx`, copia de
+  `apps/corporate/components/Logo.tsx`) y una línea; a la derecha «Iniciar sesión», correo, contraseña, recordarme y
+  «Entrar». Fuera: tarjetas de cifras, listas, reloj, botones de Google/Microsoft (sin `GOOGLE_CLIENT_ID` ni
+  `MICROSOFT_CLIENT_ID` en producción) y «Solicita acceso». El promotor (`?evento=`) ve el mismo diseño con el arte,
+  el logo y los colores de su evento y la firma «Boletaje con ExperienceBT». Letra Geist (`app/login/layout.tsx`). El
+  aviso «instalar app» ya no sale en `/login`.
+- **Reglas del capataz aplicadas** (medidas en local con Playwright, no con el capataz de la PC): sin desbordes de 360 a
+  1440 px, nada bajo 12 px, 8 tamaños de letra, bordes de campo 3.3:1, enlaces subrayados, objetivos de 44 px.
+- **Sin desplegar:** va con el próximo deploy del servicio manager/admin. Capturas en
+  `/mnt/project-files/capturas-alta-eventos/login-v3/`.
+
 ## 2026-12-12 20:05 UTC · Admin sin marcas de prueba (Terror, Pumpkin, Pasaje Siniestro)
 
 - **Pedido de Adam (19:52 UTC):** esos eventos fueron pruebas y no deben aparecer; admin y taquilla con marca
@@ -295,7 +312,8 @@ Actualizado: 2026-12-12 19:35 UTC.
   `domains.domain:create` en el token de GoDaddy y tarjeta + datos del titular en la cuenta.
 - **(p) Página corporativa v3 (negro y cromo, 12-12):** falta visto bueno de Adam, desplegar `corporate` y correr el capataz sobre
   experiencebt.com.mx. Pendiente aparte: conectar el correo a otro sistema con la llave de GoDaddy que Adam pasará.
-- **(r) Capataz de los login en producción:** admin 0/10 (contraste #71717a, letras de 10 px, 9 tamaños, enlace sin
+- **(r) Capataz de los login en producción:** admin rehecho 12-12 20:25 (pantalla dividida, reglas del capataz
+  aplicadas en local); falta desplegar y pasar el capataz real. Medición anterior: admin 0/10 (contraste #71717a, letras de 10 px, 9 tamaños, enlace sin
   subrayar, objetivos táctiles chicos, bordes de campo 1.6:1) y taquilla 5.7/10 (bordes, controles 48 px, título 36 px,
   salto al cargar). Corregir hasta 10/10 y redesplegar.
 - **(s) nexara.com.mx a Cloudflare:** HECHO 12-12 (zona activa; MX de M365, Zoho de `comercial.`, SPF y DMARC iguales en 1.1.1.1 y 8.8.8.8; nexara.com.mx y app. con HTTPS).

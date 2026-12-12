@@ -6,17 +6,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { decodeSessionToken } from '@/lib/session';
 import { http } from '@/lib/http';
 import { useSession } from '@/lib/use-session';
-import { AuthShell, MobileBrand, StatusBanner } from './_components/AuthShell';
+import { AuthShell, StatusBanner } from './_components/AuthShell';
 import { authErrorMessage, isValidEmail } from './_lib/errors';
-import {
-  IconArrowRight,
-  IconEye,
-  IconGoogle,
-  IconLock,
-  IconMail,
-  IconMicrosoft,
-} from './_lib/icons';
-import { oauthStartUrl, type OauthProvider } from './_lib/oauth';
+import { IconEye } from './_lib/icons';
 import { useSurfaceBrand } from '@/lib/surface-brand';
 import { useAdminSurface } from '@/lib/use-admin-surface';
 import { resolveLoginLanding } from './_lib/post-login';
@@ -55,7 +47,6 @@ export default function LoginPage() {
   const [passwordError, setPasswordError] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [ssoProvider, setSsoProvider] = useState<OauthProvider | null>(null);
 
   useEffect(() => {
     if (status !== 'authenticated') return;
@@ -128,21 +119,14 @@ export default function LoginPage() {
       router.push(href);
     } catch (err) {
       setError(
-        authErrorMessage(err, 'Credenciales inválidas. Verifica tu email y contraseña.'),
+        authErrorMessage(err, 'Correo o contraseña incorrectos.'),
       );
     } finally {
       setLoading(false);
     }
   }
 
-  function startOauth(provider: OauthProvider) {
-    if (loading || ssoProvider) return;
-    setError('');
-    setSsoProvider(provider);
-    window.location.href = oauthStartUrl(provider, window.location.origin);
-  }
-
-  const busy = loading || ssoProvider !== null;
+  const busy = loading;
 
   if (status === 'authenticated' || status === 'loading') {
     return (
@@ -158,11 +142,9 @@ export default function LoginPage() {
 
   return (
     <AuthShell>
-      <MobileBrand />
-
       <header className={styles.cardHeader}>
-        <h1>Bienvenido de vuelta</h1>
-        <p>Inicia sesión para acceder a tu panel de administración.</p>
+        <h1>Iniciar sesión</h1>
+        <p>Entra con tu correo de trabajo.</p>
       </header>
 
       <form
@@ -173,11 +155,8 @@ export default function LoginPage() {
         aria-describedby={error ? errorId : undefined}
       >
         <div className={styles.field}>
-          <label htmlFor="admin-email">Email corporativo</label>
+          <label htmlFor="admin-email">Correo</label>
           <div className={styles.inputWrap}>
-            <span className={styles.inputIcon}>
-              <IconMail />
-            </span>
             <input
               ref={emailRef}
               id="admin-email"
@@ -215,9 +194,6 @@ export default function LoginPage() {
             </Link>
           </div>
           <div className={styles.inputWrap}>
-            <span className={styles.inputIcon}>
-              <IconLock />
-            </span>
             <input
               id="admin-password"
               name="password"
@@ -260,7 +236,7 @@ export default function LoginPage() {
             onChange={(e) => setRemember(e.target.checked)}
             disabled={busy}
           />
-          <span>Mantener sesión iniciada en este dispositivo</span>
+          <span>Recordarme en este equipo</span>
         </label>
 
         {error ? (
@@ -275,56 +251,14 @@ export default function LoginPage() {
           {loading ? (
             <>
               <span className={styles.spinner} aria-hidden="true" />
-              Verificando credenciales…
+              Entrando…
             </>
           ) : (
-            <>
-              Entrar al panel
-              <IconArrowRight />
-            </>
+            'Entrar'
           )}
         </button>
       </form>
 
-      <div className={styles.divider}>
-        <span>o continúa con</span>
-      </div>
-
-      <div className={styles.ssoRow}>
-        <button
-          type="button"
-          className={styles.ssoBtn}
-          onClick={() => startOauth('google')}
-          disabled={busy}
-          aria-busy={ssoProvider === 'google'}
-        >
-          {ssoProvider === 'google' ? (
-            <span className={styles.spinnerDark} aria-hidden="true" />
-          ) : (
-            <IconGoogle />
-          )}
-          Google Workspace
-        </button>
-        <button
-          type="button"
-          className={styles.ssoBtn}
-          onClick={() => startOauth('microsoft')}
-          disabled={busy}
-          aria-busy={ssoProvider === 'microsoft'}
-        >
-          {ssoProvider === 'microsoft' ? (
-            <span className={styles.spinnerDark} aria-hidden="true" />
-          ) : (
-            <IconMicrosoft />
-          )}
-          Microsoft 365
-        </button>
-      </div>
-
-      <p className={styles.footer}>
-        ¿Eres organizador nuevo?{' '}
-        <a href={`mailto:${brand.supportEmail}`}>Solicita acceso al equipo</a>
-      </p>
     </AuthShell>
   );
 }

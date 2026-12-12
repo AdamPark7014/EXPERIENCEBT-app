@@ -3,7 +3,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { http } from '@/lib/http';
-import { AuthShell, MobileBrand, StatusBanner } from '../_components/AuthShell';
+import { AuthShell, StatusBanner } from '../_components/AuthShell';
 import { authErrorMessage, isValidEmail } from '../_lib/errors';
 import { IconMail } from '../_lib/icons';
 import { useSurfaceBrand } from '@/lib/surface-brand';
@@ -68,14 +68,9 @@ export default function AdminForgotPasswordPage() {
 
   return (
     <AuthShell>
-      <MobileBrand />
-
       <header className={styles.cardHeader}>
         <h1>Recuperar contraseña</h1>
-        <p>
-          Te enviaremos un enlace de restablecimiento si el correo está registrado en
-          la organización.
-        </p>
+        <p>Te enviamos un enlace para crear una nueva.</p>
       </header>
 
       {success ? (
@@ -107,7 +102,7 @@ export default function AdminForgotPasswordPage() {
           aria-describedby={error ? errorId : undefined}
         >
           <div className={styles.field}>
-            <label htmlFor="forgot-email">Email corporativo</label>
+            <label htmlFor="forgot-email">Correo</label>
             <div className={styles.inputWrap}>
               <span className={styles.inputIcon}>
                 <IconMail />

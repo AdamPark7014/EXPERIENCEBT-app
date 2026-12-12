@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import styles from './InstallAppPrompt.module.scss';
 
 type BeforeInstallPromptEvent = Event & {
@@ -66,6 +67,7 @@ function isIosSafari(): boolean {
  * Chromium: captures beforeinstallprompt ASAP; iOS: A2HS tip on first paint.
  */
 export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
+  const pathname = usePathname();
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [mode, setMode] = useState<'hidden' | 'chromium' | 'ios' | 'waiting'>('hidden');
 
@@ -100,7 +102,8 @@ export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
     };
   }, []);
 
-  if (mode === 'hidden') return null;
+  // El login va limpio: el aviso de instalar aparece ya dentro del panel.
+  if (mode === 'hidden' || pathname?.startsWith('/login')) return null;
 
   return (
     <div className={styles.bar} role="region" aria-label="Instalar aplicación">

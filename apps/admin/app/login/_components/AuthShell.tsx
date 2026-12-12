@@ -1,129 +1,17 @@
 'use client';
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { LogoMark, LogoWordmark } from '@/components/brand/EbtLogo';
 import { readableOn, shade } from '@/lib/brand-color';
 import { parseExperienceHost } from '@boletera/shared';
-import { brandFooter, rememberEventBrand, useSurfaceBrand, type SurfaceBrand } from '@/lib/surface-brand';
-import { LogoMark } from '../_lib/icons';
+import { rememberEventBrand, useSurfaceBrand, type SurfaceBrand } from '@/lib/surface-brand';
 import styles from '../login.module.scss';
 
 type AuthShellProps = {
   children: ReactNode;
+  /** Se conserva por compatibilidad: el diseño ya es el mismo en todos los estados. */
   compact?: boolean;
 };
-
-export function AuthShell({ children, compact = false }: AuthShellProps) {
-  const brand = useSurfaceBrand();
-  const [time, setTime] = useState('');
-
-  useEffect(() => {
-    const tick = () =>
-      setTime(
-        new Date().toLocaleTimeString('es-MX', {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-      );
-    tick();
-    const interval = window.setInterval(tick, 30_000);
-    return () => window.clearInterval(interval);
-  }, []);
-
-  if (brand.palette) {
-    return (
-      <EventAuthShell brand={brand} compact={compact}>
-        {children}
-      </EventAuthShell>
-    );
-  }
-
-  return (
-    <main className={styles.page} data-brand="experiencebt">
-      <div className={styles.aurora} aria-hidden="true">
-        <div className={styles.blob1} />
-        <div className={styles.blob2} />
-        <div className={styles.blob3} />
-        <div className={styles.grid} />
-      </div>
-
-      <div className={compact ? `${styles.shell} ${styles.shellCompact}` : styles.shell}>
-        <aside className={styles.brand}>
-          <div className={styles.brandTop}>
-            <div className={styles.logoBlock}>
-              <div className={styles.logoMark}>
-                <LogoMark brandId="experiencebt" />
-              </div>
-              <div>
-                <p className={styles.logoText}>{brand.wordmark}</p>
-                <p className={styles.logoSub}>{brand.adminSubtitle}</p>
-              </div>
-            </div>
-            <span className={styles.badgeLive} aria-label={`Hora local ${time}`}>
-              <span className={styles.dot} />
-              {time || '—:—'}
-            </span>
-          </div>
-
-          <div className={styles.brandHero}>
-            <p className={styles.brandKicker}>Consola ExperienceBT</p>
-            <h2 className={styles.brandTitle}>
-              Todos los eventos,
-              <br />
-              en un solo lugar.
-            </h2>
-            <p className={styles.brandCopy}>
-              Alta de eventos y promotores, venta en línea, taquilla y control de acceso. Cada promotor entra aquí
-              mismo y ve su evento con su marca.
-            </p>
-          </div>
-
-          <div className={styles.statCards}>
-            <div className={styles.statCard}>
-              <span>Venta en línea</span>
-              <strong>Subdominio o dominio propio</strong>
-              <small>DNS y HTTPS automáticos</small>
-            </div>
-            <div className={styles.statRow}>
-              <div className={styles.miniStat}>
-                <span>Panel</span>
-                <strong>admin</strong>
-              </div>
-              <div className={styles.miniStat}>
-                <span>Taquilla</span>
-                <strong>general</strong>
-              </div>
-              <div className={styles.miniStat}>
-                <span>Acceso</span>
-                <strong>QR</strong>
-              </div>
-            </div>
-          </div>
-
-          <ul className={styles.features}>
-            <li>
-              <span className={styles.featDot} />
-              Alta de eventos con su arte, colores y subdominio
-            </li>
-            <li>
-              <span className={styles.featDot} />
-              Cada promotor ve solo su evento, con su marca
-            </li>
-            <li>
-              <span className={styles.featDot} />
-              Taquilla general en taquilla.experiencebt.com.mx
-            </li>
-          </ul>
-
-          <p className={styles.brandFooter}>{brandFooter(brand)}</p>
-        </aside>
-
-        <section className={styles.panel}>
-          <div className={styles.card}>{children}</div>
-        </section>
-      </div>
-    </main>
-  );
-}
 
 /** Variables CSS del evento: colores de su tema y su arte. */
 function eventVars(brand: SurfaceBrand): CSSProperties {
@@ -133,107 +21,85 @@ function eventVars(brand: SurfaceBrand): CSSProperties {
     '--ev-primary-deep': shade(p.primary, -0.55),
     '--ev-secondary': p.secondary,
     '--ev-accent': p.accent,
-    '--ev-accent-hover': shade(p.accent, 0.12),
+    '--ev-accent-hover': shade(p.accent, -0.12),
     '--ev-on-accent': readableOn(p.accent),
     '--ev-cover': brand.coverUrl ? `url("${brand.coverUrl.replace(/"/g, '%22')}")` : 'none',
   } as CSSProperties;
 }
 
-function EventWordmark({ brand, dark = false }: { brand: SurfaceBrand; dark?: boolean }) {
-  const logo = brand.wordmarkLogoUrl || brand.logoUrl;
-  return (
-    <div className={styles.evBrand}>
-      {logo ? <img src={logo} alt={brand.name} className={styles.evLogo} /> : null}
-      {!brand.wordmarkLogoUrl ? (
-        <p className={dark ? styles.logoTextDark : styles.evWordmark}>{brand.wordmark}</p>
-      ) : null}
-    </div>
-  );
-}
-
 /**
- * Login del promotor con la identidad de su evento: arte del evento a sangre,
- * logo, colores del tema y la firma «con ExperienceBT». Se usa en cualquier
- * host de cliente cuyo tema tenga colores (manager./admin./acceso.{evento}).
+ * Login del panel: arte a sangre a la izquierda (foto de escenario para el equipo
+ * ExperienceBT, arte del evento para el promotor) y formulario claro a la derecha.
+ * Todos entran por admin.experiencebt.com.mx; con `?evento=` o con el último evento
+ * recordado en este equipo, el login toma la marca del evento.
  */
-function EventAuthShell({
-  brand,
-  compact,
-  children,
-}: {
-  brand: SurfaceBrand;
-  compact: boolean;
-  children: ReactNode;
-}) {
-  // En el panel central la marca viene de la liga o del último evento de este equipo: se puede quitar.
+export function AuthShell({ children }: AuthShellProps) {
+  const brand = useSurfaceBrand();
+  const event = Boolean(brand.palette);
+
+  // En el panel central la marca del evento viene de la liga o de este equipo: se puede quitar.
   const [central, setCentral] = useState(false);
   useEffect(() => {
     setCentral(parseExperienceHost(window.location.host).surface === 'platform_admin');
   }, []);
 
+  const eventLogo = brand.wordmarkLogoUrl || brand.logoUrl;
+
   return (
-    <main className={styles.page} data-brand="event" style={eventVars(brand)}>
-      <div className={styles.aurora} aria-hidden="true" />
-      <div className={compact ? `${styles.shell} ${styles.shellCompact}` : styles.shell}>
-        <aside className={`${styles.brand} ${styles.evArt}`} data-cover={brand.coverUrl ? 'true' : 'false'}>
-          <div className={styles.brandTop}>
-            <EventWordmark brand={brand} />
-          </div>
-          <div className={styles.brandHero}>
-            <p className={styles.evKicker}>{brand.adminSubtitle || 'Panel del promotor'}</p>
-            <h2 className={styles.evTitle}>{brand.name}</h2>
-            <p className={styles.evCopy}>
-              {brand.description && !brand.description.startsWith('Panel y taquilla')
-                ? brand.description
-                : 'Ventas, taquilla y control de acceso de tu evento, en vivo.'}
-            </p>
-          </div>
-          <p className={styles.evFooter}>
-            <span>{brandFooter(brand)}</span>
-            <span className={styles.evPowered}>Boletaje con ExperienceBT</span>
-          </p>
-          {central ? (
+    <main
+      className={styles.page}
+      data-brand={event ? 'event' : 'experiencebt'}
+      style={event ? eventVars(brand) : undefined}
+    >
+      <aside className={styles.art} data-cover={event && brand.coverUrl ? 'true' : 'false'}>
+        <div className={styles.artTop}>
+          {event ? (
+            eventLogo ? (
+              <img src={eventLogo} alt={brand.name} className={styles.eventLogo} />
+            ) : (
+              <p className={styles.eventWord}>{brand.wordmark}</p>
+            )
+          ) : (
+            <span className={styles.lockup}>
+              <LogoMark gid="ebt-login-mark" className={styles.lockupMark} />
+              <LogoWordmark className={styles.lockupWord} btClassName={styles.lockupBt} />
+            </span>
+          )}
+        </div>
+        <div className={styles.artBottom}>
+          {event ? (
+            <>
+              <p className={styles.artLine}>{brand.name}</p>
+              <p className={styles.artSub}>
+                <LogoMark gid="ebt-login-powered" />
+                Boletaje con ExperienceBT
+              </p>
+            </>
+          ) : (
+            <p className={styles.artLine}>Cada evento, de la venta a la puerta.</p>
+          )}
+        </div>
+      </aside>
+
+      <section className={styles.panel}>
+        <div className={styles.card}>{children}</div>
+        <footer className={styles.panelFoot}>
+          <span>© {new Date().getFullYear()} ExperienceBT</span>
+          {event && central ? (
             <button
               type="button"
-              className={styles.evSwitch}
+              className={styles.switchLink}
               onClick={() => {
                 rememberEventBrand(null);
                 window.location.replace('/login');
               }}
             >
-              ¿No eres de {brand.name}? Entrar como equipo ExperienceBT
+              ¿No eres de {brand.name}?
             </button>
           ) : null}
-        </aside>
-        <section className={styles.panel}>
-          <div className={styles.card}>{children}</div>
-        </section>
-      </div>
+        </footer>
+      </section>
     </main>
-  );
-}
-
-export function MobileBrand() {
-  const brand = useSurfaceBrand();
-  if (brand.palette) {
-    return (
-      <div className={`${styles.mobileBrand} ${styles.evMobile}`} data-brand="event" style={eventVars(brand)}>
-        {brand.coverUrl ? <div className={styles.evMobileArt} aria-hidden="true" /> : null}
-        <EventWordmark brand={brand} dark />
-        <p className={styles.logoSubDark}>{brand.adminSubtitle}</p>
-      </div>
-    );
-  }
-  return (
-    <div className={styles.mobileBrand} data-brand="experiencebt">
-      <div className={styles.logoMark}>
-        <LogoMark inverted brandId="experiencebt" />
-      </div>
-      <div>
-        <p className={styles.logoTextDark}>{brand.wordmark}</p>
-        <p className={styles.logoSubDark}>{brand.adminSubtitle}</p>
-      </div>
-    </div>
   );
 }
 

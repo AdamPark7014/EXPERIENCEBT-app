@@ -4,7 +4,7 @@ import { Suspense, useId, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { http } from '@/lib/http';
-import { AuthShell, MobileBrand, StatusBanner } from '../_components/AuthShell';
+import { AuthShell, StatusBanner } from '../_components/AuthShell';
 import { authErrorMessage } from '../_lib/errors';
 import { IconEye, IconLock, IconMail } from '../_lib/icons';
 import styles from '../login.module.scss';
@@ -93,8 +93,7 @@ function ResetForm() {
   if (!linkValid) {
     return (
       <>
-        <MobileBrand />
-        <header className={styles.cardHeader}>
+          <header className={styles.cardHeader}>
           <h1>Enlace no válido</h1>
           <p>Faltan parámetros de seguridad o el enlace está incompleto.</p>
         </header>
@@ -117,8 +116,7 @@ function ResetForm() {
   if (success) {
     return (
       <>
-        <MobileBrand />
-        <header className={styles.cardHeader}>
+          <header className={styles.cardHeader}>
           <h1>Contraseña actualizada</h1>
           <p>Ya puedes iniciar sesión con tu nueva contraseña.</p>
         </header>
@@ -136,7 +134,6 @@ function ResetForm() {
 
   return (
     <>
-      <MobileBrand />
       <header className={styles.cardHeader}>
         <h1>Nueva contraseña</h1>
         <p>Elige una contraseña segura para tu cuenta de administración.</p>
