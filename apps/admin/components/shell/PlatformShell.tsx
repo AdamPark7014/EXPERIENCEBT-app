@@ -16,6 +16,8 @@ import { usePrefetchNavigation } from '@/lib/prefetch';
 import { useSession } from '@/lib/use-session';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { useAdminSurface } from '@/lib/admin-surface';
+import { useSurfaceBrand } from '@/lib/surface-brand';
+import { useEventBrandTheme } from './use-event-brand-theme';
 import { resolveShellNavMode } from './event-mode-nav';
 import {
   isAccessOpsPath,
@@ -75,6 +77,8 @@ function PlatformShellInner({ children }: PlatformShellProps) {
   const { status, role } = useSession();
   const { mode: surfaceMode } = useAdminSurface();
   const shellNavMode = resolveShellNavMode(pathname, surfaceMode);
+  // Promotor en el panel central: todo el panel con los colores de su evento.
+  useEventBrandTheme(useSurfaceBrand());
   const toast = useToast();
   const toastRef = useRef(toast);
   toastRef.current = toast;

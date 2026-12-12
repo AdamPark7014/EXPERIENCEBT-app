@@ -220,7 +220,11 @@ function ShellSidebarComponent({
           {...linkProps(homeHref)}
         >
           <div className={styles.logoMark}>
-            <LogoMark />
+            {brand.palette && brand.logoUrl ? (
+              <img src={brand.logoUrl} alt="" className={styles.eventLogo} />
+            ) : (
+              <LogoMark />
+            )}
           </div>
           {!prefs.compact ? (
             <div>
@@ -253,6 +257,13 @@ function ShellSidebarComponent({
           </button>
         </div>
       </div>
+
+      {!prefs.compact && brand.palette ? (
+        <div className={styles.eventCard} data-cover={brand.coverUrl ? 'true' : 'false'}>
+          <span>Tu evento</span>
+          <strong>{brand.name}</strong>
+        </div>
+      ) : null}
 
       {!prefs.compact ? (
         <div

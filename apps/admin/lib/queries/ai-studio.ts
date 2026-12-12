@@ -138,6 +138,11 @@ export function useDomainActions(orgId: string) {
       mutationFn: () => http<DomainInfo>(`/ai-studio/domains/${orgId}`, { method: 'DELETE' }),
       onSuccess: refresh,
     }),
+    custom: useMutation({
+      mutationFn: (domain: string | null) =>
+        http<DomainInfo>(`/ai-studio/domains/${orgId}/custom`, { method: 'PUT', body: { domain } }),
+      onSuccess: refresh,
+    }),
   };
 }
 
@@ -146,6 +151,8 @@ export type DomainCheck = {
   registrable: boolean;
   reason?: string;
   pricing?: { currency: string; registration_cost: string; renewal_cost: string };
+  registrar?: 'godaddy' | 'cloudflare';
+  agreements?: Array<{ agreementType: string; title?: string; url?: string }>;
 };
 
 export function useRegistrar() {

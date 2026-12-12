@@ -120,3 +120,11 @@ export class RegisterDomainDto extends DomainNameDto {
   @MaxLength(20)
   confirmPrice!: string;
 }
+
+export class CustomDomainDto {
+  /** Dominio propio para la venta (sin www); null o vacío vuelve al subdominio. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(253)
+  domain?: string | null;
+}

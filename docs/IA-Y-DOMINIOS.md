@@ -113,29 +113,42 @@ pnpm exec jest -c src/modules/access/jest.config.js            # reingreso
 pnpm exec jest -c src/modules/pricing/jest.config.js           # cargo por servicio
 ```
 
-## 5. Alta de un evento nuevo (promotor, marca y subdominio)
+## 5. Alta de un evento nuevo (promotor, marca y venta)
 
-Panel central `admin.experiencebt.com.mx` → Clientes → «Nuevo» (`/clients/nuevo`, solo SUPER_ADMIN con
-`tenant:manage`). Un solo flujo de cuatro pasos:
+Decisión de Adam (12-12): **todos los promotores entran al mismo panel, `admin.experiencebt.com.mx`**, y adentro
+lo ven con la marca de su evento. Cada evento tiene su propia dirección **solo para la venta de boletos**:
+subdominio `{slug}.experiencebt.com.mx`, un dominio que ya tenga, o uno nuevo comprado en GoDaddy desde el panel.
 
-1. **Evento y promotor:** nombre, subdominio (`{slug}.experiencebt.com.mx`), correo del evento y la cuenta del
-   promotor (rol PROMOTER, contraseña temporal + liga para elegir contraseña, válida 7 días; no se manda correo).
-2. **Marca y arte:** se sube el cartel/arte y el logo (el navegador los reduce a ≤1600 px). «Sacar colores del
-   arte» usa la IA (o la paleta medida, sin IA) para proponer colores, nombre en pantalla y frase. A la derecha
-   se ve el login del promotor tal como quedará.
-3. **Subdominio:** «Dar de alta el subdominio ahora» llama a `POST /ai-studio/domains/:orgId/provision`
-   (sección 4): DNS en GoDaddy + ruta HTTPS en Traefik cuando el DNS ya resuelve. Vigencia: hasta que termine el
-   evento (+ días) o sin fecha.
-4. **Listo:** estado de cada paso, login del promotor `https://manager.{slug}.experiencebt.com.mx/login`, usuario,
-   contraseña temporal y botón «Copiar mensaje para el promotor».
+Panel → Clientes → «Nuevo» (`/clients/nuevo`, solo SUPER_ADMIN con `tenant:manage`), cuatro pasos:
 
-**Arte del evento:** `POST /admin/platform/clients/:orgId/assets` (`{kind: 'logo'|'cover', dataUrl}`) guarda la
-imagen en `TENANT_ASSETS_DIR` (servidor: `/opt/experiencebt/tenant-assets`, montado en `/data/tenant-assets`,
-dueño uid 1001). Se valida por bytes (PNG/JPG/WebP, ≤700 KB) y se sirve pública en
-`GET /api/v1/tenant/assets/:orgId/:file` con caché inmutable (el nombre lleva el hash). El logo queda en
-`Organization.logoUrl` y `TenantTheme.logoUrl`; la portada en `Organization.bannerUrl`. `GET /tenant/current`
-devuelve `coverUrl`.
+1. **Evento y promotor:** nombre, subdominio, correo del evento y cuenta del promotor (rol PROMOTER, contraseña
+   temporal + liga para elegir contraseña de 7 días; no se manda correo).
+2. **Marca y arte:** cartel/arte y logo (el navegador los reduce a ≤1600 px). «Sacar colores del arte» con IA (o
+   paleta medida). Vista previa del login.
+3. **Dónde se venden los boletos:** subdominio, dominio que ya tiene (`PUT /ai-studio/domains/:orgId/custom`) o
+   comprar uno nuevo (GoDaddy, ver abajo). Al crear se da de alta la venta (`provision` con `surfaces: ['storefront']`).
+4. **Listo:** login del promotor `https://admin.experiencebt.com.mx/login?evento={slug}`, usuario, contraseña temporal
+   y «Copiar mensaje para el promotor».
 
-**Login con la marca del evento:** en cualquier host de cliente (`manager.`, `admin.`, `acceso.{slug}`) cuyo tema
-tenga colores, `/login` muestra el arte del evento a sangre, su logo, nombre y frase, y los botones con su color de
-acento (`AuthShell` → `EventAuthShell`). `admin.experiencebt.com.mx` sigue con el login de ExperienceBT.
+**Marca en el panel central** (`apps/admin/lib/surface-brand.ts`): en `admin.experiencebt.com.mx` el login toma la
+marca de `?evento={slug}` (o del último evento que entró en ese equipo, en `localStorage`) vía
+`GET /tenant/brand?slug=`; ya con sesión, un usuario que no es ADMIN/SUPER_ADMIN ve el panel de organizador con
+la marca de su organización (`GET /tenant/brand?org=`): colores de acento y barra lateral
+(`components/shell/use-event-brand-theme.ts`), logo y tarjeta con el arte de su evento. El login tiene «¿No eres de
+…? Entrar como equipo ExperienceBT». El equipo de ExperienceBT conserva el chrome negro y plata.
+
+**Arte del evento:** `POST /admin/platform/clients/:orgId/assets` (`{kind: 'logo'|'cover', dataUrl}`) lo guarda en
+`TENANT_ASSETS_DIR` (servidor `/opt/experiencebt/tenant-assets` → `/data/tenant-assets`, dueño uid 1001), validado por
+bytes (PNG/JPG/WebP, ≤700 KB); público en `GET /api/v1/tenant/assets/:orgId/:file`. Logo en `Organization.logoUrl` y
+`TenantTheme.logoUrl`; portada en `Organization.bannerUrl` (`coverUrl` en `/tenant/current` y `/tenant/brand`).
+
+**Dominio propio para la venta:** `TenantTheme.customDomain` (sin www). Si el dominio está en nuestra cuenta de GoDaddy
+(`GET /v1/domains/{dominio}` responde 200), se crean solos los A de `@` y `www`; si no, el panel dice qué poner en su
+DNS. Traefik recibe `custom` y `custom-www` hacia la tienda cuando el dominio ya responde. La tienda reconoce el
+dominio por Host (`TenantService.lookup`).
+
+**Comprar dominio en GoDaddy** (`domains/godaddy-registrar.ts`, API v3 con el token personal): disponibilidad →
+cotización (precio en micro-unidades, contratos requeridos) → compra con `consent` y `Idempotency-Key` → estado. El
+panel muestra precio y contratos y exige marcar «Acepto»; el servidor vuelve a exigir el precio cotizado y una
+cotización vigente. El token necesita el permiso `domains.domain:create` y la cuenta un método de pago y los datos del
+titular en su perfil. Cobra a la tarjeta de la cuenta y no es reembolsable. Sin token de GoDaddy se usa Cloudflare.

@@ -64,9 +64,9 @@ export class GoDaddyDns {
   }
 
   /** `taquilla.feriapuebla.experiencebt.com.mx` → `taquilla.feriapuebla`. */
-  relativeName(host: string): string {
+  relativeName(host: string, zone = this.zone): string {
     const h = host.toLowerCase().replace(/\.$/, '');
-    const z = this.zone.toLowerCase();
+    const z = zone.toLowerCase();
     if (h === z) return '@';
     if (!h.endsWith(`.${z}`)) throw new Error(`${host} no pertenece a la zona ${z}`);
     return h.slice(0, -(z.length + 1));
@@ -120,31 +120,50 @@ export class GoDaddyDns {
     return res;
   }
 
-  private v1(path: string) {
-    return `${this.base}/v1/domains/${encodeURIComponent(this.zone)}${path}`;
+  private v1(path: string, zone = this.zone) {
+    return `${this.base}/v1/domains/${encodeURIComponent(zone)}${path}`;
   }
 
-  async findA(host: string): Promise<GdRecord | null> {
-    const name = this.relativeName(host);
-    const res = await this.call('GET', this.v1(`/records/A/${encodeURIComponent(name)}`));
+  /**
+   * ¿El dominio está en esta cuenta de GoDaddy? (comprado por nosotros o pasado a la cuenta).
+   * Entonces su DNS se maneja solo, igual que los subdominios.
+   */
+  async managesDomain(domain: string): Promise<boolean> {
+    try {
+      const res = await fetch(`${this.base}/v1/domains/${encodeURIComponent(domain)}`, {
+        headers: {
+          authorization: this.mode === 'pat' ? `Bearer ${this.pat}` : `sso-key ${this.key}:${this.secret}`,
+          accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(15_000),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async findA(host: string, zone = this.zone): Promise<GdRecord | null> {
+    const name = this.relativeName(host, zone);
+    const res = await this.call('GET', this.v1(`/records/A/${encodeURIComponent(name)}`, zone));
     if (res.status === 404) return null;
     const rows = (await res.json()) as GdRecord[];
     return Array.isArray(rows) ? (rows[0] ?? null) : null;
   }
 
-  async upsertA(host: string, ip: string): Promise<'created' | 'updated' | 'unchanged'> {
-    const name = this.relativeName(host);
-    const existing = await this.findA(host);
+  async upsertA(host: string, ip: string, zone = this.zone): Promise<'created' | 'updated' | 'unchanged'> {
+    const name = this.relativeName(host, zone);
+    const existing = await this.findA(host, zone);
     if (existing?.data === ip) return 'unchanged';
-    await this.call('PUT', this.v1(`/records/A/${encodeURIComponent(name)}`), [{ data: ip, ttl: 600 }]);
+    await this.call('PUT', this.v1(`/records/A/${encodeURIComponent(name)}`, zone), [{ data: ip, ttl: 600 }]);
     return existing ? 'updated' : 'created';
   }
 
-  async deleteA(host: string): Promise<boolean> {
-    const name = this.relativeName(host);
-    const existing = await this.findA(host);
+  async deleteA(host: string, zone = this.zone): Promise<boolean> {
+    const name = this.relativeName(host, zone);
+    const existing = await this.findA(host, zone);
     if (!existing) return false;
-    await this.call('DELETE', this.v1(`/records/A/${encodeURIComponent(name)}`));
+    await this.call('DELETE', this.v1(`/records/A/${encodeURIComponent(name)}`, zone));
     return true;
   }
 }

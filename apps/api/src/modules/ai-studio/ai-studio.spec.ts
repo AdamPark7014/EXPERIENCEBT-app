@@ -13,8 +13,9 @@ import {
 } from './brand/brand-extract';
 import { mergeSuggestion } from './brand/brand-studio.service';
 import { isPrivateAddress } from './brand/safe-fetch';
-import { buildTenantRoutesYaml, tenantHosts } from './domains/traefik-routes';
-import { computeExpiry, normalizeDomain } from './domains/domain-automation.service';
+import { buildTenantRoutesYaml, customDomainHosts, tenantHosts } from './domains/traefik-routes';
+import { computeExpiry, DomainAutomationService, normalizeDomain } from './domains/domain-automation.service';
+import { microsToPrice } from './domains/godaddy-registrar';
 import { GoDaddyDns } from './domains/godaddy-dns';
 
 describe('mapa desde especificación', () => {
@@ -280,5 +281,96 @@ describe('GoDaddy con token personal: API v1 con Bearer', () => {
     expect(calls[1].url).toBe('https://api.godaddy.com/v1/domains/experiencebt.com.mx/records/A/taquilla.feriapuebla');
     expect(calls[1].auth).toBe('Bearer gd_pat_prueba');
     expect(JSON.parse(calls[1].body!)).toEqual([{ data: '5.78.215.109', ttl: 600 }]);
+  });
+});
+
+describe('dominio propio para la venta de boletos', () => {
+  it('dominio y www, sin duplicar el subdominio de siempre', () => {
+    expect(customDomainHosts('feriadepuebla.mx', 'feriapuebla.experiencebt.com.mx')).toEqual([
+      { surface: 'custom', host: 'feriadepuebla.mx' },
+      { surface: 'custom-www', host: 'www.feriadepuebla.mx' },
+    ]);
+    expect(customDomainHosts('www.feriadepuebla.mx', 'x.experiencebt.com.mx')[0].host).toBe('feriadepuebla.mx');
+    expect(customDomainHosts('feriapuebla.experiencebt.com.mx', 'feriapuebla.experiencebt.com.mx')).toEqual([]);
+    expect(customDomainHosts(null, 'feriapuebla.experiencebt.com.mx')).toEqual([]);
+  });
+
+  it('el www del dominio propio va a la tienda con su propio router', () => {
+    const yaml = buildTenantRoutesYaml('feriapuebla', customDomainHosts('feriadepuebla.mx', 'feriapuebla.experiencebt.com.mx'));
+    expect(yaml).toContain('ebt-t-feriapuebla-custom:');
+    expect(yaml).toContain('ebt-t-feriapuebla-custom-www:');
+    expect(yaml).toContain('Host(`www.feriadepuebla.mx`) && PathPrefix(`/api`)');
+    expect(yaml.match(/service: ebt-web@docker/g)).toHaveLength(2);
+  });
+});
+
+describe('compra de dominios en GoDaddy (v3)', () => {
+  const realFetch = global.fetch;
+  const keys = ['GODADDY_PAT', 'GODADDY_API_KEY', 'GODADDY_API_SECRET', 'GODADDY_API_BASE', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID'] as const;
+  const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  afterEach(() => {
+    global.fetch = realFetch;
+    for (const k of keys) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+  });
+
+  it('precios en micro-unidades', () => {
+    expect(microsToPrice(11990000)).toBe('11.99');
+    expect(microsToPrice('1199990')).toBe('1.20');
+    expect(microsToPrice(-1)).toBeNull();
+  });
+
+  it('cotiza, exige el mismo precio y compra con consentimiento e Idempotency-Key', async () => {
+    for (const k of keys) delete process.env[k];
+    process.env.GODADDY_PAT = 'gd_pat_prueba';
+    const calls: { method: string; url: string; headers: Record<string, string>; body?: string }[] = [];
+    global.fetch = (async (url: string, init: RequestInit) => {
+      const method = init.method ?? 'GET';
+      calls.push({ method, url, headers: init.headers as Record<string, string>, body: init.body as string });
+      if (url.includes('check-availability')) return new Response(JSON.stringify({ available: true }), { status: 200 });
+      if (url.endsWith('/registration-quotes')) {
+        return new Response(
+          JSON.stringify({
+            quoteToken: 'qt_abc',
+            expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+            requiredAgreements: [{ agreementType: 'API_DPA', title: 'API Domain Purchase Agreement', url: 'https://x' }],
+            items: [{ domain: 'feriadepuebla.mx', period: 1, price: 24990000, currency: 'MXN' }],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.endsWith('/registrations')) return new Response(JSON.stringify({ registrationId: 'reg_1' }), { status: 202 });
+      return new Response('{}', { status: 200 });
+    }) as unknown as typeof fetch;
+    const audit = { log: jest.fn().mockResolvedValue(undefined) };
+    const svc = new DomainAutomationService({} as never, audit as never);
+
+    const check = await svc.checkDomain('FeriaDePuebla.mx');
+    expect(check).toMatchObject({ name: 'feriadepuebla.mx', registrable: true, registrar: 'godaddy' });
+    expect(check.pricing?.registration_cost).toBe('24.99');
+    expect(check.agreements?.[0].agreementType).toBe('API_DPA');
+
+    await expect(svc.registerDomain('feriadepuebla.mx', '19.99')).rejects.toThrow(/no coincide/);
+    expect(calls.some((c) => c.url.endsWith('/registrations'))).toBe(false);
+
+    const out = await svc.registerDomain('feriadepuebla.mx', '24.99', 'u1');
+    expect(out).toMatchObject({ domain: 'feriadepuebla.mx', price: '24.99', registrationId: 'reg_1' });
+    const reg = calls.find((c) => c.url.endsWith('/v3/domains/registrations'))!;
+    expect(reg.headers.authorization).toBe('Bearer gd_pat_prueba');
+    expect(reg.headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/);
+    const body = JSON.parse(reg.body!);
+    expect(body).toMatchObject({ quoteToken: 'qt_abc', domain: 'feriadepuebla.mx', period: 1 });
+    expect(body.consent.agreementTypes).toEqual(['API_DPA']);
+    expect(Number.isNaN(Date.parse(body.consent.agreedAt))).toBe(false);
+    expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ action: 'domains.register' }));
+  });
+
+  it('no compra sin cotización vigente', async () => {
+    for (const k of keys) delete process.env[k];
+    process.env.GODADDY_PAT = 'gd_pat_prueba';
+    const svc = new DomainAutomationService({} as never, { log: jest.fn() } as never);
+    await expect(svc.registerDomain('otro.mx', '10.00')).rejects.toThrow(/cotización venció/);
   });
 });

@@ -7,6 +7,10 @@ import {
   parseExperienceHost,
   type HostSurface,
 } from '@boletera/shared';
+import { useOptionalSession } from './use-session';
+
+/** Equipo de ExperienceBT: en admin.experiencebt.com.mx ve la consola de plataforma. */
+const PLATFORM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 
 export type AdminSurfaceMode = 'platform' | 'manager' | 'access';
 
@@ -60,5 +64,14 @@ export function useAdminSurface(): {
     setReady(true);
   }, []);
 
-  return { mode, hostSurface, ready };
+  // Todos los promotores entran por admin.experiencebt.com.mx: ahí, quien no es del equipo de
+  // ExperienceBT ve su panel de organizador (con la marca de su evento), no la consola de plataforma.
+  const session = useOptionalSession();
+  const role = (session?.role ?? '').toUpperCase();
+  const effective =
+    mode === 'platform' && session?.status === 'authenticated' && role && !PLATFORM_ROLES.has(role)
+      ? 'manager'
+      : mode;
+
+  return { mode: effective, hostSurface, ready };
 }

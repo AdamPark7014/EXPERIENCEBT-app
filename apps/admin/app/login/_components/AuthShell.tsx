@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { readableOn, shade } from '@/lib/brand-color';
-import { brandFooter, useSurfaceBrand, type SurfaceBrand } from '@/lib/surface-brand';
+import { parseExperienceHost } from '@boletera/shared';
+import { brandFooter, rememberEventBrand, useSurfaceBrand, type SurfaceBrand } from '@/lib/surface-brand';
 import { LogoMark } from '../_lib/icons';
 import styles from '../login.module.scss';
 
@@ -268,6 +269,12 @@ function EventAuthShell({
   compact: boolean;
   children: ReactNode;
 }) {
+  // En el panel central la marca viene de la liga o del último evento de este equipo: se puede quitar.
+  const [central, setCentral] = useState(false);
+  useEffect(() => {
+    setCentral(parseExperienceHost(window.location.host).surface === 'platform_admin');
+  }, []);
+
   return (
     <main className={styles.page} data-brand="event" style={eventVars(brand)}>
       <div className={styles.aurora} aria-hidden="true" />
@@ -289,6 +296,18 @@ function EventAuthShell({
             <span>{brandFooter(brand)}</span>
             <span className={styles.evPowered}>Boletaje con ExperienceBT</span>
           </p>
+          {central ? (
+            <button
+              type="button"
+              className={styles.evSwitch}
+              onClick={() => {
+                rememberEventBrand(null);
+                window.location.replace('/login');
+              }}
+            >
+              ¿No eres de {brand.name}? Entrar como equipo ExperienceBT
+            </button>
+          ) : null}
         </aside>
         <section className={styles.panel}>
           <div className={styles.card}>{children}</div>

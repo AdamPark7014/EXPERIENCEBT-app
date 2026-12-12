@@ -184,6 +184,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   return createElement(SessionContext.Provider, { value }, children);
 }
 
+/** Como `useSession`, pero devuelve null fuera del SessionProvider (embed, pruebas). */
+export function useOptionalSession(): SessionContextValue | null {
+  return useContext(SessionContext);
+}
+
 export function useSession(): SessionContextValue {
   const session = useContext(SessionContext);
   if (!session) {

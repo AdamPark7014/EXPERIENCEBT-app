@@ -13,11 +13,11 @@ import {
 } from '@/lib/queries/ai-studio';
 import styles from './ai-studio.module.scss';
 
+// El panel del promotor siempre es admin.experiencebt.com.mx: aquí sólo la venta y, si se ocupa,
+// taquilla y acceso por evento.
 const SURFACES: Array<{ id: DomainSurface; label: string }> = [
   { id: 'storefront', label: 'Venta en línea' },
   { id: 'boxoffice', label: 'Taquilla' },
-  { id: 'manager', label: 'Panel del organizador' },
-  { id: 'admin', label: 'Admin del evento' },
   { id: 'access', label: 'Control de acceso' },
 ];
 
@@ -38,7 +38,8 @@ export function DomainManager({ orgId }: { orgId: string }) {
   const toast = useToast();
   const info = useDomainInfo(orgId);
   const actions = useDomainActions(orgId);
-  const [surfaces, setSurfaces] = useState<DomainSurface[]>(SURFACES.map((s) => s.id));
+  const [surfaces, setSurfaces] = useState<DomainSurface[]>(['storefront']);
+  const [customDomain, setCustomDomain] = useState('');
   const [mode, setMode] = useState<DomainMode>('event_end');
   const [graceDays, setGraceDays] = useState(3);
   const [until, setUntil] = useState('');
@@ -100,6 +101,32 @@ export function DomainManager({ orgId }: { orgId: string }) {
         ))}
       </div>
       {data.customDomainHelp ? <p className={styles.hint}>{data.customDomainHelp}</p> : null}
+
+      <div className={styles.grid2}>
+        <Input
+          label="Dominio propio para la venta (opcional)"
+          placeholder="feriadepuebla.mx"
+          hint="Si está en nuestra cuenta de GoDaddy, su DNS se configura solo."
+          value={customDomain}
+          onChange={(e) => setCustomDomain(e.target.value)}
+        />
+        <div className={styles.actions} style={{ alignSelf: 'end' }}>
+          <Button
+            type="button"
+            variant="outline"
+            loading={actions.custom.isPending}
+            disabled={!customDomain.trim()}
+            onClick={() =>
+              void wrap(
+                actions.custom.mutateAsync(customDomain.trim()),
+                'Dominio guardado. La venta se activa con HTTPS en cuanto responda.',
+              )
+            }
+          >
+            Usar este dominio
+          </Button>
+        </div>
+      </div>
       {st?.lastError ? <p className={styles.warn}>{st.lastError}</p> : null}
 
       <span className={styles.label}>Superficies</span>
@@ -190,12 +217,24 @@ export function DomainManager({ orgId }: { orgId: string }) {
   );
 }
 
-/** Buscar y comprar dominios propios (cobra a la tarjeta de la cuenta de Cloudflare). */
-export function DomainPurchase() {
+/**
+ * Buscar y comprar un dominio propio para la venta de boletos (GoDaddy; Cloudflare si no hay
+ * token de GoDaddy). Muestra precio y contratos; la compra exige marcar que se aceptan y cobra
+ * a la tarjeta de la cuenta, sin reembolso.
+ */
+export function DomainPurchase({
+  initial = '',
+  onPurchased,
+}: {
+  initial?: string;
+  onPurchased?: (domain: string) => void;
+}) {
   const toast = useToast();
   const registrar = useRegistrar();
-  const [domain, setDomain] = useState('');
+  const [domain, setDomain] = useState(initial);
+  const [agreed, setAgreed] = useState(false);
   const quote = registrar.check.data;
+  const seller = quote?.registrar === 'godaddy' ? 'GoDaddy' : 'Cloudflare';
 
   return (
     <div className={styles.panel}>
@@ -204,7 +243,11 @@ export function DomainPurchase() {
         label="Dominio"
         placeholder="feriadepuebla2027.com"
         value={domain}
-        onChange={(e) => setDomain(e.target.value)}
+        onChange={(e) => {
+          setDomain(e.target.value);
+          setAgreed(false);
+          registrar.check.reset();
+        }}
       />
       <div className={styles.actions}>
         <Button
@@ -223,27 +266,49 @@ export function DomainPurchase() {
         quote.registrable && quote.pricing ? (
           <>
             <p className={styles.hint}>
-              {quote.name} está disponible: {quote.pricing.registration_cost} {quote.pricing.currency} el primer año,
-              renovación {quote.pricing.renewal_cost} {quote.pricing.currency}. La compra no se puede deshacer.
+              {quote.name} está disponible en {seller}: {quote.pricing.registration_cost} {quote.pricing.currency} el
+              primer año. Se cobra a la tarjeta de la cuenta de {seller} y no se puede deshacer.
             </p>
+            <label className={styles.hint} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+              <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+              <span>
+                Acepto la compra
+                {quote.agreements?.length ? (
+                  <>
+                    {' y los contratos: '}
+                    {quote.agreements.map((a, i) => (
+                      <span key={a.agreementType}>
+                        {i ? ', ' : ''}
+                        {a.url ? (
+                          <a href={a.url} target="_blank" rel="noreferrer">
+                            {a.title ?? a.agreementType}
+                          </a>
+                        ) : (
+                          (a.title ?? a.agreementType)
+                        )}
+                      </span>
+                    ))}
+                  </>
+                ) : null}
+                .
+              </span>
+            </label>
             <Button
               type="button"
               variant="danger"
+              disabled={!agreed}
               loading={registrar.register.isPending}
               onClick={() => {
-                if (
-                  window.confirm(
-                    `Comprar ${quote.name} por ${quote.pricing!.registration_cost} ${quote.pricing!.currency}? Se cobra a la cuenta de Cloudflare y no es reembolsable.`,
-                  )
-                ) {
-                  void registrar.register
-                    .mutateAsync({ domain: quote.name, confirmPrice: quote.pricing!.registration_cost })
-                    .then((r) => toast.success(`Compra ${r.accepted === 'completed' ? 'completada' : 'en proceso'}: ${r.domain}`))
-                    .catch((e: Error) => toast.error(e.message));
-                }
+                void registrar.register
+                  .mutateAsync({ domain: quote.name, confirmPrice: quote.pricing!.registration_cost })
+                  .then((r) => {
+                    toast.success(`Compra ${r.accepted === 'completed' ? 'completada' : 'en proceso'}: ${r.domain}`);
+                    onPurchased?.(r.domain);
+                  })
+                  .catch((e: Error) => toast.error(e.message));
               }}
             >
-              Comprar {quote.name}
+              Comprar {quote.name} por {quote.pricing.registration_cost} {quote.pricing.currency}
             </Button>
           </>
         ) : (

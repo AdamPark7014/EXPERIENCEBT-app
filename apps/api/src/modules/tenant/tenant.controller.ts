@@ -1,11 +1,21 @@
-import { Controller, Get, Headers, Param, Res } from '@nestjs/common';
+import { Controller, Get, Headers, Param, Query, Res } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { requestPublicHost } from './request-host';
 import { TenantAssetsService } from './tenant-assets.service';
 import { TenantService } from './tenant.service';
-import type { TenantCurrentResponse } from './tenant.types';
+import type { ResolvedTenant, TenantCurrentResponse } from './tenant.types';
+
+function toResponse(organization: ResolvedTenant): TenantCurrentResponse {
+  return {
+    id: organization.id,
+    name: organization.name,
+    slug: organization.slug,
+    coverUrl: organization.bannerUrl ?? null,
+    theme: organization.tenantTheme,
+  };
+}
 
 @ApiTags('Tenant')
 @Controller('tenant')
@@ -23,14 +33,16 @@ export class TenantController {
   async current(
     @Headers() headers: { host?: string; 'x-forwarded-host'?: string | string[] },
   ): Promise<TenantCurrentResponse> {
-    const organization = await this.tenant.resolveByHost(requestPublicHost(headers));
-    return {
-      id: organization.id,
-      name: organization.name,
-      slug: organization.slug,
-      coverUrl: organization.bannerUrl ?? null,
-      theme: organization.tenantTheme,
-    };
+    return toResponse(await this.tenant.resolveByHost(requestPublicHost(headers)));
+  }
+
+  @Get('brand')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Marca pública de un evento por ?slug= o ?org= (login y panel en admin.experiencebt.com.mx)',
+  })
+  async brand(@Query('slug') slug?: string, @Query('org') org?: string): Promise<TenantCurrentResponse> {
+    return toResponse(await this.tenant.brandByKey({ slug, org }));
   }
 
   @Get('assets/:orgId/:file')

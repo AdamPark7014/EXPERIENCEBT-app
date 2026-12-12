@@ -15,9 +15,11 @@ import { AuditService } from '../../../common/audit.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CloudflareDns, type DomainCheck } from './dns-provider';
 import { GoDaddyDns } from './godaddy-dns';
+import { GoDaddyRegistrar, type GdQuote } from './godaddy-registrar';
 import {
   ALL_SURFACES,
   buildTenantRoutesYaml,
+  customDomainHosts,
   routesFileName,
   tenantHosts,
   type TenantSurface,
@@ -38,6 +40,8 @@ export type DomainState = {
   activatedAt: string | null;
   removedAt: string | null;
   lastError: string | null;
+  /** Dominio propio del evento cuyo DNS manejamos en GoDaddy (para borrarlo al dar de baja). */
+  customDnsZone?: string | null;
 };
 
 const ROOT = () => (process.env.EVENT_ROOT_DOMAIN || 'experiencebt.com.mx').trim();
@@ -63,6 +67,9 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
   /** Registrador (compra) y DNS alterno. */
   private readonly cf = new CloudflareDns();
   private readonly godaddy = new GoDaddyDns();
+  private readonly gdRegistrar = new GoDaddyRegistrar();
+  /** Cotizaciones de GoDaddy vigentes (el quoteToken no sale del servidor). */
+  private readonly gdQuotes = new Map<string, { at: number; quote: GdQuote; registrationId?: string | null }>();
   private timer: NodeJS.Timeout | null = null;
   /** Último resultado de domain-check por dominio, para confirmar precio antes de comprar. */
   private readonly quotes = new Map<string, { at: number; check: DomainCheck }>();
@@ -106,7 +113,7 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
       /** Cómo se autentica el DNS de GoDaddy: `gateway` (Puerta IA), `pat` (token personal) o `sso-key` (llave clásica). */
       dnsMode: dns?.name === 'godaddy' ? this.godaddy.mode : null,
       routesWriter: Boolean(DYNAMIC_DIR()),
-      registrar: this.cf.registrarConfigured() ? 'cloudflare' : null,
+      registrar: this.gdRegistrar.configured() ? 'godaddy' : this.cf.registrarConfigured() ? 'cloudflare' : null,
       sweepEveryMinutes: SWEEP_MS / 60_000,
     };
   }
@@ -120,7 +127,7 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
     const surfaces = state?.surfaces?.length ? state.surfaces : ALL_SURFACES;
     const hosts = [
       ...tenantHosts(slug, ROOT(), surfaces),
-      ...(org.tenantTheme?.customDomain ? [{ surface: 'custom' as const, host: org.tenantTheme.customDomain }] : []),
+      ...customDomainHosts(org.tenantTheme?.customDomain, `${slug}.${ROOT()}`),
     ];
     const resolution = await Promise.all(
       hosts.map(async (h) => {
@@ -134,10 +141,11 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
       state,
       expiresAt: expiresAt?.toISOString() ?? null,
       hosts: resolution,
-      customDomainHelp: org.tenantTheme?.customDomain
-        ? `En el DNS del dominio del cliente crea un CNAME de ${org.tenantTheme.customDomain} hacia ${slug}.${ROOT()}` +
-          (EDGE_IP() ? ` (o un registro A hacia ${EDGE_IP()}).` : '.')
-        : null,
+      customDomainHelp:
+        customDomainHosts(org.tenantTheme?.customDomain, `${slug}.${ROOT()}`).length && !state?.customDnsZone
+          ? `En el DNS de ${org.tenantTheme!.customDomain} crea un registro A de @ y de www hacia ${EDGE_IP() || 'la IP del servidor'}. ` +
+            'La venta se activa con HTTPS sola en cuanto el dominio responda.'
+          : null,
       capabilities: this.capabilities(),
     };
   }
@@ -235,6 +243,15 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
         }
       }
     }
+    if (state.customDnsZone && this.godaddy.configured()) {
+      for (const h of customDomainHosts(org.tenantTheme?.customDomain, `${slug}.${ROOT()}`)) {
+        try {
+          if (await this.godaddy.deleteA(h.host, state.customDnsZone)) removed.push(h.host);
+        } catch (e) {
+          state.lastError = (e as Error).message;
+        }
+      }
+    }
     state.status = 'removed';
     state.removedAt = new Date().toISOString();
     await this.saveState(org.id, org.settings, state);
@@ -280,7 +297,22 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
 
   // ------------------------------------------------------------------ compra de dominios
 
-  async checkDomain(domain: string) {
+  async checkDomain(domain: string): Promise<DomainCheck> {
+    if (this.gdRegistrar.configured()) {
+      const name = normalizeDomain(domain);
+      if (!(await this.gdRegistrar.available(name))) {
+        return { name, registrable: false, reason: 'Ya está registrado por alguien más.', registrar: 'godaddy' };
+      }
+      const quote = await this.gdRegistrar.quote(name);
+      this.gdQuotes.set(name, { at: Date.now(), quote });
+      return {
+        name,
+        registrable: true,
+        registrar: 'godaddy',
+        pricing: { currency: quote.currency, registration_cost: quote.price, renewal_cost: quote.price },
+        agreements: quote.agreements,
+      };
+    }
     if (!this.cf.registrarConfigured()) {
       throw new ServiceUnavailableException('Falta CLOUDFLARE_ACCOUNT_ID para buscar y comprar dominios.');
     }
@@ -297,6 +329,43 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
    */
   async registerDomain(domain: string, confirmPrice: string, actorUserId?: string) {
     const name = normalizeDomain(domain);
+    if (this.gdRegistrar.configured()) {
+      const held = this.gdQuotes.get(name);
+      const expired =
+        !held ||
+        (held.quote.expiresAt ? Date.parse(held.quote.expiresAt) - 30_000 < Date.now() : Date.now() - held.at > 10 * 60_000);
+      if (expired) {
+        throw new BadRequestException('La cotización venció. Vuelve a buscar el dominio y confirma el precio nuevo.');
+      }
+      if (String(confirmPrice).trim() !== held.quote.price) {
+        throw new BadRequestException(
+          `El precio no coincide con la cotización: ${held.quote.price} ${held.quote.currency}. Confírmalo de nuevo.`,
+        );
+      }
+      // La confirmación en el panel (con los contratos a la vista) es el consentimiento.
+      const res = await this.gdRegistrar.register(held.quote, new Date());
+      held.registrationId = res.registrationId;
+      await this.audit.log({
+        action: 'domains.register',
+        entityType: 'Domain',
+        entityId: name,
+        userId: actorUserId,
+        metadata: {
+          registrar: 'godaddy',
+          price: held.quote.price,
+          currency: held.quote.currency,
+          registrationId: res.registrationId,
+          agreements: held.quote.agreements.map((a) => a.agreementType),
+        },
+      });
+      return {
+        domain: name,
+        price: held.quote.price,
+        currency: held.quote.currency,
+        accepted: 'in_progress',
+        registrationId: res.registrationId,
+      };
+    }
     const fresh = await this.checkDomain(name);
     if (!fresh.registrable) throw new BadRequestException(`No se puede registrar: ${fresh.reason ?? 'no disponible'}.`);
     const price = fresh.pricing?.registration_cost;
@@ -316,9 +385,88 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
     return { domain: name, price, currency: fresh.pricing?.currency, accepted: res.status === 201 ? 'completed' : 'in_progress', result: res.result };
   }
 
-  registrationStatus(domain: string) {
+  async registrationStatus(domain: string) {
+    const name = normalizeDomain(domain);
+    const held = this.gdQuotes.get(name);
+    if (this.gdRegistrar.configured() && held?.registrationId) {
+      return this.gdRegistrar.registrationStatus(held.registrationId);
+    }
     if (!this.cf.registrarConfigured()) throw new ServiceUnavailableException('Registrador no configurado.');
     return this.cf.registrationStatus(normalizeDomain(domain));
+  }
+
+  // ------------------------------------------------------------------ dominio propio
+
+  /**
+   * Pone un dominio propio para la venta de boletos (p. ej. `feriadepuebla.mx`).
+   * Si el dominio está en nuestra cuenta de GoDaddy (lo compramos desde el panel o nos lo
+   * pasaron), crea solo sus registros A (@ y www); si no, devuelve qué poner en su DNS.
+   * La ruta HTTPS se escribe sola cuando el dominio ya responde al servidor.
+   */
+  async setCustomDomain(organizationId: string, domain: string | null, actorUserId?: string) {
+    const org = await this.loadOrg(organizationId);
+    const slug = org.tenantTheme?.subdomain ?? org.slug;
+    const storefront = `${slug}.${ROOT()}`;
+    const name = domain ? normalizeDomain(domain).replace(/^www\./, '') : null;
+    if (name && (name === ROOT() || name.endsWith(`.${ROOT()}`))) {
+      throw new BadRequestException(`Para ${ROOT()} usa el subdominio del evento, no un dominio propio.`);
+    }
+    if (name) {
+      const clash = await this.prisma.tenantTheme.findFirst({
+        where: { customDomain: name, organizationId: { not: org.id } },
+        select: { organizationId: true },
+      });
+      if (clash) throw new BadRequestException('Ese dominio ya lo usa otro evento.');
+    }
+
+    let state = readState(org.settings);
+    const notes: string[] = [];
+    // Quitar el DNS del dominio anterior si era nuestro.
+    if (state?.customDnsZone && this.godaddy.configured()) {
+      for (const h of customDomainHosts(org.tenantTheme?.customDomain, storefront)) {
+        if (h.host.endsWith(name ?? '\u0000')) continue;
+        await this.godaddy.deleteA(h.host, state.customDnsZone).catch(() => false);
+      }
+    }
+    await this.prisma.tenantTheme.update({
+      where: { organizationId: org.id },
+      data: { customDomain: name ?? storefront },
+    });
+
+    if (!state) {
+      // Sin alta previa: se da de alta la venta en el subdominio y luego el dominio.
+      await this.provision(org.id, { surfaces: ['storefront'] }, actorUserId).catch((e: Error) => {
+        notes.push(`El subdominio no se pudo dar de alta: ${e.message}`);
+      });
+      state = readState((await this.loadOrg(org.id)).settings);
+    }
+
+    let zone: string | null = null;
+    if (name && this.godaddy.configured() && EDGE_IP() && (await this.godaddy.managesDomain(name))) {
+      zone = name;
+      for (const h of customDomainHosts(name, storefront)) {
+        const r = await this.godaddy.upsertA(h.host, EDGE_IP(), zone);
+        notes.push(`${h.host}: ${r === 'created' ? 'registro creado' : r === 'updated' ? 'registro corregido' : 'ya existía'}`);
+      }
+    } else if (name) {
+      notes.push(
+        `${name} no está en nuestra cuenta de GoDaddy: en su DNS crea un registro A de @ y de www hacia ${EDGE_IP() || 'la IP del servidor'}.`,
+      );
+    }
+    if (state) {
+      state.customDnsZone = zone;
+      await this.saveState(org.id, (await this.loadOrg(org.id)).settings, state);
+    }
+    await this.audit.log({
+      action: 'domains.custom',
+      entityType: 'Organization',
+      entityId: org.id,
+      organizationId: org.id,
+      userId: actorUserId,
+      metadata: { domain: name, dnsManaged: Boolean(zone) },
+    });
+    const activated = await this.tryActivate(org.id);
+    return { ...(await this.get(org.id)), notes, activated };
   }
 
   // ------------------------------------------------------------------ internos
@@ -330,7 +478,7 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
     const slug = org.tenantTheme?.subdomain ?? org.slug;
     const candidates = [
       ...tenantHosts(slug, ROOT(), state.surfaces),
-      ...(org.tenantTheme?.customDomain ? [{ surface: 'custom' as const, host: org.tenantTheme.customDomain }] : []),
+      ...customDomainHosts(org.tenantTheme?.customDomain, `${slug}.${ROOT()}`),
     ];
     const ready: typeof candidates = [];
     for (const h of candidates) {
@@ -346,7 +494,8 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
       await this.saveState(org.id, org.settings, state);
       return false;
     }
-    const allReady = ready.length >= tenantHosts(slug, ROOT(), state.surfaces).length;
+    // Incluye el dominio propio: mientras no responda, el barrido lo sigue intentando.
+    const allReady = ready.length >= candidates.length;
     state.status = allReady ? 'active' : 'pending_dns';
     state.activatedAt = state.activatedAt ?? new Date().toISOString();
     state.lastError = null;
@@ -354,7 +503,7 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
     return allReady;
   }
 
-  private async writeRoutes(slug: string, hosts: Array<{ surface: TenantSurface | 'custom'; host: string }>) {
+  private async writeRoutes(slug: string, hosts: Array<{ surface: TenantSurface | 'custom' | 'custom-www'; host: string }>) {
     const dir = DYNAMIC_DIR();
     if (!dir) return;
     const file = path.join(dir, routesFileName(slug));

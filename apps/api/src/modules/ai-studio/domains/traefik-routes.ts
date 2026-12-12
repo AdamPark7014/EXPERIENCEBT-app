@@ -9,6 +9,23 @@
  */
 export type TenantSurface = 'storefront' | 'boxoffice' | 'manager' | 'admin' | 'access';
 
+/** Dominio propio del evento (venta de boletos) y su www. */
+export type CustomSurface = 'custom' | 'custom-www';
+
+/** Hosts del dominio propio: el dominio y su www, si no es el subdominio de siempre. */
+export function customDomainHosts(
+  customDomain: string | null | undefined,
+  storefrontHost: string,
+): Array<{ surface: CustomSurface; host: string }> {
+  const d = customDomain?.trim().toLowerCase().replace(/\.$/, '');
+  if (!d || d === storefrontHost.toLowerCase()) return [];
+  const apex = d.startsWith('www.') ? d.slice(4) : d;
+  return [
+    { surface: 'custom', host: apex },
+    { surface: 'custom-www', host: `www.${apex}` },
+  ];
+}
+
 export const ALL_SURFACES: TenantSurface[] = ['storefront', 'boxoffice', 'manager', 'admin', 'access'];
 
 export function tenantHosts(
@@ -56,7 +73,7 @@ function safeName(s: string): string {
  */
 export function buildTenantRoutesYaml(
   slug: string,
-  hosts: Array<{ surface: TenantSurface | 'custom'; host: string }>,
+  hosts: Array<{ surface: TenantSurface | CustomSurface; host: string }>,
   svc: RouteServices = DEFAULT_ROUTE_SERVICES,
 ): string {
   const lines: string[] = [
@@ -79,7 +96,7 @@ export function buildTenantRoutesYaml(
     if (!/^[a-z0-9.-]+$/i.test(host)) continue;
     const base = `ebt-t-${safeName(slug)}-${safeName(surface)}`;
     const hostRule = `Host(\`${host}\`)`;
-    if (surface === 'storefront' || surface === 'custom') {
+    if (surface === 'storefront' || surface === 'custom' || surface === 'custom-www') {
       router(`${base}-api`, `${hostRule} && PathPrefix(\`/api\`)`, svc.api, svc.panelMiddleware, 100);
       router(base, hostRule, svc.web, svc.publicMiddleware);
     } else if (surface === 'boxoffice') {

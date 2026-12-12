@@ -26,6 +26,24 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-12 19:30 UTC · Promotores por admin con su marca; venta en subdominio o dominio propio (GoDaddy)
+
+- **Decisión de Adam (18:12 UTC):** todos los promotores entran por `admin.experiencebt.com.mx` (el mismo panel que
+  nosotros) y adentro lo ven «como propio» con el arte de su evento. Cada evento tiene subdominio **solo para la venta**,
+  o un dominio nuevo; todo desde el panel con la API de GoDaddy.
+- **Hecho:** login de admin con la marca del evento por `?evento={slug}` o el último evento del equipo
+  (`GET /tenant/brand`); con sesión de promotor, panel de organizador con colores, logo y tarjeta del arte de su evento;
+  asistente con «Dónde se venden los boletos» (subdominio, dominio que ya tiene, comprar en GoDaddy); dominio propio con
+  DNS automático si está en nuestra cuenta (`PUT /ai-studio/domains/:orgId/custom`); compra de dominios por GoDaddy v3
+  con contratos y confirmación de precio (`domains/godaddy-registrar.ts`); la tienda reconoce dominios propios por Host.
+  El administrador de Dominios ya solo ofrece venta, taquilla y acceso (sin manager/admin por evento).
+- **Verificado:** 36 pruebas de ai-studio (6 nuevas: dominio propio y compra en GoDaddy) y 5 de arte en verde;
+  typecheck de admin y web limpio, API con los mismos 57 previos; capturas del login central con `?evento=` y del panel
+  de un promotor (API simulada).
+- **Ojo:** comprar dominios pide que el token de GoDaddy tenga `domains.domain:create`, método de pago y datos del
+  titular en la cuenta; sin probar contra GoDaddy real. Sin desplegar.
+- Detalle en `docs/IA-Y-DOMINIOS.md` §5.
+
 ## 2026-12-12 18:45 UTC · Alta de eventos: perfil del promotor, arte del evento y subdominio automático
 
 - **Pedido de Adam (17:57 UTC):** desde el admin, con nuestro rol, dar de alta a cada promotor y su evento: subir el
@@ -196,9 +214,10 @@ Actualizado: 2026-12-12.
 - **(m) Cargo por servicio de la feria:** la minuta propone $2 sobre $50; falta decisión de Adam y los
   porcentajes reales de la pasarela.
 - **(n) Fila virtual** para la preventa masiva de la feria (ver `docs/BENCHMARK-BOLETERAS.md`).
-- **(q) Alta de eventos (12-12):** código en main, sin desplegar. Para salir: crear
-  `/opt/experiencebt/tenant-assets` (dueño 1001), subir el compose, reconstruir api + manager y recrearlos. Luego
-  subir el arte y el logo de la feria desde el panel y probar el login en `manager.feriapuebla` (necesita su DNS).
-  Decidir si se agrega `app.experiencebt.com.mx`.
+- **(q) Alta de eventos y promotores (12-12):** código en main, sin desplegar; espera visto bueno de Adam. Para salir:
+  crear `/opt/experiencebt/tenant-assets` (dueño 1001), subir el compose, reconstruir api + manager (y web por el
+  dominio propio) y recrearlos. Luego subir arte y logo de la feria y mandar a su promotor
+  `https://admin.experiencebt.com.mx/login?evento=feriapuebla`. Para comprar dominios: permiso
+  `domains.domain:create` en el token de GoDaddy y tarjeta + datos del titular en la cuenta.
 - **(p) Página corporativa v2 (blanca con color, 12-12):** falta visto bueno de Adam, desplegar `corporate` y correr el capataz sobre
   experiencebt.com.mx. Pendiente aparte: conectar el correo a otro sistema con la llave de GoDaddy que Adam pasará.

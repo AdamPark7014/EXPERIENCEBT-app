@@ -23,6 +23,9 @@ export type DomainCheck = {
   registrable: boolean;
   reason?: string;
   pricing?: { currency: string; registration_cost: string; renewal_cost: string };
+  /** Quién la vende y qué contratos acepta quien confirma la compra (GoDaddy). */
+  registrar?: 'godaddy' | 'cloudflare';
+  agreements?: Array<{ agreementType: string; title?: string; url?: string }>;
 };
 
 export class CloudflareDns {

@@ -1330,3 +1330,45 @@
     transition: none !important;
   }
 }
+
+/* Promotor en el panel central: logo y tarjeta con el arte de su evento. */
+.eventLogo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.eventCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.15rem;
+  min-height: 5.5rem;
+  margin: 0 0.75rem 0.75rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 12px;
+  color: #fff;
+  border: 1px solid color-mix(in srgb, var(--ev-accent, #c0c0c0) 35%, transparent);
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.05) 20%, rgba(0, 0, 0, 0.75)),
+    var(--ev-cover, none) center / cover no-repeat,
+    linear-gradient(150deg, var(--ev-primary, #18181b), #050505);
+
+  span {
+    align-self: flex-start;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--bl-on-accent, #0a0a0a);
+    background: var(--ev-accent, #c0c0c0);
+  }
+
+  strong {
+    font-size: 0.85rem;
+    line-height: 1.2;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+  }
+}

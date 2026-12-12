@@ -9,6 +9,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { TenantScopeService } from '../tenant/tenant-scope.service';
 import {
   AnalyzeBrandDto,
+  CustomDomainDto,
   DomainLifecycleDto,
   DomainNameDto,
   GenerateMapDto,
@@ -80,6 +81,18 @@ export class AiStudioController {
     @CurrentUser('sub') userId: string | undefined,
   ) {
     return this.domains.provision(orgId, body, userId);
+  }
+
+  @Put('domains/:orgId/custom')
+  @Roles('SUPER_ADMIN')
+  @Permissions('tenant:manage')
+  @ApiOperation({ summary: 'Dominio propio para la venta de boletos (DNS automático si está en nuestra cuenta de GoDaddy)' })
+  customDomain(
+    @Param('orgId') orgId: string,
+    @Body() body: CustomDomainDto,
+    @CurrentUser('sub') userId: string | undefined,
+  ) {
+    return this.domains.setCustomDomain(orgId, body.domain?.trim() || null, userId);
   }
 
   @Put('domains/:orgId/lifecycle')

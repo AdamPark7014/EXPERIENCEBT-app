@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type F
 import { useRouter } from 'next/navigation';
 import { Badge, Button, EmptyState, Input, PageHeader } from '@boletera/ui';
 import { useToast } from '@/components/Toast/ToastProvider';
+import { DomainPurchase } from '@/components/ai-studio/DomainManager';
 import { downscaleToDataUrl, extractPalette } from '@/components/ai-studio/image-tools';
 import { http } from '@/lib/http';
 import { useAiStudioStatus, useAnalyzeBrand, type DomainInfo, type DomainMode } from '@/lib/queries/ai-studio';
@@ -25,6 +26,9 @@ import styles from './wizard.module.scss';
 
 const PLATFORM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 const DEFAULT_ROOT = 'experiencebt.com.mx';
+/** Todos los promotores entran al mismo panel; la marca sale de ?evento= y de su sesión. */
+const PANEL_HOST = 'admin.experiencebt.com.mx';
+type SaleMode = 'subdomain' | 'own' | 'buy';
 const STEPS = ['Evento y promotor', 'Marca y arte', 'Subdominio', 'Listo'] as const;
 const HEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const SLUG = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -45,6 +49,8 @@ type WizardForm = {
   tagline: string;
   supportEmail: string;
   autoDomain: boolean;
+  saleMode: SaleMode;
+  customDomain: string;
   domainMode: DomainMode;
   graceDays: string;
   createCashier: boolean;
@@ -67,6 +73,8 @@ const EMPTY_FORM: WizardForm = {
   tagline: '',
   supportEmail: '',
   autoDomain: true,
+  saleMode: 'subdomain',
+  customDomain: '',
   domainMode: 'event_end',
   graceDays: '7',
   createCashier: true,
@@ -91,13 +99,11 @@ function slugify(value: string): string {
 function hostsFor(slug: string, root: string) {
   const s = slug.trim() || 'evento';
   const r = root.trim() || DEFAULT_ROOT;
-  return [
-    { key: 'storefront', label: 'Venta de boletos', host: `${s}.${r}` },
-    { key: 'manager', label: 'Panel del promotor', host: `manager.${s}.${r}` },
-    { key: 'boxoffice', label: 'Taquilla', host: `taquilla.${s}.${r}` },
-    { key: 'admin', label: 'Administración del evento', host: `admin.${s}.${r}` },
-    { key: 'access', label: 'Control de acceso', host: `acceso.${s}.${r}` },
-  ];
+  return [{ key: 'storefront', label: 'Venta de boletos', host: `${s}.${r}` }];
+}
+
+function cleanDomain(value: string): string {
+  return value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '');
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -136,7 +142,9 @@ export default function NuevoEventoWizardPage() {
 
   const root = form.rootDomain.trim() || DEFAULT_ROOT;
   const hosts = useMemo(() => hostsFor(form.slug, root), [form.slug, root]);
-  const managerHost = `manager.${form.slug || 'evento'}.${root}`;
+  const panelLogin = `${PANEL_HOST}/login?evento=${form.slug || 'evento'}`;
+  const saleHost =
+    form.saleMode !== 'subdomain' && cleanDomain(form.customDomain) ? cleanDomain(form.customDomain) : hosts[0].host;
   const dnsReady = Boolean(status.data?.domains.dnsProvider);
   const routesReady = Boolean(status.data?.domains.routesWriter);
   const aiReady = Boolean(status.data?.ai.configured);
@@ -152,6 +160,11 @@ export default function NuevoEventoWizardPage() {
       if (!form.email.includes('@')) return 'Escribe el correo de contacto del evento.';
       if (form.promoterEmail.trim() && !form.promoterEmail.includes('@')) {
         return 'El correo del promotor no es válido.';
+      }
+    }
+    if (index === 2 && form.saleMode !== 'subdomain') {
+      if (!/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(cleanDomain(form.customDomain))) {
+        return form.saleMode === 'buy' ? 'Primero compra el dominio.' : 'Escribe el dominio del evento.';
       }
     }
     if (index === 1) {
@@ -218,7 +231,7 @@ export default function NuevoEventoWizardPage() {
       goNext();
       return;
     }
-    for (let i = 0; i <= 1; i += 1) {
+    for (let i = 0; i <= 2; i += 1) {
       const error = validateStep(i);
       if (error) {
         toast.error(error);
@@ -290,6 +303,7 @@ export default function NuevoEventoWizardPage() {
           const info = await http<DomainInfo>(`/ai-studio/domains/${orgId}/provision`, {
             method: 'POST',
             body: {
+              surfaces: ['storefront'],
               mode: form.domainMode,
               graceDays: Number.parseInt(form.graceDays, 10) || 7,
             },
@@ -308,6 +322,24 @@ export default function NuevoEventoWizardPage() {
         }
       } else {
         steps.push({ label: 'Subdominio en el servidor', state: 'skipped', detail: 'Se puede dar de alta en Dominios.' });
+      }
+
+      const custom = form.saleMode !== 'subdomain' ? cleanDomain(form.customDomain) : '';
+      if (custom) {
+        try {
+          const info = await http<DomainInfo>(`/ai-studio/domains/${orgId}/custom`, {
+            method: 'PUT',
+            body: { domain: custom },
+          });
+          setDomain(info);
+          steps.push({
+            label: `Dominio de venta ${custom}`,
+            state: 'ok',
+            detail: info.customDomainHelp ?? 'DNS en GoDaddy listo. La venta abre con HTTPS al propagarse.',
+          });
+        } catch (error) {
+          steps.push({ label: `Dominio de venta ${custom}`, state: 'error', detail: errorText(error) });
+        }
       }
 
       setFollowUps(steps);
@@ -341,8 +373,10 @@ export default function NuevoEventoWizardPage() {
     '--ev-cover': cover ? `url("${cover.dataUrl}")` : 'none',
   } as CSSProperties;
 
-  const loginUrl = `https://${managerHost}/login`;
-  const resetUrl = result?.invite?.resetPath ? `https://${managerHost}${result.invite.resetPath}` : null;
+  const loginUrl = `https://${panelLogin}`;
+  const resetUrl = result?.invite?.resetPath
+    ? `https://${PANEL_HOST}${result.invite.resetPath}&evento=${form.slug}`
+    : null;
 
   return (
     <div className={styles.page}>
@@ -528,16 +562,68 @@ export default function NuevoEventoWizardPage() {
             {step === 2 && (
               <div className={styles.grid}>
                 <header className={styles.head}>
-                  <h2>Subdominio y servidor</h2>
-                  <p>Al crear, se dan de alta estas direcciones en GoDaddy y en el servidor con HTTPS.</p>
+                  <h2>Dónde se venden los boletos</h2>
+                  <p>
+                    El promotor siempre entra a su panel en {PANEL_HOST} con la marca de su evento. Aquí solo se elige
+                    la dirección de la venta.
+                  </p>
                 </header>
-                <ul className={styles.hosts}>
-                  {hosts.map((h) => (
-                    <li key={h.key}>
-                      <span>{h.label}</span>
-                      <code>{h.host}</code>
-                    </li>
+                <div className={styles.choices} role="radiogroup" aria-label="Dirección de la venta">
+                  {(
+                    [
+                      ['subdomain', 'Subdominio', `${hosts[0].host}`],
+                      ['own', 'Dominio que ya tiene', 'feriadepuebla.mx · apunta su DNS o está en nuestra cuenta'],
+                      ['buy', 'Comprar dominio nuevo', 'Se compra en GoDaddy desde aquí'],
+                    ] as const
+                  ).map(([id, title, sub]) => (
+                    <label key={id} className={styles.choice} data-active={form.saleMode === id ? 'true' : 'false'}>
+                      <input
+                        type="radio"
+                        name="saleMode"
+                        checked={form.saleMode === id}
+                        onChange={() => patch({ saleMode: id })}
+                      />
+                      <strong>{title}</strong>
+                      <small>{sub}</small>
+                    </label>
                   ))}
+                </div>
+                {form.saleMode === 'own' ? (
+                  <Input
+                    label="Dominio del evento"
+                    placeholder="feriadepuebla.mx"
+                    hint="Si está en nuestra cuenta de GoDaddy se configura solo; si no, te decimos qué poner en su DNS."
+                    value={form.customDomain}
+                    onChange={(e) => patch({ customDomain: e.target.value })}
+                  />
+                ) : null}
+                {form.saleMode === 'buy' ? (
+                  form.customDomain ? (
+                    <p className={styles.okNote}>
+                      Comprado: <code>{cleanDomain(form.customDomain)}</code>. Se conecta al crear el evento.
+                    </p>
+                  ) : (
+                    <DomainPurchase
+                      initial={form.slug ? `${form.slug}.mx` : ''}
+                      onPurchased={(d) => patch({ customDomain: d })}
+                    />
+                  )
+                ) : null}
+                <ul className={styles.hosts}>
+                  <li>
+                    <span>Venta de boletos</span>
+                    <code>{saleHost}</code>
+                  </li>
+                  {saleHost !== hosts[0].host ? (
+                    <li>
+                      <span>También en</span>
+                      <code>{hosts[0].host}</code>
+                    </li>
+                  ) : null}
+                  <li>
+                    <span>Panel del promotor</span>
+                    <code>{panelLogin}</code>
+                  </li>
                 </ul>
                 <label className={styles.check}>
                   <input
@@ -546,7 +632,7 @@ export default function NuevoEventoWizardPage() {
                     onChange={(e) => patch({ autoDomain: e.target.checked })}
                   />
                   <span>
-                    <strong>Dar de alta el subdominio ahora</strong>
+                    <strong>Dar de alta la venta en el servidor ahora</strong>
                     <small>
                       {dnsReady
                         ? `DNS automático con ${status.data?.domains.dnsProvider === 'godaddy' ? 'GoDaddy' : status.data?.domains.dnsProvider}. El certificado HTTPS se pide solo cuando el DNS ya responde.`
@@ -640,7 +726,7 @@ export default function NuevoEventoWizardPage() {
                 <span className={styles.lpField} />
                 <span className={styles.lpField} />
                 <span className={styles.lpButton}>Entrar</span>
-                <small>{managerHost}</small>
+                <small>{PANEL_HOST}</small>
               </div>
             </div>
           </aside>

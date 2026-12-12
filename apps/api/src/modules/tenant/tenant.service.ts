@@ -82,6 +82,32 @@ export class TenantService {
   }
 
   /**
+   * Marca pública de un evento por slug o por id de organización. La usa el panel
+   * central (admin.experiencebt.com.mx): todos los promotores entran por el mismo
+   * host, así que la marca no sale del Host sino de `?evento=` o de su sesión.
+   * Misma proyección pública que `/tenant/current` (sin datos bancarios ni fiscales).
+   */
+  async brandByKey(key: { slug?: string; org?: string }): Promise<ResolvedTenant> {
+    const slug = key.slug?.trim().toLowerCase();
+    const org = key.org?.trim();
+    if (slug && /^[a-z0-9-]{1,63}$/.test(slug)) {
+      const byTheme = await this.prisma.tenantTheme.findFirst({
+        where: { subdomain: slug },
+        select: { organization: { select: TENANT_SELECT } },
+      });
+      if (byTheme) return byTheme.organization;
+      const bySlug = await this.prisma.organization.findUnique({ where: { slug }, select: TENANT_SELECT });
+      if (bySlug) return bySlug;
+    } else if (org && /^[A-Za-z0-9_-]{6,64}$/.test(org)) {
+      const byId = await this.prisma.organization.findUnique({ where: { id: org }, select: TENANT_SELECT });
+      if (byId) return byId;
+    } else {
+      throw new BadRequestException('Indica el evento (slug u org).');
+    }
+    throw new NotFoundException('Evento no encontrado');
+  }
+
+  /**
    * Organization IDs visible on the public storefront for this Host.
    * Loopback aggregates the seed marketplace so local cartelera is not empty.
    */
@@ -107,11 +133,16 @@ export class TenantService {
     if (LOOPBACK_HOSTS.has(hostname)) return this.demoTenant();
 
     const parsed = parseExperienceHost(hostname, experienceHostRootsFromEnv());
-    if (
-      parsed.surface === 'corporate' ||
-      parsed.surface === 'platform_admin' ||
-      parsed.surface === 'unknown'
-    ) {
+    if (parsed.surface === 'unknown') {
+      // Dominio propio del evento (venta de boletos): feriadepuebla.mx o www.feriadepuebla.mx.
+      const apex = hostname.replace(/:\d+$/, '').replace(/^www\./, '');
+      const byCustom = await this.prisma.tenantTheme.findFirst({
+        where: { customDomain: apex },
+        select: { organization: { select: TENANT_SELECT } },
+      });
+      return byCustom?.organization ?? null;
+    }
+    if (parsed.surface === 'corporate' || parsed.surface === 'platform_admin') {
       return null;
     }
 
