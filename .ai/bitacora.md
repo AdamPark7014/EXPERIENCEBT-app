@@ -52,6 +52,10 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
   `apps/admin/components/ai-studio/image-tools.ts`); el avatar de la cuenta del promotor usa el logo de su evento.
   Producción: 2 organizaciones (Feria con logo; FICTI / Tech Capital sin arte, evento archivado); la minuta busca el logo
   oficial de FICTI y despliega api + manager desde main.
+- 23:18 la minuta desplegó api + manager desde 603ee48 (sanos; ai-studio 57/57). FICTI sin logo oficial claro: se dejó
+  sin foto y archivado. 23:16 Adam: «Ya se ve bien, pero mejorarlo muchísimo más». b89c711: el cartel se funde con su
+  fondo (sin recuadro), aro y sombra en la foto, iniciales para clientes sin arte, login con la letra redondeada y botón
+  en píldora. Pendiente: desplegar manager desde b89c711.
 
 ## 2026-12-12 21:35 UTC (15:35 CDMX) · Demo FICTI archivada (claude-code)
 
@@ -432,7 +436,7 @@ Actualizado: 2026-12-12 22:30 UTC.
   Falta: desplegar 97b4c06 (DTOs del alta y terminales) si no salió con el último deploy, probar el panel con la cuenta
   del promotor y mandarle `https://admin.experiencebt.com.mx/login`. Para comprar dominios: permiso
   `domains.domain:create` en el token de GoDaddy y tarjeta + datos del titular en la cuenta.
-- **(w) Admin premium (12-12 22:30):** aprobado por Adam 22:56; deploy de api + manager desde c1e7b37 o más nuevo a cargo de la minuta (confirmar). Falta logo de FICTI.
+- **(w) Admin premium (12-12 22:30):** aprobado por Adam 22:56; desplegado 603ee48 (23:18); falta desplegar manager desde b89c711 (foto de perfil fina, login redondeado). FICTI sin logo oficial.
 - **(p) Página corporativa v4 (portada estilo Arta en negro y cromo, 12-12):** en main hasta el commit de la portada
   con fotos propias; falta desplegar `corporate`, correr el capataz (ronda 3 en prod: 3.4/10) y visto bueno de Adam.
   Correo: en pausa por decisión de Adam.
