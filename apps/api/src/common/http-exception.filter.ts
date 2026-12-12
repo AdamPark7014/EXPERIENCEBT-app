@@ -37,7 +37,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
       const body = exception.getResponse();
       const message = this.publicMessage(body, status);
       this.log(exception, request, correlationId, status);
-      response.status(status).json({ statusCode: status, message, correlationId });
+      const code = this.publicCode(body, status);
+      response
+        .status(status)
+        .json(code ? { statusCode: status, message, code, correlationId } : { statusCode: status, message, correlationId });
       return;
     }
 
@@ -47,6 +50,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
       message: 'Internal server error',
       correlationId,
     });
+  }
+
+  /** Machine-readable error code (e.g. QUEUE_REQUIRED) so clients can react; only safe constants pass. */
+  private publicCode(body: string | object, status: number): string | undefined {
+    if (status >= 500 || typeof body !== 'object' || body === null) return undefined;
+    const code = (body as { code?: unknown }).code;
+    return typeof code === 'string' && /^[A-Z][A-Z0-9_]{2,47}$/.test(code) ? code : undefined;
   }
 
   private publicMessage(body: string | object, status: number): string | string[] {
