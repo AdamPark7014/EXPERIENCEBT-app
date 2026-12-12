@@ -392,3 +392,6 @@
 .bandLead {
   font-size: 1.125rem;
 }
+
+/* El correo no se parte en dos renglones (capataz). */
+.mailLink { white-space: nowrap; }

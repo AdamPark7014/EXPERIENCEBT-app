@@ -168,7 +168,7 @@
   margin: 0;
   overflow: hidden;
   border-radius: var(--ebt-radius);
-  border: 1px solid rgba(214, 219, 226, 0.45);
+  border: 1px solid rgba(226, 231, 238, 0.62);
   box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.04), 0 30px 60px -30px rgba(0, 0, 0, 0.9);
   background: var(--ebt-surface);
 }

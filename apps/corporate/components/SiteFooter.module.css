@@ -379,3 +379,6 @@
 .link {
   min-width: 2.75rem;
 }
+
+/* El correo no se parte en dos renglones (capataz). */
+.link[href^='mailto:'] { white-space: nowrap; }
