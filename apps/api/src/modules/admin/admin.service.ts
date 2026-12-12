@@ -42,6 +42,7 @@ import type {
   CreateVenueDto,
   ProcessPayoutDto,
   RefundOrderDto,
+  RegisterTerminalDto,
   ResendOrderEmailDto,
   SuggestLayoutDto,
   UpdateBrandingDto,
@@ -415,6 +416,94 @@ export class AdminService {
       ...(query.cursor ? { skip: 1, cursor: { id: query.cursor } } : {}),
       select: EVENT_LIST_SELECT,
     });
+  }
+
+  // ---- Terminales (escáneres, taquillas, accesos) ---------------------------
+
+  private terminalRow(t: {
+    id: string;
+    name: string;
+    locationName: string;
+    status: string;
+    offlineMode: boolean;
+    hardwareConfig: Prisma.JsonValue | null;
+    lastSyncAt: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+    _count?: { sessions: number };
+  }) {
+    const config =
+      t.hardwareConfig && typeof t.hardwareConfig === 'object' && !Array.isArray(t.hardwareConfig)
+        ? (t.hardwareConfig as Record<string, unknown>)
+        : {};
+    const kind = ['SCANNER', 'POS', 'ACCESS'].includes(String(config.kind)) ? String(config.kind) : 'SCANNER';
+    const age = t.lastSyncAt ? Date.now() - t.lastSyncAt.getTime() : null;
+    const heartbeat =
+      age === null ? 'never' : age <= 2 * 60_000 ? 'online' : age <= 15 * 60_000 ? 'stale' : 'offline';
+    return {
+      id: t.id,
+      name: t.name,
+      locationName: t.locationName,
+      status: t.status,
+      offlineMode: t.offlineMode,
+      kind,
+      lastSyncAt: t.lastSyncAt ? t.lastSyncAt.toISOString() : null,
+      heartbeat,
+      sessionCount: t._count?.sessions ?? 0,
+      createdAt: t.createdAt.toISOString(),
+      updatedAt: t.updatedAt.toISOString(),
+    };
+  }
+
+  async listTerminals(requestedOrgId?: string) {
+    const organizationId = this.tenant.resolveOrganization(requestedOrgId);
+    const terminals = await this.prisma.posTerminal.findMany({
+      where: { organizationId },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      take: 500,
+      include: { _count: { select: { sessions: true } } },
+    });
+    return { items: terminals.map((t) => this.terminalRow(t)), generatedAt: new Date().toISOString() };
+  }
+
+  async registerTerminal(requestedOrgId: string | undefined, body: RegisterTerminalDto) {
+    const organizationId = this.tenant.resolveOrganization(requestedOrgId);
+    const terminal = await this.prisma.posTerminal.create({
+      data: {
+        organizationId,
+        name: body.name.trim(),
+        locationName: body.locationName.trim(),
+        hardwareConfig: { kind: body.kind ?? 'SCANNER' },
+      },
+      include: { _count: { select: { sessions: true } } },
+    });
+    await this.audit.log({
+      action: 'TERMINAL_REGISTERED',
+      entityType: 'PosTerminal',
+      entityId: terminal.id,
+      organizationId,
+      userId: this.tenant.current().userId,
+      metadata: { name: terminal.name, kind: body.kind ?? 'SCANNER' },
+    });
+    return this.terminalRow(terminal);
+  }
+
+  async terminalHeartbeat(requestedOrgId: string | undefined, terminalId: string) {
+    const organizationId = this.tenant.resolveOrganization(requestedOrgId);
+    const existing = await this.prisma.posTerminal.findFirst({
+      where: { id: terminalId, organizationId },
+      select: { id: true, status: true },
+    });
+    if (!existing) throw new NotFoundException('Terminal no encontrada');
+    const terminal = await this.prisma.posTerminal.update({
+      where: { id: existing.id },
+      data: {
+        lastSyncAt: new Date(),
+        ...(existing.status === 'OFFLINE' ? { status: 'READY' as const } : {}),
+      },
+      include: { _count: { select: { sessions: true } } },
+    });
+    return this.terminalRow(terminal);
   }
 
   /**

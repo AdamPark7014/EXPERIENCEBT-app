@@ -1,6 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type, type TransformFnParams } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
   IsDateString,
   IsEmail,
   IsIn,
@@ -13,6 +16,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
 
 const IDENTIFIER = /^[A-Za-z0-9_-]{6,64}$/;
@@ -452,7 +456,150 @@ export class TerminalIdParamDto {
   id!: string;
 }
 
-export class CreatePlatformClientDto {
+/** Persona que recibe acceso en el alta (promotor o cajero). */
+export class PlatformClientPersonDto {
+  @ApiProperty()
+  @Transform(trimLower)
+  @IsEmail()
+  @MaxLength(200)
+  email!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(80)
+  firstName?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(80)
+  lastName?: string;
+}
+
+/** Funciones de prueba que el alta deja creadas (plantilla por horario). */
+export class PlatformClientSlotStubsDto {
+  @ApiProperty()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(60)
+  count!: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100000)
+  capacity?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  basePrice?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(5)
+  @Max(720)
+  durationMinutes?: number;
+
+  @ApiPropertyOptional({ example: '2027-04-22T19:00', description: 'Primera función, hora local' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+  startLocal?: string;
+}
+
+export class PlatformClientOrgParamDto {
+  @ApiProperty()
+  @IsString()
+  @Matches(IDENTIFIER)
+  orgId!: string;
+}
+
+/** Cambiar datos de un cliente: los de la organización y los de su tema. */
+export class UpdatePlatformClientDto extends UpdateBrandingDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  name?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trimLower)
+  @IsEmail()
+  @MaxLength(200)
+  email?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(2)
+  country?: string;
+}
+
+/**
+ * Alta de cliente desde el panel (12-12-2026): además de los campos del tema
+ * (los de UpdateBrandingDto), dominio raíz, evento y venue iniciales,
+ * invitación del promotor y cajeros.
+ */
+export class CreatePlatformClientDto extends UpdateBrandingDto {
+  @ApiPropertyOptional({ example: 'experiencebt.com.mx' })
+  @IsOptional()
+  @Transform(trimLower)
+  @IsString()
+  @MaxLength(190)
+  @Matches(/^[a-z0-9.-]+\.[a-z]{2,}$/)
+  rootDomain?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  createEventShell?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  createVenue?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  createCashierStubs?: boolean;
+
+  @ApiPropertyOptional({ type: PlatformClientPersonDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PlatformClientPersonDto)
+  invite?: PlatformClientPersonDto;
+
+  @ApiPropertyOptional({ type: [PlatformClientPersonDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => PlatformClientPersonDto)
+  cashiers?: PlatformClientPersonDto[];
+
+  @ApiPropertyOptional({ type: PlatformClientSlotStubsDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PlatformClientSlotStubsDto)
+  slotStubs?: PlatformClientSlotStubsDto;
+
   @ApiProperty()
   @Transform(trim)
   @IsString()
@@ -480,65 +627,4 @@ export class CreatePlatformClientDto {
   @MinLength(2)
   @MaxLength(2)
   country?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @Transform(trim)
-  @IsString()
-  @Matches(HEX_COLOR)
-  primaryColor?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @Transform(trim)
-  @IsString()
-  @Matches(HEX_COLOR)
-  secondaryColor?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @Transform(trim)
-  @IsString()
-  @Matches(HEX_COLOR)
-  accentColor?: string;
-
-  @ApiPropertyOptional({ description: 'Display wordmark (defaults to name uppercased)' })
-  @IsOptional()
-  @Transform(trim)
-  @IsString()
-  @MaxLength(120)
-  wordmark?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @Transform(trimLower)
-  @IsEmail()
-  @MaxLength(200)
-  supportEmail?: string;
-
-  @ApiPropertyOptional({ enum: ['haunt_slots', 'concert'] })
-  @IsOptional()
-  @Transform(trimLower)
-  @IsIn(['haunt_slots', 'concert'])
-  eventTemplate?: string;
-
-  @ApiPropertyOptional({ enum: ['dark', 'light', 'immersive', 'minimal'] })
-  @IsOptional()
-  @Transform(trimLower)
-  @IsIn(['dark', 'light', 'immersive', 'minimal'])
-  heroMode?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @Transform(trim)
-  @IsString()
-  @MaxLength(120)
-  adminSubtitle?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @Transform(trim)
-  @IsString()
-  @MaxLength(500)
-  logoUrl?: string;
 }
