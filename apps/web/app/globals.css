@@ -57,11 +57,11 @@
   /* Escala tipográfica fluida (móvil primero) */
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
-  --text-base: 0.9375rem;
-  --text-md: 1.0625rem;
+  --text-base: 1rem;
+  --text-md: 1.25rem;
   --text-lg: clamp(1.15rem, 0.9rem + 1.1vw, 1.4rem);
   --text-xl: clamp(1.4rem, 1rem + 2vw, 1.9rem);
-  --text-2xl: clamp(1.8rem, 1.1rem + 3.4vw, 2.9rem);
+  --text-2xl: clamp(1.8rem, 1.1rem + 3.4vw, 2.75rem);
 
   /* Layout */
   --shell-max: 1200px;

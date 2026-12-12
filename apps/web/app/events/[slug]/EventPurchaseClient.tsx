@@ -183,6 +183,8 @@ export function EventPurchaseClient({
   }, [view3d, Venue3DViewer, viewer3dError]);
 
   useEffect(() => {
+    // Entrada general (sin mapa de asientos): no hay estado 3D que pedir; antes cada visita daba 400.
+    if (!hasSeatMap) return;
     fetch(`${API_BASE}/3d/events/${eventId}/interactive`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data: unknown) => {
@@ -205,7 +207,7 @@ export function EventPurchaseClient({
         setSeats3dStatus(status);
       })
       .catch(() => {});
-  }, [eventId]);
+  }, [eventId, hasSeatMap]);
 
   const seatsFor3d = useMemo(() => {
     return seats2d.map((seat) => {

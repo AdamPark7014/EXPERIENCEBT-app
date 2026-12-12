@@ -265,7 +265,7 @@ export default async function EventPage({
             )}
             <div className={styles.heroCta}>
               {canPurchase && !soldOut ? (
-                <a href="#compra" className={styles.cta}>
+                <a href="#compra" className={`${styles.cta} ${styles.ctaGhost}`}>
                   Comprar boletos
                 </a>
               ) : (
@@ -408,7 +408,7 @@ export default async function EventPage({
                         {venueMaps && (
                           <>
                             {' · '}
-                            <a href={venueMaps} target="_blank" rel="noreferrer">
+                            <a href={venueMaps} target="_blank" rel="noreferrer" className={styles.venueLinkInline}>
                               Cómo llegar
                             </a>
                           </>

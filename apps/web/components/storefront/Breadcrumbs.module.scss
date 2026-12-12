@@ -20,6 +20,9 @@
   }
 
   a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     color: var(--ink-600);
     border-radius: var(--radius-sm);
 
@@ -47,6 +50,7 @@
   color: var(--ink-300);
 }
 
+// Tono oscuro = sobre foto oscura: blanco fijo (--paper-0 se vuelve oscuro en temas claros).
 .dark {
   color: rgba(250, 250, 250, 0.7);
 
@@ -54,12 +58,12 @@
     color: rgba(250, 250, 250, 0.82);
 
     &:hover {
-      color: var(--paper-0);
+      color: #fff;
     }
   }
 
   span[aria-current='page'] {
-    color: var(--paper-0);
+    color: #fff;
   }
 
   .sep {
