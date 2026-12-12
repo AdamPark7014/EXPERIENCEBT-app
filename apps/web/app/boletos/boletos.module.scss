@@ -16,12 +16,9 @@
     radial-gradient(90% 40% at 50% 0%, rgba(255, 106, 19, 0.1), transparent 65%),
     var(--pz-night);
   color: var(--pz-bone);
-  --buybar-height: 0px;
-  padding-bottom: calc(var(--space-8) + var(--buybar-height));
-
-  @media (max-width: 900px) and (min-height: 520px) {
-    --buybar-height: 5.5rem;
-  }
+  // La barra fija de compra ya tiene su hueco en el pie (body:has(summary) footer, 6rem):
+  // reservarla también aquí dejaba ~150 px vacíos bajo la tarjeta en el teléfono (12-12).
+  padding-bottom: var(--space-8);
 }
 
 /* Feria de Puebla: tema claro (crema, morado, rosa mexicano como acción). */
@@ -138,7 +135,7 @@
 .title {
   margin: 0;
   font-family: var(--font-heading), sans-serif;
-  font-size: clamp(2.2rem, 1.4rem + 4vw, 4rem);
+  font-size: clamp(1.875rem, 1.4rem + 2.2vw, 2.75rem); // canon tienda: 22–34 px teléfono, 24–44 px tablet y escritorio
   line-height: 0.95;
   text-transform: uppercase;
   color: var(--pz-bone);
