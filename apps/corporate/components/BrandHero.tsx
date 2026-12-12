@@ -38,13 +38,13 @@ export function BrandHero() {
         <div className={styles.visual}>
           <div className={styles.mosaic}>
             <figure className={`${styles.tile} ${styles.tileTall}`}>
-              <img src="/media/hero-01.jpg" alt="Público frente al escenario durante un concierto" width={1600} height={900} fetchPriority="high" decoding="async" />
+              <img src="/media/hero-01.jpg" alt="Público frente al escenario durante un concierto" width={2560} height={1440} fetchPriority="high" decoding="async" />
             </figure>
             <figure className={styles.tile}>
-              <img src="/media/sec-acceso.jpg" alt="Personal validando boletos en el acceso" width={1200} height={800} decoding="async" />
+              <img src="/media/sec-acceso.jpg" alt="Personal validando boletos en el acceso" width={1800} height={1200} decoding="async" />
             </figure>
             <figure className={styles.tile}>
-              <img src="/media/hero-02.jpg" alt="Evento masivo de noche" width={1600} height={900} decoding="async" />
+              <img src="/media/hero-02.jpg" alt="Feria mexicana de noche con rueda de la fortuna" width={2560} height={1440} decoding="async" />
             </figure>
           </div>
 

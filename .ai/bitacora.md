@@ -321,8 +321,9 @@ Actualizado: 2026-12-12 19:35 UTC.
   dominio propio) y recrearlos. Luego subir arte y logo de la feria y mandar a su promotor
   `https://admin.experiencebt.com.mx/login?evento=feriapuebla`. Para comprar dominios: permiso
   `domains.domain:create` en el token de GoDaddy y tarjeta + datos del titular en la cuenta.
-- **(p) Página corporativa v3 (negro y cromo, 12-12):** falta visto bueno de Adam, desplegar `corporate` y correr el capataz sobre
-  experiencebt.com.mx. Pendiente aparte: conectar el correo a otro sistema con la llave de GoDaddy que Adam pasará.
+- **(p) Página corporativa v4 (portada estilo Arta en negro y cromo, 12-12):** en main hasta el commit de la portada
+  con fotos propias; falta desplegar `corporate`, correr el capataz (ronda 3 en prod: 3.4/10) y visto bueno de Adam.
+  Correo: en pausa por decisión de Adam.
 - **(r) Capataz de los login en producción:** admin rehecho 12-12 20:25 (pantalla dividida, reglas del capataz
   aplicadas en local); falta desplegar y pasar el capataz real. Medición anterior: admin 0/10 (contraste #71717a, letras de 10 px, 9 tamaños, enlace sin
   subrayar, objetivos táctiles chicos, bordes de campo 1.6:1) y taquilla 5.7/10 (bordes, controles 48 px, título 36 px,
@@ -360,3 +361,18 @@ Actualizado: 2026-12-12 19:35 UTC.
   (los cambia Adam a mano en Squarespace). cerhan.online: Adam eligió dejarlo vencer; nada nuestro depende de él (el
   sitio ya no responde). Detalle en `C:\dev\archivo\inventario-dominios-2026-12-12.md`.
   La zona en espera de cerhan.online se borró de Cloudflare a las ≈20:05 (Adam: dejarlo vencer).
+
+## 2026-12-12 (20:00–20:20 UTC) · Corporativo: portada nueva y fotos propias
+
+- Adam: el logo y el login deben verse mucho más profesionales, sin palabras de más; la página pública debe parecerse en
+  estructura al sitio de Arta (titular grande, mosaico de fotos, tarjeta destacada) con identidad negra y plata; usar a
+  fondo los capataces y estándares de C:\dev. Correo en pausa.
+- Portada en dos columnas (`apps/corporate/components/BrandHero.*`): titular cromado «La boletería detrás del show.»,
+  mosaico de 3 fotos y boleto validado de muestra. Commits 107c58b y siguientes.
+- Graves de la ronda 3 del capataz corregidos (9e61abf). Ronda 3 en producción: 3.4/10, informe en
+  `C:\dev\datos\capataz\experiencebt-corporativo\2026-12-12_1354\INFORME.md`.
+- Fotos propias generadas en la PC de Adam (ComfyUI + Z-Image Turbo, Real-ESRGAN), commit 99caf72; se quitó el filtro azul
+  de sec-acceso.
+- Logo nuevo compartido con el hilo del login del admin; reglas de identidad escritas por el hilo de la minuta en
+  `docs/IDENTIDAD-MARCA.md` y en CAPATAZ-DISENO.md §2j.
+- Pendiente: desplegar `corporate`, correr el capataz y llevarlo a 10.
