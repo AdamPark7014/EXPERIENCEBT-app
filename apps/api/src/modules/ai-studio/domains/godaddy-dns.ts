@@ -3,7 +3,10 @@ import { Logger } from '@nestjs/common';
 /**
  * DNS en GoDaddy, donde está registrado experiencebt.com.mx.
  *
- * Dos formas de autenticar (se elige sola):
+ * Tres formas de autenticar (se elige sola, en este orden):
+ *   - Puerta universal (`mode: 'gateway'`): GODADDY_GATEWAY_TOKEN = token `pia_…` del proyecto en la Puerta IA
+ *     (repo PUERTA-IA-app, `/godaddy/*`). Manda `Authorization: Bearer <token pia_>` a la puerta; la credencial de
+ *     GoDaddy vive solo en ella y aquí no hace falta. GODADDY_API_BASE por omisión `http://puerta-ia:8080/godaddy`.
  *   - Personal Access Token (`gd_pat_…`): `Authorization: Bearer`. Va en GODADDY_PAT, o en
  *     GODADDY_API_KEY sin secret.
  *   - Llave clásica: GODADDY_API_KEY + GODADDY_API_SECRET → `sso-key`.
@@ -14,7 +17,7 @@ import { Logger } from '@nestjs/common';
  * nombre), así que no se usa v3.
  *
  *   GODADDY_DOMAIN     zona; por omisión EVENT_ROOT_DOMAIN
- *   GODADDY_API_BASE   por omisión https://api.godaddy.com (o la puerta universal del servidor)
+ *   GODADDY_API_BASE   por omisión https://api.godaddy.com (con GODADDY_GATEWAY_TOKEN, la puerta del servidor)
  *
  * Los registros se nombran relativos a la zona: `taquilla.feriapuebla`.
  */
@@ -29,8 +32,14 @@ export class GoDaddyDns {
   private get secret() {
     return (process.env.GODADDY_API_SECRET ?? '').trim();
   }
+  /** Token `pia_…` del proyecto en la Puerta IA: activa el modo puerta. */
+  private get gatewayToken() {
+    return (process.env.GODADDY_GATEWAY_TOKEN ?? '').trim();
+  }
   private get base() {
-    return (process.env.GODADDY_API_BASE ?? 'https://api.godaddy.com').trim().replace(/\/+$/, '');
+    const explicit = (process.env.GODADDY_API_BASE ?? '').trim();
+    if (explicit) return explicit.replace(/\/+$/, '');
+    return this.gatewayToken ? 'http://puerta-ia:8080/godaddy' : 'https://api.godaddy.com';
   }
   get zone() {
     return (process.env.GODADDY_DOMAIN || process.env.EVENT_ROOT_DOMAIN || 'experiencebt.com.mx').trim();
@@ -43,7 +52,8 @@ export class GoDaddyDns {
     return this.key && !this.secret ? this.key : '';
   }
 
-  get mode(): 'pat' | 'sso-key' | null {
+  get mode(): 'gateway' | 'pat' | 'sso-key' | null {
+    if (this.gatewayToken) return 'gateway';
     if (this.pat) return 'pat';
     if (this.key && this.secret) return 'sso-key';
     return null;
@@ -62,18 +72,43 @@ export class GoDaddyDns {
     return h.slice(0, -(z.length + 1));
   }
 
+  private authorization(): string {
+    if (this.mode === 'gateway') return `Bearer ${this.gatewayToken}`;
+    return this.mode === 'pat' ? `Bearer ${this.pat}` : `sso-key ${this.key}:${this.secret}`;
+  }
+
   private async call(method: string, url: string, body?: unknown): Promise<Response> {
-    const authorization = this.mode === 'pat' ? `Bearer ${this.pat}` : `sso-key ${this.key}:${this.secret}`;
+    // Un token `pia_` jamás debe viajar a GoDaddy: en modo puerta la base tiene que ser la puerta.
+    if (this.mode === 'gateway' && /godaddy\.com$/i.test(new URL(this.base).hostname)) {
+      throw new Error('GODADDY_API_BASE apunta a GoDaddy pero hay GODADDY_GATEWAY_TOKEN: en modo puerta debe apuntar a la puerta (…/godaddy)');
+    }
     const res = await fetch(url, {
       method,
-      headers: { authorization, 'content-type': 'application/json', accept: 'application/json' },
+      headers: { authorization: this.authorization(), 'content-type': 'application/json', accept: 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(20_000),
     });
-    if (!res.ok && res.status !== 404) {
+    // Solo una lectura puede decir «no existe». Un PUT o DELETE con 404 es una falla (p. ej. una puerta sin el módulo),
+    // no un éxito en silencio.
+    const missingIsOk = method === 'GET' && res.status === 404;
+    if (this.mode === 'gateway' && res.status === 404 && (await res.clone().text().catch(() => '')).includes('not_found_error')) {
+      throw new Error('GoDaddy: la puerta de este servidor no tiene el módulo /godaddy (versión anterior a 1.2); actualízala');
+    }
+    if (!res.ok && !missingIsOk) {
       const text = await res.text().catch(() => '');
       const path = url.replace(this.base, '');
       this.logger.warn(`${method} ${path}: HTTP ${res.status} ${text.slice(0, 200)}`);
+      // La puerta firma sus rechazos con x-puerta-rechazo y `origen: "puerta-ia"`; un 403 de GoDaddy no lleva esa cabecera.
+      const rechazo = res.headers.get('x-puerta-rechazo');
+      if (rechazo) {
+        let detail = '';
+        try {
+          detail = String((JSON.parse(text) as { message?: unknown }).message ?? '').slice(0, 200);
+        } catch {
+          // cuerpo que no es JSON: basta el código
+        }
+        throw new Error(`GoDaddy: la puerta rechazó la llamada (${rechazo}, HTTP ${res.status})${detail ? `: ${detail}` : ''}`);
+      }
       const hint =
         res.status === 401
           ? ' (token inválido o vencido)'

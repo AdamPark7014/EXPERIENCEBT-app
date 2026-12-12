@@ -72,9 +72,19 @@ El estado vive en `Organization.settings.domains` (sin migración).
 
 ### Puesta en marcha (una vez)
 
-1. GoDaddy: token personal (`gd_pat_…`) de developer.godaddy.com con permiso de DNS. En `/opt/experiencebt/.env`:
-   `GODADDY_PAT` (API v1 de registros con `Bearer`; probado el 12-12-2026). La llave clásica `GODADDY_API_KEY` + `GODADDY_API_SECRET`
-   (API v1, `sso-key`) también funciona. Zona por omisión `EVENT_ROOT_DOMAIN`; `GODADDY_DOMAIN` si cambia.
+1. GoDaddy, dos caminos (el DNS funciona igual con los dos; `GET /ai-studio/status` dice `dnsProvider: "godaddy"` en ambos y
+   `dnsMode` indica cuál: `gateway`, `pat` o `sso-key`):
+   - **Por la puerta universal (recomendado).** La credencial de GoDaddy vive solo en la Puerta IA
+     (`PUERTA-IA-app`, ruta `/godaddy/*`, ver su README, sección «GoDaddy») y este proyecto entra con su token `pia_…`,
+     limitado a `experiencebt.com.mx` y a DNS. En `/opt/experiencebt/.env`: `GODADDY_GATEWAY_TOKEN` (el mismo token de
+     `C:\dev\secrets\puerta-ia\experiencebt.token`) y, si hace falta otra ruta, `GODADDY_API_BASE` (por omisión
+     `http://puerta-ia:8080/godaddy`; nunca la base de GoDaddy: el cliente se niega a mandar un token `pia_` allá). Con
+     `GODADDY_GATEWAY_TOKEN` se ignoran `GODADDY_PAT` y las llaves directas. Alta del permiso en la PC de Adam:
+     `pnpm --dir C:\dev\apps\PUERTA-IA-app godaddy -- --nombre experiencebt --dominios experiencebt.com.mx`.
+   - **Directo.** Token personal (`gd_pat_…`) de developer.godaddy.com con permiso de DNS: `GODADDY_PAT` en
+     `/opt/experiencebt/.env` (API v1 de registros con `Bearer`; probado el 12-12-2026). La llave clásica
+     `GODADDY_API_KEY` + `GODADDY_API_SECRET` (`sso-key`) también funciona. Zona por omisión `EVENT_ROOT_DOMAIN`;
+     `GODADDY_DOMAIN` si cambia.
 2. Opcional, comprar dominios: cuenta de Cloudflare con tarjeta, token con `Registrar → Edit`,
    `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`.
 3. Traefik ya usa el file provider en `/opt/traefik/config` (ahí vive `puerta-ia.yml`). Crear

@@ -98,10 +98,13 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
   }
 
   capabilities() {
+    const dns = this.dnsProvider();
     return {
       root: ROOT(),
       edgeIp: EDGE_IP() || null,
-      dnsProvider: this.dnsProvider()?.name ?? null,
+      dnsProvider: dns?.name ?? null,
+      /** Cómo se autentica el DNS de GoDaddy: `gateway` (Puerta IA), `pat` (token personal) o `sso-key` (llave clásica). */
+      dnsMode: dns?.name === 'godaddy' ? this.godaddy.mode : null,
       routesWriter: Boolean(DYNAMIC_DIR()),
       registrar: this.cf.registrarConfigured() ? 'cloudflare' : null,
       sweepEveryMinutes: SWEEP_MS / 60_000,
