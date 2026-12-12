@@ -26,6 +26,20 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-12 21:10 UTC (15:10 CDMX) · Archivar eventos y arte de la Feria en producción (claude-code)
+
+- **Despliegue:** api y manager desde main (incluye b7afb3c «archivar/desarchivar eventos» y 1d9251b). Pruebas api 59/59
+  (incluye `admin-archive.spec.ts`). `POST /api/v1/admin/events/:id/archive` sin sesión → 401.
+- **Arte de la Feria (pedido de Adam 19:52: «que literalmente traiga todo ese brandeado cuando se logueen la Feria de
+  Puebla dentro de admin»):** respaldo `/opt/experiencebt/backups/db-20261212-2108-pre-arte-feria.sql.gz`. Archivos en
+  `/opt/experiencebt/tenant-assets/cmxdqresd0000bf64jx5q7zeh/` (logo de `apps/web/public/brand/feria-512.png`, portada de
+  `apps/web/public/og/feria.png`, nombres = sha256[0:16], dueño 1001). `Organization.logoUrl`, `Organization.bannerUrl` y
+  `TenantTheme.logoUrl` pasaron de NULL a `/api/v1/tenant/assets/<orgId>/logo-3fa6e2087d71911f.png` y
+  `.../cover-05085e8fce9d936a.png`. **Para regresar:** poner esas tres columnas en NULL.
+- **Verificado:** `/api/v1/tenant/brand?slug=feriapuebla` devuelve `logoUrl` y `coverUrl`; los dos archivos 200 image/png.
+- **Pendiente:** archivar la demo FICTI (`demo-acreditacion`) espera el sí directo de Adam; Adam entra con la cuenta del
+  promotor de la feria para confirmar la marca dentro del panel.
+
 ## 2026-12-12 21:15 UTC (15:15 CDMX) · Archivar eventos en el admin (reversible)
 
 - **Pedido de Adam (tarjeta en el hilo de minuta):** ocultar la demo FICTI de taquilla, venta y admin sin borrar nada.
