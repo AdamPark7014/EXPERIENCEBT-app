@@ -314,3 +314,4 @@ Actualizado: 2026-12-12 19:35 UTC.
   comando que Adam permitió, 31 registros, comparación 23/23 iguales, NS asignados byron/kay; **nameservers sin cambiar**
   (los cambia Adam a mano en Squarespace). cerhan.online: Adam eligió dejarlo vencer; nada nuestro depende de él (el
   sitio ya no responde). Detalle en `C:\dev\archivo\inventario-dominios-2026-12-12.md`.
+  La zona en espera de cerhan.online se borró de Cloudflare a las ≈20:05 (Adam: dejarlo vencer).
