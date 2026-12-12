@@ -59,7 +59,6 @@ export default function EventBoxOfficePage() {
   return (
     <div className={styles.sectionStack}>
       <PageHeader
-        eyebrow="Taquillas"
         title="Operación de taquilla"
         description="Salud GET /channels/{eventId}/health y conteos del hub. El POS vive en el host taquilla.*"
         actions={

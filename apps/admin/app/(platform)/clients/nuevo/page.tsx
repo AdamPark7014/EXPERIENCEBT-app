@@ -381,7 +381,6 @@ export default function NuevoEventoWizardPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Plataforma"
         title="Nuevo evento"
         description="Da de alta al promotor, la marca de su evento y su subdominio. Todo queda conectado al servidor."
         actions={

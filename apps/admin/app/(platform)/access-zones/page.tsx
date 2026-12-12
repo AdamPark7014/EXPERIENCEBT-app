@@ -160,7 +160,6 @@ export default function AccessZonesPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Operación de acceso · personal interno"
         title="Zonas de acceso"
         description="Alta y aforo de zonas. Solo personal interno — el promotor usa Informes de acceso."
         actions={

@@ -149,7 +149,6 @@ export default function PaymentsSettingsPage() {
     return (
       <div className={styles.page} aria-busy="true">
         <PageHeader
-          eyebrow="Configuración · Liquidación"
           title="Pagos"
           description="Estado de la pasarela online (Mercado Pago o Banorte), webhooks y entornos."
         />
@@ -168,7 +167,7 @@ export default function PaymentsSettingsPage() {
   if (loadError) {
     return (
       <div className={styles.page}>
-        <PageHeader eyebrow="Configuración · Liquidación" title="Pagos" />
+        <PageHeader title="Pagos" />
         <QueryError error={loadError} onRetry={() => void loadPublic()} />
       </div>
     );
@@ -177,7 +176,7 @@ export default function PaymentsSettingsPage() {
   if (!cfg) {
     return (
       <div className={styles.page}>
-        <PageHeader eyebrow="Configuración · Liquidación" title="Pagos" />
+        <PageHeader title="Pagos" />
         <EmptyState
           title="Sin configuración de pagos"
           description="El API no devolvió el estado público de la pasarela. En este despliegue se espera Mercado Pago (PAYMENTS_GATEWAY=mercadopago)."
@@ -214,7 +213,6 @@ export default function PaymentsSettingsPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Configuración · Liquidación"
         title="Pagos"
         description={
           mp

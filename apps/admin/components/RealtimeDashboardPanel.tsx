@@ -104,7 +104,7 @@ export function RealtimeDashboardPanel({ eventId }: { eventId?: string }) {
         <StatusDot tone={status.tone} size="sm" pulse={status.pulse} label={status.text} />
         {stream.error ? (
           <Badge tone="warning" size="sm" variant="soft">
-            SSE intermitente · sondeo activo
+            Conexión intermitente · se actualiza cada 10 s
           </Badge>
         ) : null}
       </div>
@@ -121,9 +121,9 @@ export function RealtimeDashboardPanel({ eventId }: { eventId?: string }) {
           <small>{formatCount(metrics.weekOrders)} órdenes</small>
         </article>
         <article className={styles.rtCard}>
-          <span>Ticket promedio</span>
+          <span>Compra promedio</span>
           <strong>{formatMxn(metrics.avgOrderValue)}</strong>
-          <small>Valor medio por orden</small>
+          <small>Por orden</small>
         </article>
         <article className={styles.rtCard}>
           <span>Ocupación</span>
@@ -139,7 +139,7 @@ export function RealtimeDashboardPanel({ eventId }: { eventId?: string }) {
           <caption className={styles.srOnly}>Ingresos por canal (7 días)</caption>
           <thead>
             <tr>
-              <th scope="col">Canal (7d)</th>
+              <th scope="col">Canal · 7 días</th>
               <th scope="col">Órdenes</th>
               <th scope="col">Ingresos</th>
             </tr>

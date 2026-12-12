@@ -48,7 +48,7 @@
 
   h2 {
     margin: 0;
-    font-size: 0.9375rem;
+    font-size: 1rem;
     font-weight: 600;
     letter-spacing: -0.01em;
     color: var(--text-primary, var(--bl-text-primary, #0a0a0a));
@@ -118,7 +118,7 @@
   font-weight: 500;
 
   small {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 400;
     color: var(--text-muted, var(--bl-text-secondary, #52525b));
     text-transform: capitalize;
@@ -202,7 +202,7 @@
   }
 
   time {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     color: var(--text-muted, var(--bl-text-secondary, #52525b));
     white-space: nowrap;
   }
@@ -221,24 +221,6 @@
   align-items: center;
 }
 
-/* Terror / demo: force B/N/plata action chrome (never Pumpkin orange). */
-:global(html[data-brand='terror']) .detailActions :global(button),
-:global(html[data-brand='experiencebt']) .detailActions :global(button),
-:global(html[data-brand='platform']) .detailActions :global(button) {
-  --bl-accent: #525252;
-  --bl-accent-hover: #404040;
-  --bl-accent-active: #262626;
-  --bl-on-accent: #fafafa;
-}
-
-:global(html[data-brand='terror'][data-theme='dark']) .detailActions :global(button),
-:global(html[data-brand='experiencebt'][data-theme='dark']) .detailActions :global(button),
-:global(html[data-brand='platform'][data-theme='dark']) .detailActions :global(button) {
-  --bl-accent: #c0c0c0;
-  --bl-accent-hover: #d4d4d4;
-  --bl-accent-active: #e5e5e5;
-  --bl-on-accent: #0a0a0a;
-}
 
 .detailStatusRow {
   display: flex;
@@ -335,10 +317,8 @@
   }
 
   th {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
     color: var(--text-muted, var(--bl-text-secondary, #52525b));
     background: var(--surface-sunken, var(--bl-elevated-hover, #fafafa));
   }

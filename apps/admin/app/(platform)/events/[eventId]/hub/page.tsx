@@ -262,14 +262,8 @@ export default function EventHubPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Centro de mando"
         title={event.title}
         description={`${event.venue?.name ?? 'Sin venue'} · ${formatDateTime(event.startsAt)} · ${formatPercentPoints(inventory.occupancyPercent)} ocupación`}
-        breadcrumbs={[
-          { label: 'Panel', href: '/dashboard' },
-          { label: 'Eventos', href: '/events' },
-          { label: event.title },
-        ]}
         actions={
           <div className={styles.headerActions}>
             {canWriteEvent ? (

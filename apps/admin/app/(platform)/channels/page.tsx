@@ -223,13 +223,8 @@ export default function ChannelsPage() {
   return (
     <div className={styles.wrap}>
       <PageHeader
-        eyebrow="Revenue · Distribución"
         title="Canales de venta"
         description="Salud web / POS / API / reventa, mix de ingresos y asignación de inventario."
-        breadcrumbs={[
-          { label: 'Panel', href: '/dashboard' },
-          { label: 'Canales' },
-        ]}
         actions={
           <div className={styles.headerControls}>
             {generatedAt ? (

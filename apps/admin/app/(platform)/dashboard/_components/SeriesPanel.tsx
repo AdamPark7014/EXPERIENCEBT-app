@@ -52,7 +52,7 @@ export function SeriesPanel({
     <Panel
       headingId="series-heading"
       title={`${meta.label} en el tiempo`}
-      description={`${range.label} · granularidad ${range.granularityLabel}`}
+      description={range.label}
       actions={
         <div className={styles.seriesActions}>
           <SegmentedControl

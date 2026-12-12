@@ -233,13 +233,8 @@ function OrdersOperationsCenter() {
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Operaciones"
-        title="Centro de órdenes"
-        description="Monitorea cobros, excepciones y acciones seguras sobre el ciclo de vida de cada compra."
-        breadcrumbs={[
-          { label: 'Panel', href: '/dashboard' },
-          { label: 'Órdenes' },
-        ]}
+        title="Órdenes"
+        description="Todas las compras, sus cobros y lo que falta resolver."
         actions={
           <Button
             variant="secondary"
@@ -325,12 +320,9 @@ function OrdersOperationsCenter() {
       </Section>
 
       <div className={styles.trendsRow}>
-        <section className={styles.chartCard} aria-label="Volumen por estado">
+        <section className={styles.chartCard} aria-label="Órdenes por estado">
           <header className={styles.chartHead}>
-            <h2>Volumen por estado</h2>
-            <Badge tone="neutral" variant="outline" size="sm">
-              Tendencia
-            </Badge>
+            <h2>Órdenes por estado</h2>
           </header>
           {metricsQuery.isPending ? (
             <div className={styles.shellBlock} style={{ height: 180 }} role="status" aria-busy="true" />
@@ -371,15 +363,12 @@ function OrdersOperationsCenter() {
         <section className={styles.chartCard} aria-label="Métodos de pago">
           <header className={styles.chartHead}>
             <h2>Métodos de pago</h2>
-            <Badge tone="neutral" variant="outline" size="sm">
-              Mix
-            </Badge>
           </header>
           {metricsQuery.isPending ? (
             <div className={styles.shellBlock} style={{ height: 180 }} role="status" aria-busy="true" />
           ) : metricsQuery.error ? (
             <EmptyState
-              title="No se pudo cargar el mix"
+              title="No se pudo cargar el desglose"
               description={
                 metricsQuery.error instanceof Error
                   ? metricsQuery.error.message

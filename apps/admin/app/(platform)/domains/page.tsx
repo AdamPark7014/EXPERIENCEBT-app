@@ -122,9 +122,8 @@ export default function DomainsPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Plataforma"
         title="Dominios"
-        description="Subdominios por cliente: alta de DNS, rutas con certificado, vigencia (hasta el fin del evento, una fecha o indefinida) y compra de dominios, sin entrar a GoDaddy ni tocar código."
+        description="Las direcciones de venta de cada cliente: subdominio, dominio propio y vigencia."
         actions={
           <Button
             type="button"
@@ -139,8 +138,7 @@ export default function DomainsPage() {
 
       <div className={styles.layout}>
         <Section
-          title="Mapa de hosts"
-          description="Calculado con eventHostnames(slug, root). Apex/admin/demo/panel no se listan aquí."
+          title="Direcciones por cliente"
         >
           {clientsQuery.isPending && rows.length === 0 ? (
             <QueryLoading label="Cargando dominios…" />
@@ -159,8 +157,8 @@ export default function DomainsPage() {
               maxHeight={520}
               empty={
                 <EmptyState
-                  title="Sin hosts"
-                  description="Sin clientes con TenantTheme no hay hosts de evento que mostrar."
+                  title="Sin direcciones"
+                  description="Aparecerán al dar de alta el primer cliente."
                   illustration="inbox"
                 />
               }

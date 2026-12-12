@@ -205,17 +205,18 @@ $text-xl: var(--bl-text-xl, 18px);
 
 // Escala tipografica: (font-size, line-height, letter-spacing)
 $type-scale: (
-  '2xs': (11px, 16px, 0.01em),
-  'xs': (12px, 16px, 0.005em),
+  // Escala del capataz: 12/13/14/16/28 (máximo 5 tamaños por pantalla).
+  '2xs': (12px, 16px, 0),
+  'xs': (12px, 16px, 0),
   'sm': (13px, 20px, 0),
   'md': (14px, 20px, -0.005em),
   'lg': (16px, 24px, -0.01em),
-  'xl': (18px, 26px, -0.014em),
-  '2xl': (21px, 28px, -0.018em),
-  '3xl': (26px, 32px, -0.022em),
-  '4xl': (32px, 38px, -0.026em),
-  '5xl': (40px, 46px, -0.03em),
-  '6xl': (52px, 56px, -0.034em),
+  'xl': (16px, 24px, -0.01em),
+  '2xl': (16px, 24px, -0.012em),
+  '3xl': (28px, 34px, -0.024em),
+  '4xl': (28px, 34px, -0.024em),
+  '5xl': (28px, 34px, -0.024em),
+  '6xl': (28px, 34px, -0.024em),
 );
 
 $weight-regular: 400;

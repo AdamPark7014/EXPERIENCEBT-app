@@ -61,11 +61,13 @@ button {
   font-family: inherit;
 }
 
-/* iOS Safari zooms focused controls when computed font-size < 16px */
-input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']):not([type='file']),
-select,
-textarea {
-  font-size: 16px;
+/* iOS Safari hace zoom si el campo mide menos de 16 px: solo en pantallas táctiles. */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']):not([type='file']),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
 }
 
 :focus-visible {
@@ -80,98 +82,70 @@ textarea {
   }
 }
 
-/* ExperienceBT platform ops — negro / blanco / plata corporativo (botones plata) */
+/* ExperienceBT (12-12-2026): lienzo claro, lateral negro, tinta como acento (igual que el login) y plata cromada
+   para la marca. Contrastes medidos: texto 19:1, secundario 7.1:1, terciario 5.9:1 sobre #f5f6f8; bordes de
+   control 3.3:1. Foco en azul hielo de la marca. */
 html[data-brand='experiencebt'] {
-  --sidebar: #0a0a0a;
-  --bg: #f4f4f5;
+  --sidebar: #07080a;
+  --bg: #f5f6f8;
   --surface: #ffffff;
-  --border: #d4d4d8;
-  --text: #0a0a0a;
-  --muted: #71717a;
-  --accent: #c0c0c0;
+  --border: #e1e4e9;
+  --text: #0b0c0f;
+  --muted: #4d535d;
+  --accent: #0b0c0f;
 
-  --bl-accent: #c0c0c0;
-  --bl-accent-hover: #d4d4d8;
-  --bl-accent-active: #a1a1aa;
-  --bl-accent-subtle: #f4f4f5;
-  --bl-accent-border: #a1a1aa;
-  --bl-accent-text: #3f3f46;
-  --bl-on-accent: #0a0a0a;
-  --bl-focus-ring: #a1a1aa;
+  --bl-surface: #f5f6f8;
+  --bl-surface-sunken: #eef0f3;
+  --bl-surface-hover: #eef0f3;
+  --bl-surface-active: #e5e8ec;
+  --bl-border: #e1e4e9;
+  --bl-border-subtle: #eceef2;
+  --bl-border-strong: #868d98;
+  --bl-text-primary: #0b0c0f;
+  --bl-text-secondary: #4d535d;
+  --bl-text-tertiary: #5c626c;
 
-  --shell-accent: #a1a1aa;
-  --shell-accent-soft: rgba(161, 161, 170, 0.14);
-  --shell-focus: #c0c0c0;
+  --bl-accent: #0b0c0f;
+  --bl-accent-hover: #23262d;
+  --bl-accent-active: #000000;
+  --bl-accent-subtle: #eef0f3;
+  --bl-accent-border: #868d98;
+  --bl-accent-text: #0b0c0f;
+  --bl-on-accent: #ffffff;
+  --bl-focus-ring: #3d8fd1;
 
-  :focus-visible {
-    outline-color: #c0c0c0;
-  }
+  --shell-sidebar-bg: #07080a;
+  --shell-sidebar-muted: #a3aab4; /* 8.4:1 sobre #07080a */
+  --shell-accent: #c7ccd4;
+  --shell-accent-soft: rgba(199, 204, 212, 0.12);
+  --shell-focus: #8fd0ff;
 }
 
 html[data-brand='experiencebt'][data-theme='dark'] {
-  --bg: #050505;
-  --surface: #111111;
-  --border: #27272a;
-  --text: #f4f4f5;
-  --muted: #a1a1aa;
-  --accent: #c0c0c0;
+  --bg: #060708;
+  --surface: #0d0f13;
+  --border: #23272e;
+  --text: #f4f6f8;
+  --muted: #a3aab4;
+  --accent: #e3e7ec;
 
-  --bl-accent: #c0c0c0;
-  --bl-accent-hover: #e4e4e7;
-  --bl-accent-active: #a1a1aa;
-  --bl-accent-subtle: #18181b;
-  --bl-accent-border: #3f3f46;
-  --bl-accent-text: #e4e4e7;
-  --bl-on-accent: #0a0a0a;
-}
+  --bl-surface: #060708;
+  --bl-surface-sunken: #030304;
+  --bl-surface-hover: #14171c;
+  --bl-surface-active: #1b1f26;
+  --bl-border: #23272e;
+  --bl-border-subtle: #181b21;
+  --bl-border-strong: #5d6470;
+  --bl-text-primary: #f4f6f8;
+  --bl-text-secondary: #a3aab4;
+  --bl-text-tertiary: #8d949e;
 
-/* Casa del Terror — negro / blanco / plata (sin naranja Pumpkin) */
-html[data-brand='terror'] {
-  --sidebar: #0a0a0a;
-  --bg: #f4f4f5;
-  --surface: #ffffff;
-  --border: #d4d4d8;
-  --text: #0a0a0a;
-  --muted: #71717a;
-  --accent: #c0c0c0;
-
-  --bl-accent: #c0c0c0;
-  --bl-accent-hover: #d4d4d8;
-  --bl-accent-active: #a1a1aa;
-  --bl-accent-subtle: #f4f4f5;
-  --bl-accent-border: #a1a1aa;
-  --bl-accent-text: #3f3f46;
-  --bl-on-accent: #0a0a0a;
-  --bl-focus-ring: #a1a1aa;
-
-  --shell-accent: #a1a1aa;
-  --shell-accent-soft: rgba(161, 161, 170, 0.14);
-  --shell-focus: #c0c0c0;
-
-  :focus-visible {
-    outline-color: #c0c0c0;
-  }
-}
-
-html[data-brand='terror'][data-theme='dark'] {
-  --bg: #050505;
-  --surface: #111111;
-  --border: #27272a;
-  --text: #f4f4f5;
-  --muted: #a1a1aa;
-  --accent: #c0c0c0;
-
-  --bl-accent: #c0c0c0;
-  --bl-accent-hover: #e4e4e7;
-  --bl-accent-active: #a1a1aa;
-  --bl-accent-subtle: #18181b;
-  --bl-accent-border: #3f3f46;
-  --bl-accent-text: #e4e4e7;
-  --bl-on-accent: #0a0a0a;
-}
-
-/* Botones primary plata (login submit + UI Button via --bl-accent) */
-html[data-brand='experiencebt'] button[type='submit'],
-html[data-brand='terror'] button[type='submit'] {
-  color: #0a0a0a;
+  --bl-accent: #e3e7ec;
+  --bl-accent-hover: #ffffff;
+  --bl-accent-active: #c7ccd4;
+  --bl-accent-subtle: #14171c;
+  --bl-accent-border: #5d6470;
+  --bl-accent-text: #e3e7ec;
+  --bl-on-accent: #07080a;
+  --bl-focus-ring: #8fd0ff;
 }

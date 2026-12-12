@@ -275,7 +275,6 @@ export default function StaffPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Operaciones · Personal"
         title="Staff"
         description={
           organizationLabel

@@ -19,6 +19,7 @@ import {
   resolveShellNavMode,
   type EventModeNavItem,
 } from './event-mode-nav';
+import { LogoWordmark } from '@/components/brand/EbtLogo';
 import { LogoMark, ShellIcon } from './icons';
 import {
   flattenNavItems,
@@ -228,7 +229,13 @@ function ShellSidebarComponent({
           </div>
           {!prefs.compact ? (
             <div>
-              <p className={styles.logoText}>{brand.name}</p>
+              {brand.palette ? (
+                <p className={styles.logoText}>{brand.name}</p>
+              ) : (
+                <p className={styles.logoText}>
+                  <LogoWordmark btClassName={styles.logoBt} />
+                </p>
+              )}
               <p className={styles.logoSub}>
                 {shellNavMode === 'event' ? 'Modo evento' : brand.adminSubtitle}
               </p>
@@ -265,7 +272,7 @@ function ShellSidebarComponent({
         </div>
       ) : null}
 
-      {!prefs.compact ? (
+      {!prefs.compact && shellNavMode === 'event' ? (
         <div
           className={styles.modeChip}
           data-mode={shellNavMode}

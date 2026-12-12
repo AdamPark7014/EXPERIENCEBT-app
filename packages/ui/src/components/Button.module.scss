@@ -179,3 +179,22 @@
     width: 42px;
   }
 }
+
+/* Táctil: el capataz pide 44px de alto en pantallas de dedo. */
+@media (pointer: coarse) {
+  .sm,
+  .md,
+  .lg {
+    min-height: 44px;
+  }
+
+  .iconOnly.sm,
+  .iconOnly.md,
+  .iconOnly.lg {
+    min-width: 44px;
+  }
+
+  .link {
+    min-height: 0;
+  }
+}

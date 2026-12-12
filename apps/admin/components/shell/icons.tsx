@@ -1,7 +1,7 @@
 'use client';
 
 import type { SVGProps } from 'react';
-import { useSurfaceBrand } from '@/lib/surface-brand';
+import { LogoMark as BrandMark } from '@/components/brand/EbtLogo';
 
 export type IconName =
   | 'home'
@@ -134,40 +134,15 @@ export function ShellIcon({ name, size = 18, ...rest }: IconProps) {
 }
 
 /** Marca en el shell. Platform = EBT; terror = geométrica B/N; pumpkin = calabaza. */
+/** Logo de ExperienceBT en la barra lateral: el boleto cromado (el mismo del login y el corporativo). */
 export function LogoMark({ size = 32 }: { size?: number }) {
-  const brand = useSurfaceBrand();
+  return <EbtMark gid="ebt-shell-mark" size={size} />;
+}
 
-  // Casa del Terror: el vano con la puerta entreabierta. La rendija roja es el
-  // unico color de la marca y lo que la distingue de un arco cualquiera.
-  if (brand.id === 'terror') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <rect width="32" height="32" rx="8" fill="#0a0a0c" />
-        <path
-          d="M8.5 25.5V13.5a7.5 7.5 0 0 1 15 0v12z"
-          fill="none"
-          stroke="#c9ccd1"
-          strokeWidth="2.8"
-        />
-        <rect x="17.2" y="8.4" width="2.2" height="17.1" fill="#961a1e" />
-        <rect x="17.2" y="8.4" width="0.9" height="17.1" fill="#ce2a2a" />
-        <rect x="7" y="25" width="18" height="1.8" rx="0.9" fill="#c9ccd1" />
-      </svg>
-    );
-  }
-
-  // ExperienceBT: la E de tres barras dentro del aro. De lejos lee como un
-  // talonario de boletos apilados.
+function EbtMark({ gid, size }: { gid: string; size: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="#0a0a0c" />
-      <circle cx="16" cy="16" r="11.5" stroke="#747a84" strokeWidth="1.4" />
-      <g fill="#c9ccd1">
-        <rect x="11" y="10.4" width="2.4" height="11.2" rx="1.2" />
-        <rect x="11" y="10.4" width="10" height="2.4" rx="1.2" />
-        <rect x="11" y="14.8" width="7.6" height="2.4" rx="1.2" />
-        <rect x="11" y="19.2" width="10" height="2.4" rx="1.2" />
-      </g>
-    </svg>
+    <span style={{ display: 'inline-flex', width: size, height: size }} aria-hidden="true">
+      <BrandMark gid={gid} />
+    </span>
   );
 }

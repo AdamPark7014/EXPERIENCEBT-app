@@ -19,7 +19,6 @@ export default function PlatformBillingPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Plataforma"
         title="Facturación"
         description="Planes, cargos a organizadores y liquidación de plataforma ExperienceBT."
       />

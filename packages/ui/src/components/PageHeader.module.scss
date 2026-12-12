@@ -68,8 +68,6 @@
 .eyebrow {
   margin: 0 0 $space-1;
   @include type('xs', $weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
   color: $c-accent-text;
 }
 

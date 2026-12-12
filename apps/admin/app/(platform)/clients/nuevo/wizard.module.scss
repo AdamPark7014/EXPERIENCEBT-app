@@ -21,7 +21,7 @@
     padding: 0.4rem 0.85rem 0.4rem 0.4rem;
     border-radius: 999px;
     border: 1px solid var(--bl-border, #e4e4e7);
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     color: var(--bl-text-secondary, #52525b);
     background: #fff;
 
@@ -79,14 +79,14 @@
 .head {
   h2 {
     margin: 0;
-    font-size: 1.1rem;
+    font-size: 1rem;
     letter-spacing: -0.01em;
   }
 
   p {
     margin: 0.3rem 0 0;
     color: var(--bl-text-secondary, #52525b);
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -118,15 +118,13 @@
   border-top: 1px solid var(--bl-border, #e4e4e7);
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--bl-text-secondary, #52525b);
 }
 
 .label {
   display: block;
   margin-bottom: 0.35rem;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -137,7 +135,7 @@
   min-height: 9rem;
   padding: 0.6rem;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--bl-text-secondary, #52525b);
   background: #fafafa;
   border: 1.5px dashed #d4d4d8;
@@ -200,7 +198,7 @@
     width: 100%;
     font: inherit;
     font-family: ui-monospace, monospace;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     border: none;
     padding: 0;
     background: transparent;
@@ -224,11 +222,11 @@
     border-radius: 10px;
     background: #fafafa;
     border: 1px solid #f0f0f0;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
   }
 
   code {
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
   }
 }
 
@@ -248,12 +246,12 @@
   }
 
   strong {
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
 
   small {
     color: var(--bl-text-secondary, #52525b);
-    font-size: 0.78rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -262,7 +260,7 @@
   height: 2.5rem;
   padding: 0 0.6rem;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   border: 1px solid var(--bl-border, #d4d4d8);
   border-radius: 10px;
   background: #fff;
@@ -274,7 +272,7 @@
   border-radius: 10px;
   background: #fef3c7;
   color: #78350f;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 
 .actions {
@@ -324,10 +322,8 @@
     border-radius: 999px;
     background: var(--ev-accent);
     color: var(--ev-on-accent);
-    font-size: 0.6rem;
+    font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   p {
@@ -350,7 +346,7 @@
   }
 
   strong {
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     letter-spacing: 0.04em;
     text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
   }
@@ -367,11 +363,11 @@
   color: #f4f4f5;
 
   strong {
-    font-size: 0.9rem;
+    font-size: 0.875rem;
   }
 
   small {
-    font-size: 0.6rem;
+    font-size: 0.75rem;
     color: #a1a1aa;
     word-break: break-all;
   }
@@ -408,7 +404,7 @@
     display: flex;
     gap: 0.6rem;
     align-items: flex-start;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
 
     > span {
       display: grid;
@@ -452,7 +448,7 @@
 
   code {
     display: block;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
 
   > button {
@@ -465,7 +461,7 @@
 }
 
 .details {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 
   summary {
     cursor: pointer;
@@ -478,7 +474,7 @@
     border-radius: 10px;
     background: #0a0a0a;
     color: #e4e4e7;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -508,11 +504,11 @@
   }
 
   strong {
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
 
   small {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     color: var(--bl-text-secondary, #52525b);
     word-break: break-word;
   }
@@ -534,5 +530,5 @@
   border-radius: 10px;
   background: #dcfce7;
   color: #14532d;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }

@@ -103,7 +103,9 @@ export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
   }, []);
 
   // El login va limpio: el aviso de instalar aparece ya dentro del panel.
+  // Solo se muestra cuando hay algo que hacer (iOS o el botón de instalar de Chrome).
   if (mode === 'hidden' || pathname?.startsWith('/login')) return null;
+  if (mode !== 'ios' && !(mode === 'chromium' && deferred)) return null;
 
   return (
     <div className={styles.bar} role="region" aria-label="Instalar aplicación">

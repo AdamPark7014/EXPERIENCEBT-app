@@ -55,25 +55,3 @@
   color: var(--shell-sidebar-text, #f4f4f5);
 }
 
-:global(html[data-brand='terror']) .bar,
-:global(html[data-brand='experiencebt']) .bar {
-  background: #0a0a0a;
-  border-bottom-color: rgba(192, 192, 192, 0.28);
-  color: #f4f4f5;
-
-  strong {
-    color: #c0c0c0;
-  }
-}
-
-:global(html[data-brand='terror']) .primary,
-:global(html[data-brand='experiencebt']) .primary {
-  background: linear-gradient(180deg, #e8e8e8, #c0c0c0 55%, #a8a8a8);
-  color: #0a0a0a;
-}
-
-:global(html[data-brand='terror']) .ghost,
-:global(html[data-brand='experiencebt']) .ghost {
-  border-color: rgba(192, 192, 192, 0.35);
-  color: #f4f4f5;
-}

@@ -46,16 +46,14 @@
 
 .eyebrow {
   margin: 0;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   color: var(--ops-plata);
 }
 
 .title {
   margin: 0;
-  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  font-size: 1.75rem;
   font-weight: 600;
   letter-spacing: -0.03em;
   color: var(--ops-ink);
@@ -177,15 +175,13 @@
 }
 
 .kpiLabel {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--ops-faint);
 }
 
 .kpiValue {
-  font-size: clamp(1.45rem, 2.4vw, 1.85rem);
+  font-size: 1.75rem;
   font-weight: 600;
   letter-spacing: -0.03em;
   color: var(--ops-ink);
@@ -237,7 +233,7 @@
 
 .panelTitle {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -265,10 +261,8 @@
   }
 
   th {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--ops-faint);
   }
 
@@ -287,7 +281,7 @@
   .num {
     font-variant-numeric: tabular-nums;
     font-family: var(--bl-font-mono);
-    font-size: 0.78rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -317,10 +311,8 @@
   min-width: 3.6rem;
   padding: 0.2rem 0.45rem;
   border-radius: 4px;
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   border: 1px solid transparent;
 }
 
@@ -368,7 +360,7 @@
 
 .feedTime {
   font-family: var(--bl-font-mono);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--ops-faint);
   white-space: nowrap;
 }

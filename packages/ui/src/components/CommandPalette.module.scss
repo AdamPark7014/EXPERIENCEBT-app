@@ -100,8 +100,6 @@
 .groupLabel {
   margin: $space-1 $space-2 $space-1;
   @include type('2xs', $weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
   color: $c-text-tertiary;
 }
 

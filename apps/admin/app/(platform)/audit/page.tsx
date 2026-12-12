@@ -318,13 +318,8 @@ export default function AuditPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Cumplimiento"
         title="Auditoría"
-        description="Quién escaneó, reenvíos con override y cambios de zona — filtros, timeline sensible y CSV forense."
-        breadcrumbs={[
-          { label: 'Panel', href: '/dashboard' },
-          { label: 'Auditoría' },
-        ]}
+        description="Quién cambió qué y cuándo: escaneos, reenvíos y cambios de zona."
         actions={
           <div className={styles.actions}>
             <Button
@@ -414,7 +409,7 @@ export default function AuditPage() {
       {!organizationId ? (
         <EmptyState
           title="Organización requerida"
-          description="Inicia sesión con una organización para consultar el trail de auditoría."
+          description="Elige una organización para ver su historial."
         />
       ) : (
         <>
@@ -459,7 +454,7 @@ export default function AuditPage() {
           ) : !entries.length ? (
             <EmptyState
               title="Sin eventos aún"
-              description="Cuando ocurran acciones auditables aparecerán en este centro."
+              description="Los cambios aparecerán aquí."
             />
           ) : (
             <>
@@ -485,7 +480,7 @@ export default function AuditPage() {
                   {!filtered.length ? (
                     <EmptyState
                       title="Sin coincidencias"
-                      description="Ajusta filtros o la búsqueda para ver eventos."
+                      description="Cambia los filtros o la búsqueda."
                     />
                   ) : (
                     <DataTable

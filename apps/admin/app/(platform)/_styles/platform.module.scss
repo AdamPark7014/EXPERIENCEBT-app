@@ -22,7 +22,7 @@ $danger: #b91c1c;
   margin-bottom: 1.5rem;
 
   :global(h1) {
-    font-size: 1.625rem;
+    font-size: 1.75rem;
     font-weight: 600;
     letter-spacing: -0.025em;
     color: $ink;
@@ -102,9 +102,7 @@ $danger: #b91c1c;
 
   :global(span) {
     display: block;
-    font-size: 0.6875rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+    font-size: 0.75rem;
     font-weight: 600;
     color: $muted;
     margin-bottom: 0.625rem;
@@ -168,9 +166,7 @@ $danger: #b91c1c;
     border-bottom: 1px solid $border;
     color: $muted;
     font-weight: 600;
-    font-size: 0.6875rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+    font-size: 0.75rem;
     background: $surface-soft;
   }
 
@@ -196,10 +192,8 @@ $danger: #b91c1c;
   gap: 0.3rem;
   padding: 0.2rem 0.5rem;
   border-radius: 5px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 
   &::before {
     content: '';
@@ -343,15 +337,13 @@ $danger: #b91c1c;
 
   :global(span) {
     display: block;
-    font-size: 0.6875rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    font-size: 0.75rem;
     color: $muted;
     margin-bottom: 0.25rem;
   }
 
   :global(strong) {
-    font-size: 1.25rem;
+    font-size: 1rem;
     color: $ink;
   }
 }

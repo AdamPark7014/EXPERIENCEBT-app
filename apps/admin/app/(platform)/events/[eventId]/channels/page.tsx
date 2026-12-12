@@ -47,7 +47,6 @@ export default function EventChannelsPage() {
   return (
     <div className={styles.sectionStack}>
       <PageHeader
-        eyebrow="Canales"
         title="Canales del evento"
         description="Conteos del hub y salud GET /channels/{eventId}/health. La asignación multi-canal se edita en el centro de mando."
         actions={

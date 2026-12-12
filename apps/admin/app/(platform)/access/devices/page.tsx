@@ -105,14 +105,8 @@ export default function AccessDevicesPage() {
     <RequireAccessOps>
       <div className={styles.page}>
         <PageHeader
-          eyebrow="Control de accesos"
           title="Dispositivos y terminales"
           description="Estado de terminales de piso y estaciones de puerta."
-          breadcrumbs={[
-            { label: 'Inicio', href: '/dashboard' },
-            { label: 'Control de accesos', href: '/access' },
-            { label: 'Dispositivos' },
-          ]}
         />
 
         <Card padding="md">

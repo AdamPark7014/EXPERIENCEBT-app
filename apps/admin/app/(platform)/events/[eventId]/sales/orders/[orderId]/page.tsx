@@ -27,7 +27,7 @@ import styles from '@/components/event-workspace/event-workspace.module.scss';
 export default function EventSalesOrderDetailPage() {
   const params = useParams();
   const orderId = String(params.orderId ?? '');
-  const { eventId, event } = useEventWorkspace();
+  const { eventId } = useEventWorkspace();
   const salesHref = eventWorkspaceHref(eventId, 'sales');
   const orderQuery = useOrder(orderId);
 
@@ -57,14 +57,8 @@ export default function EventSalesOrderDetailPage() {
   return (
     <div className={styles.sectionStack}>
       <PageHeader
-        eyebrow="Ventas · detalle"
         title={`Orden ${order.publicId}`}
         description={`${order.event.title} · ${formatDateTime(order.createdAt)}`}
-        breadcrumbs={[
-          { label: event?.title ?? 'Evento', href: eventWorkspaceHref(eventId) },
-          { label: 'Ventas', href: salesHref },
-          { label: order.publicId },
-        ]}
         actions={
           <div className={styles.actionsRow}>
             <Link href={salesHref}>

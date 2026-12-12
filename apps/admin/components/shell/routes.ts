@@ -44,6 +44,10 @@ const SEGMENT_LABELS: Record<string, string> = {
   payments: 'Pagos',
   organization: 'Organización',
   team: 'Equipo',
+  clients: 'Clientes',
+  domains: 'Dominios',
+  tenants: 'Subdominios',
+  themes: 'Marcas',
   platform: 'Capacidades',
   waitlist: 'Lista de espera',
   partners: 'Partners',
@@ -131,7 +135,7 @@ export function buildBreadcrumbs(
     return [{ label: 'Inicio', href: '/dashboard' }];
   }
 
-  const crumbs: BreadcrumbCrumb[] = [{ label: 'Experience', href: '/dashboard' }];
+  const crumbs: BreadcrumbCrumb[] = [{ label: 'ExperienceBT', href: '/dashboard' }];
   let acc = '';
   let underEventWorkspace = false;
 

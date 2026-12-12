@@ -40,8 +40,6 @@
 .table th {
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--bl-text-tertiary, #71717a);
   background: var(--bl-surface-sunken, #f4f4f5);
 }
@@ -123,7 +121,7 @@
 }
 
 .deviceMeta strong {
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 .deviceMeta span {

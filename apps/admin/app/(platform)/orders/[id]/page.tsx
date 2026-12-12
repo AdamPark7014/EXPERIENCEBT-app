@@ -200,14 +200,8 @@ export default function OrderDetailPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Detalle operativo"
         title={`Orden ${order.publicId}`}
         description={`${order.event.title} · ${formatDateTime(order.createdAt)}`}
-        breadcrumbs={[
-          { label: 'Panel', href: '/dashboard' },
-          { label: 'Órdenes', href: '/orders' },
-          { label: order.publicId },
-        ]}
         actions={
           <div className={styles.detailActions}>
             {canResendEmail(order) && (

@@ -62,8 +62,8 @@ function ManagerDashboard() {
 
       <Panel
         headingId="live-heading"
-        title="Pulso en tiempo real"
-        description="SSE con respaldo por sondeo cada 10 s"
+        title="Hoy, en vivo"
+        description="Se actualiza solo"
       >
         <RealtimeDashboardPanel />
       </Panel>

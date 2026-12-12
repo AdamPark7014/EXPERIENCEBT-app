@@ -22,16 +22,8 @@ export function SubdivisionHub({ group, extras = [] }: SubdivisionHubProps) {
   return (
     <div className={styles.wrap}>
       <PageHeader
-        eyebrow="Panel"
         title={group.label}
         description={group.hubDescription}
-        breadcrumbs={[
-          {
-            label: 'Inicio',
-            href: group.surfaces?.includes('platform_admin') ? '/dashboard' : '/dashboard',
-          },
-          { label: group.label },
-        ]}
       />
 
       <ul className={styles.grid} aria-label={`Módulos de ${group.label}`}>

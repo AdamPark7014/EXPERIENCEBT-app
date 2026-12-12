@@ -91,7 +91,6 @@ export default function EventAccessPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Accesos"
         title="Escaneos del evento"
         description="Fuente: GET /access/scans?eventId=… (límite configurable; sin cursor en API)."
         actions={

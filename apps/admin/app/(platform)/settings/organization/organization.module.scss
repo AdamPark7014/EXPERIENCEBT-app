@@ -51,14 +51,14 @@
 
   h2 {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: 1rem;
     letter-spacing: -0.01em;
   }
 
   p {
     margin: 0.25rem 0 0;
     color: var(--bl-text-secondary, #52525b);
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
   }
 }
 
@@ -125,7 +125,7 @@
   }
 
   span {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     color: var(--bl-text-secondary, #52525b);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -239,7 +239,7 @@
 .formError {
   margin: 0;
   color: #b91c1c;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 
 .modalFooter {

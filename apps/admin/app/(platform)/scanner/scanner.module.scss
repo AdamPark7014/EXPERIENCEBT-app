@@ -1,5 +1,5 @@
 .page {
-  /* Pumpkin / default: functional green-red; terror remaps below to B/N/plata. */
+  /* Señales funcionales verde/rojo. */
   --scan-bg: var(--bl-surface, #f4f6f8);
   --scan-surface: var(--bl-elevated, #ffffff);
   --scan-ink: var(--bl-text-primary, #0f172a);
@@ -39,60 +39,6 @@
 }
 
 /* Terror + demo (experiencebt): success/deny/queued in negro / blanco / plata — no naranja. */
-:global(html[data-brand='terror']) .page,
-:global(html[data-brand='experiencebt']) .page {
-  --scan-bg: #f4f4f5;
-  --scan-surface: #ffffff;
-  --scan-ink: #0a0a0a;
-  --scan-muted: #71717a;
-  --scan-line: #d4d4d8;
-  --scan-ok: #c0c0c0;
-  --scan-ok-bg: #e8e8e8;
-  --scan-ok-ink: #0a0a0a;
-  --scan-ok-exit: #a8a8a8;
-  --scan-ok-exit-bg: #f4f4f5;
-  --scan-ok-exit-ink: #18181b;
-  --scan-bad: #0a0a0a;
-  --scan-bad-bg: #0a0a0a;
-  --scan-bad-ink: #fafafa;
-  --scan-deny-loud: #fafafa;
-  --scan-deny-loud-bg: #000000;
-  --scan-deny-loud-ink: #fafafa;
-  --scan-queued: #a1a1aa;
-  --scan-queued-bg: #f4f4f5;
-  --scan-queued-ink: #3f3f46;
-  --scan-accent: #71717a;
-  --scan-offline-bg: #111111;
-  --scan-offline-ink: #f4f4f5;
-}
-
-:global(html[data-brand='terror'][data-theme='dark']) .page,
-:global(html[data-brand='experiencebt'][data-theme='dark']) .page {
-  --scan-bg: #050505;
-  --scan-surface: #111111;
-  --scan-ink: #f4f4f5;
-  --scan-muted: #a1a1aa;
-  --scan-line: rgba(192, 192, 192, 0.22);
-  --scan-ok: #c0c0c0;
-  --scan-ok-bg: rgba(192, 192, 192, 0.16);
-  --scan-ok-ink: #f4f4f5;
-  --scan-ok-exit: #e4e4e7;
-  --scan-ok-exit-bg: rgba(244, 244, 245, 0.1);
-  --scan-ok-exit-ink: #fafafa;
-  --scan-bad: #fafafa;
-  --scan-bad-bg: #000000;
-  --scan-bad-ink: #fafafa;
-  --scan-deny-loud: #fafafa;
-  --scan-deny-loud-bg: #000000;
-  --scan-deny-loud-ink: #ffffff;
-  --scan-queued: #a1a1aa;
-  --scan-queued-bg: #18181b;
-  --scan-queued-ink: #e4e4e7;
-  --scan-accent: #c0c0c0;
-  --scan-offline-bg: #000000;
-  --scan-offline-ink: #f4f4f5;
-}
-
 .highVis {
   /* Contraste alto operativo: señales funcionales; no usa naranja Pumpkin. */
   --scan-bg: #000000;
@@ -194,7 +140,7 @@
   border: 1px solid var(--scan-line);
   background: var(--scan-offline-bg);
   color: var(--scan-offline-ink);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -313,17 +259,17 @@
   gap: 0.4rem;
 
   .feedbackTitle {
-    font-size: clamp(1.65rem, 6vw, 2.15rem);
+    font-size: 1.75rem;
   }
 
   .feedbackDetail {
-    font-size: 1.05rem;
+    font-size: 1rem;
   }
 
   .latencyChip {
     min-height: 2.1rem;
     padding: 0.35rem 0.85rem;
-    font-size: 0.9375rem;
+    font-size: 1rem;
   }
 }
 
@@ -352,10 +298,8 @@
 
 .latencyChipWarn {
   font-family: inherit;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   opacity: 0.9;
 }
 
@@ -367,29 +311,27 @@
 
 .feedbackLabel {
   margin: 0;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   opacity: 0.78;
 }
 
 .feedbackTitle {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
 .feedbackDenyLoud .feedbackTitle {
-  font-size: clamp(1.45rem, 3.2vw, 1.85rem);
+  font-size: 1.75rem;
   letter-spacing: -0.03em;
 }
 
 .feedbackDetail {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 1rem;
   opacity: 0.92;
 }
 
@@ -402,8 +344,6 @@
   border: 1px solid currentColor;
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   opacity: 0.95;
 }
 
@@ -463,15 +403,13 @@
 }
 
 .modeBtnEyebrow {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   opacity: 0.72;
 }
 
 .modeBtnLabel {
-  font-size: clamp(1.35rem, 3vw, 1.7rem);
+  font-size: 1.75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   line-height: 1.1;
@@ -640,7 +578,7 @@
   padding: 0.2rem 0.45rem;
   border-radius: 6px;
   border: 1px solid var(--scan-line);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   line-height: 1.2;
@@ -687,7 +625,7 @@
 }
 
 .recentTime {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   color: var(--scan-muted);
   white-space: nowrap;
@@ -764,7 +702,7 @@
 
 .doorCount {
   grid-area: count;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -826,7 +764,7 @@
 
 @media (max-width: 719px) {
   .feedbackTitle {
-    font-size: 1.5rem;
+    font-size: 1.75rem;
   }
 
   .latencyChip {
@@ -871,7 +809,7 @@
   border: 2px solid var(--scan-line);
   background: var(--scan-surface);
   color: var(--scan-ink);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   cursor: pointer;
@@ -894,7 +832,7 @@
   background: var(--scan-surface);
   color: var(--scan-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 1.125rem;
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0.02em;
 
@@ -1012,7 +950,7 @@
 .gateMessage {
   margin: 0.75rem 0 0;
   color: var(--scan-muted);
-  font-size: 0.95rem;
+  font-size: 1rem;
   line-height: 1.45;
 }
 
@@ -1040,7 +978,7 @@
   }
 
   .modeBtnLabel {
-    font-size: clamp(1.5rem, 6.5vw, 2rem);
+    font-size: 1.75rem;
   }
 
   .modeBtnHint {
@@ -1100,7 +1038,7 @@
   }
 
   .feedbackMassive .feedbackTitle {
-    font-size: clamp(1.25rem, 4.5vh, 1.75rem);
+    font-size: 1.75rem;
   }
 
   .videoWrap {

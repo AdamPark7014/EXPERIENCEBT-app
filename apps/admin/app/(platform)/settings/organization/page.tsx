@@ -125,7 +125,7 @@ function OrganizationCockpit() {
   });
 
   const team = teamQuery.data ?? [];
-  const caps = capsQuery.data;
+  const caps = capsQuery.data && !Array.isArray(capsQuery.data) && capsQuery.data.organization ? capsQuery.data : undefined;
   const teamKpis = useMemo(() => computeTeamKpis(team), [team]);
   const slices = useMemo(() => roleSlices(team), [team]);
   const activityItems = useMemo(
@@ -323,14 +323,13 @@ function OrganizationCockpit() {
     );
   }
 
-  const verified = Boolean(org?.verified || caps?.organization.verified);
+  const verified = Boolean(org?.verified || caps?.organization?.verified);
 
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Configuración"
         title="Organización"
-        description="Perfil del tenant, equipo, roles y auditoría. Usa las pestañas o Configuración → Equipo."
+        description="Datos de la empresa, equipo, permisos y auditoría."
         actions={
           url.tab === 'team' ? (
             <Button type="button" onClick={() => setInviteOpen(true)}>
@@ -368,7 +367,7 @@ function OrganizationCockpit() {
           loading={capsQuery.isPending || orgQuery.isPending}
         />
         <KpiCard
-          label="API keys"
+          label="Integraciones"
           value={formatCount(caps?.metrics.apiKeys ?? 0)}
           loading={capsQuery.isPending}
           tone="info"
@@ -392,7 +391,7 @@ function OrganizationCockpit() {
             <form className={`${styles.card} ${styles.formGrid}`} onSubmit={(e) => void onSaveProfile(e)}>
               <div className={styles.cardHead}>
                 <div>
-                  <h2>Perfil del tenant</h2>
+                  <h2>Datos de la empresa</h2>
                   <p className={styles.verifiedPill}>
                     <StatusDot
                       tone={verified ? 'success' : 'warning'}
@@ -465,13 +464,13 @@ function OrganizationCockpit() {
             <aside className={styles.card}>
               <div className={styles.cardHead}>
                 <div>
-                  <h2>Capacidad operativa</h2>
-                  <p>Métricas del tenant</p>
+                  <h2>En números</h2>
+                  <p>Recintos, órdenes, taquillas y comisión</p>
                 </div>
               </div>
               <ul className={styles.statsList}>
                 <li className={styles.statRow}>
-                  <span>Venues</span>
+                  <span>Recintos</span>
                   <strong>{formatCount(org?._count?.venues ?? 0)}</strong>
                 </li>
                 <li className={styles.statRow}>
@@ -479,11 +478,11 @@ function OrganizationCockpit() {
                   <strong>{formatCount(org?._count?.orders ?? 0)}</strong>
                 </li>
                 <li className={styles.statRow}>
-                  <span>Terminales POS</span>
+                  <span>Terminales de taquilla</span>
                   <strong>{formatCount(caps?.metrics.terminals ?? 0)}</strong>
                 </li>
                 <li className={styles.statRow}>
-                  <span>Waitlist pendiente</span>
+                  <span>En lista de espera</span>
                   <strong>{formatCount(caps?.metrics.waitlistPending ?? 0)}</strong>
                 </li>
                 <li className={styles.statRow}>
@@ -639,7 +638,7 @@ function OrganizationCockpit() {
             <div className={styles.cardHead}>
               <div>
                 <h2>Matriz de permisos</h2>
-                <p>Capacidades por rol RBAC multi-tenant</p>
+                <p>Qué puede hacer cada rol</p>
               </div>
             </div>
             <div className={styles.matrix}>
@@ -665,7 +664,7 @@ function OrganizationCockpit() {
             <div className={styles.cardHead}>
               <div>
                 <h2>Módulos habilitados</h2>
-                <p>Según capacidades SaaS</p>
+                <p>Funciones activas en tu plan</p>
               </div>
             </div>
             {capsQuery.isPending ? (

@@ -6,76 +6,15 @@
  * =========================================================================== */
 
 .wrap {
-  /* ---- Tokens de @boletera/ui (tema claro, acento rose) -------------------- */
-  --bl-surface: #f8f9fb;
-  --bl-surface-sunken: #f1f2f6;
-  --bl-surface-hover: #f1f2f6;
-  --bl-surface-active: #e9ebf1;
-  --bl-elevated: #ffffff;
-  --bl-elevated-hover: #fcfcfd;
-
-  --bl-border: #e0e3ea;
-  --bl-border-subtle: #e9ebf1;
-  --bl-border-strong: #cbd0db;
-
-  --bl-text-primary: #14171d;
-  --bl-text-secondary: #545c6b;
-  --bl-text-tertiary: #6f7887;
-  --bl-text-disabled: #9ba3b4;
-  --bl-text-inverse: #ffffff;
-
-  --bl-accent: var(--bl-accent, #52525b);
-  --bl-accent-hover: var(--bl-accent-hover, #3f3f46);
-  --bl-accent-active: #9f1239;
-  --bl-accent-subtle: #fff1f3;
-  --bl-accent-border: #ffc6d2;
-  --bl-accent-text: var(--bl-accent-hover, #3f3f46);
-  --bl-on-accent: #ffffff;
-
-  --bl-success: #059669;
-  --bl-success-subtle: #ecfdf5;
-  --bl-success-border: #6ee7b7;
-  --bl-success-text: #047857;
-
-  --bl-warning: #f59e0b;
-  --bl-warning-subtle: #fffbeb;
-  --bl-warning-border: #fcd34d;
-  --bl-warning-text: #b45309;
-
-  --bl-danger: #dc2626;
-  --bl-danger-hover: #b91c1c;
-  --bl-danger-subtle: #fef2f2;
-  --bl-danger-border: #fca5a5;
-  --bl-danger-text: #b91c1c;
-
-  --bl-info: var(--bl-accent-hover, #3f3f46);
-  --bl-info-subtle: #eff6ff;
-  --bl-info-border: #93c5fd;
-  --bl-info-text: #1d4ed8;
-
-  --bl-focus-ring: var(--bl-accent, #52525b);
-  --bl-overlay: rgba(11, 13, 17, 0.45);
-  --bl-skeleton: #e9ebf1;
-  --bl-skeleton-shine: rgba(255, 255, 255, 0.72);
-  --bl-grid-line: #e9ebf1;
-
-  --bl-shadow-xs: 0 1px 1px rgba(11, 13, 17, 0.04);
-  --bl-shadow-sm: 0 1px 2px rgba(11, 13, 17, 0.05), 0 1px 3px rgba(11, 13, 17, 0.04);
-  --bl-shadow-md: 0 2px 4px -1px rgba(11, 13, 17, 0.06), 0 6px 12px -3px rgba(11, 13, 17, 0.07);
-  --bl-shadow-lg: 0 4px 8px -2px rgba(11, 13, 17, 0.06), 0 14px 28px -6px rgba(11, 13, 17, 0.1);
-
-  --bl-font-sans: var(--font-body), 'Inter', 'Space Grotesk', system-ui, sans-serif;
-  --bl-font-display: var(--font-heading), 'Bebas Neue', Impact, sans-serif;
-  --bl-font-mono: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
-
-  --bl-viz-1: #6366f1;
-  --bl-viz-2: #14b8a6;
-  --bl-viz-3: #f59e0b;
-  --bl-viz-4: #ec4899;
-  --bl-viz-5: #22c55e;
-  --bl-viz-6: #8b5cf6;
-  --bl-viz-7: #06b6d4;
-  --bl-viz-8: #f43f5e;
+  /* Tokens: los globales de la marca (globals.scss). Aquí solo la paleta de gráficas. */
+  --bl-viz-1: #0b0c0f;
+  --bl-viz-2: #3d8fd1;
+  --bl-viz-3: #8d949e;
+  --bl-viz-4: #b7791f;
+  --bl-viz-5: #2f855a;
+  --bl-viz-6: #6b5bd2;
+  --bl-viz-7: #0e7490;
+  --bl-viz-8: #c0392b;
 
   /* ---- Tokens locales del dashboard --------------------------------------- */
   --dash-ink: var(--bl-text-primary);
@@ -97,20 +36,6 @@
   color: var(--dash-ink);
   font-family: var(--bl-font-sans);
   font-variant-numeric: tabular-nums;
-}
-
-:global(html[data-brand='terror']) .wrap,
-:global(html[data-brand='experiencebt']) .wrap {
-  --bl-accent: #c0c0c0;
-  --bl-accent-hover: #d4d4d8;
-  --bl-accent-active: #a1a1aa;
-  --bl-accent-subtle: #f4f4f5;
-  --bl-accent-border: #a1a1aa;
-  --bl-accent-text: #3f3f46;
-  --bl-on-accent: #0a0a0a;
-  --bl-info: #71717a;
-  --bl-focus-ring: #a1a1aa;
-  --dash-accent: #c0c0c0;
 }
 
 /* ---- Header --------------------------------------------------------------- */
@@ -299,7 +224,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  @media (min-width: 1180px) {
+  @media (min-width: 1680px) {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
@@ -322,7 +247,7 @@
   strong {
     display: block;
     margin-top: 0.3rem;
-    font-size: 1.25rem;
+    font-size: 1rem;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
   }
@@ -330,10 +255,8 @@
 
 .projLabel {
   display: block;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--dash-muted);
 }
 
@@ -388,7 +311,7 @@
 
 .panelTitle {
   margin: 0 0 0.15rem;
-  font-size: 0.975rem;
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -448,16 +371,14 @@
   margin: 0;
 
   dt {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     color: var(--dash-muted);
   }
 
   dd {
     margin: 0.25rem 0 0;
-    font-size: 0.9375rem;
+    font-size: 1rem;
     font-weight: 600;
     letter-spacing: -0.015em;
 
@@ -499,7 +420,7 @@
 
 .chartTick {
   fill: var(--dash-muted);
-  font-size: 10px;
+  font-size: 0.75rem;
   font-family: inherit;
 }
 
@@ -563,10 +484,8 @@
 
 .chartTooltipTitle {
   margin: 0 0 0.35rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--dash-muted);
 }
 
@@ -690,7 +609,7 @@
 }
 
 .paceRingValue {
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -986,17 +905,15 @@
 
   span {
     display: block;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 500;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     color: var(--dash-muted);
   }
 
   strong {
     display: block;
     margin-top: 0.4rem;
-    font-size: 1.2rem;
+    font-size: 1rem;
     font-weight: 600;
     letter-spacing: -0.025em;
     font-variant-numeric: tabular-nums;
@@ -1023,10 +940,8 @@
   }
 
   th {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     color: var(--dash-muted);
   }
 

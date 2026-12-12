@@ -415,7 +415,7 @@ function EventsPortfolioPage() {
       atRiskCount: hasPaceData ? (atRiskCount ?? 0) : null,
       bestLabel,
       bestHint: top
-        ? `${formatPercent(top.actualPace)} ritmo · ${formatNumber(top.occupancyPercent, 1)} % ocupación`
+        ? `${formatPercent(top.actualPace)} del ritmo esperado · ${formatNumber(top.occupancyPercent, 1)} % vendido`
         : bestLabel
           ? 'Según ocupación disponible'
           : null,
@@ -534,7 +534,7 @@ function EventsPortfolioPage() {
       },
       {
         key: 'venue',
-        header: 'Venue',
+        header: 'Recinto',
         width: 160,
         sortValue: (row) => row.venue?.name ?? '',
         render: (row) => (
@@ -712,13 +712,8 @@ function EventsPortfolioPage() {
       data-reduced-motion={reducedMotion ? 'true' : undefined}
     >
       <PageHeader
-        eyebrow="Portafolio"
         title="Eventos"
-        description={`${formatNumber(portfolioKpis.totalCount)} en catálogo · ${formatNumber(portfolioKpis.activeCount)} operando · MXN · es-MX`}
-        breadcrumbs={[
-          { label: 'Panel', href: '/dashboard' },
-          { label: 'Eventos' },
-        ]}
+        description={`${formatNumber(portfolioKpis.totalCount)} eventos · ${formatNumber(portfolioKpis.activeCount)} a la venta`}
         actions={
           <div className={styles.headerActions}>
             {canExport ? (
@@ -748,7 +743,7 @@ function EventsPortfolioPage() {
         }
       />
 
-      <section className={styles.kpiSection} aria-label="Indicadores del portafolio">
+      <section className={styles.kpiSection} aria-label="Resumen de eventos">
         <div className={styles.kpiGrid}>
           <KpiCard
             label="En riesgo"
@@ -760,7 +755,7 @@ function EventsPortfolioPage() {
             hint={
               portfolioKpis.atRiskCount == null
                 ? 'Ritmo de venta no disponible'
-                : 'Bajo ritmo vs. expectativa'
+                : 'Venden más lento de lo esperado'
             }
             loading={paceLoading && !hasPaceData}
             tone={
@@ -770,7 +765,7 @@ function EventsPortfolioPage() {
             }
           />
           <KpiCard
-            label="Mejor desempeño"
+            label="El que más vende"
             value={portfolioKpis.bestLabel ?? '—'}
             hint={portfolioKpis.bestHint ?? 'Sin métrica comparable'}
             loading={listLoading && paceLoading}
@@ -786,7 +781,7 @@ function EventsPortfolioPage() {
             hint={
               portfolioKpis.occupancyAvg == null
                 ? 'Sin datos de boletos'
-                : 'Sobre capacidad conocida'
+                : 'De la capacidad total'
             }
             loading={listLoading && paceLoading}
             tone="accent"
@@ -808,7 +803,7 @@ function EventsPortfolioPage() {
             hint={
               portfolioKpis.nearestDays == null
                 ? 'Sin fechas próximas'
-                : 'Hasta el evento más cercano'
+                : 'Para el siguiente evento'
             }
             loading={listLoading && paceLoading}
             tone="info"
@@ -823,7 +818,7 @@ function EventsPortfolioPage() {
             hint={
               portfolioKpis.revenueTotal == null
                 ? 'Métrica de ritmo no disponible'
-                : 'Bruto del portafolio medido'
+                : 'Ventas brutas de todos los eventos'
             }
             loading={paceLoading && !hasPaceData}
             tone="accent"
@@ -849,7 +844,7 @@ function EventsPortfolioPage() {
       ) : null}
 
       <Section
-        title={showArchived ? 'Archivados' : 'Catálogo'}
+        title={showArchived ? 'Archivados' : 'Todos los eventos'}
         description={
           hasActiveFilters
             ? `${formatNumber(filtered.length)} de ${formatNumber(rows.length)} eventos`
@@ -894,7 +889,7 @@ function EventsPortfolioPage() {
             onChange: (value) => {
               startTransition(() => url.setSearch(value));
             },
-            placeholder: 'Buscar por título, slug o venue…',
+            placeholder: 'Buscar evento o recinto…',
           }}
         />
 
@@ -994,7 +989,7 @@ function EventsPortfolioPage() {
               }
               description={
                 hasActiveFilters
-                  ? 'Ajusta la búsqueda o limpia los filtros para ver el portafolio completo.'
+                  ? 'Cambia la búsqueda o limpia los filtros para ver todos los eventos.'
                   : 'Crea el primer evento para empezar a vender boletos.'
               }
               action={

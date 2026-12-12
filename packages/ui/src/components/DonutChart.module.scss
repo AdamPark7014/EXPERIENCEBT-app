@@ -31,7 +31,7 @@
 .centerValue {
   fill: $c-text-primary;
   font-family: $font-sans;
-  font-size: 20px;
+  font-size: 1rem;
   font-weight: 600;
   text-anchor: middle;
   dominant-baseline: middle;
@@ -41,7 +41,7 @@
 .centerLabel {
   fill: $c-text-tertiary;
   font-family: $font-sans;
-  font-size: 11px;
+  font-size: 0.75rem;
   text-anchor: middle;
   dominant-baseline: middle;
 }

@@ -46,3 +46,19 @@ export function shade(hex: string, amount: number): string {
 export function isHexColor(value: unknown): value is string {
   return typeof value === 'string' && parseHex(value) !== null;
 }
+
+/**
+ * El acento del evento oscurecido lo justo para leerse como texto sobre
+ * blanco (contraste ≥ 4.5:1). Un amarillo #ffb400 queda en un ámbar legible.
+ */
+export function readableAccentText(hex: string, background = '#ffffff'): string {
+  if (!parseHex(hex)) return hex;
+  const bg = luminance(background);
+  for (let t = 0; t <= 1; t += 0.04) {
+    const c = shade(hex, -t);
+    const l = luminance(c);
+    const ratio = (Math.max(l, bg) + 0.05) / (Math.min(l, bg) + 0.05);
+    if (ratio >= 4.5) return c;
+  }
+  return '#111111';
+}

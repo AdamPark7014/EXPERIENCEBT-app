@@ -93,7 +93,6 @@ export default function EventUsersPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Usuarios"
         title={event ? `Equipo — ${event.title}` : 'Equipo del evento'}
         description="GET /mobile/team?eventId=… (misma sesión JWT del admin). Lista miembros con alcance a este evento o sin limitación por evento."
         actions={

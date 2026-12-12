@@ -103,8 +103,6 @@
 .headerCell {
   position: relative;
   @include type('xs', $weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: $c-text-tertiary;
 }
 

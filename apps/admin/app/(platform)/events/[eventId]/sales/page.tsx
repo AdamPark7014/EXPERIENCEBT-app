@@ -131,7 +131,6 @@ export default function EventSalesPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Ventas"
         title="Órdenes del evento"
         description="GET /admin/orders (límite 200). El listado aún no acepta eventId; se filtra por slug o título del evento en cliente."
         actions={

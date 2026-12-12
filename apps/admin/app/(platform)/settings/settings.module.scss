@@ -20,7 +20,7 @@
   align-items: center;
   padding: 0.45rem 0.85rem;
   border-radius: 0.55rem;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 550;
   color: var(--bl-text-secondary, var(--muted, #71717a));
   text-decoration: none;
@@ -61,7 +61,7 @@
   border-radius: 0.75rem;
   border: 1px solid var(--bl-border, #e4e4e7);
   background: var(--bl-accent-subtle, #f4f4f5);
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   line-height: 1.45;
   color: var(--bl-text-secondary, #52525b);
 
@@ -104,7 +104,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: 1rem;
     font-weight: 650;
     color: var(--bl-text-primary, #18181b);
   }
@@ -112,7 +112,7 @@
   p {
     margin: 0;
     flex: 1;
-    font-size: 0.86rem;
+    font-size: 0.875rem;
     line-height: 1.45;
     color: var(--bl-text-secondary, #71717a);
   }
@@ -126,7 +126,7 @@
 }
 
 .hubCardCta {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--bl-accent-text, #3f3f46);
 }

@@ -21,7 +21,7 @@ export function OrdersExceptions({ exceptions }: OrdersExceptionsProps) {
   return (
     <section className={styles.exceptions} aria-labelledby="orders-exceptions-title">
       <div className={styles.exceptionsHead}>
-        <h2 id="orders-exceptions-title">Excepciones operativas</h2>
+        <h2 id="orders-exceptions-title">Por resolver</h2>
         <Badge tone={exceptions.length ? 'warning' : 'success'} variant="soft" size="sm" dot>
           {exceptions.length
             ? `${exceptions.length} requieren atención`
@@ -31,8 +31,8 @@ export function OrdersExceptions({ exceptions }: OrdersExceptionsProps) {
 
       {exceptions.length === 0 ? (
         <EmptyState
-          title="Cola limpia"
-          description="No hay fallos, pendientes vencidos ni reembolsos parciales en el recorte actual."
+          title="Todo en orden"
+          description="No hay cobros fallidos, pendientes vencidos ni reembolsos parciales."
           illustration="success"
           size="sm"
           tone="success"

@@ -1,150 +1,126 @@
 'use client';
 
 import Link from 'next/link';
-import { Button, PageHeader, Section } from '@boletera/ui';
+import { KpiCard, PageHeader } from '@boletera/ui';
 import { QueryError, QueryLoading } from '@/components/QueryStates';
-import { ShellIcon, type IconName } from '@/components/shell/icons';
-import { usePlatformClients } from '@/lib/queries/platform-clients';
-import {
-  PlatformOpsDenied,
-  usePlatformOpsAccess,
-} from '../_lib/platform-ops-gate';
-import styles from '../_styles/ops.module.scss';
+import { usePlatformOverview } from '@/lib/queries/analytics';
+import { usePlatformClients, type PlatformClientRow } from '@/lib/queries/platform-clients';
+import { PlatformOpsDenied, usePlatformOpsAccess } from '../_lib/platform-ops-gate';
+import { channelLabel, formatCount, formatMxn, formatRelative, orderStatusLabel } from './format';
+import styles from './platform-home.module.scss';
 
-const SHORTCUTS: readonly {
-  href: string;
-  label: string;
-  hint: string;
-  icon: IconName;
-}[] = [
-  {
-    href: '/clients',
-    label: 'Clientes',
-    hint: 'Organizaciones y temas de marca',
-    icon: 'building',
-  },
-  {
-    href: '/tenants',
-    label: 'Tenants',
-    hint: 'Subdominios y slugs por cliente',
-    icon: 'platform',
-  },
-  {
-    href: '/themes',
-    label: 'Temas',
-    hint: 'Colores, logos y marca',
-    icon: 'branding',
-  },
-  {
-    href: '/domains',
-    label: 'Dominios',
-    hint: 'Storefront, manager y taquilla',
-    icon: 'external',
-  },
-  {
-    href: '/audit',
-    label: 'Auditoría',
-    hint: 'Bitácora de la organización activa',
-    icon: 'audit',
-  },
-] as const;
+/** Dirección donde se venden los boletos: dominio propio si lo tiene, si no el subdominio. */
+function saleHost(row: PlatformClientRow): string {
+  return row.organization.tenantTheme?.customDomain || row.hosts.storefront;
+}
 
+/**
+ * Inicio del equipo ExperienceBT (12-12-2026): lo que se vendió hoy en todos
+ * los eventos, las últimas compras y los clientes con su marca. Sin jerga.
+ */
 export function PlatformHome() {
   const { allowed } = usePlatformOpsAccess();
+  const overview = usePlatformOverview();
   const clientsQuery = usePlatformClients(allowed);
-  const rows = clientsQuery.data ?? [];
-  const withCustomDomain = rows.filter(
-    (row) => row.organization.tenantTheme?.customDomain,
-  ).length;
-  const verified = rows.filter((row) => row.organization.verified).length;
+  const clients = clientsQuery.data ?? [];
+  const data = overview.data;
+  const recent = (data?.recentOrders ?? []).slice(0, 6);
 
   if (!allowed) return <PlatformOpsDenied />;
 
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="EXPERIENCEBT · Plataforma"
-        title="Operaciones de plataforma"
-        description="Panel corporativo para aprovisionar clientes, tenants y dominios. No es el manager de un evento."
+        title="Inicio"
+        description="Todos los eventos de ExperienceBT en un vistazo."
         actions={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void clientsQuery.refetch()}
-          >
-            Actualizar
-          </Button>
+          <Link href="/clients/nuevo" className={styles.primary}>
+            Nuevo evento
+          </Link>
         }
       />
 
-      {clientsQuery.isPending && rows.length === 0 ? (
-        <QueryLoading label="Cargando clientes…" />
-      ) : clientsQuery.error ? (
-        <QueryError
-          error={clientsQuery.error}
-          onRetry={() => void clientsQuery.refetch()}
-        />
+      {overview.error ? (
+        <QueryError error={overview.error} onRetry={() => void overview.refetch()} />
       ) : (
-        <div className={styles.statGrid}>
-          <div className={styles.stat}>
-            <strong>{rows.length}</strong>
-            <span>Clientes con tema</span>
-          </div>
-          <div className={styles.stat}>
-            <strong>{verified}</strong>
-            <span>Verificados</span>
-          </div>
-          <div className={styles.stat}>
-            <strong>{withCustomDomain}</strong>
-            <span>Con dominio propio</span>
-          </div>
-          <div className={styles.stat}>
-            <strong>{rows.length * 3}</strong>
-            <span>Hosts de evento</span>
-          </div>
+        <div className={styles.kpis}>
+          <KpiCard label="Ventas de hoy" value={formatMxn(data?.revenueToday)} hint="En línea y taquilla" loading={overview.isPending} href="/orders" />
+          <KpiCard label="Órdenes de hoy" value={formatCount(data?.ordersToday)} hint={`${formatCount(data?.activeHolds)} apartados en curso`} loading={overview.isPending} href="/orders" />
+          <KpiCard label="Eventos a la venta" value={formatCount(data?.activeEvents)} hint={`De ${formatCount(data?.totalEvents)} en total`} loading={overview.isPending} href="/events" />
+          <KpiCard label="Clientes" value={formatCount(clients.length)} hint="Promotores con su marca" loading={clientsQuery.isPending} href="/clients" />
         </div>
       )}
 
-      <Section
-        title="Áreas de trabajo"
-        description="Atajos a las subdivisiones listas. Facturación SaaS y equipo de plataforma se ocultan hasta que existan."
-      >
-        <ul className={styles.hubGrid} aria-label="Áreas de plataforma">
-          {SHORTCUTS.map((item) => (
-            <li key={item.href}>
-              <Link href={item.href} className={styles.hubCard}>
-                <span className={styles.hubIcon} aria-hidden="true">
-                  <ShellIcon name={item.icon} size={20} />
-                </span>
-                <span className={styles.hubBody}>
-                  <strong>{item.label}</strong>
-                  <span>{item.hint}</span>
-                </span>
-                <span className={styles.hubChevron} aria-hidden="true">
-                  <ShellIcon name="chevronRight" size={16} />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Section>
+      <div className={styles.columns}>
+        <section className={styles.card} aria-labelledby="recent-heading">
+          <header className={styles.cardHead}>
+            <h2 id="recent-heading">Últimas compras</h2>
+            <Link href="/orders" className={styles.more}>
+              Ver todas
+            </Link>
+          </header>
+          {overview.isPending ? (
+            <QueryLoading label="Cargando compras…" />
+          ) : recent.length === 0 ? (
+            <p className={styles.empty}>Todavía no hay compras hoy.</p>
+          ) : (
+            <ul className={styles.list}>
+              {recent.map((order) => (
+                <li key={order.publicId} className={styles.row}>
+                  <span className={styles.rowText}>
+                    <strong>{order.eventTitle}</strong>
+                    <span>
+                      {channelLabel(order.channel)} · {orderStatusLabel(order.status)} · {formatRelative(order.createdAt)}
+                    </span>
+                  </span>
+                  <span className={styles.amount}>{formatMxn(Number(order.totalAmount))}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-      <aside className={styles.card}>
-        <div className={styles.cardHead}>
-          <div>
-            <h2>Despliegue</h2>
-            <p>
-              Vista previa en admin-preview. Los DNS de admin., apex, demo y panel
-              no se cambian desde este panel.
+        <section className={styles.card} aria-labelledby="clients-heading">
+          <header className={styles.cardHead}>
+            <h2 id="clients-heading">Clientes</h2>
+            <Link href="/clients" className={styles.more}>
+              Ver todos
+            </Link>
+          </header>
+          {clientsQuery.isPending && clients.length === 0 ? (
+            <QueryLoading label="Cargando clientes…" />
+          ) : clientsQuery.error ? (
+            <QueryError error={clientsQuery.error} onRetry={() => void clientsQuery.refetch()} />
+          ) : clients.length === 0 ? (
+            <p className={styles.empty}>
+              Aún no hay clientes. <Link href="/clients/nuevo">Da de alta el primero</Link>.
             </p>
-          </div>
-        </div>
-        <div className={styles.linkRow}>
-          <Link href="/clients">Crear cliente</Link>
-          <Link href="/domains">Mapa de hosts</Link>
-        </div>
-      </aside>
+          ) : (
+            <ul className={styles.list}>
+              {clients.slice(0, 6).map((row) => {
+                const theme = row.organization.tenantTheme;
+                return (
+                  <li key={row.organization.id} className={styles.row}>
+                    <span
+                      className={styles.swatch}
+                      style={{ background: theme?.primaryColor ?? '#0b0c0f' }}
+                      aria-hidden="true"
+                    >
+                      {theme?.logoUrl ? <img src={theme.logoUrl} alt="" /> : null}
+                    </span>
+                    <span className={styles.rowText}>
+                      <strong>{row.organization.name}</strong>
+                      <a href={`https://${saleHost(row)}`} target="_blank" rel="noreferrer">
+                        {saleHost(row)}
+                      </a>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

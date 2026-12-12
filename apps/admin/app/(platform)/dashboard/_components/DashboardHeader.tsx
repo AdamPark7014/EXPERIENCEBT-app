@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Badge, Button, PageHeader, SegmentedControl, StatusDot } from '@boletera/ui';
+import { Button, PageHeader, SegmentedControl } from '@boletera/ui';
 import { formatRelative } from '../format';
 import { RANGE_SEGMENTS, type DashboardRange, type DashboardRangeKey } from '../range';
 import styles from '../dashboard.module.scss';
@@ -37,16 +37,8 @@ export function DashboardHeader({
   return (
     <PageHeader
       className={styles.header}
-      eyebrow={
-        <span className={styles.eyebrowRow}>
-          <StatusDot tone="success" size="sm" pulse label="Operación · Panel vivo" />
-          <Badge tone="neutral" variant="outline" size="sm">
-            MXN · Puebla
-          </Badge>
-        </span>
-      }
       title="Operación en vivo"
-      description={`${range.label} · ingresos, ritmo de venta y alertas accionables con granularidad ${range.granularityLabel}.`}
+      description={`Ventas, ritmo y alertas · ${range.label.toLowerCase()}`}
       actions={
         <div className={styles.headerActions}>
           <SegmentedControl
@@ -68,7 +60,7 @@ export function DashboardHeader({
             Actualizar
           </Button>
           <Link href="/events" className={styles.primaryLink}>
-            Ver evento
+            Ver eventos
           </Link>
         </div>
       }
@@ -76,11 +68,11 @@ export function DashboardHeader({
       <p className={styles.freshness} role="status" aria-live="polite">
         {generatedAt ? (
           <>
-            Datos generados <time dateTime={generatedAt}>{formatRelative(generatedAt)}</time> ·
-            comparativo {range.comparisonLabel.replace(/^vs\.\s*/, '')}
+            Actualizado <time dateTime={generatedAt}>{formatRelative(generatedAt)}</time> · se compara
+            con {range.comparisonLabel.replace(/^vs\.\s*/, 'los ')}
           </>
         ) : (
-          'Preparando agregados del periodo…'
+          'Cargando el periodo…'
         )}
       </p>
     </PageHeader>

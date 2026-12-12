@@ -88,9 +88,8 @@ export default function TenantsPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Plataforma"
-        title="Tenants"
-        description="Slug / subdomain por cliente. El tenant alimenta Host → storefront, taquilla y manager."
+        title="Subdominios"
+        description="La dirección de venta de cada cliente."
         actions={
           <Button
             type="button"
@@ -105,8 +104,7 @@ export default function TenantsPage() {
 
       <div className={styles.layout}>
         <Section
-          title="Tenants con TenantTheme"
-          description="Derivado de GET /admin/platform/clients. Alta nueva en Clientes."
+          title="Clientes con subdominio"
         >
           {clientsQuery.isPending && rows.length === 0 ? (
             <QueryLoading label="Cargando tenants…" />
@@ -125,8 +123,8 @@ export default function TenantsPage() {
               maxHeight={520}
               empty={
                 <EmptyState
-                  title="Sin tenants"
-                  description="Crea un cliente en /clients para generar Organization + TenantTheme."
+                  title="Sin subdominios"
+                  description="Da de alta un cliente para crear su subdominio."
                   illustration="inbox"
                 />
               }

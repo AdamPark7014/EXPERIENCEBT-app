@@ -112,9 +112,8 @@ export default function ThemesPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Plataforma"
-        title="Temas"
-        description="TenantTheme por cliente (colores, logo, subdomain). Edición rica sigue en Marca del organizador."
+        title="Marcas"
+        description="Los colores y el logo de cada cliente."
         actions={
           <Button
             type="button"
@@ -129,8 +128,7 @@ export default function ThemesPage() {
 
       <div className={styles.layout}>
         <Section
-          title="Temas publicados"
-          description="Lectura desde platform clients. No inventa assets ni credenciales."
+          title="Marcas de clientes"
         >
           {clientsQuery.isPending && rows.length === 0 ? (
             <QueryLoading label="Cargando temas…" />
@@ -149,8 +147,8 @@ export default function ThemesPage() {
               maxHeight={520}
               empty={
                 <EmptyState
-                  title="Sin temas"
-                  description="Al crear un cliente se genera TenantTheme con colores por defecto."
+                  title="Sin marcas"
+                  description="Cada cliente nuevo trae una marca con colores por defecto."
                   illustration="inbox"
                 />
               }

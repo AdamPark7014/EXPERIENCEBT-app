@@ -72,7 +72,6 @@ export default function EventSettingsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Configuración"
         title="Ajustes del evento"
         description="Solo campos reales del hub / evento. Precios dinámicos y marketing se editan en el centro de mando."
         actions={

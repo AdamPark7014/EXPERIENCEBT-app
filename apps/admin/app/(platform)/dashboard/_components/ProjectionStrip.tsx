@@ -25,13 +25,12 @@ export function ProjectionStrip({ projection }: ProjectionStripProps) {
           <span className={styles.projLabel}>Proyección del periodo</span>
           <strong>{formatMxn(projection.projectedGrossRevenue)}</strong>
           <span className={styles.projHint}>
-            Ritmo lineal · día {projection.daysElapsed} de {projection.daysInPeriod}
+            Al ritmo actual · día {projection.daysElapsed} de {projection.daysInPeriod}
           </span>
         </div>
         <div>
           <span className={styles.projLabel}>Boletos proyectados</span>
           <strong>{formatCount(projection.projectedTicketsSold)}</strong>
-          <span className={styles.projHint}>Método {projection.method.replace('_', ' ')}</span>
         </div>
         <div className={styles.projProgress} aria-hidden="true">
           <span className={styles.projLabel}>Avance del periodo</span>

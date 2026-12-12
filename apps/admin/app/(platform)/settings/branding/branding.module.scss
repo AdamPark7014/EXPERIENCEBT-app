@@ -32,7 +32,7 @@
   border-radius: 0.75rem;
   border: 1px solid var(--brand-border);
   background: var(--brand-sunken);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
 }
 
 .permissionBanner {
@@ -67,7 +67,7 @@
   border: 1px solid #fecaca;
   background: #fef2f2;
   color: #7f1d1d;
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
 }
 
 .layout {
@@ -150,7 +150,7 @@
   border-radius: 0.7rem;
   border: 1px solid var(--brand-border);
   background: var(--brand-sunken);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   line-height: 1.4;
 }
 
@@ -204,15 +204,13 @@
 
   strong {
     display: block;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 650;
     color: var(--brand-muted);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
 
   code {
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
   }
 }
@@ -268,14 +266,14 @@
   background: #f0fdf4;
 
   code {
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     overflow-wrap: anywhere;
   }
 
   p {
     margin: 0;
     color: #14532d;
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     line-height: 1.4;
   }
 }
@@ -283,7 +281,7 @@
 .domainHint {
   margin: 0;
   color: var(--brand-muted);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   line-height: 1.45;
 }
 
@@ -296,16 +294,14 @@
 
 .typeLabel {
   margin: 0 0 0.5rem;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--brand-muted);
 }
 
 .typeHeadline {
   margin: 0 0 0.4rem;
-  font-size: 1.35rem;
+  font-size: 1rem;
   font-weight: 650;
   letter-spacing: -0.03em;
 }
@@ -313,7 +309,7 @@
 .typeBody {
   margin: 0;
   color: var(--brand-muted);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -349,7 +345,7 @@
   p {
     margin: 0.3rem 0 0;
     color: var(--brand-muted);
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     line-height: 1.4;
   }
 }
@@ -415,7 +411,7 @@
 
 .previewName {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 650;
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -425,7 +421,7 @@
 
 .previewHost {
   margin: 0.15rem 0 0;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   opacity: 0.85;
   white-space: nowrap;
   overflow: hidden;
@@ -463,14 +459,14 @@
 
   h3 {
     margin: 0;
-    font-size: 0.9rem;
+    font-size: 0.875rem;
   }
 }
 
 .previewCard p {
   margin: 0;
   color: var(--brand-muted);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   line-height: 1.45;
 }
 
@@ -513,16 +509,14 @@
 .tokenLabel {
   display: block;
   color: var(--brand-muted);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   margin-bottom: 0.35rem;
 }
 
 .tokenValue {
   display: block;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -560,18 +554,18 @@
 .ticketOrg {
   margin: 0;
   font-weight: 650;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .ticketHost {
   margin: 0.1rem 0 0;
   color: var(--brand-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .ticketEvent {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1rem;
   letter-spacing: -0.02em;
 }
 
@@ -587,14 +581,12 @@
 
   dt {
     color: var(--brand-muted);
-    font-size: 0.68rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    font-size: 0.75rem;
   }
 
   dd {
     margin: 0.15rem 0 0;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     font-weight: 600;
   }
 }
@@ -609,7 +601,7 @@
 .ticketChip {
   border-radius: 999px;
   padding: 0.3rem 0.65rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 650;
 }
 
@@ -637,7 +629,7 @@
   gap: 0.55rem;
   padding: 0.75rem 1rem;
   font-weight: 650;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
 .emailBody {
@@ -649,22 +641,20 @@
 .emailEyebrow {
   margin: 0;
   color: var(--brand-muted);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .emailBody h3 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1rem;
   letter-spacing: -0.02em;
 }
 
 .emailBody p {
   margin: 0;
   color: var(--bl-text-secondary, #3f3f46);
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   line-height: 1.45;
 }
 
@@ -674,31 +664,31 @@
   margin-top: 0.25rem;
   border-radius: 0.55rem;
   padding: 0.45rem 0.85rem;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 650;
 }
 
 .emailFoot {
   color: var(--brand-muted) !important;
-  font-size: 0.72rem !important;
+  font-size: 0.75rem !important;
 }
 
 .confirmList {
   margin: 0;
   padding-left: 1.1rem;
   color: #443a34;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   line-height: 1.55;
 
   code {
-    font-size: 0.82rem;
+    font-size: 0.8125rem;
   }
 }
 
 .confirmCopy {
   margin: 0;
   color: var(--bl-text-secondary, #3f3f46);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   line-height: 1.45;
 }
 
@@ -722,11 +712,11 @@
   font: inherit;
 
   strong {
-    font-size: 0.9rem;
+    font-size: 0.875rem;
   }
 
   span {
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     color: var(--brand-muted);
     line-height: 1.4;
   }
@@ -764,7 +754,7 @@
 
 .heroTagline {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.01em;
   max-width: 22rem;
@@ -799,7 +789,7 @@
 
 .chromeWordmark {
   margin: 0.25rem 0 0;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   line-height: 1.25;
@@ -807,7 +797,7 @@
 
 .chromeSub {
   margin: 0;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   opacity: 0.7;
 }
 
@@ -817,7 +807,7 @@
   padding: 0;
   display: grid;
   gap: 0.25rem;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 
   li {
     padding: 0.28rem 0.4rem;
@@ -844,13 +834,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
 .chromeBody {
   margin: 0;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.45;
   color: #a3a3a3;
 }
@@ -879,14 +869,14 @@
 
 .taquillaWordmark {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
 }
 
 .taquillaSub {
   margin: 0.15rem 0 0;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   letter-spacing: 0.12em;
   opacity: 0.75;
 }
@@ -905,12 +895,12 @@
   align-self: flex-start;
   padding: 0.45rem 0.85rem;
   border-radius: 0.45rem;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
 .taquillaMuted {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   opacity: 0.65;
 }
 
@@ -918,7 +908,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   max-width: 100%;

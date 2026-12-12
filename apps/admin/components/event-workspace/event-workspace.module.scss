@@ -10,7 +10,7 @@
   width: 100%;
   padding: 0.55rem 0.65rem;
   border-radius: 0.65rem;
-  border: 1px solid var(--shell-sidebar-border, rgba(255, 214, 170, 0.12));
+  border: 1px solid var(--shell-sidebar-border, rgba(255, 255, 255, 0.12));
   background: rgba(255, 255, 255, 0.04);
   color: var(--shell-sidebar-text, #f4f4f5);
   cursor: pointer;
@@ -56,10 +56,8 @@
 }
 
 .switcherEyebrow {
-  font-size: 0.65rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--shell-sidebar-muted, rgba(245, 239, 230, 0.55));
+  font-size: 0.75rem;
+  color: var(--shell-sidebar-muted, rgba(244, 246, 248, 0.55));
 
   .switcher[data-variant='surface'] & {
     color: var(--bl-text-secondary, #71717a);
@@ -67,7 +65,7 @@
 }
 
 .switcherTitle {
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -86,7 +84,7 @@
   max-height: min(320px, 50vh);
   overflow: auto;
   border-radius: 0.75rem;
-  border: 1px solid var(--shell-sidebar-border, rgba(255, 214, 170, 0.16));
+  border: 1px solid var(--shell-sidebar-border, rgba(255, 255, 255, 0.16));
   background: var(--shell-sidebar-bg, #0a0a0a);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 
@@ -133,13 +131,13 @@
 }
 
 .switcherOptionTitle {
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
 .switcherOptionMeta {
-  font-size: 0.7rem;
-  color: var(--shell-sidebar-muted, rgba(245, 239, 230, 0.55));
+  font-size: 0.75rem;
+  color: var(--shell-sidebar-muted, rgba(244, 246, 248, 0.55));
 
   .switcher[data-variant='surface'] & {
     color: var(--bl-text-secondary, #71717a);
@@ -148,8 +146,8 @@
 
 .switcherEmpty {
   padding: 0.65rem;
-  font-size: 0.78rem;
-  color: var(--shell-sidebar-muted, rgba(245, 239, 230, 0.55));
+  font-size: 0.75rem;
+  color: var(--shell-sidebar-muted, rgba(244, 246, 248, 0.55));
 
   .switcher[data-variant='surface'] & {
     color: var(--bl-text-secondary, #71717a);
@@ -182,16 +180,14 @@
 
 .workspaceEyebrow {
   margin: 0;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--bl-text-secondary, #71717a);
 }
 
 .workspaceTitle {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: 1rem;
   font-weight: 650;
   letter-spacing: -0.02em;
   color: var(--bl-text-primary, #18181b);
@@ -206,7 +202,7 @@
 
 .workspaceMetaText {
   margin: 0;
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   color: var(--bl-text-secondary, #52525b);
 }
 
@@ -226,7 +222,7 @@
   gap: 0.4rem;
   padding: 0.45rem 0.85rem;
   border-radius: 0.55rem;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 550;
   color: var(--bl-text-secondary, #71717a);
   text-decoration: none;
@@ -273,7 +269,7 @@
   gap: 0.75rem;
   padding: 0.65rem 0;
   border-bottom: 1px solid var(--bl-border, #e4e4e7);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 
   dt {
     margin: 0;
@@ -297,7 +293,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
 
   th,
   td {
@@ -360,6 +356,6 @@
 
 .muted {
   margin: 0;
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   color: var(--bl-text-secondary, #71717a);
 }

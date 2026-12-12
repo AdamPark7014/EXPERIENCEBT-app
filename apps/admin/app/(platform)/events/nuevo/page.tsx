@@ -112,14 +112,8 @@ export default function NuevoEventoPage() {
     return (
       <div className={styles.page}>
         <PageHeader
-          eyebrow="Portafolio · Nuevo"
           title="Crear evento"
           description="Define datos, horario y cupo en tres pasos."
-          breadcrumbs={[
-            { label: 'Panel', href: '/dashboard' },
-            { label: 'Eventos', href: '/events' },
-            { label: 'Nuevo' },
-          ]}
         />
         <EmptyState
           title="No se pudieron cargar los venues"
@@ -145,14 +139,8 @@ export default function NuevoEventoPage() {
     return (
       <div className={styles.page}>
         <PageHeader
-          eyebrow="Portafolio · Nuevo"
           title="Crear evento"
           description="Define datos, horario y cupo en tres pasos."
-          breadcrumbs={[
-            { label: 'Panel', href: '/dashboard' },
-            { label: 'Eventos', href: '/events' },
-            { label: 'Nuevo' },
-          ]}
         />
         <EmptyState
           title="Primero necesitas un venue"
@@ -171,14 +159,8 @@ export default function NuevoEventoPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Portafolio · Nuevo"
         title="Crear evento"
         description="Un job por paso: datos → horario → confirmar."
-        breadcrumbs={[
-          { label: 'Panel', href: '/dashboard' },
-          { label: 'Eventos', href: '/events' },
-          { label: 'Nuevo' },
-        ]}
         actions={
           <Button type="button" variant="ghost" size="sm" onClick={() => router.push('/events')}>
             Cancelar

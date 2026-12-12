@@ -59,7 +59,6 @@ export default function EventAnalyticsPage() {
   return (
     <div className={styles.sectionStack}>
       <PageHeader
-        eyebrow="Analítica"
         title={event ? `Métricas — ${event.title}` : 'Analítica del evento'}
         description="Ventana de 30 días. Fuentes reales: /metrics/access, /metrics/inventory, /metrics/events/sales-pace con eventId. Sin KPIs inventados."
         actions={

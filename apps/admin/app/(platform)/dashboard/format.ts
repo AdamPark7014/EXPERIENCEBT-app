@@ -202,10 +202,10 @@ export function riskTone(level: string): 'success' | 'warning' | 'danger' | 'neu
 
 export function channelLabel(key: string): string {
   const map: Record<string, string> = {
-    WEB: 'Web',
-    TAQUILLA: 'Taquilla POS',
-    API: 'API',
-    ADMIN: 'Admin',
+    WEB: 'En línea',
+    TAQUILLA: 'Taquilla',
+    API: 'Integraciones',
+    ADMIN: 'Panel',
     RESALE: 'Reventa',
   };
   return map[key] ?? key;

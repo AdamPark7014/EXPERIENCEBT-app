@@ -18,19 +18,17 @@ export default function PlatformTeamPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Plataforma"
         title="Equipo"
-        description="Operadores ExperienceBT (TI). Distinto del personal del organizador en manager."
+        description="Las personas de ExperienceBT con acceso a todos los eventos."
       />
 
       <div className={styles.layout}>
         <Section
-          title="Operadores de plataforma"
-          description="No hay API dedicada de team platform todavía. El roster de evento vive en /staff."
+          title="Equipo ExperienceBT"
         >
           <EmptyState
-            title="Sin roster de plataforma"
-            description="Alta de SUPER_ADMIN / ADMIN se hace por seed o SQL ops. Este panel no inventa invites ni tokens."
+            title="Todavía no se administra desde aquí"
+            description="Para dar acceso a alguien del equipo, pídeselo a soporte técnico."
             illustration="inbox"
           />
         </Section>
@@ -40,13 +38,13 @@ export default function PlatformTeamPage() {
             <div>
               <h2>Relacionado</h2>
               <p>
-                Personal de taquilla/escáner del cliente activo: panel Personal.
-                Bitácora de acciones: Auditoría (hoy scoped a la org de sesión).
+                El personal de taquilla y escáner de cada cliente está en Personal.
+                Los cambios hechos en el panel quedan en Auditoría.
               </p>
             </div>
           </div>
           <div className={styles.linkRow}>
-            <Link href="/staff">Personal (org)</Link>
+            <Link href="/staff">Personal</Link>
             <Link href="/audit">Auditoría</Link>
           </div>
         </aside>

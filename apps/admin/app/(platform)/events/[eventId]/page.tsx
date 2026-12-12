@@ -59,7 +59,6 @@ export default function EventOverviewPage() {
   return (
     <div className={styles.sectionStack}>
       <PageHeader
-        eyebrow="Centro de control"
         title={event.title}
         description="Overview operativo con datos reales del hub y métricas de acceso. Sin KPIs inventados."
         actions={

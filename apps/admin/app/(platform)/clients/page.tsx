@@ -1,80 +1,36 @@
 'use client';
 
-import { useMemo, useState, type FormEvent } from 'react';
-import {
-  DEFAULT_CLIENT_BRAND,
-  EVENT_TEMPLATES,
-  getEventTemplate,
-  type EventTemplateId,
-} from '@boletera/shared';
-import {
-  Badge,
-  Button,
-  DataTable,
-  EmptyState,
-  Input,
-  PageHeader,
-  Section,
-  type DataTableColumn,
-} from '@boletera/ui';
+import Link from 'next/link';
+import { useMemo } from 'react';
+import { DataTable, EmptyState, PageHeader, Section, type DataTableColumn } from '@boletera/ui';
 import { QueryError, QueryLoading } from '@/components/QueryStates';
-import { useToast } from '@/components/Toast/ToastProvider';
-import {
-  useCreatePlatformClient,
-  usePlatformClients,
-  type PlatformClientRow,
-} from '@/lib/queries/platform-clients';
+import { usePlatformClients, type PlatformClientRow } from '@/lib/queries/platform-clients';
 import { useSession } from '@/lib/use-session';
 import styles from './clients.module.scss';
 
 const PLATFORM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
-
-type CreateForm = {
-  name: string;
-  slug: string;
-  email: string;
-  country: string;
-  primaryColor: string;
-  secondaryColor: string;
-  accentColor: string;
-  wordmark: string;
-  supportEmail: string;
-  eventTemplate: EventTemplateId;
-};
-
-const EMPTY_FORM: CreateForm = {
-  name: '',
-  slug: '',
-  email: '',
-  country: 'MX',
-  primaryColor: DEFAULT_CLIENT_BRAND.primaryColor,
-  secondaryColor: DEFAULT_CLIENT_BRAND.secondaryColor,
-  accentColor: DEFAULT_CLIENT_BRAND.accentColor,
-  wordmark: '',
-  supportEmail: '',
-  eventTemplate: 'haunt_slots',
-};
+const PANEL_HOST = 'admin.experiencebt.com.mx';
 
 function formatWhen(value: string | null | undefined): string {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('es-MX', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+  return date.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+/** Dirección donde se venden los boletos: dominio propio si lo tiene, si no el subdominio. */
+function saleHost(row: PlatformClientRow): string {
+  return row.organization.tenantTheme?.customDomain || row.hosts.storefront;
+}
+
+/**
+ * Clientes (12-12-2026): la lista de promotores con su marca y dónde venden.
+ * El alta vive en «Nuevo evento» (/clients/nuevo); aquí ya no hay formulario.
+ */
 export default function PlatformClientsPage() {
   const { role, can } = useSession();
-  const toast = useToast();
   const allowed = PLATFORM_ROLES.has((role ?? '').toUpperCase()) && can('tenant:manage');
-
   const clientsQuery = usePlatformClients(allowed);
-  const createClient = useCreatePlatformClient();
-  const [form, setForm] = useState<CreateForm>(EMPTY_FORM);
-
   const rows = clientsQuery.data ?? [];
 
   const columns = useMemo<DataTableColumn<PlatformClientRow>[]>(
@@ -82,122 +38,64 @@ export default function PlatformClientsPage() {
       {
         key: 'name',
         header: 'Cliente',
-        width: 220,
-        sortValue: (row) => row.organization.name,
-        render: (row) => (
-          <div className={styles.orgMeta}>
-            <strong>{row.organization.name}</strong>
-            <span>{row.organization.email}</span>
-          </div>
-        ),
-      },
-      {
-        key: 'slug',
-        header: 'Slug',
-        width: 120,
-        sortValue: (row) => row.organization.slug,
-        render: (row) => (
-          <Badge tone="neutral" variant="soft" size="sm">
-            {row.organization.tenantTheme?.subdomain ?? row.organization.slug}
-          </Badge>
-        ),
-      },
-      {
-        key: 'template',
-        header: 'Plantilla',
-        width: 120,
-        render: (row) => (
-          <span className={styles.muted}>
-            {row.organization.tenantTheme?.eventTemplate ?? '—'}
-          </span>
-        ),
-      },
-      {
-        key: 'hosts',
-        header: 'Hosts',
         width: 280,
-        resizable: false,
+        sortValue: (row) => row.organization.name,
+        render: (row) => {
+          const theme = row.organization.tenantTheme;
+          return (
+            <div className={styles.client}>
+              <span
+                className={styles.swatch}
+                style={{
+                  background: theme?.primaryColor ?? '#0b0c0f',
+                  boxShadow: `inset -8px 0 0 ${theme?.accentColor ?? theme?.secondaryColor ?? '#c7ccd4'}`,
+                }}
+                aria-hidden="true"
+              >
+                {theme?.logoUrl ? <img src={theme.logoUrl} alt="" /> : null}
+              </span>
+              <span className={styles.clientText}>
+                <strong>{row.organization.name}</strong>
+                <span>{row.organization.email}</span>
+              </span>
+            </div>
+          );
+        },
+      },
+      {
+        key: 'sale',
+        header: 'Venta de boletos',
+        width: 260,
+        sortValue: (row) => saleHost(row),
         render: (row) => (
-          <div className={styles.hostsCell}>
-            <span className={styles.hostLine} title={row.hosts.storefront}>
-              {row.hosts.storefront}
-            </span>
-            <span className={styles.hostLine} title={row.hosts.boxoffice}>
-              {row.hosts.boxoffice}
-            </span>
-            <span className={styles.hostLine} title={row.hosts.manager}>
-              {row.hosts.manager}
-            </span>
-          </div>
+          <a className={styles.host} href={`https://${saleHost(row)}`} target="_blank" rel="noreferrer">
+            {saleHost(row)}
+          </a>
         ),
       },
       {
-        key: 'country',
-        header: 'País',
-        width: 72,
-        sortValue: (row) => row.organization.country,
-        render: (row) => row.organization.country,
+        key: 'panel',
+        header: 'Entrada al panel',
+        width: 220,
+        render: () => <span className={styles.muted}>{PANEL_HOST}</span>,
       },
       {
         key: 'createdAt',
         header: 'Alta',
-        width: 110,
+        width: 120,
         sortValue: (row) => new Date(row.organization.createdAt).getTime(),
-        render: (row) => (
-          <span className={styles.muted}>{formatWhen(row.organization.createdAt)}</span>
-        ),
+        render: (row) => <span className={styles.muted}>{formatWhen(row.organization.createdAt)}</span>,
       },
     ],
     [],
   );
 
-  function applyTemplate(id: EventTemplateId) {
-    const pack = getEventTemplate(id);
-    setForm((prev) => ({
-      ...prev,
-      eventTemplate: id,
-      ...(prev.wordmark ? {} : { wordmark: pack.eventTitle.toUpperCase() }),
-    }));
-  }
-
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    const name = form.name.trim();
-    const slug = form.slug.trim().toLowerCase();
-    const email = form.email.trim().toLowerCase();
-    if (!name || !slug || !email) {
-      toast.error('Nombre, slug y email son obligatorios');
-      return;
-    }
-    try {
-      const result = await createClient.mutateAsync({
-        name,
-        slug,
-        email,
-        country: form.country.trim() || 'MX',
-        primaryColor: form.primaryColor.trim() || DEFAULT_CLIENT_BRAND.primaryColor,
-        secondaryColor: form.secondaryColor.trim() || DEFAULT_CLIENT_BRAND.secondaryColor,
-        accentColor: form.accentColor.trim() || DEFAULT_CLIENT_BRAND.accentColor,
-        wordmark: (form.wordmark.trim() || name).toUpperCase(),
-        supportEmail: (form.supportEmail.trim() || email).toLowerCase(),
-        eventTemplate: form.eventTemplate,
-        heroMode: getEventTemplate(form.eventTemplate).heroMode,
-      });
-      toast.success(
-        `Cliente ${result.organization.slug} creado · DNS pendiente en Hetzner`,
-      );
-      setForm(EMPTY_FORM);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo crear el cliente');
-    }
-  }
-
   if (!allowed) {
     return (
       <div className={styles.page}>
         <EmptyState
-          title="Solo operadores de plataforma"
-          description="ADMIN o SUPER_ADMIN con permiso tenant:manage pueden gestionar clientes."
+          title="Solo el equipo de ExperienceBT"
+          description="Esta sección es para dar de alta y revisar clientes."
           illustration="error"
         />
       </div>
@@ -207,170 +105,47 @@ export default function PlatformClientsPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Plataforma"
         title="Clientes"
-        description="Organizaciones PROMOTER con TenantTheme personalizado y plantilla de evento."
+        description="Cada promotor con su marca y la dirección donde vende."
         actions={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void clientsQuery.refetch()}
-          >
-            Actualizar
-          </Button>
+          <Link href="/clients/nuevo" className={styles.primary}>
+            Nuevo evento
+          </Link>
         }
       />
 
-      <div className={styles.layout}>
-        <Section
-          title="Clientes con tema"
-          description="Orgs que ya tienen TenantTheme (subdomain / customDomain)."
-        >
-          {clientsQuery.isPending && rows.length === 0 ? (
-            <QueryLoading label="Cargando clientes…" />
-          ) : clientsQuery.error ? (
-            <QueryError
-              error={clientsQuery.error}
-              onRetry={() => void clientsQuery.refetch()}
-            />
-          ) : (
-            <DataTable
-              label="Clientes de plataforma"
-              columns={columns}
-              data={rows}
-              rowKey={(row) => row.organization.id}
-              loading={clientsQuery.isPending}
-              maxHeight={520}
-              empty={
-                <EmptyState
-                  title="Sin clientes"
-                  description="Crea el primero con el formulario. Ops añadirá los registros DNS A en Hetzner."
-                  illustration="inbox"
-                />
-              }
-            />
-          )}
-        </Section>
-
-        <aside className={styles.card}>
-          <form className={styles.formGrid} onSubmit={(e) => void onSubmit(e)}>
-            <div className={styles.cardHead}>
-              <div>
-                <h2>Alta de cliente</h2>
-                <p>Organization + TenantTheme + plantilla haunt/concierto.</p>
-              </div>
-            </div>
-
-            <fieldset className={styles.templateFieldset}>
-              <legend>Plantilla de evento</legend>
-              <div className={styles.templateChoices}>
-                {EVENT_TEMPLATES.map((pack) => (
-                  <label
-                    key={pack.id}
-                    className={
-                      form.eventTemplate === pack.id
-                        ? styles.templateChoiceActive
-                        : styles.templateChoice
-                    }
-                  >
-                    <input
-                      type="radio"
-                      name="eventTemplate"
-                      value={pack.id}
-                      checked={form.eventTemplate === pack.id}
-                      onChange={() => applyTemplate(pack.id)}
-                    />
-                    <strong>{pack.label}</strong>
-                    <span>{pack.blurb}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            <Input
-              label="Nombre"
-              requiredMark
-              required
-              value={form.name}
-              onChange={(e) =>
-                setForm((prev) => ({
-                  ...prev,
-                  name: e.target.value,
-                  ...(prev.wordmark ? {} : { wordmark: e.target.value.toUpperCase() }),
-                }))
-              }
-            />
-            <Input
-              label="Slug del evento"
-              requiredMark
-              required
-              hint={`→ ${form.slug.trim() || 'slug'}.experiencebt.com.mx`}
-              value={form.slug}
-              onChange={(e) => setForm((prev) => ({ ...prev, slug: e.target.value }))}
-            />
-            <Input
-              label="Email de contacto"
-              type="email"
-              requiredMark
-              required
-              value={form.email}
-              onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
-            />
-            <Input
-              label="Wordmark"
-              value={form.wordmark}
-              onChange={(e) => setForm((prev) => ({ ...prev, wordmark: e.target.value }))}
-            />
-            <Input
-              label="Email de soporte"
-              type="email"
-              hint="Si vacío, usa el email de contacto"
-              value={form.supportEmail}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, supportEmail: e.target.value }))
-              }
-            />
-            <div className={styles.fieldRow}>
-              <Input
-                label="País"
-                value={form.country}
-                onChange={(e) => setForm((prev) => ({ ...prev, country: e.target.value }))}
-              />
-              <Input
-                label="Primario"
-                value={form.primaryColor}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, primaryColor: e.target.value }))
+      <Section
+        title={`${rows.length} ${rows.length === 1 ? 'cliente' : 'clientes'}`}
+        description="Todos entran al panel por la misma dirección y ven solo su evento."
+      >
+        {clientsQuery.isPending && rows.length === 0 ? (
+          <QueryLoading label="Cargando clientes…" />
+        ) : clientsQuery.error ? (
+          <QueryError error={clientsQuery.error} onRetry={() => void clientsQuery.refetch()} />
+        ) : (
+          <DataTable
+            label="Clientes"
+            columns={columns}
+            data={rows}
+            rowKey={(row) => row.organization.id}
+            loading={clientsQuery.isPending}
+            maxHeight={560}
+            rowHeight={60}
+            empty={
+              <EmptyState
+                title="Aún no hay clientes"
+                description="Da de alta el primero con su arte, su promotor y dónde se venden los boletos."
+                illustration="inbox"
+                action={
+                  <Link href="/clients/nuevo" className={styles.primary}>
+                    Nuevo evento
+                  </Link>
                 }
               />
-            </div>
-            <div className={styles.fieldRow}>
-              <Input
-                label="Secundario"
-                value={form.secondaryColor}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, secondaryColor: e.target.value }))
-                }
-              />
-              <Input
-                label="Accent"
-                value={form.accentColor}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, accentColor: e.target.value }))
-                }
-              />
-            </div>
-            <p className={styles.hint}>
-              Tras el alta, ops apunta los tres hosts (A → Hetzner). El organizador
-              afina la marca en Configuración → Marca.
-            </p>
-            <Button type="submit" loading={createClient.isPending} loadingLabel="Creando…">
-              Crear cliente
-            </Button>
-          </form>
-        </aside>
-      </div>
+            }
+          />
+        )}
+      </Section>
     </div>
   );
 }

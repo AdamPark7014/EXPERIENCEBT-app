@@ -34,7 +34,6 @@ export default function EventPublicPagePage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Página pública"
         title={event?.title ?? 'Storefront'}
         description="Vista embebida del storefront del tenant (branding org). Aún no hay URL pública por eventId."
         actions={

@@ -217,9 +217,8 @@ export default function BrandingSettingsPage() {
     return (
       <div className={styles.page} aria-busy="true">
         <PageHeader
-          eyebrow="Configuración · Personalización"
           title="Estudio de marca"
-          description="Identidad del evento: wordmark, colores, copy y chrome."
+          description="Nombre, colores y textos del evento."
         />
         <div className={styles.skeletonLayout} aria-hidden="true">
           <Skeleton height={220} radius={12} />
@@ -232,7 +231,7 @@ export default function BrandingSettingsPage() {
   if (brandingQuery.error) {
     return (
       <div className={styles.page}>
-        <PageHeader eyebrow="Configuración · Personalización" title="Estudio de marca" />
+        <PageHeader title="Estudio de marca" />
         <QueryError error={brandingQuery.error} onRetry={() => void brandingQuery.refetch()} />
       </div>
     );
@@ -241,7 +240,7 @@ export default function BrandingSettingsPage() {
   if (!brandingQuery.data && !dirty) {
     return (
       <div className={styles.page}>
-        <PageHeader eyebrow="Configuración · Personalización" title="Estudio de marca" />
+        <PageHeader title="Estudio de marca" />
         <EmptyState
           title="Sin marca configurada"
           description="Empieza con negro / plata o una plantilla de evento."
@@ -280,9 +279,8 @@ export default function BrandingSettingsPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow="Configuración · Personalización"
         title="Estudio de marca"
-        description="Wordmark, paleta B/N/plata (o custom), subtítulos, email de soporte, hero y plantilla de copy. Vista previa de storefront, manager y taquilla."
+        description="Nombre, colores, textos y portada. Ves el resultado en la página de venta, el panel y la taquilla."
         actions={
           <>
             <Button
@@ -395,7 +393,7 @@ export default function BrandingSettingsPage() {
 
           <Section
             title="Identidad"
-            description="Wordmark y subtítulos del chrome (manager / taquilla / storefront)."
+            description="Nombre y subtítulos que aparecen en el panel, la taquilla y la página de venta."
           >
             <div className={styles.fields}>
               <Input
@@ -415,7 +413,7 @@ export default function BrandingSettingsPage() {
               <Input
                 id={`${formId}-wordmark`}
                 label="Wordmark"
-                hint="Texto en mayúsculas en chrome y tickets"
+                hint="Aparece en el panel y en los boletos"
                 value={draft.wordmark}
                 error={errors.wordmark}
                 requiredMark
@@ -424,7 +422,7 @@ export default function BrandingSettingsPage() {
               />
               <Input
                 id={`${formId}-admin-sub`}
-                label="Subtítulo manager"
+                label="Subtítulo del panel"
                 value={draft.adminSubtitle}
                 disabled={!canManage}
                 onChange={(e) => patch({ adminSubtitle: e.target.value })}
@@ -440,7 +438,7 @@ export default function BrandingSettingsPage() {
                 id={`${formId}-support`}
                 label="Email de soporte"
                 type="email"
-                hint="Visible en login y chrome (puede diferir del email de facturación)"
+                hint="Se muestra en el panel (puede ser distinto del correo de facturación)"
                 value={draft.supportEmail}
                 error={errors.supportEmail}
                 disabled={!canManage}
@@ -531,9 +529,9 @@ export default function BrandingSettingsPage() {
             </div>
           </Section>
 
-          <Section title="Hero" description="Tratamiento visual del storefront.">
+          <Section title="Portada" description="Cómo se ve la portada de la página de venta.">
             <SegmentedControl
-              label="Modo hero"
+              label="Estilo de portada"
               size="sm"
               fullWidth
               value={draft.heroMode}
@@ -628,7 +626,7 @@ export default function BrandingSettingsPage() {
             <div className={styles.previewHeader}>
               <div>
                 <h2 id={`${formId}-preview`}>Vista previa</h2>
-                <p>Storefront · manager · taquilla en vivo.</p>
+                <p>Página de venta, panel y taquilla.</p>
               </div>
               <Badge tone="info" variant="outline" dot>
                 En vivo
@@ -641,8 +639,8 @@ export default function BrandingSettingsPage() {
               value={previewSurface}
               onValueChange={(value) => setPreviewSurface(value)}
               options={[
-                { value: 'storefront', label: 'Storefront' },
-                { value: 'manager', label: 'Manager' },
+                { value: 'storefront', label: 'Página de venta' },
+                { value: 'manager', label: 'Panel' },
                 { value: 'taquilla', label: 'Taquilla' },
               ]}
             />
@@ -679,7 +677,7 @@ export default function BrandingSettingsPage() {
         open={confirmSaveOpen}
         onClose={() => setConfirmSaveOpen(false)}
         title="¿Publicar marca?"
-        description="Se aplicará a TenantTheme y al chrome de superficies de este cliente."
+        description="Se aplicará al panel, la taquilla y la página de venta de este cliente."
         footer={
           <>
             <Button variant="outline" onClick={() => setConfirmSaveOpen(false)}>

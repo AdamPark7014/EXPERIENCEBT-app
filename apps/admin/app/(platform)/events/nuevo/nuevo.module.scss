@@ -24,7 +24,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: 1rem;
     font-weight: 650;
     color: var(--bl-text, #18181b);
   }
@@ -113,14 +113,12 @@
   dt {
     font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--bl-text-tertiary, #a1a1aa);
   }
 
   dd {
     margin: 0;
-    font-size: 0.9375rem;
+    font-size: 1rem;
     color: var(--bl-text, #18181b);
   }
 }

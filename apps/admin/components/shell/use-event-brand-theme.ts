@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { readableOn, shade } from '@/lib/brand-color';
+import { readableAccentText, readableOn, shade } from '@/lib/brand-color';
 import type { SurfaceBrand } from '@/lib/surface-brand';
 
 /**
@@ -22,7 +22,7 @@ export function useEventBrandTheme(brand: SurfaceBrand): void {
       '--bl-accent': accent,
       '--bl-accent-hover': shade(accent, 0.12),
       '--bl-accent-active': shade(accent, -0.12),
-      '--bl-accent-text': accent,
+      '--bl-accent-text': readableAccentText(accent),
       '--bl-on-accent': readableOn(accent),
       '--bl-focus-ring': accent,
       '--shell-accent': accent,

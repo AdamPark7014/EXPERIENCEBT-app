@@ -242,7 +242,6 @@ export default function ScannerPage() {
     <div className={`${styles.page} ${highVis ? styles.highVis : ''}`}>
       <KeepAwake />
       <PageHeader
-        eyebrow="Operación de acceso · personal interno"
         title="Escáner de accesos"
         description="Admitir / denegar en puerta. Solo personal interno — no es panel del promotor."
         actions={

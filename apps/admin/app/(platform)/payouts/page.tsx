@@ -411,10 +411,8 @@ function PayoutsCockpit() {
   return (
     <main className={styles.page}>
       <PageHeader
-        eyebrow="Finanzas · Tesorería"
         title="Control de liquidaciones"
         description={`Posición de caja, aging, conciliación y confirmación SPEI · ${range.label}`}
-        breadcrumbs={[{ label: 'Finanzas' }, { label: 'Liquidaciones' }]}
         actions={
           <div className={styles.headerActions}>
             {!canManage ? (
@@ -571,7 +569,7 @@ function PayoutsCockpit() {
               empty={
                 <EmptyState
                   title="Sin liquidaciones"
-                  description="Ajusta los filtros o genera un settlement del periodo."
+                  description="Cambia los filtros o genera la liquidación del periodo."
                   illustration="inbox"
                   size="sm"
                 />
@@ -674,9 +672,8 @@ function PayoutsFallback() {
   return (
     <main className={styles.page}>
       <PageHeader
-        eyebrow="Finanzas · Tesorería"
         title="Control de liquidaciones"
-        description="Cargando cockpit financiero…"
+        description="Cargando…"
       />
       <section className={styles.kpiGrid} aria-busy="true">
         <KpiCard label="Neto por liquidar" value="—" loading />

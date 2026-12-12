@@ -52,7 +52,7 @@
 
   h2 {
     margin: 0;
-    font-size: 0.9375rem;
+    font-size: 1rem;
     font-weight: 600;
     letter-spacing: -0.01em;
     color: var(--text, var(--bl-text-primary, #0a0a0a));
@@ -115,7 +115,7 @@
   }
 
   small {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     color: var(--muted, var(--bl-text-secondary, #52525b));
   }
 }
@@ -200,10 +200,8 @@
   }
 
   dt {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--muted, var(--bl-text-secondary, #52525b));
   }
 
@@ -265,10 +263,8 @@
 
   th {
     padding: 0.4rem 0.25rem;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--muted, var(--bl-text-secondary, #52525b));
     text-align: center;
   }
@@ -301,7 +297,7 @@
 .calendarAmount {
   display: block;
   margin-top: 0.15rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   color: var(--bl-text-secondary, #443a34);
 }
@@ -326,7 +322,7 @@
   background: var(--bg, var(--bl-surface-hover, #f4f4f5));
   color: var(--text, var(--bl-text-primary, #0a0a0a));
   font: inherit;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   text-align: left;
   cursor: pointer;
@@ -383,10 +379,8 @@
   }
 
   dt {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--muted, var(--bl-text-secondary, #52525b));
   }
 
