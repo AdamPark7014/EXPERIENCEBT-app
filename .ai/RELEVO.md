@@ -3,8 +3,22 @@
 - **Último turno:** claude-code
 - **Fecha:** 2026-12-12
 - **Rama:** main
-- **HEAD:** (ver git log) — IA enlazada, deploy del 12-12 y seed de la feria
-- **Tarea:** enlazar Puerta IA, desplegar api/web/manager y correr seed-feria en producción (aprobado por Adam 07:08 UTC).
+- **HEAD:** (ver git log) — GoDaddy, service worker, barrido, Cloudflare y migración de DNS
+- **Tarea:** dominios automáticos con GoDaddy/Cloudflare, panel sin estilos y migración de DNS a Cloudflare.
+
+## 12-12-2026 17:45–19:35 UTC (claude-code, PC de Adam): dominios, panel sin estilos y Cloudflare
+
+- Commits: ed3c01a, 2040948 (sw.js admin/taquilla: red primero, caché renombrada), 7f86336 (resolvePublic consulta
+  NS autoritativos), 27e291c (CloudflareDns con `CLOUDFLARE_API_KEY` + `CLOUDFLARE_EMAIL`; spec nueva).
+- Desplegado: api (27e291c), manager (`-ApiPublicBase https://admin.experiencebt.com.mx`), taquilla
+  (`-ApiPublicBase ''` → `/api/v1` mismo origen). Builds desde `git archive` en `C:\dev\temporal\ebt-build-1212{a,b}`
+  porque el árbol local tiene cambios del agente del panel.
+- Servidor `.env`: `GODADDY_PAT`, `CLOUDFLARE_API_KEY`, `CLOUDFLARE_EMAIL`, `CLOUDFLARE_ACCOUNT_ID`,
+  `CLOUDFLARE_ZONE_ID`, `DNS_PROVIDER=cloudflare` (respaldos en `/opt/experiencebt/backups/env.*.bak`).
+- DNS: experiencebt.com.mx activo en Cloudflare (emely/roan); nexara.com.mx con NS cambiados, esperando registro.
+  Revertir: ns71/ns72.domaincontrol.com. Inventario: `C:\dev\archivo\inventario-dominios-2026-12-12.md`.
+- Verificado: hosts 200 con HTTPS; sw.js nuevos servidos; DNS de correo idéntico en 1.1.1.1 y 8.8.8.8; jest ai-studio 55/55.
+- Siguiente: capataz de los login (admin 0/10, taquilla 5.7/10), activación de nexara y pendientes (t)–(v) de la bitácora.
 
 ## 12-12-2026 07:15–07:45 UTC (claude-code, PC de Adam): IA enlazada, deploy y seed de la feria
 

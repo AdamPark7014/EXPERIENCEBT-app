@@ -138,6 +138,38 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **No se pudo:** no hay llave de GoDaddy guardada, así que los subdominios automáticos siguen apagados.
 - Detalle técnico en `.ai/RELEVO.md`.
 
+## 2026-12-12 (17:45–19:35 UTC) · GoDaddy, panel sin estilos, Nunito, Cloudflare y migración de DNS
+
+Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDaddy PAT v1), 2040948 (service worker),
+7f86336 (barrido de dominios), 27e291c (Cloudflare con Global API Key). Desplegados api, manager y taquilla.
+
+- **GoDaddy conectado** (`GODADDY_PAT` en `/opt/experiencebt/.env`, llave en `C:\dev\secrets\godaddy\`).
+  Se aprovisionaron `taquilla.`, `manager.` y `acceso.feriapuebla` con HTTPS de Let's Encrypt.
+- **Panel «en Times New Roman»:** no era la letra; el service worker de admin y taquilla servía HTML viejo de caché
+  que pedía `/_next/static` de builds anteriores (404). Ahora las páginas van primero a la red y la caché cambió de
+  nombre (`ebt-admin-shell-v4`, `ebt-taquilla-shell-v6`). Con eso entró Nunito (9d74bf8 de otro hilo).
+- **Barrido de dominios:** pregunta primero a los nameservers autoritativos (antes 1.1.1.1 guardaba la respuesta
+  negativa ~25 min). Prueba en vivo y 50 pruebas en verde.
+- **Taquilla:** su imagen apuntaba a `terror.experiencebt.com.mx` (sin DNS). Ahora se construye con
+  `-ApiPublicBase ''` → `NEXT_PUBLIC_API_URL=/api/v1` (misma origen; así `tenant/current` resuelve la feria y no hay
+  CORS). **Siempre construir taquilla así.**
+- **Cloudflare:** Adam generó la Global API Key; archivo `C:\dev\secrets\cloudflare\production.env` (llave, correo,
+  cuenta). En el servidor: `CLOUDFLARE_API_KEY`, `CLOUDFLARE_EMAIL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID`
+  (experiencebt) y `DNS_PROVIDER=cloudflare`; `/ai-studio/status` → `dnsProvider: cloudflare`.
+- **Migración de DNS** (Adam 19:13: «literalmente me migres todo a Cloudflare»; 19:23: que no cueste nada hasta
+  renovar). Inventario y plan: `C:\dev\archivo\inventario-dominios-2026-12-12.md`.
+  - experiencebt.com.mx: zona creada, 28 registros copiados, 25/25 iguales; nameservers cambiados por API a
+    emely/roan.ns.cloudflare.com; registro .mx ya publica Cloudflare y la zona está **active**. Web y subdominios
+    200 con HTTPS; MX, SPF, DKIM (M365 y Brevo), DMARC y autodiscover iguales en 1.1.1.1 y 8.8.8.8.
+  - nexara.com.mx: zona creada, 28 registros, 22/22 iguales; nameservers cambiados a emely/roan; esperando al
+    registro .mx.
+  - Para revertir cualquiera: nameservers a `ns71.domaincontrol.com` y `ns72.domaincontrol.com`.
+- **Capataz en producción (login):** admin 0/10, taquilla 5.7/10 (informes en `C:\dev\datos\capataz\experiencebt-*-login\`).
+  Se desplegó igual porque el panel estaba roto sin estilos; falta la ronda de diseño (ver pendiente r).
+- **Página corporativa:** no se tocó (la lleva otro hilo). Mi rediseño claro quedó archivado en
+  `C:\dev\archivo\experiencebt-corporativo-claro-20261212\` y en `stash@{1}`.
+- Nota: los commits 929e695, b5722ef y 8dc9aa3 (otra sesión, nube) traen Co-Authored-By, contra la regla 9.
+
 ## 2026-12-12 · Minuta de la boletera + estudio con IA y dominios automáticos
 
 - **Pedido de Adam:** implementar lo de la minuta del 11-12 (junta de cierre NEXARA: boletera propia, acceso,
@@ -217,14 +249,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-12.
+Actualizado: 2026-12-12 19:35 UTC.
 
 - **(a) Cartelera:** hoy 18 tarjetas «Por anunciar». Recomendado: un solo aviso «Cartelera 2027 próximamente».
   Espera decisión de Adam.
 - **(b) `/boletos`:** ¿agregar logo y menú arriba? Espera decisión de Adam.
 - **(c) Pie de página:** contacto/WhatsApp oficial y política de reembolsos. Espera datos de Adam.
-- **(d) DNS:** registros A de `taquilla.`, `manager.`, `admin.` y `acceso.feriapuebla` a 5.78.215.109. Después,
-  descomentar los routers en Traefik (no antes, por ACME).
+- **(d) DNS de la feria:** HECHO 12-12 (taquilla/manager/acceso con HTTPS).
 - **(e) Datos oficiales 2027:** hoy 22 abr al 9 may, $50, venta abre 15 ene 2027. Confirmar fechas y precio, y cerrar
   acuerdo con el organizador antes de cobrar.
 - **(f) Mercado Pago:** falta el token para abrir la venta en línea.
@@ -234,9 +265,7 @@ Actualizado: 2026-12-12.
 - **Seguridad:** cambiar las credenciales seed de feriapuebla el primer día.
 - **(j) IA:** HECHO 12-12. Falta probar en el panel un mapa y una marca reales; si sonnet no lee bien un plano,
   cambiar `AI_MODEL` en `/opt/experiencebt/.env` y recrear api.
-- **(k) Dominios automáticos:** carpeta de Traefik montada y probada (12-12). Falta que Adam cree una llave
-  **Production** en developer.godaddy.com/keys y la guarde en `C:\dev\secrets\godaddy\` (no hay ninguna); luego se
-  ponen `GODADDY_API_KEY`/`SECRET` en el `.env` y se recrea api. Reemplaza el pendiente (d) cuando esté.
+- **(k) Dominios automáticos:** HECHO 12-12. La plataforma crea subdominios en Cloudflare (`DNS_PROVIDER=cloudflare`).
 - **(l) Deploy del 12-12:** HECHO (api, web, manager; seed con `allowReentry=false`).
 - **(o) Captura a 390 px de `/boletos`:** gran espacio vacío bajo la tarjeta (igual desde el 08-12; parece artefacto
   de la captura de página completa con la barra fija). Revisar en un teléfono real.
@@ -250,3 +279,18 @@ Actualizado: 2026-12-12.
   `domains.domain:create` en el token de GoDaddy y tarjeta + datos del titular en la cuenta.
 - **(p) Página corporativa v3 (negro y cromo, 12-12):** falta visto bueno de Adam, desplegar `corporate` y correr el capataz sobre
   experiencebt.com.mx. Pendiente aparte: conectar el correo a otro sistema con la llave de GoDaddy que Adam pasará.
+- **(r) Capataz de los login en producción:** admin 0/10 (contraste #71717a, letras de 10 px, 9 tamaños, enlace sin
+  subrayar, objetivos táctiles chicos, bordes de campo 1.6:1) y taquilla 5.7/10 (bordes, controles 48 px, título 36 px,
+  salto al cargar). Corregir hasta 10/10 y redesplegar.
+- **(s) nexara.com.mx a Cloudflare:** nameservers ya cambiados; al activar, probar MX/SPF/DKIM/DMARC de M365, Zoho
+  (`comercial.`) y Brevo en 1.1.1.1 y 8.8.8.8.
+- **(t) Registro de dominios a Cloudflare (Adam 19:23: nada se paga ahora):** iniciar la transferencia ~30 días antes
+  de cada vencimiento (las .mx tardan hasta 10 días; requieren desbloqueo y código EPP en GoDaddy y confirmar el correo
+  de NIC México), pagando Adam en ese momento: **experiencebt.com.mx vence 25-07-2027** (transferir ~25-06-2027),
+  **nexara.com.mx vence 15-08-2027, sin renovación automática** (transferir ~15-07-2027). Precio de renovación
+  .com.mx en Cloudflare ≈ US$16.75/año (confirmar en el panel). acrobat.mx: zona en Cloudflare, registro con
+  Key-Systems GmbH, vence 24-04-2027.
+- **(u) Microsoft 365 de GoDaddy (buzones de experiencebt y nexara):** la llave de GoDaddy no deja leer suscripciones
+  (401). Revisar en GoDaddy → Mis productos cuántos buzones y planes hay y cuándo renuevan, para pasarlos a Microsoft
+  directo antes de su renovación.
+- **(v) Squarespace → Cloudflare:** siguiente fase; zona por API y cambio de nameservers a mano en Squarespace.
