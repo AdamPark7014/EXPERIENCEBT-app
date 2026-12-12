@@ -256,7 +256,7 @@ $field: #f6f7f9;
     color: $ink;
     background: $field;
     border: 1px solid $line;
-    border-radius: 10px;
+    border-radius: 12px;
     transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
 
     &::placeholder {
@@ -374,7 +374,7 @@ $field: #f6f7f9;
   color: var(--login-on-accent);
   background: var(--login-accent);
   border: none;
-  border-radius: 10px;
+  border-radius: 999px;
   text-decoration: none;
   cursor: pointer;
   transition: background 0.15s, transform 0.1s;

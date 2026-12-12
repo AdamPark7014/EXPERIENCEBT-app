@@ -271,11 +271,44 @@ export async function cropProfileDataUrl(dataUrl: string, crop: ProfileCrop, out
     ctx.drawImage(img, sx, sy, sw, sh, (out - sw * cover) / 2, (out - sh * cover) / 2, sw * cover, sh * cover);
     ctx.restore();
   }
+  const blended = !transparent && spread > 40;
   // Las esquinas del recorte caben dentro del círculo (su diagonal ≤ 96 % del diámetro).
-  const k = Math.min((out * 0.96) / Math.hypot(sw, sh), (out * 0.9) / Math.max(sw, sh));
+  // Con orillas difuminadas puede crecer un poco: las esquinas se funden con el fondo.
+  const k = blended
+    ? Math.min((out * 1.04) / Math.hypot(sw, sh), (out * 0.94) / Math.max(sw, sh))
+    : Math.min((out * 0.96) / Math.hypot(sw, sh), (out * 0.9) / Math.max(sw, sh));
   const dw = sw * k;
   const dh = sh * k;
-  ctx.drawImage(img, sx, sy, sw, sh, (out - dw) / 2, (out - dh) / 2, dw, dh);
+  const dx = (out - dw) / 2;
+  const dy = (out - dh) / 2;
+  if (blended) {
+    // Sin recuadro visible: el arte se funde con su fondo desenfocado por las orillas.
+    const layer = document.createElement('canvas');
+    layer.width = out;
+    layer.height = out;
+    const lctx = layer.getContext('2d');
+    if (lctx) {
+      lctx.imageSmoothingQuality = 'high';
+      lctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+      const feather = Math.round(Math.min(dw, dh) * 0.045);
+      const mask = document.createElement('canvas');
+      mask.width = out;
+      mask.height = out;
+      const mctx = mask.getContext('2d');
+      if (mctx) {
+        mctx.filter = `blur(${feather}px)`;
+        mctx.fillStyle = '#fff';
+        mctx.beginPath();
+        mctx.roundRect(dx + feather, dy + feather, dw - feather * 2, dh - feather * 2, feather * 2);
+        mctx.fill();
+        lctx.globalCompositeOperation = 'destination-in';
+        lctx.drawImage(mask, 0, 0);
+      }
+      ctx.drawImage(layer, 0, 0);
+    }
+  } else {
+    ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+  }
   const png = transparent || dataUrl.startsWith('data:image/png') || dataUrl.startsWith('data:image/webp');
   return png ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.9);
 }

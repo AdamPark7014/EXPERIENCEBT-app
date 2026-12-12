@@ -1,5 +1,7 @@
 'use client';
 
+import { initialsOf, readableOn } from '@/lib/brand-color';
+
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { DataTable, EmptyState, PageHeader, Section, type DataTableColumn } from '@boletera/ui';
@@ -46,13 +48,16 @@ export default function PlatformClientsPage() {
             <div className={styles.client}>
               <span
                 className={styles.swatch}
-                style={{
-                  background: theme?.primaryColor ?? '#0b0c0f',
-                  boxShadow: `inset -8px 0 0 ${theme?.accentColor ?? theme?.secondaryColor ?? '#c7ccd4'}`,
-                }}
+                style={{ background: theme?.primaryColor ?? '#0b0c0f' }}
                 aria-hidden="true"
               >
-                {theme?.logoUrl ? <img src={theme.logoUrl} alt="" /> : null}
+                {theme?.logoUrl ? (
+                  <img src={theme.logoUrl} alt="" />
+                ) : (
+                  <span style={{ color: readableOn(theme?.primaryColor ?? '#0b0c0f') }}>
+                    {initialsOf(row.organization.name)}
+                  </span>
+                )}
               </span>
               <span className={styles.clientText}>
                 <strong>{row.organization.name}</strong>

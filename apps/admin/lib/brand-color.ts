@@ -62,3 +62,15 @@ export function readableAccentText(hex: string, background = '#ffffff'): string 
   }
   return '#111111';
 }
+
+const STOP = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'y', 'e', 'en', 'a']);
+
+/** Iniciales para la foto de perfil cuando el cliente aún no tiene arte («Feria de Puebla» → «FP»). */
+export function initialsOf(name: string): string {
+  const words = name
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter((w) => w && !STOP.has(w.toLowerCase()));
+  const letters = (words.length ? words : [name]).slice(0, 2).map((w) => w[0] ?? '');
+  return letters.join('').toUpperCase() || '·';
+}

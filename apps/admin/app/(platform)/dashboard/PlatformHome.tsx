@@ -1,5 +1,7 @@
 'use client';
 
+import { initialsOf, readableOn } from '@/lib/brand-color';
+
 import Link from 'next/link';
 import { KpiCard, PageHeader } from '@boletera/ui';
 import { QueryError, QueryLoading } from '@/components/QueryStates';
@@ -108,7 +110,13 @@ export function PlatformHome() {
                       style={{ background: theme?.primaryColor ?? '#0b0c0f' }}
                       aria-hidden="true"
                     >
-                      {theme?.logoUrl ? <img src={theme.logoUrl} alt="" /> : null}
+                      {theme?.logoUrl ? (
+                  <img src={theme.logoUrl} alt="" />
+                ) : (
+                  <span style={{ color: readableOn(theme?.primaryColor ?? '#0b0c0f') }}>
+                    {initialsOf(row.organization.name)}
+                  </span>
+                )}
                     </span>
                     <span className={styles.rowText}>
                       <strong>{row.organization.name}</strong>

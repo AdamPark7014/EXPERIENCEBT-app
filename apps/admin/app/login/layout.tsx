@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
-import { Geist } from 'next/font/google';
 
-// Misma letra que el sitio corporativo (Geist): el login es la puerta de la marca.
-const loginFont = Geist({ subsets: ['latin'], variable: '--font-login', display: 'swap' });
-
+// El login usa la misma letra redondeada del panel (M PLUS Rounded 1c, --font-body del layout raíz),
+// para que la entrada y el panel se sientan igual de amigables (Adam, 12-12).
 export default function LoginLayout({ children }: { children: ReactNode }) {
-  return <div className={loginFont.variable}>{children}</div>;
+  return <div>{children}</div>;
 }
