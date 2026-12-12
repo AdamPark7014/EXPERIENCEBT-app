@@ -46,6 +46,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - 22:44 Adam: «Algo que se vea más amigable… letra muy puntiaguda. Entre más redondeada». Letra del panel a M PLUS
   Rounded 1c (`apps/admin/app/layout.tsx`, Nunito de respaldo), radios más grandes en `packages/ui` (botones en píldora,
   tarjetas 16px). El capataz local suma «amigabilidad» (letra redondeada, botones y tarjetas redondos): 10/10. Sin desplegar.
+- 22:55–23:15 Adam: foto de perfil con el arte del evento y encuadre correcto. bfb0d42 + c1e7b37: el alta saca la foto de
+  perfil del arte (elemento completo, centrado en círculo con margen; logos completos; fotos llenan el círculo), la IA
+  devuelve `profileCrop` {x,y,w,h} al subir el arte (`apps/api/src/modules/ai-studio/brand/brand-studio.service.ts`,
+  `apps/admin/components/ai-studio/image-tools.ts`); el avatar de la cuenta del promotor usa el logo de su evento.
+  Producción: 2 organizaciones (Feria con logo; FICTI / Tech Capital sin arte, evento archivado); la minuta busca el logo
+  oficial de FICTI y despliega api + manager desde main.
 
 ## 2026-12-12 21:35 UTC (15:35 CDMX) · Demo FICTI archivada (claude-code)
 
@@ -426,7 +432,7 @@ Actualizado: 2026-12-12 22:30 UTC.
   Falta: desplegar 97b4c06 (DTOs del alta y terminales) si no salió con el último deploy, probar el panel con la cuenta
   del promotor y mandarle `https://admin.experiencebt.com.mx/login`. Para comprar dominios: permiso
   `domains.domain:create` en el token de GoDaddy y tarjeta + datos del titular en la cuenta.
-- **(w) Admin premium (12-12 22:30):** 4fdd123 en main; espera visto bueno de Adam a las capturas y deploy de `manager`.
+- **(w) Admin premium (12-12 22:30):** aprobado por Adam 22:56; deploy de api + manager desde c1e7b37 o más nuevo a cargo de la minuta (confirmar). Falta logo de FICTI.
 - **(p) Página corporativa v4 (portada estilo Arta en negro y cromo, 12-12):** en main hasta el commit de la portada
   con fotos propias; falta desplegar `corporate`, correr el capataz (ronda 3 en prod: 3.4/10) y visto bueno de Adam.
   Correo: en pausa por decisión de Adam.
