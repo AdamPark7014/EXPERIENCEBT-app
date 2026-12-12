@@ -55,6 +55,10 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
   `deploy/experiencebt-platform.yml`, `deploy/experiencebt.env.example`, `docs/IA-Y-DOMINIOS.md`.
 - **Verificado:** 26 pruebas nuevas de ai-studio, reingreso y cargo por servicio en verde; typecheck de admin y
   web limpio; API sin errores nuevos (siguen los 57 previos de admin.service, access.service, etc.).
+- **Decisión de Adam (07:08):** el dominio está en **GoDaddy**, no en Squarespace → se agregó
+  `domains/godaddy-dns.ts` y la plataforma usa la API de DNS de GoDaddy directo (`DNS_PROVIDER` opcional;
+  Cloudflare queda sólo para comprar dominios). Adam aprobó dar de alta `experiencebt` en la Puerta IA, enlazar el
+  token en el servidor y correr de nuevo `seed-feria.ts` en producción.
 - **Sin desplegar.** Deploy sólo desde la PC de Adam (scripts PowerShell). La feria en producción necesita
   además `allowReentry=false` en su evento (correr de nuevo `seed-feria.ts` o fijarlo en metadata).
 
@@ -118,8 +122,9 @@ Actualizado: 2026-12-12.
 - **Seguridad:** cambiar las credenciales seed de feriapuebla el primer día.
 - **(j) IA:** dar de alta `experiencebt` en la Puerta IA (`pnpm alta`, ver `docs/IA-Y-DOMINIOS.md`) y poner
   `ANTHROPIC_API_KEY` en `/opt/experiencebt/.env`. Hasta entonces mapas y marca funcionan sin IA.
-- **(k) Dominios automáticos:** mover nameservers de experiencebt.com.mx a Cloudflare, token
-  `CLOUDFLARE_*`, carpeta `/opt/traefik/config/ebt-tenants` montada en api. Reemplaza el pendiente (d) cuando esté.
+- **(k) Dominios automáticos:** el dominio está en GoDaddy: llave de producción `GODADDY_API_KEY`/`SECRET` en
+  `/opt/experiencebt/.env` (sin mover nameservers), carpeta `/opt/traefik/config/ebt-tenants` montada en api.
+  Cloudflare sólo si se quieren comprar dominios. Reemplaza el pendiente (d) cuando esté.
 - **(l) Deploy del 12-12:** api, admin (manager) y web con los cambios de IA/dominios/minuta. Correr
   `seed-feria.ts` (o fijar `allowReentry=false`) para la feria.
 - **(m) Cargo por servicio de la feria:** la minuta propone $2 sobre $50; falta decisión de Adam y los

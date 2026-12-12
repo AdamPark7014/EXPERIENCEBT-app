@@ -124,7 +124,7 @@ export default function DomainsPage() {
       <PageHeader
         eyebrow="Plataforma"
         title="Dominios"
-        description="Subdominios por cliente: alta de DNS, rutas con certificado, vigencia (hasta el fin del evento, una fecha o indefinida) y compra de dominios, sin entrar a Squarespace ni a Cloudflare."
+        description="Subdominios por cliente: alta de DNS, rutas con certificado, vigencia (hasta el fin del evento, una fecha o indefinida) y compra de dominios, sin entrar a GoDaddy ni tocar código."
         actions={
           <Button
             type="button"

@@ -14,6 +14,7 @@ import type { Prisma } from '@prisma/client';
 import { AuditService } from '../../../common/audit.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CloudflareDns, type DomainCheck } from './dns-provider';
+import { GoDaddyDns } from './godaddy-dns';
 import {
   ALL_SURFACES,
   buildTenantRoutesYaml,
@@ -59,7 +60,9 @@ export function computeExpiry(
 @Injectable()
 export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(DomainAutomationService.name);
-  private readonly dns = new CloudflareDns();
+  /** Registrador (compra) y DNS alterno. */
+  private readonly cf = new CloudflareDns();
+  private readonly godaddy = new GoDaddyDns();
   private timer: NodeJS.Timeout | null = null;
   /** Último resultado de domain-check por dominio, para confirmar precio antes de comprar. */
   private readonly quotes = new Map<string, { at: number; check: DomainCheck }>();
@@ -69,9 +72,23 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
     private readonly audit: AuditService,
   ) {}
 
+  /** DNS activo: DNS_PROVIDER=godaddy|cloudflare, o el primero configurado (GoDaddy primero). */
+  private dnsProvider(): { name: 'godaddy' | 'cloudflare'; upsertA: (h: string, ip: string) => Promise<'created' | 'updated' | 'unchanged'>; deleteA: (h: string) => Promise<boolean> } | null {
+    const want = (process.env.DNS_PROVIDER ?? '').trim().toLowerCase();
+    const gd = this.godaddy.configured();
+    const cf = this.cf.dnsConfigured();
+    if ((want === 'godaddy' || (!want && gd)) && gd) {
+      return { name: 'godaddy', upsertA: (h, ip) => this.godaddy.upsertA(h, ip), deleteA: (h) => this.godaddy.deleteA(h) };
+    }
+    if ((want === 'cloudflare' || !want) && cf) {
+      return { name: 'cloudflare', upsertA: (h, ip) => this.cf.upsertA(h, ip), deleteA: (h) => this.cf.deleteA(h) };
+    }
+    return null;
+  }
+
   onModuleInit() {
     if (process.env.DOMAIN_SWEEP_DISABLED === '1' || process.env.NODE_ENV === 'test') return;
-    if (!DYNAMIC_DIR() && !this.dns.dnsConfigured()) return;
+    if (!DYNAMIC_DIR() && !this.dnsProvider()) return;
     this.timer = setInterval(() => void this.sweep().catch((e) => this.logger.warn(`sweep: ${e.message}`)), SWEEP_MS);
     this.timer.unref?.();
   }
@@ -84,9 +101,9 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
     return {
       root: ROOT(),
       edgeIp: EDGE_IP() || null,
-      dnsProvider: this.dns.dnsConfigured() ? 'cloudflare' : null,
+      dnsProvider: this.dnsProvider()?.name ?? null,
       routesWriter: Boolean(DYNAMIC_DIR()),
-      registrar: this.dns.registrarConfigured() ? 'cloudflare' : null,
+      registrar: this.cf.registrarConfigured() ? 'cloudflare' : null,
       sweepEveryMinutes: SWEEP_MS / 60_000,
     };
   }
@@ -136,18 +153,19 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
     if (mode === 'date' && (!input.until || Number.isNaN(Date.parse(input.until)))) {
       throw new BadRequestException('Para dar de baja en una fecha, indica la fecha.');
     }
-    if (!this.dns.dnsConfigured() && !DYNAMIC_DIR()) {
+    const dns = this.dnsProvider();
+    if (!dns && !DYNAMIC_DIR()) {
       throw new ServiceUnavailableException(
-        'Faltan CLOUDFLARE_API_TOKEN/CLOUDFLARE_ZONE_ID y TRAEFIK_DYNAMIC_DIR en el servidor.',
+        'Faltan las llaves de DNS (GODADDY_API_KEY/SECRET o CLOUDFLARE_*) y TRAEFIK_DYNAMIC_DIR en el servidor.',
       );
     }
     const hosts = tenantHosts(slug, ROOT(), surfaces);
     const notes: string[] = [];
 
-    if (this.dns.dnsConfigured()) {
+    if (dns) {
       if (!EDGE_IP()) throw new ServiceUnavailableException('Falta EDGE_PUBLIC_IP (IP del servidor) en el entorno.');
       for (const h of hosts) {
-        const r = await this.dns.upsertA(h.host, EDGE_IP());
+        const r = await dns.upsertA(h.host, EDGE_IP());
         notes.push(`${h.host}: ${r === 'created' ? 'registro creado' : r === 'updated' ? 'registro corregido' : 'ya existía'}`);
       }
     } else {
@@ -161,7 +179,7 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
       until: mode === 'date' ? new Date(input.until!).toISOString() : null,
       surfaces,
       hosts: hosts.map((h) => h.host),
-      dnsManaged: this.dns.dnsConfigured(),
+      dnsManaged: Boolean(dns),
       provisionedAt: new Date().toISOString(),
       activatedAt: null,
       removedAt: null,
@@ -204,10 +222,11 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
     // Primero la ruta (deja de pedir certificados), luego el DNS.
     await this.deleteRoutes(slug);
     const removed: string[] = [];
-    if (state.dnsManaged && this.dns.dnsConfigured()) {
+    const dns = this.dnsProvider();
+    if (state.dnsManaged && dns) {
       for (const host of state.hosts) {
         try {
-          if (await this.dns.deleteA(host)) removed.push(host);
+          if (await dns.deleteA(host)) removed.push(host);
         } catch (e) {
           state.lastError = (e as Error).message;
         }
@@ -259,11 +278,11 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
   // ------------------------------------------------------------------ compra de dominios
 
   async checkDomain(domain: string) {
-    if (!this.dns.registrarConfigured()) {
+    if (!this.cf.registrarConfigured()) {
       throw new ServiceUnavailableException('Falta CLOUDFLARE_ACCOUNT_ID para buscar y comprar dominios.');
     }
     const name = normalizeDomain(domain);
-    const [check] = await this.dns.checkDomains([name]);
+    const [check] = await this.cf.checkDomains([name]);
     if (!check) throw new BadRequestException('Cloudflare no devolvió resultado para ese dominio.');
     this.quotes.set(name, { at: Date.now(), check });
     return check;
@@ -283,7 +302,7 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
         `El precio cambió o no se confirmó: hoy cuesta ${price ?? '?'} ${fresh.pricing?.currency ?? ''}. Confírmalo de nuevo.`,
       );
     }
-    const res = await this.dns.register(name);
+    const res = await this.cf.register(name);
     await this.audit.log({
       action: 'domains.register',
       entityType: 'Domain',
@@ -295,8 +314,8 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
   }
 
   registrationStatus(domain: string) {
-    if (!this.dns.registrarConfigured()) throw new ServiceUnavailableException('Registrador no configurado.');
-    return this.dns.registrationStatus(normalizeDomain(domain));
+    if (!this.cf.registrarConfigured()) throw new ServiceUnavailableException('Registrador no configurado.');
+    return this.cf.registrationStatus(normalizeDomain(domain));
   }
 
   // ------------------------------------------------------------------ internos

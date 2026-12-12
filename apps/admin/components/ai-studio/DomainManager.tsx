@@ -183,7 +183,7 @@ export function DomainManager({ orgId }: { orgId: string }) {
         ) : null}
       </div>
       <p className={styles.hint}>
-        Se crean los registros en Cloudflare y la ruta en Traefik se escribe sólo cuando el DNS ya resuelve, para no
+        Se crean los registros en el DNS (GoDaddy) y la ruta en Traefik se escribe sólo cuando el DNS ya resuelve, para no
         quemar intentos de certificado. Revisión automática cada pocos minutos.
       </p>
     </div>

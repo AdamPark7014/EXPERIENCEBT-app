@@ -52,11 +52,13 @@ modelos permitidos del proyecto en la puerta. Las peticiones usan `fallbacks: "d
 
 ## 4. Dominios automáticos
 
-Squarespace Domains no tiene API de DNS. Por eso el dominio se queda registrado donde está y sólo se cambian sus
-**nameservers a Cloudflare** (plan gratis). A partir de ahí la plataforma:
+`experiencebt.com.mx` está registrado en **GoDaddy** y su DNS se maneja con la API de GoDaddy (desde abril de 2026
+funciona con una sola cuenta/dominio; antes pedía 10 dominios). No hay que mover nameservers. Cloudflare queda
+opcional: sólo para comprar dominios nuevos (Registrar API) o si algún día se mueve el DNS ahí
+(`DNS_PROVIDER=cloudflare`). A partir de ahí la plataforma:
 
 1. Crea los registros A de `{slug}`, `taquilla.{slug}`, `manager.{slug}`, `admin.{slug}`, `acceso.{slug}`
-   hacia `EDGE_PUBLIC_IP` (sin proxy de Cloudflare: el certificado lo emite Traefik).
+   hacia `EDGE_PUBLIC_IP` (TTL 600; el certificado lo emite Traefik).
 2. Cada 5 minutos revisa contra 1.1.1.1/8.8.8.8 y **sólo cuando el host ya resuelve al servidor** escribe
    `ebt-tenant-<slug>.yml` en `TRAEFIK_DYNAMIC_DIR`. Así no se queman intentos de ACME (la regla de la bitácora).
 3. Vigencia: «hasta que termine el evento» (último `endsAt` + días de gracia), «hasta una fecha» o «indefinido».
@@ -70,16 +72,16 @@ El estado vive en `Organization.settings.domains` (sin migración).
 
 ### Puesta en marcha (una vez)
 
-1. Cloudflare: agregar la zona `experiencebt.com.mx`, copiar los registros actuales (Cloudflare los importa),
-   cambiar los nameservers en el registrador. Esperar a que la zona quede «Active».
-2. Token de API con `Zone → DNS → Edit` sobre esa zona (y `Registrar → Edit` si se van a comprar dominios).
-   En `/opt/experiencebt/.env`: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_ACCOUNT_ID`.
+1. GoDaddy: en developer.godaddy.com/keys crear una llave de **Production**. En `/opt/experiencebt/.env`:
+   `GODADDY_API_KEY`, `GODADDY_API_SECRET` (zona por omisión `EVENT_ROOT_DOMAIN`; `GODADDY_DOMAIN` si cambia).
+2. Opcional, comprar dominios: cuenta de Cloudflare con tarjeta, token con `Registrar → Edit`,
+   `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`.
 3. Traefik ya usa el file provider en `/opt/traefik/config` (ahí vive `puerta-ia.yml`). Crear
    `/opt/traefik/config/ebt-tenants` con dueño del uid del contenedor api, descomentar el volumen en
    `deploy/experiencebt-platform.yml` y poner `TRAEFIK_DYNAMIC_DIR=/traefik-dynamic`. Verificar una vez que
    Traefik recarga al aparecer un archivo en la subcarpeta (`docker logs traefik`); si no, apuntar el volumen a
    la carpeta raíz del file provider (los archivos de la plataforma siempre empiezan con `ebt-tenant-`).
-4. Recrear `api`. En Plataforma → Dominios el recuadro «Automatización» debe decir `cloudflare` y «automáticas».
+4. Recrear `api`. En Plataforma → Dominios el recuadro «Automatización» debe decir `godaddy` y «automáticas».
 
 ## 5. Minuta 11-12-2026 (también en este cambio)
 

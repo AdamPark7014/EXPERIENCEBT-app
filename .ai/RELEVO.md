@@ -9,7 +9,7 @@
 ## 12-12-2026 (claude-code, proyecto claude.ai): minuta 11-12 + estudio con IA + dominios automáticos
 
 - Módulo `apps/api/src/modules/ai-studio` (IA vía Puerta IA con `@anthropic-ai/sdk`; mapa desde texto/plano;
-  marca desde link/imagen con lector anti-SSRF; dominios Cloudflare + Traefik file provider + vigencia + compra).
+  marca desde link/imagen con lector anti-SSRF; dominios con DNS de GoDaddy (Cloudflare opcional/compra) + Traefik file provider + vigencia + compra).
 - `packages/venue-engine/src/layout-from-spec.ts` exportado desde el índice.
 - Minuta: sin reingreso por evento (access.service), cargo por servicio por evento (pricing + orders pasa
   `channel`), CTA de compra al elegir asiento (web).

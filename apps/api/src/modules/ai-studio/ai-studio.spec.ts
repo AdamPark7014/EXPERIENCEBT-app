@@ -15,6 +15,7 @@ import { mergeSuggestion } from './brand/brand-studio.service';
 import { isPrivateAddress } from './brand/safe-fetch';
 import { buildTenantRoutesYaml, tenantHosts } from './domains/traefik-routes';
 import { computeExpiry, normalizeDomain } from './domains/domain-automation.service';
+import { GoDaddyDns } from './domains/godaddy-dns';
 
 describe('mapa desde especificación', () => {
   it('dibuja filas × asientos exactos y es determinista', () => {
@@ -208,5 +209,19 @@ describe('dominios automáticos', () => {
   it('valida nombres de dominio', () => {
     expect(normalizeDomain('https://FeriaPuebla.mx/boletos')).toBe('feriapuebla.mx');
     expect(() => normalizeDomain('no es dominio')).toThrow();
+  });
+});
+
+describe('DNS en GoDaddy', () => {
+  it('nombra registros relativos a la zona', () => {
+    const prev = process.env.GODADDY_DOMAIN;
+    process.env.GODADDY_DOMAIN = 'experiencebt.com.mx';
+    const gd = new GoDaddyDns();
+    expect(gd.relativeName('taquilla.feriapuebla.experiencebt.com.mx')).toBe('taquilla.feriapuebla');
+    expect(gd.relativeName('Feriapuebla.experiencebt.com.mx.')).toBe('feriapuebla');
+    expect(gd.relativeName('experiencebt.com.mx')).toBe('@');
+    expect(() => gd.relativeName('feria.otrodominio.com')).toThrow();
+    if (prev === undefined) delete process.env.GODADDY_DOMAIN;
+    else process.env.GODADDY_DOMAIN = prev;
   });
 });
