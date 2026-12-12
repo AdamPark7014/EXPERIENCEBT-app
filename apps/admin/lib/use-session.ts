@@ -19,6 +19,7 @@ import {
   type SessionUser,
 } from './session';
 import { HttpError, http, logoutSession, revokeAllSessions } from './http';
+import { readCsrfToken } from './auth-cookies';
 
 export type Permission = string;
 
@@ -71,6 +72,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     const requestId = ++refreshRequestId.current;
+    // Sin token ni cookie CSRF (que vive lo mismo que la de refresco) no hay sesión que
+    // consultar: se evita el 401 de /auth/me y el 403 de /auth/refresh en el login.
+    if (!getTokenStorage().getToken() && !readCsrfToken()) {
+      setSession(null);
+      setHydrated(true);
+      return;
+    }
     try {
       const user = await http<MeResponse>('/auth/me');
       if (requestId !== refreshRequestId.current) return;

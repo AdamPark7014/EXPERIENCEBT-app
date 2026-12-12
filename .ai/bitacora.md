@@ -26,6 +26,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-12 20:40 UTC (14:40 CDMX) · Login del admin al canon del capataz
+
+- **Capataz en producción sobre 385f26d:** 6/10 (`C:\dev\datos\capataz\experiencebt-admin-login\2026-12-12_1425\INFORME.md`).
+- **Hecho:** sin sesión ya no se llama a `/auth/me` (401) ni a `/auth/refresh` (403): `lib/use-session.ts` no consulta si
+  no hay token ni cookie `boletera_csrf`. Controles de 36 px con ratón y 44 px táctiles (`pointer: coarse`); 5 tamaños de
+  letra (13/14/16/28/40) en escritorio y 4 en teléfono, título de 18 px en teléfono, ayuda de campo a 13 px.
+  Medido en local: 0 llamadas a la API en `/login` y `/login/forgot`, sin desbordes.
+- **Pendiente:** redesplegar admin/manager y volver a medir con el capataz.
+
 ## 2026-12-12 20:20 UTC (14:20 CDMX) · Login universal de ExperienceBT
 
 - **Decisión de Adam (20:10 UTC):** el login es uno solo de ExperienceBT para todos; la Feria de Puebla (y cualquier
