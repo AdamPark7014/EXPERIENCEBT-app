@@ -26,6 +26,21 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-12 22:30 UTC (16:30 CDMX) · Admin completo al nivel premium (claude-code, hilo de alta de promotores)
+
+- Adam, 22:02: «el sistema de admmin sigue sin tener la calidad que estamos formando». Se pidió todo el admin (no solo
+  el login) al nivel de la página pública y del login, con el capataz y `docs/IDENTIDAD-MARCA.md`, y capturas antes de desplegar.
+- **Commit 4fdd123 en main (sin desplegar):** escala 12/13/14/16/28 en todo el admin y en `packages/ui` (`_variables.scss`,
+  `theme.scss`); tokens claros ExperienceBT en `apps/admin/app/globals.scss` (fuera naranja, beige y reglas Terror);
+  boleto cromado en la barra lateral; Clientes como lista limpia; Inicio de plataforma rehecho
+  (`app/(platform)/dashboard/PlatformHome.tsx`: ventas de hoy, últimas compras, clientes); menú y textos sin jerga
+  (`components/shell/nav-config.ts`: Subdominios, Marcas, Operación, Seguridad); sin eyebrows ni migas duplicadas;
+  botones de 44 px en táctil (`packages/ui/src/components/Button.module.scss`); en el panel del promotor el texto en
+  color de acento se oscurece hasta 4.5:1 (`lib/brand-color.ts` `readableAccentText`).
+- Capataz local (API simulada) en 12 pantallas de plataforma, 4 del promotor y 390 px: 5 tamaños, sin desbordes, un h1.
+  Capturas en la carpeta del proyecto `admin-premium/`.
+- Pendiente: visto bueno de Adam a las capturas y desplegar `manager` (admin) desde main con el hilo de la minuta.
+
 ## 2026-12-12 21:35 UTC (15:35 CDMX) · Demo FICTI archivada (claude-code)
 
 - Adam, 21:34: «SI ARCHIVALA Y CONTINUA CON TODO LO DEMAS DE DESARROLLO».
@@ -377,7 +392,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-12 20:45 UTC.
+Actualizado: 2026-12-12 22:30 UTC.
 
 - **(a) Cartelera:** hoy 18 tarjetas «Por anunciar». Recomendado: un solo aviso «Cartelera 2027 próximamente».
   Espera decisión de Adam.
@@ -401,13 +416,11 @@ Actualizado: 2026-12-12 20:45 UTC.
   porcentajes reales de la pasarela.
 - **(n) Fila virtual:** HECHA en código 12-12 (`docs/FILA-VIRTUAL.md`), apagada en todos los eventos. Falta desplegar,
   prueba de carga y encenderla para la feria antes de la preventa (`metadata.queue.enabled=true`, ritmo a decidir).
-- **(q) Alta de eventos y promotores (12-12):** desplegado (api, manager) el 12-12 20:45. Falta: desplegar b7afb3c
-  (archivar eventos) y archivar la demo FICTI; poner a la feria su logo y arte (`apps/web/public/brand/feria-512.png` y
-  `apps/web/public/og/feria.png` → `/opt/experiencebt/tenant-assets/<orgId>/logo-3fa6e2087d71911f.png` y
-  `cover-05085e8fce9d936a.png`, dueño 1001, y `Organization.logoUrl`/`TenantTheme.logoUrl`/`Organization.bannerUrl`
-  con `/api/v1/tenant/assets/<orgId>/<archivo>`); probar el panel con la cuenta del promotor y mandarle
-  `https://admin.experiencebt.com.mx/login`. Para comprar dominios: permiso `domains.domain:create` en el token de
-  GoDaddy y tarjeta + datos del titular en la cuenta.
+- **(q) Alta de eventos y promotores (12-12):** desplegado; FICTI archivada y arte de la feria puestos (21:10–21:35).
+  Falta: desplegar 97b4c06 (DTOs del alta y terminales) si no salió con el último deploy, probar el panel con la cuenta
+  del promotor y mandarle `https://admin.experiencebt.com.mx/login`. Para comprar dominios: permiso
+  `domains.domain:create` en el token de GoDaddy y tarjeta + datos del titular en la cuenta.
+- **(w) Admin premium (12-12 22:30):** 4fdd123 en main; espera visto bueno de Adam a las capturas y deploy de `manager`.
 - **(p) Página corporativa v4 (portada estilo Arta en negro y cromo, 12-12):** en main hasta el commit de la portada
   con fotos propias; falta desplegar `corporate`, correr el capataz (ronda 3 en prod: 3.4/10) y visto bueno de Adam.
   Correo: en pausa por decisión de Adam.
