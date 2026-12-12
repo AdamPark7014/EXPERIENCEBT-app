@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styles from './InstallAppPrompt.module.scss';
 
 type BeforeInstallPromptEvent = Event & {
@@ -68,10 +68,29 @@ export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
     return () => window.removeEventListener('beforeinstallprompt', onBip);
   }, []);
 
+  const barRef = useRef<HTMLDivElement | null>(null);
+
+  // La barra va fija abajo: reservamos su alto al final de la página para que no tape el contenido.
+  useEffect(() => {
+    if (mode === 'hidden') return;
+    const el = barRef.current;
+    if (!el) return;
+    const apply = () => {
+      document.body.style.paddingBottom = `${el.offsetHeight}px`;
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      document.body.style.paddingBottom = '';
+    };
+  }, [mode]);
+
   if (mode === 'hidden') return null;
 
   return (
-    <div className={styles.bar} role="region" aria-label="Instalar aplicación">
+    <div ref={barRef} className={styles.bar} role="region" aria-label="Instalar aplicación">
       <p>
         {mode === 'ios' ? (
           <>
@@ -84,8 +103,8 @@ export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
           </>
         ) : (
           <>
-            Prepara <strong>{appLabel}</strong> como app (Instalar aparece cuando el navegador lo
-            permita).
+            Usa <strong>{appLabel}</strong> como app: el botón Instalar aparece en cuanto el navegador
+            lo permite.
           </>
         )}
       </p>

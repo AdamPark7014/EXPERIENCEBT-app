@@ -1,22 +1,25 @@
 .bar {
-  position: sticky;
-  top: 0;
+  /* Fijo abajo: aparece después de cargar y no debe empujar la página (CLS). */
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 50;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1rem;
-  padding: 0.7rem 1rem;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
   background: #0a0a0a;
-  border-bottom: 1px solid rgba(192, 192, 192, 0.28);
+  border-top: 1px solid rgba(192, 192, 192, 0.28);
   color: #f4f4f5;
   font-size: 0.875rem;
 
   p {
     margin: 0;
     max-width: 42rem;
-    line-height: 1.35;
+    line-height: 1.5;
   }
 
   strong {
@@ -32,10 +35,15 @@
 .primary,
 .ghost {
   border-radius: 999px;
-  padding: 0.45rem 1rem;
-  font-size: 0.8125rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
+
+  @media (pointer: fine) and (min-width: 900px) {
+    min-height: 36px;
+  }
 }
 
 .primary {

@@ -122,7 +122,7 @@ export default function TaquillaLoginPage() {
               <path d="M9 11h14M9 16h14M9 21h9" stroke="#0a0a0a" strokeWidth="2.2" strokeLinecap="round" />
               <circle cx="22" cy="21" r="2.5" fill="#0a0a0a" />
             </svg>
-            {brand.wordmark} · {brand.boxofficeSubtitle.toUpperCase()}
+            {brand.wordmark} · {brand.boxofficeSubtitle}
           </span>
         </div>
         <div className={styles.topRight}>
@@ -131,8 +131,8 @@ export default function TaquillaLoginPage() {
             {online ? 'En línea' : 'Sin conexión · ventas en cola'}
           </span>
           <span className={styles.clock}>
-            <strong>{time}</strong>
-            <small>{date}</small>
+            <strong>{time || '\u00a0'}</strong>
+            <small>{date || '\u00a0'}</small>
           </span>
         </div>
       </header>
@@ -140,7 +140,7 @@ export default function TaquillaLoginPage() {
       <div className={styles.shell}>
         <section className={styles.showcase}>
           <div className={styles.showcaseInner}>
-            <p className={styles.kicker}>Box office POS</p>
+            <p className={styles.kicker}>Punto de venta</p>
             <h1>
               Abre turno
               <br />
@@ -190,11 +190,7 @@ export default function TaquillaLoginPage() {
                     autoComplete="username"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder={
-                      brand.id === 'terror'
-                        ? 'taquilla@terror.experiencebt.com.mx'
-                        : 'cajero@pumpkinzone.mx'
-                    }
+                    placeholder="cajero@experiencebt.com.mx"
                     required
                   />
                 </div>
