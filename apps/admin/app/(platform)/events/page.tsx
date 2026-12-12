@@ -37,7 +37,7 @@ import {
 import type { EventSalesPaceRow } from '@boletera/shared';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { http } from '@/lib/http';
-import { useEvents, useEventSalesPace } from '@/lib/queries';
+import { isArchivedEvent, useEvents, useEventSalesPace, useSetEventsArchived } from '@/lib/queries';
 import { queryKeys } from '@/lib/query-keys';
 import type { EventRow } from '@/lib/platform-api';
 import { useSession } from '@/lib/use-session';
@@ -310,6 +310,9 @@ function EventsPortfolioPage() {
   const [pending, startTransition] = useTransition();
   const [publishing, setPublishing] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  /** Archivados: fuera de la lista por omisión; este botón los muestra para desarchivar. */
+  const [showArchived, setShowArchived] = useState(false);
+  const setArchived = useSetEventsArchived();
 
   const nowMs = useMemo(() => Date.now(), []);
 
@@ -331,12 +334,19 @@ function EventsPortfolioPage() {
 
   const hasPaceData = Boolean(salesPaceQuery.data);
 
+  const archivedCount = useMemo(
+    () => (eventsQuery.data ?? []).filter(isArchivedEvent).length,
+    [eventsQuery.data],
+  );
+
   const rows = useMemo<EventListRow[]>(() => {
-    return (eventsQuery.data ?? []).map((event) => ({
-      ...event,
-      pace: paceById.get(event.id) ?? null,
-    }));
-  }, [eventsQuery.data, paceById]);
+    return (eventsQuery.data ?? [])
+      .filter((event) => isArchivedEvent(event) === showArchived)
+      .map((event) => ({
+        ...event,
+        pace: paceById.get(event.id) ?? null,
+      }));
+  }, [eventsQuery.data, paceById, showArchived]);
 
   const filtered = useMemo(() => {
     const q = deferredQ.trim().toLowerCase();
@@ -652,6 +662,26 @@ function EventsPortfolioPage() {
     }
   }
 
+  async function archiveSelected(archived: boolean) {
+    const ids = [...selectedKeys];
+    if (!ids.length) return;
+    try {
+      await setArchived.mutateAsync({ ids, archived });
+      toast.success(
+        archived
+          ? ids.length === 1
+            ? 'Evento archivado. Lo encuentras en «Archivados».'
+            : `${ids.length} eventos archivados`
+          : ids.length === 1
+            ? 'Evento desarchivado'
+            : `${ids.length} eventos desarchivados`,
+      );
+      setSelectedKeys([]);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo archivar');
+    }
+  }
+
   function handleExport(target: readonly EventListRow[]) {
     if (!canExport || target.length === 0) return;
     downloadCsv(
@@ -819,7 +849,7 @@ function EventsPortfolioPage() {
       ) : null}
 
       <Section
-        title="Catálogo"
+        title={showArchived ? 'Archivados' : 'Catálogo'}
         description={
           hasActiveFilters
             ? `${formatNumber(filtered.length)} de ${formatNumber(rows.length)} eventos`
@@ -827,6 +857,20 @@ function EventsPortfolioPage() {
         }
         actions={
           <div className={styles.headerActions}>
+            {archivedCount > 0 || showArchived ? (
+              <Button
+                type="button"
+                variant={showArchived ? 'secondary' : 'ghost'}
+                size="sm"
+                aria-pressed={showArchived}
+                onClick={() => {
+                  setSelectedKeys([]);
+                  setShowArchived((v) => !v);
+                }}
+              >
+                {showArchived ? 'Ver activos' : `Archivados (${formatNumber(archivedCount)})`}
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="ghost"
@@ -888,6 +932,17 @@ function EventsPortfolioPage() {
                   onClick={() => handleExport(selectedRows)}
                 >
                   Exportar selección
+                </Button>
+              ) : null}
+              {canWrite ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={setArchived.isPending || publishing || pending}
+                  onClick={() => void archiveSelected(!showArchived)}
+                >
+                  {showArchived ? 'Desarchivar' : 'Archivar'}
                 </Button>
               ) : null}
               <Button

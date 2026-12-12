@@ -27,6 +27,7 @@ import {
   CompletePayoutDto,
   CreatePlatformClientDto,
   CreateVenueDto,
+  EventIdParamDto,
   OrderIdParamDto,
   PayoutIdParamDto,
   PlatformClientOrgParamDto,
@@ -203,6 +204,22 @@ export class AdminController {
   @ApiOperation({ summary: 'Paginated tenant event catalog' })
   events(@Query() query: AdminPagedQueryDto) {
     return this.admin.listEvents(query.organizationId, query);
+  }
+
+  @Post('events/:eventId/archive')
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
+  @Permissions('event:write')
+  @ApiOperation({ summary: 'Archive an event: hidden from panel lists, nothing deleted' })
+  archiveEvent(@Param() params: EventIdParamDto) {
+    return this.admin.setEventArchived(params.eventId, true);
+  }
+
+  @Delete('events/:eventId/archive')
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
+  @Permissions('event:write')
+  @ApiOperation({ summary: 'Unarchive an event' })
+  unarchiveEvent(@Param() params: EventIdParamDto) {
+    return this.admin.setEventArchived(params.eventId, false);
   }
 
   @Get('venues')

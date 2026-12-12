@@ -17,7 +17,7 @@ import { formatCurrency, formatNumber } from '@boletera/ui';
 import {
   useChannelHealth,
   useConfigureChannels,
-  useEvents,
+  useActiveEvents,
   useExecutiveMetrics,
   useMetricsAlerts,
   useMetricsTimeseries,
@@ -58,7 +58,7 @@ function statusTone(
 
 export default function ChannelsPage() {
   const { organizationId } = useSession();
-  const eventsQuery = useEvents();
+  const eventsQuery = useActiveEvents();
   const [eventId, setEventId] = useState('');
   const [rangeKey, setRangeKey] = useState<RangeKey>('30d');
   const [allocation, setAllocation] = useState<AllocationForm>(DEFAULT_ALLOCATION);

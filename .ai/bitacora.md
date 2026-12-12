@@ -26,6 +26,19 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-12 21:15 UTC (15:15 CDMX) · Archivar eventos en el admin (reversible)
+
+- **Pedido de Adam (tarjeta en el hilo de minuta):** ocultar la demo FICTI de taquilla, venta y admin sin borrar nada.
+- **Hecho:** `POST` / `DELETE /admin/events/:eventId/archive` (ADMIN, SUPER_ADMIN, PROMOTER con `event:write`; el
+  promotor solo en su organización) guarda o quita `metadata.archivedAt` y deja auditoría `EVENT_ARCHIVED` /
+  `EVENT_UNARCHIVED`. No cambia estado, boletos ni órdenes. En el admin, Eventos oculta los archivados y muestra
+  «Archivados (n)» para verlos y «Desarchivar»; la acción masiva «Archivar» va junto a Exportar. Selectores de
+  evento (cambiar evento, canales, accesos, escáner, paleta de comandos) ya no los listan; la página de un evento
+  archivado sigue abriendo por su liga. Pruebas `apps/api/src/modules/admin/admin-archive.spec.ts` 4/4.
+- **Para archivar FICTI tras el deploy de api y admin:** en Eventos, seleccionar «demo-acreditacion» → Archivar, o en
+  la base: `UPDATE "Event" SET metadata = COALESCE(metadata,'{}'::jsonb) || jsonb_build_object('archivedAt', now())
+  WHERE slug = 'demo-acreditacion';`
+
 ## 2026-12-12 20:45 UTC (14:45 CDMX) · Taquilla única y logins profesionales en producción (claude-code)
 
 - **Qué:** desplegados api, manager y taquilla desde main. Respaldo previo `/opt/experiencebt/backups/db-20261212-1956-pre-taquilla-general.sql.gz`;
@@ -335,7 +348,7 @@ Actualizado: 2026-12-12 20:45 UTC.
 - **(e) Datos oficiales 2027:** hoy 22 abr al 9 may, $50, venta abre 15 ene 2027. Confirmar fechas y precio, y cerrar
   acuerdo con el organizador antes de cobrar.
 - **(f) Mercado Pago:** falta el token para abrir la venta en línea.
-- **(g) Org demo FICTI (evento `demo-acreditacion`, COMPLETED):** ya no sale en la taquilla ni en la venta (ambas filtran SCHEDULED/LIVE/RESCHEDULED; verificado 12-12 20:58 UTC). En admin sigue en la lista de terminados: ocultarlo ahí necesita un archivo/ocultar en el panel (un cambio de estado no basta). Sin cambios en la base; espera decisión de Adam.
+- **(g) Org demo FICTI (evento `demo-acreditacion`, COMPLETED):** ya no sale en la taquilla ni en la venta (ambas filtran SCHEDULED/LIVE/RESCHEDULED; verificado 12-12 20:58 UTC). En admin sigue en la lista de terminados: ocultarlo ahí necesita un archivo/ocultar en el panel (un cambio de estado no basta). Adam pidió ocultarla (12-12): archivo reversible en el admin listo en main; falta desplegar api/admin y archivarla.
 - **(h) Boleto señuelo:** ¿cómo funciona? No aparece en ningún repo.
 - **(i) Boleto térmico:** aprobarlo tal cual (~25 cm) o recortarlo a 14.8 cm.
 - **Seguridad:** cambiar las credenciales seed de feriapuebla el primer día.

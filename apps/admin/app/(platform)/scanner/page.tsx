@@ -19,7 +19,7 @@ import {
   useMetricsAlerts,
   useMetricsTimeseries,
 } from '@/lib/queries';
-import { useEvents } from '@/lib/queries/events';
+import { useActiveEvents } from '@/lib/queries/events';
 import { useSession } from '@/lib/use-session';
 import { AccessPointsPanel } from './AccessPointsPanel';
 import { ArrivalCurve } from './ArrivalCurve';
@@ -89,7 +89,7 @@ export default function ScannerPage() {
     metric: 'checkins',
   });
   const alerts = useMetricsAlerts(metricsParams);
-  const events = useEvents();
+  const events = useActiveEvents();
   const eventZones = useEventAccessZones(eventId);
 
   useEffect(() => {

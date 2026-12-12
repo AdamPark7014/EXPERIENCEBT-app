@@ -23,6 +23,39 @@ export function useEvents(filters: Record<string, unknown> = {}) {
   });
 }
 
+/** Evento archivado: fuera de las listas del panel, sin borrar nada (`metadata.archivedAt`). */
+export function isArchivedEvent(event: Pick<EventRow, 'metadata'>): boolean {
+  return typeof event.metadata?.archivedAt === 'string';
+}
+
+export function withoutArchived<T extends Pick<EventRow, 'metadata'>>(events: readonly T[]): T[] {
+  return events.filter((event) => !isArchivedEvent(event));
+}
+
+/** Eventos para selectores y listas: sin los archivados (misma caché que useEvents). */
+export function useActiveEvents() {
+  return useQuery({
+    queryKey: queryKeys.events.list({}),
+    queryFn: ({ signal }) => http<EventRow[]>('/admin/events', { signal }),
+    select: withoutArchived,
+  });
+}
+
+/** Archivar o desarchivar eventos (reversible). */
+export function useSetEventsArchived() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ ids, archived }: { ids: readonly string[]; archived: boolean }) => {
+      await Promise.all(
+        ids.map((id) =>
+          http(`/admin/events/${encodeURIComponent(id)}/archive`, { method: archived ? 'POST' : 'DELETE' }),
+        ),
+      );
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: queryKeys.events.all }),
+  });
+}
+
 export function useEventHub(eventId: string) {
   return useQuery({
     queryKey: queryKeys.events.hub(eventId),

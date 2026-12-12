@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useEvents } from '@/lib/queries';
+import { useActiveEvents } from '@/lib/queries';
 import { ShellIcon } from '@/components/shell/icons';
 import { eventWorkspaceHref } from './event-nav';
 import styles from './event-workspace.module.scss';
@@ -23,7 +23,7 @@ export function EventSwitcher({
   variant = 'sidebar',
 }: EventSwitcherProps) {
   const router = useRouter();
-  const { data: events = [], isPending, error } = useEvents();
+  const { data: events = [], isPending, error } = useActiveEvents();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 

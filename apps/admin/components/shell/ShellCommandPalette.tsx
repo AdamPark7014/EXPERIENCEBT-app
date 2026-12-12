@@ -7,7 +7,7 @@ import { CommandPalette, type CommandAction } from '@boletera/ui';
 import { http } from '@/lib/http';
 import { queryKeys } from '@/lib/query-keys';
 import type { EventRow } from '@/lib/platform-api';
-import { useEventHub, useVenues } from '@/lib/queries';
+import { useEventHub, useVenues, withoutArchived } from '@/lib/queries';
 import type { OrderRow } from '@/lib/queries/orders';
 import { useAdminSurface } from '@/lib/admin-surface';
 import { useSession } from '@/lib/use-session';
@@ -71,7 +71,7 @@ function ShellCommandPaletteComponent({
     enabled: open && mode === 'all' && shellNavMode !== 'event',
   });
 
-  const events = eventsQuery.data ?? [];
+  const events = withoutArchived(eventsQuery.data ?? []);
   const orders = ordersQuery.data ?? [];
 
   const resolvedEventTitle =

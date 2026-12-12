@@ -417,6 +417,40 @@ export class AdminService {
     });
   }
 
+  /**
+   * Archivar un evento (Adam, 12-12-2026): lo saca de las listas del panel sin borrar nada.
+   * Se guarda en `metadata.archivedAt`; desarchivar lo quita. No cambia el estado ni la venta.
+   */
+  async setEventArchived(eventId: string, archived: boolean) {
+    const event = await this.prisma.event.findUnique({
+      where: { id: eventId },
+      select: { id: true, organizationId: true, metadata: true },
+    });
+    if (!event) throw new NotFoundException('Evento no encontrado');
+    this.tenant.assertOrganization(event.organizationId);
+
+    const metadata: Record<string, unknown> =
+      event.metadata && typeof event.metadata === 'object' && !Array.isArray(event.metadata)
+        ? { ...(event.metadata as Record<string, unknown>) }
+        : {};
+    if (archived) metadata.archivedAt = new Date().toISOString();
+    else delete metadata.archivedAt;
+
+    await this.prisma.event.update({
+      where: { id: event.id },
+      data: { metadata: metadata as Prisma.InputJsonObject },
+    });
+    await this.audit.log({
+      action: archived ? 'EVENT_ARCHIVED' : 'EVENT_UNARCHIVED',
+      entityType: 'Event',
+      entityId: event.id,
+      organizationId: event.organizationId,
+      userId: this.tenant.current().userId,
+      metadata: {},
+    });
+    return { id: event.id, archivedAt: (metadata.archivedAt as string | undefined) ?? null };
+  }
+
   async listVenues(requestedOrgId?: string, query: AdminPagedQueryDto = {}) {
     const organizationId = this.tenant.resolveOrganization(requestedOrgId);
     const limit = this.pageSize(query.limit, 200);

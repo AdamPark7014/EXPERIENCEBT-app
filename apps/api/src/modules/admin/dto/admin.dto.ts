@@ -73,6 +73,13 @@ export class OrderIdParamDto {
   id!: string;
 }
 
+export class EventIdParamDto {
+  @ApiProperty()
+  @IsString()
+  @Matches(IDENTIFIER)
+  eventId!: string;
+}
+
 export class PayoutIdParamDto {
   @ApiProperty()
   @IsString()
