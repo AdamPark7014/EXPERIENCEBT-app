@@ -76,3 +76,14 @@
     transition: none;
   }
 }
+
+// En la ficha del evento la sala va directo dentro del panel «Comprar» (#compra), que no trae relleno propio:
+// se alinea con el título y el selector (mismo margen que .purchaseBody) en vez de pegarse a los bordes.
+:global(#compra) > .room,
+:global(#compra) > .turn {
+  margin-inline: var(--space-4);
+}
+
+:global(#compra) > .room {
+  margin-bottom: var(--space-4);
+}
