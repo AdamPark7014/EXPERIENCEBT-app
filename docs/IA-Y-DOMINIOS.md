@@ -72,8 +72,9 @@ El estado vive en `Organization.settings.domains` (sin migración).
 
 ### Puesta en marcha (una vez)
 
-1. GoDaddy: en developer.godaddy.com/keys crear una llave de **Production**. En `/opt/experiencebt/.env`:
-   `GODADDY_API_KEY`, `GODADDY_API_SECRET` (zona por omisión `EVENT_ROOT_DOMAIN`; `GODADDY_DOMAIN` si cambia).
+1. GoDaddy: token personal (`gd_pat_…`) de developer.godaddy.com con permiso de DNS. En `/opt/experiencebt/.env`:
+   `GODADDY_PAT` (usa la API Domains v3 con `Bearer`). La llave clásica `GODADDY_API_KEY` + `GODADDY_API_SECRET`
+   (API v1, `sso-key`) también funciona. Zona por omisión `EVENT_ROOT_DOMAIN`; `GODADDY_DOMAIN` si cambia.
 2. Opcional, comprar dominios: cuenta de Cloudflare con tarjeta, token con `Registrar → Edit`,
    `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`.
 3. Traefik ya usa el file provider en `/opt/traefik/config` (ahí vive `puerta-ia.yml`). Crear

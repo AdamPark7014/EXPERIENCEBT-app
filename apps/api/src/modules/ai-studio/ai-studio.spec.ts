@@ -225,3 +225,29 @@ describe('DNS en GoDaddy', () => {
     else process.env.GODADDY_DOMAIN = prev;
   });
 });
+
+describe('autenticación de GoDaddy', () => {
+  const keys = ['GODADDY_PAT', 'GODADDY_API_KEY', 'GODADDY_API_SECRET'] as const;
+  const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  afterEach(() => {
+    for (const k of keys) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+  });
+  it('usa token personal (Bearer, v3) si no hay secret', () => {
+    for (const k of keys) delete process.env[k];
+    process.env.GODADDY_API_KEY = 'gd_pat_prueba';
+    expect(new GoDaddyDns().mode).toBe('pat');
+  });
+  it('usa sso-key (v1) con llave y secret', () => {
+    for (const k of keys) delete process.env[k];
+    process.env.GODADDY_API_KEY = 'k';
+    process.env.GODADDY_API_SECRET = 's';
+    expect(new GoDaddyDns().mode).toBe('sso-key');
+  });
+  it('sin credenciales no está configurado', () => {
+    for (const k of keys) delete process.env[k];
+    expect(new GoDaddyDns().configured()).toBe(false);
+  });
+});
