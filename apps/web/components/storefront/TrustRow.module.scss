@@ -2,7 +2,8 @@
 
 .row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  // Teléfono: una columna (en dos, cada texto quedaba en ~120 px y tres renglones).
+  grid-template-columns: 1fr;
   gap: var(--space-3);
   list-style: none;
 

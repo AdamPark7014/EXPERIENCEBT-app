@@ -163,6 +163,17 @@
   }
 }
 
+// Acción repetida en la tarjeta lateral: secundaria (una sola acción primaria por pantalla).
+.ctaGhost {
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+
+  &:hover {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+}
+
 .ctaMuted {
   display: inline-flex;
   align-items: center;
@@ -274,7 +285,7 @@
   gap: var(--space-1);
 
   li {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -631,10 +642,13 @@
 
 .buyBarSpacer {
   display: none;
+}
 
-  @include m.below-md {
-    display: block;
-    height: var(--buybar-height);
+// Teléfono: la barra fija de compra tapaba «Términos» y «Privacidad» al final. El hueco va en el pie
+// (mismo patrón que /boletos); el espaciador dentro de la página sobraba y dejaba un vacío.
+@include m.below-md {
+  :global(body):has(.stickyBuy) :global(footer) {
+    padding-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
   }
 }
 

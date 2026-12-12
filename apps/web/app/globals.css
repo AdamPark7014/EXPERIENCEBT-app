@@ -56,7 +56,7 @@
 
   /* Escala tipográfica fluida (móvil primero) */
   --text-xs: 0.75rem;
-  --text-sm: 0.8125rem;
+  --text-sm: 0.875rem;
   --text-base: 0.9375rem;
   --text-md: 1.0625rem;
   --text-lg: clamp(1.15rem, 0.9rem + 1.1vw, 1.4rem);

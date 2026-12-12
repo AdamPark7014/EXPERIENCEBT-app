@@ -499,7 +499,7 @@ export default async function EventPage({
                   <p className={styles.railPrice}>{fromPrice(minPrice, currency)}</p>
                 )}
                 {canPurchase && !soldOut ? (
-                  <a href="#compra" className={styles.cta}>
+                  <a href="#compra" className={`${styles.cta} ${styles.ctaGhost}`}>
                     Ir a comprar
                   </a>
                 ) : (
