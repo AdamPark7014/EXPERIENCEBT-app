@@ -83,8 +83,8 @@ export function useAnalyzeBrand() {
         mode: 'ai' | 'heuristic';
         aiError?: string;
         suggestion: BrandSuggestion;
-        /** Cuadrado que la IA eligió de la imagen para la foto de perfil. */
-        profileCrop?: { x: number; y: number; size: number } | null;
+        /** Recorte que la IA eligió de la imagen para la foto de perfil (fracciones: centro x/y, ancho w, alto h). */
+        profileCrop?: { x: number; y: number; w: number; h: number } | null;
       }>(
         '/ai-studio/branding/analyze',
         { method: 'POST', body: input },

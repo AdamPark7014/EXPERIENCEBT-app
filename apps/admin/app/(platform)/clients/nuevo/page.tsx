@@ -6,10 +6,10 @@ import { Badge, Button, EmptyState, Input, PageHeader } from '@boletera/ui';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { DomainPurchase } from '@/components/ai-studio/DomainManager';
 import {
-  cropSquareDataUrl,
+  cropProfileDataUrl,
   downscaleToDataUrl,
   extractPalette,
-  suggestSquareCrop,
+  suggestProfileCrop,
 } from '@/components/ai-studio/image-tools';
 import { http } from '@/lib/http';
 import { useAiStudioStatus, useAnalyzeBrand, type DomainInfo, type DomainMode } from '@/lib/queries/ai-studio';
@@ -201,14 +201,16 @@ export default function NuevoEventoWizardPage() {
         setCover({ dataUrl, name: file.name });
         setCoverPalette(palette);
         if (logoSource !== 'manual') {
-          const square = await cropSquareDataUrl(dataUrl, await suggestSquareCrop(dataUrl));
+          const square = await cropProfileDataUrl(dataUrl, await suggestProfileCrop(dataUrl));
           setLogo({ dataUrl: square, name: `perfil-${file.name}` });
           setLogoSource('auto');
         }
+        // Con IA encendida, el arte se lee solo: colores, textos y el encuadre de la foto de perfil.
+        if (aiReady) void readBrand({ dataUrl, palette });
       } else {
         // Cualquier imagen sirve: se recorta sola a un cuadrado centrado en lo importante.
         const raw = await downscaleToDataUrl(file, 1024);
-        const square = await cropSquareDataUrl(raw, await suggestSquareCrop(raw));
+        const square = await cropProfileDataUrl(raw, await suggestProfileCrop(raw));
         setLogo({ dataUrl: square, name: file.name });
         setLogoSource('manual');
       }
@@ -218,13 +220,15 @@ export default function NuevoEventoWizardPage() {
   }
 
   /** Colores y textos desde el arte (con IA si está encendida) o desde el link del evento. */
-  async function readBrand() {
+  async function readBrand(fresh?: { dataUrl: string; palette: string[] }) {
     try {
-      const sent = aiReady ? (cover?.dataUrl ?? logo?.dataUrl) : undefined;
+      const coverUrl = fresh?.dataUrl ?? cover?.dataUrl;
+      const palette = fresh?.palette ?? coverPalette;
+      const sent = aiReady ? (coverUrl ?? logo?.dataUrl) : undefined;
       const res = await analyze.mutateAsync({
         url: form.sourceUrl.trim() || undefined,
         imageDataUrl: sent,
-        imagePalette: coverPalette.length ? coverPalette : undefined,
+        imagePalette: palette.length ? palette : undefined,
         nameHint: form.name.trim() || undefined,
       });
       const s = res.suggestion;
@@ -235,9 +239,9 @@ export default function NuevoEventoWizardPage() {
         ...(form.wordmark.trim() ? {} : { wordmark: s.wordmark }),
         ...(form.tagline.trim() ? {} : { tagline: s.description }),
       });
-      // La IA elige el mejor cuadrado del arte para la foto de perfil (si no subieron un logo propio).
-      if (sent && res.profileCrop && (sent === cover?.dataUrl ? logoSource !== 'manual' : true)) {
-        setLogo({ dataUrl: await cropSquareDataUrl(sent, res.profileCrop), name: 'perfil-ia' });
+      // La IA encuadra la foto de perfil desde el arte (si no subieron una foto propia).
+      if (sent && sent === coverUrl && res.profileCrop && logoSource !== 'manual') {
+        setLogo({ dataUrl: await cropProfileDataUrl(sent, res.profileCrop), name: 'perfil-ia' });
         setLogoSource('ai');
       }
       toast.success(res.mode === 'ai' ? 'La IA propuso la marca y la foto de perfil. Revísalas.' : 'Colores tomados del arte.');

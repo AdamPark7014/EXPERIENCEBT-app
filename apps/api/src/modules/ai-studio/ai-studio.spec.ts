@@ -376,14 +376,15 @@ describe('compra de dominios en GoDaddy (v3)', () => {
 });
 
 describe('sanitizeProfileCrop (foto de perfil del evento)', () => {
-  it('acepta un cuadrado válido y lo deja dentro de la imagen', () => {
-    expect(sanitizeProfileCrop({ x: 0.4, y: 0.3, size: 0.6 })).toEqual({ x: 0.4, y: 0.3, size: 0.6 });
-    expect(sanitizeProfileCrop({ x: 1.4, y: -1, size: 3 })).toEqual({ x: 1, y: 0, size: 1 });
+  it('acepta un recorte válido y lo deja dentro de la imagen', () => {
+    expect(sanitizeProfileCrop({ x: 0.25, y: 0.5, w: 0.45, h: 1 })).toEqual({ x: 0.25, y: 0.5, w: 0.45, h: 1 });
+    // Fuera de la imagen: se recorta el tamaño y se recorre el centro para que quepa.
+    expect(sanitizeProfileCrop({ x: 1.4, y: -1, w: 3, h: 0.5 })).toEqual({ x: 0.5, y: 0.25, w: 1, h: 0.5 });
   });
 
   it('rechaza respuestas rotas de la IA', () => {
     expect(sanitizeProfileCrop(null)).toBeNull();
-    expect(sanitizeProfileCrop({ x: 'centro', y: 0.5, size: 1 })).toBeNull();
-    expect(sanitizeProfileCrop({ x: Number.NaN, y: 0.5, size: 1 })).toBeNull();
+    expect(sanitizeProfileCrop({ x: 'centro', y: 0.5, w: 1, h: 1 })).toBeNull();
+    expect(sanitizeProfileCrop({ x: Number.NaN, y: 0.5, w: 1, h: 1 })).toBeNull();
   });
 });

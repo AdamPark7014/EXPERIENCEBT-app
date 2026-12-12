@@ -26,10 +26,10 @@ Devuelve la identidad para la página de compra, el panel y la taquilla:
 - adminSubtitle y boxofficeSubtitle: subtítulos cortos para el panel y la taquilla.
 - fontFamily: la tipografía principal si se reconoce, si no "".
 - notes: observaciones útiles para el diseñador (contraste, logo con fondo, etc.), máximo 4.
-- profileCrop: si hay imagen, el cuadrado de la PRIMERA imagen que mejor sirve como foto de perfil del evento
-  (el logo o el elemento más reconocible, completo y sin cortar texto). x y y son el centro del cuadrado y size su
-  lado, los tres como fracción (0 a 1) del lado más corto de la imagen para size y del ancho/alto para x/y.
-  Sin imagen: {"x":0.5,"y":0.5,"size":1}.`;
+- profileCrop: si hay imagen, el rectángulo de la PRIMERA imagen que mejor sirve como foto de perfil circular del
+  evento: el logo o el elemento más reconocible, COMPLETO (sin cortar letras, figuras ni bordes del objeto) y sin
+  incluir pedazos de otros elementos. x y y son el centro; w y h el ancho y alto; todo como fracción (0 a 1) del
+  ancho y alto de la imagen. El sistema lo centra en un círculo con margen. Sin imagen: {"x":0.5,"y":0.5,"w":1,"h":1}.`;
 
 const BRAND_SCHEMA: Record<string, unknown> = {
   type: 'object',
@@ -65,23 +65,29 @@ const BRAND_SCHEMA: Record<string, unknown> = {
     profileCrop: {
       type: 'object',
       additionalProperties: false,
-      required: ['x', 'y', 'size'],
-      properties: { x: { type: 'number' }, y: { type: 'number' }, size: { type: 'number' } },
+      required: ['x', 'y', 'w', 'h'],
+      properties: { x: { type: 'number' }, y: { type: 'number' }, w: { type: 'number' }, h: { type: 'number' } },
     },
   },
 };
 
-/** Cuadrado para la foto de perfil, en fracciones de la imagen (centro x/y, lado = fracción del lado corto). */
-export type ProfileCrop = { x: number; y: number; size: number };
+/** Recorte para la foto de perfil, en fracciones de la imagen: centro (x, y), ancho w y alto h. */
+export type ProfileCrop = { x: number; y: number; w: number; h: number };
 
-/** Acepta el recorte de la IA solo si es un cuadrado válido dentro de la imagen. */
+/** Acepta el recorte de la IA solo si es un rectángulo válido; lo deja dentro de la imagen. */
 export function sanitizeProfileCrop(raw: unknown): ProfileCrop | null {
   if (!raw || typeof raw !== 'object') return null;
-  const { x, y, size } = raw as Record<string, unknown>;
-  if (![x, y, size].every((v) => typeof v === 'number' && Number.isFinite(v))) return null;
+  const { x, y, w, h } = raw as Record<string, unknown>;
+  if (![x, y, w, h].every((v) => typeof v === 'number' && Number.isFinite(v))) return null;
   const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-  const s = clamp(size as number, 0.2, 1);
-  return { x: clamp(x as number, 0, 1), y: clamp(y as number, 0, 1), size: s };
+  const cw = clamp(w as number, 0.05, 1);
+  const ch = clamp(h as number, 0.05, 1);
+  return {
+    x: clamp(x as number, cw / 2, 1 - cw / 2),
+    y: clamp(y as number, ch / 2, 1 - ch / 2),
+    w: cw,
+    h: ch,
+  };
 }
 
 type AiBrand = Omit<BrandSuggestion, 'logoUrl' | 'faviconUrl' | 'palette'> & { profileCrop?: unknown };
