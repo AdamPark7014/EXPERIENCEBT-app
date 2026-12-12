@@ -1,0 +1,311 @@
+# Bitácora ExperienceBT
+
+Registro continuo para pasar entre sesiones (Claude Code, proyecto Experience-bt en claude.ai, Cursor) sin perder
+contexto. **Regla:** léela al empezar cada tarea; al terminar agrega una entrada fechada (qué se hizo, decisiones de
+Adam, archivos/PR/despliegues, pendientes), actualiza «Pendientes vivos» y haz commit a `main`.
+**Nunca escribas secretos:** solo rutas a archivos, jamás contraseñas, tokens ni PINs.
+
+Complementa a `.ai/RELEVO.md` (detalle técnico por turno). Reglas de trabajo: `AGENTS.md`, `docs/DEPLOY-ITERATE.md`,
+protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`). Solo rama `main`.
+
+---
+
+## Contexto fijo
+
+- **Repo:** GitHub `AdamPark7014/EXPERIENCEBT-app` (local `C:\dev\apps\EXPERIENCEBT-app`).
+- **Arquitectura:** cada evento es un tenant por subdominio `{slug}.experiencebt.com.mx`, con superficies
+  `taquilla.`, `manager.`, `admin.`, `acceso.{slug}`; consola central en `admin.experiencebt.com.mx`.
+- **Tenant nuevo:** brand en `packages/shared` (`surface-brand.ts`, `brand-presets.ts`), tokens en
+  `packages/ui` `brands.scss`, copy en `apps/web/lib/event-config.ts`, seed en `packages/database/scripts/seed-*.ts`,
+  labels de Traefik y CORS en `deploy/experiencebt-platform.yml`.
+- **Producción:** VPS Hetzner 5.78.215.109 (SSH puerto 2222, `/opt/experiencebt`). Builds y push con scripts
+  PowerShell desde la PC de Adam.
+- **Cuidado DNS/ACME:** un host sin registro DNS en Traefik quema intentos ACME. Activar rutas solo cuando exista el DNS.
+- **Evento activo único:** Feria de Puebla 2027 (tenant `feriapuebla`, evento `feria-puebla-2027`) en
+  https://feriapuebla.experiencebt.com.mx.
+
+---
+
+## 2026-12-12 19:30 UTC · Promotores por admin con su marca; venta en subdominio o dominio propio (GoDaddy)
+
+- **Decisión de Adam (18:12 UTC):** todos los promotores entran por `admin.experiencebt.com.mx` (el mismo panel que
+  nosotros) y adentro lo ven «como propio» con el arte de su evento. Cada evento tiene subdominio **solo para la venta**,
+  o un dominio nuevo; todo desde el panel con la API de GoDaddy.
+- **Hecho:** login de admin con la marca del evento por `?evento={slug}` o el último evento del equipo
+  (`GET /tenant/brand`); con sesión de promotor, panel de organizador con colores, logo y tarjeta del arte de su evento;
+  asistente con «Dónde se venden los boletos» (subdominio, dominio que ya tiene, comprar en GoDaddy); dominio propio con
+  DNS automático si está en nuestra cuenta (`PUT /ai-studio/domains/:orgId/custom`); compra de dominios por GoDaddy v3
+  con contratos y confirmación de precio (`domains/godaddy-registrar.ts`); la tienda reconoce dominios propios por Host.
+  El administrador de Dominios ya solo ofrece venta, taquilla y acceso (sin manager/admin por evento).
+- **Verificado:** 36 pruebas de ai-studio (6 nuevas: dominio propio y compra en GoDaddy) y 5 de arte en verde;
+  typecheck de admin y web limpio, API con los mismos 57 previos; capturas del login central con `?evento=` y del panel
+  de un promotor (API simulada).
+- **Ojo:** comprar dominios pide que el token de GoDaddy tenga `domains.domain:create`, método de pago y datos del
+  titular en la cuenta; sin probar contra GoDaddy real. Sin desplegar.
+- Detalle en `docs/IA-Y-DOMINIOS.md` §5.
+
+## 2026-12-12 18:45 UTC · Alta de eventos: perfil del promotor, arte del evento y subdominio automático
+
+- **Pedido de Adam (17:57 UTC):** desde el admin, con nuestro rol, dar de alta a cada promotor y su evento: subir el
+  arte del evento, que su login salga con la paleta y el arte de su evento («súper hiper profesional»), y que el
+  subdominio de cada evento nuevo se cree desde el admin y quede conectado al servidor.
+- **Asistente «Nuevo evento»** (`/clients/nuevo`, reescrito; antes sus estilos no existían): 4 pasos (evento y
+  promotor → marca y arte → subdominio → listo). Sube cartel y logo, «Sacar colores del arte» con la IA (o paleta
+  sin IA), vista previa del login, y al crear: org + tema, cuenta PROMOTER con contraseña temporal y liga de 7 días,
+  arte guardado en el servidor y alta del subdominio con `provision` (DNS GoDaddy + Traefik). Botón para copiar el
+  mensaje de acceso para el promotor.
+- **Arte del evento en el servidor:** `apps/api/src/modules/tenant/tenant-assets.{service,controller,spec}.ts`.
+  `POST /admin/platform/clients/:orgId/assets`, público `GET /tenant/assets/:orgId/:file`; `TENANT_ASSETS_DIR`
+  (compose: `/opt/experiencebt/tenant-assets` → `/data/tenant-assets`). `GET /tenant/current` trae `coverUrl`.
+- **Login con la marca del evento:** `apps/admin/app/login/_components/AuthShell.tsx` (`EventAuthShell`) +
+  `login.module.scss`: en hosts de cliente con tema de colores, arte a sangre, logo, nombre, frase y botones con el
+  acento del evento. `admin.experiencebt.com.mx` no cambia. `packages/shared/src/surface-brand.ts`: la marca ahora
+  trae `palette` y `coverUrl`.
+- **Verificado:** 5 pruebas nuevas (arte) y 30 de ai-studio en verde; typecheck de admin y web limpio, API con los
+  mismos 57 errores previos; capturas del login (escritorio, sin arte y 390 px) y del asistente con API simulada.
+- **Pregunta abierta a Adam:** si los promotores entran por su subdominio (`manager.{evento}`, recomendado) o además
+  por un `app.experiencebt.com.mx` común. Sin desplegar: falta su visto bueno.
+- Detalle en `docs/IA-Y-DOMINIOS.md` §5.
+## 2026-12-12 19:35 UTC · Corporativo v3 desplegado + segunda ronda del capataz
+
+- **Decisión de Adam (18:38 UTC):** «despliégalo, a ver qué tal queda».
+- **Desplegado** desde la PC de Adam: solo el servicio `corporate`; respaldo previo en el servidor
+  `experiencebt-corporate:rollback-20261212`. Primero 8dc9aa3 y luego 21c0811 (primeras correcciones). Smoke: 6
+  páginas en 200, sin errores en `ebt-corporate`. Feria, api, admin, taquilla y Traefik sin cambios.
+- **Capataz sobre producción (21c0811):** 0/10, 1 bloqueo, 67 graves, 93 menores
+  (`C:\dev\datos\capataz\experiencebt-corporativo\2026-12-12_1300\INFORME.md`).
+- **Segunda ronda (este commit):** velo más oscuro detrás de la marca y «BT» sin degradado propio (el bloqueo de
+  blanco sobre blanco), sin zoom animado en la foto de portada, botón flotante de contacto oculto en teléfono y en
+  horizontal (tapaba enlaces y campos), objetivos táctiles de 44 px, texto principal de 15 px, escala de letra de
+  máximo 9 tamaños por página, medida de lectura de 42rem. Verificado en local: sin desbordes, sin contrastes
+  bajo 4.5, sin textos de menos de 12 px, sin enlaces de menos de 44 px.
+- **Pendiente:** redesplegar este commit y volver a pasar el capataz. La foto de portada mide 1600 px y en pantallas
+  de 2K se estira: conviene una versión de 2560 px.
+
+## 2026-12-12 19:10 UTC · Página corporativa, versión 3: negro y plata cromada
+
+- **Decisión de Adam (18:24 UTC):** mandó la portada de Black Ticket como referencia: «en lugar de dorados
+  plateados… mucho más bonito y que sea de ExperienceBT». Reemplaza a la versión 2 (blanca).
+- **Hecho:** tokens oscuros con cromo (`--ebt-chrome`, `--ebt-metal`, `--ebt-metal-text`) y luz azul fría
+  (`--ebt-ice`) en `app/layout.module.css`; portada nueva `components/BrandHero.tsx` (marca grande en cromo sobre foto
+  de concierto a color, botones plateados); franja `components/EventTypes.tsx` con 7 íconos de línea propios en
+  cromo (conciertos, ferias, palenques, teatro, deportes, congresos, experiencias); íconos de tarjetas como monedas
+  de cromo; el carrusel ya no va en la portada (el componente sigue en el repo). Fotos a color; `sec-acceso.jpg`
+  (blanco y negro de origen) entintada en azul acero.
+- **Revisión:** 6 páginas × 8 anchos sin desbordes ni errores de consola; `next build` y `tsc` limpios.
+- **Sin desplegar:** espera visto bueno de Adam.
+
+## 2026-12-12 18:45 UTC · Página corporativa, versión 2: blanca y negra con color
+
+- **Decisión de Adam (18:12 UTC):** no publicar la versión negro y plata: «sigues metiendo imágenes grises y todo se
+  ve muy gris». Pidió base blanca y negra **con color**, como su panel de Arta (azul principal, íconos de colores),
+  plateados solo como toque, y fotos a color.
+- **Hecho:** tokens claros en `app/layout.module.css` (blanco, texto casi negro, azul `#0a6cff`, paleta de íconos
+  azul/violeta/naranja/verde/rojo/turquesa, sombras suaves) y una clase `.ebt-dark` para carrusel, cierre y pie;
+  botones azules; íconos en mosaicos de color (Tres capas, Piezas, Garantías); puntos de color en la franja; fotos a
+  color (sin filtro gris). `sec-acceso.jpg` es blanco y negro de origen: se entinta en azul mientras llega una foto
+  propia (se intentó generar una con Higgsfield, pero la cuenta no tiene créditos).
+- **Revisión:** 6 páginas × 8 anchos sin desbordes ni errores; `next build` y `tsc` limpios.
+- **Sin desplegar:** espera visto bueno de Adam.
+
+## 2026-12-12 18:30 UTC · Rediseño de la página pública experiencebt.com.mx (negro y plata)
+
+- **Pedido de Adam (17:47 UTC):** «nuestra página pública se ve horrible… paleta de colores y todo se ve muy mal»;
+  que todo se vea «hiper profesional». Antes (11-12) había dicho que Experience va en negros y plateados.
+- **Qué se hizo (solo `apps/corporate`):** paleta nueva (negro neutro `#08090b`, platino en texto, filetes y botón
+  principal en plata metálica; se quitó el gris `#8f959f` que hacía ver los botones deshabilitados); tipografía Geist
+  (títulos y texto) + Geist Mono en rótulos, en lugar de Syne; fotografía en blanco y negro; botones en caja normal
+  con esquinas redondeadas; navegación en texto normal; aviso flotante de contacto en vidrio oscuro.
+- **Arreglos:** se quitaron las animaciones ligadas al scroll (`animation-timeline: view()`) que dejaban secciones
+  enteras en blanco; el pie enlazaba la tienda a terror, ahora a feriapuebla (`app/site.ts`); la portada no tenía
+  `h1`; textos de menos de 11 px subidos a 11.5 px.
+- **Nuevo:** franja de garantías bajo el carrusel (`components/TrustStrip.tsx`), tarjetas en «Tres capas», y
+  encabezado común en Plataforma, Casos y Nosotros (`components/PageHero.tsx`).
+- **Revisión:** 6 páginas × 8 anchos (360 a 2560 px) sin desbordes horizontales, sin errores de consola, un `h1`
+  por página; `next build` y `tsc` limpios. El capataz de la PC no se corrió (sesión en la nube).
+- **Sin desplegar:** el servicio es `corporate` en `deploy/experiencebt-platform.yml` (imagen
+  `experiencebt-corporate`), deploy desde la PC de Adam. Espera su visto bueno.
+
+## 2026-12-12 07:45 UTC · IA enlazada, deploy y seed de la feria
+
+- **Decisión de Adam (07:08 UTC):** «el registro en el servidor siempre lo generas tú… solo enlázalo» y «corre el
+  sitio de la feria sin tema»; el dominio está en GoDaddy.
+- **Hecho:** `experiencebt` dado de alta en la Puerta IA (10 USD/mes, 30 rpm, tope 16000) y token enlazado en
+  `/opt/experiencebt/.env` (modelo `claude-sonnet-5-5`); carpeta de rutas de Traefik montada y probada; api, web y
+  manager desplegados; `seed-feria.ts` corrido: la feria ya no permite reingreso.
+- **Respaldos:** `backups/ebt-db-20261212-0719-predeploy-ia.dump`, imágenes `rollback-20261212`, `.env` y compose.
+- **Verificado:** sitios de la feria y admin en 200, IA responde desde el contenedor, capataz 10/10 automático.
+- **No se pudo:** no hay llave de GoDaddy guardada, así que los subdominios automáticos siguen apagados.
+- Detalle técnico en `.ai/RELEVO.md`.
+
+## 2026-12-12 (17:45–19:35 UTC) · GoDaddy, panel sin estilos, Nunito, Cloudflare y migración de DNS
+
+Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDaddy PAT v1), 2040948 (service worker),
+7f86336 (barrido de dominios), 27e291c (Cloudflare con Global API Key). Desplegados api, manager y taquilla.
+
+- **GoDaddy conectado** (`GODADDY_PAT` en `/opt/experiencebt/.env`, llave en `C:\dev\secrets\godaddy\`).
+  Se aprovisionaron `taquilla.`, `manager.` y `acceso.feriapuebla` con HTTPS de Let's Encrypt.
+- **Panel «en Times New Roman»:** no era la letra; el service worker de admin y taquilla servía HTML viejo de caché
+  que pedía `/_next/static` de builds anteriores (404). Ahora las páginas van primero a la red y la caché cambió de
+  nombre (`ebt-admin-shell-v4`, `ebt-taquilla-shell-v6`). Con eso entró Nunito (9d74bf8 de otro hilo).
+- **Barrido de dominios:** pregunta primero a los nameservers autoritativos (antes 1.1.1.1 guardaba la respuesta
+  negativa ~25 min). Prueba en vivo y 50 pruebas en verde.
+- **Taquilla:** su imagen apuntaba a `terror.experiencebt.com.mx` (sin DNS). Ahora se construye con
+  `-ApiPublicBase ''` → `NEXT_PUBLIC_API_URL=/api/v1` (misma origen; así `tenant/current` resuelve la feria y no hay
+  CORS). **Siempre construir taquilla así.**
+- **Cloudflare:** Adam generó la Global API Key; archivo `C:\dev\secrets\cloudflare\production.env` (llave, correo,
+  cuenta). En el servidor: `CLOUDFLARE_API_KEY`, `CLOUDFLARE_EMAIL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID`
+  (experiencebt) y `DNS_PROVIDER=cloudflare`; `/ai-studio/status` → `dnsProvider: cloudflare`.
+- **Migración de DNS** (Adam 19:13: «literalmente me migres todo a Cloudflare»; 19:23: que no cueste nada hasta
+  renovar). Inventario y plan: `C:\dev\archivo\inventario-dominios-2026-12-12.md`.
+  - experiencebt.com.mx: zona creada, 28 registros copiados, 25/25 iguales; nameservers cambiados por API a
+    emely/roan.ns.cloudflare.com; registro .mx ya publica Cloudflare y la zona está **active**. Web y subdominios
+    200 con HTTPS; MX, SPF, DKIM (M365 y Brevo), DMARC y autodiscover iguales en 1.1.1.1 y 8.8.8.8.
+  - nexara.com.mx: zona creada, 28 registros, 22/22 iguales; nameservers cambiados a emely/roan; esperando al
+    registro .mx.
+  - Para revertir cualquiera: nameservers a `ns71.domaincontrol.com` y `ns72.domaincontrol.com`.
+- **Capataz en producción (login):** admin 0/10, taquilla 5.7/10 (informes en `C:\dev\datos\capataz\experiencebt-*-login\`).
+  Se desplegó igual porque el panel estaba roto sin estilos; falta la ronda de diseño (ver pendiente r).
+- **Página corporativa:** no se tocó (la lleva otro hilo). Mi rediseño claro quedó archivado en
+  `C:\dev\archivo\experiencebt-corporativo-claro-20261212\` y en `stash@{1}`.
+- Nota: los commits 929e695, b5722ef y 8dc9aa3 (otra sesión, nube) traen Co-Authored-By, contra la regla 9.
+
+## 2026-12-12 · Minuta de la boletera + estudio con IA y dominios automáticos
+
+- **Pedido de Adam:** implementar lo de la minuta del 11-12 (junta de cierre NEXARA: boletera propia, acceso,
+  servidor) y meter funciones con la IA universal del servidor: mapa desde prompt o plano, front igual a la marca
+  del cliente desde su link o imagen, y DNS/dominios automáticos con vigencia, todo sin código ni Squarespace.
+  Después pidió estudiar a las boleteras grandes («ingeniería inversa») para hacerlo más profesional.
+- **IA:** la IA universal es la Puerta IA (`PUERTA-IA-app`, `http://puerta-ia:8080`). Nuevo módulo
+  `apps/api/src/modules/ai-studio` con el SDK oficial `@anthropic-ai/sdk`, structured outputs y `x-proceso`
+  (`ebt-mapa-recinto`, `ebt-branding`). Sin token todo funciona con reglas deterministas.
+- **Mapa desde texto o plano:** `packages/venue-engine/src/layout-from-spec.ts` (especificación → geometría
+  determinista; butacas, de pie, mesas). Panel: `/venues/:venueId/map` «Estudio de mapa» (el enlace «Layout» de
+  Inventario antes daba 404).
+- **Marca desde link o imagen:** lector anti-SSRF + extracción de colores/logo/tipografía; paleta de imagen en el
+  navegador; la IA propone roles de color y textos. Panel: Personalización → «Copiar la marca del cliente».
+- **Dominios automáticos:** Cloudflare DNS (Squarespace no tiene API) + archivo de Traefik por cliente que se
+  escribe sólo cuando el DNS ya resuelve (no quema ACME) + vigencia (fin de evento + gracia, fecha o indefinido)
+  con barrido cada 5 min + compra de dominios con confirmación de precio. Panel: Dominios → «Administrar».
+  Estado en `Organization.settings.domains` (sin migración).
+- **Minuta:** sin reingreso por evento (`Event.metadata.access.allowReentry=false`, fijado en `seed-feria.ts`);
+  cargo por servicio por evento (`Event.metadata.serviceFee = {perTicket, rate, channels}`, por omisión sólo
+  WEB/API); botón claro «Comprar N boletos · $total» al elegir asiento.
+- **Comparativa:** `docs/BENCHMARK-BOLETERAS.md` (sólo fuentes públicas). Hallazgo principal: falta fila virtual
+  para ventas masivas (la feria espera 10 mil+/día).
+- **Archivos:** `apps/api/src/modules/ai-studio/**`, `packages/venue-engine/src/layout-from-spec.ts`,
+  `apps/api/src/modules/{access,pricing,orders}`, `apps/admin/components/ai-studio/**`,
+  `apps/admin/app/(platform)/{venues/[venueId]/map,domains,settings/branding}`, `apps/web/app/events/[slug]`,
+  `deploy/experiencebt-platform.yml`, `deploy/experiencebt.env.example`, `docs/IA-Y-DOMINIOS.md`.
+- **Verificado:** 26 pruebas nuevas de ai-studio, reingreso y cargo por servicio en verde; typecheck de admin y
+  web limpio; API sin errores nuevos (siguen los 57 previos de admin.service, access.service, etc.).
+- **Decisión de Adam (07:08):** el dominio está en **GoDaddy**, no en Squarespace → se agregó
+  `domains/godaddy-dns.ts` y la plataforma usa la API de DNS de GoDaddy directo (`DNS_PROVIDER` opcional;
+  Cloudflare queda sólo para comprar dominios). Adam aprobó dar de alta `experiencebt` en la Puerta IA, enlazar el
+  token en el servidor y correr de nuevo `seed-feria.ts` en producción.
+- **Sin desplegar.** Deploy sólo desde la PC de Adam (scripts PowerShell). La feria en producción necesita
+  además `allowReentry=false` en su evento (correr de nuevo `seed-feria.ts` o fijarlo en metadata).
+
+## 2026-12-11 · Bitácora creada
+
+- **Qué se hizo:** se creó este archivo a petición de Adam con el resumen del 7 al 11 de diciembre como primera
+  entrada. El mismo resumen se pasó al proyecto Experience-bt de claude.ai para que ambas sesiones lleven la bitácora.
+- **Decisión de Adam:** la bitácora vive en el repo (`.ai/bitacora.md`), no en la memoria de una sesión.
+- **Archivos:** `.ai/bitacora.md` (nuevo). Sin despliegues.
+
+## 2026-12-09 · Correcciones de diseño en celular, 2K y ultrawide
+
+- **Qué se hizo:** se redesplegó solo la web con correcciones en celular, 2K y ultrawide.
+- **Boleto térmico 80 mm** de la feria: blanco y negro, estilo del de Pumpkin, unos 25 cm de largo (plantilla de
+  taquilla en `PUMPKIN-app/apps/taquilla/lib/ticket-print.ts`). Entregado en PNG, PDF, PNG 203 dpi y SVG, con QR y
+  folio de ejemplo. Falta aprobación de Adam (ver pendiente i).
+
+## 2026-12-08 · Diseño de la feria a 10/10 y web redesplegada
+
+- **Qué se hizo:** diseño claro inspirado en feria.puebla.gob.mx (menú morado, hero amarillo con cuenta regresiva,
+  Teatro del Pueblo por noche, Palenque), a nivel profesional tipo Arta Producciones. Capataz 10/10 en 11 pantallas.
+- **Botones honestos:** sin token de Mercado Pago el botón dice «Ver boletos · $50»; al abrir la venta vuelve a
+  «Comprar…». Lógica en `apps/web/lib/sales.ts`.
+- **Commits:** `6ad3f2e` (diseño), `c194453` (relevo).
+- **Despliegue:** solo web (`rebuild-and-push.ps1 -Preset web` → `push-images-to-hetzner.ps1` →
+  `remote-recreate.sh web`). Detalle en `.ai/RELEVO.md`.
+
+## 2026-12-07 · Feria de Puebla en producción; terror y Pumpkin retirados
+
+- **Qué se hizo:** Feria de Puebla 2027 en vivo con HTTPS. `/boletos` vende Entrada General $50, 20,000 boletos de
+  preventa, 3 taquillas, QR por boleto.
+- **Migración** `event_scoped_access` aplicada en producción con `pg_dump` previo
+  (`/opt/experiencebt/backups/ebt-db-20261207-premigracion.dump`). Imágenes de rollback con etiqueta
+  `rollback-20261207`.
+- **Decisión de Adam:** eliminar terror y Pumpkin (rutas y datos de producción); la feria es el único evento activo.
+  Copia de Pumpkin en `C:\dev\apps\PUMPKIN-app\.respaldos-prod\experiencebt-2026-12-07\`.
+- **Seed:** `seed-feria.ts` en producción. Credenciales en `C:\dev\secrets\seeders\feriapuebla.txt` (nunca
+  imprimirlas; conviene cambiarlas).
+- **Commits:** `104a56b` (página de compra clara), `6d00ecd` (deploy feria, terror y pumpkin fuera de rutas y CORS).
+- **Archivos:** `deploy/experiencebt-platform.yml` (respaldo del anterior en el servidor:
+  `/opt/experiencebt/backups/experiencebt-platform.yml.20261207`).
+
+---
+
+## Pendientes vivos
+
+Actualizado: 2026-12-12 19:35 UTC.
+
+- **(a) Cartelera:** hoy 18 tarjetas «Por anunciar». Recomendado: un solo aviso «Cartelera 2027 próximamente».
+  Espera decisión de Adam.
+- **(b) `/boletos`:** ¿agregar logo y menú arriba? Espera decisión de Adam.
+- **(c) Pie de página:** contacto/WhatsApp oficial y política de reembolsos. Espera datos de Adam.
+- **(d) DNS de la feria:** HECHO 12-12 (taquilla/manager/acceso con HTTPS).
+- **(e) Datos oficiales 2027:** hoy 22 abr al 9 may, $50, venta abre 15 ene 2027. Confirmar fechas y precio, y cerrar
+  acuerdo con el organizador antes de cobrar.
+- **(f) Mercado Pago:** falta el token para abrir la venta en línea.
+- **(g) Org demo FICTI:** ¿borrarla de producción?
+- **(h) Boleto señuelo:** ¿cómo funciona? No aparece en ningún repo.
+- **(i) Boleto térmico:** aprobarlo tal cual (~25 cm) o recortarlo a 14.8 cm.
+- **Seguridad:** cambiar las credenciales seed de feriapuebla el primer día.
+- **(j) IA:** HECHO 12-12. Falta probar en el panel un mapa y una marca reales; si sonnet no lee bien un plano,
+  cambiar `AI_MODEL` en `/opt/experiencebt/.env` y recrear api.
+- **(k) Dominios automáticos:** HECHO 12-12. La plataforma crea subdominios en Cloudflare (`DNS_PROVIDER=cloudflare`).
+- **(l) Deploy del 12-12:** HECHO (api, web, manager; seed con `allowReentry=false`).
+- **(o) Captura a 390 px de `/boletos`:** gran espacio vacío bajo la tarjeta (igual desde el 08-12; parece artefacto
+  de la captura de página completa con la barra fija). Revisar en un teléfono real.
+- **(m) Cargo por servicio de la feria:** la minuta propone $2 sobre $50; falta decisión de Adam y los
+  porcentajes reales de la pasarela.
+- **(n) Fila virtual** para la preventa masiva de la feria (ver `docs/BENCHMARK-BOLETERAS.md`).
+- **(q) Alta de eventos y promotores (12-12):** código en main, sin desplegar; espera visto bueno de Adam. Para salir:
+  crear `/opt/experiencebt/tenant-assets` (dueño 1001), subir el compose, reconstruir api + manager (y web por el
+  dominio propio) y recrearlos. Luego subir arte y logo de la feria y mandar a su promotor
+  `https://admin.experiencebt.com.mx/login?evento=feriapuebla`. Para comprar dominios: permiso
+  `domains.domain:create` en el token de GoDaddy y tarjeta + datos del titular en la cuenta.
+- **(p) Página corporativa v3 (negro y cromo, 12-12):** falta visto bueno de Adam, desplegar `corporate` y correr el capataz sobre
+  experiencebt.com.mx. Pendiente aparte: conectar el correo a otro sistema con la llave de GoDaddy que Adam pasará.
+- **(r) Capataz de los login en producción:** admin 0/10 (contraste #71717a, letras de 10 px, 9 tamaños, enlace sin
+  subrayar, objetivos táctiles chicos, bordes de campo 1.6:1) y taquilla 5.7/10 (bordes, controles 48 px, título 36 px,
+  salto al cargar). Corregir hasta 10/10 y redesplegar.
+- **(s) nexara.com.mx a Cloudflare:** HECHO 12-12 (zona activa; MX de M365, Zoho de `comercial.`, SPF y DMARC iguales en 1.1.1.1 y 8.8.8.8; nexara.com.mx y app. con HTTPS).
+- **(t) Registro de dominios a Cloudflare (Adam 19:23: nada se paga ahora):** iniciar la transferencia ~30 días antes
+  de cada vencimiento (las .mx tardan hasta 10 días; requieren desbloqueo y código EPP en GoDaddy y confirmar el correo
+  de NIC México), pagando Adam en ese momento: **experiencebt.com.mx vence 25-07-2027** (transferir ~25-06-2027),
+  **nexara.com.mx vence 15-08-2027, sin renovación automática** (transferir ~15-07-2027). Precio de renovación
+  .com.mx en Cloudflare ≈ US$16.75/año (confirmar en el panel). acrobat.mx: zona en Cloudflare, registro con
+  Key-Systems GmbH, vence 24-04-2027.
+- **(u) Buzones Microsoft 365 de GoDaddy → Microsoft 365 directo (decisión de Adam, 12-12 19:39: «Va, que va»):**
+  20 «Correo esencial» leídos en su Chrome (19 nexara + `myticket@experiencebt`), ninguno renueva solo; el primero
+  vence el **23-06-2027** (sistemas@nexara), los últimos el 11-11-2027. Lista y paso a paso en
+  `C:\dev\archivo\inventario-dominios-2026-12-12.md`. Hacerlo en mayo–junio 2027, sin costo hoy: cuenta admin global
+  propia en el inquilino, quitar a GoDaddy como administrador delegado (desfederar), comprar licencias en Microsoft,
+  asignarlas y cancelar las de GoDaddy. Después transferir los dominios a Cloudflare (punto t). Cloudflare no vende
+  buzones (solo DNS, registro y reenvío).
+- **(v) Squarespace → Cloudflare:** siguiente fase; zona por API y cambio de nameservers a mano en Squarespace.
+
+## 2026-12-12 (19:35–19:50 UTC) · Taquilla 10/10 en curso y suscripciones de GoDaddy
+
+- **Taquilla, login al canon del capataz** (0754116): escala de 5 tamaños ≥12 px, rejilla de 4 px, bordes de campos
+  3:1, controles 36 px con ratón y 44 px táctil, barra «instalar» fija abajo con espacio reservado, reloj con lugar
+  reservado (sin salto) y oculto en teléfono, tarjeta arriba en teléfono, placeholder sin marca vieja. Capataz local
+  3.4 → 7.9 → 8.9 (lo que queda es del modo dev: overlay de Next y API local). Pruebas 6/6, tsc limpio. Imagen
+  compilada con `-ApiPublicBase ''` y subida al Hetzner; falta recrear el contenedor y medir en producción.
+- **GoDaddy leído en el Chrome de Adam** (solo lectura): 20 buzones M365 con fechas (ver punto u). Adam eligió
+  Microsoft 365 directo.
+- **Error mío corregido:** el commit 1f0d2bb dejó `.ai/bitacora.md` vacío (git show falló por la conversión de rutas de
+  Git Bash y se subió el archivo vacío). Restaurado en el commit siguiente desde 0754116 con las entradas nuevas.
