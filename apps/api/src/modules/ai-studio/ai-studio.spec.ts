@@ -11,7 +11,7 @@ import {
   countColors,
   suggestBrandHeuristic,
 } from './brand/brand-extract';
-import { mergeSuggestion } from './brand/brand-studio.service';
+import { mergeSuggestion, sanitizeProfileCrop } from './brand/brand-studio.service';
 import { isPrivateAddress } from './brand/safe-fetch';
 import { buildTenantRoutesYaml, customDomainHosts, tenantHosts } from './domains/traefik-routes';
 import { computeExpiry, DomainAutomationService, normalizeDomain } from './domains/domain-automation.service';
@@ -372,5 +372,18 @@ describe('compra de dominios en GoDaddy (v3)', () => {
     process.env.GODADDY_PAT = 'gd_pat_prueba';
     const svc = new DomainAutomationService({} as never, { log: jest.fn() } as never);
     await expect(svc.registerDomain('otro.mx', '10.00')).rejects.toThrow(/cotización venció/);
+  });
+});
+
+describe('sanitizeProfileCrop (foto de perfil del evento)', () => {
+  it('acepta un cuadrado válido y lo deja dentro de la imagen', () => {
+    expect(sanitizeProfileCrop({ x: 0.4, y: 0.3, size: 0.6 })).toEqual({ x: 0.4, y: 0.3, size: 0.6 });
+    expect(sanitizeProfileCrop({ x: 1.4, y: -1, size: 3 })).toEqual({ x: 1, y: 0, size: 1 });
+  });
+
+  it('rechaza respuestas rotas de la IA', () => {
+    expect(sanitizeProfileCrop(null)).toBeNull();
+    expect(sanitizeProfileCrop({ x: 'centro', y: 0.5, size: 1 })).toBeNull();
+    expect(sanitizeProfileCrop({ x: Number.NaN, y: 0.5, size: 1 })).toBeNull();
   });
 });

@@ -16,9 +16,11 @@ type ShellUserMenuProps = {
     onFocus: () => void;
   };
   onOpenShortcuts: () => void;
+  /** Foto de perfil: el arte del evento del promotor (si lo hay). */
+  avatarSrc?: string | null;
 };
 
-function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuProps) {
+function ShellUserMenuComponent({ linkProps, onOpenShortcuts, avatarSrc }: ShellUserMenuProps) {
   const router = useRouter();
   const { user, role, organizationId, signOut, revokeAll } = useSession();
   const { preference, setPreference } = useTheme();
@@ -66,7 +68,7 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuPro
           aria-expanded={isOpen}
           aria-haspopup="menu"
         >
-          <Avatar name={displayName} size="sm" decorative />
+          <Avatar name={displayName} src={avatarSrc ?? undefined} size="sm" decorative />
           <span className={styles.userTriggerMeta}>
             <strong>{displayName}</strong>
             <span>{roleLabel(role)}</span>
@@ -77,7 +79,7 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuPro
     >
       <div className={styles.userMenu} role="menu">
         <div className={styles.userMenuHeader}>
-          <Avatar name={displayName} size="md" />
+          <Avatar name={displayName} src={avatarSrc ?? undefined} size="md" />
           <div>
             <strong>{displayName}</strong>
             <span>{roleLabel(role)}</span>

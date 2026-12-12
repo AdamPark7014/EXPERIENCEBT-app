@@ -481,7 +481,11 @@ function ShellSidebarComponent({
       </nav>
 
       <div className={styles.sidebarFooter}>
-        <ShellUserMenu linkProps={linkProps} onOpenShortcuts={onOpenShortcuts} />
+        <ShellUserMenu
+          linkProps={linkProps}
+          onOpenShortcuts={onOpenShortcuts}
+          avatarSrc={brand.palette && brand.logoUrl ? brand.logoUrl : null}
+        />
       </div>
     </aside>
   );

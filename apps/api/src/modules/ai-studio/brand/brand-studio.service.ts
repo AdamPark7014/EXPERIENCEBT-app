@@ -25,7 +25,11 @@ Devuelve la identidad para la página de compra, el panel y la taquilla:
 - description: una frase de venta en español de México (máx. 200 caracteres), sin inventar fechas ni precios.
 - adminSubtitle y boxofficeSubtitle: subtítulos cortos para el panel y la taquilla.
 - fontFamily: la tipografía principal si se reconoce, si no "".
-- notes: observaciones útiles para el diseñador (contraste, logo con fondo, etc.), máximo 4.`;
+- notes: observaciones útiles para el diseñador (contraste, logo con fondo, etc.), máximo 4.
+- profileCrop: si hay imagen, el cuadrado de la PRIMERA imagen que mejor sirve como foto de perfil del evento
+  (el logo o el elemento más reconocible, completo y sin cortar texto). x y y son el centro del cuadrado y size su
+  lado, los tres como fracción (0 a 1) del lado más corto de la imagen para size y del ancho/alto para x/y.
+  Sin imagen: {"x":0.5,"y":0.5,"size":1}.`;
 
 const BRAND_SCHEMA: Record<string, unknown> = {
   type: 'object',
@@ -43,6 +47,7 @@ const BRAND_SCHEMA: Record<string, unknown> = {
     'boxofficeSubtitle',
     'fontFamily',
     'notes',
+    'profileCrop',
   ],
   properties: {
     displayName: { type: 'string' },
@@ -57,10 +62,29 @@ const BRAND_SCHEMA: Record<string, unknown> = {
     boxofficeSubtitle: { type: 'string' },
     fontFamily: { type: 'string' },
     notes: { type: 'array', items: { type: 'string' } },
+    profileCrop: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['x', 'y', 'size'],
+      properties: { x: { type: 'number' }, y: { type: 'number' }, size: { type: 'number' } },
+    },
   },
 };
 
-type AiBrand = Omit<BrandSuggestion, 'logoUrl' | 'faviconUrl' | 'palette'>;
+/** Cuadrado para la foto de perfil, en fracciones de la imagen (centro x/y, lado = fracción del lado corto). */
+export type ProfileCrop = { x: number; y: number; size: number };
+
+/** Acepta el recorte de la IA solo si es un cuadrado válido dentro de la imagen. */
+export function sanitizeProfileCrop(raw: unknown): ProfileCrop | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { x, y, size } = raw as Record<string, unknown>;
+  if (![x, y, size].every((v) => typeof v === 'number' && Number.isFinite(v))) return null;
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  const s = clamp(size as number, 0.2, 1);
+  return { x: clamp(x as number, 0, 1), y: clamp(y as number, 0, 1), size: s };
+}
+
+type AiBrand = Omit<BrandSuggestion, 'logoUrl' | 'faviconUrl' | 'palette'> & { profileCrop?: unknown };
 
 @Injectable()
 export class BrandStudioService {
@@ -79,6 +103,8 @@ export class BrandStudioService {
     aiError?: string;
     suggestion: BrandSuggestion;
     signals: BrandSignals | null;
+    /** Recorte cuadrado que propone la IA para la foto de perfil (null sin IA o sin imagen). */
+    profileCrop?: ProfileCrop | null;
   }> {
     if (!input.url && !input.imageDataUrl && !input.imagePalette?.length) {
       throw new BadRequestException('Pega el link de la página del evento o sube una imagen de su branding.');
@@ -122,7 +148,12 @@ export class BrandStudioService {
         schema: BRAND_SCHEMA,
         maxTokens: 4000,
       });
-      return { mode: 'ai', suggestion: mergeSuggestion(heuristic, ai), signals };
+      return {
+        mode: 'ai',
+        suggestion: mergeSuggestion(heuristic, ai),
+        signals,
+        profileCrop: images.length ? sanitizeProfileCrop(ai.profileCrop) : null,
+      };
     } catch (err) {
       const aiError = (err as Error).message;
       this.logger.warn(`Branding con IA falló, uso heurística: ${aiError}`);

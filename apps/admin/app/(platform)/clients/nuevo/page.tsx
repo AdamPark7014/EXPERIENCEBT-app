@@ -5,7 +5,12 @@ import { useRouter } from 'next/navigation';
 import { Badge, Button, EmptyState, Input, PageHeader } from '@boletera/ui';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { DomainPurchase } from '@/components/ai-studio/DomainManager';
-import { downscaleToDataUrl, extractPalette } from '@/components/ai-studio/image-tools';
+import {
+  cropSquareDataUrl,
+  downscaleToDataUrl,
+  extractPalette,
+  suggestSquareCrop,
+} from '@/components/ai-studio/image-tools';
 import { http } from '@/lib/http';
 import { useAiStudioStatus, useAnalyzeBrand, type DomainInfo, type DomainMode } from '@/lib/queries/ai-studio';
 import {
@@ -131,7 +136,9 @@ export default function NuevoEventoWizardPage() {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<WizardForm>(EMPTY_FORM);
   const [cover, setCover] = useState<Art>(null);
+  // El logo es la foto de perfil del evento: cuadrada. Si no suben uno, sale del arte.
   const [logo, setLogo] = useState<Art>(null);
+  const [logoSource, setLogoSource] = useState<'manual' | 'auto' | 'ai'>('auto');
   const [coverPalette, setCoverPalette] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<CreatePlatformClientResult | null>(null);
@@ -193,8 +200,17 @@ export default function NuevoEventoWizardPage() {
         const [dataUrl, palette] = await Promise.all([downscaleToDataUrl(file, 1600), extractPalette(file)]);
         setCover({ dataUrl, name: file.name });
         setCoverPalette(palette);
+        if (logoSource !== 'manual') {
+          const square = await cropSquareDataUrl(dataUrl, await suggestSquareCrop(dataUrl));
+          setLogo({ dataUrl: square, name: `perfil-${file.name}` });
+          setLogoSource('auto');
+        }
       } else {
-        setLogo({ dataUrl: await downscaleToDataUrl(file, 512), name: file.name });
+        // Cualquier imagen sirve: se recorta sola a un cuadrado centrado en lo importante.
+        const raw = await downscaleToDataUrl(file, 1024);
+        const square = await cropSquareDataUrl(raw, await suggestSquareCrop(raw));
+        setLogo({ dataUrl: square, name: file.name });
+        setLogoSource('manual');
       }
     } catch (error) {
       toast.error(errorText(error));
@@ -204,9 +220,10 @@ export default function NuevoEventoWizardPage() {
   /** Colores y textos desde el arte (con IA si está encendida) o desde el link del evento. */
   async function readBrand() {
     try {
+      const sent = aiReady ? (cover?.dataUrl ?? logo?.dataUrl) : undefined;
       const res = await analyze.mutateAsync({
         url: form.sourceUrl.trim() || undefined,
-        imageDataUrl: aiReady ? (cover?.dataUrl ?? logo?.dataUrl) : undefined,
+        imageDataUrl: sent,
         imagePalette: coverPalette.length ? coverPalette : undefined,
         nameHint: form.name.trim() || undefined,
       });
@@ -218,7 +235,12 @@ export default function NuevoEventoWizardPage() {
         ...(form.wordmark.trim() ? {} : { wordmark: s.wordmark }),
         ...(form.tagline.trim() ? {} : { tagline: s.description }),
       });
-      toast.success(res.mode === 'ai' ? 'La IA propuso la marca. Revísala.' : 'Colores tomados del arte.');
+      // La IA elige el mejor cuadrado del arte para la foto de perfil (si no subieron un logo propio).
+      if (sent && res.profileCrop && (sent === cover?.dataUrl ? logoSource !== 'manual' : true)) {
+        setLogo({ dataUrl: await cropSquareDataUrl(sent, res.profileCrop), name: 'perfil-ia' });
+        setLogoSource('ai');
+      }
+      toast.success(res.mode === 'ai' ? 'La IA propuso la marca y la foto de perfil. Revísalas.' : 'Colores tomados del arte.');
     } catch (error) {
       toast.error(errorText(error) || 'No se pudo leer la marca.');
     }
@@ -280,7 +302,7 @@ export default function NuevoEventoWizardPage() {
 
       const orgId = created.organization.id;
       for (const [kind, art, label] of [
-        ['logo', logo, 'Logo'],
+        ['logo', logo, 'Foto de perfil'],
         ['cover', cover, 'Arte del evento'],
       ] as const) {
         if (!art) {
@@ -476,10 +498,27 @@ export default function NuevoEventoWizardPage() {
                     />
                   </div>
                   <div>
-                    <span className={styles.label}>Logo</span>
-                    <button type="button" className={styles.drop} onClick={() => logoRef.current?.click()}>
-                      {logo ? <img src={logo.dataUrl} alt="Logo" /> : <span>Subir logo (PNG transparente ideal)</span>}
+                    <span className={styles.label}>Foto de perfil</span>
+                    <button
+                      type="button"
+                      className={`${styles.drop} ${styles.dropAvatar}`}
+                      onClick={() => logoRef.current?.click()}
+                    >
+                      {logo ? (
+                        <img src={logo.dataUrl} alt="Foto de perfil del evento" />
+                      ) : (
+                        <span>Sale sola del arte, o sube el logo</span>
+                      )}
                     </button>
+                    {logo ? (
+                      <span className={styles.hint}>
+                        {logoSource === 'ai'
+                          ? 'La IA eligió este recorte del arte.'
+                          : logoSource === 'auto'
+                            ? 'Recortada del arte del evento. Cámbiala si quieres.'
+                            : 'Ajustada a cuadrado.'}
+                      </span>
+                    ) : null}
                     <input
                       ref={logoRef}
                       type="file"

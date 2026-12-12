@@ -79,7 +79,13 @@ export type BrandSuggestion = {
 export function useAnalyzeBrand() {
   return useMutation({
     mutationFn: (input: { url?: string; imageDataUrl?: string; imagePalette?: string[]; nameHint?: string }) =>
-      http<{ mode: 'ai' | 'heuristic'; aiError?: string; suggestion: BrandSuggestion }>(
+      http<{
+        mode: 'ai' | 'heuristic';
+        aiError?: string;
+        suggestion: BrandSuggestion;
+        /** Cuadrado que la IA eligió de la imagen para la foto de perfil. */
+        profileCrop?: { x: number; y: number; size: number } | null;
+      }>(
         '/ai-studio/branding/analyze',
         { method: 'POST', body: input },
       ),
