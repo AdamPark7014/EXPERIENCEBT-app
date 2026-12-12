@@ -39,6 +39,7 @@ import {
 import { MetricsModule } from './modules/metrics/metrics.module';
 import { AiEngineModule } from './modules/ai-engine/ai-engine.module';
 import { AiStudioModule } from './modules/ai-studio/ai-studio.module';
+import { VirtualQueueModule } from './modules/virtual-queue/virtual-queue.module';
 import { MobileModule } from './modules/mobile/mobile.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -77,6 +78,7 @@ import { AppService } from './app.service';
     AuthModule,
     DiscoveryModule,
     InventoryModule,
+    VirtualQueueModule,
     PricingModule,
     OrdersModule,
     PaymentModule,

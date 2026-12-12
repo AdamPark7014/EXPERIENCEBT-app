@@ -358,6 +358,23 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ---
 
+## 2026-12-12 — Fila virtual para preventas masivas (hilo de la minuta)
+
+- **Qué se hizo:** sala de espera propia (sin servicio externo) para la preventa de la feria. API: módulo
+  `apps/api/src/modules/virtual-queue/` (turnos y pases firmados, Redis con ritmo fijo por minuto, 9 pruebas en verde
+  incluida una contra Redis real). Los apartados (`/inventory/holds` y `best-available`) exigen el pase si el evento
+  tiene la fila encendida. Tienda: `QueueGate` en `/events/[slug]` y `/boletos`; manda `X-Queue-Pass` al apartar.
+  `getBySlug` expone `queueEnabled`. Guía completa en `docs/FILA-VIRTUAL.md`.
+- **Decisiones:** Adam pidió seguir con todo el desarrollo pendiente; la fila se entrega **apagada** en todos los
+  eventos. Se enciende por evento con `Event.metadata.queue.enabled=true` antes de la preventa.
+- **Archivos:** `apps/api/src/modules/virtual-queue/*`, `inventory.controller.ts`, `discovery.service.ts`,
+  `redis.service.ts`, `main.ts` (CORS `X-Queue-Pass`), `apps/web/components/QueueGate.*`, `apps/web/lib/queue.ts`,
+  `deploy/experiencebt.env.example` (`QUEUE_SECRET` opcional).
+- **Pendiente:** desplegar api y web; probar con un evento de prueba encendido y una prueba de carga corta; decidir
+  con Adam el ritmo (`admitPerMinute`) para la feria.
+
+---
+
 ## Pendientes vivos
 
 Actualizado: 2026-12-12 20:45 UTC.
@@ -382,7 +399,8 @@ Actualizado: 2026-12-12 20:45 UTC.
   de la captura de página completa con la barra fija). Revisar en un teléfono real.
 - **(m) Cargo por servicio de la feria:** la minuta propone $2 sobre $50; falta decisión de Adam y los
   porcentajes reales de la pasarela.
-- **(n) Fila virtual** para la preventa masiva de la feria (ver `docs/BENCHMARK-BOLETERAS.md`).
+- **(n) Fila virtual:** HECHA en código 12-12 (`docs/FILA-VIRTUAL.md`), apagada en todos los eventos. Falta desplegar,
+  prueba de carga y encenderla para la feria antes de la preventa (`metadata.queue.enabled=true`, ritmo a decidir).
 - **(q) Alta de eventos y promotores (12-12):** desplegado (api, manager) el 12-12 20:45. Falta: desplegar b7afb3c
   (archivar eventos) y archivar la demo FICTI; poner a la feria su logo y arte (`apps/web/public/brand/feria-512.png` y
   `apps/web/public/og/feria.png` → `/opt/experiencebt/tenant-assets/<orgId>/logo-3fa6e2087d71911f.png` y

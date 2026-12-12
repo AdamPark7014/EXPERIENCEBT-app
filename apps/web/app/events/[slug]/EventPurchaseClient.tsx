@@ -18,6 +18,7 @@ import type { Venue3DViewerProps } from '@boletera/venue-3d';
 import { API_BASE, errorMessage } from '@/lib/api';
 import { useCartStore, type CartOfferLine } from '@/lib/cart-store';
 import { money, plural } from '@/lib/format';
+import { queueHeaders } from '@/lib/queue';
 import type { CartPricing, HoldResponse, OfferSummary } from '@/lib/storefront-types';
 import styles from './event.module.scss';
 
@@ -290,7 +291,7 @@ export function EventPurchaseClient({
     const timer = window.setTimeout(() => {
       fetch(`${API_BASE}/pricing/calculate-cart`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...queueHeaders(eventId) },
         signal: controller.signal,
         body: JSON.stringify({ eventId, items }),
       })
@@ -383,7 +384,7 @@ export function EventPurchaseClient({
     try {
       const holdRes = await fetch(`${API_BASE}/inventory/holds`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...queueHeaders(eventId) },
         body: JSON.stringify({ eventId, seatIds: selected, sessionId: crypto.randomUUID() }),
       });
       const holdData = (await holdRes.json()) as HoldResponse & { message?: string };
@@ -437,7 +438,7 @@ export function EventPurchaseClient({
             };
       const holdRes = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...queueHeaders(eventId) },
         body: JSON.stringify(body),
       });
       const holdData = (await holdRes.json()) as HoldResponse & { message?: string };

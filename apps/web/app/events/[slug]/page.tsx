@@ -41,6 +41,7 @@ import type {
   GatewayConfig,
 } from '@/lib/storefront-types';
 import { SALE_STATE_MESSAGE } from '@/lib/storefront-types';
+import { QueueGate } from '@/components/QueueGate';
 import { EventPurchaseClient } from './EventPurchaseClient';
 import styles from './event.module.scss';
 
@@ -356,6 +357,7 @@ export default async function EventPage({
                     <WaitlistSignup eventId={event.id} eventTitle={event.title} />
                   </div>
                 ) : (
+                  <QueueGate eventId={event.id} enabled={canPurchase && Boolean(event.queueEnabled)}>
                   <EventPurchaseClient
                     eventId={event.id}
                     eventTitle={event.title}
@@ -372,6 +374,7 @@ export default async function EventPage({
                     saleMessage={saleMessage}
                     maxTickets={event.maxTicketsPerOrder ?? 8}
                   />
+                  </QueueGate>
                 )}
               </section>
 

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Link from 'next/link';
+import { QueueGate } from '@/components/QueueGate';
 import { TicketPicker } from '@/components/TicketPicker';
 import { resolveEventConfig } from '@/lib/event-config';
 import { api } from '@/lib/api';
@@ -42,6 +43,7 @@ type EventHit = {
   offers?: OfferHit[];
   sale?: { canPurchase?: boolean; state?: string };
   series?: { id: string } | null;
+  queueEnabled?: boolean;
 };
 
 function salesClosedCopy(
@@ -225,6 +227,7 @@ export default async function BoletosPage() {
             </Link>
           </div>
         ) : (
+          <QueueGate eventId={event!.id} enabled={canPurchase && Boolean(event!.queueEnabled)}>
           <TicketPicker
             eventId={event!.id}
             canPurchase={canPurchase}
@@ -240,6 +243,7 @@ export default async function BoletosPage() {
               maxPerOrder: t.offer.maxPerOrder ?? 10,
             }))}
           />
+          </QueueGate>
         )}
       </main>
     </div>

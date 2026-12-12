@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { QueueGate } from '@/components/QueueGate';
 import { TicketPicker, type PickerTier } from '@/components/TicketPicker';
 import { SlotPicker } from '@/components/SlotPicker';
 import { resolveEventConfig, type EventConfig, type TicketTier } from '@/lib/event-config';
@@ -127,6 +128,7 @@ export function SlotsPanel({ events, salesOpen, eventConfig }: Props) {
       ) : null}
 
       {selected && tiers.length > 0 ? (
+        <QueueGate key={selected.id} eventId={selected.id} enabled={canPurchase}>
         <TicketPicker
           key={selected.id}
           eventId={selected.id}
@@ -138,6 +140,7 @@ export function SlotsPanel({ events, salesOpen, eventConfig }: Props) {
           venueName={selected.venue?.name ?? config.venue.name}
           venueCity={selected.venue?.city ?? config.venue.city}
         />
+        </QueueGate>
       ) : (
         <p role="status">Elige una fecha y un horario para ver los accesos.</p>
       )}

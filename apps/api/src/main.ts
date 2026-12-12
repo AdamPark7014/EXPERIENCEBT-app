@@ -93,6 +93,7 @@ async function bootstrap() {
       'Authorization',
       'X-Channel',
       'X-Cashier-Id',
+      'X-Queue-Pass',
       'Idempotency-Key',
       'X-CSRF-Token',
       'X-Correlation-Id',

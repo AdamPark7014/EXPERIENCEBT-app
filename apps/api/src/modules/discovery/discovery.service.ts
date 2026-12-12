@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { EventCategory, EventStatus, Prisma, SalePhaseStatus } from '@prisma/client';
 import { resolveSaleStatus } from '@boletera/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { parseQueueConfig } from '../virtual-queue/queue-config';
 
 /** Sale-phase columns needed to derive the storefront sale state. */
 const SALE_PHASE_SELECT = {
@@ -260,6 +261,7 @@ export class DiscoveryService {
       ...event,
       posterAspect: this.posterAspectOf(event.metadata),
       sale: this.saleStateOf(event),
+      queueEnabled: parseQueueConfig(event.metadata).enabled,
     };
   }
 

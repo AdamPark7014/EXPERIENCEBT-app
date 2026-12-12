@@ -119,6 +119,8 @@ export type EventDetail = {
   nonTransferable?: boolean;
   holdExpiration?: number;
   maxTicketsPerOrder?: number | null;
+  /** Fila virtual activa para este evento (preventas masivas). */
+  queueEnabled?: boolean;
   seatMap: { snapshotData: unknown } | null;
   offers: OfferSummary[];
   venue?: {

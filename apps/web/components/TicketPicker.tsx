@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { API_BASE } from '@/lib/api';
+import { queueHeaders } from '@/lib/queue';
 import { EVENT, formatPrice } from '@/lib/event-config';
 import { releaseHoldIds, useCartStore, type CartOfferLine } from '@/lib/cart-store';
 import {
@@ -109,7 +110,7 @@ export function TicketPicker({
         const quantity = qty[tier.id] ?? 0;
         const res = await fetch(`${API_BASE}/inventory/holds`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...queueHeaders(eventId) },
           body: JSON.stringify({
             eventId,
             offerId: tier.offerId,

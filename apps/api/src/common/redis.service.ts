@@ -33,6 +33,12 @@ export class RedisService implements OnModuleDestroy {
     return this.client.get(key);
   }
 
+  /** Script Lua atómico (fila virtual). Devuelve null si Redis no está disponible. */
+  async eval(script: string, keys: string[], args: string[]): Promise<unknown> {
+    if (!this.client.isReady) return null;
+    return this.client.eval(script, { keys, arguments: args });
+  }
+
   onModuleDestroy() {
     void this.client.quit();
   }

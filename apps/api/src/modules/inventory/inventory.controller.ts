@@ -22,12 +22,16 @@ import {
   HoldIdParamDto,
   ReleaseHoldQueryDto,
 } from './inventory.dto';
+import { VirtualQueueService } from '../virtual-queue/virtual-queue.service';
 import { InventoryService } from './inventory.service';
 
 @ApiTags('Inventory')
 @Controller('inventory')
 export class InventoryController {
-  constructor(private readonly inventory: InventoryService) {}
+  constructor(
+    private readonly inventory: InventoryService,
+    private readonly queue: VirtualQueueService,
+  ) {}
 
   @Get(':eventId/map')
   @ApiOperation({ summary: 'Published seat-map snapshot for an event' })
@@ -51,14 +55,16 @@ export class InventoryController {
   @UseGuards(OptionalJwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Hold best-available seats or GA quantity' })
-  createBestAvailable(
+  async createBestAvailable(
     @Body() body: CreateBestAvailableHoldDto,
     @CurrentUser() user: AuthenticatedUser | undefined,
     @Headers('x-channel') channelHeader?: string,
     @Headers('x-cashier-id') cashierId?: string,
+    @Headers('x-queue-pass') queuePass?: string,
   ) {
     const channel =
       channelHeader?.toUpperCase() === 'TAQUILLA' ? SalesChannel.TAQUILLA : SalesChannel.WEB;
+    await this.queue.assertCanHold(body.eventId, queuePass, channel, user);
     return this.inventory.createBestAvailableHold({
       ...body,
       userId: body.userId ?? user?.sub,
@@ -71,14 +77,16 @@ export class InventoryController {
   @UseGuards(OptionalJwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Hold specific seats or GA quantity' })
-  createHold(
+  async createHold(
     @Body() body: CreateHoldDto,
     @CurrentUser() user: AuthenticatedUser | undefined,
     @Headers('x-channel') channelHeader?: string,
     @Headers('x-cashier-id') cashierId?: string,
+    @Headers('x-queue-pass') queuePass?: string,
   ) {
     const channel =
       channelHeader?.toUpperCase() === 'TAQUILLA' ? SalesChannel.TAQUILLA : SalesChannel.WEB;
+    await this.queue.assertCanHold(body.eventId, queuePass, channel, user);
     return this.inventory.createHold({
       ...body,
       userId: body.userId ?? user?.sub,
