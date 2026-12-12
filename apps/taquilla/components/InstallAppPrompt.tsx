@@ -53,10 +53,10 @@ export function InstallAppPrompt({ appLabel }: { appLabel: string }) {
       return;
     }
 
+    // Solo aparece cuando hay algo que hacer: el aviso de iOS o el botón Instalar de Chromium.
+    // La barra de «espera» sin botón era texto de más y tapaba el formulario en el teléfono horizontal.
     if (isIosSafari() && isOpsDevice()) {
       setMode('ios');
-    } else if (isOpsDevice()) {
-      setMode('waiting');
     }
 
     const onBip = (e: Event) => {
