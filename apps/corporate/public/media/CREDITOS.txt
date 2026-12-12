@@ -1,19 +1,20 @@
 Fotografía del sitio corporativo ExperienceBT
 =============================================
 
-Origen: Unsplash (https://unsplash.com). Licencia Unsplash: uso comercial
-permitido, sin necesidad de pedir permiso. La atribución no es obligatoria,
-pero se agradece y aquí queda registrada por trazabilidad.
+Imágenes propias, generadas para ExperienceBT el 12-12-2026 en la laptop de
+Adam con ComfyUI + Z-Image Turbo (int8) y reescaladas con Real-ESRGAN x4plus.
+No son fotografías de eventos reales ni de personas reales. Sin texto ni logos;
+los pocos rastros de letras que inventó el modelo se borraron a mano (inpaint).
 
-  hero-01.jpg       photo-1540039155733-5bb30b53aa14   público frente al escenario
-  hero-02.jpg       photo-1470229722913-7c0e2dbbafd3   luces de escenario sobre la audiencia
+  hero-01.jpg       2560×1440  concierto de noche visto desde el público, haces fríos
+  hero-02.jpg       2560×1440  feria mexicana de noche, rueda de la fortuna y papel picado
+  sec-boletera.jpg  1800×1200  mano con teléfono y boleto QR frente a la entrada de un recinto
+  sec-taquilla.jpg  1800×1200  taquilla de acero y vidrio, cajera cobrando con terminal
+  sec-acceso.jpg    1800×1200  staff de acceso escaneando el QR del teléfono de una asistente
+
+Sigue siendo de Unsplash (licencia Unsplash, uso comercial permitido):
+
   hero-03.jpg       photo-1533174072545-7a4b6ad7a6c3   multitud en explanada de concierto
-  sec-boletera.jpg  photo-1515139372923-c923c9e9a18c   manos con dos boletos
-  sec-taquilla.jpg  photo-1784574835030-aa3eedd11e48   mostrador de taquilla
-  sec-acceso.jpg    photo-1662383729882-e03ce8e00887   QR del boleto en el teléfono
 
-Son fotografías de archivo, NO de eventos de ExperienceBT. En cuanto haya
-fotografía propia del montaje —Casa del Terror, por ejemplo— conviene
-sustituirlas: una foto real del evento vende más que una de banco.
-
-URL original de cualquiera:  https://unsplash.com/photos/<id-sin-el-prefijo-photo->
+En cuanto haya fotografía propia del montaje de un evento real conviene
+sustituirlas: una foto real del evento vende más que una generada.
