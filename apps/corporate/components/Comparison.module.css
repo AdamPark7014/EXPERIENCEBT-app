@@ -56,7 +56,7 @@
 .lead {
   margin: 0;
   max-width: 40rem;
-  font-size: 1.02rem;
+  font-size: 1rem;
   line-height: 1.65;
   color: var(--ebt-muted);
 }
@@ -191,7 +191,7 @@
 
 .cellText {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
   color: var(--ebt-muted);
   text-wrap: pretty;
@@ -208,7 +208,7 @@
   max-width: 46rem;
   padding-top: clamp(1.15rem, 2.5vh, 1.5rem);
   border-top: 1px solid var(--ebt-hairline);
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   line-height: 1.65;
   color: var(--ebt-muted);
   text-wrap: pretty;
@@ -283,7 +283,7 @@
     display: block;
     margin-top: 0.3rem;
     font-family: var(--font-brand), Syne, sans-serif;
-    font-size: 0.95rem;
+    font-size: 0.9375rem;
     font-weight: 600;
     letter-spacing: -0.028em;
     text-transform: none;
@@ -327,7 +327,7 @@
   }
 
   .criterion {
-    font-size: 0.98rem;
+    font-size: 1rem;
     color: var(--ebt-fg);
   }
 
@@ -342,7 +342,7 @@
   }
 
   .cellText {
-    font-size: 0.93rem;
+    font-size: 0.9375rem;
   }
 }
 
@@ -361,4 +361,9 @@
   outline: 2px solid var(--ebt-silver-bright);
   outline-offset: 3px;
   border-radius: 4px;
+}
+
+/* Escala tipografica corta (capataz 12-12-2026). */
+.title {
+  font-size: clamp(1.75rem, 3.4vw, 2.6rem);
 }

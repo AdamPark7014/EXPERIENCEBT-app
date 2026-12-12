@@ -87,7 +87,7 @@
 .tagline {
   margin: 1.1rem 0 0;
   max-width: 38ch;
-  font-size: 0.84rem;
+  font-size: 0.9375rem;
   line-height: 1.65;
   color: var(--ebt-muted);
 }
@@ -127,7 +127,7 @@
   display: inline-block;
   max-width: 100%;
   padding-block: 0.2rem;
-  font-size: 0.82rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--ebt-muted);
   text-decoration: none;
@@ -215,7 +215,7 @@
 }
 
 .place {
-  font-size: 0.82rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--ebt-muted);
 }
@@ -316,4 +316,11 @@
 
 .badge {
   background-color: #13202d;
+}
+
+/* Objetivo tactil minimo de 44 px (capataz 12-12-2026). */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
 }

@@ -159,7 +159,7 @@
   position: relative;
   display: inline-block;
   padding: 0.4rem 0;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 450;
   letter-spacing: -0.005em;
   text-decoration: none;
@@ -217,7 +217,7 @@
   background: color-mix(in srgb, var(--ebt-surface-elevated) 80%, transparent);
   color: var(--ebt-silver-bright);
   font-family: var(--font-body), system-ui, sans-serif;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   letter-spacing: -0.005em;
   text-transform: none;
@@ -437,7 +437,7 @@
   padding: 0.95rem 0.15rem;
   border-bottom: 1px solid var(--ebt-hairline);
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 1.02rem;
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.028em;
   text-decoration: none;
@@ -495,7 +495,7 @@
 }
 
 .panelDetail {
-  font-size: 0.82rem;
+  font-size: 0.9375rem;
   text-decoration: none;
   color: var(--ebt-silver);
   overflow-wrap: anywhere;
@@ -633,11 +633,27 @@
 }
 
 .panelLink {
-  font-size: 1.4rem;
+  font-size: 1.5rem;
   color: var(--ebt-fg);
   padding-block: 1.1rem;
 }
 
 .cta {
   background-color: #e3e7ec;
+}
+
+/* Objetivo tactil minimo de 44 px (capataz 12-12-2026). */
+.cta {
+  min-height: 2.75rem;
+}
+
+.brand {
+  min-height: 2.75rem;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-block: 0;
 }

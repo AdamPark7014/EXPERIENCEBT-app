@@ -196,7 +196,7 @@
 .point {
   position: relative;
   padding-left: 1.6rem;
-  font-size: 0.94rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
   color: var(--ebt-silver);
 }
@@ -263,7 +263,7 @@
 .cardTitle {
   margin: 0 0 0.7rem;
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 1.02rem;
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.028em;
   line-height: 1.3;
@@ -273,7 +273,7 @@
 
 .cardText {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   line-height: 1.68;
   color: var(--ebt-muted);
 }
@@ -345,3 +345,20 @@
   box-shadow: inset 0 1px 0 #ffffff, 0 10px 24px -12px rgba(143, 208, 255, 0.5);
 }
 
+
+/* Escala tipografica corta (capataz 12-12-2026). */
+.headTitle {
+  font-size: clamp(1.75rem, 3.4vw, 2.6rem);
+}
+
+.headLead {
+  font-size: 1.125rem;
+}
+
+.blockTitle {
+  font-size: 1.5rem;
+}
+
+.blockText {
+  font-size: 1rem;
+}

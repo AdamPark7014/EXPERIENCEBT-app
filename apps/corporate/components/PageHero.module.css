@@ -78,3 +78,8 @@
   line-height: 1.65;
   color: var(--ebt-muted);
 }
+
+/* Escala tipografica corta (capataz 12-12-2026). */
+.lead {
+  font-size: 1.125rem;
+}

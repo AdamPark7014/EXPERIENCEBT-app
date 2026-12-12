@@ -38,7 +38,7 @@
 
 .lead {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1rem;
   line-height: 1.7;
   color: var(--ebt-silver);
 }
@@ -84,7 +84,7 @@
 .cardTitle {
   margin: 0 0 0.75rem;
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -93,7 +93,7 @@
 
 .cardText {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
   color: var(--ebt-muted);
 }
@@ -133,7 +133,7 @@
 }
 
 .channel {
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.5;
   color: var(--ebt-silver-bright);
@@ -151,7 +151,7 @@
 
 /* Aviso de pestaña nueva: visible, no solo para lectores de pantalla. */
 .channelNote {
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
   font-weight: 400;
   color: var(--ebt-muted);
 }
@@ -203,14 +203,14 @@
 }
 
 .stepTitle {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.45;
   color: var(--ebt-silver-bright);
 }
 
 .stepText {
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
   color: var(--ebt-muted);
 }
@@ -268,7 +268,7 @@
 .closingText {
   margin: 0;
   max-width: 38rem;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   line-height: 1.65;
   color: var(--ebt-silver);
 }
@@ -286,7 +286,7 @@
   padding: 0.4rem 0.85rem;
   border: 1px solid var(--ebt-hairline);
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
   line-height: 1.4;
   color: var(--ebt-silver);
   background: color-mix(in srgb, var(--ebt-silver-bright) 3%, transparent);
@@ -311,4 +311,18 @@
   .closingLink {
     transition: none;
   }
+}
+
+/* Objetivo tactil minimo de 44 px (capataz 12-12-2026). */
+.email,
+.channel,
+.closingLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+/* Escala tipografica corta (capataz 12-12-2026). */
+.title {
+  font-size: clamp(2.3rem, 5.4vw, 4.25rem);
 }

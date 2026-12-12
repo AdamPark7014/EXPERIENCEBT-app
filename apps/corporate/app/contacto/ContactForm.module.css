@@ -31,7 +31,7 @@
 .formIntro {
   margin: 0;
   max-width: 44rem;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   line-height: 1.65;
   color: var(--ebt-muted);
 }
@@ -65,7 +65,7 @@
 .summaryTitle {
   margin: 0 0 0.6rem;
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -82,7 +82,7 @@
 
 .summaryList li {
   color: var(--ebt-silver);
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
 }
 
@@ -221,7 +221,7 @@
 
 .hint {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--ebt-muted);
 }
@@ -231,7 +231,7 @@
   align-items: flex-start;
   gap: 0.4rem;
   margin: 0.1rem 0 0;
-  font-size: 0.82rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   line-height: 1.45;
   /* Sin rojo de sistema: la marca es blanco y plata, así que el error se
@@ -276,7 +276,7 @@
   background: var(--ebt-accent);
   color: var(--ebt-cta-fg);
   font-family: var(--font-body), system-ui, sans-serif;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   letter-spacing: -0.005em;
   text-transform: none;
@@ -309,7 +309,7 @@
 .actionsNote {
   margin: 0;
   max-width: 22rem;
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--ebt-muted);
 }
@@ -330,7 +330,7 @@
   border: 1px solid var(--ebt-hairline);
   border-left-width: 3px;
   border-radius: 10px;
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   line-height: 1.55;
 }
 
@@ -428,7 +428,7 @@
 .successText {
   margin: 0;
   max-width: 40rem;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   line-height: 1.65;
   color: var(--ebt-muted);
   /* Un correo largo sin espacios no debe romper la caja en móvil. */
@@ -452,7 +452,7 @@
   background: color-mix(in srgb, var(--ebt-silver-bright) 3%, transparent);
   color: var(--ebt-silver-bright);
   font-family: var(--font-body), system-ui, sans-serif;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   letter-spacing: -0.005em;
   text-transform: none;

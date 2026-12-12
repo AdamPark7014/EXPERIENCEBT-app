@@ -66,6 +66,22 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Pregunta abierta a Adam:** si los promotores entran por su subdominio (`manager.{evento}`, recomendado) o además
   por un `app.experiencebt.com.mx` común. Sin desplegar: falta su visto bueno.
 - Detalle en `docs/IA-Y-DOMINIOS.md` §5.
+## 2026-12-12 19:35 UTC · Corporativo v3 desplegado + segunda ronda del capataz
+
+- **Decisión de Adam (18:38 UTC):** «despliégalo, a ver qué tal queda».
+- **Desplegado** desde la PC de Adam: solo el servicio `corporate`; respaldo previo en el servidor
+  `experiencebt-corporate:rollback-20261212`. Primero 8dc9aa3 y luego 21c0811 (primeras correcciones). Smoke: 6
+  páginas en 200, sin errores en `ebt-corporate`. Feria, api, admin, taquilla y Traefik sin cambios.
+- **Capataz sobre producción (21c0811):** 0/10, 1 bloqueo, 67 graves, 93 menores
+  (`C:\dev\datos\capataz\experiencebt-corporativo\2026-12-12_1300\INFORME.md`).
+- **Segunda ronda (este commit):** velo más oscuro detrás de la marca y «BT» sin degradado propio (el bloqueo de
+  blanco sobre blanco), sin zoom animado en la foto de portada, botón flotante de contacto oculto en teléfono y en
+  horizontal (tapaba enlaces y campos), objetivos táctiles de 44 px, texto principal de 15 px, escala de letra de
+  máximo 9 tamaños por página, medida de lectura de 42rem. Verificado en local: sin desbordes, sin contrastes
+  bajo 4.5, sin textos de menos de 12 px, sin enlaces de menos de 44 px.
+- **Pendiente:** redesplegar este commit y volver a pasar el capataz. La foto de portada mide 1600 px y en pantallas
+  de 2K se estira: conviene una versión de 2560 px.
+
 ## 2026-12-12 19:10 UTC · Página corporativa, versión 3: negro y plata cromada
 
 - **Decisión de Adam (18:24 UTC):** mandó la portada de Black Ticket como referencia: «en lugar de dorados

@@ -95,7 +95,7 @@
   justify-content: center;
   min-height: 2.85rem;
   padding: 0.75rem 1.4rem;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   letter-spacing: -0.005em;
   text-transform: none;
@@ -220,7 +220,7 @@
 .sectionLead {
   margin: 0;
   max-width: 34rem;
-  font-size: 1.02rem;
+  font-size: 1rem;
   line-height: 1.65;
   color: var(--ebt-muted);
 }
@@ -283,7 +283,7 @@
 .pillarTitle {
   margin: 0 0 0.6rem;
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -293,7 +293,7 @@
 .pillarBody {
   margin: 0;
   max-width: 28rem;
-  font-size: 1.02rem;
+  font-size: 1rem;
   line-height: 1.65;
   color: var(--ebt-fg);
   opacity: 0.9;
@@ -337,7 +337,7 @@
 .opsClaim {
   margin: 0 0 0.45rem;
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -377,7 +377,7 @@
 .stripBody {
   margin: 0 0 1.75rem;
   max-width: 36rem;
-  font-size: 1.02rem;
+  font-size: 1rem;
   line-height: 1.7;
   color: var(--ebt-muted);
 }
@@ -390,7 +390,7 @@
 }
 
 .textLink {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -590,7 +590,7 @@
 .nosotrosBody {
   margin: 0 0 0.9rem;
   max-width: 62ch;
-  font-size: 0.975rem;
+  font-size: 1rem;
   line-height: 1.7;
   color: var(--ebt-muted);
 }
@@ -659,7 +659,7 @@
 .propositoTitle {
   margin: 0 0 0.65rem;
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 1.1rem;
+  font-size: 1.125rem;
   font-weight: 600;
   line-height: 1.25;
   color: var(--ebt-fg);
@@ -668,7 +668,7 @@
 
 .propositoBody {
   margin: 0;
-  font-size: 0.93rem;
+  font-size: 0.9375rem;
   line-height: 1.65;
   color: var(--ebt-muted);
 }
@@ -676,7 +676,7 @@
 .valoresHeading {
   margin: clamp(2rem, 4vh, 2.75rem) 0 1.25rem;
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.028em;
   color: var(--ebt-fg);
@@ -707,7 +707,7 @@
 
 .valorName {
   margin: 0 0 0.4rem;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 650;
   line-height: 1.3;
   color: var(--ebt-fg);
@@ -715,7 +715,7 @@
 
 .valorBody {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
   color: var(--ebt-muted);
 }
@@ -750,7 +750,7 @@
 .procesoNum {
   flex: none;
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   font-weight: 600;
   line-height: 1;
   color: var(--ebt-accent);
@@ -759,7 +759,7 @@
 
 .procesoStep {
   margin: 0 0 0.35rem;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 650;
   letter-spacing: 0.04em;
   color: var(--ebt-fg);
@@ -767,7 +767,7 @@
 
 .procesoBody {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
   color: var(--ebt-muted);
 }
@@ -799,14 +799,14 @@
 
 .publicoWho {
   margin: 0 0 0.45rem;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 650;
   color: var(--ebt-fg);
 }
 
 .publicoBody {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
   color: var(--ebt-muted);
 }
@@ -835,7 +835,7 @@
 
 .faqQ {
   padding: 0.95rem 1.1rem;
-  font-size: 0.93rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--ebt-fg);
   cursor: pointer;
@@ -867,7 +867,7 @@
 .faqA {
   margin: 0;
   padding: 0 1.1rem 1.05rem;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   line-height: 1.65;
   color: var(--ebt-muted);
 }
@@ -943,7 +943,7 @@
 
 .pillarTitle {
   margin-bottom: 0.55rem;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   font-weight: 600;
   letter-spacing: -0.02em;
   text-transform: none;
@@ -951,7 +951,7 @@
 }
 
 .pillarBody {
-  font-size: 0.975rem;
+  font-size: 1rem;
   color: var(--ebt-muted);
   opacity: 1;
 }
@@ -996,6 +996,19 @@
   }
 
   .pillarTitle {
-    font-size: 1.1rem;
+    font-size: 1.125rem;
   }
+}
+
+/* Escala tipografica corta (capataz 12-12-2026). */
+.sectionLead {
+  font-size: 1.125rem;
+}
+
+.pillarTitle {
+  font-size: 1.25rem;
+}
+
+.opsClaim {
+  font-size: 0.9375rem;
 }

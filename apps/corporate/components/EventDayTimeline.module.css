@@ -243,7 +243,7 @@
 .cardSummary {
   margin: 0 0 1.15rem;
   max-width: 46rem;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   line-height: 1.62;
   color: var(--ebt-muted);
   overflow-wrap: break-word;
@@ -309,7 +309,7 @@
   display: grid;
   grid-template-columns: 1.05rem minmax(0, 1fr);
   gap: 0.55rem;
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   line-height: 1.55;
   color: var(--ebt-muted);
   overflow-wrap: break-word;
@@ -341,7 +341,7 @@
 .footnote {
   margin: clamp(2.25rem, 5vh, 3.25rem) 0 0;
   max-width: 44rem;
-  font-size: 0.82rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
   letter-spacing: 0.02em;
   color: var(--ebt-muted);
@@ -470,4 +470,17 @@
   .markerDot {
     transition: none;
   }
+}
+
+/* Escala tipografica corta (capataz 12-12-2026). */
+.headTitle {
+  font-size: clamp(1.75rem, 3.4vw, 2.6rem);
+}
+
+.headLead {
+  font-size: 1.125rem;
+}
+
+.phaseIndex {
+  font-size: 2.6rem;
 }

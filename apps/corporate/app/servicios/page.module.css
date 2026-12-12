@@ -41,7 +41,7 @@
 
 .lead {
   margin: 0 0 1rem;
-  font-size: 1.05rem;
+  font-size: 1rem;
   line-height: 1.7;
   color: var(--ebt-silver);
 }
@@ -49,7 +49,7 @@
 .leadNote {
   margin: 0;
   max-width: 38rem;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   line-height: 1.65;
   color: var(--ebt-muted);
 }
@@ -78,7 +78,7 @@
   border: 1px solid var(--ebt-hairline);
   background: var(--ebt-surface);
   color: var(--ebt-silver);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   letter-spacing: -0.005em;
   text-transform: none;
@@ -252,7 +252,7 @@
   position: relative;
   min-width: 0;
   padding-left: 1.15rem;
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   line-height: 1.65;
   color: var(--ebt-silver);
   overflow-wrap: break-word;
@@ -293,7 +293,7 @@
   height: auto;
   background: none;
   color: var(--ebt-silver);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   line-height: 1.75;
   opacity: 0.7;
 }
@@ -323,7 +323,7 @@
 
 .baseLead {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: 1rem;
   line-height: 1.7;
   color: var(--ebt-silver);
 }
@@ -348,7 +348,7 @@
 .baseItemTitle {
   margin: 0 0 0.55rem;
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -357,7 +357,7 @@
 
 .baseItemBody {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   line-height: 1.65;
   color: var(--ebt-muted);
   overflow-wrap: break-word;
@@ -384,7 +384,7 @@
 .ctaTitle {
   margin: 0 0 0.55rem;
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -405,7 +405,7 @@
   border: 1px solid var(--ebt-accent);
   background: var(--ebt-accent);
   color: var(--ebt-cta-fg);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   letter-spacing: -0.005em;
   text-transform: none;
@@ -501,4 +501,14 @@
   color: var(--ebt-cta-fg);
   font-weight: 600;
   box-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 10px 30px -10px rgba(143, 208, 255, 0.45);
+}
+
+/* Objetivo tactil minimo de 44 px (capataz 12-12-2026). */
+.jumpLink {
+  min-height: 2.75rem;
+}
+
+/* Escala tipografica corta (capataz 12-12-2026). */
+.title {
+  font-size: clamp(2.3rem, 5.4vw, 4.25rem);
 }

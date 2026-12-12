@@ -104,7 +104,8 @@
   filter: sepia(0.55) hue-rotate(172deg) saturate(1.5) brightness(0.92) contrast(1.1) !important;
 }
 
-/* Medida de lectura: ningun parrafo pasa de ~68 caracteres por linea. */
+/* Medida de lectura: ningun parrafo pasa de ~70 caracteres por linea a 15 px.
+   En rem y no en ch: con ch los rotulos en mono (12 px) se partian. */
 .main p {
-  max-width: 68ch;
+  max-width: 42rem;
 }

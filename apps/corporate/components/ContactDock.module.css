@@ -52,7 +52,7 @@
   backdrop-filter: blur(14px);
   color: var(--ebt-fg);
   font-family: var(--font-body), system-ui, sans-serif;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   letter-spacing: -0.005em;
   text-transform: none;
@@ -175,7 +175,7 @@
 .panelTitle {
   margin: 0;
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 1.02rem;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.028em;
@@ -232,7 +232,7 @@
 
 .intro {
   margin: 0 0 0.15rem;
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
   line-height: 1.55;
   color: var(--ebt-muted);
 }
@@ -268,7 +268,7 @@
   background: color-mix(in srgb, var(--ebt-silver-bright) 3.5%, transparent);
   color: var(--ebt-fg);
   font-family: inherit;
-  font-size: 0.86rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
   appearance: none;
   transition:
@@ -379,7 +379,7 @@
   background: var(--ebt-accent);
   color: var(--ebt-cta-fg);
   font-family: var(--font-body), system-ui, sans-serif;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   letter-spacing: -0.005em;
   text-transform: none;
@@ -421,7 +421,7 @@
   border: 1px solid var(--ebt-hairline);
   border-left-width: 3px;
   border-radius: 10px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 
@@ -485,7 +485,7 @@
 .successTitle {
   margin: 0;
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 0.98rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--ebt-fg);
   letter-spacing: -0.028em;
@@ -502,7 +502,7 @@
 
 .successText {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
   line-height: 1.55;
   color: var(--ebt-muted);
 }
@@ -519,7 +519,7 @@
   background: color-mix(in srgb, var(--ebt-silver-bright) 3%, transparent);
   color: var(--ebt-silver-bright);
   font-family: var(--font-body), system-ui, sans-serif;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   letter-spacing: -0.005em;
   text-transform: none;
@@ -598,5 +598,13 @@
   .launcher:hover,
   .submit:hover:not(:disabled) {
     transform: none;
+  }
+}
+
+/* En telefono (y en horizontal con poca altura) el boton flotante tapaba
+   enlaces y campos; ahi el encabezado ya trae «Contacto» (capataz 12-12). */
+@media (max-width: 899px), (max-height: 540px) {
+  .dock {
+    display: none;
   }
 }

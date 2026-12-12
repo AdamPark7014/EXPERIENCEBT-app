@@ -41,7 +41,7 @@
 .lead {
   margin: 0;
   max-width: 38rem;
-  font-size: 1.02rem;
+  font-size: 1rem;
   line-height: 1.65;
   color: var(--ebt-muted);
 }
@@ -149,7 +149,7 @@
 .cardTitle {
   margin: 0 0 0.6rem;
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: -0.028em;
   line-height: 1.3;
@@ -159,7 +159,7 @@
 
 .cardBody {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   line-height: 1.62;
   color: var(--ebt-muted);
 }
@@ -167,7 +167,7 @@
 .footnote {
   margin: clamp(1.5rem, 3vh, 2rem) 0 0;
   max-width: 40rem;
-  font-size: 0.82rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
   letter-spacing: 0.02em;
   color: var(--ebt-muted);
@@ -284,7 +284,7 @@
   border: 1px solid var(--ebt-accent);
   background: var(--ebt-accent);
   color: var(--ebt-cta-fg);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   letter-spacing: -0.005em;
   text-transform: none;
@@ -309,7 +309,7 @@
    un ::after con left/right: 0 dibujaba entonces un filete cruzado. */
 .mailLink {
   max-width: 100%;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   letter-spacing: 0.04em;
   color: var(--ebt-silver);
@@ -371,3 +371,24 @@
   box-shadow: inset 0 1px 0 #ffffff, 0 10px 24px -12px rgba(143, 208, 255, 0.5);
 }
 
+
+/* Objetivo tactil minimo de 44 px (capataz 12-12-2026). */
+.mailLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+/* Escala tipografica corta (capataz 12-12-2026). */
+.title {
+  font-size: clamp(1.75rem, 3.4vw, 2.6rem);
+}
+
+/* Escala tipografica corta (capataz 12-12-2026). */
+.bandTitle {
+  font-size: clamp(1.75rem, 3.4vw, 2.6rem);
+}
+
+.bandLead {
+  font-size: 1.125rem;
+}

@@ -18,8 +18,7 @@
   height: 100%;
   object-fit: cover;
   object-position: center 35%;
-  transform: scale(1.04);
-  animation: drift 24s ease-in-out infinite alternate;
+
 }
 
 /* Velo: oscurece al centro para que el cromo lea, y funde con el negro. */
@@ -28,7 +27,7 @@
   inset: 0;
   z-index: -2;
   background:
-    radial-gradient(ellipse 60% 55% at 50% 50%, rgba(3, 3, 4, 0.55), rgba(3, 3, 4, 0.2) 70%),
+    radial-gradient(ellipse 75% 60% at 50% 50%, rgba(3, 3, 4, 0.78), rgba(3, 3, 4, 0.45) 75%),
     linear-gradient(180deg, rgba(3, 3, 4, 0.75) 0%, rgba(3, 3, 4, 0.25) 35%, rgba(3, 3, 4, 0.45) 70%, var(--ebt-bg) 100%);
 }
 
@@ -96,10 +95,6 @@
 }
 
 .bt {
-  background: var(--ebt-chrome);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
   margin-left: 0.04em;
 }
 
@@ -132,7 +127,7 @@
   min-height: 3.1rem;
   padding: 0.8rem 1.6rem;
   border-radius: 999px;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: -0.005em;
   text-decoration: none;
@@ -196,4 +191,13 @@
   .kicker::after {
     display: none;
   }
+}
+
+/* Escala tipografica corta (capataz 12-12-2026). */
+.kicker {
+  font-size: 0.75rem;
+}
+
+.tagline {
+  font-size: 1.25rem;
 }
