@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { CONTACTO } from '@/app/site';
+import { LogoMark, LogoWordmark } from './Logo';
 import styles from './SiteHeader.module.css';
 
 /**
@@ -51,32 +52,9 @@ function isCurrent(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Monograma de marca: placa negra, aro plata fino y la E de tres barras. */
-function BrandMark() {
-  return (
-    <svg
-      className={styles.mark}
-      viewBox="0 0 40 40"
-      aria-hidden
-      focusable="false"
-    >
-      <rect
-        className={styles.markPlate}
-        x="0.9"
-        y="0.9"
-        width="38.2"
-        height="38.2"
-        rx="11.4"
-      />
-      <circle className={styles.markRing} cx="20" cy="20" r="13.1" />
-      <g className={styles.markBars}>
-        <rect x="14.6" y="13.2" width="2.6" height="13.6" rx="0.5" />
-        <rect x="14.6" y="13.2" width="9.6" height="2.6" rx="0.5" />
-        <rect x="14.6" y="18.7" width="7.2" height="2.6" rx="0.5" />
-        <rect x="14.6" y="24.2" width="9.6" height="2.6" rx="0.5" />
-      </g>
-    </svg>
-  );
+/** Logo: boleto cromado con la E calada (components/Logo.tsx). */
+function BrandMark({ gid = 'ebt-logo-header' }: { gid?: string }) {
+  return <LogoMark gid={gid} className={styles.mark} />;
 }
 
 export function SiteHeader() {
@@ -237,8 +215,8 @@ export function SiteHeader() {
               recuadro más oscuro. El SVG hereda el fondo y es nítido en
               cualquier densidad de pantalla. */}
           <span className={styles.panelBrand}>
-            <BrandMark />
-            <span className={styles.panelWordmark}>EXPERIENCEBT</span>
+            <BrandMark gid="ebt-logo-panel" />
+            <LogoWordmark className={styles.panelWordmark} btClassName={styles.wordmarkBt} />
           </span>
           <button
             type="button"
@@ -315,7 +293,7 @@ export function SiteHeader() {
       <div className={styles.bar}>
         <Link className={styles.brand} href="/" aria-label="ExperienceBT · Inicio">
           <BrandMark />
-          <span className={styles.wordmark}>EXPERIENCEBT</span>
+          <LogoWordmark className={styles.wordmark} btClassName={styles.wordmarkBt} />
         </Link>
 
         <nav className={styles.nav} aria-label="Principal">

@@ -1,4 +1,5 @@
 import styles from '@/app/page.module.css';
+import { LogoMark, LogoWordmark } from './Logo';
 
 /**
  * Secciones de contenido que antes vivían dentro de `app/page.tsx`.
@@ -318,8 +319,10 @@ export function AboutUs() {
         </p>
       </div>
       <div className={styles.nosotrosArt} aria-hidden>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/ebt-lockup.png" alt="" className={styles.nosotrosLockup} />
+        <span className={styles.nosotrosLockup}>
+          <LogoMark gid="ebt-logo-nosotros" className={styles.nosotrosMark} />
+          <LogoWordmark className={styles.nosotrosWord} btClassName={styles.nosotrosBt} />
+        </span>
         <p className={styles.nosotrosArtNote}>
           Infraestructura de boletería, taquilla y acceso · México
         </p>

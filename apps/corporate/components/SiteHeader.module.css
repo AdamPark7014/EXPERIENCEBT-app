@@ -688,3 +688,32 @@
 .panelFoot {
   gap: 0;
 }
+
+/* Logo nuevo (12-12-2026): boleto cromado + EXPERIENCE en blanco y BT en cromo. */
+.mark {
+  width: 2.4rem;
+  height: 2.4rem;
+  filter: drop-shadow(0 4px 14px rgba(143, 208, 255, 0.18));
+}
+
+.wordmark,
+.panelWordmark {
+  font-family: var(--font-brand), sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--ebt-fg);
+}
+
+.wordmarkBt {
+
+  background: var(--ebt-chrome);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-color: transparent;
+}
+
+.brand {
+  gap: 0.7rem;
+}

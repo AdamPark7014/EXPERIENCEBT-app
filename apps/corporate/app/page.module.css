@@ -1012,3 +1012,35 @@
 .opsClaim {
   font-size: 0.9375rem;
 }
+
+/* Logo nuevo en Nosotros (12-12-2026). */
+.nosotrosLockup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: auto;
+  height: auto;
+}
+
+.nosotrosMark {
+  width: 6rem;
+  height: 6rem;
+  filter: drop-shadow(0 12px 32px rgba(143, 208, 255, 0.25));
+}
+
+.nosotrosWord {
+  font-family: var(--font-brand), sans-serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--ebt-fg);
+}
+
+.nosotrosBt {
+
+  background: var(--ebt-chrome);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}

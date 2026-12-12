@@ -321,6 +321,56 @@
 /* Objetivo tactil minimo de 44 px (capataz 12-12-2026). */
 .link {
   display: inline-flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
   min-height: 2.75rem;
+}
+
+.list,
+.address {
+  gap: 0;
+}
+
+/* Logo nuevo en el pie (12-12-2026). */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.logoMark {
+  width: 3.25rem;
+  height: 3.25rem;
+  filter: drop-shadow(0 6px 18px rgba(143, 208, 255, 0.2));
+}
+
+.logoText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.logoWord {
+  font-family: var(--font-brand), sans-serif;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--ebt-fg);
+}
+
+.logoBt {
+
+  background: var(--ebt-chrome);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.logoTag {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ebt-muted);
 }

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { LogoMark, LogoWordmark } from './Logo';
 import styles from './SiteFooter.module.css';
 import { ANIO, CONTACTO, ENLACES_PLATAFORMA } from '@/app/site';
 
@@ -39,16 +40,12 @@ export function SiteFooter() {
       <div className={styles.inner}>
         <div className={styles.columns}>
           <div className={styles.brandCol}>
-            <span className={styles.plate}>
-              <img
-                className={styles.lockup}
-                src="/brand/ebt-lockup.png"
-                alt="ExperienceBT"
-                width={1600}
-                height={420}
-                loading="lazy"
-                decoding="async"
-              />
+            <span className={styles.logo}>
+              <LogoMark gid="ebt-logo-footer" className={styles.logoMark} />
+              <span className={styles.logoText}>
+                <LogoWordmark className={styles.logoWord} btClassName={styles.logoBt} />
+                <span className={styles.logoTag}>Boletería digital</span>
+              </span>
             </span>
             <p className={styles.tagline}>
               Boletera digital mexicana. Venta en línea, taquilla presencial y
