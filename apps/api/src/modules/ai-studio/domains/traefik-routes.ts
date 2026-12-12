@@ -26,7 +26,14 @@ export function customDomainHosts(
   ];
 }
 
-export const ALL_SURFACES: TenantSurface[] = ['storefront', 'boxoffice', 'manager', 'admin', 'access'];
+/** Todas las superficies que alguna vez se dieron de alta (para leer y limpiar estados viejos). */
+export const KNOWN_SURFACES: TenantSurface[] = ['storefront', 'boxoffice', 'manager', 'admin', 'access'];
+/**
+ * Lo único que se crea por cliente: su tienda. La taquilla es una sola
+ * (taquilla.experiencebt.com.mx, con todos los eventos) y el panel también
+ * (admin.experiencebt.com.mx). Decisión de Adam, 12-12-2026.
+ */
+export const ALL_SURFACES: TenantSurface[] = ['storefront'];
 
 export function tenantHosts(
   slug: string,

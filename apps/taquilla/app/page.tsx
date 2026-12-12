@@ -149,7 +149,7 @@ export default function TaquillaHome() {
 
   const loadEvents = useCallback(() => {
     setEventsStatus('loading');
-    apiFetch('/discovery/events')
+    apiFetch('/taquilla/events')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('events'))))
       .then((data: EventRow[]) => {
         const now = Date.now();

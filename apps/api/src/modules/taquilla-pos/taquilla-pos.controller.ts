@@ -44,6 +44,7 @@ import {
   WillcallLookupDto,
   ZReportsQueryDto,
 } from './taquilla-pos.dto';
+import { TaquillaEventsService, type TaquillaUser } from './taquilla-events.service';
 import { TaquillaPosService } from './taquilla-pos.service';
 
 /** Abort Prisma work when the client disconnects / cancels the fetch. */
@@ -67,7 +68,17 @@ const POS_MANAGERS = ['VENUE_MANAGER', 'PROMOTER', 'ADMIN', 'SUPER_ADMIN'] as co
 @UseGuards(JwtAuthGuard, RolesGuard, OrgAccessGuard)
 @Roles(...POS_STAFF)
 export class TaquillaPosController {
-  constructor(private readonly posService: TaquillaPosService) {}
+  constructor(
+    private readonly posService: TaquillaPosService,
+    private readonly taquillaEvents: TaquillaEventsService,
+  ) {}
+
+  @Get('events')
+  @Roles(...POS_READERS)
+  @ApiOperation({ summary: 'Eventos a la venta en la taquilla general (todos los clientes para personal de la plataforma)' })
+  events(@Req() req: Request, @Query('q') q?: string) {
+    return this.taquillaEvents.list((req as Request & { user?: TaquillaUser }).user ?? {}, q);
+  }
 
   @Post('terminal/init')
   @Roles(...POS_STAFF, 'VENUE_MANAGER', 'PROMOTER')

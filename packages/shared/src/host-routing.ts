@@ -146,22 +146,23 @@ export function parseExperienceHost(
         role: null,
       };
     }
-    if (LEGACY_PUMPKIN_HOSTS.has(a) && a !== 'taquilla') {
+    // Taquilla general de ExperienceBT: un solo host con los eventos de todos los clientes.
+    if (a === 'taquilla' || a === 'taq') {
       return {
         hostname,
         root,
-        surface: 'legacy_pumpkin',
-        tenantSlug: 'pumpkin-zone',
-        role: a === 'app' ? 'manager' : a === 'taq' ? 'taquilla' : null,
+        surface: 'event_boxoffice',
+        tenantSlug: null,
+        role: 'taquilla',
       };
     }
-    if (a === 'taquilla') {
+    if (LEGACY_PUMPKIN_HOSTS.has(a)) {
       return {
         hostname,
         root,
         surface: 'legacy_pumpkin',
         tenantSlug: 'pumpkin-zone',
-        role: 'taquilla',
+        role: a === 'app' ? 'manager' : null,
       };
     }
     return {

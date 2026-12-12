@@ -186,7 +186,7 @@ function VentaForm() {
     setCatalogLoading(true);
     setLoadError(null);
 
-    apiFetch('/discovery/events')
+    apiFetch('/taquilla/events')
       .then((r) => (r.ok ? r.json() : []))
       .then((raw: unknown) => {
         if (ac.signal.aborted) return;
@@ -195,13 +195,15 @@ function VentaForm() {
           title: string;
           startsAt?: string;
           venue?: { name?: string };
+          organization?: { name?: string };
           offers?: Offer[];
         }>;
         const mapped: EventOption[] = list.map((e) => ({
           id: e.id,
           title: e.title,
           startsAt: e.startsAt,
-          venueName: e.venue?.name,
+          // La taquilla general vende eventos de varios clientes: se muestra el organizador.
+          venueName: [e.venue?.name, e.organization?.name].filter(Boolean).join(' · ') || undefined,
           offers: e.offers,
         }));
         setEvents(mapped);

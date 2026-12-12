@@ -1,17 +1,23 @@
 {
-  "name": "Casa del Terror · Taquilla",
+  "name": "ExperienceBT · Taquilla",
   "short_name": "Taquilla",
-  "description": "POS de taquilla Casa del Terror — venta e impresión térmica",
+  "description": "Taquilla de ExperienceBT: venta en mostrador e impresión térmica de todos los eventos",
   "id": "/",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
   "background_color": "#0a0a0a",
   "theme_color": "#0a0a0a",
   "lang": "es-MX",
-  "categories": ["business", "productivity"],
+  "categories": [
+    "business",
+    "productivity"
+  ],
   "icons": [
     {
       "src": "/icon-192.png",
@@ -38,14 +44,26 @@
       "short_name": "Escanear",
       "description": "Lookup de boleto, QR o will-call",
       "url": "/buscar?source=pwa",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
       "name": "Will-call",
       "short_name": "Will-call",
       "description": "Entregar boletos reservados",
       "url": "/willcall?source=pwa",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

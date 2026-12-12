@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Nunito } from 'next/font/google';
-import { headers } from 'next/headers';
-import { resolveSurfaceBrand, resolveSurfaceBrandFromHost } from '@boletera/shared';
+import { SURFACE_BRAND_EXPERIENCEBT } from '@boletera/shared';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { InstallAppPrompt } from '@/components/InstallAppPrompt';
 import '@boletera/ui/src/styles/brands.scss';
@@ -9,12 +8,12 @@ import './globals.scss';
 
 const body = Nunito({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
 
+/**
+ * La taquilla es una sola (taquilla.experiencebt.com.mx), la opera ExperienceBT
+ * y vende todos los eventos: siempre lleva nuestra marca, nunca la del cliente.
+ */
 async function brandFromRequest() {
-  const h = await headers();
-  const host = h.get('x-forwarded-host') ?? h.get('host');
-  const tenant = h.get('x-ebt-tenant');
-  if (tenant) return resolveSurfaceBrand(tenant);
-  return resolveSurfaceBrandFromHost(host);
+  return SURFACE_BRAND_EXPERIENCEBT;
 }
 
 export async function generateMetadata(): Promise<Metadata> {

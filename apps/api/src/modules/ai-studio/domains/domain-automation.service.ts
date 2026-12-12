@@ -18,6 +18,7 @@ import { GoDaddyDns } from './godaddy-dns';
 import { GoDaddyRegistrar, type GdQuote } from './godaddy-registrar';
 import {
   ALL_SURFACES,
+  KNOWN_SURFACES,
   buildTenantRoutesYaml,
   customDomainHosts,
   routesFileName,
@@ -124,7 +125,7 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
     const org = await this.loadOrg(organizationId);
     const state = readState(org.settings);
     const slug = org.tenantTheme?.subdomain ?? org.slug;
-    const surfaces = state?.surfaces?.length ? state.surfaces : ALL_SURFACES;
+    const surfaces = state?.surfaces?.length ? state.surfaces.filter((x) => KNOWN_SURFACES.includes(x)) : ALL_SURFACES;
     const hosts = [
       ...tenantHosts(slug, ROOT(), surfaces),
       ...customDomainHosts(org.tenantTheme?.customDomain, `${slug}.${ROOT()}`),
@@ -175,6 +176,17 @@ export class DomainAutomationService implements OnModuleInit, OnModuleDestroy {
 
     if (dns) {
       if (!EDGE_IP()) throw new ServiceUnavailableException('Falta EDGE_PUBLIC_IP (IP del servidor) en el entorno.');
+      // Hosts de un alta anterior que ya no se usan (taquilla./manager./admin./acceso. por cliente): se borran.
+      const previous = readState(org.settings);
+      const keep = new Set(hosts.map((h) => h.host));
+      for (const old of previous?.dnsManaged ? previous.hosts ?? [] : []) {
+        if (keep.has(old)) continue;
+        try {
+          if (await dns.deleteA(old)) notes.push(`${old}: registro anterior borrado`);
+        } catch (err) {
+          notes.push(`${old}: no se pudo borrar (${err instanceof Error ? err.message : String(err)})`);
+        }
+      }
       for (const h of hosts) {
         const r = await dns.upsertA(h.host, EDGE_IP());
         notes.push(`${h.host}: ${r === 'created' ? 'registro creado' : r === 'updated' ? 'registro corregido' : 'ya existía'}`);

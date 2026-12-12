@@ -232,7 +232,12 @@ export function resolveSurfaceBrandFromHost(host?: string | null): SurfaceBrand 
     return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
   }
   const parsed = parseExperienceHost(host);
-  if (isPlatformAdminSurface(parsed.surface) || parsed.surface === 'corporate') {
+  if (
+    isPlatformAdminSurface(parsed.surface) ||
+    parsed.surface === 'corporate' ||
+    // taquilla.experiencebt.com.mx: la taquilla general es nuestra.
+    (parsed.surface === 'event_boxoffice' && !parsed.tenantSlug)
+  ) {
     return withSurfaceAdminSubtitle(EXPERIENCEBT, parsed.surface);
   }
   if (

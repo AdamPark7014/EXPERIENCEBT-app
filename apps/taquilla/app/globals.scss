@@ -71,8 +71,8 @@ textarea {
   font-size: 16px;
 }
 
-/* POS chrome — negro / blanco / plata (inherits --pz-* from brands.scss) */
-html[data-brand='terror'],
+/* POS chrome — negro / blanco / plata, siempre ExperienceBT (la taquilla es nuestra) */
+:root,
 html[data-brand='experiencebt'] {
   --bg: #050505;
   --bg-deep: #000000;
@@ -107,17 +107,7 @@ html[data-brand='experiencebt'] {
   --cta-gradient: linear-gradient(180deg, #e4e4e7 0%, #a1a1aa 100%);
 }
 
-html[data-brand='terror'] :focus-visible,
-html[data-brand='experiencebt'] :focus-visible {
+:focus-visible {
   outline: 2px solid #a1a1aa;
   outline-offset: 2px;
-}
-
-/* Pumpkin legacy opt-in — :root already holds orange/cream defaults */
-html[data-brand='pumpkin'] {
-  --accent: #ff6a13;
-  --accent-fg: #1a0d05;
-  --warn: #ffb454;
-  --warn-bg: rgba(255, 180, 84, 0.1);
-  --warn-border: rgba(255, 180, 84, 0.28);
 }

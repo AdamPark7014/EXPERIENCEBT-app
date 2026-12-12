@@ -23,12 +23,16 @@ export function middleware(req: NextRequest) {
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
-  const allowed =
-    parsed.surface === 'event_boxoffice' ||
-    (parsed.surface === 'legacy_pumpkin' && parsed.role === 'taquilla');
-
-  if (!allowed) {
+  if (parsed.surface !== 'event_boxoffice') {
     return new NextResponse('Not Found', { status: 404 });
+  }
+
+  // La taquilla es una sola: las ligas viejas taquilla.{cliente}.… llevan a la general.
+  if (parsed.tenantSlug && parsed.root) {
+    return NextResponse.redirect(
+      `https://taquilla.${parsed.root}${req.nextUrl.pathname}${req.nextUrl.search}`,
+      308,
+    );
   }
 
   return NextResponse.next({ request: { headers: requestHeaders } });

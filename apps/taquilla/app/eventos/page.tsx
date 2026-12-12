@@ -41,7 +41,7 @@ export default function EventosTaquillaPage() {
   }, [router]);
 
   useEffect(() => {
-    apiFetch('/discovery/events')
+    apiFetch('/taquilla/events')
       .then((r) => (r.ok ? r.json() : []))
       .then((data) => setEvents(data))
       .catch(() => setEvents([]))

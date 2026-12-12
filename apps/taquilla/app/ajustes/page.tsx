@@ -36,12 +36,9 @@ function buildTestReceipt(): PosReceipt {
     eventName: brand.name,
     eventStartsAt: start,
     eventEndsAt: end,
-    hoursLabel: brand.id === 'terror' ? '19:00 — 19:45' : '11:00 am — Medianoche',
-    venueLabel:
-      brand.id === 'terror'
-        ? 'Casa del Terror Puebla'
-        : 'Downtown Lomas de Angelopolis · Puebla',
-    buyerName: brand.id === 'terror' ? 'Ada López' : 'Cliente de prueba',
+    hoursLabel: '11:00 am — Medianoche',
+    venueLabel: 'Recinto de prueba · Puebla',
+    buyerName: 'Cliente de prueba',
     quantity: 1,
     subtotal: 0,
     fees: 0,
