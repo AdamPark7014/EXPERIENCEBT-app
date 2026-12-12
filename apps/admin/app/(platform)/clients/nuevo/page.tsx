@@ -686,7 +686,10 @@ export default function NuevoEventoWizardPage() {
                   />
                   <span>
                     <strong>Crear usuario de taquilla</strong>
-                    <small>taquilla@{form.slug || 'evento'}.{root}, con contraseña temporal.</small>
+                    <small>
+                      taquilla@{form.slug || 'evento'}.{root}, con contraseña temporal. Entra a la taquilla general
+                      {' '}taquilla.experiencebt.com.mx con la marca del evento.
+                    </small>
                   </span>
                 </label>
               </div>
@@ -796,7 +799,7 @@ export default function NuevoEventoWizardPage() {
             ) : null}
             {result.cashiers?.length ? (
               <div>
-                <span className={styles.label}>Taquilla</span>
+                <span className={styles.label}>Taquilla (https://taquilla.experiencebt.com.mx)</span>
                 {result.cashiers.map((c) => (
                   <code key={c.userId}>
                     {c.email}

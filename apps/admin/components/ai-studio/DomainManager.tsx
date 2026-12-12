@@ -13,13 +13,9 @@ import {
 } from '@/lib/queries/ai-studio';
 import styles from './ai-studio.module.scss';
 
-// El panel del promotor siempre es admin.experiencebt.com.mx: aquí sólo la venta y, si se ocupa,
-// taquilla y acceso por evento.
-const SURFACES: Array<{ id: DomainSurface; label: string }> = [
-  { id: 'storefront', label: 'Venta en línea' },
-  { id: 'boxoffice', label: 'Taquilla' },
-  { id: 'access', label: 'Control de acceso' },
-];
+// Decisión de Adam (12-12): panel en admin.experiencebt.com.mx y taquilla general en
+// taquilla.experiencebt.com.mx, ambos con la marca de cada evento. Por evento sólo se crea la venta.
+const SALE_SURFACES: DomainSurface[] = ['storefront'];
 
 const STATUS: Record<string, { label: string; tone: 'success' | 'warning' | 'danger' | 'neutral' }> = {
   active: { label: 'Activo', tone: 'success' },
@@ -38,7 +34,6 @@ export function DomainManager({ orgId }: { orgId: string }) {
   const toast = useToast();
   const info = useDomainInfo(orgId);
   const actions = useDomainActions(orgId);
-  const [surfaces, setSurfaces] = useState<DomainSurface[]>(['storefront']);
   const [customDomain, setCustomDomain] = useState('');
   const [mode, setMode] = useState<DomainMode>('event_end');
   const [graceDays, setGraceDays] = useState(3);
@@ -47,7 +42,6 @@ export function DomainManager({ orgId }: { orgId: string }) {
   useEffect(() => {
     const st = info.data?.state;
     if (!st) return;
-    setSurfaces(st.surfaces);
     setMode(st.mode);
     setGraceDays(st.graceDays);
     setUntil(st.until ? st.until.slice(0, 10) : '');
@@ -129,22 +123,6 @@ export function DomainManager({ orgId }: { orgId: string }) {
       </div>
       {st?.lastError ? <p className={styles.warn}>{st.lastError}</p> : null}
 
-      <span className={styles.label}>Superficies</span>
-      <div className={styles.checks}>
-        {SURFACES.map((s) => (
-          <label key={s.id}>
-            <input
-              type="checkbox"
-              checked={surfaces.includes(s.id)}
-              onChange={(e) =>
-                setSurfaces((cur) => (e.target.checked ? [...cur, s.id] : cur.filter((x) => x !== s.id)))
-              }
-            />
-            {s.label}
-          </label>
-        ))}
-      </div>
-
       <div className={styles.grid2}>
         <label className={styles.label}>
           Vigencia
@@ -173,10 +151,10 @@ export function DomainManager({ orgId }: { orgId: string }) {
         <Button
           type="button"
           loading={actions.provision.isPending}
-          disabled={!surfaces.length || (mode === 'date' && !until)}
+          disabled={mode === 'date' && !until}
           onClick={() =>
             void wrap(
-              actions.provision.mutateAsync({ ...body, surfaces }),
+              actions.provision.mutateAsync({ ...body, surfaces: SALE_SURFACES }),
               'Registros creados. Las rutas y certificados se activan solos al propagar el DNS.',
             )
           }

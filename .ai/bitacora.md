@@ -26,6 +26,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-12 19:55 UTC · Taquilla general: el alta ya no crea subdominios de taquilla
+
+- **Decisión de Adam (19:47 UTC):** una sola taquilla en `taquilla.experiencebt.com.mx` con todos los eventos y la
+  marca de cada uno; nada de subdominios de taquilla por evento.
+- **Hecho (alta/dominios del panel):** el administrador de Dominios solo da de alta la venta (`storefront`); el asistente
+  dice que el usuario de taquilla entra a la taquilla general. La taquilla en sí la hace el hilo de minuta/IA
+  (`apps/taquilla`, `host-routing.ts`, `ai-studio/domains`).
+
 ## 2026-12-12 19:30 UTC · Promotores por admin con su marca; venta en subdominio o dominio propio (GoDaddy)
 
 - **Decisión de Adam (18:12 UTC):** todos los promotores entran por `admin.experiencebt.com.mx` (el mismo panel que
