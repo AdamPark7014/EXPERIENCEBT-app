@@ -26,6 +26,29 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-12 20:45 UTC (14:45 CDMX) · Taquilla única y logins profesionales en producción (claude-code)
+
+- **Qué:** desplegados api, manager y taquilla desde main. Respaldo previo `/opt/experiencebt/backups/db-20261212-1956-pre-taquilla-general.sql.gz`;
+  `tenant-assets` creado (dueño 1001) y compose con `TENANT_ASSETS_DIR` subido (copia del anterior en `backups/`).
+- **DNS/ruta:** A `taquilla.experiencebt.com.mx` → 5.78.215.109 en Cloudflare (sin proxy); ruta fija
+  `/opt/traefik/config/ebt-taquilla.yml` (copia en `deploy/traefik/ebt-taquilla.yml` del snapshot; `/api` → ebt-api,
+  resto → ebt-taquilla, letsencrypt). `taquilla.feriapuebla…` responde 308 a la general.
+- **Taquilla:** `fix` de contraste y paleta de respaldo sin naranja (5029784, 03ad7a9); login nuevo igual al del panel
+  (foto, logo de boleto cromado, formulario claro, sin reloj ni texto de más) en eb74f20; la barra de instalar solo sale
+  con botón real o aviso de iOS. Service worker v7.
+- **Admin:** desplegados 863d10d/385f26d/1d9251b del otro hilo: login universal ExperienceBT (también promotores).
+- **Capataz en producción:** taquilla /login 9.3 → 10 → (login nuevo) 10/10 automático (informe
+  `C:\dev\datos\capataz\experiencebt-taquilla-general\2026-12-12_1442\INFORME.md`); admin /login y /login/forgot
+  6 → 10/10 automático (`C:\dev\datos\capataz\experiencebt-admin-login\2026-12-12_1443\INFORME.md`). A ojo ✅ a 390, 844,
+  1366 y 3440.
+- **Verificado:** `/api/v1/tenant/brand?slug=feriapuebla` 200 con `#1a0b3b`; api sin «Falta TENANT_ASSETS_DIR»; en la
+  base solo existen las orgs `feriapuebla` y `demo` (FICTI, COMPLETED): no hay eventos de prueba Pumpkin/Terror que ocultar.
+- **Estándares:** `docs/IDENTIDAD-MARCA.md` (456b79d) y §2j de `C:\dev\scripts\ai-os\CAPATAZ-DISENO.md` (marca por superficie, cero marcas de prueba).
+- **Dominios:** zynoratek.com con NS de Cloudflare desde 20:00 UTC (Squarespace; originales ns-cloud-d1..d4.googledomains.com);
+  MX Google, SPF, DKIM, DMARC y Brevo verificados en 1.1.1.1 y 8.8.8.8. acrobat.mx ya estaba en Cloudflare.
+- **Pendiente:** verificar con una cuenta de promotor de la feria que dentro del panel salga su marca; registro de
+  zynoratek.com y acrobat.mx a Cloudflare Registrar ~10-03 y ~24-03-2027.
+
 ## 2026-12-12 20:40 UTC (14:40 CDMX) · Login del admin al canon del capataz
 
 - **Capataz en producción sobre 385f26d:** 6/10 (`C:\dev\datos\capataz\experiencebt-admin-login\2026-12-12_1425\INFORME.md`).
@@ -302,7 +325,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-12 19:35 UTC.
+Actualizado: 2026-12-12 20:45 UTC.
 
 - **(a) Cartelera:** hoy 18 tarjetas «Por anunciar». Recomendado: un solo aviso «Cartelera 2027 próximamente».
   Espera decisión de Adam.
@@ -312,7 +335,7 @@ Actualizado: 2026-12-12 19:35 UTC.
 - **(e) Datos oficiales 2027:** hoy 22 abr al 9 may, $50, venta abre 15 ene 2027. Confirmar fechas y precio, y cerrar
   acuerdo con el organizador antes de cobrar.
 - **(f) Mercado Pago:** falta el token para abrir la venta en línea.
-- **(g) Org demo FICTI:** ¿borrarla de producción?
+- **(g) Org demo FICTI:** ¿borrarla de producción? (única org además de la feria; no hay eventos Pumpkin/Terror en la base)
 - **(h) Boleto señuelo:** ¿cómo funciona? No aparece en ningún repo.
 - **(i) Boleto térmico:** aprobarlo tal cual (~25 cm) o recortarlo a 14.8 cm.
 - **Seguridad:** cambiar las credenciales seed de feriapuebla el primer día.
@@ -333,10 +356,7 @@ Actualizado: 2026-12-12 19:35 UTC.
 - **(p) Página corporativa v4 (portada estilo Arta en negro y cromo, 12-12):** en main hasta el commit de la portada
   con fotos propias; falta desplegar `corporate`, correr el capataz (ronda 3 en prod: 3.4/10) y visto bueno de Adam.
   Correo: en pausa por decisión de Adam.
-- **(r) Capataz de los login en producción:** admin rehecho 12-12 20:25 (pantalla dividida, reglas del capataz
-  aplicadas en local); falta desplegar y pasar el capataz real. Medición anterior: admin 0/10 (contraste #71717a, letras de 10 px, 9 tamaños, enlace sin
-  subrayar, objetivos táctiles chicos, bordes de campo 1.6:1) y taquilla 5.7/10 (bordes, controles 48 px, título 36 px,
-  salto al cargar). Corregir hasta 10/10 y redesplegar.
+- **(r) Capataz de los login en producción:** HECHO 12-12 20:45 (admin y taquilla 10/10 automático y a ojo en producción).
 - **(s) nexara.com.mx a Cloudflare:** HECHO 12-12 (zona activa; MX de M365, Zoho de `comercial.`, SPF y DMARC iguales en 1.1.1.1 y 8.8.8.8; nexara.com.mx y app. con HTTPS).
 - **(t) Registro de dominios a Cloudflare (Adam 19:23: nada se paga ahora):** iniciar la transferencia ~30 días antes
   de cada vencimiento (las .mx tardan hasta 10 días; requieren desbloqueo y código EPP en GoDaddy y confirmar el correo
