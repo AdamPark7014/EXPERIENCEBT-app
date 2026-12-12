@@ -1,7 +1,7 @@
 /* Boletera Taquilla — shell offline mínimo.
- * Cache-first para navegación GET same-origin; no intercepta API ni POST/PUT.
+ * Páginas: red primero (offline: copia). /_next/static: caché primero. No intercepta API ni POST/PUT.
  */
-const CACHE = 'ebt-taquilla-shell-v5';
+const CACHE = 'ebt-taquilla-shell-v6';
 const PRECACHE = ['/', '/buscar', '/willcall', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', (event) => {
@@ -25,27 +25,48 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Estrategia (12-12-2026): el HTML va SIEMPRE primero a la red. Antes era
+// «cache-first» para todo y, tras cada despliegue, el HTML guardado pedía los
+// /_next/static/* del build anterior (404): el panel salía sin estilos (letra
+// tipo Times) y sin JavaScript. Ahora:
+//  - Páginas (navegación): red primero; sin red, la copia guardada (offline).
+//  - /_next/static/*: llevan hash en el nombre e inmutables → caché primero.
+//  - Lo demás del mismo origen: red primero con respaldo en caché.
+const isStatic = (url) => url.pathname.startsWith('/_next/static/');
+const isPage = (req) =>
+  req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
+
+const putInCache = (req, res) => {
+  if (res && res.ok && res.type === 'basic') {
+    const clone = res.clone();
+    void caches.open(CACHE).then((c) => c.put(req, clone));
+  }
+  return res;
+};
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
-
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   // Nunca cachear llamadas a la API (aunque compartan origen en proxy).
   if (url.pathname.startsWith('/api/')) return;
 
+  if (isStatic(url)) {
+    event.respondWith(
+      caches.match(req).then((cached) => cached || fetch(req).then((res) => putInCache(req, res))),
+    );
+    return;
+  }
+
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const network = fetch(req)
-        .then((res) => {
-          if (res && res.ok) {
-            const clone = res.clone();
-            void caches.open(CACHE).then((c) => c.put(req, clone));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || network;
-    }),
+    fetch(req)
+      .then((res) => putInCache(req, res))
+      .catch(() =>
+        caches
+          .match(req)
+          .then((cached) => cached || (isPage(req) ? caches.match('/') : undefined))
+          .then((cached) => cached || Response.error()),
+      ),
   );
 });
