@@ -411,6 +411,28 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ---
 
+## 2026-12-12 (21:55–23:45 UTC) · Capataz con «criterio visual de Adam» y corporativo 38ad942 en producción
+
+- Adam: «nadie quiere ver tablas de texto o texto de más… la gente es muy visual, información de calidad antes de
+  cantidad, como artaproducciones.com o nexara.com.mx; el mapa está muy vacío» y «utiliza el capataz riguroso… hazlo más
+  inteligente… y luego checa que llegue a casi 10 una página hiper profesional».
+- Capataz (`C:\dev\scripts\capataz`, fuera de git; respaldo previo en `C:\dev\scripts\capataz-respaldo-20261212`):
+  9 reglas nuevas solo para `landing` en `lib/criterio-visual.js` (umbrales en `lib/canon.mjs` → `CRITERIO_VISUAL`):
+  texto-de-mas, tabla-de-texto, tarjeta-habladora, foto-agrisada/foto-sin-color, pantalla-sin-visual, contenedor-apretado,
+  ilustracion-vacia, secciones-repetidas y escaparate-incompleto. Pruebas `prueba/criterio.html` y `criterio-ok.html`;
+  suite completa en verde.
+- Calibración contra nexara.com.mx y artaproducciones.com: quedaron sin graves del criterio (3–4 menores). Se corrigieron
+  falsos positivos (lienzo decorativo aria-hidden, columnas que no son listas, renglones de tarjeta, banda de 1440 px en
+  2K/ultrawide, pósters B/N, mosaico de fotos como imagen grande).
+- Despliegue: solo `corporate`, desde 38ad942 (copia limpia de main). Respaldo en el Hetzner `rollback-20261212f`
+  (= f5ec708462d0). Imagen nueva 5ae010dc3df4, sana, 6/6 rutas en 200.
+- Capataz calibrado (6 rutas, landing, 11 anchos): 3 → 5.9 → **6.0/10**. Informe
+  `C:\dev\datos\capataz\experiencebt-corporativo\2026-12-12_1742\INFORME.md`. Quedan 3 graves texto-de-mas
+  (/plataforma «Las piezas que sostienen la operación», /casos «Cuatro operaciones distintas…», /nosotros «Para qué
+  existimos»), escaparate en teléfono horizontal 844, imagen-se-funde en la portada (360–430 y 1180) y menores de tarjetas
+  habladoras y pantallas de puro texto.
+- Pendiente: texto §2k para CAPATAZ-DISENO.md (lo agrega el hilo de la minuta) y seguir rondas hasta casi 10.
+
 ## Pendientes vivos
 
 Actualizado: 2026-12-12 22:30 UTC.
