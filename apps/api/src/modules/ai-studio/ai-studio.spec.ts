@@ -235,12 +235,12 @@ describe('autenticación de GoDaddy', () => {
       else process.env[k] = saved[k];
     }
   });
-  it('usa token personal (Bearer, v3) si no hay secret', () => {
+  it('usa token personal (Bearer) si no hay secret', () => {
     for (const k of keys) delete process.env[k];
     process.env.GODADDY_API_KEY = 'gd_pat_prueba';
     expect(new GoDaddyDns().mode).toBe('pat');
   });
-  it('usa sso-key (v1) con llave y secret', () => {
+  it('usa sso-key con llave y secret', () => {
     for (const k of keys) delete process.env[k];
     process.env.GODADDY_API_KEY = 'k';
     process.env.GODADDY_API_SECRET = 's';
@@ -249,5 +249,36 @@ describe('autenticación de GoDaddy', () => {
   it('sin credenciales no está configurado', () => {
     for (const k of keys) delete process.env[k];
     expect(new GoDaddyDns().configured()).toBe(false);
+  });
+});
+
+describe('GoDaddy con token personal: API v1 con Bearer', () => {
+  const realFetch = global.fetch;
+  const keys = ['GODADDY_PAT', 'GODADDY_API_KEY', 'GODADDY_API_SECRET', 'GODADDY_API_BASE', 'GODADDY_DOMAIN'] as const;
+  const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  afterEach(() => {
+    global.fetch = realFetch;
+    for (const k of keys) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+  });
+  it('crea el registro A con PUT a v1 y cabecera Bearer', async () => {
+    for (const k of keys) delete process.env[k];
+    process.env.GODADDY_PAT = 'gd_pat_prueba';
+    process.env.GODADDY_DOMAIN = 'experiencebt.com.mx';
+    const calls: { method: string; url: string; auth: string; body?: string }[] = [];
+    global.fetch = (async (url: string, init: RequestInit) => {
+      const headers = init.headers as Record<string, string>;
+      calls.push({ method: init.method ?? 'GET', url, auth: headers.authorization, body: init.body as string });
+      if ((init.method ?? 'GET') === 'GET') return new Response('[]', { status: 200 });
+      return new Response('', { status: 200 });
+    }) as unknown as typeof fetch;
+    const r = await new GoDaddyDns().upsertA('taquilla.feriapuebla.experiencebt.com.mx', '5.78.215.109');
+    expect(r).toBe('created');
+    expect(calls.map((c) => c.method)).toEqual(['GET', 'PUT']);
+    expect(calls[1].url).toBe('https://api.godaddy.com/v1/domains/experiencebt.com.mx/records/A/taquilla.feriapuebla');
+    expect(calls[1].auth).toBe('Bearer gd_pat_prueba');
+    expect(JSON.parse(calls[1].body!)).toEqual([{ data: '5.78.215.109', ttl: 600 }]);
   });
 });

@@ -4,16 +4,21 @@ import { Logger } from '@nestjs/common';
  * DNS en GoDaddy, donde está registrado experiencebt.com.mx.
  *
  * Dos formas de autenticar (se elige sola):
- *   - Personal Access Token (`gd_pat_…`): `Authorization: Bearer`, API Domains v3
- *     (`/v3/domains/zones/{zone}/dns-records`). Va en GODADDY_PAT, o en GODADDY_API_KEY sin secret.
- *   - Llave clásica: GODADDY_API_KEY + GODADDY_API_SECRET → `sso-key`, API v1.
+ *   - Personal Access Token (`gd_pat_…`): `Authorization: Bearer`. Va en GODADDY_PAT, o en
+ *     GODADDY_API_KEY sin secret.
+ *   - Llave clásica: GODADDY_API_KEY + GODADDY_API_SECRET → `sso-key`.
+ *
+ * Las dos usan la API v1 de registros (`/v1/domains/{zone}/records/A/{name}`). Probado el 12-12-2026
+ * con el token de producción: v1 responde 200 con Bearer. v3 también responde, pero con
+ * `{ items, links[] }` y `recordId`; v1 tiene semántica conocida (PUT reemplaza, DELETE borra por
+ * nombre), así que no se usa v3.
  *
  *   GODADDY_DOMAIN     zona; por omisión EVENT_ROOT_DOMAIN
  *   GODADDY_API_BASE   por omisión https://api.godaddy.com (o la puerta universal del servidor)
  *
  * Los registros se nombran relativos a la zona: `taquilla.feriapuebla`.
  */
-type GdRecord = { id?: string; data: string; name: string; ttl: number; type: string };
+type GdRecord = { data: string; name: string; ttl: number; type: string };
 
 export class GoDaddyDns {
   private readonly logger = new Logger('GoDaddyDns');
@@ -31,7 +36,7 @@ export class GoDaddyDns {
     return (process.env.GODADDY_DOMAIN || process.env.EVENT_ROOT_DOMAIN || 'experiencebt.com.mx').trim();
   }
 
-  /** Token personal (v3, Bearer). */
+  /** Token personal (Bearer). */
   private get pat() {
     const explicit = (process.env.GODADDY_PAT ?? '').trim();
     if (explicit) return explicit;
@@ -83,61 +88,25 @@ export class GoDaddyDns {
   private v1(path: string) {
     return `${this.base}/v1/domains/${encodeURIComponent(this.zone)}${path}`;
   }
-  private v3(path = '') {
-    return `${this.base}/v3/domains/zones/${encodeURIComponent(this.zone)}/dns-records${path}`;
-  }
-
-  /** v3 devuelve `{ records: [...] }` o un arreglo, con paginación opcional. */
-  private async listV3A(name: string): Promise<GdRecord[]> {
-    const out: GdRecord[] = [];
-    let url: string | null = `${this.v3()}?type=A&name=${encodeURIComponent(name)}`;
-    for (let page = 0; url && page < 20; page++) {
-      const res = await this.call('GET', url);
-      if (res.status === 404) break;
-      const json = (await res.json()) as unknown;
-      const rows = (Array.isArray(json) ? json : ((json as { records?: GdRecord[]; items?: GdRecord[] }).records ?? (json as { items?: GdRecord[] }).items ?? [])) as GdRecord[];
-      out.push(...rows);
-      const next = !Array.isArray(json) ? (json as { links?: { next?: string }; next?: string }).links?.next ?? (json as { next?: string }).next : undefined;
-      url = next ? (next.startsWith('http') ? next : `${this.base}${next}`) : null;
-    }
-    const zoneSuffix = `.${this.zone.toLowerCase()}`;
-    const norm = (n: string) => {
-      const h = n.toLowerCase().replace(/\.$/, '');
-      return h.endsWith(zoneSuffix) ? h.slice(0, -zoneSuffix.length) : h;
-    };
-    return out.filter((r) => r.type?.toUpperCase() === 'A' && norm(r.name) === name);
-  }
 
   async findA(host: string): Promise<GdRecord | null> {
     const name = this.relativeName(host);
-    if (this.mode === 'pat') return (await this.listV3A(name))[0] ?? null;
     const res = await this.call('GET', this.v1(`/records/A/${encodeURIComponent(name)}`));
     if (res.status === 404) return null;
     const rows = (await res.json()) as GdRecord[];
-    return rows[0] ?? null;
+    return Array.isArray(rows) ? (rows[0] ?? null) : null;
   }
 
   async upsertA(host: string, ip: string): Promise<'created' | 'updated' | 'unchanged'> {
     const name = this.relativeName(host);
     const existing = await this.findA(host);
     if (existing?.data === ip) return 'unchanged';
-    if (this.mode === 'pat') {
-      const record = { name, type: 'A', data: ip, ttl: 600 };
-      if (existing?.id) await this.call('PUT', this.v3(`/${encodeURIComponent(existing.id)}`), record);
-      else await this.call('POST', this.v3(), record);
-    } else {
-      await this.call('PUT', this.v1(`/records/A/${encodeURIComponent(name)}`), [{ data: ip, ttl: 600 }]);
-    }
+    await this.call('PUT', this.v1(`/records/A/${encodeURIComponent(name)}`), [{ data: ip, ttl: 600 }]);
     return existing ? 'updated' : 'created';
   }
 
   async deleteA(host: string): Promise<boolean> {
     const name = this.relativeName(host);
-    if (this.mode === 'pat') {
-      const rows = await this.listV3A(name);
-      for (const r of rows) if (r.id) await this.call('DELETE', this.v3(`/${encodeURIComponent(r.id)}`));
-      return rows.length > 0;
-    }
     const existing = await this.findA(host);
     if (!existing) return false;
     await this.call('DELETE', this.v1(`/records/A/${encodeURIComponent(name)}`));
