@@ -1073,3 +1073,18 @@
     display: none;
   }
 }
+
+/* Nosotros: foto en lugar del bloque del logo (12-12-2026). */
+.nosotrosPhoto {
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--ebt-radius);
+  aspect-ratio: 3 / 2;
+}
+
+.nosotrosPhoto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

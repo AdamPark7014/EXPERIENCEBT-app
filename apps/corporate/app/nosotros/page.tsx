@@ -19,7 +19,7 @@ export default function NosotrosPage() {
       <PageHero
         eyebrow="Nosotros"
         title="Infraestructura de boletería hecha en Puebla"
-        lead="Operamos eventos antes de construir software. Por eso la plataforma resuelve lo que se rompe en la puerta, no lo que luce bien en una demo."
+        lead="Boletería, taquilla y acceso, desde Puebla para todo México."
       />
       <AboutUs />
       <Purpose />

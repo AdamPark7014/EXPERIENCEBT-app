@@ -169,7 +169,7 @@
   overflow: hidden;
   border-radius: var(--ebt-radius);
   border: 1px solid rgba(226, 231, 238, 0.62);
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.04), 0 30px 60px -30px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.06), 0 0 48px -6px rgba(143, 208, 255, 0.28), 0 30px 60px -30px rgba(0, 0, 0, 0.9);
   background: var(--ebt-surface);
 }
 

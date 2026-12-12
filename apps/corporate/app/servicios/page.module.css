@@ -527,3 +527,10 @@
   letter-spacing: -0.005em;
   text-transform: none;
 }
+
+/* Fichas en una fila de 4 en escritorio: más horizontal, menos columna de texto. */
+@media (min-width: 64rem) {
+  .specs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

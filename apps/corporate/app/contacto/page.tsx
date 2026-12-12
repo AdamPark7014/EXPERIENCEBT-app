@@ -22,21 +22,9 @@ export const metadata: Metadata = {
 
 /** Lo que pasa después de enviar el formulario. Proceso, no promesas de plazo. */
 const PASOS = [
-  {
-    titulo: 'Lo lee una persona',
-    texto:
-      'Tu mensaje llega al equipo de ExperienceBT tal como lo escribiste. No hay respuesta automática ni un formulario que se pierda en un buzón sin dueño.',
-  },
-  {
-    titulo: 'Te respondemos por correo',
-    texto:
-      'La respuesta va a la dirección que dejaste, con preguntas concretas si nos falta contexto o con una propuesta de llamada si el caso lo pide.',
-  },
-  {
-    titulo: 'Revisamos tu caso sobre la plataforma',
-    texto:
-      'Vemos qué parte te sirve —venta en línea, taquilla, acceso o todo junto—, cómo quedaría la configuración y qué haría falta de tu lado.',
-  },
+  { titulo: 'Lo lee una persona', texto: 'Sin respuestas automáticas.' },
+  { titulo: 'Te respondemos por correo', texto: 'Con preguntas concretas o una llamada.' },
+  { titulo: 'Revisamos tu caso', texto: 'Qué servicio aplica y qué hace falta.' },
 ];
 
 /** Capacidades reales de la plataforma. Nada aquí es aspiracional. */
@@ -139,7 +127,7 @@ export default function ContactoPage() {
           <img
             className={styles.image}
             src="/media/sec-taquilla.jpg"
-            alt="Ilustración de un mostrador de taquilla: una impresora emite un boleto junto a una pantalla de venta iluminada."
+            alt="Cajera cobrando con terminal en una taquilla"
             width={1200}
             height={800}
             loading="lazy"

@@ -382,3 +382,11 @@
 
 /* El correo no se parte en dos renglones (capataz). */
 .link[href^='mailto:'] { white-space: nowrap; }
+
+/* La columna de contacto cabe el correo completo (capataz: 220 px en 212). */
+@media (min-width: 62rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(15rem, 1.1fr);
+    gap: 2.5rem;
+  }
+}

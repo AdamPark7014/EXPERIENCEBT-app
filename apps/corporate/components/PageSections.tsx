@@ -1,5 +1,4 @@
 import styles from '@/app/page.module.css';
-import { LogoMark, LogoWordmark } from './Logo';
 
 /**
  * Secciones de contenido que antes vivían dentro de `app/page.tsx`.
@@ -58,67 +57,29 @@ const PROPOSITO = [
   {
     tag: 'Misión',
     title: 'Que el día del evento no dependa de la suerte',
-    body:
-      'Damos a productores y venues la infraestructura para vender, cobrar en puerta y controlar el acceso sobre una sola verdad: mismo inventario, mismos reportes, sin hojas de cálculo paralelas.',
+    body: 'Vender, cobrar y dejar entrar sobre una sola verdad.',
   },
   {
     tag: 'Visión',
-    title: 'La boletera que los organizadores eligen por control, no por alcance',
-    body:
-      'Ser la plataforma donde cada productora opera con su propia marca y sus propios datos, sin ceder su audiencia ni su relación con el comprador a un marketplace.',
+    title: 'La boletera que se elige por control, no por alcance',
+    body: 'Cada productora con su marca, sus datos y su público.',
   },
 ] as const;
 
 const VALORES = [
-  {
-    name: 'La verdad vive en un solo lugar',
-    body:
-      'Si la taquilla y la venta en línea pueden contradecirse, el evento ya tiene un problema. Todo el stock sale del mismo inventario.',
-  },
-  {
-    name: 'El cliente es dueño de su marca',
-    body:
-      'Cada evento se vende bajo su propia identidad y su propio dominio. No convertimos su audiencia en tráfico nuestro.',
-  },
-  {
-    name: 'Lo que se promete, se opera',
-    body:
-      'No vendemos funciones que no estén corriendo. Lo que aparece en este sitio es lo que ya opera en producción.',
-  },
-  {
-    name: 'La puerta es el momento de la verdad',
-    body:
-      'Una fila detenida cuesta más que cualquier función bonita. El escaneo y el aforo se diseñan para el peor momento de la noche.',
-  },
-  {
-    name: 'Datos que sirven al organizador',
-    body:
-      'Los reportes son del cliente: qué se vendió, por qué canal, quién entró y a qué hora. Sin métricas de vanidad.',
-  },
-  {
-    name: 'Discreción operativa',
-    body:
-      'Manejamos ventas, asistentes y dinero de terceros. El acceso se da por rol y queda registrado.',
-  },
+  { name: 'Una sola verdad', body: 'Todo sale del mismo inventario.' },
+  { name: 'Tu marca primero', body: 'Tu dominio, tu identidad, tu público.' },
+  { name: 'Prometer lo que opera', body: 'Solo ofrecemos lo que ya corre.' },
+  { name: 'La puerta manda', body: 'Diseñado para el peor momento de la noche.' },
+  { name: 'Datos útiles', body: 'Qué se vendió, por dónde y quién entró.' },
+  { name: 'Discreción', body: 'Acceso por rol, todo registrado.' },
 ] as const;
 
 const PROCESO = [
-  {
-    step: 'Alta',
-    body: 'Damos de alta la organización, su marca y sus dominios: tienda, taquilla y control de acceso.',
-  },
-  {
-    step: 'Inventario',
-    body: 'Configuramos aforo, horarios o turnos, tipos de boleto y precios. El cupo se respeta en los tres canales.',
-  },
-  {
-    step: 'Venta',
-    body: 'Se abre la venta en línea y la caja en puerta. Ambas descuentan del mismo stock, en tiempo real.',
-  },
-  {
-    step: 'Puerta',
-    body: 'El día del evento: escaneo de QR, reingresos, aforo por zona y corte al cierre.',
-  },
+  { step: 'Alta', body: 'Tu marca y tus dominios.' },
+  { step: 'Inventario', body: 'Aforo, turnos, boletos y precios.' },
+  { step: 'Venta', body: 'En línea y en taquilla, mismo stock.' },
+  { step: 'Puerta', body: 'Escaneo, aforo y corte al cierre.' },
 ] as const;
 
 const PUBLICO = [
@@ -301,32 +262,14 @@ export function AboutUs() {
           Una boletera hecha desde la puerta hacia adentro
         </h2>
         <p className={styles.nosotrosBody}>
-          ExperienceBT nace de operar eventos, no de vender software. La
-          plataforma resuelve lo que rompe una noche real: el stock que no
-          cuadra entre la venta en línea y la caja, la fila que se detiene
-          porque el escáner tarda, el reporte que llega al día siguiente
-          cuando ya no sirve para decidir nada.
-        </p>
-        <p className={styles.nosotrosBody}>
-          Somos infraestructura, no escaparate. Cada productora vende bajo su
-          propia marca, en su propio dominio, con su audiencia y sus datos.
-          Nosotros ponemos la boletera, la taquilla y el control de acceso
-          debajo — y nos quedamos fuera de la relación con el comprador.
-        </p>
-        <p className={styles.nosotrosBody}>
-          Operamos desde Puebla, para productoras, recintos y ferias en
-          México.
+          Nacimos operando eventos. Por eso la plataforma resuelve lo que se
+          rompe en una noche real: el stock que no cuadra, la fila que se
+          detiene y el reporte que llega tarde.
         </p>
       </div>
-      <div className={styles.nosotrosArt} aria-hidden>
-        <span className={styles.nosotrosLockup}>
-          <LogoMark gid="ebt-logo-nosotros" className={styles.nosotrosMark} />
-          <LogoWordmark className={styles.nosotrosWord} btClassName={styles.nosotrosBt} />
-        </span>
-        <p className={styles.nosotrosArtNote}>
-          Infraestructura de boletería, taquilla y acceso · México
-        </p>
-      </div>
+      <figure className={styles.nosotrosPhoto}>
+        <img src="/media/sec-taquilla-720.webp" alt="Taquilla atendiendo a un asistente con terminal de cobro" width={720} height={480} loading="lazy" decoding="async" />
+      </figure>
     </section>
   );
 }

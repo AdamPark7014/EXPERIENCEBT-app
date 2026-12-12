@@ -110,7 +110,7 @@
    nocturnas se perdían en el negro y los velos las agrisaban). */
 .main figure:has(img) {
   border: 1px solid rgba(226, 231, 238, 0.62) !important;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.05), 0 24px 60px -28px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.06), 0 0 48px -6px rgba(143, 208, 255, 0.24), 0 24px 60px -28px rgba(0, 0, 0, 0.9);
 }
 
 .main figure:has(img)::before,

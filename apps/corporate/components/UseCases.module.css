@@ -455,3 +455,10 @@
     align-items: center;
   }
 }
+
+/* Mismo cuerpo de 15 px que el resto del sitio (capataz). */
+.scene,
+.paneText,
+.surfaceText {
+  font-size: 0.9375rem;
+}

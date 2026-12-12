@@ -41,7 +41,7 @@ const CASES: readonly UseCase[] = [
     vertical: 'Productora de temporada',
     title: 'Cada fecha vuelve a empezar de cero',
     scene:
-      'Una productora que arma temporada: varias fechas al año, elencos y aforos distintos, y el mismo equipo montando y desmontando cada vez.',
+      'Varias fechas al año, aforos distintos y el mismo equipo cada vez.',
     today:
       'Cada evento nace con su propia hoja de cálculo, su propio enlace de cobro y un chat donde se autorizan las cortesías. Las zonas se llaman distinto en cada fecha, los precios se capturan otra vez a mano y buena parte de lo que pasó en la puerta vive en la memoria de quien estuvo ahí. Al cerrar la temporada no hay forma honesta de comparar una fecha con otra, porque ninguna se midió igual.',
     platform:
@@ -66,7 +66,7 @@ const CASES: readonly UseCase[] = [
     vertical: 'Recinto con aforo fijo',
     title: 'El aforo es tuyo; la venta la controla un tercero',
     scene:
-      'Un teatro, foro o auditorio que renta la sala: cada semana entra un productor distinto, con su propia boletera y su propia manera de contar.',
+      'Cada semana entra un productor distinto con su propia boletera.',
     today:
       'El recinto responde por el aforo, por las salidas y por lo que pregunte Protección Civil, pero no ve la venta hasta que alguien le manda un archivo al día siguiente. El reparto de taquilla se concilia contra números que el inmueble no puede auditar, y la puerta se abre confiando en una lista impresa que ya no coincide con lo que se vendió esa misma tarde.',
     platform:
@@ -91,7 +91,7 @@ const CASES: readonly UseCase[] = [
     vertical: 'Feria o expo con acreditación',
     title: 'Varios días, varios perfiles y una lista que llega la noche anterior',
     scene:
-      'Una feria o expo de varios días donde no todos entran igual: visitante general, expositor, prensa e invitado de negocios, cada uno con su propio derecho de paso.',
+      'Visitantes, expositores y prensa, cada uno con su propio acceso.',
     today:
       'La acreditación se resuelve a mano: listas que llegan tarde, gafetes impresos de madrugada y personal de puerta decidiendo a ojo quién pasa a la zona de expositores. El pase de un día se usa tres, el de tres se presta entre dos personas y, al cierre, nadie puede decir cuánta gente había dentro en la hora más cargada.',
     platform:
@@ -116,7 +116,7 @@ const CASES: readonly UseCase[] = [
     vertical: 'Experiencia por turnos',
     title: 'El cupo no es del día: es de cada salida',
     scene:
-      'Recorridos, experiencias inmersivas, catas y visitas guiadas: gente que entra en grupos, cada cierto tiempo, con un cupo que la sala no perdona.',
+      'Grupos por horario con un cupo que no perdona.',
     today:
       'Vendida por día, la experiencia se desborda sola: todos eligen el mismo horario, la fila termina en la banqueta y la primera salida va a medio cupo. El control se lleva en una libreta en la entrada; tarde o temprano alguien vende de más y la salida siempre es la misma, mover a esa gente a la siguiente tanda y perder el lugar dos veces.',
     platform:
