@@ -26,6 +26,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-12 21:35 UTC (15:35 CDMX) · Demo FICTI archivada (claude-code)
+
+- Adam, 21:34: «SI ARCHIVALA Y CONTINUA CON TODO LO DEMAS DE DESARROLLO».
+- Respaldo `/opt/experiencebt/backups/db-20261212-2134-pre-archivar-ficti.sql.gz`. Evento `demo-acreditacion` (COMPLETED,
+  metadata NULL antes) con `metadata.archivedAt = 2026-12-12T21:34:43.270Z`; no se borró nada ni cambió el estado.
+- El panel oculta los eventos con `metadata.archivedAt` (`apps/admin/lib/queries/events.ts`) y los muestra en «Archivados».
+  **Para regresar:** botón «Desarchivar» en admin o `DELETE /api/v1/admin/events/<id>/archive`.
+
 ## 2026-12-12 21:10 UTC (15:10 CDMX) · Archivar eventos y arte de la Feria en producción (claude-code)
 
 - **Despliegue:** api y manager desde main (incluye b7afb3c «archivar/desarchivar eventos» y 1d9251b). Pruebas api 59/59
@@ -362,7 +370,7 @@ Actualizado: 2026-12-12 20:45 UTC.
 - **(e) Datos oficiales 2027:** hoy 22 abr al 9 may, $50, venta abre 15 ene 2027. Confirmar fechas y precio, y cerrar
   acuerdo con el organizador antes de cobrar.
 - **(f) Mercado Pago:** falta el token para abrir la venta en línea.
-- **(g) Org demo FICTI (evento `demo-acreditacion`, COMPLETED):** ya no sale en la taquilla ni en la venta (ambas filtran SCHEDULED/LIVE/RESCHEDULED; verificado 12-12 20:58 UTC). En admin sigue en la lista de terminados: ocultarlo ahí necesita un archivo/ocultar en el panel (un cambio de estado no basta). Adam pidió ocultarla (12-12): archivo reversible en el admin listo en main; falta desplegar api/admin y archivarla.
+- **(g) Org demo FICTI:** HECHO 12-12 21:34 (archivada en admin, fuera de taquilla y venta; reversible).
 - **(h) Boleto señuelo:** ¿cómo funciona? No aparece en ningún repo.
 - **(i) Boleto térmico:** aprobarlo tal cual (~25 cm) o recortarlo a 14.8 cm.
 - **Seguridad:** cambiar las credenciales seed de feriapuebla el primer día.
