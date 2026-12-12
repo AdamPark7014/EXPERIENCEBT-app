@@ -34,7 +34,9 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 FROM base AS builder
 ARG NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1
 ARG NEXT_PUBLIC_WEB_URL=http://localhost:3000
-ARG NEXT_PUBLIC_EVENT_SLUG=terror
+# Único evento activo (Adam, 12-12-2026): el default del build es la Feria; antes «terror» pintaba Casa del Terror
+# en toda ruta que usara el nombre por omisión.
+ARG NEXT_PUBLIC_EVENT_SLUG=feriapuebla
 ENV CI=true \
     NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

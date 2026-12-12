@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { SiteHeader } from '@/components/SiteHeader';
 import { EventPosterArt } from '@/components/EventPosterArt';
@@ -32,7 +33,7 @@ import {
   canonical,
   eventJsonLd,
   mapsUrl,
-  SITE_NAME,
+  resolveSiteName,
 } from '@/lib/seo';
 import type {
   CartPricing,
@@ -108,6 +109,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  // Nombre del sitio por tenant (el default de módulo sale del build y no es la tienda que se visita).
+  const siteName = resolveSiteName((await headers()).get('x-ebt-tenant'));
   try {
     const event = await apiCached<EventDetail>(
       `/discovery/events/${slug}`,
@@ -128,7 +131,7 @@ export async function generateMetadata({
         title,
         description,
         url,
-        siteName: SITE_NAME,
+        siteName,
         type: 'website',
         locale: 'es_MX',
         images: image ? [{ url: image }] : undefined,
@@ -142,7 +145,7 @@ export async function generateMetadata({
       alternates: { canonical: url },
     };
   } catch {
-    return { title: `Evento | ${SITE_NAME}` };
+    return { title: `Evento | ${siteName}` };
   }
 }
 
@@ -185,8 +188,10 @@ export default async function EventPage({
     slug: event.slug,
     title: event.title,
     category: event.category,
-    image: event.image,
+    // Sin imagen propia, el póster usa la portada del organizador antes que un dibujo genérico.
+    image: event.image ?? event.organization?.bannerUrl ?? null,
     bannerImage: event.bannerImage,
+    brandName: event.organization?.name ?? null,
     startsAt: event.startsAt,
     posterAspect:
       event.posterAspect ?? event.metadata?.posterAspect ?? undefined,
@@ -234,7 +239,7 @@ export default async function EventPage({
           <div className={styles.heroShade} aria-hidden />
           <div className={styles.heroCopy}>
             <Breadcrumbs trail={crumbTrail} tone="dark" />
-            <p className={styles.brandMark}>{SITE_NAME}</p>
+            {event.organization?.name && <p className={styles.brandMark}>{event.organization.name}</p>}
             <p className={styles.eyebrow}>
               {categoryLabel(event.category, true)}
               {event.organization?.name ? ` · ${event.organization.name}` : ''}

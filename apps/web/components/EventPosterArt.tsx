@@ -13,6 +13,9 @@ export type PosterEvent = {
   startsAt?: string;
   /** CSS aspect-ratio from DB metadata, e.g. "3/4", "16/9", "1/1" */
   posterAspect?: string | null;
+  /** Marca del organizador o de la tienda; sin ella no se pinta ninguna. */
+  brandName?: string | null;
+  organization?: { name?: string | null } | null;
 };
 
 function defaultAspect(category: string | null | undefined): string {
@@ -146,7 +149,9 @@ export function EventPosterArt({
             />
           </svg>
           <span className={styles.mark}>{initials(event.title)}</span>
-          <span className={styles.brand}>PUMPKIN ZONE</span>
+          {(event.brandName ?? event.organization?.name) && (
+            <span className={styles.brand}>{event.brandName ?? event.organization?.name}</span>
+          )}
         </div>
       )}
       {parts && (

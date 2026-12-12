@@ -249,7 +249,11 @@ export class DiscoveryService {
       },
       include: {
         venue: true,
-        organization: { include: { tenantTheme: true } },
+        // Ruta pública: solo lo que la tienda muestra. Antes salía el registro completo del organizador
+        // (correo, RFC, campos bancarios, comisión, KYC y ajustes) a cualquiera (12-12-2026).
+        organization: {
+          select: { id: true, name: true, slug: true, logoUrl: true, bannerUrl: true, verified: true },
+        },
         offers: { where: { isAvailable: true } },
         seatMap: true,
         salePhases: SALE_PHASE_SELECT,

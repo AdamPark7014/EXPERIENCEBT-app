@@ -136,7 +136,7 @@ export type EventDetail = {
     latitude?: number | null;
     longitude?: number | null;
   } | null;
-  organization?: { name: string } | null;
+  organization?: { name: string; bannerUrl?: string | null; logoUrl?: string | null } | null;
   series?: { id: string; name: string; kind: string } | null;
 };
 
