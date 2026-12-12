@@ -44,8 +44,10 @@ html {
 }
 
 body {
+  /* Los componentes de @boletera/ui leen --bl-font-sans: que hereden la misma sans redondeada. */
+  --bl-font-sans: var(--font-body), 'Nunito', 'Segoe UI', system-ui, sans-serif;
   margin: 0;
-  font-family: var(--font-body), var(--bl-font-sans, 'Space Grotesk'), system-ui, sans-serif;
+  font-family: var(--font-body), 'Nunito', 'Segoe UI', system-ui, sans-serif;
   background: var(--bg);
   color: var(--text);
   -webkit-font-smoothing: antialiased;

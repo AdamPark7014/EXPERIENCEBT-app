@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Space_Grotesk } from 'next/font/google';
+import { Nunito } from 'next/font/google';
 import { headers } from 'next/headers';
 import { resolveSurfaceBrand, resolveSurfaceBrandFromHost } from '@boletera/shared';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
@@ -7,7 +7,7 @@ import { InstallAppPrompt } from '@/components/InstallAppPrompt';
 import '@boletera/ui/src/styles/brands.scss';
 import './globals.scss';
 
-const body = Space_Grotesk({ subsets: ['latin'], variable: '--font-body' });
+const body = Nunito({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
 
 async function brandFromRequest() {
   const h = await headers();

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Bebas_Neue, Space_Grotesk } from 'next/font/google';
+import { Bebas_Neue, Nunito } from 'next/font/google';
 import { headers } from 'next/headers';
 import { resolveSurfaceBrand, resolveSurfaceBrandFromHost } from '@boletera/shared';
 import { ToastProvider } from '@/components/Toast/ToastProvider';
@@ -10,7 +10,8 @@ import '@boletera/ui/src/styles/theme.scss';
 import './globals.scss';
 
 const heading = Bebas_Neue({ subsets: ['latin'], variable: '--font-heading', weight: '400' });
-const body = Space_Grotesk({ subsets: ['latin'], variable: '--font-body' });
+// Sans redondeada (más amigable) para todo el panel; Bebas sólo en cifras grandes del tablero.
+const body = Nunito({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
 
 async function brandFromRequest() {
   const h = await headers();

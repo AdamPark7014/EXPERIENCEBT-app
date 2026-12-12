@@ -46,7 +46,8 @@
 
 body {
   margin: 0;
-  font-family: var(--font-body), 'Space Grotesk', system-ui, sans-serif;
+  --bl-font-sans: var(--font-body), 'Nunito', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-body), 'Nunito', 'Segoe UI', system-ui, sans-serif;
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
