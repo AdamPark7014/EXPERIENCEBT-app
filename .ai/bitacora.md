@@ -335,7 +335,7 @@ Actualizado: 2026-12-12 20:45 UTC.
 - **(e) Datos oficiales 2027:** hoy 22 abr al 9 may, $50, venta abre 15 ene 2027. Confirmar fechas y precio, y cerrar
   acuerdo con el organizador antes de cobrar.
 - **(f) Mercado Pago:** falta el token para abrir la venta en línea.
-- **(g) Org demo FICTI:** ¿borrarla de producción? (única org además de la feria; no hay eventos Pumpkin/Terror en la base)
+- **(g) Org demo FICTI (evento `demo-acreditacion`, COMPLETED):** ya no sale en la taquilla ni en la venta (ambas filtran SCHEDULED/LIVE/RESCHEDULED; verificado 12-12 20:58 UTC). En admin sigue en la lista de terminados: ocultarlo ahí necesita un archivo/ocultar en el panel (un cambio de estado no basta). Sin cambios en la base; espera decisión de Adam.
 - **(h) Boleto señuelo:** ¿cómo funciona? No aparece en ningún repo.
 - **(i) Boleto térmico:** aprobarlo tal cual (~25 cm) o recortarlo a 14.8 cm.
 - **Seguridad:** cambiar las credenciales seed de feriapuebla el primer día.
