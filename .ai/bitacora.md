@@ -43,6 +43,9 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - 22:37 Adam: «Le quitaste el color de los iconos y muchas cosas que estaban bien». Se agregaron mosaicos de color en
   el menú y en los indicadores (`components/shell/icon-tones.ts`, `KpiCard` `iconColor`) y se regresó el filo de color
   de las tarjetas. Sin desplegar; se le preguntó qué más extraña.
+- 22:44 Adam: «Algo que se vea más amigable… letra muy puntiaguda. Entre más redondeada». Letra del panel a M PLUS
+  Rounded 1c (`apps/admin/app/layout.tsx`, Nunito de respaldo), radios más grandes en `packages/ui` (botones en píldora,
+  tarjetas 16px). El capataz local suma «amigabilidad» (letra redondeada, botones y tarjetas redondos): 10/10. Sin desplegar.
 
 ## 2026-12-12 21:35 UTC (15:35 CDMX) · Demo FICTI archivada (claude-code)
 
