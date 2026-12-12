@@ -32,6 +32,8 @@ export interface ResolvedTenant {
   id: string;
   name: string;
   slug: string;
+  /** Arte del evento (portada del login y la tienda). */
+  bannerUrl: string | null;
   tenantTheme: TenantThemeView | null;
 }
 
@@ -39,5 +41,6 @@ export interface TenantCurrentResponse {
   id: string;
   name: string;
   slug: string;
+  coverUrl: string | null;
   theme: TenantThemeView | null;
 }

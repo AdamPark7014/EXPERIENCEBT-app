@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
-import { brandFooter, useSurfaceBrand } from '@/lib/surface-brand';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { readableOn, shade } from '@/lib/brand-color';
+import { brandFooter, useSurfaceBrand, type SurfaceBrand } from '@/lib/surface-brand';
 import { LogoMark } from '../_lib/icons';
 import styles from '../login.module.scss';
 
@@ -50,6 +51,14 @@ export function AuthShell({ children, compact = false }: AuthShellProps) {
     const interval = window.setInterval(tick, 30_000);
     return () => window.clearInterval(interval);
   }, []);
+
+  if (brand.palette) {
+    return (
+      <EventAuthShell brand={brand} compact={compact}>
+        {children}
+      </EventAuthShell>
+    );
+  }
 
   return (
     <main className={styles.page} data-brand={brand.dataBrand}>
@@ -219,8 +228,87 @@ export function AuthShell({ children, compact = false }: AuthShellProps) {
   );
 }
 
+/** Variables CSS del evento: colores de su tema y su arte. */
+function eventVars(brand: SurfaceBrand): CSSProperties {
+  const p = brand.palette!;
+  return {
+    '--ev-primary': p.primary,
+    '--ev-primary-deep': shade(p.primary, -0.55),
+    '--ev-secondary': p.secondary,
+    '--ev-accent': p.accent,
+    '--ev-accent-hover': shade(p.accent, 0.12),
+    '--ev-on-accent': readableOn(p.accent),
+    '--ev-cover': brand.coverUrl ? `url("${brand.coverUrl.replace(/"/g, '%22')}")` : 'none',
+  } as CSSProperties;
+}
+
+function EventWordmark({ brand, dark = false }: { brand: SurfaceBrand; dark?: boolean }) {
+  const logo = brand.wordmarkLogoUrl || brand.logoUrl;
+  return (
+    <div className={styles.evBrand}>
+      {logo ? <img src={logo} alt={brand.name} className={styles.evLogo} /> : null}
+      {!brand.wordmarkLogoUrl ? (
+        <p className={dark ? styles.logoTextDark : styles.evWordmark}>{brand.wordmark}</p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Login del promotor con la identidad de su evento: arte del evento a sangre,
+ * logo, colores del tema y la firma «con ExperienceBT». Se usa en cualquier
+ * host de cliente cuyo tema tenga colores (manager./admin./acceso.{evento}).
+ */
+function EventAuthShell({
+  brand,
+  compact,
+  children,
+}: {
+  brand: SurfaceBrand;
+  compact: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <main className={styles.page} data-brand="event" style={eventVars(brand)}>
+      <div className={styles.aurora} aria-hidden="true" />
+      <div className={compact ? `${styles.shell} ${styles.shellCompact}` : styles.shell}>
+        <aside className={`${styles.brand} ${styles.evArt}`} data-cover={brand.coverUrl ? 'true' : 'false'}>
+          <div className={styles.brandTop}>
+            <EventWordmark brand={brand} />
+          </div>
+          <div className={styles.brandHero}>
+            <p className={styles.evKicker}>{brand.adminSubtitle || 'Panel del promotor'}</p>
+            <h2 className={styles.evTitle}>{brand.name}</h2>
+            <p className={styles.evCopy}>
+              {brand.description && !brand.description.startsWith('Panel y taquilla')
+                ? brand.description
+                : 'Ventas, taquilla y control de acceso de tu evento, en vivo.'}
+            </p>
+          </div>
+          <p className={styles.evFooter}>
+            <span>{brandFooter(brand)}</span>
+            <span className={styles.evPowered}>Boletaje con ExperienceBT</span>
+          </p>
+        </aside>
+        <section className={styles.panel}>
+          <div className={styles.card}>{children}</div>
+        </section>
+      </div>
+    </main>
+  );
+}
+
 export function MobileBrand() {
   const brand = useSurfaceBrand();
+  if (brand.palette) {
+    return (
+      <div className={`${styles.mobileBrand} ${styles.evMobile}`} data-brand="event" style={eventVars(brand)}>
+        {brand.coverUrl ? <div className={styles.evMobileArt} aria-hidden="true" /> : null}
+        <EventWordmark brand={brand} dark />
+        <p className={styles.logoSubDark}>{brand.adminSubtitle}</p>
+      </div>
+    );
+  }
   return (
     <div className={styles.mobileBrand} data-brand={brand.dataBrand}>
       <div className={styles.logoMark}>

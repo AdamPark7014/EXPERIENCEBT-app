@@ -1,98 +1,103 @@
 'use client';
 
-import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  Badge,
-  Button,
-  EmptyState,
-  Input,
-  PageHeader,
-} from '@boletera/ui';
+import { Badge, Button, EmptyState, Input, PageHeader } from '@boletera/ui';
 import { useToast } from '@/components/Toast/ToastProvider';
+import { downscaleToDataUrl, extractPalette } from '@/components/ai-studio/image-tools';
+import { http } from '@/lib/http';
+import { useAiStudioStatus, useAnalyzeBrand, type DomainInfo, type DomainMode } from '@/lib/queries/ai-studio';
 import {
   useCreatePlatformClient,
   type CreatePlatformClientResult,
 } from '@/lib/queries/platform-clients';
 import { useSession } from '@/lib/use-session';
-import styles from '../clients.module.scss';
+import { readableOn, shade } from '@/lib/brand-color';
+import styles from './wizard.module.scss';
+
+/**
+ * Alta de un evento nuevo (cliente / promotor) desde la consola central.
+ *
+ * Un solo flujo deja todo conectado: organización + tema de marca, cuenta del
+ * promotor, arte y logo guardados en el servidor, y el subdominio dado de alta
+ * (DNS en GoDaddy + ruta HTTPS en Traefik cuando el DNS ya resuelve).
+ */
 
 const PLATFORM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 const DEFAULT_ROOT = 'experiencebt.com.mx';
-const STEPS = ['Identidad', 'Marca', 'Hosts', 'Equipo', 'Resultado'] as const;
+const STEPS = ['Evento y promotor', 'Marca y arte', 'Subdominio', 'Listo'] as const;
+const HEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+const SLUG = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
 type WizardForm = {
   name: string;
   slug: string;
   email: string;
-  country: string;
   rootDomain: string;
+  promoterFirstName: string;
+  promoterLastName: string;
+  promoterEmail: string;
+  sourceUrl: string;
   primaryColor: string;
   secondaryColor: string;
   accentColor: string;
-  logoUrl: string;
   wordmark: string;
+  tagline: string;
   supportEmail: string;
-  inviteEmail: string;
-  inviteFirstName: string;
-  inviteLastName: string;
-  createCashierStubs: boolean;
-  createEventShell: boolean;
-  slotCount: string;
-  slotCapacity: string;
-  slotPrice: string;
+  autoDomain: boolean;
+  domainMode: DomainMode;
+  graceDays: string;
+  createCashier: boolean;
+  createShell: boolean;
 };
 
 const EMPTY_FORM: WizardForm = {
   name: '',
   slug: '',
   email: '',
-  country: 'MX',
   rootDomain: DEFAULT_ROOT,
+  promoterFirstName: '',
+  promoterLastName: '',
+  promoterEmail: '',
+  sourceUrl: '',
   primaryColor: '#0a0a0a',
   secondaryColor: '#f5f5f5',
-  accentColor: '#c0c0c0',
-  logoUrl: '',
+  accentColor: '#c9a227',
   wordmark: '',
+  tagline: '',
   supportEmail: '',
-  inviteEmail: '',
-  inviteFirstName: 'Admin',
-  inviteLastName: 'Organizador',
-  createCashierStubs: true,
-  createEventShell: true,
-  slotCount: '0',
-  slotCapacity: '32',
-  slotPrice: '180',
+  autoDomain: true,
+  domainMode: 'event_end',
+  graceDays: '7',
+  createCashier: true,
+  createShell: true,
 };
+
+type Art = { dataUrl: string; name: string } | null;
+
+type StepState = 'ok' | 'error' | 'skipped';
+type FollowUp = { label: string; state: StepState; detail?: string };
 
 function slugify(value: string): string {
   return value
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 48);
+    .slice(0, 40);
 }
 
-function previewHosts(slug: string, root: string) {
-  const s = slug.trim() || 'slug';
+function hostsFor(slug: string, root: string) {
+  const s = slug.trim() || 'evento';
   const r = root.trim() || DEFAULT_ROOT;
-  return {
-    storefront: `${s}.${r}`,
-    boxoffice: `taquilla.${s}.${r}`,
-    manager: `manager.${s}.${r}`,
-  };
-}
-
-function downloadText(filename: string, content: string) {
-  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
+  return [
+    { key: 'storefront', label: 'Venta de boletos', host: `${s}.${r}` },
+    { key: 'manager', label: 'Panel del promotor', host: `manager.${s}.${r}` },
+    { key: 'boxoffice', label: 'Taquilla', host: `taquilla.${s}.${r}` },
+    { key: 'admin', label: 'Administración del evento', host: `admin.${s}.${r}` },
+    { key: 'access', label: 'Control de acceso', host: `acceso.${s}.${r}` },
+  ];
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -104,21 +109,37 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export default function NuevoClienteWizardPage() {
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : 'Error desconocido';
+}
+
+export default function NuevoEventoWizardPage() {
   const router = useRouter();
   const toast = useToast();
   const { role, can } = useSession();
   const allowed = PLATFORM_ROLES.has((role ?? '').toUpperCase()) && can('tenant:manage');
   const createClient = useCreatePlatformClient();
+  const status = useAiStudioStatus();
+  const analyze = useAnalyzeBrand();
 
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<WizardForm>(EMPTY_FORM);
+  const [cover, setCover] = useState<Art>(null);
+  const [logo, setLogo] = useState<Art>(null);
+  const [coverPalette, setCoverPalette] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<CreatePlatformClientResult | null>(null);
+  const [followUps, setFollowUps] = useState<FollowUp[]>([]);
+  const [domain, setDomain] = useState<DomainInfo | null>(null);
+  const coverRef = useRef<HTMLInputElement>(null);
+  const logoRef = useRef<HTMLInputElement>(null);
 
-  const hosts = useMemo(
-    () => previewHosts(form.slug, form.rootDomain),
-    [form.slug, form.rootDomain],
-  );
+  const root = form.rootDomain.trim() || DEFAULT_ROOT;
+  const hosts = useMemo(() => hostsFor(form.slug, root), [form.slug, root]);
+  const managerHost = `manager.${form.slug || 'evento'}.${root}`;
+  const dnsReady = Boolean(status.data?.domains.dnsProvider);
+  const routesReady = Boolean(status.data?.domains.routesWriter);
+  const aiReady = Boolean(status.data?.ai.configured);
 
   function patch(partial: Partial<WizardForm>) {
     setForm((prev) => ({ ...prev, ...partial }));
@@ -126,21 +147,17 @@ export default function NuevoClienteWizardPage() {
 
   function validateStep(index: number): string | null {
     if (index === 0) {
-      if (!form.name.trim()) return 'Nombre obligatorio';
-      if (!form.slug.trim()) return 'Slug obligatorio';
-      if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(form.slug.trim())) {
-        return 'Slug inválido (minúsculas, números y guiones)';
+      if (!form.name.trim()) return 'Escribe el nombre del evento.';
+      if (!SLUG.test(form.slug.trim())) return 'El subdominio solo lleva minúsculas, números y guiones.';
+      if (!form.email.includes('@')) return 'Escribe el correo de contacto del evento.';
+      if (form.promoterEmail.trim() && !form.promoterEmail.includes('@')) {
+        return 'El correo del promotor no es válido.';
       }
-      if (!form.email.trim()) return 'Email de contacto obligatorio';
     }
     if (index === 1) {
-      const hex = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
-      if (!hex.test(form.primaryColor.trim())) return 'Color primario inválido';
-      if (!hex.test(form.secondaryColor.trim())) return 'Color secundario inválido';
-      if (!hex.test(form.accentColor.trim())) return 'Accent inválido';
-    }
-    if (index === 3 && form.inviteEmail.trim()) {
-      if (!form.inviteEmail.includes('@')) return 'Email de invitacion inválido';
+      if (!HEX.test(form.primaryColor) || !HEX.test(form.secondaryColor) || !HEX.test(form.accentColor)) {
+        return 'Revisa los colores (formato #RRGGBB).';
+      }
     }
     return null;
   }
@@ -151,16 +168,57 @@ export default function NuevoClienteWizardPage() {
       toast.error(error);
       return;
     }
-    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    setStep((s) => Math.min(s + 1, 2));
   }
 
-  function goBack() {
-    setStep((s) => Math.max(s - 1, 0));
+  async function onPickArt(event: ChangeEvent<HTMLInputElement>, kind: 'cover' | 'logo') {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      if (kind === 'cover') {
+        const [dataUrl, palette] = await Promise.all([downscaleToDataUrl(file, 1600), extractPalette(file)]);
+        setCover({ dataUrl, name: file.name });
+        setCoverPalette(palette);
+      } else {
+        setLogo({ dataUrl: await downscaleToDataUrl(file, 512), name: file.name });
+      }
+    } catch (error) {
+      toast.error(errorText(error));
+    }
+  }
+
+  /** Colores y textos desde el arte (con IA si está encendida) o desde el link del evento. */
+  async function readBrand() {
+    try {
+      const res = await analyze.mutateAsync({
+        url: form.sourceUrl.trim() || undefined,
+        imageDataUrl: aiReady ? (cover?.dataUrl ?? logo?.dataUrl) : undefined,
+        imagePalette: coverPalette.length ? coverPalette : undefined,
+        nameHint: form.name.trim() || undefined,
+      });
+      const s = res.suggestion;
+      patch({
+        primaryColor: s.primaryColor,
+        secondaryColor: s.secondaryColor,
+        accentColor: s.accentColor,
+        ...(form.wordmark.trim() ? {} : { wordmark: s.wordmark }),
+        ...(form.tagline.trim() ? {} : { tagline: s.description }),
+      });
+      toast.success(res.mode === 'ai' ? 'La IA propuso la marca. Revísala.' : 'Colores tomados del arte.');
+    } catch (error) {
+      toast.error(errorText(error) || 'No se pudo leer la marca.');
+    }
   }
 
   async function onCreate(event: FormEvent) {
     event.preventDefault();
-    for (let i = 0; i <= 3; i += 1) {
+    // Enter en un campo de los pasos 1 y 2 avanza; solo el último paso crea.
+    if (step < 2) {
+      goNext();
+      return;
+    }
+    for (let i = 0; i <= 1; i += 1) {
       const error = validateStep(i);
       if (error) {
         toast.error(error);
@@ -168,48 +226,97 @@ export default function NuevoClienteWizardPage() {
         return;
       }
     }
-
+    setBusy(true);
+    const steps: FollowUp[] = [];
     try {
-      const slotN = Math.min(48, Math.max(0, Number.parseInt(form.slotCount, 10) || 0));
-      const payload = await createClient.mutateAsync({
+      const promoterEmail = form.promoterEmail.trim().toLowerCase();
+      const created = await createClient.mutateAsync({
         name: form.name.trim(),
-        slug: form.slug.trim().toLowerCase(),
+        slug: form.slug.trim(),
         email: form.email.trim().toLowerCase(),
-        country: form.country.trim() || 'MX',
-        rootDomain: form.rootDomain.trim() || DEFAULT_ROOT,
-        primaryColor: form.primaryColor.trim(),
-        secondaryColor: form.secondaryColor.trim(),
-        accentColor: form.accentColor.trim(),
-        ...(form.logoUrl.trim() ? { logoUrl: form.logoUrl.trim() } : {}),
+        country: 'MX',
+        rootDomain: root,
+        primaryColor: form.primaryColor,
+        secondaryColor: form.secondaryColor,
+        accentColor: form.accentColor,
         wordmark: (form.wordmark.trim() || form.name.trim()).toUpperCase(),
         supportEmail: (form.supportEmail.trim() || form.email.trim()).toLowerCase(),
-        createEventShell: form.createEventShell,
-        createVenue: form.createEventShell,
-        createCashierStubs: form.createCashierStubs && Boolean(form.inviteEmail.trim()),
-        ...(form.inviteEmail.trim()
+        adminSubtitle: 'Panel del promotor',
+        heroMode: 'immersive',
+        createEventShell: form.createShell,
+        createVenue: form.createShell,
+        createCashierStubs: form.createCashier && Boolean(promoterEmail),
+        ...(promoterEmail
           ? {
               invite: {
-                email: form.inviteEmail.trim().toLowerCase(),
-                firstName: form.inviteFirstName.trim() || 'Admin',
-                lastName: form.inviteLastName.trim() || 'Organizador',
+                email: promoterEmail,
+                firstName: form.promoterFirstName.trim() || 'Promotor',
+                lastName: form.promoterLastName.trim() || form.name.trim().slice(0, 40),
               },
             }
           : {}),
-        ...(slotN > 0
-          ? {
-              slotStubs: {
-                count: slotN,
-                capacity: Number.parseInt(form.slotCapacity, 10) || 32,
-                basePrice: Number.parseFloat(form.slotPrice) || 180,
-              },
-            }
-          : {}),
+        ...(form.tagline.trim() ? { description: form.tagline.trim() } : {}),
       });
-      setResult(payload);
-      setStep(4);
-      toast.success(`Cliente ${payload.organization.slug} creado · kit de ops listo`);
+      setResult(created);
+      steps.push({ label: 'Evento y tema de marca creados', state: 'ok' });
+      steps.push(
+        promoterEmail
+          ? { label: `Cuenta del promotor (${promoterEmail})`, state: 'ok' }
+          : { label: 'Cuenta del promotor', state: 'skipped', detail: 'No se dio correo; agrégala en Equipo.' },
+      );
+
+      const orgId = created.organization.id;
+      for (const [kind, art, label] of [
+        ['logo', logo, 'Logo'],
+        ['cover', cover, 'Arte del login'],
+      ] as const) {
+        if (!art) {
+          steps.push({ label, state: 'skipped', detail: 'No se subió imagen.' });
+          continue;
+        }
+        try {
+          await http(`/admin/platform/clients/${orgId}/assets`, {
+            method: 'POST',
+            body: { kind, dataUrl: art.dataUrl },
+          });
+          steps.push({ label, state: 'ok' });
+        } catch (error) {
+          steps.push({ label, state: 'error', detail: errorText(error) });
+        }
+      }
+
+      if (form.autoDomain) {
+        try {
+          const info = await http<DomainInfo>(`/ai-studio/domains/${orgId}/provision`, {
+            method: 'POST',
+            body: {
+              mode: form.domainMode,
+              graceDays: Number.parseInt(form.graceDays, 10) || 7,
+            },
+          });
+          setDomain(info);
+          steps.push({
+            label: 'Subdominio dado de alta en el servidor',
+            state: 'ok',
+            detail:
+              info.state?.status === 'active'
+                ? 'Activo con HTTPS.'
+                : 'DNS creado. La ruta HTTPS se activa sola en cuanto el DNS se propague (minutos).',
+          });
+        } catch (error) {
+          steps.push({ label: 'Subdominio en el servidor', state: 'error', detail: errorText(error) });
+        }
+      } else {
+        steps.push({ label: 'Subdominio en el servidor', state: 'skipped', detail: 'Se puede dar de alta en Dominios.' });
+      }
+
+      setFollowUps(steps);
+      setStep(3);
+      toast.success(`Evento ${created.organization.slug} creado`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo crear el cliente');
+      toast.error(errorText(error) || 'No se pudo crear el evento');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -217,20 +324,32 @@ export default function NuevoClienteWizardPage() {
     return (
       <div className={styles.page}>
         <EmptyState
-          title="Solo operadores de plataforma"
-          description="ADMIN o SUPER_ADMIN con permiso tenant:manage."
+          title="Solo el equipo de ExperienceBT"
+          description="Dar de alta eventos requiere el rol de administrador de plataforma."
           illustration="error"
         />
       </div>
     );
   }
 
+  const previewVars = {
+    '--ev-primary': form.primaryColor,
+    '--ev-primary-deep': shade(form.primaryColor, -0.45),
+    '--ev-secondary': form.secondaryColor,
+    '--ev-accent': form.accentColor,
+    '--ev-on-accent': readableOn(form.accentColor),
+    '--ev-cover': cover ? `url("${cover.dataUrl}")` : 'none',
+  } as CSSProperties;
+
+  const loginUrl = `https://${managerHost}/login`;
+  const resetUrl = result?.invite?.resetPath ? `https://${managerHost}${result.invite.resetPath}` : null;
+
   return (
     <div className={styles.page}>
       <PageHeader
         eyebrow="Plataforma"
-        title="Nuevo cliente"
-        description="Wizard: identidad → marca B/N/plata → hosts → invite/shell → kit DNS/Traefik (sin tocar GoDaddy ni ACME)."
+        title="Nuevo evento"
+        description="Da de alta al promotor, la marca de su evento y su subdominio. Todo queda conectado al servidor."
         actions={
           <Button type="button" variant="outline" size="sm" onClick={() => router.push('/clients')}>
             Volver a clientes
@@ -238,481 +357,409 @@ export default function NuevoClienteWizardPage() {
         }
       />
 
-      <ol className={styles.steps} aria-label="Pasos del wizard">
+      <ol className={styles.steps} aria-label="Pasos">
         {STEPS.map((label, index) => (
-          <li
-            key={label}
-            className={
-              index === step
-                ? styles.stepActive
-                : index < step
-                  ? styles.stepDone
-                  : styles.stepIdle
-            }
-          >
-            <span className={styles.stepIndex}>{index + 1}</span>
+          <li key={label} data-state={index === step ? 'active' : index < step ? 'done' : 'idle'}>
+            <span>{index < step ? '✓' : index + 1}</span>
             {label}
           </li>
         ))}
       </ol>
 
-      {step < 4 ? (
-        <form className={styles.wizardCard} onSubmit={(e) => void onCreate(e)}>
-          {step === 0 && (
-            <div className={styles.formGrid}>
-              <div className={styles.cardHead}>
-                <div>
-                  <h2>Identidad</h2>
-                  <p>Organization PROMOTER + slug de tenant (subdomain).</p>
-                </div>
-              </div>
-              <Input
-                label="Nombre del cliente"
-                requiredMark
-                required
-                value={form.name}
-                onChange={(e) => {
-                  const name = e.target.value;
-                  patch({
-                    name,
-                    ...(form.slug ? {} : { slug: slugify(name) }),
-                    ...(form.wordmark ? {} : { wordmark: name.toUpperCase() }),
-                  });
-                }}
-              />
-              <Input
-                label="Slug / subdomain"
-                requiredMark
-                required
-                hint={`→ ${hosts.storefront}`}
-                value={form.slug}
-                onChange={(e) => patch({ slug: slugify(e.target.value) })}
-              />
-              <Input
-                label="Email de contacto (org)"
-                type="email"
-                requiredMark
-                required
-                value={form.email}
-                onChange={(e) => patch({ email: e.target.value })}
-              />
-              <div className={styles.fieldRow}>
+      {step < 3 ? (
+        <form className={styles.layout} onSubmit={(e) => void onCreate(e)}>
+          <div className={styles.card}>
+            {step === 0 && (
+              <div className={styles.grid}>
+                <header className={styles.head}>
+                  <h2>Evento y promotor</h2>
+                  <p>El nombre del subdominio es la dirección del evento y no se puede cambiar después.</p>
+                </header>
                 <Input
-                  label="País"
-                  value={form.country}
-                  onChange={(e) => patch({ country: e.target.value.toUpperCase().slice(0, 2) })}
+                  label="Nombre del evento"
+                  placeholder="Feria de Puebla 2027"
+                  requiredMark
+                  value={form.name}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    patch({ name, ...(form.slug && form.slug !== slugify(form.name) ? {} : { slug: slugify(name) }) });
+                  }}
                 />
                 <Input
-                  label="DNS root"
-                  hint="Zona viva GoDaddy"
-                  value={form.rootDomain}
-                  onChange={(e) => patch({ rootDomain: e.target.value.toLowerCase() })}
+                  label="Subdominio"
+                  requiredMark
+                  hint={`La venta queda en https://${hosts[0].host}`}
+                  value={form.slug}
+                  onChange={(e) => patch({ slug: slugify(e.target.value) })}
                 />
-              </div>
-            </div>
-          )}
-
-          {step === 1 && (
-            <div className={styles.formGrid}>
-              <div className={styles.cardHead}>
-                <div>
-                  <h2>Marca</h2>
-                  <p>Defaults negro / blanco / plata — personalizables. Se guardan en TenantTheme.</p>
-                </div>
-              </div>
-              <div className={styles.swatchRow}>
-                <label className={styles.colorField}>
-                  <span>Primario</span>
-                  <input
-                    type="color"
-                    value={form.primaryColor}
-                    onChange={(e) => patch({ primaryColor: e.target.value })}
+                <Input
+                  label="Correo de contacto del evento"
+                  type="email"
+                  requiredMark
+                  value={form.email}
+                  onChange={(e) => patch({ email: e.target.value })}
+                />
+                <div className={styles.divider}>Promotor (quien trae el evento)</div>
+                <div className={styles.row}>
+                  <Input
+                    label="Nombre"
+                    value={form.promoterFirstName}
+                    onChange={(e) => patch({ promoterFirstName: e.target.value })}
                   />
                   <Input
-                    label="Hex primario"
-                    value={form.primaryColor}
-                    onChange={(e) => patch({ primaryColor: e.target.value })}
+                    label="Apellido"
+                    value={form.promoterLastName}
+                    onChange={(e) => patch({ promoterLastName: e.target.value })}
                   />
-                </label>
-                <label className={styles.colorField}>
-                  <span>Secundario</span>
-                  <input
-                    type="color"
-                    value={form.secondaryColor}
-                    onChange={(e) => patch({ secondaryColor: e.target.value })}
-                  />
-                  <Input
-                    label="Hex secundario"
-                    value={form.secondaryColor}
-                    onChange={(e) => patch({ secondaryColor: e.target.value })}
-                  />
-                </label>
-                <label className={styles.colorField}>
-                  <span>Accent (plata)</span>
-                  <input
-                    type="color"
-                    value={form.accentColor}
-                    onChange={(e) => patch({ accentColor: e.target.value })}
-                  />
-                  <Input
-                    label="Hex accent"
-                    value={form.accentColor}
-                    onChange={(e) => patch({ accentColor: e.target.value })}
-                  />
-                </label>
-              </div>
-              <Input
-                label="Wordmark"
-                hint="Copy en chrome manager/taquilla/storefront"
-                value={form.wordmark}
-                onChange={(e) => patch({ wordmark: e.target.value })}
-              />
-              <Input
-                label="Logo URL"
-                placeholder="https://…"
-                value={form.logoUrl}
-                onChange={(e) => patch({ logoUrl: e.target.value })}
-              />
-              <Input
-                label="Support email"
-                type="email"
-                hint="Si vacío, usa el email de contacto"
-                value={form.supportEmail}
-                onChange={(e) => patch({ supportEmail: e.target.value })}
-              />
-              <div
-                className={styles.brandPreview}
-                style={
-                  {
-                    '--preview-bg': form.primaryColor,
-                    '--preview-fg': form.secondaryColor,
-                    '--preview-accent': form.accentColor,
-                  } as CSSProperties
-                }
-              >
-                <strong>{(form.wordmark || form.name || 'WORDMARK').toUpperCase()}</strong>
-                <span>{form.supportEmail || form.email || 'support@…'}</span>
-              </div>
-            </div>
-          )}
-
-          {step === 2 && (
-            <div className={styles.formGrid}>
-              <div className={styles.cardHead}>
-                <div>
-                  <h2>Hosts</h2>
-                  <p>
-                    Patrón fijo: storefront / taquilla.&#123;slug&#125; / manager.&#123;slug&#125;. No toca apex ni
-                    admin.
-                  </p>
                 </div>
-              </div>
-              <div className={styles.hostPreview}>
-                <div>
-                  <Badge tone="neutral" variant="soft" size="sm">
-                    Storefront
-                  </Badge>
-                  <code>{hosts.storefront}</code>
-                </div>
-                <div>
-                  <Badge tone="neutral" variant="soft" size="sm">
-                    Taquilla
-                  </Badge>
-                  <code>{hosts.boxoffice}</code>
-                </div>
-                <div>
-                  <Badge tone="neutral" variant="soft" size="sm">
-                    Manager
-                  </Badge>
-                  <code>{hosts.manager}</code>
-                </div>
-              </div>
-              <p className={styles.hint}>
-                Al crear, el API genera checklist DNS A → Hetzner + snippet de labels Traefik
-                (letsencrypt-staging). Adam aplica DNS/LE/secrets a mano.
-              </p>
-            </div>
-          )}
-
-          {step === 3 && (
-            <div className={styles.formGrid}>
-              <div className={styles.cardHead}>
-                <div>
-                  <h2>Equipo y shell</h2>
-                  <p>Invite stub PROMOTER (reset token) + Venue/EventSeries DRAFT opcionales.</p>
-                </div>
-              </div>
-              <Input
-                label="Email invitacion manager (opcional)"
-                type="email"
-                value={form.inviteEmail}
-                onChange={(e) => patch({ inviteEmail: e.target.value })}
-              />
-              <div className={styles.fieldRow}>
                 <Input
-                  label="Nombre"
-                  value={form.inviteFirstName}
-                  onChange={(e) => patch({ inviteFirstName: e.target.value })}
-                />
-                <Input
-                  label="Apellido"
-                  value={form.inviteLastName}
-                  onChange={(e) => patch({ inviteLastName: e.target.value })}
+                  label="Correo del promotor"
+                  type="email"
+                  hint="Con este correo entra a su panel. Le damos una contraseña temporal que cambia al entrar."
+                  value={form.promoterEmail}
+                  onChange={(e) => patch({ promoterEmail: e.target.value })}
                 />
               </div>
-              <label className={styles.checkRow}>
-                <input
-                  type="checkbox"
-                  checked={form.createEventShell}
-                  onChange={(e) => patch({ createEventShell: e.target.checked })}
-                />
-                <span>
-                  Crear shell: Venue <code>{form.slug || 'slug'}-venue</code> + EventSeries{' '}
-                  <code>{form.slug || 'slug'}-temporada</code> (DRAFT)
-                </span>
-              </label>
-              <label className={styles.checkRow}>
-                <input
-                  type="checkbox"
-                  checked={form.createCashierStubs}
-                  disabled={!form.inviteEmail.trim()}
-                  onChange={(e) => patch({ createCashierStubs: e.target.checked })}
-                />
-                <span>
-                  Stub cajero TAQUILLA (<code>taquilla@{'{slug}'}.{DEFAULT_ROOT}</code>) si hay
-                  invite
-                </span>
-              </label>
-              <div className={styles.fieldRow}>
-                <Input
-                  label="Slots draft (0 = solo shell)"
-                  hint="Eventos DRAFT + oferta General, sin tickets"
-                  value={form.slotCount}
-                  onChange={(e) => patch({ slotCount: e.target.value.replace(/[^\d]/g, '') })}
-                  disabled={!form.createEventShell}
-                />
-                <Input
-                  label="Cupo por slot"
-                  value={form.slotCapacity}
-                  onChange={(e) =>
-                    patch({ slotCapacity: e.target.value.replace(/[^\d]/g, '') || '32' })
-                  }
-                  disabled={!form.createEventShell}
-                />
-              </div>
-              <Input
-                label="Precio base MXN"
-                hint="seed-terror referencia: 32 pax / $180"
-                value={form.slotPrice}
-                onChange={(e) =>
-                  patch({ slotPrice: e.target.value.replace(/[^\d.]/g, '') || '180' })
-                }
-                disabled={!form.createEventShell}
-              />
-              <p className={styles.hint}>
-                No se envía correo. Temp password + reset path salen una sola vez en el resultado.
-                Inventario full Fri–Sun: clonar seed-terror con los params del reporte (no correr
-                seed-terror en otros slugs).
-              </p>
-            </div>
-          )}
-
-          <div className={styles.wizardActions}>
-            <Button type="button" variant="outline" onClick={goBack} disabled={step === 0}>
-              Atrás
-            </Button>
-            {step < 3 ? (
-              <Button type="button" onClick={goNext}>
-                Continuar
-              </Button>
-            ) : (
-              <Button type="submit" loading={createClient.isPending} loadingLabel="Creando…">
-                Crear cliente
-              </Button>
             )}
+
+            {step === 1 && (
+              <div className={styles.grid}>
+                <header className={styles.head}>
+                  <h2>Marca y arte del evento</h2>
+                  <p>Sube el cartel o arte del evento y su logo. El login del promotor y la venta toman estos colores.</p>
+                </header>
+                <div className={styles.row}>
+                  <div>
+                    <span className={styles.label}>Arte del evento (cartel o portada)</span>
+                    <button type="button" className={styles.drop} onClick={() => coverRef.current?.click()}>
+                      {cover ? <img src={cover.dataUrl} alt="Arte del evento" /> : <span>Subir imagen</span>}
+                    </button>
+                    <input
+                      ref={coverRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      hidden
+                      onChange={(e) => void onPickArt(e, 'cover')}
+                    />
+                  </div>
+                  <div>
+                    <span className={styles.label}>Logo</span>
+                    <button type="button" className={styles.drop} onClick={() => logoRef.current?.click()}>
+                      {logo ? <img src={logo.dataUrl} alt="Logo" /> : <span>Subir logo (PNG transparente ideal)</span>}
+                    </button>
+                    <input
+                      ref={logoRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      hidden
+                      onChange={(e) => void onPickArt(e, 'logo')}
+                    />
+                  </div>
+                </div>
+                <Input
+                  label="Página del evento (opcional)"
+                  placeholder="https://feria.puebla.gob.mx"
+                  value={form.sourceUrl}
+                  onChange={(e) => patch({ sourceUrl: e.target.value })}
+                />
+                <div className={styles.inline}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    loading={analyze.isPending}
+                    disabled={!cover && !logo && !form.sourceUrl.trim()}
+                    onClick={() => void readBrand()}
+                  >
+                    Sacar colores del arte
+                  </Button>
+                  <Badge tone={aiReady ? 'success' : 'neutral'} variant="soft" size="sm">
+                    {aiReady ? 'Con IA' : 'Lectura automática'}
+                  </Badge>
+                </div>
+                <div className={styles.colors}>
+                  {(
+                    [
+                      ['primaryColor', 'Principal'],
+                      ['secondaryColor', 'Secundario'],
+                      ['accentColor', 'Botones'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label key={key} className={styles.color}>
+                      <input
+                        type="color"
+                        value={HEX.test(form[key]) && form[key].length === 7 ? form[key] : '#000000'}
+                        onChange={(e) => patch({ [key]: e.target.value } as Partial<WizardForm>)}
+                      />
+                      <span>
+                        <strong>{label}</strong>
+                        <input
+                          value={form[key]}
+                          onChange={(e) => patch({ [key]: e.target.value.trim() } as Partial<WizardForm>)}
+                          aria-label={`Color ${label}`}
+                        />
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <div className={styles.row}>
+                  <Input
+                    label="Nombre en pantalla"
+                    hint="Si se deja vacío, el nombre del evento."
+                    value={form.wordmark}
+                    onChange={(e) => patch({ wordmark: e.target.value })}
+                  />
+                  <Input
+                    label="Correo de soporte"
+                    type="email"
+                    hint="Si se deja vacío, el de contacto."
+                    value={form.supportEmail}
+                    onChange={(e) => patch({ supportEmail: e.target.value })}
+                  />
+                </div>
+                <Input
+                  label="Frase del evento"
+                  placeholder="La feria más grande de Puebla"
+                  value={form.tagline}
+                  onChange={(e) => patch({ tagline: e.target.value })}
+                />
+              </div>
+            )}
+
+            {step === 2 && (
+              <div className={styles.grid}>
+                <header className={styles.head}>
+                  <h2>Subdominio y servidor</h2>
+                  <p>Al crear, se dan de alta estas direcciones en GoDaddy y en el servidor con HTTPS.</p>
+                </header>
+                <ul className={styles.hosts}>
+                  {hosts.map((h) => (
+                    <li key={h.key}>
+                      <span>{h.label}</span>
+                      <code>{h.host}</code>
+                    </li>
+                  ))}
+                </ul>
+                <label className={styles.check}>
+                  <input
+                    type="checkbox"
+                    checked={form.autoDomain}
+                    onChange={(e) => patch({ autoDomain: e.target.checked })}
+                  />
+                  <span>
+                    <strong>Dar de alta el subdominio ahora</strong>
+                    <small>
+                      {dnsReady
+                        ? `DNS automático con ${status.data?.domains.dnsProvider === 'godaddy' ? 'GoDaddy' : status.data?.domains.dnsProvider}. El certificado HTTPS se pide solo cuando el DNS ya responde.`
+                        : 'El servidor todavía no tiene la llave de GoDaddy: se guardará el plan y las rutas se activan cuando el DNS exista.'}
+                    </small>
+                  </span>
+                </label>
+                {!routesReady && form.autoDomain ? (
+                  <p className={styles.warn}>El servidor no tiene configurada la carpeta de rutas de Traefik.</p>
+                ) : null}
+                {form.autoDomain ? (
+                  <div className={styles.row}>
+                    <label className={styles.select}>
+                      <span className={styles.label}>Vigencia del subdominio</span>
+                      <select
+                        value={form.domainMode}
+                        onChange={(e) => patch({ domainMode: e.target.value as DomainMode })}
+                      >
+                        <option value="event_end">Hasta que termine el evento</option>
+                        <option value="indefinite">Sin fecha de baja</option>
+                      </select>
+                    </label>
+                    {form.domainMode === 'event_end' ? (
+                      <Input
+                        label="Días extra después del evento"
+                        value={form.graceDays}
+                        onChange={(e) => patch({ graceDays: e.target.value.replace(/[^\d]/g, '') })}
+                      />
+                    ) : (
+                      <span />
+                    )}
+                  </div>
+                ) : null}
+                <label className={styles.check}>
+                  <input
+                    type="checkbox"
+                    checked={form.createShell}
+                    onChange={(e) => patch({ createShell: e.target.checked })}
+                  />
+                  <span>
+                    <strong>Crear recinto y temporada en borrador</strong>
+                    <small>Para que el promotor empiece a armar funciones y mapa desde su panel.</small>
+                  </span>
+                </label>
+                <label className={styles.check}>
+                  <input
+                    type="checkbox"
+                    checked={form.createCashier}
+                    disabled={!form.promoterEmail.trim()}
+                    onChange={(e) => patch({ createCashier: e.target.checked })}
+                  />
+                  <span>
+                    <strong>Crear usuario de taquilla</strong>
+                    <small>taquilla@{form.slug || 'evento'}.{root}, con contraseña temporal.</small>
+                  </span>
+                </label>
+              </div>
+            )}
+
+            <div className={styles.actions}>
+              <Button type="button" variant="outline" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>
+                Atrás
+              </Button>
+              {step < 2 ? (
+                <Button key="next" type="button" onClick={goNext}>
+                  Continuar
+                </Button>
+              ) : (
+                <Button key="create" type="submit" loading={busy} loadingLabel="Dando de alta…">
+                  Crear evento
+                </Button>
+              )}
+            </div>
           </div>
+
+          <aside className={styles.previewCol} aria-label="Vista previa del login del promotor">
+            <span className={styles.label}>Así verá el promotor su login</span>
+            <div className={styles.loginPreview} style={previewVars}>
+              <div className={styles.lpArt}>
+                <div className={styles.lpBrand}>
+                  {logo ? <img src={logo.dataUrl} alt="" /> : null}
+                  <strong>{(form.wordmark || form.name || 'Tu evento').toUpperCase()}</strong>
+                </div>
+                <div>
+                  <small>Panel del promotor</small>
+                  <p>{form.tagline || 'Ventas, taquilla y accesos de tu evento en un solo lugar.'}</p>
+                </div>
+              </div>
+              <div className={styles.lpForm}>
+                <strong>Inicia sesión</strong>
+                <span className={styles.lpField} />
+                <span className={styles.lpField} />
+                <span className={styles.lpButton}>Entrar</span>
+                <small>{managerHost}</small>
+              </div>
+            </div>
+          </aside>
         </form>
       ) : result ? (
-        <div className={styles.wizardCard}>
-          <div className={styles.cardHead}>
+        <div className={styles.card}>
+          <header className={styles.head}>
+            <h2>{result.organization.name} está dado de alta</h2>
+            <p>Comparte el acceso con el promotor. La contraseña temporal solo se muestra esta vez.</p>
+          </header>
+
+          <ul className={styles.followUps}>
+            {followUps.map((f) => (
+              <li key={f.label} data-state={f.state}>
+                <span aria-hidden>{f.state === 'ok' ? '✓' : f.state === 'error' ? '!' : '–'}</span>
+                <div>
+                  <strong>{f.label}</strong>
+                  {f.detail ? <small>{f.detail}</small> : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className={styles.access}>
             <div>
-              <h2>Cliente creado: {result.organization.name}</h2>
-              <p>
-                Org <Badge tone="success" variant="soft" size="sm">{result.organization.slug}</Badge>
-                {' · '}wordmark {result.brand.wordmark}
-              </p>
+              <span className={styles.label}>Login del promotor</span>
+              <code>{loginUrl}</code>
             </div>
-          </div>
-
-          <div className={styles.hostPreview}>
-            <div>
-              <Badge tone="neutral" variant="soft" size="sm">
-                Storefront
-              </Badge>
-              <code>{result.hosts.storefront}</code>
-            </div>
-            <div>
-              <Badge tone="neutral" variant="soft" size="sm">
-                Taquilla
-              </Badge>
-              <code>{result.hosts.boxoffice}</code>
-            </div>
-            <div>
-              <Badge tone="neutral" variant="soft" size="sm">
-                Manager
-              </Badge>
-              <code>{result.hosts.manager}</code>
-            </div>
-          </div>
-
-          {result.eventShell && (
-            <p className={styles.hint}>
-              Shell: venue <code>{result.eventShell.venueSlug}</code> · series{' '}
-              <code>{result.eventShell.seriesSlug}</code>
-            </p>
-          )}
-
-          {result.invite && (
-            <div className={styles.inviteBox}>
-              <strong>Invite stub (owner)</strong>
-              <p>{result.invite.note}</p>
-              {result.invite.tempPassword ? (
-                <p className={styles.hint}>
-                  Temp password (una vez): <code>{result.invite.tempPassword}</code>
-                </p>
-              ) : null}
-              <code className={styles.monoBlock}>{result.invite.resetPath}</code>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  void copyText(result.invite!.resetPath).then((ok) =>
-                    ok ? toast.success('Reset path copiado') : toast.error('No se pudo copiar'),
-                  )
-                }
-              >
-                Copiar reset path
-              </Button>
-            </div>
-          )}
-
-          {result.cashiers && result.cashiers.length > 0 ? (
-            <div className={styles.inviteBox}>
-              <strong>Cajeros stub</strong>
-              <ul className={styles.checklist}>
-                {result.cashiers.map((c) => (
-                  <li key={c.userId}>
-                    {c.email}
-                    {c.tempPassword ? ` · temp ${c.tempPassword}` : ''}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          {result.slotStubs && result.slotStubs.length > 0 ? (
-            <div className={styles.opsBox}>
-              <strong>Slot stubs ({result.slotStubs.length})</strong>
-              <ul className={styles.checklist}>
-                {result.slotStubs.map((s) => (
-                  <li key={s.eventId}>
-                    <code>{s.slug}</code> · cupo {s.capacity} · ${s.basePrice}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          {result.provisioning?.corsNote ? (
-            <div className={styles.opsBox}>
-              <strong>CORS</strong>
-              <p className={styles.hint}>{result.provisioning.corsNote}</p>
-            </div>
-          ) : result.opsKit.corsNote ? (
-            <div className={styles.opsBox}>
-              <strong>CORS</strong>
-              <p className={styles.hint}>{result.opsKit.corsNote}</p>
-            </div>
-          ) : null}
-
-          {result.seedTemplate ? (
-            <div className={styles.opsBox}>
-              <strong>Seed template (referencia)</strong>
-              <p className={styles.hint}>{result.seedTemplate.note}</p>
-              <code className={styles.monoBlock}>{result.seedTemplate.commandHint}</code>
-              <pre className={styles.monoBlock}>
-                {JSON.stringify(result.seedTemplate.parameters, null, 2)}
-              </pre>
-            </div>
-          ) : null}
-
-          {(result.provisioning?.nextSteps ?? result.opsKit.nextSteps)?.length ? (
-            <div className={styles.opsBox}>
-              <strong>Siguientes pasos (Adam)</strong>
-              <ul className={styles.checklist}>
-                {(result.provisioning?.nextSteps ?? result.opsKit.nextSteps ?? []).map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          <div className={styles.opsBox}>
-            <strong>DNS checklist</strong>
-            <ul className={styles.checklist}>
-              {result.opsKit.dnsChecklist.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </div>
-
-          <div className={styles.opsBox}>
-            <div className={styles.opsHead}>
-              <strong>Traefik labels</strong>
-              <div className={styles.opsActions}>
+            {result.invite ? (
+              <>
+                <div>
+                  <span className={styles.label}>Usuario</span>
+                  <code>{result.invite.email}</code>
+                </div>
+                {result.invite.tempPassword ? (
+                  <div>
+                    <span className={styles.label}>Contraseña temporal</span>
+                    <code>{result.invite.tempPassword}</code>
+                  </div>
+                ) : null}
+                {resetUrl ? (
+                  <div>
+                    <span className={styles.label}>O que elija su contraseña (válido 7 días)</span>
+                    <code className={styles.wrap}>{resetUrl}</code>
+                  </div>
+                ) : null}
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
                   onClick={() =>
-                    void copyText(result.opsKit.traefikLabelsSnippet).then((ok) =>
-                      ok ? toast.success('Labels copiados') : toast.error('No se pudo copiar'),
-                    )
+                    void copyText(
+                      [
+                        `Hola, ya está listo el panel de ${result.organization.name}.`,
+                        `Entra en ${loginUrl}`,
+                        `Usuario: ${result.invite?.email ?? ''}`,
+                        resetUrl ? `Elige tu contraseña aquí (válido 7 días): ${resetUrl}` : '',
+                      ]
+                        .filter(Boolean)
+                        .join('\n'),
+                    ).then((ok) => (ok ? toast.success('Mensaje copiado') : toast.error('No se pudo copiar')))
                   }
                 >
-                  Copiar labels
+                  Copiar mensaje para el promotor
                 </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() =>
-                    downloadText(
-                      `ops-kit-${result.organization.slug}.md`,
-                      result.opsKit.markdown,
-                    )
-                  }
-                >
-                  Descargar .md
-                </Button>
+              </>
+            ) : null}
+            {result.cashiers?.length ? (
+              <div>
+                <span className={styles.label}>Taquilla</span>
+                {result.cashiers.map((c) => (
+                  <code key={c.userId}>
+                    {c.email}
+                    {c.tempPassword ? ` · ${c.tempPassword}` : ''}
+                  </code>
+                ))}
               </div>
-            </div>
-            <pre className={styles.monoBlock}>{result.opsKit.traefikLabelsSnippet}</pre>
+            ) : null}
           </div>
 
-          <div className={styles.wizardActions}>
-            <Button type="button" variant="outline" onClick={() => router.push('/clients')}>
-              Ir a lista
+          {domain?.hosts?.length ? (
+            <ul className={styles.hosts}>
+              {domain.hosts.map((h) => (
+                <li key={h.host}>
+                  <span>{h.pointsHere ? 'DNS listo' : 'Propagando DNS'}</span>
+                  <code>{h.host}</code>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          <details className={styles.details}>
+            <summary>Detalle técnico (DNS y Traefik)</summary>
+            <ul>
+              {result.opsKit.dnsChecklist.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <pre>{result.opsKit.traefikLabelsSnippet}</pre>
+          </details>
+
+          <div className={styles.actions}>
+            <Button type="button" variant="outline" onClick={() => router.push('/domains')}>
+              Ver dominios
             </Button>
             <Button
               type="button"
               onClick={() => {
                 setResult(null);
                 setForm(EMPTY_FORM);
+                setCover(null);
+                setLogo(null);
+                setCoverPalette([]);
+                setFollowUps([]);
+                setDomain(null);
                 setStep(0);
               }}
             >
-              Crear otro
+              Dar de alta otro evento
             </Button>
           </div>
         </div>

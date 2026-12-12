@@ -102,3 +102,30 @@ pnpm exec jest -c src/modules/ai-studio/jest.config.cjs        # mapa, marca, SS
 pnpm exec jest -c src/modules/access/jest.config.js            # reingreso
 pnpm exec jest -c src/modules/pricing/jest.config.js           # cargo por servicio
 ```
+
+## 5. Alta de un evento nuevo (promotor, marca y subdominio)
+
+Panel central `admin.experiencebt.com.mx` → Clientes → «Nuevo» (`/clients/nuevo`, solo SUPER_ADMIN con
+`tenant:manage`). Un solo flujo de cuatro pasos:
+
+1. **Evento y promotor:** nombre, subdominio (`{slug}.experiencebt.com.mx`), correo del evento y la cuenta del
+   promotor (rol PROMOTER, contraseña temporal + liga para elegir contraseña, válida 7 días; no se manda correo).
+2. **Marca y arte:** se sube el cartel/arte y el logo (el navegador los reduce a ≤1600 px). «Sacar colores del
+   arte» usa la IA (o la paleta medida, sin IA) para proponer colores, nombre en pantalla y frase. A la derecha
+   se ve el login del promotor tal como quedará.
+3. **Subdominio:** «Dar de alta el subdominio ahora» llama a `POST /ai-studio/domains/:orgId/provision`
+   (sección 4): DNS en GoDaddy + ruta HTTPS en Traefik cuando el DNS ya resuelve. Vigencia: hasta que termine el
+   evento (+ días) o sin fecha.
+4. **Listo:** estado de cada paso, login del promotor `https://manager.{slug}.experiencebt.com.mx/login`, usuario,
+   contraseña temporal y botón «Copiar mensaje para el promotor».
+
+**Arte del evento:** `POST /admin/platform/clients/:orgId/assets` (`{kind: 'logo'|'cover', dataUrl}`) guarda la
+imagen en `TENANT_ASSETS_DIR` (servidor: `/opt/experiencebt/tenant-assets`, montado en `/data/tenant-assets`,
+dueño uid 1001). Se valida por bytes (PNG/JPG/WebP, ≤700 KB) y se sirve pública en
+`GET /api/v1/tenant/assets/:orgId/:file` con caché inmutable (el nombre lleva el hash). El logo queda en
+`Organization.logoUrl` y `TenantTheme.logoUrl`; la portada en `Organization.bannerUrl`. `GET /tenant/current`
+devuelve `coverUrl`.
+
+**Login con la marca del evento:** en cualquier host de cliente (`manager.`, `admin.`, `acceso.{slug}`) cuyo tema
+tenga colores, `/login` muestra el arte del evento a sangre, su logo, nombre y frase, y los botones con su color de
+acento (`AuthShell` → `EventAuthShell`). `admin.experiencebt.com.mx` sigue con el login de ExperienceBT.

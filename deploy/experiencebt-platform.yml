@@ -107,10 +107,14 @@ services:
       TRAEFIK_DYNAMIC_DIR: ${TRAEFIK_DYNAMIC_DIR:-}
       EDGE_PUBLIC_IP: ${EDGE_PUBLIC_IP:-5.78.215.109}
       EVENT_ROOT_DOMAIN: experiencebt.com.mx
+      # Arte y logo de cada evento (login del promotor y tienda). Volumen de abajo.
+      TENANT_ASSETS_DIR: /data/tenant-assets
     # Rutas por cliente (TRAEFIK_DYNAMIC_DIR=/traefik-dynamic en .env). Traefik vigila la
     # subcarpeta (probado 12-12-2026); dueño uid 1001 (boletera). Ver docs/IA-Y-DOMINIOS.md.
     volumes:
       - /opt/traefik/config/ebt-tenants:/traefik-dynamic
+      # Arte del evento subido desde el alta (dueño uid 1001, igual que la carpeta de rutas).
+      - /opt/experiencebt/tenant-assets:/data/tenant-assets
     networks: [proxy, internal]
     labels: *api-hosts
 

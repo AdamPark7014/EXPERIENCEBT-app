@@ -56,6 +56,7 @@ export type CreatePlatformClientInput = {
   heroMode?: string;
   logoUrl?: string;
   adminSubtitle?: string;
+  description?: string;
   createEventShell?: boolean;
   createVenue?: boolean;
   createCashierStubs?: boolean;

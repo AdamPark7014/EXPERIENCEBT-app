@@ -27,6 +27,7 @@ const TENANT_SELECT = {
   id: true,
   name: true,
   slug: true,
+  bannerUrl: true,
   tenantTheme: {
     select: {
       id: true,

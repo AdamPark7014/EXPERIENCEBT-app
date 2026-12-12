@@ -282,8 +282,11 @@ export type ThemeBrandInput = {
   logoUrl?: string | null;
   wordmarkLogoUrl?: string | null;
   primaryColor?: string | null;
+  secondaryColor?: string | null;
   accentColor?: string | null;
   themeColor?: string | null;
+  /** Arte del evento (portada del login del promotor). */
+  coverUrl?: string | null;
   panelTitle?: string | null;
   boxofficeTitle?: string | null;
   adminSubtitle?: string | null;
@@ -307,7 +310,27 @@ export type ThemeDrivenBrand = Omit<SurfaceBrand, 'id' | 'dataBrand'> & {
   heroMode: string | null;
   eventTemplate: string | null;
   featureFlags: Record<string, unknown>;
+  /** Colores del tema del evento (null en los presets fijos). */
+  palette: BrandPalette | null;
+  /** Arte del evento para el login del promotor. */
+  coverUrl: string | null;
 };
+
+export type BrandPalette = { primary: string; secondary: string; accent: string };
+
+const HEX_COLOR = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
+function paletteFrom(input: ThemeBrandInput): BrandPalette | null {
+  const primary = input.primaryColor?.trim();
+  if (!primary || !HEX_COLOR.test(primary)) return null;
+  const secondary = input.secondaryColor?.trim();
+  const accent = input.accentColor?.trim();
+  return {
+    primary,
+    secondary: secondary && HEX_COLOR.test(secondary) ? secondary : '#ffffff',
+    accent: accent && HEX_COLOR.test(accent) ? accent : primary,
+  };
+}
 
 function asFlagMap(value: unknown): Record<string, unknown> {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -350,6 +373,8 @@ export function surfaceBrandFromTheme(input: ThemeBrandInput): ThemeDrivenBrand 
     heroMode: input.heroMode?.trim() || null,
     eventTemplate: input.eventTemplate?.trim() || null,
     featureFlags: asFlagMap(input.featureFlags),
+    palette: paletteFrom(input),
+    coverUrl: input.coverUrl?.trim() || null,
   };
 }
 
@@ -370,6 +395,8 @@ export function resolveSurfaceBrandWithTheme(
       heroMode: null,
       eventTemplate: null,
       featureFlags: {},
+      palette: null,
+      coverUrl: null,
     };
   }
   const fromTheme = surfaceBrandFromTheme({
@@ -388,6 +415,8 @@ export function resolveSurfaceBrandWithTheme(
     heroMode: fromTheme.heroMode,
     eventTemplate: fromTheme.eventTemplate,
     featureFlags: fromTheme.featureFlags,
+    palette: fromTheme.palette,
+    coverUrl: fromTheme.coverUrl,
   };
 }
 
@@ -399,6 +428,7 @@ export type TenantCurrentThemeFields = {
   logoUrl?: string | null;
   wordmarkLogoUrl?: string | null;
   primaryColor?: string | null;
+  secondaryColor?: string | null;
   accentColor?: string | null;
   themeColor?: string | null;
   panelTitle?: string | null;
@@ -418,6 +448,8 @@ export type TenantCurrentBrandPayload = {
   id: string;
   name: string;
   slug: string;
+  /** Arte del evento (Organization.bannerUrl). */
+  coverUrl?: string | null;
   theme?: TenantCurrentThemeFields | null;
 };
 
@@ -434,8 +466,10 @@ export function themeBrandInputFromTenantCurrent(
     logoUrl: t?.logoUrl,
     wordmarkLogoUrl: t?.wordmarkLogoUrl,
     primaryColor: t?.primaryColor,
+    secondaryColor: t?.secondaryColor,
     accentColor: t?.accentColor,
     themeColor: t?.themeColor,
+    coverUrl: tenant.coverUrl,
     panelTitle: t?.panelTitle,
     boxofficeTitle: t?.boxofficeTitle,
     adminSubtitle: t?.adminSubtitle,
@@ -499,6 +533,20 @@ export async function fetchTenantCurrentBrandPayload(
 }
 
 /**
+ * El arte subido al servidor se guarda como ruta (`/api/v1/tenant/assets/…`):
+ * se resuelve contra el origen del API para que funcione desde cualquier host.
+ */
+export function absoluteAssetUrl(url: string | null, apiBase: string): string | null {
+  if (!url) return null;
+  if (!url.startsWith('/') || url.startsWith('//')) return url;
+  try {
+    return new URL(url, apiBase).toString();
+  } catch {
+    return url;
+  }
+}
+
+/**
  * Hydrate chrome brand from GET /tenant/current when available.
  * Always returns a brand (slug presets if the endpoint is unreachable).
  */
@@ -508,7 +556,13 @@ export async function hydrateSurfaceBrandFromTenantApi(
   init?: RequestInit,
 ): Promise<ThemeDrivenBrand> {
   const payload = await fetchTenantCurrentBrandPayload(apiBase, init);
-  return resolveSurfaceBrandFromTenantCurrent(payload, fallbackSlug);
+  const brand = resolveSurfaceBrandFromTenantCurrent(payload, fallbackSlug);
+  return {
+    ...brand,
+    logoUrl: absoluteAssetUrl(brand.logoUrl, apiBase),
+    wordmarkLogoUrl: absoluteAssetUrl(brand.wordmarkLogoUrl, apiBase),
+    coverUrl: absoluteAssetUrl(brand.coverUrl, apiBase),
+  };
 }
 
 export {

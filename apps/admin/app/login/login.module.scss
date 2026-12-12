@@ -743,7 +743,8 @@
 /* Plataforma / Casa del Terror — negro / blanco / plata (sin naranja Pumpkin). */
 .page[data-brand='terror'],
 .page[data-brand='experiencebt'],
-.page[data-brand='platform'] {
+.page[data-brand='platform'],
+.page[data-brand='event'] {
   background: #0a0a0a;
   color: #f4f4f5;
 
@@ -910,5 +911,184 @@
     &:hover {
       text-decoration: underline;
     }
+  }
+}
+
+/* ------------------------------------------------------------------------------------
+ * Login del promotor con la marca de su evento (data-brand='event').
+ * Sobre el chrome oscuro de arriba: fondo con el color del evento, arte a sangre en
+ * la columna izquierda y botones/realces con su color de acento.
+ * Variables: --ev-primary, --ev-primary-deep, --ev-accent, --ev-accent-hover,
+ * --ev-on-accent, --ev-cover (url() o none). Las pone EventAuthShell.
+ * ---------------------------------------------------------------------------------- */
+.page[data-brand='event'] {
+  background: var(--ev-primary-deep, #0a0a0a);
+
+  .aurora {
+    background:
+      radial-gradient(60rem 40rem at 10% 0%, color-mix(in srgb, var(--ev-primary) 55%, transparent), transparent 70%),
+      radial-gradient(50rem 36rem at 100% 100%, color-mix(in srgb, var(--ev-accent) 30%, transparent), transparent 70%),
+      var(--ev-primary-deep, #0a0a0a);
+  }
+
+  .shell {
+    background: rgba(10, 10, 12, 0.94);
+    border-color: color-mix(in srgb, var(--ev-accent) 35%, transparent);
+    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(8px);
+  }
+
+  .panel {
+    background: transparent;
+  }
+
+  .inputWrap input:focus {
+    border-color: var(--ev-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ev-accent) 25%, transparent);
+  }
+
+  .remember input[type='checkbox']:checked {
+    background: var(--ev-accent);
+    border-color: var(--ev-accent);
+
+    &::after {
+      border-color: var(--ev-on-accent);
+    }
+  }
+
+  .submit {
+    color: var(--ev-on-accent);
+    background: linear-gradient(180deg, var(--ev-accent-hover), var(--ev-accent));
+    box-shadow: 0 8px 26px -6px color-mix(in srgb, var(--ev-accent) 60%, transparent);
+
+    &:hover:not(:disabled) {
+      box-shadow: 0 12px 34px -6px color-mix(in srgb, var(--ev-accent) 80%, transparent);
+    }
+  }
+
+  .spinner {
+    border-color: color-mix(in srgb, var(--ev-on-accent) 25%, transparent);
+    border-top-color: var(--ev-on-accent);
+  }
+}
+
+.page[data-brand='event'] .brand.evArt {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  border-right: none;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.05) 35%, rgba(0, 0, 0, 0.78) 100%),
+    var(--ev-cover) center / cover no-repeat,
+    linear-gradient(150deg, var(--ev-primary), var(--ev-primary-deep));
+
+  &[data-cover='false']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(28rem 20rem at 85% 15%, color-mix(in srgb, var(--ev-accent) 45%, transparent), transparent 70%),
+      repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0 2px, transparent 2px 22px);
+  }
+}
+
+.page[data-brand='event'] .evArt .brandHero {
+  margin-top: auto;
+}
+
+.evMobileArt {
+  width: 100%;
+  height: 7.5rem;
+  margin-bottom: 0.4rem;
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, transparent 40%, rgba(0, 0, 0, 0.45)),
+    var(--ev-cover) center / cover no-repeat,
+    var(--ev-primary);
+}
+
+.evBrand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.evLogo {
+  display: block;
+  max-height: 3rem;
+  max-width: 10rem;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.35));
+}
+
+.evWordmark {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+}
+
+.evKicker {
+  display: inline-block;
+  margin: 0 0 0.9rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ev-on-accent);
+  background: var(--ev-accent);
+}
+
+.evTitle {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.9rem, 3vw, 2.6rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5);
+}
+
+.evCopy {
+  margin: 0;
+  max-width: 26rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
+}
+
+.evFooter {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin: 0;
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.evPowered {
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.evMobile {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding-bottom: 1rem;
+  border-bottom: 3px solid var(--ev-accent);
+
+  .evLogo {
+    max-height: 2.5rem;
   }
 }

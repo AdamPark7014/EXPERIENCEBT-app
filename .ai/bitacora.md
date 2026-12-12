@@ -26,6 +26,29 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-12 18:45 UTC · Alta de eventos: perfil del promotor, arte del evento y subdominio automático
+
+- **Pedido de Adam (17:57 UTC):** desde el admin, con nuestro rol, dar de alta a cada promotor y su evento: subir el
+  arte del evento, que su login salga con la paleta y el arte de su evento («súper hiper profesional»), y que el
+  subdominio de cada evento nuevo se cree desde el admin y quede conectado al servidor.
+- **Asistente «Nuevo evento»** (`/clients/nuevo`, reescrito; antes sus estilos no existían): 4 pasos (evento y
+  promotor → marca y arte → subdominio → listo). Sube cartel y logo, «Sacar colores del arte» con la IA (o paleta
+  sin IA), vista previa del login, y al crear: org + tema, cuenta PROMOTER con contraseña temporal y liga de 7 días,
+  arte guardado en el servidor y alta del subdominio con `provision` (DNS GoDaddy + Traefik). Botón para copiar el
+  mensaje de acceso para el promotor.
+- **Arte del evento en el servidor:** `apps/api/src/modules/tenant/tenant-assets.{service,controller,spec}.ts`.
+  `POST /admin/platform/clients/:orgId/assets`, público `GET /tenant/assets/:orgId/:file`; `TENANT_ASSETS_DIR`
+  (compose: `/opt/experiencebt/tenant-assets` → `/data/tenant-assets`). `GET /tenant/current` trae `coverUrl`.
+- **Login con la marca del evento:** `apps/admin/app/login/_components/AuthShell.tsx` (`EventAuthShell`) +
+  `login.module.scss`: en hosts de cliente con tema de colores, arte a sangre, logo, nombre, frase y botones con el
+  acento del evento. `admin.experiencebt.com.mx` no cambia. `packages/shared/src/surface-brand.ts`: la marca ahora
+  trae `palette` y `coverUrl`.
+- **Verificado:** 5 pruebas nuevas (arte) y 30 de ai-studio en verde; typecheck de admin y web limpio, API con los
+  mismos 57 errores previos; capturas del login (escritorio, sin arte y 390 px) y del asistente con API simulada.
+- **Pregunta abierta a Adam:** si los promotores entran por su subdominio (`manager.{evento}`, recomendado) o además
+  por un `app.experiencebt.com.mx` común. Sin desplegar: falta su visto bueno.
+- Detalle en `docs/IA-Y-DOMINIOS.md` §5.
+
 ## 2026-12-12 18:30 UTC · Rediseño de la página pública experiencebt.com.mx (negro y plata)
 
 - **Pedido de Adam (17:47 UTC):** «nuestra página pública se ve horrible… paleta de colores y todo se ve muy mal»;
@@ -161,5 +184,9 @@ Actualizado: 2026-12-12.
 - **(m) Cargo por servicio de la feria:** la minuta propone $2 sobre $50; falta decisión de Adam y los
   porcentajes reales de la pasarela.
 - **(n) Fila virtual** para la preventa masiva de la feria (ver `docs/BENCHMARK-BOLETERAS.md`).
+- **(q) Alta de eventos (12-12):** código en main, sin desplegar. Para salir: crear
+  `/opt/experiencebt/tenant-assets` (dueño 1001), subir el compose, reconstruir api + manager y recrearlos. Luego
+  subir el arte y el logo de la feria desde el panel y probar el login en `manager.feriapuebla` (necesita su DNS).
+  Decidir si se agrega `app.experiencebt.com.mx`.
 - **(p) Página corporativa rediseñada (12-12):** falta desplegar `corporate` y correr el capataz sobre
   experiencebt.com.mx. Pendiente aparte: conectar el correo a otro sistema con la llave de GoDaddy que Adam pasará.
