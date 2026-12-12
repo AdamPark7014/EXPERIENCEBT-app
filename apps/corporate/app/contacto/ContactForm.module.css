@@ -15,7 +15,7 @@
 .formHead {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.5rem;
 }
 
 .formTitle {
@@ -44,7 +44,7 @@
 /* ── Resumen de validación ── */
 
 .summary {
-  padding: 1rem 1.15rem;
+  padding: 1rem 1.25rem;
   border: 1px solid var(--ebt-hairline-strong);
   border-left-width: 3px;
   border-left-color: var(--ebt-accent-bright);
@@ -63,7 +63,7 @@
 }
 
 .summaryTitle {
-  margin: 0 0 0.6rem;
+  margin: 0 0 0.5rem;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.8125rem;
   font-weight: 500;
@@ -74,10 +74,10 @@
 
 .summaryList {
   margin: 0;
-  padding-left: 1.1rem;
+  padding-left: 1rem;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.25rem;
 }
 
 .summaryList li {
@@ -109,7 +109,7 @@
 .grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1.15rem 1.25rem;
+  gap: 1.25rem 1.25rem;
 }
 
 @media (min-width: 40rem) {
@@ -127,7 +127,7 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.5rem;
   min-width: 0;
 }
 
@@ -150,7 +150,7 @@
 .control {
   width: 100%;
   min-height: 2.9rem;
-  padding: 0.7rem 0.85rem;
+  padding: 0.75rem 0.75rem;
   border: 1px solid var(--ebt-hairline);
   border-radius: 10px;
   background: color-mix(in srgb, var(--ebt-silver-bright) 3.5%, transparent);
@@ -194,7 +194,7 @@
 }
 
 .select {
-  padding-right: 2.6rem;
+  padding-right: 2.5rem;
   cursor: pointer;
 }
 
@@ -206,7 +206,7 @@
 .selectArrow {
   position: absolute;
   top: 50%;
-  right: 0.85rem;
+  right: 0.75rem;
   width: 1.05rem;
   height: 1.05rem;
   transform: translateY(-50%);
@@ -229,8 +229,8 @@
 .fieldError {
   display: flex;
   align-items: flex-start;
-  gap: 0.4rem;
-  margin: 0.1rem 0 0;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0;
   font-size: 0.9375rem;
   font-weight: 500;
   line-height: 1.45;
@@ -247,7 +247,7 @@
   justify-content: center;
   width: 1.1rem;
   height: 1.1rem;
-  margin-top: 0.05rem;
+  margin-top: 0.25rem;
   border: 1px solid var(--ebt-accent-bright);
   border-radius: 50%;
   font-size: 0.75rem;
@@ -261,8 +261,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.85rem 1.5rem;
-  padding-top: 0.35rem;
+  gap: 0.75rem 1.5rem;
+  padding-top: 0.25rem;
 }
 
 .submit {
@@ -270,7 +270,7 @@
   align-items: center;
   justify-content: center;
   min-height: 3rem;
-  padding: 0.8rem 1.75rem;
+  padding: 0.75rem 1.75rem;
   border: 1px solid var(--ebt-accent);
   border-radius: 999px;
   background: var(--ebt-accent);
@@ -324,9 +324,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 0.65rem;
+  gap: 0.5rem 0.75rem;
   margin: 0;
-  padding: 0.85rem 1rem;
+  padding: 0.75rem 1rem;
   border: 1px solid var(--ebt-hairline);
   border-left-width: 3px;
   border-radius: 10px;
@@ -387,7 +387,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.85rem;
+  gap: 0.75rem;
   padding: clamp(1.5rem, 4vw, 2.25rem);
   border: 1px solid var(--ebt-hairline-strong);
   border-radius: 14px;
@@ -441,12 +441,12 @@
 }
 
 .ghost {
-  margin-top: 0.4rem;
+  margin-top: 0.5rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 2.7rem;
-  padding: 0.7rem 1.35rem;
+  padding: 0.75rem 1.25rem;
   border: 1px solid var(--ebt-hairline-strong);
   border-radius: 999px;
   background: color-mix(in srgb, var(--ebt-silver-bright) 3%, transparent);

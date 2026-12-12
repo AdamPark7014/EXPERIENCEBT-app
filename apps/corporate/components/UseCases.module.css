@@ -31,7 +31,7 @@
      rotulo en versalitas se sale del contenedor y aparece scroll horizontal. */
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin: 0 0 1.1rem;
+  margin: 0 0 1rem;
   font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
@@ -49,7 +49,7 @@
 }
 
 .headTitle {
-  margin: 0 0 1.05rem;
+  margin: 0 0 1rem;
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: clamp(1.65rem, 3.6vw, 2.6rem);
   font-weight: 600;
@@ -74,7 +74,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: clamp(1.15rem, 2.6vw, 1.75rem);
+  gap: clamp(1.25rem, 2.6vw, 1.75rem);
 }
 
 .case {
@@ -82,7 +82,7 @@
   min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(1.15rem, 2.6vw, 1.6rem);
+  gap: clamp(1.25rem, 2.6vw, 1.5rem);
   padding: clamp(1.5rem, 4vw, 2.5rem);
   border: 1px solid var(--ebt-hairline);
   border-radius: 14px;
@@ -131,7 +131,7 @@
   align-items: center;
   /* Idem .eyebrow: indice y filete no encogen. */
   flex-wrap: wrap;
-  gap: 0.7rem;
+  gap: 0.75rem;
   margin: 0;
   font-size: 0.75rem;
   font-weight: 500;
@@ -168,7 +168,7 @@
 }
 
 .caseTitle {
-  margin: 0 0 0.8rem;
+  margin: 0 0 0.75rem;
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: clamp(1.22rem, 2.3vw, 1.6rem);
   font-weight: 600;
@@ -189,12 +189,12 @@
 /* ── Hoy / Con la plataforma ─────────────────────────────────────── */
 
 .compare {
-  margin: clamp(1.35rem, 3vw, 1.75rem) 0 0;
-  padding-top: clamp(1.35rem, 3vw, 1.75rem);
+  margin: clamp(1.25rem, 3vw, 1.75rem) 0 0;
+  padding-top: clamp(1.25rem, 3vw, 1.75rem);
   border-top: 1px solid var(--ebt-hairline);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(1.25rem, 3vw, 1.6rem);
+  gap: clamp(1.25rem, 3vw, 1.5rem);
 }
 
 .pane {
@@ -205,8 +205,8 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.6rem;
-  margin: 0 0 0.65rem;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
   font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
@@ -249,23 +249,23 @@
 /* ── Superficies que usa el caso ─────────────────────────────────── */
 
 .surfaces {
-  margin: clamp(1.35rem, 3vw, 1.75rem) 0 0;
-  padding-top: clamp(1.2rem, 2.6vw, 1.5rem);
+  margin: clamp(1.25rem, 3vw, 1.75rem) 0 0;
+  padding-top: clamp(1.25rem, 2.6vw, 1.5rem);
   border-top: 1px solid var(--ebt-hairline);
   display: grid;
-  gap: clamp(0.85rem, 2vw, 1.1rem);
+  gap: clamp(0.75rem, 2vw, 1rem);
 }
 
 .surfaceRow {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.45rem;
+  gap: 0.5rem;
   min-width: 0;
 }
 
 .surfaceTerm {
   justify-self: start;
-  padding: 0.3rem 0.7rem;
+  padding: 0.25rem 0.75rem;
   border: 1px solid var(--ebt-hairline);
   border-radius: 999px;
   background: color-mix(in srgb, var(--ebt-silver-bright) 3%, transparent);
@@ -319,12 +319,12 @@
 
   .surfaceRow {
     grid-template-columns: 7.25rem minmax(0, 1fr);
-    gap: 1.1rem;
+    gap: 1rem;
     align-items: start;
   }
 
   .surfaceTerm {
-    margin-top: 0.1rem;
+    margin-top: 0.25rem;
   }
 }
 
@@ -341,8 +341,8 @@
   .meta {
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.6rem;
-    padding-top: 0.35rem;
+    gap: 0.5rem;
+    padding-top: 0.25rem;
     font-size: 0.75rem;
     letter-spacing: 0.16em;
     line-height: 1.5;
@@ -432,4 +432,10 @@
 .moreSummary:focus-visible {
   outline: 2px solid var(--ebt-ice);
   outline-offset: 3px;
+}
+
+/* Sin mayúsculas largas (capataz). */
+.vertical {
+  text-transform: none;
+  letter-spacing: 0.01em;
 }

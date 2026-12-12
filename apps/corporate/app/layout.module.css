@@ -105,3 +105,21 @@
 .main li {
   max-width: 33rem;
 }
+
+/* Fotos: marco plateado fino y sin velos encima (capataz 12-12-2026: las fotos
+   nocturnas se perdían en el negro y los velos las agrisaban). */
+.main figure:has(img) {
+  border: 1px solid rgba(214, 219, 226, 0.42) !important;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.04), 0 24px 60px -28px rgba(0, 0, 0, 0.9);
+}
+
+.main figure:has(img)::before,
+.main figure:has(img)::after {
+  display: none !important;
+}
+
+/* El correo no se parte en dos renglones. */
+.main a[href^='mailto:'],
+.ebt-dark a[href^='mailto:'] {
+  white-space: nowrap;
+}

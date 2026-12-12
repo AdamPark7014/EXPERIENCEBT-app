@@ -29,11 +29,11 @@
 /* ── Encabezado de sección ── */
 
 .head {
-  margin-bottom: clamp(1.85rem, 4vh, 2.6rem);
+  margin-bottom: clamp(1.75rem, 4vh, 2.5rem);
 }
 
 .kicker {
-  margin: 0 0 0.65rem;
+  margin: 0 0 0.75rem;
   font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
@@ -103,21 +103,21 @@
 
 .row {
   display: block;
-  padding: clamp(1.15rem, 3.5vw, 1.5rem);
+  padding: clamp(1.25rem, 3.5vw, 1.5rem);
   border: 1px solid var(--ebt-hairline);
   border-radius: 14px;
   background: color-mix(in srgb, var(--ebt-silver-bright) 2%, transparent);
 }
 
 .row + .row {
-  margin-top: clamp(0.85rem, 2.5vw, 1.15rem);
+  margin-top: clamp(0.75rem, 2.5vw, 1.25rem);
 }
 
 /* Criterio: título de la tarjeta en móvil, celda de encabezado de fila en
    escritorio. */
 .criterion {
   display: block;
-  padding: 0 0 0.9rem;
+  padding: 0 0 1rem;
   text-align: left;
   font-family: var(--font-brand), Syne, sans-serif;
   font-weight: 600;
@@ -137,8 +137,8 @@
    nuestra. Es el detalle que sostiene la credibilidad de toda la tabla. */
 .edge {
   display: inline-block;
-  margin-top: 0.6rem;
-  padding: 0.2rem 0.6rem;
+  margin-top: 0.5rem;
+  padding: 0.25rem 0.5rem;
   border: 1px solid var(--ebt-hairline-strong);
   border-radius: 999px;
   font-family: var(--font-mono), ui-monospace, monospace;
@@ -157,15 +157,15 @@
 .cellMarket,
 .cellOwn {
   display: block;
-  padding: 0.95rem 0 0;
+  padding: 1rem 0 0;
   vertical-align: top;
 }
 
 /* En móvil, el lado de ExperienceBT se separa del otro con una línea propia y
    un fondo apenas más claro: se distingue sin gritar. */
 .cellOwn {
-  margin-top: 0.95rem;
-  padding: 0.95rem 0.9rem 0.9rem;
+  margin-top: 1rem;
+  padding: 1rem 1rem 1rem;
   border-top: 1px solid var(--ebt-hairline);
   border-radius: 10px;
   background: color-mix(in srgb, var(--ebt-silver-bright) 4%, transparent);
@@ -175,7 +175,7 @@
    oculto. */
 .cellLabel {
   display: block;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.5rem;
   font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
@@ -204,9 +204,9 @@
 /* ── Nota de cierre ── */
 
 .note {
-  margin: clamp(1.5rem, 3.5vh, 2.1rem) 0 0;
+  margin: clamp(1.5rem, 3.5vh, 2rem) 0 0;
   max-width: 46rem;
-  padding-top: clamp(1.15rem, 2.5vh, 1.5rem);
+  padding-top: clamp(1.25rem, 2.5vh, 1.5rem);
   border-top: 1px solid var(--ebt-hairline);
   font-size: 0.9375rem;
   line-height: 1.65;
@@ -248,7 +248,7 @@
   .colMarket,
   .colOwn {
     display: table-cell;
-    padding: 1.05rem 1.35rem;
+    padding: 1rem 1.25rem;
     text-align: left;
     vertical-align: bottom;
     font-family: var(--font-mono), ui-monospace, monospace;
@@ -281,7 +281,7 @@
 
   .colOwnBrand {
     display: block;
-    margin-top: 0.3rem;
+    margin-top: 0.25rem;
     font-family: var(--font-brand), Syne, sans-serif;
     font-size: 0.9375rem;
     font-weight: 600;
@@ -312,7 +312,7 @@
   .cellOwn {
     display: table-cell;
     vertical-align: top;
-    padding: 1.35rem;
+    padding: 1.25rem;
     margin: 0;
     border: 0;
     border-radius: 0;
@@ -366,4 +366,11 @@
 /* Escala tipografica corta (capataz 12-12-2026). */
 .title {
   font-size: clamp(1.75rem, 3.4vw, 2.6rem);
+}
+
+/* Sin mayúsculas largas (capataz). */
+.colOwn,
+.cellLabel {
+  text-transform: none;
+  letter-spacing: 0.01em;
 }

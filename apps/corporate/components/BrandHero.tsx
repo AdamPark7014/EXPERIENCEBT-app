@@ -16,7 +16,7 @@ export function BrandHero() {
         <div className={styles.copy}>
           <p className={styles.kicker}>
             <span className={styles.dot} aria-hidden />
-            Boletería · Taquilla · Acceso
+            Boletería, taquilla y acceso
           </p>
           <h1 id="portada-titulo" className={styles.title}>
             La boletería <span className={styles.titleSoft}>detrás del show.</span>
