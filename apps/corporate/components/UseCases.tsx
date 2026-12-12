@@ -176,6 +176,12 @@ export function UseCases({ id = 'casos' }: { id?: string }) {
                 <h3 className={styles.caseTitle}>{item.title}</h3>
                 <p className={styles.scene}>{item.scene}</p>
 
+                {/* Plegado: en telefono la tarjeta media casi dos pantallas
+                    (capataz 12-12-2026). El detalle sigue a un toque. */}
+                <details className={styles.more}>
+                  <summary className={styles.moreSummary}>
+                    Hoy y con la plataforma
+                  </summary>
                 {/* Lista de definición y no dos párrafos sueltos: "Hoy" y
                     "Con la plataforma" son términos y su texto la descripción,
                     de modo que el lector de pantalla anuncia el par completo. */}
@@ -198,6 +204,7 @@ export function UseCases({ id = 'casos' }: { id?: string }) {
                     </div>
                   ))}
                 </dl>
+                </details>
               </div>
             </li>
           ))}

@@ -512,3 +512,9 @@
 .title {
   font-size: clamp(2.3rem, 5.4vw, 4.25rem);
 }
+
+/* Borde visible: la foto oscura se perdia con el fondo negro (capataz 12-12). */
+.figure {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 24px 60px -30px rgba(143, 208, 255, 0.25);
+}

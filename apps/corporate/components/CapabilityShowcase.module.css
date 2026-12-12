@@ -362,3 +362,20 @@
 .blockText {
   font-size: 1rem;
 }
+
+/* Borde visible: la foto oscura se perdia con el fondo negro (capataz 12-12). */
+.figure {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 24px 60px -30px rgba(143, 208, 255, 0.25);
+}
+
+/* Telefono: foto mas baja para que cada bloque quepa en una pantalla (capataz 12-12). */
+@media (max-width: 599px) {
+  .image {
+    aspect-ratio: 16 / 9;
+  }
+
+  .blocks {
+    gap: 3rem;
+  }
+}

@@ -657,3 +657,34 @@
   min-height: 2.75rem;
   padding-block: 0;
 }
+
+/* Tercera ronda del capataz (12-12-2026): 44 px de ancho minimo en enlaces y
+   logo, 8 px entre botones del encabezado, menu del telefono a 16 px y con
+   renglones de 48 px. */
+.link {
+  min-width: 2.75rem;
+  justify-content: center;
+}
+
+.brand {
+  min-width: 2.75rem;
+}
+
+.actions {
+  gap: 0.75rem;
+}
+
+.panelDetail {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  font-size: 1rem;
+}
+
+.panelCity {
+  font-size: 1rem;
+}
+
+.panelFoot {
+  gap: 0;
+}
