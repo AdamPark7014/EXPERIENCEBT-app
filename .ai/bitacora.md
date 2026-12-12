@@ -55,7 +55,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - 23:18 la minuta desplegó api + manager desde 603ee48 (sanos; ai-studio 57/57). FICTI sin logo oficial claro: se dejó
   sin foto y archivado. 23:16 Adam: «Ya se ve bien, pero mejorarlo muchísimo más». b89c711: el cartel se funde con su
   fondo (sin recuadro), aro y sombra en la foto, iniciales para clientes sin arte, login con la letra redondeada y botón
-  en píldora. Pendiente: desplegar manager desde b89c711.
+  en píldora. Desplegado manager desde 38ad942 (23:28).
+- 23:21 Adam: a FICTI ponerle el logo del Estado de Puebla y revisar que quedó bien archivado. Minuta: respaldo
+  `/opt/experiencebt/backups/db-20261212-2327-pre-logo-ficti.sql.gz`; logo oficial de puebla.gob.mx sobre azul marino en
+  `tenant-assets/cmtnkbvst0000ljt8stiwxmg1/logo-a96c9272b67a3a08.png` (Organization.logoUrl y TenantTheme.logoUrl).
+  Revisión: un evento (`demo-acreditacion`, COMPLETED, archivado), 0 órdenes/boletos/escaneos, tienda 404, fuera de
+  listados; la org conserva 2 usuarios, 1 recinto y su tema.
 
 ## 2026-12-12 21:35 UTC (15:35 CDMX) · Demo FICTI archivada (claude-code)
 
@@ -436,7 +441,7 @@ Actualizado: 2026-12-12 22:30 UTC.
   Falta: desplegar 97b4c06 (DTOs del alta y terminales) si no salió con el último deploy, probar el panel con la cuenta
   del promotor y mandarle `https://admin.experiencebt.com.mx/login`. Para comprar dominios: permiso
   `domains.domain:create` en el token de GoDaddy y tarjeta + datos del titular en la cuenta.
-- **(w) Admin premium (12-12 22:30):** aprobado por Adam 22:56; desplegado 603ee48 (23:18); falta desplegar manager desde b89c711 (foto de perfil fina, login redondeado). FICTI sin logo oficial.
+- **(w) Admin premium (12-12 22:30):** aprobado por Adam 22:56; HECHO 12-12: desplegado (api 603ee48, manager 38ad942). FICTI con logo del Estado de Puebla y archivado.
 - **(p) Página corporativa v4 (portada estilo Arta en negro y cromo, 12-12):** en main hasta el commit de la portada
   con fotos propias; falta desplegar `corporate`, correr el capataz (ronda 3 en prod: 3.4/10) y visto bueno de Adam.
   Correo: en pausa por decisión de Adam.
