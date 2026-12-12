@@ -45,15 +45,17 @@
   gap: 0.55rem;
   min-height: 2.85rem;
   padding: 0.7rem 1.15rem;
-  border: 1px solid var(--ebt-accent);
+  border: 1px solid var(--ebt-hairline-strong);
   border-radius: 999px;
-  background: var(--ebt-accent);
-  color: var(--ebt-cta-fg);
-  font-family: inherit;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  background: color-mix(in srgb, var(--ebt-surface-elevated) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: var(--ebt-fg);
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  text-transform: none;
   cursor: pointer;
   box-shadow: 0 14px 34px color-mix(in srgb, var(--ebt-bg-deep) 50%, transparent);
   transition:
@@ -65,8 +67,9 @@
 }
 
 .launcher:hover {
-  background: var(--ebt-accent-bright);
-  border-color: var(--ebt-accent-bright);
+  background: var(--ebt-accent);
+  border-color: var(--ebt-accent);
+  color: var(--ebt-cta-fg);
   transform: translateY(-2px);
   box-shadow: 0 18px 40px color-mix(in srgb, var(--ebt-accent) 26%, transparent);
 }
@@ -161,20 +164,21 @@
 
 .kicker {
   margin: 0 0 0.4rem;
-  font-size: 0.6rem;
-  font-weight: 600;
-  letter-spacing: 0.22em;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ebt-muted);
+  font-family: var(--font-mono), ui-monospace, monospace;
 }
 
 .panelTitle {
   margin: 0;
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: 1.02rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
-  letter-spacing: 0.005em;
+  letter-spacing: -0.028em;
   color: var(--ebt-fg);
 }
 
@@ -240,11 +244,12 @@
 }
 
 .label {
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.15em;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ebt-silver);
+  font-family: var(--font-mono), ui-monospace, monospace;
 }
 
 .optional {
@@ -357,7 +362,7 @@
   margin-top: 0.05rem;
   border: 1px solid var(--ebt-accent-bright);
   border-radius: 50%;
-  font-size: 0.66rem;
+  font-size: 0.72rem;
   font-weight: 700;
   line-height: 1;
 }
@@ -373,11 +378,11 @@
   border-radius: 999px;
   background: var(--ebt-accent);
   color: var(--ebt-cta-fg);
-  font-family: inherit;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  text-transform: none;
   cursor: pointer;
   transition:
     background 0.22s ease,
@@ -481,8 +486,9 @@
   margin: 0;
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: 0.98rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ebt-fg);
+  letter-spacing: -0.028em;
 }
 
 .successTitle:focus {
@@ -512,11 +518,11 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--ebt-silver-bright) 3%, transparent);
   color: var(--ebt-silver-bright);
-  font-family: inherit;
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  text-transform: none;
   cursor: pointer;
   transition:
     border-color 0.2s ease,

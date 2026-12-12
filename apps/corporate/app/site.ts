@@ -21,7 +21,7 @@ export const CONTACTO = {
 
 export const ENLACES_PLATAFORMA = {
   /** Tienda pública del evento en operación. */
-  tienda: 'https://terror.experiencebt.com.mx',
+  tienda: 'https://feriapuebla.experiencebt.com.mx',
   /** Panel privado: se enlaza con rel="nofollow", no debe indexarse. */
   panel: 'https://admin.experiencebt.com.mx',
 } as const;

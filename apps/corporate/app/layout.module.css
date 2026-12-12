@@ -1,25 +1,32 @@
 :global(:root) {
-  /* Ink / charcoal base — not pure black */
-  --ebt-bg: #0b0c0f;
-  --ebt-bg-deep: #07080a;
-  --ebt-surface: #12141a;
-  --ebt-surface-elevated: #171a22;
+  /* Negro y plata. Base casi negra neutra (sin tinte azul) y una escala de
+     platino: el plata vive en texto, filetes y el boton principal, nunca en
+     grises apagados que parezcan deshabilitados. */
+  --ebt-bg: #08090b;
+  --ebt-bg-deep: #050506;
+  --ebt-surface: #0f1013;
+  --ebt-surface-elevated: #16171b;
 
-  /* Platinum / cool silver hierarchy */
-  --ebt-fg: #f2f4f7;
-  --ebt-muted: #a8b0bc;
-  --ebt-silver: #c5ccd6;
-  --ebt-silver-bright: #e8ecf2;
+  --ebt-fg: #f5f6f8;
+  --ebt-muted: #9ba1ab;
+  --ebt-silver: #c9cdd4;
+  --ebt-silver-bright: #eceef1;
 
-  /* One accent: cool steel-cyan — CTAs, focus, key edges */
-  --ebt-accent: #8f959f;
-  --ebt-accent-bright: #c9ccd1;
-  --ebt-accent-soft: rgba(143, 149, 159, 0.22);
-  --ebt-accent-glow: rgba(143, 149, 159, 0.14);
-  --ebt-cta-fg: #0b0c0f;
+  /* Acento = platino. Boton principal platino con texto negro. */
+  --ebt-accent: #dfe2e7;
+  --ebt-accent-bright: #ffffff;
+  --ebt-accent-soft: rgba(236, 238, 241, 0.08);
+  --ebt-accent-glow: rgba(236, 238, 241, 0.06);
+  --ebt-cta-fg: #08090b;
 
-  --ebt-hairline: rgba(165, 180, 200, 0.22);
-  --ebt-hairline-strong: rgba(165, 180, 200, 0.42);
+  /* Plata metalica para el boton principal y palabras destacadas. */
+  --ebt-metal: linear-gradient(180deg, #ffffff 0%, #e4e7eb 45%, #c3c8cf 100%);
+  --ebt-metal-text: linear-gradient(180deg, #ffffff 35%, #b7bdc6 120%);
+
+  --ebt-hairline: rgba(255, 255, 255, 0.08);
+  --ebt-hairline-strong: rgba(255, 255, 255, 0.16);
+  --ebt-radius: 14px;
+  --ebt-radius-sm: 10px;
   --ebt-max: 76rem;
 }
 
@@ -31,6 +38,13 @@
   color: var(--ebt-fg);
   font-family: var(--font-body), 'Instrument Sans', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'ss01', 'cv11';
+  text-rendering: optimizeLegibility;
+}
+
+:global(::selection) {
+  background: rgba(236, 238, 241, 0.9);
+  color: #08090b;
 }
 
 :global(*),
@@ -65,59 +79,8 @@
   inset: 0;
   z-index: 0;
   background:
-    radial-gradient(ellipse 78% 52% at 10% 6%, rgba(143, 149, 159, 0.13), transparent 58%),
-    radial-gradient(ellipse 48% 42% at 92% 14%, rgba(232, 236, 242, 0.07), transparent 52%),
-    radial-gradient(ellipse 58% 38% at 72% 90%, rgba(143, 149, 159, 0.06), transparent 58%),
-    radial-gradient(ellipse 42% 32% at 4% 74%, rgba(197, 204, 214, 0.04), transparent 62%),
-    url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E"),
-    linear-gradient(168deg, #12141a 0%, var(--ebt-bg) 44%, var(--ebt-bg-deep) 100%);
-  background-size: auto, auto, auto, auto, 180px 180px, auto;
-}
-
-.atmosphere::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  opacity: 0.28;
-  background-image:
-    linear-gradient(rgba(165, 180, 200, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(165, 180, 200, 0.04) 1px, transparent 1px);
-  background-size: 72px 72px;
-  mask-image: radial-gradient(ellipse 90% 75% at 55% 20%, #000 10%, transparent 72%);
-}
-
-.atmosphere::after {
-  content: '';
-  position: absolute;
-  inset: -25% -15%;
-  background: linear-gradient(
-    122deg,
-    transparent 36%,
-    rgba(201, 204, 209, 0.03) 46%,
-    rgba(232, 236, 242, 0.08) 50%,
-    rgba(201, 204, 209, 0.03) 54%,
-    transparent 64%
-  );
-  opacity: 0.65;
-  animation: sheen 18s ease-in-out infinite;
-}
-
-@keyframes sheen {
-  0%,
-  100% {
-    transform: translateX(-4%) translateY(1%);
-    opacity: 0.45;
-  }
-  50% {
-    transform: translateX(5%) translateY(-2%);
-    opacity: 0.75;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .atmosphere::after {
-    animation: none;
-  }
+    radial-gradient(ellipse 70% 45% at 50% -10%, rgba(255, 255, 255, 0.06), transparent 60%),
+    linear-gradient(180deg, var(--ebt-bg) 0%, var(--ebt-bg-deep) 100%);
 }
 
 .main {

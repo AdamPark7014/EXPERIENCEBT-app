@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { PageHero } from '@/components/PageHero';
 import { ContactBand } from '@/components/TrustBlocks';
 import { UseCases } from '@/components/UseCases';
 import { Comparison } from '@/components/Comparison';
@@ -16,6 +17,11 @@ export const metadata: Metadata = {
 export default function CasosPage() {
   return (
     <div className={styles.page}>
+      <PageHero
+        eyebrow="Casos de uso"
+        title="Hecha para quien vive del día del evento"
+        lead="Productoras, recintos, ferias y experiencias por turno: la misma plataforma, ajustada a cómo opera cada uno."
+      />
       <Audience />
       <UseCases />
       <Comparison />

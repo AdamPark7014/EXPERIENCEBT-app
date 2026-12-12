@@ -137,7 +137,12 @@ export function HeroCarousel() {
               <div className={styles.scrim} aria-hidden="true" />
               <div className={styles.copy}>
                 <p className={styles.kicker}>{slide.kicker}</p>
-                <h2 className={styles.title}>{slide.title}</h2>
+                {/* La portada no tenia h1: el titulo de la primera diapositiva lo es. */}
+                {i === 0 ? (
+                  <h1 className={styles.title}>{slide.title}</h1>
+                ) : (
+                  <h2 className={styles.title}>{slide.title}</h2>
+                )}
                 <p className={styles.lead}>{slide.lead}</p>
                 <div className={styles.actions}>
                   <Link

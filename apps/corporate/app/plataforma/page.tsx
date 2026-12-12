@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { PageHero } from '@/components/PageHero';
 import { IntegrationsGrid } from '@/components/CapabilityShowcase';
 import { OperatingPrinciples, ContactBand } from '@/components/TrustBlocks';
 import { EventDayTimeline } from '@/components/EventDayTimeline';
@@ -17,6 +18,11 @@ export const metadata: Metadata = {
 export default function PlataformaPage() {
   return (
     <div className={styles.page}>
+      <PageHero
+        eyebrow="Plataforma"
+        title="Vender, cobrar y dejar entrar en un solo sistema"
+        lead="Cómo opera ExperienceBT la noche del evento, qué piezas la sostienen y cómo protegemos la operación y los datos de cada cliente."
+      />
       <OpsCriteria />
       <EventDayTimeline />
       <IntegrationsGrid />

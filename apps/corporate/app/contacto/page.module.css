@@ -19,18 +19,19 @@
 .kicker {
   margin: 0 0 0.75rem;
   color: var(--ebt-accent-bright);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.22em;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
+  font-family: var(--font-mono), ui-monospace, monospace;
 }
 
 .title {
   margin: 0 0 1rem;
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: clamp(1.85rem, 4vw, 2.75rem);
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  font-weight: 600;
+  letter-spacing: -0.028em;
   line-height: 1.1;
   color: var(--ebt-fg);
 }
@@ -82,10 +83,10 @@
 
 .cardTitle {
   margin: 0 0 0.75rem;
-  font-family: var(--font-brand), Syne, sans-serif;
+  font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ebt-silver-bright);
 }
@@ -103,7 +104,7 @@
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: clamp(1rem, 2.4vw, 1.15rem);
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.028em;
   color: var(--ebt-fg);
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -160,7 +161,7 @@
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: clamp(1rem, 2.4vw, 1.15rem);
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: -0.028em;
   color: var(--ebt-fg);
 }
 
@@ -185,8 +186,8 @@
 .stepIndex {
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-weight: 600;
+  letter-spacing: -0.028em;
   line-height: 1.5;
   /* Antes: --ebt-silver al 55% de opacidad. Sobre el fondo daba 4.3:1 en
      texto de 11.5px, por debajo del 4.5:1 de AA. El tono apagado se consigue
@@ -247,6 +248,7 @@
   height: auto;
   aspect-ratio: 3 / 2;
   object-fit: cover;
+  filter: grayscale(1) contrast(1.06);
 }
 
 .closingCopy {
@@ -257,8 +259,8 @@
   margin: 0 0 0.85rem;
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: clamp(1.15rem, 2.6vw, 1.5rem);
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-weight: 600;
+  letter-spacing: -0.028em;
   line-height: 1.2;
   color: var(--ebt-fg);
 }

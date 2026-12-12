@@ -32,8 +32,8 @@
   max-width: 100%;
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: clamp(2.05rem, 5.2vw, 3.85rem);
-  font-weight: 800;
-  letter-spacing: 0.11em;
+  font-weight: 600;
+  letter-spacing: -0.028em;
   line-height: 0.98;
   color: var(--ebt-fg);
   text-wrap: balance;
@@ -65,7 +65,7 @@
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: clamp(1.35rem, 2.6vw, 1.95rem);
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.028em;
   line-height: 1.2;
   color: var(--ebt-silver);
   animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
@@ -95,10 +95,10 @@
   justify-content: center;
   min-height: 2.85rem;
   padding: 0.75rem 1.4rem;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  text-transform: none;
   text-decoration: none;
   transition:
     background 0.22s ease,
@@ -106,6 +106,7 @@
     border-color 0.22s ease,
     transform 0.22s ease,
     box-shadow 0.22s ease;
+  border-radius: var(--ebt-radius-sm);
 }
 
 .primary {
@@ -159,8 +160,8 @@
 .heroMonoText {
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: 168px;
-  font-weight: 800;
-  letter-spacing: -0.06em;
+  font-weight: 600;
+  letter-spacing: -0.028em;
 }
 
 .heroSheen {
@@ -185,31 +186,33 @@
 .heroCaption {
   margin: 0.85rem 0 0;
   text-align: center;
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 500;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ebt-muted);
   opacity: 0.75;
+  font-family: var(--font-mono), ui-monospace, monospace;
 }
 
 /* ── Shared section chrome ── */
 
 .sectionKicker {
   margin: 0 0 0.65rem;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.22em;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ebt-accent-bright);
+  font-family: var(--font-mono), ui-monospace, monospace;
 }
 
 .sectionTitle {
   margin: 0 0 0.75rem;
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: clamp(1.35rem, 2.6vw, 1.85rem);
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  font-weight: 600;
+  letter-spacing: -0.028em;
   line-height: 1.15;
   color: var(--ebt-fg);
 }
@@ -271,8 +274,8 @@
 .pillarIndex {
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
+  font-weight: 600;
+  letter-spacing: -0.028em;
   color: var(--ebt-silver);
   opacity: 0.55;
 }
@@ -367,7 +370,7 @@
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: clamp(1.1rem, 2vw, 1.35rem);
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: -0.028em;
   color: var(--ebt-silver);
 }
 
@@ -388,12 +391,13 @@
 
 .textLink {
   font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   text-decoration: none;
   color: var(--ebt-silver);
   transition: color 0.2s ease;
+  font-family: var(--font-mono), ui-monospace, monospace;
 }
 
 .textLink:hover {
@@ -610,9 +614,10 @@
 .nosotrosArtNote {
   margin: 1rem 0 0;
   font-size: 0.72rem;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ebt-muted);
+  font-family: var(--font-mono), ui-monospace, monospace;
 }
 
 /* ---------------- Propósito: misión, visión, valores ---------------- */
@@ -643,20 +648,22 @@
   padding: 0.3rem 0.7rem;
   border: 1px solid var(--ebt-hairline-strong);
   border-radius: 999px;
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ebt-silver-bright);
+  font-family: var(--font-mono), ui-monospace, monospace;
 }
 
 .propositoTitle {
   margin: 0 0 0.65rem;
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: 1.1rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
   color: var(--ebt-fg);
+  letter-spacing: -0.028em;
 }
 
 .propositoBody {
@@ -670,8 +677,8 @@
   margin: clamp(2rem, 4vh, 2.75rem) 0 1.25rem;
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-weight: 600;
+  letter-spacing: -0.028em;
   color: var(--ebt-fg);
 }
 
@@ -692,7 +699,7 @@
 .valorIndex {
   display: block;
   margin-bottom: 0.4rem;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   color: var(--ebt-accent-bright);
@@ -744,9 +751,10 @@
   flex: none;
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: 1.35rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   color: var(--ebt-accent);
+  letter-spacing: -0.028em;
 }
 
 .procesoStep {
@@ -862,4 +870,110 @@
   font-size: 0.9rem;
   line-height: 1.65;
   color: var(--ebt-muted);
+}
+
+
+/* ==================================================================
+   Sistema 12-12-2026: tarjetas, jerarquia y fotografia monocroma.
+   Va al final para ganar por orden con la misma especificidad.
+   ================================================================== */
+
+.sectionKicker {
+  color: var(--ebt-silver);
+}
+
+.sectionTitle {
+  font-size: clamp(1.75rem, 3.4vw, 2.6rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.sectionLead {
+  font-size: clamp(1rem, 1.3vw, 1.08rem);
+}
+
+.pillars {
+  border-top: none;
+  padding-top: clamp(4.5rem, 10vh, 7rem);
+  padding-bottom: clamp(4rem, 9vh, 6rem);
+}
+
+.pillarList {
+  gap: 1rem;
+  border-top: none;
+}
+
+.pillar,
+.pillar:last-child {
+  padding: clamp(1.6rem, 2.4vw, 2.1rem);
+  border: 1px solid var(--ebt-hairline);
+  border-radius: var(--ebt-radius);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.01));
+  transition: border-color 0.25s ease, transform 0.25s ease, background 0.25s ease;
+}
+
+.pillar:hover {
+  border-color: var(--ebt-hairline-strong);
+  transform: translateY(-2px);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+}
+
+.pillarTop {
+  margin-bottom: 1.6rem;
+}
+
+.pillarIcon {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--ebt-hairline-strong);
+  border-radius: var(--ebt-radius-sm);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.pillarIndex {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  letter-spacing: 0.04em;
+}
+
+.pillarTitle {
+  margin-bottom: 0.55rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: var(--ebt-fg);
+}
+
+.pillarBody {
+  font-size: 0.975rem;
+  color: var(--ebt-muted);
+  opacity: 1;
+}
+
+@media (min-width: 900px) {
+  .pillar,
+  .pillar:last-child {
+    padding: clamp(1.6rem, 2.4vw, 2.1rem);
+    border: 1px solid var(--ebt-hairline);
+  }
+}
+
+/* Boton principal en plata metalica (sistema 12-12-2026). */
+.primary {
+  background-image: var(--ebt-metal);
+  border-color: #e9ecf0;
+  color: var(--ebt-cta-fg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(0, 0, 0, 0.45), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* Boton principal en plata metalica (sistema 12-12-2026). */
+.primary {
+  background-image: var(--ebt-metal);
+  border-color: #e9ecf0;
+  color: var(--ebt-cta-fg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(0, 0, 0, 0.45), 0 8px 24px rgba(0, 0, 0, 0.35);
 }

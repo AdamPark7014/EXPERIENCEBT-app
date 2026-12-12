@@ -94,10 +94,10 @@
 
 .colTitle {
   margin: 0 0 0.95rem;
-  font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ebt-silver-bright);
 }
@@ -181,8 +181,8 @@
   padding: 0.1rem 0.4rem;
   border: 1px solid var(--ebt-hairline);
   border-radius: 999px;
-  font-size: 0.62rem;
-  font-weight: 600;
+  font-size: 0.72rem;
+  font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   /* `.link` hereda `overflow-wrap: anywhere`, que en una columna estrecha
@@ -190,10 +190,11 @@
   overflow-wrap: normal;
   color: var(--ebt-silver);
   background: var(--ebt-accent-soft);
+  font-family: var(--font-mono), ui-monospace, monospace;
 }
 
 .host {
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   letter-spacing: 0.06em;
   /* El dominio es una sola palabra larga: sin esto desbordaba la columna en
      pantallas estrechas en vez de partirse. */
@@ -230,7 +231,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0.6rem 1.5rem;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   letter-spacing: 0.1em;
 }
 
@@ -241,8 +242,8 @@
 
 .copyBrand {
   font-family: var(--font-brand), Syne, sans-serif;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-weight: 600;
+  letter-spacing: -0.028em;
   color: var(--ebt-silver-bright);
 }
 

@@ -1,22 +1,32 @@
 import type { ReactNode } from 'react';
 import type { Metadata, Viewport } from 'next';
-import { Instrument_Sans, Syne } from 'next/font/google';
+import { Geist, Geist_Mono } from 'next/font/google';
 import { SiteFooter } from '@/components/SiteFooter';
 import { ContactDock } from '@/components/ContactDock';
 import { SiteHeader } from '@/components/SiteHeader';
 import styles from './layout.module.css';
 
-const brandFont = Syne({
+/* Geist en titulos y texto: una sola familia sobria, de lectura limpia a
+   cualquier tamano. Syne (ancha, de cartel) hacia ver los titulos grandes
+   como anuncio y no como plataforma. La mono va en rotulos y numeros. */
+const brandFont = Geist({
   subsets: ['latin'],
   variable: '--font-brand',
-  weight: ['600', '700', '800'],
+  weight: ['500', '600', '700'],
   display: 'swap',
 });
 
-const bodyFont = Instrument_Sans({
+const bodyFont = Geist({
   subsets: ['latin'],
   variable: '--font-body',
   weight: ['400', '500', '600'],
+  display: 'swap',
+});
+
+const monoFont = Geist_Mono({
+  subsets: ['latin'],
+  variable: '--font-mono',
+  weight: ['400', '500'],
   display: 'swap',
 });
 
@@ -82,14 +92,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0b0c0f',
+  themeColor: '#08090b',
   width: 'device-width',
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es-MX" className={`${brandFont.variable} ${bodyFont.variable}`}>
+    <html lang="es-MX" className={`${brandFont.variable} ${bodyFont.variable} ${monoFont.variable}`}>
       <body>
         <div className={styles.shell}>
           <div className={styles.atmosphere} aria-hidden />

@@ -40,11 +40,12 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   margin: 0 0 1.1rem;
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.22em;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ebt-accent-bright);
+  font-family: var(--font-mono), ui-monospace, monospace;
 }
 
 .eyebrow::before {
@@ -59,8 +60,8 @@
   margin: 0 0 1.05rem;
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: clamp(1.65rem, 3.6vw, 2.6rem);
-  font-weight: 700;
-  letter-spacing: 0.005em;
+  font-weight: 600;
+  letter-spacing: -0.028em;
   line-height: 1.12;
   color: var(--ebt-fg);
   text-wrap: balance;
@@ -93,6 +94,7 @@
   margin: 0;
   min-width: 0;
   border: 1px solid var(--ebt-hairline);
+  border-radius: var(--ebt-radius);
   background: var(--ebt-surface);
   overflow: hidden;
 }
@@ -118,12 +120,12 @@
   height: auto;
   aspect-ratio: 3 / 2;
   object-fit: cover;
-  filter: saturate(0.72) contrast(1.02);
+  filter: grayscale(1) contrast(1.06);
   transition: filter 0.4s ease;
 }
 
 .block:hover .image {
-  filter: saturate(0.92) contrast(1.03);
+  filter: grayscale(0.6) contrast(1.06);
 }
 
 .body {
@@ -137,19 +139,21 @@
   flex-wrap: wrap;
   gap: 0.7rem;
   margin: 0 0 0.9rem;
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.2em;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ebt-silver);
+  font-family: var(--font-mono), ui-monospace, monospace;
 }
 
 .blockIndex {
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ebt-accent-bright);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.028em;
 }
 
 .blockRule {
@@ -167,6 +171,7 @@
   line-height: 1.22;
   color: var(--ebt-silver-bright);
   text-wrap: balance;
+  letter-spacing: -0.028em;
 }
 
 .blockText {
@@ -260,7 +265,7 @@
   font-family: var(--font-brand), Syne, sans-serif;
   font-size: 1.02rem;
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.028em;
   line-height: 1.3;
   color: var(--ebt-fg);
   text-wrap: balance;
@@ -298,15 +303,6 @@
 }
 
 /* ── Aparicion ligada al scroll (progresiva, sin JS) ─────────────── */
-
-@supports (animation-timeline: view()) {
-  .block,
-  .card {
-    animation: ebtReveal linear both;
-    animation-timeline: view();
-    animation-range: entry 4% entry 46%;
-  }
-}
 
 @keyframes ebtReveal {
   from {

@@ -26,6 +26,24 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-12 18:30 UTC · Rediseño de la página pública experiencebt.com.mx (negro y plata)
+
+- **Pedido de Adam (17:47 UTC):** «nuestra página pública se ve horrible… paleta de colores y todo se ve muy mal»;
+  que todo se vea «hiper profesional». Antes (11-12) había dicho que Experience va en negros y plateados.
+- **Qué se hizo (solo `apps/corporate`):** paleta nueva (negro neutro `#08090b`, platino en texto, filetes y botón
+  principal en plata metálica; se quitó el gris `#8f959f` que hacía ver los botones deshabilitados); tipografía Geist
+  (títulos y texto) + Geist Mono en rótulos, en lugar de Syne; fotografía en blanco y negro; botones en caja normal
+  con esquinas redondeadas; navegación en texto normal; aviso flotante de contacto en vidrio oscuro.
+- **Arreglos:** se quitaron las animaciones ligadas al scroll (`animation-timeline: view()`) que dejaban secciones
+  enteras en blanco; el pie enlazaba la tienda a terror, ahora a feriapuebla (`app/site.ts`); la portada no tenía
+  `h1`; textos de menos de 11 px subidos a 11.5 px.
+- **Nuevo:** franja de garantías bajo el carrusel (`components/TrustStrip.tsx`), tarjetas en «Tres capas», y
+  encabezado común en Plataforma, Casos y Nosotros (`components/PageHero.tsx`).
+- **Revisión:** 6 páginas × 8 anchos (360 a 2560 px) sin desbordes horizontales, sin errores de consola, un `h1`
+  por página; `next build` y `tsc` limpios. El capataz de la PC no se corrió (sesión en la nube).
+- **Sin desplegar:** el servicio es `corporate` en `deploy/experiencebt-platform.yml` (imagen
+  `experiencebt-corporate`), deploy desde la PC de Adam. Espera su visto bueno.
+
 ## 2026-12-12 07:45 UTC · IA enlazada, deploy y seed de la feria
 
 - **Decisión de Adam (07:08 UTC):** «el registro en el servidor siempre lo generas tú… solo enlázalo» y «corre el
@@ -143,3 +161,5 @@ Actualizado: 2026-12-12.
 - **(m) Cargo por servicio de la feria:** la minuta propone $2 sobre $50; falta decisión de Adam y los
   porcentajes reales de la pasarela.
 - **(n) Fila virtual** para la preventa masiva de la feria (ver `docs/BENCHMARK-BOLETERAS.md`).
+- **(p) Página corporativa rediseñada (12-12):** falta desplegar `corporate` y correr el capataz sobre
+  experiencebt.com.mx. Pendiente aparte: conectar el correo a otro sistema con la llave de GoDaddy que Adam pasará.

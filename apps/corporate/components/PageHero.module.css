@@ -1,0 +1,78 @@
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--ebt-hairline);
+  background:
+    radial-gradient(ellipse 60% 80% at 15% 0%, rgba(255, 255, 255, 0.07), transparent 65%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+}
+
+/* Reticula fina que se desvanece: textura de plano tecnico, sin color. */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 70% 90% at 20% 0%, #000 0%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 90% at 20% 0%, #000 0%, transparent 75%);
+}
+
+.inner {
+  position: relative;
+  max-width: var(--ebt-max);
+  margin: 0 auto;
+  padding: clamp(4.5rem, 12vh, 7.5rem) clamp(1.25rem, 4vw, 2.5rem) clamp(3.5rem, 9vh, 5.5rem);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1.4rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--ebt-hairline-strong);
+  border-radius: 999px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ebt-silver);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.eyebrow::before {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--ebt-metal);
+}
+
+.title {
+  margin: 0 0 1.25rem;
+  max-width: 18ch;
+  font-family: var(--font-brand), sans-serif;
+  font-size: clamp(2.3rem, 5.4vw, 4.25rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+  text-wrap: balance;
+  background: var(--ebt-metal-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: var(--ebt-fg);
+}
+
+.lead {
+  margin: 0;
+  max-width: 40rem;
+  font-size: clamp(1.02rem, 1.4vw, 1.15rem);
+  line-height: 1.65;
+  color: var(--ebt-muted);
+}
