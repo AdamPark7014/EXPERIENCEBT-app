@@ -1,6 +1,6 @@
 'use client';
 
-import type { HTMLAttributes, ReactNode } from 'react';
+import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { cx } from '../lib/cx';
 import { Skeleton } from './Skeleton';
 import { Sparkline } from './Sparkline';
@@ -29,6 +29,8 @@ export interface KpiCardProps extends Omit<HTMLAttributes<HTMLElement>, 'title'>
   trend?: readonly number[];
   /** Icono decorativo en la esquina. */
   icon?: ReactNode;
+  /** Color sólido del mosaico del ícono (ícono en blanco), como un menú de apps. */
+  iconColor?: string;
   /** Color del icono y del acento. Por defecto `neutral`. */
   tone?: KpiTone;
   /** Sustituye el contenido por esqueletos y expone `aria-busy`. */
@@ -61,6 +63,7 @@ export function KpiCard({
   invertDelta = false,
   trend,
   icon,
+  iconColor,
   tone = 'neutral',
   loading = false,
   hint,
@@ -81,7 +84,11 @@ export function KpiCard({
       <div className={styles.head}>
         <span className={styles.label}>{label}</span>
         {icon ? (
-          <span className={styles.icon} aria-hidden="true">
+          <span
+            className={cx(styles.icon, iconColor && styles.iconSolid)}
+            style={iconColor ? ({ '--kpi-icon-bg': iconColor } as CSSProperties) : undefined}
+            aria-hidden="true"
+          >
             {icon}
           </span>
         ) : null}

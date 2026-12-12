@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { memo, useMemo } from 'react';
+import { memo, useMemo, type CSSProperties } from 'react';
 import { Tooltip } from '@boletera/ui';
 import { EventSwitcher } from '@/components/event-workspace/EventSwitcher';
 import { useAdminSurface } from '@/lib/admin-surface';
@@ -21,6 +21,7 @@ import {
 } from './event-mode-nav';
 import { LogoWordmark } from '@/components/brand/EbtLogo';
 import { LogoMark, ShellIcon } from './icons';
+import { iconColor } from './icon-tones';
 import {
   flattenNavItems,
   getNavGroups,
@@ -76,8 +77,8 @@ function NavLink({
       title={compact ? item.label : undefined}
       {...linkProps(item.href)}
     >
-      <span className={styles.navIcon}>
-        <ShellIcon name={item.icon} size={18} />
+      <span className={styles.navIcon} style={{ '--icon-tone': iconColor(item.icon) } as CSSProperties}>
+        <ShellIcon name={item.icon} size={15} />
       </span>
       {!compact ? <span className={styles.navText}>{item.label}</span> : null}
     </Link>
@@ -133,8 +134,8 @@ function EventModeLink({
       title={compact ? item.label : item.blurb}
       {...linkProps(href)}
     >
-      <span className={styles.navIcon}>
-        <ShellIcon name={item.icon} size={18} />
+      <span className={styles.navIcon} style={{ '--icon-tone': iconColor(item.icon) } as CSSProperties}>
+        <ShellIcon name={item.icon} size={15} />
       </span>
       {!compact ? <span className={styles.navText}>{item.label}</span> : null}
     </Link>

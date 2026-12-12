@@ -1,5 +1,9 @@
 'use client';
 
+import { ShellIcon } from '@/components/shell/icons';
+
+import { iconColor } from '@/components/shell/icon-tones';
+
 import {
   Suspense,
   useCallback,
@@ -746,6 +750,8 @@ function EventsPortfolioPage() {
       <section className={styles.kpiSection} aria-label="Resumen de eventos">
         <div className={styles.kpiGrid}>
           <KpiCard
+            icon={<ShellIcon name="fraud" size={15} />}
+            iconColor={iconColor('fraud')}
             label="En riesgo"
             value={
               portfolioKpis.atRiskCount == null
@@ -765,6 +771,8 @@ function EventsPortfolioPage() {
             }
           />
           <KpiCard
+            icon={<ShellIcon name="analytics" size={15} />}
+            iconColor={iconColor('analytics')}
             label="El que más vende"
             value={portfolioKpis.bestLabel ?? '—'}
             hint={portfolioKpis.bestHint ?? 'Sin métrica comparable'}
@@ -772,6 +780,8 @@ function EventsPortfolioPage() {
             tone="success"
           />
           <KpiCard
+            icon={<ShellIcon name="team" size={15} />}
+            iconColor={iconColor('team')}
             label="Ocupación media"
             value={
               portfolioKpis.occupancyAvg == null
@@ -787,6 +797,8 @@ function EventsPortfolioPage() {
             tone="accent"
           />
           <KpiCard
+            icon={<ShellIcon name="calendar" size={15} />}
+            iconColor={iconColor('calendar')}
             label="Días restantes"
             value={
               portfolioKpis.nearestDays == null
@@ -809,6 +821,8 @@ function EventsPortfolioPage() {
             tone="info"
           />
           <KpiCard
+            icon={<ShellIcon name="payouts" size={15} />}
+            iconColor={iconColor('payouts')}
             label="Ingresos"
             value={
               portfolioKpis.revenueTotal == null

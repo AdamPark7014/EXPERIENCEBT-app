@@ -514,7 +514,7 @@
   }
 
   .navIcon {
-    color: var(--shell-accent, #c9ccd1);
+    color: #fff;
   }
 }
 
@@ -620,10 +620,18 @@
   border-color: var(--shell-accent-soft, rgba(199, 204, 212, 0.3));
 }
 
+/* Mosaico de color por sección (estilo menú de apps), ícono en blanco. */
 .navIcon {
   display: flex;
-  color: rgba(250, 250, 250, 0.55);
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--icon-tone, #64748b);
+  color: #fff;
   flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .navText {

@@ -1,5 +1,6 @@
 'use client';
 
+import { ICON_COLORS } from '@/components/shell/icon-tones';
 import type { ReactNode } from 'react';
 import { KpiCard, type KpiTone } from '@boletera/ui';
 import type { ExecutiveSummaryMetrics } from '@boletera/shared';
@@ -20,29 +21,35 @@ const Glyph = ({ d }: { d: string }) => (
   </svg>
 );
 
-const KPI_PRESENTATION: Record<KpiKey, { tone: KpiTone; icon: ReactNode }> = {
+const KPI_PRESENTATION: Record<KpiKey, { tone: KpiTone; icon: ReactNode; color: string }> = {
   grossRevenue: {
     tone: 'accent',
+    color: ICON_COLORS.green,
     icon: <Glyph d="M12 3v18M8 7h6a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h7" />,
   },
   netRevenue: {
     tone: 'neutral',
+    color: ICON_COLORS.blue,
     icon: <Glyph d="M4 18h16M6 14l4-5 3 3 5-7" />,
   },
   ordersCompleted: {
     tone: 'info',
+    color: ICON_COLORS.orange,
     icon: <Glyph d="M6 4h12l2 6-8 10L4 10z M4 10h16" />,
   },
   ticketsSold: {
     tone: 'neutral',
+    color: ICON_COLORS.violet,
     icon: <Glyph d="M4 8a2 2 0 0 0 0 8v2h16v-2a2 2 0 0 1 0-8V6H4z M10 6v12" />,
   },
   averageTicketPrice: {
     tone: 'neutral',
+    color: ICON_COLORS.sky,
     icon: <Glyph d="M4 12h16M12 4v16M7 8h3M14 16h3" />,
   },
   conversionRate: {
     tone: 'success',
+    color: ICON_COLORS.pink,
     icon: <Glyph d="M3 5h18l-7 8v6l-4-2v-4z" />,
   },
 };
@@ -70,6 +77,7 @@ export function KpiStrip({ kpis, trends, comparisonLabel, loading }: KpiStripPro
             trend={trend.length > 1 ? trend : undefined}
             tone={presentation.tone}
             icon={presentation.icon}
+            iconColor={presentation.color}
             hint={`Periodo previo: ${formatKpiScalar(kpi.unit, kpi.previousValue)}`}
           />
         );

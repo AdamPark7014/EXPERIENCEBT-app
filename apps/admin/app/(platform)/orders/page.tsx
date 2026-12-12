@@ -1,5 +1,9 @@
 'use client';
 
+import { ShellIcon } from '@/components/shell/icons';
+
+import { iconColor } from '@/components/shell/icon-tones';
+
 import { Suspense, useDeferredValue, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -262,6 +266,8 @@ function OrdersOperationsCenter() {
 
       <Section columns={4} gap="md" className={styles.kpiSection} aria-label="Indicadores">
         <KpiCard
+          icon={<ShellIcon name="orders" size={15} />}
+          iconColor={iconColor('orders')}
           label={metrics?.kpis.completedOrders.label ?? 'Órdenes completadas'}
           value={
             metrics
@@ -276,6 +282,8 @@ function OrdersOperationsCenter() {
           tone="success"
         />
         <KpiCard
+          icon={<ShellIcon name="payouts" size={15} />}
+          iconColor={iconColor('payouts')}
           label={metrics?.kpis.grossRevenue.label ?? 'Ingreso bruto'}
           value={
             metrics
@@ -287,6 +295,8 @@ function OrdersOperationsCenter() {
           tone="accent"
         />
         <KpiCard
+          icon={<ShellIcon name="check" size={15} />}
+          iconColor={iconColor('check')}
           label={metrics?.kpis.approvalRate.label ?? 'Tasa de aprobación'}
           value={
             metrics
@@ -298,6 +308,8 @@ function OrdersOperationsCenter() {
           tone="info"
         />
         <KpiCard
+          icon={<ShellIcon name="resale" size={15} />}
+          iconColor={iconColor('resale')}
           label={metrics?.kpis.refundRate.label ?? 'Tasa de reembolso'}
           value={
             metrics
