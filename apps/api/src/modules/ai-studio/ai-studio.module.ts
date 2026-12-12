@@ -1,0 +1,22 @@
+import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module';
+import { PrismaModule } from '../prisma/prisma.module';
+import { TenantModule } from '../tenant/tenant.module';
+import { VenueLayoutModule } from '../venue-layout/venue-layout.module';
+import { AiStudioController } from './ai-studio.controller';
+import { BrandStudioService } from './brand/brand-studio.service';
+import { DomainAutomationService } from './domains/domain-automation.service';
+import { LlmClientService } from './llm/llm-client.service';
+import { MapStudioService } from './map/map-studio.service';
+
+/**
+ * Estudio con IA: mapas desde texto/imagen, branding desde link/imagen y
+ * dominios automáticos (DNS + rutas + vigencia + compra).
+ */
+@Module({
+  imports: [PrismaModule, AuthModule, TenantModule, VenueLayoutModule],
+  controllers: [AiStudioController],
+  providers: [LlmClientService, MapStudioService, BrandStudioService, DomainAutomationService],
+  exports: [LlmClientService, DomainAutomationService],
+})
+export class AiStudioModule {}

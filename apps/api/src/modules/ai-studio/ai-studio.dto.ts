@@ -1,0 +1,122 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsISO8601,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+
+/** ~700 KB de imagen en base64 (el navegador la reduce a 1280 px antes de subirla). */
+const MAX_IMAGE = 950_000;
+const IMAGE_DATA_URL = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+
+export class GenerateMapDto {
+  @ApiPropertyOptional({ example: 'Palenque: ruedo central, 8 gradas de 15 filas × 40, 20 mesas VIP de 8' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  prompt?: string;
+
+  @ApiPropertyOptional({ description: 'Plano o foto del recinto como data URL' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_IMAGE)
+  @Matches(IMAGE_DATA_URL)
+  imageDataUrl?: string;
+
+  @ApiPropertyOptional({ description: 'true reemplaza el mapa activo; false sólo previsualiza' })
+  @IsOptional()
+  @IsBoolean()
+  save?: boolean;
+}
+
+export class AnalyzeBrandDto {
+  @ApiPropertyOptional({ example: 'https://feria.puebla.gob.mx' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  url?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(MAX_IMAGE)
+  @Matches(IMAGE_DATA_URL)
+  imageDataUrl?: string;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @Matches(/^#[0-9a-fA-F]{6}$/, { each: true })
+  imagePalette?: string[];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  nameHint?: string;
+}
+
+const SURFACES = ['storefront', 'boxoffice', 'manager', 'admin', 'access'] as const;
+const MODES = ['indefinite', 'event_end', 'date'] as const;
+
+export class ProvisionDomainsDto {
+  @ApiPropertyOptional({ enum: SURFACES, isArray: true })
+  @IsOptional()
+  @IsArray()
+  @IsIn([...SURFACES], { each: true })
+  surfaces?: Array<(typeof SURFACES)[number]>;
+
+  @ApiPropertyOptional({ enum: MODES })
+  @IsOptional()
+  @IsIn([...MODES])
+  mode?: (typeof MODES)[number];
+
+  @ApiPropertyOptional({ description: 'Días después del último evento antes de dar de baja' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(365)
+  graceDays?: number;
+
+  @ApiPropertyOptional({ description: 'Fecha de baja (mode=date)' })
+  @IsOptional()
+  @IsISO8601()
+  until?: string;
+}
+
+export class DomainLifecycleDto {
+  @IsIn([...MODES])
+  mode!: (typeof MODES)[number];
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(365)
+  graceDays?: number;
+
+  @IsOptional()
+  @IsISO8601()
+  until?: string;
+}
+
+export class DomainNameDto {
+  @IsString()
+  @MaxLength(253)
+  domain!: string;
+}
+
+export class RegisterDomainDto extends DomainNameDto {
+  @IsString()
+  @MaxLength(20)
+  confirmPrice!: string;
+}

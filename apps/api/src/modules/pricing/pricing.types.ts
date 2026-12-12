@@ -22,6 +22,8 @@ export interface PricingContext {
   timestamp?: Date;
   customerSegment?: CustomerSegment;
   promotionCode?: string;
+  /** Canal de venta (WEB, TAQUILLA, API, ADMIN): decide si aplica el cargo por servicio del evento. */
+  channel?: string;
 }
 
 export interface PricingResult {
@@ -200,3 +202,45 @@ function rateFromEnv(name: string, fallback: number): number {
 }
 export const SERVICE_FEE_RATE = rateFromEnv('PRICING_SERVICE_FEE_RATE', 0);
 export const TAX_RATE = rateFromEnv('PRICING_TAX_RATE', 0);
+
+/**
+ * Cargo por servicio configurado por evento en `Event.metadata.serviceFee`
+ * (minuta 11-12-2026: «2 pesos sobre un boleto de 50»):
+ *
+ *   { "perTicket": 2, "rate": 0, "channels": ["WEB", "API"] }
+ *
+ * - perTicket: monto fijo por boleto (MXN).
+ * - rate: porcentaje sobre el subtotal (0.05 = 5 %).
+ * - channels: canales donde se cobra; por omisión sólo venta en línea (WEB, API).
+ * Sin configuración se usa PRICING_SERVICE_FEE_RATE del entorno.
+ */
+export type EventServiceFee = { perTicket: number; rate: number; channels: string[] };
+
+export function parseEventServiceFee(metadata: unknown): EventServiceFee | null {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null;
+  const raw = (metadata as { serviceFee?: unknown }).serviceFee;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as { perTicket?: unknown; rate?: unknown; channels?: unknown };
+  const perTicket = Number(r.perTicket ?? 0);
+  const rate = Number(r.rate ?? 0);
+  return {
+    perTicket: Number.isFinite(perTicket) && perTicket >= 0 && perTicket <= 10_000 ? perTicket : 0,
+    rate: Number.isFinite(rate) && rate >= 0 && rate < 1 ? rate : 0,
+    channels: Array.isArray(r.channels)
+      ? r.channels.filter((c): c is string => typeof c === 'string').map((c) => c.toUpperCase())
+      : ['WEB', 'API'],
+  };
+}
+
+/** Cargo por servicio de una línea. */
+export function serviceFeeFor(
+  subtotal: number,
+  quantity: number,
+  channel: string | undefined,
+  config: EventServiceFee | null,
+  envRate = SERVICE_FEE_RATE,
+): number {
+  if (!config) return subtotal * envRate;
+  if (!config.channels.includes((channel ?? 'WEB').toUpperCase())) return 0;
+  return Math.round((config.perTicket * quantity + subtotal * config.rate) * 100) / 100;
+}

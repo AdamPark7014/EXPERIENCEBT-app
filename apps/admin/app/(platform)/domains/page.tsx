@@ -1,17 +1,20 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   Badge,
   Button,
   DataTable,
   EmptyState,
+  Modal,
   PageHeader,
   Section,
   type DataTableColumn,
 } from '@boletera/ui';
+import { DomainManager, DomainPurchase } from '@/components/ai-studio/DomainManager';
 import { QueryError, QueryLoading } from '@/components/QueryStates';
+import { useAiStudioStatus } from '@/lib/queries/ai-studio';
 import {
   usePlatformClients,
   type PlatformClientRow,
@@ -35,6 +38,8 @@ type DomainRow = {
 export default function DomainsPage() {
   const { allowed } = usePlatformOpsAccess();
   const clientsQuery = usePlatformClients(allowed);
+  const studio = useAiStudioStatus();
+  const [managing, setManaging] = useState<{ id: string; name: string } | null>(null);
   const rows = useMemo<DomainRow[]>(() => {
     return (clientsQuery.data ?? []).map((row: PlatformClientRow) => ({
       id: row.organization.id,
@@ -93,6 +98,21 @@ export default function DomainsPage() {
             <span className={styles.muted}>—</span>
           ),
       },
+      {
+        key: 'manage',
+        header: '',
+        width: 130,
+        render: (row) => (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setManaging({ id: row.id, name: row.orgName })}
+          >
+            Administrar
+          </Button>
+        ),
+      },
     ],
     [],
   );
@@ -104,7 +124,7 @@ export default function DomainsPage() {
       <PageHeader
         eyebrow="Plataforma"
         title="Dominios"
-        description="Tres hosts por cliente (storefront / taquilla / manager). DNS A y Traefik los pone ops — este panel no cutover."
+        description="Subdominios por cliente: alta de DNS, rutas con certificado, vigencia (hasta el fin del evento, una fecha o indefinida) y compra de dominios, sin entrar a Squarespace ni a Cloudflare."
         actions={
           <Button
             type="button"
@@ -151,6 +171,21 @@ export default function DomainsPage() {
         <aside className={styles.card}>
           <div className={styles.cardHead}>
             <div>
+              <h2>Automatización</h2>
+              <p>
+                DNS: {studio.data?.domains.dnsProvider ?? 'sin proveedor (manual)'} · Rutas:{' '}
+                {studio.data?.domains.routesWriter ? 'automáticas' : 'manuales'} · IP:{' '}
+                {studio.data?.domains.edgeIp ?? '—'}
+              </p>
+            </div>
+          </div>
+          {studio.data?.domains.registrar ? <DomainPurchase /> : (
+            <p className={styles.muted}>
+              Para comprar dominios desde aquí falta CLOUDFLARE_ACCOUNT_ID en el servidor.
+            </p>
+          )}
+          <div className={styles.cardHead}>
+            <div>
               <h2>Cutover</h2>
               <p>
                 `admin.`, apex, `demo.` y `panel.` siguen en DigitalOcean hasta
@@ -159,15 +194,24 @@ export default function DomainsPage() {
             </div>
           </div>
           <ul className={styles.hintList}>
-            <li>No genera labels Traefik desde la UI.</li>
-            <li>No inventa registros DNS.</li>
-            <li>Alta de cliente → ops apunta A → Hetzner.</li>
+            <li>Rutas nuevas en archivos de Traefik (file provider), no en labels.</li>
+            <li>La ruta se escribe hasta que el DNS ya apunta al servidor.</li>
+            <li>Al vencer, se quita primero la ruta y luego el DNS.</li>
           </ul>
           <div className={styles.linkRow}>
             <Link href="/clients">Clientes</Link>
           </div>
         </aside>
       </div>
+
+      <Modal
+        open={Boolean(managing)}
+        onClose={() => setManaging(null)}
+        title={managing ? `Dominios · ${managing.name}` : 'Dominios'}
+        size="lg"
+      >
+        {managing ? <DomainManager orgId={managing.id} /> : null}
+      </Modal>
     </div>
   );
 }

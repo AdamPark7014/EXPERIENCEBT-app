@@ -740,6 +740,7 @@ export class OrdersService {
         offerId: offer.id,
         quantity: group.holds.length,
         promotionCode: dto.promotionCode,
+        channel: dto.channel,
       });
       const lineSubtotal = Number(pricingResult.subtotal);
       const lineFees = Number(pricingResult.fees);

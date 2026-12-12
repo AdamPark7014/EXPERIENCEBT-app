@@ -1,0 +1,212 @@
+import {
+  generateLayoutFromSpec,
+  normalizeVenueSpec,
+  specFromPromptHeuristic,
+} from '@boletera/venue-engine';
+import {
+  contrastRatio,
+  extractBrandSignals,
+  normalizeHex,
+  rankBrandColors,
+  countColors,
+  suggestBrandHeuristic,
+} from './brand/brand-extract';
+import { mergeSuggestion } from './brand/brand-studio.service';
+import { isPrivateAddress } from './brand/safe-fetch';
+import { buildTenantRoutesYaml, tenantHosts } from './domains/traefik-routes';
+import { computeExpiry, normalizeDomain } from './domains/domain-automation.service';
+
+describe('mapa desde especificación', () => {
+  it('dibuja filas × asientos exactos y es determinista', () => {
+    const spec = {
+      sections: [
+        { name: 'Platea', rows: 10, seatsPerRow: 20, position: 'center' as const },
+        { name: 'VIP', rows: 3, seatsPerRow: 12, position: 'front' as const, price: 900 },
+        { name: 'Balcón', capacity: 150, position: 'balcony' as const },
+      ],
+    };
+    const a = generateLayoutFromSpec(spec);
+    const b = generateLayoutFromSpec(spec);
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    const platea = a.mapData.sections.find((s) => s.slug === 'platea')!;
+    expect(platea.seats).toHaveLength(200);
+    expect(new Set(platea.seats.map((s) => s.id)).size).toBe(200);
+    expect(a.summary.find((s) => s.slug === 'vip')?.price).toBe(900);
+    // El VIP queda más cerca del escenario (y menor) que la platea.
+    const vipY = Math.max(...a.mapData.sections.find((s) => s.slug === 'vip')!.seats.map((s) => s.y));
+    const plateaY = Math.min(...platea.seats.map((s) => s.y));
+    expect(vipY).toBeLessThan(plateaY);
+  });
+
+  it('zonas de pie: vende el aforo real, dibuja puntos acotados', () => {
+    const r = generateLayoutFromSpec({ sections: [{ name: 'Pista', kind: 'standing', capacity: 5000 }] });
+    expect(r.totalCapacity).toBe(5000);
+    expect(r.mapData.sections[0].seats.length).toBeLessThanOrEqual(300);
+    expect(r.warnings.join(' ')).toMatch(/zona de pie/);
+  });
+
+  it('mesas: sillas por mesa con etiqueta de mesa', () => {
+    const r = generateLayoutFromSpec({
+      sections: [{ name: 'Terraza', kind: 'tables', tables: 4, seatsPerTable: 6 }],
+    });
+    const seats = r.mapData.sections[0].seats;
+    expect(seats).toHaveLength(24);
+    expect(seats[0].row).toBe('M1');
+    expect(r.totalCapacity).toBe(24);
+  });
+
+  it('slugs únicos aunque se repita el nombre', () => {
+    const r = generateLayoutFromSpec({ sections: [{ name: 'Gradas', capacity: 50 }, { name: 'Gradas', capacity: 50 }] });
+    expect(r.mapData.sections.map((s) => s.slug)).toEqual(['gradas', 'gradas-2']);
+  });
+
+  it('heurística en español entiende filas, laterales, pista y mesas', () => {
+    const spec = specFromPromptHeuristic(
+      'Teatro con platea de 20 filas de 30, balcón 400, 2 laterales de 120, pista general 3000 de pie y 12 mesas de 10',
+    );
+    const names = spec.sections.map((s) => s.name);
+    expect(names).toEqual(expect.arrayContaining(['Platea', 'Balcón', 'Lateral izquierdo', 'Lateral derecho', 'Mesas']));
+    expect(spec.sections.find((s) => s.name === 'Platea')).toMatchObject({ rows: 20, seatsPerRow: 30 });
+    expect(spec.sections.find((s) => s.kind === 'tables')).toMatchObject({ tables: 12, seatsPerTable: 10 });
+    expect(spec.sections.find((s) => s.kind === 'standing')?.capacity).toBe(3000);
+  });
+
+  it('heurística sin secciones cae a General con el aforo', () => {
+    const spec = specFromPromptHeuristic('auditorio para 450 personas');
+    expect(spec.sections).toEqual([expect.objectContaining({ name: 'General', capacity: 450 })]);
+  });
+
+  it('normaliza la salida del modelo (ceros fuera, color inválido fuera)', () => {
+    const s = normalizeVenueSpec({
+      name: 'X',
+      stage: 'top',
+      sections: [
+        {
+          name: 'A',
+          kind: 'seated',
+          position: 'center',
+          rows: 0,
+          seatsPerRow: 0,
+          capacity: 100,
+          tables: 0,
+          seatsPerTable: 0,
+          tier: 'standard',
+          color: 'rojo',
+          curved: false,
+          price: 0,
+        },
+      ],
+    });
+    expect(s.sections[0]).toEqual({ name: 'A', kind: 'seated', position: 'center', tier: 'standard', capacity: 100 });
+  });
+});
+
+describe('branding desde sitio', () => {
+  const html = `<!doctype html><html><head>
+    <title>Feria de Puebla 2027 | Gobierno del Estado</title>
+    <meta name="description" content="La fiesta m&aacute;s grande de Puebla">
+    <meta property="og:site_name" content="Feria de Puebla">
+    <meta property="og:image" content="/img/cartel.jpg">
+    <meta name="theme-color" content="#5B2A86">
+    <link rel="icon" href="/favicon.png">
+    <style>:root{--brand-primary:#5b2a86;--accent:#ffd400} body{background:#ffffff;font-family:"Montserrat",sans-serif}
+    .btn{background:#ffd400;color:#222} header{background:#5b2a86}</style>
+    </head><body><img class="site-logo" src="/img/logo.svg" alt="Logo Feria"></body></html>`;
+
+  it('extrae nombre, colores, logo, favicon y tipografía', () => {
+    const s = extractBrandSignals(html, 'a{color:#cccccc}', 'https://feria.example.mx/');
+    expect(s.siteName).toBe('Feria de Puebla');
+    expect(s.themeColor).toBe('#5b2a86');
+    expect(s.colors[0].hex).toBe('#5b2a86');
+    expect(s.colors.map((c) => c.hex)).toContain('#ffd400');
+    expect(s.colors.map((c) => c.hex)).not.toContain('#cccccc');
+    expect(s.logoCandidates[0]).toBe('https://feria.example.mx/img/logo.svg');
+    expect(s.favicon).toBe('https://feria.example.mx/favicon.png');
+    expect(s.fonts[0]).toBe('Montserrat');
+    expect(s.background).toBe('light');
+
+    const sug = suggestBrandHeuristic(s);
+    expect(sug.primaryColor).toBe('#5b2a86');
+    expect(sug.secondaryColor).toBe('#ffd400');
+    expect(sug.displayName).toBe('Feria de Puebla');
+    expect(sug.heroMode).toBe('light');
+  });
+
+  it('agrupa tonos casi iguales', () => {
+    const ranked = rankBrandColors(countColors('a{color:#ff0000}b{color:#fe0101}c{color:#00aa00}'));
+    expect(ranked).toHaveLength(2);
+  });
+
+  it('paleta de imagen sola produce sugerencia', () => {
+    const sug = suggestBrandHeuristic(null, ['#E30613', '#ffffff', '#1d1d1b', '#ffcc00']);
+    expect(sug.primaryColor).toBe('#e30613');
+    expect(sug.palette).toContain('#ffcc00');
+  });
+
+  it('la IA no puede meter colores inválidos ni acentos sin contraste', () => {
+    const base = suggestBrandHeuristic(null, ['#5b2a86', '#ffd400']);
+    const merged = mergeSuggestion(base, { primaryColor: 'morado', accentColor: '#5b2a87', displayName: '  Feria  ' });
+    expect(merged.primaryColor).toBe('#5b2a86');
+    expect(merged.accentColor).toBe(base.accentColor);
+    expect(merged.displayName).toBe('Feria');
+  });
+
+  it('utilidades de color', () => {
+    expect(normalizeHex('#ABC')).toBe('#aabbcc');
+    expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 0);
+  });
+});
+
+describe('seguridad del lector de links', () => {
+  it.each(['127.0.0.1', '10.0.0.8', '172.20.1.1', '192.168.1.1', '169.254.169.254', '::1', 'fd00::1', '::ffff:10.1.1.1'])(
+    'bloquea %s',
+    (ip) => expect(isPrivateAddress(ip)).toBe(true),
+  );
+  it('permite IP pública', () => expect(isPrivateAddress('5.78.215.109')).toBe(false));
+});
+
+describe('dominios automáticos', () => {
+  it('hosts por superficie', () => {
+    expect(tenantHosts('feriapuebla', 'experiencebt.com.mx', ['storefront', 'boxoffice'])).toEqual([
+      { surface: 'storefront', host: 'feriapuebla.experiencebt.com.mx' },
+      { surface: 'boxoffice', host: 'taquilla.feriapuebla.experiencebt.com.mx' },
+    ]);
+  });
+
+  it('YAML de Traefik con api, web y certificados', () => {
+    const yaml = buildTenantRoutesYaml('feriapuebla', [
+      { surface: 'storefront', host: 'feriapuebla.experiencebt.com.mx' },
+      { surface: 'manager', host: 'manager.feriapuebla.experiencebt.com.mx' },
+    ]);
+    expect(yaml).toContain('rule: "Host(`feriapuebla.experiencebt.com.mx`) && PathPrefix(`/api`)"');
+    expect(yaml).toContain('service: ebt-web@docker');
+    expect(yaml).toContain('service: ebt-manager@docker');
+    expect(yaml).toContain('certResolver: letsencrypt');
+    expect(yaml).not.toContain('{}');
+  });
+
+  it('descarta hosts con caracteres raros', () => {
+    const yaml = buildTenantRoutesYaml('x', [{ surface: 'storefront', host: 'a`) || Host(`evil.com' }]);
+    expect(yaml).not.toContain('evil');
+  });
+
+  it('vigencia: indefinida, fin de evento + gracia, fecha fija', () => {
+    const events = [
+      { startsAt: new Date('2027-04-22T18:00:00Z'), endsAt: new Date('2027-05-09T23:00:00Z') },
+      { startsAt: new Date('2027-04-30T18:00:00Z'), endsAt: null },
+    ];
+    expect(computeExpiry({ mode: 'indefinite', graceDays: 3, until: null }, events)).toBeNull();
+    expect(computeExpiry({ mode: 'event_end', graceDays: 3, until: null }, events)?.toISOString()).toBe(
+      '2027-05-12T23:00:00.000Z',
+    );
+    expect(computeExpiry({ mode: 'date', graceDays: 0, until: '2027-06-01T00:00:00Z' }, events)?.toISOString()).toBe(
+      '2027-06-01T00:00:00.000Z',
+    );
+    expect(computeExpiry({ mode: 'event_end', graceDays: 3, until: null }, [])).toBeNull();
+  });
+
+  it('valida nombres de dominio', () => {
+    expect(normalizeDomain('https://FeriaPuebla.mx/boletos')).toBe('feriapuebla.mx');
+    expect(() => normalizeDomain('no es dominio')).toThrow();
+  });
+});

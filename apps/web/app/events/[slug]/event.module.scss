@@ -766,3 +766,85 @@
     opacity: 1;
   }
 }
+
+/* Al elegir asiento: resumen y botón grande de compra junto al mapa (minuta 11-12-2026). */
+.selectionCallout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  animation: selectionIn 0.22s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.selectionList {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+
+  ul {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  strong {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.selectionTitle {
+  margin: 0;
+  font-weight: 700;
+}
+
+.selectionRemove {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.6;
+  @include m.tap-target;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+.selectionCta {
+  font-size: var(--text-base, 1rem);
+  padding: 0.95rem 1.6rem;
+
+  @include m.below-md {
+    width: 100%;
+  }
+}
+
+@keyframes selectionIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

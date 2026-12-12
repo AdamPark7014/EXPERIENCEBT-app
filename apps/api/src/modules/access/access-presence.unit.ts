@@ -46,3 +46,15 @@ describe('access presence / same-QR ENTRY↔EXIT', () => {
     expect(entryDenialFor(refunded).reason).toContain('REFUNDED');
   });
 });
+
+describe('reingreso por evento', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { reentryAllowed } = require('./access-presence') as typeof import('./access-presence');
+  it('permitido por omisión', () => {
+    expect(reentryAllowed(null)).toBe(true);
+    expect(reentryAllowed({ access: {} })).toBe(true);
+  });
+  it('la feria lo apaga con access.allowReentry=false', () => {
+    expect(reentryAllowed({ access: { allowReentry: false } })).toBe(false);
+  });
+});

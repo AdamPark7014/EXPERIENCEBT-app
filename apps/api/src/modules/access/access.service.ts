@@ -17,6 +17,8 @@ import {
   canAdmitExit,
   entryDenialFor,
   exitDenialFor,
+  REENTRY_DISABLED_ES,
+  reentryAllowed,
   type ScanDirection as GateDirection,
 } from './access-presence';
 import { markEmailDeliveryBlockedAfterEntry } from './email-delivery-block';
@@ -399,6 +401,18 @@ export class AccessService {
       await this.rejectScan(ticket, command, zoneId, 'ENTRY', denial.reason, denial.message, startedAt);
     }
 
+    if (await this.reentryBlocked(ticket.id, ticket.eventId)) {
+      await this.rejectScan(
+        ticket,
+        command,
+        zoneId,
+        'ENTRY',
+        'Re-entry disabled for event',
+        REENTRY_DISABLED_ES,
+        startedAt,
+      );
+    }
+
     type AdmitOutcome =
       | { ok: true; scanId: string; serverMs: number }
       | { ok: false; kind: 'capacity'; occupancy: number; capacity: number }
@@ -625,6 +639,19 @@ export class AccessService {
   }
 
   // ==================== INTERNALS ====================
+
+  /** Sin reingreso: el evento lo apaga y el boleto ya tiene una salida registrada. */
+  private async reentryBlocked(ticketId: string, eventId: string): Promise<boolean> {
+    const event = await this.prisma.event.findUnique({
+      where: { id: eventId },
+      select: { metadata: true },
+    });
+    if (reentryAllowed(event?.metadata)) return false;
+    const exits = await this.prisma.ticketScan.count({
+      where: { ticketId, direction: ScanDirection.EXIT, success: true },
+    });
+    return exits > 0;
+  }
 
   private qrSecret(): string {
     return process.env.TICKET_QR_SECRET || requireJwtSecret();

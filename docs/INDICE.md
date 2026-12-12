@@ -13,6 +13,7 @@
 - [`docs/ACCESS-CONTROL.md`](../docs/ACCESS-CONTROL.md) — Control de acceso — SOP operador
 - [`docs/ACCESS-MULTI-HOST-SMOKE.md`](../docs/ACCESS-MULTI-HOST-SMOKE.md) — Smoke checklist — access control multi-host
 - [`docs/ACCESS-ZONES.md`](../docs/ACCESS-ZONES.md) — Zonas de acceso (AccessZone)
+- [`docs/BENCHMARK-BOLETERAS.md`](../docs/BENCHMARK-BOLETERAS.md) — Comparativa con boleteras grandes (12-12-2026)
 - [`docs/CHECKLIST-VENTA-TERROR.md`](../docs/CHECKLIST-VENTA-TERROR.md) — Checklist — vender en terror.experiencebt.com.mx
 - [`docs/DEPLOY-HETZNER-TERROR.md`](../docs/DEPLOY-HETZNER-TERROR.md) — Deploy Hetzner — Terror (fase 8 REAL prep)
 - [`docs/DEPLOY-ITERATE.md`](../docs/DEPLOY-ITERATE.md) — Deploy iterate — rebuild / push / recreate (Hetzner)
@@ -20,6 +21,7 @@
 - [`docs/EXPERIENCE-MASTER-PLAN.md`](../docs/EXPERIENCE-MASTER-PLAN.md) — EXPERIENCE — Implementation Master Plan
 - [`docs/EXPERIENCE-WEB-IA.md`](../docs/EXPERIENCE-WEB-IA.md) — EXPERIENCE WEB — Information Architecture Audit
 - [`docs/FUSION.md`](../docs/FUSION.md) — Fusión registro + PUMPKIN
+- [`docs/IA-Y-DOMINIOS.md`](../docs/IA-Y-DOMINIOS.md) — Estudio con IA (mapas, marca) y dominios automáticos
 - [`docs/IMPORT-DEMO.md`](../docs/IMPORT-DEMO.md) — Import demo FICTI / Tech Capital
 - [`docs/IMPRESORA-QL800.md`](../docs/IMPRESORA-QL800.md) — Impresora Brother QL-800 — cualquier laptop
 - [`docs/MAPA-PANELES.md`](../docs/MAPA-PANELES.md) — Mapa de paneles ExperienceBT

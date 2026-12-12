@@ -99,6 +99,17 @@ services:
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
       WEB_PUBLIC_URL: https://feriapuebla.experiencebt.com.mx
       API_PUBLIC_URL: https://feriapuebla.experiencebt.com.mx
+      # IA universal del servidor (Puerta IA, red proxy). El token pia_experiencebt_… va en .env
+      # como ANTHROPIC_API_KEY; sin él, mapas y branding usan la lectura sin IA.
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-http://puerta-ia:8080}
+      AI_MODEL: ${AI_MODEL:-claude-opus-5-5}
+      # Dominios automáticos: rutas por cliente en el file provider de Traefik.
+      TRAEFIK_DYNAMIC_DIR: ${TRAEFIK_DYNAMIC_DIR:-}
+      EDGE_PUBLIC_IP: ${EDGE_PUBLIC_IP:-5.78.215.109}
+      EVENT_ROOT_DOMAIN: experiencebt.com.mx
+    # Descomentar junto con TRAEFIK_DYNAMIC_DIR=/traefik-dynamic (ver docs/IA-Y-DOMINIOS.md).
+    # volumes:
+    #   - /opt/traefik/config/ebt-tenants:/traefik-dynamic
     networks: [proxy, internal]
     labels: *api-hosts
 

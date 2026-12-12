@@ -26,6 +26,38 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-12 · Minuta de la boletera + estudio con IA y dominios automáticos
+
+- **Pedido de Adam:** implementar lo de la minuta del 11-12 (junta de cierre NEXARA: boletera propia, acceso,
+  servidor) y meter funciones con la IA universal del servidor: mapa desde prompt o plano, front igual a la marca
+  del cliente desde su link o imagen, y DNS/dominios automáticos con vigencia, todo sin código ni Squarespace.
+  Después pidió estudiar a las boleteras grandes («ingeniería inversa») para hacerlo más profesional.
+- **IA:** la IA universal es la Puerta IA (`PUERTA-IA-app`, `http://puerta-ia:8080`). Nuevo módulo
+  `apps/api/src/modules/ai-studio` con el SDK oficial `@anthropic-ai/sdk`, structured outputs y `x-proceso`
+  (`ebt-mapa-recinto`, `ebt-branding`). Sin token todo funciona con reglas deterministas.
+- **Mapa desde texto o plano:** `packages/venue-engine/src/layout-from-spec.ts` (especificación → geometría
+  determinista; butacas, de pie, mesas). Panel: `/venues/:venueId/map` «Estudio de mapa» (el enlace «Layout» de
+  Inventario antes daba 404).
+- **Marca desde link o imagen:** lector anti-SSRF + extracción de colores/logo/tipografía; paleta de imagen en el
+  navegador; la IA propone roles de color y textos. Panel: Personalización → «Copiar la marca del cliente».
+- **Dominios automáticos:** Cloudflare DNS (Squarespace no tiene API) + archivo de Traefik por cliente que se
+  escribe sólo cuando el DNS ya resuelve (no quema ACME) + vigencia (fin de evento + gracia, fecha o indefinido)
+  con barrido cada 5 min + compra de dominios con confirmación de precio. Panel: Dominios → «Administrar».
+  Estado en `Organization.settings.domains` (sin migración).
+- **Minuta:** sin reingreso por evento (`Event.metadata.access.allowReentry=false`, fijado en `seed-feria.ts`);
+  cargo por servicio por evento (`Event.metadata.serviceFee = {perTicket, rate, channels}`, por omisión sólo
+  WEB/API); botón claro «Comprar N boletos · $total» al elegir asiento.
+- **Comparativa:** `docs/BENCHMARK-BOLETERAS.md` (sólo fuentes públicas). Hallazgo principal: falta fila virtual
+  para ventas masivas (la feria espera 10 mil+/día).
+- **Archivos:** `apps/api/src/modules/ai-studio/**`, `packages/venue-engine/src/layout-from-spec.ts`,
+  `apps/api/src/modules/{access,pricing,orders}`, `apps/admin/components/ai-studio/**`,
+  `apps/admin/app/(platform)/{venues/[venueId]/map,domains,settings/branding}`, `apps/web/app/events/[slug]`,
+  `deploy/experiencebt-platform.yml`, `deploy/experiencebt.env.example`, `docs/IA-Y-DOMINIOS.md`.
+- **Verificado:** 26 pruebas nuevas de ai-studio, reingreso y cargo por servicio en verde; typecheck de admin y
+  web limpio; API sin errores nuevos (siguen los 57 previos de admin.service, access.service, etc.).
+- **Sin desplegar.** Deploy sólo desde la PC de Adam (scripts PowerShell). La feria en producción necesita
+  además `allowReentry=false` en su evento (correr de nuevo `seed-feria.ts` o fijarlo en metadata).
+
 ## 2026-12-11 · Bitácora creada
 
 - **Qué se hizo:** se creó este archivo a petición de Adam con el resumen del 7 al 11 de diciembre como primera
@@ -69,7 +101,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-11.
+Actualizado: 2026-12-12.
 
 - **(a) Cartelera:** hoy 18 tarjetas «Por anunciar». Recomendado: un solo aviso «Cartelera 2027 próximamente».
   Espera decisión de Adam.
@@ -84,3 +116,12 @@ Actualizado: 2026-12-11.
 - **(h) Boleto señuelo:** ¿cómo funciona? No aparece en ningún repo.
 - **(i) Boleto térmico:** aprobarlo tal cual (~25 cm) o recortarlo a 14.8 cm.
 - **Seguridad:** cambiar las credenciales seed de feriapuebla el primer día.
+- **(j) IA:** dar de alta `experiencebt` en la Puerta IA (`pnpm alta`, ver `docs/IA-Y-DOMINIOS.md`) y poner
+  `ANTHROPIC_API_KEY` en `/opt/experiencebt/.env`. Hasta entonces mapas y marca funcionan sin IA.
+- **(k) Dominios automáticos:** mover nameservers de experiencebt.com.mx a Cloudflare, token
+  `CLOUDFLARE_*`, carpeta `/opt/traefik/config/ebt-tenants` montada en api. Reemplaza el pendiente (d) cuando esté.
+- **(l) Deploy del 12-12:** api, admin (manager) y web con los cambios de IA/dominios/minuta. Correr
+  `seed-feria.ts` (o fijar `allowReentry=false`) para la feria.
+- **(m) Cargo por servicio de la feria:** la minuta propone $2 sobre $50; falta decisión de Adam y los
+  porcentajes reales de la pasarela.
+- **(n) Fila virtual** para la preventa masiva de la feria (ver `docs/BENCHMARK-BOLETERAS.md`).

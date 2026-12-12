@@ -38,6 +38,7 @@ import {
 } from './modules';
 import { MetricsModule } from './modules/metrics/metrics.module';
 import { AiEngineModule } from './modules/ai-engine/ai-engine.module';
+import { AiStudioModule } from './modules/ai-studio/ai-studio.module';
 import { MobileModule } from './modules/mobile/mobile.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -103,6 +104,7 @@ import { AppService } from './app.service';
     SeasonModule,
     MetricsModule,
     AiEngineModule,
+    AiStudioModule,
     MobileModule,
   ],
   controllers: [AppController],

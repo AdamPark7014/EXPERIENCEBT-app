@@ -1,10 +1,23 @@
 # RELEVO
 
 - **Último turno:** claude-code
-- **Fecha:** 2026-12-08
+- **Fecha:** 2026-12-12
 - **Rama:** main
 - **HEAD:** (ver git log) — Android: KPIs executive aplanados + organizationId en overview/orden/reembolso/sales-pace
 - **Tarea:** CONTINUAR noche 22-11 — 1-3 huecos del RELEVO Android + tests. Sin push/deploy.
+
+## 12-12-2026 (claude-code, proyecto claude.ai): minuta 11-12 + estudio con IA + dominios automáticos
+
+- Módulo `apps/api/src/modules/ai-studio` (IA vía Puerta IA con `@anthropic-ai/sdk`; mapa desde texto/plano;
+  marca desde link/imagen con lector anti-SSRF; dominios Cloudflare + Traefik file provider + vigencia + compra).
+- `packages/venue-engine/src/layout-from-spec.ts` exportado desde el índice.
+- Minuta: sin reingreso por evento (access.service), cargo por servicio por evento (pricing + orders pasa
+  `channel`), CTA de compra al elegir asiento (web).
+- Panel: `/venues/[venueId]/map`, `components/ai-studio/*`, Dominios con «Administrar», Personalización con
+  «Copiar la marca del cliente».
+- Pruebas: `jest -c src/modules/ai-studio/jest.config.cjs` (26), access y pricing en verde. Typecheck admin y web
+  limpio; API con los mismos 57 errores previos.
+- Sin deploy. Guía: `docs/IA-Y-DOMINIOS.md`. Comparativa: `docs/BENCHMARK-BOLETERAS.md`.
 
 ## 08-12-2026 (claude-code): diseño de la feria a 10/10 y web redesplegada
 

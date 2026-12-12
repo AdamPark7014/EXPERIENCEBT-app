@@ -29,7 +29,8 @@ import {
 import { applyGuardrails, roundMoneyPublic } from './guardrails';
 import {
   PENDING_REASON_PREFIX,
-  SERVICE_FEE_RATE,
+  parseEventServiceFee,
+  serviceFeeFor,
   TAX_RATE,
   type EventRecommendationBundle,
   type EventSignals,
@@ -205,7 +206,9 @@ export class PricingService {
 
     const adjustedPrice = new Decimal(unit);
     const subtotal = new Decimal(unit * ctx.quantity - discountAmount);
-    const fees = subtotal.mul(SERVICE_FEE_RATE);
+    const fees = new Decimal(
+      serviceFeeFor(Number(subtotal), ctx.quantity, ctx.channel, parseEventServiceFee(event.metadata)),
+    );
     const taxes = subtotal.mul(TAX_RATE);
     const total = subtotal.plus(fees).plus(taxes);
 

@@ -63,3 +63,17 @@ export function exitDenialFor(ticket: {
     message: EXIT_INVALID_STATUS_ES,
   };
 }
+
+export const REENTRY_DISABLED_ES =
+  'Entrada denegada: este evento no permite reingreso y el boleto ya salió.';
+
+/**
+ * Reingreso por evento en `Event.metadata.access.allowReentry` (por omisión sí).
+ * La feria lo apaga: entra una vez, sale una vez (minuta 11-12-2026).
+ */
+export function reentryAllowed(metadata: unknown): boolean {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return true;
+  const access = (metadata as { access?: unknown }).access;
+  if (!access || typeof access !== 'object' || Array.isArray(access)) return true;
+  return (access as { allowReentry?: unknown }).allowReentry !== false;
+}

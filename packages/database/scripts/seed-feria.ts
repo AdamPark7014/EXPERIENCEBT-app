@@ -276,6 +276,21 @@ async function main(): Promise<void> {
   });
   console.log(`Event         ${event.id} (${event.slug})`);
 
+  // Minuta 11-12-2026: en la feria no hay reingreso (entra una vez, sale una vez).
+  // Se fusiona con lo que ya tenga metadata para no pisar otra configuración.
+  const meta =
+    event.metadata && typeof event.metadata === 'object' && !Array.isArray(event.metadata)
+      ? (event.metadata as Record<string, unknown>)
+      : {};
+  const access =
+    meta.access && typeof meta.access === 'object' && !Array.isArray(meta.access)
+      ? (meta.access as Record<string, unknown>)
+      : {};
+  await prisma.event.update({
+    where: { id: event.id },
+    data: { metadata: { ...meta, access: { ...access, allowReentry: false } } as Prisma.InputJsonValue },
+  });
+
   const offer = await prisma.offer.upsert({
     where: { eventId_zone: { eventId: event.id, zone: 'General' } },
     update: { startDate: SALES_START },

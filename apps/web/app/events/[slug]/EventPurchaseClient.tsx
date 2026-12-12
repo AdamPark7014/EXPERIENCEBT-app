@@ -667,6 +667,49 @@ export function EventPurchaseClient({
         )
       )}
 
+      {buyMode === 'map' && selectedInfo.length > 0 && (
+        // Minuta 11-12-2026: al elegir asiento debe quedar clarísimo cómo comprarlo.
+        <div className={styles.selectionCallout} role="status" aria-live="polite">
+          <div className={styles.selectionList}>
+            <p className={styles.selectionTitle}>
+              {selectedInfo.length === 1 ? 'Elegiste tu asiento' : `Elegiste ${selectedInfo.length} asientos`}
+            </p>
+            <ul>
+              {selectedInfo.slice(0, 6).map((info) => (
+                <li key={info.seatId}>
+                  <span>
+                    {info.sectionName ? `${info.sectionName} · ` : ''}
+                    {info.label}
+                  </span>
+                  {info.price > 0 && <strong>{money(info.price, currency)}</strong>}
+                  <button
+                    type="button"
+                    className={styles.selectionRemove}
+                    onClick={() => toggleSeat(info.seatId)}
+                    aria-label={`Quitar asiento ${info.label}`}
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+              {selectedInfo.length > 6 && <li>y {selectedInfo.length - 6} más</li>}
+            </ul>
+          </div>
+          <button
+            type="button"
+            className={`${styles.cta} ${styles.selectionCta}`}
+            disabled={buyDisabled}
+            onClick={() => checkoutMap()}
+          >
+            {loading
+              ? 'Reservando…'
+              : !canPurchase
+                ? 'Venta no disponible'
+                : `Comprar ${plural(selectedInfo.length, 'boleto')}${estimate > 0 ? ` · ${money(estimate, currency)}` : ''}`}
+          </button>
+        </div>
+      )}
+
       {error && (
         <div className={styles.inlineError} role="alert" aria-live="assertive">
           {error}
@@ -694,7 +737,11 @@ export function EventPurchaseClient({
             ? 'Reservando…'
             : !canPurchase
               ? 'No disponible'
-              : 'Continuar al pago'}
+              : buyMode === 'map'
+                ? selected.length
+                  ? `Comprar ${plural(selected.length, 'boleto')}`
+                  : 'Elige tu asiento'
+                : `Comprar ${plural(qty, 'boleto')}`}
         </button>
       </div>
       <div className={styles.buyBarSpacer} aria-hidden />

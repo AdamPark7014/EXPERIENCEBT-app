@@ -26,6 +26,7 @@ import { useToast } from '@/components/Toast/ToastProvider';
 import { http } from '@/lib/http';
 import { useBranding, useUpdateBranding, type Branding } from '@/lib/queries';
 import { useSession } from '@/lib/use-session';
+import { BrandFromSource } from '@/components/ai-studio/BrandFromSource';
 import { BrandPreviews, type PreviewSurface } from './BrandPreviews';
 import {
   contrastRatio,
@@ -353,6 +354,23 @@ export default function BrandingSettingsPage() {
 
       <div className={styles.layout}>
         <div className={styles.editorCol}>
+          <BrandFromSource
+            disabled={!canManage}
+            onApply={(s) => {
+              patch({
+                displayName: s.displayName,
+                wordmark: s.wordmark,
+                primaryColor: s.primaryColor,
+                secondaryColor: s.secondaryColor,
+                accentColor: s.accentColor,
+                heroMode: s.heroMode,
+                adminSubtitle: s.adminSubtitle,
+                boxofficeSubtitle: s.boxofficeSubtitle,
+                ...(s.logoUrl && s.logoUrl.length <= 500 ? { logoUrl: s.logoUrl } : {}),
+              });
+              toast.success('Marca aplicada al borrador. Revisa la vista previa y guarda.');
+            }}
+          />
           <Section
             title="Plantilla de evento"
             description="Define el copy base: haunt por turnos vs concierto genérico."

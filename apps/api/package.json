@@ -19,6 +19,7 @@
     "db:generate": "prisma generate"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@boletera/crypto": "workspace:*",
     "@boletera/database": "workspace:*",
     "@boletera/payments": "workspace:*",
