@@ -164,7 +164,7 @@
 
 .kicker {
   margin: 0 0 0.4rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -244,7 +244,7 @@
 }
 
 .label {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -332,7 +332,7 @@
 
 .hint {
   margin: 0;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.45;
   color: var(--ebt-muted);
 }
@@ -343,7 +343,7 @@
   gap: 0.4rem;
   margin: 0.1rem 0 0;
   padding-left: 0;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   line-height: 1.45;
   font-weight: 500;
   /* Sin color de sistema: la marca es blanco y plata, así que el error se
@@ -362,7 +362,7 @@
   margin-top: 0.05rem;
   border: 1px solid var(--ebt-accent-bright);
   border-radius: 50%;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
 }

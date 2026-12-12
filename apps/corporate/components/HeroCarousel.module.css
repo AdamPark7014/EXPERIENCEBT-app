@@ -100,7 +100,7 @@
   align-items: center;
   gap: 0.7rem;
   margin: 0 0 1.1rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -355,6 +355,7 @@
 
 /* Boton principal en plata cromada (sistema 12-12-2026). */
 .btnPrimary {
+  background-color: #e3e7ec;
   background-image: var(--ebt-metal);
   border-color: rgba(255, 255, 255, 0.85);
   color: var(--ebt-cta-fg);

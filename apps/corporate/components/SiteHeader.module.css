@@ -120,7 +120,7 @@
 
 .wordmark {
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: -0.028em;
   white-space: nowrap;
@@ -308,7 +308,7 @@
 }
 
 .noscriptLink {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   text-decoration: none;
@@ -383,7 +383,7 @@
 
 .panelWordmark {
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: -0.028em;
   white-space: nowrap;
@@ -486,7 +486,7 @@
 
 .panelKicker {
   margin: 0 0 0.25rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -564,12 +564,12 @@
   }
 
   .wordmark {
-    font-size: 0.74rem;
+    font-size: 0.75rem;
     letter-spacing: 0.22em;
   }
 
   .cta {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     padding-inline: 1.15rem;
   }
 }
@@ -610,9 +610,34 @@
 
 /* Boton principal en plata cromada (sistema 12-12-2026). */
 .cta {
+  background-color: #e3e7ec;
   background-image: var(--ebt-metal);
   border-color: rgba(255, 255, 255, 0.85);
   color: var(--ebt-cta-fg);
   font-weight: 600;
   box-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 10px 30px -10px rgba(143, 208, 255, 0.45);
+}
+
+/* Menu de telefono: boton grande y panel a pantalla completa (capataz 12-12). */
+.menuButton {
+  width: 2.9rem;
+  height: 2.9rem;
+  border-color: var(--ebt-hairline-strong);
+  background-color: var(--ebt-surface-elevated);
+  color: var(--ebt-fg);
+}
+
+.panel {
+  width: 100vw;
+  border-left: none;
+}
+
+.panelLink {
+  font-size: 1.4rem;
+  color: var(--ebt-fg);
+  padding-block: 1.1rem;
+}
+
+.cta {
+  background-color: #e3e7ec;
 }

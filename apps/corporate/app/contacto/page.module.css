@@ -19,7 +19,7 @@
 .kicker {
   margin: 0 0 0.75rem;
   color: var(--ebt-accent-bright);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -185,7 +185,7 @@
 
 .stepIndex {
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: -0.028em;
   line-height: 1.5;

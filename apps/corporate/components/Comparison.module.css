@@ -34,7 +34,7 @@
 
 .kicker {
   margin: 0 0 0.65rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -142,7 +142,7 @@
   border: 1px solid var(--ebt-hairline-strong);
   border-radius: 999px;
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -176,7 +176,7 @@
 .cellLabel {
   display: block;
   margin-bottom: 0.4rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -252,7 +252,7 @@
     text-align: left;
     vertical-align: bottom;
     font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.12em;
     text-transform: uppercase;

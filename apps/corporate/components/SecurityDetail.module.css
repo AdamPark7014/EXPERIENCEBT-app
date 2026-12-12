@@ -27,7 +27,7 @@
 
 .eyebrow {
   margin: 0 0 0.65rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -142,7 +142,7 @@
 }
 
 .whyLabel {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -188,7 +188,7 @@
   }
 
   .index {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 }
 

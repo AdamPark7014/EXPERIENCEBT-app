@@ -38,12 +38,12 @@
   border: 1px solid var(--ebt-hairline-strong);
   border-radius: 999px;
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ebt-ice);
-  background: rgba(255, 255, 255, 0.03);
+  background-color: var(--ebt-surface);
 }
 
 .eyebrow::before {

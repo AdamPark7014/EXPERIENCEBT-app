@@ -21,7 +21,7 @@
 .kicker {
   margin: 0 0 0.75rem;
   color: var(--ebt-accent-bright);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -98,7 +98,7 @@
 
 .jumpIndex {
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--ebt-accent-bright);
   opacity: 0.75;
   letter-spacing: -0.028em;
@@ -170,7 +170,7 @@
   flex-wrap: wrap;
   gap: 0.7rem;
   margin: 0 0 0.85rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -233,7 +233,7 @@
   padding-bottom: 0.7rem;
   border-bottom: 1px solid var(--ebt-hairline);
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -495,6 +495,7 @@
 
 /* Boton principal en plata cromada (sistema 12-12-2026). */
 .ctaLink {
+  background-color: #e3e7ec;
   background-image: var(--ebt-metal);
   border-color: rgba(255, 255, 255, 0.85);
   color: var(--ebt-cta-fg);

@@ -19,7 +19,7 @@
 
 .kicker {
   margin: 0 0 0.65rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -139,7 +139,7 @@
 
 .index {
   font-family: var(--font-brand), Syne, sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: -0.028em;
   color: var(--ebt-silver);
@@ -240,7 +240,7 @@
 
 .bandKicker {
   margin: 0 0 0.85rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -353,6 +353,7 @@
 
 /* Boton principal en plata cromada (sistema 12-12-2026). */
 .primary {
+  background-color: #e3e7ec;
   background-image: var(--ebt-metal);
   border-color: rgba(255, 255, 255, 0.85);
   color: var(--ebt-cta-fg);
