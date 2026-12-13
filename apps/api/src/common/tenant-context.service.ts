@@ -49,6 +49,17 @@ export class TenantContextService {
     return organizationId;
   }
 
+  /**
+   * Like `resolveOrganization`, but a privileged operator who names no tenant
+   * gets `undefined`, meaning "all organizations" in read-only aggregate
+   * queries (platform home, KPIs). Never use it for writes.
+   */
+  resolveOrganizationOrAll(requested?: string): string | undefined {
+    const context = this.current();
+    if (context.privileged) return requested ?? context.organizationId ?? undefined;
+    return this.resolveOrganization(requested);
+  }
+
   assertOrganization(organizationId: string): void {
     const context = this.current();
     if (!context.privileged && context.organizationId !== organizationId) {

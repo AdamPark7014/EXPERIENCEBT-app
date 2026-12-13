@@ -297,7 +297,7 @@ export class AdminService {
   ) {}
 
   async dashboard(requestedOrgId?: string) {
-    const organizationId = this.tenant.resolveOrganization(requestedOrgId);
+    const organizationId = this.tenant.resolveOrganizationOrAll(requestedOrgId);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -367,7 +367,7 @@ export class AdminService {
   }
 
   async platformOverview(requestedOrgId?: string) {
-    const organizationId = this.tenant.resolveOrganization(requestedOrgId);
+    const organizationId = this.tenant.resolveOrganizationOrAll(requestedOrgId);
     const [dashboard, events, venues, salesByChannel, recentOrders] =
       await Promise.all([
         this.dashboard(organizationId),
@@ -1083,7 +1083,7 @@ export class AdminService {
     query: AdminSalesReportQueryDto = {},
     viewer?: { role?: string },
   ) {
-    const organizationId = this.tenant.resolveOrganization(
+    const organizationId = this.tenant.resolveOrganizationOrAll(
       query.organizationId ?? requestedOrgId,
     );
     const start = query.from
