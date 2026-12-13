@@ -642,8 +642,12 @@ export class ReportingService {
     routeOrgId: string,
     eventId?: string,
   ): Observable<MessageEvent> {
+    // El SSE corre fuera del alcance async del interceptor: se guarda el contexto del tenant
+    // al abrir y se repite en cada tick (si no, «A tenant-scoped organization is required»
+    // y el panel del promotor se queda en «Reconectando», 13-12-2026).
+    const ctx = this.tenant.current();
     return timer(0, 10_000).pipe(
-      mergeMap(() => from(this.getRealtimeDashboard(routeOrgId, eventId))),
+      mergeMap(() => from(this.tenant.run(ctx, () => this.getRealtimeDashboard(routeOrgId, eventId)))),
       map((data) => ({ data: JSON.stringify(data) }) as MessageEvent),
     );
   }
