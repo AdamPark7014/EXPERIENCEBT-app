@@ -242,7 +242,7 @@ $shell-wide: 1440px;
     align-items: center;
     min-height: 44px;
     padding: 0 10px;
-    border-radius: 10px;
+    border-radius: 12px;
     color: var(--auto-ink);
     text-decoration: none;
     font-weight: 700;
@@ -349,7 +349,7 @@ $shell-wide: 1440px;
     max-width: 100%;
     max-height: 520px;
     object-fit: contain;
-    border-radius: 14px;
+    border-radius: 16px;
     box-shadow: 0 28px 60px -28px rgba(0, 0, 0, 0.7);
     border: 2px solid color-mix(in srgb, var(--auto-deep-ink) 70%, transparent);
     @media (max-width: 959px) {
@@ -716,7 +716,7 @@ $shell-wide: 1440px;
   place-items: center;
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--auto-action) 14%, transparent);
   color: var(--auto-accent-ink);
   svg {
@@ -879,7 +879,7 @@ $shell-wide: 1440px;
   place-items: center;
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--auto-action) 14%, transparent);
   color: var(--auto-accent-ink);
   svg {
@@ -923,7 +923,7 @@ $shell-wide: 1440px;
   height: 100%;
   box-sizing: border-box;
   padding: 12px;
-  border-radius: 14px;
+  border-radius: 16px;
   // Sin relleno: un solo color de botón relleno en la página (regla `colores-de-accion`).
   background: transparent;
   border: 1px solid var(--auto-line);
@@ -1410,7 +1410,7 @@ $shell-wide: 1440px;
   max-width: 100%;
   aspect-ratio: 3 / 4;
   overflow: clip;
-  border-radius: 14px;
+  border-radius: 16px;
   box-shadow: 0 28px 60px -28px rgba(0, 0, 0, 0.7);
   border: 2px solid color-mix(in srgb, var(--auto-deep-ink) 70%, transparent);
   background: var(--auto-bg);
@@ -1630,7 +1630,7 @@ $shell-wide: 1440px;
     // Ancho fijo y alto proporcional: nunca se deforma; 600px a 2× pide 1200px (lo que mide la portada).
     width: min(100%, 600px);
     height: auto;
-    border-radius: 14px;
+    border-radius: 16px;
     border: 4px solid var(--auto-deep-ink);
     box-shadow: 16px 16px 0 var(--auto-action);
   }
@@ -1819,10 +1819,10 @@ $shell-wide: 1440px;
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--auto-bg);
   color: var(--auto-ink);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.3;
   box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.6);
   @media (min-width: 760px) {
@@ -1949,12 +1949,12 @@ $shell-wide: 1440px;
   li {
     aspect-ratio: 4 / 3;
     overflow: clip;
-    border-radius: 14px;
+    border-radius: 16px;
     border: 4px solid var(--auto-deep-ink);
     box-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.6);
     @media (max-width: 559px) {
       border-width: 3px;
-      border-radius: 10px;
+      border-radius: 12px;
     }
   }
   li:nth-child(2) {
@@ -2002,7 +2002,7 @@ $shell-wide: 1440px;
   .stubPerks {
     gap: 6px;
     li {
-      font-size: 15px;
+      font-size: 16px;
     }
     li:nth-child(n + 3) {
       display: none;

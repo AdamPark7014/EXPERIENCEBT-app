@@ -257,8 +257,15 @@ export function AutoHome({
                   ) : null}
                   <MotifLayer motif={motif} seed={29} />
                   <div className={`${styles.shell} ${styles.finalInner}`}>
+                    <h2 id={`${s.id}-h`} className={styles.finalTitle}>
+                      {s.title}
+                    </h2>
+                    <p className={styles.finalMeta}>{[dateLabel, place].filter(Boolean).join(' · ')}</p>
+                    <Link href="/boletos" className={styles.ctaPrimary}>
+                      {buyLabel}
+                    </Link>
                     {shots.length >= 2 ? (
-                      // Fotos encimadas como recuerdos sobre la mesa: capa y cierre con el evento, sin pedirle nada a la IA.
+                      // Tira de recuerdos debajo del botón: cierre con el evento, sin pedirle nada a la IA.
                       <ul className={styles.finalStack} data-count={Math.min(3, shots.length)} aria-label="Fotos del evento">
                         {shots.slice(-3).map((p) => (
                           <li key={p.asset}>
@@ -268,13 +275,6 @@ export function AutoHome({
                         ))}
                       </ul>
                     ) : null}
-                    <h2 id={`${s.id}-h`} className={styles.finalTitle}>
-                      {s.title}
-                    </h2>
-                    <p className={styles.finalMeta}>{[dateLabel, place].filter(Boolean).join(' · ')}</p>
-                    <Link href="/boletos" className={styles.ctaPrimary}>
-                      {buyLabel}
-                    </Link>
                   </div>
                 </section>
               );
