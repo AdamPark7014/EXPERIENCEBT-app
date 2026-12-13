@@ -222,11 +222,11 @@ $shell-wide: 1440px;
   letter-spacing: var(--auto-display-track);
   font-size: 20px;
   // Con 1 de interlineado y overflow oculto se cortaban acentos y descendentes (regla `texto-cortado`).
-  line-height: 1.3;
+  line-height: 1.15;
   padding-block: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  // Nombre completo siempre (Adam 13-12: nada cortado ni con «…»): si no cabe, baja a dos renglones parejos.
+  text-wrap: balance;
+  overflow-wrap: anywhere;
   max-width: 58vw;
 }
 
@@ -1762,9 +1762,9 @@ $shell-wide: 1440px;
     color: var(--auto-bg);
     font-size: 14px;
     font-weight: 800;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.25;
+    border-radius: 16px;
+    text-wrap: balance;
   }
 }
 
@@ -1845,9 +1845,8 @@ $shell-wide: 1440px;
   strong {
     color: var(--auto-ink);
     font-weight: 800;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
   }
 }
 
@@ -1917,10 +1916,8 @@ $shell-wide: 1440px;
   color: var(--auto-ink);
   font-size: 14px;
   font-weight: 800;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.25;
+  text-wrap: balance;
   @media (max-width: 759px) {
     left: 8px;
     bottom: 8px;
