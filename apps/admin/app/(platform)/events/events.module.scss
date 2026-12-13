@@ -148,9 +148,7 @@
   font-size: 0.875rem;
   font-weight: 500;
   text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
 
   &:hover {
     text-decoration: underline;
@@ -168,9 +166,7 @@
   color: var(--ev-muted);
   font-size: 0.75rem;
   line-height: 1.3;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
 }
 
 .stackCell {
@@ -187,9 +183,7 @@
 
 .venue {
   font-size: 0.875rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
 }
 
 .metric {

@@ -609,9 +609,7 @@
   font-weight: 600;
   color: var(--scan-ink);
   line-height: 1.25;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
 }
 
 .recentDetail {
@@ -619,9 +617,7 @@
   font-size: 0.75rem;
   color: var(--scan-muted);
   line-height: 1.35;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
 }
 
 .recentTime {

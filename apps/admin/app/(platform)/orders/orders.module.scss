@@ -86,10 +86,7 @@
 }
 
 .eventTitle {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
   font-size: 0.875rem;
   line-height: 1.35;
 }
@@ -585,9 +582,7 @@
 
 .buyerCell strong,
 .buyerCell span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
 }
 
 .eventTitle {
@@ -653,9 +648,7 @@
   strong {
     flex: 1 1 auto;
     min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
     font-size: 1rem;
   }
 
@@ -665,9 +658,7 @@
 }
 
 .mobileMeta {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
   color: var(--bl-text-secondary, #4d535d);
   font-size: 0.875rem;
 }

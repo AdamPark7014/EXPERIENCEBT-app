@@ -154,12 +154,10 @@
 
 .logoText {
   margin: 0;
-  overflow: hidden;
   font-size: 0.875rem;
   font-weight: 700;
   color: var(--shell-sidebar-text, #f4f4f5);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
 }
 
 /* Sello del cliente: logo entero sobre placa blanca, o monograma con su color si el logo es muy ancho. */
@@ -201,9 +199,7 @@
   margin: 0;
   font-size: 0.75rem;
   font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
   letter-spacing: 0.02em;
   color: var(--shell-sidebar-muted);
 }
@@ -618,9 +614,7 @@
   color: rgba(250, 250, 250, 0.55);
   text-decoration: none;
   border-radius: 10px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
   transition: background 0.15s, color 0.15s;
 
   &:focus-visible {
@@ -683,9 +677,7 @@
 
 .navText {
   flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
 }
 
 .navBadge {
@@ -751,9 +743,7 @@
     display: block;
     font-size: 0.875rem;
     font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
   }
 
   span {
@@ -797,9 +787,7 @@
   flex: 1;
 
   strong {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
   }
 }
 
@@ -1020,9 +1008,7 @@
 .crumbCurrent {
   color: var(--bl-text-primary, var(--bl-text-primary, #0a0a0a));
   font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
   max-width: 28ch;
 }
 
@@ -1254,10 +1240,7 @@
   span {
     font-size: 0.75rem;
     color: var(--bl-text-secondary, var(--bl-text-secondary, #52525b));
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
   }
 
   &:hover {
@@ -1587,9 +1570,7 @@
 
 .bottomLabel {
   max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
   font-size: 0.75rem;
   font-weight: 600;
 }

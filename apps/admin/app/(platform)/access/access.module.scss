@@ -345,17 +345,13 @@
   font-family: var(--bl-font-mono);
   font-size: 0.875rem;
   color: var(--ops-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
 }
 
 .feedMeta {
   font-size: 0.75rem;
   color: var(--ops-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
 }
 
 .feedTime {

@@ -273,18 +273,13 @@
   font-weight: 700;
   line-height: 1.3;
   color: var(--bl-text-primary, #0b0c0f);
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
 }
 
 .meta {
   color: var(--bl-text-secondary, #4d535d);
   font-size: 0.875rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
 }
 
 .foot {

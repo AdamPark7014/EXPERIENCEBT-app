@@ -259,9 +259,7 @@
 
   b,
   small {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
   }
 
   b {
@@ -399,9 +397,7 @@
   min-width: 0;
 
   b {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
   }
 
   small {

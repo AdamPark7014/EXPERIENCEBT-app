@@ -103,11 +103,9 @@
 
 .sub {
   max-width: 100%;
-  overflow: hidden;
   color: var(--bl-text-secondary, #4d535d);
   font-size: 0.875rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
 }
 
 .stats {

@@ -176,9 +176,7 @@
   background: #fff;
   font-size: 0.75rem;
   color: var(--bl-text-secondary, #52525b);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
 }
 
 .previewBody {

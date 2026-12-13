@@ -620,9 +620,7 @@
     display: block;
     font-size: 0.875rem;
     font-weight: 550;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
   }
 
   span {

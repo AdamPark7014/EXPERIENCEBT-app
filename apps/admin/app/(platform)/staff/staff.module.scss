@@ -98,8 +98,7 @@
     display: block;
     color: var(--color-fg-muted, var(--bl-text-secondary, #52525b));
     font-size: 0.75rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
   }
 }
 
@@ -249,9 +248,7 @@
   span {
     color: var(--color-fg-muted, var(--bl-text-secondary, #52525b));
     font-size: 0.75rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
   }
 }
 

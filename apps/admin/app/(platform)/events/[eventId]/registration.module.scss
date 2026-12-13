@@ -7,10 +7,8 @@
   list-style: none;
 
   b {
-    overflow: hidden;
     min-width: 0;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
   }
 }
 
