@@ -1131,3 +1131,22 @@
     order: 2;
   }
 }
+
+/* Íconos de las tres capas a 52 px (capataz: algo visual de 48 px o más). */
+.pillarIcon {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+/* Misión y visión con ícono de línea plateado. */
+.propositoIcon {
+  display: block;
+  margin-bottom: 1rem;
+  color: var(--ebt-silver-bright);
+  line-height: 0;
+}
+
+.propositoIcon svg {
+  width: 3.125rem;
+  height: 3.125rem;
+}

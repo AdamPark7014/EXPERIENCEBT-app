@@ -552,3 +552,21 @@
     order: -1;
   }
 }
+
+/* Ícono de línea plateado junto al título de cada ficha. */
+.specTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.specIcon {
+  flex: none;
+  color: var(--ebt-silver-bright);
+  line-height: 0;
+}
+
+.specIcon svg {
+  width: 3.125rem;
+  height: 3.125rem;
+}

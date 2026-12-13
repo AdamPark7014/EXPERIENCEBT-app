@@ -266,7 +266,7 @@ export function AboutUs() {
         </p>
       </div>
       <figure className={styles.nosotrosPhoto}>
-        <img src="/media/sec-taquilla-720.webp" srcSet="/media/sec-taquilla-720.webp 720w, /media/sec-taquilla-1080.webp 1080w, /media/sec-taquilla-1440.webp 1440w" sizes="(min-width: 62rem) 45vw, 100vw" alt="Taquilla atendiendo a un asistente con terminal de cobro" width={720} height={480} loading="lazy" decoding="async" />
+        <img src="/media/nosotros-operacion-720.webp" srcSet="/media/nosotros-operacion-720.webp 720w, /media/nosotros-operacion-1080.webp 1080w, /media/nosotros-operacion-1440.webp 1440w" sizes="(min-width: 56.25rem) 32rem, 100vw" alt="Mesa de operación tras bambalinas con laptop y tablet mostrando gráficas" width={720} height={480} loading="lazy" decoding="async" />
       </figure>
     </section>
   );
@@ -284,6 +284,21 @@ export function Purpose() {
       <div className={styles.propositoGrid}>
         {PROPOSITO.map((item) => (
           <article key={item.tag} className={styles.propositoCard}>
+            <span className={styles.propositoIcon}>
+              {item.tag === 'Misión' ? (
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <circle cx="16" cy="16" r="11.5" />
+                  <circle cx="16" cy="16" r="6.5" />
+                  <circle cx="16" cy="16" r="1.6" />
+                  <path d="M16 2v4M16 26v4M2 16h4M26 16h4" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M2.5 16S7.5 7 16 7s13.5 9 13.5 9-5 9-13.5 9S2.5 16 2.5 16z" />
+                  <circle cx="16" cy="16" r="4" />
+                </svg>
+              )}
+            </span>
             <span className={styles.propositoTag}>{item.tag}</span>
             <h3 className={styles.propositoTitle}>{item.title}</h3>
             <p className={styles.propositoBody}>{item.body}</p>

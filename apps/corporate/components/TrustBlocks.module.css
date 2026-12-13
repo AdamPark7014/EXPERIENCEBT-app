@@ -395,3 +395,29 @@
 
 /* El correo no se parte en dos renglones (capataz). */
 .mailLink { white-space: nowrap; }
+
+/* Cierre con arte propio: boletos de metal cromado (13-12-2026). */
+.bandInner {
+  display: grid;
+  gap: 2.5rem;
+  align-items: center;
+}
+
+@media (min-width: 52rem) {
+  .bandInner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+    gap: 4rem;
+  }
+}
+
+.bandArt {
+  margin: 0;
+  aspect-ratio: 16 / 9;
+}
+
+.bandArt img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

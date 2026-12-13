@@ -603,9 +603,9 @@ Actualizado: 2026-12-13 01:50 UTC.
 - **(y) Admin reestructurado (13-12, cliente → eventos → evento, contabilidad, promotor con 5 módulos):** en main
   (50b5710 api, e0258c0 admin). Falta visto bueno de Adam a `/mnt/project-files/admin-reestructura/` y desplegar api y
   manager. Corrige «no pudimos cargar los eventos» en producción.
-- **(p) Página corporativa v4 (portada estilo Arta en negro y cromo, 12-12):** en main hasta el commit de la portada
-  con fotos propias; falta desplegar `corporate`, correr el capataz (ronda 3 en prod: 3.4/10) y visto bueno de Adam.
-  Correo: en pausa por decisión de Adam.
+- **(p) Página corporativa (negro y plata, 13-12):** capataz con criterio visual en 8.9/10 (ronda 13, 0 graves). Ronda 14 en
+  main: arte de boletos cromados, fotos de arena, teatro y operación, íconos de línea de 50 px. Falta desplegarla, medir y
+  cerrar los menores (pantallas de puro texto). Correo: en pausa por decisión de Adam.
 - **(r) Capataz de los login en producción:** HECHO 12-12 20:45 (admin y taquilla 10/10 automático y a ojo en producción).
 - **(s) nexara.com.mx a Cloudflare:** HECHO 12-12 (zona activa; MX de M365, Zoho de `comercial.`, SPF y DMARC iguales en 1.1.1.1 y 8.8.8.8; nexara.com.mx y app. con HTTPS).
 - **(t) Registro de dominios a Cloudflare (Adam 19:23: nada se paga ahora):** iniciar la transferencia ~30 días antes
@@ -655,3 +655,25 @@ Actualizado: 2026-12-13 01:50 UTC.
 - Logo nuevo compartido con el hilo del login del admin; reglas de identidad escritas por el hilo de la minuta en
   `docs/IDENTIDAD-MARCA.md` y en CAPATAZ-DISENO.md §2j.
 - Pendiente: desplegar `corporate`, correr el capataz y llevarlo a 10.
+
+## 2026-12-12 (21:50) a 2026-12-13 (02:30 UTC) · Corporativo: criterio visual de Adam y capataz de 0 a 8.9
+
+- Adam: nadie quiere tablas ni texto de más («calidad antes que cantidad», como artaproducciones.com y nexara.com.mx); el
+  mapa estaba vacío (operamos en toda la República, sede en Puebla); hacer más inteligente al capataz y llegar a casi 10;
+  libertad total de diseño e imágenes, predominando los plateados.
+- Capataz (C:\dev\scripts\capataz, **no está en git**; respaldo en C:\dev\scripts\capataz-respaldo-20261212): 9 reglas de
+  «criterio visual de Adam» (texto de más, tablas de texto, tarjetas habladoras, fotos agrisadas, pantallas de puro texto,
+  contenedor apretado, ilustración vacía, secciones repetidas, escaparate), calibradas contra Arta y Nexara. Texto para la
+  guía (§2k) entregado al hilo de la minuta.
+- Corporativo, rondas 4 a 14 (commits 31667bd … ronda 14): /plataforma en 6 pasos horizontales y seguridad en mosaico,
+  /casos sin tabla (dos tarjetas frente a frente, 4 casos en 2×2), mapa con retícula de cobertura nacional, servicios con
+  fichas cortas en fila de 4, ritmo vertical 64/96 px, fotos con marco claro y srcset 720/1080/1440, íconos de línea
+  plateados de 50 px, boleto bajo el mosaico en teléfono.
+- Causa raíz de secciones «apretadas»: `.main li { max-width: 33rem }` en `app/layout.module.css` alcanzaba a las tarjetas;
+  ahora solo aplica a `li` y `dd` sin clase.
+- Imágenes propias nuevas (ComfyUI + Z-Image Turbo en la PC de Adam, commit 20b5978): arte-boletos-cromo, casos-teatro,
+  casos-arena, nosotros-operacion, con WebP de 720/1080/1440.
+- Notas del capataz en producción: 0 → 3.4 → 5.5 → 7.8 (canon viejo); con el criterio visual: 3 → 6.0 → 5.6 → 8.3 → 7.7 →
+  7.8 → 8.9. Informes en `C:\dev\datos\capataz\experiencebt-corporativo\`. Respaldos de imagen en el servidor:
+  `experiencebt-corporate:rollback-20261212` a `…k`.
+- Commits sin Co-Authored-By desde 99caf72 (regla 9); f02afb4, 107c58b y 9e61abf sí lo traen.

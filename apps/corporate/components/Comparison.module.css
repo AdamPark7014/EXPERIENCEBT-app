@@ -509,3 +509,33 @@
     grid-template-columns: 7rem minmax(0, 1fr);
   }
 }
+
+/* Encabezado con foto propia (13-12-2026). */
+.vsHeadRow {
+  display: grid;
+  gap: 2rem;
+  align-items: end;
+  margin-bottom: 3rem;
+}
+
+.vsHeadRow .vsTitle {
+  margin-bottom: 0;
+}
+
+@media (min-width: 52rem) {
+  .vsHeadRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+  }
+}
+
+.vsFigure {
+  margin: 0;
+  aspect-ratio: 16 / 9;
+}
+
+.vsFigure img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

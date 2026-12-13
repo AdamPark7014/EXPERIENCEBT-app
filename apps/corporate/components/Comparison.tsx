@@ -17,10 +17,17 @@ export function Comparison() {
   return (
     <section className={styles.vs} aria-labelledby="comparar-titulo">
       <div className={styles.vsInner}>
-        <p className={styles.vsEyebrow}>Cómo comparar</p>
-        <h2 id="comparar-titulo" className={styles.vsTitle}>
-          Marketplace o boletería propia
-        </h2>
+        <div className={styles.vsHeadRow}>
+          <div>
+            <p className={styles.vsEyebrow}>Cómo comparar</p>
+            <h2 id="comparar-titulo" className={styles.vsTitle}>
+              Marketplace o boletería propia
+            </h2>
+          </div>
+          <figure className={styles.vsFigure}>
+            <img src="/media/casos-teatro-720.webp" srcSet="/media/casos-teatro-720.webp 720w, /media/casos-teatro-1080.webp 1080w, /media/casos-teatro-1440.webp 1440w" sizes="(min-width: 52rem) 26rem, 100vw" alt="Teatro visto desde el fondo de la sala, con el escenario iluminado" width={720} height={480} loading="lazy" decoding="async" />
+          </figure>
+        </div>
 
         <div className={styles.vsGrid}>
           <article className={styles.vsCard}>

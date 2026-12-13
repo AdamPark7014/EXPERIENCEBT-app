@@ -189,13 +189,17 @@ export function UseCases({ id = 'casos' }: { id?: string }) {
   return (
     <section className={styles.section} id={id} aria-labelledby={headingId}>
       <div className={styles.inner}>
-        <header className={styles.head}>
-          <p className={styles.eyebrow}>Casos de uso</p>
-          <h2 className={styles.headTitle} id={headingId}>
-            Cuatro operaciones, un sistema
-          </h2>
-
-        </header>
+        <div className={styles.headRow}>
+          <header className={styles.head}>
+            <p className={styles.eyebrow}>Casos de uso</p>
+            <h2 className={styles.headTitle} id={headingId}>
+              Cuatro operaciones, un sistema
+            </h2>
+          </header>
+          <figure className={styles.headFigure}>
+            <img src="/media/casos-arena-720.webp" srcSet="/media/casos-arena-720.webp 720w, /media/casos-arena-1080.webp 1080w, /media/casos-arena-1440.webp 1440w" sizes="(min-width: 52rem) 26rem, 100vw" alt="Arena llena de noche con haces de luz blanca sobre el escenario" width={720} height={480} loading="lazy" decoding="async" />
+          </figure>
+        </div>
 
         {/* role="list" explícito: con list-style: none, Safari/VoiceOver deja
             de anunciar la lista y se pierde el "4 elementos" al entrar. */}

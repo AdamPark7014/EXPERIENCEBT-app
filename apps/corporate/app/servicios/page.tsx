@@ -1,3 +1,4 @@
+import type React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import styles from './page.module.css';
@@ -92,6 +93,45 @@ const BASE = [
 ] as const;
 
 /** Panel de especificación. `variant` sólo cambia el tratamiento visual. */
+const specIcon = {
+  viewBox: '0 0 32 32',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.25,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': true,
+} as const;
+
+const SPEC_ICONS: Record<string, React.ReactNode> = {
+  'Qué incluye': (
+    <svg {...specIcon}>
+      <circle cx="16" cy="16" r="12" />
+      <path d="M10.5 16.500l4 4 7.5-8.5" />
+    </svg>
+  ),
+  'Para quién es': (
+    <svg {...specIcon}>
+      <circle cx="12" cy="11.5" r="4.5" />
+      <path d="M3.5 26c.9-4.6 4.3-7 8.5-7s7.6 2.4 8.5 7" />
+      <circle cx="22.5" cy="12.5" r="3.5" />
+      <path d="M23 19.200c3 .5 5 2.6 5.7 6.3" />
+    </svg>
+  ),
+  'Para arrancar': (
+    <svg {...specIcon}>
+      <path d="M7 28V5" />
+      <path d="M7 6h15l-3 5 3 5H7" />
+    </svg>
+  ),
+  'No incluye': (
+    <svg {...specIcon}>
+      <circle cx="16" cy="16" r="12" />
+      <path d="M7.7 7.700l16.6 16.6" />
+    </svg>
+  ),
+};
+
 function Spec({
   title,
   items,
@@ -107,7 +147,10 @@ function Spec({
         variant === 'limits' ? `${styles.spec} ${styles.specLimits}` : styles.spec
       }
     >
-      <h3 className={styles.specTitle}>{title}</h3>
+      <h3 className={styles.specTitle}>
+        <span className={styles.specIcon}>{SPEC_ICONS[title]}</span>
+        {title}
+      </h3>
       {/* role="list" repone la semántica que Safari/VoiceOver descarta
           cuando la lista lleva list-style: none. */}
       <ul className={styles.specList} role="list">

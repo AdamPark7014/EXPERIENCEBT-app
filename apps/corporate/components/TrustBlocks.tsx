@@ -272,6 +272,7 @@ export function ContactBand() {
   return (
     <section className={`${styles.band} ebt-dark`} aria-labelledby="cierre-contacto-heading">
       <div className={styles.bandInner}>
+        <div className={styles.bandCopy}>
         <p className={styles.bandKicker}>Siguiente paso</p>
         <h2 id="cierre-contacto-heading" className={styles.bandTitle}>
           Hablemos antes de que abras la venta.
@@ -290,6 +291,10 @@ export function ContactBand() {
             {CONTACT_EMAIL}
           </a>
         </div>
+        </div>
+        <figure className={styles.bandArt}>
+          <img src="/media/arte-boletos-cromo-720.webp" srcSet="/media/arte-boletos-cromo-720.webp 720w, /media/arte-boletos-cromo-1080.webp 1080w, /media/arte-boletos-cromo-1440.webp 1440w" sizes="(min-width: 52rem) 30rem, 100vw" alt="Boletos de metal cromado en abanico sobre fondo negro" width={720} height={405} loading="lazy" decoding="async" />
+        </figure>
       </div>
     </section>
   );

@@ -70,13 +70,18 @@ const IconPasos = (
 export default function ContactoPage() {
   return (
     <div className={styles.page}>
+      <div className={styles.introRow}>
       <header className={styles.intro}>
-        <p className={styles.kicker}>Contacto</p>
-        <h1 className={styles.title}>Escríbenos y lo revisamos contigo</h1>
-        <p className={styles.lead}>
-          Llega directo al equipo y te respondemos por correo.
-        </p>
-      </header>
+          <p className={styles.kicker}>Contacto</p>
+          <h1 className={styles.title}>Escríbenos y lo revisamos contigo</h1>
+          <p className={styles.lead}>
+            Llega directo al equipo y te respondemos por correo.
+          </p>
+        </header>
+        <figure className={styles.introArt}>
+          <img src="/media/arte-boletos-cromo-720.webp" srcSet="/media/arte-boletos-cromo-720.webp 720w, /media/arte-boletos-cromo-1080.webp 1080w, /media/arte-boletos-cromo-1440.webp 1440w" sizes="(min-width: 48rem) 26rem, 100vw" alt="Boletos de metal cromado en abanico sobre fondo negro" width={720} height={405} loading="lazy" decoding="async" />
+        </figure>
+      </div>
 
       <div className={styles.layout}>
         <section className={styles.formColumn} aria-label="Formulario de contacto">
