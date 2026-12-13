@@ -152,7 +152,7 @@ class Api(private val evento: EventoCatalogo) {
         val res = try {
             client.newCall(req).execute()
         } catch (e: IOException) {
-            throw ApiError(0, "Sin conexión. Revisa tu señal e inténtalo de nuevo.")
+            throw ApiError(0, "Revisa tu señal e inténtalo de nuevo. Tus boletos guardados siguen abriendo.")
         }
         res.use {
             val text = it.body?.string().orEmpty()

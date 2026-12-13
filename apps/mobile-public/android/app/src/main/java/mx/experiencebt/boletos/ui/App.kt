@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.outlined.Map
@@ -132,8 +133,10 @@ fun AppBoletos(modelo: AppModelo, abrirOrden: String?, abrirPestana: Pestana? = 
                 }
             },
         ) { relleno ->
-            Box(Modifier.padding(relleno).consumeWindowInsets(relleno)) {
+            Box(Modifier.fillMaxSize().padding(relleno).consumeWindowInsets(relleno)) {
+                // En tableta el contenido va centrado con ancho de lectura, no estirado a toda la pantalla.
                 AnimatedContent(
+                    modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).widthIn(max = 640.dp).fillMaxSize(),
                     targetState = pestana,
                     transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
                     label = "pestanas",
