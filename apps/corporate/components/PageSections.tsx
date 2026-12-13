@@ -266,7 +266,7 @@ export function AboutUs() {
         </p>
       </div>
       <figure className={styles.nosotrosPhoto}>
-        <img src="/media/sec-taquilla-720.webp" srcSet="/media/sec-taquilla-720.webp 720w, /media/sec-taquilla-1440.webp 1440w" sizes="(min-width: 62rem) 30vw, 90vw" alt="Taquilla atendiendo a un asistente con terminal de cobro" width={720} height={480} loading="lazy" decoding="async" />
+        <img src="/media/sec-taquilla-720.webp" srcSet="/media/sec-taquilla-720.webp 720w, /media/sec-taquilla-1080.webp 1080w, /media/sec-taquilla-1440.webp 1440w" sizes="(min-width: 62rem) 45vw, 100vw" alt="Taquilla atendiendo a un asistente con terminal de cobro" width={720} height={480} loading="lazy" decoding="async" />
       </figure>
     </section>
   );

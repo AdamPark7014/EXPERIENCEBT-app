@@ -54,8 +54,8 @@ const BLOCKS: readonly Block[] = [
   {
     id: 'acceso',
     label: 'Control de acceso',
-    title: 'Escanear, dejar pasar y saber cuánta gente hay dentro',
-    text: 'Respuesta inmediata en cada escaneo y el registro de quién entró, por dónde y a qué hora.',
+    title: 'Escanear y saber quién entró',
+    text: 'Respuesta inmediata en cada escaneo, con registro de cada acceso.',
     points: [
       'Escaneo de QR con respuesta inmediata: válido, ya utilizado o fuera de zona.',
       'Reingresos permitidos según la regla del evento, con registro de cada paso.',

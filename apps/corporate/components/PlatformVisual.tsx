@@ -28,7 +28,7 @@ export function NightFlow() {
             </h2>
           </div>
           <figure className={styles.figure}>
-            <img src="/media/sec-acceso-720.webp" srcSet="/media/sec-acceso-720.webp 720w, /media/sec-acceso-1440.webp 1440w" sizes="(min-width: 62rem) 30vw, 90vw" alt="Personal de acceso escaneando el boleto de una asistente" width={720} height={480} loading="lazy" decoding="async" />
+            <img src="/media/sec-acceso-720.webp" srcSet="/media/sec-acceso-720.webp 720w, /media/sec-acceso-1080.webp 1080w, /media/sec-acceso-1440.webp 1440w" sizes="(min-width: 62rem) 45vw, 100vw" alt="Personal de acceso escaneando el boleto de una asistente" width={720} height={480} loading="lazy" decoding="async" />
           </figure>
         </div>
 

@@ -277,9 +277,7 @@ export function ContactBand() {
           Hablemos antes de que abras la venta.
         </h2>
         <p className={styles.bandLead}>
-          Revisamos contigo el aforo, los canales de venta y la operación de
-          puerta. Si la plataforma no es la adecuada para tu evento, te lo
-          decimos en la primera llamada.
+          Si no somos la opción para tu evento, te lo decimos en la primera llamada.
         </p>
         <div className={styles.bandActions}>
           <Link className={styles.primary} href="/contacto">

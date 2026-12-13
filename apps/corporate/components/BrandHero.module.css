@@ -334,7 +334,7 @@
   }
 
   .title {
-    font-size: 2.25rem;
+    font-size: 2.5rem;
   }
 
   .lead {
@@ -356,5 +356,23 @@
 
   .ticket {
     display: none;
+  }
+}
+
+/* Radio 12 px y sombra corta: menos «plantilla» (capataz). */
+.tile {
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 28px -16px rgba(0, 0, 0, 0.9);
+}
+
+.tile img {
+  border-radius: 9px;
+}
+
+/* Teléfono: marco más claro, la orilla oscura de la foto no toca el negro. */
+@media (max-width: 30rem) {
+  .tile {
+    padding: 4px;
+    background: linear-gradient(160deg, rgba(244, 246, 248, 0.8), rgba(167, 175, 186, 0.6));
   }
 }

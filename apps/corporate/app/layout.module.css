@@ -137,3 +137,27 @@
 .main figure:has(img) img {
   border-radius: calc(var(--ebt-radius) - 3px);
 }
+
+/* Radio 12 px y sombra corta en todas las fotos (capataz: look de plantilla). */
+.main figure:has(img) {
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 28px -16px rgba(0, 0, 0, 0.9) !important;
+}
+
+.main figure:has(img) img {
+  border-radius: 9px;
+}
+
+/* Ritmo vertical único (capataz: aire entre secciones de 106 a 582 px).
+   Todas las secciones de primer nivel, menos la portada, usan 64 px en
+   teléfono y 96 px desde tablet. */
+.main > * > section:not(:first-child) {
+  padding-block: 4rem !important;
+  margin-block: 0 !important;
+}
+
+@media (min-width: 48rem) {
+  .main > * > section:not(:first-child) {
+    padding-block: 6rem !important;
+  }
+}

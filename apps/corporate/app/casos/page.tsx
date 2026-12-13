@@ -19,7 +19,7 @@ export default function CasosPage() {
       <PageHero
         eyebrow="Casos de uso"
         title="Hecha para quien vive del día del evento"
-        lead="Productoras, recintos, ferias y experiencias por turno: la misma plataforma, ajustada a cómo opera cada uno."
+        lead="La misma plataforma, ajustada a cada operación."
       />
       <UseCases />
       <Comparison />
