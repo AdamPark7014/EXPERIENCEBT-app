@@ -120,13 +120,17 @@ struct HeroFeria: View {
     @Environment(\.paleta) private var p
     @State private var agendar = false
     private let forma = RoundedRectangle(cornerRadius: 32, style: .continuous)
+    /// Teléfonos bajos (iPhone SE): portada y título más compactos para que los botones queden a la vista.
+    private let compacto = UIScreen.main.bounds.height < 700
+    private var alto: CGFloat { compacto ? 440 : 540 }
+    private var tamTitulo: CGFloat { compacto ? 34 : 44 }
 
     var body: some View {
         let c = modelo.catalogo
         let apertura = modelo.carga.evento?.salesStartAt ?? c.aperturaPorOmision
         VStack(spacing: 0) {
             ZStack(alignment: .bottomLeading) {
-                Color.clear.frame(maxWidth: .infinity).frame(height: 540)
+                Color.clear.frame(maxWidth: .infinity).frame(height: alto)
                     .overlay { Image("foto_llegar").resizable().scaledToFill() }.clipped()
                     .accessibilityHidden(true)
                 LinearGradient(stops: [
@@ -147,10 +151,10 @@ struct HeroFeria: View {
                     .overlay(Capsule().strokeBorder(.white.opacity(0.18)))
                     Spacer(minLength: 0)
                     Etiqueta(texto: "\(c.fechas) · Los Fuertes", color: Color(hex: 0xD9DDE3))
-                    Text("Feria de Puebla").font(.custom("Geist", size: 44, relativeTo: .largeTitle).weight(.bold))
+                    Text("Feria de Puebla").font(.custom("Geist", size: tamTitulo, relativeTo: .largeTitle).weight(.bold))
                         .foregroundStyle(Cromo.degradado).padding(.top, 6)
                         .accessibilityLabel("\(c.nombre) \(c.edicion)").accessibilityAddTraits(.isHeader)
-                    Text(c.edicion).font(.custom("Geist", size: 44, relativeTo: .largeTitle).weight(.light))
+                    Text(c.edicion).font(.custom("Geist", size: tamTitulo, relativeTo: .largeTitle).weight(.light))
                         .foregroundStyle(.white.opacity(0.92)).accessibilityHidden(true)
                     HStack(spacing: 8) {
                         PastillaVidrio(texto: "Desde \(Formato.pesos(modelo.carga.evento?.precioMin ?? 50))", icono: "ticket")
@@ -181,7 +185,7 @@ struct HeroFeria: View {
                 }
                 .padding(20)
             }
-            .frame(height: 540)
+            .frame(height: alto)
             .clipShape(forma)
             .overlay(BordeCromo(forma: forma, grosor: 1.2))
             .shadow(color: .black.opacity(p.oscuro ? 0.5 : 0.18), radius: 24, y: 12)
