@@ -53,6 +53,24 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Web/API: hecho (admin pendiente de su despliegue). Android/iOS: no aplica (solo plataforma).
 - Pendiente: (r) resumir también tablas de impresiones y altas en sitio (hoy la IA las ignora); marca automática del
   cliente desde su sitio anterior al importar (hoy está en el estudio de marca aparte).
+## 2026-12-13 09:20 UTC (03:20 CDMX) · App pública: ícono 3D propuesto y marca ExperienceBT en Inicio (claude-code, hilo de la app)
+
+**Adam (relevado 08:22):** «Te falta todo de experience en ambas apps móviles. Básate mucho en los logos que tienen
+Black Ticket, Nexara y Arta… logos 3D… hazlo muy bonito… el icono. Y continúa con las apps hasta que pasen 10 de 10».
+
+- **Ícono 3D** (Blender local, sin créditos), fuera del repo en `C:\dev\datos\proyectos-claude\experiencebt\icono-3d\`
+  (LEEME.md con la receta): el boleto oficial con la E, de frente, en plata pulida con bisel redondeado; E y puntos en
+  negro en relieve. Silueta contra el logo plano: IoU 0.996, ancho/alto iguales ±2 px. Variantes `claro/` (recomendada)
+  y `oscuro/`, cada una con iOS 1024 y Android adaptativo + monocromo. **Enseñado a Adam; espera su elección. No está
+  instalado.** Para instalar: `python -I trabajo/instalar.py <claro|oscuro> <repo>/apps/mobile-public`.
+- **Marca en la app** (650c801): encabezado «ExperienceBT · Boletos oficiales» con el boleto 3D arriba del Inicio en
+  Android e iOS (quité la pastilla de marca dentro de la portada); `ebt_marca` ahora es el render 3D a 384 px.
+- **Capataz iOS** (889d5e7): en iPhone SE la fecha y el título quedaban sobre la rueda clara (degradado más alto en
+  teléfonos bajos); pastillas sin partirse («Teatro incluido» si no cabe); pie del boleto en una línea.
+- CI 49088632681 y 49089931609 en verde (Android pruebas + APK, iOS simulador). Capturas en
+  `C:\dev\datos\capataz\experiencebt-app-publica\ios-r3\`. Android no compiló en local por falta de RAM (otras
+  sesiones con emuladores); lo compila CI.
+- Nada se desplegó (las apps no van al servidor).
 
 ## 2026-12-13 08:55 UTC (02:55 CDMX) · Propuesta: página de venta del evento armada por IA, con costo (claude-code, hilo «Diseñar generación de tiendas con IA»)
 
@@ -745,7 +763,7 @@ Actualizado: 2026-12-13 08:55 UTC.
   Android compila y pasa pruebas; capataz a ojo en emulador ≈ 9/10 (rondas 1–2 en
   `C:\dev\datos\capataz\experiencebt-app-publica\`). iOS compila en CI (repo público desde 13-12 06:54 UTC; corrida 49079382376 verde en Android e iOS) y saca
   capturas del simulador como artefacto; copia en `C:\dev\datos\capataz\experiencebt-app-publica\ios-r1\`.
-  Rediseño del 13-12 08:10 (canon NEXARA/ARTA) en `ios-r2\`; espera opinión de Adam. Falta: ícono 3D del logo real para que Adam lo apruebe,
+  Rediseño del 13-12 08:10 (canon NEXARA/ARTA) en `ios-r2\`; marca en Inicio y arreglos de SE en `ios-r3\`. Ícono 3D enseñado el 13-12 09:15: falta que Adam elija fondo claro u oscuro e instalarlo. Falta además:
   token de Mercado Pago para probar la compra de punta a punta, `assetlinks.json` y `apple-app-site-association` en la
   web de la feria, capturas de tienda y flujos de publicación. Nada se sube a tiendas antes del 10.
 - **(a) Cartelera:** hoy 18 tarjetas «Por anunciar». Recomendado: un solo aviso «Cartelera 2027 próximamente».
