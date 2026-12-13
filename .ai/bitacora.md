@@ -26,6 +26,19 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-13 08:10 UTC (02:10 CDMX) · App pública: rediseño con el canon de NEXARA y ARTA (claude-code, hilo de la app)
+
+- Adam: «mejora las apps aun no me encantan» y «basate en las apps de nexara y arta que son de mucha calidad».
+- Hecho en las dos apps (`apps/mobile-public/`): color por sección (Inicio rosa, Comprar ámbar, Mis boletos
+  turquesa, Info lavanda) en la barra inferior, la raya del título y los acentos; títulos grandes con raya; portada a
+  pantalla con la foto de la feria, título en cromo y cuenta regresiva en vidrio; Mis boletos con pases tipo Wallet
+  (foto, título en cromo, filo de cromo animado que se queda quieto con movimiento reducido); boleto abierto con fondo
+  de la foto desenfocada y el pase completo (foto, QR, perforación, número de orden). iOS: barra flotante propia.
+- Commits: 0b1a85a, cecba8c, 782d4c0 (portada de iOS se desbordaba: foto en overlay), b8c3e4a, 2410b72 (SE compacta).
+- Verificado: Android compila y pasa pruebas en local y en CI; iOS compila en CI (corrida 49083712585). Capturas en
+  `C:\dev\datos\capataz\experiencebt-app-publica\ios-r2\`.
+- Pendiente: ver (z). Nada se desplegó (las apps no van al servidor).
+
 ## 2026-12-13 07:40 UTC (01:40 CDMX) · Respaldos del servidor a 2 por parte (claude-code, sesión de la PC)
 
 **Adam (07:34 UTC):** «Guarda máximo 2 respaldos por parte y borra los viejos. Esto para que no andemos mezclando eventos».
@@ -654,7 +667,8 @@ Actualizado: 2026-12-13 05:50 UTC.
 - **(z) App pública nativa (comprador), 13-12:** en main en `apps/mobile-public/` (Android Compose e iOS SwiftUI).
   Android compila y pasa pruebas; capataz a ojo en emulador ≈ 9/10 (rondas 1–2 en
   `C:\dev\datos\capataz\experiencebt-app-publica\`). iOS compila en CI (repo público desde 13-12 06:54 UTC; corrida 49079382376 verde en Android e iOS) y saca
-  capturas del simulador como artefacto; copia en `C:\dev\datos\capataz\experiencebt-app-publica\ios-r1\`. Falta: ícono 3D del logo real para que Adam lo apruebe,
+  capturas del simulador como artefacto; copia en `C:\dev\datos\capataz\experiencebt-app-publica\ios-r1\`.
+  Rediseño del 13-12 08:10 (canon NEXARA/ARTA) en `ios-r2\`; espera opinión de Adam. Falta: ícono 3D del logo real para que Adam lo apruebe,
   token de Mercado Pago para probar la compra de punta a punta, `assetlinks.json` y `apple-app-site-association` en la
   web de la feria, capturas de tienda y flujos de publicación. Nada se sube a tiendas antes del 10.
 - **(a) Cartelera:** hoy 18 tarjetas «Por anunciar». Recomendado: un solo aviso «Cartelera 2027 próximamente».
