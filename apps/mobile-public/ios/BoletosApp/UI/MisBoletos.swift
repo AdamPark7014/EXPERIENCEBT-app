@@ -308,8 +308,9 @@ private struct BoletoQr: View {
                 Perforacion(color: tinta.opacity(0.25)).padding(.top, 16)
                 HStack {
                     Label("Un acceso, cualquier día", systemImage: "checkmark.seal.fill").font(Tipo.nota())
-                    Spacer()
-                    Text("Orden \(orden.publicId)").font(Tipo.nota())
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                    Spacer(minLength: 8)
+                    Text("Orden \(orden.publicId)").font(Tipo.nota()).lineLimit(1).layoutPriority(1)
                 }
                 .foregroundStyle(Color(hex: 0x2A2F36)).padding(.top, 12)
             }

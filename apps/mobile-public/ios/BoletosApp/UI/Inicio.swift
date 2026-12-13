@@ -135,10 +135,10 @@ struct HeroFeria: View {
                     .overlay { Image("foto_llegar").resizable().scaledToFill() }.clipped()
                     .accessibilityHidden(true)
                 LinearGradient(stops: [
-                    .init(color: .black.opacity(0.45), location: 0),
-                    .init(color: .clear, location: 0.18),
-                    .init(color: .clear, location: 0.3),
-                    .init(color: .black.opacity(0.72), location: 0.5),
+                    .init(color: .black.opacity(0.25), location: 0),
+                    .init(color: .clear, location: compacto ? 0.1 : 0.18),
+                    .init(color: .clear, location: compacto ? 0.14 : 0.3),
+                    .init(color: .black.opacity(compacto ? 0.8 : 0.72), location: compacto ? 0.36 : 0.5),
                     .init(color: .black.opacity(0.95), location: 1),
                 ], startPoint: .top, endPoint: .bottom)
 
@@ -150,9 +150,16 @@ struct HeroFeria: View {
                         .accessibilityLabel("\(c.nombre) \(c.edicion)").accessibilityAddTraits(.isHeader)
                     Text(c.edicion).font(.custom("Geist", size: tamTitulo, relativeTo: .largeTitle).weight(.light))
                         .foregroundStyle(.white.opacity(0.92)).accessibilityHidden(true)
-                    HStack(spacing: 8) {
-                        PastillaVidrio(texto: "Desde \(Formato.pesos(modelo.carga.evento?.precioMin ?? 50))", icono: "ticket")
-                        PastillaVidrio(texto: "Teatro del Pueblo incluido", icono: "music.mic")
+                    let desde = "Desde \(Formato.pesos(modelo.carga.evento?.precioMin ?? 50))"
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) {
+                            PastillaVidrio(texto: desde, icono: "ticket")
+                            PastillaVidrio(texto: "Teatro del Pueblo incluido", icono: "music.mic")
+                        }
+                        HStack(spacing: 8) {
+                            PastillaVidrio(texto: desde, icono: "ticket")
+                            PastillaVidrio(texto: "Teatro incluido", icono: "music.mic")
+                        }
                     }
                     .padding(.top, 12)
                     if modelo.carga.ventaAbierta {

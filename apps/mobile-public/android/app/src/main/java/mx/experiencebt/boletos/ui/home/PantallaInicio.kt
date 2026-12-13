@@ -246,7 +246,7 @@ private fun HeroFeria(modelo: AppModelo, irABoletos: () -> Unit) {
             Box(
                 Modifier.matchParentSize().background(
                     Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.45f), 0.18f to Color.Transparent, 0.3f to Color.Transparent,
+                        0f to Color.Black.copy(alpha = 0.25f), 0.18f to Color.Transparent, 0.3f to Color.Transparent,
                         0.5f to Color.Black.copy(alpha = 0.72f), 1f to Color.Black.copy(alpha = 0.95f),
                     ),
                 ),
