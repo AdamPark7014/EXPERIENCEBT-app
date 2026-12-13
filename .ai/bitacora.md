@@ -26,6 +26,35 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-13 08:30 UTC (02:30 CDMX) · Panel del promotor arreglado y promotor de solo lectura; botón «Sacar de internet» (claude-code, hilo FICTI)
+
+- Adam: «me sale asi… abrelo ve todos los fallos y corrigelos porfa»; «El promotor no debería poder crear eventos,
+  debe de solamente ver el tema del evento que ya se le creó… Nosotros se lo creamos… configúralas bien»; «sigue mal»
+  (Aforo sin cargar, título casi invisible, «Reconectando»). Antes: «cuando acabe el evento puedas manualmente dar de
+  baja el subdominio pero que el admin principal conserve los datos solo la pagina de boletaje salga de internet».
+- Causas y arreglos:
+  - Métricas daban 500: `metrics.module.ts` y `analytics.module.ts` no importaban `AuthModule` (EventScopeGuard). 9e65e24.
+  - «Reconectando»: el SSE del panel en vivo perdía el tenant (RxJS fuera del AsyncLocalStorage); se captura y se
+    vuelve a correr con `tenant.run`. 98ae448.
+  - Promotor de solo lectura: PROMOTER = analytics:read, data:export, event:read, order:read, payment:read; RolesGuard
+    le niega todo POST/PUT/PATCH/DELETE salvo rutas `@PromoterMayPost()` (liquidación y vistas previas). 23d5e6b.
+    `GET admin/venues` pide `event:read` (alta sigue con venue:manage). 01dbe7f. Ningún promotor tiene AccessRole extra.
+  - Admin: «Nuevo/Crear evento» solo con `event:write`; Aforo en claro (era tema oscuro: título blanco sobre blanco y
+    tarjetas negras); Ventas repetía `metrics/orders` sin fin (hora exacta en la llave; ahora redondeada al minuto).
+    71d8bfb, eee3d2c.
+  - «Sacar de internet» / «Volver a publicar» en el detalle del cliente (plataforma): `PUT
+    admin/platform/clients/:orgId/storefront`, `GET tenant/storefront-status`, el middleware de la web responde 410.
+    970e7c8, f2ef64b. FICTI sigue publicado (no se apagó).
+- Desplegado: API y admin (imágenes 08:13 y 08:19 UTC). Respaldos: `experiencebt-{api,admin}:rollback-20261213-promotor`
+  y `-metricas` (2 por parte, viejos borrados). Docker local se cayó a media construcción: se levantó con
+  `C:\dev\scripts\mantenimiento\docker-destrabar.ps1` desde una terminal real.
+- Verificado en el Chrome de Adam con el promotor de FICTI: Resumen, Eventos (solo FICTI, sin «Crear evento»), Ventas,
+  Reportes y Aforo cargan, sin 500 ni «Reconectando»; `POST admin/venues` → 403. El promotor de la Feria ve solo la Feria.
+- Capataz: no corrido (no pasa del login); revisión a ojo en capturas.
+- Web: hecho. API: hecho. Android/iOS: no aplica (la app pública no tiene panel de promotor).
+- Pendiente: probar de punta a punta «Sacar de internet» (offline → 410 → publicar) en un cliente que Adam elija;
+  ¿dominio `ficti.experiencebt.com.mx`? (espera respuesta de Adam).
+
 ## 2026-12-13 08:10 UTC (02:10 CDMX) · App pública: rediseño con el canon de NEXARA y ARTA (claude-code, hilo de la app)
 
 - Adam: «mejora las apps aun no me encantan» y «basate en las apps de nexara y arta que son de mucha calidad».
@@ -681,7 +710,9 @@ Actualizado: 2026-12-13 05:50 UTC.
 - **(f) Mercado Pago:** falta el token para abrir la venta en línea.
 - **(g) Org demo FICTI:** HECHO 12-12 21:34 (archivada en admin, fuera de taquilla y venta; reversible). 13-12: con
   los 10,192 registros reales, marca FICTI y resumen de registro.
-- **(p) FICTI:** ver el panel con la cuenta del promotor; mostrar `posOps.registro` en el detalle de la orden.
+- **(p) FICTI:** panel del promotor revisado 13-12 (HECHO). Falta mostrar `posOps.registro` en el detalle de la orden y
+  decidir dominio `ficti.experiencebt.com.mx`.
+- **(q) Sacar de internet:** botón en producción 13-12; falta prueba de punta a punta en un cliente que elija Adam.
 - **(h) Boleto señuelo:** ¿cómo funciona? No aparece en ningún repo.
 - **(i) Boleto térmico:** aprobarlo tal cual (~25 cm) o recortarlo a 14.8 cm.
 - **Seguridad:** cambiar las credenciales seed de feriapuebla el primer día.
