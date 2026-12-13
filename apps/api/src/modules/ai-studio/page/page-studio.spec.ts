@@ -48,6 +48,17 @@ function goodPage() {
       image: { asset: 'cover', alt: 'Cartel de la feria' },
     },
     sections: [
+      // Mínimo 5 secciones (13-12-2026: una página de 4 se ve pobre junto a la Feria).
+      {
+        type: 'stats',
+        id: 'cifras',
+        items: [
+          { value: '+2 M', label: 'visitantes' },
+          { value: '18', label: 'días' },
+          { value: '+300', label: 'artistas' },
+        ],
+        note: 'Cifras de la edición 2026',
+      },
       {
         type: 'highlights',
         id: 'atracciones',
