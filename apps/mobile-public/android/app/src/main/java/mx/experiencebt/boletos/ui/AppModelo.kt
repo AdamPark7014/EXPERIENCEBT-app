@@ -61,7 +61,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     private var trabajo: Job? = null
 
     init {
-        if (BuildConfig.DEMO && cartera.ordenes.value.isEmpty()) {
+        if (BuildConfig.DEMO && !Demo.vacio && cartera.ordenes.value.isEmpty()) {
             cartera.guardar(
                 OrdenGuardada(
                     host = catalogo.host, publicId = "EBT-7Q2K9M", token = "", titulo = "Feria de Puebla 2027",
@@ -175,4 +175,9 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     private suspend fun refrescarBoletos() {
         cartera.ordenes.value.filter { it.codigos.isEmpty() && it.token.isNotBlank() }.forEach { descargarCodigos(it.publicId) }
     }
+}
+
+/** Capturas del capataz (solo DEMO): `--ez vacio true` arranca sin el boleto de muestra. */
+object Demo {
+    @Volatile var vacio = false
 }

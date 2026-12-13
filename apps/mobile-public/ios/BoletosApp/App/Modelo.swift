@@ -44,7 +44,7 @@ final class Modelo {
     init() {
         ordenes = cartera.leer()
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-demo"), ordenes.isEmpty {
+        if ProcessInfo.processInfo.arguments.contains("-demo"), !UserDefaults.standard.bool(forKey: "vacio"), ordenes.isEmpty {
             guardar(OrdenGuardada(host: catalogo.host, publicId: "EBT-7Q2K9M", token: "", titulo: "Feria de Puebla 2027",
                                   estado: "COMPLETED", codigos: ["BLT-FP27-8H3KQ2", "BLT-FP27-4N7XW1"], guardadaEn: .now))
         }

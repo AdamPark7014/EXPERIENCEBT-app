@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
+        if (BuildConfig.DEMO && intent?.getBooleanExtra("vacio", false) == true) mx.experiencebt.boletos.ui.Demo.vacio = true
         super.onCreate(savedInstanceState)
         manejar(intent)
         setContent {

@@ -148,6 +148,10 @@ struct Api {
     // MARK: HTTP
 
     private func pedir<T: Decodable>(_ ruta: String, metodo: String = "GET", cuerpo: [String: Any]? = nil, cabeceras: [String: String] = [:]) async throws -> T {
+        #if DEBUG
+        // Capturas del capataz: `-sinRed YES` simula el teléfono sin señal.
+        if UserDefaults.standard.bool(forKey: "sinRed") { throw URLError(.notConnectedToInternet) }
+        #endif
         guard let url = URL(string: evento.apiBase.absoluteString + ruta) else { throw ApiError(status: -1, mensaje: "Dirección inválida.") }
         var r = URLRequest(url: url)
         r.httpMethod = metodo

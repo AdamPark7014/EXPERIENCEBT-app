@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Capturas de la app pública para el capataz (CI): teléfono normal (Pixel 6) y chico (360×720 dp), claro y oscuro.
+# Capturas de la app pública para el capataz (CI), matriz de CAPATAZ-DISENO §2g-bis:
+# teléfono normal (Pixel 6) y chico (360×720 dp), claro y oscuro, tableta, letra 1.3 y 2.0, vacío y sin señal.
+# Horizontal: la app va en vertical en teléfonos (como Ticketmaster y AXS); se toma una para comprobarlo.
 set -euo pipefail
 DIR="$1"; PKG=mx.experiencebt.boletos.debug; ACT="$PKG/mx.experiencebt.boletos.MainActivity"
 mkdir -p "$DIR/capturas"
@@ -13,18 +15,41 @@ tomar() {
   sleep 8
   adb exec-out screencap -p > "$DIR/capturas/$pre$nombre.png"
 }
-serie() {
+cinco() {
   tomar inicio -e apariencia claro
   tomar comprar -e apariencia claro -e pestana comprar
   tomar cartera -e apariencia claro -e pestana cartera
   tomar boleto -e apariencia claro --ez boleto true
   tomar info -e apariencia claro -e pestana info
+}
+serie() {
+  cinco
   tomar inicio-oscuro -e apariencia oscuro
   tomar comprar-oscuro -e apariencia oscuro -e pestana comprar
   tomar cartera-oscuro -e apariencia oscuro -e pestana cartera
   tomar info-oscuro -e apariencia oscuro -e pestana info
 }
 pre=""; serie
+# Letra grande (1.3 y 2.0) en el teléfono normal.
+adb shell settings put system font_scale 1.3; pre="letra13-"; cinco
+adb shell settings put system font_scale 2.0; pre="letra20-"; cinco
+adb shell settings put system font_scale 1.0
+# Horizontal: debe quedarse en vertical.
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1
+pre="horizontal-"; tomar inicio -e apariencia claro
+adb shell settings put system user_rotation 0
+# Teléfono chico.
 adb shell wm size 720x1440; adb shell wm density 320
 pre="chico-"; serie
+# Tableta.
+adb shell wm size 1600x2560; adb shell wm density 320
+pre="tableta-"; cinco
 adb shell wm size reset; adb shell wm density reset
+# Sin señal (modo avión) y vacío (sin boletos guardados).
+adb shell cmd connectivity airplane-mode enable || adb shell settings put global airplane_mode_on 1
+sleep 3
+pre="sinred-"; tomar inicio -e apariencia claro; tomar comprar -e apariencia claro -e pestana comprar; tomar boleto -e apariencia claro --ez boleto true
+adb shell cmd connectivity airplane-mode disable || adb shell settings put global airplane_mode_on 0
+sleep 3
+adb shell pm clear "$PKG" > /dev/null
+pre="vacio-"; tomar cartera -e apariencia claro -e pestana cartera --ez vacio true

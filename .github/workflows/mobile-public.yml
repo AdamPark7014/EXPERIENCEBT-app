@@ -49,7 +49,7 @@ jobs:
   android-capturas:
     name: Android · capturas en el emulador
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     env:
       ANDROID_DIR: apps/mobile-public/android
     steps:
@@ -144,6 +144,20 @@ jobs:
             tomar comprar-oscuro -pestana comprar -apariencia oscuro
             tomar cartera-oscuro -pestana cartera -apariencia oscuro
             tomar info-oscuro -pestana info -apariencia oscuro
+            if [ "$EQUIPO" = "iPhone-16-Pro" ]; then
+              # Letra grande (≈1.3 y ≈2.0), sin señal y vacío (matriz del capataz, §2g-bis).
+              for T in extra-extra-large:letra13 accessibility-extra-large:letra20; do
+                xcrun simctl ui "$UDID" content_size "${T%%:*}"
+                pre="${T##*:}-"
+                tomar inicio; tomar comprar -pestana comprar; tomar cartera -pestana cartera; tomar boleto -boleto YES; tomar info -pestana info
+              done
+              xcrun simctl ui "$UDID" content_size large
+              pre="sinred-"
+              tomar inicio -sinRed YES; tomar comprar -pestana comprar -sinRed YES; tomar boleto -boleto YES -sinRed YES
+              xcrun simctl uninstall "$UDID" mx.experiencebt.boletos; xcrun simctl install "$UDID" "$APP"
+              pre="vacio-"; tomar cartera -pestana cartera -vacio YES
+              pre=""
+            fi
             xcrun simctl shutdown "$UDID"
           done
 
