@@ -534,3 +534,14 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* El dock ya no aparece en teléfono: sin holgura doble antes del pie (ritmo). */
+.page {
+  padding-bottom: 2rem;
+}
+
+@media (max-width: 56.24rem) {
+  .page {
+    padding-bottom: 0;
+  }
+}

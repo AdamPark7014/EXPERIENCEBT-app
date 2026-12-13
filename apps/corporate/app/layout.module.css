@@ -161,3 +161,10 @@
     padding-block: 6rem !important;
   }
 }
+
+/* Filo claro sobre la orilla de cada foto: las fotos nocturnas no se funden
+   con el fondo (capataz, teléfono). */
+.main figure img {
+  outline: 1px solid rgba(255, 255, 255, 0.45);
+  outline-offset: -1px;
+}

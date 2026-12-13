@@ -246,15 +246,20 @@ export function IntegrationsGrid({ id = 'conexiones' }: { id?: string }) {
       aria-labelledby={headingId}
     >
       <div className={styles.inner}>
+        <div className={styles.headRow}>
         <header className={styles.head}>
-          <p className={styles.eyebrow}>Con qué se conecta</p>
-          <h2 className={styles.headTitle} id={headingId}>
-            Las piezas que sostienen la operación
-          </h2>
-          <p className={styles.headLead}>
-            Todo viene incluido. Nada se contrata aparte.
-          </p>
-        </header>
+            <p className={styles.eyebrow}>Con qué se conecta</p>
+            <h2 className={styles.headTitle} id={headingId}>
+              Las piezas que sostienen la operación
+            </h2>
+            <p className={styles.headLead}>
+              Todo viene incluido. Nada se contrata aparte.
+            </p>
+          </header>
+          <figure className={styles.headFigure}>
+            <img src="/media/sec-boletera-720.webp" srcSet="/media/sec-boletera-720.webp 720w, /media/sec-boletera-1080.webp 1080w" sizes="(min-width: 52rem) 40vw, 100vw" alt="Boleto con código QR en un teléfono frente a la entrada de un recinto" width={720} height={480} loading="lazy" decoding="async" />
+          </figure>
+        </div>
 
         {/* Idem: list-style: none borra el rol de lista en VoiceOver. */}
         <ul className={styles.grid} role="list">

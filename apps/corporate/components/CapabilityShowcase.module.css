@@ -390,3 +390,33 @@
   width: 1.6rem;
   height: 1.6rem;
 }
+
+/* Conexiones: título con foto al lado, la pantalla no queda en puro texto. */
+.headRow {
+  display: grid;
+  gap: 2rem;
+  align-items: end;
+  margin-bottom: 3rem;
+}
+
+.headRow .head {
+  margin-bottom: 0;
+}
+
+@media (min-width: 52rem) {
+  .headRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+  }
+}
+
+.headFigure {
+  margin: 0;
+  aspect-ratio: 16 / 9;
+}
+
+.headFigure img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
