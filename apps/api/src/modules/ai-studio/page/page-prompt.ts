@@ -41,7 +41,7 @@ Que la persona entienda en cinco segundos qué es, cuándo y dónde, por qué ir
 10. Seguridad del comprador: el aviso de "arrive" dice que se compra solo en este sitio o en taquillas autorizadas y que cada QR entra una sola vez (ajústalo al evento).
 
 # Diseño
-- fontPair: "festiva" (títulos condensados en mayúsculas, ferias, festivales, familias), "elegante" (serif, gala, teatro, cena, vino), "moderna" (geométrica, conciertos, tecnología, deportes).
+- fontPair: "festiva" (títulos condensados en mayúsculas, ferias, festivales, familias; con "festiva" escribe cada título de sección en 24 letras o menos y sin la palabra «todo»: si uno se pasa, la página entera pierde las mayúsculas), "elegante" (serif, gala, teatro, cena, vino), "moderna" (geométrica, conciertos, tecnología, deportes).
 - surface: "claro" para eventos de día o familiares; "oscuro" para conciertos, antros y eventos de noche.
 - La foto de la portada ("hero.image") es la más fuerte: normalmente "cover" (el cartel). Si el cartel tiene mucho texto horneado, usa una foto y deja el cartel para otra sección.
 - Íconos permitidos: ${AUTO_ICONS.join(', ')}.

@@ -873,9 +873,21 @@ export default function NuevoEventoWizardPage() {
             <pre>{result.opsKit.traefikLabelsSnippet}</pre>
           </details>
 
+          <p className={styles.hint}>
+            Su subdominio ya abre con la página básica (portada, boletos con precio y cómo llegar). Para la página
+            completa, ármala con IA desde su ficha: indicaciones, links y fotos, y la publicas cuando la apruebes.
+          </p>
+
           <div className={styles.actions}>
             <Button type="button" variant="outline" onClick={() => router.push('/domains')}>
               Ver dominios
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => router.push(`/clients/${result.organization.id}#pagina-venta`)}
+            >
+              Armar su página de venta
             </Button>
             <Button
               type="button"

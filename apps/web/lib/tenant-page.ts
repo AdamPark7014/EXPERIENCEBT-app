@@ -1,0 +1,189 @@
+import { eventDays, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
+import { API_BASE } from './api';
+import { resolveEventConfig, type EventConfig } from './event-config';
+
+/**
+ * Página de venta armada desde el panel (ficha de la IA) para tenants que no
+ * tienen portada propia en el código. La Feria, Pumpkin y Terror siguen con la
+ * suya; cualquier otro subdominio dibuja su ficha con `components/auto/`.
+ */
+export type PublicStorefront = {
+  page: StorefrontPage | null;
+  preview: boolean;
+  facts: StorefrontEventFacts;
+  brand: {
+    name: string;
+    wordmark: string | null;
+    logoUrl: string | null;
+    primary: string;
+    secondary: string;
+    accent: string | null;
+  };
+  assets: Record<string, string>;
+};
+
+/** Slugs con portada hecha a mano en el código. Vacío = desarrollo local (Pumpkin). */
+export function hasBuiltInHome(tenantSlug: string | null | undefined): boolean {
+  const slug = (tenantSlug ?? '').trim().toLowerCase();
+  if (!slug) return true;
+  return (
+    slug === 'terror' ||
+    slug.startsWith('terror-') ||
+    slug === 'feriapuebla' ||
+    slug.startsWith('feria-puebla') ||
+    slug.startsWith('feriapuebla-') ||
+    slug === 'pumpkin' ||
+    slug === 'pumpkin-zone' ||
+    slug.startsWith('pumpkin-') ||
+    slug.startsWith('pumpkin_')
+  );
+}
+
+/** Lee la ficha pública (30 s de caché) o el borrador con `preview` (sin caché). */
+export async function loadTenantStorefront(
+  tenantSlug: string,
+  preview?: string | null,
+): Promise<PublicStorefront | null> {
+  const qs = new URLSearchParams({ slug: tenantSlug });
+  if (preview) qs.set('preview', preview);
+  try {
+    const res = await fetch(`${API_BASE}/tenant/storefront-page?${qs.toString()}`, {
+      ...(preview ? { cache: 'no-store' as const } : { next: { revalidate: 30 } }),
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as PublicStorefront;
+  } catch {
+    return null;
+  }
+}
+
+const DAY = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', day: 'numeric', month: 'short' });
+const YEAR = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', year: 'numeric' });
+
+/** «22 abr — 9 may, 2027» o «14 feb, 2027». */
+export function scheduleLabel(startsAt: string | null, endsAt: string | null): string {
+  if (!startsAt) return 'Fecha por anunciar';
+  const days = eventDays(startsAt, endsAt);
+  const first = new Date(startsAt);
+  const year = YEAR.format(first);
+  const clean = (s: string) => s.replace('.', '');
+  if (days.length <= 1) return `${clean(DAY.format(first))}, ${year}`;
+  const last = new Date(`${days[days.length - 1]}T18:00:00Z`);
+  return `${clean(DAY.format(first))} — ${clean(DAY.format(last))}, ${year}`;
+}
+
+/** Ficha básica (sin IA) para un subdominio recién dado de alta: nunca enseña la marca de otro evento. */
+export function basicPage(sf: PublicStorefront): StorefrontPage {
+  const hasCover = Boolean(sf.assets.cover);
+  return {
+    version: 1,
+    theme: { fontPair: 'moderna', surface: 'claro' },
+    hero: {
+      kicker: 'Boletos oficiales',
+      titleLight: '',
+      titleBold: sf.facts.eventName,
+      intro: 'Compra en línea con pago seguro y entra con el código QR desde tu celular.',
+      secondaryLabel: '',
+      secondaryTarget: '',
+      image: hasCover ? { asset: 'cover', alt: `Cartel de ${sf.facts.eventName}` } : null,
+    },
+    sections: [
+      { type: 'tickets', id: 'boletos', navLabel: 'Boletos', title: 'Tu entrada', perks: ['Acceso con QR'], upcoming: [] },
+      {
+        type: 'arrive',
+        id: 'llegar',
+        navLabel: 'Cómo llegar',
+        title: 'Cómo llegar',
+        image: null,
+        hours: '',
+        transport: '',
+        faq: [],
+        notice: 'Compra solo en este sitio o en taquillas autorizadas. Cada QR entra una sola vez.',
+      },
+      { type: 'final', id: 'cierre', title: 'Nos vemos ahí' },
+    ],
+    seo: { title: sf.facts.eventName, description: `Boletos oficiales de ${sf.facts.eventName}.` },
+    sources: [],
+    pending: [],
+  };
+}
+
+/**
+ * `EventConfig` de un tenant armado desde el panel, para las páginas que ya
+ * lo usan (/boletos, pie de página, metadatos). Precios y zonas salen del
+ * inventario real; el copy, de la ficha.
+ */
+export function eventConfigFromStorefront(sf: PublicStorefront): EventConfig {
+  const page = sf.page ?? basicPage(sf);
+  const tickets = page.sections.find((s) => s.type === 'tickets');
+  const arrive = page.sections.find((s) => s.type === 'arrive');
+  const offers = sf.facts.offers.filter((o) => o.available);
+  const year = sf.facts.startsAt ? YEAR.format(new Date(sf.facts.startsAt)) : '';
+  const v = sf.facts.venue;
+  return {
+    brand: 'auto',
+    ogImage: sf.assets.cover ?? '/brand/ebt-512.png',
+    name: sf.facts.eventName,
+    slug: sf.facts.eventSlug ?? '',
+    edition: page.hero.kicker || year,
+    tagline: [page.hero.titleLight, page.hero.titleBold].filter(Boolean).join(' '),
+    intro: page.hero.intro,
+    startsAt: sf.facts.startsAt ?? new Date().toISOString(),
+    endsAt: sf.facts.endsAt ?? sf.facts.startsAt ?? new Date().toISOString(),
+    scheduleLabel: scheduleLabel(sf.facts.startsAt, sf.facts.endsAt),
+    hoursLabel: arrive && arrive.type === 'arrive' ? arrive.hours : '',
+    venue: {
+      name: v?.name ?? 'Sede por anunciar',
+      city: v?.city ?? '',
+      state: v?.state ?? '',
+      exclusivityNote: arrive && arrive.type === 'arrive' ? arrive.notice : '',
+      mapsUrl: v?.mapsUrl ?? '',
+    },
+    producers: [],
+    attractions: [],
+    tickets: offers.map((o, i) => ({
+      id: o.zone,
+      zone: o.zone,
+      name: o.name,
+      price: o.price,
+      blurb: o.description ?? '',
+      perks: i === 0 && tickets && tickets.type === 'tickets' ? tickets.perks : [],
+      featured: i === 0,
+    })),
+  };
+}
+
+/**
+ * Config del evento para cualquier página del servidor: la del código si el
+ * tenant la tiene; si no, la de su ficha. Sin API responde con lo del código
+ * para no romper el sitio.
+ */
+export async function resolveEventConfigForTenant(tenantSlug: string | null): Promise<EventConfig> {
+  if (hasBuiltInHome(tenantSlug)) return resolveEventConfig(tenantSlug);
+  const sf = await loadTenantStorefront(tenantSlug as string);
+  return sf ? eventConfigFromStorefront(sf) : neutralEventConfig(tenantSlug as string);
+}
+
+/** Sin API: datos neutros de ExperienceBT, nunca la marca de otro evento (capataz §2j). */
+export function neutralEventConfig(tenantSlug: string): EventConfig {
+  const name = tenantSlug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  const now = new Date().toISOString();
+  return {
+    brand: 'auto',
+    ogImage: '/brand/ebt-512.png',
+    name,
+    slug: '',
+    edition: '',
+    tagline: 'Boletos oficiales',
+    intro: '',
+    startsAt: now,
+    endsAt: now,
+    scheduleLabel: 'Fecha por anunciar',
+    hoursLabel: '',
+    venue: { name: 'Sede por anunciar', city: '', state: '', exclusivityNote: '', mapsUrl: '' },
+    producers: [],
+    attractions: [],
+    tickets: [],
+  };
+}

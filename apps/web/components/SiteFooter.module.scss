@@ -21,8 +21,13 @@ $accent: #ff6a13;
   grid-template-columns: 2fr 1fr 1fr;
   gap: 1.75rem;
 
+  // Teléfono: la marca a todo el ancho y «Compra» y «Legal» lado a lado (listas cortas, sin cajas): el pie
+  // baja ~150 px y la portada no pasa de 8 pantallas (regla `pagina-larga`).
   @media (max-width: 520px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
+    > :first-child {
+      grid-column: 1 / -1;
+    }
   }
   // Monitores 2K y ultrawide: misma columna de 1440 px que el resto de la página.
   @media (min-width: 2200px) {

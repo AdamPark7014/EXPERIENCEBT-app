@@ -9,6 +9,7 @@ import { QueryError } from '@/components/QueryStates';
 import { ClientAvatar } from '@/components/gallery/ClientAvatar';
 import { EventGallery } from '@/components/gallery/EventGallery';
 import { ShellIcon } from '@/components/shell/icons';
+import { StorefrontPagePanel } from '@/components/storefront/StorefrontPagePanel';
 import { eventArt, eventPhase } from '@/lib/event-art';
 import { useEvents } from '@/lib/queries/events';
 import { usePlatformClient, useSetStorefrontOnline, useUpdatePlatformClient } from '@/lib/queries/platform-clients';
@@ -155,6 +156,8 @@ export default function ClientDetailPage() {
           />
         )}
       </section>
+
+      <StorefrontPagePanel orgId={orgId} saleHost={saleHost} />
 
       <div className={styles.twoCol}>
         <section className={page.panel} aria-labelledby="marca">

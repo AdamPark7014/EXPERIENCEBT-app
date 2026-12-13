@@ -3,7 +3,7 @@ import { headers } from 'next/headers';
 import Link from 'next/link';
 import { QueueGate } from '@/components/QueueGate';
 import { TicketPicker } from '@/components/TicketPicker';
-import { resolveEventConfig } from '@/lib/event-config';
+import { resolveEventConfigForTenant } from '@/lib/tenant-page';
 import { api } from '@/lib/api';
 import { fetchPaymentConfig, onlineSalesOpen, type PaymentConfig } from '@/lib/sales';
 import { isHauntTimedEntry } from '@/lib/slots';
@@ -17,7 +17,7 @@ async function tenantSlugFromRequest(): Promise<string | null> {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const event = resolveEventConfig(await tenantSlugFromRequest());
+  const event = await resolveEventConfigForTenant(await tenantSlugFromRequest());
   return {
     title: 'Boletos',
     description: `Compra tus accesos para ${event.name} · ${event.scheduleLabel} en ${event.venue.name}.`,
@@ -100,7 +100,7 @@ function toSeriesHit(item: EventListItem | EventDetail): SeriesEventHit {
 
 export default async function BoletosPage() {
   const tenantSlug = await tenantSlugFromRequest();
-  const eventConfig = resolveEventConfig(tenantSlug);
+  const eventConfig = await resolveEventConfigForTenant(tenantSlug);
   const timedHint =
     isHauntTimedEntry(tenantSlug) || isHauntTimedEntry(process.env.NEXT_PUBLIC_EVENT_SLUG);
 

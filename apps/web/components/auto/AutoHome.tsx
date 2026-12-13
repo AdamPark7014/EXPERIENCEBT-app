@@ -1,0 +1,497 @@
+import Link from 'next/link';
+import type { CSSProperties } from 'react';
+import {
+  autoThemeTokens,
+  eventDays,
+  type ArriveSection,
+  type FeatureSection,
+  type HighlightsSection,
+  type PageImageRef,
+  type ScheduleSection,
+  type StatsSection,
+  type StorefrontPage,
+  type TicketsSection,
+} from '@boletera/shared';
+import { EventCountdown } from '@/components/EventCountdown';
+import { formatPrice } from '@/lib/event-config';
+import { scheduleLabel, type PublicStorefront } from '@/lib/tenant-page';
+import { AutoIcon } from './AutoIcon';
+import styles from './AutoHome.module.scss';
+
+/**
+ * Portada de un evento armada desde el panel (ficha de la IA).
+ *
+ * El diseño es el de la portada de la Feria de Puebla (10/10 en el capataz)
+ * con los colores de la marca del cliente: aquí no se decide nada visual con
+ * IA. La ficha solo elige secciones, fotos y textos dentro de los límites del
+ * validador; precios, fechas y sede salen de la base.
+ */
+export function AutoHome({
+  sf,
+  page,
+  salesOpen,
+}: {
+  sf: PublicStorefront;
+  page: StorefrontPage;
+  salesOpen: boolean;
+}) {
+  const { facts, brand } = sf;
+  const tokens = autoThemeTokens(
+    { primary: brand.primary, secondary: brand.secondary, accent: brand.accent },
+    page.theme.surface,
+  );
+  const offers = facts.offers.filter((o) => o.available);
+  const main = offers[0] ?? null;
+  const dateLabel = scheduleLabel(facts.startsAt, facts.endsAt);
+  const place = facts.venue ? `${facts.venue.name}, ${facts.venue.city}` : '';
+  const buyLabel = main ? `${salesOpen ? 'Comprar' : 'Ver boletos'} · ${formatPrice(main.price)}` : 'Ver boletos';
+  const future = facts.startsAt && new Date(facts.startsAt).getTime() > Date.now();
+  // «Boletos» ya es el botón de la barra: no se repite como liga.
+  const nav = page.sections.filter((s) => s.type !== 'tickets' && 'navLabel' in s && s.navLabel) as Array<{
+    id: string;
+    navLabel: string;
+  }>;
+  const img = (ref: PageImageRef | null) => (ref && sf.assets[ref.asset] ? { src: sf.assets[ref.asset], ref } : null);
+  const heroImg = img(page.hero.image);
+  const wordmark = brand.wordmark || facts.eventName;
+  // El pie y lo global usan --font-heading/--font-body: con otro par se cambian en <body> para que la
+  // página entera use dos familias (regla `canon-familias`).
+  const pairVars =
+    page.theme.fontPair === 'elegante' ? 'elegant' : page.theme.fontPair === 'moderna' ? 'modern' : null;
+
+  return (
+    <div
+      className={styles.root}
+      data-fonts={page.theme.fontPair}
+      data-case={titleCase(page)}
+      data-surface={page.theme.surface}
+      style={tokens as CSSProperties}
+    >
+      {pairVars ? (
+        <style>{`body:not(#ebt-auto){--font-heading:var(--font-${pairVars}-heading);--font-body:var(--font-${pairVars}-body)}`}</style>
+      ) : null}
+      {sf.preview ? (
+        <p className={styles.previewBar} role="status">
+          Vista previa: así se verá al publicar. Solo la ve quien tiene esta liga.
+        </p>
+      ) : null}
+      <a className={styles.skipLink} href="#boletos">
+        Saltar a boletos
+      </a>
+
+      <nav className={styles.nav} aria-label="Principal">
+        <Link href="/" className={styles.navBrand}>
+          {brand.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={brand.logoUrl} alt={wordmark} className={styles.navLogo} height={44} />
+          ) : (
+            <span className={styles.navWord}>{wordmark}</span>
+          )}
+        </Link>
+        <ul className={styles.navLinks}>
+          {nav.map((s) => (
+            <li key={s.id}>
+              <a href={`#${s.id}`}>{s.navLabel}</a>
+            </li>
+          ))}
+        </ul>
+        <Link href="/boletos" className={styles.navCta}>
+          {salesOpen ? 'Comprar boletos' : 'Boletos'}
+        </Link>
+      </nav>
+
+      <header className={styles.hero}>
+        <figure className={`${styles.heroArt} ${heroImg?.ref.asset === 'cover' ? styles.heroPoster : ''}`}>
+          {heroImg ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={heroImg.src} alt={heroImg.ref.alt} width={1200} height={800} fetchPriority="high" decoding="async" />
+          ) : (
+            <span className={styles.heroMark} aria-hidden="true">
+              <AutoIcon name="ticket" />
+            </span>
+          )}
+        </figure>
+        <div className={styles.heroPanel}>
+          <p className={styles.heroMeta}>
+            <span>{dateLabel}</span>
+            {place ? (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{place}</span>
+              </>
+            ) : null}
+          </p>
+          {page.hero.kicker ? <p className={styles.heroKicker}>{page.hero.kicker}</p> : null}
+          <h1 className={styles.heroTitle}>
+            {page.hero.titleLight ? <span className={styles.heroLight}>{page.hero.titleLight}</span> : null}
+            <span className={styles.heroBold}>{page.hero.titleBold}</span>
+          </h1>
+          {page.hero.intro ? <p className={styles.heroIntro}>{page.hero.intro}</p> : null}
+          {future && facts.startsAt ? (
+            <div className={styles.heroCountdown}>
+              <EventCountdown target={facts.startsAt} />
+            </div>
+          ) : null}
+          <div className={styles.heroCtas}>
+            <Link href="/boletos" className={styles.ctaPrimary}>
+              {buyLabel}
+            </Link>
+            {page.hero.secondaryLabel && page.hero.secondaryTarget ? (
+              <a href={`#${page.hero.secondaryTarget}`} className={styles.ctaGhost}>
+                {page.hero.secondaryLabel} <span aria-hidden="true">→</span>
+              </a>
+            ) : null}
+          </div>
+        </div>
+      </header>
+
+      <main>
+        {page.sections.map((s, i) => {
+          const tone = i % 2 === 0 ? styles.toneSoft : styles.toneBase;
+          switch (s.type) {
+            case 'stats':
+              return <Stats key={s.id} s={s} />;
+            case 'highlights':
+              return <Highlights key={s.id} s={s} tone={tone} />;
+            case 'feature':
+              return <Feature key={s.id} s={s} image={img(s.image)} />;
+            case 'schedule':
+              return <Schedule key={s.id} s={s} facts={sf} tone={tone} />;
+            case 'tickets':
+              return <Tickets key={s.id} s={s} sf={sf} salesOpen={salesOpen} />;
+            case 'arrive':
+              return <Arrive key={s.id} s={s} sf={sf} image={img(s.image)} tone={tone} />;
+            case 'final':
+              return (
+                <section key={s.id} id={s.id} className={styles.final} aria-labelledby={`${s.id}-h`}>
+                  <div className={styles.shell}>
+                    <h2 id={`${s.id}-h`} className={styles.finalTitle}>
+                      {s.title}
+                    </h2>
+                    <p className={styles.finalMeta}>{[dateLabel, place].filter(Boolean).join(' · ')}</p>
+                    <Link href="/boletos" className={styles.ctaPrimary}>
+                      {buyLabel}
+                    </Link>
+                  </div>
+                </section>
+              );
+            default:
+              return null;
+          }
+        })}
+      </main>
+    </div>
+  );
+}
+
+function Stats({ s }: { s: StatsSection }) {
+  return (
+    <section id={s.id} className={styles.stats} aria-label={s.note || 'Cifras'}>
+      <ul className={styles.statsList} data-count={s.items.length}>
+        {s.items.map((it) => (
+          <li key={`${it.value}-${it.label}`}>
+            <strong>{it.value}</strong>
+            <span>{it.label}</span>
+          </li>
+        ))}
+      </ul>
+      {s.note ? <p className={styles.statsNote}>{s.note}</p> : null}
+    </section>
+  );
+}
+
+function Highlights({ s, tone }: { s: HighlightsSection; tone: string }) {
+  return (
+    <section id={s.id} className={`${styles.block} ${tone}`} aria-labelledby={`${s.id}-h`}>
+      <div className={styles.shell}>
+        <h2 id={`${s.id}-h`} className={styles.h2}>
+          {s.title}
+        </h2>
+        {s.lead ? <p className={styles.lead}>{s.lead}</p> : null}
+        <ul className={styles.bento} data-count={s.items.length}>
+          {s.items.map((it, i) => (
+            <li key={it.name} className={`${styles.tile} ${i === 0 ? styles.tileLead : ''}`}>
+              <span className={styles.tileIcon}>
+                <AutoIcon name={it.icon} />
+              </span>
+              <h3>{it.name}</h3>
+              {it.blurb ? <p>{it.blurb}</p> : null}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Títulos de sección en mayúsculas (par «festiva») solo si TODOS son cortos: el
+ * capataz marca `mayusculas-largas` arriba de 24 letras, y «TODO» en mayúsculas se
+ * lee como nota de programador. Si uno no cabe, toda la página va en frase con la
+ * letra del cuerpo (mezclar los dos estilos se ve desordenado).
+ */
+function titleCase(page: StorefrontPage): 'frase' | undefined {
+  const titles = page.sections.map((s) => ('title' in s ? s.title : '')).filter(Boolean);
+  return titles.some((t) => t.length > 24 || /(^|\s)todo(\s|$)/i.test(t)) ? 'frase' : undefined;
+}
+
+function Title({ title, accent, id, className }: { title: string; accent: string; id: string; className: string }) {
+  if (!accent || !title.includes(accent)) {
+    return (
+      <h2 id={id} className={className}>
+        {title}
+      </h2>
+    );
+  }
+  const at = title.indexOf(accent);
+  return (
+    <h2 id={id} className={className}>
+      {title.slice(0, at)}
+      <em>{accent}</em>
+      {title.slice(at + accent.length)}
+    </h2>
+  );
+}
+
+function Feature({ s, image }: { s: FeatureSection; image: { src: string; ref: PageImageRef } | null }) {
+  return (
+    <section id={s.id} className={`${styles.feature} ${s.flip ? styles.featureAlt : ''}`} aria-labelledby={`${s.id}-h`}>
+      <div className={`${styles.shell} ${image ? styles.stage : styles.stageSolo} ${s.flip ? styles.stageFlip : ''}`}>
+        {image ? (
+          <figure className={styles.stagePhoto}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={image.src} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
+          </figure>
+        ) : null}
+        <div className={styles.stageCopy}>
+          <Title title={s.title} accent={s.accent} id={`${s.id}-h`} className={`${styles.h2} ${styles.stageTitle}`} />
+          <ul className={styles.facts}>
+            {s.facts.map((f) => (
+              <li key={f.text}>
+                <span className={styles.factIcon}>
+                  <AutoIcon name={f.icon} />
+                </span>
+                {f.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const WEEKDAY = new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', weekday: 'short' });
+const MONTH = new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', month: 'long' });
+
+function Schedule({ s, facts: sf, tone }: { s: ScheduleSection; facts: PublicStorefront; tone: string }) {
+  const days = eventDays(sf.facts.startsAt, sf.facts.endsAt);
+  const labels = new Map(s.entries.map((e) => [e.date, e.label]));
+  if (!days.length) return null;
+  // En teléfono, con muchos días, solo se ven los que tienen rótulo (la página no pasa de 8 pantallas).
+  const foldPlain = days.length > 7 && s.entries.some((e) => days.includes(e.date));
+  return (
+    <section id={s.id} className={`${styles.block} ${tone}`} aria-labelledby={`${s.id}-h`}>
+      <div className={styles.shell}>
+        <h2 id={`${s.id}-h`} className={styles.h2}>
+          {s.title}
+        </h2>
+        {s.note ? (
+          <p className={styles.stripNote}>
+            <span className={styles.factIcon}>
+              <AutoIcon name="calendar" />
+            </span>
+            {s.note}
+          </p>
+        ) : null}
+        <ol className={styles.stripDays} aria-label={s.title}>
+          {days.map((iso) => {
+            const d = new Date(`${iso}T12:00:00Z`);
+            const label = labels.get(iso);
+            return (
+              <li key={iso} className={foldPlain && !label ? styles.dayPlain : undefined}>
+                <Link href="/boletos" className={`${styles.day} ${label ? styles.dayWithLabel : ''}`}>
+                  <span className={styles.dayName}>{WEEKDAY.format(d).replace('.', '')}</span>
+                  <span className={styles.dayNum}>{d.getUTCDate()}</span>
+                  <span className={styles.srOnly}>de {MONTH.format(d)}</span>
+                  {label ? <span className={styles.dayLabel}>{label}</span> : null}
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function Tickets({ s, sf, salesOpen }: { s: TicketsSection; sf: PublicStorefront; salesOpen: boolean }) {
+  const offers = sf.facts.offers.filter((o) => o.available);
+  const [main, ...others] = offers;
+  return (
+    <section id={s.id} className={styles.tickets} aria-labelledby={`${s.id}-h`}>
+      <div className={styles.shell}>
+        <h2 id={`${s.id}-h`} className={styles.h2}>
+          {s.title}
+        </h2>
+        <div className={`${styles.ticketRow} ${others.length || s.upcoming.length ? '' : styles.ticketRowSolo}`}>
+          <article className={styles.stub}>
+            <div className={styles.stubMain}>
+              <p className={styles.stubKicker}>{main ? main.name : 'Boletos'}</p>
+              {main ? (
+                <p className={styles.stubPrice}>
+                  {formatPrice(main.price)}
+                  <span>MXN</span>
+                </p>
+              ) : (
+                <p className={styles.stubSoon}>Muy pronto a la venta</p>
+              )}
+              {main?.description ? <p className={styles.stubBlurb}>{main.description}</p> : null}
+              {s.perks.length ? (
+                <ul className={styles.stubPerks}>
+                  {s.perks.map((perk) => (
+                    <li key={perk}>
+                      <Check />
+                      {perk}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+            <div className={styles.stubSide}>
+              <span className={styles.stubQr} aria-hidden="true">
+                <AutoIcon name="qr" />
+              </span>
+              <Link href="/boletos" className={styles.ctaPrimary}>
+                {salesOpen && main ? 'Comprar' : 'Ver boletos'}
+              </Link>
+            </div>
+          </article>
+
+          {others.length || s.upcoming.length ? (
+            <ul className={styles.upcoming}>
+              {others.map((o) => (
+                <li key={o.zone}>
+                  <span className={styles.factIcon}>
+                    <AutoIcon name="ticket" />
+                  </span>
+                  <div>
+                    <h3>{o.name}</h3>
+                    {o.description ? <p>{o.description}</p> : null}
+                  </div>
+                  <span className={styles.upcomingPrice}>{formatPrice(o.price)}</span>
+                </li>
+              ))}
+              {s.upcoming.map((u) => (
+                <li key={u.name}>
+                  <span className={styles.factIcon}>
+                    <AutoIcon name="calendar" />
+                  </span>
+                  <div>
+                    <h3>{u.name}</h3>
+                    {u.blurb ? <p>{u.blurb}</p> : null}
+                  </div>
+                  {u.tag ? <span className={styles.upcomingTag}>{u.tag}</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Arrive({
+  s,
+  sf,
+  image,
+  tone,
+}: {
+  s: ArriveSection;
+  sf: PublicStorefront;
+  image: { src: string; ref: PageImageRef } | null;
+  tone: string;
+}) {
+  const v = sf.facts.venue;
+  return (
+    <section id={s.id} className={`${styles.block} ${tone}`} aria-labelledby={`${s.id}-h`}>
+      <div className={`${styles.shell} ${s.faq.length || s.notice ? styles.arriveGrid : ''}`}>
+        <div>
+          <h2 id={`${s.id}-h`} className={styles.h2}>
+            {s.title}
+          </h2>
+          {image ? (
+            <figure className={styles.arrivePhoto}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={image.src} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
+            </figure>
+          ) : null}
+          <ul className={styles.arriveList}>
+            <li>
+              <span className={styles.factIcon}>
+                <AutoIcon name="pin" />
+              </span>
+              <span>
+                <strong>{v?.name ?? 'Sede por anunciar'}</strong>
+                {v ? [v.address, v.city].filter(Boolean).join(', ') : null}
+              </span>
+            </li>
+            {s.hours ? (
+              <li>
+                <span className={styles.factIcon}>
+                  <AutoIcon name="clock" />
+                </span>
+                <span>
+                  <strong>{s.hours}</strong>
+                </span>
+              </li>
+            ) : null}
+            {s.transport ? (
+              <li>
+                <span className={styles.factIcon}>
+                  <AutoIcon name="bus" />
+                </span>
+                <span>
+                  <strong>{s.transport}</strong>
+                </span>
+              </li>
+            ) : null}
+          </ul>
+          {v?.mapsUrl ? (
+            <a className={styles.ctaGhost} href={v.mapsUrl} target="_blank" rel="noreferrer noopener">
+              Abrir en el mapa <span aria-hidden="true">→</span>
+            </a>
+          ) : null}
+        </div>
+        {s.faq.length || s.notice ? (
+          <aside className={styles.faq} aria-label="Preguntas frecuentes">
+            {s.faq.map((f) => (
+              <details key={f.q}>
+                <summary>{f.q}</summary>
+                <p>{f.a}</p>
+              </details>
+            ))}
+            {s.notice ? (
+              <p className={styles.notice}>
+                <span className={styles.factIcon}>
+                  <AutoIcon name="shield" />
+                </span>
+                <span>{s.notice}</span>
+              </p>
+            ) : null}
+          </aside>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function Check() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  );
+}

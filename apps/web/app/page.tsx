@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { AttractionIcon } from '@/components/AttractionIcon';
 import { HeroVideo } from '@/components/HeroVideo';
+import { AutoHome } from '@/components/auto/AutoHome';
 import { FeriaHome } from '@/components/feria/FeriaHome';
 import { fetchPaymentConfig, onlineSalesOpen } from '@/lib/sales';
 import {
@@ -11,16 +12,32 @@ import {
   type EventConfig,
 } from '@/lib/event-config';
 import { OG_IMAGE_SIZE, absoluteUrl, siteUrlForHost } from '@/lib/seo';
+import { basicPage, hasBuiltInHome, loadTenantStorefront, resolveEventConfigForTenant } from '@/lib/tenant-page';
 import styles from './page.module.scss';
 
-async function tenantEvent(): Promise<EventConfig> {
+async function tenantSlug(): Promise<string | null> {
   const headerList = await headers();
-  const tenantSlug =
-    headerList.get('x-ebt-tenant') || process.env.NEXT_PUBLIC_EVENT_SLUG || null;
-  return resolveEventConfig(tenantSlug);
+  return headerList.get('x-ebt-tenant') || process.env.NEXT_PUBLIC_EVENT_SLUG || null;
+}
+
+async function tenantEvent(): Promise<EventConfig> {
+  const slug = await tenantSlug();
+  return hasBuiltInHome(slug) ? resolveEventConfig(slug) : resolveEventConfigForTenant(slug);
 }
 
 export async function generateMetadata(): Promise<Metadata> {
+  const slug = await tenantSlug();
+  if (!hasBuiltInHome(slug)) {
+    const sf = await loadTenantStorefront(slug as string);
+    const seo = sf?.page?.seo;
+    if (sf && seo?.title) {
+      return {
+        title: { absolute: seo.title },
+        description: seo.description,
+        openGraph: { title: seo.title, description: seo.description, type: 'website', locale: 'es_MX' },
+      };
+    }
+  }
   const event = await tenantEvent();
   const headerList = await headers();
   const ogImage = absoluteUrl(
@@ -55,7 +72,22 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const slug = await tenantSlug();
+  // Tenants dados de alta desde el panel: su ficha (o la vista previa del borrador con ?preview=).
+  if (!hasBuiltInHome(slug)) {
+    const params = await searchParams;
+    const preview = typeof params.preview === 'string' ? params.preview : null;
+    const sf = await loadTenantStorefront(slug as string, preview);
+    if (sf) {
+      const salesOpen = onlineSalesOpen(await fetchPaymentConfig());
+      return <AutoHome sf={sf} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} />;
+    }
+  }
   const event = await tenantEvent();
   if (event.brand === 'feria') {
     const salesOpen = onlineSalesOpen(await fetchPaymentConfig());

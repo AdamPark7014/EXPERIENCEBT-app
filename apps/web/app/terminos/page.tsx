@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
-import { resolveEventConfig } from '@/lib/event-config';
+import { resolveEventConfigForTenant } from '@/lib/tenant-page';
 import styles from '../legal.module.scss';
 
 export const metadata: Metadata = { title: 'Términos' };
@@ -13,7 +13,7 @@ async function tenantSlugFromRequest(): Promise<string | null> {
 }
 
 export default async function TerminosPage() {
-  const event = resolveEventConfig(await tenantSlugFromRequest());
+  const event = await resolveEventConfigForTenant(await tenantSlugFromRequest());
   const siteLabel =
     event.brand === 'terror' ? `${event.name} (ExperienceBT)` : event.name;
 

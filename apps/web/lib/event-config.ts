@@ -37,7 +37,7 @@ export type Attraction = {
 
 export type EventConfig = {
   /** Identidad de marca del storefront (no confundir con slug de API). */
-  brand: 'pumpkin' | 'terror' | 'feria';
+  brand: 'pumpkin' | 'terror' | 'feria' | 'auto';
   /**
    * Tarjeta Open Graph del evento (PNG 1200x630 bajo `public/og/`).
    * PNG y no SVG a proposito: WhatsApp, Facebook y X descartan el SVG y el
