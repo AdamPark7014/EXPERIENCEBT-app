@@ -15,16 +15,14 @@ struct Comprar: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Etiqueta(texto: "\(c.nombre) \(c.edicion)").padding(.top, 18)
-                Text("Boletos oficiales").font(Tipo.titulo()).foregroundStyle(p.texto).padding(.top, 6)
-                    .accessibilityAddTraits(.isHeader)
-                Text("\(c.fechas) · \(c.sede)").font(Tipo.cuerpo()).foregroundStyle(p.apagado).padding(.top, 6)
+                TituloSeccion(texto: "Boletos oficiales", color: Pestana.comprar.color, subtitulo: "\(c.nombre) \(c.edicion) · \(c.fechas)")
+                    .padding(.top, 18)
 
                 if !abierta {
                     Tarjeta {
                         VStack(alignment: .leading, spacing: 14) {
                             HStack(spacing: 12) {
-                                IconoTinta(sistema: "clock", color: p.foco, lado: 44)
+                                IconoTinta(sistema: "clock", color: Pestana.comprar.color, lado: 44)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(c.ventaCerradaTitulo).font(Tipo.renglon()).foregroundStyle(p.texto)
                                     Text(c.ventaCerradaTexto).font(Tipo.cuerpo()).foregroundStyle(p.apagado)

@@ -10,6 +10,19 @@ struct MisBoletos: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .bottom) {
+                        TituloSeccion(texto: "Mis boletos", color: Pestana.cartera.color)
+                        if !modelo.ordenes.isEmpty {
+                            Button { agregar = true } label: {
+                                Label("Agregar", systemImage: "plus").font(Tipo.boton())
+                                    .foregroundStyle(p.oscuro ? Pestana.cartera.color : Pestana.cartera.color.oscurecido(0.55))
+                                    .padding(.horizontal, 14).frame(minHeight: 44)
+                                    .background(Capsule().fill(Pestana.cartera.color.opacity(p.oscuro ? 0.18 : 0.14)))
+                            }
+                            .accessibilityHint("Pega el enlace de tu correo")
+                        }
+                    }
+                    .padding(.top, 18).padding(.bottom, 6)
                     if modelo.ordenes.isEmpty {
                         Vacio(agregar: $agregar)
                     } else {
@@ -25,14 +38,7 @@ struct MisBoletos: View {
                 .padding(.horizontal, 20).padding(.bottom, 24)
             }
             .background(p.fondo)
-            .navigationTitle("Mis boletos")
-            .toolbar {
-                if !modelo.ordenes.isEmpty {
-                    Button { agregar = true } label: { Label("Agregar", systemImage: "plus").labelStyle(.titleAndIcon) }
-                        .font(Tipo.boton()).tint(p.texto)
-                        .accessibilityHint("Pega el enlace de tu correo")
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $agregar) {
                 HojaAgregar().presentationDetents([.medium]).environment(\.paleta, p)
             }
@@ -108,33 +114,42 @@ private struct Vacio: View {
     }
 }
 
+/// Pase al estilo Wallet: foto del evento a lo ancho, título encima y filo de cromo.
 private struct TarjetaOrden: View {
     @Environment(\.paleta) private var p
     let orden: OrdenGuardada
+    private let forma = RoundedRectangle(cornerRadius: 26, style: .continuous)
 
     var body: some View {
-        HStack(spacing: 0) {
-            if let ev = orden.evento {
-                Image(ev.arte).resizable().aspectRatio(contentMode: .fill).frame(width: 104, height: 128).clipped()
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                Etiqueta(texto: orden.evento?.fechas ?? "Boleto")
-                Text(orden.titulo).font(Tipo.renglon()).foregroundStyle(p.texto).multilineTextAlignment(.leading)
-                Group {
-                    if orden.pagada {
-                        Pastilla(texto: orden.codigos.count == 1 ? "1 acceso" : "\(orden.codigos.count) accesos", icono: "qrcode", tinta: p.exito)
-                    } else {
-                        Pastilla(texto: "Confirmando pago", icono: "hourglass", tinta: p.aviso)
-                    }
+        VStack(spacing: 0) {
+            ZStack(alignment: .bottomLeading) {
+                Image("foto_llegar").resizable().scaledToFill()
+                    .frame(maxWidth: .infinity).frame(height: 170).clipped()
+                LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
+                VStack(alignment: .leading, spacing: 4) {
+                    Etiqueta(texto: orden.evento?.fechas ?? "Boleto", color: Color(hex: 0xD9DDE3))
+                    Text(orden.titulo).font(Tipo.seccion()).foregroundStyle(Cromo.degradado).multilineTextAlignment(.leading)
                 }
-                .padding(.top, 6)
+                .padding(18)
             }
-            .padding(16)
-            Spacer(minLength: 0)
+            .frame(height: 170)
+            HStack(spacing: 10) {
+                if orden.pagada {
+                    Pastilla(texto: orden.codigos.count == 1 ? "1 acceso" : "\(orden.codigos.count) accesos", icono: "qrcode", tinta: Pestana.cartera.color)
+                    Spacer()
+                    Text("Ver QR").font(Tipo.boton()).foregroundStyle(p.texto)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(p.apagado)
+                } else {
+                    Pastilla(texto: "Confirmando pago", icono: "hourglass", tinta: p.aviso)
+                    Spacer()
+                }
+            }
+            .padding(.horizontal, 18).frame(minHeight: 60)
+            .background(p.superficie)
         }
-        .background(FormaBoleto(corteY: 0.5).fill(p.superficie))
-        .clipShape(FormaBoleto(corteY: 0.5))
-        .overlay(FormaBoleto(corteY: 0.5).stroke(p.linea))
+        .clipShape(forma)
+        .overlay(BordeCromo(forma: forma, grosor: 1.2))
+        .shadow(color: .black.opacity(p.oscuro ? 0.45 : 0.12), radius: 16, y: 8)
         .accessibilityElement(children: .combine)
         .accessibilityHint("Abre el código QR")
     }
@@ -196,8 +211,6 @@ struct BoletoPantalla: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 8)
 
-                Etiqueta(texto: orden.evento?.fechas ?? "", color: Color(hex: 0xC7CCD4)).padding(.horizontal, 20)
-                Text(orden.titulo).font(Tipo.titulo()).foregroundStyle(Color(hex: 0xF4F6F8)).padding(.horizontal, 20).padding(.top, 6)
 
                 if !orden.pagada || orden.codigos.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
@@ -211,21 +224,27 @@ struct BoletoPantalla: View {
                 } else {
                     TabView(selection: $pagina) {
                         ForEach(Array(orden.codigos.enumerated()), id: \.offset) { i, codigo in
-                            BoletoQr(codigo: codigo, n: i + 1, total: orden.codigos.count).padding(.horizontal, 20).tag(i)
+                            BoletoQr(orden: orden, codigo: codigo, n: i + 1, total: orden.codigos.count).padding(.horizontal, 20).tag(i)
                         }
                     }
                     .tabViewStyle(.page(indexDisplayMode: orden.codigos.count > 1 ? .always : .never))
-                    .frame(height: 560)
-                    .padding(.top, 18)
+                    .frame(height: 660)
+                    .padding(.top, 4)
                 }
 
                 Label("Guardado en este teléfono: funciona sin señal. Cada QR entra una sola vez; no compartas capturas.", systemImage: "checkmark.icloud")
                     .font(Tipo.cuerpo()).foregroundStyle(Color(hex: 0xA3AAB4)).padding(20)
-                Text("Orden \(orden.publicId)").font(Tipo.nota()).foregroundStyle(Color(hex: 0x8A919B)).padding(.horizontal, 20)
             }
             .padding(.bottom, 24)
         }
-        .background(Color(hex: 0x060708).ignoresSafeArea())
+        .background {
+            ZStack {
+                Color(hex: 0x060708)
+                Image("foto_llegar").resizable().scaledToFill().blur(radius: 40).opacity(0.45)
+                LinearGradient(colors: [.black.opacity(0.2), .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
+            }
+            .ignoresSafeArea()
+        }
         .preferredColorScheme(.dark)
         .onAppear {
             brilloPrevio = UIScreen.main.brightness
@@ -247,30 +266,59 @@ struct BoletoPantalla: View {
     }
 }
 
+/// Pase de acceso: cabecera con la foto del evento, QR en blanco y filo de cromo que brilla.
 private struct BoletoQr: View {
+    let orden: OrdenGuardada
     let codigo: String
     let n: Int
     let total: Int
     private let tinta = Color(hex: 0x07080A)
+    private let forma = RoundedRectangle(cornerRadius: 30, style: .continuous)
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Etiqueta(texto: "Entrada general", color: Color(hex: 0x2A2F36))
-                Spacer()
-                Text("\(n) de \(total)").font(Tipo.nota()).foregroundStyle(Color(hex: 0x2A2F36))
+            ZStack(alignment: .bottomLeading) {
+                Image("foto_llegar").resizable().scaledToFill()
+                    .frame(maxWidth: .infinity).frame(height: 150).clipped()
+                LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
+                HStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Etiqueta(texto: orden.evento?.fechas ?? "", color: Color(hex: 0xD9DDE3))
+                        Text(orden.titulo).font(Tipo.seccion()).foregroundStyle(Cromo.degradado)
+                    }
+                    Spacer()
+                    Image("ebt_marca").resizable().scaledToFit().frame(width: 26, height: 26).opacity(0.9)
+                }
+                .padding(18)
             }
-            if let qr = Self.qr(codigo) {
-                Image(uiImage: qr).interpolation(.none).resizable().scaledToFit()
-                    .padding(.horizontal, 18).padding(.top, 14)
-                    .accessibilityLabel("Código QR del acceso \(n)")
+            .frame(height: 150)
+
+            VStack(spacing: 0) {
+                HStack {
+                    Etiqueta(texto: "Entrada general", color: Color(hex: 0x2A2F36))
+                    Spacer()
+                    Text("Acceso \(n) de \(total)").font(Tipo.nota()).foregroundStyle(Color(hex: 0x2A2F36))
+                }
+                if let qr = Self.qr(codigo) {
+                    Image(uiImage: qr).interpolation(.none).resizable().scaledToFit()
+                        .padding(.horizontal, 26).padding(.top, 12)
+                        .accessibilityLabel("Código QR del acceso \(n)")
+                }
+                Text(codigo).font(.system(size: 17, weight: .semibold, design: .monospaced)).foregroundStyle(tinta).padding(.top, 10)
+                Perforacion(color: tinta.opacity(0.25)).padding(.top, 16)
+                HStack {
+                    Label("Un acceso, cualquier día", systemImage: "checkmark.seal.fill").font(Tipo.nota())
+                    Spacer()
+                    Text("Orden \(orden.publicId)").font(Tipo.nota())
+                }
+                .foregroundStyle(Color(hex: 0x2A2F36)).padding(.top, 12)
             }
-            Text(codigo).font(.system(size: 17, weight: .semibold, design: .monospaced)).foregroundStyle(tinta).padding(.top, 12)
-            Perforacion(color: tinta.opacity(0.3)).padding(.top, 18)
-            Text("Un acceso, cualquier día de la feria").font(Tipo.nota()).foregroundStyle(Color(hex: 0x2A2F36)).padding(.top, 12)
+            .padding(20)
+            .background(.white)
         }
-        .padding(22)
-        .background(FormaBoleto(corteY: 0.78).fill(.white))
+        .clipShape(forma)
+        .overlay(BordeCromo(forma: forma, grosor: 2))
+        .shadow(color: .black.opacity(0.5), radius: 30, y: 14)
     }
 
     static func qr(_ texto: String) -> UIImage? {

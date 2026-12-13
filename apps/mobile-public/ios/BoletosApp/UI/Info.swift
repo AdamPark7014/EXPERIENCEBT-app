@@ -12,13 +12,14 @@ struct Info: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    TituloSeccion(texto: "Cómo llegar", color: Pestana.info.color, subtitulo: c.direccion)
+                        .padding(.top, 18).padding(.bottom, 18)
                     VStack(alignment: .leading, spacing: 0) {
                         Image("foto_llegar").resizable().scaledToFill()
                             .frame(maxWidth: .infinity).frame(height: 190).clipped()
                             .accessibilityLabel("Acceso a \(c.sede)")
                         VStack(alignment: .leading, spacing: 4) {
                             Text(c.sede).font(Tipo.seccion()).foregroundStyle(p.texto)
-                            Text(c.direccion).font(Tipo.cuerpo()).foregroundStyle(p.apagado)
                             BotonCromo(texto: "Abrir en Mapas", icono: "arrow.triangle.turn.up.right.diamond") {
                                 let q = c.mapsQuery.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
                                 if let url = URL(string: "maps://?q=\(q)") { abrir(url) }
@@ -89,7 +90,7 @@ struct Info: View {
                 .padding(.horizontal, 20).padding(.bottom, 24)
             }
             .background(p.fondo)
-            .navigationTitle("Cómo llegar")
+            .toolbar(.hidden, for: .navigationBar)
         }
     }
 }

@@ -28,18 +28,20 @@ struct Raiz: View {
     var body: some View {
         @Bindable var m = modelo
         let p = esquema == .dark ? Paleta.oscura : Paleta.clara
-        TabView(selection: $m.pestana) {
-            Inicio().tag(Pestana.inicio)
-                .tabItem { Label("Inicio", systemImage: "safari") }
-            Comprar().tag(Pestana.comprar)
-                .tabItem { Label("Comprar", systemImage: "ticket") }
-            MisBoletos().tag(Pestana.cartera)
-                .tabItem { Label("Mis boletos", systemImage: "qrcode") }
-                .badge(modelo.ordenes.filter(\.pagada).count)
-            Info().tag(Pestana.info)
-                .tabItem { Label("Info", systemImage: "info.circle") }
+        // Barra flotante con píldora del color de cada sección (mismo canon que ARTA y NEXARA).
+        Group {
+            switch m.pestana {
+            case .inicio: Inicio()
+            case .comprar: Comprar()
+            case .cartera: MisBoletos()
+            case .info: Info()
+            }
         }
-        .tint(p.texto)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(p.fondo.ignoresSafeArea())
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            BarraFlotante(pestana: $m.pestana, insignia: modelo.ordenes.filter(\.pagada).count)
+        }
         .environment(\.paleta, p)
         .fullScreenCover(item: Binding(
             get: { modelo.boletoAbierto.flatMap { id in modelo.ordenes.first { $0.publicId == id } } },

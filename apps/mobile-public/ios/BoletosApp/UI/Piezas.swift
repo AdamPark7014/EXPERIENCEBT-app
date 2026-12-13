@@ -182,3 +182,125 @@ enum Formato {
         return f.string(from: NSNumber(value: monto)) ?? "$\(Int(monto))"
     }
 }
+
+/// Filo de cromo con un destello que recorre el borde (quieto si el usuario pidió menos movimiento).
+struct BordeCromo<S: InsettableShape>: View {
+    @Environment(\.accessibilityReduceMotion) private var quieto
+    let forma: S
+    var grosor: CGFloat = 1.5
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: quieto)) { ctx in
+            let giro = quieto ? 35.0 : ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 6) / 6 * 360
+            forma.strokeBorder(
+                AngularGradient(stops: [
+                    .init(color: Color(hex: 0x8E96A1), location: 0),
+                    .init(color: .white, location: 0.12),
+                    .init(color: Color(hex: 0xB4BBC4), location: 0.3),
+                    .init(color: Color(hex: 0x6E7681), location: 0.5),
+                    .init(color: Color(hex: 0xF1F4F7), location: 0.68),
+                    .init(color: Color(hex: 0x9AA2AD), location: 0.85),
+                    .init(color: Color(hex: 0x8E96A1), location: 1),
+                ], center: .center, angle: .degrees(giro)),
+                lineWidth: grosor
+            )
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Píldora de vidrio oscuro para ir sobre fotos.
+struct PastillaVidrio: View {
+    let texto: String
+    var icono: String?
+    var body: some View {
+        HStack(spacing: 6) {
+            if let icono { Image(systemName: icono).font(.system(size: 13, weight: .semibold)) }
+            Text(texto).font(Tipo.nota())
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 12).padding(.vertical, 7)
+        .background(.ultraThinMaterial, in: Capsule())
+        .environment(\.colorScheme, .dark)
+        .overlay(Capsule().strokeBorder(.white.opacity(0.18)))
+    }
+}
+
+extension Pestana {
+    var titulo: String { switch self { case .inicio: "Inicio"; case .comprar: "Comprar"; case .cartera: "Mis boletos"; case .info: "Info" } }
+    var icono: String { switch self { case .inicio: "sparkles"; case .comprar: "ticket"; case .cartera: "qrcode"; case .info: "map" } }
+    /// Color de la sección: marca su título, su pestaña y sus acentos.
+    var color: Color {
+        switch self {
+        case .inicio: Catalogo.rosa
+        case .comprar: Catalogo.ambar
+        case .cartera: Catalogo.turquesa
+        case .info: Catalogo.lavanda
+        }
+    }
+}
+
+struct BarraFlotante: View {
+    @Environment(\.paleta) private var p
+    @Binding var pestana: Pestana
+    let insignia: Int
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach([Pestana.inicio, .comprar, .cartera, .info], id: \.self) { t in
+                let activa = t == pestana
+                let tinta = p.oscuro ? t.color : t.color.oscurecido(0.6)
+                Button {
+                    withAnimation(.snappy(duration: 0.25)) { pestana = t }
+                } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: activa ? t.icono + (t == .comprar || t == .info ? ".fill" : "") : t.icono)
+                            .font(.system(size: 19, weight: activa ? .semibold : .regular))
+                            .frame(height: 24)
+                            .overlay(alignment: .topTrailing) {
+                                if t == .cartera && insignia > 0 {
+                                    Text("\(insignia)").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                                        .frame(minWidth: 17, minHeight: 17).background(Circle().fill(Color(hex: 0xE5383B)))
+                                        .offset(x: 10, y: -6)
+                                }
+                            }
+                        Text(t.titulo).font(.custom("Geist", size: 11, relativeTo: .caption2).weight(activa ? .semibold : .medium))
+                    }
+                    .foregroundStyle(activa ? tinta : p.apagado)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .background {
+                        if activa { RoundedRectangle(cornerRadius: 18, style: .continuous).fill(t.color.opacity(p.oscuro ? 0.18 : 0.14)) }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(t.titulo)
+                .accessibilityAddTraits(activa ? [.isSelected, .isButton] : .isButton)
+                .sensoryFeedback(.selection, trigger: pestana)
+            }
+        }
+        .padding(6)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(p.linea.opacity(0.8)))
+        .shadow(color: .black.opacity(p.oscuro ? 0.4 : 0.10), radius: 18, y: 6)
+        .padding(.horizontal, 14)
+        .padding(.bottom, 4)
+    }
+}
+
+/// Título grande de sección con la raya de su color encima (canon ARTA/NEXARA).
+struct TituloSeccion: View {
+    @Environment(\.paleta) private var p
+    let texto: String
+    let color: Color
+    var subtitulo: String?
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Capsule().fill(color).frame(width: 30, height: 4)
+            Text(texto).font(Tipo.titulo()).foregroundStyle(p.texto).accessibilityAddTraits(.isHeader)
+            if let subtitulo { Text(subtitulo).font(Tipo.cuerpo()).foregroundStyle(p.apagado) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}

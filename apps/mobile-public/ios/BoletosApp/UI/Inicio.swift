@@ -9,13 +9,6 @@ struct Inicio: View {
         let c = modelo.catalogo
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 10) {
-                    Image("ebt_marca").resizable().scaledToFit().frame(width: 30, height: 30)
-                    Text("ExperienceBT").font(Tipo.renglon()).foregroundStyle(p.texto)
-                }
-                .padding(.horizontal, 20).padding(.vertical, 14)
-                .accessibilityElement(children: .combine)
-
                 if case let .error(_, sinRed) = modelo.carga {
                     Tarjeta {
                         HStack(spacing: 12) {
@@ -29,26 +22,7 @@ struct Inicio: View {
                     .padding(.horizontal, 20).padding(.bottom, 12)
                 }
 
-                // Escaparate: el arte del evento manda, el marco es plata.
-                Image(c.portada).resizable().aspectRatio(1200 / 630, contentMode: .fill)
-                    .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(.white.opacity(0.2)))
-                    .accessibilityLabel("\(c.nombre) \(c.edicion): \(c.lema)")
-                    .padding(.horizontal, 20)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Etiqueta(texto: "\(c.fechas) · Los Fuertes")
-                    Text("\(c.nombre) \(c.edicion)").font(Tipo.titulo()).foregroundStyle(p.texto)
-                        .accessibilityAddTraits(.isHeader)
-                    HStack(spacing: 8) {
-                        Pastilla(texto: "Desde \(Formato.pesos(modelo.carga.evento?.precioMin ?? 50))", icono: "ticket")
-                        Pastilla(texto: "Teatro del Pueblo incluido", icono: "music.mic", tinta: c.acentos[0])
-                    }
-                    .padding(.top, 4)
-                }
-                .padding(.horizontal, 20).padding(.top, 18)
-
-                CuentaRegresiva().padding(.horizontal, 20).padding(.top, 20)
+                HeroFeria().padding(.horizontal, 12).padding(.top, 8)
 
                 Text("Qué vivir").font(Tipo.seccion()).foregroundStyle(p.texto)
                     .padding(.horizontal, 20).padding(.top, 30).padding(.bottom, 12)
@@ -140,6 +114,95 @@ struct Inicio: View {
     }
 }
 
+/// Portada a lo App Store «Hoy»: foto nocturna de la feria, título en cromo y la cuenta regresiva en vidrio.
+struct HeroFeria: View {
+    @Environment(Modelo.self) private var modelo
+    @Environment(\.paleta) private var p
+    @State private var agendar = false
+    private let forma = RoundedRectangle(cornerRadius: 32, style: .continuous)
+
+    var body: some View {
+        let c = modelo.catalogo
+        let apertura = modelo.carga.evento?.salesStartAt ?? c.aperturaPorOmision
+        VStack(spacing: 0) {
+            ZStack(alignment: .bottomLeading) {
+                Image("foto_llegar").resizable().scaledToFill()
+                    .frame(maxWidth: .infinity).frame(height: 540).clipped()
+                    .accessibilityHidden(true)
+                LinearGradient(stops: [
+                    .init(color: .black.opacity(0.45), location: 0),
+                    .init(color: .clear, location: 0.2),
+                    .init(color: .clear, location: 0.38),
+                    .init(color: .black.opacity(0.6), location: 0.62),
+                    .init(color: .black.opacity(0.92), location: 1),
+                ], startPoint: .top, endPoint: .bottom)
+
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 8) {
+                        Image("ebt_marca").resizable().scaledToFit().frame(width: 22, height: 22)
+                        Text("ExperienceBT").font(Tipo.nota()).foregroundStyle(.white)
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(.ultraThinMaterial, in: Capsule()).environment(\.colorScheme, .dark)
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.18)))
+                    Spacer(minLength: 0)
+                    Etiqueta(texto: "\(c.fechas) · Los Fuertes", color: Color(hex: 0xD9DDE3))
+                    Text("Feria de Puebla").font(.custom("Geist", size: 44, relativeTo: .largeTitle).weight(.bold))
+                        .foregroundStyle(Cromo.degradado).padding(.top, 6)
+                        .accessibilityLabel("\(c.nombre) \(c.edicion)").accessibilityAddTraits(.isHeader)
+                    Text(c.edicion).font(.custom("Geist", size: 44, relativeTo: .largeTitle).weight(.light))
+                        .foregroundStyle(.white.opacity(0.92)).accessibilityHidden(true)
+                    HStack(spacing: 8) {
+                        PastillaVidrio(texto: "Desde \(Formato.pesos(modelo.carga.evento?.precioMin ?? 50))", icono: "ticket")
+                        PastillaVidrio(texto: "Teatro del Pueblo incluido", icono: "music.mic")
+                    }
+                    .padding(.top, 12)
+                    if modelo.carga.ventaAbierta {
+                        Text("La venta está abierta").font(Tipo.renglon()).foregroundStyle(.white).padding(.top, 18)
+                    } else {
+                        TimelineView(.periodic(from: .now, by: 30)) { ctx in
+                            let seg = max(0, Int(apertura.timeIntervalSince(ctx.date)))
+                            HStack(spacing: 0) {
+                                Unidad(valor: seg / 86_400, etiqueta: "días")
+                                Divider().frame(height: 34).overlay(.white.opacity(0.2))
+                                Unidad(valor: (seg % 86_400) / 3_600, etiqueta: "horas")
+                                Divider().frame(height: 34).overlay(.white.opacity(0.2))
+                                Unidad(valor: (seg % 3_600) / 60, etiqueta: "min")
+                            }
+                            .padding(.vertical, 10)
+                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .environment(\.colorScheme, .dark)
+                            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.16)))
+                        }
+                        .padding(.top, 18)
+                        Text("La venta en línea abre el 15 de enero, 10:00 a. m.").font(Tipo.nota())
+                            .foregroundStyle(Color(hex: 0xD9DDE3)).padding(.top, 10)
+                    }
+                }
+                .padding(20)
+            }
+            .frame(height: 540)
+            .clipShape(forma)
+            .overlay(BordeCromo(forma: forma, grosor: 1.2))
+            .shadow(color: .black.opacity(p.oscuro ? 0.5 : 0.18), radius: 24, y: 12)
+
+            VStack(spacing: 10) {
+                if modelo.carga.ventaAbierta {
+                    BotonCromo(texto: "Comprar boletos", icono: "ticket") { modelo.pestana = .comprar }
+                } else {
+                    BotonCromo(texto: "Recordármelo en mi calendario", icono: "calendar.badge.plus") { agendar = true }
+                    BotonVidrio(texto: "Ver precios", icono: "ticket") { modelo.pestana = .comprar }
+                }
+            }
+            .padding(.horizontal, 8).padding(.top, 16)
+        }
+        .sheet(isPresented: $agendar) {
+            AgendarEvento(titulo: "Abre la venta: \(c.nombre) \(c.edicion)", inicio: apertura, enlace: c.web.appendingPathComponent("boletos"))
+                .ignoresSafeArea()
+        }
+    }
+}
+
 /// Cuenta regresiva a la apertura de la venta; al abrir, el botón de compra.
 struct CuentaRegresiva: View {
     @Environment(Modelo.self) private var modelo
@@ -194,9 +257,7 @@ private struct Unidad: View {
             Text(String(format: "%02d", valor)).font(Tipo.titulo()).monospacedDigit().foregroundStyle(Cromo.degradado)
             Text(etiqueta).font(Tipo.nota()).foregroundStyle(Color(hex: 0xA3AAB4))
         }
-        .frame(maxWidth: .infinity).padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white.opacity(0.06)))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.1)))
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
     }
 }
