@@ -97,7 +97,8 @@ function Ranking({ id, title, hint, rows, tone }: { id: string; title: string; h
 export function RegistrationOverview({ r, g }: { r: EventReport; g: RegistrationReport }) {
   const noShow = Math.max(0, g.registered - g.entered);
   const accessMax = Math.max(1, ...r.accessByDay.map((d) => Math.max(d.people ?? 0, d.entries, d.exits)));
-  const accent = 'var(--ev-accent, #0d9488)';
+  // Personas: color del cliente si el panel lo trae; si no, violeta para no confundirse con las entradas (verde).
+  const accent = 'var(--ev-accent, #7c5cff)';
 
   return (
     <div className={styles.stack}>
@@ -227,7 +228,7 @@ export function RegistrationOverview({ r, g }: { r: EventReport; g: Registration
         <Ranking
           id="intereses"
           title="Productos de interés"
-          hint="Lo que buscaban los empresarios"
+          hint="Empresarios"
           rows={g.top.interests}
           tone={TYPE_TONES[2]}
         />
