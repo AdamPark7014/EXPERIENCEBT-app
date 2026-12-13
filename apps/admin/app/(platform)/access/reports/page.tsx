@@ -49,15 +49,19 @@ export default function AccessReportsPage() {
   const report = useEventReport(event?.id ?? '');
   const r = report.data;
 
+  // Ventana del evento, redondeada al minuto para que la llave de la consulta no cambie en cada render.
+  const startsAt = event?.startsAt;
+  const endsAt = event?.endsAt;
   const span = useMemo(() => {
-    if (!event) return { from: new Date(Date.now() - 30 * DAY).toISOString(), to: new Date().toISOString() };
-    const start = new Date(event.startsAt).getTime();
-    const end = new Date(event.endsAt ?? event.startsAt).getTime();
+    const now = Math.floor(Date.now() / 60_000) * 60_000;
+    if (!startsAt) return { from: new Date(now - 30 * DAY).toISOString(), to: new Date(now).toISOString() };
+    const start = new Date(startsAt).getTime();
+    const end = new Date(endsAt ?? startsAt).getTime();
     return {
       from: new Date(start - DAY).toISOString(),
-      to: new Date(Math.min(Date.now(), end + DAY)).toISOString(),
+      to: new Date(Math.min(now, end + DAY)).toISOString(),
     };
-  }, [event]);
+  }, [startsAt, endsAt]);
   const metrics = useAccessMetrics({ organizationId: organizationId ?? undefined, from: span.from, to: span.to });
   const [busy, setBusy] = useState(false);
   const [downloadError, setDownloadError] = useState('');

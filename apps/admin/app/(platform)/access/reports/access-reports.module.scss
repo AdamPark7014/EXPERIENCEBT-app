@@ -278,14 +278,17 @@
   }
 }
 
-[data-k='people'] {
-  background: var(--ev-accent, #7c5cff);
-}
-[data-k='in'] {
-  background: #16a34a;
-}
-[data-k='out'] {
-  background: #ea580c;
+.legend,
+.dayBars {
+  [data-k='people'] {
+    background: var(--ev-accent, #7c5cff);
+  }
+  [data-k='in'] {
+    background: #16a34a;
+  }
+  [data-k='out'] {
+    background: #ea580c;
+  }
 }
 
 .days {
