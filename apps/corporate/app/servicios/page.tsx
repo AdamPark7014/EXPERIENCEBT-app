@@ -247,9 +247,7 @@ export default function ServiciosPage() {
           <h2 className={styles.baseTitle} id="base-titulo">
             Lo que comparten los tres
           </h2>
-          <p className={styles.baseLead}>
-            Contrátalos juntos o por etapas, sobre la misma plataforma.
-          </p>
+
         </div>
         <ul className={styles.baseList} role="list">
           {BASE.map((item) => (

@@ -373,10 +373,20 @@
 
 @media (min-width: 48rem) {
   .introRow {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
   }
 
   .introArt {
     display: block;
   }
+}
+
+@media (min-width: 62rem) {
+  .introRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+  }
+}
+
+.title {
+  text-wrap: balance;
 }

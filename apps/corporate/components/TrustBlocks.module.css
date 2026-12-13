@@ -403,11 +403,27 @@
   align-items: center;
 }
 
-@media (min-width: 52rem) {
+@media (min-width: 62rem) {
   .bandInner {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
     gap: 4rem;
   }
+}
+
+/* Hasta tablet el arte va primero y a lo ancho; el correo nunca se sale. */
+@media (max-width: 61.99rem) {
+  .bandArt {
+    order: -1;
+    max-width: 30rem;
+  }
+}
+
+.bandCopy {
+  min-width: 0;
+}
+
+.mailLink {
+  max-width: 100%;
 }
 
 .bandArt {

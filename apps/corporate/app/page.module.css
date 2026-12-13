@@ -1150,3 +1150,47 @@
   width: 3.125rem;
   height: 3.125rem;
 }
+
+/* Valores como píldoras plateadas: se leen de un vistazo (13-12-2026). */
+.valoresChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.valorChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--ebt-hairline-strong);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ebt-silver-bright);
+}
+
+.valorChip::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--ebt-chrome);
+}
+
+/* Cómo trabajamos: ícono de línea plateado por paso. */
+.procesoIcon {
+  flex: none;
+  color: var(--ebt-silver-bright);
+  line-height: 0;
+}
+
+.procesoIcon svg {
+  width: 3.125rem;
+  height: 3.125rem;
+}

@@ -79,7 +79,7 @@ export default function ContactoPage() {
           </p>
         </header>
         <figure className={styles.introArt}>
-          <img src="/media/arte-boletos-cromo-720.webp" srcSet="/media/arte-boletos-cromo-720.webp 720w, /media/arte-boletos-cromo-1080.webp 1080w, /media/arte-boletos-cromo-1440.webp 1440w" sizes="(min-width: 48rem) 26rem, 100vw" alt="Boletos de metal cromado en abanico sobre fondo negro" width={720} height={405} loading="lazy" decoding="async" />
+          <img data-blanco-negro src="/media/arte-boletos-cromo-720.webp" srcSet="/media/arte-boletos-cromo-720.webp 720w, /media/arte-boletos-cromo-1080.webp 1080w, /media/arte-boletos-cromo-1440.webp 1440w" sizes="(min-width: 62rem) 26rem, 18rem" alt="Boletos de metal cromado en abanico sobre fondo negro" width={720} height={405} loading="lazy" decoding="async" />
         </figure>
       </div>
 

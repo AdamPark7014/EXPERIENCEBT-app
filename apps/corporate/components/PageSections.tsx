@@ -306,21 +306,48 @@ export function Purpose() {
         ))}
       </div>
 
-      <h3 className={styles.valoresHeading}>Valores</h3>
-      <ul className={styles.valoresList}>
-        {VALORES.map((item, i) => (
-          <li key={item.name} className={styles.valor}>
-            <span className={styles.valorIndex} aria-hidden>
-              {String(i + 1).padStart(2, '0')}
-            </span>
-            <h4 className={styles.valorName}>{item.name}</h4>
-            <p className={styles.valorBody}>{item.body}</p>
+      <ul className={styles.valoresChips} aria-label="Valores">
+        {VALORES.map((item) => (
+          <li key={item.name} className={styles.valorChip}>
+            {item.name}
           </li>
         ))}
       </ul>
     </section>
   );
 }
+
+const procesoIcon = {
+  viewBox: '0 0 32 32',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.25,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+} as const;
+
+/* Alta, Inventario, Venta, Puerta. */
+const PROCESO_ICONS = [
+  <svg key="alta" {...procesoIcon}>
+    <rect x="4" y="6" width="24" height="20" rx="3" />
+    <circle cx="12" cy="14" r="3" />
+    <path d="M7.5 21.5c.8-2.4 2.5-3.5 4.5-3.500s3.7 1.1 4.5 3.500M20 13h5M20 18h5" />
+  </svg>,
+  <svg key="inventario" {...procesoIcon}>
+    <rect x="4" y="4" width="10" height="10" rx="2" />
+    <rect x="18" y="4" width="10" height="10" rx="2" />
+    <rect x="4" y="18" width="10" height="10" rx="2" />
+    <rect x="18" y="18" width="10" height="10" rx="2" />
+  </svg>,
+  <svg key="venta" {...procesoIcon}>
+    <path d="M5 8h22a2 2 0 0 1 2 2v3a3 3 0 0 0 0 6v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a3 3 0 0 0 0-6v-3a2 2 0 0 1 2-2z" />
+    <path d="M20 8.500v2M20 14v4M20 21.500v2" />
+  </svg>,
+  <svg key="puerta" {...procesoIcon}>
+    <path d="M8 28V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v22M4 28h24" />
+    <path d="M19.5 16.500v.01" strokeWidth="2.2" />
+  </svg>,
+];
 
 export function Process() {
   return (
@@ -334,8 +361,8 @@ export function Process() {
       <ol className={styles.procesoList}>
         {PROCESO.map((item, i) => (
           <li key={item.step} className={styles.procesoItem}>
-            <span className={styles.procesoNum} aria-hidden>
-              {String(i + 1).padStart(2, '0')}
+            <span className={styles.procesoIcon} aria-hidden>
+              {PROCESO_ICONS[i]}
             </span>
             <div>
               <h3 className={styles.procesoStep}>{item.step}</h3>
