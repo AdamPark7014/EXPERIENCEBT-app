@@ -112,3 +112,4 @@ export * from './sponsorships';
 export * from './terminals';
 export * from './venues';
 export * from './waitlist';
+export * from './event-report';

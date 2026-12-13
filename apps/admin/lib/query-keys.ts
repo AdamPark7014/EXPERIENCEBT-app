@@ -17,6 +17,7 @@ export const queryKeys = {
     list: (filters: Record<string, unknown> = {}) => scope('events', 'list', filters),
     detail: (eventId: string) => scope('events', 'detail', eventId),
     hub: (eventId: string) => scope('events', 'hub', eventId),
+    report: (eventId: string) => scope('events', 'report', eventId),
     calendar: (month: number, year: number) => scope('events', 'calendar', year, month),
     byVenue: (venueId: string) => scope('events', 'venue', venueId),
   },
@@ -24,6 +25,7 @@ export const queryKeys = {
     all: scope('orders'),
     list: (filters: Record<string, unknown> = {}) => scope('orders', 'list', filters),
     detail: (orderId: string) => scope('orders', 'detail', orderId),
+    ledger: (params: Record<string, unknown> = {}) => scope('orders', 'ledger', params),
   },
   venues: {
     all: scope('venues'),

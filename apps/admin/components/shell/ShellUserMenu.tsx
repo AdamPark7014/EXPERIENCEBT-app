@@ -22,7 +22,7 @@ type ShellUserMenuProps = {
 
 function ShellUserMenuComponent({ linkProps, onOpenShortcuts, avatarSrc }: ShellUserMenuProps) {
   const router = useRouter();
-  const { user, role, organizationId, signOut, revokeAll } = useSession();
+  const { user, role, signOut, revokeAll } = useSession();
   const { preference, setPreference } = useTheme();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<'out' | 'all' | null>(null);
@@ -97,18 +97,6 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts, avatarSrc }: Shell
             <ShellIcon name="user" size={16} />
             Perfil y equipo
           </Link>
-          {organizationId ? (
-            <Link
-              href="/settings/organization"
-              role="menuitem"
-              className={styles.userMenuItem}
-              onClick={() => setOpen(false)}
-              {...linkProps('/settings/organization')}
-            >
-              <ShellIcon name="building" size={16} />
-              Organización
-            </Link>
-          ) : null}
           <button
             type="button"
             role="menuitem"

@@ -18,6 +18,7 @@ export type PlatformClientOrganization = {
   country: string;
   type: string;
   verified: boolean;
+  logoUrl?: string | null;
   createdAt: string;
   tenantTheme: {
     id: string;
@@ -127,6 +128,38 @@ export function usePlatformClients(enabled = true) {
     queryFn: ({ signal }) =>
       http<PlatformClientRow[]>('/admin/platform/clients', { signal }),
     enabled,
+  });
+}
+
+export function usePlatformClient(orgId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...queryKeys.platformClients.all, 'detail', orgId],
+    queryFn: ({ signal }) =>
+      http<PlatformClientRow>(`/admin/platform/clients/${encodeURIComponent(orgId)}`, { signal }),
+    enabled: enabled && Boolean(orgId),
+  });
+}
+
+export type UpdatePlatformClientInput = {
+  name?: string;
+  email?: string;
+  logoUrl?: string;
+  primaryColor?: string;
+  secondaryColor?: string;
+  accentColor?: string;
+  wordmark?: string;
+  supportEmail?: string;
+};
+
+export function useUpdatePlatformClient(orgId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: UpdatePlatformClientInput) =>
+      http<PlatformClientRow>(`/admin/platform/clients/${encodeURIComponent(orgId)}`, {
+        method: 'PATCH',
+        body,
+      }),
+    onSettled: () => client.invalidateQueries({ queryKey: queryKeys.platformClients.all }),
   });
 }
 

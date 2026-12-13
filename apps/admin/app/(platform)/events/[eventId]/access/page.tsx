@@ -92,7 +92,7 @@ export default function EventAccessPage() {
     <div>
       <PageHeader
         title="Escaneos del evento"
-        description="Fuente: GET /access/scans?eventId=… (límite configurable; sin cursor en API)."
+        description="Cada lectura en puerta, la más reciente primero."
         actions={
           <div className={styles.actionsRow}>
             <Button

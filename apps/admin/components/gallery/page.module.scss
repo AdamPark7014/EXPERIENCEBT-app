@@ -1,0 +1,98 @@
+// Piezas comunes de las páginas de plataforma: página, botón de plata, tarjetas.
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+  color: var(--bl-text-primary, #0b0c0f);
+}
+
+.chromeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding: 0 1.25rem;
+  border: 1px solid var(--ebt-chrome-border, #9aa1ab);
+  border-radius: 999px;
+  background: var(--ebt-chrome, #eef0f3);
+  box-shadow: var(--ebt-chrome-shadow, none);
+  color: var(--ebt-chrome-ink, #0b0c0f);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--ebt-chrome-hover, #e2e6eb);
+  }
+
+  &:active {
+    background: var(--ebt-chrome-active, #d3d8df);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bl-focus-ring, #3d8fd1);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}
+
+.ghostButton {
+  composes: chromeButton;
+  background: transparent;
+  box-shadow: none;
+
+  &:hover {
+    background: var(--bl-surface-hover, #eef0f3);
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--bl-border, #e1e4e9);
+  border-radius: 20px;
+  background: var(--surface, #fff);
+  box-shadow: 0 1px 2px rgba(11, 12, 15, 0.05);
+}
+
+.panelHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: var(--bl-text-secondary, #4d535d);
+    font-size: 0.8125rem;
+  }
+}
+
+.sectionTitle {
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+}

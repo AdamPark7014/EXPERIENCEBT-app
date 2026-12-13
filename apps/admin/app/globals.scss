@@ -119,6 +119,24 @@ html[data-brand='experiencebt'] {
   --shell-accent: #c7ccd4;
   --shell-accent-soft: rgba(199, 204, 212, 0.12);
   --shell-focus: #8fd0ff;
+
+  /* Plata cromada para botones y detalles (Adam 13-12: «preponderar plateados»).
+     Texto #0b0c0f sobre el tono más oscuro del cromado: 11.9:1. Borde 2.6:1 + sombra. */
+  --ebt-chrome: linear-gradient(180deg, #ffffff 0%, #eceff3 45%, #d3d8df 100%);
+  --ebt-chrome-hover: linear-gradient(180deg, #f7f8fa 0%, #e2e6eb 45%, #c4cad3 100%);
+  --ebt-chrome-active: linear-gradient(180deg, #d3d8df 0%, #e2e6eb 100%);
+  --ebt-chrome-border: #9aa1ab;
+  --ebt-chrome-ink: #0b0c0f;
+  --ebt-chrome-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(11, 12, 15, 0.12),
+    0 2px 6px rgba(11, 12, 15, 0.06);
+  --ebt-silver-line: linear-gradient(90deg, #c9ced6, #f4f6f8 50%, #a9b0ba);
+
+  --bl-button-primary-bg: var(--ebt-chrome);
+  --bl-button-primary-bg-hover: var(--ebt-chrome-hover);
+  --bl-button-primary-bg-active: var(--ebt-chrome-active);
+  --bl-button-primary-fg: var(--ebt-chrome-ink);
+  --bl-button-primary-border: var(--ebt-chrome-border);
+  --bl-button-primary-shadow: var(--ebt-chrome-shadow);
 }
 
 html[data-brand='experiencebt'][data-theme='dark'] {

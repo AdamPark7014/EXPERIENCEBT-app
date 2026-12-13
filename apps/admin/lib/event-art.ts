@@ -1,0 +1,91 @@
+import type { EventRow } from './platform-api';
+
+/** En qué cajón vive un evento en las listas con arte (estilo Arta). */
+export type EventPhase = 'current' | 'draft' | 'past' | 'archived';
+
+export const PHASE_LABEL: Record<EventPhase, string> = {
+  current: 'Actuales',
+  draft: 'Borradores',
+  past: 'Pasados',
+  archived: 'Archivados',
+};
+
+const SIX_HOURS = 6 * 60 * 60 * 1000;
+
+export function eventArt(event: Pick<EventRow, 'image' | 'bannerImage'>): string | null {
+  return event.bannerImage || event.image || null;
+}
+
+export function eventPhase(event: EventRow, now = Date.now()): EventPhase {
+  if (typeof event.metadata?.archivedAt === 'string') return 'archived';
+  const status = event.status.toUpperCase();
+  if (status === 'COMPLETED' || status === 'CANCELLED') return 'past';
+  const end = new Date(event.endsAt ?? event.startsAt).getTime();
+  if (Number.isFinite(end) && end + SIX_HOURS < now) return 'past';
+  if (status === 'DRAFT') return 'draft';
+  return 'current';
+}
+
+export const STATUS_LABEL: Record<string, string> = {
+  DRAFT: 'Borrador',
+  SCHEDULED: 'Programado',
+  LIVE: 'A la venta',
+  COMPLETED: 'Terminado',
+  CANCELLED: 'Cancelado',
+};
+
+export function statusLabel(status: string): string {
+  return STATUS_LABEL[status.toUpperCase()] ?? status;
+}
+
+export function formatEventDate(startsAt: string, endsAt?: string | null): string {
+  const start = new Date(startsAt);
+  if (Number.isNaN(start.getTime())) return 'Sin fecha';
+  const day = (d: Date) =>
+    d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+  if (endsAt) {
+    const end = new Date(endsAt);
+    if (!Number.isNaN(end.getTime()) && end.toDateString() !== start.toDateString()) {
+      const sameYear = end.getFullYear() === start.getFullYear();
+      const from = start.toLocaleDateString('es-MX', {
+        day: 'numeric',
+        month: 'short',
+        ...(sameYear ? {} : { year: 'numeric' }),
+      });
+      return `${from} al ${day(end)}`;
+    }
+  }
+  return `${day(start)} · ${start.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}`;
+}
+
+export function money(value: number | string | null | undefined, decimals = 0): string {
+  const n = Number(value ?? 0);
+  return n.toLocaleString('es-MX', {
+    style: 'currency',
+    currency: 'MXN',
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+}
+
+export function count(value: number | null | undefined): string {
+  return Number(value ?? 0).toLocaleString('es-MX');
+}
+
+export const CHANNEL_LABEL: Record<string, string> = {
+  WEB: 'Web',
+  TAQUILLA: 'Taquilla',
+  BOX_OFFICE: 'Taquilla',
+  POS: 'Taquilla',
+  MOBILE: 'App',
+  PARTNER: 'Socios',
+  RESALE: 'Reventa',
+  PHONE: 'Teléfono',
+  COMP: 'Cortesía',
+  API: 'Socios',
+  ADMIN: 'Panel',
+};
+
+export function channelLabel(channel: string): string {
+  return CHANNEL_LABEL[channel.toUpperCase()] ?? channel;
+}

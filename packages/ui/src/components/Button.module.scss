@@ -62,16 +62,18 @@
 
 // -------------------------------------------------------------------- variantes
 
+// Las marcas pueden vestir el botón principal (ExperienceBT: plata cromada).
 .primary {
-  background: $c-accent;
-  color: $c-on-accent;
-  box-shadow: $shadow-xs;
+  background: var(--bl-button-primary-bg, #{$c-accent});
+  color: var(--bl-button-primary-fg, #{$c-on-accent});
+  border-color: var(--bl-button-primary-border, transparent);
+  box-shadow: var(--bl-button-primary-shadow, #{$shadow-xs});
 
   &:hover:not(:disabled) {
-    background: $c-accent-hover;
+    background: var(--bl-button-primary-bg-hover, #{$c-accent-hover});
   }
   &:active:not(:disabled) {
-    background: $c-accent-active;
+    background: var(--bl-button-primary-bg-active, #{$c-accent-active});
   }
 }
 

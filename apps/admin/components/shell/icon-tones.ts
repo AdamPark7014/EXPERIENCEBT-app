@@ -45,7 +45,7 @@ const BY_ICON: Partial<Record<IconName, string>> = {
   team: C.sky,
   audit: C.slate,
   user: C.sky,
-  building: C.violet,
+  building: C.pink,
   external: C.teal,
   check: C.green,
 };

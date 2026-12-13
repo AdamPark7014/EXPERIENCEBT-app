@@ -45,6 +45,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   organization: 'Organización',
   team: 'Equipo',
   clients: 'Clientes',
+  accounting: 'Contabilidad',
   domains: 'Dominios',
   tenants: 'Subdominios',
   themes: 'Marcas',
@@ -98,7 +99,8 @@ const EVENT_MODULE_LABELS: Record<string, string> = {
 };
 
 const PARENT_DETAIL_LABEL: Record<string, string> = {
-  events: 'Detalle del evento',
+  events: 'Evento',
+  clients: 'Cliente',
   orders: 'Detalle de la orden',
   venues: 'Venue',
   campaigns: 'Detalle de campaña',
@@ -149,9 +151,10 @@ export function buildBreadcrumbs(
       let label = 'Detalle';
       if (parent === 'venues' && venueNames?.has(segment)) {
         label = venueNames.get(segment)!;
-      } else if (parent === 'events' && eventNames?.has(segment)) {
+      } else if ((parent === 'events' || parent === 'clients') && eventNames?.has(segment)) {
+        // Mismo mapa para nombres de eventos y de clientes (ids distintos).
         label = eventNames.get(segment)!;
-        underEventWorkspace = true;
+        if (parent === 'events') underEventWorkspace = true;
       } else if (parent && PARENT_DETAIL_LABEL[parent]) {
         label = PARENT_DETAIL_LABEL[parent]!;
         if (parent === 'events') underEventWorkspace = true;

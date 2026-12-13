@@ -141,7 +141,7 @@ export default function EventSalesOrderDetailPage() {
         <EmptyState
           size="sm"
           title="Sin boletos en la respuesta"
-          description="El detalle de /admin/orders/:id no trajo ítems con tickets."
+          description="Esta compra no tiene boletos asignados."
           illustration="inbox"
         />
       )}

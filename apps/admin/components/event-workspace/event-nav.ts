@@ -34,75 +34,51 @@ export const EVENT_WORKSPACE_NAV: readonly EventNavItem[] = [
   {
     id: 'overview',
     segment: '',
-    label: 'Overview',
-    icon: 'home',
-    blurb: 'Centro de control: estado, inventario y accesos.',
+    label: 'Resumen',
+    icon: 'analytics',
+    blurb: 'Ventas, zonas, aforo, entradas por día y liquidación.',
     permission: 'event:read',
   },
   {
     id: 'sales',
     segment: 'sales',
-    label: 'Ventas',
+    label: 'Órdenes',
     icon: 'orders',
-    blurb: 'Órdenes de este evento.',
+    blurb: 'Cada compra de este evento.',
     permission: 'order:read',
-  },
-  {
-    id: 'box-office',
-    segment: 'box-office',
-    label: 'Taquillas',
-    icon: 'channels',
-    blurb: 'Salud de taquilla y canales de venta presencial.',
-    permission: 'event:read',
   },
   {
     id: 'access',
     segment: 'access',
     label: 'Accesos',
     icon: 'scanner',
-    blurb: 'Escaneos y aforo de puerta.',
+    blurb: 'Escaneos en puerta.',
     anyOf: ['ticket:scan', 'access:manage', 'analytics:read'],
-  },
-  {
-    id: 'channels',
-    segment: 'channels',
-    label: 'Canales',
-    icon: 'channels',
-    blurb: 'Desglose y salud multi-canal.',
-    permission: 'event:read',
-  },
-  {
-    id: 'users',
-    segment: 'users',
-    label: 'Usuarios',
-    icon: 'team',
-    blurb: 'Equipo con alcance a este evento.',
-    permission: 'role:write',
-  },
-  {
-    id: 'analytics',
-    segment: 'analytics',
-    label: 'Analítica',
-    icon: 'analytics',
-    blurb: 'Ritmo de ventas, inventario y aforo.',
-    anyOf: ['analytics:read', 'event:read'],
   },
   {
     id: 'public-page',
     segment: 'public-page',
-    label: 'Página pública',
+    label: 'Página de venta',
     icon: 'external',
-    blurb: 'Storefront del tenant embebido.',
-    permission: 'event:read',
+    blurb: 'Cómo la ve el público.',
+    permission: 'tenant:manage',
   },
   {
     id: 'settings',
     segment: 'settings',
     label: 'Configuración',
-    icon: 'payments',
-    blurb: 'Publicar inventario y atajos de operación.',
-    anyOf: ['event:read', 'event:write'],
+    icon: 'platform',
+    blurb: 'Publicar, fechas y operación.',
+    anyOf: ['event:write'],
   },
+];
+
+/** Secciones que siguen existiendo por URL pero ya no van en el menú del evento. */
+const HIDDEN_EVENT_SECTIONS: readonly EventNavItem[] = [
+  { id: 'box-office', segment: 'box-office', label: 'Taquillas', icon: 'channels', blurb: '' },
+  { id: 'channels', segment: 'channels', label: 'Canales', icon: 'channels', blurb: '' },
+  { id: 'users', segment: 'users', label: 'Usuarios', icon: 'team', blurb: '' },
+  { id: 'analytics', segment: 'analytics', label: 'Analítica', icon: 'analytics', blurb: '' },
 ];
 
 /** Legacy ES segments → EN (Agent 6 / local stubs). */
@@ -165,7 +141,9 @@ export function activeEventSection(
   const raw = parsed.section.split('/')[0] ?? '';
   const segment = EVENT_SEGMENT_ALIASES[raw] ?? raw;
   if (segment === 'hub') return 'hub';
-  const match = EVENT_WORKSPACE_NAV.find((item) => item.segment === segment);
+  const match = [...EVENT_WORKSPACE_NAV, ...HIDDEN_EVENT_SECTIONS].find(
+    (item) => item.segment === segment,
+  );
   return match?.id ?? 'overview';
 }
 
@@ -180,7 +158,7 @@ export const EVENT_SECTION_LABELS: Record<string, string> = {
   'public-page': 'Página pública',
   settings: 'Configuración',
   hub: 'Centro de mando',
-  overview: 'Overview',
+  overview: 'Resumen',
   // legacy ES
   ventas: 'Ventas',
   taquillas: 'Taquillas',

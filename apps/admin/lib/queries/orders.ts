@@ -17,6 +17,7 @@ export type OrderRow = {
   emailDeliveryBlockedAt?: string | null;
   createdAt: string;
   event: { title: string; slug?: string; id?: string };
+  organization?: { id: string; name: string };
   payment: { gateway: string; status: string } | null;
 };
 
@@ -25,7 +26,7 @@ export type OrderDetail = OrderRow & Record<string, unknown>;
 export type OrdersListFilters = {
   limit?: number;
   cursor?: string;
-  /** Cache-scope only — API still lists by org (no eventId query yet). */
+  /** Cache-scope only. */
   scope?: string;
   eventId?: string;
 };
@@ -37,6 +38,7 @@ export function useOrders(filters: OrdersListFilters = {}) {
       const search = new URLSearchParams();
       if (filters.limit != null) search.set('limit', String(filters.limit));
       if (filters.cursor) search.set('cursor', filters.cursor);
+      if (filters.eventId) search.set('eventId', filters.eventId);
       const qs = search.toString();
       return http<OrderRow[]>(`/admin/orders${qs ? `?${qs}` : ''}`, { signal });
     },

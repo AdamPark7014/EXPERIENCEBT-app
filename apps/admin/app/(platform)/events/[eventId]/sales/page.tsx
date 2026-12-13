@@ -30,7 +30,7 @@ import {
 import styles from '@/components/event-workspace/event-workspace.module.scss';
 
 const PAGE_SIZE = 25;
-/** API max page; no eventId filter server-side yet. */
+/** El API filtra por evento; 200 es su página máxima. */
 const FETCH_LIMIT = 200;
 
 function matchesEvent(
@@ -131,8 +131,8 @@ export default function EventSalesPage() {
   return (
     <div>
       <PageHeader
-        title="Órdenes del evento"
-        description="GET /admin/orders (límite 200). El listado aún no acepta eventId; se filtra por slug o título del evento en cliente."
+        title="Órdenes"
+        description="Cada compra de este evento, en web y taquilla."
         actions={
           <div className={styles.actionsRow}>
             <Button
@@ -144,11 +144,6 @@ export default function EventSalesPage() {
             >
               Actualizar
             </Button>
-            <Link href="/orders">
-              <Button type="button" variant="outline" size="sm">
-                Órdenes globales
-              </Button>
-            </Link>
           </div>
         }
       />
@@ -163,16 +158,9 @@ export default function EventSalesPage() {
         />
       ) : eventRows.length === 0 ? (
         <EmptyState
-          title="Sin órdenes para este evento"
-          description="Ninguna fila de /admin/orders coincide con el slug o título del evento (el API no expone event.id en el listado)."
+          title="Todavía no hay compras"
+          description="Cuando alguien compre en web o taquilla aparece aquí al momento."
           illustration="inbox"
-          action={
-            <Link href={eventWorkspaceHref(eventId, 'box-office')}>
-              <Button type="button" variant="secondary" size="sm">
-                Ver taquillas
-              </Button>
-            </Link>
-          }
         />
       ) : (
         <>

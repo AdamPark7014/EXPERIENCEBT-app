@@ -1,59 +1,66 @@
 'use client';
 
 import Link from 'next/link';
-import { Badge, Button } from '@boletera/ui';
-import { formatDateTime, statusTone } from '@/app/(platform)/events/[eventId]/format';
-import { EventSwitcher } from './EventSwitcher';
+import { ShellIcon } from '@/components/shell/icons';
+import { initialsOf } from '@/lib/brand-color';
+import { eventArt, formatEventDate, statusLabel } from '@/lib/event-art';
+import { useEventReport } from '@/lib/queries/event-report';
+import { useAdminSurface } from '@/lib/admin-surface';
 import { useEventWorkspace } from './EventWorkspaceContext';
-import styles from './event-workspace.module.scss';
+import styles from './event-header.module.scss';
 
 type EventHeaderProps = {
-  /** Keep this section when switching events via the switcher. */
+  /** Se conserva por compatibilidad con el selector anterior. */
   sectionSegment?: string;
 };
 
-/**
- * Title / status / dates + switcher. Actions that need write APIs live in
- * settings / hub — omitted here rather than shown disabled without CTA.
- */
-export function EventHeader({ sectionSegment = '' }: EventHeaderProps) {
+/** Portada del evento con su arte: cliente, fecha, recinto y estado. */
+export function EventHeader(_props: EventHeaderProps) {
   const { eventId, event } = useEventWorkspace();
-  const title = event?.title ?? 'Evento';
-  const venueName =
-    event && 'venue' in event && event.venue?.name ? event.venue.name : null;
-  const startsAt =
-    event && 'startsAt' in event && event.startsAt ? event.startsAt : null;
+  const { mode } = useAdminSurface();
+  const report = useEventReport(eventId);
+  const info = report.data?.event;
+  const org = report.data?.organization;
+  const title = info?.title ?? event?.title ?? 'Evento';
+  const status = info?.status ?? event?.status ?? '';
+  const art = info ? eventArt(info) : null;
+  const startsAt = info?.startsAt ?? event?.startsAt ?? null;
+  const venue = info?.venue ? [info.venue.name, info.venue.city].filter(Boolean).join(', ') : null;
+  const backHref = mode === 'platform' && org ? `/clients/${org.id}` : '/events';
+  const backLabel = mode === 'platform' && org ? org.name : 'Eventos';
 
   return (
-    <header className={styles.workspaceHeader}>
-      <div className={styles.workspaceTitleBlock}>
-        <p className={styles.workspaceEyebrow}>Workspace de evento</p>
-        <h1 className={styles.workspaceTitle}>{title}</h1>
-        <div className={styles.workspaceMeta}>
-          {event?.status ? (
-            <Badge tone={statusTone(event.status)} variant="soft" size="sm" dot>
-              {event.status}
-            </Badge>
-          ) : null}
-          <p className={styles.workspaceMetaText}>
-            {formatDateTime(startsAt)}
-            {venueName ? ` · ${venueName}` : ''}
-          </p>
-        </div>
+    <header className={styles.hero}>
+      <div className={styles.art} aria-hidden="true">
+        {art ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={art} alt="" />
+        ) : null}
       </div>
-      <div className={styles.actionsRow}>
-        <div className={styles.switcherSlot}>
-          <EventSwitcher
-            currentEventId={eventId}
-            sectionSegment={sectionSegment}
-            variant="surface"
-          />
-        </div>
-        <Link href="/events">
-          <Button type="button" variant="ghost" size="sm">
-            ← Eventos
-          </Button>
+      <div className={styles.shade} aria-hidden="true" />
+      <div className={styles.content}>
+        <Link href={backHref} className={styles.back}>
+          <span className={styles.backIcon}>
+            <ShellIcon name="chevronRight" size={14} />
+          </span>
+          {org?.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className={styles.orgLogo} src={org.logoUrl} alt="" />
+          ) : org ? (
+            <span className={styles.orgLogo}>{initialsOf(org.name)}</span>
+          ) : null}
+          {backLabel}
         </Link>
+        <h1 className={styles.title}>{title}</h1>
+        <p className={styles.meta}>
+          {status ? (
+            <span className={styles.status} data-status={status.toUpperCase()}>
+              {statusLabel(status)}
+            </span>
+          ) : null}
+          {startsAt ? <span>{formatEventDate(startsAt, info?.endsAt)}</span> : null}
+          {venue ? <span>{venue}</span> : null}
+        </p>
       </div>
     </header>
   );

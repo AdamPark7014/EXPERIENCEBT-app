@@ -208,39 +208,68 @@
 
 .subnav {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  padding: 0.3rem;
-  border: 1px solid var(--bl-border, #e4e4e7);
-  border-radius: 12px;
-  background: var(--bl-elevated, #fff);
+  gap: 4px;
+  padding: 4px;
+  overflow-x: auto;
+  border: 1px solid var(--bl-border, #e1e4e9);
+  border-radius: 999px;
+  background: var(--bl-surface-sunken, #eef0f3);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .subnavLink {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.45rem 0.85rem;
-  border-radius: 12px;
-  font-size: 0.8125rem;
-  font-weight: 550;
-  color: var(--bl-text-secondary, #71717a);
+  gap: 0.5rem;
+  min-height: 38px;
+  padding: 0 1rem 0 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--bl-text-secondary, #4d535d);
   text-decoration: none;
   transition: background 120ms ease, color 120ms ease;
 
+  svg {
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+    padding: 5px;
+    border-radius: 8px;
+    background: var(--icon-tone, #64748b);
+    color: #fff;
+  }
+
   &:hover {
-    color: var(--bl-text-primary, #18181b);
-    background: var(--bl-accent-subtle, #f4f4f5);
+    color: var(--bl-text-primary, #0b0c0f);
+    background: rgba(255, 255, 255, 0.6);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bl-focus-ring, #3d8fd1);
+    outline-offset: 2px;
+  }
+
+  @media (pointer: coarse) {
+    min-height: 44px;
   }
 }
 
 .subnavLinkActive {
-  color: var(--bl-on-accent, #fafafa);
-  background: var(--bl-accent, #525252);
+  color: var(--ebt-chrome-ink, #0b0c0f);
+  background: var(--ebt-chrome, #fff);
+  border-color: var(--ebt-chrome-border, #9aa1ab);
+  box-shadow: var(--ebt-chrome-shadow, 0 1px 2px rgba(0, 0, 0, 0.1));
 
   &:hover {
-    color: var(--bl-on-accent, #fafafa);
-    background: var(--bl-accent-hover, #3f3f46);
+    color: var(--ebt-chrome-ink, #0b0c0f);
+    background: var(--ebt-chrome-hover, #fff);
   }
 }
 

@@ -8,6 +8,11 @@ import { QueryError, QueryLoading } from '@/components/QueryStates';
 import { ShellIcon } from '@/components/shell/icons';
 import { iconColor } from '@/components/shell/icon-tones';
 import { usePlatformOverview } from '@/lib/queries/analytics';
+import { useEvents } from '@/lib/queries/events';
+import { EventArtCard } from '@/components/gallery/EventArtCard';
+import { eventPhase } from '@/lib/event-art';
+import page from '@/components/gallery/page.module.scss';
+import gallery from '@/components/gallery/gallery.module.scss';
 import { usePlatformClients, type PlatformClientRow } from '@/lib/queries/platform-clients';
 import { PlatformOpsDenied, usePlatformOpsAccess } from '../_lib/platform-ops-gate';
 import { channelLabel, formatCount, formatMxn, formatRelative, orderStatusLabel } from './format';
@@ -29,6 +34,11 @@ export function PlatformHome() {
   const clients = clientsQuery.data ?? [];
   const data = overview.data;
   const recent = (data?.recentOrders ?? []).slice(0, 6);
+  const eventsQuery = useEvents();
+  const onSale = (eventsQuery.data ?? [])
+    .filter((e) => eventPhase(e) === 'current')
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+    .slice(0, 4);
 
   if (!allowed) return <PlatformOpsDenied />;
 
@@ -38,7 +48,7 @@ export function PlatformHome() {
         title="Inicio"
         description="Todos los eventos de ExperienceBT en un vistazo."
         actions={
-          <Link href="/clients/nuevo" className={styles.primary}>
+          <Link href="/clients/nuevo" className={page.chromeButton}>
             Nuevo evento
           </Link>
         }
@@ -48,18 +58,34 @@ export function PlatformHome() {
         <QueryError error={overview.error} onRetry={() => void overview.refetch()} />
       ) : (
         <div className={styles.kpis}>
-          <KpiCard label="Ventas de hoy" icon={<ShellIcon name="payouts" size={15} />} iconColor={iconColor('payouts')} value={formatMxn(data?.revenueToday)} hint="En línea y taquilla" loading={overview.isPending} href="/orders" />
-          <KpiCard label="Órdenes de hoy" icon={<ShellIcon name="orders" size={15} />} iconColor={iconColor('orders')} value={formatCount(data?.ordersToday)} hint={`${formatCount(data?.activeHolds)} apartados en curso`} loading={overview.isPending} href="/orders" />
+          <KpiCard label="Ventas de hoy" icon={<ShellIcon name="payouts" size={15} />} iconColor={iconColor('payouts')} value={formatMxn(data?.revenueToday)} hint="En línea y taquilla" loading={overview.isPending} href="/accounting" />
+          <KpiCard label="Órdenes de hoy" icon={<ShellIcon name="orders" size={15} />} iconColor={iconColor('orders')} value={formatCount(data?.ordersToday)} hint={`${formatCount(data?.activeHolds)} apartados en curso`} loading={overview.isPending} href="/accounting" />
           <KpiCard label="Eventos a la venta" icon={<ShellIcon name="events" size={15} />} iconColor={iconColor('events')} value={formatCount(data?.activeEvents)} hint={`De ${formatCount(data?.totalEvents)} en total`} loading={overview.isPending} href="/events" />
           <KpiCard label="Clientes" icon={<ShellIcon name="building" size={15} />} iconColor={iconColor('building')} value={formatCount(clients.length)} hint="Promotores con su marca" loading={clientsQuery.isPending} href="/clients" />
         </div>
       )}
 
+      {onSale.length > 0 ? (
+        <section className={styles.onSale} aria-labelledby="on-sale-heading">
+          <header className={styles.cardHead}>
+            <h2 id="on-sale-heading">A la venta ahora</h2>
+            <Link href="/events" className={styles.more}>
+              Ver todos
+            </Link>
+          </header>
+          <div className={gallery.grid}>
+            {onSale.map((e, i) => (
+              <EventArtCard key={e.id} event={e} showClient priority={i < 2} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       <div className={styles.columns}>
         <section className={styles.card} aria-labelledby="recent-heading">
           <header className={styles.cardHead}>
             <h2 id="recent-heading">Últimas compras</h2>
-            <Link href="/orders" className={styles.more}>
+            <Link href="/accounting" className={styles.more}>
               Ver todas
             </Link>
           </header>
@@ -119,7 +145,9 @@ export function PlatformHome() {
                 )}
                     </span>
                     <span className={styles.rowText}>
-                      <strong>{row.organization.name}</strong>
+                      <Link href={`/clients/${row.organization.id}`} className={styles.rowLink}>
+                        {row.organization.name}
+                      </Link>
                       <a href={`https://${saleHost(row)}`} target="_blank" rel="noreferrer">
                         {saleHost(row)}
                       </a>

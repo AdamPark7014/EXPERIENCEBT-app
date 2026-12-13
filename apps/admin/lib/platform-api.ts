@@ -8,8 +8,14 @@ export type EventRow = {
   status: string;
   startsAt: string;
   totalCapacity: number;
+  endsAt?: string | null;
+  publishedAt?: string | null;
+  image?: string | null;
+  bannerImage?: string | null;
+  organizationId?: string;
+  organization?: { id: string; name: string; slug: string; logoUrl: string | null };
   venueId?: string;
-  venue?: { name: string; id?: string };
+  venue?: { name: string; id?: string; city?: string | null };
   _count?: { tickets: number; orders: number };
   metadata?: Record<string, unknown>;
 };

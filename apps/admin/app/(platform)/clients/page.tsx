@@ -1,103 +1,76 @@
 'use client';
 
-import { initialsOf, readableOn } from '@/lib/brand-color';
-
 import Link from 'next/link';
-import { useMemo } from 'react';
-import { DataTable, EmptyState, PageHeader, Section, type DataTableColumn } from '@boletera/ui';
-import { QueryError, QueryLoading } from '@/components/QueryStates';
+import { useMemo, useState } from 'react';
+import { EmptyState, PageHeader, SearchInput, Skeleton } from '@boletera/ui';
+import { QueryError } from '@/components/QueryStates';
+import { ClientAvatar } from '@/components/gallery/ClientAvatar';
+import { eventArt, eventPhase } from '@/lib/event-art';
+import type { EventRow } from '@/lib/platform-api';
+import { useEvents } from '@/lib/queries/events';
 import { usePlatformClients, type PlatformClientRow } from '@/lib/queries/platform-clients';
 import { useSession } from '@/lib/use-session';
+import page from '@/components/gallery/page.module.scss';
 import styles from './clients.module.scss';
 
 const PLATFORM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
-const PANEL_HOST = 'admin.experiencebt.com.mx';
 
-function formatWhen(value: string | null | undefined): string {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+function ClientCard({ row, events }: { row: PlatformClientRow; events: EventRow[] }) {
+  const live = events.filter((e) => eventPhase(e) === 'current');
+  const past = events.filter((e) => eventPhase(e) === 'past');
+  const cover = [...live, ...events].map(eventArt).find(Boolean) ?? null;
+  return (
+    <Link href={`/clients/${row.organization.id}`} className={styles.card}>
+      <div className={styles.cover}>
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={cover} alt="" loading="lazy" />
+        ) : (
+          <div className={styles.coverEmpty} />
+        )}
+      </div>
+      <div className={styles.cardBody}>
+        <ClientAvatar row={row} />
+        <strong className={styles.name}>{row.organization.name}</strong>
+        <span className={styles.sub}>{row.organization.tenantTheme?.customDomain || row.hosts.storefront}</span>
+        <span className={styles.stats}>
+          <span>
+            <b>{live.length}</b> {live.length === 1 ? 'actual' : 'actuales'}
+          </span>
+          <span>
+            <b>{past.length}</b> {past.length === 1 ? 'pasado' : 'pasados'}
+          </span>
+        </span>
+      </div>
+    </Link>
+  );
 }
 
-/** Dirección donde se venden los boletos: dominio propio si lo tiene, si no el subdominio. */
-function saleHost(row: PlatformClientRow): string {
-  return row.organization.tenantTheme?.customDomain || row.hosts.storefront;
-}
-
-/**
- * Clientes (12-12-2026): la lista de promotores con su marca y dónde venden.
- * El alta vive en «Nuevo evento» (/clients/nuevo); aquí ya no hay formulario.
- */
+/** Clientes (13-12-2026): cada promotor con su arte; entras y ves sus eventos. */
 export default function PlatformClientsPage() {
   const { role, can } = useSession();
   const allowed = PLATFORM_ROLES.has((role ?? '').toUpperCase()) && can('tenant:manage');
   const clientsQuery = usePlatformClients(allowed);
+  const eventsQuery = useEvents();
+  const [query, setQuery] = useState('');
   const rows = clientsQuery.data ?? [];
 
-  const columns = useMemo<DataTableColumn<PlatformClientRow>[]>(
-    () => [
-      {
-        key: 'name',
-        header: 'Cliente',
-        width: 280,
-        sortValue: (row) => row.organization.name,
-        render: (row) => {
-          const theme = row.organization.tenantTheme;
-          return (
-            <div className={styles.client}>
-              <span
-                className={styles.swatch}
-                style={{ background: theme?.primaryColor ?? '#0b0c0f' }}
-                aria-hidden="true"
-              >
-                {theme?.logoUrl ? (
-                  <img src={theme.logoUrl} alt="" />
-                ) : (
-                  <span style={{ color: readableOn(theme?.primaryColor ?? '#0b0c0f') }}>
-                    {initialsOf(row.organization.name)}
-                  </span>
-                )}
-              </span>
-              <span className={styles.clientText}>
-                <strong>{row.organization.name}</strong>
-                <span>{row.organization.email}</span>
-              </span>
-            </div>
-          );
-        },
-      },
-      {
-        key: 'sale',
-        header: 'Venta de boletos',
-        width: 260,
-        sortValue: (row) => saleHost(row),
-        render: (row) => (
-          <a className={styles.host} href={`https://${saleHost(row)}`} target="_blank" rel="noreferrer">
-            {saleHost(row)}
-          </a>
-        ),
-      },
-      {
-        key: 'panel',
-        header: 'Entrada al panel',
-        width: 220,
-        render: () => <span className={styles.muted}>{PANEL_HOST}</span>,
-      },
-      {
-        key: 'createdAt',
-        header: 'Alta',
-        width: 120,
-        sortValue: (row) => new Date(row.organization.createdAt).getTime(),
-        render: (row) => <span className={styles.muted}>{formatWhen(row.organization.createdAt)}</span>,
-      },
-    ],
-    [],
-  );
+  const eventsByOrg = useMemo(() => {
+    const map = new Map<string, EventRow[]>();
+    for (const e of eventsQuery.data ?? []) {
+      const id = e.organizationId ?? e.organization?.id;
+      if (!id || typeof e.metadata?.archivedAt === 'string') continue;
+      map.set(id, [...(map.get(id) ?? []), e]);
+    }
+    return map;
+  }, [eventsQuery.data]);
+
+  const q = query.trim().toLowerCase();
+  const visible = rows.filter((r) => !q || r.organization.name.toLowerCase().includes(q));
 
   if (!allowed) {
     return (
-      <div className={styles.page}>
+      <div className={page.page}>
         <EmptyState
           title="Solo el equipo de ExperienceBT"
           description="Esta sección es para dar de alta y revisar clientes."
@@ -108,49 +81,47 @@ export default function PlatformClientsPage() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={page.page}>
       <PageHeader
         title="Clientes"
-        description="Cada promotor con su marca y la dirección donde vende."
+        description="Entra a un cliente para ver sus eventos, su marca y sus dominios."
         actions={
-          <Link href="/clients/nuevo" className={styles.primary}>
-            Nuevo evento
+          <Link href="/clients/nuevo" className={page.chromeButton}>
+            Nuevo cliente
           </Link>
         }
       />
-
-      <Section
-        title={`${rows.length} ${rows.length === 1 ? 'cliente' : 'clientes'}`}
-        description="Todos entran al panel por la misma dirección y ven solo su evento."
-      >
-        {clientsQuery.isPending && rows.length === 0 ? (
-          <QueryLoading label="Cargando clientes…" />
-        ) : clientsQuery.error ? (
-          <QueryError error={clientsQuery.error} onRetry={() => void clientsQuery.refetch()} />
-        ) : (
-          <DataTable
-            label="Clientes"
-            columns={columns}
-            data={rows}
-            rowKey={(row) => row.organization.id}
-            loading={clientsQuery.isPending}
-            maxHeight={560}
-            rowHeight={60}
-            empty={
-              <EmptyState
-                title="Aún no hay clientes"
-                description="Da de alta el primero con su arte, su promotor y dónde se venden los boletos."
-                illustration="inbox"
-                action={
-                  <Link href="/clients/nuevo" className={styles.primary}>
-                    Nuevo evento
-                  </Link>
-                }
-              />
-            }
-          />
-        )}
-      </Section>
+      {rows.length > 6 ? (
+        <div className={styles.search}>
+          <SearchInput value={query} onValueChange={setQuery} placeholder="Buscar cliente" aria-label="Buscar cliente" />
+        </div>
+      ) : null}
+      {clientsQuery.error ? (
+        <QueryError error={clientsQuery.error} onRetry={() => void clientsQuery.refetch()} />
+      ) : clientsQuery.isPending ? (
+        <div className={styles.grid} aria-busy="true">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} shape="rect" height={260} delay={i * 40} />
+          ))}
+        </div>
+      ) : rows.length === 0 ? (
+        <EmptyState
+          title="Aún no hay clientes"
+          description="Da de alta el primero con su arte, su promotor y dónde se venden los boletos."
+          illustration="inbox"
+          action={
+            <Link href="/clients/nuevo" className={page.chromeButton}>
+              Nuevo cliente
+            </Link>
+          }
+        />
+      ) : (
+        <div className={styles.grid}>
+          {visible.map((row) => (
+            <ClientCard key={row.organization.id} row={row} events={eventsByOrg.get(row.organization.id) ?? []} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

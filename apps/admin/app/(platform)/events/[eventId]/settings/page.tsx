@@ -40,7 +40,7 @@ export default function EventSettingsPage() {
     return (
       <EmptyState
         title="Cargando configuración…"
-        description="Consultando hub del evento."
+        description="Un momento."
         illustration="inbox"
       />
     );
@@ -73,7 +73,7 @@ export default function EventSettingsPage() {
     <div>
       <PageHeader
         title="Ajustes del evento"
-        description="Solo campos reales del hub / evento. Precios dinámicos y marketing se editan en el centro de mando."
+        description="Publicación, fechas y operación del evento."
         actions={
           <div className={styles.actionsRow}>
             {canWrite ? (
