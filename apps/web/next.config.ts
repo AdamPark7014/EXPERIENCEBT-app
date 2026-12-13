@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'images.unsplash.com' },
       { protocol: 'http', hostname: apiHostname },
       { protocol: 'https', hostname: apiHostname },
+      // Fotos de los clientes (página armada con IA): el optimizador las sirve al tamaño en que se ven.
+      { protocol: 'https', hostname: '**.experiencebt.com.mx', pathname: '/api/v1/tenant/assets/**' },
       { protocol: 'http', hostname: 'localhost' },
       { protocol: 'http', hostname: '127.0.0.1' },
     ],

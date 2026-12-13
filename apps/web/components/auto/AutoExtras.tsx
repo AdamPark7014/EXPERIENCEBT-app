@@ -12,6 +12,7 @@ import type {
 import { AutoIcon } from './AutoIcon';
 import base from './AutoHome.module.scss';
 import styles from './AutoExtras.module.scss';
+import { photoSrcSet, SIZES } from './photo';
 
 /**
  * Piezas que hacen que cada página armada desde el panel se vea distinta y rica
@@ -188,7 +189,7 @@ export function Gallery({ s, photos, eventName }: { s: GallerySection; photos: s
           {list.map((src, i) => (
             <li key={src}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={`Ambiente de ${eventName}, foto ${i + 1}`} width={1440} height={960} loading="lazy" decoding="async" />
+              <img src={src} srcSet={photoSrcSet(src)} sizes={SIZES.tile} alt={`Ambiente de ${eventName}, foto ${i + 1}`} width={1440} height={960} loading="lazy" decoding="async" />
             </li>
           ))}
         </ul>
@@ -203,7 +204,7 @@ export function Band({ s, image }: { s: BandSection; image: Img }) {
   return (
     <section id={s.id} className={styles.band} aria-labelledby={`${s.id}-h`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={image.src} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
+      <img src={image.src} srcSet={photoSrcSet(image.src)} sizes={SIZES.full} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
       <div className={styles.bandCard}>
         <h2 id={`${s.id}-h`}>{s.title}</h2>
         {s.lead ? <p>{s.lead}</p> : null}
@@ -249,7 +250,7 @@ export function HighlightsList({ s, image, tone }: { s: HighlightsSection; image
           {image ? (
             <figure className={styles.listPhoto}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={image.src} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
+              <img src={image.src} srcSet={photoSrcSet(image.src)} sizes={SIZES.full} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
             </figure>
           ) : null}
         </div>
@@ -278,7 +279,7 @@ export function FeatureWide({ s, image, title }: { s: FeatureSection; image: Img
   return (
     <section id={s.id} className={styles.wide} aria-labelledby={`${s.id}-h`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={image.src} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
+      <img src={image.src} srcSet={photoSrcSet(image.src)} sizes={SIZES.full} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
       <div className={`${styles.wideCard} ${s.flip ? styles.wideCardRight : ''}`}>
         {title}
         <ul className={styles.wideFacts}>

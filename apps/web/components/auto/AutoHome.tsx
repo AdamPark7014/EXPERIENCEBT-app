@@ -19,6 +19,7 @@ import { scheduleLabel, type PublicStorefront } from '@/lib/tenant-page';
 import { AutoIcon } from './AutoIcon';
 import { Band, FeatureWide, Gallery, HighlightsList, Lineup, Marquee, MotifLayer, PapelPicado, Rays, Scatter, Wave } from './AutoExtras';
 import styles from './AutoHome.module.scss';
+import { photoSrcSet, SIZES } from './photo';
 
 /**
  * Portada de un evento armada desde el panel (ficha de la IA).
@@ -168,7 +169,7 @@ export function AutoHome({
           <figure className={styles.heroFotoArt}>
             {motif === 'papel-picado' ? <PapelPicado className={styles.heroPapel} count={10} /> : null}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={heroPhoto.src} alt={heroPhoto.ref.alt} width={1920} height={1280} fetchPriority="high" decoding="async" />
+            <img src={heroPhoto.src} srcSet={photoSrcSet(heroPhoto.src)} sizes={SIZES.full} alt={heroPhoto.ref.alt} width={1920} height={1280} fetchPriority="high" decoding="async" />
           </figure>
           <div className={`${styles.heroPanel} ${styles.heroFotoCard}`}>
             {motif === 'confeti' || motif === 'estrellas' ? <Scatter motif={motif} seed={11} count={14} /> : null}
@@ -181,7 +182,7 @@ export function AutoHome({
           <figure className={styles.heroCartelArt}>
             {heroImg ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={heroImg.src} alt={heroImg.ref.alt} width={1200} height={800} fetchPriority="high" decoding="async" />
+              <img src={heroImg.src} srcSet={photoSrcSet(heroImg.src)} sizes={SIZES.full} alt={heroImg.ref.alt} width={1200} height={800} fetchPriority="high" decoding="async" />
             ) : (
               <AutoPoster sf={sf} />
             )}
@@ -197,7 +198,7 @@ export function AutoHome({
             {motif === 'papel-picado' ? <PapelPicado className={styles.heroPapel} count={12} /> : null}
             {heroImg ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={heroImg.src} alt={heroImg.ref.alt} width={1200} height={800} fetchPriority="high" decoding="async" />
+              <img src={heroImg.src} srcSet={photoSrcSet(heroImg.src)} sizes={SIZES.full} alt={heroImg.ref.alt} width={1200} height={800} fetchPriority="high" decoding="async" />
             ) : (
               <AutoPoster sf={sf} />
             )}
@@ -262,7 +263,7 @@ export function AutoHome({
                         {shots.slice(-3).map((p) => (
                           <li key={p.asset}>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={p.src} alt={p.alt} width={1920} height={1280} loading="lazy" decoding="async" />
+                            <img src={p.src} srcSet={photoSrcSet(p.src)} sizes={SIZES.tile} alt={p.alt} width={1920} height={1280} loading="lazy" decoding="async" />
                           </li>
                         ))}
                       </ul>
@@ -374,7 +375,7 @@ function Feature({ s, image }: { s: FeatureSection; image: { src: string; ref: P
         {image ? (
           <figure className={styles.stagePhoto}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={image.src} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
+            <img src={image.src} srcSet={photoSrcSet(image.src)} sizes={SIZES.full} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
           </figure>
         ) : null}
         <div className={styles.stageCopy}>
@@ -511,7 +512,7 @@ function Tickets({
               // El boleto lleva la foto del evento como un boleto impreso de verdad.
               <figure className={styles.stubPhoto}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={shot.src} alt={shot.alt} width={1920} height={1280} loading="lazy" decoding="async" />
+                <img src={shot.src} srcSet={photoSrcSet(shot.src)} sizes={SIZES.tile} alt={shot.alt} width={1920} height={1280} loading="lazy" decoding="async" />
                 <figcaption>{sf.facts.eventName}</figcaption>
               </figure>
             ) : null}
@@ -641,7 +642,7 @@ function Arrive({
             // no atrapa el dedo en el teléfono y siempre se ve completa.
             <a className={styles.arriveMap} data-mapa="" href={mapHref} target="_blank" rel="noreferrer noopener">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={cardPhoto.src} alt={cardPhoto.alt} width={1920} height={1280} loading="lazy" decoding="async" />
+              <img src={cardPhoto.src} srcSet={photoSrcSet(cardPhoto.src)} sizes={SIZES.full} alt={cardPhoto.alt} width={1920} height={1280} loading="lazy" decoding="async" />
               <span className={styles.arriveMapChip}>
                 <AutoIcon name="pin" />
                 <span>
@@ -655,7 +656,7 @@ function Arrive({
               {image ? (
                 <figure className={styles.arrivePhoto}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={image.src} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
+                  <img src={image.src} srcSet={photoSrcSet(image.src)} sizes={SIZES.full} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
                 </figure>
               ) : null}
               {mapHref ? (
@@ -757,6 +758,8 @@ function AutoGallery({ shots, eventName }: { shots: Shot[]; eventName: string })
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={p.src}
+                srcSet={photoSrcSet(p.src)}
+                sizes={SIZES.tile}
                 alt={p.alt || `${eventName}, foto ${i + 1}`}
                 width={1920}
                 height={1280}
