@@ -1946,6 +1946,16 @@ $shell-wide: 1440px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     max-width: 640px;
   }
+  // En el teléfono, dos fotos que se vean (tres quedaban de 100 px, miniaturas sin presencia).
+  @media (max-width: 559px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    li:nth-child(n + 3) {
+      display: none;
+    }
+    li:nth-child(2) {
+      transform: none;
+    }
+  }
   li {
     aspect-ratio: 4 / 3;
     overflow: clip;
