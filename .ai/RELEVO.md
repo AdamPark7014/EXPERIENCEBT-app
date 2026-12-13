@@ -7,6 +7,11 @@
 - **Tarea:** dominios automáticos con GoDaddy/Cloudflare, panel sin estilos y migración de DNS a Cloudflare.
 
 
+## 13-12-2026 07:40–07:58 UTC (claude-code, PC de Adam): corporativo ronda 19, 10/10
+
+- `corporate` en aefa8be (imagen b966369767a8); capataz con pase de celular 10/10 (informe 2026-12-13_0152).
+  Respaldos: solo rollback-20261213g y …f. Docker de la PC: si no arranca, `docker-destrabar.ps1` desde terminal real.
+
 ## 13-12-2026 07:16–07:45 UTC (claude-code, PC de Adam): corporativo ronda 18
 
 - `corporate` en ff59ae2 (imagen d1e262ff9d85); capataz con pase de celular 9.7/10 (falta 1 pantalla de texto en

@@ -702,9 +702,9 @@ Actualizado: 2026-12-13 05:50 UTC.
 - **(y) Admin reestructurado (13-12, cliente → eventos → evento, contabilidad, promotor con 5 módulos):** en main
   (50b5710 api, e0258c0 admin). Falta visto bueno de Adam a `/mnt/project-files/admin-reestructura/` y desplegar api y
   manager. Corrige «no pudimos cargar los eventos» en producción.
-- **(p) Página corporativa (negro y plata):** ronda 18 (ff59ae2) en producción con 9.7/10 en el capataz con pase de
-  celular (informe C:\dev\datos\capataz\experiencebt-corporativo\2026-12-13_0119). Falta 1 menor: pantalla 4 de
-  /servicios a 430 px (y=2796–3728) con 63 palabras y nada visual. Correo: en pausa por decisión de Adam.
+- **(p) Página corporativa (negro y plata):** HECHO 13-12 07:55 UTC: ronda 19 (aefa8be) en producción con 10/10 en el
+  capataz con pase de celular (informe C:\dev\datos\capataz\experiencebt-corporativo\2026-12-13_0152). Falta la
+  revisión a ojo de Adam en su teléfono. Correo: en pausa por decisión de Adam.
 - **(r) Capataz de los login en producción:** HECHO 12-12 20:45 (admin y taquilla 10/10 automático y a ojo en producción).
 - **(s) nexara.com.mx a Cloudflare:** HECHO 12-12 (zona activa; MX de M365, Zoho de `comercial.`, SPF y DMARC iguales en 1.1.1.1 y 8.8.8.8; nexara.com.mx y app. con HTTPS).
 - **(t) Registro de dominios a Cloudflare (Adam 19:23: nada se paga ahora):** iniciar la transferencia ~30 días antes
@@ -868,4 +868,22 @@ Actualizado: 2026-12-13 05:50 UTC.
   `experiencebt-corporate:rollback-20261213f` (8433ef69e072 = ronda 17) y `rollback-20261213e` (ae0922144746 = ronda 16);
   las etiquetas viejas (20261212…, 20261213a–d) ya no estaban. Para volver a la ronda 17: `docker tag
   experiencebt-corporate:rollback-20261213f experiencebt-corporate:latest` y `cd /opt/experiencebt && bash
+  scripts/remote-recreate.sh corporate`.
+
+## 2026-12-13 (07:40–07:58 UTC) · Corporativo ronda 19 en producción: 10/10 con el pase de celular
+
+- Commit aefa8be: la sección «Base común» de /servicios lleva un ícono de línea de 50 px por pieza (quita la última
+  pantalla de puro texto, /servicios@430).
+- Docker Desktop de la PC no arrancaba («unable to start»): se destrabó con
+  `pwsh -NoProfile -File C:\dev\scripts\mantenimiento\docker-destrabar.ps1` desde una terminal real (sin Reset).
+- Despliegue solo de `corporate`: imagen b966369767a8 igual en el servidor, sana, 6 rutas en 200. Ningún otro
+  contenedor tocado (el worker tampoco).
+- Capataz con pase de celular, 6 páginas × 11 anchos, sin ventana: **10/10**, 0 bloqueos, 0 graves, 0 menores; el único
+  «revisar» es el botón flotante «Contacto» a 1180 (ya revisado a ojo en la ronda 16: píldora oscura sólida, se lee).
+  Revisión a ojo de /servicios a 430: «Base común» con 4 íconos de línea, limpio. Informe:
+  `C:\dev\datos\capataz\experiencebt-corporativo\2026-12-13_0152\INFORME.md`.
+- Respaldos de corporate (máximo 2 por parte, regla de Adam del 13-12): se borró `rollback-20261213e` (ningún
+  contenedor la usaba); quedan `experiencebt-corporate:rollback-20261213g` (d1e262ff9d85 = ronda 18) y
+  `rollback-20261213f` (8433ef69e072 = ronda 17). Para volver a la ronda 18: `docker tag
+  experiencebt-corporate:rollback-20261213g experiencebt-corporate:latest` y `cd /opt/experiencebt && bash
   scripts/remote-recreate.sh corporate`.
