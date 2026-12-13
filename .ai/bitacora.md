@@ -633,9 +633,9 @@ Actualizado: 2026-12-13 01:50 UTC.
 - **(y) Admin reestructurado (13-12, cliente → eventos → evento, contabilidad, promotor con 5 módulos):** en main
   (50b5710 api, e0258c0 admin). Falta visto bueno de Adam a `/mnt/project-files/admin-reestructura/` y desplegar api y
   manager. Corrige «no pudimos cargar los eventos» en producción.
-- **(p) Página corporativa (negro y plata, 13-12):** capataz con criterio visual en 8.9/10 (ronda 13, 0 graves). Ronda 14 en
-  main: arte de boletos cromados, fotos de arena, teatro y operación, íconos de línea de 50 px. Falta desplegarla, medir y
-  cerrar los menores (pantallas de puro texto). Correo: en pausa por decisión de Adam.
+- **(p) Página corporativa (negro y plata):** HECHO 13-12 04:55 UTC: 8567b6c en producción con capataz calibrado 10/10
+  (11 anchos, 6 rutas, 0 hallazgos; informe C:\dev\datos\capataz\experiencebt-corporativo\2026-12-12_2250). Correo:
+  en pausa por decisión de Adam.
 - **(r) Capataz de los login en producción:** HECHO 12-12 20:45 (admin y taquilla 10/10 automático y a ojo en producción).
 - **(s) nexara.com.mx a Cloudflare:** HECHO 12-12 (zona activa; MX de M365, Zoho de `comercial.`, SPF y DMARC iguales en 1.1.1.1 y 8.8.8.8; nexara.com.mx y app. con HTTPS).
 - **(t) Registro de dominios a Cloudflare (Adam 19:23: nada se paga ahora):** iniciar la transferencia ~30 días antes
@@ -707,3 +707,23 @@ Actualizado: 2026-12-13 01:50 UTC.
   7.8 → 8.9. Informes en `C:\dev\datos\capataz\experiencebt-corporativo\`. Respaldos de imagen en el servidor:
   `experiencebt-corporate:rollback-20261212` a `…k`.
 - Commits sin Co-Authored-By desde 99caf72 (regla 9); f02afb4, 107c58b y 9e61abf sí lo traen.
+
+## 2026-12-13 (03:20–04:55 UTC) · Corporativo: rondas 13 a 16 en producción, capataz 10/10
+
+- Rondas desplegadas solo en `corporate` (build desde copia limpia de main, `push-images-to-hetzner.ps1`,
+  `remote-recreate.sh corporate`, imagen verificada y smoke de las 6 rutas en 200):
+  fadeee4 (8.9) → 20c6c1a (6.6: el correo del cierre se salía a 844) → 118cb43 (favicon `?v=boleto`, verificado 200 y
+  boleto cromado) → e81988d (9.9: hueco de 351 px en /nosotros) → **8567b6c (10/10)**.
+- Capataz calibrado, `--tipo landing --anchos todos`: 10/10, 0 bloqueos, 0 graves, 0 menores. Informe:
+  `C:\dev\datos\capataz\experiencebt-corporativo\2026-12-12_2250\INFORME.md`. El único «revisar»
+  (texto-sobre-imagen del botón flotante «Contacto» a 1180) se revisó a ojo en /plataforma, /casos y /nosotros con 4
+  posiciones de scroll: píldora oscura sólida con texto blanco, se lee sobre fotos y fondo; sin defecto.
+- Imágenes nuevas (commit 20b5978): arte-boletos-cromo, casos-teatro, casos-arena y nosotros-operacion, generadas en la
+  PC de Adam con ComfyUI + Z-Image Turbo (3 candidatas cada una) y Real-ESRGAN x4plus; JPG + WebP 720/1080/1440;
+  CREDITOS.txt actualizado. En la arena se descartó la semilla con mantas de seudotexto; en la mesa de operación se
+  suavizó el seudotexto de la interfaz.
+- Respaldos de imagen en el servidor: `experiencebt-corporate:rollback-20261212k` (antes de fadeee4) y
+  `rollback-20261213a` a `…d` (antes de 20c6c1a, 118cb43, e81988d y 8567b6c). Para volver:
+  `docker tag experiencebt-corporate:rollback-20261213d experiencebt-corporate:latest` y `remote-recreate.sh corporate`.
+- Pendiente: revisión a ojo de Adam; si quiere que la plata predomine más, el rojo de las butacas de casos-teatro
+  puede desaturarse.
