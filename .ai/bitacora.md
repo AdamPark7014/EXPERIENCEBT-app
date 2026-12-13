@@ -26,6 +26,39 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-13 01:55 UTC (19:55 CDMX) · Portada de la Feria a 10/10, arreglo del inicio del admin y logo nuevo en producción (claude-code, sesión de la PC)
+
+**Qué decidió Adam:** tarjeta «¿Rehago la portada de la feria con fotos e íconos?» → «Sí, rehacerla» (00:22);
+«aqui aun aparece el logo anterior» (00:23) y «y algo salio mal me aparece» (00:23, captura del inicio del admin) →
+subí admin/taquilla y la api; «Recuerda que tienes libre albedrío de diseños, imágenes, todo… mantener un poquito la
+paleta de colores» (01:04).
+
+**Producción:**
+- **api 938d956** (`resolveOrganizationOrAll`: el inicio, el tablero y el reporte de ventas suman todos los clientes
+  para el superadmin; solo lecturas). Admin jest 8/8; `ebt-api` sano, sin errores en el registro; sin sesión → 401.
+  No se vio el inicio por dentro (requiere la sesión de Adam).
+- **manager y taquilla 8708746** (favicon e íconos del boleto cromado): `/favicon.ico` de admin y taquilla es byte a
+  byte el `ebt.ico` del repo, igual que `icon-192/512`; `sw.js` en `ebt-admin-shell-v5`. Chrome guarda el ícono de
+  la pestaña aparte: hay que cerrar y abrir la pestaña. Adam (01:13) dice que el de la pestaña «aún no es el logo
+  oficial»: si el oficial es otro, hay que cambiar el archivo, no el servidor.
+- **web df600b7 + 6e485b4: portada de la feria rehecha.** Teatro del Pueblo, Palenque y Cómo llegar con foto, título
+  y tres datos con ícono (52 px); las 18 tarjetas «Por anunciar» ahora son un calendario de noches (pastillas
+  «JUE 22» que llevan a /boletos); el recuento 2026 pasó al Teatro del Pueblo; Cómo llegar con ícono por dato y
+  preguntas que ya no se estiran; aviso con escudo; el hero acostado (844×390) pone la rueda al lado y deja título y
+  botones en la primera pantalla; la rueda es un `figure` con trazos más gruesos; ritmo de 72 px en teléfono.
+  Fotos **generadas en la PC** (ComfyUI + Z-Image, semillas teatro 11, palenque 77, llegar 37), sin logos ni
+  carteles; `apps/web/public/feria/CREDITOS.txt` dice que son ilustrativas y que se cambian por las oficiales.
+- **Capataz portada (landing):** 1.8 → 8.6 → 9.7 → 10/10 local; contra producción 9.5 (foto que se fundía a 3440)
+  → filo claro → **10/10 en producción** (`C:\dev\datos\capataz\experiencebt-feria-portada-prod\2026-12-12_1939`).
+  A ojo revisado a 390, 844 acostado, 1366 y 2560. Capturas para Adam: `C:\dev\temporal\portada-capturas\`.
+  La compra no se tocó: ficha y /boletos 200.
+
+**Otros:** sección «2k. Criterio visual de Adam» pegada en `C:\dev\scripts\ai-os\CAPATAZ-DISENO.md` (no es repo).
+Referencias de ARTA para el admin en `.ai/referencias/arta/` (f2035a1; primera pantalla del entorno local de ARTA,
+producción pide sesión). Ojo regla 9: 938d956 y otros llevan autor «Claude»; no se reescribió historia.
+
+---
+
 ## 2026-12-13 01:50 UTC (19:50 CDMX) · Admin reestructurado: cliente → eventos → evento (claude-code, hilo de alta de promotores)
 
 **Qué pidió Adam (01:13–01:19):** quitar Subdominios, Marcas, Dominios, Órdenes, Liquidaciones, Reportes, Pagos,
@@ -542,7 +575,7 @@ Actualizado: 2026-12-13 01:50 UTC.
 - **(k) Dominios automáticos:** HECHO 12-12. La plataforma crea subdominios en Cloudflare (`DNS_PROVIDER=cloudflare`).
 - **(l) Deploy del 12-12:** HECHO (api, web, manager; seed con `allowReentry=false`).
 - **(o) `/boletos` a 390 px:** HECHO 12-12 (hueco real 150 → 64 px, medido en navegador; el vacío de la captura larga es artefacto). Ficha y `/boletos` 10/10 en producción.
-- **(x) Portada `/` de la feria como landing: 7/10** (igual en producción): Teatro del Pueblo, Palenque y Cómo llegar con mucho texto sin visual, rueda casi vacía, primera pantalla sin botón a 844×390. Rehacer con el criterio 2k (puntos con ícono, cifras, fotos).
+- **(x) Portada `/` de la feria:** HECHO 13-12 (df600b7 + 6e485b4), 10/10 en producción con fotos generadas. Falta: cambiar las fotos por las oficiales cuando la feria las dé.
 - **(m) Cargo por servicio de la feria:** la minuta propone $2 sobre $50; falta decisión de Adam y los
   porcentajes reales de la pasarela.
 - **(n) Fila virtual:** desplegada apagada (api 74cbd22+) y con prueba de carga local (500 personas, 1 turno/s). Falta solo la decisión de Adam: encenderla para la feria antes de la preventa (`metadata.queue.enabled=true`) y el ritmo.
