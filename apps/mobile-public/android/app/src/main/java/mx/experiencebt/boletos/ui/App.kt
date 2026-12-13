@@ -101,31 +101,33 @@ fun AppBoletos(modelo: AppModelo, abrirOrden: String?, abrirPestana: Pestana? = 
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             snackbarHost = { SnackbarHost(avisos) },
             bottomBar = {
-                NavigationBar(containerColor = p.superficie, tonalElevation = 0.dp) {
-                    Pestana.entries.forEach { t ->
-                        val activa = t == pestana
-                        val listos = ordenes.count { it.pagada }
-                        NavigationBarItem(
-                            selected = activa,
-                            onClick = { pestana = t },
-                            icon = {
-                                if (t == Pestana.Cartera && listos > 0) {
-                                    BadgedBox(badge = { Badge(containerColor = androidx.compose.ui.graphics.Color(0xFFE5383B), contentColor = androidx.compose.ui.graphics.Color.White) { Text("$listos") } }) {
+                mx.experiencebt.boletos.ui.components.TopeLetra(1.3f) {
+                    NavigationBar(containerColor = p.superficie, tonalElevation = 0.dp) {
+                        Pestana.entries.forEach { t ->
+                            val activa = t == pestana
+                            val listos = ordenes.count { it.pagada }
+                            NavigationBarItem(
+                                selected = activa,
+                                onClick = { pestana = t },
+                                icon = {
+                                    if (t == Pestana.Cartera && listos > 0) {
+                                        BadgedBox(badge = { Badge(containerColor = androidx.compose.ui.graphics.Color(0xFFE5383B), contentColor = androidx.compose.ui.graphics.Color.White) { Text("$listos") } }) {
+                                            Icon(if (activa) t.iconoActivo else t.icono, contentDescription = null)
+                                        }
+                                    } else {
                                         Icon(if (activa) t.iconoActivo else t.icono, contentDescription = null)
                                     }
-                                } else {
-                                    Icon(if (activa) t.iconoActivo else t.icono, contentDescription = null)
-                                }
-                            },
-                            label = { Text(t.titulo, style = MaterialTheme.typography.labelMedium) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = if (p.oscuro) t.color else oscurecer(t.color, 0.55f),
-                                selectedTextColor = if (p.oscuro) t.color else oscurecer(t.color, 0.55f),
-                                indicatorColor = t.color.copy(alpha = if (p.oscuro) 0.2f else 0.16f),
-                                unselectedIconColor = p.apagado,
-                                unselectedTextColor = p.apagado,
-                            ),
-                        )
+                                },
+                                label = { Text(t.titulo, style = MaterialTheme.typography.labelMedium) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = if (p.oscuro) t.color else oscurecer(t.color, 0.55f),
+                                    selectedTextColor = if (p.oscuro) t.color else oscurecer(t.color, 0.55f),
+                                    indicatorColor = t.color.copy(alpha = if (p.oscuro) 0.2f else 0.16f),
+                                    unselectedIconColor = p.apagado,
+                                    unselectedTextColor = p.apagado,
+                                ),
+                            )
+                        }
                     }
                 }
             },

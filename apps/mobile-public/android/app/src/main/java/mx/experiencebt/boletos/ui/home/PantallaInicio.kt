@@ -215,7 +215,11 @@ fun PantallaInicio(modelo: AppModelo, irABoletos: () -> Unit, irAInfo: () -> Uni
 
 /** Portada a pantalla: foto nocturna de la feria, título en cromo y la cuenta regresiva en vidrio. */
 @Composable
-private fun HeroFeria(modelo: AppModelo, irABoletos: () -> Unit) {
+private fun HeroFeria(modelo: AppModelo, irABoletos: () -> Unit) =
+    mx.experiencebt.boletos.ui.components.TopeLetra(1.15f) { HeroFeriaContenido(modelo, irABoletos) }
+
+@Composable
+private fun HeroFeriaContenido(modelo: AppModelo, irABoletos: () -> Unit) {
     val p = LocalPaleta.current
     val c = modelo.catalogo
     val ctx = LocalContext.current

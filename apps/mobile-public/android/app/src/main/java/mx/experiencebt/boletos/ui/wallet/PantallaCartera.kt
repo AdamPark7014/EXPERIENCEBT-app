@@ -202,7 +202,11 @@ private fun Vacio(irABoletos: () -> Unit, agregar: () -> Unit) {
 }
 
 @Composable
-private fun TarjetaOrden(o: OrdenGuardada, abrir: () -> Unit) {
+private fun TarjetaOrden(o: OrdenGuardada, abrir: () -> Unit) =
+    mx.experiencebt.boletos.ui.components.TopeLetra(1.15f) { TarjetaOrdenContenido(o, abrir) }
+
+@Composable
+private fun TarjetaOrdenContenido(o: OrdenGuardada, abrir: () -> Unit) {
     val p = LocalPaleta.current
     val forma = RoundedCornerShape(26.dp)
     val turquesa = mx.experiencebt.boletos.ui.Pestana.Cartera.color
@@ -367,7 +371,11 @@ fun PantallaBoleto(o: OrdenGuardada, cerrar: () -> Unit, quitar: () -> Unit) {
 
 /** Pase de acceso: cabecera con la foto del evento, QR en blanco y filo de cromo que brilla. */
 @Composable
-private fun BoletoQr(o: OrdenGuardada, codigo: String, n: Int, total: Int) {
+private fun BoletoQr(o: OrdenGuardada, codigo: String, n: Int, total: Int) =
+    mx.experiencebt.boletos.ui.components.TopeLetra(1.15f) { BoletoQrContenido(o, codigo, n, total) }
+
+@Composable
+private fun BoletoQrContenido(o: OrdenGuardada, codigo: String, n: Int, total: Int) {
     val qr = remember(codigo) { generarQr(codigo, 720) }
     val forma = RoundedCornerShape(30.dp)
     Column(
@@ -401,7 +409,9 @@ private fun BoletoQr(o: OrdenGuardada, codigo: String, n: Int, total: Int) {
             Perforacion(Color(0xFF07080A).copy(alpha = 0.25f))
             Spacer(Modifier.height(12.dp))
             // En teléfonos de 360 dp las dos notas no caben en un renglón: van una sobre otra.
-            if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380) {
+            if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380 ||
+                androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.05f
+            ) {
                 Text("Un acceso, cualquier día", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36))
                 Text("Orden ${o.publicId}", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36))
             } else {

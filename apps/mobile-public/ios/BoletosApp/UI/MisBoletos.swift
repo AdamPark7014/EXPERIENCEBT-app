@@ -4,13 +4,16 @@ import SwiftUI
 struct MisBoletos: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
+    @Environment(\.dynamicTypeSize) private var tamLetra
     @State private var agregar = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(alignment: .bottom) {
+                    // Con letra de accesibilidad, «Agregar» baja bajo el título para no partir «boletos».
+                    let pila = tamLetra.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .bottom))
+                    pila {
                         TituloSeccion(texto: "Mis boletos", color: Pestana.cartera.color)
                         if !modelo.ordenes.isEmpty {
                             Button { agregar = true } label: {

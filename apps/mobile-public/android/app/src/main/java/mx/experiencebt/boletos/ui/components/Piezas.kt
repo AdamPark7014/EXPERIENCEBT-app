@@ -144,7 +144,23 @@ fun BotonVidrio(
 /** Etiqueta en mayúsculas espaciadas (la «Geist Mono» del corporativo, aquí en Geist). */
 @Composable
 fun Etiqueta(texto: String, modifier: Modifier = Modifier, color: Color = LocalPaleta.current.apagado) {
-    Text(texto.uppercase(), style = MaterialTheme.typography.labelSmall, color = color, modifier = modifier)
+    Text(
+        texto.uppercase(), style = MaterialTheme.typography.labelSmall, color = color, modifier = modifier,
+        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+    )
+}
+
+/**
+ * Piezas de diseño fijo (portada, pase con QR, barra de pestañas) crecen con la letra del usuario hasta [maximo]
+ * y no más, como la barra de pestañas y los pases de Wallet en iOS; el resto de la app sigue la letra completa.
+ */
+@Composable
+fun TopeLetra(maximo: Float, contenido: @Composable () -> Unit) {
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale.coerceAtMost(maximo)),
+        content = contenido,
+    )
 }
 
 @Composable
