@@ -14,8 +14,8 @@ function isLocalDev(hostname: string): boolean {
 
 /**
  * Página de boletos fuera de internet (13-12-2026): el admin la apaga al terminar el evento y aquí
- * se responde 410 sin tocar datos. Se consulta a la API por el mismo host (Traefik manda /api a la
- * API) con caché de 30 s; si la API no contesta, la tienda sigue abierta.
+ * se responde 410 sin tocar datos. Se consulta a la API (red interna o el mismo host) con caché de 30 s;
+ * si la API no contesta, la tienda sigue abierta.
  */
 const OFFLINE_TTL_MS = 30_000;
 const offlineCache = new Map<string, { offline: boolean; at: number }>();
@@ -24,14 +24,20 @@ async function storefrontOffline(hostname: string, slug: string): Promise<boolea
   const hit = offlineCache.get(slug);
   if (hit && Date.now() - hit.at < OFFLINE_TTL_MS) return hit.offline;
   let offline = hit?.offline ?? false;
-  try {
-    const res = await fetch(
-      `https://${hostname}/api/v1/tenant/storefront-status?slug=${encodeURIComponent(slug)}`,
-      { signal: AbortSignal.timeout(1500), cache: 'no-store' },
-    );
-    if (res.ok) offline = ((await res.json()) as { offline?: boolean }).offline === true;
-  } catch {
-    // Sin respuesta: se conserva lo último sabido (abierta por omisión).
+  // Primero la API por la red interna de Docker; si no, por el host público.
+  const bases = [process.env.STOREFRONT_STATUS_API || 'http://ebt-api:4000/api/v1', `https://${hostname}/api/v1`];
+  for (const base of bases) {
+    try {
+      const res = await fetch(`${base}/tenant/storefront-status?slug=${encodeURIComponent(slug)}`, {
+        signal: AbortSignal.timeout(1500),
+        cache: 'no-store',
+      });
+      if (!res.ok) continue;
+      offline = ((await res.json()) as { offline?: boolean }).offline === true;
+      break;
+    } catch {
+      // Sin respuesta: se prueba la otra; si ninguna, se conserva lo último sabido (abierta por omisión).
+    }
   }
   offlineCache.set(slug, { offline, at: Date.now() });
   return offline;
