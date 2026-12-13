@@ -11,7 +11,7 @@ import { EventGallery } from '@/components/gallery/EventGallery';
 import { ShellIcon } from '@/components/shell/icons';
 import { eventArt, eventPhase } from '@/lib/event-art';
 import { useEvents } from '@/lib/queries/events';
-import { usePlatformClient, useUpdatePlatformClient } from '@/lib/queries/platform-clients';
+import { usePlatformClient, useSetStorefrontOnline, useUpdatePlatformClient } from '@/lib/queries/platform-clients';
 import page from '@/components/gallery/page.module.scss';
 import styles from './client-detail.module.scss';
 
@@ -31,6 +31,7 @@ export default function ClientDetailPage() {
   const clientQuery = usePlatformClient(orgId);
   const eventsQuery = useEvents();
   const update = useUpdatePlatformClient(orgId);
+  const storefront = useSetStorefrontOnline(orgId);
   const row = clientQuery.data;
   const theme = row?.organization.tenantTheme;
 
@@ -85,6 +86,20 @@ export default function ClientDetailPage() {
       toast.success('Colores guardados. El panel del promotor ya los usa.');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudieron guardar los colores.');
+    }
+  };
+
+  const offline = row.storefront?.offline === true;
+  const toggleStorefront = async () => {
+    const question = offline
+      ? `¿Volver a publicar ${saleHost}? La página de boletos se abre otra vez.`
+      : `¿Sacar ${saleHost} de internet? La página de boletos deja de abrir. El admin, los registros y los reportes se quedan.`;
+    if (!window.confirm(question)) return;
+    try {
+      await storefront.mutateAsync(offline);
+      toast.success(offline ? 'Página de boletos publicada otra vez.' : 'Página de boletos fuera de internet.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo cambiar la página de boletos.');
     }
   };
 
@@ -197,8 +212,22 @@ export default function ClientDetailPage() {
                 <a href={`https://${saleHost}`} target="_blank" rel="noreferrer">
                   {saleHost}
                 </a>
-                {theme.customDomain ? <small>Dominio propio</small> : <small>Subdominio de ExperienceBT</small>}
+                {offline ? (
+                  <small className={styles.offline}>Fuera de internet: no abre; los datos siguen aquí</small>
+                ) : theme.customDomain ? (
+                  <small>Dominio propio</small>
+                ) : (
+                  <small>Subdominio de ExperienceBT</small>
+                )}
               </span>
+              <button
+                type="button"
+                className={`${page.chromeButton} ${styles.hostAction}`}
+                disabled={storefront.isPending}
+                onClick={() => void toggleStorefront()}
+              >
+                {storefront.isPending ? 'Guardando…' : offline ? 'Volver a publicar' : 'Sacar de internet'}
+              </button>
             </li>
             <li>
               <ShellIcon name="home" size={16} className={styles.hostIcon} data-tone="blue" />

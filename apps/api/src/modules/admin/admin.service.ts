@@ -1,3 +1,4 @@
+import { storefrontState } from './storefront-state';
 import {
   BadRequestException,
   ConflictException,
@@ -1687,7 +1688,39 @@ export class AdminService {
     if (!organization?.tenantTheme) {
       throw new NotFoundException('Platform client not found');
     }
-    return this.toPlatformClientRow(organization);
+    const extra = await this.prisma.organization.findUnique({ where: { id: orgId }, select: { settings: true } });
+    return { ...this.toPlatformClientRow(organization), storefront: storefrontState(extra?.settings) };
+  }
+
+  /**
+   * Página de boletos fuera de internet (pedido de Adam, 13-12-2026: «cuando acabe el evento puedas
+   * manualmente dar de baja el subdominio pero que el admin principal conserve los datos»).
+   * Solo marca `settings.storefront.offline`; la tienda responde 410 y el admin no cambia.
+   */
+  async setStorefrontOnline(orgId: string, online: boolean) {
+    const org = await this.prisma.organization.findUnique({
+      where: { id: orgId },
+      select: { id: true, settings: true, tenantTheme: { select: { id: true } } },
+    });
+    if (!org?.tenantTheme) throw new NotFoundException('Platform client not found');
+    const base =
+      org.settings && typeof org.settings === 'object' && !Array.isArray(org.settings)
+        ? (org.settings as Record<string, unknown>)
+        : {};
+    const storefront = { offline: !online, changedAt: new Date().toISOString() };
+    await this.prisma.organization.update({
+      where: { id: orgId },
+      data: { settings: { ...base, storefront } as Prisma.InputJsonValue },
+    });
+    await this.audit.log({
+      action: online ? 'PLATFORM_STOREFRONT_ONLINE' : 'PLATFORM_STOREFRONT_OFFLINE',
+      entityType: 'Organization',
+      entityId: orgId,
+      organizationId: orgId,
+      userId: this.tenant.current().userId,
+      metadata: storefront,
+    });
+    return this.getPlatformClient(orgId);
   }
 
   async updatePlatformClient(orgId: string, data: UpdatePlatformClientDto) {

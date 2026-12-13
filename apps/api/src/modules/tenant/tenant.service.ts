@@ -87,6 +87,23 @@ export class TenantService {
    * host, así que la marca no sale del Host sino de `?evento=` o de su sesión.
    * Misma proyección pública que `/tenant/current` (sin datos bancarios ni fiscales).
    */
+  /** ¿La página de boletos de este slug está fuera de internet? Slug desconocido: no. */
+  async storefrontOffline(slugRaw: string | undefined): Promise<boolean> {
+    const slug = slugRaw?.trim().toLowerCase();
+    if (!slug || !/^[a-z0-9-]{1,63}$/.test(slug)) return false;
+    const byTheme = await this.prisma.tenantTheme.findFirst({
+      where: { subdomain: slug },
+      select: { organization: { select: { settings: true } } },
+    });
+    const org =
+      byTheme?.organization ??
+      (await this.prisma.organization.findUnique({ where: { slug }, select: { settings: true } }));
+    const sf = org?.settings && typeof org.settings === 'object' && !Array.isArray(org.settings)
+      ? (org.settings as Record<string, unknown>).storefront
+      : null;
+    return Boolean(sf && typeof sf === 'object' && (sf as { offline?: unknown }).offline === true);
+  }
+
   async brandByKey(key: { slug?: string; org?: string }): Promise<ResolvedTenant> {
     const slug = key.slug?.trim().toLowerCase();
     const org = key.org?.trim();

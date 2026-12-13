@@ -553,6 +553,13 @@ export class PlatformClientOrgParamDto {
   orgId!: string;
 }
 
+/** Prender o apagar la página pública de boletos de un cliente (13-12-2026). */
+export class SetStorefrontOnlineDto {
+  @ApiProperty({ description: 'false: la página de boletos sale de internet; el admin conserva todo.' })
+  @IsBoolean()
+  online!: boolean;
+}
+
 /** Cambiar datos de un cliente: los de la organización y los de su tema. */
 export class UpdatePlatformClientDto extends UpdateBrandingDto {
   @ApiPropertyOptional()

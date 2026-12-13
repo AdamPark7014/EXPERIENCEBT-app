@@ -37,6 +37,7 @@ import {
   RefundOrderDto,
   RegisterTerminalDto,
   ResendOrderEmailDto,
+  SetStorefrontOnlineDto,
   SuggestLayoutDto,
   TerminalIdParamDto,
   UpdateBrandingDto,
@@ -378,6 +379,19 @@ export class AdminController {
     @Body() body: UpdatePlatformClientDto,
   ) {
     return this.admin.updatePlatformClient(params.orgId, body);
+  }
+
+  @Put('platform/clients/:orgId/storefront')
+  @Roles('SUPER_ADMIN')
+  @Permissions('tenant:manage')
+  @ApiOperation({
+    summary: 'Prende o apaga la página pública de boletos del cliente. Los datos y el admin no cambian.',
+  })
+  setPlatformClientStorefront(
+    @Param() params: PlatformClientOrgParamDto,
+    @Body() body: SetStorefrontOnlineDto,
+  ) {
+    return this.admin.setStorefrontOnline(params.orgId, body.online);
   }
 
   @Delete('platform/clients/:orgId')

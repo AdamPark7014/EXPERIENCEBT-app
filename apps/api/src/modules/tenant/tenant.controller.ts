@@ -36,6 +36,13 @@ export class TenantController {
     return toResponse(await this.tenant.resolveByHost(requestPublicHost(headers)));
   }
 
+  @Get('storefront-status')
+  @Throttle({ default: { limit: 600, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Si la página de boletos de ?slug= está fuera de internet (la tienda lo consulta)' })
+  async storefrontStatus(@Query('slug') slug?: string): Promise<{ offline: boolean }> {
+    return { offline: await this.tenant.storefrontOffline(slug) };
+  }
+
   @Get('brand')
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @ApiOperation({

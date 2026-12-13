@@ -40,6 +40,8 @@ export type PlatformClientOrganization = {
 export type PlatformClientRow = {
   organization: PlatformClientOrganization;
   hosts: EventHosts;
+  /** Solo en la ficha de un cliente: si su página de boletos está fuera de internet. */
+  storefront?: { offline: boolean; changedAt: string | null };
 };
 
 export type CreatePlatformClientInput = {
@@ -158,6 +160,19 @@ export function useUpdatePlatformClient(orgId: string) {
       http<PlatformClientRow>(`/admin/platform/clients/${encodeURIComponent(orgId)}`, {
         method: 'PATCH',
         body,
+      }),
+    onSettled: () => client.invalidateQueries({ queryKey: queryKeys.platformClients.all }),
+  });
+}
+
+/** Saca de internet (o vuelve a publicar) la página de boletos del cliente; el admin conserva todo. */
+export function useSetStorefrontOnline(orgId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (online: boolean) =>
+      http<PlatformClientRow>(`/admin/platform/clients/${encodeURIComponent(orgId)}/storefront`, {
+        method: 'PUT',
+        body: { online },
       }),
     onSettled: () => client.invalidateQueries({ queryKey: queryKeys.platformClients.all }),
   });

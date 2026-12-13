@@ -203,6 +203,17 @@
   }
 }
 
+.hostAction {
+  flex-shrink: 0;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.hosts small.offline {
+  color: var(--bl-danger, #b42318);
+  font-weight: 600;
+}
+
 .hostIcon {
   box-sizing: border-box;
   flex-shrink: 0;
