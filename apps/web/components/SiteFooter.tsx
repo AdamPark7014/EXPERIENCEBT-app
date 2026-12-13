@@ -16,7 +16,8 @@ export function SiteFooter(props?: {
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <div className={styles.brandCol}>
-          <p className={styles.brand}>{event.name.toUpperCase()}</p>
+          {/* Mayúsculas solo en nombres cortos: arriba de 24 letras se leen peor (regla `mayusculas-largas`). */}
+          <p className={styles.brand}>{event.name.length <= 24 ? event.name.toUpperCase() : event.name}</p>
           <p className={styles.tagline}>
             {event.scheduleLabel} · {event.venue.name}, {event.venue.city}
           </p>

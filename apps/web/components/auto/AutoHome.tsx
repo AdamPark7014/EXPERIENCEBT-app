@@ -53,7 +53,8 @@ export function AutoHome({
   }>;
   const img = (ref: PageImageRef | null) => (ref && sf.assets[ref.asset] ? { src: sf.assets[ref.asset], ref } : null);
   const heroImg = img(page.hero.image);
-  const wordmark = brand.wordmark || facts.eventName;
+  // Sin logo: el nombre corto (el del cliente si el del evento no cabe en el menú del teléfono).
+  const wordmark = brand.wordmark || (facts.eventName.length <= 20 || !brand.name ? facts.eventName : brand.name);
   // El pie y lo global usan --font-heading/--font-body: con otro par se cambian en <body> para que la
   // página entera use dos familias (regla `canon-familias`).
   const pairVars =
@@ -85,7 +86,7 @@ export function AutoHome({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={brand.logoUrl} alt={wordmark} className={styles.navLogo} height={44} />
           ) : (
-            <span className={styles.navWord}>{wordmark}</span>
+            <span className={styles.navWord} title={wordmark}>{wordmark}</span>
           )}
         </Link>
         <ul className={styles.navLinks}>
@@ -101,14 +102,12 @@ export function AutoHome({
       </nav>
 
       <header className={styles.hero}>
-        <figure className={`${styles.heroArt} ${heroImg?.ref.asset === 'cover' ? styles.heroPoster : ''}`}>
+        <figure className={`${styles.heroArt} ${!heroImg || heroImg.ref.asset === 'cover' ? styles.heroPoster : ''}`}>
           {heroImg ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={heroImg.src} alt={heroImg.ref.alt} width={1200} height={800} fetchPriority="high" decoding="async" />
           ) : (
-            <span className={styles.heroMark} aria-hidden="true">
-              <AutoIcon name="ticket" />
-            </span>
+            <AutoPoster sf={sf} />
           )}
         </figure>
         <div className={styles.heroPanel}>
@@ -122,7 +121,7 @@ export function AutoHome({
             ) : null}
           </p>
           {page.hero.kicker ? <p className={styles.heroKicker}>{page.hero.kicker}</p> : null}
-          <h1 className={styles.heroTitle}>
+          <h1 className={styles.heroTitle} data-long={page.hero.titleBold.length > 18 ? '' : undefined}>
             {page.hero.titleLight ? <span className={styles.heroLight}>{page.hero.titleLight}</span> : null}
             <span className={styles.heroBold}>{page.hero.titleBold}</span>
           </h1>
@@ -136,7 +135,7 @@ export function AutoHome({
             <Link href="/boletos" className={styles.ctaPrimary}>
               {buyLabel}
             </Link>
-            {page.hero.secondaryLabel && page.hero.secondaryTarget ? (
+            {page.hero.secondaryLabel && page.hero.secondaryTarget && !/boleto|entrada|comprar/i.test(page.hero.secondaryLabel) && page.sections.find((x) => x.id === page.hero.secondaryTarget)?.type !== 'tickets' ? (
               <a href={`#${page.hero.secondaryTarget}`} className={styles.ctaGhost}>
                 {page.hero.secondaryLabel} <span aria-hidden="true">→</span>
               </a>
@@ -278,6 +277,53 @@ function Feature({ s, image }: { s: FeatureSection; image: { src: string; ref: P
         </div>
       </div>
     </section>
+  );
+}
+
+const POSTER_MONTH = new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', month: 'short' });
+
+/**
+ * Cartel tipográfico cuando el cliente aún no sube su portada: sol de rayos con los
+ * colores de la marca (SVG sin texto), las fechas reales al centro y el nombre del
+ * evento abajo, en HTML con fondo sólido para que el contraste se mida y se lea bien.
+ * Nunca un bloque vacío (reglas `escaparate-incompleto` e `ilustracion-vacia`).
+ */
+function AutoPoster({ sf }: { sf: PublicStorefront }) {
+  const { facts } = sf;
+  const days = eventDays(facts.startsAt, facts.endsAt);
+  const first = days[0] ? new Date(`${days[0]}T12:00:00Z`) : null;
+  const last = days.length > 1 ? new Date(`${days[days.length - 1]}T12:00:00Z`) : null;
+  const dayText = first ? (last ? `${first.getUTCDate()}–${last.getUTCDate()}` : String(first.getUTCDate())) : 'Pronto';
+  const months = first
+    ? [first, last]
+        .filter((d): d is Date => Boolean(d))
+        .map((d) => POSTER_MONTH.format(d).replace('.', ''))
+        .filter((m, i, all) => all.indexOf(m) === i)
+    : [];
+  const monthText = first ? `${months.join(' – ')} ${first.getUTCFullYear()}` : '';
+  const rays = 18;
+  const R = 520;
+  const ray = (i: number) => {
+    const p = (a: number) => `${(300 + Math.cos(a) * R).toFixed(1)} ${(330 + Math.sin(a) * R).toFixed(1)}`;
+    return `M300 330 L${p((i / rays) * Math.PI * 2)} L${p(((i + 0.5) / rays) * Math.PI * 2)} Z`;
+  };
+  return (
+    <div className={styles.autoPoster} role="img" aria-label={`Cartel de ${facts.eventName}: ${dayText} ${monthText}`}>
+      <svg className={styles.posterRays} viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="600" height="800" fill="var(--auto-bg)" />
+        {Array.from({ length: rays }, (_, i) => (
+          <path key={i} d={ray(i)} fill={i % 2 ? 'var(--auto-support)' : 'var(--auto-action)'} opacity={i % 2 ? 0.5 : 0.9} />
+        ))}
+      </svg>
+      <div className={styles.posterDate} aria-hidden="true">
+        <strong>{dayText}</strong>
+        {monthText ? <span>{monthText}</span> : null}
+      </div>
+      <div className={styles.posterName} aria-hidden="true">
+        <strong>{facts.eventName}</strong>
+        {facts.venue ? <span>{facts.venue.city}</span> : null}
+      </div>
+    </div>
   );
 }
 

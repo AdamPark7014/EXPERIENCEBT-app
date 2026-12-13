@@ -218,4 +218,17 @@ describe('utilidades', () => {
     assert.deepEqual(b.page.sections, a.page.sections);
     assert.deepEqual(b.issues, a.issues);
   });
+  it('quita el botón secundario que repite «Ver boletos»', () => {
+    const page = feria();
+    page.hero.secondaryLabel = 'Ver boletos';
+    page.hero.secondaryTarget = 'boletos';
+    const { page: out } = validateStorefrontPage(page, ctx);
+    assert.equal(out.hero.secondaryLabel, '');
+    assert.equal(out.hero.secondaryTarget, '');
+  });
+  it('marca solo en grises: el botón de compra toma un color con saturación', () => {
+    const t = autoThemeTokens({ primary: '#374151', secondary: '#6b7280', accent: '#9ca3af' }, 'claro');
+    assert.notEqual(t['--auto-action'].toLowerCase(), '#9ca3af');
+    assert.ok(contrastRatio(t['--auto-action'], t['--auto-on-action']) >= 4.5);
+  });
 });

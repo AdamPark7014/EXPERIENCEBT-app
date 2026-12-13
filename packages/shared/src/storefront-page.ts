@@ -802,8 +802,14 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
     }
   }
 
-  // El botón secundario lleva a una sección que existe.
-  if (!ordered.some((s) => s.id === hero.secondaryTarget)) {
+  // El botón secundario no repite al principal («Ver boletos» ya lo es) y lleva a una sección que existe.
+  const ticketsId = ordered.find((s) => s.type === 'tickets')?.id;
+  if (/boleto|entrada|comprar/i.test(hero.secondaryLabel) || (ticketsId && hero.secondaryTarget === ticketsId)) {
+    fixed.push('hero.secondaryLabel: repetía el botón de boletos');
+    hero.secondaryLabel = '';
+    hero.secondaryTarget = '';
+  }
+  if (hero.secondaryLabel && !ordered.some((s) => s.id === hero.secondaryTarget)) {
     const target = ordered.find((s) => s.type === 'schedule' || s.type === 'feature' || s.type === 'highlights');
     hero.secondaryTarget = target?.id ?? '';
     if (!target) hero.secondaryLabel = '';
@@ -887,6 +893,16 @@ function mix(a: string, b: string, t: number): string {
   return rgbToHex([0, 1, 2].map((i) => ra[i] + (rb[i] - ra[i]) * t) as [number, number, number]);
 }
 
+/** Saturación HSL (0–1): distingue un color de marca de un gris. */
+function saturation(hex: string): number {
+  const [r, g, b] = (hexToRgb(hex) ?? [0, 0, 0]).map((v) => v / 255) as [number, number, number];
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  if (max === min) return 0;
+  const l = (max + min) / 2;
+  return (max - min) / (l > 0.5 ? 2 - max - min : max + min);
+}
+
 /** Oscurece (o aclara) el color hasta llegar al contraste pedido contra `bg`. */
 export function ensureContrast(color: string, bg: string, min: number): string {
   if (!hexToRgb(color)) return luminance(bg) > 0.5 ? '#111111' : '#ffffff';
@@ -926,7 +942,10 @@ export function autoThemeTokens(
 ): AutoThemeTokens {
   const primary = hexToRgb(brand.primary) ? brand.primary : '#1f2a5c';
   const secondary = hexToRgb(brand.secondary) ? brand.secondary : primary;
-  const action = hexToRgb(brand.accent ?? '') ? (brand.accent as string) : secondary;
+  // El botón de compra necesita color: si la marca solo trae grises (colores de respaldo del alta),
+  // se toma el primer color con saturación y, si no hay, un coral de respaldo.
+  const vivid = [brand.accent ?? '', secondary, primary].find((c) => hexToRgb(c) && saturation(c) >= 0.28);
+  const action = vivid ?? '#e8473b';
   const dark = surface === 'oscuro';
 
   const bg = dark ? mix(primary, '#05060a', 0.86) : '#ffffff';

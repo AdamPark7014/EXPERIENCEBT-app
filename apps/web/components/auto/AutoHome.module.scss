@@ -196,7 +196,9 @@ $shell-wide: 1440px;
   text-transform: var(--auto-display-case);
   letter-spacing: var(--auto-display-track);
   font-size: 20px;
-  line-height: 1;
+  // Con 1 de interlineado y overflow oculto se cortaban acentos y descendentes (regla `texto-cortado`).
+  line-height: 1.3;
+  padding-block: 2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -408,6 +410,7 @@ $shell-wide: 1440px;
 }
 
 .heroBold {
+  text-wrap: balance;
   font-weight: 800;
   letter-spacing: -0.035em;
   [data-fonts='elegante'] & {
@@ -1349,4 +1352,97 @@ $shell-wide: 1440px;
   .heroCountdown {
     display: none;
   }
+}
+
+// Cartel tipográfico (cliente sin portada): enmarcado igual que un cartel subido.
+// Tamaños de letra de la escala de la página (56/40, 32/20, 14) para no sumar tamaños nuevos.
+.autoPoster {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 520px;
+  max-width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: clip;
+  border-radius: 14px;
+  box-shadow: 0 28px 60px -28px rgba(0, 0, 0, 0.7);
+  border: 2px solid color-mix(in srgb, var(--auto-deep-ink) 70%, transparent);
+  background: var(--auto-bg);
+  @media (max-width: 959px) {
+    height: 420px;
+  }
+  @media (max-width: 559px) {
+    height: 320px;
+  }
+}
+
+.posterRays {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.posterDate {
+  position: relative;
+  align-self: center;
+  margin-top: 14%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 52%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--auto-bg);
+  border: 5px solid var(--auto-deep);
+  color: var(--auto-ink);
+  text-align: center;
+  strong {
+    font-family: var(--auto-display);
+    font-weight: 800;
+    font-size: 56px;
+    line-height: 1;
+    @media (max-width: 559px) {
+      font-size: 40px;
+    }
+  }
+  span {
+    margin-top: 6px;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--auto-accent-ink);
+  }
+}
+
+.posterName {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 24px 22px;
+  background: var(--auto-deep);
+  color: var(--auto-deep-ink);
+  strong {
+    font-family: var(--auto-display);
+    font-weight: 800;
+    font-size: 32px;
+    line-height: 1.05;
+    text-wrap: balance;
+    @media (max-width: 559px) {
+      font-size: 20px;
+    }
+  }
+  span {
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
+
+// Titular largo (más de 18 letras): un escalón abajo para que el botón quepa en la primera pantalla.
+.heroTitle[data-long] {
+  @media (min-width: 960px) { font-size: 56px; }
+  @media (min-width: 1366px) { font-size: 72px; }
 }

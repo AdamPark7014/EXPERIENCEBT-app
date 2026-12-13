@@ -70,6 +70,10 @@ export function scheduleLabel(startsAt: string | null, endsAt: string | null): s
   const clean = (s: string) => s.replace('.', '');
   if (days.length <= 1) return `${clean(DAY.format(first))}, ${year}`;
   const last = new Date(`${days[days.length - 1]}T18:00:00Z`);
+  // Mismo mes: «15–16 may, 2027»; si cambia de mes: «22 abr — 9 may, 2027».
+  const [d1, m1] = clean(DAY.format(first)).split(' ');
+  const [d2, m2] = clean(DAY.format(last)).split(' ');
+  if (m1 && m1 === m2) return `${d1}–${d2} ${m1}, ${year}`;
   return `${clean(DAY.format(first))} — ${clean(DAY.format(last))}, ${year}`;
 }
 
