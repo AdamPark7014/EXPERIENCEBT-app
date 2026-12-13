@@ -26,6 +26,34 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-13 09:20 UTC (03:20 CDMX) · Importar datos de un evento con la IA, sin código (claude-code, hilo FICTI)
+
+- Adam: «la integración de inteligencia artificial tiene que recibir también los datos para nada se lleve con
+  código… que todo ya se customice desde el mismo sistema de datos… por medio del API de Claude». También: «ya debería
+  mostrar todos los datos con anterioridad, no como si fuera el evento hoy».
+- Hecho:
+  - API `apps/api/src/modules/data-import/`: lee Excel (.xlsx sin dependencias), CSV/TSV, JSON y respaldos SQL
+    (.sql/.sql.gz, también pg_dumpall con varias bases). La IA del servidor (Puerta IA, `AI_MODEL`, salida con esquema)
+    propone qué hoja es registros, cuál es accesos y cuál se ignora, y qué columna va a qué dato; sin IA, por nombre de
+    columna. La carga es una transacción: categorías → ofertas, órdenes con `posOps.registro`, gafetes/boletos,
+    escaneos con zona, asistencia (primera entrada), fechas del evento y `metadata.importado`. Solo eventos vacíos y
+    solo SUPER_ADMIN. Rutas `admin/platform/clients/:orgId/imports` (crear, subir binario, analizar, plan, cargar).
+  - Admin: «Importar datos» en la ficha del cliente → `clients/[orgId]/importar`: elegir evento, subir, ver lo que
+    entendió la IA (resumen, registros, asistencia, escaneos, categorías, avisos, primeras filas), corregir y cargar.
+  - Barra superior: «Evento terminado» en vez de «En línea» y sin tiempo real cuando el evento del promotor ya pasó
+    (`lib/event-window.ts`). El hilo «Pulir admin y panel del promotor» rehízo Resumen, Ventas, Reportes y Aforo con la
+    ventana del evento (ebc169f, 8c13aff).
+- Commits: 4259370, 335c5b6, (admin) «Importar datos en la ficha del cliente», ce8c9d6, la del nombre de hoja, a167323.
+- Verificado: 10 pruebas (lectores, fechas, plan y una carga real contra Postgres desechable). Prueba en seco con el
+  respaldo original de FICTI (`C:\Respaldos\EVENTO-ELISA-final-2026-11-14\eventos_demo_db-pg_dumpall.sql.gz`) y la IA
+  real: 10,192 registros (5,192 empresarios, 5,000 estudiantes), 5,303 asistieron, 11,046 escaneos, 15-17 oct; igual que
+  la carga a mano. ~13k tokens de entrada por análisis.
+- Desplegado: API (imagen 08:57 UTC; respaldo `experiencebt-api:rollback-20261213-importar`). El admin lo sube el hilo de
+  pulido desde main tras su capataz (ya incluye estos commits).
+- Web/API: hecho (admin pendiente de su despliegue). Android/iOS: no aplica (solo plataforma).
+- Pendiente: (r) resumir también tablas de impresiones y altas en sitio (hoy la IA las ignora); marca automática del
+  cliente desde su sitio anterior al importar (hoy está en el estudio de marca aparte).
+
 ## 2026-12-13 08:55 UTC (02:55 CDMX) · Propuesta: página de venta del evento armada por IA, con costo (claude-code, hilo «Diseñar generación de tiendas con IA»)
 
 - Adam: «que cuando crees un evento… darle las indicaciones o el arte del evento… que literalmente la IA con la API
@@ -732,6 +760,8 @@ Actualizado: 2026-12-13 08:55 UTC.
   los 10,192 registros reales, marca FICTI y resumen de registro.
 - **(p) FICTI:** panel del promotor revisado 13-12 (HECHO). Falta mostrar `posOps.registro` en el detalle de la orden y
   decidir dominio `ficti.experiencebt.com.mx`.
+- **(r) Importar datos:** en producción la API 13-12; falta el admin (lo sube el hilo de pulido) y probarlo en un
+  evento nuevo. Siguiente: resumir impresiones/altas y marca automática al importar.
 - **(q) Sacar de internet:** botón en producción 13-12; falta prueba de punta a punta en un cliente que elija Adam.
 - **(h) Boleto señuelo:** ¿cómo funciona? No aparece en ningún repo.
 - **(i) Boleto térmico:** aprobarlo tal cual (~25 cm) o recortarlo a 14.8 cm.
