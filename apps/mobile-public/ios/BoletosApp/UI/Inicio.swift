@@ -22,7 +22,8 @@ struct Inicio: View {
                     .padding(.horizontal, 20).padding(.bottom, 12)
                 }
 
-                HeroFeria().padding(.horizontal, 12).padding(.top, 8)
+                EncabezadoMarca().padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 12)
+                HeroFeria().padding(.horizontal, 12)
 
                 Text("Qué vivir").font(Tipo.seccion()).foregroundStyle(p.texto)
                     .padding(.horizontal, 20).padding(.top, 30).padding(.bottom, 12)
@@ -142,13 +143,6 @@ struct HeroFeria: View {
                 ], startPoint: .top, endPoint: .bottom)
 
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 8) {
-                        Image("ebt_marca").resizable().scaledToFit().frame(width: 22, height: 22)
-                        Text("ExperienceBT").font(Tipo.nota()).foregroundStyle(.white)
-                    }
-                    .padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(.ultraThinMaterial, in: Capsule()).environment(\.colorScheme, .dark)
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.18)))
                     Spacer(minLength: 0)
                     Etiqueta(texto: "\(c.fechas) · Los Fuertes", color: Color(hex: 0xD9DDE3))
                     Text("Feria de Puebla").font(.custom("Geist", size: tamTitulo, relativeTo: .largeTitle).weight(.bold))

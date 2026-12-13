@@ -119,6 +119,23 @@ extension Color {
     }
 }
 
+/// Encabezado de la app: el boleto de ExperienceBT y su nombre, arriba del Inicio.
+struct EncabezadoMarca: View {
+    @Environment(\.paleta) private var p
+    var body: some View {
+        HStack(spacing: 10) {
+            Image("ebt_marca").resizable().scaledToFit().frame(width: 36, height: 36)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("ExperienceBT").font(.custom("Geist", size: 19, relativeTo: .headline).weight(.bold)).foregroundStyle(p.texto)
+                Text("Boletos oficiales").font(Tipo.nota()).foregroundStyle(p.apagado)
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
 struct SelloEbt: View {
     @Environment(\.paleta) private var p
     var body: some View {

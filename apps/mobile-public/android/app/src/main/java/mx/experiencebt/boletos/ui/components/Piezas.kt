@@ -29,6 +29,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
@@ -187,6 +191,20 @@ fun oscurecer(c: Color, f: Float = 0.62f): Color = Color(c.red * f, c.green * f,
 @Composable
 fun MarcaEbt(modifier: Modifier = Modifier, lado: Dp = 28.dp) {
     Image(painterResource(R.drawable.ebt_marca), contentDescription = null, modifier = modifier.size(lado))
+}
+
+/** Encabezado de la app: el boleto de ExperienceBT y su nombre, arriba del Inicio. */
+@Composable
+fun EncabezadoMarca(modifier: Modifier = Modifier) {
+    val p = LocalPaleta.current
+    Row(modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.CenterVertically) {
+        MarcaEbt(lado = 36.dp)
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text("ExperienceBT", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = p.texto)
+            Text("Boletos oficiales", style = MaterialTheme.typography.labelMedium, color = p.apagado)
+        }
+    }
 }
 
 /** Sello de plataforma, el mismo pie que llevan las tiendas de los clientes. */

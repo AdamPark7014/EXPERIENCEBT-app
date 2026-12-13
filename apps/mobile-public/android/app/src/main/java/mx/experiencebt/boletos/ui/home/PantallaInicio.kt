@@ -63,7 +63,6 @@ import mx.experiencebt.boletos.ui.Carga
 import mx.experiencebt.boletos.ui.components.BotonCromo
 import mx.experiencebt.boletos.ui.components.Etiqueta
 import mx.experiencebt.boletos.ui.components.IconoTinta
-import mx.experiencebt.boletos.ui.components.MarcaEbt
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -73,6 +72,7 @@ import mx.experiencebt.boletos.ui.components.BotonVidrio
 import mx.experiencebt.boletos.ui.components.PastillaVidrio
 import mx.experiencebt.boletos.ui.components.bordeCromo
 import mx.experiencebt.boletos.ui.components.Pastilla
+import mx.experiencebt.boletos.ui.components.EncabezadoMarca
 import mx.experiencebt.boletos.ui.components.SelloEbt
 import mx.experiencebt.boletos.ui.components.Tarjeta
 import mx.experiencebt.boletos.ui.components.pesos
@@ -120,6 +120,7 @@ fun PantallaInicio(modelo: AppModelo, irABoletos: () -> Unit, irAInfo: () -> Uni
                 }
             }
 
+            item { EncabezadoMarca(Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp)) }
             item { HeroFeria(modelo, irABoletos) }
 
 
@@ -251,16 +252,6 @@ private fun HeroFeria(modelo: AppModelo, irABoletos: () -> Unit) {
                 ),
             )
             Column(Modifier.matchParentSize().padding(20.dp)) {
-                Row(
-                    Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.4f))
-                        .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(50))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    MarcaEbt(lado = 22.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Text("ExperienceBT", style = MaterialTheme.typography.labelMedium, color = Color.White)
-                }
                 Spacer(Modifier.weight(1f))
                 Etiqueta("${c.fechas} · Los Fuertes", color = Color(0xFFD9DDE3))
                 Spacer(Modifier.height(6.dp))
