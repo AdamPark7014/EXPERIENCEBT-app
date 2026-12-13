@@ -598,3 +598,33 @@
     white-space: nowrap;
   }
 }
+
+/* Base común con ícono de línea plateado de 50 px: en celular va a la
+   izquierda del texto y la pantalla ya no es solo lista (capataz, 13-12). */
+.baseItem {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.baseIcon {
+  flex: none;
+  color: var(--ebt-silver-bright);
+  line-height: 0;
+}
+
+.baseIcon svg {
+  width: 3.125rem;
+  height: 3.125rem;
+}
+
+.baseItemCopy {
+  min-width: 0;
+}
+
+@media (min-width: 62rem) {
+  .baseItem {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

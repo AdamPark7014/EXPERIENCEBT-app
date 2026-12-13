@@ -133,6 +133,28 @@ const SPEC_ICONS: Record<string, React.ReactNode> = {
   ),
 };
 
+/* Inventario, marca, aforo por turno y reportes: mismo trazo que las fichas. */
+const BASE_ICONS = [
+  <svg key="inventario" {...specIcon}>
+    <path d="M16 4 3.5 10.500 16 17l12.500-6.500z" />
+    <path d="M3.500 16 16 22.500 28.500 16" />
+    <path d="M3.500 21.500 16 28l12.500-6.500" />
+  </svg>,
+  <svg key="marca" {...specIcon}>
+    <path d="M4 5h11.500L28 17.500 17.500 28 5 15.500z" />
+    <circle cx="10.500" cy="10.500" r="2" />
+  </svg>,
+  <svg key="aforo" {...specIcon}>
+    <circle cx="16" cy="16" r="12" />
+    <path d="M16 9v7.500l5 3" />
+  </svg>,
+  <svg key="reportes" {...specIcon}>
+    <path d="M8 4h11l6 6v18H8z" />
+    <path d="M19 4v6h6" />
+    <path d="M12.500 23v-4M16.500 23v-7M20.500 23v-2.500" />
+  </svg>,
+];
+
 function Spec({
   title,
   items,
@@ -276,10 +298,13 @@ export default function ServiciosPage() {
 
         </div>
         <ul className={styles.baseList} role="list">
-          {BASE.map((item) => (
+          {BASE.map((item, index) => (
             <li className={styles.baseItem} key={item.title}>
-              <h3 className={styles.baseItemTitle}>{item.title}</h3>
-              <p className={styles.baseItemBody}>{item.body}</p>
+              <span className={styles.baseIcon}>{BASE_ICONS[index]}</span>
+              <div className={styles.baseItemCopy}>
+                <h3 className={styles.baseItemTitle}>{item.title}</h3>
+                <p className={styles.baseItemBody}>{item.body}</p>
+              </div>
             </li>
           ))}
         </ul>
