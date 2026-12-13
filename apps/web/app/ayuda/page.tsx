@@ -15,8 +15,8 @@ export default function AyudaPage() {
 
         <h2>Comprar boletos</h2>
         <p>
-          Elige tus boletos, completa el pago con Mercado Pago
-          (CARD / SPEI / OXXO según disponibilidad). Al confirmar verás la orden y podrás descargar
+          Elige tus boletos, completa el pago en la pasarela del evento
+          (los medios de pago dependen de cada evento). Al confirmar verás la orden y podrás descargar
           el PDF con QR.
         </p>
 

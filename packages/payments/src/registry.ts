@@ -2,6 +2,8 @@ import type { PaymentProvider, PaymentProviderId } from './types';
 import { BanorteProvider } from './providers/banorte.provider';
 import { CashProvider } from './providers/cash.provider';
 import { MercadoPagoProvider } from './providers/mercadopago.provider';
+import { CentumPayProvider } from './providers/centumpay.provider';
+import { CENTUMPAY_CONTRACT } from './centumpay/contract';
 import { isMercadoPagoConfigured } from './mercadopago/config';
 
 const providers = new Map<PaymentProviderId, PaymentProvider>();
@@ -25,6 +27,9 @@ export function initDefaultProviders(): void {
   registerProvider(new BanorteProvider());
   registerProvider(new CashProvider());
   registerProvider(new MercadoPagoProvider());
+  // CentumPay cobra solo cuando su contrato de API está confirmado contra la
+  // documentación (centumpay/contract.ts). Antes, sus llaves se guardan y ya.
+  if (CENTUMPAY_CONTRACT.confirmed) registerProvider(new CentumPayProvider());
 }
 
 /**

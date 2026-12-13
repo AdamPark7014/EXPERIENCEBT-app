@@ -224,6 +224,8 @@ export type GatewayConfig = {
   gateway?: string;
   /** La pasarela de ESTA tienda puede cobrar (cualquier proveedor). */
   onlineSales?: boolean;
+  /** Nombre de la pasarela para los textos del comprador. */
+  gatewayName?: string | null;
   settlement: string;
   demo: boolean;
   mode?: 'demo' | 'live' | 'test';

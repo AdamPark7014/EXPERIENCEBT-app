@@ -325,9 +325,11 @@ function CheckoutForm() {
     holdIds.length > 0 &&
     Boolean(eventId) &&
     orderLines.length > 0;
+  // Cada tienda cobra con su pasarela: el nombre viene de la API.
+  const payName = gatewayInfo?.gatewayName || 'Mercado Pago';
   const payHint = demo
     ? 'Simulación local sin cargo real ni datos de tarjeta.'
-    : 'Serás redirigido a Mercado Pago para pagar con tarjeta, OXXO, transferencia o saldo.';
+    : `Serás redirigido a ${payName} para completar tu pago de forma segura.`;
   const recoverHref = TICKETS_HREF;
   const payLabel = !mpReady
     ? gatewayInfo === null
@@ -335,7 +337,7 @@ function CheckoutForm() {
       : 'Pago en línea no disponible'
     : demo
       ? `Simular pago${pricing ? ` ${moneyExact(pricing.total, currency)}` : ''}`
-      : `Pagar con Mercado Pago${pricing ? ` ${moneyExact(pricing.total, currency)}` : ''}`;
+      : `Pagar con ${payName}${pricing ? ` ${moneyExact(pricing.total, currency)}` : ''}`;
 
   return (
     <div className={styles.shell}>
@@ -350,7 +352,7 @@ function CheckoutForm() {
               ? `Pago en línea pendiente · ${holdIds.length} boleto${holdIds.length === 1 ? '' : 's'}`
               : demo
                 ? `Modo demo · ${holdIds.length} boleto${holdIds.length === 1 ? '' : 's'} · sin cargo real`
-                : `Pago Mercado Pago · ${holdIds.length} boleto${holdIds.length === 1 ? '' : 's'}`}
+                : `Pago con ${payName} · ${holdIds.length} boleto${holdIds.length === 1 ? '' : 's'}`}
             {!storedUser ? ' · Compra como invitado' : ''}
           </p>
         </header>
@@ -359,7 +361,7 @@ function CheckoutForm() {
         {paymentsBlocked && (
           <p className={styles.error} role="alert">
             {gatewayInfo?.buyerNote ??
-              'Mercado Pago aún no está configurado. Compra en taquilla o vuelve más tarde.'}{' '}
+              'El pago en línea aún no está disponible. Compra en taquilla o vuelve más tarde.'}{' '}
             <Link href={recoverHref}>Volver a boletos</Link>
           </p>
         )}
@@ -481,7 +483,7 @@ function CheckoutForm() {
             </div>
 
             <div className={styles.methods} role="status">
-              <strong>Pago con Mercado Pago</strong>
+              <strong>Pago con {payName}</strong>
               <p className={styles.methodHint} id="checkout-method-hint">
                 {payHint}
               </p>
@@ -582,7 +584,7 @@ function CheckoutForm() {
 
             <ol className={styles.nextSteps}>
               <li>Revisa el total</li>
-              <li>{demo ? 'Simula el pago (sin cargo)' : 'Paga en Mercado Pago'}</li>
+              <li>{demo ? 'Simula el pago (sin cargo)' : `Paga en ${payName}`}</li>
               <li>Recibe QR de acceso</li>
             </ol>
 

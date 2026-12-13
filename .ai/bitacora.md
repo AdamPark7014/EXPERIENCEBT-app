@@ -26,6 +26,20 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-13 22:45–22:48 UTC · CentumPay listo para conectar (claude-code, nube)
+
+- **Adam (22:45):** «acomoda todo el código para que todo quede con la documentación y solo conectemos API y todo
+  cuando me desocupe». No puede abrir el portal de CentumPay ahora.
+- Proveedor CentumPay completo y probado contra un servidor falso (`packages/payments/src/providers/centumpay.provider.ts`,
+  código temporal RFC 6238 en `centumpay/totp.ts`): cobro por liga, regreso a la tienda del cliente, aviso de pago con
+  firma y consulta a la API, devolución. Lo único por llenar es `packages/payments/src/centumpay/contract.ts` (puntos
+  `CONFIRMAR`); con `confirmed: false` no se registra ni cobra. Guía: `docs/PASARELAS.md`.
+- API con `rawBody` para validar avisos de pago byte por byte. Tienda: textos sin «Mercado Pago» fijo (checkout con el
+  nombre de la pasarela de cada tienda, ayuda, términos, cartelera); la orden retoma la liga de CentumPay igual que MP.
+- Pruebas: payments 33/33, pasarela 9/9, tsc de web limpio. Sin desplegar.
+- Web: en main, falta desplegar. API: en main, falta desplegar. Android/iOS: no aplica.
+- Pendiente: (ab) en Pendientes vivos.
+
 ## 2026-12-13 17:30–22:18 UTC · Página con IA de calibre, «Comprar boletos» por subdominio y pasarela por cliente y evento (claude-code, nube + PC de Adam)
 
 - **Adam (16:41–19:07):** el esqueleto «se ve horriblemente simple», la página con IA «debe ser casi del calibre que
@@ -933,10 +947,10 @@ Actualizado: 2026-12-13 22:18 UTC.
   los clientes de prueba (prueba-ia, prueba-noche y los que se creen) tras enseñarle la lista a Adam; quedan Feria y
   Ficti.
 - **(ab) Pasarela por cliente y evento + CentumPay (13-12):** en main 21b76c8, sin desplegar. Falta: desplegar con la
-  migración y `PAYMENT_CREDENTIALS_KEY` en el `.env` del servidor; que Adam abra CentumPay («Pagos a distancia →
-  Documentación») para leer su API y escribir el proveedor; homologarlo en la Feria; que Adam capture API KEY, SECRET
-  y TOTP en Ajustes → Pagos de la Feria; quitar «Mercado Pago» fijo de los textos de la tienda (checkout, orden,
-  términos, ayuda); capataz a las dos pantallas nuevas del panel; **Adam debe cambiar la contraseña de CentumPay**
+  migración y `PAYMENT_CREDENTIALS_KEY` en el `.env` del servidor; cuando Adam se desocupe, abrir CentumPay («Pagos a distancia →
+  Documentación») y llenar `packages/payments/src/centumpay/contract.ts` siguiendo `docs/PASARELAS.md` (el proveedor ya
+  está escrito y probado); homologarlo en la Feria; que Adam capture API KEY, SECRET
+  y TOTP en Ajustes → Pagos de la Feria; capataz a las dos pantallas nuevas del panel; **Adam debe cambiar la contraseña de CentumPay**
   (salió en una captura del chat).
 - **(z) App pública nativa (comprador), 13-12:** en main en `apps/mobile-public/` (Android Compose e iOS SwiftUI).
   Android compila y pasa pruebas; capataz a ojo en emulador ≈ 9/10 (rondas 1–2 en

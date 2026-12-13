@@ -6,9 +6,12 @@ import {
   Param,
   Headers,
   Query,
+  Req,
   UseGuards,
   UnauthorizedException,
+  type RawBodyRequest,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { ApiBearerAuth, ApiTags, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -147,12 +150,14 @@ export class PaymentController {
     @Body() body: Record<string, unknown>,
     @Query() query: Record<string, string | undefined>,
     @Headers() headers: Record<string, string | undefined>,
+    @Req() req: RawBodyRequest<Request>,
   ) {
     return this.paymentService.handleGatewayAccountWebhook(
       provider,
       accountId,
       {
         body,
+        rawBody: req.rawBody?.toString('utf8'),
         query,
         headers: {
           ...headers,

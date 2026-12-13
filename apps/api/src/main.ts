@@ -26,6 +26,8 @@ async function bootstrap() {
   validateSecurityConfiguration();
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bodyParser: false,
+    // Los avisos de pago se validan contra el cuerpo tal como llegó.
+    rawBody: true,
   });
   app.disable('x-powered-by');
   const trustedProxyHops = Number.parseInt(process.env.TRUST_PROXY_HOPS ?? '0', 10);

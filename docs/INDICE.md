@@ -26,6 +26,7 @@
 - [`docs/IMPRESORA-QL800.md`](../docs/IMPRESORA-QL800.md) — Impresora Brother QL-800 — cualquier laptop
 - [`docs/MAPA-PANELES.md`](../docs/MAPA-PANELES.md) — Mapa de paneles ExperienceBT
 - [`docs/PANEL-ACCESS-EMBED.md`](../docs/PANEL-ACCESS-EMBED.md) — FICTI Accesos — React + TypeScript en panel DO (no Nest, no Flask Accesos)
+- [`docs/PASARELAS.md`](../docs/PASARELAS.md) — Pasarela por cliente y evento; cómo conectar CentumPay
 - [`docs/PLATAFORMA.md`](../docs/PLATAFORMA.md) — ExperienceBT plataforma — plan de fusión
 - [`docs/SMOKE-LOCAL.md`](../docs/SMOKE-LOCAL.md) — Smoke local — API tenant Host resolution
 - [`docs/TRAEFIK-STAGING-EBT.md`](../docs/TRAEFIK-STAGING-EBT.md) — Traefik ACME staging for ExperienceBT (first certs)

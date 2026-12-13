@@ -152,8 +152,10 @@ export default async function OrderPage({ params }: { params: Promise<{ publicId
   const failed = isFailedStatus(order.status);
   const isDemoFlow = gatewayDemo || pendingMeta?.demo === true;
   const recoverEventHref = TICKETS_HREF;
-  const isMercadoPago = pendingMeta?.type === 'MERCADOPAGO';
-  // Mercado Pago: retomar el pago es volver a su checkout; Banorte: la página /pago.
+  // Pasarelas con liga de pago (Mercado Pago, CentumPay): retomar el pago es
+  // volver a su liga; Banorte: la página /pago.
+  const isMercadoPago =
+    pendingMeta?.type === 'MERCADOPAGO' || pendingMeta?.type === 'CENTUMPAY';
   const paymentHref = isMercadoPago && pendingMeta?.redirectUrl
     ? pendingMeta.redirectUrl
     : `/orders/${publicId}/pago${order.paymentMethod ? `?method=${order.paymentMethod}` : ''}`;

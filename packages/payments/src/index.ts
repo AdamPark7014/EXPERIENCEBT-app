@@ -13,3 +13,6 @@ export * from './security/retry';
 export * from './gateway/account';
 export * from './gateway/catalog';
 export * from './security/vault';
+export * from './providers/centumpay.provider';
+export * from './centumpay/contract';
+export * from './centumpay/totp';
