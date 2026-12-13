@@ -1,18 +1,19 @@
 /* Informes de acceso — superficie promotor B/N/plata (solo lectura + CSV). */
 
 .page {
-  --ar-bg: #0a0a0a;
-  --ar-elevated: #121212;
-  --ar-sunken: #161616;
-  --ar-border: #2a2a2a;
-  --ar-border-strong: #3f3f46;
-  --ar-ink: #f4f4f5;
-  --ar-muted: #a1a1aa;
-  --ar-faint: #71717a;
-  --ar-plata: #c0c0c0;
-  --ar-plata-bright: #e4e4e7;
-  --ar-success: #86efac;
-  --ar-info: #bae6fd;
+  /* Claro como el resto del panel (antes era oscuro y el título salía blanco sobre blanco). */
+  --ar-bg: var(--bl-surface, #ffffff);
+  --ar-elevated: var(--bl-surface, #ffffff);
+  --ar-sunken: #f4f5f7;
+  --ar-border: var(--bl-border, #e4e6ea);
+  --ar-border-strong: #cfd3d9;
+  --ar-ink: var(--bl-text-primary, #0b0c0f);
+  --ar-muted: var(--bl-text-secondary, #4d535d);
+  --ar-faint: #5f6670;
+  --ar-plata: #4d535d;
+  --ar-plata-bright: var(--bl-text-primary, #0b0c0f);
+  --ar-success: #15803d;
+  --ar-info: #0369a1;
   --ar-radius: 10px;
   --ar-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --bl-font-sans: var(--font-body), 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;

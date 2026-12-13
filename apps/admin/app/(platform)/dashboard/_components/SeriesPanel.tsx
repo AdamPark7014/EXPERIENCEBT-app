@@ -115,7 +115,7 @@ export function SeriesPanel({
           emptyDescription="Cuando haya ventas, aquí verás la evolución del periodo frente a la ventana anterior."
           emptyAction={
             <Link href="/events" className={styles.primaryLink}>
-              Crear evento
+              Ver eventos
             </Link>
           }
         />

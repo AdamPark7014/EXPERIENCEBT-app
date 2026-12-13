@@ -55,7 +55,7 @@ export function PacePanel({ data, loading, error, onRetry }: PacePanelProps) {
           description="Cuando publiques eventos, aquí verás si van adelantados o atrasados respecto al ritmo esperado."
           action={
             <Link href="/events" className={styles.primaryLink}>
-              Crear evento
+              Ver eventos
             </Link>
           }
         />
