@@ -4,7 +4,7 @@
  * v3: los iconos y el manifiesto pasaron a resolverse por Host; sin subir
  * la version, el shell cacheado seguiria sirviendo la calabaza de Pumpkin.
  */
-const CACHE = 'ebt-admin-shell-v4';
+const CACHE = 'ebt-admin-shell-v5';
 const PRECACHE = ['/', '/login', '/scanner', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', (event) => {
