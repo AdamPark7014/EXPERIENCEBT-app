@@ -213,3 +213,17 @@
   height: 3.125rem;
   stroke-width: 1.1;
 }
+
+/* La moneda de cada paso mide 52 px y el dibujo la ocupa completa: en celular
+   la pantalla de los seis pasos no queda como bloque de puro texto (capataz). */
+.coin {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.coin svg {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0.875rem;
+}

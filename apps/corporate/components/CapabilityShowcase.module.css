@@ -472,3 +472,13 @@
     margin-bottom: 2rem;
   }
 }
+
+/* Celular: el texto de cada momento usa los 15 px del cuerpo del resto del
+   sitio (capataz: la letra de la portada no coincidía con las demás páginas). */
+@media (max-width: 39.99rem) {
+  .blockText {
+    margin-bottom: 0;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+}
