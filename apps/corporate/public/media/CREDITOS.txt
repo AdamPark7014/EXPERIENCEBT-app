@@ -12,6 +12,14 @@ los pocos rastros de letras que inventó el modelo se borraron a mano (inpaint).
   sec-taquilla.jpg  1800×1200  taquilla de acero y vidrio, cajera cobrando con terminal
   sec-acceso.jpg    1800×1200  staff de acceso escaneando el QR del teléfono de una asistente
 
+Agregadas el 12-12-2026 (mismo flujo local; cada una con WebP de 720, 1080 y 1440 px de ancho):
+
+  arte-boletos-cromo.jpg  2560×1440  bodegón: boletos de metal cromado con perforación, en abanico sobre negro
+  casos-teatro.jpg        2400×1600  teatro de herradura visto desde el fondo, escenario en blanco y azul, sin gente
+  casos-arena.jpg         2400×1600  arena llena de noche desde las gradas, haces blancos; pantallas en blanco
+  nosotros-operacion.jpg  2400×1600  mesa de operación tras bambalinas: laptop y tablet con gráficas, radio y gafetes
+                                     sin letras (la interfaz de la laptop se suavizó para que no haya seudotexto)
+
 Sigue siendo de Unsplash (licencia Unsplash, uso comercial permitido):
 
   hero-03.jpg       photo-1533174072545-7a4b6ad7a6c3   multitud en explanada de concierto
