@@ -14,7 +14,7 @@ struct MisBoletos: View {
                         TituloSeccion(texto: "Mis boletos", color: Pestana.cartera.color)
                         if !modelo.ordenes.isEmpty {
                             Button { agregar = true } label: {
-                                Label("Agregar", systemImage: "plus").font(Tipo.boton())
+                                Label("Agregar", systemImage: "plus").font(Tipo.boton()).lineLimit(1).fixedSize()
                                     .foregroundStyle(p.oscuro ? Pestana.cartera.color : Pestana.cartera.color.oscurecido(0.55))
                                     .padding(.horizontal, 14).frame(minHeight: 44)
                                     .background(Capsule().fill(Pestana.cartera.color.opacity(p.oscuro ? 0.18 : 0.14)))
@@ -150,6 +150,8 @@ private struct TarjetaOrden: View {
         .clipShape(forma)
         .overlay(BordeCromo(forma: forma, grosor: 1.2))
         .shadow(color: .black.opacity(p.oscuro ? 0.45 : 0.12), radius: 16, y: 8)
+        // Pase de diseño fijo (como Wallet): la letra crece hasta xLarge.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityElement(children: .combine)
         .accessibilityHint("Abre el código QR")
     }
@@ -306,11 +308,16 @@ private struct BoletoQr: View {
                 }
                 Text(codigo).font(.system(size: 17, weight: .semibold, design: .monospaced)).foregroundStyle(tinta).padding(.top, 10)
                 Perforacion(color: tinta.opacity(0.25)).padding(.top, 16)
-                HStack {
-                    Label("Un acceso, cualquier día", systemImage: "checkmark.seal.fill").font(Tipo.nota())
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                    Spacer(minLength: 8)
-                    Text("Orden \(orden.publicId)").font(Tipo.nota()).lineLimit(1).layoutPriority(1)
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Label("Un acceso, cualquier día", systemImage: "checkmark.seal.fill").font(Tipo.nota()).lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text("Orden \(orden.publicId)").font(Tipo.nota()).lineLimit(1)
+                    }
+                    VStack(spacing: 4) {
+                        Label("Un acceso, cualquier día", systemImage: "checkmark.seal.fill").font(Tipo.nota()).lineLimit(1)
+                        Text("Orden \(orden.publicId)").font(Tipo.nota()).lineLimit(1)
+                    }
                 }
                 .foregroundStyle(Color(hex: 0x2A2F36)).padding(.top, 12)
             }
@@ -319,6 +326,7 @@ private struct BoletoQr: View {
         }
         .clipShape(forma)
         .overlay(BordeCromo(forma: forma, grosor: 2))
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .shadow(color: .black.opacity(0.5), radius: 30, y: 14)
     }
 

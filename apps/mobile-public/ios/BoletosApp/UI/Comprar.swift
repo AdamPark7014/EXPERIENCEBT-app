@@ -38,10 +38,11 @@ struct Comprar: View {
                     switch modelo.carga {
                     case .cargando:
                         RoundedRectangle(cornerRadius: 22).fill(p.superficie2).frame(height: 300).redacted(reason: .placeholder)
-                    case let .error(mensaje, _):
+                    case let .error(mensaje, sinRed):
                         Tarjeta {
                             VStack(alignment: .leading, spacing: 12) {
-                                Text("No pudimos cargar los boletos").font(Tipo.renglon()).foregroundStyle(p.texto)
+                                Label(sinRed ? "Sin conexión" : "No pudimos cargar los boletos", systemImage: sinRed ? "wifi.slash" : "exclamationmark.triangle")
+                                    .font(Tipo.renglon()).foregroundStyle(p.texto)
                                 Text(mensaje).font(Tipo.cuerpo()).foregroundStyle(p.apagado)
                                 BotonCromo(texto: "Reintentar") { Task { await modelo.recargar() } }
                             }

@@ -68,8 +68,10 @@ final class Modelo {
             carga = .listo(evento, pago)
         } catch let e as ApiError {
             if carga.evento == nil { carga = .error(e.mensaje, sinRed: e.sinRed) }
+        } catch let e as URLError where [.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotFindHost, .cannotConnectToHost, .dataNotAllowed].contains(e.code) {
+            if carga.evento == nil { carga = .error("Revisa tu señal e inténtalo de nuevo. Tus boletos guardados siguen abriendo.", sinRed: true) }
         } catch {
-            if carga.evento == nil { carga = .error("No pudimos cargar el evento.", sinRed: false) }
+            if carga.evento == nil { carga = .error("Intenta de nuevo en un momento.", sinRed: false) }
         }
         for o in ordenes where o.codigos.isEmpty && !o.token.isEmpty { await descargarCodigos(o.publicId) }
     }

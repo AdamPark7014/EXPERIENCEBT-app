@@ -23,7 +23,8 @@ struct Inicio: View {
                 }
 
                 EncabezadoMarca().padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 12)
-                HeroFeria().padding(.horizontal, 12)
+                // La portada es un cartel de alto fijo: su letra crece hasta xLarge (el resto de la app sigue la letra del usuario).
+                HeroFeria().padding(.horizontal, 12).dynamicTypeSize(...DynamicTypeSize.xLarge)
 
                 Text("Qué vivir").font(Tipo.seccion()).foregroundStyle(p.texto)
                     .padding(.horizontal, 20).padding(.top, 30).padding(.bottom, 12)
@@ -146,7 +147,7 @@ struct HeroFeria: View {
                     Spacer(minLength: 0)
                     Etiqueta(texto: "\(c.fechas) · Los Fuertes", color: Color(hex: 0xD9DDE3))
                     Text("Feria de Puebla").font(.custom("Geist", size: tamTitulo, relativeTo: .largeTitle).weight(.bold))
-                        .foregroundStyle(Cromo.degradado).padding(.top, 6)
+                        .foregroundStyle(Cromo.degradado).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 6)
                         .accessibilityLabel("\(c.nombre) \(c.edicion)").accessibilityAddTraits(.isHeader)
                     Text(c.edicion).font(.custom("Geist", size: tamTitulo, relativeTo: .largeTitle).weight(.light))
                         .foregroundStyle(.white.opacity(0.92)).accessibilityHidden(true)

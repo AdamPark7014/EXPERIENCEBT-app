@@ -160,7 +160,10 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit) {
                 carga is Carga.Cargando && listo == null -> Esqueleto()
                 carga is Carga.Error -> Tarjeta(Modifier.fillMaxWidth()) {
                     Column {
-                        Text("No pudimos cargar los boletos", style = MaterialTheme.typography.titleMedium, color = p.texto)
+                        Text(
+                            if ((carga as Carga.Error).sinRed) "Sin conexión" else "No pudimos cargar los boletos",
+                            style = MaterialTheme.typography.titleMedium, color = p.texto,
+                        )
                         Spacer(Modifier.height(4.dp))
                         Text((carga as Carga.Error).mensaje, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
                         Spacer(Modifier.height(14.dp))

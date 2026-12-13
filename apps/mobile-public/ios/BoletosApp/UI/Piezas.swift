@@ -16,7 +16,7 @@ struct BotonCromo: View {
                     ProgressView().tint(p.sobreCromo)
                 } else {
                     if let icono { Image(systemName: icono) }
-                    Text(texto).font(Tipo.boton())
+                    Text(texto).font(Tipo.boton()).lineLimit(1).minimumScaleFactor(0.75)
                 }
             }
             .foregroundStyle(habilitado ? p.sobreCromo : p.apagado)
@@ -42,7 +42,7 @@ struct BotonVidrio: View {
         Button(action: accion) {
             HStack(spacing: 8) {
                 if let icono { Image(systemName: icono) }
-                Text(texto).font(Tipo.boton())
+                Text(texto).font(Tipo.boton()).lineLimit(1).minimumScaleFactor(0.75)
             }
             .foregroundStyle(p.texto)
             .frame(maxWidth: .infinity, minHeight: 52)
@@ -84,8 +84,9 @@ struct Pastilla: View {
         }()
         HStack(spacing: 6) {
             if let icono { Image(systemName: icono).font(.system(size: 13, weight: .semibold)) }
-            Text(texto).font(Tipo.nota())
+            Text(texto).font(Tipo.nota()).lineLimit(1)
         }
+        .fixedSize()
         .foregroundStyle(color)
         .padding(.horizontal, 12).padding(.vertical, 7)
         .background(Capsule().fill(tinta.map { $0.opacity(p.oscuro ? 0.16 : 0.12) } ?? p.superficie2))
@@ -283,6 +284,7 @@ struct BarraFlotante: View {
                                 }
                             }
                         Text(t.titulo).font(.custom("Geist", size: 11, relativeTo: .caption2).weight(activa ? .semibold : .medium))
+                            .lineLimit(1).minimumScaleFactor(0.8)
                     }
                     .foregroundStyle(activa ? tinta : p.apagado)
                     .frame(maxWidth: .infinity, minHeight: 54)
@@ -293,11 +295,14 @@ struct BarraFlotante: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(t.titulo)
+                // Como la barra de pestañas de iOS: no crece con la letra; con letra grande se mantiene presionado para verla en grande.
+                .accessibilityShowsLargeContentViewer { Label(t.titulo, systemImage: t.icono) }
                 .accessibilityAddTraits(activa ? [.isSelected, .isButton] : .isButton)
                 .sensoryFeedback(.selection, trigger: pestana)
             }
         }
         .padding(6)
+        .dynamicTypeSize(...DynamicTypeSize.large)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(p.linea.opacity(0.8)))
         .shadow(color: .black.opacity(p.oscuro ? 0.4 : 0.10), radius: 18, y: 6)
