@@ -232,12 +232,16 @@ private fun HeroFeria(modelo: AppModelo, irABoletos: () -> Unit) {
     val falta = Duration.between(Instant.ofEpochMilli(ahora), apertura)
     val abierta = listo?.ventaAbierta == true
     val forma = RoundedCornerShape(32.dp)
+    // Teléfonos chicos (360 dp de ancho o poca altura): portada y título más compactos, como el iPhone SE.
+    val conf = androidx.compose.ui.platform.LocalConfiguration.current
+    val compacto = conf.screenHeightDp < 760 || conf.screenWidthDp < 380
+    val tamTitulo = if (compacto) 32.sp else 42.sp
 
     Column(Modifier.padding(horizontal = 12.dp)) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(540.dp)
+                .height(if (compacto) 460.dp else 540.dp)
                 .shadow(24.dp, forma, ambientColor = Color.Black, spotColor = Color.Black.copy(alpha = if (p.oscuro) 0.6f else 0.3f))
                 .clip(forma)
                 .bordeCromo(32.dp, 1.2.dp),
@@ -246,8 +250,11 @@ private fun HeroFeria(modelo: AppModelo, irABoletos: () -> Unit) {
             Box(
                 Modifier.matchParentSize().background(
                     Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.25f), 0.18f to Color.Transparent, 0.3f to Color.Transparent,
-                        0.5f to Color.Black.copy(alpha = 0.72f), 1f to Color.Black.copy(alpha = 0.95f),
+                        0f to Color.Black.copy(alpha = 0.25f),
+                        (if (compacto) 0.1f else 0.18f) to Color.Transparent,
+                        (if (compacto) 0.14f else 0.3f) to Color.Transparent,
+                        (if (compacto) 0.36f else 0.5f) to Color.Black.copy(alpha = if (compacto) 0.8f else 0.72f),
+                        1f to Color.Black.copy(alpha = 0.95f),
                     ),
                 ),
             )
@@ -257,15 +264,15 @@ private fun HeroFeria(modelo: AppModelo, irABoletos: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "Feria de Puebla",
-                    fontFamily = Geist, fontWeight = FontWeight.Bold, fontSize = 42.sp, lineHeight = 44.sp,
+                    fontFamily = Geist, fontWeight = FontWeight.Bold, fontSize = tamTitulo, lineHeight = tamTitulo * 1.05f, maxLines = 1,
                     style = MaterialTheme.typography.displaySmall.copy(brush = mx.experiencebt.boletos.ui.theme.Cromo.brocha(1400f, 120f)),
                     modifier = Modifier.semantics { heading(); contentDescription = "${c.nombre} ${c.edicion}" },
                 )
-                Text(c.edicion, fontFamily = Geist, fontWeight = FontWeight.Light, fontSize = 42.sp, lineHeight = 44.sp, color = Color.White.copy(alpha = 0.92f))
+                Text(c.edicion, fontFamily = Geist, fontWeight = FontWeight.Light, fontSize = tamTitulo, lineHeight = tamTitulo * 1.05f, color = Color.White.copy(alpha = 0.92f))
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PastillaVidrio("Desde ${pesos(listo?.evento?.precioMin ?: 50.0)}", Icons.Outlined.ConfirmationNumber)
-                    PastillaVidrio("Teatro del Pueblo incluido", Icons.Outlined.Mic)
+                    PastillaVidrio(if (compacto) "Teatro incluido" else "Teatro del Pueblo incluido", Icons.Outlined.Mic)
                 }
                 if (abierta) {
                     Spacer(Modifier.height(18.dp))
@@ -284,7 +291,7 @@ private fun HeroFeria(modelo: AppModelo, irABoletos: () -> Unit) {
                         Unidad((falta.toMinutes() % 60).coerceAtLeast(0), "min", Modifier.weight(1f))
                     }
                     Spacer(Modifier.height(10.dp))
-                    Text("La venta en línea abre el 15 de enero, 10:00 a. m.", style = MaterialTheme.typography.labelMedium, color = Color(0xFFD9DDE3))
+                    Text(if (compacto) "La venta abre el 15 de enero, 10:00 a. m." else "La venta en línea abre el 15 de enero, 10:00 a. m.", style = MaterialTheme.typography.labelMedium, color = Color(0xFFD9DDE3))
                 }
             }
         }

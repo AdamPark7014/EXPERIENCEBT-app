@@ -401,8 +401,11 @@ private fun BoletoQr(o: OrdenGuardada, codigo: String, n: Int, total: Int) {
             Perforacion(Color(0xFF07080A).copy(alpha = 0.25f))
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Un acceso, cualquier día", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36), modifier = Modifier.weight(1f))
-                Text("Orden ${o.publicId}", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36))
+                Text(
+                    "Un acceso, cualquier día", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36),
+                    maxLines = 1, modifier = Modifier.weight(1f).padding(end = 8.dp),
+                )
+                Text("Orden ${o.publicId}", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36), maxLines = 1)
             }
         }
     }
