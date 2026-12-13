@@ -77,6 +77,8 @@ export function AutoHome({
   const hasGallery = page.sections.some((s) => s.type === 'gallery');
   const autoGalleryAt = !hasGallery && shots.length >= AUTO_GALLERY_MIN ? autoGallerySlot(page) : -1;
   const ticketShot = shots.find((p) => p.asset !== heroImg?.ref.asset) ?? shots[0] ?? null;
+  // Foto del lugar para la tarjeta del mapa: la última que no es portada ni boleto.
+  const arriveShot = [...shots].reverse().find((p) => p.asset !== heroImg?.ref.asset && p.asset !== ticketShot?.asset) ?? null;
   const secondaryOk =
     page.hero.secondaryLabel &&
     page.hero.secondaryTarget &&
@@ -245,7 +247,7 @@ export function AutoHome({
             case 'tickets':
               return <Tickets key={s.id} s={s} sf={sf} salesOpen={salesOpen} shot={ticketShot} />;
             case 'arrive':
-              return <Arrive key={s.id} s={s} sf={sf} image={img(s.image)} tone={tone} />;
+              return <Arrive key={s.id} s={s} sf={sf} image={img(s.image)} tone={tone} shot={arriveShot} />;
             case 'final':
               return (
                 <section key={s.id} id={s.id} className={styles.final} aria-labelledby={`${s.id}-h`}>
@@ -584,14 +586,18 @@ function Arrive({
   sf,
   image,
   tone,
+  shot,
 }: {
   s: ArriveSection;
   sf: PublicStorefront;
   image: { src: string; ref: PageImageRef } | null;
   tone: string;
+  shot: Shot | null;
 }) {
   const v = sf.facts.venue;
   const mapQuery = v && v.name && !/por anunciar/i.test(v.name) ? [v.name, v.address, v.city, v.state].filter(Boolean).join(', ') : '';
+  const mapHref = v?.mapsUrl || (mapQuery ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}` : '');
+  const cardPhoto = image ? { src: image.src, alt: image.ref.alt } : shot ? { src: shot.src, alt: shot.alt } : null;
   return (
     <section id={s.id} className={`${styles.block} ${tone}`} aria-labelledby={`${s.id}-h`}>
       <div className={`${styles.shell} ${s.faq.length || s.notice ? styles.arriveGrid : ''}`}>
@@ -599,12 +605,6 @@ function Arrive({
           <h2 id={`${s.id}-h`} className={styles.h2}>
             {s.title}
           </h2>
-          {image ? (
-            <figure className={styles.arrivePhoto}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={image.src} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
-            </figure>
-          ) : null}
           <ul className={styles.arriveList}>
             <li>
               <span className={styles.factIcon}>
@@ -636,27 +636,35 @@ function Arrive({
               </li>
             ) : null}
           </ul>
-          {mapQuery ? (
-            // Mapa real de la sede (sin llave ni costo): lo que la gente busca antes de comprar.
-            <figure className={styles.arriveMap} data-mapa="">
-              <iframe
-                title={`Mapa de ${v?.name ?? 'la sede'}`}
-                src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=15&output=embed`}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              />
-            </figure>
-          ) : null}
-          {v?.mapsUrl || mapQuery ? (
-            <a
-              className={styles.ctaGhost}
-              href={v?.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`}
-              target="_blank"
-              rel="noreferrer noopener"
-            >
-              Abrir en el mapa <span aria-hidden="true">→</span>
+          {mapHref && cardPhoto ? (
+            // Tarjeta del lugar: foto del evento con el alfiler y el enlace al mapa. Sin iframe: no pesa,
+            // no atrapa el dedo en el teléfono y siempre se ve completa.
+            <a className={styles.arriveMap} data-mapa="" href={mapHref} target="_blank" rel="noreferrer noopener">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={cardPhoto.src} alt={cardPhoto.alt} width={1920} height={1280} loading="lazy" decoding="async" />
+              <span className={styles.arriveMapChip}>
+                <AutoIcon name="pin" />
+                <span>
+                  <strong title={v?.name ?? undefined}>{v?.name ?? 'La sede'}</strong>
+                  Abrir en el mapa <span aria-hidden="true">→</span>
+                </span>
+              </span>
             </a>
-          ) : null}
+          ) : (
+            <>
+              {image ? (
+                <figure className={styles.arrivePhoto}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={image.src} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
+                </figure>
+              ) : null}
+              {mapHref ? (
+                <a className={styles.ctaGhost} href={mapHref} target="_blank" rel="noreferrer noopener">
+                  Abrir en el mapa <span aria-hidden="true">→</span>
+                </a>
+              ) : null}
+            </>
+          )}
         </div>
         {s.faq.length || s.notice ? (
           <aside className={styles.faq} aria-label="Preguntas frecuentes">

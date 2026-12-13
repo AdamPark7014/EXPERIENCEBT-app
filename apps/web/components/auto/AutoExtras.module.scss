@@ -109,16 +109,16 @@
 
 .lineup {
   position: relative;
-  padding: 96px 0;
+  padding: var(--sec-pad) 0;
   @media (max-width: 759px) {
-    padding-block: 56px;
+    padding-block: var(--sec-pad);
   }
   background: var(--auto-deep);
   color: var(--auto-deep-ink);
   text-align: center;
   overflow: clip;
   @media (max-width: 759px) {
-    padding-block: 56px;
+    padding-block: var(--sec-pad);
   }
 }
 
@@ -224,10 +224,10 @@
 // ---------------------------------------------------------------- galería
 
 .gallery {
-  padding: 96px 0;
+  padding: var(--sec-pad) 0;
   background: var(--auto-bg);
   @media (max-width: 759px) {
-    padding-block: 56px;
+    padding-block: var(--sec-pad);
   }
 }
 
@@ -302,7 +302,7 @@
     display: grid;
     grid-template-columns: minmax(20px, 1fr) minmax(0, 1200px) minmax(20px, 1fr);
     align-items: center;
-    padding: 96px 0;
+    padding: var(--sec-pad) 0;
     > img,
     > div {
       grid-column: 2;
@@ -492,15 +492,18 @@
 // ---------------------------------------------------------------- lista numerada
 
 .listBlock {
-  padding: 96px 0;
+  padding: var(--sec-pad) 0;
   @media (max-width: 759px) {
-    padding-block: 56px;
+    padding-block: var(--sec-pad);
   }
 }
 
 .listGrid {
   display: grid;
-  gap: 40px;
+  gap: 24px;
+  @media (min-width: 760px) {
+    gap: 40px;
+  }
   @media (min-width: 960px) {
     grid-template-columns: 1fr 1.1fr;
     gap: 64px;
@@ -536,8 +539,11 @@
     grid-template-columns: auto auto 1fr;
     align-items: start;
     gap: 16px;
-    padding: 20px 0;
+    padding: 14px 0;
     border-top: 1px solid var(--auto-line);
+    @media (min-width: 760px) {
+      padding: 20px 0;
+    }
   }
   li:last-child {
     border-bottom: 1px solid var(--auto-line);
