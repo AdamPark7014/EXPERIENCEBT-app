@@ -642,8 +642,8 @@ Actualizado: 2026-12-13 05:50 UTC.
 
 - **(z) App pública nativa (comprador), 13-12:** en main en `apps/mobile-public/` (Android Compose e iOS SwiftUI).
   Android compila y pasa pruebas; capataz a ojo en emulador ≈ 9/10 (rondas 1–2 en
-  `C:\dev\datos\capataz\experiencebt-app-publica\`). iOS escrito, sin compilar aún: lo compila
-  `.github/workflows/mobile-public.yml`, pero la primera corrida (49073031569) no arrancó: GitHub Actions sin saldo (pagos fallidos o límite de gasto en Billing). Al resolverlo, relanzar con `gh workflow run mobile-public.yml`. Falta: ícono 3D del logo real para que Adam lo apruebe,
+  `C:\dev\datos\capataz\experiencebt-app-publica\`). iOS compila en CI (repo público desde 13-12 06:54 UTC; corrida 49079382376 verde en Android e iOS) y saca
+  capturas del simulador como artefacto; copia en `C:\dev\datos\capataz\experiencebt-app-publica\ios-r1\`. Falta: ícono 3D del logo real para que Adam lo apruebe,
   token de Mercado Pago para probar la compra de punta a punta, `assetlinks.json` y `apple-app-site-association` en la
   web de la feria, capturas de tienda y flujos de publicación. Nada se sube a tiendas antes del 10.
 - **(a) Cartelera:** hoy 18 tarjetas «Por anunciar». Recomendado: un solo aviso «Cartelera 2027 próximamente».
@@ -786,3 +786,19 @@ Actualizado: 2026-12-13 05:50 UTC.
   `.github/workflows/mobile-public.yml` (Android + iOS).
 - Pendiente: ver pendiente (z). Restos de pumpkin en `apps/web/lib/event-config.ts` (notado, no tocado: es de la web).
 - Paridad: Web no aplica (otro hilo) · API sin cambios · Android hecho · iOS escrito, falta su compilación en CI.
+
+## 2026-12-13 (06:54–07:30 UTC) · Repo público, CI verde y limpieza de contraseñas
+
+- Adam hizo público el repo (06:54: «ya te hice repo publico apra que compiles las apps»). Antes se escaneó todo el
+  historial (gitleaks + `blobs.py`/`deep.py`): sin llaves; sí contraseñas de demo y seeds viejos, correos reales de
+  una prueba de registros e IP del servidor, solo en historial salvo el smoke del panel demo.
+- Producción: de 5 cuentas, las 2 del panel demo (`admin@`/`promotor@demo.experiencebt.com.mx`) usaban la contraseña
+  expuesta; cambiada (nueva en `C:\dev\secrets\experiencebt\panel-demo.txt`). La de los seeds viejos no la usa nadie.
+- `.ai/_smoke_accesos_panel.mjs` lee las contraseñas de variables (9726150). El código actual ya no trae contraseñas.
+- CI de la app pública: Android sin `setup-android` (fallaba el sdkmanager), iOS con capturas en el simulador
+  (`-pestana`, `-boleto`, `-apariencia` como argumentos de lanzamiento en DEBUG). Corrida 49079382376 verde.
+- Regla general nueva (Adam 06:55: «que suban los seeders por otro medio pero nunca por github al server»): regla 10 del
+  contrato en CORE-RULES, AGENT-POLICY, ~/.claude/CLAUDE.md, ~/.codex/AGENTS.md y regla de Cursor; guía
+  `C:\dev\scripts\ai-os\SEEDERS-FUERA-DE-GITHUB.md`.
+- Pendiente: pasar los datos de `seed.ts`, `seed-feria.ts` y `seed-demo-client.ts` a `C:\dev\secrets\seeders\experiencebt`;
+  decisión de Adam sobre reescribir el historial (forzar push con los demás hilos en pausa).
