@@ -79,8 +79,7 @@ function WheelAnimated() {
         viewBox="0 0 400 440"
         className={styles.wheelLayer}
         focusable="false"
-        role="img"
-        aria-label="Rueda de la fortuna iluminada de noche"
+        aria-hidden="true"
       >
         <path
           d={`M${CX} ${CY} L${CX - 110} 432 M${CX} ${CY} L${CX + 110} 432 M${CX - 130} 432 H${CX + 130}`}
@@ -98,11 +97,11 @@ function WheelAnimated() {
               <stop offset="100%" stopColor="#ffb000" />
             </radialGradient>
           </defs>
-          <circle cx={CX} cy={CY} r={R} fill="none" stroke="#ff3fa4" strokeWidth={5} />
-          <circle cx={CX} cy={CY} r={R - 18} fill="none" stroke="#7b8cff" strokeWidth="2" opacity="0.6" />
+          <circle cx={CX} cy={CY} r={R} fill="none" stroke="#ff3fa4" strokeWidth={8} />
+          <circle cx={CX} cy={CY} r={R - 18} fill="none" stroke="#7b8cff" strokeWidth="3" opacity="0.7" />
           {Array.from({ length: CABINS }, (_, i) => {
             const { x, y } = at(i, CABINS);
-            return <line key={`s${i}`} x1={CX} y1={CY} x2={x} y2={y} stroke="#fff6e5" strokeOpacity={0.35} strokeWidth={1.5} />;
+            return <line key={`s${i}`} x1={CX} y1={CY} x2={x} y2={y} stroke="#fff6e5" strokeOpacity={0.5} strokeWidth={3} />;
           })}
           <circle cx={CX} cy={CY} r={16} fill="url(#feria-hub)" />
         </svg>

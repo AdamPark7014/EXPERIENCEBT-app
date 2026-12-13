@@ -4,7 +4,6 @@ import { EventCountdown } from '@/components/EventCountdown';
 import { formatPrice, type EventConfig } from '@/lib/event-config';
 import {
   FERIA_2026_LINEUP,
-  FERIA_2027_PALENQUE,
   FERIA_2027_TEATRO,
   FERIA_FAQ,
   FERIA_STATS,
@@ -74,7 +73,11 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
       </nav>
 
       <header className={styles.hero}>
-        <div className={styles.heroArt}>
+        <figure
+          className={styles.heroArt}
+          role="img"
+          aria-label="Rueda de la fortuna iluminada de noche, con papel picado y fuegos artificiales"
+        >
           <div className={styles.heroSky}>
             <Fireworks />
             <div className={styles.heroWheel}>
@@ -82,7 +85,7 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
             </div>
           </div>
           <PapelPicado className={styles.heroPicado} />
-        </div>
+        </figure>
 
         <div className={styles.heroPanel}>
           <Confetti />
@@ -150,65 +153,46 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
         </section>
 
         <section id="teatro" className={styles.teatro} aria-labelledby="teatro-h">
-          <div className={styles.shell}>
-            <div className={styles.lineupHead}>
-              <h2 id="teatro-h" className={styles.h2}>
+          <div className={`${styles.shell} ${styles.stage}`}>
+            <figure className={styles.stagePhoto}>
+              <img
+                src="/feria/teatro-1440.webp"
+                srcSet="/feria/teatro-720.webp 720w, /feria/teatro-1440.webp 1440w"
+                sizes="(min-width: 760px) 760px, calc(100vw - 40px)"
+                width={1440}
+                height={810}
+                loading="lazy"
+                decoding="async"
+                alt="Concierto de noche al aire libre, con el público frente al escenario (imagen ilustrativa)"
+              />
+            </figure>
+            <div className={styles.stageCopy}>
+              <h2 id="teatro-h" className={`${styles.h2} ${styles.stageTitle}`}>
                 Teatro del <em>Pueblo</em>
               </h2>
-              <p className={styles.lead}>
-                Un concierto cada noche desde las 21:00, incluido con tu entrada general. La cartelera
-                2027 se anuncia a inicios de año; cada noche se llena aquí en cuanto se confirma.
-              </p>
+              <ul className={styles.facts}>
+                <li>
+                  <FactIcon name="mic" />
+                  Un concierto cada noche
+                </li>
+                <li>
+                  <FactIcon name="clock" />
+                  Desde las 21:00
+                </li>
+                <li>
+                  <FactIcon name="ticket" />
+                  Incluido con tu entrada
+                </li>
+              </ul>
             </div>
           </div>
-          <ol className={styles.nightRail} aria-label="Noches del Teatro del Pueblo" data-scroll-x tabIndex={0}>
-            {nights.map((n) => {
-              const artist = FERIA_2027_TEATRO[n.iso];
-              return (
-                <li key={n.iso} className={styles.nightCard}>
-                  <p className={styles.nightArtist}>{artist ?? 'Por anunciar'}</p>
-                  <p className={styles.nightDate}>
-                    {n.weekday} {n.day}
-                    <br />
-                    de {n.month} 2027
-                  </p>
-                  <Link href="/boletos" className={styles.nightLink}>
-                    Entrada general <span aria-hidden>→</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-
-        <section id="cartelera" className={styles.palenque} aria-labelledby="palenque-h">
-          <div className={styles.shell}>
-            <div className={styles.lineupHead}>
-              <h2 id="palenque-h" className={styles.h2}>
-                Palenque
-              </h2>
-              <p className={styles.lead}>
-                Boletos por noche en VIP, Preferente y General. Se venden aquí mismo, con QR, en
-                cuanto se anuncie cada artista.
-              </p>
-            </div>
-          </div>
-          <ol className={styles.nightRail} aria-label="Noches del Palenque" data-scroll-x tabIndex={0}>
-            {nights.map((n) => {
-              const artist = FERIA_2027_PALENQUE[n.iso];
-              return (
-                <li key={n.iso} className={`${styles.nightCard} ${styles.nightCardDark}`}>
-                  <p className={styles.nightArtist}>{artist ?? 'Por anunciar'}</p>
-                  <p className={styles.nightDate}>
-                    {n.weekday} {n.day}
-                    <br />
-                    de {n.month} 2027
-                  </p>
-                  <span className={styles.nightSoon}>Venta con la cartelera</span>
-                </li>
-              );
-            })}
-          </ol>
+          <NightStrip
+            nights={nights}
+            artists={FERIA_2027_TEATRO}
+            label="Noches del Teatro del Pueblo"
+            note="Cartelera 2027 a inicios de año"
+            href="/boletos"
+          />
 
           <div className={`${styles.shell} ${styles.recap}`}>
             <p className={styles.recapLabel}>Así sonó el Teatro del Pueblo en 2026</p>
@@ -230,6 +214,43 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
               ))}
             </ul>
           </div>
+        </section>
+
+        <section id="cartelera" className={styles.palenque} aria-labelledby="palenque-h">
+          <div className={`${styles.shell} ${styles.stage} ${styles.stageFlip}`}>
+            <figure className={styles.stagePhoto}>
+              <img
+                src="/feria/palenque-1440.webp"
+                srcSet="/feria/palenque-720.webp 720w, /feria/palenque-1440.webp 1440w"
+                sizes="(min-width: 760px) 760px, calc(100vw - 40px)"
+                width={1440}
+                height={810}
+                loading="lazy"
+                decoding="async"
+                alt="Palenque lleno alrededor del escenario redondo, con la banda en el centro (imagen ilustrativa)"
+              />
+            </figure>
+            <div className={styles.stageCopy}>
+              <h2 id="palenque-h" className={`${styles.h2} ${styles.stageTitle}`}>
+                Palenque
+              </h2>
+              <ul className={styles.facts}>
+                <li>
+                  <FactIcon name="seat" />
+                  VIP, Preferente y General
+                </li>
+                <li>
+                  <FactIcon name="qr" />
+                  Boleto por noche, con QR
+                </li>
+                <li>
+                  <FactIcon name="bell" />
+                  A la venta con cada artista
+                </li>
+              </ul>
+            </div>
+          </div>
+
         </section>
 
         <section id="boletos" className={styles.tickets} aria-labelledby="boletos-h">
@@ -269,6 +290,7 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
               <ul className={styles.upcoming}>
                 {FERIA_UPCOMING.map((u) => (
                   <li key={u.name}>
+                    <FactIcon name="ticket" />
                     <div>
                       <h3>{u.name}</h3>
                       <p>{u.blurb}</p>
@@ -287,31 +309,39 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
               <h2 id="llegar-h" className={styles.h2}>
                 Cómo llegar
               </h2>
-              <dl className={styles.arriveList}>
-                <div>
-                  <dt>Sede</dt>
-                  <dd>
-                    {event.venue.name}, zona histórica de Los Fuertes
-                    <br />
-                    {event.venue.city}, {event.venue.state}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Horario</dt>
-                  <dd>
-                    {event.hoursLabel}
-                    <br />
-                    Teatro del Pueblo desde las 21:00
-                  </dd>
-                </div>
-                <div>
-                  <dt>Transporte</dt>
-                  <dd>
-                    Rutas nocturnas de transporte público y bases de taxi autorizadas durante toda
-                    la feria.
-                  </dd>
-                </div>
-              </dl>
+              <figure className={styles.arrivePhoto}>
+                <img
+                  src="/feria/llegar-1440.webp"
+                  srcSet="/feria/llegar-720.webp 720w, /feria/llegar-1440.webp 1440w"
+                  sizes="(min-width: 760px) 760px, calc(100vw - 40px)"
+                  width={1440}
+                  height={810}
+                  loading="lazy"
+                  decoding="async"
+                  alt="Familia entrando a la feria al atardecer, con papel picado y la rueda de la fortuna (imagen ilustrativa)"
+                />
+              </figure>
+              <ul className={styles.arriveList}>
+                <li>
+                  <FactIcon name="pin" />
+                  <span>
+                    <strong>{event.venue.name}</strong>
+                    Los Fuertes, {event.venue.city}
+                  </span>
+                </li>
+                <li>
+                  <FactIcon name="clock" />
+                  <span>
+                    <strong>{event.hoursLabel}</strong>
+                  </span>
+                </li>
+                <li>
+                  <FactIcon name="bus" />
+                  <span>
+                    <strong>Rutas nocturnas y taxis</strong>
+                  </span>
+                </li>
+              </ul>
               <a
                 className={styles.ctaGhost}
                 href={event.venue.mapsUrl}
@@ -329,7 +359,10 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
                   <p>{f.a}</p>
                 </details>
               ))}
-              <p className={styles.notice}>{event.venue.exclusivityNote}</p>
+              <p className={styles.notice}>
+                <FactIcon name="shield" />
+                <span>{event.venue.exclusivityNote}</span>
+              </p>
             </div>
           </div>
         </section>
@@ -348,6 +381,78 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
         </section>
       </main>
     </div>
+  );
+}
+
+/** Calendario compacto de noches: mientras no haya cartelera, una fecha por noche (no 18 tarjetas «Por anunciar»). */
+function NightStrip({
+  nights,
+  artists,
+  label,
+  note,
+  href,
+}: {
+  nights: ReturnType<typeof feriaNights>;
+  artists: Record<string, string>;
+  label: string;
+  note: string;
+  href?: string;
+}) {
+  return (
+    <div className={`${styles.shell} ${styles.strip}`}>
+      <p className={styles.stripNote}>
+        <FactIcon name="calendar" />
+        {note}
+      </p>
+      <ol className={styles.stripDays} aria-label={label}>
+        {nights.map((n) => {
+          const artist = artists[n.iso];
+          const body = (
+            <>
+              <span className={styles.dayName}>{n.weekday.slice(0, 3)}</span>
+              <span className={styles.dayNum}>{n.day}</span>
+              <span className={styles.srOnly}>de {n.month}</span>
+              {artist ? <span className={styles.dayArtist}>{artist}</span> : null}
+            </>
+          );
+          return (
+            <li key={n.iso}>
+              {href ? (
+                <Link href={href} className={styles.day}>
+                  {body}
+                </Link>
+              ) : (
+                <span className={styles.day}>{body}</span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+const FACT_PATHS: Record<string, string> = {
+  mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z M19 11a7 7 0 0 1-14 0 M12 18v3',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M12 7v5l3 2',
+  ticket: 'M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4Z M14 6v12',
+  seat: 'M6 4h12v8H6Z M4 12h16v4H4Z M6 16v4 M18 16v4',
+  qr: 'M4 4h6v6H4Z M14 4h6v6h-6Z M4 14h6v6H4Z M14 14h2v2h-2Z M18 18h2v2h-2Z M14 18h2 M18 14h2',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4Z M10 21h4',
+  pin: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+  bus: 'M5 4h14v12H5Z M5 11h14 M7 16v3 M17 16v3 M8 13.5h.01 M16 13.5h.01',
+  shield: 'M12 3 5 6v5c0 4.4 3 8.3 7 10 4-1.7 7-5.6 7-10V6Z M9 12l2 2 4-4',
+  calendar: 'M4 6h16v14H4Z M4 10h16 M8 3v4 M16 3v4',
+};
+
+function FactIcon({ name }: { name: keyof typeof FACT_PATHS }) {
+  return (
+    <span className={styles.factIcon} aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+        strokeLinecap="round" strokeLinejoin="round" focusable="false">
+        <path d={FACT_PATHS[name]} />
+      </svg>
+    </span>
   );
 }
 

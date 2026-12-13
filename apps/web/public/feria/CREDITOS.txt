@@ -1,0 +1,6 @@
+Fotografías de la portada de la Feria (teatro, palenque, llegar)
+================================================================
+Generadas en la PC de Adam el 2026-12-13 con ComfyUI + Z-Image Turbo (C:\dev\tools\genera.py), sin créditos ni
+licencias de terceros. Son ilustrativas: no son fotos de la Feria de Puebla ni de sus artistas, y no llevan
+logotipos ni textos oficiales. Sustituir por fotografía oficial en cuanto la feria la entregue.
+Semillas: teatro 11, palenque 77, llegar 37 (prompts en la bitácora del repo).
