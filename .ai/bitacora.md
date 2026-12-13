@@ -26,6 +26,17 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-13 07:40 UTC (01:40 CDMX) · Respaldos del servidor a 2 por parte (claude-code, sesión de la PC)
+
+**Adam (07:34 UTC):** «Guarda máximo 2 respaldos por parte y borra los viejos. Esto para que no andemos mezclando eventos».
+Quedan en `/opt/experiencebt/backups` los 2 más recientes de base, `.env` y yml. Se retiraron 12 archivos (7 dumps de la
+base del 07-12 al 12-12, 3 `.env`, 2 yml), copiados antes a la PC con md5 verificado: `C:\dev\datos\respaldos-experiencebt\retirados-20261213\`
+y `.env` en `C:\dev\secrets\experiencebt\respaldos-env-retirados-20261213\`. Imágenes: ≤2 respaldos por parte, sin
+colgantes; nada borrado. Anotado en RELEVO: `git pull` antes de desplegar (nombres `experiencebt-*`, 53ba9e2) y no recrear
+`ebt-worker` sin construir su imagen.
+
+---
+
 ## 2026-12-13 05:50 UTC (23:50 CDMX) · FICTI recuperado: 10,192 registros cargados, marca FICTI y resumen de registro (claude-code, hilo FICTI)
 
 - **Pedido de Adam (05:00 UTC):** «no tenemos los datos de ficti… cárgala al de Ficti para que veamos cómo se ve en vivo»;

@@ -179,6 +179,16 @@ ticket local y Apply. No se usó bypass de hook.
 - No migraciones en producción sin respaldo y luz verde de Adam.
 - Sin push/deploy en este turno (orden de Adam).
 
+- **2026-12-13 07:40 UTC (claude-code, PC) — Respaldos del servidor: máximo 2 por parte.** Adam (07:34 UTC): «Guarda máximo 2
+  respaldos por parte y borra los viejos». En `/opt/experiencebt/backups` quedan los 2 más recientes de cada parte: base
+  (`ebt-db-20261213-antes-renombrar.dump`, `ebt-db-20261213-preficti.dump`), `.env` (`env-20261213-antes-renombrar`,
+  `env.20261212-191340.bak`) y yml (`…yml.20261213-antes-renombrar`, `…yml.20261212-1956.bak`). Los 12 viejos se copiaron
+  antes a la PC (md5 iguales) y se borraron del servidor: dumps y yml en `C:\dev\datos\respaldos-experiencebt\retirados-20261213\`,
+  `.env` en `C:\dev\secrets\experiencebt\respaldos-env-retirados-20261213\`. Imágenes: cada parte tiene ≤2 etiquetas de
+  respaldo (`rollback-*` o commit) además de `latest`; nada que borrar. **Regla para todos los despliegues:** `git pull`
+  antes (nombres `experiencebt-*` desde 53ba9e2), al crear un respaldo nuevo borrar el más viejo de esa parte para dejar 2,
+  y **no recrear `ebt-worker`** sin construir antes `experiencebt-worker:latest` (su imagen ya no existe).
+
 - **2026-12-13 01:30 México (claude-code, PC, sesión de ARTA) — Imágenes renombradas: `pumpkin-*` → `experiencebt-*`.** Adam: «edita el nombre
   pumkin a que sea el nuevo adecuado» y «que nada tenga un nombre incorrecto». En el Hetzner: `experiencebt-api`, `experiencebt-feria-web`,
   `experiencebt-admin`, `experiencebt-taquilla`, `experiencebt-worker` (mismas imágenes, solo etiqueta). `.env` y `experiencebt-platform.yml` de
