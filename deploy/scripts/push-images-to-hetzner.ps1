@@ -74,8 +74,8 @@ Write-Host "Images ($($imageList.Count)): $($imageList -join ', ')" -ForegroundC
 if ($DryRun) {
   Write-Host "DryRun: would docker save → scp → docker load on ${HostName}:$Port" -ForegroundColor Yellow
   Write-Host "  save: $($imageList -join ' ')"
-  Write-Host "  scp -i $SshKey -P $Port <tar> root@${HostName}:/tmp/ebt-images.tar"
-  Write-Host "  ssh … docker load -i /tmp/ebt-images.tar"
+  Write-Host "  scp -i $SshKey -P $Port <ebt-images-PID-fecha.tar> root@${HostName}:/tmp/ebt-images-PID-fecha.tar"
+  Write-Host "  ssh … docker load -i /tmp/ebt-images-PID-fecha.tar (y lo borra)"
   Write-Host "  then: bash /opt/experiencebt/scripts/remote-recreate.sh --dry-run <services>"
   exit 0
 }
@@ -90,19 +90,31 @@ foreach ($img in $imageList) {
 }
 
 # Plain tar: Windows shells often lack gzip; docker load accepts uncompressed tar.
-$tar = Join-Path $env:TEMP "ebt-images.tar"
-if (Test-Path $tar) { Remove-Item $tar -Force }
-Write-Host "Saving $($imageList.Count) images → $tar" -ForegroundColor Cyan
-docker save -o $tar @imageList
-if ($LASTEXITCODE -ne 0) { throw "docker save failed" }
-$size = (Get-Item $tar).Length / 1MB
-Write-Host ("Archive {0:N1} MB — scp…" -f $size) -ForegroundColor Cyan
+# Unique name (PID + time) so two agents pushing at once never share the archive,
+# locally or in /tmp on the VPS; removed in finally even when a step fails.
+$stamp = "{0}-{1:yyyyMMddHHmmss}" -f $PID, (Get-Date)
+$tar = Join-Path $env:TEMP "ebt-images-$stamp.tar"
+$remoteTar = "/tmp/ebt-images-$stamp.tar"
+$loaded = $false
+try {
+  Write-Host "Saving $($imageList.Count) images → $tar" -ForegroundColor Cyan
+  docker save -o $tar @imageList
+  if ($LASTEXITCODE -ne 0) { throw "docker save failed" }
+  $size = (Get-Item $tar).Length / 1MB
+  Write-Host ("Archive {0:N1} MB — scp…" -f $size) -ForegroundColor Cyan
 
-scp -i $SshKey -P $Port $tar "root@${HostName}:/tmp/ebt-images.tar"
-if ($LASTEXITCODE -ne 0) { throw "scp failed" }
+  scp -i $SshKey -P $Port $tar "root@${HostName}:$remoteTar"
+  if ($LASTEXITCODE -ne 0) { throw "scp failed" }
 
-ssh -i $SshKey -p $Port "root@$HostName" "docker load -i /tmp/ebt-images.tar && rm -f /tmp/ebt-images.tar && docker images 'pumpkin-*:latest' --format '{{.Repository}}:{{.Tag}} {{.Size}}'"
-Remove-Item $tar -Force -ErrorAction SilentlyContinue
+  ssh -i $SshKey -p $Port "root@$HostName" "docker load -i $remoteTar; rc=`$?; rm -f $remoteTar; [ `$rc -eq 0 ] && docker images 'pumpkin-*:latest' --format '{{.Repository}}:{{.Tag}} {{.Size}}'; exit `$rc"
+  if ($LASTEXITCODE -ne 0) { throw "docker load failed on VPS" }
+  $loaded = $true
+}
+finally {
+  Remove-Item $tar -Force -ErrorAction SilentlyContinue
+  # A cut scp can leave a partial archive on the VPS: remove it (best effort).
+  if (-not $loaded) { ssh -i $SshKey -p $Port "root@$HostName" "rm -f $remoteTar" 2>$null }
+}
 Write-Host "Loaded on VPS. Recreate containers (does not touch Traefik):" -ForegroundColor Green
 Write-Host "  ssh … 'cd /opt/experiencebt && bash scripts/remote-recreate.sh --dry-run manager taquilla web'"
 Write-Host "  # or: bash scripts/remote-recreate.sh manager taquilla web"
