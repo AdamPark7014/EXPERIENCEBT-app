@@ -37,10 +37,6 @@ adb shell settings put system font_scale 1.0
 # Teléfono chico.
 adb shell wm size 720x1440; adb shell wm density 320
 pre="chico-"; serie
-# Tableta.
-adb shell wm size 1600x2560; adb shell wm density 320
-pre="tableta-"; cinco
-adb shell wm size reset; adb shell wm density reset
 # Sin señal (modo avión) y vacío (sin boletos guardados).
 adb shell cmd connectivity airplane-mode enable || adb shell settings put global airplane_mode_on 1
 sleep 3
@@ -53,3 +49,7 @@ pre="vacio-"; tomar cartera -e apariencia claro -e pestana cartera --ez vacio tr
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1
 pre="horizontal-"; tomar inicio -e apariencia claro
 adb shell settings put system user_rotation 0
+# Tableta al final (en CI, 1600×2560 tiraba el emulador): 1200×1920 a 240 dpi = 800×1280 dp, misma clase de ancho.
+adb shell wm size 1200x1920; adb shell wm density 240
+pre="tableta-"; cinco
+adb shell wm size reset; adb shell wm density reset
