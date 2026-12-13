@@ -135,7 +135,7 @@ fun AppBoletos(modelo: AppModelo, abrirOrden: String?, alAbrirOrden: () -> Unit)
                             pestana = Pestana.Cartera
                             boletoAbierto = it
                         })
-                        Pestana.Cartera -> PantallaCartera(modelo, abrir = { boletoAbierto = it }, irABoletos = { pestana = Pestana.Boletos })
+                        Pestana.Cartera -> PantallaCartera(modelo, abrir = { boletoAbierto = it }, irABoletos = { pestana = Pestana.Boletos }, irAInfo = { pestana = Pestana.Info })
                         Pestana.Info -> PantallaInfo(modelo)
                     }
                 }

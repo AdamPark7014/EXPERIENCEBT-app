@@ -33,6 +33,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -81,12 +88,14 @@ import mx.experiencebt.boletos.ui.components.BotonVidrio
 import mx.experiencebt.boletos.ui.components.Etiqueta
 import mx.experiencebt.boletos.ui.components.FormaBoleto
 import mx.experiencebt.boletos.ui.components.Pastilla
+import mx.experiencebt.boletos.ui.components.IconoTinta
+import mx.experiencebt.boletos.ui.components.Tarjeta
 import mx.experiencebt.boletos.ui.components.Perforacion
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PantallaCartera(modelo: AppModelo, abrir: (String) -> Unit, irABoletos: () -> Unit) {
+fun PantallaCartera(modelo: AppModelo, abrir: (String) -> Unit, irABoletos: () -> Unit, irAInfo: () -> Unit) {
     val p = LocalPaleta.current
     val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
     var agregar by rememberSaveable { mutableStateOf(false) }
@@ -96,9 +105,11 @@ fun PantallaCartera(modelo: AppModelo, abrir: (String) -> Unit, irABoletos: () -
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 18.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Mis boletos", style = MaterialTheme.typography.displaySmall, color = p.texto, modifier = Modifier.weight(1f))
                 if (ordenes.isNotEmpty()) {
-                    IconButton(onClick = { agregar = true }, modifier = Modifier.semantics { contentDescription = "Agregar un boleto del correo" }) {
-                        Icon(Icons.Outlined.ContentPaste, null, tint = p.texto)
-                    }
+                    Pastilla("Agregar", icono = Icons.Outlined.Add, modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(onClickLabel = "Agregar un boleto del correo") { agregar = true }
+                        .heightIn(min = 48.dp)
+                        .wrapContentHeight())
                 }
             }
         }
@@ -114,6 +125,7 @@ fun PantallaCartera(modelo: AppModelo, abrir: (String) -> Unit, irABoletos: () -
                     Text("Tus QR se abren sin señal.", style = MaterialTheme.typography.labelMedium, color = p.apagado)
                 }
             }
+            item { DiaDeLaFeria(modelo, irAInfo = irAInfo, agregar = { agregar = true }) }
         }
     }
 
@@ -121,6 +133,43 @@ fun PantallaCartera(modelo: AppModelo, abrir: (String) -> Unit, irABoletos: () -
         ModalBottomSheet(onDismissRequest = { agregar = false }, containerColor = p.superficie) {
             HojaAgregar(modelo) { agregar = false }
         }
+    }
+}
+
+/** Lo que sirve tener a la mano el día del evento: llegar, agregar otro boleto y cómo entrar. */
+@Composable
+private fun DiaDeLaFeria(modelo: AppModelo, irAInfo: () -> Unit, agregar: () -> Unit) {
+    val p = LocalPaleta.current
+    val c = modelo.catalogo
+    Text("Para el día de la feria", style = MaterialTheme.typography.titleLarge, color = p.texto,
+        modifier = Modifier.padding(top = 28.dp, bottom = 10.dp))
+    Tarjeta(Modifier.fillMaxWidth(), relleno = PaddingValues(0.dp)) {
+        Column {
+            FilaAyuda(Icons.Outlined.Place, c.acentos[2], "Cómo llegar", c.sede, onClick = irAInfo)
+            Box(Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(1.dp).background(p.linea))
+            FilaAyuda(Icons.Outlined.ContentPaste, c.acentos[3], "Agregar otro boleto", "Pega el enlace de tu correo", onClick = agregar)
+            Box(Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(1.dp).background(p.linea))
+            FilaAyuda(Icons.Outlined.LightMode, c.acentos[1], "En la puerta", "Abre tu boleto: el brillo sube solo para el lector", onClick = null)
+        }
+    }
+}
+
+@Composable
+private fun FilaAyuda(icono: ImageVector, color: Color, titulo: String, texto: String, onClick: (() -> Unit)?) {
+    val p = LocalPaleta.current
+    Row(
+        Modifier.fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconoTinta(icono, color, lado = 44.dp)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(titulo, style = MaterialTheme.typography.titleSmall, color = p.texto)
+            Text(texto, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+        }
+        if (onClick != null) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = p.apagado)
     }
 }
 

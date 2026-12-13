@@ -19,6 +19,7 @@ struct MisBoletos: View {
                         }
                         Label("Tus QR se abren sin señal.", systemImage: "checkmark.icloud")
                             .font(Tipo.nota()).foregroundStyle(p.apagado).padding(.top, 4)
+                        DiaDeLaFeria(agregar: $agregar)
                     }
                 }
                 .padding(.horizontal, 20).padding(.bottom, 24)
@@ -27,14 +28,63 @@ struct MisBoletos: View {
             .navigationTitle("Mis boletos")
             .toolbar {
                 if !modelo.ordenes.isEmpty {
-                    Button { agregar = true } label: { Image(systemName: "doc.on.clipboard") }
-                        .accessibilityLabel("Agregar un boleto del correo")
+                    Button { agregar = true } label: { Label("Agregar", systemImage: "plus").labelStyle(.titleAndIcon) }
+                        .font(Tipo.boton()).tint(p.texto)
+                        .accessibilityHint("Pega el enlace de tu correo")
                 }
             }
             .sheet(isPresented: $agregar) {
                 HojaAgregar().presentationDetents([.medium]).environment(\.paleta, p)
             }
         }
+    }
+}
+
+/// Lo que sirve tener a la mano el día del evento: llegar, agregar otro boleto y cómo entrar.
+private struct DiaDeLaFeria: View {
+    @Environment(Modelo.self) private var modelo
+    @Environment(\.paleta) private var p
+    @Binding var agregar: Bool
+
+    var body: some View {
+        let c = modelo.catalogo
+        Text("Para el día de la feria").font(Tipo.seccion()).foregroundStyle(p.texto).padding(.top, 24)
+        Tarjeta(relleno: 0) {
+            VStack(spacing: 0) {
+                Button { modelo.pestana = .info } label: {
+                    FilaAyuda(icono: "mappin.and.ellipse", color: c.acentos[2], titulo: "Cómo llegar", texto: c.sede, flecha: true)
+                }
+                Divider().overlay(p.linea).padding(.horizontal, 18)
+                Button { agregar = true } label: {
+                    FilaAyuda(icono: "doc.on.clipboard", color: c.acentos[3], titulo: "Agregar otro boleto", texto: "Pega el enlace de tu correo", flecha: true)
+                }
+                Divider().overlay(p.linea).padding(.horizontal, 18)
+                FilaAyuda(icono: "sun.max", color: c.acentos[1], titulo: "En la puerta", texto: "Abre tu boleto: el brillo sube solo para el lector", flecha: false)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+private struct FilaAyuda: View {
+    @Environment(\.paleta) private var p
+    let icono: String
+    let color: Color
+    let titulo: String
+    let texto: String
+    let flecha: Bool
+    var body: some View {
+        HStack(spacing: 14) {
+            IconoTinta(sistema: icono, color: color, lado: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(titulo).font(Tipo.renglon()).foregroundStyle(p.texto)
+                Text(texto).font(Tipo.cuerpo()).foregroundStyle(p.apagado).multilineTextAlignment(.leading)
+            }
+            Spacer(minLength: 8)
+            if flecha { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(p.apagado) }
+        }
+        .padding(.horizontal, 18).padding(.vertical, 14)
+        .contentShape(Rectangle())
     }
 }
 
