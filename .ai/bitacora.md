@@ -607,7 +607,7 @@ Actualizado: 2026-12-13 05:50 UTC.
 - **(z) App pública nativa (comprador), 13-12:** en main en `apps/mobile-public/` (Android Compose e iOS SwiftUI).
   Android compila y pasa pruebas; capataz a ojo en emulador ≈ 9/10 (rondas 1–2 en
   `C:\dev\datos\capataz\experiencebt-app-publica\`). iOS escrito, sin compilar aún: lo compila
-  `.github/workflows/mobile-public.yml` (revisar la corrida). Falta: ícono 3D del logo real para que Adam lo apruebe,
+  `.github/workflows/mobile-public.yml`, pero la primera corrida (49073031569) no arrancó: GitHub Actions sin saldo (pagos fallidos o límite de gasto en Billing). Al resolverlo, relanzar con `gh workflow run mobile-public.yml`. Falta: ícono 3D del logo real para que Adam lo apruebe,
   token de Mercado Pago para probar la compra de punta a punta, `assetlinks.json` y `apple-app-site-association` en la
   web de la feria, capturas de tienda y flujos de publicación. Nada se sube a tiendas antes del 10.
 - **(a) Cartelera:** hoy 18 tarjetas «Por anunciar». Recomendado: un solo aviso «Cartelera 2027 próximamente».
