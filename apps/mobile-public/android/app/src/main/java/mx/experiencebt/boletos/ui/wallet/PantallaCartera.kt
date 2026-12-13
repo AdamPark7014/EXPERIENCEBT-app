@@ -400,12 +400,18 @@ private fun BoletoQr(o: OrdenGuardada, codigo: String, n: Int, total: Int) {
             Spacer(Modifier.height(16.dp))
             Perforacion(Color(0xFF07080A).copy(alpha = 0.25f))
             Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "Un acceso, cualquier día", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36),
-                    maxLines = 1, modifier = Modifier.weight(1f).padding(end = 8.dp),
-                )
-                Text("Orden ${o.publicId}", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36), maxLines = 1)
+            // En teléfonos de 360 dp las dos notas no caben en un renglón: van una sobre otra.
+            if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380) {
+                Text("Un acceso, cualquier día", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36))
+                Text("Orden ${o.publicId}", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36))
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Un acceso, cualquier día", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36),
+                        maxLines = 1, modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    )
+                    Text("Orden ${o.publicId}", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36), maxLines = 1)
+                }
             }
         }
     }
