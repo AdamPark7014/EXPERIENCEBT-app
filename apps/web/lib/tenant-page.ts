@@ -62,19 +62,38 @@ const DAY = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', 
 const YEAR = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', year: 'numeric' });
 
 /** «22 abr — 9 may, 2027» o «14 feb, 2027». */
-export function scheduleLabel(startsAt: string | null, endsAt: string | null): string {
+export function scheduleLabel(startsAt: string | null, endsAt: string | null, showtimes: string[] = []): string {
   if (!startsAt) return 'Fecha por anunciar';
   const days = eventDays(startsAt, endsAt);
   const first = new Date(startsAt);
   const year = YEAR.format(first);
   const clean = (s: string) => s.replace('.', '');
-  if (days.length <= 1) return `${clean(DAY.format(first))}, ${year}`;
+  if (days.length <= 1) {
+    const times = showtimesLabel(showtimes);
+    return `${clean(DAY.format(first))}, ${year}${times ? ` · ${times}` : ''}`;
+  }
   const last = new Date(`${days[days.length - 1]}T18:00:00Z`);
   // Mismo mes: «15–16 may, 2027»; si cambia de mes: «22 abr — 9 may, 2027».
   const [d1, m1] = clean(DAY.format(first)).split(' ');
   const [d2, m2] = clean(DAY.format(last)).split(' ');
   if (m1 && m1 === m2) return `${d1}–${d2} ${m1}, ${year}`;
   return `${clean(DAY.format(first))} — ${clean(DAY.format(last))}, ${year}`;
+}
+
+/** «3 y 4 p. m.», «11 a. m. y 1 p. m.» o «6:30 p. m.»: como se dice en México. */
+export function showtimesLabel(times: string[]): string {
+  const parts = times
+    .map((t) => t.match(/^(\d{2}):(\d{2})$/))
+    .filter((m): m is RegExpMatchArray => Boolean(m))
+    .map((m) => {
+      const h = Number(m[1]);
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      return { text: m[2] === '00' ? `${h12}` : `${h12}:${m[2]}`, half: h < 12 ? 'a. m.' : 'p. m.' };
+    });
+  if (!parts.length) return '';
+  const sameHalf = parts.every((p) => p.half === parts[0].half);
+  const items = parts.map((p, i) => (sameHalf && i < parts.length - 1 ? p.text : `${p.text} ${p.half}`));
+  return items.length === 1 ? items[0] : `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;
 }
 
 /** Ficha básica (sin IA) para un subdominio recién dado de alta: nunca enseña la marca de otro evento. */
@@ -135,7 +154,7 @@ export function eventConfigFromStorefront(sf: PublicStorefront): EventConfig {
     intro: page.hero.intro,
     startsAt: sf.facts.startsAt ?? new Date().toISOString(),
     endsAt: sf.facts.endsAt ?? sf.facts.startsAt ?? new Date().toISOString(),
-    scheduleLabel: scheduleLabel(sf.facts.startsAt, sf.facts.endsAt),
+    scheduleLabel: scheduleLabel(sf.facts.startsAt, sf.facts.endsAt, sf.facts.showtimes),
     hoursLabel: arrive && arrive.type === 'arrive' ? arrive.hours : '',
     venue: {
       name: v?.name ?? 'Sede por anunciar',

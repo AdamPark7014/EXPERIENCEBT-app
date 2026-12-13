@@ -250,7 +250,7 @@ export function StorefrontPagePanel({ orgId, saleHost }: { orgId: string; saleHo
             >
               {running && data.job?.kind === 'generate' ? 'Armando…' : draft ? 'Volver a armar con IA' : 'Armar con IA'}
             </button>
-            <small className={styles.muted}>≈ US$1.50 a 3 por página nueva</small>
+            <small className={styles.muted}>≈ US$0.01 a 0.05 por página</small>
           </div>
           {running ? (
             <p className={styles.working} role="status">
@@ -318,7 +318,7 @@ export function StorefrontPagePanel({ orgId, saleHost }: { orgId: string; saleHo
                     Enviar
                   </button>
                 </span>
-                <small>≈ US$0.10 a 0.25 por cambio</small>
+                <small>≈ US$0.01 por cambio</small>
               </label>
 
               {draft.warnings.length || draft.page.pending.length ? (

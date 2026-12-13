@@ -45,7 +45,7 @@ export function AutoHome({
   );
   const offers = facts.offers.filter((o) => o.available);
   const main = offers[0] ?? null;
-  const dateLabel = scheduleLabel(facts.startsAt, facts.endsAt);
+  const dateLabel = scheduleLabel(facts.startsAt, facts.endsAt, facts.showtimes);
   const place = facts.venue ? `${facts.venue.name}, ${facts.venue.city}` : '';
   const buyLabel = main ? `${salesOpen ? 'Comprar' : 'Ver boletos'} · ${formatPrice(main.price)}` : 'Ver boletos';
   const future = facts.startsAt && new Date(facts.startsAt).getTime() > Date.now();
@@ -172,7 +172,7 @@ export function AutoHome({
             <img src={heroPhoto.src} srcSet={photoSrcSet(heroPhoto.src)} sizes={SIZES.full} alt={heroPhoto.ref.alt} width={1920} height={1280} fetchPriority="high" decoding="async" />
           </figure>
           <div className={`${styles.heroPanel} ${styles.heroFotoCard}`}>
-            {motif === 'confeti' || motif === 'estrellas' ? <Scatter motif={motif} seed={11} count={14} /> : null}
+            {motif === 'confeti' || motif === 'estrellas' ? <Scatter motif={motif} seed={11} count={12} edges /> : null}
             {heroCopy}
           </div>
         </header>
@@ -204,7 +204,7 @@ export function AutoHome({
             )}
           </figure>
           <div className={styles.heroPanel}>
-            {motif === 'confeti' || motif === 'estrellas' ? <Scatter motif={motif} seed={11} count={18} /> : null}
+            {motif === 'confeti' || motif === 'estrellas' ? <Scatter motif={motif} seed={11} count={14} edges /> : null}
             {heroCopy}
           </div>
         </header>

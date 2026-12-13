@@ -229,6 +229,8 @@ export type StorefrontEventFacts = {
   startsAt: string | null;
   endsAt: string | null;
   timezone: string;
+  /** Horas de inicio de cada función (HH:MM, hora de México); vacío si no se sabe. */
+  showtimes?: string[];
   venue: { name: string; city: string; state: string; address: string; mapsUrl: string } | null;
   offers: { zone: string; name: string; price: number; description: string | null; available: boolean }[];
 };
@@ -497,6 +499,13 @@ function clean(value: unknown): string {
 }
 
 /** Corta en el último fin de frase que quepa; si no hay, en la última palabra entera. Nunca deja «…». */
+/** Corta en palabra completa y sin separadores colgando («… Boletos oficiales ·» → «… Boletos oficiales»). */
+export function fitChars(text: string, max: number): string {
+  let out = text.length > max ? text.slice(0, max).replace(/\s+\S*$/, '') : text;
+  out = out.replace(/[\s·|\-–—,:;/]+$/u, '').trim();
+  return out;
+}
+
 export function fitWords(text: string, max: number): string {
   const w = words(text);
   if (w.length <= max) return text;
@@ -1105,8 +1114,8 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
     hero,
     sections: ordered,
     seo: {
-      title: clean(seoRaw.title).slice(0, L.seoTitleChars),
-      description: clean(seoRaw.description).slice(0, L.seoDescriptionChars),
+      title: fitChars(clean(seoRaw.title), L.seoTitleChars),
+      description: fitChars(clean(seoRaw.description), L.seoDescriptionChars),
     },
     sources: (Array.isArray(src.sources) ? src.sources : [])
       .map((u) => clean(u))

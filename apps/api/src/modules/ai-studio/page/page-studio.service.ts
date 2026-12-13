@@ -3,6 +3,7 @@ import { BadRequestException, ConflictException, Injectable, Logger, NotFoundExc
 import {
   STOREFRONT_PAGE_JSON_SCHEMA,
   eventDays,
+  fitChars,
   validateStorefrontPage,
   type PageIssue,
   type StorefrontEventFacts,
@@ -22,6 +23,14 @@ import {
 import { safeFetchText } from '../brand/safe-fetch';
 import { LlmClientService, usageCostUsd, type LlmUsage } from '../llm/llm-client.service';
 import { PAGE_SYSTEM_PROMPT, RESEARCH_SYSTEM_PROMPT } from './page-prompt';
+import {
+  EXTRACT_SCHEMA,
+  EXTRACT_SYSTEM_PROMPT,
+  parseMapsLink,
+  planEventDraft,
+  type ExtractedEvent,
+  type MapsInfo,
+} from './event-draft';
 
 export type GeneratePageInput = { instructions?: string; links?: string[]; research?: boolean };
 
@@ -67,6 +76,7 @@ export function factsBrief(f: StorefrontEventFacts): string {
   return [
     `Evento: ${f.eventName} (cliente: ${f.orgName})`,
     days.length ? `Días: ${days[0]} a ${days[days.length - 1]} (${days.length} días)` : 'Días: aún sin fecha en la base',
+    f.showtimes && f.showtimes.length > 1 ? `Funciones: ${f.showtimes.join(', ')} (${f.showtimes.length} funciones el mismo día)` : f.showtimes?.length ? `Hora: ${f.showtimes[0]}` : '',
     f.venue ? `Sede: ${f.venue.name}, ${f.venue.address}, ${f.venue.city}, ${f.venue.state}` : 'Sede: aún sin sede en la base',
     offers.length
       ? `Boletos a la venta (los pinta la tienda con su precio): ${offers.map((o) => `${o.name}${o.description ? ` — ${o.description}` : ''}`).join('; ')}`
@@ -251,14 +261,33 @@ export class PageStudioService {
     userId: string | null,
   ): Promise<PageVersion> {
     const { state, bannerUrl } = await this.pages.state(orgId);
-    const facts = await this.pages.facts(orgId);
     const assets = pageAssets(bannerUrl, state);
     const usage: LlmUsage[] = [];
     const pending: string[] = [];
 
+    // 0) Links de Google Maps: son la sede, no una página que leer. Los cortos (maps.app.goo.gl) se resuelven.
+    const mapsLinks: MapsInfo[] = [];
+    const pageLinks: string[] = [];
+    for (const link of input.links) {
+      let maps = parseMapsLink(link);
+      if (maps && !maps.query && maps.lat == null) {
+        try {
+          maps = parseMapsLink((await safeFetchText(link, { maxBytes: 200_000 })).url) ?? maps;
+        } catch {
+          // Si no abre, se queda el link tal cual para el botón del mapa.
+        }
+      }
+      if (maps) mapsLinks.push(maps);
+      else if (link) pageLinks.push(link);
+    }
+
+    // 0b) Cliente sin evento: lo deja en borrador con lo que dice el pedido (fecha, funciones, sede, precios).
+    pending.push(...(await this.ensureEventDraft(orgId, input.instructions, mapsLinks[0] ?? null, usage)));
+    const facts = await this.pages.facts(orgId);
+
     // 1) Links del cliente, leídos por el servidor (anti-SSRF) y limpios.
     const excerpts: string[] = [];
-    for (const link of input.links) {
+    for (const link of pageLinks) {
       try {
         const { url, text } = await safeFetchText(link, { maxBytes: 1_500_000 });
         excerpts.push(`<pagina url="${url}">\n${readableText(text)}\n</pagina>`);
@@ -330,7 +359,7 @@ export class PageStudioService {
       createdAt: new Date().toISOString(),
       by: userId,
       kind: 'generate',
-      note: input.instructions ? input.instructions.slice(0, 140) : 'Primera versión',
+      note: input.instructions ? fitChars(input.instructions, 140) : 'Primera versión',
       usage: sumUsage(usage),
       warnings,
     };
@@ -369,7 +398,7 @@ export class PageStudioService {
       createdAt: new Date().toISOString(),
       by: userId,
       kind: 'edit',
-      note: instruction.slice(0, 140),
+      note: fitChars(instruction, 140),
       usage: sumUsage(usage),
       warnings,
     };
@@ -409,6 +438,50 @@ export class PageStudioService {
       }
     }
     return { page: result.page, warnings: result.issues };
+  }
+
+  /**
+   * Si el cliente aún no tiene evento, saca del pedido lo que viene escrito y lo deja en BORRADOR con su sede.
+   * Una llamada corta con Haiku (≈ US$0.001). Regresa lo que falta para «Revisar antes de publicar».
+   */
+  private async ensureEventDraft(orgId: string, instructions: string, maps: MapsInfo | null, usage: LlmUsage[]): Promise<string[]> {
+    const existing = await this.prisma.event.count({ where: { organizationId: orgId, status: { not: 'CANCELLED' } } });
+    if (existing > 0 || (!instructions.trim() && !maps)) return [];
+    const org = await this.prisma.organization.findUnique({ where: { id: orgId }, select: { name: true, slug: true } });
+    if (!org) return [];
+    let extracted: ExtractedEvent;
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const res = await this.llm.jsonWithUsage<ExtractedEvent>({
+        proceso: 'ebt-pagina-evento',
+        system: EXTRACT_SYSTEM_PROMPT,
+        cacheSystem: false,
+        model: pageModel(),
+        effort: 'low',
+        user: [
+          `Hoy es ${today}.`,
+          `Cliente: ${org.name}`,
+          `<pedido>\n${instructions}\n</pedido>`,
+          maps ? `<link_del_mapa>${maps.query || maps.url}</link_del_mapa>` : '',
+        ].filter(Boolean).join('\n'),
+        schema: EXTRACT_SCHEMA,
+        maxTokens: 1200,
+      });
+      usage.push(res.usage);
+      extracted = res.data;
+    } catch (error) {
+      this.logger.warn(`No se pudo leer el evento del pedido de ${orgId}: ${(error as Error).message}`);
+      return ['Dar de alta la fecha y la sede del evento (la IA no pudo leerlas del pedido)'];
+    }
+    const plan = planEventDraft({ orgId, orgName: org.name, orgSlug: org.slug, extracted, maps });
+    if (!plan) return ['Dar de alta la fecha del evento: el pedido no trae una fecha futura'];
+    await this.prisma.$transaction(async (tx) => {
+      const venue = await tx.venue.create({ data: plan.venue });
+      const event = await tx.event.create({ data: { ...plan.event, venueId: venue.id } });
+      for (const offer of plan.offers) await tx.offer.create({ data: { ...offer, eventId: event.id } });
+    });
+    this.logger.log(`Evento en borrador creado desde el pedido para ${orgId}: ${plan.event.title} ${String(plan.event.startsAt)}`);
+    return ['Confirmar fecha, funciones y sede del evento que la IA dejó en borrador', ...plan.pending];
   }
 
   private async loadImages(orgId: string, bannerUrl: string | null, state: StorefrontPageState, inlineOnly = false) {

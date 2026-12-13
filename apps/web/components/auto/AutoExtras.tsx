@@ -71,7 +71,11 @@ export function PapelPicado({ count = 22, className = '' }: { count?: number; cl
 }
 
 /** Confeti o estrellas: piezas chicas sueltas (cada una su elemento, nada de lienzos vacíos). */
-export function Scatter({ motif, seed = 7, count = 26 }: { motif: 'confeti' | 'estrellas'; seed?: number; count?: number }) {
+/**
+ * `edges`: detrás de un texto, las piezas solo van en la franja de arriba y la de abajo, nunca encima de las
+ * letras (capataz: nada encima del texto; en el teléfono el confeti tapaba la portada, 13-12-2026).
+ */
+export function Scatter({ motif, seed = 7, count = 26, edges = false }: { motif: 'confeti' | 'estrellas'; seed?: number; count?: number; edges?: boolean }) {
   const r = seeded(count * 4, seed);
   return (
     <div className={styles.scatter} aria-hidden="true">
@@ -79,7 +83,7 @@ export function Scatter({ motif, seed = 7, count = 26 }: { motif: 'confeti' | 'e
         const [x, y, rot, c] = r.slice(i * 4, i * 4 + 4);
         const style = {
           left: `${(x * 96 + 2).toFixed(1)}%`,
-          top: `${(y * 92 + 4).toFixed(1)}%`,
+          top: edges ? `${(y < 0.5 ? y * 14 + 1 : (y - 0.5) * 14 + 88).toFixed(1)}%` : `${(y * 92 + 4).toFixed(1)}%`,
           transform: `rotate(${Math.round(rot * 180)}deg)`,
           color: PALETTE[Math.floor(c * PALETTE.length)],
         };
@@ -124,7 +128,7 @@ export function Wave({ color }: { color: string }) {
 /** Adorno de un bloque oscuro (portada «cartel» y cierre) según el motivo de la página. */
 export function MotifLayer({ motif, seed }: { motif: AutoMotif; seed: number }) {
   if (motif === 'papel-picado') return <PapelPicado className={styles.papelTop} />;
-  if (motif === 'confeti' || motif === 'estrellas') return <Scatter motif={motif} seed={seed} />;
+  if (motif === 'confeti' || motif === 'estrellas') return <Scatter motif={motif} seed={seed} edges />;
   if (motif === 'rayos') return <Rays />;
   return null;
 }

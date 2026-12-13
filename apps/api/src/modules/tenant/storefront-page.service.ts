@@ -177,7 +177,8 @@ export class StorefrontPageService {
       startsAt: true,
       endsAt: true,
       timezone: true,
-      venue: { select: { name: true, city: true, state: true, address: true, latitude: true, longitude: true } },
+      metadata: true,
+      venue: { select: { name: true, city: true, state: true, address: true, latitude: true, longitude: true, website: true } },
       offers: {
         orderBy: { basePrice: 'asc' as const },
         select: { zone: true, name: true, basePrice: true, description: true, isAvailable: true },
@@ -210,13 +211,18 @@ export class StorefrontPageService {
       startsAt: event?.startsAt.toISOString() ?? null,
       endsAt: event?.endsAt?.toISOString() ?? null,
       timezone: event?.timezone ?? 'America/Mexico_City',
+      showtimes: showtimesOf(event?.metadata),
       venue: v
         ? {
             name: v.name,
             city: v.city,
             state: v.state,
             address: v.address,
-            mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery || v.name)}`,
+            // El link de Maps que dio el cliente manda; si no hay, se busca por nombre y dirección.
+            mapsUrl:
+              v.website && /^https:\/\/(www\.)?(google\.[a-z.]+\/maps|maps\.app\.goo\.gl|maps\.google\.)/.test(v.website)
+                ? v.website
+                : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery || v.name)}`,
           }
         : null,
       offers: (event?.offers ?? []).map((o) => ({
@@ -268,4 +274,10 @@ export class StorefrontPageService {
       assets: pageAssets(org.bannerUrl ?? null, state),
     };
   }
+}
+
+/** Horas de cada función (HH:MM, hora de México) guardadas en metadata.showtimes. */
+function showtimesOf(metadata: unknown): string[] {
+  const list = (metadata as { showtimes?: unknown } | null)?.showtimes;
+  return Array.isArray(list) ? list.filter((s): s is string => typeof s === 'string' && /^\d{2}:\d{2}$/.test(s)) : [];
 }

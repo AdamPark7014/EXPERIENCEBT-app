@@ -110,7 +110,8 @@ function fakePages(state: StorefrontPageState = emptyPageState()) {
 }
 
 function service(llm: Record<string, jest.Mock>, pages = fakePages()) {
-  const prisma = { tenantTheme: { findFirst: jest.fn(async () => ({ logoUrl: null })) } };
+  // El cliente ya tiene evento: el estudio no crea uno desde el pedido (eso se prueba en event-draft.spec).
+  const prisma = { tenantTheme: { findFirst: jest.fn(async () => ({ logoUrl: null })) }, event: { count: jest.fn(async () => 1) } };
   const assets = {
     read: jest.fn(async () => ({ bytes: Buffer.from('png'), type: 'image/png' })),
     save: jest.fn(async () => ({ kind: 'photo', url: '/api/v1/tenant/assets/org12345/photo-0123456789abcdef.webp', bytes: 3 })),
