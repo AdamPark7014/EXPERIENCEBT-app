@@ -1,6 +1,7 @@
 /**
  * Live smoke: panel Accesos embed (demo tenant).
- * Run: node .ai/_smoke_accesos_panel.mjs
+ * Run: SMOKE_ADMIN_PASSWORD=… SMOKE_PROMOTER_PASSWORD=… node .ai/_smoke_accesos_panel.mjs
+ * (contraseñas en C:\dev\secrets\experiencebt\panel-demo.txt; nunca escritas aquí)
  */
 import { chromium } from 'playwright';
 
@@ -8,11 +9,11 @@ const BASE = 'https://panel.experiencebt.com.mx';
 const API = 'https://terror.experiencebt.com.mx/api/v1';
 const ADMIN = {
   email: 'admin@demo.experiencebt.com.mx',
-  password: 'Demo.2026',
+  password: process.env.SMOKE_ADMIN_PASSWORD ?? '',
 };
 const PROMOTER = {
   email: 'promotor@demo.experiencebt.com.mx',
-  password: 'Demo.2026',
+  password: process.env.SMOKE_PROMOTER_PASSWORD ?? '',
 };
 
 const results = [];

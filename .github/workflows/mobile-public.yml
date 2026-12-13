@@ -28,12 +28,12 @@ jobs:
       ANDROID_DIR: apps/mobile-public/android
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - uses: android-actions/setup-android@v3
+      # El runner ya trae el SDK de Android (ANDROID_HOME); setup-android@v3 falla con el sdkmanager 16.
       - run: chmod +x ./gradlew
         working-directory: ${{ env.ANDROID_DIR }}
       - name: Pruebas y APK de depuración
@@ -68,4 +68,42 @@ jobs:
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -configuration Debug \
+            -derivedDataPath build/dd \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
+
+      # Capturas para el capataz: la app con datos reales de la feria y una orden de muestra (-demo).
+      - name: Capturas en el simulador
+        working-directory: ${{ env.IOS_DIR }}
+        run: |
+          set -euo pipefail
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']];print(r[-1]['identifier'])")
+          UDID=$(xcrun simctl create cap com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro "$RT")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          APP=$(find build/dd/Build/Products -name 'ExperienceBT.app' -maxdepth 3 | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p capturas
+          tomar() {
+            nombre=$1; shift
+            xcrun simctl terminate "$UDID" mx.experiencebt.boletos 2>/dev/null || true
+            xcrun simctl launch "$UDID" mx.experiencebt.boletos -demo "$@"
+            sleep 9
+            xcrun simctl io "$UDID" screenshot "capturas/$nombre.png"
+          }
+          tomar inicio
+          tomar comprar -pestana comprar
+          tomar cartera -pestana cartera
+          tomar boleto -boleto YES
+          tomar info -pestana info
+          tomar inicio-oscuro -apariencia oscuro
+          tomar comprar-oscuro -pestana comprar -apariencia oscuro
+          tomar boleto-oscuro -boleto YES -apariencia oscuro
+          tomar info-oscuro -pestana info -apariencia oscuro
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boletos-ios-capturas-${{ github.run_number }}
+          path: ${{ env.IOS_DIR }}/capturas/*.png
+          if-no-files-found: error
+          retention-days: 14

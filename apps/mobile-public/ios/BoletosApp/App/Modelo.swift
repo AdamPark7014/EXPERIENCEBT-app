@@ -48,6 +48,15 @@ final class Modelo {
             guardar(OrdenGuardada(host: catalogo.host, publicId: "EBT-7Q2K9M", token: "", titulo: "Feria de Puebla 2027",
                                   estado: "COMPLETED", codigos: ["BLT-FP27-8H3KQ2", "BLT-FP27-4N7XW1"], guardadaEn: .now))
         }
+        // Capturas en CI: `-pestana comprar|cartera|info` y `-boleto 1` (argumentos de lanzamiento = UserDefaults).
+        let d = UserDefaults.standard
+        switch d.string(forKey: "pestana") {
+        case "comprar": pestana = .comprar
+        case "cartera": pestana = .cartera
+        case "info": pestana = .info
+        default: break
+        }
+        if d.bool(forKey: "boleto"), let id = ordenes.first?.publicId { pestana = .cartera; boletoAbierto = id }
         #endif
     }
 
