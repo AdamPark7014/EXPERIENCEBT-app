@@ -404,12 +404,23 @@ export class PageStudioService {
   }
 
   private async loadImages(orgId: string, bannerUrl: string | null, state: StorefrontPageState) {
-    const out: Array<{ label: string; dataUrl: string }> = [];
+    const out: Array<{ label: string; dataUrl?: string; url?: string }> = [];
+    // La Puerta IA corta los cuerpos de más de 2 MB (413): con 6 fotos de 1920 px ya no caben en base64.
+    // Si hay origen público, las fotos van por URL (la API de Anthropic las descarga; el cuerpo queda chico);
+    // si no, en base64 hasta ~1.4 MB y las que no quepan se quedan fuera.
+    const origin = (process.env.ASSETS_PUBLIC_ORIGIN ?? 'https://admin.experiencebt.com.mx').trim().replace(/\/+$/, '');
+    let inlineBytes = 0;
     const add = async (label: string, url: string | null) => {
       const file = url?.match(/\/tenant\/assets\/[^/]+\/([^/?#]+)$/)?.[1];
-      if (!file) return;
+      if (!file || !url) return;
+      if (/^https:\/\//.test(origin) && url.startsWith('/')) {
+        out.push({ label, url: `${origin}${url}` });
+        return;
+      }
       try {
         const { bytes, type } = await this.assets.read(orgId, file);
+        if (inlineBytes + bytes.length * 1.37 > 1_400_000) return;
+        inlineBytes += bytes.length * 1.37;
         out.push({ label, dataUrl: `data:${type};base64,${bytes.toString('base64')}` });
       } catch {
         // Imagen que ya no está en disco: se sigue sin ella.
