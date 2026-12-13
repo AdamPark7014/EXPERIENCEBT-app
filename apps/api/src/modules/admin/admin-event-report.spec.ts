@@ -78,9 +78,10 @@ describe('AdminService.eventReport', () => {
     expect(r.zones.find((z) => z.id === 'o1')).toMatchObject({ sold: 2, gross: 1000, capacity: 20 });
     expect(r.capacity).toMatchObject({ total: 100, sold: 3, available: 97, inside: 1, entered: 5 });
     expect(r.accessByDay).toEqual([
-      { date: '2027-04-01', entries: 3, exits: 1 },
-      { date: '2027-04-02', entries: 2, exits: 0 },
+      { date: '2027-04-01', entries: 3, exits: 1, people: 0 },
+      { date: '2027-04-02', entries: 2, exits: 0, people: 0 },
     ]);
+    expect(r.registration).toBeNull();
     expect(r.organization).toHaveProperty('commissionRate', 0.1);
   });
 
@@ -101,6 +102,40 @@ describe('AdminService.eventReport', () => {
     const { service, prisma } = setup(false, 'org-b');
     await expect(service.eventReport('ev1', { role: 'PROMOTER' })).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.order.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('AdminService.eventReport · evento de registro', () => {
+  it('cuenta personas que entraron, altas en sitio, gafetes impresos y de dónde viene la gente', async () => {
+    const prisma = {
+      event: { findUnique: jest.fn().mockResolvedValue({ ...EVENT, metadata: { kind: 'registro' } }) },
+      order: {
+        findMany: jest.fn().mockResolvedValue([]),
+        aggregate: jest.fn().mockResolvedValue({ _sum: { totalAmount: 0 }, _count: 0 }),
+      },
+      ticket: { count: jest.fn().mockResolvedValueOnce(10).mockResolvedValueOnce(0) },
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValueOnce([{ day: '2026-10-15', entries: BigInt(9), exits: BigInt(4), people: BigInt(6) }])
+        .mockResolvedValueOnce([
+          { name: 'Empresarios', registered: BigInt(6), entered: BigInt(4) },
+          { name: 'Estudiantes', registered: BigInt(4), entered: BigInt(2) },
+        ])
+        .mockResolvedValueOnce([{ registered: BigInt(10), entered: BigInt(6), on_site: BigInt(2), printed: BigInt(7) }])
+        .mockResolvedValueOnce([
+          { field: 'empresa', label: 'CANAGRAF', total: BigInt(3) },
+          { field: 'sector', label: 'Serigrafía', total: BigInt(5) },
+        ]),
+    };
+    const tenant = { assertOrganization: () => undefined };
+    const service = new AdminService(prisma as never, {} as never, {} as never, {} as never, tenant as never);
+    const r = await service.eventReport('ev1', { role: 'PROMOTER' });
+    expect(r.accessByDay).toEqual([{ date: '2026-10-15', entries: 9, exits: 4, people: 6 }]);
+    expect(r.registration).toMatchObject({ registered: 10, entered: 6, onSite: 2, printed: 7 });
+    expect(r.registration?.byType[0]).toEqual({ name: 'Empresarios', registered: 6, entered: 4 });
+    expect(r.registration?.top.companies).toEqual([{ label: 'CANAGRAF', total: 3 }]);
+    expect(r.registration?.top.sectors).toEqual([{ label: 'Serigrafía', total: 5 }]);
+    expect(r.registration?.top.schools).toEqual([]);
   });
 });
 

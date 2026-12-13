@@ -51,8 +51,33 @@ export type EventReport = {
     gross: number;
   }>;
   capacity: { total: number; sold: number; available: number; inside: number; entered: number };
-  accessByDay: Array<{ date: string; entries: number; exits: number }>;
+  /** `people`: personas distintas que entraron ese día (no escaneos). */
+  accessByDay: Array<{ date: string; entries: number; exits: number; people?: number }>;
+  /** Solo en eventos de registro (gafetes sin cobro). */
+  registration?: RegistrationReport | null;
   generatedAt: string;
+};
+
+export type RankedItem = { label: string; total: number };
+
+export type RegistrationReport = {
+  registered: number;
+  /** Personas que entraron al menos una vez. */
+  entered: number;
+  /** Registradas en la mesa el día del evento. */
+  onSite: number;
+  /** Con gafete impreso. */
+  printed: number;
+  byType: Array<{ name: string; registered: number; entered: number }>;
+  top: {
+    companies: RankedItem[];
+    sectors: RankedItem[];
+    interests: RankedItem[];
+    schools: RankedItem[];
+    careers: RankedItem[];
+    /** Área de interés general que marcó cada registro. */
+    areas?: RankedItem[];
+  };
 };
 
 export function useEventReport(eventId: string) {

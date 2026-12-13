@@ -482,11 +482,17 @@ export class AdminService {
           items: { select: { quantity: true, offerId: true, subtotal: true } },
         },
       }),
-      this.prisma.$queryRaw<Array<{ day: string; entries: bigint | number; exits: bigint | number }>>`
-        SELECT to_char(ts."scannedAt" AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS day,
+      // scannedAt se guarda en UTC sin zona: primero se marca como UTC y luego se pasa a la hora del evento.
+      this.prisma.$queryRaw<
+        Array<{ day: string; entries: bigint | number; exits: bigint | number; people?: bigint | number }>
+      >`
+        SELECT to_char(ts."scannedAt" AT TIME ZONE 'UTC' AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS day,
                COUNT(*) FILTER (
                  WHERE NOT (ts.direction = 'EXIT' OR (ts.direction IS NULL AND ts.reason = 'EXIT'))
                )::bigint AS entries,
+               COUNT(DISTINCT ts."ticketId") FILTER (
+                 WHERE NOT (ts.direction = 'EXIT' OR (ts.direction IS NULL AND ts.reason = 'EXIT'))
+               )::bigint AS people,
                COUNT(*) FILTER (
                  WHERE ts.direction = 'EXIT' OR (ts.direction IS NULL AND ts.reason = 'EXIT')
                )::bigint AS exits
@@ -507,6 +513,8 @@ export class AdminService {
         _count: true,
       }),
     ]);
+
+    const registration = isRegistrationEvent(event.metadata) ? await this.registrationReport(eventId) : null;
 
     type Money = { orders: number; tickets: number; gross: number; serviceFees: number; commission: number; total: number };
     const empty = (): Money => ({ orders: 0, tickets: 0, gross: 0, serviceFees: 0, commission: 0, total: 0 });
@@ -616,8 +624,85 @@ export class AdminService {
         date: d.day,
         entries: Number(d.entries),
         exits: Number(d.exits),
+        people: Number(d.people ?? 0),
       })),
+      registration,
       generatedAt: new Date().toISOString(),
+    };
+  }
+
+  /**
+   * Evento de registro (gafetes, sin cobro; `metadata.kind = 'registro'`): quién se registró, quién
+   * entró de verdad (personas, no escaneos), altas en sitio, gafetes impresos y de dónde viene la gente
+   * (empresas, sectores, escuelas, carreras) según los datos que dejó cada registro en `posOps.registro`.
+   */
+  private async registrationReport(eventId: string) {
+    const [byType, totals, top] = await Promise.all([
+      this.prisma.$queryRaw<Array<{ name: string; registered: bigint; entered: bigint }>>`
+        SELECT o.name AS name, COUNT(t.id)::bigint AS registered,
+               COUNT(t.id) FILTER (WHERE t."checkedInAt" IS NOT NULL)::bigint AS entered
+        FROM "Ticket" t INNER JOIN "Offer" o ON o.id = t."offerId"
+        WHERE t."eventId" = ${eventId} AND t.status IN ('SOLD', 'USED', 'TRANSFERRED')
+        GROUP BY o.name ORDER BY registered DESC
+      `,
+      this.prisma.$queryRaw<Array<{ registered: bigint; entered: bigint; on_site: bigint; printed: bigint }>>`
+        SELECT COUNT(*)::bigint AS registered,
+               COUNT(*) FILTER (WHERE EXISTS (
+                 SELECT 1 FROM "OrderItem" i INNER JOIN "Ticket" t ON t."orderItemId" = i.id
+                 WHERE i."orderId" = o.id AND t."checkedInAt" IS NOT NULL))::bigint AS entered,
+               COUNT(*) FILTER (WHERE o.channel = 'TAQUILLA')::bigint AS on_site,
+               COUNT(*) FILTER (WHERE COALESCE((o."posOps"->'registro'->>'impresiones')::int, 0) > 0)::bigint AS printed
+        FROM "Order" o WHERE o."eventId" = ${eventId} AND o.status = 'COMPLETED'
+      `,
+      this.prisma.$queryRaw<Array<{ field: string; label: string; total: bigint }>>`
+        WITH r AS (
+          SELECT o."posOps"->'registro' AS reg FROM "Order" o
+          WHERE o."eventId" = ${eventId} AND o.status = 'COMPLETED' AND o."posOps" ? 'registro'
+        ), vals AS (
+          SELECT 'empresa' AS field, reg->>'empresa' AS v FROM r
+          UNION ALL SELECT 'institucion', reg->>'institucion' FROM r
+          UNION ALL SELECT 'carrera', reg->>'carrera' FROM r
+          UNION ALL SELECT 'sector', jsonb_array_elements_text(CASE WHEN jsonb_typeof(reg->'sector') = 'array' THEN reg->'sector' ELSE '[]'::jsonb END) FROM r
+          UNION ALL SELECT 'interes', jsonb_array_elements_text(CASE WHEN jsonb_typeof(reg->'productosInteres') = 'array' THEN reg->'productosInteres' ELSE '[]'::jsonb END) FROM r
+          UNION ALL SELECT 'area', reg->>'areaInteres' FROM r
+        ), norm AS (
+          -- Agrupa sin acentos ni mayúsculas y quita respuestas de relleno («Ninguna», «Particular», un nivel escolar suelto).
+          SELECT field, btrim(v) AS v,
+                 translate(lower(btrim(v)), 'áéíóúüñ', 'aeiouun') AS k
+          FROM vals WHERE v IS NOT NULL AND length(btrim(v)) > 1
+        ), counted AS (
+          SELECT field, mode() WITHIN GROUP (ORDER BY v) AS label, COUNT(*)::bigint AS total,
+                 ROW_NUMBER() OVER (PARTITION BY field ORDER BY COUNT(*) DESC, k) AS rn
+          FROM norm
+          WHERE k NOT IN ('ninguna', 'ninguno', 'na', 'n/a', 'no', 'no aplica', 'particular', 'independiente',
+                          'personal', 'publico general', 'estudiante', 'universidad', 'preparatoria',
+                          'bachillerato', 'secundaria', 'otro', 'otra', 'xx', 'x')
+          GROUP BY field, k
+        )
+        SELECT field, label, total FROM counted WHERE rn <= 8 ORDER BY field, total DESC
+      `,
+    ]);
+    const t = totals[0];
+    const pick = (field: string) =>
+      top.filter((row) => row.field === field).map((row) => ({ label: row.label, total: Number(row.total) }));
+    return {
+      registered: Number(t?.registered ?? 0),
+      entered: Number(t?.entered ?? 0),
+      onSite: Number(t?.on_site ?? 0),
+      printed: Number(t?.printed ?? 0),
+      byType: byType.map((row) => ({
+        name: row.name,
+        registered: Number(row.registered),
+        entered: Number(row.entered),
+      })),
+      top: {
+        companies: pick('empresa'),
+        sectors: pick('sector'),
+        interests: pick('interes'),
+        schools: pick('institucion'),
+        careers: pick('carrera'),
+        areas: pick('area'),
+      },
     };
   }
 
@@ -2342,3 +2427,7 @@ export class AdminService {
   }
 }
 
+/** Un evento de registro (gafetes) se marca con `metadata.kind = 'registro'`. */
+export function isRegistrationEvent(metadata: unknown): boolean {
+  return Boolean(metadata && typeof metadata === 'object' && (metadata as { kind?: unknown }).kind === 'registro');
+}

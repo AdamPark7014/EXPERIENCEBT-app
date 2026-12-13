@@ -10,6 +10,7 @@ import { channelLabel, count, money, moneyShort } from '@/lib/event-art';
 import { useEventReport, type EventReport } from '@/lib/queries/event-report';
 import page from '@/components/gallery/page.module.scss';
 import styles from './overview.module.scss';
+import { RegistrationOverview } from './RegistrationOverview';
 
 const CHANNEL_TONE: Record<string, string> = {
   WEB: ICON_COLORS.blue,
@@ -109,6 +110,8 @@ export default function EventOverviewPage() {
       </div>
     );
   }
+
+  if (r.registration) return <RegistrationOverview r={r} g={r.registration} />;
 
   const internal = r.view === 'internal';
   const cap = r.capacity;
