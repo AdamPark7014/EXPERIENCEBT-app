@@ -444,3 +444,20 @@
     line-height: 1.25;
   }
 }
+
+@media (pointer: coarse) {
+  .clientCell {
+    min-height: 44px;
+  }
+
+  .table td,
+  .table th {
+    padding-block: 0;
+  }
+
+  /* La raya va por dentro (sombra) para que la fila mida 44 px exactos, no 45. */
+  .table td {
+    border-bottom: 0;
+    box-shadow: inset 0 -1px 0 var(--bl-border-subtle, #eceef2);
+  }
+}

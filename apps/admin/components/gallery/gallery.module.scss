@@ -69,7 +69,7 @@
 
 .tabCount {
   min-width: 1.5rem;
-  padding: 0 0.375rem;
+  padding: 0 0.5rem;
   border-radius: 999px;
   background: rgba(11, 12, 15, 0.07);
   font-size: 0.75rem;
@@ -194,9 +194,9 @@
   margin-bottom: 4px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: 24px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 1px solid var(--bl-border, #d5d9df);
   border-radius: 999px;
   background: var(--bl-surface-sunken, #eef0f3);
@@ -230,15 +230,15 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 14px 16px 16px;
+  padding: 16px 16px 16px;
   min-width: 0;
 }
 
 .client {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 2px;
+  gap: 8px;
+  margin-bottom: 4px;
   color: var(--bl-text-secondary, #4d535d);
   font-size: 0.75rem;
   font-weight: 600;
@@ -291,8 +291,8 @@
   display: flex;
   justify-content: space-between;
   gap: 0.5rem;
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
   border-top: 1px solid var(--bl-border-subtle, #eceef2);
   color: var(--bl-text-secondary, #4d535d);
   font-size: 0.75rem;
@@ -307,8 +307,9 @@
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
+  /* Sin aspect-ratio: estirada al alto de la fila, su ancho lo pone la columna (no se encima en la vecina). */
   min-height: 220px;
-  aspect-ratio: 4 / 5;
+  min-width: 0;
   border: 1.5px dashed var(--ebt-chrome-border, #9aa1ab);
   border-radius: 16px;
   background: var(--surface, #fff);

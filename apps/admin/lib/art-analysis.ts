@@ -133,5 +133,11 @@ export function useArtInfo(src: string | null | undefined): { info: ArtInfo | nu
 export function objectPosition(info: ArtInfo | null): string {
   if (!info) return '50% 50%';
   const clamp = (v: number) => Math.round(Math.min(100, Math.max(0, v * 100)));
+  // Banner: lo importante suele ir pegado a una orilla (logo a la derecha). Se ancla a esa orilla entera para que
+  // en ventanas angostas (tableta) no quede cortado a la mitad.
+  if (info.kind === 'banner') {
+    const x = info.focusX > 0.6 ? 100 : info.focusX < 0.4 ? 0 : clamp(info.focusX);
+    return `${x}% ${clamp(info.focusY)}%`;
+  }
   return `${clamp(info.focusX)}% ${clamp(info.focusY)}%`;
 }

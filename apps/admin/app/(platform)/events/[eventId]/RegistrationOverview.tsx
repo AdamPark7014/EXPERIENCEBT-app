@@ -139,7 +139,7 @@ export function RegistrationOverview({ r, g }: { r: EventReport; g: Registration
         />
       </div>
 
-      <div className={styles.twoCol}>
+      <div className={`${styles.twoCol} ${styles.twoColWide}`}>
         <section className={page.panel} aria-labelledby="tipos">
           <div className={page.panelHead}>
             <h2 id="tipos">Asistencia por tipo</h2>
@@ -161,7 +161,7 @@ export function RegistrationOverview({ r, g }: { r: EventReport; g: Registration
               {g.byType.map((t, i) => (
                 <li key={t.name}>
                   <div className={styles.zoneHead}>
-                    <b>{t.name}</b>
+                    <b title={t.name}>{t.name}</b>
                     <span>
                       {count(t.entered)} / {count(t.registered)}
                     </span>

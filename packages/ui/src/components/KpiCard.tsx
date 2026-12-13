@@ -73,16 +73,21 @@ export function KpiCard({
 }: KpiCardProps) {
   const body = loading ? (
     <>
-      <div className={styles.head}>
-        <Skeleton shape="text" width="46%" height={11} />
+      {/* Mismos renglones y altos que la tarjeta cargada (28 / 34 / 26 px): al llegar el dato no salta. */}
+      <div className={styles.head} style={{ minHeight: 28 }}>
+        <Skeleton shape="text" width="46%" height={12} />
       </div>
-      <Skeleton shape="text" width="62%" height={26} delay={70} />
-      <Skeleton shape="text" width="38%" height={11} delay={140} />
+      <div className={styles.valueRow} style={{ minHeight: 34 }}>
+        <Skeleton shape="text" width="62%" height={26} delay={70} />
+      </div>
+      <div className={styles.footer}>
+        <Skeleton shape="text" width="38%" height={12} delay={140} />
+      </div>
     </>
   ) : (
     <>
       <div className={styles.head}>
-        <span className={styles.label}>{label}</span>
+        <span className={styles.label} title={typeof label === 'string' ? label : undefined}>{label}</span>
         {icon ? (
           <span
             className={cx(styles.icon, iconColor && styles.iconSolid)}
@@ -101,7 +106,7 @@ export function KpiCard({
 
       <div className={styles.footer}>
         {delta === undefined ? (
-          hint ? <span className={styles.hint}>{hint}</span> : null
+          hint ? <span className={styles.hint} title={typeof hint === 'string' ? hint : undefined}>{hint}</span> : null
         ) : (
           <TrendPill value={delta} invertColors={invertDelta} comparison={deltaLabel} />
         )}
@@ -116,7 +121,7 @@ export function KpiCard({
         ) : null}
       </div>
 
-      {delta !== undefined && hint ? <span className={styles.hint}>{hint}</span> : null}
+      {delta !== undefined && hint ? <span className={styles.hint} title={typeof hint === 'string' ? hint : undefined}>{hint}</span> : null}
     </>
   );
 

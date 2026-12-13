@@ -47,7 +47,7 @@
 .eyebrowRow {
   display: inline-flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: 0.75rem;
   flex-wrap: wrap;
 }
 
@@ -72,7 +72,7 @@
 .opsSurfaceStrip {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.75rem;
   padding: 0.85rem 1rem;
   border: 1px solid var(--dash-border);
   border-radius: var(--dash-radius);
@@ -175,7 +175,7 @@
 .textLink {
   font-size: 0.875rem;
   color: var(--bl-text-secondary);
-  padding: 0.125rem 0;
+  padding: 0.25rem 0;
 
   &:hover {
     color: var(--dash-ink);
@@ -195,7 +195,7 @@
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
-  padding: 0.875rem 1rem;
+  padding: 1rem 1rem;
   border: 1px solid var(--bl-danger-border);
   background: var(--bl-danger-subtle);
   border-radius: var(--dash-radius);
@@ -528,7 +528,7 @@
   display: flex;
   gap: 1rem;
   list-style: none;
-  margin: 0.65rem 0 0;
+  margin: 0.75rem 0 0;
   padding: 0;
   font-size: 0.75rem;
   color: var(--dash-muted);
@@ -545,7 +545,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.65rem;
+  gap: 0.75rem;
   min-height: 200px;
   padding: 1.25rem;
   border-radius: 16px;
@@ -698,7 +698,7 @@
   grid-template-columns: auto 1fr auto;
   gap: 0.35rem 0.7rem;
   align-items: center;
-  padding: 0.65rem 0.75rem;
+  padding: 0.75rem 0.75rem;
   border-radius: 10px;
   background: var(--dash-sunken);
   font-size: 0.875rem;
@@ -882,7 +882,7 @@
 .rtGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem;
+  gap: 0.75rem;
 
   @media (min-width: 720px) {
     grid-template-columns: repeat(4, minmax(0, 1fr));

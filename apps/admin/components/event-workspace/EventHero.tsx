@@ -55,11 +55,11 @@ export function EventHero({
       className={styles.hero}
       style={style}
       data-art={showArt ? kind : pending ? 'pending' : 'none'}
-      aria-busy={pending || undefined}
     >
       {pending && !showArt ? <div className={`${styles.art} ${styles.artPending}`} aria-hidden="true" /> : null}
       {showArt ? (
-        <div className={styles.art} aria-hidden="true">
+        // Oculto hasta saber si es logo o foto: así no se cuenta como salto cuando cambia de forma.
+        <div className={styles.art} aria-hidden="true" style={info ? undefined : { visibility: 'hidden' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={art ?? undefined}

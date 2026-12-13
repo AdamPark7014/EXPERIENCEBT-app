@@ -10,7 +10,8 @@ import { iconColor } from '@/components/shell/icon-tones';
 import { usePlatformOverview } from '@/lib/queries/analytics';
 import { useEvents } from '@/lib/queries/events';
 import { EventArtCard } from '@/components/gallery/EventArtCard';
-import { eventPhase } from '@/lib/event-art';
+import { eventArt, eventPhase } from '@/lib/event-art';
+import { EventHero } from '@/components/event-workspace/EventHero';
 import page from '@/components/gallery/page.module.scss';
 import gallery from '@/components/gallery/gallery.module.scss';
 import { usePlatformClients, type PlatformClientRow } from '@/lib/queries/platform-clients';
@@ -84,7 +85,15 @@ export function PlatformHome() {
         </div>
       )}
 
-      {onSale.length > 0 ? (
+      {eventsQuery.isPending ? (
+        // Mientras llegan los eventos, el lugar de la cartelera ya está tomado (la página no salta al cargar).
+        <section className={styles.onSale} aria-busy="true" aria-label="Cargando eventos a la venta">
+          <header className={styles.cardHead}>
+            <h2>A la venta ahora</h2>
+          </header>
+          <div className={styles.heroPlaceholder} />
+        </section>
+      ) : onSale.length > 0 ? (
         <section className={styles.onSale} aria-labelledby="on-sale-heading">
           <header className={styles.cardHead}>
             <h2 id="on-sale-heading">A la venta ahora</h2>
@@ -92,11 +101,41 @@ export function PlatformHome() {
               Ver todos
             </Link>
           </header>
-          <div className={gallery.grid}>
-            {onSale.map((e, i) => (
-              <EventArtCard key={e.id} event={e} showClient priority={i < 2} />
-            ))}
-          </div>
+          {onSale.length === 1 ? (
+            // Un solo evento a la venta: portada a lo ancho, no una tarjeta sola con medio renglón vacío.
+            <EventHero
+              headingLevel="h2"
+              title={onSale[0].title}
+              status={onSale[0].status}
+              startsAt={onSale[0].startsAt}
+              endsAt={onSale[0].endsAt ?? null}
+              venue={
+                onSale[0].venue ? [onSale[0].venue.name, onSale[0].venue.city].filter(Boolean).join(', ') : null
+              }
+              art={eventArt(onSale[0], 'banner') ?? onSale[0].organization?.logoUrl ?? null}
+              back={
+                onSale[0].organization
+                  ? {
+                      href: `/clients/${onSale[0].organization.id}`,
+                      label: onSale[0].organization.name,
+                      logo: onSale[0].organization.logoUrl ?? null,
+                      name: onSale[0].organization.name,
+                    }
+                  : null
+              }
+              action={
+                <Link href={`/events/${onSale[0].id}`} className={page.chromeButton}>
+                  Abrir evento
+                </Link>
+              }
+            />
+          ) : (
+            <div className={gallery.grid}>
+              {onSale.map((e, i) => (
+                <EventArtCard key={e.id} event={e} showClient priority={i < 2} />
+              ))}
+            </div>
+          )}
         </section>
       ) : null}
 
@@ -118,11 +157,15 @@ export function PlatformHome() {
                 <li key={order.publicId} className={styles.row}>
                   <span className={styles.rowText}>
                     <strong title={order.eventTitle}>{order.eventTitle}</strong>
-                    <span>
+                    <span
+                      title={`${channelLabel(order.channel)} · ${orderStatusLabel(order.status)} · ${formatRelative(order.createdAt)}`}
+                    >
                       {channelLabel(order.channel)} · {orderStatusLabel(order.status)} · {formatRelative(order.createdAt)}
                     </span>
                   </span>
-                  <span className={styles.amount}>{formatMxn(Number(order.totalAmount))}</span>
+                  <span className={styles.amount}>
+                    {Number(order.totalAmount) > 0 ? formatMxn(Number(order.totalAmount)) : 'Gratis'}
+                  </span>
                 </li>
               ))}
             </ul>

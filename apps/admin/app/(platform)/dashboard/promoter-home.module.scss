@@ -38,7 +38,7 @@
   align-items: center;
   gap: 12px;
   min-height: 72px;
-  padding: 10px;
+  padding: 12px;
   border: 1px solid var(--bl-border, #e1e4e9);
   border-radius: 18px;
   background: var(--bl-elevated, #fff);
@@ -74,7 +74,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 
   b {
     overflow: hidden;

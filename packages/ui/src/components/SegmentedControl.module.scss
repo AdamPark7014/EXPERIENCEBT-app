@@ -113,3 +113,19 @@
     scrollbar-width: none;
   }
 }
+
+/* Teléfono angosto (360): los segmentos se reparten el ancho en vez de desplazarse de lado. */
+@media (max-width: 400px) {
+  .group {
+    display: flex;
+    width: 100%;
+    overflow-x: visible;
+  }
+
+  .sm .segment,
+  .md .segment {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 8px;
+  }
+}
