@@ -2,6 +2,7 @@
 
 import { memo } from 'react';
 import { StatusDot, Tooltip } from '@boletera/ui';
+import { usePastEventWindow } from '@/lib/event-window';
 import { useConnectionStatus, type ConnectionTone } from './use-connection-status';
 import styles from '@/app/(platform)/shell.module.scss';
 
@@ -19,7 +20,7 @@ function toneToStatus(tone: ConnectionTone): 'success' | 'warning' | 'danger' | 
   }
 }
 
-function ShellConnectionPillComponent() {
+function LiveConnectionPill() {
   const connection = useConnectionStatus();
 
   return (
@@ -35,6 +36,22 @@ function ShellConnectionPillComponent() {
       </div>
     </Tooltip>
   );
+}
+
+/**
+ * Evento terminado (Adam, 13-12-2026): nada de «En línea» ni «Reconectando»; ni se abre el tiempo real.
+ */
+function ShellConnectionPillComponent() {
+  const past = usePastEventWindow();
+  if (past) {
+    return (
+      <div className={`${styles.statusPill} ${styles.statusPill_offline}`} role="status" aria-label={`Evento terminado el ${past.dates}`}>
+        <StatusDot tone="neutral" />
+        <span>Evento terminado</span>
+      </div>
+    );
+  }
+  return <LiveConnectionPill />;
 }
 
 export const ShellConnectionPill = memo(ShellConnectionPillComponent);
