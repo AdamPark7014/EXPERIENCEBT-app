@@ -163,6 +163,23 @@ Black Ticket, Nexara y Arta… logos 3D… hazlo muy bonito… el icono. Y conti
 - Pendiente: probar de punta a punta «Sacar de internet» (offline → 410 → publicar) en un cliente que Adam elija;
   ¿dominio `ficti.experiencebt.com.mx`? (espera respuesta de Adam).
 
+## 2026-12-13 14:40 UTC (08:40 CDMX) · App pública: ícono oscuro instalado y capataz con la matriz completa (claude-code, hilo de la app)
+
+- Adam: «el icono de fondo negro me gusto mas» y «continúa con las apps hasta que pasen 10 de 10… capataz super riguroso».
+- Ícono 3D de fondo oscuro instalado en Android (adaptativo, monocromo, arranque) e iOS (d6ecdc0). Receta y fuentes en
+  `C:\dev\datos\proyectos-claude\experiencebt\icono-3d\` (LEEME.md).
+- CI con capturas de Android en emulador (`android/capturas-ci.sh`) e iOS en simulador, con la matriz del capataz §2g-bis:
+  teléfono normal y chico, claro y oscuro, letra 1.3 y 2.0, tableta, horizontal, sin señal y sin boletos. Extras de
+  lanzamiento solo en DEMO/DEBUG (`pestana`, `boleto`, `apariencia`, `vacio`, `sinRed`). Android va en vertical en
+  teléfonos (como Ticketmaster/AXS).
+- Arreglos de las rondas: portada compacta en teléfonos chicos (e47ece8), pie del boleto y botón de recordatorio en
+  360 dp (270ee99, d8acabf), letra grande: barra de pestañas, portada y pase con tope como en iOS y nada partido
+  (aacf7a8, 5326f16), aviso «Sin conexión» claro (aacf7a8, dd1c28d), tableta Android con ancho de lectura (dd1c28d).
+- Verificado: corridas de CI en verde (49119584165 y la de dd1c28d); revisión a ojo de toda la matriz.
+  Capturas en `C:\dev\datos\capataz\experiencebt-app-publica\r4\`. El capataz automático solo audita web; las
+  apps se califican a ojo con el canon `movil` (guía §6).
+- Pendiente: ver (z). Nada se desplegó (las apps no van al servidor).
+
 ## 2026-12-13 08:10 UTC (02:10 CDMX) · App pública: rediseño con el canon de NEXARA y ARTA (claude-code, hilo de la app)
 
 - Adam: «mejora las apps aun no me encantan» y «basate en las apps de nexara y arta que son de mucha calidad».
@@ -809,7 +826,7 @@ Actualizado: 2026-12-13 09:50 UTC.
   Android compila y pasa pruebas; capataz a ojo en emulador ≈ 9/10 (rondas 1–2 en
   `C:\dev\datos\capataz\experiencebt-app-publica\`). iOS compila en CI (repo público desde 13-12 06:54 UTC; corrida 49079382376 verde en Android e iOS) y saca
   capturas del simulador como artefacto; copia en `C:\dev\datos\capataz\experiencebt-app-publica\ios-r1\`.
-  Rediseño del 13-12 08:10 (canon NEXARA/ARTA) en `ios-r2\`; marca en Inicio y arreglos de SE en `ios-r3\`. Ícono 3D enseñado el 13-12 09:15: falta que Adam elija fondo claro u oscuro e instalarlo. Falta además:
+  Rediseño del 13-12 08:10 (canon NEXARA/ARTA) en `ios-r2\`; marca en Inicio y arreglos de SE en `ios-r3\`. Ícono 3D de fondo oscuro (elegido por Adam) instalado el 13-12; capataz con la matriz completa en `r4\` (13-12 14:40). Falta:
   token de Mercado Pago para probar la compra de punta a punta, `assetlinks.json` y `apple-app-site-association` en la
   web de la feria, capturas de tienda y flujos de publicación. Nada se sube a tiendas antes del 10.
 - **(a) Cartelera:** hoy 18 tarjetas «Por anunciar». Recomendado: un solo aviso «Cartelera 2027 próximamente».
