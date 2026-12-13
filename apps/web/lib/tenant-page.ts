@@ -1,5 +1,5 @@
 import { eventDays, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
-import { API_BASE } from './api';
+import { SERVER_API_BASE } from './api';
 import { resolveEventConfig, type EventConfig } from './event-config';
 
 /**
@@ -47,7 +47,7 @@ export async function loadTenantStorefront(
   const qs = new URLSearchParams({ slug: tenantSlug });
   if (preview) qs.set('preview', preview);
   try {
-    const res = await fetch(`${API_BASE}/tenant/storefront-page?${qs.toString()}`, {
+    const res = await fetch(`${SERVER_API_BASE}/tenant/storefront-page?${qs.toString()}`, {
       ...(preview ? { cache: 'no-store' as const } : { next: { revalidate: 30 } }),
       signal: AbortSignal.timeout(4000),
     });

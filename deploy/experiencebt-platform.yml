@@ -141,6 +141,9 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
+      # El servidor web habla con la API por la red interna para que cada subdominio
+      # resuelva a SU cliente (por el dominio público el proxy pisa X-Forwarded-Host).
+      API_INTERNAL_URL: http://ebt-api:4000/api/v1
     networks: [proxy]
     labels:
       - "traefik.enable=true"

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Button, EmptyState, Input } from '@boletera/ui';
 import { SiteHeader } from '@/components/SiteHeader';
 import { TrustRow, TRUST_OFFICIAL, TRUST_QR, trustTransfer } from '@/components/storefront/TrustRow';
-import { API_BASE, errorMessage } from '@/lib/api';
+import { API_BASE, API_PATH, errorMessage } from '@/lib/api';
 import { authHeaders, clearSession, getStoredUser, getToken, type AuthUser } from '@/lib/auth';
 import {
   calendarParts,
@@ -444,7 +444,7 @@ export default function CuentaPage() {
                         Ver QR
                       </Link>
                       <a
-                        href={`${API_BASE}/orders/${order.publicId}/tickets.pdf`}
+                        href={`${API_PATH}/orders/${order.publicId}/tickets.pdf`}
                         className={styles.actionLink}
                       >
                         Descargar PDF
@@ -512,7 +512,7 @@ export default function CuentaPage() {
                   <div className={styles.orderLinks}>
                     <Link href={`/orders/${order.publicId}`}>Ver detalle</Link>
                     {order.status === 'COMPLETED' ? (
-                      <a href={`${API_BASE}/orders/${order.publicId}/tickets.pdf`}>
+                      <a href={`${API_PATH}/orders/${order.publicId}/tickets.pdf`}>
                         PDF boletos
                       </a>
                     ) : null}

@@ -14,6 +14,23 @@ export const API_BASE =
     ? `${window.location.origin}/api/v1`
     : process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:4000/api/v1';
 
+/**
+ * Base para las llamadas que hace el SERVIDOR web (SSR): la API por la red interna.
+ *
+ * El servidor nunca debe llamar a la API por un dominio público fijo: el proxy
+ * reemplaza `X-Forwarded-Host` por ese dominio y la API resuelve al cliente
+ * equivocado (13-12-2026: `/boletos` de cada subdominio buscaba su evento
+ * dentro de la Feria y daba «No pudimos cargar los boletos»). Por la red
+ * interna el `X-Forwarded-Host` de `forwardHostHeaders` llega intacto.
+ * `API_INTERNAL_URL` se lee al arrancar (no se hornea en la imagen).
+ * En el navegador es igual a `API_BASE`.
+ */
+export const SERVER_API_BASE =
+  typeof window === 'undefined' ? process.env.API_INTERNAL_URL || API_BASE : API_BASE;
+
+/** Ruta relativa para enlaces que abre el navegador (PDF de boletos): siempre el subdominio donde está. */
+export const API_PATH = '/api/v1';
+
 type NestErrorBody = {
   message?: string | string[];
   error?: string;
@@ -86,7 +103,7 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
 
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+    res = await fetch(`${SERVER_API_BASE}${path}`, { ...init, headers });
   } catch (cause) {
     throw new ApiError(
       0,

@@ -45,7 +45,9 @@ type SuggestHit = {
   venue?: { name: string; city: string };
 };
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+import { API_BASE } from '@/lib/api';
+
+const API = API_BASE;
 const INITIAL_VISIBLE = 24;
 const WHEN_KEYS = new Set(['ALL', 'WEEK', 'WEEKEND', 'MONTH']);
 

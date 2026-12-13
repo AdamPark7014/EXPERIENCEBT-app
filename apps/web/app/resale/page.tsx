@@ -1,8 +1,8 @@
 import Link from 'next/link';
+import { api } from '@/lib/api';
 import { SiteHeader } from '@/components/SiteHeader';
 import styles from './resale.module.scss';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
 type Listing = {
   id: string;
@@ -30,11 +30,9 @@ type Listing = {
 export default async function ResalePage() {
   let listings: Listing[] = [];
   try {
-    const res = await fetch(`${API}/resale/listings?limit=40`, { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
-      listings = Array.isArray(data) ? data : (data.listings ?? []);
-    }
+    // `api()` va por la red interna y lleva el subdominio: la reventa es la de este cliente.
+    const data = await api<Listing[] | { listings?: Listing[] }>('/resale/listings?limit=40');
+    listings = Array.isArray(data) ? data : (data.listings ?? []);
   } catch {
     listings = [];
   }

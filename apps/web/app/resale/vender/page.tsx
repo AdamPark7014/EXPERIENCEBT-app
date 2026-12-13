@@ -7,7 +7,9 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { authHeaders, getToken } from '@/lib/auth';
 import styles from './vender.module.scss';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+import { API_BASE } from '@/lib/api';
+
+const API = API_BASE;
 
 export default function ResaleSellPage() {
   const router = useRouter();

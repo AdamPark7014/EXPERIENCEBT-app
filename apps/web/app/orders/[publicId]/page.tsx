@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { api, API_BASE } from '@/lib/api';
+import { api, API_PATH } from '@/lib/api';
 import {
   longDateTime,
   moneyExact,
@@ -157,7 +157,7 @@ export default async function OrderPage({ params }: { params: Promise<{ publicId
   const paymentHref = isMercadoPago && pendingMeta?.redirectUrl
     ? pendingMeta.redirectUrl
     : `/orders/${publicId}/pago${order.paymentMethod ? `?method=${order.paymentMethod}` : ''}`;
-  const pdfHref = `${API_BASE}/orders/${publicId}/tickets.pdf`;
+  const pdfHref = `${API_PATH}/orders/${publicId}/tickets.pdf`;
   const speiReference =
     pendingMeta?.concept || pendingMeta?.reference || order.pendingPayment?.reference || publicId;
   const oxxoReference =
