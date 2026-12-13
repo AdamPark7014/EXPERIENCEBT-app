@@ -26,6 +26,28 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-13 09:50 UTC (03:50 CDMX) · Página de venta del subdominio armada por IA, construida (claude-code, hilo «Diseñar generación de tiendas con IA»)
+
+- Adam: «perfeccionarlo de forma que queden de la forma más profesional posible y optimiza que no gasten tantos tokens,
+  pero… que eso no afecte la calidad… ve cómo le hicimos para llegar a 10 de 10 con la página pública… contempla todos
+  esos parámetros para que la IA los interprete… y todo dado de alta con el subdominio que sea de alta desde el sistema».
+- Hecho:
+  - `packages/shared/src/storefront-page.ts`: ficha de la página (tipos, esquema para la IA, validador con las reglas
+    del capataz §2k/§2h/§2j/§4 y límites de la Feria 10/10, colores de la marca con contraste ≥ 4.5). 18 pruebas.
+  - API `ai-studio/page/`: armar (Opus, esfuerzo alto, prompt en caché, links leídos en el servidor, búsqueda opcional
+    con tope), una sola corrección barata si hace falta, cambios por chat, publicar/quitar, versiones (10) con su costo
+    en US$, fotos (8). Guarda en `Organization.settings.storefrontPage` (sin migración). Ruta pública
+    `GET tenant/storefront-page?slug=&preview=`.
+  - Web `components/auto/AutoHome`: cualquier subdominio sin portada propia dibuja la ficha; sin ficha, página básica
+    (portada, boletos con precio real, cómo llegar). Feria, Terror y Pumpkin siguen con la suya.
+  - Admin: panel «Página de venta» en la ficha del cliente; el alta termina con «Armar su página de venta».
+  - Capataz local (copia en el contenedor, API simulada): 10/10 automático en las 11 pantallas con 4 variantes (tipo
+    Feria, noche elegante, moderna sin logo, básica) y revisión a ojo. Pie de página: en el teléfono «Compra» y
+    «Legal» lado a lado (afecta también a la Feria; volver a pasar su capataz al desplegar).
+- Commits a `main`: 89a2fc4 (ficha + estudio IA), e28c8cc (tienda + panel). Sin desplegar.
+- Pendientes: desplegar api + web + admin (`rebuild-and-push.ps1`); primera corrida real con la Puerta IA y capataz en
+  producción; subir el tope de la Puerta IA; ver el panel del admin a ojo con sesión.
+
 ## 2026-12-13 09:20 UTC (03:20 CDMX) · Importar datos de un evento con la IA, sin código (claude-code, hilo FICTI)
 
 - Adam: «la integración de inteligencia artificial tiene que recibir también los datos para nada se lleve con
@@ -752,13 +774,11 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-13 08:55 UTC.
+Actualizado: 2026-12-13 09:50 UTC.
 
-- **(aa) Página de venta armada por IA (13-12):** propuesta y costo en el Claude Doc
-  https://claude.ai/artifact/A9ahw3fgUbEqRADMi3mrhq. Espera a Adam: ¿empezar por pasar la ficha de la Feria a la base
-  (sin IA) y luego el generador?; Opus 5.5 para todo o Sonnet 5.5 para cambios chicos; fotos con ComfyUI o nube; subir
-  el tope de la Puerta IA (hoy US$10/mes) a US$50–100.
-
+- **(aa) Página de venta armada por IA (13-12):** construida y en `main` (89a2fc4, e28c8cc), sin desplegar. Falta:
+  desplegar api + web + admin; primera página real con la Puerta IA (subir su tope de US$10/mes a US$50–100) y pasar el
+  capataz en producción, también a la Feria por el cambio del pie en el teléfono. Doc: https://claude.ai/artifact/A9ahw3fgUbEqRADMi3mrhq
 - **(z) App pública nativa (comprador), 13-12:** en main en `apps/mobile-public/` (Android Compose e iOS SwiftUI).
   Android compila y pasa pruebas; capataz a ojo en emulador ≈ 9/10 (rondas 1–2 en
   `C:\dev\datos\capataz\experiencebt-app-publica\`). iOS compila en CI (repo público desde 13-12 06:54 UTC; corrida 49079382376 verde en Android e iOS) y saca

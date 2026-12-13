@@ -7,6 +7,14 @@
 - **Tarea:** dominios automáticos con GoDaddy/Cloudflare, panel sin estilos y migración de DNS a Cloudflare.
 
 
+## 13-12-2026 09:00–09:50 UTC (claude-code, nube): página de venta armada por IA
+
+- En `main` 89a2fc4 + e28c8cc, sin desplegar: ficha `packages/shared/src/storefront-page.ts`, estudio
+  `apps/api/src/modules/ai-studio/page/`, tienda `apps/web/components/auto/`, panel
+  `apps/admin/components/storefront/`. Desplegar api + web + admin con `rebuild-and-push.ps1`; la IA usa la Puerta IA.
+- Capataz 10/10 automático con API simulada (4 variantes × 11 pantallas). Repetir en producción, también la Feria
+  (cambió el pie en el teléfono).
+
 ## 13-12-2026 07:40–07:58 UTC (claude-code, PC de Adam): corporativo ronda 19, 10/10
 
 - `corporate` en aefa8be (imagen b966369767a8); capataz con pase de celular 10/10 (informe 2026-12-13_0152).
