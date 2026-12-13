@@ -1,5 +1,17 @@
 import type { Metadata, Viewport } from 'next';
-import { Bebas_Neue, DM_Sans, Great_Vibes, Manrope, Outfit, Playfair_Display, Space_Grotesk } from 'next/font/google';
+import {
+  Anton,
+  Archivo,
+  Bebas_Neue,
+  DM_Sans,
+  Fraunces,
+  Great_Vibes,
+  Instrument_Sans,
+  Manrope,
+  Outfit,
+  Playfair_Display,
+  Space_Grotesk,
+} from 'next/font/google';
 import { headers } from 'next/headers';
 import { CartBar } from '@/components/CartBar';
 import { SiteFooterHost } from '@/components/SiteFooterHost';
@@ -38,6 +50,16 @@ const modernHeading = Outfit({
   preload: false,
 });
 const modernBody = Manrope({ subsets: ['latin'], variable: '--font-modern-body', display: 'swap', preload: false });
+const urbanHeading = Anton({ subsets: ['latin'], variable: '--font-urban-heading', weight: '400', display: 'swap', preload: false });
+const urbanBody = Archivo({ subsets: ['latin'], variable: '--font-urban-body', display: 'swap', preload: false });
+const editorialHeading = Fraunces({
+  subsets: ['latin'],
+  variable: '--font-editorial-heading',
+  weight: ['700', '800'],
+  display: 'swap',
+  preload: false,
+});
+const editorialBody = Instrument_Sans({ subsets: ['latin'], variable: '--font-editorial-body', display: 'swap', preload: false });
 
 const scriptFont = Great_Vibes({
   subsets: ['latin'],
@@ -138,6 +160,10 @@ export default async function RootLayout({
     elegantBody,
     modernHeading,
     modernBody,
+    urbanHeading,
+    urbanBody,
+    editorialHeading,
+    editorialBody,
   ].map((f) => f.variable);
 
   return (

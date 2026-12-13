@@ -1,0 +1,596 @@
+// Piezas extra de las páginas armadas desde el panel (13-12-2026). Usan las variables de
+// `AutoHome.module.scss` (.root) y la misma escala de letra: 12, 14, 16, 20, 32, 40, 48, 56, 72.
+
+// ---------------------------------------------------------------- motivos
+
+.papel {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 8px;
+  overflow: hidden;
+  pointer-events: none;
+  color: color-mix(in srgb, var(--auto-deep-ink) 55%, transparent);
+}
+
+.papelString {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2px;
+  width: 100%;
+  height: 8px;
+}
+
+.flag {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 66px;
+  transform-origin: top center;
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.18));
+  @media (max-width: 559px) {
+    width: 38px;
+    height: 45px;
+  }
+}
+
+.papelTop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+}
+
+.scatter {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.confetti,
+.confettiDot,
+.star {
+  position: absolute;
+  display: block;
+}
+
+.confetti {
+  width: 10px;
+  height: 18px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.confettiDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.star {
+  width: 16px;
+  height: 16px;
+}
+
+.rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 180%;
+  height: 180%;
+  transform: translate(-50%, -50%);
+  color: color-mix(in srgb, var(--auto-deep-ink) 7%, transparent);
+  pointer-events: none;
+}
+
+.wave {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 40px;
+  @media (min-width: 960px) {
+    height: 64px;
+  }
+}
+
+// ---------------------------------------------------------------- cartel de artistas
+
+.shell {
+  width: min(1200px, 100% - 40px);
+  margin: 0 auto;
+}
+
+.lineup {
+  position: relative;
+  padding: 96px 0;
+  @media (max-width: 759px) {
+    padding-block: 56px;
+  }
+  background: var(--auto-deep);
+  color: var(--auto-deep-ink);
+  text-align: center;
+  overflow: clip;
+  @media (max-width: 759px) {
+    padding-block: 56px;
+  }
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--auto-pop-ink);
+}
+
+.lineupTitle {
+  margin: 0 0 40px;
+  font-family: var(--auto-display);
+  font-weight: var(--auto-display-weight);
+  letter-spacing: var(--auto-display-track);
+  font-size: 40px;
+  line-height: 1;
+  text-wrap: balance;
+  @media (min-width: 820px) {
+    font-size: 48px;
+  }
+}
+
+.headliners {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 32px;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 4px 16px;
+  }
+  strong {
+    font-family: var(--auto-display);
+    font-weight: var(--auto-display-weight);
+    text-transform: var(--auto-display-case);
+    letter-spacing: var(--auto-display-track);
+    font-size: 40px;
+    line-height: 1;
+    text-wrap: balance;
+    @media (min-width: 560px) {
+      font-size: 48px;
+    }
+    @media (min-width: 820px) {
+      font-size: 72px;
+    }
+  }
+  li:first-child strong {
+    color: var(--auto-pop-ink);
+  }
+  span {
+    font-size: 16px;
+    font-weight: 700;
+  }
+}
+
+.supporting {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--auto-deep-ink) 25%, transparent);
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.6;
+  strong {
+    font-family: var(--auto-display);
+    font-weight: var(--auto-display-weight);
+    text-transform: var(--auto-display-case);
+    letter-spacing: var(--auto-display-track);
+    font-size: 20px;
+    @media (min-width: 820px) {
+      font-size: 32px;
+    }
+  }
+  small {
+    margin-left: 8px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
+
+.act {
+  white-space: nowrap;
+  &[data-tone='b'] strong {
+    color: var(--auto-pop-ink);
+  }
+}
+
+.actSep {
+  padding: 0 12px;
+  font-size: 20px;
+  opacity: 0.6;
+}
+
+// ---------------------------------------------------------------- galería
+
+.gallery {
+  padding: 96px 0;
+  background: var(--auto-bg);
+  @media (max-width: 759px) {
+    padding-block: 56px;
+  }
+}
+
+.galleryHead {
+  margin-bottom: 32px;
+}
+
+.mosaic {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: 160px;
+  @media (min-width: 760px) {
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 220px;
+  }
+  li {
+    overflow: clip;
+    border-radius: 18px;
+    background: var(--auto-soft);
+  }
+  li:first-child {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+  &[data-count='3'] li:not(:first-child) {
+    @media (min-width: 760px) {
+      grid-column: span 2;
+    }
+  }
+  &[data-count='4'] li:last-child {
+    @media (min-width: 760px) {
+      grid-column: span 2;
+    }
+  }
+  &[data-count='4'] li:last-child,
+  &[data-count='6'] li:last-child {
+    @media (max-width: 759px) {
+      grid-column: span 2;
+    }
+  }
+  &[data-count='6'] li:nth-child(n + 4) {
+    @media (min-width: 760px) {
+      grid-row: span 1;
+    }
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 400ms ease;
+  }
+  li:hover img {
+    transform: scale(1.04);
+  }
+}
+
+// ---------------------------------------------------------------- banda de foto
+
+.band,
+.wide {
+  position: relative;
+  background: var(--auto-deep);
+  color: var(--auto-deep-ink);
+  // Escritorio: la foto enmarcada (nunca más de 720px de ancho: las fotos suben a ≤1600px y a 2× se
+  // verían borrosas más anchas; 16:9 como la foto, para no recortarla y ampliarla) y la tarjeta al lado, con el color fuerte de la marca.
+  @media (min-width: 760px) {
+    display: grid;
+    grid-template-columns: minmax(20px, 1fr) minmax(0, 1200px) minmax(20px, 1fr);
+    align-items: center;
+    padding: 96px 0;
+    > img,
+    > div {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    > img {
+      justify-self: start;
+      width: min(58%, 720px);
+      height: auto;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: 20px;
+      border: 4px solid color-mix(in srgb, var(--auto-deep-ink) 85%, transparent);
+    }
+  }
+  // Teléfono: título, foto enmarcada y texto, en la franja de color (como el destacado).
+  // La foto entre título y texto mantiene parejo el aire entre secciones y su marco la separa del fondo.
+  @media (max-width: 759px) {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 56px 20px;
+    > img {
+      order: 2;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: 20px;
+      border: 4px solid color-mix(in srgb, var(--auto-deep-ink) 85%, transparent);
+    }
+  }
+}
+
+// La banda va al revés que el destacado ancho: foto a la derecha, tarjeta clara a la izquierda.
+.band {
+  @media (min-width: 760px) {
+    > img {
+      justify-self: end;
+    }
+  }
+}
+
+.bandCard,
+.wideCard {
+  position: relative;
+  z-index: 1;
+  h2 {
+    margin: 0;
+    font-family: var(--auto-display);
+    font-weight: var(--auto-display-weight);
+    letter-spacing: var(--auto-display-track);
+    font-size: 32px;
+    line-height: 1.05;
+    text-wrap: balance;
+    @media (min-width: 1180px) {
+      font-size: 48px;
+    }
+  }
+  p {
+    margin: 12px 0 0;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  @media (min-width: 760px) {
+    justify-self: end;
+    // Arriba (no centrada): el título queda a la misma distancia del borde que en las otras secciones.
+    // Sin encimarse con la foto: el capataz ve la orilla tapada como foto que se funde.
+    align-self: start;
+    width: calc(40% - 8px);
+    padding: 40px;
+    border-radius: 20px;
+    background: var(--auto-deep);
+    color: var(--auto-deep-ink);
+    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.6);
+    border: 2px solid color-mix(in srgb, var(--auto-deep-ink) 24%, transparent);
+  }
+  @media (max-width: 759px) {
+    display: contents;
+    h2 {
+      order: 1;
+    }
+    > :not(h2) {
+      order: 3;
+      margin: 0;
+    }
+  }
+}
+
+.bandCard {
+  @media (min-width: 760px) {
+    justify-self: start;
+    background: var(--auto-bg);
+    color: var(--auto-ink);
+  }
+}
+
+.wide {
+  @media (min-width: 760px) {
+    background: var(--auto-soft);
+    color: var(--auto-ink);
+  }
+}
+
+.wideCardRight {
+  @media (min-width: 760px) {
+    justify-self: start;
+  }
+}
+.wide:has(.wideCardRight) > img {
+  @media (min-width: 760px) {
+    justify-self: end;
+  }
+}
+
+.wideFacts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 700;
+  }
+}
+
+// ---------------------------------------------------------------- cinta
+
+.marquee {
+  overflow: hidden;
+  padding: 20px 0;
+  background: var(--auto-deep);
+  color: var(--auto-deep-ink);
+  border-block: 4px solid var(--auto-support);
+}
+
+.marqueeTrack {
+  display: flex;
+  width: max-content;
+  animation: auto-marquee 38s linear infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.marqueeRow {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 28px;
+    padding-right: 28px;
+    white-space: nowrap;
+  }
+  span {
+    font-family: var(--auto-display);
+    font-weight: var(--auto-display-weight);
+    text-transform: var(--auto-display-case);
+    letter-spacing: var(--auto-display-track);
+    font-size: 32px;
+    line-height: 1.1;
+    @media (min-width: 820px) {
+      font-size: 48px;
+    }
+  }
+  svg {
+    width: 20px;
+    height: 20px;
+    color: var(--auto-pop-ink);
+  }
+}
+
+@keyframes auto-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+// ---------------------------------------------------------------- lista numerada
+
+.listBlock {
+  padding: 96px 0;
+  @media (max-width: 759px) {
+    padding-block: 56px;
+  }
+}
+
+.listGrid {
+  display: grid;
+  gap: 40px;
+  @media (min-width: 960px) {
+    grid-template-columns: 1fr 1.1fr;
+    gap: 64px;
+    // la lista termina a la altura de la foto: si no, el hueco bajo la lista descuadra el ritmo
+    align-items: end;
+  }
+}
+
+.listPhoto {
+  margin: 24px 0 0;
+  overflow: clip;
+  max-width: 720px;
+  border-radius: 20px;
+  // 16:9 como las fotos que suben (≤1600px): sin recorte no se amplían ni se ven borrosas.
+  aspect-ratio: 16 / 9;
+  border: 2px solid color-mix(in srgb, var(--auto-ink) 16%, transparent);
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.numbered {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: start;
+    gap: 16px;
+    padding: 20px 0;
+    border-top: 1px solid var(--auto-line);
+  }
+  li:last-child {
+    border-bottom: 1px solid var(--auto-line);
+  }
+  h3 {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.25;
+    color: var(--auto-ink);
+  }
+  p {
+    margin: 4px 0 0;
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--auto-muted);
+  }
+}
+
+.numberedWide {
+  margin-top: 32px;
+  @media (min-width: 960px) {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 48px;
+    li:nth-last-child(2) {
+      border-bottom: 1px solid var(--auto-line);
+    }
+  }
+}
+
+.num {
+  min-width: 2ch;
+  font-family: var(--auto-display);
+  font-weight: var(--auto-display-weight);
+  font-size: 32px;
+  line-height: 1;
+  color: var(--auto-accent-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.numIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--auto-action) 14%, transparent);
+  color: var(--auto-accent-ink);
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+  .wideCard & {
+    background: color-mix(in srgb, var(--auto-deep-ink) 14%, transparent);
+    color: var(--auto-deep-ink);
+  }
+}

@@ -21,12 +21,23 @@ Que la persona entienda en cinco segundos qué es, cuándo y dónde, por qué ir
 
 # Secciones disponibles (la portada siempre va; tú eliges el resto, entre ${L.sectionsMin} y ${L.sectionsMax})
 - stats: 3 o 4 cifras grandes ("+2 M" visitantes). Va justo después de la portada.
-- highlights: rejilla de 3, 4 o 6 tarjetas con ícono (atracciones, zonas, qué hay). Nunca 5: dejaría una tarjeta huérfana.
-- feature: una foto grande y 2 a 4 datos con ícono (un escenario, un artista, una zona). Alterna "flip" entre features seguidas.
+- highlights: 3, 4 o 6 atracciones (nunca 5: dejaría una tarjeta huérfana). variant "a" = rejilla de tarjetas con ícono (la primera en el color fuerte); variant "b" = lista numerada 01, 02… con una foto al lado ("image").
+- feature: una foto grande y 2 a 4 datos con ícono (un escenario, un artista, una zona). variant "a" = foto y datos lado a lado en la franja de color; variant "b" = foto enmarcada con los datos en una tarjeta al lado. Alterna "flip" entre features seguidas.
+- lineup: cartel de artistas: ${L.lineupMin} a ${L.lineupMax} nombres en "entries" (label = artista; date AAAA-MM-DD si se sabe, si no ""). Los dos primeros salen enormes: pon primero a los estelares. "note" es el rótulo chico («Cartelera 2026», «Confirmados»). Solo artistas con fuente.
 - schedule: calendario de días del evento con rótulo por día (artista o función). Solo si hay programa por fecha.
+- band: una frase grande con una foto de ambiente al lado ("title" + "lead" + "image"). Para la emoción, no para datos.
+- gallery: mosaico con las fotos que NO usaste en otras secciones. Solo si sobran ${L.galleryPhotosMin} o más; si no, la tienda la quita.
+- marquee: cinta que corre con ${L.marqueeMin} a ${L.marqueeMax} palabras cortas en "perks" (platillos, sensaciones, artistas secundarios). Palabras NUEVAS: si repite los nombres de las tarjetas, el capataz la marca como sección repetida.
 - tickets: la entrada. La tienda pone precio y botón; tú pones el título, qué incluye (perks, sin precio) y productos que vienen después ("upcoming").
 - arrive: cómo llegar, horario, preguntas frecuentes (máximo ${L.faqMax}) y un aviso de compra segura.
 - final: cierre con una frase corta; la tienda agrega fechas, sede y botón.
+Máximo una lineup, una gallery, una marquee y dos band.
+
+# Riqueza (el capataz compara con la Feria de Puebla y castiga las páginas pobres)
+- Una página rica alterna formas: franjas de color, fotos grandes, cartel de artistas, cinta, cifras. No pongas dos secciones de la misma forma seguidas ni sólo tarjetas con ícono.
+- Usa TODAS las fotos que haya, cada una en un solo lugar: portada, features, highlights "b", band, arrive, y las que sobren en gallery. Una sección con foto propia vale más que una de puro texto.
+- Si hay artistas, siempre lineup. Si hay programa por día, schedule.
+- Largo: en un teléfono la página no puede pasar de ${L.phoneScreensMax} pantallas. Con 6 tarjetas, lineup, schedule y tickets con productos ya es larga: prefiere 4 tarjetas y deja fuera lo de apoyo antes que alargar. Si el validador te dice que es larga, quita la sección de apoyo más débil.
 
 # Reglas del capataz (auditor de diseño; si rompes una, la página no se publica)
 1. Calidad antes que cantidad. La gente es muy visual: poco texto, frases cortas, un dato fuerte por tarjeta.
@@ -41,8 +52,11 @@ Que la persona entienda en cinco segundos qué es, cuándo y dónde, por qué ir
 10. Seguridad del comprador: el aviso de "arrive" dice que se compra solo en este sitio o en taquillas autorizadas y que cada QR entra una sola vez (ajústalo al evento).
 
 # Diseño
-- fontPair: "festiva" (títulos condensados en mayúsculas, ferias, festivales, familias; con "festiva" escribe cada título de sección en 24 letras o menos y sin la palabra «todo»: si uno se pasa, la página entera pierde las mayúsculas), "elegante" (serif, gala, teatro, cena, vino), "moderna" (geométrica, conciertos, tecnología, deportes).
+- fontPair: "festiva" (títulos condensados en mayúsculas, ferias, festivales, familias; con "festiva" escribe cada título de sección en 24 letras o menos y sin la palabra «todo»: si uno se pasa, la página entera pierde las mayúsculas), "urbana" (condensada pesada, reguetón, rap, electrónica, lucha libre, deportes extremos), "editorial" (serif con carácter, festivales culturales, gastronomía, arte, ferias de libro), "elegante" (serif fina, gala, teatro, cena, vino), "moderna" (geométrica, conferencias, tecnología, deportes).
 - surface: "claro" para eventos de día o familiares; "oscuro" para conciertos, antros y eventos de noche.
+- hero (estilo de portada): "dividida" (cartel a un lado, textos al otro; la de siempre), "cartel" (franja del color de la marca con el cartel inclinado y adorno detrás; para carteles muy gráficos), "foto" (una foto de ambiente al lado de los textos; pide hero.image con una foto, no el cartel).
+- motif (adorno de la marca en portada y cierre): "papel-picado" (fiestas mexicanas, ferias), "confeti" (celebraciones, familias), "rayos" (conciertos, deportes, energía), "ondas" (playa, cultura, gastronomía), "estrellas" (noche, gala, infantil), "ninguno" (formal).
+- Cada evento debe verse distinto: elige fontPair, hero, motif y variantes según el carácter del evento, no siempre los mismos.
 - La foto de la portada ("hero.image") es la más fuerte: normalmente "cover" (el cartel). Si el cartel tiene mucho texto horneado, usa una foto y deja el cartel para otra sección.
 - Íconos permitidos: ${AUTO_ICONS.join(', ')}.
 - Cada sección trae todos los campos del esquema: llena solo los de su tipo y deja los demás vacíos ("", [], false; imagen con asset y alt vacíos).

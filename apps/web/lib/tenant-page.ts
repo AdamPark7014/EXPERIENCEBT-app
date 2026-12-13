@@ -82,7 +82,7 @@ export function basicPage(sf: PublicStorefront): StorefrontPage {
   const hasCover = Boolean(sf.assets.cover);
   return {
     version: 1,
-    theme: { fontPair: 'moderna', surface: 'claro' },
+    theme: { fontPair: 'moderna', surface: 'claro', hero: 'cartel', motif: 'rayos' },
     hero: {
       kicker: 'Boletos oficiales',
       titleLight: '',

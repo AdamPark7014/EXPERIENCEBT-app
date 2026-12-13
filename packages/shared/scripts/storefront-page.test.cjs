@@ -7,6 +7,8 @@ const {
   eventDays,
   fitWords,
   pageWordCount,
+  phoneHeight,
+  galleryAssets,
   PAGE_LIMITS,
   STOREFRONT_PAGE_JSON_SCHEMA,
 } = require('../dist/storefront-page.js');
@@ -230,5 +232,62 @@ describe('utilidades', () => {
     const t = autoThemeTokens({ primary: '#374151', secondary: '#6b7280', accent: '#9ca3af' }, 'claro');
     assert.notEqual(t['--auto-action'].toLowerCase(), '#9ca3af');
     assert.ok(contrastRatio(t['--auto-action'], t['--auto-on-action']) >= 4.5);
+  });
+});
+
+describe('secciones ricas (13-12-2026)', () => {
+  const ctx5 = { ...ctx, assets: ['cover', 'photo:0', 'photo:1', 'photo:2', 'photo:3', 'photo:4'] };
+  function rica() {
+    const page = feria();
+    page.theme = { fontPair: 'urbana', surface: 'oscuro', hero: 'cartel', motif: 'rayos' };
+    const final = page.sections.pop();
+    page.sections = page.sections.filter((s) => s.type !== 'highlights' && s.type !== 'stats');
+    page.sections.push(
+      { type: 'lineup', id: 'cartel', navLabel: 'Cartel', title: 'Así sonó el teatro', note: 'Cartelera 2026', entries: ['Morat', 'Belinda', 'Ozuna', 'Toto'].map((label) => ({ date: '', label })) },
+      { type: 'marquee', id: 'cinta', perks: ['Mole poblano', 'Cemitas', 'Fuegos artificiales', 'Lucha libre'] },
+      { type: 'gallery', id: 'fotos', navLabel: '', title: 'Así se vive', lead: 'Fotos de 2026.' },
+      final,
+    );
+    return page;
+  }
+  it('acepta cartel de artistas, cinta, galería y el tema nuevo', () => {
+    const { page, issues } = validateStorefrontPage(rica(), ctx5);
+    const types = page.sections.map((s) => s.type);
+    for (const t of ['lineup', 'marquee', 'gallery']) assert.ok(types.includes(t), `falta ${t}`);
+    assert.deepEqual(page.theme, { fontPair: 'urbana', surface: 'oscuro', hero: 'cartel', motif: 'rayos' });
+    assert.equal(page.sections.find((s) => s.type === 'marquee').words.length, 4);
+    assert.ok(!issues.some((i) => i.rule === 'pagina-larga'), JSON.stringify(issues));
+  });
+  it('la galería solo usa fotos que no salen en otra sección y se quita si sobran menos de 3', () => {
+    const { page } = validateStorefrontPage(rica(), ctx5);
+    const used = new Set(page.sections.flatMap((s) => (s.image ? [s.image.asset] : [])));
+    const free = galleryAssets(page, ctx5.assets);
+    assert.ok(free.every((a) => !used.has(a)));
+    const pocas = validateStorefrontPage(rica(), { ...ctx, assets: ['cover', 'photo:0', 'photo:1'] });
+    assert.ok(!pocas.page.sections.some((s) => s.type === 'gallery'));
+  });
+  it('la cinta que repite los nombres de las tarjetas vuelve como sección repetida', () => {
+    const page = feria();
+    const names = page.sections.find((s) => s.type === 'highlights').items.map((i) => i.name);
+    page.sections.splice(1, 0, { type: 'marquee', id: 'cinta', perks: names.slice(0, 4) });
+    const { issues } = validateStorefrontPage(page, ctx);
+    assert.ok(issues.some((i) => i.rule === 'secciones-repetidas' && /cinta/.test(i.message)));
+  });
+  it('avisa cuando la página pasaría de 8 pantallas en el teléfono', () => {
+    const page = rica();
+    const final = page.sections.pop();
+    page.sections.push(
+      ...feria().sections.filter((s) => s.type !== 'final'),
+      { type: 'band', id: 'noche', title: 'Dieciocho noches de fiesta', lead: 'La rueda se enciende.', image: { asset: 'photo:3', alt: 'Rueda iluminada' } },
+      final,
+    );
+    const { page: out, issues } = validateStorefrontPage(page, ctx5);
+    assert.ok(phoneHeight(out.sections) > PAGE_LIMITS.phoneScreensMax * PAGE_LIMITS.phoneScreenPx);
+    assert.ok(issues.some((i) => i.rule === 'pagina-larga'));
+  });
+  it('el color de adorno nunca es un negro o gris de marca', () => {
+    const t = autoThemeTokens({ primary: '#c8102e', secondary: '#111111', accent: '#ffd400' }, 'oscuro');
+    assert.notEqual(t['--auto-pop'].toLowerCase(), '#111111');
+    assert.ok(contrastRatio(t['--auto-pop-ink'], t['--auto-deep']) >= 4.5);
   });
 });

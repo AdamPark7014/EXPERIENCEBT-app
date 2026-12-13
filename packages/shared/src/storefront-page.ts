@@ -54,12 +54,28 @@ export const AUTO_ICONS = [
 export type AutoIcon = (typeof AUTO_ICONS)[number];
 
 /** Pares tipográficos curados (ninguno es Inter/Roboto/Arial: regla `fuente-generica`). */
-export const AUTO_FONT_PAIRS = ['festiva', 'elegante', 'moderna'] as const;
+export const AUTO_FONT_PAIRS = ['festiva', 'elegante', 'moderna', 'urbana', 'editorial'] as const;
 export type AutoFontPair = (typeof AUTO_FONT_PAIRS)[number];
 
 /** Superficie de la página: claro (día) u oscuro (noche, conciertos). */
 export const AUTO_SURFACES = ['claro', 'oscuro'] as const;
 export type AutoSurface = (typeof AUTO_SURFACES)[number];
+
+/**
+ * Forma de la portada (13-12-2026, Adam: «que todas las páginas sean medio distintas»):
+ * dividida (cartel a un lado, como la Feria), foto a todo lo ancho con el título en una
+ * tarjeta, o cartel al centro sobre el motivo.
+ */
+export const AUTO_HERO_STYLES = ['dividida', 'foto', 'cartel'] as const;
+export type AutoHeroStyle = (typeof AUTO_HERO_STYLES)[number];
+
+/** Adorno de la página con los colores de la marca (como el papel picado de la Feria). */
+export const AUTO_MOTIFS = ['papel-picado', 'confeti', 'rayos', 'ondas', 'estrellas', 'ninguno'] as const;
+export type AutoMotif = (typeof AUTO_MOTIFS)[number];
+
+/** Variante de diseño de una sección (para que dos páginas no salgan iguales). */
+export const AUTO_VARIANTS = ['a', 'b'] as const;
+export type AutoVariant = (typeof AUTO_VARIANTS)[number];
 
 /** Referencia a una imagen ya subida al servidor (`cover` o `photo:<n>`). Nunca una URL libre. */
 export type PageImageRef = { asset: string; alt: string };
@@ -90,6 +106,9 @@ export type StatsSection = {
 export type HighlightsSection = {
   type: 'highlights';
   id: string;
+  /** a: mosaico de tarjetas (Feria); b: lista editorial numerada con foto. */
+  variant: AutoVariant;
+  image: PageImageRef | null;
   navLabel: string;
   title: string;
   lead: string;
@@ -106,6 +125,8 @@ export type FeatureSection = {
   image: PageImageRef | null;
   facts: { icon: AutoIcon; text: string }[];
   flip: boolean;
+  /** a: foto y datos lado a lado; b: foto a todo lo ancho con los datos en una tarjeta encima. */
+  variant: AutoVariant;
 };
 
 export type ScheduleSection = {
@@ -143,6 +164,38 @@ export type ArriveSection = {
 
 export type FinalSection = { type: 'final'; id: string; title: string };
 
+/** Cartel de artistas: los primeros dos van en grande (estelares), el resto en renglones. */
+export type LineupSection = {
+  type: 'lineup';
+  id: string;
+  navLabel: string;
+  title: string;
+  note: string;
+  /** `date` AAAA-MM-DD dentro del evento o vacío. */
+  entries: { date: string; label: string }[];
+};
+
+/** Mosaico con las fotos del evento (las que la portada y los destacados no usan). */
+export type GallerySection = {
+  type: 'gallery';
+  id: string;
+  navLabel: string;
+  title: string;
+  lead: string;
+};
+
+/** Foto a todo lo ancho con una frase grande (respiro visual entre secciones). */
+export type BandSection = {
+  type: 'band';
+  id: string;
+  title: string;
+  lead: string;
+  image: PageImageRef;
+};
+
+/** Cinta en movimiento con palabras (artistas, atracciones). */
+export type MarqueeSection = { type: 'marquee'; id: string; words: string[] };
+
 export type PageSection =
   | StatsSection
   | HighlightsSection
@@ -150,11 +203,15 @@ export type PageSection =
   | ScheduleSection
   | TicketsSection
   | ArriveSection
-  | FinalSection;
+  | FinalSection
+  | LineupSection
+  | GallerySection
+  | BandSection
+  | MarqueeSection;
 
 export type StorefrontPage = {
   version: typeof STOREFRONT_PAGE_VERSION;
-  theme: { fontPair: AutoFontPair; surface: AutoSurface };
+  theme: { fontPair: AutoFontPair; surface: AutoSurface; hero: AutoHeroStyle; motif: AutoMotif };
   hero: PageHero;
   sections: PageSection[];
   seo: { title: string; description: string };
@@ -205,7 +262,7 @@ export const PAGE_LIMITS = {
   perksMax: 4,
   upcomingMax: 3,
   /** §2k-1: página de más de 700 palabras (sin menú ni pie). Se deja margen. */
-  pageWords: 620,
+  pageWords: 720,
   /** §2k-1: sección de más de 90 palabras sin visual. */
   sectionWordsNoVisual: 90,
   altWords: 18,
@@ -214,8 +271,19 @@ export const PAGE_LIMITS = {
   highlightsCounts: [3, 4, 6] as readonly number[],
   factsMin: 2,
   factsMax: 4,
-  sectionsMin: 4,
-  sectionsMax: 9,
+  sectionsMin: 5,
+  sectionsMax: 11,
+  /**
+   * §2k pagina-larga: máximo 8 pantallas en el teléfono más chico que revisa el capataz (360×780).
+   * A 360 px la página mide casi lo mismo que a 390, pero cada pantalla es más baja.
+   */
+  phoneScreensMax: 8,
+  phoneScreenPx: 780,
+  lineupMin: 3,
+  lineupMax: 24,
+  marqueeMin: 4,
+  marqueeMax: 12,
+  galleryPhotosMin: 3,
   seoTitleChars: 60,
   seoDescriptionChars: 155,
   statValueChars: 7,
@@ -252,10 +320,12 @@ export const STOREFRONT_PAGE_JSON_SCHEMA: Record<string, unknown> = {
     theme: {
       type: 'object',
       additionalProperties: false,
-      required: ['fontPair', 'surface'],
+      required: ['fontPair', 'surface', 'hero', 'motif'],
       properties: {
         fontPair: { type: 'string', enum: [...AUTO_FONT_PAIRS] },
         surface: { type: 'string', enum: [...AUTO_SURFACES] },
+        hero: { type: 'string', enum: [...AUTO_HERO_STYLES] },
+        motif: { type: 'string', enum: [...AUTO_MOTIFS] },
       },
     },
     hero: {
@@ -281,11 +351,15 @@ export const STOREFRONT_PAGE_JSON_SCHEMA: Record<string, unknown> = {
         type: 'object',
         additionalProperties: false,
         required: [
-          'type', 'id', 'navLabel', 'title', 'lead', 'accent', 'note', 'image', 'flip', 'hours', 'transport',
+          'type', 'id', 'variant', 'navLabel', 'title', 'lead', 'accent', 'note', 'image', 'flip', 'hours', 'transport',
           'notice', 'items', 'facts', 'entries', 'perks', 'upcoming', 'faq',
         ],
         properties: {
-          type: { type: 'string', enum: ['stats', 'highlights', 'feature', 'schedule', 'tickets', 'arrive', 'final'] },
+          type: {
+            type: 'string',
+            enum: ['stats', 'highlights', 'feature', 'schedule', 'tickets', 'arrive', 'final', 'lineup', 'gallery', 'band', 'marquee'],
+          },
+          variant: { type: 'string', enum: [...AUTO_VARIANTS] },
           id: str('id en minúsculas con guiones, único (ej. "atracciones").'),
           navLabel,
           title: str('Máximo 7 palabras (final: cierre corto). stats: vacío.'),
@@ -328,12 +402,12 @@ export const STOREFRONT_PAGE_JSON_SCHEMA: Record<string, unknown> = {
               additionalProperties: false,
               required: ['date', 'label'],
               properties: {
-                date: str('schedule: AAAA-MM-DD dentro de las fechas del evento.'),
-                label: str('schedule: artista o función, máximo 4 palabras.'),
+                date: str('schedule/lineup: AAAA-MM-DD dentro de las fechas del evento (lineup: o vacío).'),
+                label: str('schedule/lineup: artista o función, máximo 4 palabras.'),
               },
             },
           },
-          perks: { type: 'array', items: str('tickets: qué incluye la entrada, máximo 8 palabras, sin precio.') },
+          perks: { type: 'array', items: str('tickets: qué incluye (máx. 8 palabras, sin precio); marquee: palabras de la cinta.') },
           upcoming: {
             type: 'array',
             items: {
@@ -489,7 +563,55 @@ export function sectionText(s: PageSection): string {
       return [s.title, s.hours, s.transport, ...s.faq.flatMap((f) => [f.q, f.a]), s.notice].join(' ');
     case 'final':
       return s.title;
+    case 'lineup':
+      return [s.title, s.note, ...s.entries.map((e) => e.label)].join(' ');
+    case 'gallery':
+      return [s.title, s.lead].join(' ');
+    case 'band':
+      return [s.title, s.lead].join(' ');
+    case 'marquee':
+      return s.words.join(' ');
   }
+}
+
+/**
+ * Fotos para la galería: las que no salen ya en otra parte de la página
+ * (una galería que repite las fotos de arriba se ve pobre, no rica).
+ */
+export function galleryAssets(page: Pick<StorefrontPage, 'hero' | 'sections'>, assets: string[]): string[] {
+  const used = new Set<string>();
+  if (page.hero.image) used.add(page.hero.image.asset);
+  for (const s of page.sections) {
+    const img = (s as { image?: PageImageRef | null }).image;
+    if (img) used.add(img.asset);
+  }
+  return assets
+    .filter((a) => a.startsWith('photo:') && !used.has(a))
+    .sort((a, b) => Number(a.slice(6)) - Number(b.slice(6)));
+}
+
+/**
+ * Alto aproximado de la página en un teléfono de 390 px, medido sobre el esqueleto (AutoHome) el 13-12-2026.
+ * Sirve para que la IA no arme una página de más de 8 pantallas (regla `pagina-larga` del capataz).
+ */
+export function phoneHeight(sections: PageSection[]): number {
+  let h = 960 + 450; // portada (con el menú) + pie
+  for (const s of sections) {
+    switch (s.type) {
+      case 'stats': h += 320; break;
+      case 'highlights': h += 200 + Math.ceil(s.items.length / 2) * 270; break;
+      case 'feature': h += s.variant === 'b' && s.image ? 520 : 620; break;
+      case 'schedule': h += 450; break;
+      case 'tickets': h += 600 + s.upcoming.length * 160; break;
+      case 'arrive': h += 540 + s.faq.length * 60 + (s.notice ? 90 : 0); break;
+      case 'final': h += 350; break;
+      case 'lineup': h += 400 + Math.ceil(Math.max(0, s.entries.length - 2) / 4) * 36; break;
+      case 'gallery': h += 640; break;
+      case 'band': h += 430; break;
+      case 'marquee': h += 85; break;
+    }
+  }
+  return h;
 }
 
 export function pageWordCount(page: StorefrontPage): number {
@@ -558,6 +680,12 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
     surface: (AUTO_SURFACES as readonly string[]).includes(themeRaw.surface as string)
       ? (themeRaw.surface as AutoSurface)
       : 'claro',
+    hero: (AUTO_HERO_STYLES as readonly string[]).includes(themeRaw.hero as string)
+      ? (themeRaw.hero as AutoHeroStyle)
+      : 'dividida',
+    motif: (AUTO_MOTIFS as readonly string[]).includes(themeRaw.motif as string)
+      ? (themeRaw.motif as AutoMotif)
+      : 'ninguno',
   };
 
   // ---- portada
@@ -582,6 +710,11 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
     secondaryTarget: slugId(clean(heroRaw.secondaryTarget), ''),
     image: image('hero.image', heroRaw.image),
   };
+  // Portada «foto» solo con una foto real (un cartel trae texto y no se recorta a todo lo ancho).
+  if (theme.hero === 'foto' && (!hero.image || hero.image.asset === 'cover')) {
+    theme.hero = 'dividida';
+    fixed.push('theme.hero: «foto» sin foto, queda «dividida»');
+  }
 
   // ---- secciones
   const seen = new Set<string>();
@@ -599,6 +732,7 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
     if (!s || typeof s !== 'object') return;
     const p = `sections[${i}]`;
     const nav = () => text(`${p}.navLabel`, s.navLabel, L.navLabelWords, { cta: true });
+    const variant: AutoVariant = s.variant === 'b' ? 'b' : 'a';
     switch (s.type) {
       case 'stats': {
         let items = (Array.isArray(s.items) ? s.items : [])
@@ -638,6 +772,8 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
         sections.push({
           type: 'highlights',
           id: uniqueId(s.id, 'atracciones'),
+          variant,
+          image: image(`${p}.image`, s.image),
           navLabel: nav(),
           title: text(`${p}.title`, s.title, L.titleWords),
           lead: text(`${p}.lead`, s.lead, L.leadWords),
@@ -670,6 +806,7 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
           image: image(`${p}.image`, s.image),
           facts,
           flip: s.flip === true,
+          variant,
         });
         return;
       }
@@ -749,6 +886,73 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
       case 'final':
         sections.push({ type: 'final', id: uniqueId(s.id, 'cierre'), title: text(`${p}.title`, s.title, L.titleWords) });
         return;
+      case 'lineup': {
+        const start = ctx.facts.startsAt?.slice(0, 10) ?? null;
+        const end = (ctx.facts.endsAt ?? ctx.facts.startsAt)?.slice(0, 10) ?? null;
+        const entries = (Array.isArray(s.entries) ? s.entries : [])
+          .map((e: Record<string, unknown>, j: number) => {
+            const date = clean(e?.date).slice(0, 10);
+            const ok = /^\d{4}-\d{2}-\d{2}$/.test(date) && start && end && date >= start && date <= end;
+            return { date: ok ? date : '', label: text(`${p}.entries[${j}].label`, e?.label, 4) };
+          })
+          .filter((e) => e.label)
+          .slice(0, L.lineupMax);
+        if (entries.length < L.lineupMin) {
+          fixed.push(`${p}: cartel de artistas quitado (menos de ${L.lineupMin})`);
+          return;
+        }
+        sections.push({
+          type: 'lineup',
+          id: uniqueId(s.id, 'cartel'),
+          navLabel: nav(),
+          title: text(`${p}.title`, s.title, L.titleWords) || 'Cartel',
+          note: text(`${p}.note`, s.note, 12),
+          entries,
+        });
+        return;
+      }
+      case 'gallery': {
+        const photos = ctx.assets.filter((a) => a.startsWith('photo:'));
+        if (photos.length < L.galleryPhotosMin) {
+          fixed.push(`${p}: galería quitada (menos de ${L.galleryPhotosMin} fotos)`);
+          return;
+        }
+        sections.push({
+          type: 'gallery',
+          id: uniqueId(s.id, 'galeria'),
+          navLabel: nav(),
+          title: text(`${p}.title`, s.title, L.titleWords),
+          lead: text(`${p}.lead`, s.lead, 20),
+        });
+        return;
+      }
+      case 'band': {
+        const img = image(`${p}.image`, s.image);
+        if (!img || img.asset === 'cover') {
+          fixed.push(`${p}: banda quitada (necesita una foto)`);
+          return;
+        }
+        sections.push({
+          type: 'band',
+          id: uniqueId(s.id, 'banda'),
+          title: text(`${p}.title`, s.title, 8),
+          lead: text(`${p}.lead`, s.lead, 18),
+          image: img,
+        });
+        return;
+      }
+      case 'marquee': {
+        const words = (Array.isArray(s.perks) ? s.perks : [])
+          .map((x: unknown, j: number) => text(`${p}.perks[${j}]`, x, 4))
+          .filter(Boolean)
+          .slice(0, L.marqueeMax);
+        if (words.length < L.marqueeMin) {
+          fixed.push(`${p}: cinta quitada (menos de ${L.marqueeMin} palabras)`);
+          return;
+        }
+        sections.push({ type: 'marquee', id: uniqueId(s.id, 'cinta'), words });
+        return;
+      }
       default:
         fixed.push(`${p}: tipo de sección desconocido, se quitó`);
     }
@@ -773,6 +977,37 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
       fixed.push('sections: cifras repetidas, se quitó');
     }
   }
+  // La cinta suma cosas nuevas (artistas, sabores, sensaciones); si repite los nombres de las tarjetas,
+  // el capataz la marca como sección repetida.
+  {
+    const m = sections.find((s): s is MarqueeSection => s.type === 'marquee');
+    const names = new Set(
+      sections.flatMap((s) => (s.type === 'highlights' ? s.items.map((i) => i.name.toLowerCase()) : [])),
+    );
+    if (m && names.size && m.words.filter((w) => names.has(w.toLowerCase())).length * 2 >= m.words.length) {
+      issues.push({
+        path: `sections.${m.id}`,
+        rule: 'secciones-repetidas',
+        message: 'La cinta repite los nombres de las tarjetas: usa palabras nuevas (artistas, platillos, sensaciones).',
+      });
+    }
+  }
+  {
+    const gi = sections.findIndex((s) => s.type === 'gallery');
+    if (gi !== -1 && galleryAssets({ hero, sections }, ctx.assets).length < L.galleryPhotosMin) {
+      sections.splice(gi, 1);
+      fixed.push(`sections: galería quitada (menos de ${L.galleryPhotosMin} fotos que no salgan ya en la página)`);
+    }
+  }
+  for (const [type, max] of [['marquee', 1], ['gallery', 1], ['lineup', 1], ['band', 2]] as const) {
+    let n = 0;
+    for (let i = 0; i < sections.length; i++) {
+      if (sections[i].type === type && ++n > max) {
+        sections.splice(i--, 1);
+        fixed.push(`sections: ${type} de más, se quitó`);
+      }
+    }
+  }
   const finals = sections.filter((s) => s.type === 'final');
   const rest = sections.filter((s) => s.type !== 'final');
   const final: FinalSection = (finals[0] as FinalSection | undefined) ?? { type: 'final', id: uniqueId('cierre', 'cierre'), title: '' };
@@ -783,6 +1018,17 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
   if (statsIdx > 0) rest.unshift(rest.splice(statsIdx, 1)[0]);
   const ordered: PageSection[] = [...rest, final];
 
+  const phone = phoneHeight(ordered);
+  if (phone > L.phoneScreensMax * L.phoneScreenPx) {
+    const optional = ordered
+      .filter((s) => ['band', 'gallery', 'marquee', 'stats', 'lineup', 'feature'].includes(s.type))
+      .map((s) => s.id);
+    issues.push({
+      path: 'sections',
+      rule: 'pagina-larga',
+      message: `En el teléfono la página mediría unas ${(phone / L.phoneScreenPx).toFixed(1)} pantallas (máximo ${L.phoneScreensMax}). Quita una o dos secciones de apoyo${optional.length ? ` (${optional.join(', ')})` : ''} o recorta tarjetas.`,
+    });
+  }
   if (ordered.length > L.sectionsMax) {
     issues.push({ path: 'sections', rule: 'texto-de-mas-pagina', message: `Hay ${ordered.length} secciones; máximo ${L.sectionsMax}.` });
   }
@@ -810,7 +1056,7 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
     hero.secondaryTarget = '';
   }
   if (hero.secondaryLabel && !ordered.some((s) => s.id === hero.secondaryTarget)) {
-    const target = ordered.find((s) => s.type === 'schedule' || s.type === 'feature' || s.type === 'highlights');
+    const target = ordered.find((s) => s.type === 'lineup' || s.type === 'schedule' || s.type === 'feature' || s.type === 'highlights');
     hero.secondaryTarget = target?.id ?? '';
     if (!target) hero.secondaryLabel = '';
   }
@@ -927,7 +1173,10 @@ export type AutoThemeTokens = Record<
   | '--auto-action-hover'
   | '--auto-on-action'
   | '--auto-accent-ink'
-  | '--auto-support',
+  | '--auto-support'
+  | '--auto-pop'
+  | '--auto-pop-ink'
+  | '--auto-deep-soft',
   string
 >;
 
@@ -960,6 +1209,14 @@ export function autoThemeTokens(
   const hover = onAction === '#ffffff' ? mix(actionSafe, '#000000', 0.14) : mix(actionSafe, '#ffffff', 0.18);
   const accentInk = ensureContrast(action, dark ? bg : soft, 4.6);
   const support = ensureContrast(secondary, dark ? bg : '#ffffff', 3.2);
+  // Tercer color de la marca para adornos (papel picado, confeti, estelares del cartel).
+  // Solo un color con saturación: un negro o gris de marca saldría gris apagado sobre el fondo fuerte.
+  const pop =
+    [brand.accent ?? '', secondary, primary].find(
+      (c) => hexToRgb(c) && saturation(c) >= 0.28 && c.toLowerCase() !== action.toLowerCase(),
+    ) ?? action;
+  const popInk = ensureContrast(pop, deep, 4.6);
+  const deepSoft = mix(deep, '#ffffff', 0.28);
 
   return {
     '--auto-bg': bg,
@@ -974,6 +1231,9 @@ export function autoThemeTokens(
     '--auto-on-action': onAction,
     '--auto-accent-ink': accentInk,
     '--auto-support': support,
+    '--auto-pop': pop,
+    '--auto-pop-ink': popInk,
+    '--auto-deep-soft': deepSoft,
   };
 }
 

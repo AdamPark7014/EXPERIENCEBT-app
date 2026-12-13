@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import {
   autoThemeTokens,
   eventDays,
+  galleryAssets,
   type ArriveSection,
   type FeatureSection,
   type HighlightsSection,
@@ -16,6 +17,7 @@ import { EventCountdown } from '@/components/EventCountdown';
 import { formatPrice } from '@/lib/event-config';
 import { scheduleLabel, type PublicStorefront } from '@/lib/tenant-page';
 import { AutoIcon } from './AutoIcon';
+import { Band, FeatureWide, Gallery, HighlightsList, Lineup, Marquee, MotifLayer, PapelPicado, Rays, Scatter, Wave } from './AutoExtras';
 import styles from './AutoHome.module.scss';
 
 /**
@@ -57,8 +59,16 @@ export function AutoHome({
   const wordmark = brand.wordmark || (facts.eventName.length <= 20 || !brand.name ? facts.eventName : brand.name);
   // El pie y lo global usan --font-heading/--font-body: con otro par se cambian en <body> para que la
   // página entera use dos familias (regla `canon-familias`).
-  const pairVars =
-    page.theme.fontPair === 'elegante' ? 'elegant' : page.theme.fontPair === 'moderna' ? 'modern' : null;
+  const pairVars = (
+    { elegante: 'elegant', moderna: 'modern', urbana: 'urban', editorial: 'editorial', festiva: null } as const
+  )[page.theme.fontPair];
+  const motif = page.theme.motif ?? 'ninguno';
+  const heroStyle = page.theme.hero ?? 'dividida';
+  const photos = galleryAssets(page, Object.keys(sf.assets)).map((k) => sf.assets[k]);
+  const dayLabel = (iso: string) => {
+    const d = new Date(`${iso}T12:00:00Z`);
+    return `${WEEKDAY.format(d).replace('.', '')} ${d.getUTCDate()}`;
+  };
 
   return (
     <div
@@ -101,16 +111,11 @@ export function AutoHome({
         </Link>
       </nav>
 
-      <header className={styles.hero}>
-        <figure className={`${styles.heroArt} ${!heroImg || heroImg.ref.asset === 'cover' ? styles.heroPoster : ''}`}>
-          {heroImg ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={heroImg.src} alt={heroImg.ref.alt} width={1200} height={800} fetchPriority="high" decoding="async" />
-          ) : (
-            <AutoPoster sf={sf} />
-          )}
-        </figure>
-        <div className={styles.heroPanel}>
+      {heroStyle === 'foto' && heroImg ? (
+        <header className={styles.heroFoto}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={heroImg.src} alt={heroImg.ref.alt} width={1920} height={1080} fetchPriority="high" decoding="async" />
+          <div className={`${styles.heroPanel} ${styles.heroFotoCard}`}>
           <p className={styles.heroMeta}>
             <span>{dateLabel}</span>
             {place ? (
@@ -141,8 +146,99 @@ export function AutoHome({
               </a>
             ) : null}
           </div>
-        </div>
-      </header>
+          </div>
+        </header>
+      ) : heroStyle === 'cartel' ? (
+        <header className={styles.heroCartel}>
+          <MotifLayer motif={motif === 'ninguno' ? 'rayos' : motif} seed={3} />
+          <figure className={styles.heroCartelArt}>
+            {heroImg ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={heroImg.src} alt={heroImg.ref.alt} width={1200} height={800} fetchPriority="high" decoding="async" />
+            ) : (
+              <AutoPoster sf={sf} />
+            )}
+          </figure>
+          <div className={`${styles.heroPanel} ${styles.heroCartelPanel}`}>
+          <p className={styles.heroMeta}>
+            <span>{dateLabel}</span>
+            {place ? (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{place}</span>
+              </>
+            ) : null}
+          </p>
+          {page.hero.kicker ? <p className={styles.heroKicker}>{page.hero.kicker}</p> : null}
+          <h1 className={styles.heroTitle} data-long={page.hero.titleBold.length > 18 ? '' : undefined}>
+            {page.hero.titleLight ? <span className={styles.heroLight}>{page.hero.titleLight}</span> : null}
+            <span className={styles.heroBold}>{page.hero.titleBold}</span>
+          </h1>
+          {page.hero.intro ? <p className={styles.heroIntro}>{page.hero.intro}</p> : null}
+          {future && facts.startsAt ? (
+            <div className={styles.heroCountdown}>
+              <EventCountdown target={facts.startsAt} />
+            </div>
+          ) : null}
+          <div className={styles.heroCtas}>
+            <Link href="/boletos" className={styles.ctaPrimary}>
+              {buyLabel}
+            </Link>
+            {page.hero.secondaryLabel && page.hero.secondaryTarget && !/boleto|entrada|comprar/i.test(page.hero.secondaryLabel) && page.sections.find((x) => x.id === page.hero.secondaryTarget)?.type !== 'tickets' ? (
+              <a href={`#${page.hero.secondaryTarget}`} className={styles.ctaGhost}>
+                {page.hero.secondaryLabel} <span aria-hidden="true">→</span>
+              </a>
+            ) : null}
+          </div>
+          </div>
+        </header>
+      ) : (
+        <header className={styles.hero}>
+          <figure className={`${styles.heroArt} ${!heroImg || heroImg.ref.asset === 'cover' ? styles.heroPoster : ''}`}>
+            {motif === 'rayos' ? <Rays className={styles.heroRays} /> : null}
+            {motif === 'papel-picado' ? <PapelPicado className={styles.heroPapel} count={12} /> : null}
+            {heroImg ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={heroImg.src} alt={heroImg.ref.alt} width={1200} height={800} fetchPriority="high" decoding="async" />
+            ) : (
+              <AutoPoster sf={sf} />
+            )}
+          </figure>
+          <div className={styles.heroPanel}>
+            {motif === 'confeti' || motif === 'estrellas' ? <Scatter motif={motif} seed={11} count={18} /> : null}
+          <p className={styles.heroMeta}>
+            <span>{dateLabel}</span>
+            {place ? (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{place}</span>
+              </>
+            ) : null}
+          </p>
+          {page.hero.kicker ? <p className={styles.heroKicker}>{page.hero.kicker}</p> : null}
+          <h1 className={styles.heroTitle} data-long={page.hero.titleBold.length > 18 ? '' : undefined}>
+            {page.hero.titleLight ? <span className={styles.heroLight}>{page.hero.titleLight}</span> : null}
+            <span className={styles.heroBold}>{page.hero.titleBold}</span>
+          </h1>
+          {page.hero.intro ? <p className={styles.heroIntro}>{page.hero.intro}</p> : null}
+          {future && facts.startsAt ? (
+            <div className={styles.heroCountdown}>
+              <EventCountdown target={facts.startsAt} />
+            </div>
+          ) : null}
+          <div className={styles.heroCtas}>
+            <Link href="/boletos" className={styles.ctaPrimary}>
+              {buyLabel}
+            </Link>
+            {page.hero.secondaryLabel && page.hero.secondaryTarget && !/boleto|entrada|comprar/i.test(page.hero.secondaryLabel) && page.sections.find((x) => x.id === page.hero.secondaryTarget)?.type !== 'tickets' ? (
+              <a href={`#${page.hero.secondaryTarget}`} className={styles.ctaGhost}>
+                {page.hero.secondaryLabel} <span aria-hidden="true">→</span>
+              </a>
+            ) : null}
+          </div>
+          </div>
+        </header>
+      )}
 
       <main>
         {page.sections.map((s, i) => {
@@ -151,9 +247,30 @@ export function AutoHome({
             case 'stats':
               return <Stats key={s.id} s={s} />;
             case 'highlights':
-              return <Highlights key={s.id} s={s} tone={tone} />;
+              return s.variant === 'b' ? (
+                <HighlightsList key={s.id} s={s} image={img(s.image)} tone={tone} />
+              ) : (
+                <Highlights key={s.id} s={s} tone={tone} />
+              );
             case 'feature':
-              return <Feature key={s.id} s={s} image={img(s.image)} />;
+              return s.variant === 'b' && img(s.image) && img(s.image)?.ref.asset !== 'cover' ? (
+                <FeatureWide
+                  key={s.id}
+                  s={s}
+                  image={img(s.image)}
+                  title={<Title title={s.title} accent={s.accent} id={`${s.id}-h`} className={styles.wideTitle} />}
+                />
+              ) : (
+                <Feature key={s.id} s={s} image={img(s.image)} />
+              );
+            case 'lineup':
+              return <Lineup key={s.id} s={s} dayLabel={dayLabel} />;
+            case 'gallery':
+              return <Gallery key={s.id} s={s} photos={photos} eventName={facts.eventName} />;
+            case 'band':
+              return <Band key={s.id} s={s} image={img(s.image)} />;
+            case 'marquee':
+              return <Marquee key={s.id} s={s} />;
             case 'schedule':
               return <Schedule key={s.id} s={s} facts={sf} tone={tone} />;
             case 'tickets':
@@ -163,7 +280,11 @@ export function AutoHome({
             case 'final':
               return (
                 <section key={s.id} id={s.id} className={styles.final} aria-labelledby={`${s.id}-h`}>
-                  <div className={styles.shell}>
+                  {motif === 'ondas' && waveColor(page.sections[i - 1], i - 1) ? (
+                    <Wave color={waveColor(page.sections[i - 1], i - 1)!} />
+                  ) : null}
+                  <MotifLayer motif={motif} seed={29} />
+                  <div className={`${styles.shell} ${styles.finalInner}`}>
                     <h2 id={`${s.id}-h`} className={styles.finalTitle}>
                       {s.title}
                     </h2>
@@ -197,6 +318,14 @@ function Stats({ s }: { s: StatsSection }) {
       {s.note ? <p className={styles.statsNote}>{s.note}</p> : null}
     </section>
   );
+}
+
+/** Color de fondo de la sección anterior, para que la onda del cierre salga de ella (null si es oscura). */
+function waveColor(prev: StorefrontPage['sections'][number] | undefined, i: number): string | null {
+  if (!prev) return null;
+  if (['highlights', 'schedule', 'arrive'].includes(prev.type)) return i % 2 === 0 ? 'var(--auto-soft)' : 'var(--auto-bg)';
+  if (['tickets', 'stats', 'gallery'].includes(prev.type)) return 'var(--auto-bg)';
+  return null;
 }
 
 function Highlights({ s, tone }: { s: HighlightsSection; tone: string }) {

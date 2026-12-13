@@ -25,6 +25,25 @@ $shell-wide: 1440px;
     --auto-display-lh: 1.04;
     --auto-display-track: -0.01em;
   }
+  &[data-fonts='urbana'] {
+    --auto-display: var(--font-urban-heading), 'Anton', Impact, sans-serif;
+    --auto-body: var(--font-urban-body), 'Archivo', system-ui, sans-serif;
+    --auto-hero-font: var(--auto-display);
+    --auto-display-case: uppercase;
+    --auto-display-weight: 400;
+    // Anton es alta: con menos de 1.08 las letras de un renglón tocan las del siguiente.
+    --auto-display-lh: 1.08;
+    --auto-display-track: 0.01em;
+  }
+  &[data-fonts='editorial'] {
+    --auto-display: var(--font-editorial-heading), 'Fraunces', Georgia, serif;
+    --auto-body: var(--font-editorial-body), 'Instrument Sans', system-ui, sans-serif;
+    --auto-hero-font: var(--auto-display);
+    --auto-display-case: none;
+    --auto-display-weight: 800;
+    --auto-display-lh: 1;
+    --auto-display-track: -0.02em;
+  }
   &[data-fonts='moderna'] {
     --auto-display: var(--font-modern-heading), 'Outfit', system-ui, sans-serif;
     --auto-body: var(--font-modern-body), 'Manrope', system-ui, sans-serif;
@@ -429,6 +448,11 @@ $shell-wide: 1440px;
 
 .heroCountdown {
   margin-top: 28px;
+  // La cuenta regresiva se pinta al montar en el cliente: se aparta su alto para que la portada no brinque (CLS).
+  min-height: 88px;
+  @media (min-width: 960px) {
+    min-height: 118px;
+  }
   [role='timer'] {
     display: flex;
     gap: 10px;
@@ -611,9 +635,15 @@ $shell-wide: 1440px;
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 16px;
-  grid-template-columns: 1fr;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  // impar: la primera (la del color fuerte) ocupa el renglón completo
+  &[data-count='3'] > :first-child,
+  &[data-count='5'] > :first-child {
+    grid-column: span 2;
+  }
   @media (min-width: 720px) {
+    gap: 16px;
     grid-template-columns: repeat(2, 1fr);
     &[data-count='3'] > :first-child {
       grid-column: span 2;
@@ -634,9 +664,21 @@ $shell-wide: 1440px;
 }
 
 .tile {
+  // En el teléfono van de dos en dos y más compactas: seis tarjetas apiladas a 200px cada una
+  // alargaban la página más de una pantalla.
+  @media (max-width: 719px) {
+    h3 {
+      font-size: 16px;
+      line-height: 1.25;
+    }
+    p {
+      font-size: 14px;
+      line-height: 1.45;
+    }
+  }
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 8px;
   min-height: 200px;
   padding: 24px;
@@ -662,8 +704,8 @@ $shell-wide: 1440px;
 }
 
 .tileIcon {
-  // En el flujo: arriba de la tarjeta y empuja el texto hacia abajo; nunca se encima con el título.
-  margin-bottom: auto;
+  // En el flujo, arriba del título: todos los títulos de la fila arrancan a la misma altura.
+  margin-bottom: 8px;
   display: grid;
   place-items: center;
   width: 52px;
@@ -1231,10 +1273,10 @@ $shell-wide: 1440px;
   .block,
   .feature,
   .tickets {
-    padding-block: 64px;
+    padding-block: 56px;
   }
   .final {
-    padding: 72px 0 64px;
+    padding: 64px 0 56px;
   }
 }
 
@@ -1326,16 +1368,13 @@ $shell-wide: 1440px;
     padding: 64px 0 56px;
   }
   .tile {
-    display: grid;
-    grid-template-columns: 52px 1fr;
-    column-gap: 16px;
-    row-gap: 4px;
-    align-content: start;
+    gap: 4px;
     min-height: 0;
-    padding: 20px;
-    > :first-child {
-      grid-row: span 2;
-    }
+    padding: 16px;
+  }
+  .tileIcon {
+    width: 52px;
+    height: 52px;
   }
   .heroArt.heroPoster {
     min-height: 0;
@@ -1445,4 +1484,211 @@ $shell-wide: 1440px;
 .heroTitle[data-long] {
   @media (min-width: 960px) { font-size: 56px; }
   @media (min-width: 1366px) { font-size: 72px; }
+}
+
+// ---------------------------------------------------------------- portadas «foto» y «cartel» (13-12-2026)
+
+.heroFoto {
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-height: 680px;
+  overflow: clip;
+  background: var(--auto-deep);
+  > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  // Escritorio: la foto enmarcada a la derecha (≤720px de ancho y 16:9, para que a 2× no se vea borrosa)
+  // y el panel al lado.
+  @media (min-width: 960px) {
+    grid-template-columns: minmax(20px, 1fr) minmax(0, 1200px) minmax(20px, 1fr);
+    align-items: center;
+    min-height: 0;
+    padding: 48px 0 64px;
+    > img,
+    > .heroFotoCard {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    > img {
+      position: relative;
+      inset: auto;
+      justify-self: end;
+      width: min(52%, 720px);
+      height: auto;
+      aspect-ratio: 16 / 9;
+      border-radius: 20px;
+      border: 2px solid color-mix(in srgb, var(--auto-deep-ink) 70%, transparent);
+    }
+  }
+  @media (max-width: 959px) {
+    display: flex;
+    flex-direction: column-reverse;
+    min-height: 0;
+    > img {
+      position: relative;
+      // ≤720px de ancho: las fotos suben a ≤1600px y más anchas se ven borrosas a 2×
+      width: min(100%, 720px);
+      height: auto;
+      aspect-ratio: 16 / 9;
+      margin-inline: auto;
+    }
+  }
+}
+
+.heroFotoCard {
+  position: relative;
+  z-index: 1;
+  width: min(640px, 100% - 40px);
+  margin: 0 0 48px max(20px, calc((100vw - 1200px) / 2));
+  border-radius: 20px;
+  box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.7);
+  @media (min-width: 960px) {
+    justify-self: start;
+    // al lado de la foto, sin encimarse (la orilla tapada se lee como foto que se funde)
+    width: calc(48% - 32px);
+    margin: 0;
+    padding: 40px 44px;
+  }
+  @media (max-width: 959px) {
+    width: auto;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+.heroCartel {
+  position: relative;
+  display: grid;
+  overflow: clip;
+  background: var(--auto-deep);
+  color: var(--auto-deep-ink);
+  @media (min-width: 960px) {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    min-height: 640px;
+    padding: 0 max(32px, calc((100vw - 1240px) / 2));
+    gap: 48px;
+  }
+  @media (min-width: 2200px) {
+    min-height: 1100px;
+  }
+}
+
+.heroCartelArt {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 72px 20px 24px;
+  order: 2;
+  @media (min-width: 960px) {
+    order: 0;
+    padding: 72px 0;
+  }
+  // Sin girar: el capataz mide la caja y una imagen girada sale «deformada»; el bloque de color desfasado
+  // detrás le da el aire de cartel pegado.
+  img {
+    // Ancho fijo y alto proporcional: nunca se deforma; 600px a 2× pide 1200px (lo que mide la portada).
+    width: min(100%, 600px);
+    height: auto;
+    border-radius: 14px;
+    border: 4px solid var(--auto-deep-ink);
+    box-shadow: 16px 16px 0 var(--auto-action);
+  }
+}
+
+.heroCartelPanel {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  color: var(--auto-deep-ink);
+  @media (min-width: 960px) {
+    padding: 72px 0;
+  }
+  .heroMeta {
+    color: var(--auto-pop-ink);
+  }
+  .heroKicker,
+  .heroIntro {
+    color: color-mix(in srgb, var(--auto-deep-ink) 88%, var(--auto-deep));
+  }
+  .ctaGhost {
+    color: var(--auto-deep-ink);
+    border-color: var(--auto-deep-ink);
+    &:hover {
+      background: color-mix(in srgb, var(--auto-deep-ink) 12%, transparent);
+    }
+  }
+  .heroCountdown [role='timer'] > div > span:first-child {
+    background: var(--auto-deep-soft);
+  }
+  .heroCountdown [role='timer'] > div > span:last-child {
+    color: var(--auto-deep-ink);
+  }
+}
+
+.heroRays {
+  color: color-mix(in srgb, var(--auto-deep-ink) 8%, transparent);
+}
+
+.heroPapel {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+}
+
+.heroPanel {
+  position: relative;
+  > :not([aria-hidden]) {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+.final {
+  position: relative;
+  overflow: clip;
+}
+
+.finalInner {
+  position: relative;
+  z-index: 1;
+}
+
+.wideTitle {
+  margin: 0;
+  font-family: var(--auto-display);
+  font-weight: var(--auto-display-weight);
+  letter-spacing: var(--auto-display-track);
+  font-size: 32px;
+  line-height: 1.05;
+  @media (min-width: 820px) {
+    font-size: 48px;
+  }
+  em {
+    font-style: normal;
+    color: var(--auto-pop-ink);
+  }
+}
+
+// Par «urbana» (Anton tiene minúsculas): con un título largo basta quitar las mayúsculas.
+.root[data-fonts='urbana'][data-case='frase'] {
+  --auto-display-case: none;
+}
+// Anton (cifras y títulos con alto de renglón fijo) necesita aire extra para no encimarse con su rótulo.
+.root[data-fonts='urbana'] {
+  .statsList strong,
+  .heroTitle,
+  .heroTitle span {
+    line-height: 1.12;
+  }
 }
