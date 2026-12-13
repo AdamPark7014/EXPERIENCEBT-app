@@ -974,6 +974,8 @@ $body: var(--font-body), system-ui, sans-serif;
   border-radius: 20px;
   aspect-ratio: 16 / 9;
   box-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.55);
+  // Filo claro: la orilla de una foto nocturna no se funde con el morado ni con el amarillo.
+  border: 2px solid rgba($white, 0.7);
   .stage & {
     grid-area: photo;
     align-self: center;
