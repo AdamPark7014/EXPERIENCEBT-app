@@ -411,10 +411,41 @@
 }
 
 /* Hasta tablet el arte va primero y a lo ancho; el correo nunca se sale. */
+/* La etiqueta abre la banda, luego el arte y después el titular: el arte
+   queda dentro del bloque y no como hueco entre secciones (capataz, ritmo). */
 @media (max-width: 61.99rem) {
-  .bandArt {
-    order: -1;
+  .bandInner {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .bandCopy {
+    display: contents;
+  }
+
+  .bandKicker {
+    order: 0;
+  }
+
+  .bandInner .bandArt {
+    order: 1;
+    width: 100%;
     max-width: 30rem;
+    margin: 0.5rem 0 1.5rem;
+  }
+
+  .bandTitle {
+    order: 2;
+  }
+
+  .bandLead {
+    order: 3;
+  }
+
+  .bandActions {
+    order: 4;
   }
 }
 
