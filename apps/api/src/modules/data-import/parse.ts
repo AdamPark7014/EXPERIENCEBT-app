@@ -137,7 +137,15 @@ function cell(v: unknown): string | null {
 export function parsePgDump(name: string, text: string): Sheet[] {
   const sheets: Sheet[] = [];
   const lines = text.split('\n');
+  // pg_dumpall trae varias bases: «\connect base» antecede a sus tablas y va en el nombre de la hoja.
+  const multiDb = (text.match(/^\\connect /gm) ?? []).length > 1;
+  let db = '';
   for (let i = 0; i < lines.length; i++) {
+    const conn = lines[i].match(/^\\connect\s+(?:-reuse-previous=on\s+)?"?(?:dbname=)?'?([^\s"']+)/);
+    if (conn) {
+      db = conn[1];
+      continue;
+    }
     const m = lines[i].match(/^COPY ([^\s(]+) \(([^)]*)\) FROM stdin;$/);
     if (!m) continue;
     const columns = m[2].split(',').map((c) => c.trim().replace(/^"|"$/g, ''));
@@ -151,7 +159,8 @@ export function parsePgDump(name: string, text: string): Sheet[] {
       });
       rows.push(row);
     }
-    if (rows.length > 0) sheets.push({ name: `${name} · ${m[1].replace(/"/g, '')}`, columns, rows });
+    const table = m[1].replace(/"/g, '').replace(/^public\./, '');
+    if (rows.length > 0) sheets.push({ name: `${name} · ${multiDb && db ? `${db}.` : ''}${table}`, columns, rows });
   }
   return sheets;
 }

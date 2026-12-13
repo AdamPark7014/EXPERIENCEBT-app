@@ -27,7 +27,7 @@ describe('importar datos: lectores', () => {
     ].join('\n');
     const sheets = parseUpload('respaldo.sql.gz', gzipSync(Buffer.from(dump)));
     expect(sheets).toHaveLength(1);
-    expect(sheets[0].name).toBe('respaldo.sql · public.Registro_Alumnos');
+    expect(sheets[0].name).toBe('respaldo.sql · Registro_Alumnos');
     expect(sheets[0].rows[1]).toEqual({ idAlumno: '2', Nombre: 'Luis\tLópez', Correo: null });
   });
 
