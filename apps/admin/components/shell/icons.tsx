@@ -47,6 +47,7 @@ export type IconName =
   | 'building'
   | 'keyboard'
   | 'external'
+  | 'upload'
   | 'check'
   | 'dot';
 
@@ -56,6 +57,7 @@ type IconProps = SVGProps<SVGSVGElement> & {
 };
 
 const PATHS: Record<IconName, string> = {
+  upload: 'M12 16V4M7 9l5-5 5 5M4 15v5h16v-5',
   home: 'M3 12 12 3l9 9M5 10v10h14V10',
   events: 'M4 7h16v13H4zM4 7l2-3h12l2 3M9 12h6',
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',

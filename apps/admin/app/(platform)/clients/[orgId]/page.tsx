@@ -128,6 +128,10 @@ export default function ClientDetailPage() {
               <ShellIcon name="external" size={16} />
               Ver su página
             </a>
+            <Link className={page.ghostButton} href={`/clients/${orgId}/importar`}>
+              <ShellIcon name="upload" size={16} />
+              Importar datos
+            </Link>
           </div>
         </div>
       </header>
