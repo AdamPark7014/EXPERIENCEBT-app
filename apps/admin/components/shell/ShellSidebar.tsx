@@ -288,13 +288,13 @@ function ShellSidebarComponent({
         type="button"
         className={styles.searchTrigger}
         onClick={onOpenCommand}
-        aria-label="Buscar (⌘K)"
+        aria-label={prefs.compact ? "Buscar" : undefined}
       >
         <ShellIcon name="search" size={16} />
         {!prefs.compact ? (
           <>
             <span>Buscar…</span>
-            <kbd className={styles.kbd}>⌘K</kbd>
+            <kbd className={styles.kbd} aria-hidden="true">⌘K</kbd>
           </>
         ) : null}
       </button>

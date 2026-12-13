@@ -133,7 +133,7 @@ function OrdersOperationsCenter() {
       header: 'Evento',
       width: 200,
       sortValue: (row) => row.event.title,
-      render: (row) => <span className={styles.eventTitle}>{row.event.title}</span>,
+      render: (row) => <span className={styles.eventTitle} title={row.event.title}>{row.event.title}</span>,
     },
     {
       key: 'buyer',
@@ -426,7 +426,7 @@ function OrdersOperationsCenter() {
         </section>
         )}
 
-        <OrdersExceptions exceptions={exceptions} />
+        {exceptions.length > 0 ? <OrdersExceptions exceptions={exceptions} /> : null}
       </div>
       ) : null}
 

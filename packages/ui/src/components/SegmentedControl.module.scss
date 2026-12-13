@@ -46,6 +46,11 @@
     background: $c-surface-hover;
   }
 
+  &:active:not(:disabled) {
+    background: $c-surface-hover;
+    transform: scale(0.97);
+  }
+
   &:disabled {
     opacity: 0.45;
     cursor: not-allowed;
@@ -81,4 +86,26 @@
   height: 28px;
   padding-inline: $space-3;
   font-size: $text-sm;
+}
+
+/* Dedo: segmentos de 44 px con 8 px entre ellos para no tocar el vecino. */
+@media (pointer: coarse), (max-width: 640px) {
+  .group {
+    gap: 8px;
+  }
+
+  .sm .segment,
+  .md .segment {
+    height: 44px;
+    padding-inline: 14px;
+    font-size: 0.9375rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .group {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
 }

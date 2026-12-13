@@ -27,6 +27,7 @@ import {
   ShellCommandPalette,
   type CommandPaletteMode,
 } from './ShellCommandPalette';
+import { ShellBottomBar } from './ShellBottomBar';
 import { ShellSidebar } from './ShellSidebar';
 import { ShellTopbar } from './ShellTopbar';
 import { ThemeProvider } from './use-theme';
@@ -102,6 +103,21 @@ function PlatformShellInner({ children }: PlatformShellProps) {
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
+
+  // Menú del teléfono abierto: Esc lo cierra y la página de atrás no se desplaza.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileOpen(false);
+    };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [mobileOpen]);
 
   const showAccessOpsNotice = useCallback(() => {
     if (noticeShownRef.current) return;
@@ -213,6 +229,10 @@ function PlatformShellInner({ children }: PlatformShellProps) {
           {children}
         </main>
       </div>
+
+      {!scannerKiosk ? (
+        <ShellBottomBar pathname={pathname} menuOpen={mobileOpen} onOpenMenu={openMobile} />
+      ) : null}
 
       {!scannerKiosk && mobileOpen ? (
         <button

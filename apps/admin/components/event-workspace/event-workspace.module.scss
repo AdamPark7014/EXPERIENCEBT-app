@@ -223,9 +223,12 @@
   /* Teléfono: las secciones se reparten el ancho (44 px de alto para el dedo) en lugar de desplazarse de lado. */
   @media (max-width: 640px) {
     overflow-x: visible;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-radius: 16px;
 
     .subnavLink {
-      flex: 1 1 0;
+      flex: 1 1 calc(33.333% - 8px);
       flex-shrink: 1;
       justify-content: center;
       min-width: 0;

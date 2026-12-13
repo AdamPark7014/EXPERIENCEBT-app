@@ -49,11 +49,10 @@ function ShellTopbarComponent({
           type="button"
           className={styles.commandBtn}
           onClick={onOpenCommand}
-          aria-label="Buscar (⌘K)"
         >
           <ShellIcon name="search" size={16} />
           <span>Buscar</span>
-          <kbd className={styles.kbd}>⌘K</kbd>
+          <kbd className={styles.kbd} aria-hidden="true">⌘K</kbd>
         </button>
 
         <ShellConnectionPill />

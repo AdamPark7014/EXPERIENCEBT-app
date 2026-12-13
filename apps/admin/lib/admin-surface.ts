@@ -68,10 +68,17 @@ export function useAdminSurface(): {
   // ExperienceBT ve su panel de organizador (con la marca de su evento), no la consola de plataforma.
   const session = useOptionalSession();
   const role = (session?.role ?? '').toUpperCase();
+  // En local (localhost) no hay host que diga la superficie: se imita producción, donde todos entran por
+  // admin.experiencebt.com.mx y el equipo de ExperienceBT ve la consola de plataforma.
+  const localHost =
+    typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(window.location.host);
+  const forced = Boolean(process.env.NEXT_PUBLIC_ADMIN_SURFACE?.trim());
   const effective =
     mode === 'platform' && session?.status === 'authenticated' && role && !PLATFORM_ROLES.has(role)
       ? 'manager'
-      : mode;
+      : mode === 'manager' && localHost && !forced && session?.status === 'authenticated' && PLATFORM_ROLES.has(role)
+        ? 'platform'
+        : mode;
 
   return { mode: effective, hostSurface, ready };
 }

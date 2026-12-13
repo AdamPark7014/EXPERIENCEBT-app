@@ -303,3 +303,46 @@
 .refunded {
   color: #b42318;
 }
+
+.quiet {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  strong {
+    display: block;
+    font-size: 1rem;
+  }
+
+  p {
+    margin: 2px 0 0;
+    color: var(--bl-text-secondary, #4d535d);
+    font-size: 0.875rem;
+  }
+}
+
+.quietIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #16a34a;
+  color: #fff;
+}
+
+/* Teléfono: cliente, cobrado y por liquidar; margen y pagado viven en la ficha del cliente. */
+@media (max-width: 640px) {
+  .table {
+    min-width: 0;
+  }
+
+  .table th:nth-child(3),
+  .table td:nth-child(3),
+  .table th:nth-child(4),
+  .table td:nth-child(4) {
+    display: none;
+  }
+}

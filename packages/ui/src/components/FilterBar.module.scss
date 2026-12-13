@@ -201,3 +201,19 @@
 
   @include focus-ring;
 }
+
+@media (pointer: coarse), (max-width: 640px) {
+  .search {
+    width: 100%;
+  }
+
+  .trigger {
+    height: 44px;
+    padding-inline: 14px;
+    font-size: 0.9375rem;
+  }
+
+  .controls {
+    gap: 8px;
+  }
+}

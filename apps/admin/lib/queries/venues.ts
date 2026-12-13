@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminSurface } from '@/lib/admin-surface';
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SeatMapData, SeatMapSection } from '@boletera/shared';
 import { http } from '../http';
@@ -27,9 +29,12 @@ export type CreateVenueInput = {
 };
 
 export function useVenues() {
+  // La consola de plataforma no tiene un cliente activo: la lista de recintos es por cliente (la API pide organizationId).
+  const { mode } = useAdminSurface();
   return useQuery({
     queryKey: queryKeys.venues.list(),
     queryFn: ({ signal }) => http<VenueRow[]>('/admin/venues', { signal }),
+    enabled: mode !== 'platform',
   });
 }
 

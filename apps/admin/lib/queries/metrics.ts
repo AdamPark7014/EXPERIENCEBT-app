@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminSurface } from '@/lib/admin-surface';
+
 import { useQuery } from '@tanstack/react-query';
 import type {
   AccessAttendanceMetrics,
@@ -189,10 +191,13 @@ export function useMetricsTimeseries(params: TimeseriesParams) {
 }
 
 export function useMetricsAlerts(params: MetricsRangeParams = {}) {
+  // Las alertas son de un cliente; en la consola de plataforma no hay uno activo (la API respondería 400).
+  const { mode } = useAdminSurface();
   return useQuery({
     queryKey: queryKeys.metrics.alerts(params),
     queryFn: ({ signal }) =>
       http<MetricsAlertsResponse>(metricsUrl('alerts', params), { signal }),
     staleTime: METRICS_STALE_TIME,
+    enabled: mode !== 'platform',
   });
 }

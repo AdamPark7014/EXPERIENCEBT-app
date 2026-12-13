@@ -20,3 +20,18 @@
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
+
+/* Teléfono: renglones de 56 px, legibles con el pulgar. */
+@media (max-width: 640px) {
+  .ranking {
+    gap: 4px;
+
+    li {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 56px;
+      font-size: 0.9375rem;
+    }
+  }
+}

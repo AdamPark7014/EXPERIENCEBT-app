@@ -46,7 +46,7 @@
 .cover {
   height: 104px;
   overflow: hidden;
-  background: #0b0c0f;
+  background: var(--bl-surface-sunken, #eef0f3);
 
   img {
     width: 100%;
@@ -60,8 +60,9 @@
   width: 100%;
   height: 100%;
   background:
-    radial-gradient(120% 120% at 20% 0%, rgba(255, 255, 255, 0.25), transparent 55%),
-    linear-gradient(150deg, #3a3f47, #0b0c0f 75%);
+    /* Sin portada: tono claro del mismo lienzo, no un bloque negro en una pantalla clara. */
+    radial-gradient(120% 120% at 20% 0%, rgba(255, 255, 255, 0.9), transparent 55%),
+    linear-gradient(150deg, #e9edf2, #d5dbe3 75%);
 }
 
 .cardBody {

@@ -7,7 +7,7 @@
   min-width: 0;
   font-family: $font-sans;
   background: $c-elevated;
-  border: 1px solid $c-border;
+  border: 1px solid $c-border-strong;
   border-radius: $radius-md;
   box-shadow: $shadow-xs;
   transition:
@@ -121,4 +121,15 @@
   padding-inline: $space-4;
   font-size: $text-lg;
   border-radius: $radius-lg;
+}
+
+/* Dedo: el campo mide 44 px en pantallas táctiles. */
+@media (pointer: coarse), (max-width: 640px) {
+  .wrapper {
+    min-height: 44px;
+  }
+
+  .input {
+    font-size: 1rem;
+  }
 }

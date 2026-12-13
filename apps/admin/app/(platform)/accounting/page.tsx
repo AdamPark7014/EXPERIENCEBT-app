@@ -108,6 +108,19 @@ export default function AccountingPage() {
         </div>
       ) : (
         <>
+          {t.collected === 0 && t.refunds === 0 && t.owedToClients === 0 ? (
+            <section className={page.panel} aria-label="Sin cobros">
+              <div className={styles.quiet}>
+                <span className={styles.quietIcon} aria-hidden="true">
+                  <ShellIcon name="payments" size={20} />
+                </span>
+                <div>
+                  <strong>Sin cobros en este periodo</strong>
+                  <p>Cuando un cliente venda, aquí verás lo cobrado, nuestro margen y lo que se le debe.</p>
+                </div>
+              </div>
+            </section>
+          ) : (
           <div className={styles.kpis}>
             <KpiCard
               label="Cobrado"
@@ -138,6 +151,7 @@ export default function AccountingPage() {
               iconColor={ICON_COLORS.red}
             />
           </div>
+          )}
 
           {split.length > 0 ? (
             <section className={page.panel} aria-labelledby="reparto">
