@@ -103,3 +103,17 @@ export function moneyShort(value: number | string | null | undefined): string {
   if (Math.abs(n) >= 100_000) return `$${Math.round(n / 1000).toLocaleString('es-MX')} mil`;
   return money(n);
 }
+
+/**
+ * Evento sin cobro (13-12-2026, Adam: «este evento fue gratis totalmente, hay que colocar esa parte»): registro con
+ * gafetes, o todas sus zonas a $0, o compras que no sumaron dinero. En esos eventos no se enseñan tarjetas de dinero.
+ */
+export function isFreeEvent(r: {
+  registration?: unknown;
+  zones: ReadonlyArray<{ price: number }>;
+  totals: { orders: number; gross: number };
+}): boolean {
+  if (r.registration) return true;
+  if (r.zones.length > 0 && r.zones.every((z) => Number(z.price) === 0)) return true;
+  return r.totals.orders > 0 && Number(r.totals.gross) === 0;
+}

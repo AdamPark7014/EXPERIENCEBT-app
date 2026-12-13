@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Badge, Button, EmptyState } from '@boletera/ui';
+import { Button, EmptyState } from '@boletera/ui';
 import { DataTable, type DataTableColumn } from '@boletera/ui/src/components/DataTable';
 import { KpiCard } from '@boletera/ui/src/components/KpiCard';
 import { PageHeader } from '@boletera/ui/src/components/PageHeader';
@@ -58,7 +58,7 @@ function dayLabel(iso: string): string {
 
 export default function ReportsPage() {
   const { organizationId } = useSession();
-  const [range, setRange] = useState<MetricsRangeKey>('30d');
+  const [range, setRange] = useState<MetricsRangeKey>('all');
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
   const [, startTransition] = useTransition();
@@ -118,21 +118,6 @@ export default function ReportsPage() {
     return cols;
   }
 
-  const channelColumns: DataTableColumn<SalesBucket & { channel: string }>[] = [
-    {
-      key: 'channel',
-      header: 'Canal',
-      width: 160,
-      sortValue: (r) => r.channel,
-      render: (r) => (
-        <Badge tone={r.channel === 'TAQUILLA' ? 'warning' : 'info'} size="sm">
-          {channelLabel(r.channel)}
-        </Badge>
-      ),
-    },
-    ...moneyColumns<SalesBucket & { channel: string }>(),
-  ];
-
   const methodColumns: DataTableColumn<SalesBucket & { paymentMethod: string }>[] = [
     {
       key: 'paymentMethod',
@@ -155,17 +140,6 @@ export default function ReportsPage() {
       render: (r) => r.terminalName,
     },
     ...moneyColumns<SalesBucket & { terminalId: string; terminalName: string }>(),
-  ];
-
-  const dayColumns: DataTableColumn<SalesBucket & { date: string }>[] = [
-    {
-      key: 'date',
-      header: 'Día',
-      width: 160,
-      sortValue: (r) => r.date,
-      render: (r) => dayLabel(r.date),
-    },
-    ...moneyColumns<SalesBucket & { date: string }>(),
   ];
 
   const zColumns: DataTableColumn<ZReport>[] = [
@@ -222,7 +196,7 @@ export default function ReportsPage() {
           : [r.tipo, r.clave, r.tickets, r.orders, r.gross],
       );
       downloadBlob(
-        `ventas-casa-del-terror-${range}.csv`,
+        `ventas-${range === 'all' ? 'todo' : range}.csv`,
         new Blob([toCsv(headers, rows)], { type: 'text/csv;charset=utf-8' }),
       );
     } catch (error) {
@@ -238,7 +212,7 @@ export default function ReportsPage() {
     setExportError('');
     try {
       const csv = await exportSalesReport(organizationId);
-      downloadBlob('ordenes-casa-del-terror.csv', new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      downloadBlob('compras.csv', new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     } catch (error) {
       setExportError(error instanceof Error ? error.message : 'No se pudo exportar');
     } finally {
@@ -246,18 +220,18 @@ export default function ReportsPage() {
     }
   }
 
+  const free = totals.orders > 0 && Number(totals.gross) === 0;
+  const dayMax = Math.max(1, ...(report?.byDay ?? []).map((d) => (free ? d.tickets : Number(d.gross))));
+  const channelMax = Math.max(1, ...(report?.byChannel ?? []).map((c) => (free ? c.tickets : Number(c.gross))));
+  const days = (report?.byDay ?? []).slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-31);
+  const hasZ = Boolean(zReports.data && zReports.data.length > 0);
+  const empty = report ? totals.orders === 0 && !hasZ : false;
+
   return (
     <div className={styles.page}>
       <PageHeader
-        eyebrow={
-          report ? (
-            <Badge tone={internal ? 'warning' : 'neutral'} variant="outline" size="sm">
-              {internal ? 'Vista interna · incluye cargo por servicio' : 'Vista del promotor'}
-            </Badge>
-          ) : null
-        }
-        title="Reporte de ventas"
-        description="Boletos vendidos por canal, método de pago, taquilla y día. Los cortes de caja de cada turno están abajo."
+        title="Reportes"
+        description={internal ? 'Vista interna: incluye cargo por servicio.' : undefined}
         actions={
           <div className={styles.actions}>
             <SegmentedControl
@@ -266,13 +240,13 @@ export default function ReportsPage() {
                 if (isMetricsRangeKey(value)) startTransition(() => setRange(value));
               }}
               options={RANGE_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
-              label="Rango del reporte"
+              label="Periodo del reporte"
             />
-            <Button variant="secondary" size="sm" onClick={exportCsv} loading={exporting}>
-              Exportar resumen
+            <Button variant="secondary" size="sm" onClick={exportCsv} loading={exporting} disabled={!report || empty}>
+              Descargar resumen
             </Button>
-            <Button variant="ghost" size="sm" onClick={exportFullCsv} loading={exporting}>
-              Exportar órdenes
+            <Button variant="ghost" size="sm" onClick={exportFullCsv} loading={exporting} disabled={!report || empty}>
+              Descargar compras
             </Button>
           </div>
         }
@@ -287,127 +261,104 @@ export default function ReportsPage() {
       {sales.isLoading && <QueryLoading label="Calculando ventas…" />}
       {sales.isError && <QueryError error={sales.error} onRetry={() => sales.refetch()} />}
 
-      {report && (
+      {report && empty ? (
+        <EmptyState
+          tone="neutral"
+          illustration="chart"
+          title={range === 'all' ? 'Todavía no hay ventas' : 'Sin ventas en este periodo'}
+          description={range === 'all' ? 'En cuanto se venda el primer boleto, aquí verás cada día y cada canal.' : 'Prueba con «Todo».'}
+          action={
+            range === 'all' ? undefined : (
+              <Button type="button" variant="secondary" size="sm" onClick={() => startTransition(() => setRange('all'))}>
+                Ver todo
+              </Button>
+            )
+          }
+        />
+      ) : null}
+
+      {report && !empty && (
         <>
           <div className={styles.statStrip} role="group" aria-label="Totales del periodo">
-            <KpiCard label="Boletos vendidos" value={formatCount(totals.tickets)} />
-            <KpiCard label="Órdenes" value={formatCount(totals.orders)} />
-            <KpiCard
-              label={internal ? 'Ventas a valor nominal' : 'Ventas'}
-              value={money(totals.gross)}
-              unit="MXN"
-            />
-            {internal && (
+            <KpiCard label={free ? 'Boletos gratis' : 'Boletos vendidos'} value={formatCount(totals.tickets)} />
+            <KpiCard label={free ? 'Registros' : 'Compras'} value={formatCount(totals.orders)} />
+            {free ? (
+              <KpiCard label="Ventas" value="Gratis" hint="Evento sin cobro" />
+            ) : (
+              <KpiCard label={internal ? 'Ventas a valor nominal' : 'Ventas'} value={money(totals.gross)} unit="MXN" />
+            )}
+            {internal && !free && (
               <>
-                <KpiCard
-                  label="Cargo por servicio"
-                  value={money(totals.serviceFees ?? 0)}
-                  unit="MXN"
-                  hint="Ingreso de la plataforma. No visible para el promotor."
-                />
+                <KpiCard label="Cargo por servicio" value={money(totals.serviceFees ?? 0)} unit="MXN" />
                 <KpiCard label="Total cobrado" value={money(totals.total ?? 0)} unit="MXN" />
               </>
             )}
           </div>
 
-          <Section title="Por canal" description="Online vs. taquilla.">
-            {report.byChannel.length ? (
-              <DataTable
-                label="Ventas por canal"
-                columns={channelColumns}
-                data={report.byChannel}
-                rowKey={(r) => r.channel}
-              />
-            ) : (
-              <EmptyState
-                size="sm"
-                tone="neutral"
-                illustration="chart"
-                title="Sin ventas en el periodo"
-                description="Cambia el rango o espera la primera orden online / taquilla."
-                action={
-                  <Button type="button" variant="secondary" size="sm" onClick={() => startTransition(() => setRange('90d'))}>
-                    Ver 90 días
-                  </Button>
-                }
-              />
+          <div className={styles.visualGrid}>
+            {days.length > 0 && (
+              <section className={styles.panel} aria-labelledby="rep-dias">
+                <div className={styles.panelHead}>
+                  <h2 id="rep-dias">{free ? 'Registros por día' : 'Ventas por día'}</h2>
+                  <span className={styles.muted}>{days.length === 31 ? 'Últimos 31 días con movimiento' : `${days.length} días con movimiento`}</span>
+                </div>
+                <div className={styles.columns} role="img" aria-label={free ? 'Registros por día' : 'Ventas por día'}>
+                  {days.map((d) => {
+                    const v = free ? d.tickets : Number(d.gross);
+                    return (
+                      <div key={d.date} className={styles.column} title={`${dayLabel(d.date)}: ${free ? `${formatCount(d.tickets)} boletos` : money(d.gross)}`}>
+                        <span style={{ height: `${Math.max(3, Math.round((v / dayMax) * 100))}%` }} />
+                        <small>{new Date(`${d.date}T12:00:00`).getDate()}</small>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
             )}
-          </Section>
 
-          <Section title="Por taquilla" description="Cada terminal de punto de venta.">
-            {report.byTerminal.length ? (
-              <DataTable
-                label="Ventas por taquilla"
-                columns={terminalColumns}
-                data={report.byTerminal}
-                rowKey={(r) => r.terminalId}
-              />
-            ) : (
-              <EmptyState
-                size="sm"
-                tone="neutral"
-                illustration="inbox"
-                title="Aún no hay ventas en taquilla"
-                description="Abre un turno en la app de taquilla y cobra la primera venta para ver este desglose."
-              />
+            {report.byChannel.length > 0 && (
+              <section className={styles.panel} aria-labelledby="rep-canal">
+                <div className={styles.panelHead}>
+                  <h2 id="rep-canal">Por canal</h2>
+                </div>
+                <ul className={styles.bars}>
+                  {report.byChannel.map((c) => {
+                    const v = free ? c.tickets : Number(c.gross);
+                    return (
+                      <li key={c.channel}>
+                        <div className={styles.barHead}>
+                          <b>{channelLabel(c.channel)}</b>
+                          <span>{free ? `${formatCount(c.tickets)} boletos` : money(c.gross)}</span>
+                        </div>
+                        <div className={styles.bar} data-channel={c.channel}>
+                          <span style={{ width: `${Math.round((v / channelMax) * 100)}%` }} />
+                        </div>
+                        <small>{formatCount(c.orders)} {free ? 'registros' : 'compras'}</small>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
             )}
-          </Section>
+          </div>
 
-          <Section title="Por método de pago">
-            {report.byPaymentMethod.length ? (
-              <DataTable
-                label="Ventas por método de pago"
-                columns={methodColumns}
-                data={report.byPaymentMethod}
-                rowKey={(r) => r.paymentMethod}
-              />
-            ) : (
-              <EmptyState
-                size="sm"
-                tone="neutral"
-                illustration="chart"
-                title="Sin ventas en el periodo"
-                description="Cuando haya cobros, verás efectivo, tarjeta y cortesías aquí."
-              />
-            )}
-          </Section>
+          {report.byTerminal.length > 0 && (
+            <Section title="Por taquilla">
+              <DataTable label="Ventas por taquilla" columns={terminalColumns} data={report.byTerminal} rowKey={(r) => r.terminalId} />
+            </Section>
+          )}
 
-          <Section title="Por día">
-            {report.byDay.length ? (
-              <DataTable
-                label="Ventas por día"
-                columns={dayColumns}
-                data={report.byDay}
-                rowKey={(r) => r.date}
-                defaultSort={{ key: 'date', direction: 'desc' }}
-              />
-            ) : (
-              <EmptyState
-                size="sm"
-                tone="neutral"
-                illustration="chart"
-                title="Sin ventas en el periodo"
-                description="Amplía el rango para ver la curva diaria."
-                action={
-                  <Button type="button" variant="secondary" size="sm" onClick={() => startTransition(() => setRange('90d'))}>
-                    Ver 90 días
-                  </Button>
-                }
-              />
-            )}
-          </Section>
+          {!free && report.byPaymentMethod.length > 0 && (
+            <Section title="Por método de pago">
+              <DataTable label="Ventas por método de pago" columns={methodColumns} data={report.byPaymentMethod} rowKey={(r) => r.paymentMethod} />
+            </Section>
+          )}
         </>
       )}
 
-      <Section
-        title="Cortes de caja"
-        description="Cierre de cada turno de taquilla: efectivo esperado contra contado."
-      >
-        {zReports.isLoading && <QueryLoading label="Cargando cortes…" />}
-        {zReports.isError && (
-          <QueryError error={zReports.error} onRetry={() => zReports.refetch()} />
-        )}
-        {zReports.data && zReports.data.length > 0 ? (
+      {zReports.isError && <QueryError error={zReports.error} onRetry={() => zReports.refetch()} />}
+      {hasZ && zReports.data ? (
+        <Section title="Cortes de caja">
           <DataTable
             label="Cortes de caja"
             columns={zColumns}
@@ -415,23 +366,8 @@ export default function ReportsPage() {
             rowKey={(r) => r.sessionId}
             defaultSort={{ key: 'endedAt', direction: 'desc' }}
           />
-        ) : (
-          zReports.data && (
-            <EmptyState
-              size="sm"
-              tone="neutral"
-              illustration="inbox"
-              title="Todavía no hay turnos cerrados"
-              description="Cuando taquilla cierre un turno, el corte Z aparecerá aquí."
-              action={
-                <Button type="button" variant="secondary" size="sm" onClick={() => zReports.refetch()}>
-                  Actualizar
-                </Button>
-              }
-            />
-          )
-        )}
-      </Section>
+        </Section>
+      ) : null}
     </div>
   );
 }

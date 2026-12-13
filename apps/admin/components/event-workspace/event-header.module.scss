@@ -1,50 +1,120 @@
+/* Portada del evento (13-12-2026). Fondo: color de la orilla del arte (--hero-tint) fundido a tinta. El arte vive a la
+   derecha, entero y encuadrado; el título siempre sobre el fondo oscuro propio (#fff sobre ≤ #23262d: ≥ 14:1). */
 .hero {
+  --hero-tint: #23262d;
   position: relative;
-  min-height: 220px;
+  display: flex;
+  min-height: 228px;
   overflow: hidden;
   border-radius: 24px;
   background:
-    radial-gradient(120% 120% at 20% 0%, rgba(255, 255, 255, 0.22), transparent 55%),
-    linear-gradient(150deg, #3a3f47, #0b0c0f 75%);
+    radial-gradient(90% 140% at 100% 50%, color-mix(in srgb, var(--hero-tint) 70%, transparent), transparent 70%),
+    linear-gradient(100deg, #0b0c0f 0%, color-mix(in srgb, var(--hero-tint) 35%, #0b0c0f) 55%, var(--hero-tint) 100%);
   color: #fff;
   isolation: isolate;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 10px 30px rgba(11, 12, 15, 0.12);
 
   @media (max-width: 640px) {
-    min-height: 200px;
+    flex-direction: column;
+    min-height: 0;
     border-radius: 20px;
   }
 }
 
 .art {
   position: absolute;
-  inset: 0;
-  z-index: -2;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  width: 56%;
+  /* Funde el arte con el fondo hacia el título: sin costura dura. */
+  mask-image: linear-gradient(90deg, transparent 0%, #000 34%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%);
 
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: opacity 0.25s ease;
+  }
+
+  @media (max-width: 640px) {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: 132px;
+    order: -1;
+    mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    img {
+      transition: none;
+    }
   }
 }
 
-.shade {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(180deg, rgba(7, 8, 10, 0.15) 0%, rgba(7, 8, 10, 0.35) 40%, rgba(7, 8, 10, 0.88) 100%);
+/* Logo (cuadrado o con transparencia): entero, en una placa, sin recortarse. */
+.hero[data-art='logo'] .art {
+  inset: 50% 28px auto auto;
+  width: 168px;
+  height: 168px;
+  padding: 22px;
+  transform: translateY(-50%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(6px);
+  mask-image: none;
+  -webkit-mask-image: none;
+
+  img {
+    object-fit: contain;
+    object-position: 50% 50% !important;
+  }
+
+  @media (max-width: 640px) {
+    position: absolute;
+    inset: 14px 14px auto auto;
+    width: 64px;
+    height: 64px;
+    padding: 8px;
+    border-radius: 16px;
+    transform: none;
+    order: 0;
+  }
 }
 
 .content {
   display: flex;
+  flex: 1;
   flex-direction: column;
   justify-content: space-between;
-  gap: 1.5rem;
-  min-height: inherit;
-  padding: 1rem 1.5rem 1.25rem;
+  gap: 1.75rem;
+  max-width: 62%;
+  padding: 1.25rem 1.75rem 1.5rem;
+
+  .hero[data-art='none'] & {
+    max-width: none;
+  }
+
+  .hero[data-art='logo'] & {
+    max-width: calc(100% - 230px);
+  }
 
   @media (max-width: 640px) {
-    padding: 0.875rem 1rem 1rem;
+    max-width: none !important;
+    gap: 1rem;
+    padding: 0.875rem 1rem 1.125rem;
   }
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
 }
 
 .back {
@@ -54,9 +124,9 @@
   align-self: flex-start;
   min-height: 36px;
   padding: 0 14px 0 6px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 999px;
-  background: rgba(7, 8, 10, 0.45);
+  background: rgba(7, 8, 10, 0.5);
   backdrop-filter: blur(8px);
   color: #fff;
   font-size: 0.8125rem;
@@ -64,7 +134,7 @@
   text-decoration: none;
 
   &:hover {
-    background: rgba(7, 8, 10, 0.65);
+    background: rgba(7, 8, 10, 0.7);
   }
 
   &:focus-visible {
@@ -89,9 +159,9 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  object-fit: cover;
-  background: #0b0c0f;
-  color: #e3e7ec;
+  object-fit: contain;
+  background: #fff;
+  color: #0b0c0f;
   font-size: 0.5625rem;
   font-weight: 800;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
@@ -99,35 +169,50 @@
 
 .title {
   margin: 0;
-  font-size: clamp(1.5rem, 3.2vw, 2.25rem);
+  font-size: clamp(1.5rem, 2.6vw, 2.25rem);
   font-weight: 800;
-  line-height: 1.15;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 .meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 14px;
-  margin: 8px 0 0;
+  gap: 8px 16px;
+  margin: 12px 0 0;
   color: rgba(255, 255, 255, 0.92);
   font-size: 0.875rem;
   font-weight: 600;
 }
 
-.status {
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  svg {
+    opacity: 0.8;
+  }
+}
+
+.status,
+.chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 26px;
   padding: 0 10px;
-  border: 1px solid #9aa1ab;
   border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.status {
+  border: 1px solid #9aa1ab;
   background: var(--ebt-chrome, linear-gradient(180deg, #fff, #d3d8df));
   color: #0b0c0f;
-  font-size: 0.75rem;
-  font-weight: 700;
 
   &::before {
     content: '';
@@ -149,4 +234,11 @@
   &[data-status='CANCELLED']::before {
     background: #e5484d;
   }
+}
+
+/* «Evento gratuito», «Registro»: verde menta sobre la portada oscura (#0b3d2e sobre #c9f7e3: 9.6:1). */
+.chip {
+  border: 1px solid #7fe3bb;
+  background: #c9f7e3;
+  color: #0b3d2e;
 }

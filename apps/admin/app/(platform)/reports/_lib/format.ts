@@ -5,6 +5,7 @@ export const RANGE_OPTIONS: ReadonlyArray<{
   label: string;
   days: number;
 }> = [
+  { value: 'all', label: 'Todo', days: 3650 },
   { value: '7d', label: '7 días', days: 7 },
   { value: '30d', label: '30 días', days: 30 },
   { value: '90d', label: '90 días', days: 90 },
@@ -20,7 +21,7 @@ export const SETTLEMENT_OPTIONS: ReadonlyArray<{
 ];
 
 export function isMetricsRangeKey(value: string): value is MetricsRangeKey {
-  return value === '7d' || value === '30d' || value === '90d';
+  return value === 'all' || value === '7d' || value === '30d' || value === '90d';
 }
 
 export function isSettlementPeriod(value: string): value is SettlementPeriod {

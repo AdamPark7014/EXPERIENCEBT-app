@@ -171,3 +171,91 @@
   }
 }
 
+
+/* Reportes visuales (13-12-2026): columnas por día y barras por canal en lugar de tablas vacías. */
+.visualGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 1rem;
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.columns {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 180px;
+  padding-top: 8px;
+}
+
+.column {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+
+  span {
+    width: 100%;
+    max-width: 28px;
+    border-radius: 8px 8px 3px 3px;
+    background: linear-gradient(180deg, var(--ev-accent, #2f6fed), color-mix(in srgb, var(--ev-accent, #2f6fed) 65%, #0b0c0f));
+  }
+
+  small {
+    color: var(--bl-text-secondary, #4d535d);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  small {
+    color: var(--bl-text-secondary, #4d535d);
+    font-size: 0.75rem;
+  }
+}
+
+.barHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.875rem;
+
+  span {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.bar {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bl-surface-sunken, #eef0f3);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #2f6fed;
+  }
+
+  &[data-channel='TAQUILLA'] span {
+    background: #ea580c;
+  }
+}

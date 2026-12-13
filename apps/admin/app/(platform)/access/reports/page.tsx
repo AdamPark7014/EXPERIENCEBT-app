@@ -1,319 +1,244 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Badge, Button, EmptyState, Skeleton } from '@boletera/ui';
+import { EmptyState, PageHeader, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
-import { canOperateAccess } from '@/lib/access-roles';
-import {
-  downloadAccessScanReport,
-  useAccessScanFilters,
-} from '@/lib/queries/access-scan-reports';
+import { ShellIcon } from '@/components/shell/icons';
+import { count, eventPhase, formatEventDate } from '@/lib/event-art';
+import { downloadAccessScanReport } from '@/lib/queries/access-scan-reports';
+import { useEventReport } from '@/lib/queries/event-report';
+import { useEvents, withoutArchived } from '@/lib/queries/events';
 import { useAccessMetrics } from '@/lib/queries/metrics';
+import type { EventRow } from '@/lib/platform-api';
 import { useSession } from '@/lib/use-session';
-import { useSurfaceBrand } from '@/lib/surface-brand';
-import { downloadBlob, toCsv } from '../../reports/_lib/download';
-import {
-  RANGE_OPTIONS,
-  formatCount,
-  formatPercent,
-  metricsRangeIso,
-  tenantExportFilename,
-  tenantExportSlug,
-} from '../../reports/_lib/format';
-import type { MetricsRangeKey } from '../../reports/_lib/types';
+import { downloadBlob } from '../../reports/_lib/download';
 import styles from './access-reports.module.scss';
 
+const DAY = 24 * 60 * 60 * 1000;
+
+function pct(part: number, whole: number): number {
+  return whole > 0 ? Math.min(100, Math.round((part / whole) * 100)) : 0;
+}
+
+function shortDay(iso: string): string {
+  const s = new Date(`${iso}T12:00:00`).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** En curso o próximo primero; si no, el último que terminó. */
+function pickDefault(events: EventRow[]): EventRow | null {
+  const now = Date.now();
+  const current = events
+    .filter((e) => eventPhase(e, now) === 'current')
+    .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+  if (current[0]) return current[0];
+  return [...events].sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime())[0] ?? null;
+}
+
 /**
- * Superficie PROMOTOR: información de acceso + descarga CSV.
- * Sin escáner, sin edición de zonas, sin forzar entrada ni overrides de correo.
- * El personal interno opera la puerta en `/scanner` y hubs de control.
+ * Aforo (13-12-2026, Adam: «el tema del aforo no se ve bien»). Antes: rango fijo de 30 días (un evento de octubre salía
+ * en ceros), aviso negro de «Vista de organizador», tabla vacía y pie con «CSV tenant-aware». Ahora es por evento: cuánta
+ * gente entró contra la esperada, cuántos siguen dentro, entradas y salidas por día y por zona.
  */
-
-type ZoneRow = {
-  key: string;
-  label: string;
-  entries: number;
-  exits: number;
-  net: number;
-  percentOfTotal?: number;
-};
-
 export default function AccessReportsPage() {
-  const { organizationId, role } = useSession();
-  const brand = useSurfaceBrand();
-  const [range, setRange] = useState<MetricsRangeKey>('30d');
+  const { organizationId } = useSession();
+  const eventsQuery = useEvents();
+  const events = withoutArchived(eventsQuery.data ?? []);
+  const [picked, setPicked] = useState<string | null>(null);
+  const event = events.find((e) => e.id === picked) ?? pickDefault(events);
+  const report = useEventReport(event?.id ?? '');
+  const r = report.data;
+
+  const span = useMemo(() => {
+    if (!event) return { from: new Date(Date.now() - 30 * DAY).toISOString(), to: new Date().toISOString() };
+    const start = new Date(event.startsAt).getTime();
+    const end = new Date(event.endsAt ?? event.startsAt).getTime();
+    return {
+      from: new Date(start - DAY).toISOString(),
+      to: new Date(Math.min(Date.now(), end + DAY)).toISOString(),
+    };
+  }, [event]);
+  const metrics = useAccessMetrics({ organizationId: organizationId ?? undefined, from: span.from, to: span.to });
   const [busy, setBusy] = useState(false);
   const [downloadError, setDownloadError] = useState('');
-  const rangeIso = useMemo(() => metricsRangeIso(range), [range]);
 
-  const access = useAccessMetrics({
-    organizationId: organizationId ?? undefined,
-    from: rangeIso.from,
-    to: rangeIso.to,
-  });
-  const filters = useAccessScanFilters(organizationId);
+  const live = event ? eventPhase(event) === 'current' : false;
+  const expected = r?.registration?.registered ?? r?.capacity.sold ?? 0;
+  const entered = r?.registration?.entered ?? r?.capacity.entered ?? 0;
+  const inside = r?.capacity.inside ?? metrics.data?.currentlyInside ?? 0;
+  const capacity = r?.capacity.total ?? 0;
+  const days = r?.accessByDay ?? [];
+  const dayMax = Math.max(1, ...days.map((d) => Math.max(d.entries, d.exits, d.people ?? 0)));
+  const zones = (metrics.data?.trafficByAccessPoint.rows ?? []).filter((z) => z.key !== 'Sin zona' && z.value > 0);
+  const zoneMax = Math.max(1, ...zones.map((z) => z.value));
+  const gauge = live && capacity > 0 ? pct(inside, capacity) : pct(entered, expected);
 
-  const data = access.data;
-  const ops = canOperateAccess(role);
-  const hasScans = Boolean(
-    data && (data.entries > 0 || data.exits > 0 || data.ticketsCheckedIn > 0),
-  );
-
-  const zoneRows: ZoneRow[] =
-    data?.trafficByAccessPoint.rows
-      .filter((row) => row.key !== 'Sin zona')
-      .map((row) => ({
-        key: row.key,
-        label: row.label || row.key,
-        entries: row.value,
-        exits: row.secondaryValue ?? 0,
-        net: row.value - (row.secondaryValue ?? 0),
-        percentOfTotal: row.percentOfTotal,
-      })) ?? [];
-
-  const tenantSlug =
-    filters.data?.tenantSlug || tenantExportSlug(brand.dataBrand);
-
-  async function downloadReport() {
+  async function download() {
     if (!organizationId) return;
     setBusy(true);
     setDownloadError('');
     try {
       const { blob, filename } = await downloadAccessScanReport({
         organizationId,
-        from: rangeIso.from,
-        to: rangeIso.to,
+        from: span.from,
+        to: span.to,
         format: 'csv',
-        tenantSlug,
+        tenantSlug: r?.organization.slug ?? 'evento',
       });
       downloadBlob(filename, blob, blob.type || 'text/csv;charset=utf-8');
     } catch (err) {
-      // Fallback: KPI summary CSV if bitácora API fails mid-rollout.
-      if (data) {
-        const headers = ['zona', 'entradas', 'salidas', 'neto', 'pct_entradas', 'dentro_ahora'];
-        const rows =
-          zoneRows.length > 0
-            ? zoneRows.map((r) => [
-                r.label,
-                r.entries,
-                r.exits,
-                r.net,
-                r.percentOfTotal ?? '',
-                '',
-              ])
-            : [
-                [
-                  'total',
-                  data.entries,
-                  data.exits,
-                  data.entries - data.exits,
-                  100,
-                  data.currentlyInside,
-                ],
-              ];
-        rows.push([
-          '_resumen',
-          data.entries,
-          data.exits,
-          data.entries - data.exits,
-          '',
-          data.currentlyInside,
-        ]);
-        downloadBlob(
-          tenantExportFilename(brand.dataBrand, 'informe-acceso', range),
-          new Blob([toCsv(headers, rows)], { type: 'text/csv;charset=utf-8' }),
-        );
-        setDownloadError(
-          err instanceof Error
-            ? `Bitácora no disponible (${err.message}). Se descargó el resumen KPI.`
-            : 'Bitácora no disponible. Se descargó el resumen KPI.',
-        );
-      } else {
-        setDownloadError(
-          err instanceof Error ? err.message : 'No se pudo descargar el reporte',
-        );
-      }
+      setDownloadError(err instanceof Error ? err.message : 'No se pudo descargar el archivo');
     } finally {
       setBusy(false);
     }
   }
 
+  const loading = eventsQuery.isPending || (Boolean(event) && report.isPending);
+
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div className={styles.headerText}>
-          <p className={styles.eyebrow}>Información · acceso</p>
-          <h1 className={styles.title}>Informes de acceso</h1>
-          <p className={styles.subtitle}>
-            Entradas, salidas y presencia en piso. Solo consulta y descarga — la
-            operación de puerta la hace el personal interno.
-          </p>
-        </div>
-        <div className={styles.headerActions}>
-          <label className={styles.srOnly} htmlFor="access-reports-range">
-            Periodo del informe
-          </label>
-          <select
-            id="access-reports-range"
-            className={styles.rangeSelect}
-            value={range}
-            onChange={(e) => setRange(e.target.value as MetricsRangeKey)}
-          >
-            {RANGE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            className={styles.downloadBtn}
-            onClick={() => void downloadReport()}
-            disabled={!organizationId || busy || (!hasScans && !data)}
-          >
-            {busy ? 'Preparando…' : 'Descargar reporte'}
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        title="Aforo"
+        actions={
+          event && entered > 0 ? (
+            <button type="button" className={styles.downloadBtn} onClick={() => void download()} disabled={busy}>
+              <ShellIcon name="reports" size={16} />
+              {busy ? 'Preparando…' : 'Descargar entradas'}
+            </button>
+          ) : undefined
+        }
+      />
 
-      {!ops ? (
-        <p className={styles.notice} role="note">
-          <strong>Vista de organizador.</strong> Aquí ves conteos y puedes
-          descargar el CSV de escaneos. No hay escáner, zonas ni acciones que
-          cambien el estado de acceso.
-        </p>
-      ) : (
-        <p className={styles.notice} role="note">
-          <strong>Vista informativa.</strong> Para admitir o denegar en puerta
-          usa el escáner. La bitácora filtrable también está en Control de
-          accesos → Reportes.
-        </p>
-      )}
+      {events.length > 1 ? (
+        <div className={styles.eventPicker} role="tablist" aria-label="Evento">
+          {events.map((e) => (
+            <button
+              key={e.id}
+              type="button"
+              role="tab"
+              aria-selected={e.id === event?.id}
+              className={styles.eventChip}
+              onClick={() => setPicked(e.id)}
+            >
+              {e.title}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       {downloadError ? (
-        <p className={styles.notice} role="status">
+        <p className={styles.error} role="alert">
           {downloadError}
         </p>
       ) : null}
 
-      {access.isLoading && !data ? (
-        <div className={styles.kpiGrid} aria-busy="true" role="status">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} height={96} radius={10} delay={i * 60} />
-          ))}
-          <span className={styles.srOnly}>Cargando informes de acceso…</span>
+      {eventsQuery.error ? <QueryError error={eventsQuery.error} onRetry={() => void eventsQuery.refetch()} /> : null}
+      {report.error && !r ? <QueryError error={report.error} onRetry={() => void report.refetch()} /> : null}
+
+      {loading ? (
+        <div className={styles.stack} aria-busy="true">
+          <Skeleton shape="rect" height={220} />
+          <Skeleton shape="rect" height={260} delay={60} />
         </div>
       ) : null}
 
-      {access.isError && !data ? (
-        <QueryError error={access.error} onRetry={() => void access.refetch()} />
+      {!loading && !event ? (
+        <EmptyState tone="neutral" illustration="inbox" title="Todavía no tienes eventos" description="Aquí verás quién entra a cada evento." />
       ) : null}
 
-      {data ? (
-        <>
-          <section className={styles.kpiGrid} aria-label="KPIs de acceso">
-            <article className={`${styles.kpi} ${styles.kpiEntry}`}>
-              <span className={styles.kpiLabel}>Entradas</span>
-              <strong className={styles.kpiValue}>{formatCount(data.entries)}</strong>
-              <span className={styles.kpiHint}>Escaneos de entrada en el periodo</span>
-            </article>
-            <article className={`${styles.kpi} ${styles.kpiExit}`}>
-              <span className={styles.kpiLabel}>Salidas</span>
-              <strong className={styles.kpiValue}>{formatCount(data.exits)}</strong>
-              <span className={styles.kpiHint}>Escaneos de salida en el periodo</span>
-            </article>
-            <article className={`${styles.kpi} ${styles.kpiInside}`}>
-              <span className={styles.kpiLabel}>Dentro ahora</span>
-              <strong className={styles.kpiValue}>
-                {formatCount(data.currentlyInside)}
-              </strong>
-              <span className={styles.kpiHint}>
-                {formatCount(data.ticketsCheckedIn)} con check-in ·{' '}
-                {formatPercent(data.noShowRate)} no-show
+      {!loading && event && r ? (
+        <div className={styles.stack}>
+          <section className={styles.hero} aria-labelledby="aforo-evento">
+            <div
+              className={styles.gauge}
+              style={{ ['--p' as string]: `${gauge}` }}
+              role="img"
+              aria-label={live && capacity > 0 ? `${gauge}% del aforo ocupado` : `${gauge}% asistió`}
+            >
+              <span>
+                <b>{gauge}%</b>
+                {live && capacity > 0 ? 'ocupado' : 'asistió'}
               </span>
-            </article>
-          </section>
-
-          <section className={styles.panel} aria-labelledby="access-zones-heading">
-            <header className={styles.panelHead}>
-              <div>
-                <h2 id="access-zones-heading" className={styles.panelTitle}>
-                  Tráfico por zona
-                </h2>
-                <p className={styles.panelDesc}>
-                  Solo lectura. El personal de piso asigna zona al escanear.
-                </p>
-              </div>
-              {hasScans ? (
-                <Badge tone="success" variant="outline" size="sm">
-                  Datos reales
-                </Badge>
-              ) : null}
-            </header>
-            <div className={styles.panelBody}>
-              {!hasScans ? (
-                <div className={styles.emptyWrap}>
-                  <EmptyState
-                    size="sm"
-                    tone="neutral"
-                    illustration="inbox"
-                    title="Sin entradas ni salidas en el periodo"
-                    description="Cuando el personal interno registre accesos en puerta, aquí verás los conteos y podrás descargar el informe."
-                  />
+            </div>
+            <div className={styles.heroBody}>
+              <h2 id="aforo-evento">{event.title}</h2>
+              <p className={styles.heroMeta}>{formatEventDate(event.startsAt, event.endsAt)}</p>
+              <dl className={styles.stats}>
+                <div data-tone="green">
+                  <dt>Entraron</dt>
+                  <dd>{count(entered)}</dd>
                 </div>
-              ) : zoneRows.length === 0 ? (
-                <div className={styles.emptyWrap}>
-                  <EmptyState
-                    size="sm"
-                    tone="neutral"
-                    illustration="inbox"
-                    title="Sin zonas etiquetadas"
-                    description={`Hay ${formatCount(data.entries)} entradas y ${formatCount(data.exits)} salidas, todavía sin desglose por zona.`}
-                  />
+                <div data-tone="orange">
+                  <dt>No vinieron</dt>
+                  <dd>{count(Math.max(0, expected - entered))}</dd>
                 </div>
-              ) : (
-                <div role="region" aria-label="Desglose por zona">
-                  <table className={styles.table}>
-                    <thead>
-                      <tr>
-                        <th scope="col">Zona</th>
-                        <th scope="col">Entradas</th>
-                        <th scope="col">Salidas</th>
-                        <th scope="col">Neto</th>
-                        <th scope="col">% entr.</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {zoneRows.map((row) => (
-                        <tr key={row.key}>
-                          <td>{row.label}</td>
-                          <td className={styles.num}>{formatCount(row.entries)}</td>
-                          <td className={styles.num}>{formatCount(row.exits)}</td>
-                          <td className={styles.num}>{formatCount(row.net)}</td>
-                          <td className={styles.num}>
-                            {formatPercent(row.percentOfTotal)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div data-tone="blue">
+                  <dt>{live ? 'Dentro ahora' : r.registration ? 'Registrados' : 'Boletos'}</dt>
+                  <dd>{count(live ? inside : expected)}</dd>
                 </div>
-              )}
+              </dl>
             </div>
           </section>
 
-          <p className={styles.footerNote}>
-            Generado {new Date(data.generatedAt).toLocaleString('es-MX')} · CSV
-            tenant-aware ({tenantSlug})
-            {access.isFetching ? ' · actualizando…' : null}
-          </p>
+          {days.length === 0 && zones.length === 0 ? (
+            <EmptyState
+              tone="neutral"
+              illustration="inbox"
+              title={live ? 'Aún no entra nadie' : 'Sin entradas registradas'}
+              description="Cada escaneo en puerta aparece aquí al momento."
+            />
+          ) : (
+            <div className={styles.grid}>
+              {days.length > 0 ? (
+                <section className={styles.panel} aria-labelledby="aforo-dias">
+                  <header className={styles.panelHead}>
+                    <h2 id="aforo-dias">Entradas por día</h2>
+                    <span className={styles.legend}>
+                      <i data-k="people" /> Personas <i data-k="in" /> Entradas <i data-k="out" /> Salidas
+                    </span>
+                  </header>
+                  <div className={styles.days}>
+                    {days.map((d) => (
+                      <div key={d.date} className={styles.day}>
+                        <div className={styles.dayBars}>
+                          {d.people != null ? (
+                            <span data-k="people" style={{ height: `${Math.max(3, (d.people / dayMax) * 100)}%` }} title={`${count(d.people)} personas`} />
+                          ) : null}
+                          <span data-k="in" style={{ height: `${Math.max(3, (d.entries / dayMax) * 100)}%` }} title={`${count(d.entries)} entradas`} />
+                          <span data-k="out" style={{ height: `${Math.max(3, (d.exits / dayMax) * 100)}%` }} title={`${count(d.exits)} salidas`} />
+                        </div>
+                        <b>{count(d.people ?? d.entries)}</b>
+                        <small>{shortDay(d.date)}</small>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
 
-          {access.isError ? (
-            <Button type="button" variant="outline" size="sm" onClick={() => void access.refetch()}>
-              Reintentar carga
-            </Button>
-          ) : null}
-        </>
+              {zones.length > 0 ? (
+                <section className={styles.panel} aria-labelledby="aforo-zonas">
+                  <header className={styles.panelHead}>
+                    <h2 id="aforo-zonas">Por zona</h2>
+                  </header>
+                  <ul className={styles.zones}>
+                    {zones.map((z) => (
+                      <li key={z.key}>
+                        <div className={styles.zoneHead}>
+                          <b>{z.label || z.key}</b>
+                          <span>{count(z.value)}</span>
+                        </div>
+                        <div className={styles.zoneBar}>
+                          <span style={{ width: `${Math.round((z.value / zoneMax) * 100)}%` }} />
+                        </div>
+                        <small>{count(z.secondaryValue ?? 0)} salidas</small>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+            </div>
+          )}
+        </div>
       ) : null}
     </div>
   );

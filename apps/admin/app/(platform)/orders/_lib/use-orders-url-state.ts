@@ -35,8 +35,8 @@ export function useOrdersUrlState() {
     const q = searchParams.get('q') ?? '';
     const statuses = parseList(searchParams.get('status')).filter(isOrderStatus);
     const channels = parseList(searchParams.get('channel')).filter(isSalesChannel);
-    const rangeRaw = searchParams.get('range') ?? '30d';
-    const range: MetricsRangeKey = isMetricsRangeKey(rangeRaw) ? rangeRaw : '30d';
+    const rangeRaw = searchParams.get('range') ?? 'all';
+    const range: MetricsRangeKey = isMetricsRangeKey(rangeRaw) ? rangeRaw : 'all';
 
     const filterSelection: FilterSelection = {
       ...(statuses.length ? { status: statuses } : {}),

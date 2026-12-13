@@ -110,7 +110,7 @@ export type StatusMeta = {
   tone: BadgeTone;
 };
 
-export type MetricsRangeKey = '7d' | '30d' | '90d';
+export type MetricsRangeKey = 'all' | '7d' | '30d' | '90d';
 
 export type OrderExceptionKind =
   | 'failed'

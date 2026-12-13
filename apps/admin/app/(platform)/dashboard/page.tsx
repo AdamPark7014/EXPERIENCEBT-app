@@ -14,6 +14,8 @@ import { Panel } from './_components/Panel';
 import { ProjectionStrip } from './_components/ProjectionStrip';
 import { SeriesPanel } from './_components/SeriesPanel';
 import { PlatformHome } from './PlatformHome';
+import { PromoterHome } from './PromoterHome';
+import { useSession } from '@/lib/use-session';
 import { useDashboardData } from './_lib/use-dashboard-data';
 import type { DashboardMetric } from './_lib/derive';
 import { buildDashboardRange, type DashboardRangeKey } from './range';
@@ -103,6 +105,9 @@ function ManagerDashboard() {
 
 export default function DashboardPage() {
   const { mode } = useAdminSurface();
+  const { role } = useSession();
   if (mode === 'platform') return <PlatformHome />;
+  // El promotor ve su evento al frente; el tablero de operación es del personal interno (13-12-2026).
+  if ((role ?? '').toUpperCase() === 'PROMOTER') return <PromoterHome />;
   return <ManagerDashboard />;
 }

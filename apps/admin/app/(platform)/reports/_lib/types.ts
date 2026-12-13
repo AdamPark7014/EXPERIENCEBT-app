@@ -1,4 +1,4 @@
-export type MetricsRangeKey = '7d' | '30d' | '90d';
+export type MetricsRangeKey = 'all' | '7d' | '30d' | '90d';
 
 export type SettlementPeriod = 'DAILY' | 'WEEKLY' | 'MONTHLY';
 
