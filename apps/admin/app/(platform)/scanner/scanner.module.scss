@@ -148,7 +148,7 @@
 .offlineBannerDetail {
   display: block;
   margin-top: 0.25rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
   opacity: 0.88;
 }
@@ -284,7 +284,7 @@
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
   background: color-mix(in srgb, currentColor 8%, transparent);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
@@ -487,7 +487,7 @@
 .manualLabel {
   display: block;
   margin: 0.35rem 0 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--scan-muted);
 }
@@ -539,7 +539,7 @@
   border: 1px dashed var(--scan-line);
   background: color-mix(in srgb, var(--scan-surface) 88%, var(--scan-accent));
   color: var(--scan-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.4;
 }
 
@@ -646,7 +646,7 @@
   }
 
   code {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     word-break: break-all;
   }
 }
@@ -718,7 +718,7 @@
 .privacyNote {
   margin: 0;
   color: var(--scan-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.45;
 }
 
@@ -922,7 +922,7 @@
   border: 1px solid var(--scan-line);
   color: var(--scan-ink);
   text-decoration: none;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 

@@ -19,7 +19,7 @@
 .tabs {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 8px;
   padding: 4px;
   border-radius: 999px;
   background: var(--bl-surface-sunken, #eef0f3);
@@ -105,7 +105,7 @@
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--bl-border, #e1e4e9);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--bl-surface-raised, var(--surface, #fff));
   color: inherit;
   text-decoration: none;
@@ -182,7 +182,7 @@
 
   span {
     color: #e3e7ec;
-    font-size: 2.25rem;
+    font-size: 1.75rem;
     font-weight: 800;
     letter-spacing: 0.02em;
   }
@@ -281,7 +281,7 @@
 
 .meta {
   color: var(--bl-text-secondary, #4d535d);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -309,10 +309,10 @@
   min-height: 220px;
   aspect-ratio: 4 / 5;
   border: 1.5px dashed var(--ebt-chrome-border, #9aa1ab);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--surface, #fff);
   color: var(--bl-text-primary, #0b0c0f);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 700;
   text-decoration: none;
 

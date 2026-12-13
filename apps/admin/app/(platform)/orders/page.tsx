@@ -199,7 +199,8 @@ function OrdersOperationsCenter() {
   const volumeSlices =
     metrics?.volumeByStatus.rows.map((row) => ({
       id: row.key,
-      label: row.label,
+      // La API puede mandar la clave cruda (COMPLETED): siempre en español.
+      label: STATUS_META[row.key as keyof typeof STATUS_META]?.label ?? row.label,
       value: row.value,
     })) ?? [];
   const methodSlices =
@@ -241,6 +242,10 @@ function OrdersOperationsCenter() {
     });
   }
 
+  // Hasta tener las órdenes se enseña el esqueleto completo: así la página no salta al decidir
+  // si el evento es gratuito o si hay movimientos (CLS).
+  if (ordersQuery.isPending) return <OrdersPageSkeleton variant="list" />;
+
   return (
     <div className={styles.page}>
       <PageHeader
@@ -271,6 +276,7 @@ function OrdersOperationsCenter() {
         />
       </PageHeader>
 
+      {!ordersQuery.isPending && !hasOrders ? null : (
       <Section columns={allFree ? 2 : 4} gap="md" className={styles.kpiSection} aria-label="Indicadores">
         <KpiCard
           icon={<ShellIcon name="orders" size={15} />}
@@ -341,6 +347,7 @@ function OrdersOperationsCenter() {
         />
         )}
       </Section>
+      )}
 
       {hasOrders ? (
       <div className={styles.trendsRow} data-free={allFree ? 'true' : undefined}>

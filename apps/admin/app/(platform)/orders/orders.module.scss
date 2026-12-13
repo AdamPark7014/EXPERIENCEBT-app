@@ -114,7 +114,7 @@
   display: inline-flex;
   flex-direction: column;
   gap: 0.05rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
 
   small {
@@ -133,7 +133,7 @@
 
 .dangerText {
   color: var(--danger, #b91c1c);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 /* ─── Bulk actions ───────────────────────────────────────────────────────── */
@@ -395,7 +395,7 @@
   flex-direction: column;
   gap: 0.375rem;
   margin-top: 0.5rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--text-secondary, #5b504a);
 
   input {
@@ -424,7 +424,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.55rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.4;
   color: var(--text-secondary, #5b504a);
   cursor: pointer;
@@ -447,7 +447,7 @@
   border: 1px solid var(--border-subtle, #d4d4d8);
   background: var(--bl-surface, #f4f4f5);
   color: var(--text-secondary, #525252);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.4;
 }
 
@@ -526,7 +526,7 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.4375rem 0.75rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--text-secondary, #5b504a);
   text-decoration: none;
@@ -647,7 +647,7 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    font-size: 0.9375rem;
+    font-size: 1rem;
   }
 
   > :last-child {
@@ -660,7 +660,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--bl-text-secondary, #4d535d);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .mobileFoot {
@@ -668,10 +668,16 @@
   justify-content: space-between;
   gap: 0.5rem;
   color: var(--bl-text-secondary, #4d535d);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 
   b {
     color: var(--bl-text-primary, #0b0c0f);
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Cuerpo de 14 px: fecha, correo y estado secundario se leen igual que el resto del panel. */
+.muted,
+.refCell time {
+  font-size: 0.875rem;
 }

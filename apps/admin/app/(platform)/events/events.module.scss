@@ -99,7 +99,7 @@
 
 .bulkCount {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--ev-muted);
 
   strong {
@@ -129,7 +129,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--bl-surface-sunken, var(--bl-elevated-hover, #fafafa));
   background: var(--bl-text-secondary, #443a34);
@@ -180,13 +180,13 @@
   min-width: 0;
 
   time {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
   }
 }
 
 .venue {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -195,7 +195,7 @@
 .metric {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   white-space: nowrap;
 }
 
@@ -273,7 +273,7 @@
   }
 
   strong {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 
   span {
@@ -299,7 +299,7 @@
 .createTextarea {
   display: grid;
   gap: 0.35rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 
   span {
     font-weight: 600;

@@ -132,7 +132,7 @@
   background: transparent;
   color: var(--ops-plata-bright);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   cursor: pointer;
   transition:
     border-color 160ms var(--ops-ease),
@@ -251,7 +251,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 
   th,
   td {
@@ -343,7 +343,7 @@
 
 .feedCode {
   font-family: var(--bl-font-mono);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--ops-ink);
   overflow: hidden;
   text-overflow: ellipsis;

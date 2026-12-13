@@ -132,13 +132,13 @@
     border-radius: 50%;
     background: var(--bl-elevated, #fff);
     color: var(--bl-text-secondary, #4d535d);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 700;
   }
 
   b {
     color: var(--bl-text-primary, #0b0c0f);
-    font-size: 2.25rem;
+    font-size: 1.75rem;
     font-weight: 800;
     line-height: 1.05;
     font-variant-numeric: tabular-nums;
@@ -150,7 +150,7 @@
     height: 140px;
 
     b {
-      font-size: 1.875rem;
+      font-size: 1.75rem;
     }
   }
 }
@@ -164,7 +164,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     font-weight: 800;
     line-height: 1.2;
   }
@@ -201,13 +201,13 @@
 
   dt {
     color: var(--bl-text-secondary, #4d535d);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 700;
   }
 
   dd {
     margin: 2px 0 0;
-    font-size: 1.625rem;
+    font-size: 1.75rem;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
@@ -222,7 +222,7 @@
     }
 
     dd {
-      font-size: 1.375rem;
+      font-size: 1.5rem;
     }
   }
 }
@@ -244,7 +244,7 @@
   min-width: 0;
   padding: 20px 22px;
   border: 1px solid var(--bl-border, #e1e4e9);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--bl-elevated, #fff);
 
   @media (max-width: 640px) {
@@ -261,7 +261,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.0625rem;
+    font-size: 1rem;
     font-weight: 800;
   }
 }
@@ -272,7 +272,7 @@
   align-items: center;
   gap: 6px 10px;
   color: var(--bl-text-secondary, #4d535d);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
 
   i {
@@ -312,7 +312,7 @@
 
   b {
     margin-top: 6px;
-    font-size: 1.125rem;
+    font-size: 1rem;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
@@ -361,7 +361,7 @@
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 6px;
-  font-size: 0.9375rem;
+  font-size: 1rem;
 
   span {
     font-weight: 800;
@@ -389,7 +389,7 @@
   border: 1px dashed var(--bl-border, #c9ced6);
   border-radius: 16px;
   color: var(--bl-text-secondary, #4d535d);
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 .stats .ddDate {

@@ -124,7 +124,7 @@ export function KpiCard({
 
   if (href && !loading) {
     return (
-      <a className={classes} href={href} aria-label={`${label}. Ver detalle`} {...rest}>
+      <a className={classes} href={href} {...rest}>
         {body}
       </a>
     );

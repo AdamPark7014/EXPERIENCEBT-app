@@ -27,7 +27,7 @@
   gap: 0.75rem;
   padding: 0.85rem 1rem;
   border-radius: 12px;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.45;
 }
 
@@ -71,7 +71,7 @@
   p {
     margin: 0;
     flex: 1 1 16rem;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     line-height: 1.45;
   }
 }
@@ -141,7 +141,7 @@
   border: 1px solid var(--pay-border);
   border-radius: 12px;
   background: var(--pay-sunken);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .credItem strong,
@@ -245,7 +245,7 @@
   display: block;
   max-width: 28rem;
   overflow-wrap: anywhere;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--pay-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -257,7 +257,7 @@
   border: 1px solid var(--pay-border);
   border-radius: 12px;
   color: var(--bl-text-secondary, #3f3f46);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.45;
 
   code {
@@ -272,7 +272,7 @@
   border-radius: 12px;
   background: var(--bl-elevated-hover, #fafafa);
   color: #443a34;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.45;
 }
 
@@ -286,14 +286,14 @@
   strong {
     display: block;
     margin-bottom: 0.4rem;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 
   ul {
     margin: 0;
     padding-left: 1.1rem;
     color: #443a34;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     line-height: 1.45;
   }
 }

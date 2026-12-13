@@ -31,7 +31,7 @@
   }
   small {
     color: var(--bl-text-secondary, #4d535d);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -189,7 +189,7 @@
 .muted {
   margin: 0;
   color: var(--bl-text-secondary, #4d535d);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .alert,
@@ -238,7 +238,7 @@
   gap: 0.35rem;
   margin: 0;
   padding-left: 1.1rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   li[data-tone='warn'] {
     color: #7a4a00;
   }

@@ -389,7 +389,12 @@ $danger: $danger-700;
   @if $entry == null {
     @error 'Escalon tipografico desconocido: #{$name}';
   }
-  font-size: list.nth($entry, 1);
+  // La variable deja que cada app ajuste su escala (el panel usa 14 px de cuerpo) sin tocar a las demás.
+  @if $name == 'sm' {
+    font-size: var(--bl-text-sm, #{list.nth($entry, 1)});
+  } @else {
+    font-size: list.nth($entry, 1);
+  }
   line-height: math.div(list.nth($entry, 2), list.nth($entry, 1));
   letter-spacing: list.nth($entry, 3);
   @if $weight != null {

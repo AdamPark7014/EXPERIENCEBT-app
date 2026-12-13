@@ -220,6 +220,22 @@ export default function AccountingPage() {
                 </table>
               </div>
             )}
+            {data.clients.length > 0 ? (
+              <ul className={styles.clientList} aria-label="Saldo por cliente">
+                {data.clients.map((c) => (
+                  <li key={c.organizationId}>
+                    <Link href={`/clients/${c.organizationId}`} className={styles.clientRow}>
+                      <Logo src={c.logoUrl} name={c.name} />
+                      <span className={styles.clientRowMain}>
+                        <b>{c.name}</b>
+                        <small>Cobrado {money(c.total)}</small>
+                      </span>
+                      <span className={c.balance > 0 ? styles.owed : styles.settled}>{money(c.balance)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </section>
 
           <section className={page.panel} aria-labelledby="movimientos">

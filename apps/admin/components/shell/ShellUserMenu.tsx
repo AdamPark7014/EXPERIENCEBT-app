@@ -65,7 +65,6 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuPro
         <button
           type="button"
           className={styles.userTrigger}
-          aria-label="Menú de cuenta"
           aria-expanded={isOpen}
           aria-haspopup="menu"
         >
@@ -74,6 +73,7 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuPro
             <strong>{displayName}</strong>
             <span>{roleLabel(role)}</span>
           </span>
+          <span className={styles.srOnly}> · Menú de cuenta</span>
           <ShellIcon name="chevronDown" size={14} />
         </button>
       )}

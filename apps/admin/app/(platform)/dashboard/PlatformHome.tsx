@@ -40,6 +40,15 @@ export function PlatformHome() {
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
     .slice(0, 4);
 
+  // Día sin ventas: en vez de ceros, lo que sí dice algo (cuándo abre lo próximo y cuánto hay en la plataforma).
+  const quietDay = Boolean(data) && !data?.ordersToday && !data?.revenueToday;
+  const nextEvent = (eventsQuery.data ?? [])
+    .filter((e) => new Date(e.startsAt).getTime() > Date.now())
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
+  const nextDays = nextEvent
+    ? Math.max(1, Math.ceil((new Date(nextEvent.startsAt).getTime() - Date.now()) / 86_400_000))
+    : null;
+
   if (!allowed) return <PlatformOpsDenied />;
 
   return (
@@ -58,9 +67,19 @@ export function PlatformHome() {
         <QueryError error={overview.error} onRetry={() => void overview.refetch()} />
       ) : (
         <div className={styles.kpis}>
+          {quietDay ? (
+            <>
+              <KpiCard label="Próximo evento" icon={<ShellIcon name="calendar" size={15} />} iconColor={iconColor('calendar')} value={nextDays ? `${nextDays} ${nextDays === 1 ? 'día' : 'días'}` : '—'} hint={nextEvent?.title ?? 'Sin fechas por venir'} loading={eventsQuery.isPending} href={nextEvent ? `/events/${nextEvent.id}` : '/events'} />
+              <KpiCard label="Eventos" icon={<ShellIcon name="events" size={15} />} iconColor={iconColor('events')} value={formatCount(data?.totalEvents)} hint={`${formatCount(data?.activeEvents)} a la venta`} loading={overview.isPending} href="/events" />
+              <KpiCard label="Recintos" icon={<ShellIcon name="mapPin" size={15} />} iconColor={iconColor('mapPin')} value={formatCount(data?.totalVenues)} hint="Con su mapa" loading={overview.isPending} href="/events" />
+            </>
+          ) : (
+            <>
           <KpiCard label="Ventas de hoy" icon={<ShellIcon name="payouts" size={15} />} iconColor={iconColor('payouts')} value={formatMxn(data?.revenueToday)} hint="En línea y taquilla" loading={overview.isPending} href="/accounting" />
           <KpiCard label="Órdenes de hoy" icon={<ShellIcon name="orders" size={15} />} iconColor={iconColor('orders')} value={formatCount(data?.ordersToday)} hint={`${formatCount(data?.activeHolds)} apartados en curso`} loading={overview.isPending} href="/accounting" />
           <KpiCard label="Eventos a la venta" icon={<ShellIcon name="events" size={15} />} iconColor={iconColor('events')} value={formatCount(data?.activeEvents)} hint={`De ${formatCount(data?.totalEvents)} en total`} loading={overview.isPending} href="/events" />
+            </>
+          )}
           <KpiCard label="Clientes" icon={<ShellIcon name="building" size={15} />} iconColor={iconColor('building')} value={formatCount(clients.length)} hint="Promotores con su marca" loading={clientsQuery.isPending} href="/clients" />
         </div>
       )}

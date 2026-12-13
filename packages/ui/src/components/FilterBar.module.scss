@@ -210,10 +210,16 @@
   .trigger {
     height: 44px;
     padding-inline: 14px;
-    font-size: 0.9375rem;
+    font-size: 1rem;
   }
 
   .controls {
     gap: 8px;
+  }
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  .bar {
+    gap: 12px;
   }
 }

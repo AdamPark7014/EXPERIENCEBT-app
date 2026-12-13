@@ -1,6 +1,6 @@
 .range {
   display: inline-flex;
-  gap: 4px;
+  gap: 8px;
   padding: 4px;
   border: 1px solid var(--bl-border, #e1e4e9);
   border-radius: 999px;
@@ -15,9 +15,15 @@
   background: transparent;
   color: var(--bl-text-secondary, #4d535d);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
+  transition: background 120ms ease, transform 120ms ease;
+
+  &:active {
+    background: var(--bl-surface-hover, #e4e7ec);
+    transform: scale(0.97);
+  }
 
   &[aria-selected='true'] {
     background: var(--ebt-chrome, #fff);
@@ -291,7 +297,7 @@
   font-variant-numeric: tabular-nums;
 
   b {
-    font-size: 0.9375rem;
+    font-size: 1rem;
   }
 
   small {
@@ -337,6 +343,22 @@
 @media (max-width: 640px) {
   .table {
     min-width: 0;
+    font-size: 0.875rem;
+
+    th,
+    td {
+      padding-inline: 6px;
+    }
+  }
+
+  .rangeTab {
+    min-height: 44px;
+  }
+
+  .clientCell {
+    display: flex;
+    min-height: 44px;
+    white-space: normal;
   }
 
   .table th:nth-child(3),
@@ -345,4 +367,62 @@
   .table td:nth-child(4) {
     display: none;
   }
+}
+
+/* Teléfono: saldo por cliente como lista de app (56 px), no tabla apretada. */
+.clientList {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clientRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-top: 1px solid var(--bl-border, #e1e4e9);
+  color: inherit;
+  text-decoration: none;
+}
+
+.clientList li:first-child .clientRow {
+  border-top: 0;
+}
+
+.clientRowMain {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+
+  b {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  small {
+    color: var(--bl-text-secondary, #4d535d);
+    font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .tableWrap {
+    display: none;
+  }
+
+  .clientList {
+    display: block;
+  }
+}
+
+/* Movimientos: subtítulos y etiquetas a 14 px, la escala de cuerpo del panel. */
+.moveMain small,
+.moveMoney small,
+.tag {
+  font-size: 0.875rem;
 }

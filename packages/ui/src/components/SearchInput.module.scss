@@ -130,6 +130,8 @@
   }
 
   .input {
+    align-self: stretch;
+    min-height: 44px;
     font-size: 1rem;
   }
 }

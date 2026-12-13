@@ -19,7 +19,7 @@
 .others {
   h2 {
     margin: 0 0 0.75rem;
-    font-size: 1.125rem;
+    font-size: 1rem;
     font-weight: 800;
   }
 
@@ -78,13 +78,13 @@
 
   b {
     overflow: hidden;
-    font-size: 0.9375rem;
+    font-size: 1rem;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   span {
     color: var(--bl-text-secondary, #4d535d);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 }

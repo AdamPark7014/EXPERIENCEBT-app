@@ -60,7 +60,7 @@
 
 .freshness {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--dash-muted);
 
   time {
@@ -81,7 +81,7 @@
 
 .opsSurfaceLead {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.45;
   color: var(--dash-muted);
 
@@ -105,7 +105,7 @@
   list-style: none;
 
   a {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 500;
     color: var(--dash-ink);
     text-decoration: underline;
@@ -173,7 +173,7 @@
 }
 
 .textLink {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--bl-text-secondary);
   padding: 0.125rem 0;
 
@@ -208,7 +208,7 @@
 
   p {
     margin: 0.2rem 0 0;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     color: var(--bl-danger-text);
   }
 }
@@ -318,7 +318,7 @@
 
 .panelDescription {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--dash-muted);
 }
 
@@ -385,7 +385,7 @@
     span {
       font-weight: 400;
       color: var(--dash-muted);
-      font-size: 0.8125rem;
+      font-size: 0.875rem;
     }
   }
 
@@ -495,7 +495,7 @@
   gap: 0.4rem;
   align-items: center;
   margin: 0.2rem 0 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 
   strong {
     font-variant-numeric: tabular-nums;
@@ -813,7 +813,7 @@
 .alertBody,
 .alertAction {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--bl-text-secondary);
   line-height: 1.45;
 }
@@ -930,7 +930,7 @@
 .rtChannels {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 
   th,
   td {

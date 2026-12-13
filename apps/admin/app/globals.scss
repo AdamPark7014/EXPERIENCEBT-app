@@ -1,3 +1,8 @@
+/* Escala del panel: 12 · 14 · 16 · 24 · 28. Cuerpo de 14 px como los líderes de ERP (no 13). */
+html:root {
+  --bl-text-sm: 14px;
+}
+
 :root {
   --sidebar: var(--bl-text-primary, #0a0a0a);
   --bg: var(--bl-surface, var(--bl-surface-hover, #f4f4f5));
