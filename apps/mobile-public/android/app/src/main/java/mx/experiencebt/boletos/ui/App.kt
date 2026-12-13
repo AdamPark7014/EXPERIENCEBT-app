@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.outlined.Map
+import mx.experiencebt.boletos.ui.components.oscurecer
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Info
@@ -55,11 +58,12 @@ import mx.experiencebt.boletos.ui.tickets.PantallaBoletos
 import mx.experiencebt.boletos.ui.wallet.PantallaBoleto
 import mx.experiencebt.boletos.ui.wallet.PantallaCartera
 
-enum class Pestana(val titulo: String, val icono: ImageVector, val iconoActivo: ImageVector) {
-    Inicio("Inicio", Icons.Outlined.Explore, Icons.Filled.Explore),
-    Boletos("Comprar", Icons.Outlined.ConfirmationNumber, Icons.Filled.ConfirmationNumber),
-    Cartera("Mis boletos", Icons.Outlined.QrCode2, Icons.Filled.QrCode2),
-    Info("Info", Icons.Outlined.Info, Icons.Filled.Info),
+/** Cada sección tiene su color: su pestaña, la raya de su título y sus acentos (canon ARTA/NEXARA). */
+enum class Pestana(val titulo: String, val icono: ImageVector, val iconoActivo: ImageVector, val color: androidx.compose.ui.graphics.Color) {
+    Inicio("Inicio", Icons.Outlined.Explore, Icons.Filled.Explore, androidx.compose.ui.graphics.Color(0xFFFF3EA5)),
+    Boletos("Comprar", Icons.Outlined.ConfirmationNumber, Icons.Filled.ConfirmationNumber, androidx.compose.ui.graphics.Color(0xFFFFB000)),
+    Cartera("Mis boletos", Icons.Outlined.QrCode2, Icons.Filled.QrCode2, androidx.compose.ui.graphics.Color(0xFF2ED3B7)),
+    Info("Info", Icons.Outlined.Map, Icons.Filled.Map, androidx.compose.ui.graphics.Color(0xFF7F8CFF)),
 }
 
 @Composable
@@ -103,7 +107,7 @@ fun AppBoletos(modelo: AppModelo, abrirOrden: String?, alAbrirOrden: () -> Unit)
                             onClick = { pestana = t },
                             icon = {
                                 if (t == Pestana.Cartera && listos > 0) {
-                                    BadgedBox(badge = { Badge(containerColor = p.texto, contentColor = p.fondo) { Text("$listos") } }) {
+                                    BadgedBox(badge = { Badge(containerColor = androidx.compose.ui.graphics.Color(0xFFE5383B), contentColor = androidx.compose.ui.graphics.Color.White) { Text("$listos") } }) {
                                         Icon(if (activa) t.iconoActivo else t.icono, contentDescription = null)
                                     }
                                 } else {
@@ -112,9 +116,9 @@ fun AppBoletos(modelo: AppModelo, abrirOrden: String?, alAbrirOrden: () -> Unit)
                             },
                             label = { Text(t.titulo, style = MaterialTheme.typography.labelMedium) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = p.sobreCromo,
-                                selectedTextColor = p.texto,
-                                indicatorColor = if (p.oscuro) p.plata else androidx.compose.ui.graphics.Color(0xFFDDE1E6),
+                                selectedIconColor = if (p.oscuro) t.color else oscurecer(t.color, 0.55f),
+                                selectedTextColor = if (p.oscuro) t.color else oscurecer(t.color, 0.55f),
+                                indicatorColor = t.color.copy(alpha = if (p.oscuro) 0.2f else 0.16f),
                                 unselectedIconColor = p.apagado,
                                 unselectedTextColor = p.apagado,
                             ),

@@ -64,6 +64,14 @@ import mx.experiencebt.boletos.ui.components.BotonCromo
 import mx.experiencebt.boletos.ui.components.Etiqueta
 import mx.experiencebt.boletos.ui.components.IconoTinta
 import mx.experiencebt.boletos.ui.components.MarcaEbt
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import mx.experiencebt.boletos.R
+import mx.experiencebt.boletos.ui.components.BotonVidrio
+import mx.experiencebt.boletos.ui.components.PastillaVidrio
+import mx.experiencebt.boletos.ui.components.bordeCromo
 import mx.experiencebt.boletos.ui.components.Pastilla
 import mx.experiencebt.boletos.ui.components.SelloEbt
 import mx.experiencebt.boletos.ui.components.Tarjeta
@@ -94,16 +102,7 @@ fun PantallaInicio(modelo: AppModelo, irABoletos: () -> Unit, irAInfo: () -> Uni
 
     PullToRefreshBox(isRefreshing = carga is Carga.Cargando, onRefresh = modelo::recargar, modifier = Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 8.dp)) {
-            item {
-                Row(
-                    Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    MarcaEbt(lado = 30.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Text("ExperienceBT", style = MaterialTheme.typography.titleMedium, color = p.texto)
-                }
-            }
+            item { Spacer(Modifier.statusBarsPadding().height(8.dp)) }
 
             if (carga is Carga.Error) {
                 item {
@@ -121,32 +120,8 @@ fun PantallaInicio(modelo: AppModelo, irABoletos: () -> Unit, irAInfo: () -> Uni
                 }
             }
 
-            // Escaparate del evento: su arte manda, el marco es plata.
-            item {
-                Column(Modifier.padding(horizontal = 20.dp)) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(1200f / 630f)
-                            .clip(RoundedCornerShape(26.dp))
-                            .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(26.dp)),
-                    ) {
-                        Image(painterResource(c.portada), contentDescription = "${c.nombre} ${c.edicion}: ${c.lema}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                    }
-                    Spacer(Modifier.height(18.dp))
-                    Etiqueta("${c.fechas} · Los Fuertes")
-                    Spacer(Modifier.height(6.dp))
-                    Text("${c.nombre} ${c.edicion}", style = MaterialTheme.typography.displaySmall, color = p.texto)
-                    Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val desde = listo?.evento?.precioMin ?: 50.0
-                        Pastilla("Desde ${pesos(desde)}", icono = Icons.Outlined.ConfirmationNumber)
-                        Pastilla("Teatro del Pueblo incluido", icono = Icons.Outlined.Mic, tinta = c.acentos[0])
-                    }
-                }
-            }
+            item { HeroFeria(modelo, irABoletos) }
 
-            item { CuentaRegresiva(modelo, irABoletos) }
 
             item {
                 Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 30.dp, bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
@@ -237,6 +212,107 @@ fun PantallaInicio(modelo: AppModelo, irABoletos: () -> Unit, irAInfo: () -> Uni
     }
 }
 
+/** Portada a pantalla: foto nocturna de la feria, título en cromo y la cuenta regresiva en vidrio. */
+@Composable
+private fun HeroFeria(modelo: AppModelo, irABoletos: () -> Unit) {
+    val p = LocalPaleta.current
+    val c = modelo.catalogo
+    val ctx = LocalContext.current
+    val carga by modelo.carga.collectAsStateWithLifecycle()
+    val listo = carga as? Carga.Listo
+    var ahora by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000)
+            ahora = System.currentTimeMillis()
+        }
+    }
+    val apertura = listo?.evento?.ventaInicia ?: Instant.parse("2027-01-15T16:00:00Z")
+    val falta = Duration.between(Instant.ofEpochMilli(ahora), apertura)
+    val abierta = listo?.ventaAbierta == true
+    val forma = RoundedCornerShape(32.dp)
+
+    Column(Modifier.padding(horizontal = 12.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(540.dp)
+                .shadow(24.dp, forma, ambientColor = Color.Black, spotColor = Color.Black.copy(alpha = if (p.oscuro) 0.6f else 0.3f))
+                .clip(forma)
+                .bordeCromo(32.dp, 1.2.dp),
+        ) {
+            Image(painterResource(R.drawable.foto_llegar), null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            Box(
+                Modifier.matchParentSize().background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.45f), 0.2f to Color.Transparent, 0.38f to Color.Transparent,
+                        0.62f to Color.Black.copy(alpha = 0.6f), 1f to Color.Black.copy(alpha = 0.92f),
+                    ),
+                ),
+            )
+            Column(Modifier.matchParentSize().padding(20.dp)) {
+                Row(
+                    Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.4f))
+                        .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(50))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MarcaEbt(lado = 22.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("ExperienceBT", style = MaterialTheme.typography.labelMedium, color = Color.White)
+                }
+                Spacer(Modifier.weight(1f))
+                Etiqueta("${c.fechas} · Los Fuertes", color = Color(0xFFD9DDE3))
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Feria de Puebla",
+                    fontFamily = Geist, fontWeight = FontWeight.Bold, fontSize = 42.sp, lineHeight = 44.sp,
+                    style = MaterialTheme.typography.displaySmall.copy(brush = mx.experiencebt.boletos.ui.theme.Cromo.brocha(700f, 200f)),
+                    modifier = Modifier.semantics { heading(); contentDescription = "${c.nombre} ${c.edicion}" },
+                )
+                Text(c.edicion, fontFamily = Geist, fontWeight = FontWeight.Light, fontSize = 42.sp, lineHeight = 44.sp, color = Color.White.copy(alpha = 0.92f))
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PastillaVidrio("Desde ${pesos(listo?.evento?.precioMin ?: 50.0)}", Icons.Outlined.ConfirmationNumber)
+                    PastillaVidrio("Teatro del Pueblo incluido", Icons.Outlined.Mic)
+                }
+                if (abierta) {
+                    Spacer(Modifier.height(18.dp))
+                    Text("La venta está abierta", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                } else {
+                    Spacer(Modifier.height(18.dp))
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.38f))
+                            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(20.dp)).padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Unidad(falta.toDays().coerceAtLeast(0), "días", Modifier.weight(1f))
+                        Box(Modifier.width(1.dp).height(34.dp).background(Color.White.copy(alpha = 0.2f)))
+                        Unidad((falta.toHours() % 24).coerceAtLeast(0), "horas", Modifier.weight(1f))
+                        Box(Modifier.width(1.dp).height(34.dp).background(Color.White.copy(alpha = 0.2f)))
+                        Unidad((falta.toMinutes() % 60).coerceAtLeast(0), "min", Modifier.weight(1f))
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text("La venta en línea abre el 15 de enero, 10:00 a. m.", style = MaterialTheme.typography.labelMedium, color = Color(0xFFD9DDE3))
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (abierta) {
+                BotonCromo("Comprar boletos", onClick = irABoletos, modifier = Modifier.fillMaxWidth(), icono = Icons.Outlined.ConfirmationNumber)
+            } else {
+                BotonCromo(
+                    "Recordármelo en mi calendario",
+                    onClick = { Acciones.agendar(ctx, "Abre la venta: ${c.nombre} ${c.edicion}", apertura, c.web + "/boletos") },
+                    modifier = Modifier.fillMaxWidth(), icono = Icons.Outlined.CalendarMonth,
+                )
+                BotonVidrio("Ver precios", onClick = irABoletos, icono = Icons.Outlined.ConfirmationNumber, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
 @Composable
 private fun CuentaRegresiva(modelo: AppModelo, irABoletos: () -> Unit) {
     val p = LocalPaleta.current
@@ -319,11 +395,7 @@ private fun BotonVidrioOscuro(texto: String, onClick: () -> Unit) {
 @Composable
 private fun Unidad(valor: Long, etiqueta: String, modifier: Modifier = Modifier) {
     Column(
-        modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = 0.06f))
-            .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(16.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+        modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(

@@ -1,5 +1,11 @@
 package mx.experiencebt.boletos.ui.wallet
 
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import mx.experiencebt.boletos.ui.components.TituloSeccion
+import mx.experiencebt.boletos.ui.components.bordeCromo
 import android.app.Activity
 import android.content.ClipboardManager
 import android.content.Context
@@ -102,10 +108,10 @@ fun PantallaCartera(modelo: AppModelo, abrir: (String) -> Unit, irABoletos: () -
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
         item {
-            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 18.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Mis boletos", style = MaterialTheme.typography.displaySmall, color = p.texto, modifier = Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 18.dp, bottom = 16.dp), verticalAlignment = Alignment.Bottom) {
+                TituloSeccion("Mis boletos", mx.experiencebt.boletos.ui.Pestana.Cartera.color, Modifier.weight(1f))
                 if (ordenes.isNotEmpty()) {
-                    Pastilla("Agregar", icono = Icons.Outlined.Add, modifier = Modifier
+                    Pastilla("Agregar", icono = Icons.Outlined.Add, tinta = mx.experiencebt.boletos.ui.Pestana.Cartera.color, modifier = Modifier
                         .clip(CircleShape)
                         .clickable(onClickLabel = "Agregar un boleto del correo") { agregar = true }
                         .heightIn(min = 48.dp)
@@ -198,31 +204,33 @@ private fun Vacio(irABoletos: () -> Unit, agregar: () -> Unit) {
 @Composable
 private fun TarjetaOrden(o: OrdenGuardada, abrir: () -> Unit) {
     val p = LocalPaleta.current
-    val ev = o.evento
-    val forma = FormaBoleto(corteY = 0.5f)
-    Row(
+    val forma = RoundedCornerShape(26.dp)
+    val turquesa = mx.experiencebt.boletos.ui.Pestana.Cartera.color
+    Column(
         Modifier
-            .padding(vertical = 6.dp)
+            .padding(vertical = 8.dp)
             .fillMaxWidth()
+            .shadow(16.dp, forma, spotColor = Color.Black.copy(alpha = if (p.oscuro) 0.5f else 0.2f))
             .clip(forma)
             .background(p.superficie)
-            .border(1.dp, p.linea, forma)
-            .clickable(onClick = abrir),
-        verticalAlignment = Alignment.CenterVertically,
+            .bordeCromo(26.dp, 1.2.dp)
+            .clickable(onClickLabel = "Abrir el código QR", onClick = abrir),
     ) {
-        if (ev != null) {
-            Image(painterResource(ev.arte), null, contentScale = ContentScale.Crop, modifier = Modifier.width(104.dp).height(128.dp))
+        Box(Modifier.fillMaxWidth().height(170.dp)) {
+            Image(painterResource(mx.experiencebt.boletos.R.drawable.foto_llegar), null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)))))
+            Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
+                Etiqueta(o.evento?.fechas ?: "Boleto", color = Color(0xFFD9DDE3))
+                Spacer(Modifier.height(4.dp))
+                Text(o.titulo, style = MaterialTheme.typography.headlineSmall.copy(brush = mx.experiencebt.boletos.ui.theme.Cromo.brocha(600f, 120f)))
+            }
         }
-        Column(Modifier.weight(1f).padding(16.dp)) {
-            Etiqueta(ev?.fechas ?: "Boleto")
-            Spacer(Modifier.height(4.dp))
-            Text(o.titulo, style = MaterialTheme.typography.titleMedium, color = p.texto)
-            Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             if (o.pagada) {
-                Pastilla(
-                    if (o.codigos.size == 1) "1 acceso" else "${o.codigos.size} accesos",
-                    icono = Icons.Outlined.QrCode2, tinta = p.exito,
-                )
+                Pastilla(if (o.codigos.size == 1) "1 acceso" else "${o.codigos.size} accesos", icono = Icons.Outlined.QrCode2, tinta = turquesa)
+                Spacer(Modifier.weight(1f))
+                Text("Ver QR", style = MaterialTheme.typography.labelLarge, color = p.texto)
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = p.apagado)
             } else {
                 Pastilla("Confirmando pago", icono = Icons.Outlined.HourglassTop, tinta = p.aviso)
             }
@@ -289,6 +297,11 @@ fun PantallaBoleto(o: OrdenGuardada, cerrar: () -> Unit, quitar: () -> Unit) {
     val ev = o.evento
     var confirmarQuitar by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(Color(0xFF060708))) {
+        Image(
+            painterResource(mx.experiencebt.boletos.R.drawable.foto_llegar), null, contentScale = ContentScale.Crop,
+            modifier = Modifier.matchParentSize().blur(40.dp).graphicsLayer { alpha = 0.45f },
+        )
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.2f), Color.Black.copy(alpha = 0.85f)))))
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = cerrar, modifier = Modifier.semantics { contentDescription = "Cerrar boleto" }) {
@@ -299,12 +312,6 @@ fun PantallaBoleto(o: OrdenGuardada, cerrar: () -> Unit, quitar: () -> Unit) {
                     Icon(Icons.Outlined.DeleteOutline, null, tint = Color(0xFFA3AAB4))
                 }
             }
-            Column(Modifier.padding(horizontal = 20.dp)) {
-                Etiqueta(ev?.fechas ?: "", color = Color(0xFFC7CCD4))
-                Spacer(Modifier.height(6.dp))
-                Text(o.titulo, style = MaterialTheme.typography.displaySmall, color = Color(0xFFF4F6F8))
-                Spacer(Modifier.height(18.dp))
-            }
             if (!o.pagada || o.codigos.isEmpty()) {
                 Column(Modifier.padding(20.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF14171C)).padding(22.dp)) {
                     Text("Confirmando tu pago", style = MaterialTheme.typography.titleMedium, color = Color.White)
@@ -314,7 +321,7 @@ fun PantallaBoleto(o: OrdenGuardada, cerrar: () -> Unit, quitar: () -> Unit) {
             } else {
                 val pager = rememberPagerState { o.codigos.size }
                 HorizontalPager(pager, contentPadding = PaddingValues(horizontal = 20.dp), pageSpacing = 12.dp) { i ->
-                    BoletoQr(o.codigos[i], i + 1, o.codigos.size)
+                    BoletoQr(o, o.codigos[i], i + 1, o.codigos.size)
                 }
                 if (o.codigos.size > 1) {
                     Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.Center) {
@@ -335,7 +342,6 @@ fun PantallaBoleto(o: OrdenGuardada, cerrar: () -> Unit, quitar: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium, color = Color(0xFFA3AAB4),
                 )
             }
-            Text("Orden ${o.publicId}", style = MaterialTheme.typography.labelMedium, color = Color(0xFF7D848E), modifier = Modifier.padding(horizontal = 20.dp))
             Spacer(Modifier.height(20.dp))
         }
         if (confirmarQuitar) {
@@ -359,29 +365,46 @@ fun PantallaBoleto(o: OrdenGuardada, cerrar: () -> Unit, quitar: () -> Unit) {
     }
 }
 
+/** Pase de acceso: cabecera con la foto del evento, QR en blanco y filo de cromo que brilla. */
 @Composable
-private fun BoletoQr(codigo: String, n: Int, total: Int) {
+private fun BoletoQr(o: OrdenGuardada, codigo: String, n: Int, total: Int) {
     val qr = remember(codigo) { generarQr(codigo, 720) }
-    val forma = FormaBoleto(corteY = 0.78f)
+    val forma = RoundedCornerShape(30.dp)
     Column(
-        Modifier.fillMaxWidth().clip(forma).background(Color.White).padding(22.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        Modifier.fillMaxWidth().shadow(30.dp, forma).clip(forma).background(Color.White).bordeCromo(30.dp, 2.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Etiqueta("Entrada general", color = Color(0xFF2A2F36), modifier = Modifier.weight(1f))
-            Text("$n de $total", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36))
+        Box(Modifier.fillMaxWidth().height(150.dp)) {
+            Image(painterResource(mx.experiencebt.boletos.R.drawable.foto_llegar), null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.1f), Color.Black.copy(alpha = 0.85f)))))
+            Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    Etiqueta(o.evento?.fechas ?: "", color = Color(0xFFD9DDE3))
+                    Spacer(Modifier.height(4.dp))
+                    Text(o.titulo, style = MaterialTheme.typography.headlineSmall.copy(brush = mx.experiencebt.boletos.ui.theme.Cromo.brocha(600f, 120f)))
+                }
+                mx.experiencebt.boletos.ui.components.MarcaEbt(lado = 26.dp)
+            }
         }
-        Spacer(Modifier.height(14.dp))
-        Image(
-            qr.asImageBitmap(), contentDescription = "Código QR del acceso $n", filterQuality = FilterQuality.None,
-            modifier = Modifier.fillMaxWidth(0.86f).aspectRatio(1f),
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(codigo, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium, color = Color(0xFF07080A))
-        Spacer(Modifier.height(18.dp))
-        Perforacion(Color(0xFF07080A).copy(alpha = 0.3f))
-        Spacer(Modifier.height(12.dp))
-        Text("Un acceso, cualquier día de la feria", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36), textAlign = TextAlign.Center)
+        Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Etiqueta("Entrada general", color = Color(0xFF2A2F36), modifier = Modifier.weight(1f))
+                Text("Acceso $n de $total", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36))
+            }
+            Spacer(Modifier.height(12.dp))
+            Image(
+                qr.asImageBitmap(), contentDescription = "Código QR del acceso $n", filterQuality = FilterQuality.None,
+                modifier = Modifier.fillMaxWidth(0.84f).aspectRatio(1f),
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(codigo, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium, color = Color(0xFF07080A))
+            Spacer(Modifier.height(16.dp))
+            Perforacion(Color(0xFF07080A).copy(alpha = 0.25f))
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Un acceso, cualquier día", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36), modifier = Modifier.weight(1f))
+                Text("Orden ${o.publicId}", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36))
+            }
+        }
     }
 }
 
