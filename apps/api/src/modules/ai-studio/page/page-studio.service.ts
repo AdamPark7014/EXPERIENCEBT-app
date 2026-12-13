@@ -305,6 +305,7 @@ export class PageStudioService {
       proceso: 'ebt-pagina-arma',
       system: PAGE_SYSTEM_PROMPT,
       cacheSystem: true,
+      model: pageModel(),
       effort: 'high',
       user,
       labeledImages: images,
@@ -338,6 +339,7 @@ export class PageStudioService {
       proceso: 'ebt-pagina-edita',
       system: PAGE_SYSTEM_PROMPT,
       cacheSystem: true,
+      model: pageModel(),
       effort: 'medium',
       user: [
         '<datos_de_la_base>',
@@ -381,6 +383,7 @@ export class PageStudioService {
           proceso: 'ebt-pagina-corrige',
           system: PAGE_SYSTEM_PROMPT,
           cacheSystem: true,
+          model: pageModel(),
           effort: 'low',
           user: [
             `<ficha>${JSON.stringify(current)}</ficha>`,
@@ -418,6 +421,14 @@ export class PageStudioService {
     for (const [i, p] of state.photos.entries()) await add(`photo:${i}`, p.url);
     return out;
   }
+}
+
+/**
+ * Modelo del estudio de páginas: el más barato que pasa el eval (regla de Adam, IA-CLAUDE.md). La ficha es
+ * corta y el diseño lo pone la plantilla, así que basta Haiku; `PAGE_AI_MODEL` lo sube si el eval falla.
+ */
+export function pageModel(): string {
+  return (process.env.PAGE_AI_MODEL ?? '').trim() || 'claude-haiku-5-5';
 }
 
 function newId(): string {

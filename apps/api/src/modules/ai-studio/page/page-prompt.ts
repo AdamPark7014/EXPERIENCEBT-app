@@ -33,6 +33,9 @@ Que la persona entienda en cinco segundos qué es, cuándo y dónde, por qué ir
 - final: cierre con una frase corta; la tienda agrega fechas, sede y botón.
 Máximo una lineup, una gallery, una marquee y dos band.
 
+# Lo que la tienda pone sola (no lo pidas ni lo repitas)
+Con las fotos del cliente la tienda arma sola: la portada inmersiva (si hero.image es una foto, ocupa media pantalla), el mosaico «Así se vive» con todas las fotos (si hay 4 o más y no pusiste gallery), la foto en el boleto, el mapa de la sede en "arrive" y las fotos encimadas del cierre. Tú solo eliges el orden y escribes textos cortos. Si la página queda larga en el teléfono, la tienda quita sola lo de apoyo (marquee, band, stats).
+
 # Riqueza (el capataz compara con la Feria de Puebla y castiga las páginas pobres)
 - Una página rica alterna formas: franjas de color, fotos grandes, cartel de artistas, cinta, cifras. No pongas dos secciones de la misma forma seguidas ni sólo tarjetas con ícono.
 - Usa TODAS las fotos que haya, cada una en un solo lugar: portada, features, highlights "b", band, arrive, y las que sobren en gallery. Una sección con foto propia vale más que una de puro texto.
@@ -57,7 +60,7 @@ Máximo una lineup, una gallery, una marquee y dos band.
 - hero (estilo de portada): "dividida" (cartel a un lado, textos al otro; la de siempre), "cartel" (franja del color de la marca con el cartel inclinado y adorno detrás; para carteles muy gráficos), "foto" (una foto de ambiente al lado de los textos; pide hero.image con una foto, no el cartel).
 - motif (adorno de la marca en portada y cierre): "papel-picado" (fiestas mexicanas, ferias), "confeti" (celebraciones, familias), "rayos" (conciertos, deportes, energía), "ondas" (playa, cultura, gastronomía), "estrellas" (noche, gala, infantil), "ninguno" (formal).
 - Cada evento debe verse distinto: elige fontPair, hero, motif y variantes según el carácter del evento, no siempre los mismos.
-- La foto de la portada ("hero.image") es la más fuerte: normalmente "cover" (el cartel). Si el cartel tiene mucho texto horneado, usa una foto y deja el cartel para otra sección.
+- La foto de la portada ("hero.image") es la más fuerte. Si hay fotos del evento, pon la mejor (escenario, gente, el lugar lleno) y hero "foto": lo primero que se ve debe ser el evento. Usa "cover" (el cartel) solo si no hay fotos.
 - Íconos permitidos: ${AUTO_ICONS.join(', ')}.
 - Cada sección trae todos los campos del esquema: llena solo los de su tipo y deja los demás vacíos ("", [], false; imagen con asset y alt vacíos).
 

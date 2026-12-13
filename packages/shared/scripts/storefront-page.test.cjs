@@ -273,7 +273,7 @@ describe('secciones ricas (13-12-2026)', () => {
     const { issues } = validateStorefrontPage(page, ctx);
     assert.ok(issues.some((i) => i.rule === 'secciones-repetidas' && /cinta/.test(i.message)));
   });
-  it('avisa cuando la página pasaría de 8 pantallas en el teléfono', () => {
+  it('si la página pasaría de 8 pantallas en el teléfono, quita sola lo de apoyo (sin otra llamada a la IA)', () => {
     const page = rica();
     const final = page.sections.pop();
     page.sections.push(
@@ -281,9 +281,18 @@ describe('secciones ricas (13-12-2026)', () => {
       { type: 'band', id: 'noche', title: 'Dieciocho noches de fiesta', lead: 'La rueda se enciende.', image: { asset: 'photo:3', alt: 'Rueda iluminada' } },
       final,
     );
-    const { page: out, issues } = validateStorefrontPage(page, ctx5);
-    assert.ok(phoneHeight(out.sections) > PAGE_LIMITS.phoneScreensMax * PAGE_LIMITS.phoneScreenPx);
-    assert.ok(issues.some((i) => i.rule === 'pagina-larga'));
+    const budget = PAGE_LIMITS.phoneScreensMax * PAGE_LIMITS.phoneScreenPx;
+    assert.ok(phoneHeight(page.sections, 5) > budget);
+    const { page: out, issues, fixed } = validateStorefrontPage(page, ctx5);
+    assert.ok(fixed.some((f) => /quitada para que la página quepa/.test(f)));
+    // O cupo, o solo queda lo esencial y se le avisa a la IA.
+    assert.ok(phoneHeight(out.sections, 5) <= budget || issues.some((i) => i.rule === 'pagina-larga'));
+    assert.ok(out.sections.some((s) => s.type === 'tickets'));
+    assert.equal(out.sections[out.sections.length - 1].type, 'final');
+  });
+  it('el alto en el teléfono cuenta lo que la tienda agrega sola con las fotos', () => {
+    const sections = rica().sections.filter((s) => s.type !== 'gallery');
+    assert.ok(phoneHeight(sections, 5) > phoneHeight(sections, 0));
   });
   it('el color de adorno nunca es un negro o gris de marca', () => {
     const t = autoThemeTokens({ primary: '#c8102e', secondary: '#111111', accent: '#ffd400' }, 'oscuro');

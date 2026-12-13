@@ -594,8 +594,14 @@ export function galleryAssets(page: Pick<StorefrontPage, 'hero' | 'sections'>, a
  * Alto aproximado de la página en un teléfono de 390 px, medido sobre el esqueleto (AutoHome) el 13-12-2026.
  * Sirve para que la IA no arme una página de más de 8 pantallas (regla `pagina-larga` del capataz).
  */
-export function phoneHeight(sections: PageSection[]): number {
+export function phoneHeight(sections: PageSection[], photoCount = 0): number {
   let h = 960 + 450; // portada (con el menú) + pie
+  // Lo que la tienda agrega sola con las fotos (AutoHome): mosaico «Así se vive», foto del boleto,
+  // mapa en cómo llegar y fotos encimadas en el cierre.
+  if (photoCount >= 4 && !sections.some((s) => s.type === 'gallery')) h += 480;
+  if (photoCount >= 1 && sections.some((s) => s.type === 'tickets')) h += 150;
+  if (sections.some((s) => s.type === 'arrive')) h += 245;
+  if (photoCount >= 2 && sections.some((s) => s.type === 'final')) h += 120;
   for (const s of sections) {
     switch (s.type) {
       case 'stats': h += 320; break;
@@ -1018,7 +1024,19 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
   if (statsIdx > 0) rest.unshift(rest.splice(statsIdx, 1)[0]);
   const ordered: PageSection[] = [...rest, final];
 
-  const phone = phoneHeight(ordered);
+  // Larga en el teléfono: el código quita solo lo de apoyo, del más débil al más fuerte, antes de
+  // pedirle una corrección a la IA (cada corrección es otra llamada que se cobra).
+  const photoCount = ctx.assets.filter((a) => a.startsWith('photo:')).length;
+  const budget = L.phoneScreensMax * L.phoneScreenPx;
+  for (const type of ['marquee', 'band', 'stats', 'gallery', 'feature'] as const) {
+    while (phoneHeight(ordered, photoCount) > budget && ordered.length > L.sectionsMin) {
+      const at = ordered.map((s) => s.type).lastIndexOf(type);
+      if (at === -1 || (type === 'feature' && ordered.filter((s) => s.type === 'feature').length <= 1)) break;
+      const [gone] = ordered.splice(at, 1);
+      fixed.push(`sections: «${gone.id}» quitada para que la página quepa en ${L.phoneScreensMax} pantallas del teléfono`);
+    }
+  }
+  const phone = phoneHeight(ordered, photoCount);
   if (phone > L.phoneScreensMax * L.phoneScreenPx) {
     const optional = ordered
       .filter((s) => ['band', 'gallery', 'marquee', 'stats', 'lineup', 'feature'].includes(s.type))

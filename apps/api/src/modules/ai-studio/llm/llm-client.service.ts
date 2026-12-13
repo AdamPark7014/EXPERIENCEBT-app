@@ -28,6 +28,8 @@ export type LlmJsonRequest = {
   maxTokens?: number;
   /** Profundidad de razonamiento; por omisión `AI_EFFORT` (medium). */
   effort?: 'low' | 'medium' | 'high';
+  /** Modelo de esta llamada (por omisión `AI_MODEL`): una ficha de plantilla usa el más barato que pase su eval. */
+  model?: string;
   /**
    * Marca el system prompt para caché (1 h). Úsalo cuando el mismo system se repite entre
    * llamadas (generar, corregir y editar la página): las lecturas cuestan 10 %.
@@ -166,7 +168,7 @@ export class LlmClientService {
     try {
       response = await this.getClient().beta.messages.create(
         {
-          model: this.model(),
+          model: req.model || this.model(),
           max_tokens: req.maxTokens ?? 16000,
           betas: ['server-side-fallback-2026-07-01'],
           fallbacks: 'default',
@@ -207,7 +209,7 @@ export class LlmClientService {
       .flatMap((b) => (b.type === 'text' ? [b.text] : []))
       .join('');
     try {
-      return { data: JSON.parse(text) as T, usage: toUsage(response.model || this.model(), response.usage) };
+      return { data: JSON.parse(text) as T, usage: toUsage(response.model || req.model || this.model(), response.usage) };
     } catch {
       throw new ServiceUnavailableException('La IA respondió algo que no es JSON.');
     }

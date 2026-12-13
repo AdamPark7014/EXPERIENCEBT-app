@@ -1488,80 +1488,86 @@ $shell-wide: 1440px;
 
 // ---------------------------------------------------------------- portadas «foto» y «cartel» (13-12-2026)
 
+// Portada inmersiva: la foto ocupa el lado derecho de orilla a orilla y todo el alto de la portada; el
+// panel de textos va al lado sobre el color profundo de la marca. Caja de la foto ≤ 960×700 px: las fotos
+// suben a 1920 px y así siguen nítidas a 2× (reglas `imagen-sin-2x` e `imagen-estirada`). En monitores
+// anchos la portada se centra a 1920 px con el color de la marca a los lados.
 .heroFoto {
   position: relative;
   display: grid;
-  align-items: end;
-  min-height: 680px;
-  overflow: clip;
+  grid-template-columns: 1fr;
   background: var(--auto-deep);
-  > img {
-    position: absolute;
-    inset: 0;
+  color: var(--auto-deep-ink);
+  overflow: clip;
+  @media (min-width: 960px) {
+    grid-template-columns: minmax(0, 1fr) min(56%, 960px);
+    min-height: min(700px, calc(100svh - 72px));
+    max-width: 1920px;
+    margin-inline: auto;
+  }
+  @media (min-width: 2200px) {
+    min-height: 700px;
+    margin-top: 32px;
+    border-radius: 28px;
+  }
+}
+
+.heroFotoArt {
+  position: relative;
+  margin: 0;
+  overflow: clip;
+  aspect-ratio: 16 / 10;
+  max-height: 46svh;
+  width: 100%;
+  @media (min-width: 960px) {
+    grid-column: 2;
+    grid-row: 1;
+    aspect-ratio: auto;
+    max-height: 700px;
+  }
+  img {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-  }
-  // Escritorio: la foto enmarcada a la derecha (≤720px de ancho y 16:9, para que a 2× no se vea borrosa)
-  // y el panel al lado.
-  @media (min-width: 960px) {
-    grid-template-columns: minmax(20px, 1fr) minmax(0, 1200px) minmax(20px, 1fr);
-    align-items: center;
-    min-height: 0;
-    padding: 48px 0 64px;
-    > img,
-    > .heroFotoCard {
-      grid-column: 2;
-      grid-row: 1;
-    }
-    > img {
-      position: relative;
-      inset: auto;
-      justify-self: end;
-      width: min(52%, 720px);
-      height: auto;
-      aspect-ratio: 16 / 9;
-      border-radius: 20px;
-      border: 2px solid color-mix(in srgb, var(--auto-deep-ink) 70%, transparent);
-    }
-  }
-  @media (max-width: 959px) {
-    display: flex;
-    flex-direction: column-reverse;
-    min-height: 0;
-    > img {
-      position: relative;
-      // ≤720px de ancho: las fotos suben a ≤1600px y más anchas se ven borrosas a 2×
-      width: min(100%, 720px);
-      height: auto;
-      aspect-ratio: 16 / 9;
-      margin-inline: auto;
-    }
   }
 }
 
 .heroFotoCard {
   position: relative;
   z-index: 1;
-  width: min(640px, 100% - 40px);
-  margin: 0 0 48px max(20px, calc((100vw - 1200px) / 2));
-  border-radius: 20px;
-  box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.7);
+  background: var(--auto-deep);
+  color: var(--auto-deep-ink);
+  padding: 32px 20px 40px;
   @media (min-width: 960px) {
-    justify-self: start;
-    // al lado de la foto, sin encimarse (la orilla tapada se lee como foto que se funde)
-    width: calc(48% - 32px);
-    margin: 0;
-    padding: 40px 44px;
+    grid-column: 1;
+    grid-row: 1;
+    padding: 56px 48px 56px max(32px, calc((100vw - 1240px) / 2));
   }
-  @media (max-width: 959px) {
-    width: auto;
-    margin: 0;
-    border-radius: 0;
-    box-shadow: none;
+  @media (min-width: 1920px) {
+    padding-left: 72px;
+  }
+  .heroMeta {
+    color: var(--auto-pop-ink);
+  }
+  .heroKicker,
+  .heroIntro {
+    color: color-mix(in srgb, var(--auto-deep-ink) 88%, var(--auto-deep));
+  }
+  .ctaGhost {
+    color: var(--auto-deep-ink);
+    border-color: var(--auto-deep-ink);
+    &:hover {
+      background: color-mix(in srgb, var(--auto-deep-ink) 12%, transparent);
+    }
+  }
+  .heroCountdown [role='timer'] > div > span:first-child {
+    background: var(--auto-deep-soft);
+  }
+  .heroCountdown [role='timer'] > div > span:last-child {
+    color: var(--auto-deep-ink);
   }
 }
-
 .heroCartel {
   position: relative;
   display: grid;
@@ -1690,5 +1696,201 @@ $shell-wide: 1440px;
   .heroTitle,
   .heroTitle span {
     line-height: 1.12;
+  }
+}
+
+// ---------------------------------------------------------------- lo que arma el código con las fotos (13-12-2026)
+
+// Boleto con la foto del evento arriba, como un boleto impreso; el nombre va en una etiqueta sólida
+// encima de la foto (capa con contraste medible, sin velos).
+.stubWithPhoto {
+  @media (min-width: 640px) {
+    grid-template-rows: auto 1fr;
+  }
+}
+
+.stubPhoto {
+  position: relative;
+  grid-column: 1 / -1;
+  margin: 0;
+  height: 110px;
+  overflow: clip;
+  border-bottom: 2px solid var(--auto-ink);
+  @media (min-width: 640px) {
+    height: 190px;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  figcaption {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    max-width: calc(100% - 32px);
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--auto-ink);
+    color: var(--auto-bg);
+    font-size: 14px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+// Mapa de la sede.
+.arriveMap {
+  margin: 0 0 24px;
+  height: 160px;
+  overflow: clip;
+  border-radius: 16px;
+  border: 1px solid var(--auto-line);
+  background: var(--auto-soft);
+  @media (min-width: 760px) {
+    height: 280px;
+  }
+  iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+}
+
+// Mosaico «Así se vive».
+.autoGallery {
+  padding: 96px 0;
+  background: var(--auto-bg);
+  .h2 {
+    margin-bottom: 32px;
+  }
+}
+
+.autoMosaic {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 96px;
+  grid-auto-flow: dense;
+  @media (min-width: 760px) {
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 200px;
+  }
+  @media (min-width: 1366px) {
+    grid-auto-rows: 240px;
+  }
+  li {
+    position: relative;
+    overflow: clip;
+    border-radius: 16px;
+    background: var(--auto-soft);
+  }
+  li:first-child {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+  &[data-count='4'] li:last-child {
+    grid-column: span 3;
+    @media (min-width: 760px) {
+      grid-column: span 2;
+    }
+  }
+  &[data-count='5'] li:nth-child(4),
+  &[data-count='5'] li:nth-child(5) {
+    @media (max-width: 759px) {
+      grid-column: span 1;
+    }
+  }
+  &[data-count='5'] li:last-child {
+    @media (max-width: 759px) {
+      grid-column: span 2;
+    }
+  }
+  &[data-count='6'] li:last-child {
+    @media (min-width: 760px) {
+      grid-column: span 2;
+    }
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.autoCaption {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: calc(100% - 24px);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--auto-bg);
+  color: var(--auto-ink);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  @media (max-width: 759px) {
+    left: 8px;
+    bottom: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+}
+
+// Cierre: fotos encimadas sin girar (una imagen girada sale «deformada» en el capataz).
+.finalStack {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 32px;
+  padding: 0;
+  list-style: none;
+  li {
+    width: 180px;
+    aspect-ratio: 4 / 3;
+    overflow: clip;
+    border-radius: 14px;
+    border: 4px solid var(--auto-deep-ink);
+    box-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.6);
+    @media (min-width: 820px) {
+      width: 260px;
+    }
+    @media (max-width: 559px) {
+      width: 120px;
+    }
+  }
+  li + li {
+    margin-left: -48px;
+    @media (max-width: 559px) {
+      margin-left: -32px;
+    }
+  }
+  li:nth-child(2) {
+    position: relative;
+    z-index: 1;
+    transform: translateY(-16px);
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+@media (max-width: 759px) {
+  .autoGallery {
+    padding-block: 48px;
   }
 }

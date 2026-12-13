@@ -187,6 +187,8 @@ describe('estudio de páginas: flujo', () => {
     const req = jsonWithUsage.mock.calls[0][0];
     expect(req.cacheSystem).toBe(true);
     expect(req.effort).toBe('high');
+    // El modelo más barato que pasa el eval (la plantilla pone el diseño).
+    expect(req.model).toBe('claude-haiku-5-5');
     expect(req.labeledImages.map((i: { label: string }) => i.label)).toEqual(['cover']);
   });
 
