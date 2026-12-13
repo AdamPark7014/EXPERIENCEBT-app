@@ -1,0 +1,75 @@
+// Elegir cliente para un evento nuevo: lista de una columna, toque grande, nada cortado (13-12-2026).
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-block: 0.25rem 2rem;
+  min-width: 0;
+  max-width: 40rem;
+}
+
+.search {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  font-size: 0.875rem;
+  border: 1px solid var(--bl-border-strong, #d4d4d8);
+  border-radius: 10px;
+  background: var(--bl-surface, #fff);
+  color: var(--bl-text, #18181b);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 64px;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--bl-border, #e4e4e7);
+  border-radius: 14px;
+  background: var(--bl-elevated, #fff);
+  color: var(--bl-text, #18181b);
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--bl-border-strong, #d4d4d8);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bl-accent, #525252);
+    outline-offset: 1px;
+  }
+}
+
+.name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  strong {
+    font-size: 0.9375rem;
+    font-weight: 650;
+  }
+
+  small {
+    font-size: 0.8125rem;
+    color: var(--bl-text-secondary, #71717a);
+  }
+}
+
+.go {
+  color: var(--bl-text-tertiary, #a1a1aa);
+}

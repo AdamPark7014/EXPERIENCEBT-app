@@ -147,9 +147,9 @@ export default function ClientDetailPage() {
           <EventGallery
             events={events}
             loading={eventsQuery.isPending}
-            createHref="/clients/nuevo"
+            createHref={`/clients/${orgId}/evento`}
             emptyAction={
-              <Link href="/clients/nuevo" className={page.chromeButton}>
+              <Link href={`/clients/${orgId}/evento`} className={page.chromeButton}>
                 Nuevo evento
               </Link>
             }

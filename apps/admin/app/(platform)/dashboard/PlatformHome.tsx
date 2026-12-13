@@ -58,7 +58,7 @@ export function PlatformHome() {
         title="Inicio"
         description="Todos los eventos de ExperienceBT en un vistazo."
         actions={
-          <Link href="/clients/nuevo" className={page.chromeButton}>
+          <Link href="/events/alta" className={page.chromeButton}>
             Nuevo evento
           </Link>
         }

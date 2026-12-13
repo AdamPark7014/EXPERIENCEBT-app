@@ -20,7 +20,7 @@ export default function EventsPage() {
   // El promotor solo ve su evento: los eventos los da de alta ExperienceBT (Adam, 13-12-2026).
   const { can } = useSession();
   const canCreate = can('event:write');
-  const newHref = platform ? '/clients/nuevo' : '/events/nuevo';
+  const newHref = platform ? '/events/alta' : '/events/nuevo';
   const createLink = canCreate ? (
     <Link href={newHref} className={styles.chromeButton}>
       Nuevo evento

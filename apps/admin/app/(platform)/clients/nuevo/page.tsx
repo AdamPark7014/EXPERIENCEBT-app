@@ -34,7 +34,7 @@ const DEFAULT_ROOT = 'experiencebt.com.mx';
 /** Login universal: todos entran por admin; la marca del evento sale de su sesión, ya dentro del panel. */
 const PANEL_HOST = 'admin.experiencebt.com.mx';
 type SaleMode = 'subdomain' | 'own' | 'buy';
-const STEPS = ['Evento y promotor', 'Marca y arte', 'Subdominio', 'Listo'] as const;
+const STEPS = ['Cliente y promotor', 'Marca y arte', 'Subdominio', 'Listo'] as const;
 const HEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const SLUG = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
@@ -101,6 +101,17 @@ function slugify(value: string): string {
     .slice(0, 40);
 }
 
+/** Mientras se escribe el subdominio: deja el guion del final para poder escribir «prueba-payasos». */
+function slugTyping(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+/, '')
+    .slice(0, 40);
+}
+
 function hostsFor(slug: string, root: string) {
   const s = slug.trim() || 'evento';
   const r = root.trim() || DEFAULT_ROOT;
@@ -163,7 +174,7 @@ export default function NuevoEventoWizardPage() {
   function validateStep(index: number): string | null {
     if (index === 0) {
       if (!form.name.trim()) return 'Escribe el nombre del evento.';
-      if (!SLUG.test(form.slug.trim())) return 'El subdominio solo lleva minúsculas, números y guiones.';
+      if (!SLUG.test(slugify(form.slug))) return 'El subdominio solo lleva minúsculas, números y guiones.';
       if (!form.email.includes('@')) return 'Escribe el correo de contacto del evento.';
       if (form.promoterEmail.trim() && !form.promoterEmail.includes('@')) {
         return 'El correo del promotor no es válido.';
@@ -271,7 +282,7 @@ export default function NuevoEventoWizardPage() {
       const promoterEmail = form.promoterEmail.trim().toLowerCase();
       const created = await createClient.mutateAsync({
         name: form.name.trim(),
-        slug: form.slug.trim(),
+        slug: slugify(form.slug),
         email: form.email.trim().toLowerCase(),
         country: 'MX',
         rootDomain: root,
@@ -297,7 +308,13 @@ export default function NuevoEventoWizardPage() {
         ...(form.tagline.trim() ? { description: form.tagline.trim() } : {}),
       });
       setResult(created);
-      steps.push({ label: 'Evento y tema de marca creados', state: 'ok' });
+      // El alta crea al cliente, su marca y su panel; el evento (fecha, funciones, recinto y boletos) va después.
+      steps.push({ label: 'Cliente y marca creados', state: 'ok' });
+      steps.push({
+        label: 'Evento con fecha, funciones y boletos',
+        state: 'skipped',
+        detail: 'Siguiente paso: «Dar de alta el evento». La página dirá «por anunciar» hasta entonces.',
+      });
       steps.push(
         promoterEmail
           ? { label: `Cuenta del promotor (${promoterEmail})`, state: 'ok' }
@@ -370,9 +387,9 @@ export default function NuevoEventoWizardPage() {
 
       setFollowUps(steps);
       setStep(3);
-      toast.success(`Evento ${created.organization.slug} creado`);
+      toast.success(`Cliente ${created.organization.name} creado. Falta dar de alta su evento.`);
     } catch (error) {
-      toast.error(errorText(error) || 'No se pudo crear el evento');
+      toast.error(errorText(error) || 'No se pudo dar de alta al cliente');
     } finally {
       setBusy(false);
     }
@@ -383,7 +400,7 @@ export default function NuevoEventoWizardPage() {
       <div className={styles.page}>
         <EmptyState
           title="Solo el equipo de ExperienceBT"
-          description="Dar de alta eventos requiere el rol de administrador de plataforma."
+          description="Dar de alta clientes requiere el rol de administrador de plataforma."
           illustration="error"
         />
       </div>
@@ -407,8 +424,8 @@ export default function NuevoEventoWizardPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        title="Nuevo evento"
-        description="Da de alta al promotor, la marca de su evento y su subdominio. Todo queda conectado al servidor."
+        title="Nuevo cliente"
+        description="Da de alta al promotor, su marca y su subdominio. Después das de alta su evento con fecha, funciones y boletos."
         actions={
           <Button type="button" variant="outline" size="sm" onClick={() => router.push('/clients')}>
             Volver a clientes
@@ -436,7 +453,7 @@ export default function NuevoEventoWizardPage() {
                 </header>
                 <Input
                   label="Nombre del evento"
-                  placeholder="Feria de Puebla 2027"
+                  placeholder="Show de magia Abracadabra"
                   requiredMark
                   value={form.name}
                   onChange={(e) => {
@@ -449,7 +466,8 @@ export default function NuevoEventoWizardPage() {
                   requiredMark
                   hint={`La venta queda en https://${hosts[0].host}`}
                   value={form.slug}
-                  onChange={(e) => patch({ slug: slugify(e.target.value) })}
+                  onChange={(e) => patch({ slug: slugTyping(e.target.value) })}
+                  onBlur={() => patch({ slug: slugify(form.slug) })}
                 />
                 <Input
                   label="Correo de contacto del evento"
@@ -534,7 +552,7 @@ export default function NuevoEventoWizardPage() {
                 </div>
                 <Input
                   label="Página del evento (opcional)"
-                  placeholder="https://feria.puebla.gob.mx"
+                  placeholder="https://sitio-del-evento.mx"
                   value={form.sourceUrl}
                   onChange={(e) => patch({ sourceUrl: e.target.value })}
                 />
@@ -594,7 +612,7 @@ export default function NuevoEventoWizardPage() {
                 </div>
                 <Input
                   label="Frase del evento"
-                  placeholder="La feria más grande de Puebla"
+                  placeholder="Magia y risas para toda la familia"
                   value={form.tagline}
                   onChange={(e) => patch({ tagline: e.target.value })}
                 />
@@ -633,7 +651,7 @@ export default function NuevoEventoWizardPage() {
                 {form.saleMode === 'own' ? (
                   <Input
                     label="Dominio del evento"
-                    placeholder="feriadepuebla.mx"
+                    placeholder="nombredelevento.mx"
                     hint="Si está en nuestra cuenta de GoDaddy se configura solo; si no, te decimos qué poner en su DNS."
                     value={form.customDomain}
                     onChange={(e) => patch({ customDomain: e.target.value })}
@@ -874,8 +892,8 @@ export default function NuevoEventoWizardPage() {
           </details>
 
           <p className={styles.hint}>
-            Su subdominio ya abre con la página básica (portada, boletos con precio y cómo llegar). Para la página
-            completa, ármala con IA desde su ficha: indicaciones, links y fotos, y la publicas cuando la apruebes.
+            Siguiente: da de alta su evento (día, funciones, recinto y boletos). Con eso la página deja de decir «por
+            anunciar» y la IA la arma con los datos reales.
           </p>
 
           <div className={styles.actions}>
@@ -889,8 +907,12 @@ export default function NuevoEventoWizardPage() {
             >
               Armar su página de venta
             </Button>
+            <Button type="button" onClick={() => router.push(`/clients/${result.organization.id}/evento`)}>
+              Dar de alta el evento
+            </Button>
             <Button
               type="button"
+              variant="outline"
               onClick={() => {
                 setResult(null);
                 setForm(EMPTY_FORM);
@@ -902,7 +924,7 @@ export default function NuevoEventoWizardPage() {
                 setStep(0);
               }}
             >
-              Dar de alta otro evento
+              Dar de alta otro cliente
             </Button>
           </div>
         </div>
