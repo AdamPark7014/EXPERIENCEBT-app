@@ -20,6 +20,8 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { AdminService } from './admin.service';
 import {
+  AdminLedgerQueryDto,
+  AdminOrdersQueryDto,
   AdminPagedQueryDto,
   AdminSalesReportQueryDto,
   AdminScopeQueryDto,
@@ -72,7 +74,7 @@ export class AdminController {
   @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER')
   @Permissions('order:read')
   @ApiOperation({ summary: 'Paginated tenant order list' })
-  orders(@Query() query: AdminPagedQueryDto) {
+  orders(@Query() query: AdminOrdersQueryDto) {
     return this.admin.listOrders(query.organizationId, query);
   }
 
@@ -206,6 +208,16 @@ export class AdminController {
     return this.admin.listEvents(query.organizationId, query);
   }
 
+  @Get('events/:eventId/report')
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER')
+  @Permissions('event:read')
+  @ApiOperation({
+    summary: 'Event report: sales by channel/zone/day, capacity, entries and exits per day, money',
+  })
+  eventReport(@Param() params: EventIdParamDto, @Request() req: AuthedRequest) {
+    return this.admin.eventReport(params.eventId, { role: req.user?.role });
+  }
+
   @Post('events/:eventId/archive')
   @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
   @Permissions('event:write')
@@ -320,6 +332,14 @@ export class AdminController {
   ) {
     return this.admin.terminalHeartbeat(query.organizationId, params.id);
   }
+  @Get('platform/ledger')
+  @Roles('SUPER_ADMIN')
+  @Permissions('tenant:manage')
+  @ApiOperation({ summary: 'Platform accounting: payment activity, margins and balance owed per client' })
+  platformLedger(@Query() query: AdminLedgerQueryDto) {
+    return this.admin.platformLedger(query);
+  }
+
   @Get('platform/clients')
   @Roles('SUPER_ADMIN')
   @Permissions('tenant:manage')

@@ -94,7 +94,10 @@ const EVENT_LIST_SELECT = {
   publishedAt: true,
   createdAt: true,
   metadata: true,
+  image: true,
+  bannerImage: true,
   venue: { select: { id: true, name: true, city: true } },
+  organization: { select: { id: true, name: true, slug: true, logoUrl: true } },
   _count: { select: { orders: true, tickets: true } },
 } satisfies Prisma.EventSelect;
 
@@ -128,7 +131,8 @@ const ORDER_LIST_SELECT = {
   emailDeliveryBlocked: true,
   emailDeliveryBlockedAt: true,
   createdAt: true,
-  event: { select: { title: true, slug: true } },
+  event: { select: { id: true, title: true, slug: true } },
+  organization: { select: { id: true, name: true } },
   payment: { select: { status: true, gateway: true } },
 } satisfies Prisma.OrderSelect;
 
@@ -406,16 +410,352 @@ export class AdminService {
   }
 
   async listEvents(requestedOrgId?: string, query: AdminPagedQueryDto = {}) {
-    const organizationId = this.tenant.resolveOrganization(requestedOrgId);
+    // Solo lectura: el superadmin sin cliente elegido ve los eventos de todos.
+    const organizationId = this.tenant.resolveOrganizationOrAll(requestedOrgId);
     // Default 200 matches the previous "return the catalog" contract for typical tenants.
     const limit = this.pageSize(query.limit, 200);
     return this.prisma.event.findMany({
-      where: { organizationId },
+      where: organizationId ? { organizationId } : {},
       orderBy: [{ startsAt: 'desc' }, { id: 'desc' }],
       take: limit,
       ...(query.cursor ? { skip: 1, cursor: { id: query.cursor } } : {}),
       select: EVENT_LIST_SELECT,
     });
+  }
+
+  /**
+   * Todo lo de un evento en una sola lectura: ventas por canal, zona y día,
+   * aforo por zona, entradas y salidas por día y el dinero.
+   * Vista interna (ADMIN/SUPER_ADMIN): cargo por servicio, comisión al cliente
+   * y nuestro margen. Vista del promotor: solo sus ventas y lo que le toca.
+   * El superadmin no necesita elegir cliente: el evento dice de quién es.
+   */
+  async eventReport(eventId: string, viewer?: { role?: string }) {
+    const event = await this.prisma.event.findUnique({
+      where: { id: eventId },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        status: true,
+        image: true,
+        bannerImage: true,
+        startsAt: true,
+        endsAt: true,
+        timezone: true,
+        totalCapacity: true,
+        metadata: true,
+        venue: { select: { id: true, name: true, city: true } },
+        organization: {
+          select: { id: true, name: true, slug: true, logoUrl: true, commissionRate: true },
+        },
+        seatMap: { select: { id: true, layoutId: true } },
+        offers: {
+          orderBy: { basePrice: 'desc' },
+          select: {
+            id: true,
+            name: true,
+            zone: true,
+            basePrice: true,
+            totalQuantity: true,
+            soldQuantity: true,
+            holdQuantity: true,
+          },
+        },
+      },
+    });
+    if (!event) throw new NotFoundException('Event not found');
+    this.tenant.assertOrganization(event.organization.id);
+    const internal = viewer?.role === 'ADMIN' || viewer?.role === 'SUPER_ADMIN';
+    const tz = event.timezone || 'America/Mexico_City';
+
+    const [orders, scanDays, ticketsSold, inside, refunds] = await Promise.all([
+      this.prisma.order.findMany({
+        where: { eventId, status: 'COMPLETED' },
+        select: {
+          channel: true,
+          subtotal: true,
+          fees: true,
+          totalAmount: true,
+          commissionAmount: true,
+          createdAt: true,
+          items: { select: { quantity: true, offerId: true, subtotal: true } },
+        },
+      }),
+      this.prisma.$queryRaw<Array<{ day: string; entries: bigint | number; exits: bigint | number }>>`
+        SELECT to_char(ts."scannedAt" AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS day,
+               COUNT(*) FILTER (
+                 WHERE NOT (ts.direction = 'EXIT' OR (ts.direction IS NULL AND ts.reason = 'EXIT'))
+               )::bigint AS entries,
+               COUNT(*) FILTER (
+                 WHERE ts.direction = 'EXIT' OR (ts.direction IS NULL AND ts.reason = 'EXIT')
+               )::bigint AS exits
+        FROM "TicketScan" ts
+        INNER JOIN "Ticket" t ON t.id = ts."ticketId"
+        WHERE t."eventId" = ${eventId}
+          AND ts.success = true
+        GROUP BY 1
+        ORDER BY 1
+      `,
+      this.prisma.ticket.count({
+        where: { eventId, status: { in: ['SOLD', 'USED', 'TRANSFERRED'] } },
+      }),
+      this.prisma.ticket.count({ where: { eventId, currentlyInside: true } }),
+      this.prisma.order.aggregate({
+        where: { eventId, status: 'REFUNDED' },
+        _sum: { totalAmount: true },
+        _count: true,
+      }),
+    ]);
+
+    type Money = { orders: number; tickets: number; gross: number; serviceFees: number; commission: number; total: number };
+    const empty = (): Money => ({ orders: 0, tickets: 0, gross: 0, serviceFees: 0, commission: 0, total: 0 });
+    const add = (m: Money, o: (typeof orders)[number]) => {
+      m.orders += 1;
+      m.tickets += o.items.reduce((n, i) => n + i.quantity, 0);
+      m.gross += Number(o.subtotal);
+      m.serviceFees += Number(o.fees);
+      m.commission += Number(o.commissionAmount);
+      m.total += Number(o.totalAmount);
+    };
+    const totals = empty();
+    const byChannel = new Map<string, Money>();
+    const byDay = new Map<string, Money>();
+    const soldByOffer = new Map<string, { tickets: number; gross: number }>();
+    const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+    for (const o of orders) {
+      add(totals, o);
+      const ch = byChannel.get(o.channel) ?? empty();
+      add(ch, o);
+      byChannel.set(o.channel, ch);
+      const day = dayFmt.format(o.createdAt);
+      const d = byDay.get(day) ?? empty();
+      add(d, o);
+      byDay.set(day, d);
+      for (const item of o.items) {
+        const row = soldByOffer.get(item.offerId) ?? { tickets: 0, gross: 0 };
+        row.tickets += item.quantity;
+        row.gross += Number(item.subtotal);
+        soldByOffer.set(item.offerId, row);
+      }
+    }
+
+    const round = (n: number) => Math.round(n * 100) / 100;
+    const money = (m: Money) => {
+      const base = { orders: m.orders, tickets: m.tickets, gross: round(m.gross) };
+      if (!internal) return { ...base, net: round(m.gross - m.commission) };
+      return {
+        ...base,
+        serviceFees: round(m.serviceFees),
+        commission: round(m.commission),
+        total: round(m.total),
+        margin: round(m.serviceFees + m.commission),
+        net: round(m.gross - m.commission),
+      };
+    };
+
+    const capacity = Math.max(
+      event.totalCapacity,
+      event.offers.reduce((n, o) => n + o.totalQuantity, 0),
+    );
+    const totalEntries = scanDays.reduce((n, d) => n + Number(d.entries), 0);
+
+    return {
+      view: internal ? ('internal' as const) : ('promoter' as const),
+      event: {
+        id: event.id,
+        title: event.title,
+        slug: event.slug,
+        status: event.status,
+        image: event.image,
+        bannerImage: event.bannerImage,
+        startsAt: event.startsAt,
+        endsAt: event.endsAt,
+        timezone: tz,
+        venue: event.venue,
+        archived: typeof (event.metadata as { archivedAt?: unknown } | null)?.archivedAt === 'string',
+        hasSeatMap: Boolean(event.seatMap),
+        layoutId: event.seatMap?.layoutId ?? null,
+      },
+      organization: {
+        id: event.organization.id,
+        name: event.organization.name,
+        slug: event.organization.slug,
+        logoUrl: event.organization.logoUrl,
+        ...(internal ? { commissionRate: event.organization.commissionRate } : {}),
+      },
+      totals: money(totals),
+      refunds: { orders: refunds._count, amount: round(Number(refunds._sum.totalAmount ?? 0)) },
+      byChannel: [...byChannel.entries()]
+        .map(([channel, m]) => ({ channel, ...money(m) }))
+        .sort((a, b) => b.gross - a.gross),
+      byDay: [...byDay.entries()]
+        .map(([date, m]) => ({ date, ...money(m) }))
+        .sort((a, b) => a.date.localeCompare(b.date)),
+      zones: event.offers.map((offer) => {
+        const sold = soldByOffer.get(offer.id);
+        return {
+          id: offer.id,
+          name: offer.name,
+          zone: offer.zone,
+          price: Number(offer.basePrice),
+          capacity: offer.totalQuantity,
+          sold: Math.max(offer.soldQuantity, sold?.tickets ?? 0),
+          held: offer.holdQuantity,
+          gross: round(sold?.gross ?? 0),
+        };
+      }),
+      capacity: {
+        total: capacity,
+        sold: ticketsSold,
+        available: Math.max(0, capacity - ticketsSold),
+        inside,
+        entered: totalEntries,
+      },
+      accessByDay: scanDays.map((d) => ({
+        date: d.day,
+        entries: Number(d.entries),
+        exits: Number(d.exits),
+      })),
+      generatedAt: new Date().toISOString(),
+    };
+  }
+
+  /**
+   * Contabilidad de la plataforma (SUPER_ADMIN): movimientos de cobro de todos
+   * los clientes, totales del periodo y saldo por liquidar a cada cliente.
+   */
+  async platformLedger(query: { from?: string; to?: string; limit?: number } = {}) {
+    const end = query.to ? new Date(query.to) : new Date();
+    const start = query.from ? new Date(query.from) : new Date(end.getTime() - 30 * 24 * 60 * 60 * 1000);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+      throw new BadRequestException('Invalid from/to date');
+    }
+    if (start > end) throw new BadRequestException('"from" must be before "to"');
+    const take = this.pageSize(query.limit, 60);
+    const inRange = { createdAt: { gte: start, lte: end } };
+
+    const [movements, periodByOrg, allTimeByOrg, refunds, payouts] = await Promise.all([
+      this.prisma.order.findMany({
+        where: { status: { in: ['COMPLETED', 'REFUNDED'] }, ...inRange },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take,
+        select: {
+          id: true,
+          publicId: true,
+          status: true,
+          channel: true,
+          paymentMethod: true,
+          subtotal: true,
+          fees: true,
+          commissionAmount: true,
+          totalAmount: true,
+          createdAt: true,
+          buyerName: true,
+          event: { select: { id: true, title: true, image: true } },
+          organization: { select: { id: true, name: true, logoUrl: true } },
+          payment: { select: { gateway: true, status: true } },
+        },
+      }),
+      this.prisma.order.groupBy({
+        by: ['organizationId'],
+        where: { status: 'COMPLETED', ...inRange },
+        _sum: { subtotal: true, fees: true, commissionAmount: true, totalAmount: true },
+        _count: true,
+      }),
+      this.prisma.order.groupBy({
+        by: ['organizationId'],
+        where: { status: 'COMPLETED' },
+        _sum: { subtotal: true, commissionAmount: true },
+      }),
+      this.prisma.order.aggregate({
+        where: { status: 'REFUNDED', ...inRange },
+        _sum: { totalAmount: true },
+        _count: true,
+      }),
+      this.prisma.promoterPayout.groupBy({
+        by: ['organizationId', 'status'],
+        _sum: { netAmount: true },
+      }),
+    ]);
+
+    const orgIds = [...new Set([...periodByOrg, ...allTimeByOrg].map((r) => r.organizationId))];
+    const orgs = orgIds.length
+      ? await this.prisma.organization.findMany({
+          where: { id: { in: orgIds } },
+          select: { id: true, name: true, logoUrl: true },
+        })
+      : [];
+    const orgById = new Map(orgs.map((o) => [o.id, o]));
+    const round = (n: number) => Math.round(n * 100) / 100;
+    const num = (v: unknown) => Number(v ?? 0);
+
+    const paidByOrg = new Map<string, number>();
+    const inFlightByOrg = new Map<string, number>();
+    for (const p of payouts) {
+      const target = p.status === 'COMPLETED' ? paidByOrg : p.status === 'FAILED' ? null : inFlightByOrg;
+      if (!target) continue;
+      target.set(p.organizationId, (target.get(p.organizationId) ?? 0) + num(p._sum.netAmount));
+    }
+    const periodRow = new Map(periodByOrg.map((r) => [r.organizationId, r]));
+
+    const clients = allTimeByOrg
+      .map((r) => {
+        const period = periodRow.get(r.organizationId);
+        const owedAllTime = num(r._sum.subtotal) - num(r._sum.commissionAmount);
+        const paid = paidByOrg.get(r.organizationId) ?? 0;
+        const org = orgById.get(r.organizationId);
+        return {
+          organizationId: r.organizationId,
+          name: org?.name ?? 'Cliente',
+          logoUrl: org?.logoUrl ?? null,
+          orders: period?._count ?? 0,
+          gross: round(num(period?._sum.subtotal)),
+          serviceFees: round(num(period?._sum.fees)),
+          commission: round(num(period?._sum.commissionAmount)),
+          total: round(num(period?._sum.totalAmount)),
+          margin: round(num(period?._sum.fees) + num(period?._sum.commissionAmount)),
+          paid: round(paid),
+          inFlight: round(inFlightByOrg.get(r.organizationId) ?? 0),
+          balance: round(Math.max(0, owedAllTime - paid)),
+        };
+      })
+      .sort((a, b) => b.total - a.total || b.balance - a.balance);
+
+    const sum = (k: 'gross' | 'serviceFees' | 'commission' | 'total' | 'margin' | 'balance' | 'orders') =>
+      round(clients.reduce((n, c) => n + c[k], 0));
+
+    return {
+      range: { from: start.toISOString(), to: end.toISOString() },
+      totals: {
+        orders: sum('orders'),
+        collected: sum('total'),
+        gross: sum('gross'),
+        serviceFees: sum('serviceFees'),
+        commission: sum('commission'),
+        margin: sum('margin'),
+        owedToClients: sum('balance'),
+        refunds: round(num(refunds._sum.totalAmount)),
+        refundCount: refunds._count,
+      },
+      clients,
+      movements: movements.map((m) => ({
+        id: m.id,
+        publicId: m.publicId,
+        status: m.status,
+        channel: m.channel,
+        paymentMethod: m.paymentMethod,
+        gateway: m.payment?.gateway ?? null,
+        buyerName: m.buyerName,
+        gross: num(m.subtotal),
+        serviceFees: num(m.fees),
+        commission: num(m.commissionAmount),
+        total: num(m.totalAmount),
+        createdAt: m.createdAt,
+        event: m.event,
+        organization: m.organization,
+      })),
+    };
   }
 
   // ---- Terminales (escáneres, taquillas, accesos) ---------------------------
@@ -698,11 +1038,15 @@ export class AdminService {
     return theme;
   }
 
-  async listOrders(requestedOrgId?: string, query: AdminPagedQueryDto = {}) {
-    const organizationId = this.tenant.resolveOrganization(requestedOrgId);
+  async listOrders(requestedOrgId?: string, query: AdminPagedQueryDto & { eventId?: string } = {}) {
+    // Solo lectura: el superadmin sin cliente elegido ve las órdenes de todos.
+    const organizationId = this.tenant.resolveOrganizationOrAll(requestedOrgId);
     const limit = this.pageSize(query.limit);
     return this.prisma.order.findMany({
-      where: { organizationId },
+      where: {
+        ...(organizationId ? { organizationId } : {}),
+        ...(query.eventId ? { eventId: query.eventId } : {}),
+      },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit,
       ...(query.cursor ? { skip: 1, cursor: { id: query.cursor } } : {}),

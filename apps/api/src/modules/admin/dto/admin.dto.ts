@@ -68,6 +68,34 @@ export class AdminSalesReportQueryDto extends AdminScopeQueryDto {
   to?: string;
 }
 
+export class AdminOrdersQueryDto extends AdminPagedQueryDto {
+  @ApiPropertyOptional({ description: 'Solo las órdenes de este evento.' })
+  @IsOptional()
+  @IsString()
+  @Matches(IDENTIFIER)
+  eventId?: string;
+}
+
+export class AdminLedgerQueryDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDateString()
+  from?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDateString()
+  to?: string;
+
+  @ApiPropertyOptional({ default: 60, maximum: 200 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  limit?: number;
+}
+
 export class OrderIdParamDto {
   @ApiProperty()
   @IsString()

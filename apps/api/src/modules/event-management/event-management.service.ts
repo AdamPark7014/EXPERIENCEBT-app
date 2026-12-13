@@ -809,7 +809,18 @@ export class EventManagementService {
   }
 
   async getEventHub(eventId: string, fallbackOrgId?: string) {
-    const organizationId = this.scopedOrganizationId(fallbackOrgId);
+    // El superadmin entra a cualquier evento: la organización la dice el evento.
+    let organizationId: string;
+    if (this.tenant.current().privileged) {
+      const owner = await this.prisma.event.findUnique({
+        where: { id: eventId },
+        select: { organizationId: true },
+      });
+      if (!owner) throw new NotFoundException('Evento no encontrado');
+      organizationId = owner.organizationId;
+    } else {
+      organizationId = this.scopedOrganizationId(fallbackOrgId);
+    }
     const event = await this.prisma.event.findFirst({
       where: { id: eventId, organizationId },
       include: {
