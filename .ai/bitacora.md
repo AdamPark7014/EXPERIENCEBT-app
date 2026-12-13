@@ -677,9 +677,10 @@ Actualizado: 2026-12-13 05:50 UTC.
 - **(y) Admin reestructurado (13-12, cliente → eventos → evento, contabilidad, promotor con 5 módulos):** en main
   (50b5710 api, e0258c0 admin). Falta visto bueno de Adam a `/mnt/project-files/admin-reestructura/` y desplegar api y
   manager. Corrige «no pudimos cargar los eventos» en producción.
-- **(p) Página corporativa (negro y plata):** HECHO 13-12 04:55 UTC: 8567b6c en producción con capataz calibrado 10/10
-  (11 anchos, 6 rutas, 0 hallazgos; informe C:\dev\datos\capataz\experiencebt-corporativo\2026-12-12_2250). Correo:
-  en pausa por decisión de Adam.
+- **(p) Página corporativa (negro y plata):** ronda 17 (1f1e354) en producción; con el capataz de celular endurecido da
+  7.1/10 (informe C:\dev\datos\capataz\experiencebt-corporativo\2026-12-13_0011). Falta: pestañas de /servicios
+  separadas 8 px y con respuesta al tocar, cuerpo de / a 15 px como las demás, altura de controles de /servicios y una
+  pantalla de texto en /plataforma a 390. Correo: en pausa por decisión de Adam.
 - **(r) Capataz de los login en producción:** HECHO 12-12 20:45 (admin y taquilla 10/10 automático y a ojo en producción).
 - **(s) nexara.com.mx a Cloudflare:** HECHO 12-12 (zona activa; MX de M365, Zoho de `comercial.`, SPF y DMARC iguales en 1.1.1.1 y 8.8.8.8; nexara.com.mx y app. con HTTPS).
 - **(t) Registro de dominios a Cloudflare (Adam 19:23: nada se paga ahora):** iniciar la transferencia ~30 días antes
@@ -802,3 +803,29 @@ Actualizado: 2026-12-13 05:50 UTC.
   `C:\dev\scripts\ai-os\SEEDERS-FUERA-DE-GITHUB.md`.
 - Pendiente: pasar los datos de `seed.ts`, `seed-feria.ts` y `seed-demo-client.ts` a `C:\dev\secrets\seeders\experiencebt`;
   decisión de Adam sobre reescribir el historial (forzar push con los demás hilos en pausa).
+
+## 2026-12-13 (05:10–07:20 UTC) · Corporativo ronda 17 (pase de celular) y capataz de celular
+
+- Adam: «siento que la web en móvil aún no merece un diez» (el capataz daba 10/10 a la ronda 16).
+- Ronda 17, commit 1f1e354 (cambios en teléfono): fichas de servicio por botón, tipos de evento en 4×2 con Festivales,
+  capas en renglones, piezas de plataforma en 2×3, pie corto, márgenes laterales de 20 px y BT en plata clara.
+- Despliegue solo de `corporate`: build desde copia limpia de main, `push-images-to-hetzner.ps1`,
+  `remote-recreate.sh corporate`; imagen 8433ef69e072 igual en el servidor, sana, 6 rutas en 200. Respaldo:
+  `experiencebt-corporate:rollback-20261213e` (ae0922144746 = ronda 16). Para volver: `docker tag
+  experiencebt-corporate:rollback-20261213e experiencebt-corporate:latest` y `bash scripts/remote-recreate.sh corporate`.
+- Capataz (C:\dev\scripts\capataz, fuera de git; respaldo previo en C:\dev\scripts\capataz-respaldo-20261213): pase de
+  celular, solo a ≤ 480 px, en `lib/criterio-visual.js` §10 con umbrales en `lib/canon.mjs`: franja-vacia-arriba (grave,
+  > 96 px), fila-huerfana, margen-lateral-desparejo (cuenta el borde de tarjetas y viñetas), listas-seguidas,
+  pagina-larga (> 8 pantallas), pie-largo (> 1.5 pantallas), etiqueta-repetida, signo-suelto (menores) y enlace-partido
+  (grave). Caso sembrado `prueba/criterio-movil.html`; suite PRUEBA OK (las 9 detectadas, 0 falsos en criterio-ok.html,
+  no corre a 1366). Calibración: nexara.com.mx y artaproducciones.com quedan con 3–5 menores reales cada una (rejilla
+  de 5 en filas de 2, 15 pantallas de alto, pie de 1.6–1.8 pantallas).
+- Nota en producción (ronda 17, 6 páginas × 11 anchos, sin ventana): **7.1/10**, ninguna regla nueva falla. Lo que
+  resta viene de reglas que ya existían, sobre piezas nuevas de la ronda 17: 9 objetivos-pegados (pestañas
+  «Incluye / Para quién / Arranque / No incluye» de /servicios a 4 px, 360–430), sin-respuesta-al-presionar
+  (button.m940zW_tab), cuerpo de 18 px en / contra 15 en las demás (grave), controles de 64 px en /servicios contra 47
+  (menor) y una pantalla de texto en /plataforma@390. Informe:
+  `C:\dev\datos\capataz\experiencebt-corporativo\2026-12-13_0011\INFORME.md`.
+- La ronda 16 con las reglas nuevas (medida en local): ≈ 8.1 — franja vacía arriba (126 px en /, 99 en las demás),
+  enlace de WhatsApp partido en /contacto, etiqueta «Casos de uso» repetida, fila huérfana de 7 tipos, márgenes de 16 px y
+  páginas de 8.7 pantallas; la ronda 17 corrigió todo eso.
