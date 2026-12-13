@@ -545,3 +545,10 @@
     padding-bottom: 0;
   }
 }
+
+/* Teléfono: el texto del servicio va antes de su foto en los tres casos. */
+@media (max-width: 47.99rem) {
+  .lede {
+    order: -1;
+  }
+}

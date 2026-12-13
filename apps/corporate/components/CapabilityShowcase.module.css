@@ -420,3 +420,21 @@
   height: 100%;
   object-fit: cover;
 }
+
+/* Conexiones: ícono de línea plateado de 50 px, sin moneda (capataz: algo
+   visual de 48 px o más en cada pieza). */
+.integrations .cardIcon {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--ebt-silver-bright);
+}
+
+.integrations .cardIcon svg {
+  width: 3.125rem;
+  height: 3.125rem;
+  stroke-width: 1.1;
+}

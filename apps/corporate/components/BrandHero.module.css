@@ -316,7 +316,7 @@
 /* Teléfono: los dos botones del mismo ancho. */
 @media (max-width: 30rem) {
   .actions > * {
-    flex: 1 1 0;
+    flex: 1 1 100%;
     padding-inline: 1rem;
   }
 }
