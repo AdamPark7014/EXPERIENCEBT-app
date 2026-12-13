@@ -6,7 +6,7 @@ import { QueryError } from '@/components/QueryStates';
 import { useEventWorkspace } from '@/components/event-workspace/EventWorkspaceContext';
 import { ShellIcon } from '@/components/shell/icons';
 import { ICON_COLORS } from '@/components/shell/icon-tones';
-import { channelLabel, count, money } from '@/lib/event-art';
+import { channelLabel, count, money, moneyShort } from '@/lib/event-art';
 import { useEventReport, type EventReport } from '@/lib/queries/event-report';
 import page from '@/components/gallery/page.module.scss';
 import styles from './overview.module.scss';
@@ -121,14 +121,14 @@ export default function EventOverviewPage() {
     <div className={styles.stack}>
       <div className={styles.kpis}>
         <KpiCard
-          label={internal ? 'Cobrado al público' : 'Vendido'}
-          value={money(internal ? (r.totals.total ?? 0) : r.totals.gross)}
+          label={internal ? 'Cobrado' : 'Vendido'}
+          value={moneyShort(internal ? (r.totals.total ?? 0) : r.totals.gross)}
           hint={`${count(r.totals.orders)} ${r.totals.orders === 1 ? 'compra' : 'compras'}`}
           icon={<ShellIcon name="payments" size={16} />}
           iconColor={ICON_COLORS.green}
         />
         <KpiCard
-          label="Boletos vendidos"
+          label="Boletos"
           value={count(cap.sold)}
           hint={`de ${count(cap.total)} de aforo`}
           icon={<ShellIcon name="orders" size={16} />}
@@ -144,7 +144,7 @@ export default function EventOverviewPage() {
         <KpiCard
           label="Dentro ahora"
           value={count(cap.inside)}
-          hint={`${count(cap.entered)} entradas en total`}
+          hint={`${count(cap.entered)} entraron`}
           icon={<ShellIcon name="scanner" size={16} />}
           iconColor={ICON_COLORS.teal}
         />

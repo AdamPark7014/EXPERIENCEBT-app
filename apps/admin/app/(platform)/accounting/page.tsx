@@ -7,7 +7,7 @@ import { QueryError } from '@/components/QueryStates';
 import { ShellIcon } from '@/components/shell/icons';
 import { ICON_COLORS } from '@/components/shell/icon-tones';
 import { initialsOf } from '@/lib/brand-color';
-import { channelLabel, count, money } from '@/lib/event-art';
+import { channelLabel, count, money, moneyShort } from '@/lib/event-art';
 import { usePlatformLedger } from '@/lib/queries/event-report';
 import { useSession } from '@/lib/use-session';
 import page from '@/components/gallery/page.module.scss';
@@ -110,29 +110,29 @@ export default function AccountingPage() {
         <>
           <div className={styles.kpis}>
             <KpiCard
-              label="Cobrado al público"
-              value={money(t.collected)}
+              label="Cobrado"
+              value={moneyShort(t.collected)}
               hint={`${count(t.orders)} compras`}
               icon={<ShellIcon name="payments" size={16} />}
               iconColor={ICON_COLORS.green}
             />
             <KpiCard
-              label="Margen ExperienceBT"
-              value={money(t.margin)}
+              label="Nuestro margen"
+              value={moneyShort(t.margin)}
               hint="Cargo por servicio + comisión"
               icon={<ShellIcon name="analytics" size={16} />}
               iconColor={ICON_COLORS.blue}
             />
             <KpiCard
-              label="Por liquidar a clientes"
-              value={money(t.owedToClients)}
-              hint="Saldo de siempre, menos lo ya pagado"
+              label="Por liquidar"
+              value={moneyShort(t.owedToClients)}
+              hint="A clientes, menos lo ya pagado"
               icon={<ShellIcon name="payouts" size={16} />}
               iconColor={ICON_COLORS.orange}
             />
             <KpiCard
               label="Reembolsos"
-              value={money(t.refunds)}
+              value={moneyShort(t.refunds)}
               hint={`${count(t.refundCount)} en el periodo`}
               icon={<ShellIcon name="resale" size={16} />}
               iconColor={ICON_COLORS.red}

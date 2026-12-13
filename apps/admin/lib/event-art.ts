@@ -95,3 +95,11 @@ export const CHANNEL_LABEL: Record<string, string> = {
 export function channelLabel(channel: string): string {
   return CHANNEL_LABEL[channel.toUpperCase()] ?? channel;
 }
+
+/** Montos grandes en corto para tarjetas: $3.04 M, $845 mil. */
+export function moneyShort(value: number | string | null | undefined): string {
+  const n = Number(value ?? 0);
+  if (Math.abs(n) >= 1_000_000) return `$${(n / 1_000_000).toLocaleString('es-MX', { maximumFractionDigits: 2 })} M`;
+  if (Math.abs(n) >= 100_000) return `$${Math.round(n / 1000).toLocaleString('es-MX')} mil`;
+  return money(n);
+}
