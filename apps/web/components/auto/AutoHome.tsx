@@ -97,7 +97,7 @@ export function AutoHome({
         ) : null}
       </p>
       {page.hero.kicker ? <p className={styles.heroKicker}>{page.hero.kicker}</p> : null}
-      <h1 className={styles.heroTitle} data-long={page.hero.titleBold.length > 18 ? '' : undefined}>
+      <h1 className={styles.heroTitle} data-long={page.hero.titleBold.length > 18 ? '' : undefined} style={{ '--hero-len': page.hero.titleBold.length } as CSSProperties}>
         {page.hero.titleLight ? <span className={styles.heroLight}>{page.hero.titleLight}</span> : null}
         <span className={styles.heroBold}>{page.hero.titleBold}</span>
       </h1>
@@ -259,7 +259,7 @@ export function AutoHome({
                   <div className={`${styles.shell} ${styles.finalInner}`}>
                     {shots.length >= 2 ? (
                       // Fotos encimadas como recuerdos sobre la mesa: capa y cierre con el evento, sin pedirle nada a la IA.
-                      <ul className={styles.finalStack} data-count={Math.min(3, shots.length)}>
+                      <ul className={styles.finalStack} data-count={Math.min(3, shots.length)} aria-label="Fotos del evento">
                         {shots.slice(-3).map((p) => (
                           <li key={p.asset}>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -512,7 +512,7 @@ function Tickets({
               // El boleto lleva la foto del evento como un boleto impreso de verdad.
               <figure className={styles.stubPhoto}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={shot.src} srcSet={photoSrcSet(shot.src)} sizes={SIZES.tile} alt={shot.alt} width={1920} height={1280} loading="lazy" decoding="async" />
+                <img src={shot.src} srcSet={photoSrcSet(shot.src)} sizes={SIZES.full} alt={shot.alt} width={1920} height={1280} loading="lazy" decoding="async" />
                 <figcaption>{sf.facts.eventName}</figcaption>
               </figure>
             ) : null}
@@ -759,7 +759,7 @@ function AutoGallery({ shots, eventName }: { shots: Shot[]; eventName: string })
               <img
                 src={p.src}
                 srcSet={photoSrcSet(p.src)}
-                sizes={SIZES.tile}
+                sizes={i === 0 ? SIZES.full : SIZES.tile}
                 alt={p.alt || `${eventName}, foto ${i + 1}`}
                 width={1920}
                 height={1280}
