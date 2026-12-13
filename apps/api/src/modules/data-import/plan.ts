@@ -121,8 +121,29 @@ export class PlanError extends Error {}
  * Limpia lo que propuso la IA: quita hojas y columnas que no existen en vez de fallar, para que la persona solo
  * tenga que completar lo que falte.
  */
-export function sanitizePlan(plan: ImportPlan, sheets: Sheet[]): ImportPlan {
+export function sanitizePlan(input: ImportPlan, sheets: Sheet[]): ImportPlan {
   const byName = new Map(sheets.map((s) => [s.name, new Set(s.columns)]));
+  // La IA a veces nombra la hoja sin el archivo («bd_demo.Registro_Alumnos»): se busca la única que termine igual.
+  const simple = (x: string) => x.toLowerCase().replace(/["'\s]/g, '');
+  const resolve = (name: string): string => {
+    if (byName.has(name)) return name;
+    const k = simple(name);
+    const hits = sheets.filter((s) => {
+      const n = simple(s.name);
+      return n === k || n.endsWith(`·${k}`) || n.endsWith(`.${k}`);
+    });
+    return hits.length === 1 ? hits[0].name : name;
+  };
+  const plan: ImportPlan = {
+    ...input,
+    registrations: (input.registrations ?? []).map((r) => ({ ...r, sheet: resolve(r.sheet) })),
+    scans: (input.scans ?? []).map((x) => ({
+      ...x,
+      sheet: resolve(x.sheet),
+      sourceValues: (x.sourceValues ?? []).map((v) => ({ ...v, registrationSheet: resolve(v.registrationSheet) })),
+    })),
+    ignored: (input.ignored ?? []).map((i) => ({ ...i, sheet: resolve(i.sheet) })),
+  };
   const col = (sheet: string, c: string | null | undefined) => (c && byName.get(sheet)?.has(c) ? c : null);
   const cols = (sheet: string, cs: string[] | undefined) => (cs ?? []).filter((c) => byName.get(sheet)?.has(c));
   const registrations = (plan.registrations ?? [])

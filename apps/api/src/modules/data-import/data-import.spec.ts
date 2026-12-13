@@ -182,6 +182,11 @@ describe('importar datos: plan', () => {
     expect(clean.ignored.map((i) => i.sheet)).toEqual(['r · alumnos', 'r · escaneos']);
   });
 
+  it('encuentra la hoja aunque la IA la nombre sin el archivo', () => {
+    const short = { ...plan, registrations: [{ ...plan.registrations[1], sheet: 'alumnos' }], scans: [] } as ImportPlan;
+    expect(sanitizePlan(short, sheets).registrations[0].sheet).toBe('r · alumnos');
+  });
+
   it('sin IA arma un plan por nombre de columna', () => {
     const p = sanitizePlan(heuristicPlan(sheets), sheets);
     expect(p.registrations.map((r) => r.category)).toEqual(['Empresarios', 'Estudiantes']);
