@@ -7,6 +7,13 @@
 - **Tarea:** dominios automáticos con GoDaddy/Cloudflare, panel sin estilos y migración de DNS a Cloudflare.
 
 
+## 13-12-2026 16:40–17:30 UTC (claude-code, PC de Adam): página sin cartel desplegada y capataz de riqueza
+
+- d84e7db en web y api (respaldo `experiencebt-{api,feria-web}:rollback-20261213-sincartel`); smoke 200; disco 93 %.
+- Capataz más estricto (fuera de git): `lib/riqueza.js`, tope por pobreza, `--referencia`. Calibrado: prueba-ia 3.7,
+  feria 8.3, arta 9.7, nexara 9.3; vista previa con todas las pantallas 3/10. Rediseño del esqueleto: sesión de la nube.
+  Detalle en la bitácora del 13-12 16:40.
+
 ## 13-12-2026 15:57–16:20 UTC (claude-code, PC de Adam): cliente de prueba y primera página con IA
 
 - Cliente `prueba-ia` (evento DRAFT ficticio, 2 boletos de prueba) y https://prueba-ia.experiencebt.com.mx con HTTPS.

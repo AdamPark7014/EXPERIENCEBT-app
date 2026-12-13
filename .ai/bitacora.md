@@ -26,6 +26,33 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-13 16:40–17:30 UTC (10:40–11:30 CDMX) · Página sin cartel desplegada y capataz con reglas de riqueza (claude-code, PC de Adam)
+
+- **Despliegue de d84e7db** (cartel tipográfico de rayos, botón con color, sin segundo «Ver boletos»): shared 47/47 y
+  tsc de web limpio; respaldo `experiencebt-{api,feria-web}:rollback-20261213-sincartel`; build y push en serie
+  (web y luego api; la api trae los mismos 8 errores TS viejos de access.service, salida 0); `remote-recreate.sh api web`.
+  Smoke 200 en feria `/`, `/boletos`, health y prueba-ia. Disco: 94 % → 90 % tras borrar
+  `experiencebt-api:rollback-20261213-{promotor,importar}` y `experiencebt-feria-web:{405bd4a,rollback-20261213-storefront}`;
+  después del despliegue queda en 93 %.
+- Capturas de la vista previa a 1366 y 390: `C:\dev\datos\capataz\experiencebt-prueba-ia\capturas-sin-cartel\`.
+- **Adam (16:41–16:42):** «se ve horriblemente simple… haz pruebas con otros de la Feria de Puebla versus el de la
+  Feria actual para ver qué le faltaría» y «haz mucho más riguroso el capataz, eso merece un 3 de 10». El rediseño del
+  esqueleto (`apps/web/components/auto`, ficha y prompt) lo lleva la sesión de la nube; aquí, el capataz.
+- **Capataz** (fuera de git, `C:\dev\scripts\capataz`; respaldo previo en
+  `C:\dev\archivo\capataz-respaldo-2026-12-13-antes-rigor`): `lib/riqueza.js` con 9 reglas `riqueza-*` (fotos reales,
+  portada con foto, secciones con imagen, capas, ritmo, largo, forma repetida, cartelera/mapa/galería) que ponen un tope
+  de 10 − 0.7 × puntos; `--referencia <url>` con la sección «Comparación con la referencia»; casilla a ojo
+  `no-se-ve-simple`. README y guía `CAPATAZ-DISENO.md` §2n.
+- **Calibración** (tope por pobreza, 1366 + 390): vista previa de prueba-ia 3.7, feriapuebla 8.3, artaproducciones.com
+  9.7, nexara.com.mx 9.3. Con todas las pantallas y la Feria de referencia la vista previa saca **3/10**
+  (`C:\dev\datos\capataz\experiencebt-prueba-ia\2026-12-13_1124\INFORME.md`): 0 fotos frente a 3, 5 secciones frente a 7,
+  sin capas, portada sin foto; además `escaparate-incompleto` a 844. No se desplegó nada más.
+- Pruebas del capataz: casos nuevos `prueba/riqueza-pobre.html` (3/10) y `riqueza-rica.html` (0 reglas de riqueza);
+  la suite completa falla solo en `boton-tapado` de `defectos.html` (tipo erp, donde riqueza no corre: no viene de este
+  cambio). Copia para la nube: `C:\dev\temporal\capataz-13-12.zip` (sin node_modules; `npm install` en la carpeta).
+- Pendiente: el esqueleto nuevo (nube) hasta 10 con la Feria de referencia; la nota total de arta y nexara sale baja por
+  reglas viejas (`texto-se-sale` de 4 px, `elementos-encimados`, CLS) que conviene revisar como falsos positivos.
+
 ## 2026-12-13 15:57–16:20 UTC (09:57–10:20 CDMX) · Cliente de prueba «Prueba IA» y primera página con IA (claude-code, PC de Adam)
 
 - Adam eligió «Sí, cliente de prueba» (crear `prueba-ia`, armar la página con IA sin publicar, costo, capturas y capataz).
@@ -852,9 +879,11 @@ Actualizado: 2026-12-13 09:50 UTC.
 
 - **(aa) Página de venta armada por IA (13-12):** en producción desde 13-12 12:40 UTC (api, web, admin; rollback
   `rollback-20261213-pagina`). 13-12 16:10: primera página real en el cliente `prueba-ia` (esquema arreglado; armado
-  US$0.055, cambio US$0.019, sin publicar); su vista previa da 6.9 en el capataz por 5 defectos del renderer sin cartel ni
-  logo (detalle en la entrada de las 15:57): falta arreglarlos y repasar; feria en 9.4 por dos reglas
-  nuevas del capataz (logo apilado del menú y página de 10.9 pantallas en teléfono): decisión de Adam. Doc: https://claude.ai/artifact/A9ahw3fgUbEqRADMi3mrhq
+  US$0.055, cambio US$0.019, sin publicar). 13-12 17:00: d84e7db (cartel de rayos, botón con color) desplegado en web y
+  api (rollback `rollback-20261213-sincartel`). Adam (16:41): «se ve horriblemente simple… mejora el preesqueleto
+  muchísimo, que todas las páginas sean medio distintas pero muy bien hechas»: el rediseño del esqueleto lo lleva la
+  sesión de la nube. Capataz más estricto (reglas de riqueza): la vista previa saca 3/10 frente a la Feria; falta que el
+  esqueleto nuevo llegue a 10. Feria: logo apilado y página larga en teléfono, decisión de Adam. Doc: https://claude.ai/artifact/A9ahw3fgUbEqRADMi3mrhq
 - **(z) App pública nativa (comprador), 13-12:** en main en `apps/mobile-public/` (Android Compose e iOS SwiftUI).
   Android compila y pasa pruebas; capataz a ojo en emulador ≈ 9/10 (rondas 1–2 en
   `C:\dev\datos\capataz\experiencebt-app-publica\`). iOS compila en CI (repo público desde 13-12 06:54 UTC; corrida 49079382376 verde en Android e iOS) y saca
