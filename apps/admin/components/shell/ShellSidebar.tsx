@@ -486,6 +486,12 @@ function ShellSidebarComponent({
           onOpenShortcuts={onOpenShortcuts}
           avatarSrc={brand.palette && brand.logoUrl ? brand.logoUrl : null}
         />
+        {/* Panel con la marca del cliente: sello discreto de ExperienceBT (Adam 13-12). */}
+        {brand.palette && !prefs.compact ? (
+          <p className={styles.poweredBy}>
+            Tecnología desarrollada por <strong>ExperienceBT</strong>
+          </p>
+        ) : null}
       </div>
     </aside>
   );

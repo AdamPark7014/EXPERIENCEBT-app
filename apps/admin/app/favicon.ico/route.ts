@@ -1,8 +1,9 @@
-import { currentBrand, serveBrandFile } from '@/lib/brand-file';
+import { serveBrandFile } from '@/lib/brand-file';
 
 export const dynamic = 'force-dynamic';
 
+// 13-12-2026 (Adam): el favicon es siempre el de ExperienceBT, en todos los
+// subdominios y paneles de cliente: «un branding minúsculo».
 export async function GET() {
-  const brand = await currentBrand();
-  return serveBrandFile(`${brand.key}.ico`, 'image/x-icon');
+  return serveBrandFile('ebt.ico', 'image/x-icon');
 }

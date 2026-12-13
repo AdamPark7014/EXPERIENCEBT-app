@@ -1380,3 +1380,18 @@
     text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
   }
 }
+
+/* Sello de ExperienceBT en los paneles con marca del cliente (Adam 13-12). */
+.poweredBy {
+  margin: 8px 0 0;
+  padding: 0 10px;
+  color: var(--shell-sidebar-muted, #a3aab4);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+
+  strong {
+    color: var(--shell-sidebar-text, #e3e7ec);
+    font-weight: 700;
+  }
+}
