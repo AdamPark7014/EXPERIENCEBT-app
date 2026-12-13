@@ -7,6 +7,11 @@
 - **Tarea:** dominios automáticos con GoDaddy/Cloudflare, panel sin estilos y migración de DNS a Cloudflare.
 
 
+## 13-12-2026 07:16–07:45 UTC (claude-code, PC de Adam): corporativo ronda 18
+
+- `corporate` en ff59ae2 (imagen d1e262ff9d85); capataz con pase de celular 9.7/10 (falta 1 pantalla de texto en
+  /servicios@430). Respaldos: solo rollback-20261213f y …e en el servidor. Detalle en la bitácora del 13-12 07:16.
+
 ## 13-12-2026 05:10–07:20 UTC (claude-code, PC de Adam): corporativo ronda 17 y capataz de celular
 
 - `corporate` en 1f1e354 (imagen 8433ef69e072; respaldo `experiencebt-corporate:rollback-20261213e` = ronda 16).

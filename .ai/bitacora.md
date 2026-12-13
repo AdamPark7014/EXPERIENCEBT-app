@@ -688,10 +688,9 @@ Actualizado: 2026-12-13 05:50 UTC.
 - **(y) Admin reestructurado (13-12, cliente → eventos → evento, contabilidad, promotor con 5 módulos):** en main
   (50b5710 api, e0258c0 admin). Falta visto bueno de Adam a `/mnt/project-files/admin-reestructura/` y desplegar api y
   manager. Corrige «no pudimos cargar los eventos» en producción.
-- **(p) Página corporativa (negro y plata):** ronda 17 (1f1e354) en producción; con el capataz de celular endurecido da
-  7.1/10 (informe C:\dev\datos\capataz\experiencebt-corporativo\2026-12-13_0011). Falta: pestañas de /servicios
-  separadas 8 px y con respuesta al tocar, cuerpo de / a 15 px como las demás, altura de controles de /servicios y una
-  pantalla de texto en /plataforma a 390. Correo: en pausa por decisión de Adam.
+- **(p) Página corporativa (negro y plata):** ronda 18 (ff59ae2) en producción con 9.7/10 en el capataz con pase de
+  celular (informe C:\dev\datos\capataz\experiencebt-corporativo\2026-12-13_0119). Falta 1 menor: pantalla 4 de
+  /servicios a 430 px (y=2796–3728) con 63 palabras y nada visual. Correo: en pausa por decisión de Adam.
 - **(r) Capataz de los login en producción:** HECHO 12-12 20:45 (admin y taquilla 10/10 automático y a ojo en producción).
 - **(s) nexara.com.mx a Cloudflare:** HECHO 12-12 (zona activa; MX de M365, Zoho de `comercial.`, SPF y DMARC iguales en 1.1.1.1 y 8.8.8.8; nexara.com.mx y app. con HTTPS).
 - **(t) Registro de dominios a Cloudflare (Adam 19:23: nada se paga ahora):** iniciar la transferencia ~30 días antes
@@ -840,3 +839,19 @@ Actualizado: 2026-12-13 05:50 UTC.
 - La ronda 16 con las reglas nuevas (medida en local): ≈ 8.1 — franja vacía arriba (126 px en /, 99 en las demás),
   enlace de WhatsApp partido en /contacto, etiqueta «Casos de uso» repetida, fila huérfana de 7 tipos, márgenes de 16 px y
   páginas de 8.7 pantallas; la ronda 17 corrigió todo eso.
+
+## 2026-12-13 (07:16–07:45 UTC) · Corporativo ronda 18 en producción: 9.7/10
+
+- Commit ff59ae2: pestañas de /servicios a 8 px entre sí, 48 px de alto y con :active; texto de los tres momentos de la
+  portada a 15 px en celular; monedas de 52 px en los seis pasos de /plataforma.
+- Despliegue solo de `corporate` (Docker Desktop de la PC estaba apagado: se relanzó, sin Reset): imagen d1e262ff9d85
+  igual en el servidor, sana, 6 rutas en 200. El renombre pumpkin → experiencebt-* (53ba9e2) no toca a corporate.
+- Capataz con pase de celular, 6 páginas × 11 anchos, sin ventana: **9.7/10**, 0 bloqueos, 0 graves, 1 menor
+  (movil-pantalla-sin-visual, /servicios@430, pantalla 4). Ya no hay inconsistente-entre-paginas: cuerpo de 15 px en las
+  6 páginas a 360/390/430; controles 44–50 px. Informe:
+  `C:\dev\datos\capataz\experiencebt-corporativo\2026-12-13_0119\INFORME.md`.
+- Respaldos de corporate (regla de Adam del 13-12: máximo 2 por parte): en el servidor quedan solo
+  `experiencebt-corporate:rollback-20261213f` (8433ef69e072 = ronda 17) y `rollback-20261213e` (ae0922144746 = ronda 16);
+  las etiquetas viejas (20261212…, 20261213a–d) ya no estaban. Para volver a la ronda 17: `docker tag
+  experiencebt-corporate:rollback-20261213f experiencebt-corporate:latest` y `cd /opt/experiencebt && bash
+  scripts/remote-recreate.sh corporate`.
