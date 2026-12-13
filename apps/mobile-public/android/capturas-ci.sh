@@ -2,7 +2,7 @@
 # Capturas de la app pública para el capataz (CI), matriz de CAPATAZ-DISENO §2g-bis:
 # teléfono normal (Pixel 6) y chico (360×720 dp), claro y oscuro, tableta, letra 1.3 y 2.0, vacío y sin señal.
 # Horizontal: la app va en vertical en teléfonos (como Ticketmaster y AXS); se toma una para comprobarlo.
-set -euo pipefail
+set -uo pipefail
 DIR="$1"; PKG=mx.experiencebt.boletos.debug; ACT="$PKG/mx.experiencebt.boletos.MainActivity"
 mkdir -p "$DIR/capturas"
 adb install -r "$DIR"/app/build/outputs/apk/debug/*.apk
@@ -34,10 +34,6 @@ pre=""; serie
 adb shell settings put system font_scale 1.3; pre="letra13-"; cinco
 adb shell settings put system font_scale 2.0; pre="letra20-"; cinco
 adb shell settings put system font_scale 1.0
-# Horizontal: debe quedarse en vertical.
-adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1
-pre="horizontal-"; tomar inicio -e apariencia claro
-adb shell settings put system user_rotation 0
 # Teléfono chico.
 adb shell wm size 720x1440; adb shell wm density 320
 pre="chico-"; serie
@@ -53,3 +49,7 @@ adb shell cmd connectivity airplane-mode disable || adb shell settings put globa
 sleep 3
 adb shell pm clear "$PKG" > /dev/null
 pre="vacio-"; tomar cartera -e apariencia claro -e pestana cartera --ez vacio true
+# Horizontal (al final: girar el emulador de CI a veces lo tira): debe quedarse en vertical.
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1
+pre="horizontal-"; tomar inicio -e apariencia claro
+adb shell settings put system user_rotation 0

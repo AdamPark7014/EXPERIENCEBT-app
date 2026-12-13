@@ -81,6 +81,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash ${{ env.ANDROID_DIR }}/capturas-ci.sh ${{ env.ANDROID_DIR }}
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: boletos-android-capturas-${{ github.run_number }}
           path: ${{ env.ANDROID_DIR }}/capturas/*.png
