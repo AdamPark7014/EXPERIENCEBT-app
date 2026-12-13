@@ -23,6 +23,7 @@ import {
 import { safeFetchText } from '../brand/safe-fetch';
 import { LlmClientService, usageCostUsd, type LlmUsage } from '../llm/llm-client.service';
 import { PAGE_SYSTEM_PROMPT, RESEARCH_SYSTEM_PROMPT } from './page-prompt';
+import { planShows, saveShows } from '../../../common/show-plan';
 import {
   EXTRACT_SCHEMA,
   EXTRACT_SYSTEM_PROMPT,
@@ -473,15 +474,18 @@ export class PageStudioService {
       this.logger.warn(`No se pudo leer el evento del pedido de ${orgId}: ${(error as Error).message}`);
       return ['Dar de alta la fecha y la sede del evento (la IA no pudo leerlas del pedido)'];
     }
-    const plan = planEventDraft({ orgId, orgName: org.name, orgSlug: org.slug, extracted, maps });
-    if (!plan) return ['Dar de alta la fecha del evento: el pedido no trae una fecha futura'];
-    await this.prisma.$transaction(async (tx) => {
-      const venue = await tx.venue.create({ data: plan.venue });
-      const event = await tx.event.create({ data: { ...plan.event, venueId: venue.id } });
-      for (const offer of plan.offers) await tx.offer.create({ data: { ...offer, eventId: event.id } });
-    });
-    this.logger.log(`Evento en borrador creado desde el pedido para ${orgId}: ${plan.event.title} ${String(plan.event.startsAt)}`);
-    return ['Confirmar fecha, funciones y sede del evento que la IA dejó en borrador', ...plan.pending];
+    const draft = planEventDraft({ orgName: org.name, extracted, maps });
+    if (!draft) return ['Dar de alta la fecha del evento: el pedido no trae una fecha futura'];
+    let saved: Awaited<ReturnType<typeof saveShows>>;
+    try {
+      const plan = planShows(draft.show, { orgSlug: org.slug });
+      saved = await this.prisma.$transaction((tx) => saveShows(tx, orgId, org.slug, plan));
+    } catch (error) {
+      this.logger.warn(`No se pudo dejar el evento en borrador para ${orgId}: ${(error as Error).message}`);
+      return ['Dar de alta el evento desde «Nuevo evento» en la ficha del cliente'];
+    }
+    this.logger.log(`Evento en borrador desde el pedido para ${orgId}: ${saved.events.length} función(es)`);
+    return ['Confirmar fecha, funciones y recinto del evento que la IA dejó en borrador', ...draft.pending];
   }
 
   private async loadImages(orgId: string, bannerUrl: string | null, state: StorefrontPageState, inlineOnly = false) {

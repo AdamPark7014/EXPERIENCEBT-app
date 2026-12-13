@@ -7,9 +7,9 @@
  * deja de decir «Fecha por anunciar» y «Sede por anunciar», y el botón «Cómo llegar» abre el mapa real.
  * Nada se inventa: lo que falta queda en «Revisar antes de publicar». Nunca toca un evento que ya existe.
  */
-import type { Prisma } from '@prisma/client';
+import { SHOW_CATEGORIES, cleanShowtimes, mxInstant, type ShowInput } from '../../../common/show-plan';
 
-export const MX_TZ = 'America/Mexico_City';
+export { cleanShowtimes, mxInstant, slugify } from '../../../common/show-plan';
 
 /** Lo que la IA saca del pedido: plano y sin `anyOf` (la Puerta IA corta gramáticas grandes). */
 export type ExtractedEvent = {
@@ -25,7 +25,7 @@ export type ExtractedEvent = {
   prices: { name: string; price: number }[];
 };
 
-const CATEGORIES = ['MUSIC', 'SPORTS', 'THEATER', 'COMEDY', 'CONFERENCE', 'WORKSHOP', 'FESTIVAL', 'FAMILY', 'STANDUP', 'CINEMA', 'OTHER'];
+const CATEGORIES = [...SHOW_CATEGORIES];
 
 export const EXTRACT_SCHEMA: Record<string, unknown> = {
   type: 'object',
@@ -91,119 +91,49 @@ export function parseMapsLink(raw: string): MapsInfo | null {
   };
 }
 
-/** `2027-08-30` + `15:00` en hora del centro de México (UTC−6 todo el año desde 2022). */
-export function mxInstant(date: string, time: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
-  const t = /^\d{1,2}:\d{2}$/.test(time) ? time.padStart(5, '0') : '12:00';
-  const d = new Date(`${date}T${t}:00-06:00`);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
-export function cleanShowtimes(list: string[]): string[] {
-  const ok = list
-    .map((s) => s.trim().match(/^(\d{1,2}):(\d{2})$/))
-    .filter((m): m is RegExpMatchArray => Boolean(m) && Number(m![1]) < 24 && Number(m![2]) < 60)
-    .map((m) => `${m[1].padStart(2, '0')}:${m[2]}`);
-  return [...new Set(ok)].sort();
-}
-
-export function slugify(s: string): string {
-  return s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60);
-}
-
-/** Lo que se va a crear, calculado sin base de datos (para probarlo sin Prisma). */
-export type EventDraftPlan = {
-  venue: Prisma.VenueUncheckedCreateInput;
-  event: Omit<Prisma.EventUncheckedCreateInput, 'venueId'>;
-  offers: Omit<Prisma.OfferUncheckedCreateInput, 'eventId'>[];
-  pending: string[];
-};
-
+/**
+ * Lo que el pedido dice, ya como alta de evento (sin base de datos). `null` si no trae una fecha futura: sin fecha no
+ * se crea nada y el cliente da de alta el evento desde el panel. Boletos con su precio y cupo 0 (en pausa).
+ */
 export function planEventDraft(input: {
-  orgId: string;
   orgName: string;
-  orgSlug: string;
   extracted: ExtractedEvent;
   maps: MapsInfo | null;
   now?: Date;
-}): EventDraftPlan | null {
+}): { show: ShowInput; pending: string[] } | null {
   const { extracted: x, maps } = input;
   const times = cleanShowtimes(x.showtimes);
-  const startsAt = mxInstant(x.date, times[0] ?? '');
-  // Sin fecha no se crea nada: el evento lo da de alta el cliente con su fecha.
-  if (!startsAt) return null;
-  if (startsAt.getTime() < (input.now ?? new Date()).getTime()) return null;
+  const first = mxInstant(x.date, times[0] ?? '');
+  if (!first || first.getTime() < (input.now ?? new Date()).getTime()) return null;
 
   const pending: string[] = [];
-  const duration = x.durationMinutes > 0 && x.durationMinutes <= 24 * 60 ? x.durationMinutes : 0;
-  if (!duration) pending.push('Duración de cada función (se tomó 1 hora para calcular la salida)');
+  if (!(x.durationMinutes > 0)) pending.push('Duración de cada función (se tomó 1 hora)');
   if (!times.length) pending.push('Hora de inicio (se dejó a las 12:00)');
-  const lastStart = mxInstant(x.date, times[times.length - 1] ?? '') ?? startsAt;
-  const endsAt = new Date(lastStart.getTime() + (duration || 60) * 60_000);
-
   const venueName = x.venueName.trim() || maps?.query.split(',')[0]?.trim() || '';
-  if (!venueName) pending.push('Nombre de la sede');
-  const city = x.city.trim();
-  const state = x.state.trim();
-  if (!x.address.trim() && !maps) pending.push('Dirección exacta de la sede');
-  const stamp = startsAt.toISOString().slice(0, 10);
-  const base = slugify(`${input.orgSlug}-${stamp}`) || `evento-${stamp}`;
-  const suffix = Date.now().toString(36).slice(-4);
-
-  const venue: Prisma.VenueUncheckedCreateInput = {
-    organizationId: input.orgId,
-    name: venueName || 'Sede por confirmar',
-    slug: `${slugify(venueName || 'sede')}-${suffix}`,
-    address: x.address.trim() || (maps?.query ?? ''),
-    city,
-    state,
-    country: 'MX',
-    latitude: maps?.lat ?? null,
-    longitude: maps?.lng ?? null,
-    timezone: MX_TZ,
-    totalCapacity: 0,
-    website: maps?.url ?? null,
-  };
-  const category = CATEGORIES.includes(x.category) ? x.category : 'OTHER';
-  const event: Omit<Prisma.EventUncheckedCreateInput, 'venueId'> = {
-    organizationId: input.orgId,
-    slug: `${base}-${suffix}`,
-    title: x.title.trim() || input.orgName,
-    category: category as Prisma.EventUncheckedCreateInput['category'],
-    startsAt,
-    endsAt,
-    timezone: MX_TZ,
-    durationMinutes: duration || null,
-    status: 'DRAFT',
-    totalCapacity: 0,
-    metadata: { showtimes: times, source: 'ia-pedido', mapsUrl: maps?.url ?? null },
-  };
-
-  // Precios escritos: un boleto por precio y por función, en pausa (el cliente pone cupo y abre la venta).
-  const offers: Omit<Prisma.OfferUncheckedCreateInput, 'eventId'>[] = [];
+  if (!venueName) pending.push('Nombre del recinto');
+  if (!x.address.trim() && !maps) pending.push('Dirección exacta del recinto');
   const prices = x.prices.filter((p) => p.price > 0 && p.price < 1_000_000).slice(0, 4);
-  if (!prices.length) pending.push('Precios de los boletos');
-  const slots = times.length ? times : [''];
-  for (const t of slots) {
-    for (const p of prices) {
-      offers.push({
-        name: [p.name.trim() || 'General', t && slots.length > 1 ? `· función ${t}` : ''].filter(Boolean).join(' '),
-        zone: slugify(`${p.name || 'general'}-${t || 'unica'}`) || `boleto-${offers.length + 1}`,
-        basePrice: p.price,
-        totalQuantity: 0,
-        remainingQuantity: 0,
-        startDate: input.now ?? new Date(),
-        endDate: mxInstant(x.date, t) ?? startsAt,
-        isAvailable: false,
-      });
-    }
-  }
-  if (prices.length) pending.push('Cupo de cada boleto y abrir la venta (los boletos quedaron en pausa)');
-  return { venue, event, offers, pending };
+  pending.push(prices.length ? 'Cupo de cada boleto (quedaron en pausa)' : 'Precios y cupo de los boletos');
+
+  return {
+    show: {
+      title: x.title.trim() || input.orgName,
+      category: CATEGORIES.includes(x.category as (typeof CATEGORIES)[number]) ? x.category : 'OTHER',
+      date: x.date,
+      showtimes: times,
+      durationMinutes: x.durationMinutes > 0 ? x.durationMinutes : null,
+      venue: {
+        name: venueName || 'Recinto por confirmar',
+        address: x.address.trim() || maps?.query || '',
+        city: x.city.trim(),
+        state: x.state.trim(),
+        mapsUrl: maps?.url ?? null,
+        latitude: maps?.lat ?? null,
+        longitude: maps?.lng ?? null,
+      },
+      tickets: prices.map((p) => ({ name: p.name.trim() || 'General', price: p.price, quantity: 0 })),
+      source: 'ia-pedido',
+    },
+    pending,
+  };
 }

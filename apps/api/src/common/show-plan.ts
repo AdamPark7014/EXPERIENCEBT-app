@@ -1,0 +1,193 @@
+/**
+ * Un evento con sus funciones, listo para guardar: sede real, un evento por función (todas en borrador) y sus boletos.
+ *
+ * Lo usan el alta de evento del panel («Nuevo evento» en la ficha del cliente) y el estudio de páginas cuando arma la
+ * página de un cliente que aún no tiene evento. Es puro (sin base de datos) para poder probarlo.
+ *
+ * Por qué un evento por función: la compra, el cupo, el acceso y las estadísticas viven por evento; dos funciones el
+ * mismo día (3 y 4 p. m.) son dos cupos distintos. Cada evento guarda en `metadata.showtimes` todas las horas del día
+ * para que la página diga «30 ago, 2027 · 3 y 4 p. m.».
+ */
+import type { Prisma } from '@prisma/client';
+
+export const MX_TZ = 'America/Mexico_City';
+
+export const SHOW_CATEGORIES = [
+  'MUSIC',
+  'SPORTS',
+  'THEATER',
+  'COMEDY',
+  'CONFERENCE',
+  'WORKSHOP',
+  'FESTIVAL',
+  'FAMILY',
+  'STANDUP',
+  'CINEMA',
+  'OTHER',
+] as const;
+
+export type ShowTicket = { name: string; price: number; quantity: number };
+
+export type ShowInput = {
+  title: string;
+  description?: string | null;
+  category?: string | null;
+  /** AAAA-MM-DD, día de la función en hora del centro de México. */
+  date: string;
+  /** Horas de inicio HH:MM (24 h). Vacío = una sola función a las 12:00. */
+  showtimes: string[];
+  durationMinutes?: number | null;
+  venue: {
+    name: string;
+    address?: string | null;
+    city?: string | null;
+    state?: string | null;
+    mapsUrl?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+  };
+  /** Precio por boleto y cupo por función. Cupo 0 = boleto en pausa hasta que el cliente lo ponga. */
+  tickets: ShowTicket[];
+  source?: string;
+};
+
+export type ShowPlan = {
+  venue: Omit<Prisma.VenueUncheckedCreateInput, 'organizationId' | 'slug'>;
+  shows: {
+    time: string;
+    event: Omit<Prisma.EventUncheckedCreateInput, 'venueId' | 'organizationId'>;
+    offers: Omit<Prisma.OfferUncheckedCreateInput, 'eventId'>[];
+  }[];
+};
+
+/** `2027-08-30` + `15:00` en hora del centro de México (UTC−6 todo el año desde 2022). */
+export function mxInstant(date: string, time: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const t = /^\d{1,2}:\d{2}$/.test(time) ? time.padStart(5, '0') : '12:00';
+  const d = new Date(`${date}T${t}:00-06:00`);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+export function cleanShowtimes(list: string[]): string[] {
+  const ok = list
+    .map((s) => String(s).trim().match(/^(\d{1,2}):(\d{2})$/))
+    .filter((m): m is RegExpMatchArray => Boolean(m) && Number(m![1]) < 24 && Number(m![2]) < 60)
+    .map((m) => `${m[1].padStart(2, '0')}:${m[2]}`);
+  return [...new Set(ok)].sort();
+}
+
+export function slugify(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+}
+
+export class ShowPlanError extends Error {}
+
+export function planShows(input: ShowInput, opts: { orgSlug: string; now?: Date; suffix?: string }): ShowPlan {
+  const now = opts.now ?? new Date();
+  const times = cleanShowtimes(input.showtimes);
+  const slots = times.length ? times : ['12:00'];
+  const starts = slots.map((t) => mxInstant(input.date, t));
+  if (starts.some((d) => !d)) throw new ShowPlanError('La fecha debe ir como AAAA-MM-DD.');
+  if (starts[0]!.getTime() < now.getTime()) throw new ShowPlanError('La fecha de la primera función ya pasó.');
+  const title = input.title.trim();
+  if (title.length < 2) throw new ShowPlanError('Falta el nombre del evento.');
+  const venueName = input.venue.name.trim();
+  if (venueName.length < 2) throw new ShowPlanError('Falta el nombre del recinto.');
+
+  const duration = input.durationMinutes && input.durationMinutes > 0 && input.durationMinutes <= 24 * 60 ? input.durationMinutes : null;
+  const category = SHOW_CATEGORIES.includes((input.category ?? '') as (typeof SHOW_CATEGORIES)[number]) ? input.category! : 'OTHER';
+  const tickets = input.tickets
+    .map((t) => ({ name: t.name.trim() || 'General', price: Number(t.price), quantity: Math.max(0, Math.floor(Number(t.quantity) || 0)) }))
+    .filter((t) => Number.isFinite(t.price) && t.price >= 0 && t.price < 1_000_000)
+    .slice(0, 8);
+  const zones = new Set<string>();
+  const suffix = opts.suffix ?? Date.now().toString(36).slice(-4);
+  const mapsUrl = input.venue.mapsUrl?.trim() || null;
+
+  return {
+    venue: {
+      name: venueName,
+      address: input.venue.address?.trim() || '',
+      city: input.venue.city?.trim() || '',
+      state: input.venue.state?.trim() || '',
+      country: 'MX',
+      latitude: input.venue.latitude ?? null,
+      longitude: input.venue.longitude ?? null,
+      timezone: MX_TZ,
+      totalCapacity: tickets.reduce((s, t) => s + t.quantity, 0),
+      website: mapsUrl,
+    },
+    shows: slots.map((time, i) => {
+      const startsAt = starts[i]!;
+      const endsAt = new Date(startsAt.getTime() + (duration ?? 60) * 60_000);
+      const capacity = tickets.reduce((s, t) => s + t.quantity, 0);
+      return {
+        time,
+        event: {
+          slug: slugify(`${opts.orgSlug}-${input.date}-${time.replace(':', '')}-${suffix}`),
+          title,
+          description: input.description?.trim() || null,
+          category: category as Prisma.EventUncheckedCreateInput['category'],
+          startsAt,
+          endsAt,
+          timezone: MX_TZ,
+          durationMinutes: duration,
+          status: 'DRAFT',
+          totalCapacity: capacity,
+          metadata: { showtimes: slots, source: input.source ?? 'panel', mapsUrl },
+        },
+        offers: tickets.map((t) => {
+          let zone = slugify(t.name) || 'general';
+          while (zones.has(`${i}:${zone}`)) zone = `${zone}-2`;
+          zones.add(`${i}:${zone}`);
+          return {
+            name: t.name,
+            zone,
+            basePrice: t.price,
+            totalQuantity: t.quantity,
+            remainingQuantity: t.quantity,
+            startDate: now,
+            endDate: startsAt,
+            isAvailable: t.quantity > 0,
+          };
+        }),
+      };
+    }),
+  };
+}
+
+/** Guarda el plan dentro de una transacción. Reusa la sede provisional del alta («Por definir») si existe. */
+export async function saveShows(
+  tx: Prisma.TransactionClient,
+  orgId: string,
+  orgSlug: string,
+  plan: ShowPlan,
+): Promise<{ venueId: string; events: { id: string; slug: string; startsAt: Date; time: string }[] }> {
+  const placeholder = await tx.venue.findFirst({
+    where: { organizationId: orgId, address: 'Por definir' },
+    select: { id: true },
+  });
+  const venue = placeholder
+    ? await tx.venue.update({ where: { id: placeholder.id }, data: plan.venue, select: { id: true } })
+    : await tx.venue.create({
+        data: { ...plan.venue, organizationId: orgId, slug: `${slugify(`${orgSlug}-${plan.venue.name}`)}-${Date.now().toString(36).slice(-4)}` },
+        select: { id: true },
+      });
+  const series = await tx.eventSeries.findFirst({ where: { organizationId: orgId }, select: { id: true }, orderBy: { createdAt: 'asc' } });
+  const events: { id: string; slug: string; startsAt: Date; time: string }[] = [];
+  for (const [i, show] of plan.shows.entries()) {
+    const event = await tx.event.create({
+      data: { ...show.event, organizationId: orgId, venueId: venue.id, ...(series ? { seriesId: series.id, seriesOrder: i + 1 } : {}) },
+      select: { id: true, slug: true, startsAt: true },
+    });
+    for (const offer of show.offers) await tx.offer.create({ data: { ...offer, eventId: event.id } });
+    events.push({ ...event, time: show.time });
+  }
+  return { venueId: venue.id, events };
+}

@@ -40,6 +40,8 @@ Con las fotos del cliente la tienda arma sola: la portada inmersiva (si hero.ima
 - Una página rica alterna formas: franjas de color, fotos grandes, cartel de artistas, cinta, cifras. No pongas dos secciones de la misma forma seguidas ni sólo tarjetas con ícono.
 - Usa TODAS las fotos que haya, cada una en un solo lugar: portada, features, highlights "b", band, arrive, y las que sobren en gallery. Una sección con foto propia vale más que una de puro texto.
 - Si hay artistas, siempre lineup. Si hay programa por día, schedule.
+- Apunta a 6 a 8 secciones además de la portada: con pocas el capataz la califica como pobre. Aun sin artistas ni cifras hay material: highlights (qué se vive), feature (una zona o momento), band (la emoción), marquee, tickets, arrive y final.
+- Si la base trae varias funciones el mismo día, dilo donde ayuda a decidir (en tickets o arrive: «Dos funciones: 3 y 4 p. m.»); la tienda ya pone el día y las horas en la portada.
 - Largo: en un teléfono la página no puede pasar de ${L.phoneScreensMax} pantallas. Con 6 tarjetas, lineup, schedule y tickets con productos ya es larga: prefiere 4 tarjetas y deja fuera lo de apoyo antes que alargar. Si el validador te dice que es larga, quita la sección de apoyo más débil.
 
 # Reglas del capataz (auditor de diseño; si rompes una, la página no se publica)

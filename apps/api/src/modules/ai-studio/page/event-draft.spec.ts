@@ -1,3 +1,4 @@
+import { planShows, ShowPlanError } from '../../../common/show-plan';
 import { cleanShowtimes, mxInstant, parseMapsLink, planEventDraft, type ExtractedEvent } from './event-draft';
 
 const base: ExtractedEvent = {
@@ -34,43 +35,75 @@ describe('evento en borrador desde el pedido', () => {
     expect(cleanShowtimes(['16:00', '3:00', '15:00', '15:00', '25:00'])).toEqual(['03:00', '15:00', '16:00']);
   });
 
-  it('dos funciones: un evento del día con sus dos horas y la salida una hora después de la última', () => {
-    const plan = planEventDraft({ orgId: 'o1', orgName: 'Chispitas', orgSlug: 'pruebapayasos', extracted: base, maps: null, now })!;
-    expect(plan.event.startsAt).toEqual(new Date('2027-08-30T21:00:00.000Z'));
-    expect(plan.event.endsAt).toEqual(new Date('2027-08-30T23:00:00.000Z'));
-    expect((plan.event.metadata as { showtimes: string[] }).showtimes).toEqual(['15:00', '16:00']);
-    expect(plan.event.status).toBe('DRAFT');
-    expect(plan.event.category).toBe('FAMILY');
+  it('dos funciones: dos eventos en borrador del mismo día, cada uno sabe las dos horas', () => {
+    const draft = planEventDraft({ orgName: 'Chispitas', extracted: base, maps: null, now })!;
+    const plan = planShows(draft.show, { orgSlug: 'pruebapayasos', now, suffix: 'x1' });
+    expect(plan.shows.map((s) => s.event.startsAt)).toEqual([
+      new Date('2027-08-30T21:00:00.000Z'),
+      new Date('2027-08-30T22:00:00.000Z'),
+    ]);
+    expect(plan.shows[1].event.endsAt).toEqual(new Date('2027-08-30T23:00:00.000Z'));
+    expect(plan.shows.every((s) => s.event.status === 'DRAFT' && s.event.category === 'FAMILY')).toBe(true);
+    expect((plan.shows[0].event.metadata as { showtimes: string[] }).showtimes).toEqual(['15:00', '16:00']);
+    expect(new Set(plan.shows.map((s) => s.event.slug)).size).toBe(2);
     expect(plan.venue.name).toBe('Auditorio Metropolitano');
-    expect(plan.offers).toEqual([]);
-    expect(plan.pending).toEqual(expect.arrayContaining(['Precios de los boletos', 'Dirección exacta de la sede']));
+    expect(draft.pending).toEqual(expect.arrayContaining(['Precios y cupo de los boletos', 'Dirección exacta del recinto']));
   });
 
-  it('con link del mapa: la sede guarda el link y las coordenadas', () => {
+  it('con link del mapa: el recinto guarda el link y las coordenadas', () => {
     const maps = parseMapsLink('https://www.google.com/maps/place/Auditorio+Metropolitano/@19.0335,-98.2337,17z');
-    const plan = planEventDraft({ orgId: 'o1', orgName: 'C', orgSlug: 'c', extracted: { ...base, venueName: '' }, maps, now })!;
+    const draft = planEventDraft({ orgName: 'C', extracted: { ...base, venueName: '' }, maps, now })!;
+    const plan = planShows(draft.show, { orgSlug: 'c', now });
     expect(plan.venue.name).toBe('Auditorio Metropolitano');
     expect(plan.venue.latitude).toBeCloseTo(19.0335);
     expect(plan.venue.website).toContain('google.com/maps');
-    expect(plan.pending).not.toContain('Dirección exacta de la sede');
+    expect(draft.pending).not.toContain('Dirección exacta del recinto');
   });
 
-  it('precios escritos: un boleto por precio y por función, en pausa', () => {
-    const plan = planEventDraft({
-      orgId: 'o1',
-      orgName: 'C',
-      orgSlug: 'c',
-      extracted: { ...base, prices: [{ name: 'General', price: 150 }] },
-      maps: null,
-      now,
-    })!;
-    expect(plan.offers.map((o) => o.name)).toEqual(['General · función 15:00', 'General · función 16:00']);
-    expect(plan.offers.every((o) => o.isAvailable === false)).toBe(true);
-    expect(new Set(plan.offers.map((o) => o.zone)).size).toBe(2);
+  it('precios del pedido: boletos con precio y en pausa (cupo 0) en cada función', () => {
+    const draft = planEventDraft({ orgName: 'C', extracted: { ...base, prices: [{ name: 'General', price: 150 }] }, maps: null, now })!;
+    const plan = planShows(draft.show, { orgSlug: 'c', now });
+    expect(plan.shows.map((s) => s.offers.map((o) => [o.name, o.basePrice, o.isAvailable]))).toEqual([
+      [['General', 150, false]],
+      [['General', 150, false]],
+    ]);
   });
 
   it('sin fecha o con fecha pasada no crea nada', () => {
-    expect(planEventDraft({ orgId: 'o1', orgName: 'C', orgSlug: 'c', extracted: { ...base, date: '' }, maps: null, now })).toBeNull();
-    expect(planEventDraft({ orgId: 'o1', orgName: 'C', orgSlug: 'c', extracted: { ...base, date: '2025-01-01' }, maps: null, now })).toBeNull();
+    expect(planEventDraft({ orgName: 'C', extracted: { ...base, date: '' }, maps: null, now })).toBeNull();
+    expect(planEventDraft({ orgName: 'C', extracted: { ...base, date: '2025-01-01' }, maps: null, now })).toBeNull();
+  });
+});
+
+describe('alta de evento del panel', () => {
+  const show = {
+    title: 'Show de Payasos',
+    date: '2027-08-30',
+    showtimes: ['15:00', '16:00'],
+    durationMinutes: 50,
+    venue: { name: 'Auditorio Metropolitano', address: 'Blvd. Héroes del 5 de Mayo', city: 'Puebla', state: 'Puebla' },
+    tickets: [
+      { name: 'General', price: 180, quantity: 300 },
+      { name: 'Niños', price: 120, quantity: 200 },
+    ],
+  };
+
+  it('cupo por función y boletos a la venta cuando tienen cupo', () => {
+    const plan = planShows(show, { orgSlug: 'p', now });
+    expect(plan.shows).toHaveLength(2);
+    expect(plan.shows[0].event.totalCapacity).toBe(500);
+    expect(plan.shows[0].event.endsAt).toEqual(new Date('2027-08-30T21:50:00.000Z'));
+    expect(plan.shows[0].offers.map((o) => [o.zone, o.totalQuantity, o.isAvailable])).toEqual([
+      ['general', 300, true],
+      ['ninos', 200, true],
+    ]);
+    expect(plan.shows[1].offers[0].endDate).toEqual(new Date('2027-08-30T22:00:00.000Z'));
+  });
+
+  it('rechaza datos que no sirven', () => {
+    expect(() => planShows({ ...show, date: '30-08-2027' }, { orgSlug: 'p', now })).toThrow(ShowPlanError);
+    expect(() => planShows({ ...show, date: '2026-01-01' }, { orgSlug: 'p', now })).toThrow('ya pasó');
+    expect(() => planShows({ ...show, venue: { name: '' } }, { orgSlug: 'p', now })).toThrow('recinto');
+    expect(() => planShows({ ...show, title: ' ' }, { orgSlug: 'p', now })).toThrow('nombre');
   });
 });
