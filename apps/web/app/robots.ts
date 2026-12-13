@@ -12,7 +12,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: '/',
+        // Las fotos públicas del evento sí se pueden leer (buscadores de imágenes y la IA del estudio de páginas).
+        allow: ['/', '/api/v1/tenant/assets/'],
         disallow: ['/cart', '/checkout', '/cuenta', '/login', '/api/'],
       },
     ],

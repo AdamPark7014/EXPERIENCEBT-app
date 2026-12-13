@@ -301,17 +301,25 @@ export class PageStudioService {
       .filter(Boolean)
       .join('\n');
 
-    const first = await this.llm.jsonWithUsage<unknown>({
+    const arma = (labeledImages: typeof images) => this.llm.jsonWithUsage<unknown>({
       proceso: 'ebt-pagina-arma',
       system: PAGE_SYSTEM_PROMPT,
       cacheSystem: true,
       model: pageModel(),
       effort: 'high',
       user,
-      labeledImages: images,
+      labeledImages,
       schema: STOREFRONT_PAGE_JSON_SCHEMA,
       maxTokens: 32000,
     });
+    let first: Awaited<ReturnType<typeof arma>>;
+    try {
+      first = await arma(images);
+    } catch (error) {
+      // Si la IA no pudo descargar las fotos por URL, se reintenta una vez con las que quepan en el cuerpo.
+      if (!images.some((i) => i.url)) throw error;
+      first = await arma(await this.loadImages(orgId, bannerUrl, state, true));
+    }
     usage.push(first.usage);
 
     const { page, warnings } = await this.validateAndRepair(first.data, Object.keys(assets), facts, usage);
@@ -403,17 +411,17 @@ export class PageStudioService {
     return { page: result.page, warnings: result.issues };
   }
 
-  private async loadImages(orgId: string, bannerUrl: string | null, state: StorefrontPageState) {
+  private async loadImages(orgId: string, bannerUrl: string | null, state: StorefrontPageState, inlineOnly = false) {
     const out: Array<{ label: string; dataUrl?: string; url?: string }> = [];
     // La Puerta IA corta los cuerpos de más de 2 MB (413): con 6 fotos de 1920 px ya no caben en base64.
-    // Si hay origen público, las fotos van por URL (la API de Anthropic las descarga; el cuerpo queda chico);
+    // Si hay origen público, las fotos van por URL (la API de Anthropic las descarga; el cuerpo queda chico; el robots.txt de la tienda deja leer /api/v1/tenant/assets/);
     // si no, en base64 hasta ~1.4 MB y las que no quepan se quedan fuera.
-    const origin = (process.env.ASSETS_PUBLIC_ORIGIN ?? 'https://admin.experiencebt.com.mx').trim().replace(/\/+$/, '');
+    const origin = (process.env.ASSETS_PUBLIC_ORIGIN ?? 'https://feriapuebla.experiencebt.com.mx').trim().replace(/\/+$/, '');
     let inlineBytes = 0;
     const add = async (label: string, url: string | null) => {
       const file = url?.match(/\/tenant\/assets\/[^/]+\/([^/?#]+)$/)?.[1];
       if (!file || !url) return;
-      if (/^https:\/\//.test(origin) && url.startsWith('/')) {
+      if (!inlineOnly && /^https:\/\//.test(origin) && url.startsWith('/')) {
         out.push({ label, url: `${origin}${url}` });
         return;
       }
