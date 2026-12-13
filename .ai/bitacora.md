@@ -26,6 +26,42 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-13 05:50 UTC (23:50 CDMX) · FICTI recuperado: 10,192 registros cargados, marca FICTI y resumen de registro (claude-code, hilo FICTI)
+
+- **Pedido de Adam (05:00 UTC):** «no tenemos los datos de ficti… cárgala al de Ficti para que veamos cómo se ve en vivo»;
+  a las 05:07: «sí cárgalos y asegúrate que la IA de la plataforma customice… los colores que llevaba el sitio… para el
+  panel del promotor y para la operación que muestra nuestro admin».
+- **Origen de los datos:** nunca estuvieron en `ebt-db`; salen del respaldo final del sistema viejo
+  `C:\Respaldos\EVENTO-ELISA-final-2026-11-14\eventos_demo_db-pg_dumpall.sql.gz` (bd_demo).
+- **Carga en producción** (evento `cmtnkcckq0005lju8pypy87gk`, org `demo`): respaldo previo
+  `/opt/experiencebt/backups/ebt-db-20261213-preficti.dump`. 10,192 órdenes $0 + gafetes (código = folio impreso
+  `EMPRESARIO-n` / `ALUMNO-n`), 5,303 entraron (USED, `checkedInAt` = primera entrada), 4,889 no; 11,046 `TicketScan`
+  con dirección, zona (acreditación/VIP), operador y tiempos; 745 altas en sitio como canal TAQUILLA; datos de cada
+  persona (empresa, cargo, sector, escuela, carrera, intereses, impresiones) en `Order.posOps.registro`. Ofertas
+  Empresarios (5,192) y Estudiantes (5,000); fechas 15-17 oct 2026; aforo de zonas 2,500 / 180; `metadata.kind=registro`;
+  recinto «FICTI · Puebla». Todo lo cargado lleva ids con prefijo `fx` (para quitarlo: borrar `Order`/`Ticket`/
+  `TicketScan` con id `fx%` y la oferta `fxofferestudiantes2026`). Scripts: scratchpad de la sesión (`ficti/build_sql.py`,
+  `ficti/load.sql`), ensayo con ROLLBACK antes de la carga real.
+- **Marca:** la IA de la plataforma (`POST /ai-studio/branding/analyze`) con el logo FICTI y la paleta del sitio de
+  registro propuso primario `#0c2228`, secundario `#ff0a8c`, acento `#00bfff`, modo claro. Aplicado en `TenantTheme` y
+  `Organization`: logo a color (`logo-d9048adcf20d52c9.png`), marca cuadrada de eslabones (`logo-e47c9c0995afed61.png`,
+  también favicon), portada (`cover-6cd09b9c1c6b8021.jpg`, también imagen del evento). **Reemplaza** el logo del Gobierno
+  del Estado que se puso el 12-12 (`logo-a96c9272b67a3a08.png`, sigue en el volumen para regresarlo).
+- **Código** (`1ea4753` y siguiente): resumen de evento de registro en el admin y el panel del promotor (registrados,
+  entraron, no asistieron, gafetes impresos, altas en sitio, asistencia por tipo y por día en personas, empresas,
+  escuelas, carreras, áreas y productos de interés, reporte CSV). `accessByDay` ahora agrupa en hora de México
+  (antes los escaneos de la tarde caían en el día siguiente) y trae `people`. Pruebas: admin-event-report 5/5; tipos de
+  admin limpios.
+- **Despliegue:** api y manager (`rebuild-and-push.ps1 -Preset api|manager`, `remote-recreate.sh api manager`);
+  rollback `pumpkin-{api,admin}:rollback-20261213-ficti`. Verificado en admin.experiencebt.com.mx con la sesión de Adam:
+  reporte 200 con los números de arriba y la portada FICTI.
+- **Desarchivado (06:00 UTC):** Adam: «aquí no aparece que ya hubo un evento pasado» (tarjeta de Clientes en 0). Se
+  quitó `metadata.archivedAt` del evento (estaba archivado desde el 12-12 por ser demo vacío); ahora sale «1 pasado».
+  Sigue COMPLETED, no se vende. El dominio que muestra la tarjeta, `demo.experiencebt.com.mx`, no existe en el DNS
+  (se borró el 14-11); falta que Adam decida si pasa a `ficti.experiencebt.com.mx`.
+- **Pendiente:** ver el panel con la cuenta del promotor de FICTI (no hay sesión mía; colores simulados en el admin se
+  ven bien). Capataz no corre detrás del login. El detalle de cada orden aún no muestra los datos de `posOps.registro`.
+
 ## 2026-12-13 04:40 UTC (22:40 CDMX) · Ícono oficial de ExperienceBT en todos los hosts y sello en tiendas y paneles (claude-code, sesión de la PC)
 
 **Adam:** «es mi logo oficial ese» (03:57, el boleto plateado con la E) y (04:02) «estaría bien que cada una de las
@@ -618,7 +654,9 @@ Actualizado: 2026-12-13 05:50 UTC.
 - **(e) Datos oficiales 2027:** hoy 22 abr al 9 may, $50, venta abre 15 ene 2027. Confirmar fechas y precio, y cerrar
   acuerdo con el organizador antes de cobrar.
 - **(f) Mercado Pago:** falta el token para abrir la venta en línea.
-- **(g) Org demo FICTI:** HECHO 12-12 21:34 (archivada en admin, fuera de taquilla y venta; reversible).
+- **(g) Org demo FICTI:** HECHO 12-12 21:34 (archivada en admin, fuera de taquilla y venta; reversible). 13-12: con
+  los 10,192 registros reales, marca FICTI y resumen de registro.
+- **(p) FICTI:** ver el panel con la cuenta del promotor; mostrar `posOps.registro` en el detalle de la orden.
 - **(h) Boleto señuelo:** ¿cómo funciona? No aparece en ningún repo.
 - **(i) Boleto térmico:** aprobarlo tal cual (~25 cm) o recortarlo a 14.8 cm.
 - **Seguridad:** cambiar las credenciales seed de feriapuebla el primer día.
