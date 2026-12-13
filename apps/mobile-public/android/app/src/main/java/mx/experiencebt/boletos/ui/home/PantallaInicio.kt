@@ -245,8 +245,8 @@ private fun HeroFeria(modelo: AppModelo, irABoletos: () -> Unit) {
             Box(
                 Modifier.matchParentSize().background(
                     Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.45f), 0.2f to Color.Transparent, 0.38f to Color.Transparent,
-                        0.62f to Color.Black.copy(alpha = 0.6f), 1f to Color.Black.copy(alpha = 0.92f),
+                        0f to Color.Black.copy(alpha = 0.45f), 0.18f to Color.Transparent, 0.3f to Color.Transparent,
+                        0.5f to Color.Black.copy(alpha = 0.72f), 1f to Color.Black.copy(alpha = 0.95f),
                     ),
                 ),
             )
@@ -267,7 +267,7 @@ private fun HeroFeria(modelo: AppModelo, irABoletos: () -> Unit) {
                 Text(
                     "Feria de Puebla",
                     fontFamily = Geist, fontWeight = FontWeight.Bold, fontSize = 42.sp, lineHeight = 44.sp,
-                    style = MaterialTheme.typography.displaySmall.copy(brush = mx.experiencebt.boletos.ui.theme.Cromo.brocha(700f, 200f)),
+                    style = MaterialTheme.typography.displaySmall.copy(brush = mx.experiencebt.boletos.ui.theme.Cromo.brocha(1400f, 120f)),
                     modifier = Modifier.semantics { heading(); contentDescription = "${c.nombre} ${c.edicion}" },
                 )
                 Text(c.edicion, fontFamily = Geist, fontWeight = FontWeight.Light, fontSize = 42.sp, lineHeight = 44.sp, color = Color.White.copy(alpha = 0.92f))

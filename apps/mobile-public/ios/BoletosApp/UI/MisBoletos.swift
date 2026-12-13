@@ -123,8 +123,8 @@ private struct TarjetaOrden: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .bottomLeading) {
-                Image("foto_llegar").resizable().scaledToFill()
-                    .frame(maxWidth: .infinity).frame(height: 170).clipped()
+                Color.clear.frame(maxWidth: .infinity).frame(height: 170)
+                    .overlay { Image("foto_llegar").resizable().scaledToFill() }.clipped()
                 LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 4) {
                     Etiqueta(texto: orden.evento?.fechas ?? "Boleto", color: Color(hex: 0xD9DDE3))
@@ -278,8 +278,8 @@ private struct BoletoQr: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .bottomLeading) {
-                Image("foto_llegar").resizable().scaledToFill()
-                    .frame(maxWidth: .infinity).frame(height: 150).clipped()
+                Color.clear.frame(maxWidth: .infinity).frame(height: 150)
+                    .overlay { Image("foto_llegar").resizable().scaledToFill() }.clipped()
                 LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 4) {

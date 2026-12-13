@@ -126,15 +126,15 @@ struct HeroFeria: View {
         let apertura = modelo.carga.evento?.salesStartAt ?? c.aperturaPorOmision
         VStack(spacing: 0) {
             ZStack(alignment: .bottomLeading) {
-                Image("foto_llegar").resizable().scaledToFill()
-                    .frame(maxWidth: .infinity).frame(height: 540).clipped()
+                Color.clear.frame(maxWidth: .infinity).frame(height: 540)
+                    .overlay { Image("foto_llegar").resizable().scaledToFill() }.clipped()
                     .accessibilityHidden(true)
                 LinearGradient(stops: [
                     .init(color: .black.opacity(0.45), location: 0),
-                    .init(color: .clear, location: 0.2),
-                    .init(color: .clear, location: 0.38),
-                    .init(color: .black.opacity(0.6), location: 0.62),
-                    .init(color: .black.opacity(0.92), location: 1),
+                    .init(color: .clear, location: 0.18),
+                    .init(color: .clear, location: 0.3),
+                    .init(color: .black.opacity(0.72), location: 0.5),
+                    .init(color: .black.opacity(0.95), location: 1),
                 ], startPoint: .top, endPoint: .bottom)
 
                 VStack(alignment: .leading, spacing: 0) {
