@@ -20,11 +20,7 @@ export function SiteFooter(props?: {
           <p className={styles.tagline}>
             {event.scheduleLabel} · {event.venue.name}, {event.venue.city}
           </p>
-          <p className={styles.tagline}>
-            {event.brand === 'feria'
-              ? 'Boletos por ExperienceBT · Pago seguro · Acceso con código QR'
-              : 'Boletos oficiales · Pago seguro · Acceso con código QR'}
-          </p>
+          <p className={styles.tagline}>Boletos oficiales · Pago seguro · Acceso con código QR</p>
         </div>
 
         <div className={styles.col}>
@@ -54,6 +50,13 @@ export function SiteFooter(props?: {
           </ul>
         </div>
       </div>
+      <p className={styles.copy}>
+        <a className={styles.poweredBy} href="https://experiencebt.com.mx" target="_blank" rel="noopener">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/ebt-32.png?v=boleto" alt="" width={16} height={16} />
+          <span>Tecnología desarrollada por ExperienceBT</span>
+        </a>
+      </p>
     </footer>
   );
 }

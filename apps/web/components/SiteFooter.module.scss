@@ -158,3 +158,32 @@ $accent: #ff6a13;
 :global(html[data-brand='feria']) .brand {
   margin-bottom: 8px;
 }
+
+/* Sello de plataforma: discreto, mismo tono que el pie. */
+.poweredBy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+  opacity: 0.8;
+  transition: opacity 0.15s ease;
+
+  img {
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}

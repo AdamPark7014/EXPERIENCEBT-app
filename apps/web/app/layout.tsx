@@ -78,24 +78,17 @@ export async function generateMetadata(): Promise<Metadata> {
       images: ogImage ? [ogImage] : undefined,
     },
     alternates: { canonical: siteUrl },
-    // Marca propia de Casa del Terror. Antes declaraba solo `/favicon.ico`,
-    // que no existía: la pestaña salía con el icono en blanco del navegador.
-    icons: feria
-      ? {
-          icon: [
-            { url: '/brand/feria-192.png', sizes: '192x192', type: 'image/png' },
-            { url: '/brand/feria-512.png', sizes: '512x512', type: 'image/png' },
-          ],
-          apple: [{ url: '/brand/feria-180.png', sizes: '180x180', type: 'image/png' }],
-        }
-      : {
-          icon: [
-            { url: '/favicon.ico', sizes: '48x48', type: 'image/x-icon' },
-            { url: '/brand/terror-192.png', sizes: '192x192', type: 'image/png' },
-            { url: '/brand/terror-512.png', sizes: '512x512', type: 'image/png' },
-          ],
-          apple: [{ url: '/brand/terror-180.png', sizes: '180x180', type: 'image/png' }],
-        },
+    // Sello de plataforma (12-12-2026, pedido de Adam): todas las tiendas de
+    // clientes llevan el favicon oficial de ExperienceBT (boleto plateado con la E).
+    // ?v=boleto obliga a Chrome a soltar el ícono viejo que guarda por URL.
+    icons: {
+      icon: [
+        { url: '/favicon.ico?v=boleto', sizes: '48x48', type: 'image/x-icon' },
+        { url: '/brand/ebt-192.png?v=boleto', sizes: '192x192', type: 'image/png' },
+        { url: '/brand/ebt-512.png?v=boleto', sizes: '512x512', type: 'image/png' },
+      ],
+      apple: [{ url: '/brand/ebt-180.png?v=boleto', sizes: '180x180', type: 'image/png' }],
+    },
   };
 }
 
