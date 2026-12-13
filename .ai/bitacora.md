@@ -602,8 +602,14 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-13 01:50 UTC.
+Actualizado: 2026-12-13 05:50 UTC.
 
+- **(z) App pública nativa (comprador), 13-12:** en main en `apps/mobile-public/` (Android Compose e iOS SwiftUI).
+  Android compila y pasa pruebas; capataz a ojo en emulador ≈ 9/10 (rondas 1–2 en
+  `C:\dev\datos\capataz\experiencebt-app-publica\`). iOS escrito, sin compilar aún: lo compila
+  `.github/workflows/mobile-public.yml` (revisar la corrida). Falta: ícono 3D del logo real para que Adam lo apruebe,
+  token de Mercado Pago para probar la compra de punta a punta, `assetlinks.json` y `apple-app-site-association` en la
+  web de la feria, capturas de tienda y flujos de publicación. Nada se sube a tiendas antes del 10.
 - **(a) Cartelera:** hoy 18 tarjetas «Por anunciar». Recomendado: un solo aviso «Cartelera 2027 próximamente».
   Espera decisión de Adam.
 - **(b) `/boletos`:** ¿agregar logo y menú arriba? Espera decisión de Adam.
@@ -727,3 +733,18 @@ Actualizado: 2026-12-13 01:50 UTC.
   `docker tag experiencebt-corporate:rollback-20261213d experiencebt-corporate:latest` y `remote-recreate.sh corporate`.
 - Pendiente: revisión a ojo de Adam; si quiere que la plata predomine más, el rojo de las butacas de casos-teatro
   puede desaturarse.
+
+## 2026-12-13 (04:57–05:50 UTC) · App pública nativa de iOS y Android (hilo de la app pública)
+
+- Adam (04:57 UTC): «Igual empieza a implementar la app pública… que sean nativas de iOS y de Android, que estén súper
+  bien hechas y profesionales y que lleguen a 10». La web pública es de otro hilo; aquí no se tocó.
+- Revisado antes de construir: cómo se hacen las apps de Nexara, Arta y Boletera y el capataz de apps (§2g/§2h).
+- Hecho: `apps/mobile-public/` con Android (Kotlin, Compose, Material 3, Geist) e iOS (SwiftUI, iOS 17, XcodeGen),
+  id `mx.experiencebt.boletos`, separada de la app de operación. Cuatro pestañas: Inicio, Comprar, Mis boletos, Info;
+  boleto con QR a pantalla completa sin señal; pago en Mercado Pago dentro de la app; claro por omisión y oscuro.
+  Consume la API real de la feria (precio $50, venta cerrada hasta el 15 ene 2027: muestra cuenta regresiva y «Recordármelo»).
+- Verificado: `gradlew testDebugUnitTest assembleDebug` en verde; rondas 1 y 2 del capataz a ojo en emulador con datos
+  de producción, claro y oscuro (≈ 9/10). iOS: comprobación estática sin problemas; compilación real en el flujo nuevo
+  `.github/workflows/mobile-public.yml` (Android + iOS).
+- Pendiente: ver pendiente (z). Restos de pumpkin en `apps/web/lib/event-config.ts` (notado, no tocado: es de la web).
+- Paridad: Web no aplica (otro hilo) · API sin cambios · Android hecho · iOS escrito, falta su compilación en CI.

@@ -1,0 +1,71 @@
+name: Apps · mobile-public (boletos)
+
+# App pública del comprador (mx.experiencebt.boletos), separada de la app de
+# operación (apps/mobile-native). Mismo principio que mobile-ios.yml: compilar
+# desde el primer cambio, sin firmar ni subir nada. Publicar a tiendas va en
+# flujos aparte y solo después de que el capataz la apruebe con 10/10.
+
+on:
+  push:
+    paths:
+      - 'apps/mobile-public/**'
+      - '.github/workflows/mobile-public.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-public-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android · pruebas y assembleDebug
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANDROID_DIR: apps/mobile-public/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+      - run: chmod +x ./gradlew
+        working-directory: ${{ env.ANDROID_DIR }}
+      - name: Pruebas y APK de depuración
+        working-directory: ${{ env.ANDROID_DIR }}
+        run: ./gradlew testDebugUnitTest assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boletos-android-debug-${{ github.run_number }}
+          path: ${{ env.ANDROID_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  ios:
+    name: iOS · compilar para simulador
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      IOS_DIR: apps/mobile-public/ios
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Generar proyecto
+        working-directory: ${{ env.IOS_DIR }}
+        run: xcodegen generate
+      - name: Compilar (simulador, sin firmar)
+        working-directory: ${{ env.IOS_DIR }}
+        run: |
+          set -euo pipefail
+          xcodebuild build \
+            -project BoletosApp.xcodeproj \
+            -scheme BoletosApp \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""

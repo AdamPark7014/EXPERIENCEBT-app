@@ -1,0 +1,57 @@
+name: BoletosApp
+
+# Unica definicion del proyecto Xcode de la app publica (comprador). El .xcodeproj
+# no se versiona: lo genera XcodeGen en el runner de macOS (.github/workflows/mobile-public.yml).
+
+options:
+  bundleIdPrefix: mx.experiencebt
+  deploymentTarget:
+    # iOS 17: @Observable, ContentUnavailableView y EventKitUI sin pedir permiso de calendario.
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+configs:
+  Debug: debug
+  Release: release
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+# Sin paquetes SPM: URLSession, CoreImage (QR), SafariServices y EventKitUI son del sistema.
+
+targets:
+  BoletosApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: BoletosApp
+      - path: Resources/Assets.xcassets
+      - path: Resources/Fonts
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: mx.experiencebt.boletos
+        PRODUCT_NAME: ExperienceBT
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_FILE: Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: false
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+        SWIFT_EMIT_LOC_STRINGS: false
+        ENABLE_USER_SCRIPT_SANDBOXING: true
+
+schemes:
+  BoletosApp:
+    build:
+      targets:
+        BoletosApp: all
+    run:
+      config: Debug
+    archive:
+      config: Release

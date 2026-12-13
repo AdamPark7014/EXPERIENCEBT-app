@@ -1,0 +1,32 @@
+# App pública de ExperienceBT (comprador)
+
+App nativa para el público: ver el evento, comprar boletos y llevar el QR en el teléfono. Es **otra app** que la de
+operación (`apps/mobile-native`, taquilla y acceso): distinto público, distinta tienda, distinto ícono.
+
+| | Android | iOS |
+|---|---|---|
+| Carpeta | `android/` (Kotlin + Jetpack Compose, Material 3) | `ios/` (SwiftUI, iOS 17, XcodeGen) |
+| Id | `mx.experiencebt.boletos` (debug: `.debug`) | `mx.experiencebt.boletos` |
+| Pago | Mercado Pago en Custom Tab | Mercado Pago en SFSafariViewController |
+| QR sin señal | zxing core | CoreImage |
+
+- Evento único hoy: Feria de Puebla 2027 (`data/Catalogo.kt`, `Data/Catalogo.swift`). La regla de negocio vive en la
+  API de `https://feriapuebla.experiencebt.com.mx/api/v1`: discovery del evento, `/payments/config`, apartado, orden,
+  estado y códigos. La app no recalcula precios ni la apertura de venta.
+- Pantallas: Inicio (cuenta regresiva, qué vivir, en la feria), Comprar (boleto, total fijo, hoja de datos), Mis
+  boletos (cartera local sin cuenta, QR a pantalla completa con brillo al máximo), Info (cómo llegar, FAQ, apariencia).
+- Claro por omisión; oscuro o sistema desde Info. Tipografía Geist (OFL), plata cromada, nunca dorado.
+- Enlaces: `https://feriapuebla.experiencebt.com.mx/orders/<id>?token=…` y `experiencebt://orden?...` agregan la
+  orden a Mis boletos.
+
+## Compilar
+
+- Android: `./gradlew testDebugUnitTest assembleDebug` (JDK 17+). `-PDEMO=1` siembra una orden de muestra para capturas.
+- iOS: solo en macOS o en CI (`.github/workflows/mobile-public.yml`): `xcodegen generate` y `xcodebuild` sin firmar.
+  En DEBUG, el argumento `-demo` siembra la orden de muestra.
+
+## Antes de tiendas
+
+Capataz 10/10, ícono 3D del logo real aprobado por Adam, token de Mercado Pago para probar la compra de punta a punta,
+`assetlinks.json` y `apple-app-site-association` para los enlaces, capturas de tienda desde esta versión, y publicar
+solo desde GitHub Actions.

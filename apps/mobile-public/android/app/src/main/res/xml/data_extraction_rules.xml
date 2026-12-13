@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Los boletos guardados (enlace con token) no viajan al respaldo en la nube. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="boletos.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="boletos.xml" />
+    </device-transfer>
+</data-extraction-rules>

@@ -6,6 +6,14 @@
 - **HEAD:** (ver git log) — GoDaddy, service worker, barrido, Cloudflare y migración de DNS
 - **Tarea:** dominios automáticos con GoDaddy/Cloudflare, panel sin estilos y migración de DNS a Cloudflare.
 
+
+## 13-12-2026 04:57–05:50 UTC (claude-code, PC de Adam): app pública nativa
+
+- Nueva `apps/mobile-public/` (comprador, `mx.experiencebt.boletos`): Android Compose + iOS SwiftUI; README en la carpeta.
+- CI: `.github/workflows/mobile-public.yml` compila Android (pruebas + APK) e iOS (simulador, sin firmar).
+- Android verde en local (JDK 21, `-PDEMO=1` para capturas). iOS sin compilar todavía: revisar la corrida del flujo.
+- Pendientes: ícono 3D, token de Mercado Pago, enlaces universales, capturas de tienda (bitácora, pendiente z).
+
 ## 12-12-2026 17:45–19:35 UTC (claude-code, PC de Adam): dominios, panel sin estilos y Cloudflare
 
 - Commits: ed3c01a, 2040948 (sw.js admin/taquilla: red primero, caché renombrada), 7f86336 (resolvePublic consulta
