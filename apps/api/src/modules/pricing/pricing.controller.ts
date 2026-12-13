@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { Roles } from '../auth/roles.decorator';
+import { Roles, PromoterMayPost } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { Permissions } from '../auth/permissions.decorator';
 import {
@@ -130,6 +130,7 @@ export class PricingController {
   }
 
   @Post('events/:eventId/recommendations/preview')
+  @PromoterMayPost()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN', 'VENUE_MANAGER')
   @ApiOperation({ summary: 'Preview recommendations without writing DynamicPrice rows' })

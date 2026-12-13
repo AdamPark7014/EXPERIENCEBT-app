@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ROLES_KEY } from './roles.decorator';
+import { PROMOTER_READ_ONLY_EXEMPT_KEY, ROLES_KEY } from './roles.decorator';
 import { PERMISSIONS_KEY, type Permission } from './permissions.decorator';
 import type { UserRole } from '@prisma/client';
 import { ROLE_PERMISSIONS } from './role-permissions';
@@ -15,6 +15,8 @@ const hierarchy: Record<UserRole, number> = {
   ADMIN: 5,
   SUPER_ADMIN: 6,
 };
+
+const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -32,10 +34,19 @@ export class RolesGuard implements CanActivate {
     if (!roles?.length && !requiredPermissions?.length) return true;
     const request = context
       .switchToHttp()
-      .getRequest<{ user?: { role?: UserRole; permissions?: string[] } }>();
+      .getRequest<{ method?: string; user?: { role?: UserRole; permissions?: string[] } }>();
     const role = request.user?.role;
     if (!role || hierarchy[role] === undefined) return false;
     if (role === 'SUPER_ADMIN') return true;
+    // Promotor de solo lectura: ninguna ruta protegida que cambie datos, aunque su rango
+    // supere al de taquilla o encargado de recinto.
+    if (role === 'PROMOTER' && MUTATING.has((request.method ?? 'GET').toUpperCase())) {
+      const exempt = this.reflector.getAllAndOverride<boolean>(PROMOTER_READ_ONLY_EXEMPT_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]);
+      if (!exempt) return false;
+    }
     const roleAllowed =
       !roles?.length || roles.some((requiredRole) => hierarchy[role] >= hierarchy[requiredRole]);
 

@@ -8,16 +8,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<Permission>> = {
   ARTIST: new Set(['analytics:read', 'event:read']),
   TAQUILLA: new Set(['event:read', 'order:read', 'order:write', 'payment:read', 'ticket:scan']),
   VENUE_MANAGER: new Set(['analytics:read', 'event:read', 'ticket:scan', 'venue:manage']),
-  PROMOTER: new Set([
-    'analytics:read',
-    'data:export',
-    'event:read',
-    'event:write',
-    'order:read',
-    'payment:read',
-    'price:write',
-    'venue:manage',
-  ]),
+  // Solo lectura de su evento (Adam, 13-12-2026): el evento, precios y recinto los configura ExperienceBT.
+  PROMOTER: new Set(['analytics:read', 'data:export', 'event:read', 'order:read', 'payment:read']),
   ADMIN: new Set([
     'access:manage',
     'analytics:read',

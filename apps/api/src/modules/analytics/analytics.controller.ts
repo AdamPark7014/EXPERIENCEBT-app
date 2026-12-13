@@ -15,7 +15,7 @@ import { Type } from 'class-transformer';
 import { AnalyticsService } from './analytics.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
+import { Roles, PromoterMayPost } from '../auth/roles.decorator';
 import { OrgAccessGuard } from '../auth/org-access.guard';
 
 class SettlementBodyDto {
@@ -91,6 +91,7 @@ export class AnalyticsController {
   }
 
   @Post('promoters/:organizationId/settlement')
+  @PromoterMayPost()
   @ApiOperation({ summary: 'Generar reporte de liquidacion mensual' })
   async generateSettlement(
     @Request() req: AuthedRequest,

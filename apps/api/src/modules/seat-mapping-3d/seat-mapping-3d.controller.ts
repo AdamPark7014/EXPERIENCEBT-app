@@ -4,7 +4,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { Permissions } from '../auth/permissions.decorator';
-import { Roles } from '../auth/roles.decorator';
+import { Roles, PromoterMayPost } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { InteractiveQueryDto, RecommendSeatsDto } from './seat-mapping-3d.dto';
 import { SeatMapping3DService } from './seat-mapping-3d.service';
@@ -47,6 +47,7 @@ export class SeatMapping3DController {
   }
 
   @Post('events/:eventId/recommendations')
+  @PromoterMayPost()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @ApiBearerAuth()
   @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER', 'TAQUILLA')

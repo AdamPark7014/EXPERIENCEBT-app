@@ -1,6 +1,6 @@
 import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ROLES_KEY } from './roles.decorator';
+import { PROMOTER_READ_ONLY_EXEMPT_KEY, ROLES_KEY } from './roles.decorator';
 import { PERMISSIONS_KEY } from './permissions.decorator';
 import { RolesGuard } from './roles.guard';
 
@@ -159,6 +159,45 @@ describe('RolesGuard', () => {
 
     it('denies VENUE_MANAGER via enum fallback without access:manage', () => {
       expect(guard.canActivate(mockContext('VENUE_MANAGER'))).toBe(false);
+    });
+  });
+
+  describe('promotor de solo lectura', () => {
+    function ctx(method: string) {
+      return {
+        getHandler: () => ({}),
+        getClass: () => ({}),
+        switchToHttp: () => ({ getRequest: () => ({ method, user: { role: 'PROMOTER' } }) }),
+      } as unknown as ExecutionContext;
+    }
+
+    it('lee con GET y no cambia nada con POST, PATCH ni DELETE', () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key: unknown) => {
+        if (key === ROLES_KEY) return ['PROMOTER', 'ADMIN'];
+        return undefined;
+      });
+      expect(guard.canActivate(ctx('GET'))).toBe(true);
+      expect(guard.canActivate(ctx('POST'))).toBe(false);
+      expect(guard.canActivate(ctx('PATCH'))).toBe(false);
+      expect(guard.canActivate(ctx('DELETE'))).toBe(false);
+    });
+
+    it('POST marcado como cálculo sí pasa', () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key: unknown) => {
+        if (key === ROLES_KEY) return ['PROMOTER'];
+        if (key === PROMOTER_READ_ONLY_EXEMPT_KEY) return true;
+        return undefined;
+      });
+      expect(guard.canActivate(ctx('POST'))).toBe(true);
+    });
+
+    it('ya no tiene event:write, price:write ni venue:manage', () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key: unknown) => {
+        if (key === ROLES_KEY) return ['PROMOTER'];
+        if (key === PERMISSIONS_KEY) return ['event:write'];
+        return undefined;
+      });
+      expect(guard.canActivate(ctx('GET'))).toBe(false);
     });
   });
 });

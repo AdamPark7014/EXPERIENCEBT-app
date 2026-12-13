@@ -16,7 +16,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Permissions } from '../auth/permissions.decorator';
-import { Roles } from '../auth/roles.decorator';
+import { Roles, PromoterMayPost } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import {
   BlackoutParamsDto,
@@ -50,6 +50,7 @@ export class EventSchedulingController {
   ) {}
 
   @Post('preview')
+  @PromoterMayPost()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @ApiBearerAuth()
   @Roles('PROMOTER', 'VENUE_MANAGER', 'ADMIN', 'SUPER_ADMIN')
