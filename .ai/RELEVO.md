@@ -7,6 +7,13 @@
 - **Tarea:** dominios automáticos con GoDaddy/Cloudflare, panel sin estilos y migración de DNS a Cloudflare.
 
 
+## 13-12-2026 05:10–07:20 UTC (claude-code, PC de Adam): corporativo ronda 17 y capataz de celular
+
+- `corporate` en 1f1e354 (imagen 8433ef69e072; respaldo `experiencebt-corporate:rollback-20261213e` = ronda 16).
+- Capataz con pase de celular (9 reglas, fuera de git en C:\dev\scripts\capataz): producción 7.1/10; lo que resta son
+  las pestañas de /servicios (4 px, sin respuesta al tocar), cuerpo 18/15 px en / y una pantalla de texto. Detalle en
+  la bitácora del 13-12 05:10.
+
 ## 13-12-2026 04:57–05:50 UTC (claude-code, PC de Adam): app pública nativa
 
 - Nueva `apps/mobile-public/` (comprador, `mx.experiencebt.boletos`): Android Compose + iOS SwiftUI; README en la carpeta.
