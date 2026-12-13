@@ -26,6 +26,27 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-13 04:40 UTC (22:40 CDMX) · Ícono oficial de ExperienceBT en todos los hosts y sello en tiendas y paneles (claude-code, sesión de la PC)
+
+**Adam:** «es mi logo oficial ese» (03:57, el boleto plateado con la E) y (04:02) «estaría bien que cada una de las
+interfaces customizadas… tuvieran el tecnología desarrollada por Experience BT… y que el favicon de todos los
+subdominios sea el mismo que el de Experience».
+
+**Producción:**
+- **web 405bd4a** (dfc7cee + mi arreglo): `favicon.ico?v=boleto` e íconos `brand/ebt-*` en todas las tiendas; sello
+  «Tecnología desarrollada por ExperienceBT» en el pie. El capataz local dio 9.5 por contraste del sello (opacidad 0.8
+  → 4.28:1); quité la opacidad (405bd4a). Contra producción: **portada 10/10 y ficha + /boletos 10/10**
+  (`C:\dev\datos\capataz\experiencebt-feria-*-prod\2026-12-12_223*`). Revisado a ojo el pie a 390 y 1536. El
+  favicon servido es el `ebt.ico` (md5 93a44395).
+- **manager e2dddd4:** el admin entrega `ebt.ico` con cualquier Host (probado con admin, feriapuebla y panel.feriapuebla
+  directo al contenedor), links `?v=ebt`; `/login` y `/dashboard` 200. El sello del menú en paneles con marca de
+  cliente no se vio por dentro (requiere sesión).
+- Trampa: otro agente subía el corporativo con el mismo `%TEMP%\ebt-images.tar` de `push-images-to-hetzner.ps1` y mi
+  subida falló; subí con `docker save` a un tar propio + `scp` + `docker load`. **El script debería usar un nombre de
+  archivo único** (pendiente, no tocado).
+
+---
+
 ## 2026-12-13 03:50 UTC (21:50 CDMX) · Favicon con URL nueva en admin y taquilla (claude-code, sesión de la PC)
 
 **Adam (03:32):** «no haz cambiado el favicon». El servidor ya daba el boleto cromado (md5 93a44395); Chrome guardaba
