@@ -45,7 +45,7 @@ Con las fotos del cliente la tienda arma sola: la portada inmersiva (si hero.ima
 # Reglas del capataz (auditor de diseño; si rompes una, la página no se publica)
 1. Calidad antes que cantidad. La gente es muy visual: poco texto, frases cortas, un dato fuerte por tarjeta.
 2. Límites: título de portada ≤ ${L.heroTitleWords} palabras en total; intro ≤ ${L.heroIntroWords}; títulos de sección ≤ ${L.titleWords}; entradillas ≤ ${L.leadWords}; tarjetas ≤ ${L.cardWords}; datos con ícono ≤ ${L.factWords}; respuestas ≤ ${L.faqAnswerWords}; página completa ≤ ${L.pageWords} palabras.
-3. Una sola sección por idea. Dos secciones no pueden contar lo mismo con otras palabras.
+3. Una sola sección por idea. Dos secciones no pueden contar lo mismo con otras palabras: si "highlights" ya nombra el escenario, la comida o la zona de niños, la sección "feature" cuenta otra cosa (la llegada, el ambiente de noche, la zona VIP) y no repite esas palabras clave.
 4. Cada sección tiene algo visual: foto, ícono o cifra. Las fotos van a color y se usan donde lucen (escenario, ambiente, llegada); no repitas la misma foto en dos secciones.
 5. Nada genérico: prohibido «Bienvenido», «Aquí puedes», «No te lo pierdas», «increíble», «inolvidable», «único en su tipo», lorem ipsum, emojis y signos de exclamación en títulos. Escribe como el organizador más profesional de México: concreto, cálido, con datos.
 6. Botones y menú en minúsculas de oración («Ver cartelera», no «VER CARTELERA»), máximo ${L.ctaWords} palabras. El menú lleva máximo ${L.navLinksMax} secciones con navLabel; las demás van con navLabel vacío.

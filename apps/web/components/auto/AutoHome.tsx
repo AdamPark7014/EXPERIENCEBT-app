@@ -258,11 +258,11 @@ export function AutoHome({
                   <div className={`${styles.shell} ${styles.finalInner}`}>
                     {shots.length >= 2 ? (
                       // Fotos encimadas como recuerdos sobre la mesa: capa y cierre con el evento, sin pedirle nada a la IA.
-                      <ul className={styles.finalStack} aria-hidden="true" data-count={Math.min(3, shots.length)}>
+                      <ul className={styles.finalStack} data-count={Math.min(3, shots.length)}>
                         {shots.slice(-3).map((p) => (
                           <li key={p.asset}>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={p.src} alt="" width={1920} height={1280} loading="lazy" decoding="async" />
+                            <img src={p.src} alt={p.alt} width={1920} height={1280} loading="lazy" decoding="async" />
                           </li>
                         ))}
                       </ul>

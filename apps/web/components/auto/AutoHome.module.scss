@@ -1540,7 +1540,7 @@ $shell-wide: 1440px;
   margin: 0;
   overflow: clip;
   // Teléfono: la foto a todo lo ancho y con alto de foto de verdad (≥ 35 % de la pantalla), no una tira.
-  height: max(300px, 38svh);
+  height: clamp(190px, 24svh, 300px);
   width: 100%;
   @media (max-width: 959px) and (max-height: 520px) and (orientation: landscape) {
     height: auto;
@@ -1972,5 +1972,64 @@ $shell-wide: 1440px;
 @media (max-width: 759px) {
   .autoGallery {
     padding-block: var(--sec-pad);
+  }
+}
+
+// Ronda 5 del capataz (13-12-2026): el teléfono es lo que manda.
+@media (max-width: 959px) {
+  // Portada con foto: el botón va antes que la cuenta regresiva para que quepa en la primera pantalla.
+  .heroFotoCard .heroCountdown {
+    order: 1;
+    margin-top: 24px;
+    min-height: 0;
+  }
+  .heroFotoCard .heroCtas {
+    margin-top: 20px;
+  }
+}
+
+@media (max-width: 639px) {
+  // Boleto compacto: menos de la mitad de la pantalla (regla 	arjeta-gigante).
+  .stubMain {
+    padding: 16px 20px 14px;
+  }
+  .stubPrice {
+    margin: 6px 0 10px;
+    font-size: 44px;
+  }
+  .stubBlurb {
+    display: none;
+  }
+  .stubPerks {
+    gap: 6px;
+    li {
+      font-size: 15px;
+    }
+    li:nth-child(n + 3) {
+      display: none;
+    }
+  }
+  .stubSide {
+    gap: 0;
+    padding: 12px 20px 16px;
+  }
+  .stubPhoto {
+    height: 88px;
+  }
+}
+
+// Orilla visible en todas las fotos: una foto oscura sobre fondo oscuro (o clara sobre claro) no se funde
+// con la sección (regla imagen-se-funde).
+.root :where(figure, li, a) > img {
+  outline: 1px solid color-mix(in srgb, currentColor 26%, transparent);
+  outline-offset: -1px;
+}
+@media (max-width: 439px) {
+  // Teléfono (360–430): título y relleno un poco menores para que el botón quede en la primera pantalla.
+  .heroFotoCard {
+    padding-top: 24px;
+  }
+  .heroFotoCard .heroTitle {
+    font-size: 42px;
   }
 }
