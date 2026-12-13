@@ -361,7 +361,7 @@
 
 .logoBt {
 
-  background: var(--ebt-chrome);
+  background: linear-gradient(180deg, #ffffff 0%, #e4e9ef 48%, #b4bdc9 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -388,5 +388,27 @@
   .columns {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(15rem, 1.1fr);
     gap: 2.5rem;
+  }
+}
+
+/* Celular (13-12-2026): pie más corto. La navegación va en dos columnas, las
+   columnas se juntan y ya no se reserva la franja del dock (en celular no
+   aparece). */
+@media (max-width: 33.99rem) {
+  .columns {
+    gap: 1.75rem;
+  }
+
+  .listNav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+  }
+}
+
+@media (max-width: 56.24rem) {
+  .inner {
+    padding-top: 2.5rem;
+    padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
   }
 }

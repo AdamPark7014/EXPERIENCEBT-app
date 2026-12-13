@@ -83,3 +83,15 @@
 .lead {
   font-size: 1.125rem;
 }
+
+/* Celular (13-12-2026): sin franja vacía sobre la etiqueta ni bajo el texto. */
+@media (max-width: 47.99rem) {
+  .inner {
+    padding-top: 2.75rem;
+    padding-bottom: 2.75rem;
+  }
+
+  .eyebrow {
+    margin-bottom: 1.25rem;
+  }
+}

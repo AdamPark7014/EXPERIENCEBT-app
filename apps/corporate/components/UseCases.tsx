@@ -89,7 +89,7 @@ const CASES: readonly UseCase[] = [
   },
   {
     id: 'feria',
-    vertical: 'Feria o expo con acreditación',
+    vertical: 'Feria con acreditación',
     title: 'Varios días, varios perfiles',
     scene:
       'Cada perfil con su propio acceso.',
@@ -191,7 +191,7 @@ export function UseCases({ id = 'casos' }: { id?: string }) {
       <div className={styles.inner}>
         <div className={styles.headRow}>
           <header className={styles.head}>
-            <p className={styles.eyebrow}>Casos de uso</p>
+            <p className={styles.eyebrow}>Por tipo de operación</p>
             <h2 className={styles.headTitle} id={headingId}>
               Cuatro operaciones, un sistema
             </h2>

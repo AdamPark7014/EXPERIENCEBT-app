@@ -1,6 +1,7 @@
 import type React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { SpecTabs } from '@/components/SpecTabs';
 import styles from './page.module.css';
 
 export const metadata: Metadata = {
@@ -233,10 +234,35 @@ export default function ServiciosPage() {
           </div>
 
           <div className={styles.specs}>
-            <Spec title="Qué incluye" items={service.includes} />
-            <Spec title="Para quién es" items={service.audience} />
-            <Spec title="Para arrancar" items={service.requirements} />
-            <Spec title="No incluye" items={service.limits} variant="limits" />
+            <SpecTabs
+              label={`Detalle de ${service.name}`}
+              tabs={[
+                {
+                  key: 'incluye',
+                  short: 'Incluye',
+                  icon: SPEC_ICONS['Qué incluye'],
+                  panel: <Spec title="Qué incluye" items={service.includes} />,
+                },
+                {
+                  key: 'quien',
+                  short: 'Para quién',
+                  icon: SPEC_ICONS['Para quién es'],
+                  panel: <Spec title="Para quién es" items={service.audience} />,
+                },
+                {
+                  key: 'arranque',
+                  short: 'Arranque',
+                  icon: SPEC_ICONS['Para arrancar'],
+                  panel: <Spec title="Para arrancar" items={service.requirements} />,
+                },
+                {
+                  key: 'limites',
+                  short: 'No incluye',
+                  icon: SPEC_ICONS['No incluye'],
+                  panel: <Spec title="No incluye" items={service.limits} variant="limits" />,
+                },
+              ]}
+            />
           </div>
         </section>
       ))}

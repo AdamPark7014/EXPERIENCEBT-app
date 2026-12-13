@@ -707,7 +707,9 @@
 
 .wordmarkBt {
 
-  background: var(--ebt-chrome);
+  /* Plata clara de arriba abajo: el cromo diagonal dejaba la «B» en gris
+     apagado y a 15 px se leía como letra cortada. */
+  background: linear-gradient(180deg, #ffffff 0%, #e4e9ef 48%, #b4bdc9 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -728,4 +730,9 @@
 
 .link:focus:not(:focus-visible) {
   outline: none;
+}
+
+/* El botón de menú termina en la misma línea que el contenido (20 px). */
+.bar {
+  padding-right: clamp(1.25rem, 4vw, 2.5rem);
 }

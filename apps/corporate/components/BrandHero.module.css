@@ -35,7 +35,7 @@
   box-sizing: border-box;
   max-width: var(--ebt-max);
   margin: 0 auto;
-  padding: 0 clamp(1rem, 4vw, 2.5rem);
+  padding: 0 clamp(1.25rem, 4vw, 2.5rem);
   align-items: center;
 }
 
@@ -393,5 +393,19 @@
     width: auto;
     margin-top: 0.75rem;
     border-color: rgba(226, 231, 238, 0.45);
+  }
+}
+
+/* Celular (13-12-2026): el titular arranca cerca del encabezado, sin franja
+   vacía arriba, y el margen lateral es el mismo de todas las secciones. */
+@media (max-width: 47.99rem) {
+  .hero {
+    padding-top: 2.5rem;
+    padding-bottom: 3.5rem;
+  }
+
+  .grid {
+    gap: 2.25rem;
+    padding-inline: 1.25rem;
   }
 }

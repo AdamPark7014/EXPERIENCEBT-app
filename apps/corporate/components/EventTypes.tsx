@@ -69,6 +69,17 @@ const TYPES: readonly { label: string; icon: ReactNode }[] = [
     ),
   },
   {
+    label: 'Festivales',
+    icon: (
+      <g {...p}>
+        <path d="M4.5 27 16 9l11.5 18" />
+        <path d="M12.5 27 16 19.5l3.5 7.5" />
+        <path d="M16 9V3.5l5.5 2-5.5 2" />
+        <path d="M2.5 27h27" />
+      </g>
+    ),
+  },
+  {
     label: 'Congresos',
     icon: (
       <g {...p}>

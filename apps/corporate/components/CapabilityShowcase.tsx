@@ -207,7 +207,7 @@ const CAPABILITIES: readonly Capability[] = [
   {
     id: 'qr',
     icon: IconQr,
-    title: 'Boleto digital con QR firmado',
+    title: 'Boleto con QR firmado',
     text: 'Código único y firmado. Una captura reenviada solo entra una vez.',
   },
   {
@@ -231,7 +231,7 @@ const CAPABILITIES: readonly Capability[] = [
   {
     id: 'dominios',
     icon: IconDominio,
-    title: 'Dominios y subdominios por cliente',
+    title: 'Dominio por cliente',
     text: 'Cada cliente con su dominio, su marca y sus datos aparte.',
   },
 ];

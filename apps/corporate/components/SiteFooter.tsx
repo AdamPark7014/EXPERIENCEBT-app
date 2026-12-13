@@ -48,9 +48,8 @@ export function SiteFooter() {
               </span>
             </span>
             <p className={styles.tagline}>
-              Boletera digital mexicana. Venta en línea, taquilla presencial y
-              control de acceso con QR sobre una misma plataforma multi-tenant,
-              con aforo por turno y reportes en vivo.
+              Boletera digital mexicana: venta en línea, taquilla y control
+              de acceso sobre un mismo inventario.
             </p>
           </div>
 
@@ -58,7 +57,7 @@ export function SiteFooter() {
             <h2 className={styles.colTitle} id="footer-nav-title">
               Navegación
             </h2>
-            <ul className={styles.list}>
+            <ul className={`${styles.list} ${styles.listNav}`}>
               {NAV_LINKS.map((item) => (
                 <li key={item.href}>
                   <Link className={styles.link} href={item.href}>

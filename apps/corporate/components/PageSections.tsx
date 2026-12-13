@@ -15,17 +15,17 @@ import styles from '@/app/page.module.css';
 const PILLARS = [
   {
     title: 'Boletera',
-    body: 'Venta en línea con inventario compartido, holds y entrega de boletos — una sola fuente de verdad por evento.',
+    body: 'Venta en línea con tu marca y en tu dominio.',
     icon: 'ticket',
   },
   {
     title: 'Taquilla',
-    body: 'Caja en puerta o venue alineada al canal digital. Mismo stock, mismos reportes, sin hojas paralelas.',
+    body: 'Caja en puerta sobre el mismo inventario.',
     icon: 'counter',
   },
   {
     title: 'Acceso',
-    body: 'Validación en puerta con trazabilidad: escaneos, capacidad y operación del día bajo control del organizador.',
+    body: 'Cada boleto se valida una sola vez.',
     icon: 'gate',
   },
 ] as const;
@@ -208,8 +208,7 @@ export function Pillars() {
           Tres capas del día del evento
         </h2>
         <p className={styles.sectionLead}>
-          Misma operación, superficies distintas. Inventario y reportes sin
-          duplicar la verdad.
+          Tres superficies sobre un solo inventario.
         </p>
       </div>
       <ul className={styles.pillarList}>

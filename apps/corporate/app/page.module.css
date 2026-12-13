@@ -1194,3 +1194,76 @@
   width: 3.125rem;
   height: 3.125rem;
 }
+
+/* ── Celular, pase del 13-12-2026 ───────────────────────────────── */
+
+/* Las tres capas como renglones: ícono a la izquierda, nombre y una línea a
+   la derecha. Caben las tres en media pantalla. */
+@media (max-width: 599px) {
+  .pillar,
+  .pillar:last-child {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 1rem;
+    align-items: center;
+    padding: 1rem 1.25rem;
+  }
+
+  .pillarTop {
+    grid-row: 1 / span 2;
+    margin-bottom: 0;
+  }
+
+  .pillarIndex {
+    display: none;
+  }
+
+  .pillarTitle {
+    align-self: end;
+    margin-bottom: 0.25rem;
+    font-size: 1.125rem;
+  }
+
+  .pillarBody {
+    align-self: start;
+    margin: 0;
+    font-size: 0.9375rem;
+  }
+
+  /* Valores: cuatro fichas parejas en 2 x 2, no una fila de píldoras sueltas. */
+  .valoresChips {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+  }
+
+  .valorChip {
+    min-height: 3.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 14px;
+    line-height: 1.25;
+  }
+
+  .valorChip::before {
+    flex: none;
+  }
+}
+
+/* Preguntas: el signo queda centrado a la derecha aunque la pregunta ocupe
+   dos renglones. */
+.faqQ {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.25rem;
+}
+
+.faqQ::after {
+  float: none;
+  flex: none;
+  margin-left: 0;
+  font-size: 1.125rem;
+  line-height: 1;
+}

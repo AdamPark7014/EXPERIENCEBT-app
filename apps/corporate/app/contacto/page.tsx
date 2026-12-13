@@ -114,6 +114,9 @@ export default function ContactoPage() {
                 rel="noopener noreferrer"
               >
                 Escribir por WhatsApp
+                <span aria-hidden="true" className={styles.channelArrow}>
+                  ↗
+                </span>
                 <span className={styles.channelNote}>
                   {' '}
                   (se abre en otra pestaña)
@@ -165,8 +168,7 @@ export default function ContactoPage() {
             Sobre qué podemos hablar
           </h2>
           <p className={styles.closingText}>
-            Estas son las piezas que ya operan hoy en la plataforma. Menciona en
-            tu mensaje las que te interesen y respondemos sobre eso, sin rodeos.
+            Lo que ya opera hoy. Menciona lo que te interese.
           </p>
           <ul className={styles.temas} role="list">
             {TEMAS.map((tema) => (
@@ -176,11 +178,9 @@ export default function ContactoPage() {
             ))}
           </ul>
           <p className={styles.closingText}>
-            ¿Prefieres ver primero cómo se separan las capas?{' '}
             <Link className={styles.closingLink} href="/servicios">
-              Revisa los servicios
+              Ver los servicios
             </Link>
-            .
           </p>
         </div>
       </section>

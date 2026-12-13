@@ -149,7 +149,8 @@
   text-decoration-color: var(--ebt-silver-bright);
 }
 
-/* Aviso de pestaña nueva: visible, no solo para lectores de pantalla. */
+/* Aviso de pestaña nueva: la flecha lo dice a la vista y el texto queda para
+   lectores de pantalla (ver el final del archivo). */
 .channelNote {
   font-size: 0.9375rem;
   font-weight: 400;
@@ -389,4 +390,22 @@
 
 .title {
   text-wrap: balance;
+}
+
+/* El aviso de pestaña nueva queda para lectores de pantalla: a la vista partía
+   el enlace de WhatsApp en dos columnas (13-12-2026). */
+.channelNote {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.channelArrow {
+  margin-left: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--ebt-silver);
 }
