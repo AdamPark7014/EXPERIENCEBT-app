@@ -1,0 +1,431 @@
+import { randomBytes } from 'node:crypto';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  STOREFRONT_PAGE_JSON_SCHEMA,
+  eventDays,
+  validateStorefrontPage,
+  type PageIssue,
+  type StorefrontEventFacts,
+  type StorefrontPage,
+} from '@boletera/shared';
+import { PrismaService } from '../../prisma/prisma.service';
+import { TenantAssetsService } from '../../tenant/tenant-assets.service';
+import {
+  PAGE_HISTORY_MAX,
+  PAGE_PHOTOS_MAX,
+  StorefrontPageService,
+  pageAssets,
+  type PageUsageSummary,
+  type PageVersion,
+  type StorefrontPageState,
+} from '../../tenant/storefront-page.service';
+import { safeFetchText } from '../brand/safe-fetch';
+import { LlmClientService, usageCostUsd, type LlmUsage } from '../llm/llm-client.service';
+import { PAGE_SYSTEM_PROMPT, RESEARCH_SYSTEM_PROMPT } from './page-prompt';
+
+export type GeneratePageInput = { instructions?: string; links?: string[]; research?: boolean };
+
+/** Texto legible de una página (sin scripts, estilos ni menús), recortado para no gastar tokens. */
+export function readableText(html: string, maxChars = 9000): string {
+  const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '';
+  const desc = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1] ?? '';
+  const body = html
+    .replace(/<(script|style|noscript|svg|nav|footer|header|form|iframe)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6]|section|article|tr)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/[ \t]+/g, ' ')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l.length > 2);
+  // Quita renglones repetidos (menús y pies que se repiten).
+  const seen = new Set<string>();
+  const lines = body.filter((l) => (seen.has(l) ? false : (seen.add(l), true)));
+  return [title.trim(), desc.trim(), ...lines].filter(Boolean).join('\n').slice(0, maxChars);
+}
+
+function sumUsage(list: LlmUsage[]): PageUsageSummary {
+  const sum = (k: keyof Omit<LlmUsage, 'model'>) => list.reduce((n, u) => n + u[k], 0);
+  return {
+    inputTokens: sum('inputTokens'),
+    outputTokens: sum('outputTokens'),
+    cacheReadTokens: sum('cacheReadTokens'),
+    cacheWriteTokens: sum('cacheWriteTokens'),
+    webSearches: sum('webSearches'),
+    usd: usageCostUsd(list),
+  };
+}
+
+/** Datos del evento en una línea por dato: menos tokens que el JSON y la IA los lee igual. */
+export function factsBrief(f: StorefrontEventFacts): string {
+  const days = eventDays(f.startsAt, f.endsAt);
+  const offers = f.offers.filter((o) => o.available);
+  return [
+    `Evento: ${f.eventName} (cliente: ${f.orgName})`,
+    days.length ? `Días: ${days[0]} a ${days[days.length - 1]} (${days.length} días)` : 'Días: aún sin fecha en la base',
+    f.venue ? `Sede: ${f.venue.name}, ${f.venue.address}, ${f.venue.city}, ${f.venue.state}` : 'Sede: aún sin sede en la base',
+    offers.length
+      ? `Boletos a la venta (los pinta la tienda con su precio): ${offers.map((o) => `${o.name}${o.description ? ` — ${o.description}` : ''}`).join('; ')}`
+      : 'Boletos: aún sin inventario',
+  ].join('\n');
+}
+
+/**
+ * Estudio de páginas de venta con IA.
+ *
+ * Cómo se cuida el gasto sin bajar la calidad:
+ * 1. Un solo llamado de diseño con Opus 5.5 (esfuerzo alto) y salida con esquema: no hay
+ *    reintentos por JSON roto.
+ * 2. El system prompt (reglas del capataz y catálogo) es idéntico siempre y va en caché de
+ *    1 h: corregir y editar lo leen al 10 %.
+ * 3. Los links del cliente los lee el servidor y se mandan como texto limpio (≈2 mil tokens
+ *    por link) en vez de búsquedas web; la búsqueda web es opcional y con tope.
+ * 4. Lo mecánico (largos, emojis, conteos de tarjetas, ids, contraste, precios y fechas) lo
+ *    arregla el validador en código, gratis. Solo lo que pide criterio vuelve a la IA, una
+ *    vez y con esfuerzo bajo.
+ * 5. No hay revisión con capturas: el diseño vive en las secciones de la tienda, que se
+ *    auditan una vez con el capataz; la ficha solo trae contenido dentro de los límites.
+ * 6. Editar manda la ficha actual (≈2–3 mil tokens) y la instrucción, sin volver a investigar.
+ */
+@Injectable()
+export class PageStudioService {
+  private readonly logger = new Logger(PageStudioService.name);
+  private readonly running = new Set<string>();
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly llm: LlmClientService,
+    private readonly pages: StorefrontPageService,
+    private readonly assets: TenantAssetsService,
+  ) {}
+
+  async get(orgId: string) {
+    const { state, bannerUrl } = await this.pages.state(orgId);
+    return this.view(orgId, state, bannerUrl);
+  }
+
+  private async view(orgId: string, state: StorefrontPageState, bannerUrl: string | null) {
+    const facts = await this.pages.facts(orgId);
+    return {
+      ai: this.llm.status(),
+      previewToken: state.previewToken,
+      photos: state.photos,
+      assets: pageAssets(bannerUrl, state),
+      draft: state.draft,
+      published: state.published,
+      history: state.history.map(({ page: _page, ...rest }) => rest),
+      job: state.job,
+      input: state.input,
+      facts,
+    };
+  }
+
+  /** Arranca la generación y regresa de inmediato; el panel consulta `get` hasta que termina. */
+  async startGenerate(orgId: string, input: GeneratePageInput, userId: string | null) {
+    const links = (input.links ?? []).map((l) => l.trim()).filter(Boolean).slice(0, 3);
+    const clean = { instructions: (input.instructions ?? '').trim().slice(0, 2000), links, research: input.research === true };
+    await this.begin(orgId, 'generate', (s) => {
+      s.input = clean;
+    });
+    void this.run(orgId, 'generate', () => this.generate(orgId, clean, userId));
+    return this.get(orgId);
+  }
+
+  async startEdit(orgId: string, instruction: string, userId: string | null) {
+    const text = instruction.trim().slice(0, 1000);
+    if (!text) throw new BadRequestException('Escribe qué quieres cambiar.');
+    const { state } = await this.pages.state(orgId);
+    if (!state.draft) throw new BadRequestException('Primero genera la página.');
+    await this.begin(orgId, 'edit');
+    void this.run(orgId, 'edit', () => this.edit(orgId, text, userId));
+    return this.get(orgId);
+  }
+
+  async publish(orgId: string, userId: string | null) {
+    const { bannerUrl } = await this.pages.state(orgId);
+    const state = await this.pages.update(orgId, (s) => {
+      if (!s.draft) throw new BadRequestException('No hay borrador que publicar.');
+      s.published = { ...s.draft, publishedAt: new Date().toISOString(), by: userId ?? s.draft.by };
+    });
+    return this.view(orgId, state, bannerUrl);
+  }
+
+  async unpublish(orgId: string) {
+    const { bannerUrl } = await this.pages.state(orgId);
+    const state = await this.pages.update(orgId, (s) => {
+      s.published = null;
+    });
+    return this.view(orgId, state, bannerUrl);
+  }
+
+  /** Regresa el borrador a una versión anterior (no gasta IA). */
+  async restore(orgId: string, versionId: string, userId: string | null) {
+    const { bannerUrl } = await this.pages.state(orgId);
+    const state = await this.pages.update(orgId, (s) => {
+      const found = s.history.find((v) => v.id === versionId) ?? (s.published?.id === versionId ? s.published : null);
+      if (!found) throw new NotFoundException('Esa versión ya no existe.');
+      pushDraft(s, {
+        ...found,
+        id: newId(),
+        createdAt: new Date().toISOString(),
+        by: userId,
+        kind: 'restore',
+        note: `Regresó a la versión del ${found.createdAt.slice(0, 16).replace('T', ' ')}`,
+        usage: null,
+      });
+    });
+    return this.view(orgId, state, bannerUrl);
+  }
+
+  async addPhoto(orgId: string, dataUrl: string) {
+    const { state } = await this.pages.state(orgId);
+    if (state.photos.length >= PAGE_PHOTOS_MAX) {
+      throw new BadRequestException(`Máximo ${PAGE_PHOTOS_MAX} fotos por página.`);
+    }
+    const saved = await this.assets.save(orgId, 'photo', dataUrl);
+    await this.pages.update(orgId, (s) => {
+      if (!s.photos.some((p) => p.url === saved.url)) s.photos.push({ url: saved.url, addedAt: new Date().toISOString() });
+    });
+    return this.get(orgId);
+  }
+
+  async removePhoto(orgId: string, index: number) {
+    await this.pages.update(orgId, (s) => {
+      if (index < 0 || index >= s.photos.length) throw new NotFoundException('Esa foto no existe.');
+      s.photos.splice(index, 1);
+    });
+    return this.get(orgId);
+  }
+
+  // ---------------------------------------------------------------- trabajo en segundo plano
+
+  private async begin(orgId: string, kind: 'generate' | 'edit', mutate?: (s: StorefrontPageState) => void) {
+    if (!this.llm.isConfigured()) {
+      throw new BadRequestException('La IA del servidor no está configurada (ANTHROPIC_API_KEY de la Puerta IA).');
+    }
+    if (this.running.has(orgId)) throw new ConflictException('Ya se está armando la página de este cliente.');
+    this.running.add(orgId);
+    try {
+      await this.pages.update(orgId, (s) => {
+        s.job = { status: 'running', kind, startedAt: new Date().toISOString(), finishedAt: null, error: null };
+        mutate?.(s);
+      });
+    } catch (error) {
+      this.running.delete(orgId);
+      throw error;
+    }
+  }
+
+  private async run(orgId: string, kind: 'generate' | 'edit', work: () => Promise<PageVersion>) {
+    try {
+      const version = await work();
+      await this.pages.update(orgId, (s) => {
+        pushDraft(s, version);
+        s.job = { status: 'done', kind, startedAt: s.job?.startedAt ?? version.createdAt, finishedAt: new Date().toISOString(), error: null };
+      });
+      this.logger.log(
+        `Página ${kind} ${orgId}: ${version.usage?.inputTokens ?? 0} in / ${version.usage?.outputTokens ?? 0} out, US$${version.usage?.usd ?? 0}`,
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Error desconocido';
+      this.logger.warn(`Página ${kind} ${orgId} falló: ${message}`);
+      await this.pages
+        .update(orgId, (s) => {
+          s.job = { status: 'error', kind, startedAt: s.job?.startedAt ?? new Date().toISOString(), finishedAt: new Date().toISOString(), error: message };
+        })
+        .catch(() => undefined);
+    } finally {
+      this.running.delete(orgId);
+    }
+  }
+
+  // ---------------------------------------------------------------- IA
+
+  private async generate(
+    orgId: string,
+    input: { instructions: string; links: string[]; research: boolean },
+    userId: string | null,
+  ): Promise<PageVersion> {
+    const { state, bannerUrl } = await this.pages.state(orgId);
+    const facts = await this.pages.facts(orgId);
+    const assets = pageAssets(bannerUrl, state);
+    const usage: LlmUsage[] = [];
+    const pending: string[] = [];
+
+    // 1) Links del cliente, leídos por el servidor (anti-SSRF) y limpios.
+    const excerpts: string[] = [];
+    for (const link of input.links) {
+      try {
+        const { url, text } = await safeFetchText(link, { maxBytes: 1_500_000 });
+        excerpts.push(`<pagina url="${url}">\n${readableText(text)}\n</pagina>`);
+      } catch (error) {
+        pending.push(`No se pudo leer ${link}: ${(error as Error).message}`);
+      }
+    }
+
+    // 2) Investigación web opcional, con tope (≤ 4 búsquedas, ≤ 2 lecturas).
+    let notes = '';
+    if (input.research) {
+      try {
+        const r = await this.llm.researchText({
+          proceso: 'ebt-pagina-investiga',
+          system: RESEARCH_SYSTEM_PROMPT,
+          user: `${factsBrief(facts)}\n${input.instructions ? `Indicaciones del cliente: ${input.instructions}` : ''}`,
+          maxSearches: 4,
+          maxFetches: 2,
+        });
+        notes = r.text;
+        usage.push(r.usage);
+      } catch (error) {
+        pending.push(`Búsqueda en internet no disponible: ${(error as Error).message}`);
+      }
+    }
+
+    // 3) Imágenes: el cartel, el logo (solo para leer la marca) y las fotos, con nombre.
+    const images = await this.loadImages(orgId, bannerUrl, state);
+
+    const user = [
+      '<datos_de_la_base>',
+      factsBrief(facts),
+      '</datos_de_la_base>',
+      `<imagenes_disponibles>${Object.keys(assets).join(', ') || 'ninguna'}</imagenes_disponibles>`,
+      input.instructions ? `<indicaciones_del_cliente>\n${input.instructions}\n</indicaciones_del_cliente>` : '',
+      excerpts.length ? `<paginas_del_cliente>\n${excerpts.join('\n')}\n</paginas_del_cliente>` : '',
+      notes ? `<notas_de_investigacion>\n${notes}\n</notas_de_investigacion>` : '',
+      'Arma la ficha de la página de venta.',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const first = await this.llm.jsonWithUsage<unknown>({
+      proceso: 'ebt-pagina-arma',
+      system: PAGE_SYSTEM_PROMPT,
+      cacheSystem: true,
+      effort: 'high',
+      user,
+      labeledImages: images,
+      schema: STOREFRONT_PAGE_JSON_SCHEMA,
+      maxTokens: 32000,
+    });
+    usage.push(first.usage);
+
+    const { page, warnings } = await this.validateAndRepair(first.data, Object.keys(assets), facts, usage);
+    page.pending = [...new Set([...page.pending, ...pending])];
+    return {
+      id: newId(),
+      page,
+      createdAt: new Date().toISOString(),
+      by: userId,
+      kind: 'generate',
+      note: input.instructions ? input.instructions.slice(0, 140) : 'Primera versión',
+      usage: sumUsage(usage),
+      warnings,
+    };
+  }
+
+  private async edit(orgId: string, instruction: string, userId: string | null): Promise<PageVersion> {
+    const { state, bannerUrl } = await this.pages.state(orgId);
+    if (!state.draft) throw new BadRequestException('Primero genera la página.');
+    const facts = await this.pages.facts(orgId);
+    const assets = pageAssets(bannerUrl, state);
+    const usage: LlmUsage[] = [];
+    const { version: _v, ...current } = state.draft.page;
+    const res = await this.llm.jsonWithUsage<unknown>({
+      proceso: 'ebt-pagina-edita',
+      system: PAGE_SYSTEM_PROMPT,
+      cacheSystem: true,
+      effort: 'medium',
+      user: [
+        '<datos_de_la_base>',
+        factsBrief(facts),
+        '</datos_de_la_base>',
+        `<imagenes_disponibles>${Object.keys(assets).join(', ') || 'ninguna'}</imagenes_disponibles>`,
+        `<ficha_actual>${JSON.stringify(current)}</ficha_actual>`,
+        `<cambio_pedido>${instruction}</cambio_pedido>`,
+        'Aplica solo el cambio pedido y devuelve la ficha completa. Lo que no se pidió se queda igual, palabra por palabra.',
+      ].join('\n'),
+      schema: STOREFRONT_PAGE_JSON_SCHEMA,
+      maxTokens: 16000,
+    });
+    usage.push(res.usage);
+    const { page, warnings } = await this.validateAndRepair(res.data, Object.keys(assets), facts, usage);
+    return {
+      id: newId(),
+      page,
+      createdAt: new Date().toISOString(),
+      by: userId,
+      kind: 'edit',
+      note: instruction.slice(0, 140),
+      usage: sumUsage(usage),
+      warnings,
+    };
+  }
+
+  /** Valida en código; si queda algo que pide criterio, una sola corrección con esfuerzo bajo. */
+  private async validateAndRepair(
+    raw: unknown,
+    assets: string[],
+    facts: StorefrontEventFacts,
+    usage: LlmUsage[],
+  ): Promise<{ page: StorefrontPage; warnings: PageIssue[] }> {
+    const ctx = { assets, facts: { startsAt: facts.startsAt, endsAt: facts.endsAt } };
+    let result = validateStorefrontPage(raw, ctx);
+    if (result.issues.length) {
+      const { version: _v, ...current } = result.page;
+      try {
+        const fix = await this.llm.jsonWithUsage<unknown>({
+          proceso: 'ebt-pagina-corrige',
+          system: PAGE_SYSTEM_PROMPT,
+          cacheSystem: true,
+          effort: 'low',
+          user: [
+            `<ficha>${JSON.stringify(current)}</ficha>`,
+            `<problemas_del_capataz>\n${result.issues.map((i) => `- ${i.path}: ${i.message} (${i.rule})`).join('\n')}\n</problemas_del_capataz>`,
+            'Corrige solo esos problemas y devuelve la ficha completa; lo demás se queda igual.',
+          ].join('\n'),
+          schema: STOREFRONT_PAGE_JSON_SCHEMA,
+          maxTokens: 16000,
+        });
+        usage.push(fix.usage);
+        const second = validateStorefrontPage(fix.data, ctx);
+        if (second.issues.length <= result.issues.length) result = second;
+      } catch (error) {
+        this.logger.warn(`Corrección de la página falló: ${(error as Error).message}`);
+      }
+    }
+    return { page: result.page, warnings: result.issues };
+  }
+
+  private async loadImages(orgId: string, bannerUrl: string | null, state: StorefrontPageState) {
+    const out: Array<{ label: string; dataUrl: string }> = [];
+    const add = async (label: string, url: string | null) => {
+      const file = url?.match(/\/tenant\/assets\/[^/]+\/([^/?#]+)$/)?.[1];
+      if (!file) return;
+      try {
+        const { bytes, type } = await this.assets.read(orgId, file);
+        out.push({ label, dataUrl: `data:${type};base64,${bytes.toString('base64')}` });
+      } catch {
+        // Imagen que ya no está en disco: se sigue sin ella.
+      }
+    };
+    await add('cover', bannerUrl);
+    const theme = await this.prisma.tenantTheme.findFirst({ where: { organizationId: orgId }, select: { logoUrl: true } });
+    await add('logo (solo para leer la marca; la tienda lo pone en el menú)', theme?.logoUrl ?? null);
+    for (const [i, p] of state.photos.entries()) await add(`photo:${i}`, p.url);
+    return out;
+  }
+}
+
+function newId(): string {
+  return `v_${Date.now().toString(36)}${randomBytes(3).toString('hex')}`;
+}
+
+/** El borrador anterior pasa al historial (máximo 10, el más nuevo primero). */
+function pushDraft(s: StorefrontPageState, version: PageVersion) {
+  if (s.draft) s.history = [s.draft, ...s.history.filter((v) => v.id !== s.draft!.id)].slice(0, PAGE_HISTORY_MAX);
+  s.draft = version;
+}

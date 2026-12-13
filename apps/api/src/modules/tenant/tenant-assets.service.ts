@@ -19,12 +19,13 @@ import { PrismaService } from '../prisma/prisma.service';
  * El navegador reduce la imagen antes de subirla (≤1600 px, webp/jpeg), así
  * que cabe en el límite de 1 MB del body JSON.
  */
-export type TenantAssetKind = 'logo' | 'cover';
+/** `photo`: fotos de la página de venta (no cambian logo ni portada; las lista la ficha). */
+export type TenantAssetKind = 'logo' | 'cover' | 'photo';
 
-export const TENANT_ASSET_KINDS: TenantAssetKind[] = ['logo', 'cover'];
+export const TENANT_ASSET_KINDS: TenantAssetKind[] = ['logo', 'cover', 'photo'];
 
 const MAX_BYTES = 700 * 1024;
-const FILE_PATTERN = /^(logo|cover)-[a-f0-9]{16}\.(png|jpg|webp)$/;
+const FILE_PATTERN = /^(logo|cover|photo)-[a-f0-9]{16}\.(png|jpg|webp)$/;
 const ORG_PATTERN = /^[a-z0-9]{8,40}$/i;
 
 const MIME_BY_EXT = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' } as const;
@@ -111,7 +112,7 @@ export class TenantAssetsService {
           ...(org.tenantTheme ? { tenantTheme: { update: { logoUrl: url } } } : {}),
         },
       });
-    } else {
+    } else if (kind === 'cover') {
       await this.prisma.organization.update({ where: { id: org.id }, data: { bannerUrl: url } });
     }
     return { kind, url, bytes: bytes.length };

@@ -1,0 +1,1040 @@
+/**
+ * Ficha de la página de venta de un evento (13-12-2026).
+ *
+ * La IA del estudio no escribe código ni HTML: llena esta ficha y la tienda
+ * (`apps/web/components/auto/`) la dibuja con secciones fijas que ya pasaron el
+ * capataz. Aquí viven:
+ *
+ *  - los tipos de la ficha,
+ *  - el esquema JSON que se le da a la IA (structured outputs),
+ *  - el validador del servidor, que aplica las reglas del capataz para páginas
+ *    públicas (`C:\dev\scripts\ai-os\CAPATAZ-DISENO.md` §2k criterio visual,
+ *    §2h anti-genérico, §2j marca, §4 rigor fino) y corrige lo que se puede
+ *    corregir sin inventar,
+ *  - los colores de la página con contraste garantizado (WCAG 4.5:1).
+ *
+ * Precios, fechas, sede y boletos NUNCA salen de la ficha: los pone la base.
+ */
+
+export const STOREFRONT_PAGE_VERSION = 1 as const;
+
+/** Íconos de línea que la tienda sabe dibujar. La IA solo puede elegir de aquí. */
+export const AUTO_ICONS = [
+  'mic',
+  'music',
+  'ticket',
+  'seat',
+  'qr',
+  'clock',
+  'calendar',
+  'pin',
+  'bus',
+  'car',
+  'parking',
+  'shield',
+  'star',
+  'food',
+  'drink',
+  'family',
+  'kids',
+  'ferris',
+  'flame',
+  'camera',
+  'gift',
+  'heart',
+  'sparkle',
+  'trophy',
+  'mask',
+  'accessible',
+  'info',
+  'pet',
+  'leaf',
+  'store',
+] as const;
+export type AutoIcon = (typeof AUTO_ICONS)[number];
+
+/** Pares tipográficos curados (ninguno es Inter/Roboto/Arial: regla `fuente-generica`). */
+export const AUTO_FONT_PAIRS = ['festiva', 'elegante', 'moderna'] as const;
+export type AutoFontPair = (typeof AUTO_FONT_PAIRS)[number];
+
+/** Superficie de la página: claro (día) u oscuro (noche, conciertos). */
+export const AUTO_SURFACES = ['claro', 'oscuro'] as const;
+export type AutoSurface = (typeof AUTO_SURFACES)[number];
+
+/** Referencia a una imagen ya subida al servidor (`cover` o `photo:<n>`). Nunca una URL libre. */
+export type PageImageRef = { asset: string; alt: string };
+
+export type PageHero = {
+  /** Línea chica arriba del título (ej. «Edición 2027»). Sin fecha: la fecha la pone la base. */
+  kicker: string;
+  /** Primera parte del título, ligera. */
+  titleLight: string;
+  /** Segunda parte del título, fuerte. */
+  titleBold: string;
+  intro: string;
+  /** Botón secundario («Ver cartelera»); el principal siempre lleva a /boletos con el precio real. */
+  secondaryLabel: string;
+  /** `id` de la sección a la que lleva el botón secundario. */
+  secondaryTarget: string;
+  image: PageImageRef | null;
+};
+
+export type StatsSection = {
+  type: 'stats';
+  id: string;
+  items: { value: string; label: string }[];
+  /** De dónde salen las cifras («Cifras de la edición 2026»). */
+  note: string;
+};
+
+export type HighlightsSection = {
+  type: 'highlights';
+  id: string;
+  navLabel: string;
+  title: string;
+  lead: string;
+  items: { icon: AutoIcon; name: string; blurb: string }[];
+};
+
+export type FeatureSection = {
+  type: 'feature';
+  id: string;
+  navLabel: string;
+  title: string;
+  /** Palabra del título que va resaltada (debe aparecer en `title`), o vacío. */
+  accent: string;
+  image: PageImageRef | null;
+  facts: { icon: AutoIcon; text: string }[];
+  flip: boolean;
+};
+
+export type ScheduleSection = {
+  type: 'schedule';
+  id: string;
+  navLabel: string;
+  title: string;
+  note: string;
+  /** Rótulo por día (artista, función). Los días los pone la base; aquí solo se nombran. */
+  entries: { date: string; label: string }[];
+};
+
+export type TicketsSection = {
+  type: 'tickets';
+  id: string;
+  navLabel: string;
+  title: string;
+  /** Lo que incluye la entrada principal (sin precios). */
+  perks: string[];
+  /** Productos que vienen después (sin precio ni fecha inventada). */
+  upcoming: { name: string; blurb: string; tag: string }[];
+};
+
+export type ArriveSection = {
+  type: 'arrive';
+  id: string;
+  navLabel: string;
+  title: string;
+  image: PageImageRef | null;
+  hours: string;
+  transport: string;
+  faq: { q: string; a: string }[];
+  notice: string;
+};
+
+export type FinalSection = { type: 'final'; id: string; title: string };
+
+export type PageSection =
+  | StatsSection
+  | HighlightsSection
+  | FeatureSection
+  | ScheduleSection
+  | TicketsSection
+  | ArriveSection
+  | FinalSection;
+
+export type StorefrontPage = {
+  version: typeof STOREFRONT_PAGE_VERSION;
+  theme: { fontPair: AutoFontPair; surface: AutoSurface };
+  hero: PageHero;
+  sections: PageSection[];
+  seo: { title: string; description: string };
+  /** Páginas de donde salieron los datos públicos (para que Adam los revise). */
+  sources: string[];
+  /** Lo que hay que confirmar con el cliente antes de publicar (no se muestra en la página). */
+  pending: string[];
+};
+
+/** Datos reales de la base que la página muestra (la IA no los escribe). */
+export type StorefrontEventFacts = {
+  orgName: string;
+  eventName: string;
+  eventSlug: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  timezone: string;
+  venue: { name: string; city: string; state: string; address: string; mapsUrl: string } | null;
+  offers: { zone: string; name: string; price: number; description: string | null; available: boolean }[];
+};
+
+// ---------------------------------------------------------------- límites del capataz
+
+/**
+ * Reglas del capataz para páginas públicas traducidas a la ficha. Los números
+ * salen de `CAPATAZ-DISENO.md` (§2k y §4) y de la portada de la Feria que sacó
+ * 10/10 (`apps/web/components/feria/FeriaHome.tsx`).
+ */
+export const PAGE_LIMITS = {
+  /** §2k-9 escaparate: titular fuerte y corto. */
+  heroTitleWords: 9,
+  heroIntroWords: 32,
+  kickerWords: 5,
+  /** §4 botones cortos, en minúsculas de oración. */
+  ctaWords: 4,
+  navLabelWords: 3,
+  navLinksMax: 5,
+  titleWords: 7,
+  leadWords: 30,
+  /** §2k-3 tarjeta habladora: > 25 palabras. Se deja margen. */
+  cardWords: 22,
+  factWords: 7,
+  faqMax: 5,
+  faqQuestionWords: 12,
+  faqAnswerWords: 40,
+  noticeWords: 35,
+  perkWords: 8,
+  perksMax: 4,
+  upcomingMax: 3,
+  /** §2k-1: página de más de 700 palabras (sin menú ni pie). Se deja margen. */
+  pageWords: 620,
+  /** §2k-1: sección de más de 90 palabras sin visual. */
+  sectionWordsNoVisual: 90,
+  altWords: 18,
+  statsCounts: [3, 4] as readonly number[],
+  /** §2f tarjeta-huérfana: 3, 4 o 6 nunca dejan una sola en el renglón. */
+  highlightsCounts: [3, 4, 6] as readonly number[],
+  factsMin: 2,
+  factsMax: 4,
+  sectionsMin: 4,
+  sectionsMax: 9,
+  seoTitleChars: 60,
+  seoDescriptionChars: 155,
+  statValueChars: 7,
+  statLabelWords: 3,
+  /** §2k-8 secciones repetidas: comparten > 60 % de palabras clave. */
+  repeatedOverlap: 0.6,
+} as const;
+
+// ---------------------------------------------------------------- esquema para la IA
+
+const str = (description: string) => ({ type: 'string', description });
+const imageRef = {
+  anyOf: [
+    {
+      type: 'object',
+      additionalProperties: false,
+      required: ['asset', 'alt'],
+      properties: {
+        asset: str('Una de las imágenes disponibles: "cover" o "photo:N". Nunca una URL.'),
+        alt: str('Qué se ve, en español, máximo 18 palabras. Si es ilustrativa, termina con "(imagen ilustrativa)".'),
+      },
+    },
+    { type: 'null' },
+  ],
+};
+const iconEnum = { type: 'string', enum: [...AUTO_ICONS] };
+const sectionBase = (type: string) => ({
+  type: { type: 'string', enum: [type] },
+  id: str('id en minúsculas con guiones, único (ej. "atracciones").'),
+});
+const navLabel = str('Texto del menú, 1 a 3 palabras. Vacío si no va en el menú.');
+
+/** Esquema de structured outputs (sin restricciones numéricas: el validador las aplica). */
+export const STOREFRONT_PAGE_JSON_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['theme', 'hero', 'sections', 'seo', 'sources', 'pending'],
+  properties: {
+    theme: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['fontPair', 'surface'],
+      properties: {
+        fontPair: { type: 'string', enum: [...AUTO_FONT_PAIRS] },
+        surface: { type: 'string', enum: [...AUTO_SURFACES] },
+      },
+    },
+    hero: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['kicker', 'titleLight', 'titleBold', 'intro', 'secondaryLabel', 'secondaryTarget', 'image'],
+      properties: {
+        kicker: str('Máximo 5 palabras, sin fecha.'),
+        titleLight: str('Primera parte del título.'),
+        titleBold: str('Segunda parte, la fuerte. Juntas máximo 9 palabras.'),
+        intro: str('Máximo 32 palabras.'),
+        secondaryLabel: str('Botón secundario, máximo 4 palabras, minúsculas de oración.'),
+        secondaryTarget: str('id de la sección a la que lleva.'),
+        image: imageRef,
+      },
+    },
+    sections: {
+      type: 'array',
+      items: {
+        anyOf: [
+          {
+            type: 'object',
+            additionalProperties: false,
+            required: ['type', 'id', 'items', 'note'],
+            properties: {
+              ...sectionBase('stats'),
+              items: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  additionalProperties: false,
+                  required: ['value', 'label'],
+                  properties: { value: str('Cifra corta: "+2 M", "18".'), label: str('1 a 3 palabras.') },
+                },
+              },
+              note: str('De dónde salen («Cifras de la edición 2026»).'),
+            },
+          },
+          {
+            type: 'object',
+            additionalProperties: false,
+            required: ['type', 'id', 'navLabel', 'title', 'lead', 'items'],
+            properties: {
+              ...sectionBase('highlights'),
+              navLabel,
+              title: str('Máximo 7 palabras.'),
+              lead: str('Máximo 30 palabras.'),
+              items: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  additionalProperties: false,
+                  required: ['icon', 'name', 'blurb'],
+                  properties: { icon: iconEnum, name: str('1 a 4 palabras.'), blurb: str('Máximo 22 palabras.') },
+                },
+              },
+            },
+          },
+          {
+            type: 'object',
+            additionalProperties: false,
+            required: ['type', 'id', 'navLabel', 'title', 'accent', 'image', 'facts', 'flip'],
+            properties: {
+              ...sectionBase('feature'),
+              navLabel,
+              title: str('Máximo 7 palabras.'),
+              accent: str('Una palabra del título que va resaltada, o vacío.'),
+              image: imageRef,
+              facts: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  additionalProperties: false,
+                  required: ['icon', 'text'],
+                  properties: { icon: iconEnum, text: str('Máximo 7 palabras.') },
+                },
+              },
+              flip: { type: 'boolean' },
+            },
+          },
+          {
+            type: 'object',
+            additionalProperties: false,
+            required: ['type', 'id', 'navLabel', 'title', 'note', 'entries'],
+            properties: {
+              ...sectionBase('schedule'),
+              navLabel,
+              title: str('Máximo 7 palabras.'),
+              note: str('Una línea («Cartelera 2027 a inicios de año»).'),
+              entries: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  additionalProperties: false,
+                  required: ['date', 'label'],
+                  properties: {
+                    date: str('AAAA-MM-DD dentro de las fechas del evento.'),
+                    label: str('Artista o función, máximo 4 palabras.'),
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: 'object',
+            additionalProperties: false,
+            required: ['type', 'id', 'navLabel', 'title', 'perks', 'upcoming'],
+            properties: {
+              ...sectionBase('tickets'),
+              navLabel,
+              title: str('Máximo 7 palabras.'),
+              perks: { type: 'array', items: str('Qué incluye la entrada, máximo 8 palabras, sin precio.') },
+              upcoming: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  additionalProperties: false,
+                  required: ['name', 'blurb', 'tag'],
+                  properties: {
+                    name: str('1 a 3 palabras.'),
+                    blurb: str('Máximo 22 palabras, sin precios.'),
+                    tag: str('Etiqueta corta («Con la cartelera»).'),
+                  },
+                },
+              },
+            },
+          },
+          {
+            type: 'object',
+            additionalProperties: false,
+            required: ['type', 'id', 'navLabel', 'title', 'image', 'hours', 'transport', 'faq', 'notice'],
+            properties: {
+              ...sectionBase('arrive'),
+              navLabel,
+              title: str('Máximo 7 palabras.'),
+              image: imageRef,
+              hours: str('Horario de puertas, máximo 7 palabras, o vacío si no se sabe.'),
+              transport: str('Cómo llegar, máximo 7 palabras, o vacío.'),
+              faq: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  additionalProperties: false,
+                  required: ['q', 'a'],
+                  properties: { q: str('Máximo 12 palabras.'), a: str('Máximo 40 palabras.') },
+                },
+              },
+              notice: str('Aviso de compra segura, máximo 35 palabras.'),
+            },
+          },
+          {
+            type: 'object',
+            additionalProperties: false,
+            required: ['type', 'id', 'title'],
+            properties: { ...sectionBase('final'), title: str('Cierre corto, máximo 7 palabras.') },
+          },
+        ],
+      },
+    },
+    seo: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['title', 'description'],
+      properties: {
+        title: str('Máximo 60 caracteres.'),
+        description: str('Máximo 155 caracteres.'),
+      },
+    },
+    sources: { type: 'array', items: str('URL de donde salió un dato público.') },
+    pending: { type: 'array', items: str('Dato que hay que confirmar con el cliente.') },
+  },
+};
+
+// ---------------------------------------------------------------- validador
+
+export type PageIssue = { path: string; rule: string; message: string };
+
+export type ValidatePageContext = {
+  /** Imágenes que existen: "cover", "photo:0", … */
+  assets: string[];
+  facts: Pick<StorefrontEventFacts, 'startsAt' | 'endsAt'>;
+};
+
+export type ValidatePageResult = {
+  page: StorefrontPage;
+  /** Lo que el validador no pudo arreglar solo (se le regresa a la IA una vez). */
+  issues: PageIssue[];
+  /** Lo que el validador arregló solo. */
+  fixed: string[];
+};
+
+const EMOJI = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}]/gu;
+const MONEY = /(?:\$\s?\d[\d,.]*|\b\d[\d,.]*\s?(?:mxn|pesos|usd|dólares)\b)/i;
+const FILLER = [
+  /\bbienvenid[oa]s?\b/i,
+  /\baqu[ií] puedes\b/i,
+  /\blorem\b/i,
+  /\bipsum\b/i,
+  /\bpr[oó]ximamente m[aá]s\b/i,
+  /\bno te lo pierdas\b/i,
+  /\b(?:incre[ií]ble|inolvidable|[uú]nic[oa] en su tipo)\b/i,
+];
+/** Palabras vacías del inglés: un bloque con 2+ es texto en otro idioma (regla `idioma-mezclado`). */
+const EN_STOP = new Set(['the', 'and', 'your', 'with', 'for', 'you', 'our', 'get', 'tickets', 'now', 'buy', 'of', 'to', 'is', 'are', 'this', 'at']);
+const STOP_ES = new Set([
+  'de', 'la', 'el', 'los', 'las', 'y', 'en', 'un', 'una', 'con', 'por', 'para', 'del', 'al', 'tu', 'tus', 'que', 'se',
+  'es', 'a', 'o', 'su', 'sus', 'más', 'lo', 'como', 'cada', 'sin', 'desde', 'hasta',
+]);
+
+export function words(text: string): string[] {
+  return text.trim().split(/\s+/).filter(Boolean);
+}
+
+export function wordCount(text: string): number {
+  return words(text).length;
+}
+
+function clean(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return value.replace(EMOJI, '').replace(/\s+/g, ' ').trim();
+}
+
+/** Corta en el último fin de frase que quepa; si no hay, en la última palabra entera. Nunca deja «…». */
+export function fitWords(text: string, max: number): string {
+  const w = words(text);
+  if (w.length <= max) return text;
+  const head = w.slice(0, max).join(' ');
+  const lastStop = Math.max(head.lastIndexOf('. '), head.lastIndexOf('! '), head.lastIndexOf('? '));
+  if (lastStop >= head.length * 0.4) return head.slice(0, lastStop + 1);
+  return head.replace(/[,;:\-–—]+$/, '').replace(/\s+(?:y|o|de|la|el|en|con|para|por|a|los|las|del|al)$/i, '');
+}
+
+/** Minúsculas de oración para botones y menú (regla de botones en sentence case). */
+function sentenceCase(text: string): string {
+  if (!text) return text;
+  const lettersUpper = text.replace(/[^A-ZÁÉÍÓÚÑ]/g, '').length;
+  const letters = text.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, '').length;
+  if (letters > 3 && lettersUpper / letters > 0.6) {
+    const lower = text.toLocaleLowerCase('es-MX');
+    return lower.charAt(0).toLocaleUpperCase('es-MX') + lower.slice(1);
+  }
+  return text.charAt(0).toLocaleUpperCase('es-MX') + text.slice(1);
+}
+
+function slugId(raw: string, fallback: string): string {
+  const id = raw
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 32);
+  return id || fallback;
+}
+
+function isEnglish(text: string): boolean {
+  const hits = words(text.toLowerCase().replace(/[^a-záéíóúñ\s]/g, ' ')).filter((w) => EN_STOP.has(w));
+  return hits.length >= 2;
+}
+
+function keywords(text: string): Set<string> {
+  return new Set(
+    words(
+      text
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9ñ\s]/g, ' '),
+    ).filter((w) => w.length > 3 && !STOP_ES.has(w)),
+  );
+}
+
+/** Todo el texto visible de una sección (para contar palabras y repeticiones). */
+export function sectionText(s: PageSection): string {
+  switch (s.type) {
+    case 'stats':
+      return [...s.items.flatMap((i) => [i.value, i.label]), s.note].join(' ');
+    case 'highlights':
+      return [s.title, s.lead, ...s.items.flatMap((i) => [i.name, i.blurb])].join(' ');
+    case 'feature':
+      return [s.title, ...s.facts.map((f) => f.text)].join(' ');
+    case 'schedule':
+      return [s.title, s.note, ...s.entries.map((e) => e.label)].join(' ');
+    case 'tickets':
+      return [s.title, ...s.perks, ...s.upcoming.flatMap((u) => [u.name, u.blurb, u.tag])].join(' ');
+    case 'arrive':
+      return [s.title, s.hours, s.transport, ...s.faq.flatMap((f) => [f.q, f.a]), s.notice].join(' ');
+    case 'final':
+      return s.title;
+  }
+}
+
+export function pageWordCount(page: StorefrontPage): number {
+  const hero = [page.hero.kicker, page.hero.titleLight, page.hero.titleBold, page.hero.intro, page.hero.secondaryLabel];
+  return wordCount([...hero, ...page.sections.map(sectionText)].join(' '));
+}
+
+/**
+ * Limpia y valida la ficha que devolvió la IA. Lo mecánico se arregla solo
+ * (emojis, mayúsculas, ids, conteos de tarjetas, largos); lo que pide criterio
+ * (texto en inglés, precios inventados, páginas largas, secciones repetidas)
+ * vuelve como `issues` para una sola ronda de corrección.
+ */
+export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): ValidatePageResult {
+  const issues: PageIssue[] = [];
+  const fixed: string[] = [];
+  const src = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const L = PAGE_LIMITS;
+
+  const text = (path: string, value: unknown, max: number, opts: { cta?: boolean } = {}): string => {
+    let out = clean(value);
+    if (opts.cta) out = sentenceCase(out.replace(/[.!¡]+$/g, ''));
+    if (wordCount(out) > max) {
+      out = fitWords(out, max);
+      fixed.push(`${path}: recortado a ${max} palabras`);
+    }
+    if (MONEY.test(out)) {
+      issues.push({ path, rule: 'precio-inventado', message: 'Lleva un precio: los precios solo salen de la base.' });
+    }
+    if (out && isEnglish(out)) {
+      issues.push({ path, rule: 'idioma-mezclado', message: 'Parece texto en inglés; todo va en español de México.' });
+    }
+    for (const re of FILLER) {
+      if (re.test(out)) {
+        issues.push({ path, rule: 'texto-relleno', message: `Frase de relleno («${out.match(re)?.[0]}»).` });
+        break;
+      }
+    }
+    return out;
+  };
+
+  const image = (path: string, value: unknown): PageImageRef | null => {
+    if (!value || typeof value !== 'object') return null;
+    const v = value as Record<string, unknown>;
+    const asset = clean(v.asset);
+    if (!ctx.assets.includes(asset)) {
+      if (asset) fixed.push(`${path}: imagen «${asset}» no existe, se quitó`);
+      return null;
+    }
+    const alt = text(`${path}.alt`, v.alt, L.altWords);
+    if (!alt) {
+      issues.push({ path: `${path}.alt`, rule: 'imagen-sin-alt', message: 'Falta describir la imagen.' });
+    }
+    return { asset, alt };
+  };
+
+  const icon = (value: unknown): AutoIcon =>
+    (AUTO_ICONS as readonly string[]).includes(value as string) ? (value as AutoIcon) : 'star';
+
+  // ---- tema
+  const themeRaw = (src.theme ?? {}) as Record<string, unknown>;
+  const theme = {
+    fontPair: (AUTO_FONT_PAIRS as readonly string[]).includes(themeRaw.fontPair as string)
+      ? (themeRaw.fontPair as AutoFontPair)
+      : 'festiva',
+    surface: (AUTO_SURFACES as readonly string[]).includes(themeRaw.surface as string)
+      ? (themeRaw.surface as AutoSurface)
+      : 'claro',
+  };
+
+  // ---- portada
+  const heroRaw = (src.hero ?? {}) as Record<string, unknown>;
+  let titleLight = text('hero.titleLight', heroRaw.titleLight, L.heroTitleWords);
+  let titleBold = text('hero.titleBold', heroRaw.titleBold, L.heroTitleWords);
+  if (wordCount(`${titleLight} ${titleBold}`) > L.heroTitleWords) {
+    titleLight = fitWords(titleLight, Math.max(1, L.heroTitleWords - wordCount(titleBold)));
+    fixed.push('hero: título recortado');
+  }
+  if (!titleBold && titleLight) {
+    titleBold = titleLight;
+    titleLight = '';
+  }
+  if (!titleBold) issues.push({ path: 'hero.titleBold', rule: 'escaparate-incompleto', message: 'Falta el título.' });
+  const hero: PageHero = {
+    kicker: text('hero.kicker', heroRaw.kicker, L.kickerWords),
+    titleLight,
+    titleBold,
+    intro: text('hero.intro', heroRaw.intro, L.heroIntroWords),
+    secondaryLabel: text('hero.secondaryLabel', heroRaw.secondaryLabel, L.ctaWords, { cta: true }),
+    secondaryTarget: slugId(clean(heroRaw.secondaryTarget), ''),
+    image: image('hero.image', heroRaw.image),
+  };
+
+  // ---- secciones
+  const seen = new Set<string>();
+  const uniqueId = (raw: unknown, fallback: string) => {
+    let id = slugId(clean(raw), fallback);
+    let n = 2;
+    while (seen.has(id)) id = `${slugId(clean(raw), fallback)}-${n++}`;
+    seen.add(id);
+    return id;
+  };
+
+  const rawSections = Array.isArray(src.sections) ? (src.sections as Record<string, unknown>[]) : [];
+  const sections: PageSection[] = [];
+  rawSections.forEach((s, i) => {
+    if (!s || typeof s !== 'object') return;
+    const p = `sections[${i}]`;
+    const nav = () => text(`${p}.navLabel`, s.navLabel, L.navLabelWords, { cta: true });
+    switch (s.type) {
+      case 'stats': {
+        let items = (Array.isArray(s.items) ? s.items : [])
+          .map((it: Record<string, unknown>, j: number) => ({
+            value: clean(it?.value).slice(0, L.statValueChars),
+            label: text(`${p}.items[${j}].label`, it?.label, L.statLabelWords),
+          }))
+          .filter((it) => it.value && it.label);
+        if (items.length > 4) {
+          items = items.slice(0, 4);
+          fixed.push(`${p}: cifras recortadas a 4`);
+        }
+        if (!L.statsCounts.includes(items.length)) {
+          fixed.push(`${p}: cifras quitadas (necesita 3 o 4)`);
+          return;
+        }
+        sections.push({ type: 'stats', id: uniqueId(s.id, 'cifras'), items, note: text(`${p}.note`, s.note, 8) });
+        return;
+      }
+      case 'highlights': {
+        let items = (Array.isArray(s.items) ? s.items : [])
+          .map((it: Record<string, unknown>, j: number) => ({
+            icon: icon(it?.icon),
+            name: text(`${p}.items[${j}].name`, it?.name, 4),
+            blurb: text(`${p}.items[${j}].blurb`, it?.blurb, L.cardWords),
+          }))
+          .filter((it) => it.name);
+        const fit = [...L.highlightsCounts].reverse().find((n) => n <= items.length);
+        if (!fit) {
+          fixed.push(`${p}: atracciones quitadas (menos de 3)`);
+          return;
+        }
+        if (fit !== items.length) {
+          fixed.push(`${p}: ${items.length} tarjetas → ${fit} (sin tarjeta huérfana)`);
+          items = items.slice(0, fit);
+        }
+        sections.push({
+          type: 'highlights',
+          id: uniqueId(s.id, 'atracciones'),
+          navLabel: nav(),
+          title: text(`${p}.title`, s.title, L.titleWords),
+          lead: text(`${p}.lead`, s.lead, L.leadWords),
+          items,
+        });
+        return;
+      }
+      case 'feature': {
+        let facts = (Array.isArray(s.facts) ? s.facts : [])
+          .map((f: Record<string, unknown>, j: number) => ({
+            icon: icon(f?.icon),
+            text: text(`${p}.facts[${j}].text`, f?.text, L.factWords),
+          }))
+          .filter((f) => f.text);
+        if (facts.length > L.factsMax) {
+          facts = facts.slice(0, L.factsMax);
+          fixed.push(`${p}: datos recortados a ${L.factsMax}`);
+        }
+        if (facts.length < L.factsMin) {
+          issues.push({ path: `${p}.facts`, rule: 'seccion-vacia', message: 'Necesita al menos 2 datos.' });
+        }
+        const title = text(`${p}.title`, s.title, L.titleWords);
+        const accentRaw = clean(s.accent);
+        sections.push({
+          type: 'feature',
+          id: uniqueId(s.id, 'destacado'),
+          navLabel: nav(),
+          title,
+          accent: accentRaw && title.includes(accentRaw) ? accentRaw : '',
+          image: image(`${p}.image`, s.image),
+          facts,
+          flip: s.flip === true,
+        });
+        return;
+      }
+      case 'schedule': {
+        const start = ctx.facts.startsAt ? ctx.facts.startsAt.slice(0, 10) : null;
+        const end = (ctx.facts.endsAt ?? ctx.facts.startsAt)?.slice(0, 10) ?? null;
+        if (!start || !end) {
+          fixed.push(`${p}: calendario quitado (el evento no tiene fechas en la base)`);
+          return;
+        }
+        const entries = (Array.isArray(s.entries) ? s.entries : [])
+          .map((e: Record<string, unknown>, j: number) => ({
+            date: clean(e?.date).slice(0, 10),
+            label: text(`${p}.entries[${j}].label`, e?.label, 4),
+          }))
+          .filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.date) && e.date >= start && e.date <= end && e.label);
+        sections.push({
+          type: 'schedule',
+          id: uniqueId(s.id, 'calendario'),
+          navLabel: nav(),
+          title: text(`${p}.title`, s.title, L.titleWords),
+          note: text(`${p}.note`, s.note, 10),
+          entries,
+        });
+        return;
+      }
+      case 'tickets': {
+        let perks = (Array.isArray(s.perks) ? s.perks : [])
+          .map((x: unknown, j: number) => text(`${p}.perks[${j}]`, x, L.perkWords))
+          .filter(Boolean);
+        if (perks.length > L.perksMax) {
+          perks = perks.slice(0, L.perksMax);
+          fixed.push(`${p}: incluye recortado a ${L.perksMax}`);
+        }
+        const upcoming = (Array.isArray(s.upcoming) ? s.upcoming : [])
+          .slice(0, L.upcomingMax)
+          .map((u: Record<string, unknown>, j: number) => ({
+            name: text(`${p}.upcoming[${j}].name`, u?.name, 3),
+            blurb: text(`${p}.upcoming[${j}].blurb`, u?.blurb, L.cardWords),
+            tag: text(`${p}.upcoming[${j}].tag`, u?.tag, 3, { cta: true }),
+          }))
+          .filter((u) => u.name);
+        sections.push({
+          type: 'tickets',
+          id: uniqueId(s.id, 'boletos'),
+          navLabel: nav() || 'Boletos',
+          title: text(`${p}.title`, s.title, L.titleWords) || 'Tu entrada',
+          perks,
+          upcoming,
+        });
+        return;
+      }
+      case 'arrive': {
+        let faq = (Array.isArray(s.faq) ? s.faq : [])
+          .map((f: Record<string, unknown>, j: number) => ({
+            q: text(`${p}.faq[${j}].q`, f?.q, L.faqQuestionWords),
+            a: text(`${p}.faq[${j}].a`, f?.a, L.faqAnswerWords),
+          }))
+          .filter((f) => f.q && f.a);
+        if (faq.length > L.faqMax) {
+          faq = faq.slice(0, L.faqMax);
+          fixed.push(`${p}: preguntas recortadas a ${L.faqMax}`);
+        }
+        sections.push({
+          type: 'arrive',
+          id: uniqueId(s.id, 'llegar'),
+          navLabel: nav(),
+          title: text(`${p}.title`, s.title, L.titleWords) || 'Cómo llegar',
+          image: image(`${p}.image`, s.image),
+          hours: text(`${p}.hours`, s.hours, L.factWords),
+          transport: text(`${p}.transport`, s.transport, L.factWords),
+          faq,
+          notice: text(`${p}.notice`, s.notice, L.noticeWords),
+        });
+        return;
+      }
+      case 'final':
+        sections.push({ type: 'final', id: uniqueId(s.id, 'cierre'), title: text(`${p}.title`, s.title, L.titleWords) });
+        return;
+      default:
+        fixed.push(`${p}: tipo de sección desconocido, se quitó`);
+    }
+  });
+
+  // Una sola sección de boletos (la compra es la meta de la página) y el cierre al final.
+  const ticketIdx = sections.findIndex((s) => s.type === 'tickets');
+  if (ticketIdx === -1) {
+    const before = sections.findIndex((s) => s.type === 'arrive' || s.type === 'final');
+    const t: TicketsSection = { type: 'tickets', id: uniqueId('boletos', 'boletos'), navLabel: 'Boletos', title: 'Tu entrada', perks: [], upcoming: [] };
+    sections.splice(before === -1 ? sections.length : before, 0, t);
+    fixed.push('sections: se agregó la sección de boletos');
+  }
+  for (let i = sections.length - 1; i >= 0; i--) {
+    const s = sections[i];
+    if (s.type === 'tickets' && i !== sections.findIndex((x) => x.type === 'tickets')) {
+      sections.splice(i, 1);
+      fixed.push('sections: boletos repetido, se quitó');
+    }
+    if (s.type === 'stats' && i !== sections.findIndex((x) => x.type === 'stats')) {
+      sections.splice(i, 1);
+      fixed.push('sections: cifras repetidas, se quitó');
+    }
+  }
+  const finals = sections.filter((s) => s.type === 'final');
+  const rest = sections.filter((s) => s.type !== 'final');
+  const final: FinalSection = (finals[0] as FinalSection | undefined) ?? { type: 'final', id: uniqueId('cierre', 'cierre'), title: '' };
+  if (!final.title) final.title = 'Nos vemos ahí';
+  if (finals.length !== 1 || sections[sections.length - 1]?.type !== 'final') fixed.push('sections: el cierre va al final');
+  // Las cifras van justo después de la portada (como en la Feria).
+  const statsIdx = rest.findIndex((s) => s.type === 'stats');
+  if (statsIdx > 0) rest.unshift(rest.splice(statsIdx, 1)[0]);
+  const ordered: PageSection[] = [...rest, final];
+
+  if (ordered.length > L.sectionsMax) {
+    issues.push({ path: 'sections', rule: 'texto-de-mas-pagina', message: `Hay ${ordered.length} secciones; máximo ${L.sectionsMax}.` });
+  }
+  if (ordered.length < L.sectionsMin) {
+    issues.push({ path: 'sections', rule: 'escaparate-incompleto', message: `Solo hay ${ordered.length} secciones; mínimo ${L.sectionsMin}.` });
+  }
+
+  // Menú: máximo 5 enlaces; los demás se quedan fuera del menú.
+  let navCount = 0;
+  for (const s of ordered) {
+    if ('navLabel' in s && s.navLabel) {
+      navCount += 1;
+      if (navCount > L.navLinksMax && s.type !== 'tickets') {
+        s.navLabel = '';
+        fixed.push(`${s.id}: fuera del menú (máximo ${L.navLinksMax})`);
+      }
+    }
+  }
+
+  // El botón secundario lleva a una sección que existe.
+  if (!ordered.some((s) => s.id === hero.secondaryTarget)) {
+    const target = ordered.find((s) => s.type === 'schedule' || s.type === 'feature' || s.type === 'highlights');
+    hero.secondaryTarget = target?.id ?? '';
+    if (!target) hero.secondaryLabel = '';
+  }
+  if (!hero.secondaryLabel) hero.secondaryTarget = '';
+
+  // §2k-8: dos secciones con más de 60 % de palabras clave en común.
+  for (let a = 0; a < ordered.length; a++) {
+    for (let b = a + 1; b < ordered.length; b++) {
+      const ka = keywords(sectionText(ordered[a]));
+      const kb = keywords(sectionText(ordered[b]));
+      if (ka.size < 5 || kb.size < 5) continue;
+      let common = 0;
+      ka.forEach((k) => kb.has(k) && (common += 1));
+      if (common / Math.max(ka.size, kb.size) > L.repeatedOverlap) {
+        issues.push({
+          path: `sections.${ordered[b].id}`,
+          rule: 'secciones-repetidas',
+          message: `Repite lo de «${ordered[a].id}»; una sola sección por idea.`,
+        });
+      }
+    }
+  }
+
+  const seoRaw = (src.seo ?? {}) as Record<string, unknown>;
+  const page: StorefrontPage = {
+    version: STOREFRONT_PAGE_VERSION,
+    theme,
+    hero,
+    sections: ordered,
+    seo: {
+      title: clean(seoRaw.title).slice(0, L.seoTitleChars),
+      description: clean(seoRaw.description).slice(0, L.seoDescriptionChars),
+    },
+    sources: (Array.isArray(src.sources) ? src.sources : [])
+      .map((u) => clean(u))
+      .filter((u) => /^https?:\/\//i.test(u))
+      .slice(0, 12),
+    pending: (Array.isArray(src.pending) ? src.pending : []).map((x) => clean(x)).filter(Boolean).slice(0, 12),
+  };
+
+  const total = pageWordCount(page);
+  if (total > L.pageWords) {
+    issues.push({ path: 'page', rule: 'texto-de-mas-pagina', message: `La página tiene ${total} palabras; máximo ${L.pageWords}.` });
+  }
+
+  return { page, issues, fixed };
+}
+
+// ---------------------------------------------------------------- colores con contraste
+
+function hexToRgb(hex: string): [number, number, number] | null {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function rgbToHex([r, g, b]: [number, number, number]): string {
+  return `#${[r, g, b].map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')}`;
+}
+
+function luminance(hex: string): number {
+  const rgb = hexToRgb(hex) ?? [0, 0, 0];
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function contrastRatio(a: string, b: string): number {
+  const la = luminance(a);
+  const lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+function mix(a: string, b: string, t: number): string {
+  const ra = hexToRgb(a) ?? [0, 0, 0];
+  const rb = hexToRgb(b) ?? [0, 0, 0];
+  return rgbToHex([0, 1, 2].map((i) => ra[i] + (rb[i] - ra[i]) * t) as [number, number, number]);
+}
+
+/** Oscurece (o aclara) el color hasta llegar al contraste pedido contra `bg`. */
+export function ensureContrast(color: string, bg: string, min: number): string {
+  if (!hexToRgb(color)) return luminance(bg) > 0.5 ? '#111111' : '#ffffff';
+  if (contrastRatio(color, bg) >= min) return color.toLowerCase();
+  const target = luminance(bg) > 0.4 ? '#000000' : '#ffffff';
+  for (let t = 0.05; t <= 1.0001; t += 0.05) {
+    const c = mix(color, target, t);
+    if (contrastRatio(c, bg) >= min) return c;
+  }
+  return target;
+}
+
+export type AutoThemeTokens = Record<
+  | '--auto-bg'
+  | '--auto-soft'
+  | '--auto-ink'
+  | '--auto-muted'
+  | '--auto-line'
+  | '--auto-deep'
+  | '--auto-deep-ink'
+  | '--auto-action'
+  | '--auto-action-hover'
+  | '--auto-on-action'
+  | '--auto-accent-ink'
+  | '--auto-support',
+  string
+>;
+
+/**
+ * Colores de la página desde la marca del cliente, con contraste garantizado:
+ * texto ≥ 7:1 sobre el fondo, botón ≥ 4.5:1 con su letra, acento de texto ≥ 4.5:1.
+ * Sin degradados (regla `degradado-morado`): todo es color plano.
+ */
+export function autoThemeTokens(
+  brand: { primary: string; secondary: string; accent: string | null },
+  surface: AutoSurface,
+): AutoThemeTokens {
+  const primary = hexToRgb(brand.primary) ? brand.primary : '#1f2a5c';
+  const secondary = hexToRgb(brand.secondary) ? brand.secondary : primary;
+  const action = hexToRgb(brand.accent ?? '') ? (brand.accent as string) : secondary;
+  const dark = surface === 'oscuro';
+
+  const bg = dark ? mix(primary, '#05060a', 0.86) : '#ffffff';
+  const soft = dark ? mix(primary, '#05060a', 0.76) : mix(primary, '#ffffff', 0.94);
+  const ink = dark ? '#f6f5fb' : ensureContrast(mix(primary, '#0b0b12', 0.82), bg, 12);
+  const muted = ensureContrast(dark ? mix(ink, bg, 0.3) : mix(ink, '#ffffff', 0.32), soft, 4.6);
+  const line = dark ? mix(bg, '#ffffff', 0.14) : mix(primary, '#ffffff', 0.86);
+  const deep = ensureContrast(mix(primary, '#05060a', dark ? 0.55 : 0.35), '#ffffff', 9);
+  const onAction = contrastRatio(action, '#ffffff') >= 4.5 ? '#ffffff' : '#111111';
+  const actionBg = onAction === '#ffffff' ? action : action;
+  const actionSafe = contrastRatio(actionBg, onAction) >= 4.5 ? actionBg : ensureContrast(actionBg, onAction, 4.5);
+  const hover = onAction === '#ffffff' ? mix(actionSafe, '#000000', 0.14) : mix(actionSafe, '#ffffff', 0.18);
+  const accentInk = ensureContrast(action, dark ? bg : soft, 4.6);
+  const support = ensureContrast(secondary, dark ? bg : '#ffffff', 3.2);
+
+  return {
+    '--auto-bg': bg,
+    '--auto-soft': soft,
+    '--auto-ink': ink,
+    '--auto-muted': muted,
+    '--auto-line': line,
+    '--auto-deep': deep,
+    '--auto-deep-ink': '#ffffff',
+    '--auto-action': actionSafe,
+    '--auto-action-hover': hover,
+    '--auto-on-action': onAction,
+    '--auto-accent-ink': accentInk,
+    '--auto-support': support,
+  };
+}
+
+/** Días del evento (AAAA-MM-DD, zona de México) para el calendario; máximo 31. */
+export function eventDays(startsAt: string | null, endsAt: string | null): string[] {
+  if (!startsAt) return [];
+  const day = (iso: string) =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+      new Date(iso),
+    );
+  const first = day(startsAt);
+  const last = endsAt ? day(endsAt) : first;
+  const out: string[] = [];
+  const d = new Date(`${first}T12:00:00Z`);
+  while (out.length < 31) {
+    const iso = d.toISOString().slice(0, 10);
+    if (iso > last) break;
+    out.push(iso);
+    d.setUTCDate(d.getUTCDate() + 1);
+  }
+  return out;
+}

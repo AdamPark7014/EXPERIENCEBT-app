@@ -26,7 +26,76 @@ export type LlmJsonRequest = {
   schema: Record<string, unknown>;
   images?: LlmImage[];
   maxTokens?: number;
+  /** Profundidad de razonamiento; por omisión `AI_EFFORT` (medium). */
+  effort?: 'low' | 'medium' | 'high';
+  /**
+   * Marca el system prompt para caché (1 h). Úsalo cuando el mismo system se repite entre
+   * llamadas (generar, corregir y editar la página): las lecturas cuestan 10 %.
+   */
+  cacheSystem?: boolean;
+  /** Imágenes con nombre (`label`) para que la IA sepa cuál es cuál. */
+  labeledImages?: Array<LlmImage & { label: string }>;
 };
+
+/** Tokens y búsquedas de una llamada, para medir el costo por función. */
+export type LlmUsage = {
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  webSearches: number;
+};
+
+/** Precios por millón de tokens (US$), consultados el 13-12-2026 en platform.claude.com. */
+const PRICES: Record<string, { input: number; output: number }> = {
+  'claude-opus-5-5': { input: 4, output: 20 },
+  'claude-opus-5': { input: 5, output: 25 },
+  'claude-sonnet-5-5': { input: 2, output: 10 },
+  'claude-sonnet-5': { input: 2, output: 10 },
+  'claude-haiku-5-5': { input: 0.1, output: 0.5 },
+  'claude-fable-5-2': { input: 8, output: 40 },
+};
+const WEB_SEARCH_USD = 0.01;
+
+/** Costo estimado en dólares (caché de 1 h: escritura 2×, lectura 0.1×). */
+export function usageCostUsd(u: LlmUsage | LlmUsage[]): number {
+  const list = Array.isArray(u) ? u : [u];
+  let usd = 0;
+  for (const x of list) {
+    const p = PRICES[x.model] ?? PRICES['claude-opus-5-5'];
+    usd +=
+      (x.inputTokens * p.input +
+        x.cacheWriteTokens * p.input * 2 +
+        x.cacheReadTokens * p.input * 0.1 +
+        x.outputTokens * p.output) /
+        1_000_000 +
+      x.webSearches * WEB_SEARCH_USD;
+  }
+  return Math.round(usd * 10000) / 10000;
+}
+
+function toUsage(model: string, u: Anthropic.Beta.BetaUsage | undefined): LlmUsage {
+  return {
+    model,
+    inputTokens: u?.input_tokens ?? 0,
+    outputTokens: u?.output_tokens ?? 0,
+    cacheReadTokens: u?.cache_read_input_tokens ?? 0,
+    cacheWriteTokens: u?.cache_creation_input_tokens ?? 0,
+    webSearches: u?.server_tool_use?.web_search_requests ?? 0,
+  };
+}
+
+function addUsage(a: LlmUsage, b: LlmUsage): LlmUsage {
+  return {
+    model: a.model,
+    inputTokens: a.inputTokens + b.inputTokens,
+    outputTokens: a.outputTokens + b.outputTokens,
+    cacheReadTokens: a.cacheReadTokens + b.cacheReadTokens,
+    cacheWriteTokens: a.cacheWriteTokens + b.cacheWriteTokens,
+    webSearches: a.webSearches + b.webSearches,
+  };
+}
 
 const DEFAULT_MODEL = 'claude-opus-5-5';
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] as const;
@@ -63,6 +132,11 @@ export class LlmClientService {
 
   /** Pide una respuesta con esquema JSON estricto y la devuelve parseada. */
   async json<T = unknown>(req: LlmJsonRequest): Promise<T> {
+    return (await this.jsonWithUsage<T>(req)).data;
+  }
+
+  /** Igual que `json`, y además devuelve los tokens usados (para el costo por página). */
+  async jsonWithUsage<T = unknown>(req: LlmJsonRequest): Promise<{ data: T; usage: LlmUsage }> {
     if (!this.isConfigured()) {
       throw new ServiceUnavailableException(
         'La IA del servidor no está configurada (ANTHROPIC_API_KEY de la Puerta IA).',
@@ -74,10 +148,19 @@ export class LlmClientService {
       const block = toImageBlock(img);
       if (block) content.push(block);
     }
+    for (const img of req.labeledImages ?? []) {
+      const block = toImageBlock(img);
+      if (!block) continue;
+      content.push({ type: 'text', text: `Imagen «${img.label}»:` });
+      content.push(block);
+    }
     content.push({ type: 'text', text: req.user });
 
-    const effortRaw = (process.env.AI_EFFORT ?? 'medium').trim();
+    const effortRaw = (req.effort ?? process.env.AI_EFFORT ?? 'medium').trim();
     const effort = (['low', 'medium', 'high'] as const).find((e) => e === effortRaw) ?? 'medium';
+    const system: string | Anthropic.Beta.BetaTextBlockParam[] = req.cacheSystem
+      ? [{ type: 'text', text: req.system, cache_control: { type: 'ephemeral', ttl: '1h' } }]
+      : req.system;
 
     let response: Anthropic.Beta.BetaMessage;
     try {
@@ -87,7 +170,7 @@ export class LlmClientService {
           max_tokens: req.maxTokens ?? 16000,
           betas: ['server-side-fallback-2026-07-01'],
           fallbacks: 'default',
-          system: req.system,
+          system,
           output_config: {
             effort,
             format: { type: 'json_schema', schema: req.schema },
@@ -124,10 +207,63 @@ export class LlmClientService {
       .flatMap((b) => (b.type === 'text' ? [b.text] : []))
       .join('');
     try {
-      return JSON.parse(text) as T;
+      return { data: JSON.parse(text) as T, usage: toUsage(response.model || this.model(), response.usage) };
     } catch {
       throw new ServiceUnavailableException('La IA respondió algo que no es JSON.');
     }
+  }
+
+  /**
+   * Investigación corta con búsqueda y lectura web del lado de Anthropic. Devuelve notas en
+   * texto (con URL por dato). Se usa solo cuando el panel lo pide: cada búsqueda cuesta
+   * US$0.01 más los tokens de lo leído, así que se topa con `maxSearches` y `maxFetches`.
+   */
+  async researchText(req: {
+    proceso: string;
+    system: string;
+    user: string;
+    maxSearches: number;
+    maxFetches: number;
+    maxTokens?: number;
+  }): Promise<{ text: string; usage: LlmUsage }> {
+    if (!this.isConfigured()) {
+      throw new ServiceUnavailableException('La IA del servidor no está configurada.');
+    }
+    const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: req.user }];
+    let usage: LlmUsage = toUsage(this.model(), undefined);
+    let text = '';
+    // pause_turn: la búsqueda larga se reanuda mandando lo que ya respondió (máximo 3 veces).
+    for (let round = 0; round < 4; round++) {
+      let response: Anthropic.Beta.BetaMessage;
+      try {
+        response = await this.getClient().beta.messages.create(
+          {
+            model: this.model(),
+            max_tokens: req.maxTokens ?? 8000,
+            betas: ['server-side-fallback-2026-07-01'],
+            fallbacks: 'default',
+            system: req.system,
+            output_config: { effort: 'low' },
+            tools: [
+              { type: 'web_search_20260318', name: 'web_search', max_uses: req.maxSearches },
+              { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: req.maxFetches, max_content_tokens: 6000 },
+            ],
+            messages,
+          },
+          { headers: { 'x-proceso': req.proceso } },
+        );
+      } catch (error) {
+        const status = error instanceof Anthropic.APIError ? error.status : 'sin respuesta';
+        this.logger.warn(`Investigación web falló (${status}): ${(error as Error).message.slice(0, 200)}`);
+        throw new ServiceUnavailableException('La búsqueda en internet no respondió.');
+      }
+      usage = addUsage(usage, toUsage(response.model || this.model(), response.usage));
+      if (response.stop_reason === 'refusal') break;
+      text = response.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('').trim();
+      if (response.stop_reason !== 'pause_turn') break;
+      messages.push({ role: 'assistant', content: response.content });
+    }
+    return { text, usage };
   }
 }
 

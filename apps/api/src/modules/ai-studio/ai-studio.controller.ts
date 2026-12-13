@@ -12,14 +12,19 @@ import {
   CustomDomainDto,
   DomainLifecycleDto,
   DomainNameDto,
+  EditPageDto,
   GenerateMapDto,
+  GeneratePageDto,
+  PagePhotoDto,
   ProvisionDomainsDto,
   RegisterDomainDto,
+  RestorePageDto,
 } from './ai-studio.dto';
 import { BrandStudioService } from './brand/brand-studio.service';
 import { DomainAutomationService } from './domains/domain-automation.service';
 import { LlmClientService } from './llm/llm-client.service';
 import { MapStudioService } from './map/map-studio.service';
+import { PageStudioService } from './page/page-studio.service';
 
 @ApiTags('AI Studio')
 @ApiBearerAuth()
@@ -32,6 +37,7 @@ export class AiStudioController {
     private readonly brand: BrandStudioService,
     private readonly domains: DomainAutomationService,
     private readonly tenantScope: TenantScopeService,
+    private readonly pageStudio: PageStudioService,
   ) {}
 
   @Get('status')
@@ -59,6 +65,84 @@ export class AiStudioController {
   @ApiOperation({ summary: 'Identidad visual desde el link o una imagen del evento (no guarda)' })
   analyzeBrand(@Body() body: AnalyzeBrandDto) {
     return this.brand.analyze(body);
+  }
+
+  // ---------------------------------------------------------------- página de venta (sólo plataforma)
+
+  @Get('storefront/:orgId')
+  @Roles('SUPER_ADMIN')
+  @Permissions('tenant:manage')
+  @ApiOperation({ summary: 'Página de venta del cliente: borrador, publicada, versiones, fotos y estado de la IA' })
+  getPage(@Param('orgId') orgId: string) {
+    return this.pageStudio.get(orgId);
+  }
+
+  @Post('storefront/:orgId/generate')
+  @Roles('SUPER_ADMIN')
+  @Permissions('tenant:manage')
+  @ApiOperation({ summary: 'La IA arma la página de venta (en segundo plano; consulta GET hasta que termine)' })
+  generatePage(
+    @Param('orgId') orgId: string,
+    @Body() body: GeneratePageDto,
+    @CurrentUser('sub') userId: string | undefined,
+  ) {
+    return this.pageStudio.startGenerate(orgId, body, userId ?? null);
+  }
+
+  @Post('storefront/:orgId/edit')
+  @Roles('SUPER_ADMIN')
+  @Permissions('tenant:manage')
+  @ApiOperation({ summary: 'Cambio por chat sobre el borrador (en segundo plano)' })
+  editPage(
+    @Param('orgId') orgId: string,
+    @Body() body: EditPageDto,
+    @CurrentUser('sub') userId: string | undefined,
+  ) {
+    return this.pageStudio.startEdit(orgId, body.instruction, userId ?? null);
+  }
+
+  @Post('storefront/:orgId/publish')
+  @Roles('SUPER_ADMIN')
+  @Permissions('tenant:manage')
+  @ApiOperation({ summary: 'Publica el borrador en la página de venta (sin desplegar nada)' })
+  publishPage(@Param('orgId') orgId: string, @CurrentUser('sub') userId: string | undefined) {
+    return this.pageStudio.publish(orgId, userId ?? null);
+  }
+
+  @Post('storefront/:orgId/unpublish')
+  @Roles('SUPER_ADMIN')
+  @Permissions('tenant:manage')
+  @ApiOperation({ summary: 'Quita la página armada por IA (la tienda vuelve a la básica)' })
+  unpublishPage(@Param('orgId') orgId: string) {
+    return this.pageStudio.unpublish(orgId);
+  }
+
+  @Post('storefront/:orgId/restore')
+  @Roles('SUPER_ADMIN')
+  @Permissions('tenant:manage')
+  @ApiOperation({ summary: 'Regresa el borrador a una versión anterior (no usa IA)' })
+  restorePage(
+    @Param('orgId') orgId: string,
+    @Body() body: RestorePageDto,
+    @CurrentUser('sub') userId: string | undefined,
+  ) {
+    return this.pageStudio.restore(orgId, body.versionId, userId ?? null);
+  }
+
+  @Post('storefront/:orgId/photos')
+  @Roles('SUPER_ADMIN')
+  @Permissions('tenant:manage')
+  @ApiOperation({ summary: 'Sube una foto para la página (máximo 8)' })
+  addPagePhoto(@Param('orgId') orgId: string, @Body() body: PagePhotoDto) {
+    return this.pageStudio.addPhoto(orgId, body.dataUrl);
+  }
+
+  @Delete('storefront/:orgId/photos/:index')
+  @Roles('SUPER_ADMIN')
+  @Permissions('tenant:manage')
+  @ApiOperation({ summary: 'Quita una foto de la página' })
+  removePagePhoto(@Param('orgId') orgId: string, @Param('index') index: string) {
+    return this.pageStudio.removePhoto(orgId, Number.parseInt(index, 10));
   }
 
   // ---------------------------------------------------------------- dominios (sólo plataforma)

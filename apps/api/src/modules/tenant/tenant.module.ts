@@ -6,11 +6,12 @@ import { TenantAssetsController } from './tenant-assets.controller';
 import { TenantController } from './tenant.controller';
 import { TenantScopeService } from './tenant-scope.service';
 import { TenantService } from './tenant.service';
+import { StorefrontPageService } from './storefront-page.service';
 
 @Module({
   imports: [PrismaModule, AuthModule],
   controllers: [TenantController, TenantAssetsController],
-  providers: [TenantService, TenantScopeService, TenantAssetsService],
-  exports: [TenantService, TenantScopeService, TenantAssetsService],
+  providers: [TenantService, TenantScopeService, TenantAssetsService, StorefrontPageService],
+  exports: [TenantService, TenantScopeService, TenantAssetsService, StorefrontPageService],
 })
 export class TenantModule {}

@@ -8,6 +8,7 @@ import { BrandStudioService } from './brand/brand-studio.service';
 import { DomainAutomationService } from './domains/domain-automation.service';
 import { LlmClientService } from './llm/llm-client.service';
 import { MapStudioService } from './map/map-studio.service';
+import { PageStudioService } from './page/page-studio.service';
 
 /**
  * Estudio con IA: mapas desde texto/imagen, branding desde link/imagen y
@@ -16,7 +17,7 @@ import { MapStudioService } from './map/map-studio.service';
 @Module({
   imports: [PrismaModule, AuthModule, TenantModule, VenueLayoutModule],
   controllers: [AiStudioController],
-  providers: [LlmClientService, MapStudioService, BrandStudioService, DomainAutomationService],
+  providers: [LlmClientService, MapStudioService, BrandStudioService, DomainAutomationService, PageStudioService],
   exports: [LlmClientService, DomainAutomationService],
 })
 export class AiStudioModule {}

@@ -1,0 +1,260 @@
+import { PAGE_LIMITS } from '@boletera/shared';
+import { usageCostUsd, type LlmUsage } from '../llm/llm-client.service';
+import { PAGE_SYSTEM_PROMPT } from './page-prompt';
+import { PageStudioService, factsBrief, readableText } from './page-studio.service';
+import {
+  emptyPageState,
+  readPageState,
+  type StorefrontPageState,
+} from '../../tenant/storefront-page.service';
+
+const facts = {
+  orgName: 'Patronato de la Feria',
+  eventName: 'Feria de Puebla 2027',
+  eventSlug: 'feria-puebla-2027',
+  startsAt: '2027-04-22T16:00:00.000Z',
+  endsAt: '2027-05-10T05:59:00.000Z',
+  timezone: 'America/Mexico_City',
+  venue: {
+    name: 'Centro Expositor',
+    city: 'Puebla',
+    state: 'Puebla',
+    address: 'Los Fuertes',
+    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Centro',
+  },
+  offers: [{ zone: 'General', name: 'Entrada General', price: 50, description: null, available: true }],
+};
+
+const usage = (over: Partial<LlmUsage> = {}): LlmUsage => ({
+  model: 'claude-opus-5-5',
+  inputTokens: 1000,
+  outputTokens: 1000,
+  cacheReadTokens: 0,
+  cacheWriteTokens: 0,
+  webSearches: 0,
+  ...over,
+});
+
+function goodPage() {
+  return {
+    theme: { fontPair: 'festiva', surface: 'claro' },
+    hero: {
+      kicker: 'Edición 2027',
+      titleLight: 'La fiesta más grande',
+      titleBold: 'de Puebla',
+      intro: 'Dieciocho días de música, juegos y mole en Los Fuertes.',
+      secondaryLabel: 'Ver atracciones',
+      secondaryTarget: 'atracciones',
+      image: { asset: 'cover', alt: 'Cartel de la feria' },
+    },
+    sections: [
+      {
+        type: 'highlights',
+        id: 'atracciones',
+        navLabel: 'Atracciones',
+        title: 'Ciudad de fiesta',
+        lead: 'Escenarios y cocinas por dieciocho días.',
+        items: [
+          { icon: 'mic', name: 'Teatro del Pueblo', blurb: 'Conciertos cada noche.' },
+          { icon: 'ferris', name: 'Juegos', blurb: 'Rueda de la fortuna.' },
+          { icon: 'food', name: 'Cocina', blurb: 'Mole poblano y cemitas.' },
+        ],
+      },
+      { type: 'tickets', id: 'boletos', navLabel: 'Boletos', title: 'Tu entrada', perks: ['Teatro incluido'], upcoming: [] },
+      {
+        type: 'arrive',
+        id: 'llegar',
+        navLabel: 'Cómo llegar',
+        title: 'Cómo llegar',
+        image: null,
+        hours: '10:00 a 2:00',
+        transport: 'Rutas y taxis',
+        faq: [],
+        notice: 'Compra solo aquí.',
+      },
+      { type: 'final', id: 'cierre', title: 'Nos vemos en la feria' },
+    ],
+    seo: { title: 'Feria de Puebla 2027', description: 'Boletos oficiales.' },
+    sources: [],
+    pending: [],
+  };
+}
+
+/** Base en memoria: guarda el estado de la página como lo haría `settings.storefrontPage`. */
+function fakePages(state: StorefrontPageState = emptyPageState()) {
+  let current = state;
+  return {
+    get current() {
+      return current;
+    },
+    state: jest.fn(async () => ({ state: readPageState({ storefrontPage: current }), bannerUrl: '/api/v1/tenant/assets/org12345/cover-0123456789abcdef.png', name: 'Feria' })),
+    update: jest.fn(async (_org: string, mutate: (s: StorefrontPageState) => void) => {
+      const s = readPageState({ storefrontPage: JSON.parse(JSON.stringify(current)) });
+      mutate(s);
+      current = s;
+      return s;
+    }),
+    facts: jest.fn(async () => facts),
+  };
+}
+
+function service(llm: Record<string, jest.Mock>, pages = fakePages()) {
+  const prisma = { tenantTheme: { findFirst: jest.fn(async () => ({ logoUrl: null })) } };
+  const assets = {
+    read: jest.fn(async () => ({ bytes: Buffer.from('png'), type: 'image/png' })),
+    save: jest.fn(async () => ({ kind: 'photo', url: '/api/v1/tenant/assets/org12345/photo-0123456789abcdef.webp', bytes: 3 })),
+  };
+  const llmClient = {
+    isConfigured: () => true,
+    status: () => ({ configured: true, model: 'claude-opus-5-5', gateway: null }),
+    ...llm,
+  };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const svc = new PageStudioService(prisma as any, llmClient as any, pages as any, assets as any);
+  return { svc, pages, assets, llmClient };
+}
+
+async function settle() {
+  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+}
+
+describe('estudio de páginas: utilidades', () => {
+  it('readableText quita scripts, menús y repetidos, y recorta', () => {
+    const html =
+      '<html><head><title>Feria 2027</title><meta name="description" content="La fiesta"></head><body>' +
+      '<nav>Inicio Boletos</nav><script>alert(1)</script><h1>Teatro del Pueblo</h1><p>Conciertos cada noche</p>' +
+      '<p>Conciertos cada noche</p><footer>Aviso legal</footer></body></html>';
+    const text = readableText(html);
+    expect(text).toContain('Feria 2027');
+    expect(text).toContain('Teatro del Pueblo');
+    expect(text).not.toContain('alert');
+    expect(text).not.toContain('Aviso legal');
+    expect(text.match(/Conciertos cada noche/g)).toHaveLength(1);
+    expect(readableText(`<p>${'a '.repeat(10000)}</p>`, 500).length).toBeLessThanOrEqual(500);
+  });
+
+  it('factsBrief da los datos de la base sin precios (los pinta la tienda)', () => {
+    const brief = factsBrief(facts);
+    expect(brief).toContain('2027-04-22 a 2027-05-09 (18 días)');
+    expect(brief).toContain('Centro Expositor');
+    expect(brief).not.toMatch(/\$\s?50/);
+  });
+
+  it('el costo cuenta caché a 10 % y búsquedas a US$0.01', () => {
+    expect(usageCostUsd(usage({ inputTokens: 1_000_000, outputTokens: 0 }))).toBe(4);
+    expect(usageCostUsd(usage({ inputTokens: 0, outputTokens: 0, cacheReadTokens: 1_000_000 }))).toBe(0.4);
+    expect(usageCostUsd(usage({ inputTokens: 0, outputTokens: 0, webSearches: 3 }))).toBe(0.03);
+  });
+
+  it('el system prompt lleva las reglas del capataz y es estable (para la caché)', () => {
+    expect(PAGE_SYSTEM_PROMPT).toContain(`≤ ${PAGE_LIMITS.pageWords} palabras`);
+    expect(PAGE_SYSTEM_PROMPT).toContain('NO escribas precios');
+    expect(PAGE_SYSTEM_PROMPT).not.toMatch(/\d{4}-\d{2}-\d{2}T/); // sin fechas que cambien
+  });
+
+  it('un trabajo viejo que quedó «corriendo» se marca como error', () => {
+    const s = readPageState({
+      storefrontPage: { job: { status: 'running', kind: 'generate', startedAt: '2020-01-01T00:00:00Z', finishedAt: null, error: null } },
+    });
+    expect(s.job?.status).toBe('error');
+    expect(s.previewToken.length).toBeGreaterThanOrEqual(16);
+  });
+});
+
+describe('estudio de páginas: flujo', () => {
+  it('genera, guarda el borrador con costo y no publica solo', async () => {
+    const jsonWithUsage = jest.fn(async () => ({ data: goodPage(), usage: usage({ inputTokens: 9000, outputTokens: 6000 }) }));
+    const { svc, pages } = service({ jsonWithUsage, researchText: jest.fn() });
+    await svc.startGenerate('org12345', { instructions: 'Familiar', links: [], research: false }, 'u1');
+    await settle();
+    expect(pages.current.job?.status).toBe('done');
+    expect(pages.current.draft?.page.hero.titleBold).toBe('de Puebla');
+    expect(pages.current.published).toBeNull();
+    expect(pages.current.draft?.usage?.usd).toBeCloseTo((9000 * 4 + 6000 * 20) / 1e6, 4);
+    // Una sola llamada: la ficha salió limpia, no hubo corrección.
+    expect(jsonWithUsage).toHaveBeenCalledTimes(1);
+    const req = jsonWithUsage.mock.calls[0][0];
+    expect(req.cacheSystem).toBe(true);
+    expect(req.effort).toBe('high');
+    expect(req.labeledImages.map((i: { label: string }) => i.label)).toEqual(['cover']);
+  });
+
+  it('si el capataz encuentra algo, corrige una sola vez con esfuerzo bajo', async () => {
+    const bad = goodPage();
+    bad.hero.intro = 'Boletos desde $50 para toda la familia.';
+    const jsonWithUsage = jest
+      .fn()
+      .mockResolvedValueOnce({ data: bad, usage: usage() })
+      .mockResolvedValueOnce({ data: goodPage(), usage: usage() });
+    const { svc, pages } = service({ jsonWithUsage, researchText: jest.fn() });
+    await svc.startGenerate('org12345', {}, null);
+    await settle();
+    expect(jsonWithUsage).toHaveBeenCalledTimes(2);
+    expect(jsonWithUsage.mock.calls[1][0].effort).toBe('low');
+    expect(jsonWithUsage.mock.calls[1][0].user).toContain('precio-inventado');
+    expect(pages.current.draft?.warnings).toEqual([]);
+  });
+
+  it('la investigación web es opcional y si falla sigue con lo demás', async () => {
+    const jsonWithUsage = jest.fn(async () => ({ data: goodPage(), usage: usage() }));
+    const researchText = jest.fn(async () => {
+      throw new Error('sin búsqueda');
+    });
+    const { svc, pages } = service({ jsonWithUsage, researchText });
+    await svc.startGenerate('org12345', { research: true }, null);
+    await settle();
+    expect(researchText).toHaveBeenCalledTimes(1);
+    expect(pages.current.job?.status).toBe('done');
+    expect(pages.current.draft?.page.pending.join(' ')).toContain('Búsqueda en internet no disponible');
+  });
+
+  it('editar manda la ficha actual, publicar copia el borrador y regresar no gasta IA', async () => {
+    const jsonWithUsage = jest.fn(async () => ({ data: goodPage(), usage: usage() }));
+    const { svc, pages } = service({ jsonWithUsage, researchText: jest.fn() });
+    await svc.startGenerate('org12345', {}, null);
+    await settle();
+    const firstId = pages.current.draft!.id;
+    await svc.publish('org12345', 'u1');
+    expect(pages.current.published?.id).toBe(firstId);
+
+    const edited = goodPage();
+    edited.hero.titleBold = 'de todo Puebla';
+    jsonWithUsage.mockResolvedValueOnce({ data: edited, usage: usage() });
+    await svc.startEdit('org12345', 'Cambia el título', null);
+    await settle();
+    expect(jsonWithUsage.mock.calls.at(-1)[0].user).toContain('<ficha_actual>');
+    expect(jsonWithUsage.mock.calls.at(-1)[0].effort).toBe('medium');
+    expect(pages.current.draft?.page.hero.titleBold).toBe('de todo Puebla');
+    expect(pages.current.published?.page.hero.titleBold).toBe('de Puebla'); // lo público no cambia hasta publicar
+    expect(pages.current.history[0].id).toBe(firstId);
+
+    const calls = jsonWithUsage.mock.calls.length;
+    await svc.restore('org12345', firstId, null);
+    expect(jsonWithUsage.mock.calls.length).toBe(calls);
+    expect(pages.current.draft?.page.hero.titleBold).toBe('de Puebla');
+    expect(pages.current.draft?.kind).toBe('restore');
+  });
+
+  it('un error de la IA queda en el estado y no deja el trabajo colgado', async () => {
+    const jsonWithUsage = jest.fn(async () => {
+      throw new Error('La IA llegó a su límite');
+    });
+    const { svc, pages } = service({ jsonWithUsage, researchText: jest.fn() });
+    await svc.startGenerate('org12345', {}, null);
+    await settle();
+    expect(pages.current.job?.status).toBe('error');
+    expect(pages.current.job?.error).toContain('límite');
+    // Se puede volver a intentar.
+    jsonWithUsage.mockImplementation(async () => ({ data: goodPage(), usage: usage() }));
+    await svc.startGenerate('org12345', {}, null);
+    await settle();
+    expect(pages.current.job?.status).toBe('done');
+  });
+
+  it('fotos: máximo 8 y quedan como photo:N', async () => {
+    const { svc, pages } = service({ jsonWithUsage: jest.fn(), researchText: jest.fn() });
+    const view = await svc.addPhoto('org12345', 'data:image/webp;base64,AAAA');
+    expect(pages.current.photos).toHaveLength(1);
+    expect(Object.keys(view.assets)).toEqual(['cover', 'photo:0']);
+  });
+});

@@ -4,6 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { requestPublicHost } from './request-host';
 import { TenantAssetsService } from './tenant-assets.service';
+import { StorefrontPageService, type PublicStorefrontPage } from './storefront-page.service';
 import { TenantService } from './tenant.service';
 import type { ResolvedTenant, TenantCurrentResponse } from './tenant.types';
 
@@ -23,6 +24,7 @@ export class TenantController {
   constructor(
     private readonly tenant: TenantService,
     private readonly assets: TenantAssetsService,
+    private readonly pages: StorefrontPageService,
   ) {}
 
   @Get('current')
@@ -41,6 +43,18 @@ export class TenantController {
   @ApiOperation({ summary: 'Si la página de boletos de ?slug= está fuera de internet (la tienda lo consulta)' })
   async storefrontStatus(@Query('slug') slug?: string): Promise<{ offline: boolean }> {
     return { offline: await this.tenant.storefrontOffline(slug) };
+  }
+
+  @Get('storefront-page')
+  @Throttle({ default: { limit: 600, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Ficha pública de la página de venta de ?slug= (o el borrador con ?preview=<token>) y los datos reales del evento',
+  })
+  async storefrontPage(
+    @Query('slug') slug?: string,
+    @Query('preview') preview?: string,
+  ): Promise<PublicStorefrontPage> {
+    return this.pages.publicPage(slug, preview);
   }
 
   @Get('brand')

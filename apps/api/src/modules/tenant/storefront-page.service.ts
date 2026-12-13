@@ -1,0 +1,271 @@
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import type { PageIssue, StorefrontEventFacts, StorefrontPage } from '@boletera/shared';
+import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * Ficha de la página de venta guardada en `Organization.settings.storefrontPage`
+ * (sin migración, igual que `settings.storefront` y `settings.domains`).
+ *
+ * - `draft`: lo último que armó la IA o se editó. Se ve con la liga de vista previa.
+ * - `published`: lo que ve el público. Publicar copia el borrador.
+ * - `history`: versiones anteriores (máximo 10) para regresar a una.
+ */
+export type PageUsageSummary = {
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  webSearches: number;
+  usd: number;
+};
+
+export type PageVersion = {
+  id: string;
+  page: StorefrontPage;
+  createdAt: string;
+  by: string | null;
+  kind: 'generate' | 'edit' | 'restore';
+  note: string;
+  usage: PageUsageSummary | null;
+  warnings: PageIssue[];
+};
+
+export type PageJob = {
+  status: 'running' | 'done' | 'error';
+  kind: 'generate' | 'edit';
+  startedAt: string;
+  finishedAt: string | null;
+  error: string | null;
+};
+
+export type PagePhoto = { url: string; addedAt: string };
+
+export type StorefrontPageState = {
+  previewToken: string;
+  photos: PagePhoto[];
+  draft: PageVersion | null;
+  published: (PageVersion & { publishedAt: string }) | null;
+  history: PageVersion[];
+  job: PageJob | null;
+  /** Lo último que se le pidió a la IA (para volver a generar con lo mismo). */
+  input: { instructions: string; links: string[]; research: boolean } | null;
+};
+
+export const PAGE_HISTORY_MAX = 10;
+export const PAGE_PHOTOS_MAX = 8;
+/** Un trabajo que lleva más de esto «corriendo» se cayó con el servidor. */
+export const PAGE_JOB_STALE_MS = 10 * 60_000;
+
+const SLUG = /^[a-z0-9-]{1,63}$/;
+
+export function emptyPageState(): StorefrontPageState {
+  return {
+    previewToken: randomBytes(18).toString('base64url'),
+    photos: [],
+    draft: null,
+    published: null,
+    history: [],
+    job: null,
+    input: null,
+  };
+}
+
+function settingsObject(settings: unknown): Record<string, unknown> {
+  return settings && typeof settings === 'object' && !Array.isArray(settings) ? (settings as Record<string, unknown>) : {};
+}
+
+export function readPageState(settings: unknown): StorefrontPageState {
+  const raw = settingsObject(settings).storefrontPage;
+  if (!raw || typeof raw !== 'object') return emptyPageState();
+  const s = raw as Partial<StorefrontPageState>;
+  const base = emptyPageState();
+  const job = s.job ?? null;
+  // Un trabajo viejo que sigue «corriendo» murió con un reinicio del servidor.
+  const stale =
+    job?.status === 'running' && Date.now() - new Date(job.startedAt).getTime() > PAGE_JOB_STALE_MS
+      ? { ...job, status: 'error' as const, error: 'Se interrumpió (reinicio del servidor). Vuelve a intentarlo.' }
+      : job;
+  return {
+    previewToken: typeof s.previewToken === 'string' && s.previewToken.length >= 16 ? s.previewToken : base.previewToken,
+    photos: Array.isArray(s.photos) ? s.photos.slice(0, PAGE_PHOTOS_MAX) : [],
+    draft: s.draft ?? null,
+    published: s.published ?? null,
+    history: Array.isArray(s.history) ? s.history.slice(0, PAGE_HISTORY_MAX) : [],
+    job: stale,
+    input: s.input ?? null,
+  };
+}
+
+/** Mapa de imágenes que la ficha puede usar: `cover` y `photo:N` → URL pública. */
+export function pageAssets(bannerUrl: string | null, state: Pick<StorefrontPageState, 'photos'>): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (bannerUrl) out.cover = bannerUrl;
+  state.photos.forEach((p, i) => {
+    out[`photo:${i}`] = p.url;
+  });
+  return out;
+}
+
+function sameToken(a: string, b: string): boolean {
+  const ba = Buffer.from(a);
+  const bb = Buffer.from(b);
+  return ba.length === bb.length && timingSafeEqual(ba, bb);
+}
+
+export type PublicStorefrontPage = {
+  /** Ficha publicada, o el borrador si se pidió con la liga de vista previa. Null: aún no hay página. */
+  page: StorefrontPage | null;
+  preview: boolean;
+  facts: StorefrontEventFacts;
+  brand: {
+    name: string;
+    wordmark: string | null;
+    logoUrl: string | null;
+    primary: string;
+    secondary: string;
+    accent: string | null;
+  };
+  assets: Record<string, string>;
+};
+
+@Injectable()
+export class StorefrontPageService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async state(orgId: string): Promise<{ state: StorefrontPageState; bannerUrl: string | null; name: string }> {
+    const org = await this.prisma.organization.findUnique({
+      where: { id: orgId },
+      select: { settings: true, bannerUrl: true, name: true },
+    });
+    if (!org) throw new NotFoundException('Cliente no encontrado.');
+    return { state: readPageState(org.settings), bannerUrl: org.bannerUrl ?? null, name: org.name };
+  }
+
+  /**
+   * Lee, cambia y guarda la ficha sin pisar el resto de `settings` (marca, dominios,
+   * «Sacar de internet»). La lectura y la escritura van en una transacción.
+   */
+  async update(orgId: string, mutate: (s: StorefrontPageState) => void): Promise<StorefrontPageState> {
+    return this.prisma.$transaction(async (tx) => {
+      const org = await tx.organization.findUnique({ where: { id: orgId }, select: { settings: true } });
+      if (!org) throw new NotFoundException('Cliente no encontrado.');
+      const state = readPageState(org.settings);
+      mutate(state);
+      await tx.organization.update({
+        where: { id: orgId },
+        data: {
+          settings: { ...settingsObject(org.settings), storefrontPage: state } as unknown as Prisma.InputJsonValue,
+        },
+      });
+      return state;
+    });
+  }
+
+  /**
+   * Datos reales del evento principal del cliente: el próximo (o en curso) que no
+   * esté cancelado; si ya pasaron todos, el más reciente. La IA los recibe como
+   * datos y la tienda los pinta; nunca salen de la ficha.
+   */
+  async facts(orgId: string): Promise<StorefrontEventFacts> {
+    const org = await this.prisma.organization.findUnique({ where: { id: orgId }, select: { name: true } });
+    if (!org) throw new NotFoundException('Cliente no encontrado.');
+    const select = {
+      title: true,
+      slug: true,
+      startsAt: true,
+      endsAt: true,
+      timezone: true,
+      venue: { select: { name: true, city: true, state: true, address: true, latitude: true, longitude: true } },
+      offers: {
+        orderBy: { basePrice: 'asc' as const },
+        select: { zone: true, name: true, basePrice: true, description: true, isAvailable: true },
+      },
+    } satisfies Prisma.EventSelect;
+    const now = new Date();
+    const upcoming = await this.prisma.event.findFirst({
+      where: {
+        organizationId: orgId,
+        status: { not: 'CANCELLED' },
+        OR: [{ endsAt: { gte: now } }, { endsAt: null, startsAt: { gte: now } }],
+      },
+      orderBy: { startsAt: 'asc' },
+      select,
+    });
+    const event =
+      upcoming ??
+      (await this.prisma.event.findFirst({
+        where: { organizationId: orgId, status: { not: 'CANCELLED' } },
+        orderBy: { startsAt: 'desc' },
+        select,
+      }));
+    const v = event?.venue;
+    const mapsQuery =
+      v && (v.latitude != null && v.longitude != null ? `${v.latitude},${v.longitude}` : [v.name, v.address, v.city].filter(Boolean).join(', '));
+    return {
+      orgName: org.name,
+      eventName: event?.title ?? org.name,
+      eventSlug: event?.slug ?? null,
+      startsAt: event?.startsAt.toISOString() ?? null,
+      endsAt: event?.endsAt?.toISOString() ?? null,
+      timezone: event?.timezone ?? 'America/Mexico_City',
+      venue: v
+        ? {
+            name: v.name,
+            city: v.city,
+            state: v.state,
+            address: v.address,
+            mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery || v.name)}`,
+          }
+        : null,
+      offers: (event?.offers ?? []).map((o) => ({
+        zone: o.zone,
+        name: o.name,
+        price: Number(o.basePrice),
+        description: o.description ?? null,
+        available: o.isAvailable,
+      })),
+    };
+  }
+
+  /** Lo que la tienda necesita para dibujar la página de `slug` (público, sin datos privados). */
+  async publicPage(slugRaw: string | undefined, previewRaw?: string): Promise<PublicStorefrontPage> {
+    const slug = slugRaw?.trim().toLowerCase();
+    if (!slug || !SLUG.test(slug)) throw new NotFoundException('Evento no encontrado');
+    const select = {
+      id: true,
+      name: true,
+      bannerUrl: true,
+      settings: true,
+      tenantTheme: {
+        select: { primaryColor: true, secondaryColor: true, accentColor: true, logoUrl: true, wordmark: true },
+      },
+    } satisfies Prisma.OrganizationSelect;
+    const byTheme = await this.prisma.tenantTheme.findFirst({
+      where: { subdomain: slug },
+      select: { organization: { select } },
+    });
+    const org = byTheme?.organization ?? (await this.prisma.organization.findUnique({ where: { slug }, select }));
+    if (!org) throw new NotFoundException('Evento no encontrado');
+
+    const state = readPageState(org.settings);
+    const preview = Boolean(previewRaw && state.draft && sameToken(previewRaw, state.previewToken));
+    const version = preview ? state.draft : state.published;
+    const t = org.tenantTheme;
+    return {
+      page: version?.page ?? null,
+      preview,
+      facts: await this.facts(org.id),
+      brand: {
+        name: org.name,
+        wordmark: t?.wordmark ?? null,
+        logoUrl: t?.logoUrl ?? null,
+        primary: t?.primaryColor ?? '#1f2a5c',
+        secondary: t?.secondaryColor ?? '#1f2a5c',
+        accent: t?.accentColor ?? null,
+      },
+      assets: pageAssets(org.bannerUrl ?? null, state),
+    };
+  }
+}

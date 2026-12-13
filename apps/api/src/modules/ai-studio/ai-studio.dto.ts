@@ -128,3 +128,46 @@ export class CustomDomainDto {
   @MaxLength(253)
   domain?: string | null;
 }
+
+// ---------------------------------------------------------------- página de venta con IA
+
+export class GeneratePageDto {
+  @ApiPropertyOptional({ example: 'Familiar, colores del cartel, que destaque el Palenque' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  instructions?: string;
+
+  @ApiPropertyOptional({ description: 'Links oficiales del evento (máximo 3); el servidor los lee' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(3)
+  @IsString({ each: true })
+  @MaxLength(500, { each: true })
+  @Matches(/^https?:\/\//i, { each: true })
+  links?: string[];
+
+  @ApiPropertyOptional({ description: 'Buscar datos públicos en internet (máximo 4 búsquedas, ~US$0.05 más)' })
+  @IsOptional()
+  @IsBoolean()
+  research?: boolean;
+}
+
+export class EditPageDto {
+  @IsString()
+  @MaxLength(1000)
+  instruction!: string;
+}
+
+export class RestorePageDto {
+  @IsString()
+  @Matches(/^v_[a-z0-9]{6,40}$/)
+  versionId!: string;
+}
+
+export class PagePhotoDto {
+  @IsString()
+  @MaxLength(MAX_IMAGE)
+  @Matches(/^data:image\/(png|jpeg|jpg|webp);base64,/)
+  dataUrl!: string;
+}
