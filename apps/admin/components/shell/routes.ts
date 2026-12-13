@@ -127,6 +127,10 @@ export type EventNameLookup = ReadonlyMap<string, string>;
  * Skips raw identifiers; resolves venue/event names when available.
  * EVENT MODE: Experience / Eventos / {title} / {módulo}
  */
+const WHOLE_PATH_LABELS: Record<string, string> = {
+  '/access/reports': 'Aforo',
+};
+
 export function buildBreadcrumbs(
   pathname: string,
   venueNames?: VenueNameLookup,
@@ -136,6 +140,9 @@ export function buildBreadcrumbs(
   if (segments.length === 0) {
     return [{ label: 'Inicio', href: '/dashboard' }];
   }
+  // Rutas que el menú nombra distinto a sus segmentos: la miga dice lo mismo que el menú.
+  const whole = WHOLE_PATH_LABELS[`/${segments.join('/')}`];
+  if (whole) return [{ label: 'ExperienceBT', href: '/dashboard' }, { label: whole }];
 
   const crumbs: BreadcrumbCrumb[] = [{ label: 'ExperienceBT', href: '/dashboard' }];
   let acc = '';

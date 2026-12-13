@@ -103,12 +103,13 @@ export function useOrdersMetrics(params: MetricsRangeParams = {}) {
   });
 }
 
-export function useAccessMetrics(params: MetricsRangeParams = {}) {
+export function useAccessMetrics(params: MetricsRangeParams = {}, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: queryKeys.metrics.access(params),
     queryFn: ({ signal }) =>
       http<AccessAttendanceMetrics>(metricsUrl('access', params), { signal }),
     staleTime: METRICS_STALE_TIME,
+    enabled: options.enabled ?? true,
   });
 }
 

@@ -377,3 +377,16 @@
     background: #16a34a;
   }
 }
+
+.note {
+  margin: 0;
+  padding: 14px 18px;
+  border: 1px dashed var(--bl-border, #c9ced6);
+  border-radius: 16px;
+  color: var(--bl-text-secondary, #4d535d);
+  font-size: 0.9375rem;
+}
+
+.stats .ddDate {
+  text-transform: capitalize;
+}

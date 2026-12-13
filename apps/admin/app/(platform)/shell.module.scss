@@ -140,11 +140,42 @@
   }
 }
 
+.logoCopy {
+  min-width: 0;
+}
+
 .logoText {
   margin: 0;
+  overflow: hidden;
   font-size: 0.875rem;
   font-weight: 700;
   color: var(--shell-sidebar-text, #f4f4f5);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sello del cliente: logo entero sobre placa blanca, o monograma con su color si el logo es muy ancho. */
+.brandPlate {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  padding: 3px;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.brandMonogram {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  border-radius: 9px;
+  border: 1.5px solid var(--shell-accent, #2f6fed);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
 }
 
 /* Solo el logotipo EXPERIENCEBT va espaciado; el nombre del evento se lee normal. */
@@ -673,6 +704,8 @@
   align-items: center;
   gap: 0.625rem;
   width: 100%;
+  min-width: 0;
+  overflow: hidden;
   padding: 0.5rem;
   background: transparent;
   border: 1px solid transparent;
@@ -722,11 +755,52 @@
   }
 }
 
+/* Menú de cuenta (13-12-2026): cabe completo, sin barras; el logo del cliente entero (contain), nunca recortado. */
+.userMenuRoot > [role='dialog'] {
+  max-height: none;
+  overflow: visible;
+}
+
+.brandAvatar {
+  display: inline-flex;
+  flex: none;
+
+  img {
+    object-fit: contain;
+    padding: 3px;
+    background: #fff;
+  }
+}
+
 .userMenu {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.25rem;
+  overflow: hidden;
+}
+
+.userMenuWho {
+  min-width: 0;
+  flex: 1;
+
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.userMenuHeader .userMenuRole {
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bl-surface-sunken, #eef0f3);
+  color: var(--bl-text-primary, #0b0c0f);
+  font-weight: 600;
 }
 
 .userMenuHeader {

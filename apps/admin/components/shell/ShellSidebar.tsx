@@ -30,6 +30,7 @@ import {
   type NavItemDef,
 } from './nav-config';
 import type { ShellPrefs } from './use-shell-prefs';
+import { BrandMark } from './BrandMark';
 import { ShellUserMenu } from './ShellUserMenu';
 import styles from '@/app/(platform)/shell.module.scss';
 
@@ -223,13 +224,13 @@ function ShellSidebarComponent({
         >
           <div className={styles.logoMark}>
             {brand.palette && brand.logoUrl ? (
-              <img src={brand.logoUrl} alt="" className={styles.eventLogo} />
+              <BrandMark src={brand.logoUrl} name={brand.name} />
             ) : (
               <LogoMark />
             )}
           </div>
           {!prefs.compact ? (
-            <div>
+            <div className={styles.logoCopy}>
               {brand.palette ? (
                 <p className={styles.logoText}>{brand.name}</p>
               ) : (

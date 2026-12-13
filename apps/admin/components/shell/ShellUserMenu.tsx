@@ -16,11 +16,11 @@ type ShellUserMenuProps = {
     onFocus: () => void;
   };
   onOpenShortcuts: () => void;
-  /** Foto de perfil: el arte del evento del promotor (si lo hay). */
+  /** Ya no se usa: la persona lleva sus iniciales; el logo del cliente vive en la cabecera. */
   avatarSrc?: string | null;
 };
 
-function ShellUserMenuComponent({ linkProps, onOpenShortcuts, avatarSrc }: ShellUserMenuProps) {
+function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuProps) {
   const router = useRouter();
   const { user, role, signOut, revokeAll } = useSession();
   const { preference, setPreference } = useTheme();
@@ -58,7 +58,8 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts, avatarSrc }: Shell
       onOpenChange={setOpen}
       placement="top"
       alignment="start"
-      width={280}
+      width={296}
+      className={styles.userMenuRoot}
       label="Menú de usuario"
       trigger={({ open: isOpen }) => (
         <button
@@ -68,7 +69,7 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts, avatarSrc }: Shell
           aria-expanded={isOpen}
           aria-haspopup="menu"
         >
-          <Avatar name={displayName} src={avatarSrc ?? undefined} size="sm" decorative />
+          <Avatar name={displayName} size="sm" decorative />
           <span className={styles.userTriggerMeta}>
             <strong>{displayName}</strong>
             <span>{roleLabel(role)}</span>
@@ -79,10 +80,10 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts, avatarSrc }: Shell
     >
       <div className={styles.userMenu} role="menu">
         <div className={styles.userMenuHeader}>
-          <Avatar name={displayName} src={avatarSrc ?? undefined} size="md" />
-          <div>
-            <strong>{displayName}</strong>
-            <span>{roleLabel(role)}</span>
+          <Avatar name={displayName} size="md" decorative />
+          <div className={styles.userMenuWho}>
+            <strong title={displayName}>{displayName}</strong>
+            <span className={styles.userMenuRole}>{roleLabel(role)}</span>
           </div>
         </div>
 

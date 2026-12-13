@@ -224,6 +224,7 @@ export default function ReportsPage() {
   const dayMax = Math.max(1, ...(report?.byDay ?? []).map((d) => (free ? d.tickets : Number(d.gross))));
   const channelMax = Math.max(1, ...(report?.byChannel ?? []).map((c) => (free ? c.tickets : Number(c.gross))));
   const days = (report?.byDay ?? []).slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-31);
+  const peakDay = days.reduce<(typeof days)[number] | null>((best, d) => (!best || d.tickets > best.tickets ? d : best), null);
   const hasZ = Boolean(zReports.data && zReports.data.length > 0);
   const empty = report ? totals.orders === 0 && !hasZ : false;
 
@@ -280,8 +281,19 @@ export default function ReportsPage() {
       {report && !empty && (
         <>
           <div className={styles.statStrip} role="group" aria-label="Totales del periodo">
-            <KpiCard label={free ? 'Boletos gratis' : 'Boletos vendidos'} value={formatCount(totals.tickets)} />
-            <KpiCard label={free ? 'Registros' : 'Compras'} value={formatCount(totals.orders)} />
+            {free && totals.tickets === totals.orders ? (
+              <>
+                <KpiCard label="Registros" value={formatCount(totals.orders)} />
+                {peakDay ? (
+                  <KpiCard label="Día pico" value={formatCount(peakDay.tickets)} hint={dayLabel(peakDay.date)} />
+                ) : null}
+              </>
+            ) : (
+              <>
+                <KpiCard label={free ? 'Boletos gratis' : 'Boletos vendidos'} value={formatCount(totals.tickets)} />
+                <KpiCard label={free ? 'Registros' : 'Compras'} value={formatCount(totals.orders)} />
+              </>
+            )}
             {free ? (
               <KpiCard label="Ventas" value="Gratis" hint="Evento sin cobro" />
             ) : (
@@ -303,12 +315,18 @@ export default function ReportsPage() {
                   <span className={styles.muted}>{days.length === 31 ? 'Últimos 31 días con movimiento' : `${days.length} días con movimiento`}</span>
                 </div>
                 <div className={styles.columns} role="img" aria-label={free ? 'Registros por día' : 'Ventas por día'}>
-                  {days.map((d) => {
+                  {days.map((d, i) => {
                     const v = free ? d.tickets : Number(d.gross);
+                    const date = new Date(`${d.date}T12:00:00`);
+                    const prev = i > 0 ? new Date(`${days[i - 1]!.date}T12:00:00`) : null;
+                    const newMonth = !prev || prev.getMonth() !== date.getMonth();
                     return (
                       <div key={d.date} className={styles.column} title={`${dayLabel(d.date)}: ${free ? `${formatCount(d.tickets)} boletos` : money(d.gross)}`}>
                         <span style={{ height: `${Math.max(3, Math.round((v / dayMax) * 100))}%` }} />
-                        <small>{new Date(`${d.date}T12:00:00`).getDate()}</small>
+                        <small>
+                          {date.getDate()}
+                          <i aria-hidden={!newMonth}>{newMonth ? date.toLocaleDateString('es-MX', { month: 'short' }).replace('.', '') : '\u00a0'}</i>
+                        </small>
                       </div>
                     );
                   })}
@@ -328,12 +346,14 @@ export default function ReportsPage() {
                       <li key={c.channel}>
                         <div className={styles.barHead}>
                           <b>{channelLabel(c.channel)}</b>
-                          <span>{free ? `${formatCount(c.tickets)} boletos` : money(c.gross)}</span>
+                          <span>{free ? `${formatCount(c.tickets)} ${c.orders === c.tickets ? 'registros' : 'boletos'}` : money(c.gross)}</span>
                         </div>
                         <div className={styles.bar} data-channel={c.channel}>
                           <span style={{ width: `${Math.round((v / channelMax) * 100)}%` }} />
                         </div>
-                        <small>{formatCount(c.orders)} {free ? 'registros' : 'compras'}</small>
+                        {free && c.orders === c.tickets ? null : (
+                          <small>{formatCount(c.orders)} {free ? 'registros' : 'compras'}</small>
+                        )}
                       </li>
                     );
                   })}

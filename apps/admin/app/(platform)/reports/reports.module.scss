@@ -209,9 +209,20 @@
   }
 
   small {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     color: var(--bl-text-secondary, #4d535d);
     font-size: 0.6875rem;
     font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+
+    i {
+      color: var(--bl-text-primary, #0b0c0f);
+      font-style: normal;
+      font-weight: 700;
+      white-space: nowrap;
+    }
   }
 }
 

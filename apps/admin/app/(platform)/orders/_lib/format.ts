@@ -27,7 +27,7 @@ export const CHANNEL_LABELS: Record<SalesChannel, string> = {
 };
 
 export const RANGE_OPTIONS: ReadonlyArray<{ value: MetricsRangeKey; label: string; days: number }> = [
-  { value: 'all', label: 'Todo', days: 3650 },
+  { value: 'all', label: 'Todo', days: 365 },
   { value: '7d', label: '7 días', days: 7 },
   { value: '30d', label: '30 días', days: 30 },
   { value: '90d', label: '90 días', days: 90 },

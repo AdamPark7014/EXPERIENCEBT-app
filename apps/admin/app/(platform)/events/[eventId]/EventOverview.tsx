@@ -119,6 +119,14 @@ export function EventOverview({ eventId }: { eventId: string }) {
   const dayMax = Math.max(1, ...r.byDay.map(channelValue));
   const accessMax = Math.max(1, ...r.accessByDay.map((d) => Math.max(d.entries, d.exits)));
   const days = r.byDay.slice(-21);
+  // Fase real por fechas: antes de abrir puertas no hay «dentro ahora» ni escaneos; al terminar, «asistieron».
+  const now = Date.now();
+  const startMs = new Date(r.event.startsAt).getTime();
+  const endMs = new Date(r.event.endsAt ?? r.event.startsAt).getTime();
+  const started = !Number.isFinite(startMs) || now >= startMs - 6 * 60 * 60 * 1000;
+  const ended = Number.isFinite(endMs) && now > endMs + 6 * 60 * 60 * 1000;
+  const daysLeft = Math.max(1, Math.ceil((startMs - now) / 86_400_000));
+  const noSales = r.byChannel.length === 0 && days.length === 0;
 
   return (
     <div className={styles.stack}>
@@ -154,13 +162,31 @@ export function EventOverview({ eventId }: { eventId: string }) {
           icon={<ShellIcon name="analytics" size={16} />}
           iconColor={ICON_COLORS.blue}
         />
-        <KpiCard
-          label="Dentro ahora"
-          value={count(cap.inside)}
-          hint={`${count(cap.entered)} entraron`}
-          icon={<ShellIcon name="scanner" size={16} />}
-          iconColor={ICON_COLORS.teal}
-        />
+        {!started ? (
+          <KpiCard
+            label="Faltan"
+            value={`${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}`}
+            hint={new Date(r.event.startsAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}
+            icon={<ShellIcon name="calendar" size={16} />}
+            iconColor={ICON_COLORS.teal}
+          />
+        ) : ended ? (
+          <KpiCard
+            label="Asistieron"
+            value={count(cap.entered)}
+            hint={`${pct(cap.entered, cap.sold)}% de los boletos`}
+            icon={<ShellIcon name="scanner" size={16} />}
+            iconColor={ICON_COLORS.teal}
+          />
+        ) : (
+          <KpiCard
+            label="Dentro ahora"
+            value={count(cap.inside)}
+            hint={`${count(cap.entered)} entraron`}
+            icon={<ShellIcon name="scanner" size={16} />}
+            iconColor={ICON_COLORS.teal}
+          />
+        )}
       </div>
 
       <div className={styles.twoCol}>
@@ -215,9 +241,9 @@ export function EventOverview({ eventId }: { eventId: string }) {
             <h2 id="canales">{free ? 'Boletos por canal' : 'Ventas por canal'}</h2>
             <p>Web y taquilla</p>
           </div>
-          {r.byChannel.length === 0 ? (
-            <p className={styles.muted}>Todavía no hay ventas.</p>
-          ) : (
+          {noSales ? (
+            <p className={styles.muted}>Aún no hay ventas. Aquí verás cada venta por canal y por día.</p>
+          ) : r.byChannel.length === 0 ? null : (
             <ul className={styles.channelList}>
               {r.byChannel.map((c) => (
                 <li key={c.channel}>
@@ -247,13 +273,12 @@ export function EventOverview({ eventId }: { eventId: string }) {
             </ul>
           )}
 
+          {days.length === 0 ? null : (
+            <>
           <div className={page.panelHead}>
             <h2>{free ? 'Boletos por día' : 'Ventas por día'}</h2>
-            <p>{days.length > 0 ? `Últimos ${days.length} días con venta` : ''}</p>
+            <p>{`Últimos ${days.length} días con venta`}</p>
           </div>
-          {days.length === 0 ? (
-            <p className={styles.muted}>Sin ventas todavía.</p>
-          ) : (
             <div className={styles.columns} role="img" aria-label="Ventas por día">
               {days.map((d) => (
                 <div key={d.date} className={styles.column} title={`${shortDay(d.date)}: ${free ? `${count(d.tickets)} boletos` : money(d.gross)}`}>
@@ -262,15 +287,19 @@ export function EventOverview({ eventId }: { eventId: string }) {
                 </div>
               ))}
             </div>
+            </>
           )}
         </section>
       </div>
 
+      {!started && r.accessByDay.length === 0 ? null : (
       <section className={page.panel} aria-labelledby="accesos">
         <div className={page.panelHead}>
           <h2 id="accesos">Entradas y salidas por día</h2>
           <p>
-            {count(cap.inside)} dentro ahora · {count(Math.max(0, cap.sold - cap.inside))} sin entrar
+            {ended
+              ? `${count(cap.entered)} asistieron · ${count(Math.max(0, cap.sold - cap.entered))} no vinieron`
+              : `${count(cap.inside)} dentro ahora · ${count(Math.max(0, cap.sold - cap.entered))} sin entrar`}
           </p>
         </div>
         {r.accessByDay.length === 0 ? (
@@ -299,6 +328,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
           </div>
         )}
       </section>
+      )}
 
       {free ? null : (
       <section className={page.panel} aria-labelledby="liquidacion">

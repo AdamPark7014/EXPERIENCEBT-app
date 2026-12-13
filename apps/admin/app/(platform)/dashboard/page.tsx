@@ -107,7 +107,7 @@ export default function DashboardPage() {
   const { mode } = useAdminSurface();
   const { role } = useSession();
   if (mode === 'platform') return <PlatformHome />;
-  // El promotor ve su evento al frente; el tablero de operación es del personal interno (13-12-2026).
-  if ((role ?? '').toUpperCase() === 'PROMOTER') return <PromoterHome />;
+  // Clientes (promotor y administrador del cliente): inicio centrado en su evento, no tablero genérico en ceros.
+  if (['PROMOTER', 'ADMIN'].includes((role ?? '').toUpperCase())) return <PromoterHome />;
   return <ManagerDashboard />;
 }

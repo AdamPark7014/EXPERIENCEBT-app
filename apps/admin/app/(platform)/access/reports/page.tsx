@@ -57,16 +57,24 @@ export default function AccessReportsPage() {
     if (!startsAt) return { from: new Date(now - 30 * DAY).toISOString(), to: new Date(now).toISOString() };
     const start = new Date(startsAt).getTime();
     const end = new Date(endsAt ?? startsAt).getTime();
-    return {
-      from: new Date(start - DAY).toISOString(),
-      to: new Date(Math.min(now, end + DAY)).toISOString(),
-    };
+    const to = Math.min(now, end + DAY);
+    // La API acepta hasta 366 días y exige from < to: un evento que aún no empieza no consulta entradas.
+    const from = Math.max(start - DAY, to - 365 * DAY);
+    return { from: new Date(from).toISOString(), to: new Date(to).toISOString(), started: from < to };
   }, [startsAt, endsAt]);
-  const metrics = useAccessMetrics({ organizationId: organizationId ?? undefined, from: span.from, to: span.to });
+  const metrics = useAccessMetrics(
+    { organizationId: organizationId ?? undefined, from: span.from, to: span.to },
+    { enabled: span.started !== false },
+  );
   const [busy, setBusy] = useState(false);
   const [downloadError, setDownloadError] = useState('');
 
-  const live = event ? eventPhase(event) === 'current' : false;
+  // Fase por fechas reales (6 h de margen): antes de abrir puertas cuenta regresiva; durante, «dentro ahora»; después, asistencia.
+  const nowMs = Date.now();
+  const startMs = event ? new Date(event.startsAt).getTime() : NaN;
+  const notStarted = Number.isFinite(startMs) && nowMs < startMs - 6 * 60 * 60 * 1000;
+  const live = event ? !notStarted && eventPhase(event) === 'current' : false;
+  const daysLeft = notStarted ? Math.max(1, Math.ceil((startMs - nowMs) / 86_400_000)) : 0;
   const expected = r?.registration?.registered ?? r?.capacity.sold ?? 0;
   const entered = r?.registration?.entered ?? r?.capacity.entered ?? 0;
   const inside = r?.capacity.inside ?? metrics.data?.currentlyInside ?? 0;
@@ -157,16 +165,43 @@ export default function AccessReportsPage() {
               className={styles.gauge}
               style={{ ['--p' as string]: `${gauge}` }}
               role="img"
-              aria-label={live && capacity > 0 ? `${gauge}% del aforo ocupado` : `${gauge}% asistió`}
+              aria-label={
+                notStarted ? `Faltan ${daysLeft} días` : live && capacity > 0 ? `${gauge}% del aforo ocupado` : `${gauge}% asistió`
+              }
             >
-              <span>
-                <b>{gauge}%</b>
-                {live && capacity > 0 ? 'ocupado' : 'asistió'}
-              </span>
+              {notStarted ? (
+                <span>
+                  <b>{daysLeft}</b>
+                  {daysLeft === 1 ? 'día para abrir' : 'días para abrir'}
+                </span>
+              ) : (
+                <span>
+                  <b>{gauge}%</b>
+                  {live && capacity > 0 ? 'ocupado' : 'asistió'}
+                </span>
+              )}
             </div>
             <div className={styles.heroBody}>
               <h2 id="aforo-evento">{event.title}</h2>
               <p className={styles.heroMeta}>{formatEventDate(event.startsAt, event.endsAt)}</p>
+              {notStarted ? (
+                <dl className={styles.stats}>
+                  <div data-tone="blue">
+                    <dt>Aforo</dt>
+                    <dd>{count(capacity)}</dd>
+                  </div>
+                  <div data-tone="green">
+                    <dt>{r.registration ? 'Registrados' : 'Boletos vendidos'}</dt>
+                    <dd>{count(expected)}</dd>
+                  </div>
+                  <div data-tone="orange">
+                    <dt>Abre puertas</dt>
+                    <dd className={styles.ddDate}>
+                      {new Date(event.startsAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '')}
+                    </dd>
+                  </div>
+                </dl>
+              ) : (
               <dl className={styles.stats}>
                 <div data-tone="green">
                   <dt>Entraron</dt>
@@ -181,10 +216,13 @@ export default function AccessReportsPage() {
                   <dd>{count(live ? inside : expected)}</dd>
                 </div>
               </dl>
+              )}
             </div>
           </section>
 
-          {days.length === 0 && zones.length === 0 ? (
+          {notStarted && days.length === 0 ? (
+            <p className={styles.note}>Al abrir puertas verás aquí, al momento, quién entra y sale por día y por zona.</p>
+          ) : days.length === 0 && zones.length === 0 ? (
             <EmptyState
               tone="neutral"
               illustration="inbox"

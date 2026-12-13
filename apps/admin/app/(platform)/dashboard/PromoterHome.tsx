@@ -9,6 +9,7 @@ import page from '@/components/gallery/page.module.scss';
 import { eventArt, eventPhase, formatEventDate, isFreeEvent, statusLabel } from '@/lib/event-art';
 import { useEventReport } from '@/lib/queries/event-report';
 import { useEvents, withoutArchived } from '@/lib/queries/events';
+import { useSurfaceBrand } from '@/lib/surface-brand';
 import type { EventRow } from '@/lib/platform-api';
 import { EventOverview } from '../events/[eventId]/EventOverview';
 import styles from './promoter-home.module.scss';
@@ -31,6 +32,7 @@ function focusEvent(events: EventRow[]): EventRow | null {
  */
 export function PromoterHome() {
   const query = useEvents();
+  const brand = useSurfaceBrand();
   const events = withoutArchived(query.data ?? []);
   const focus = focusEvent(events);
   const report = useEventReport(focus?.id ?? '');
@@ -66,7 +68,7 @@ export function PromoterHome() {
         startsAt={focus.startsAt}
         endsAt={focus.endsAt ?? null}
         venue={venue}
-        art={eventArt(focus, 'banner')}
+        art={eventArt(focus, 'banner') ?? (brand.palette ? (brand.coverUrl ?? null) : null)}
         chips={
           r && isFreeEvent(r) ? (
             <span className={heroStyles.chip}>{r.registration ? 'Registro gratuito' : 'Evento gratuito'}</span>
