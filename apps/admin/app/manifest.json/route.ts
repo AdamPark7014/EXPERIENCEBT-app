@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const brand = await currentBrand();
   const icon = (size: number, purpose: 'any' | 'maskable') => ({
-    src: purpose === 'maskable' ? `/icon-512.png` : `/icon-${size}.png`,
+    src: purpose === 'maskable' ? `/icon-512.png?v=boleto` : `/icon-${size}.png?v=boleto`,
     sizes: `${size}x${size}`,
     type: 'image/png',
     purpose,

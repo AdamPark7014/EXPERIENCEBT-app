@@ -43,15 +43,16 @@ export async function generateMetadata(): Promise<Metadata> {
       statusBarStyle: 'black-translucent',
       title: brand.name,
     },
+    // ?v=boleto: Chrome guarda el favicon por URL; cambiar la URL obliga a pedir el logo nuevo.
     // Las tres rutas se resuelven por Host (app/icon-*.png, app/favicon.ico):
     // esta imagen sirve ExperienceBT y Casa del Terror desde el mismo contenedor.
     icons: {
       icon: [
-        { url: '/favicon.ico', sizes: '48x48', type: 'image/x-icon' },
-        { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-        { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+        { url: '/favicon.ico?v=boleto', sizes: '48x48', type: 'image/x-icon' },
+        { url: '/icon-192.png?v=boleto', sizes: '192x192', type: 'image/png' },
+        { url: '/icon-512.png?v=boleto', sizes: '512x512', type: 'image/png' },
       ],
-      apple: [{ url: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
+      apple: [{ url: '/icon-192.png?v=boleto', sizes: '192x192', type: 'image/png' }],
     },
   };
 }
