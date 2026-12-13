@@ -26,6 +26,34 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-13 01:50 UTC (19:50 CDMX) · Admin reestructurado: cliente → eventos → evento (claude-code, hilo de alta de promotores)
+
+**Qué pidió Adam (01:13–01:19):** quitar Subdominios, Marcas, Dominios, Órdenes, Liquidaciones, Reportes, Pagos,
+Organización activa y Auditoría; clientes con su ficha y sus eventos con arte como Arta; dentro del evento ventas
+(taquilla, web), aforo y mapa o admisión general, entradas y salidas por día, órdenes, liquidación y reporte; el
+promotor ve sus totales sin nuestro margen y nosotros margen vs cargo por servicio vs boleto; contabilidad
+profesional; «muy visual, rápido, fácil», promotor con no más de 5 módulos; arreglar «no pudimos cargar los eventos».
+
+**API (50b5710):** `/admin/events` y `/admin/orders` ya no piden `organizationId` al superadmin (esa era la causa del
+error en producción), con arte y cliente en la lista. `/events/manage/:id/hub` deja entrar al superadmin a cualquier
+evento. Nuevos `GET /admin/events/:id/report` (ventas por canal, zona y día, aforo, entradas/salidas por día, dinero;
+vista interna con cargo por servicio, comisión y margen, vista del promotor sin ellos) y `GET /admin/platform/ledger`
+(SUPER_ADMIN: cobrado, margen, saldo por liquidar por cliente, movimientos). Pruebas: admin 14/14; tsc sin errores nuevos.
+
+**Admin (4e9da23, 2f00054, e0258c0):** menú de plataforma Inicio, Clientes, Eventos, Contabilidad. Promotor: Resumen,
+Eventos, Ventas, Reportes, Aforo (Puerta solo para personal de acceso). Clientes en tarjetas con arte y ficha
+`/clients/[orgId]` (eventos actuales y pasados, colores editables, dónde vende). Eventos como cartelera de carteles con
+«+ Crear evento» (referencia: capturas de Arta en `.ai/referencias/arta/`). Evento con portada de su arte y pestañas
+Resumen, Órdenes, Accesos, Página de venta, Configuración; el menú lateral ya no cambia al entrar al evento. Contabilidad
+en `/accounting`. Botón principal en plata cromada (gancho `--bl-button-primary-*` en `@boletera/ui`).
+
+**Capturas para Adam (sin desplegar):** `/mnt/project-files/admin-reestructura/` (01–09), con datos de ejemplo.
+
+**Pendiente:** visto bueno de Adam a las capturas; luego desplegar api y manager desde main (los hace el hilo de la
+minuta desde la PC). FICTI: no hay captura de su panel de estadísticas (falta sesión del admin en producción).
+
+---
+
 ## 2026-12-12 23:50 UTC (17:50 CDMX) · Fila virtual probada, ficha de la Feria a 10/10, API y admin desplegados, FICTI con logo (claude-code, sesión de la PC)
 
 **Qué decidió Adam (sus palabras):** «SI ARCHIVALA Y CONTINUA CON TODO LO DEMAS DE DESARROLLO» (21:34); «Sí, pero primero
@@ -495,7 +523,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-13 00:05 UTC.
+Actualizado: 2026-12-13 01:50 UTC.
 
 - **(a) Cartelera:** hoy 18 tarjetas «Por anunciar». Recomendado: un solo aviso «Cartelera 2027 próximamente».
   Espera decisión de Adam.
@@ -523,6 +551,9 @@ Actualizado: 2026-12-13 00:05 UTC.
   del promotor y mandarle `https://admin.experiencebt.com.mx/login`. Para comprar dominios: permiso
   `domains.domain:create` en el token de GoDaddy y tarjeta + datos del titular en la cuenta.
 - **(w) Admin premium (12-12):** aprobado por Adam 22:56; desplegados api 603ee48 y manager 38ad942 (login redondeado, foto de perfil). Adam 23:15: «mejorarlo muchísimo más». FICTI con logo oficial del Gobierno del Estado (23:27).
+- **(y) Admin reestructurado (13-12, cliente → eventos → evento, contabilidad, promotor con 5 módulos):** en main
+  (50b5710 api, e0258c0 admin). Falta visto bueno de Adam a `/mnt/project-files/admin-reestructura/` y desplegar api y
+  manager. Corrige «no pudimos cargar los eventos» en producción.
 - **(p) Página corporativa v4 (portada estilo Arta en negro y cromo, 12-12):** en main hasta el commit de la portada
   con fotos propias; falta desplegar `corporate`, correr el capataz (ronda 3 en prod: 3.4/10) y visto bueno de Adam.
   Correo: en pausa por decisión de Adam.
