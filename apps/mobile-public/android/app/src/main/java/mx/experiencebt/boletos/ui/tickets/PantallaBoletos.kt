@@ -144,7 +144,7 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit) {
                         }
                         Spacer(Modifier.height(14.dp))
                         BotonVidrio(
-                            "Recordármelo en mi calendario",
+                            if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380) "Recordármelo" else "Recordármelo en mi calendario",
                             onClick = {
                                 Acciones.agendar(ctx, "Abre la venta: ${c.nombre} ${c.edicion}", listo?.evento?.ventaInicia ?: Instant.parse("2027-01-15T16:00:00Z"), c.web + "/boletos")
                             },
