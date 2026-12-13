@@ -18,11 +18,11 @@
 #   Disk on this VPS is often ~60% full; a full monorepo build on-box can take
 #   hours and fill /var/lib/docker. Check: df -h && docker system df
 #   Expected tags (or override via EBT_*_IMAGE in .env):
-#     pumpkin-api:latest pumpkin-worker:latest pumpkin-web:latest
-#     pumpkin-admin:latest pumpkin-taquilla:latest
+#     experiencebt-api:latest experiencebt-worker:latest experiencebt-feria-web:latest
+#     experiencebt-admin:latest experiencebt-taquilla:latest
 #     experiencebt-corporate:latest  (only with --profile preview)
-#   If pumpkin-*:latest already exist from a past event, reuse them via .env:
-#     EBT_API_IMAGE=pumpkin-api:latest
+#   If experiencebt-*:latest already exist from a past deploy, reuse them via .env:
+#     EBT_API_IMAGE=experiencebt-api:latest
 #     ...
 #
 # Usage (on the VPS, as root):
@@ -81,11 +81,11 @@ env_get() {
   printf '%s' "$val"
 }
 
-EBT_API_IMAGE="$(env_get EBT_API_IMAGE pumpkin-api:latest)"
-EBT_WORKER_IMAGE="$(env_get EBT_WORKER_IMAGE pumpkin-worker:latest)"
-EBT_WEB_IMAGE="$(env_get EBT_WEB_IMAGE pumpkin-web:latest)"
-EBT_ADMIN_IMAGE="$(env_get EBT_ADMIN_IMAGE pumpkin-admin:latest)"
-EBT_TAQUILLA_IMAGE="$(env_get EBT_TAQUILLA_IMAGE pumpkin-taquilla:latest)"
+EBT_API_IMAGE="$(env_get EBT_API_IMAGE experiencebt-api:latest)"
+EBT_WORKER_IMAGE="$(env_get EBT_WORKER_IMAGE experiencebt-worker:latest)"
+EBT_WEB_IMAGE="$(env_get EBT_WEB_IMAGE experiencebt-feria-web:latest)"
+EBT_ADMIN_IMAGE="$(env_get EBT_ADMIN_IMAGE experiencebt-admin:latest)"
+EBT_TAQUILLA_IMAGE="$(env_get EBT_TAQUILLA_IMAGE experiencebt-taquilla:latest)"
 EBT_CORPORATE_IMAGE="$(env_get EBT_CORPORATE_IMAGE experiencebt-corporate:latest)"
 
 need_images=(
@@ -101,9 +101,9 @@ fi
 
 echo "==> disk"
 df -h / | sed -n '1,2p'
-echo "==> docker images (pumpkin/experiencebt/boletera)"
+echo "==> docker images (experiencebt)"
 docker images --format 'table {{.Repository}}\t{{.Tag}}\t{{.Size}}\t{{.CreatedSince}}' \
-  | grep -iE 'REPOSITORY|pumpkin|experiencebt|boletera|ebt' || true
+  | grep -iE 'REPOSITORY|experiencebt|ebt' || true
 
 missing=0
 for img in "${need_images[@]}"; do

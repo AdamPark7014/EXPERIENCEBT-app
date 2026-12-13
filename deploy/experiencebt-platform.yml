@@ -73,7 +73,7 @@ services:
       retries: 10
 
   api:
-    image: ${EBT_API_IMAGE:-pumpkin-api:latest}
+    image: ${EBT_API_IMAGE:-experiencebt-api:latest}
     container_name: ebt-api
     restart: unless-stopped
     depends_on:
@@ -119,7 +119,7 @@ services:
     labels: *api-hosts
 
   worker:
-    image: ${EBT_WORKER_IMAGE:-pumpkin-worker:latest}
+    image: ${EBT_WORKER_IMAGE:-experiencebt-worker:latest}
     container_name: ebt-worker
     restart: unless-stopped
     depends_on:
@@ -134,7 +134,7 @@ services:
     networks: [internal]
 
   web:
-    image: ${EBT_WEB_IMAGE:-pumpkin-web:latest}
+    image: ${EBT_WEB_IMAGE:-experiencebt-feria-web:latest}
     container_name: ebt-web
     restart: unless-stopped
     depends_on: [api]
@@ -159,7 +159,7 @@ services:
       - "traefik.http.services.ebt-web.loadbalancer.server.port=3000"
 
   manager:
-    image: ${EBT_ADMIN_IMAGE:-pumpkin-admin:latest}
+    image: ${EBT_ADMIN_IMAGE:-experiencebt-admin:latest}
     container_name: ebt-manager
     restart: unless-stopped
     depends_on: [api]
@@ -211,7 +211,7 @@ services:
       # - "traefik.http.routers.ebt-manager-demo.service=ebt-manager"
 
   taquilla:
-    image: ${EBT_TAQUILLA_IMAGE:-pumpkin-taquilla:latest}
+    image: ${EBT_TAQUILLA_IMAGE:-experiencebt-taquilla:latest}
     container_name: ebt-taquilla
     restart: unless-stopped
     depends_on: [api]

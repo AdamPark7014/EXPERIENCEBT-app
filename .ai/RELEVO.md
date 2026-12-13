@@ -178,3 +178,12 @@ ticket local y Apply. No se usó bypass de hook.
 - No `git reset --hard` / `git checkout --` / `git clean` / `git stash drop`.
 - No migraciones en producción sin respaldo y luz verde de Adam.
 - Sin push/deploy en este turno (orden de Adam).
+
+- **2026-12-13 01:30 México (claude-code, PC, sesión de ARTA) — Imágenes renombradas: `pumpkin-*` → `experiencebt-*`.** Adam: «edita el nombre
+  pumkin a que sea el nuevo adecuado» y «que nada tenga un nombre incorrecto». En el Hetzner: `experiencebt-api`, `experiencebt-feria-web`,
+  `experiencebt-admin`, `experiencebt-taquilla`, `experiencebt-worker` (mismas imágenes, solo etiqueta). `.env` y `experiencebt-platform.yml` de
+  /opt/experiencebt apuntan a ellas; api, web, manager y taquilla recreados (≈8 s cada uno), sitios 200. Respaldo previo:
+  `backups/ebt-db-20261213-antes-renombrar.dump` + copias del `.env` y del yml. Scripts de este repo (`rebuild-and-push.ps1`,
+  `push-images-to-hetzner.ps1`, `remote-up.sh`, `docker/build.*`, yml y `.env.example`) ya construyen con los nombres nuevos: **no volver a
+  usar `pumpkin-*`**. Ojo: la imagen del worker (`518ef1a…`) ya no existe en el servidor; el contenedor sigue vivo, pero si se recrea hay que
+  construir `experiencebt-worker:latest` antes.

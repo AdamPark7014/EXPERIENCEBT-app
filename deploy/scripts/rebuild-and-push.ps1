@@ -46,19 +46,19 @@ $apiV1 = "$ApiPublicBase/api/v1"
 $catalog = [ordered]@{
   api = @{
     Dockerfile = "docker/api.Dockerfile"
-    Tag        = "pumpkin-api:latest"
+    Tag        = "experiencebt-api:latest"
     BuildArgs  = @{}
     Services   = @("api")
   }
   worker = @{
     Dockerfile = "docker/worker.Dockerfile"
-    Tag        = "pumpkin-worker:latest"
+    Tag        = "experiencebt-worker:latest"
     BuildArgs  = @{}
     Services   = @("worker")
   }
   web = @{
     Dockerfile = "docker/web.Dockerfile"
-    Tag        = "pumpkin-web:latest"
+    Tag        = "experiencebt-feria-web:latest"
     BuildArgs  = @{
       NEXT_PUBLIC_API_URL = $apiV1
       NEXT_PUBLIC_WEB_URL = $ApiPublicBase
@@ -67,7 +67,7 @@ $catalog = [ordered]@{
   }
   manager = @{
     Dockerfile = "docker/admin.Dockerfile"
-    Tag        = "pumpkin-admin:latest"
+    Tag        = "experiencebt-admin:latest"
     BuildArgs  = @{
       NEXT_PUBLIC_ADMIN_API_URL = $apiV1
     }
@@ -75,7 +75,7 @@ $catalog = [ordered]@{
   }
   taquilla = @{
     Dockerfile = "docker/taquilla.Dockerfile"
-    Tag        = "pumpkin-taquilla:latest"
+    Tag        = "experiencebt-taquilla:latest"
     BuildArgs  = @{
       NEXT_PUBLIC_API_URL = $apiV1
     }

@@ -8,8 +8,8 @@
 # deploy/scripts/rebuild-and-push.ps1.
 #
 # Usage:
-#   ./docker/build.sh docker/api.Dockerfile pumpkin-api:latest
-#   ./docker/build.sh docker/web.Dockerfile pumpkin-web:latest --build-arg NEXT_PUBLIC_API_URL=https://terror.experiencebt.com.mx/api/v1
+#   ./docker/build.sh docker/api.Dockerfile experiencebt-api:latest
+#   ./docker/build.sh docker/web.Dockerfile experiencebt-feria-web:latest --build-arg NEXT_PUBLIC_API_URL=https://terror.experiencebt.com.mx/api/v1
 
 set -eu
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"

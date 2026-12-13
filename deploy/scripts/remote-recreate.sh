@@ -88,7 +88,7 @@ echo "==> services: ${SERVICES[*]}"
 if printf '%s\n' "${SERVICES[@]}" | grep -qx api; then
   if docker inspect ebt-api --format '{{json .Config.Cmd}}' 2>/dev/null | grep -qE 'env\.local|entrypoint-clean|rm -f /app/\.env'; then
     echo "NOTE: ebt-api container Cmd still scrubs .env.local (overlay era)." >&2
-    echo "      After loading a clean pumpkin-api image (Dockerfile strips env files +" >&2
+    echo "      After loading a clean experiencebt-api image (Dockerfile strips env files +" >&2
     echo "      load-env skips override in production), recreate api so Cmd is default." >&2
     echo "      See docs/DEPLOY-ITERATE.md § API limpia." >&2
   fi

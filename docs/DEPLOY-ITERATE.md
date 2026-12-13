@@ -26,7 +26,7 @@ pwsh -File deploy/scripts/push-images-to-hetzner.ps1 -Preset frontends -DryRun
 # Build plan + push dry-run (will build if you omit care — use -DryRunPush after build)
 pwsh -File deploy/scripts/rebuild-and-push.ps1 -Preset frontends
 # After images exist locally:
-pwsh -File deploy/scripts/push-images-to-hetzner.ps1 -Images "pumpkin-admin:latest,pumpkin-taquilla:latest" -DryRun
+pwsh -File deploy/scripts/push-images-to-hetzner.ps1 -Images "experiencebt-admin:latest,experiencebt-taquilla:latest" -DryRun
 ```
 
 On VPS (after `push-to-hetzner.ps1` has synced scripts):
@@ -47,19 +47,19 @@ pwsh -File deploy/scripts/rebuild-and-push.ps1 -Preset frontends -Push
 Equivalent manual (do **not** start these in three terminals at once):
 
 ```powershell
-./docker/build.ps1 -Dockerfile docker/web.Dockerfile -Tag pumpkin-web:latest -BuildArgs @{
+./docker/build.ps1 -Dockerfile docker/web.Dockerfile -Tag experiencebt-feria-web:latest -BuildArgs @{
   NEXT_PUBLIC_API_URL = "https://terror.experiencebt.com.mx/api/v1"
   NEXT_PUBLIC_WEB_URL = "https://terror.experiencebt.com.mx"
 }
-./docker/build.ps1 -Dockerfile docker/admin.Dockerfile -Tag pumpkin-admin:latest -BuildArgs @{
+./docker/build.ps1 -Dockerfile docker/admin.Dockerfile -Tag experiencebt-admin:latest -BuildArgs @{
   NEXT_PUBLIC_ADMIN_API_URL = "https://terror.experiencebt.com.mx/api/v1"
 }
-./docker/build.ps1 -Dockerfile docker/taquilla.Dockerfile -Tag pumpkin-taquilla:latest -BuildArgs @{
+./docker/build.ps1 -Dockerfile docker/taquilla.Dockerfile -Tag experiencebt-taquilla:latest -BuildArgs @{
   NEXT_PUBLIC_API_URL = "https://terror.experiencebt.com.mx/api/v1"
 }
 
 # Comma list — NOT @(…) across nested pwsh
-pwsh -File deploy/scripts/push-images-to-hetzner.ps1 -Images "pumpkin-web:latest,pumpkin-admin:latest,pumpkin-taquilla:latest"
+pwsh -File deploy/scripts/push-images-to-hetzner.ps1 -Images "experiencebt-feria-web:latest,experiencebt-admin:latest,experiencebt-taquilla:latest"
 ```
 
 VPS recreate (Traefik untouched):
@@ -104,7 +104,7 @@ pwsh -File deploy/scripts/push-to-hetzner.ps1
 # VPS
 cd /opt/experiencebt
 # Confirm image has no .env.local layer (optional):
-docker run --rm --entrypoint sh pumpkin-api:latest -c 'ls -la /app/.env* 2>/dev/null || echo NONE'
+docker run --rm --entrypoint sh experiencebt-api:latest -c 'ls -la /app/.env* 2>/dev/null || echo NONE'
 bash scripts/remote-recreate.sh --dry-run api
 bash scripts/remote-recreate.sh api
 # Expect default Cmd ["node","dist/main.js"] — not rm -f /app/.env…

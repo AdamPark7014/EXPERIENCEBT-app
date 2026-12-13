@@ -1,10 +1,10 @@
-# Push pumpkin-* images to Hetzner after local docker build completes.
+# Push experiencebt-* images to Hetzner after local docker build completes.
 #
 # -Images MUST be a single string (comma / space / semicolon separated).
 # Nested `pwsh -File … -Images @(a,b)` expands the array so the 2nd item
 # binds to -SshKey. Same-process `& script -Images @(…)` is OK, but prefer:
 #
-#   pwsh -File deploy/scripts/push-images-to-hetzner.ps1 -Images "pumpkin-admin:latest,pumpkin-taquilla:latest"
+#   pwsh -File deploy/scripts/push-images-to-hetzner.ps1 -Images "experiencebt-admin:latest,experiencebt-taquilla:latest"
 #   pwsh -File deploy/scripts/push-images-to-hetzner.ps1 -Preset frontends
 #   pwsh -File deploy/scripts/push-images-to-hetzner.ps1 -DryRun
 #
@@ -34,10 +34,10 @@ function Split-ImageList([string] $raw) {
 }
 
 $presets = @{
-  all         = "pumpkin-api:latest,pumpkin-worker:latest,pumpkin-web:latest,pumpkin-admin:latest,pumpkin-taquilla:latest"
-  frontends   = "pumpkin-web:latest,pumpkin-admin:latest,pumpkin-taquilla:latest"
-  api         = "pumpkin-api:latest"
-  "api-worker" = "pumpkin-api:latest,pumpkin-worker:latest"
+  all         = "experiencebt-api:latest,experiencebt-worker:latest,experiencebt-feria-web:latest,experiencebt-admin:latest,experiencebt-taquilla:latest"
+  frontends   = "experiencebt-feria-web:latest,experiencebt-admin:latest,experiencebt-taquilla:latest"
+  api         = "experiencebt-api:latest"
+  "api-worker" = "experiencebt-api:latest,experiencebt-worker:latest"
 }
 
 if ($Preset) {
@@ -53,7 +53,7 @@ if (-not $Images) {
 
 $imageList = @(Split-ImageList $Images)
 if ($imageList.Count -eq 0) {
-  throw "No images to push. Example: -Images 'pumpkin-admin:latest,pumpkin-taquilla:latest' or -Preset frontends"
+  throw "No images to push. Example: -Images 'experiencebt-admin:latest,experiencebt-taquilla:latest' or -Preset frontends"
 }
 
 # Detect the classic nested-pwsh @() footgun: 2nd image stole -SshKey.
@@ -64,7 +64,7 @@ You probably ran: pwsh -File … -Images @(img1, img2)
 PowerShell expands @() across nested pwsh so img2 binds to -SshKey.
 
 Fix — pass a comma list or -Preset:
-  pwsh -File deploy/scripts/push-images-to-hetzner.ps1 -Images 'pumpkin-admin:latest,pumpkin-taquilla:latest'
+  pwsh -File deploy/scripts/push-images-to-hetzner.ps1 -Images 'experiencebt-admin:latest,experiencebt-taquilla:latest'
   pwsh -File deploy/scripts/push-images-to-hetzner.ps1 -Preset frontends
 "@
 }
@@ -106,7 +106,7 @@ try {
   scp -i $SshKey -P $Port $tar "root@${HostName}:$remoteTar"
   if ($LASTEXITCODE -ne 0) { throw "scp failed" }
 
-  ssh -i $SshKey -p $Port "root@$HostName" "docker load -i $remoteTar; rc=`$?; rm -f $remoteTar; [ `$rc -eq 0 ] && docker images 'pumpkin-*:latest' --format '{{.Repository}}:{{.Tag}} {{.Size}}'; exit `$rc"
+  ssh -i $SshKey -p $Port "root@$HostName" "docker load -i $remoteTar; rc=`$?; rm -f $remoteTar; [ `$rc -eq 0 ] && docker images 'experiencebt-*:latest' --format '{{.Repository}}:{{.Tag}} {{.Size}}'; exit `$rc"
   if ($LASTEXITCODE -ne 0) { throw "docker load failed on VPS" }
   $loaded = $true
 }
