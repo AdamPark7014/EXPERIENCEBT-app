@@ -332,3 +332,16 @@
   border: 1px solid rgba(255, 255, 255, 0.2);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 24px 60px -30px rgba(143, 208, 255, 0.25);
 }
+
+/* Ícono de línea de 50 px por tarjeta: la primera pantalla no es puro texto. */
+.cardIcon {
+  display: block;
+  margin-bottom: 0.75rem;
+  color: var(--ebt-silver-bright);
+  line-height: 0;
+}
+
+.cardIcon svg {
+  width: 3.125rem;
+  height: 3.125rem;
+}

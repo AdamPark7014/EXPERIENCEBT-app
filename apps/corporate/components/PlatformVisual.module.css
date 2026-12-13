@@ -200,3 +200,16 @@
     font-size: 1rem;
   }
 }
+
+/* Seguridad: ícono de línea plateado de 50 px, como en Conexiones. */
+.secIcon {
+  flex: none;
+  color: var(--ebt-silver-bright);
+  line-height: 0;
+}
+
+.secIcon svg {
+  width: 3.125rem;
+  height: 3.125rem;
+  stroke-width: 1.1;
+}

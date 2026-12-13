@@ -1104,3 +1104,30 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* Nosotros en teléfono: título, foto y luego el texto. La foto queda dentro de
+   la sección y no como hueco antes de la siguiente (capataz, ritmo). */
+@media (max-width: 900px) {
+  .nosotros {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .nosotrosText {
+    display: contents;
+  }
+
+  .nosotrosText > * {
+    margin-block: 0;
+  }
+
+  .nosotrosPhoto {
+    order: 1;
+  }
+
+  .nosotrosBody {
+    order: 2;
+  }
+}

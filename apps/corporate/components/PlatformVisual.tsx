@@ -28,7 +28,7 @@ export function NightFlow() {
             </h2>
           </div>
           <figure className={styles.figure}>
-            <img src="/media/sec-acceso-720.webp" srcSet="/media/sec-acceso-720.webp 720w, /media/sec-acceso-1080.webp 1080w, /media/sec-acceso-1440.webp 1440w" sizes="(min-width: 62rem) 45vw, 100vw" alt="Personal de acceso escaneando el boleto de una asistente" width={720} height={480} loading="lazy" decoding="async" />
+            <img src="/media/sec-acceso-720.webp" srcSet="/media/sec-acceso-720.webp 720w, /media/sec-acceso-1080.webp 1080w, /media/sec-acceso-1440.webp 1440w" sizes="(min-width: 52rem) 26rem, 100vw" alt="Personal de acceso escaneando el boleto de una asistente" width={720} height={480} loading="lazy" decoding="async" />
           </figure>
         </div>
 
@@ -82,7 +82,7 @@ export function SecurityGrid() {
         <ul className={styles.secGrid} role="list">
           {SECURITY.map((item) => (
             <li key={item.title} className={styles.secItem}>
-              <span className={styles.coin}>{item.icon}</span>
+              <span className={styles.secIcon}>{item.icon}</span>
               <div>
                 <h3 className={styles.secTitle}>{item.title}</h3>
                 <p className={styles.secLine}>{item.line}</p>

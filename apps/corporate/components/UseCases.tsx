@@ -1,3 +1,4 @@
+import type React from 'react';
 import styles from './UseCases.module.css';
 
 /* ------------------------------------------------------------------ */
@@ -138,6 +139,50 @@ const CASES: readonly UseCase[] = [
   },
 ];
 
+/* Un ícono de línea por caso (capataz: algo visual de 48 px o más por tarjeta). */
+const caseIconProps = {
+  viewBox: '0 0 32 32',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.25,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': true,
+} as const;
+
+const CASE_ICONS: Record<string, React.ReactNode> = {
+  productora: (
+    <svg {...caseIconProps}>
+      <path d="M4 6h12v7a6 6 0 0 1-12 0z" />
+      <path d="M7 10.5h2M11 10.5h2M7.5 15a3 3 0 0 0 5 0" />
+      <path d="M16 12h12v7a6 6 0 0 1-12 0" />
+      <path d="M19 16.5h2M23 16.5h2M19.5 22a3 3 0 0 1 5 0" />
+    </svg>
+  ),
+  recinto: (
+    <svg {...caseIconProps}>
+      <path d="M4 27V13a12 12 0 0 1 24 0v14" />
+      <path d="M2.5 27h27M9 27v-9a7 7 0 0 1 14 0v9" />
+      <path d="M13 27v-5h6v5M16 6.5v3" />
+    </svg>
+  ),
+  feria: (
+    <svg {...caseIconProps}>
+      <circle cx="16" cy="13" r="9" />
+      <circle cx="16" cy="13" r="1.6" />
+      <path d="M16 4v18M7 13h18M9.6 6.6l12.8 12.8M22.4 6.6 9.6 19.4" />
+      <path d="M11 29l5-8 5 8M8.5 29h15" />
+    </svg>
+  ),
+  turnos: (
+    <svg {...caseIconProps}>
+      <circle cx="16" cy="17" r="10.5" />
+      <path d="M16 10.5V17l4.2 2.8M12.5 3.5h7M16 3.5v3" />
+    </svg>
+  ),
+};
+const CASE_ICON_ORDER = ['productora', 'recinto', 'feria', 'turnos'] as const;
+
 export function UseCases({ id = 'casos' }: { id?: string }) {
   const headingId = `${id}-titulo`;
 
@@ -158,6 +203,9 @@ export function UseCases({ id = 'casos' }: { id?: string }) {
           {CASES.map((item, index) => (
             <li className={styles.case} key={item.id}>
               <div className={styles.rail}>
+                <span className={styles.caseIcon}>
+                  {CASE_ICONS[CASE_ICON_ORDER[index] ?? 'productora']}
+                </span>
                 <p className={styles.meta}>
                   <span className={styles.index} aria-hidden>
                     {String(index + 1).padStart(2, '0')}

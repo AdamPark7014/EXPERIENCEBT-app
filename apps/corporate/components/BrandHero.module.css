@@ -381,3 +381,17 @@
   outline: 1px solid rgba(255, 255, 255, 0.5);
   outline-offset: -1px;
 }
+
+/* Teléfono: el boleto va debajo del mosaico, sin tapar las fotos (capataz). */
+@media (max-width: 37.49rem) {
+  .visual {
+    padding-bottom: 0;
+  }
+
+  .ticket {
+    position: static;
+    width: auto;
+    margin-top: 0.75rem;
+    border-color: rgba(226, 231, 238, 0.45);
+  }
+}

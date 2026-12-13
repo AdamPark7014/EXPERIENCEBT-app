@@ -462,3 +462,15 @@
 .surfaceText {
   font-size: 0.9375rem;
 }
+
+.caseIcon {
+  display: block;
+  margin-bottom: 1rem;
+  color: var(--ebt-silver-bright);
+  line-height: 0;
+}
+
+.caseIcon svg {
+  width: 3.125rem;
+  height: 3.125rem;
+}

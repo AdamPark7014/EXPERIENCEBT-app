@@ -257,7 +257,7 @@ export function IntegrationsGrid({ id = 'conexiones' }: { id?: string }) {
             </p>
           </header>
           <figure className={styles.headFigure}>
-            <img src="/media/sec-boletera-720.webp" srcSet="/media/sec-boletera-720.webp 720w, /media/sec-boletera-1080.webp 1080w, /media/sec-boletera-1440.webp 1440w" sizes="(min-width: 72rem) 30vw, (min-width: 52rem) 55vw, 100vw" alt="Boleto con código QR en un teléfono frente a la entrada de un recinto" width={720} height={480} loading="lazy" decoding="async" />
+            <img src="/media/sec-boletera-720.webp" srcSet="/media/sec-boletera-720.webp 720w, /media/sec-boletera-1080.webp 1080w, /media/sec-boletera-1440.webp 1440w" sizes="(min-width: 52rem) 26rem, 100vw" alt="Boleto con código QR en un teléfono frente a la entrada de un recinto" width={720} height={480} loading="lazy" decoding="async" />
           </figure>
         </div>
 

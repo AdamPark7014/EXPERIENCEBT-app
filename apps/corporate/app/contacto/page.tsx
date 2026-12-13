@@ -38,6 +38,35 @@ const TEMAS = [
   'Cobros con Mercado Pago',
 ];
 
+const asideIcon = {
+  viewBox: '0 0 32 32',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.25,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': true,
+} as const;
+
+const IconCorreo = (
+  <svg {...asideIcon}>
+    <rect x="4" y="7" width="24" height="18" rx="3" />
+    <path d="M4.5 9.5 16 18l11.5-8.5" />
+  </svg>
+);
+const IconLugar = (
+  <svg {...asideIcon}>
+    <path d="M16 28s9-8.2 9-15a9 9 0 0 0-18 0c0 6.8 9 15 9 15z" />
+    <circle cx="16" cy="13" r="3.2" />
+  </svg>
+);
+const IconPasos = (
+  <svg {...asideIcon}>
+    <path d="M6 7h20a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H15l-6 5v-5H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" />
+    <path d="M11.5 14.8l3 3 6-6.3" />
+  </svg>
+);
+
 export default function ContactoPage() {
   return (
     <div className={styles.page}>
@@ -56,6 +85,7 @@ export default function ContactoPage() {
 
         <aside className={styles.aside}>
           <section className={styles.card}>
+            <span className={styles.cardIcon}>{IconCorreo}</span>
             <h2 className={styles.cardTitle}>Correo directo</h2>
             <a className={styles.email} href={`mailto:${CONTACTO.correo}`}>
               {CONTACTO.correo}
@@ -88,11 +118,13 @@ export default function ContactoPage() {
           </section>
 
           <section className={styles.card}>
+            <span className={styles.cardIcon}>{IconLugar}</span>
             <h2 className={styles.cardTitle}>Dónde estamos</h2>
             <p className={styles.location}>{CONTACTO.ciudad}</p>
           </section>
 
           <section className={styles.card}>
+            <span className={styles.cardIcon}>{IconPasos}</span>
             <h2 className={styles.cardTitle}>Qué pasa después</h2>
             <ol className={styles.steps} role="list">
               {PASOS.map((paso, indice) => (
