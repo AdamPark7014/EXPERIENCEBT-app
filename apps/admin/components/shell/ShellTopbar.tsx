@@ -49,7 +49,7 @@ function ShellTopbarComponent({
           type="button"
           className={styles.commandBtn}
           onClick={onOpenCommand}
-          aria-label="Abrir buscador de comandos"
+          aria-label="Buscar (⌘K)"
         >
           <ShellIcon name="search" size={16} />
           <span>Buscar</span>

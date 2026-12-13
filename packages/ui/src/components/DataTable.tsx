@@ -625,6 +625,12 @@ export function DataTable<T extends Record<string, unknown>>({
 
   const containerStyle: CSSProperties = { maxHeight };
 
+  // Sin filas (error o vacío) no hay tabla que leer: el aviso va solo, sin encabezados huérfanos
+  // ni una tabla accesible sin filas (aria-required-children).
+  if (error || (!loading && sortedData.length === 0)) {
+    return <div className={cx(styles.wrap, styles[density], className)}>{body}</div>;
+  }
+
   return (
     <div className={cx(styles.wrap, styles[density], className)}>
       <div

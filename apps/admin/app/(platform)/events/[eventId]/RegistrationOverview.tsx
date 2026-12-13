@@ -9,6 +9,26 @@ import page from '@/components/gallery/page.module.scss';
 import styles from './overview.module.scss';
 import reg from './registration.module.scss';
 
+const SMALL_WORDS = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'en', 'y', 'e', 'o', 'para', 'por', 'con', 'a']);
+
+/**
+ * Los datos de registro llegan en MAYÚSCULAS («UNIVERSIDAD AUTÓNOMA DE TLAXCALA»): se muestran con mayúscula inicial,
+ * conservando siglas cortas (BUAP, UDAL, KOI). El texto original queda en el title.
+ */
+function readableLabel(raw: string): string {
+  if (raw !== raw.toUpperCase() || !/[A-ZÁÉÍÓÚÑ]{3}/.test(raw)) return raw;
+  const words = raw.split(/\s+/);
+  const acronymMax = words.length === 1 ? 5 : 4;
+  return words
+    .map((w, i) => {
+      const lower = w.toLowerCase();
+      if (i > 0 && SMALL_WORDS.has(lower)) return lower;
+      if (w.length <= acronymMax && /^[A-ZÑ]+$/.test(w) && !SMALL_WORDS.has(lower)) return w;
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join(' ');
+}
+
 /** Colores por tipo de registro (los del sitio de registro: empresarios magenta, estudiantes azul). */
 const TYPE_TONES = ['#e11d8a', '#2b6de8', '#0d9488', '#7c5cff', '#ea580c'];
 
@@ -77,7 +97,7 @@ function Ranking({ id, title, hint, rows, tone }: { id: string; title: string; h
         {rows.map((x) => (
           <li key={x.label}>
             <div className={styles.zoneHead}>
-              <b title={x.label}>{x.label}</b>
+              <b title={x.label}>{readableLabel(x.label)}</b>
               <span>{count(x.total)}</span>
             </div>
             <div className={styles.bar}>

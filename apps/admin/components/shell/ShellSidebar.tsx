@@ -288,7 +288,7 @@ function ShellSidebarComponent({
         type="button"
         className={styles.searchTrigger}
         onClick={onOpenCommand}
-        aria-label="Abrir buscador de comandos"
+        aria-label="Buscar (⌘K)"
       >
         <ShellIcon name="search" size={16} />
         {!prefs.compact ? (

@@ -90,9 +90,12 @@
 
 .actions {
   display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   align-items: center;
   gap: $space-2;
-  flex: none;
+  min-width: 0;
+  max-width: 100%;
   padding-top: $space-1;
 }
 

@@ -118,14 +118,19 @@
   width: 168px;
   height: 168px;
   border-radius: 50%;
-  background:
-    radial-gradient(closest-side, var(--bl-elevated, #fff) 76%, transparent 77%),
-    conic-gradient(#16a34a calc(var(--p) * 1%), var(--bl-surface-sunken, #eef0f3) 0);
+  position: relative;
+  background: conic-gradient(#16a34a calc(var(--p) * 1%), var(--bl-surface-sunken, #eef0f3) 0);
 
+  /* Centro blanco real: el texto se lee y se mide contra blanco, no contra el arco. */
   span {
+    position: absolute;
+    inset: 12%;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--bl-elevated, #fff);
     color: var(--bl-text-secondary, #4d535d);
     font-size: 0.8125rem;
     font-weight: 700;

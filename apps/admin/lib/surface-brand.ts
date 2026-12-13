@@ -98,6 +98,9 @@ export function useSurfaceBrand(): ThemeDrivenBrand {
     const fallbackSlug = slugFromHost(host);
     setHostBrand(withHostAdminSubtitle(resolveSurfaceBrandWithTheme(fallbackSlug), host));
 
+    // Solo un host de cliente (manager.{slug}…) tiene tenant: el panel central y local no lo piden (evita un 404 por página).
+    if (!parseExperienceHost(host).tenantSlug) return;
+
     const ac = new AbortController();
     void hydrateSurfaceBrandFromTenantApi(API, fallbackSlug, {
       signal: ac.signal,

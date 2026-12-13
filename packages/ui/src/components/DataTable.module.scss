@@ -291,3 +291,10 @@
 .srOnly {
   @include visually-hidden;
 }
+
+/* En pantallas táctiles el ancho de columna no se arrastra: el asa no estorba al dedo. */
+@media (pointer: coarse) {
+  .resizer {
+    display: none;
+  }
+}

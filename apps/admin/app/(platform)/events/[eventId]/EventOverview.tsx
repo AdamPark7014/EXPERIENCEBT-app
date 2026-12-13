@@ -5,7 +5,7 @@ import { KpiCard, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
 import { ShellIcon } from '@/components/shell/icons';
 import { ICON_COLORS } from '@/components/shell/icon-tones';
-import { channelLabel, count, isFreeEvent, money, moneyShort } from '@/lib/event-art';
+import { channelLabel, count, isFreeEvent, money, moneyShort, statusLabel } from '@/lib/event-art';
 import { useEventReport, type EventReport } from '@/lib/queries/event-report';
 import page from '@/components/gallery/page.module.scss';
 import styles from './overview.module.scss';
@@ -127,9 +127,44 @@ export function EventOverview({ eventId }: { eventId: string }) {
   const ended = Number.isFinite(endMs) && now > endMs + 6 * 60 * 60 * 1000;
   const daysLeft = Math.max(1, Math.ceil((startMs - now) / 86_400_000));
   const noSales = r.byChannel.length === 0 && days.length === 0;
+  // Preventa sin movimiento: en vez de cuatro ceros, lo que el promotor necesita saber antes de abrir.
+  const presale = !started && noSales && cap.sold === 0;
+  const minPrice = r.zones.length ? Math.min(...r.zones.map((z) => z.price)) : null;
 
   return (
     <div className={styles.stack}>
+      {presale ? (
+        <div className={styles.kpis}>
+          <KpiCard
+            label="Faltan"
+            value={`${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}`}
+            hint={new Date(r.event.startsAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}
+            icon={<ShellIcon name="calendar" size={16} />}
+            iconColor={ICON_COLORS.teal}
+          />
+          <KpiCard
+            label="Aforo"
+            value={count(cap.total)}
+            hint={`${r.zones.length} ${r.zones.length === 1 ? 'zona' : 'zonas'}`}
+            icon={<ShellIcon name="team" size={16} />}
+            iconColor={ICON_COLORS.blue}
+          />
+          <KpiCard
+            label={free ? 'Entrada' : 'Boleto desde'}
+            value={free || minPrice === 0 ? 'Gratis' : minPrice !== null ? money(minPrice) : '—'}
+            hint="Precio al público"
+            icon={<ShellIcon name="payments" size={16} />}
+            iconColor={ICON_COLORS.green}
+          />
+          <KpiCard
+            label="Venta"
+            value={statusLabel(r.event.status)}
+            hint="Web y taquilla"
+            icon={<ShellIcon name="orders" size={16} />}
+            iconColor={ICON_COLORS.orange}
+          />
+        </div>
+      ) : (
       <div className={styles.kpis}>
         {free ? (
           <KpiCard
@@ -188,6 +223,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
           />
         )}
       </div>
+      )}
 
       <div className={styles.twoCol}>
         <section className={page.panel} aria-labelledby="zonas">
@@ -195,7 +231,8 @@ export function EventOverview({ eventId }: { eventId: string }) {
             <h2 id="zonas">Zonas y aforo</h2>
             <p>{r.event.hasSeatMap ? 'Con mapa de asientos' : 'Admisión general'}</p>
           </div>
-          <div className={styles.ring}>
+          <div className={styles.ring} data-presale={presale ? 'true' : undefined}>
+            {presale ? null : (
             <div
               className={styles.donut}
               style={{ ['--p' as string]: `${pct(cap.sold, cap.total)}` }}
@@ -207,6 +244,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
                 vendido
               </span>
             </div>
+            )}
             <ul className={styles.zoneList}>
               {r.zones.length === 0 ? <li className={styles.muted}>Sin zonas a la venta todavía.</li> : null}
               {r.zones.map((z) => (
@@ -222,7 +260,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
                   </div>
                   <div className={styles.zoneFoot}>
                     <span>{money(z.price)} c/u</span>
-                    <span>{money(z.gross)}</span>
+                    <span>{presale ? `${count(z.capacity)} lugares` : money(z.gross)}</span>
                   </div>
                 </li>
               ))}
@@ -330,7 +368,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
       </section>
       )}
 
-      {free ? null : (
+      {free || noSales ? null : (
       <section className={page.panel} aria-labelledby="liquidacion">
         <div className={page.panelHead}>
           <h2 id="liquidacion">{internal ? 'Dinero del evento' : 'Liquidación'}</h2>

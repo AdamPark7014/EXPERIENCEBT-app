@@ -40,11 +40,11 @@ export function EventArtCard({ event, showClient = false, priority = false }: Pr
             )}
           </div>
         )}
+      </div>
+      <div className={styles.body}>
         <span className={styles.status} data-status={event.status.toUpperCase()}>
           {statusLabel(event.status)}
         </span>
-      </div>
-      <div className={styles.body}>
         {showClient && org ? (
           <span className={styles.client}>
             <span className={styles.clientDot} aria-hidden="true">

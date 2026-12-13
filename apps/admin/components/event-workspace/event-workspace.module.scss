@@ -219,6 +219,21 @@
   &::-webkit-scrollbar {
     display: none;
   }
+
+  /* Teléfono: las secciones se reparten el ancho (44 px de alto para el dedo) en lugar de desplazarse de lado. */
+  @media (max-width: 640px) {
+    overflow-x: visible;
+
+    .subnavLink {
+      flex: 1 1 0;
+      flex-shrink: 1;
+      justify-content: center;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0 0.5rem;
+      font-size: 0.8125rem;
+    }
+  }
 }
 
 .subnavLink {

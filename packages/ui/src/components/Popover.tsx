@@ -118,10 +118,6 @@ export function Popover({
             setOpen(true);
           }
         }}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        role="presentation"
       >
         {trigger({ open })}
       </div>

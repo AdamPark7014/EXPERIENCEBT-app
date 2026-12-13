@@ -323,7 +323,7 @@ export default function ReportsPage() {
                     return (
                       <div key={d.date} className={styles.column} title={`${dayLabel(d.date)}: ${free ? `${formatCount(d.tickets)} boletos` : money(d.gross)}`}>
                         <span style={{ height: `${Math.max(3, Math.round((v / dayMax) * 100))}%` }} />
-                        <small>
+                        <small data-tick={newMonth || i % 5 === 0 || i === days.length - 1 ? 'major' : undefined}>
                           {date.getDate()}
                           <i aria-hidden={!newMonth}>{newMonth ? date.toLocaleDateString('es-MX', { month: 'short' }).replace('.', '') : '\u00a0'}</i>
                         </small>

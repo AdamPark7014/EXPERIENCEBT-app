@@ -78,6 +78,9 @@ function OrdersOperationsCenter() {
   });
 
   const exceptions = collectExceptions(orders);
+  // Eventos gratuitos (registro sin cobro): no se muestran cobros, pagos ni reembolsos que siempre valen cero.
+  const allFree = orders.length > 0 && orders.every((o) => Number(o.totalAmount) === 0);
+  const hasOrders = orders.length > 0;
 
   const selectedOrders = orders.filter((order) => selectedKeys.includes(order.id));
   const canBulkResend =
@@ -188,6 +191,10 @@ function OrdersOperationsCenter() {
     },
   ];
 
+  const visibleColumns = allFree
+    ? columns.filter((c) => c.key !== 'payment' && c.key !== 'totalAmount')
+    : columns;
+
   const metrics = metricsQuery.data;
   const volumeSlices =
     metrics?.volumeByStatus.rows.map((row) => ({
@@ -264,7 +271,7 @@ function OrdersOperationsCenter() {
         />
       </PageHeader>
 
-      <Section columns={4} gap="md" className={styles.kpiSection} aria-label="Indicadores">
+      <Section columns={allFree ? 2 : 4} gap="md" className={styles.kpiSection} aria-label="Indicadores">
         <KpiCard
           icon={<ShellIcon name="orders" size={15} />}
           iconColor={iconColor('orders')}
@@ -281,6 +288,7 @@ function OrdersOperationsCenter() {
           loading={metricsQuery.isPending}
           tone="success"
         />
+        {allFree ? null : (
         <KpiCard
           icon={<ShellIcon name="payouts" size={15} />}
           iconColor={iconColor('payouts')}
@@ -294,6 +302,7 @@ function OrdersOperationsCenter() {
           loading={metricsQuery.isPending}
           tone="accent"
         />
+        )}
         <KpiCard
           icon={<ShellIcon name="check" size={15} />}
           iconColor={iconColor('check')}
@@ -307,6 +316,7 @@ function OrdersOperationsCenter() {
           loading={metricsQuery.isPending}
           tone="info"
         />
+        {allFree ? null : (
         <KpiCard
           icon={<ShellIcon name="resale" size={15} />}
           iconColor={iconColor('resale')}
@@ -329,9 +339,11 @@ function OrdersOperationsCenter() {
               : undefined
           }
         />
+        )}
       </Section>
 
-      <div className={styles.trendsRow}>
+      {hasOrders ? (
+      <div className={styles.trendsRow} data-free={allFree ? 'true' : undefined}>
         <section className={styles.chartCard} aria-label="Órdenes por estado">
           <header className={styles.chartHead}>
             <h2>Órdenes por estado</h2>
@@ -372,6 +384,7 @@ function OrdersOperationsCenter() {
           )}
         </section>
 
+        {allFree ? null : (
         <section className={styles.chartCard} aria-label="Métodos de pago">
           <header className={styles.chartHead}>
             <h2>Métodos de pago</h2>
@@ -411,9 +424,11 @@ function OrdersOperationsCenter() {
             />
           )}
         </section>
+        )}
 
         <OrdersExceptions exceptions={exceptions} />
       </div>
+      ) : null}
 
       <Section
         title="Órdenes"
@@ -450,7 +465,7 @@ function OrdersOperationsCenter() {
 
         <DataTable
           label="Listado de órdenes"
-          columns={columns}
+          columns={visibleColumns}
           data={filtered}
           rowKey={(row) => row.id}
           selectable
@@ -496,6 +511,25 @@ function OrdersOperationsCenter() {
             />
           }
         />
+        {filtered.length > 0 ? (
+          <ul className={styles.mobileList} aria-label="Órdenes">
+            {filtered.slice(0, 60).map((row) => (
+              <li key={row.id}>
+                <Link href={`/orders/${row.id}`} className={styles.mobileCard}>
+                  <span className={styles.mobileTop}>
+                    <strong>{row.buyerName || row.buyerEmail || row.publicId}</strong>
+                    <OrderStatusBadge status={row.status} />
+                  </span>
+                  <span className={styles.mobileMeta}>{row.event.title}</span>
+                  <span className={styles.mobileFoot}>
+                    <span>{formatShortDate(row.createdAt)} · {(CHANNEL_LABELS as Record<string, string>)[row.channel] ?? row.channel}</span>
+                    {allFree ? null : <b>{money(row.totalAmount, row.currency)}</b>}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </Section>
 
       <ConfirmActionModal
