@@ -26,6 +26,21 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-13 08:55 UTC (02:55 CDMX) · Propuesta: página de venta del evento armada por IA, con costo (claude-code, hilo «Diseñar generación de tiendas con IA»)
+
+- Adam: «que cuando crees un evento… darle las indicaciones o el arte del evento… que literalmente la IA con la API
+  arme toda la página del subdominio de la venta de boletos… y dime qué costo tendría de API en dólares».
+- Entregado: Claude Doc «Página de venta del evento armada por IA» (https://claude.ai/artifact/A9ahw3fgUbEqRADMi3mrhq).
+- Propuesta: la IA no escribe código; llena una ficha JSON validada (structured outputs) que la web dibuja con un
+  catálogo de secciones sacado de `FeriaHome.tsx`. Precios y fechas siempre de la base. Pasos: investigar (Opus 5.5 +
+  búsqueda web, con fuentes) → armar ficha viendo el arte → revisión visual con capturas → vista previa, cambios por
+  chat con versiones y publicar sin desplegar. Fotos faltantes: ComfyUI local o nube (~US$0.04 c/u).
+- Costo (precios oficiales 13-12: Opus 5.5 US$4/US$20 por millón, búsqueda web US$10 por 1,000): ≈ US$1.85 la
+  primera versión (US$1.50–3 con margen), US$0.10–0.25 por cambio; 20 eventos + 50 cambios ≈ US$70/mes. El tope de la
+  Puerta IA para `experiencebt` es US$10/mes: hay que subirlo si se construye.
+- Nada se programó ni desplegó.
+- Pendiente: decisiones de Adam (ver punto (aa) de Pendientes vivos).
+
 ## 2026-12-13 08:30 UTC (02:30 CDMX) · Panel del promotor arreglado y promotor de solo lectura; botón «Sacar de internet» (claude-code, hilo FICTI)
 
 - Adam: «me sale asi… abrelo ve todos los fallos y corrigelos porfa»; «El promotor no debería poder crear eventos,
@@ -691,7 +706,12 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-13 05:50 UTC.
+Actualizado: 2026-12-13 08:55 UTC.
+
+- **(aa) Página de venta armada por IA (13-12):** propuesta y costo en el Claude Doc
+  https://claude.ai/artifact/A9ahw3fgUbEqRADMi3mrhq. Espera a Adam: ¿empezar por pasar la ficha de la Feria a la base
+  (sin IA) y luego el generador?; Opus 5.5 para todo o Sonnet 5.5 para cambios chicos; fotos con ComfyUI o nube; subir
+  el tope de la Puerta IA (hoy US$10/mes) a US$50–100.
 
 - **(z) App pública nativa (comprador), 13-12:** en main en `apps/mobile-public/` (Android Compose e iOS SwiftUI).
   Android compila y pasa pruebas; capataz a ojo en emulador ≈ 9/10 (rondas 1–2 en
