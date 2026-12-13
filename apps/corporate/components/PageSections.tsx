@@ -56,12 +56,12 @@ const OPS = [
 const PROPOSITO = [
   {
     tag: 'Misión',
-    title: 'Que el día del evento no dependa de la suerte',
+    title: 'Que el evento no dependa de la suerte',
     body: 'Vender, cobrar y dejar entrar sobre una sola verdad.',
   },
   {
     tag: 'Visión',
-    title: 'La boletera que se elige por control, no por alcance',
+    title: 'Control, no alcance',
     body: 'Cada productora con su marca, sus datos y su público.',
   },
 ] as const;
@@ -71,8 +71,6 @@ const VALORES = [
   { name: 'Tu marca primero', body: 'Tu dominio, tu identidad, tu público.' },
   { name: 'Prometer lo que opera', body: 'Solo ofrecemos lo que ya corre.' },
   { name: 'La puerta manda', body: 'Diseñado para el peor momento de la noche.' },
-  { name: 'Datos útiles', body: 'Qué se vendió, por dónde y quién entró.' },
-  { name: 'Discreción', body: 'Acceso por rol, todo registrado.' },
 ] as const;
 
 const PROCESO = [
@@ -268,7 +266,7 @@ export function AboutUs() {
         </p>
       </div>
       <figure className={styles.nosotrosPhoto}>
-        <img src="/media/sec-taquilla-720.webp" alt="Taquilla atendiendo a un asistente con terminal de cobro" width={720} height={480} loading="lazy" decoding="async" />
+        <img src="/media/sec-taquilla-720.webp" srcSet="/media/sec-taquilla-720.webp 720w, /media/sec-taquilla-1440.webp 1440w" sizes="(min-width: 62rem) 30vw, 90vw" alt="Taquilla atendiendo a un asistente con terminal de cobro" width={720} height={480} loading="lazy" decoding="async" />
       </figure>
     </section>
   );

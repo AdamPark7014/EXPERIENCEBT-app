@@ -115,15 +115,6 @@ export function CapabilityShowcase({ id = 'operacion' }: { id?: string }) {
                 </p>
                 <h3 className={styles.blockTitle}>{block.title}</h3>
                 <p className={styles.blockText}>{block.text}</p>
-                {/* role="list" repone la semantica que Safari/VoiceOver
-                    descarta cuando la lista lleva list-style: none. */}
-                <ul className={styles.points} role="list">
-                  {block.points.slice(0, 2).map((point) => (
-                    <li className={styles.point} key={point}>
-                      {point}
-                    </li>
-                  ))}
-                </ul>
               </div>
             </article>
           ))}

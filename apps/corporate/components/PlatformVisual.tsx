@@ -8,12 +8,12 @@ import styles from './PlatformVisual.module.css';
  */
 
 const SHORT: Record<string, { title: string; line: string }> = {
-  'antes-de-abrir': { title: 'Todo listo', line: 'Zonas, precios, turnos y permisos configurados días antes.' },
-  apertura: { title: 'Se abre la puerta', line: 'Cada código se valida al momento, no en una lista impresa.' },
-  'pico-de-entrada': { title: 'Pico de entrada', line: 'Varias puertas escanean a la vez sobre el mismo padrón.' },
-  'venta-en-puerta': { title: 'Venta en puerta', line: 'La taquilla vende del mismo inventario que la tienda.' },
+  'antes-de-abrir': { title: 'Todo listo', line: 'Zonas, precios y turnos configurados.' },
+  apertura: { title: 'Se abre la puerta', line: 'Cada código se valida al momento.' },
+  'pico-de-entrada': { title: 'Pico de entrada', line: 'Varias puertas, un solo padrón.' },
+  'venta-en-puerta': { title: 'Venta en puerta', line: 'Mismo inventario que la tienda.' },
   reingresos: { title: 'Reingresos', line: 'Salidas y regresos con regla. Sin colados.' },
-  'cierre-y-corte': { title: 'Corte al cierre', line: 'Caja y reporte de accesos cuadrados al terminar.' },
+  'cierre-y-corte': { title: 'Corte al cierre', line: 'Caja y accesos cuadrados.' },
 };
 
 export function NightFlow() {
@@ -28,7 +28,7 @@ export function NightFlow() {
             </h2>
           </div>
           <figure className={styles.figure}>
-            <img src="/media/sec-acceso-720.webp" alt="Personal de acceso escaneando el boleto de una asistente" width={720} height={480} loading="lazy" decoding="async" />
+            <img src="/media/sec-acceso-720.webp" srcSet="/media/sec-acceso-720.webp 720w, /media/sec-acceso-1440.webp 1440w" sizes="(min-width: 62rem) 30vw, 90vw" alt="Personal de acceso escaneando el boleto de una asistente" width={720} height={480} loading="lazy" decoding="async" />
           </figure>
         </div>
 

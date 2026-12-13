@@ -45,10 +45,7 @@ export default function ContactoPage() {
         <p className={styles.kicker}>Contacto</p>
         <h1 className={styles.title}>Escríbenos y lo revisamos contigo</h1>
         <p className={styles.lead}>
-          Boletera en línea, taquilla presencial y control de acceso con QR bajo
-          una misma operación. Si estás evaluando cómo vender y validar los
-          boletos de tu evento, este formulario es el camino directo: llega al
-          equipo y se responde por correo.
+          Llega directo al equipo y te respondemos por correo.
         </p>
       </header>
 
@@ -60,10 +57,6 @@ export default function ContactoPage() {
         <aside className={styles.aside}>
           <section className={styles.card}>
             <h2 className={styles.cardTitle}>Correo directo</h2>
-            <p className={styles.cardText}>
-              Si prefieres escribir desde tu propio cliente de correo, o quieres
-              adjuntar algo, esta es la misma bandeja:
-            </p>
             <a className={styles.email} href={`mailto:${CONTACTO.correo}`}>
               {CONTACTO.correo}
             </a>
@@ -72,7 +65,7 @@ export default function ContactoPage() {
                 responde antes por WhatsApp que por correo. Sin horario
                 anunciado: no tenemos uno publicado que podamos sostener. */}
             <div className={styles.altChannels}>
-              <p className={styles.cardText}>También por teléfono o WhatsApp:</p>
+              <p className={styles.cardText}>O por teléfono y WhatsApp:</p>
               <a
                 className={styles.channel}
                 href={`tel:${CONTACTO.telefonoE164}`}
@@ -97,10 +90,6 @@ export default function ContactoPage() {
           <section className={styles.card}>
             <h2 className={styles.cardTitle}>Dónde estamos</h2>
             <p className={styles.location}>{CONTACTO.ciudad}</p>
-            <p className={styles.cardText}>
-              Desde aquí opera el equipo. Para acordar una llamada o una visita,
-              lo cuadramos por correo después de tu mensaje.
-            </p>
           </section>
 
           <section className={styles.card}>
@@ -113,7 +102,6 @@ export default function ContactoPage() {
                   </span>
                   <span className={styles.stepBody}>
                     <span className={styles.stepTitle}>{paso.titulo}</span>
-                    <span className={styles.stepText}>{paso.texto}</span>
                   </span>
                 </li>
               ))}

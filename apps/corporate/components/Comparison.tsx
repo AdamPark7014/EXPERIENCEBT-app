@@ -8,11 +8,9 @@ import styles from './Comparison.module.css';
  */
 const ROWS = [
   { k: 'Audiencia', market: 'Es del marketplace', own: 'Es tuya' },
-  { k: 'Marca', market: 'La del marketplace', own: 'La tuya, en tu dominio' },
-  { k: 'Datos del comprador', market: 'Se quedan en la plataforma', own: 'Quedan en tu base' },
-  { k: 'Cargos', market: 'Los define la plataforma', own: 'Los defines tú' },
-  { k: 'Taquilla', market: 'Aparte, se concilia a mano', own: 'Mismo inventario, en vivo' },
-  { k: 'Puerta', market: 'Lista o PDF', own: 'QR firmado y aforo en vivo' },
+  { k: 'Marca', market: 'La del marketplace', own: 'La tuya' },
+  { k: 'Taquilla', market: 'Aparte', own: 'Mismo inventario' },
+  { k: 'Puerta', market: 'Lista o PDF', own: 'QR firmado' },
 ] as const;
 
 export function Comparison() {
@@ -38,7 +36,6 @@ export function Comparison() {
                 </li>
               ))}
             </ul>
-            <p className={styles.vsNote}>Gana en descubrimiento: ya trae tráfico propio.</p>
           </article>
 
           <article className={`${styles.vsCard} ${styles.vsOwn}`}>
@@ -54,7 +51,6 @@ export function Comparison() {
                 </li>
               ))}
             </ul>
-            <p className={styles.vsNote}>Vendes a tu público, con tu marca.</p>
           </article>
         </div>
       </div>

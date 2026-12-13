@@ -334,9 +334,7 @@ export function ContactForm() {
           Cuéntanos de tu operación
         </h2>
         <p className={styles.formIntro}>
-          Entre más contexto nos des —ciudad, aforo aproximado, si vendes en
-          línea, en puerta o ambos— más concreta sale la respuesta. Los campos
-          marcados con{' '}
+          Los campos con{' '}
           <span className={styles.requiredMark} aria-hidden>
             *
           </span>{' '}

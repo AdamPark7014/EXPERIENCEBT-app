@@ -302,3 +302,59 @@
     width: 86%;
   }
 }
+
+/* Marco claro de 3 px: la orilla de la foto nunca toca el negro (capataz). */
+.tile {
+  padding: 3px;
+  background: linear-gradient(160deg, rgba(238, 241, 244, 0.55), rgba(143, 151, 162, 0.35));
+}
+
+.tile img {
+  border-radius: calc(var(--ebt-radius) - 3px);
+}
+
+/* Teléfono: los dos botones del mismo ancho. */
+@media (max-width: 30rem) {
+  .actions > * {
+    flex: 1 1 0;
+    padding-inline: 1rem;
+  }
+}
+
+/* Teléfono acostado: titular y mosaico lado a lado en la primera pantalla. */
+@media (min-width: 40rem) and (max-height: 540px) {
+  .hero {
+    padding-top: 5rem;
+    padding-bottom: 2.5rem;
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    gap: 2rem;
+  }
+
+  .title {
+    font-size: 2.25rem;
+  }
+
+  .lead {
+    margin-top: 1rem;
+    font-size: 1rem;
+  }
+
+  .kicker {
+    margin-bottom: 1rem;
+  }
+
+  .actions {
+    margin-top: 1.25rem;
+  }
+
+  .visual {
+    padding-bottom: 0;
+  }
+
+  .ticket {
+    display: none;
+  }
+}

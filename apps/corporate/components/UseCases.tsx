@@ -39,7 +39,7 @@ const CASES: readonly UseCase[] = [
   {
     id: 'productora',
     vertical: 'Productora de temporada',
-    title: 'Cada fecha vuelve a empezar de cero',
+    title: 'Cada fecha, desde cero',
     scene:
       'Varias fechas al año, aforos distintos y el mismo equipo cada vez.',
     today:
@@ -64,7 +64,7 @@ const CASES: readonly UseCase[] = [
   {
     id: 'recinto',
     vertical: 'Recinto con aforo fijo',
-    title: 'El aforo es tuyo; la venta la controla un tercero',
+    title: 'Tu aforo, la venta de otro',
     scene:
       'Cada semana entra un productor distinto con su propia boletera.',
     today:
@@ -89,7 +89,7 @@ const CASES: readonly UseCase[] = [
   {
     id: 'feria',
     vertical: 'Feria o expo con acreditación',
-    title: 'Varios días, varios perfiles y una lista que llega la noche anterior',
+    title: 'Varios días, varios perfiles',
     scene:
       'Visitantes, expositores y prensa, cada uno con su propio acceso.',
     today:
@@ -114,7 +114,7 @@ const CASES: readonly UseCase[] = [
   {
     id: 'turnos',
     vertical: 'Experiencia por turnos',
-    title: 'El cupo no es del día: es de cada salida',
+    title: 'Un cupo por salida',
     scene:
       'Grupos por horario con un cupo que no perdona.',
     today:
@@ -205,11 +205,6 @@ export function UseCases({ id = 'casos' }: { id?: string }) {
           ))}
         </ol>
 
-        <p className={styles.footnote}>
-          Si tu operación no es exactamente ninguna de estas cuatro, el punto de
-          partida no cambia: un solo inventario y tres superficies —tienda,
-          taquilla y puerta— trabajando encima de él.
-        </p>
       </div>
     </section>
   );

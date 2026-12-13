@@ -379,3 +379,14 @@
     gap: 3rem;
   }
 }
+
+/* Íconos de 52 px: la sección se lee visual, no como bloque de texto (capataz). */
+.cardIcon {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.cardIcon svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
