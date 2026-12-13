@@ -755,7 +755,7 @@ function AutoGallery({ shots, eventName }: { shots: Shot[]; eventName: string })
                 loading="lazy"
                 decoding="async"
               />
-              {p.caption ? <span className={styles.autoCaption}>{p.caption}</span> : null}
+              {p.caption ? <span className={styles.autoCaption} title={p.caption}>{p.caption}</span> : null}
             </li>
           ))}
         </ul>

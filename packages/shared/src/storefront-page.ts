@@ -598,7 +598,7 @@ export function phoneHeight(sections: PageSection[], photoCount = 0): number {
   let h = 960 + 450; // portada (con el menú) + pie
   // Lo que la tienda agrega sola con las fotos (AutoHome): mosaico «Así se vive», foto del boleto,
   // mapa en cómo llegar y fotos encimadas en el cierre.
-  if (photoCount >= 4 && !sections.some((s) => s.type === 'gallery')) h += 480;
+  if (photoCount >= 4 && !sections.some((s) => s.type === 'gallery')) h += 340;
   if (photoCount >= 1 && sections.some((s) => s.type === 'tickets')) h += 150;
   if (sections.some((s) => s.type === 'arrive')) h += 245;
   if (photoCount >= 2 && sections.some((s) => s.type === 'final')) h += 120;
