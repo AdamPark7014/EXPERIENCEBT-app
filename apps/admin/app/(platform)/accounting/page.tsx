@@ -12,6 +12,7 @@ import { usePlatformLedger } from '@/lib/queries/event-report';
 import { useSession } from '@/lib/use-session';
 import page from '@/components/gallery/page.module.scss';
 import styles from './accounting.module.scss';
+import { readableLabel } from '@/lib/readable-label';
 
 const RANGES = [
   { days: 7, label: '7 días' },
@@ -227,7 +228,7 @@ export default function AccountingPage() {
                     <Link href={`/clients/${c.organizationId}`} className={styles.clientRow}>
                       <Logo src={c.logoUrl} name={c.name} />
                       <span className={styles.clientRowMain}>
-                        <b>{c.name}</b>
+                        <b title={c.name}>{c.name}</b>
                         <small>Cobrado {money(c.total)}</small>
                       </span>
                       <span className={c.balance > 0 ? styles.owed : styles.settled}>{money(c.balance)}</span>
@@ -259,9 +260,9 @@ export default function AccountingPage() {
                         )}
                       </span>
                       <span className={styles.moveMain}>
-                        <b>{m.event.title}</b>
-                        <small>
-                          {m.organization.name} · {m.buyerName || 'Sin nombre'} · {when(m.createdAt)}
+                        <b title={m.event.title}>{m.event.title}</b>
+                        <small title={`${m.organization.name} · ${m.buyerName || 'Sin nombre'}`}>
+                          {m.organization.name} · {m.buyerName ? readableLabel(m.buyerName, false) : 'Sin nombre'} · {when(m.createdAt)}
                         </small>
                       </span>
                       <span className={styles.moveTags}>

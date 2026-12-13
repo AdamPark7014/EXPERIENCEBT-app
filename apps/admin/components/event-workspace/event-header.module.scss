@@ -168,14 +168,14 @@
   background: #fff;
   color: #0b0c0f;
   font-size: 0.5625rem;
-  font-weight: 800;
+  font-weight: 700;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
 }
 
 .title {
   margin: 0;
   font-size: 1.75rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.12;
   letter-spacing: -0.01em;
   text-wrap: balance;
@@ -216,7 +216,7 @@
   padding: 0 10px;
   border-radius: 999px;
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .status {
@@ -251,4 +251,13 @@
   border: 1px solid #7fe3bb;
   background: #c9f7e3;
   color: #0b3d2e;
+}
+
+/* Mientras llegan los datos: el lugar del arte y de las pastillas ya está tomado (sin saltos al cargar). */
+.artPending {
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+}
+
+.placeholder {
+  visibility: hidden;
 }

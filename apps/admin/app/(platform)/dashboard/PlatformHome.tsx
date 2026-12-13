@@ -80,7 +80,7 @@ export function PlatformHome() {
           <KpiCard label="Eventos a la venta" icon={<ShellIcon name="events" size={15} />} iconColor={iconColor('events')} value={formatCount(data?.activeEvents)} hint={`De ${formatCount(data?.totalEvents)} en total`} loading={overview.isPending} href="/events" />
             </>
           )}
-          <KpiCard label="Clientes" icon={<ShellIcon name="building" size={15} />} iconColor={iconColor('building')} value={formatCount(clients.length)} hint="Promotores con su marca" loading={clientsQuery.isPending} href="/clients" />
+          <KpiCard label="Clientes" icon={<ShellIcon name="building" size={15} />} iconColor={iconColor('building')} value={formatCount(clients.length)} hint="Con su marca" loading={clientsQuery.isPending} href="/clients" />
         </div>
       )}
 
@@ -117,7 +117,7 @@ export function PlatformHome() {
               {recent.map((order) => (
                 <li key={order.publicId} className={styles.row}>
                   <span className={styles.rowText}>
-                    <strong>{order.eventTitle}</strong>
+                    <strong title={order.eventTitle}>{order.eventTitle}</strong>
                     <span>
                       {channelLabel(order.channel)} · {orderStatusLabel(order.status)} · {formatRelative(order.createdAt)}
                     </span>

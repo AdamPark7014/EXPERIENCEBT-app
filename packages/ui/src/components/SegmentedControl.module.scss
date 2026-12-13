@@ -59,6 +59,10 @@
   @include focus-ring(1px);
 }
 
+.checked:hover:not(:disabled) {
+  box-shadow: $shadow-sm;
+}
+
 .checked {
   background: $c-elevated;
   color: $c-text-primary;

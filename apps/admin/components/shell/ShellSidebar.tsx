@@ -232,13 +232,16 @@ function ShellSidebarComponent({
           {!prefs.compact ? (
             <div className={styles.logoCopy}>
               {brand.palette ? (
-                <p className={styles.logoText}>{brand.name}</p>
+                <p className={styles.logoText} title={brand.name}>{brand.name}</p>
               ) : (
                 <p className={`${styles.logoText} ${styles.logoWord}`}>
                   <LogoWordmark btClassName={styles.logoBt} />
                 </p>
               )}
-              <p className={styles.logoSub}>
+              <p
+                className={styles.logoSub}
+                title={shellNavMode === 'event' ? 'Modo evento' : brand.adminSubtitle}
+              >
                 {shellNavMode === 'event' ? 'Modo evento' : brand.adminSubtitle}
               </p>
             </div>

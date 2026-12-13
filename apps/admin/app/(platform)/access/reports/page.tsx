@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { EmptyState, PageHeader, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
@@ -188,11 +189,19 @@ export default function AccessReportsPage() {
                 <dl className={styles.stats}>
                   <div data-tone="blue">
                     <dt>Aforo</dt>
-                    <dd>{count(capacity)}</dd>
+                    <dd>
+                      <Link className={styles.ddLink} href={`/events/${event.id}/access`}>
+                        {count(capacity)}
+                      </Link>
+                    </dd>
                   </div>
                   <div data-tone="green">
                     <dt>{r.registration ? 'Registrados' : 'Boletos vendidos'}</dt>
-                    <dd>{count(expected)}</dd>
+                    <dd>
+                      <Link className={styles.ddLink} href="/orders">
+                        {count(expected)}
+                      </Link>
+                    </dd>
                   </div>
                   <div data-tone="orange">
                     <dt>Abre puertas</dt>
@@ -205,15 +214,27 @@ export default function AccessReportsPage() {
               <dl className={styles.stats}>
                 <div data-tone="green">
                   <dt>Entraron</dt>
-                  <dd>{count(entered)}</dd>
+                  <dd>
+                      <Link className={styles.ddLink} href={`/events/${event.id}/access`}>
+                        {count(entered)}
+                      </Link>
+                    </dd>
                 </div>
                 <div data-tone="orange">
                   <dt>No vinieron</dt>
-                  <dd>{count(Math.max(0, expected - entered))}</dd>
+                  <dd>
+                      <Link className={styles.ddLink} href={`/events/${event.id}/access`}>
+                        {count(Math.max(0, expected - entered))}
+                      </Link>
+                    </dd>
                 </div>
                 <div data-tone="blue">
                   <dt>{live ? 'Dentro ahora' : r.registration ? 'Registrados' : 'Boletos'}</dt>
-                  <dd>{count(live ? inside : expected)}</dd>
+                  <dd>
+                      <Link className={styles.ddLink} href="/orders">
+                        {count(live ? inside : expected)}
+                      </Link>
+                    </dd>
                 </div>
               </dl>
               )}

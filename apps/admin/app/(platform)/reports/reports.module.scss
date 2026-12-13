@@ -57,7 +57,7 @@
   flex-direction: column;
   gap: 0.85rem;
   min-width: 0;
-  padding: 1rem 1.1rem;
+  padding: 1rem 1rem;
   background: var(--surface, #fff);
   border: 1px solid var(--border, var(--bl-border, #e4e4e7));
   border-radius: 16px;
@@ -116,10 +116,15 @@
 .statStrip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.65rem;
+  gap: 0.75rem;
 
   @media (max-width: 900px) {
     grid-template-columns: 1fr 1fr;
+
+    /* Número impar de cifras: la última ocupa el renglón, sin hueco al lado. */
+    > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
   }
 }
 
@@ -194,7 +199,7 @@
 /* Teléfono: 31 columnas no caben con número cada una; solo se rotulan el inicio de mes y uno de cada cinco. */
 @media (max-width: 640px) {
   .columns {
-    gap: 2px;
+    gap: 4px;
   }
 
   .column small:not([data-tick='major']) {
@@ -210,7 +215,7 @@
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 
   span {
     width: 100%;
@@ -224,7 +229,7 @@
     flex-direction: column;
     align-items: center;
     color: var(--bl-text-secondary, #4d535d);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
     line-height: 1.25;
 
@@ -240,7 +245,7 @@
 .bars {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -255,7 +260,7 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font-size: 0.875rem;
 
   span {

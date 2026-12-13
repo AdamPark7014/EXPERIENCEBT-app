@@ -49,6 +49,7 @@ import {
 } from './_lib/format';
 import type { MetricsRangeKey } from './_lib/types';
 import { useOrdersUrlState } from './_lib/use-orders-url-state';
+import { readableLabel } from '@/lib/readable-label';
 import styles from './orders.module.scss';
 
 type BulkIntent = 'resend' | 'cancel' | null;
@@ -142,8 +143,8 @@ function OrdersOperationsCenter() {
       sortValue: (row) => row.buyerName || row.buyerEmail,
       render: (row) => (
         <div className={styles.buyerCell}>
-          <strong>{row.buyerName || '—'}</strong>
-          <span className={styles.muted}>{row.buyerEmail}</span>
+          <strong title={row.buyerName || undefined}>{row.buyerName ? readableLabel(row.buyerName, false) : '—'}</strong>
+          <span className={styles.muted} title={row.buyerEmail}>{row.buyerEmail}</span>
           {row.emailDeliveryBlocked ? (
             <span className={styles.muted}>Correo inhabilitado (ya ingresó)</span>
           ) : null}
@@ -254,7 +255,7 @@ function OrdersOperationsCenter() {
         actions={
           <Button
             variant="secondary"
-            size="sm"
+            size="md"
             onClick={() => {
               void ordersQuery.refetch();
               void metricsQuery.refetch();
@@ -266,7 +267,7 @@ function OrdersOperationsCenter() {
       >
         <SegmentedControl<MetricsRangeKey>
           label="Rango de métricas"
-          size="sm"
+          size="md"
           value={url.range}
           onValueChange={url.setRange}
           options={RANGE_OPTIONS.map((option) => ({
@@ -279,6 +280,7 @@ function OrdersOperationsCenter() {
       {!ordersQuery.isPending && !hasOrders ? null : (
       <Section columns={allFree ? 2 : 4} gap="md" className={styles.kpiSection} aria-label="Indicadores">
         <KpiCard
+          href="/reports"
           icon={<ShellIcon name="orders" size={15} />}
           iconColor={iconColor('orders')}
           label={metrics?.kpis.completedOrders.label ?? 'Órdenes completadas'}
@@ -296,6 +298,7 @@ function OrdersOperationsCenter() {
         />
         {allFree ? null : (
         <KpiCard
+          href="/reports"
           icon={<ShellIcon name="payouts" size={15} />}
           iconColor={iconColor('payouts')}
           label={metrics?.kpis.grossRevenue.label ?? 'Ingreso bruto'}
@@ -310,6 +313,7 @@ function OrdersOperationsCenter() {
         />
         )}
         <KpiCard
+          href="/reports"
           icon={<ShellIcon name="check" size={15} />}
           iconColor={iconColor('check')}
           label={metrics?.kpis.approvalRate.label ?? 'Tasa de aprobación'}
@@ -324,6 +328,7 @@ function OrdersOperationsCenter() {
         />
         {allFree ? null : (
         <KpiCard
+          href="/reports"
           icon={<ShellIcon name="resale" size={15} />}
           iconColor={iconColor('resale')}
           label={metrics?.kpis.refundRate.label ?? 'Tasa de reembolso'}
@@ -524,10 +529,12 @@ function OrdersOperationsCenter() {
               <li key={row.id}>
                 <Link href={`/orders/${row.id}`} className={styles.mobileCard}>
                   <span className={styles.mobileTop}>
-                    <strong>{row.buyerName || row.buyerEmail || row.publicId}</strong>
+                    <strong title={row.buyerName || row.buyerEmail || undefined}>
+                      {row.buyerName ? readableLabel(row.buyerName, false) : row.buyerEmail || row.publicId}
+                    </strong>
                     <OrderStatusBadge status={row.status} />
                   </span>
-                  <span className={styles.mobileMeta}>{row.event.title}</span>
+                  <span className={styles.mobileMeta} title={row.event.title}>{row.event.title}</span>
                   <span className={styles.mobileFoot}>
                     <span>{formatShortDate(row.createdAt)} · {(CHANNEL_LABELS as Record<string, string>)[row.channel] ?? row.channel}</span>
                     {allFree ? null : <b>{money(row.totalAmount, row.currency)}</b>}

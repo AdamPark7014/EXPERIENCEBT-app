@@ -13,7 +13,7 @@ export function ClientAvatar({ row, size = 56 }: { row: PlatformClientRow; size?
     <span className={styles.avatar} style={{ width: size, height: size, background: bg }} aria-hidden="true">
       {logo ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={logo} alt="" />
+        <img src={logo} alt="" width={40} height={40} />
       ) : (
         <span style={{ color: readableOn(bg), fontSize: size * 0.34 }}>{initialsOf(row.organization.name)}</span>
       )}

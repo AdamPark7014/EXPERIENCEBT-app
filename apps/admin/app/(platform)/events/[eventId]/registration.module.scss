@@ -35,3 +35,14 @@
     }
   }
 }
+
+/* Cada día abre Accesos. */
+.dayLink {
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    box-shadow: 0 2px 8px rgba(11, 12, 15, 0.08);
+  }
+}

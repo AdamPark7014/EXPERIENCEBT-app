@@ -24,7 +24,7 @@ function ClientCard({ row, events }: { row: PlatformClientRow; events: EventRow[
       <div className={styles.cover}>
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={cover} alt="" loading="lazy" />
+          <img src={cover} alt="" width={640} height={208} loading="lazy" />
         ) : (
           <div className={styles.coverEmpty} />
         )}

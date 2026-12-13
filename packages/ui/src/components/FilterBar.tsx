@@ -79,7 +79,7 @@ export function FilterBar({ filters, value, onChange, search, children, classNam
         {search ? (
           <SearchInput
             className={styles.search}
-            inputSize="sm"
+            inputSize="md"
             value={search.value}
             onValueChange={search.onChange}
             placeholder={search.placeholder ?? 'Buscar...'}

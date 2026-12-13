@@ -183,7 +183,7 @@
   span {
     color: #e3e7ec;
     font-size: 1.75rem;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 0.02em;
   }
 }
@@ -257,7 +257,7 @@
   background: #0b0c0f;
   color: #e3e7ec;
   font-size: 0.5625rem;
-  font-weight: 800;
+  font-weight: 700;
   box-shadow: 0 0 0 1px var(--ebt-chrome-border, #9aa1ab);
 
   img {
@@ -301,6 +301,7 @@
 }
 
 .create {
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -332,11 +333,30 @@
   justify-content: center;
   width: 48px;
   height: 48px;
-  border: 1px solid var(--ebt-chrome-border, #9aa1ab);
   border-radius: 50%;
-  background: var(--ebt-chrome, #eef0f3);
-  box-shadow: var(--ebt-chrome-shadow, none);
+  /* Tinta propia: «+» blanco sobre #0b0c0f (19:1) en cualquier superficie, también la de plataforma. */
+  background: #0b0c0f;
+  color: #fff;
   font-size: 1.5rem;
   font-weight: 500;
   line-height: 1;
+}
+
+.tab[aria-selected='true']:hover {
+  box-shadow: 0 1px 2px rgba(11, 12, 15, 0.08), 0 2px 6px rgba(11, 12, 15, 0.08);
+}
+
+/* Teléfono: «Crear evento» es un renglón compacto arriba de la cartelera, no una tarjeta del alto de un póster. */
+@media (max-width: 640px) {
+  .create {
+    flex-direction: row;
+    gap: 12px;
+    min-height: 72px;
+    aspect-ratio: auto;
+  }
+
+  .createIcon {
+    width: 40px;
+    height: 40px;
+  }
 }

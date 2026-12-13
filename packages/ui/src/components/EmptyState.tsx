@@ -8,6 +8,8 @@ export type EmptyIllustration = 'seats' | 'search' | 'chart' | 'inbox' | 'error'
 export interface EmptyStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
   /** Frase corta que nombra la situacion. */
   title: string;
+  /** Nivel del titulo: h2 cuando el aviso es lo principal de la pagina (sin saltar de h1 a h3). */
+  headingLevel?: 'h2' | 'h3';
   /** Explica por que no hay datos y que puede hacer el usuario. */
   description?: ReactNode;
   /** Ilustracion SVG. Por defecto `inbox`. */
@@ -98,6 +100,7 @@ function Illustration({ name }: { name: EmptyIllustration }) {
  */
 export function EmptyState({
   title,
+  headingLevel = 'h3',
   description,
   illustration = 'inbox',
   visual,
@@ -119,7 +122,11 @@ export function EmptyState({
         )}
       </div>
 
-      <h3 className={styles.title}>{title}</h3>
+      {headingLevel === 'h2' ? (
+        <h2 className={styles.title}>{title}</h2>
+      ) : (
+        <h3 className={styles.title}>{title}</h3>
+      )}
       {description ? <p className={styles.description}>{description}</p> : null}
 
       {hints && hints.length > 0 ? (

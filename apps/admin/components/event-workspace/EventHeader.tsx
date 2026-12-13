@@ -29,6 +29,7 @@ export function EventHeader(_props: EventHeaderProps) {
 
   return (
     <EventHero
+      pending={report.isPending}
       title={info?.title ?? event?.title ?? 'Evento'}
       status={info?.status ?? event?.status ?? null}
       startsAt={info?.startsAt ?? event?.startsAt ?? null}

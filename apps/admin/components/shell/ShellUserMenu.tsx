@@ -70,7 +70,7 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuPro
         >
           <Avatar name={displayName} size="sm" decorative />
           <span className={styles.userTriggerMeta}>
-            <strong>{displayName}</strong>
+            <strong title={displayName}>{displayName}</strong>
             <span>{roleLabel(role)}</span>
           </span>
           <span className={styles.srOnly}> · Menú de cuenta</span>

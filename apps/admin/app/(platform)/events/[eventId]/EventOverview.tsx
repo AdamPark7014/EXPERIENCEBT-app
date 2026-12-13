@@ -136,6 +136,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
       {presale ? (
         <div className={styles.kpis}>
           <KpiCard
+            href={`/events/${eventId}/public-page`}
             label="Faltan"
             value={`${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}`}
             hint={new Date(r.event.startsAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}
@@ -143,6 +144,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
             iconColor={ICON_COLORS.teal}
           />
           <KpiCard
+            href={`/events/${eventId}/access`}
             label="Aforo"
             value={count(cap.total)}
             hint={`${r.zones.length} ${r.zones.length === 1 ? 'zona' : 'zonas'}`}
@@ -150,6 +152,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
             iconColor={ICON_COLORS.blue}
           />
           <KpiCard
+            href={`/events/${eventId}/sales`}
             label={free ? 'Entrada' : 'Boleto desde'}
             value={free || minPrice === 0 ? 'Gratis' : minPrice !== null ? money(minPrice) : '—'}
             hint="Precio al público"
@@ -157,6 +160,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
             iconColor={ICON_COLORS.green}
           />
           <KpiCard
+            href={`/events/${eventId}/public-page`}
             label="Venta"
             value={statusLabel(r.event.status)}
             hint="Web y taquilla"
@@ -168,6 +172,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
       <div className={styles.kpis}>
         {free ? (
           <KpiCard
+            href={`/events/${eventId}/access`}
             label="Entraron"
             value={count(cap.entered)}
             hint={`${pct(cap.entered, cap.sold)}% de los boletos`}
@@ -176,6 +181,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
           />
         ) : (
           <KpiCard
+            href={`/events/${eventId}/sales`}
             label={internal ? 'Cobrado' : 'Vendido'}
             value={moneyShort(internal ? (r.totals.total ?? 0) : r.totals.gross)}
             hint={`${count(r.totals.orders)} ${r.totals.orders === 1 ? 'compra' : 'compras'}`}
@@ -184,6 +190,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
           />
         )}
         <KpiCard
+            href={`/events/${eventId}/sales`}
           label={free ? 'Boletos gratis' : 'Boletos'}
           value={count(cap.sold)}
           hint={`de ${count(cap.total)} de aforo`}
@@ -191,6 +198,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
           iconColor={ICON_COLORS.orange}
         />
         <KpiCard
+            href={`/events/${eventId}/access`}
           label="Ocupación"
           value={`${pct(cap.sold, cap.total)}%`}
           hint={`${count(cap.available)} disponibles`}
@@ -199,6 +207,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
         />
         {!started ? (
           <KpiCard
+            href={`/events/${eventId}/public-page`}
             label="Faltan"
             value={`${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}`}
             hint={new Date(r.event.startsAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}
@@ -207,6 +216,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
           />
         ) : ended ? (
           <KpiCard
+            href={`/events/${eventId}/access`}
             label="Asistieron"
             value={count(cap.entered)}
             hint={`${pct(cap.entered, cap.sold)}% de los boletos`}
@@ -215,6 +225,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
           />
         ) : (
           <KpiCard
+            href={`/events/${eventId}/access`}
             label="Dentro ahora"
             value={count(cap.inside)}
             hint={`${count(cap.entered)} entraron`}

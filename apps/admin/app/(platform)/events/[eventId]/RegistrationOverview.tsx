@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { KpiCard } from '@boletera/ui';
 import { ShellIcon } from '@/components/shell/icons';
 import { ICON_COLORS } from '@/components/shell/icon-tones';
@@ -8,26 +9,7 @@ import type { EventReport, RankedItem, RegistrationReport } from '@/lib/queries/
 import page from '@/components/gallery/page.module.scss';
 import styles from './overview.module.scss';
 import reg from './registration.module.scss';
-
-const SMALL_WORDS = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'en', 'y', 'e', 'o', 'para', 'por', 'con', 'a']);
-
-/**
- * Los datos de registro llegan en MAYÚSCULAS («UNIVERSIDAD AUTÓNOMA DE TLAXCALA»): se muestran con mayúscula inicial,
- * conservando siglas cortas (BUAP, UDAL, KOI). El texto original queda en el title.
- */
-function readableLabel(raw: string): string {
-  if (raw !== raw.toUpperCase() || !/[A-ZÁÉÍÓÚÑ]{3}/.test(raw)) return raw;
-  const words = raw.split(/\s+/);
-  const acronymMax = words.length === 1 ? 5 : 4;
-  return words
-    .map((w, i) => {
-      const lower = w.toLowerCase();
-      if (i > 0 && SMALL_WORDS.has(lower)) return lower;
-      if (w.length <= acronymMax && /^[A-ZÑ]+$/.test(w) && !SMALL_WORDS.has(lower)) return w;
-      return lower.charAt(0).toUpperCase() + lower.slice(1);
-    })
-    .join(' ');
-}
+import { readableLabel } from '@/lib/readable-label';
 
 /** Colores por tipo de registro (los del sitio de registro: empresarios magenta, estudiantes azul). */
 const TYPE_TONES = ['#e11d8a', '#2b6de8', '#0d9488', '#7c5cff', '#ea580c'];
@@ -124,6 +106,7 @@ export function RegistrationOverview({ r, g }: { r: EventReport; g: Registration
     <div className={styles.stack}>
       <div className={styles.kpis}>
         <KpiCard
+          href={`/events/${r.event.id}/sales`}
           label="Registrados"
           value={count(g.registered)}
           hint={g.byType.map((t) => `${count(t.registered)} ${t.name.toLowerCase()}`).join(' · ')}
@@ -131,6 +114,7 @@ export function RegistrationOverview({ r, g }: { r: EventReport; g: Registration
           iconColor={ICON_COLORS.violet}
         />
         <KpiCard
+            href={`/events/${r.event.id}/access`}
           label="Entraron"
           value={count(g.entered)}
           hint={`${pct(g.entered, g.registered)}% de asistencia`}
@@ -138,6 +122,7 @@ export function RegistrationOverview({ r, g }: { r: EventReport; g: Registration
           iconColor={ICON_COLORS.teal}
         />
         <KpiCard
+            href={`/events/${r.event.id}/access`}
           label="No asistieron"
           value={count(noShow)}
           hint={`${pct(noShow, g.registered)}% de los registrados`}
@@ -145,6 +130,7 @@ export function RegistrationOverview({ r, g }: { r: EventReport; g: Registration
           iconColor={ICON_COLORS.orange}
         />
         <KpiCard
+            href={`/events/${r.event.id}/access`}
           label="Gafetes impresos"
           value={count(g.printed)}
           hint={`${count(g.onSite)} altas en sitio`}
@@ -208,7 +194,7 @@ export function RegistrationOverview({ r, g }: { r: EventReport; g: Registration
           ) : (
             <div className={styles.accessGrid}>
               {r.accessByDay.map((d) => (
-                <div key={d.date} className={styles.accessDay}>
+                <Link key={d.date} href={`/events/${r.event.id}/access`} className={`${styles.accessDay} ${reg.dayLink}`}>
                   <b>{shortDay(d.date)}</b>
                   <strong className={reg.dayPeople}>{count(d.people ?? 0)}</strong>
                   <div className={styles.accessBars}>
@@ -232,7 +218,7 @@ export function RegistrationOverview({ r, g }: { r: EventReport; g: Registration
                       {count(d.exits)} salidas
                     </span>
                   </span>
-                </div>
+                </Link>
               ))}
             </div>
           )}

@@ -21,6 +21,8 @@ export type EventHeroProps = {
   /** Acción a la derecha del título (por ejemplo «Ver evento»). */
   action?: ReactNode;
   headingLevel?: 'h1' | 'h2';
+  /** Datos aún en camino: reserva el lugar del arte, la pastilla y el recinto para que la portada no salte (CLS). */
+  pending?: boolean;
 };
 
 /**
@@ -39,6 +41,7 @@ export function EventHero({
   chips,
   action,
   headingLevel = 'h1',
+  pending = false,
 }: EventHeroProps) {
   const { info, failed } = useArtInfo(art);
   const Heading = headingLevel;
@@ -48,7 +51,13 @@ export function EventHero({
   const kind = info?.kind ?? 'photo';
 
   return (
-    <header className={styles.hero} style={style} data-art={showArt ? kind : 'none'}>
+    <header
+      className={styles.hero}
+      style={style}
+      data-art={showArt ? kind : pending ? 'pending' : 'none'}
+      aria-busy={pending || undefined}
+    >
+      {pending && !showArt ? <div className={`${styles.art} ${styles.artPending}`} aria-hidden="true" /> : null}
       {showArt ? (
         <div className={styles.art} aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -86,6 +95,11 @@ export function EventHero({
                 </span>
               ) : null}
               {chips}
+              {pending && !chips ? (
+                <span className={`${styles.chip} ${styles.placeholder}`} aria-hidden="true">
+                  Evento gratuito
+                </span>
+              ) : null}
               {startsAt ? (
                 <span className={styles.metaItem}>
                   <ShellIcon name="events" size={14} />
@@ -96,6 +110,10 @@ export function EventHero({
                 <span className={styles.metaItem}>
                   <ShellIcon name="mapPin" size={14} />
                   {venue}
+                </span>
+              ) : pending ? (
+                <span className={`${styles.metaItem} ${styles.placeholder}`} aria-hidden="true">
+                  Centro de convenciones, Ciudad
                 </span>
               ) : null}
             </p>

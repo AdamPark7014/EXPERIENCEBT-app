@@ -26,15 +26,15 @@ export function EventArtCard({ event, showClient = false, priority = false }: Pr
           <>
             {/* El arte completo, sin recortar, sobre su propio fondo desenfocado. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className={styles.artBlur} src={art} alt="" aria-hidden="true" loading={priority ? 'eager' : 'lazy'} />
+            <img className={styles.artBlur} src={art} alt="" width={400} height={500} aria-hidden="true" loading={priority ? 'eager' : 'lazy'} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className={styles.artImg} src={art} alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" />
+            <img className={styles.artImg} src={art} alt="" width={400} height={500} loading={priority ? 'eager' : 'lazy'} decoding="async" />
           </>
         ) : (
           <div className={styles.artEmpty} aria-hidden="true">
             {org?.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={org.logoUrl} alt="" />
+              <img src={org.logoUrl} alt="" width={40} height={40} />
             ) : (
               <span>{initialsOf(event.title)}</span>
             )}
@@ -50,7 +50,7 @@ export function EventArtCard({ event, showClient = false, priority = false }: Pr
             <span className={styles.clientDot} aria-hidden="true">
               {org.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={org.logoUrl} alt="" />
+                <img src={org.logoUrl} alt="" width={40} height={40} />
               ) : (
                 initialsOf(org.name)
               )}
@@ -58,9 +58,14 @@ export function EventArtCard({ event, showClient = false, priority = false }: Pr
             {org.name}
           </span>
         ) : null}
-        <strong className={styles.title}>{event.title}</strong>
-        <span className={styles.meta}>{formatEventDate(event.startsAt, event.endsAt)}</span>
-        <span className={styles.meta}>
+        <strong className={styles.title} title={event.title}>{event.title}</strong>
+        <span className={styles.meta} title={formatEventDate(event.startsAt, event.endsAt)}>
+          {formatEventDate(event.startsAt, event.endsAt)}
+        </span>
+        <span
+          className={styles.meta}
+          title={[event.venue?.name, event.venue?.city].filter(Boolean).join(', ') || 'Sin recinto'}
+        >
           {[event.venue?.name, event.venue?.city].filter(Boolean).join(', ') || 'Sin recinto'}
         </span>
         <span className={styles.foot}>

@@ -264,6 +264,7 @@ export default function ReportsPage() {
 
       {report && empty ? (
         <EmptyState
+          headingLevel="h2"
           tone="neutral"
           illustration="chart"
           title={range === 'all' ? 'Todavía no hay ventas' : 'Sin ventas en este periodo'}
@@ -283,21 +284,21 @@ export default function ReportsPage() {
           <div className={styles.statStrip} role="group" aria-label="Totales del periodo">
             {free && totals.tickets === totals.orders ? (
               <>
-                <KpiCard label="Registros" value={formatCount(totals.orders)} />
+                <KpiCard href="/orders" label="Registros" value={formatCount(totals.orders)} />
                 {peakDay ? (
-                  <KpiCard label="Día pico" value={formatCount(peakDay.tickets)} hint={dayLabel(peakDay.date)} />
+                  <KpiCard href="/orders" label="Día pico" value={formatCount(peakDay.tickets)} hint={dayLabel(peakDay.date)} />
                 ) : null}
               </>
             ) : (
               <>
-                <KpiCard label={free ? 'Boletos gratis' : 'Boletos vendidos'} value={formatCount(totals.tickets)} />
-                <KpiCard label={free ? 'Registros' : 'Compras'} value={formatCount(totals.orders)} />
+                <KpiCard href="/orders" label={free ? 'Boletos gratis' : 'Boletos vendidos'} value={formatCount(totals.tickets)} />
+                <KpiCard href="/orders" label={free ? 'Registros' : 'Compras'} value={formatCount(totals.orders)} />
               </>
             )}
             {free ? (
-              <KpiCard label="Ventas" value="Gratis" hint="Evento sin cobro" />
+              <KpiCard href="/orders" label="Ventas" value="Gratis" hint="Evento sin cobro" />
             ) : (
-              <KpiCard label={internal ? 'Ventas a valor nominal' : 'Ventas'} value={money(totals.gross)} unit="MXN" />
+              <KpiCard href="/orders" label={internal ? 'Ventas a valor nominal' : 'Ventas'} value={money(totals.gross)} unit="MXN" />
             )}
             {internal && !free && (
               <>

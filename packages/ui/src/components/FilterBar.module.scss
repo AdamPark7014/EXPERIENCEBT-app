@@ -24,7 +24,7 @@
   display: inline-flex;
   align-items: center;
   gap: $space-1-5;
-  height: 28px;
+  height: 36px;
   padding-inline: $space-2-5;
   border: 1px dashed $c-border-strong;
   border-radius: $radius-full;
@@ -221,5 +221,10 @@
 @media (pointer: coarse), (max-width: 640px) {
   .bar {
     gap: 12px;
+  }
+
+  /* El buscador y los filtros caen en renglones distintos: 12 px entre ellos para no tocar el equivocado. */
+  .controls {
+    row-gap: 12px;
   }
 }

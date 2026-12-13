@@ -172,3 +172,10 @@ html[data-brand='experiencebt'][data-theme='dark'] {
   --bl-on-accent: #07080a;
   --bl-focus-ring: #8fd0ff;
 }
+
+/* Teléfono: el título de cada página a 24 px (canon de ERP móvil 18–26), igual en todas. */
+@media (max-width: 640px) {
+  main h1 {
+    font-size: 1.5rem !important;
+  }
+}
