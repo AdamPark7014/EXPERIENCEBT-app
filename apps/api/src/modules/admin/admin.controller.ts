@@ -237,7 +237,8 @@ export class AdminController {
 
   @Get('venues')
   @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER')
-  @Permissions('venue:manage')
+  // Leer la lista basta con event:read (el promotor ve su recinto); darlos de alta sigue pidiendo venue:manage.
+  @Permissions('event:read')
   @ApiOperation({ summary: 'Paginated tenant venues' })
   venues(@Query() query: AdminPagedQueryDto) {
     return this.admin.listVenues(query.organizationId, query);
