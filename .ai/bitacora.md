@@ -26,6 +26,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-13 03:50 UTC (21:50 CDMX) · Favicon con URL nueva en admin y taquilla (claude-code, sesión de la PC)
+
+**Adam (03:32):** «no haz cambiado el favicon». El servidor ya daba el boleto cromado (md5 93a44395); Chrome guardaba
+el viejo por URL. Desplegué **manager y taquilla desde main f5ea4ba** (`/favicon.ico?v=boleto`, `/icon-*.png?v=boleto`,
+también en el manifest del admin); imágenes `:f5ea4ba`, los dos sanos. Verificado: el HTML de `/login` de admin y
+taquilla trae los links `?v=boleto` y esas URL dan 200 con el ícono nuevo; `/events` y `/accounting` 200.
+
+---
+
 ## 2026-12-13 03:00 UTC (21:00 CDMX) · Admin nuevo y su API en producción (claude-code, sesión de la PC)
 
 **Qué decidió Adam:** tarjeta «¿Subo a producción el admin nuevo con sus cambios del API?» → «Sí, despliega» (02:38 UTC).
