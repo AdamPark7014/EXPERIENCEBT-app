@@ -67,7 +67,7 @@ enum class Pestana(val titulo: String, val icono: ImageVector, val iconoActivo: 
 }
 
 @Composable
-fun AppBoletos(modelo: AppModelo, abrirOrden: String?, alAbrirOrden: () -> Unit) {
+fun AppBoletos(modelo: AppModelo, abrirOrden: String?, abrirPestana: Pestana? = null, alAbrirOrden: () -> Unit) {
     val p = LocalPaleta.current
     var pestana by rememberSaveable { mutableStateOf(Pestana.Inicio) }
     var boletoAbierto by rememberSaveable { mutableStateOf<String?>(null) }
@@ -75,6 +75,9 @@ fun AppBoletos(modelo: AppModelo, abrirOrden: String?, alAbrirOrden: () -> Unit)
     val aviso by modelo.aviso.collectAsStateWithLifecycle()
     val avisos = remember { SnackbarHostState() }
 
+    LaunchedEffect(abrirPestana) {
+        if (abrirPestana != null) pestana = abrirPestana
+    }
     LaunchedEffect(abrirOrden) {
         if (abrirOrden != null) {
             pestana = Pestana.Cartera

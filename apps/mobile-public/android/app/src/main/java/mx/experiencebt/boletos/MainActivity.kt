@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.experiencebt.boletos.data.Cartera
 import mx.experiencebt.boletos.ui.AppBoletos
 import mx.experiencebt.boletos.ui.AppModelo
+import mx.experiencebt.boletos.ui.Pestana
 import mx.experiencebt.boletos.ui.theme.Apariencia
 import mx.experiencebt.boletos.ui.theme.TemaBoletos
 
@@ -25,6 +26,7 @@ class BoletosApp : Application()
 class MainActivity : ComponentActivity() {
     private val modelo: AppModelo by viewModels()
     private var ordenPorAbrir by mutableStateOf<String?>(null)
+    private var pestanaPorAbrir by mutableStateOf<Pestana?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -43,7 +45,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = barra, navigationBarStyle = barra)
             }
             TemaBoletos(apariencia) {
-                AppBoletos(modelo, ordenPorAbrir) { ordenPorAbrir = null }
+                AppBoletos(modelo, ordenPorAbrir, pestanaPorAbrir) { ordenPorAbrir = null; pestanaPorAbrir = null }
             }
         }
     }
@@ -55,6 +57,20 @@ class MainActivity : ComponentActivity() {
 
     /** Enlace del correo de compra: guarda el boleto y lo abre. */
     private fun manejar(intent: Intent?) {
+        // Capturas del capataz en CI (solo la variante DEMO): `-e pestana comprar|cartera|info`, `--ez boleto true` y `-e apariencia claro|oscuro`.
+        if (BuildConfig.DEMO && intent != null) {
+            pestanaPorAbrir = when (intent.getStringExtra("pestana")) {
+                "comprar" -> Pestana.Boletos
+                "cartera" -> Pestana.Cartera
+                "info" -> Pestana.Info
+                else -> null
+            }
+            if (intent.getBooleanExtra("boleto", false)) ordenPorAbrir = "EBT-7Q2K9M"
+            when (intent.getStringExtra("apariencia")) {
+                "oscuro" -> modelo.cambiarApariencia(Apariencia.Oscuro)
+                "claro" -> modelo.cambiarApariencia(Apariencia.Claro)
+            }
+        }
         val datos = intent?.dataString ?: return
         val leido = Cartera.leerEnlace(datos) ?: return
         if (modelo.agregarDesdeEnlace(datos)) ordenPorAbrir = leido.second
