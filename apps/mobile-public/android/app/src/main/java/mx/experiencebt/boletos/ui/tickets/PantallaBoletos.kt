@@ -125,18 +125,17 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit) {
                 .padding(bottom = 120.dp),
         ) {
             Spacer(Modifier.height(18.dp))
-            Etiqueta("${c.nombre} ${c.edicion}")
-            Spacer(Modifier.height(6.dp))
-            Text("Boletos oficiales", style = MaterialTheme.typography.displaySmall, color = p.texto)
-            Spacer(Modifier.height(6.dp))
-            Text("${c.fechas} · ${c.sede}", style = MaterialTheme.typography.bodyLarge, color = p.apagado)
+            mx.experiencebt.boletos.ui.components.TituloSeccion(
+                "Boletos oficiales", mx.experiencebt.boletos.ui.Pestana.Boletos.color,
+                subtitulo = "${c.nombre} ${c.edicion} · ${c.fechas}",
+            )
             Spacer(Modifier.height(20.dp))
 
             if (!abierta) {
                 Tarjeta(Modifier.fillMaxWidth()) {
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconoTinta(Icons.Outlined.Schedule, p.foco, lado = 44.dp)
+                            IconoTinta(Icons.Outlined.Schedule, mx.experiencebt.boletos.ui.Pestana.Boletos.color, lado = 44.dp)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(c.ventaCerradaTitulo, style = MaterialTheme.typography.titleMedium, color = p.texto)

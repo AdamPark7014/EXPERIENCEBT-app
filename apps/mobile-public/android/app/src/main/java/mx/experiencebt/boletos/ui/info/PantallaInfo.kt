@@ -73,14 +73,13 @@ fun PantallaInfo(modelo: AppModelo) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp),
     ) {
         Spacer(Modifier.height(18.dp))
-        Text("Cómo llegar", style = MaterialTheme.typography.displaySmall, color = p.texto)
+        Spacer(Modifier.height(0.dp))
+        mx.experiencebt.boletos.ui.components.TituloSeccion("Cómo llegar", mx.experiencebt.boletos.ui.Pestana.Info.color, subtitulo = c.direccion)
         Spacer(Modifier.height(16.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(p.superficie).border(1.dp, p.linea, RoundedCornerShape(26.dp))) {
             Image(painterResource(c.vivencias.last().foto), contentDescription = "Acceso a ${c.sede}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f))
             Column(Modifier.padding(18.dp)) {
                 Text(c.sede, style = MaterialTheme.typography.headlineSmall, color = p.texto)
-                Spacer(Modifier.height(4.dp))
-                Text(c.direccion, style = MaterialTheme.typography.bodyLarge, color = p.apagado)
                 Spacer(Modifier.height(16.dp))
                 BotonCromo("Abrir en Mapas", onClick = { Acciones.abrirMapa(ctx, c.mapsQuery) }, icono = Icons.Outlined.Directions, modifier = Modifier.fillMaxWidth())
             }
