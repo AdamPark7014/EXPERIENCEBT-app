@@ -227,25 +227,20 @@ export const PAGE_LIMITS = {
 // ---------------------------------------------------------------- esquema para la IA
 
 const str = (description: string) => ({ type: 'string', description });
+// La gramática de structured outputs tiene tope de tamaño (13-12-2026: «compiled grammar is too
+// large» con el enum de íconos y el anyOf de imagen repetidos dentro de la unión de secciones).
+// Por eso imagen e ícono van como texto libre: el validador ya quita imágenes que no existen (o
+// vacías) y cambia un ícono desconocido por «star».
 const imageRef = {
-  anyOf: [
-    {
-      type: 'object',
-      additionalProperties: false,
-      required: ['asset', 'alt'],
-      properties: {
-        asset: str('Una de las imágenes disponibles: "cover" o "photo:N". Nunca una URL.'),
-        alt: str('Qué se ve, en español, máximo 18 palabras. Si es ilustrativa, termina con "(imagen ilustrativa)".'),
-      },
-    },
-    { type: 'null' },
-  ],
+  type: 'object',
+  additionalProperties: false,
+  required: ['asset', 'alt'],
+  properties: {
+    asset: str('Una de las imágenes disponibles: "cover" o "photo:N"; vacío si la sección no lleva imagen. Nunca una URL.'),
+    alt: str('Qué se ve, en español, máximo 18 palabras. Si es ilustrativa, termina con "(imagen ilustrativa)". Vacío si no hay imagen.'),
+  },
 };
-const iconEnum = { type: 'string', enum: [...AUTO_ICONS] };
-const sectionBase = (type: string) => ({
-  type: { type: 'string', enum: [type] },
-  id: str('id en minúsculas con guiones, único (ej. "atracciones").'),
-});
+const iconEnum = str('Uno de los íconos permitidos (lista en las instrucciones); vacío si el campo no aplica.');
 const navLabel = str('Texto del menú, 1 a 3 palabras. Vacío si no va en el menú.');
 
 /** Esquema de structured outputs (sin restricciones numéricas: el validador las aplica). */
@@ -277,147 +272,91 @@ export const STOREFRONT_PAGE_JSON_SCHEMA: Record<string, unknown> = {
         image: imageRef,
       },
     },
+    // Una sola forma de sección con todos los campos (los que su tipo no usa van vacíos): la unión
+    // de 7 tipos rebasa el tope de gramática de structured outputs (probado 13-12-2026: con 5
+    // tipos ya falla). El validador lee solo los campos de cada tipo.
     sections: {
       type: 'array',
       items: {
-        anyOf: [
-          {
-            type: 'object',
-            additionalProperties: false,
-            required: ['type', 'id', 'items', 'note'],
-            properties: {
-              ...sectionBase('stats'),
-              items: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  additionalProperties: false,
-                  required: ['value', 'label'],
-                  properties: { value: str('Cifra corta: "+2 M", "18".'), label: str('1 a 3 palabras.') },
-                },
-              },
-              note: str('De dónde salen («Cifras de la edición 2026»).'),
-            },
-          },
-          {
-            type: 'object',
-            additionalProperties: false,
-            required: ['type', 'id', 'navLabel', 'title', 'lead', 'items'],
-            properties: {
-              ...sectionBase('highlights'),
-              navLabel,
-              title: str('Máximo 7 palabras.'),
-              lead: str('Máximo 30 palabras.'),
-              items: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  additionalProperties: false,
-                  required: ['icon', 'name', 'blurb'],
-                  properties: { icon: iconEnum, name: str('1 a 4 palabras.'), blurb: str('Máximo 22 palabras.') },
-                },
-              },
-            },
-          },
-          {
-            type: 'object',
-            additionalProperties: false,
-            required: ['type', 'id', 'navLabel', 'title', 'accent', 'image', 'facts', 'flip'],
-            properties: {
-              ...sectionBase('feature'),
-              navLabel,
-              title: str('Máximo 7 palabras.'),
-              accent: str('Una palabra del título que va resaltada, o vacío.'),
-              image: imageRef,
-              facts: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  additionalProperties: false,
-                  required: ['icon', 'text'],
-                  properties: { icon: iconEnum, text: str('Máximo 7 palabras.') },
-                },
-              },
-              flip: { type: 'boolean' },
-            },
-          },
-          {
-            type: 'object',
-            additionalProperties: false,
-            required: ['type', 'id', 'navLabel', 'title', 'note', 'entries'],
-            properties: {
-              ...sectionBase('schedule'),
-              navLabel,
-              title: str('Máximo 7 palabras.'),
-              note: str('Una línea («Cartelera 2027 a inicios de año»).'),
-              entries: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  additionalProperties: false,
-                  required: ['date', 'label'],
-                  properties: {
-                    date: str('AAAA-MM-DD dentro de las fechas del evento.'),
-                    label: str('Artista o función, máximo 4 palabras.'),
-                  },
-                },
-              },
-            },
-          },
-          {
-            type: 'object',
-            additionalProperties: false,
-            required: ['type', 'id', 'navLabel', 'title', 'perks', 'upcoming'],
-            properties: {
-              ...sectionBase('tickets'),
-              navLabel,
-              title: str('Máximo 7 palabras.'),
-              perks: { type: 'array', items: str('Qué incluye la entrada, máximo 8 palabras, sin precio.') },
-              upcoming: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  additionalProperties: false,
-                  required: ['name', 'blurb', 'tag'],
-                  properties: {
-                    name: str('1 a 3 palabras.'),
-                    blurb: str('Máximo 22 palabras, sin precios.'),
-                    tag: str('Etiqueta corta («Con la cartelera»).'),
-                  },
-                },
-              },
-            },
-          },
-          {
-            type: 'object',
-            additionalProperties: false,
-            required: ['type', 'id', 'navLabel', 'title', 'image', 'hours', 'transport', 'faq', 'notice'],
-            properties: {
-              ...sectionBase('arrive'),
-              navLabel,
-              title: str('Máximo 7 palabras.'),
-              image: imageRef,
-              hours: str('Horario de puertas, máximo 7 palabras, o vacío si no se sabe.'),
-              transport: str('Cómo llegar, máximo 7 palabras, o vacío.'),
-              faq: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  additionalProperties: false,
-                  required: ['q', 'a'],
-                  properties: { q: str('Máximo 12 palabras.'), a: str('Máximo 40 palabras.') },
-                },
-              },
-              notice: str('Aviso de compra segura, máximo 35 palabras.'),
-            },
-          },
-          {
-            type: 'object',
-            additionalProperties: false,
-            required: ['type', 'id', 'title'],
-            properties: { ...sectionBase('final'), title: str('Cierre corto, máximo 7 palabras.') },
-          },
+        type: 'object',
+        additionalProperties: false,
+        required: [
+          'type', 'id', 'navLabel', 'title', 'lead', 'accent', 'note', 'image', 'flip', 'hours', 'transport',
+          'notice', 'items', 'facts', 'entries', 'perks', 'upcoming', 'faq',
         ],
+        properties: {
+          type: { type: 'string', enum: ['stats', 'highlights', 'feature', 'schedule', 'tickets', 'arrive', 'final'] },
+          id: str('id en minúsculas con guiones, único (ej. "atracciones").'),
+          navLabel,
+          title: str('Máximo 7 palabras (final: cierre corto). stats: vacío.'),
+          lead: str('Solo highlights: máximo 30 palabras. Otros: vacío.'),
+          accent: str('Solo feature: una palabra del título que va resaltada, o vacío.'),
+          note: str('stats: de dónde salen las cifras; schedule: una línea. Otros: vacío.'),
+          image: imageRef,
+          flip: { type: 'boolean' },
+          hours: str('Solo arrive: horario de puertas, máximo 7 palabras, o vacío.'),
+          transport: str('Solo arrive: cómo llegar, máximo 7 palabras, o vacío.'),
+          notice: str('Solo arrive: aviso de compra segura, máximo 35 palabras.'),
+          items: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['value', 'label', 'icon', 'name', 'blurb'],
+              properties: {
+                value: str('stats: cifra corta ("+2 M", "18").'),
+                label: str('stats: 1 a 3 palabras.'),
+                icon: iconEnum,
+                name: str('highlights: 1 a 4 palabras.'),
+                blurb: str('highlights: máximo 22 palabras.'),
+              },
+            },
+          },
+          facts: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['icon', 'text'],
+              properties: { icon: iconEnum, text: str('feature: máximo 7 palabras.') },
+            },
+          },
+          entries: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['date', 'label'],
+              properties: {
+                date: str('schedule: AAAA-MM-DD dentro de las fechas del evento.'),
+                label: str('schedule: artista o función, máximo 4 palabras.'),
+              },
+            },
+          },
+          perks: { type: 'array', items: str('tickets: qué incluye la entrada, máximo 8 palabras, sin precio.') },
+          upcoming: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['name', 'blurb', 'tag'],
+              properties: {
+                name: str('tickets: 1 a 3 palabras.'),
+                blurb: str('tickets: máximo 22 palabras, sin precios.'),
+                tag: str('tickets: etiqueta corta («Con la cartelera»).'),
+              },
+            },
+          },
+          faq: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['q', 'a'],
+              properties: { q: str('arrive: máximo 12 palabras.'), a: str('arrive: máximo 40 palabras.') },
+            },
+          },
+        },
       },
     },
     seo: {

@@ -26,6 +26,38 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-13 15:57–16:20 UTC (09:57–10:20 CDMX) · Cliente de prueba «Prueba IA» y primera página con IA (claude-code, PC de Adam)
+
+- Adam eligió «Sí, cliente de prueba» (crear `prueba-ia`, armar la página con IA sin publicar, costo, capturas y capataz).
+- Sin sesión de SUPER_ADMIN en ningún navegador (Chrome desconectado; el login es de Adam): el alta y el armado se
+  corrieron con los mismos servicios de la api dentro de `ebt-api` (script temporal, ya borrado): `AdminService.createPlatformClient`
+  (Prueba IA, slug `prueba-ia`, sin promotor ni cajeros), `DomainAutomationService.provision` (solo tienda, baja al
+  terminar el evento) y `PageStudioService.startGenerate/startEdit`. El evento se creó por Prisma: «Festival de Prueba
+  IA 2027», 15–16 may 2027, DRAFT, sede «Parque de Prueba (sede de ejemplo)», boletos «General (prueba)» $150 y
+  «Familiar 4 personas (prueba)» $400. Sin cartel ni logo.
+- https://prueba-ia.experiencebt.com.mx: DNS en Cloudflare y HTTPS en minutos; abre con la página básica (sin Feria
+  ni Pumpkin).
+- **Bug encontrado y arreglado:** el primer armado dio 400 de la Puerta IA, «compiled grammar is too large»: la unión
+  (`anyOf`) de 7 tipos de sección rebasa el tope de structured outputs (con 4 tipos pasa, con 5 ya no; medido contra la
+  Puerta). Ahora la sección es un solo objeto con todos los campos (los que su tipo no usa van vacíos) e imagen/ícono
+  como texto; el validador ya lee por tipo, quita imágenes vacías y cambia íconos desconocidos por «star». Pruebas
+  nuevas en `packages/shared/scripts/storefront-page.test.cjs` (sin uniones, < 7,000 caracteres, ficha plana = ficha
+  normal). shared 45/45, ai-studio 68/68. api desplegada (respaldo `experiencebt-api:rollback-20261213-esquema`).
+- Armado (Sonnet 5.5, sin investigación ni links): 24 s, **US$0.0554** (379 in, 3,010 out, 6,134 a caché), sin avisos;
+  secciones highlights, tickets, arrive y final; 6 pendientes para el cliente (horarios, qué incluye cada boleto,
+  cómo llegar, programa, fotos/cartel, políticas). Cambio por chat «hero más corto»: **US$0.0189** (leyó el prompt de
+  caché). Borrador sin publicar (la ruta pública da `page: null`).
+- Capataz de la vista previa (`--anchos todos`): **6.9/10**
+  (`C:\dev\datos\capataz\experiencebt-prueba-ia\2026-12-13_1010\INFORME.md`). Defectos del renderer
+  `apps/web/components/auto` (no desplegados): (1) BLOQUEO `texto-cortado`: marca sin logo en el menú, `nav > a.navBrand
+  > span.navWord` con 23 px de texto en 20 px; (2) grave `escaparate-incompleto` y (3) menor `ilustracion-vacia`: sin
+  cartel la portada pinta un bloque oscuro con un boleto (`header.hero > figure.heroArt`), falta un respaldo con
+  ilustración/tipografía grande; (4) menor `mayusculas-largas` en el pie (`footer p.brand` «FESTIVAL DE PRUEBA IA
+  2027»); (5) menor `titulo-con-viuda` en `h1.heroTitle` (falta `text-wrap: balance`). A ojo: con la marca de respaldo
+  (#c0c0c0) los botones principales quedan grises y poco visibles; el botón secundario de la portada repite «Ver boletos».
+- Pendiente: arreglar esos 5 defectos del renderer y volver a pasar el capataz; subir cartel de prueba; decidir si se
+  borra el cliente `prueba-ia` (y su DNS) al terminar.
+
 ## 2026-12-13 12:15–12:55 UTC (06:15–06:55 CDMX) · Página de venta con IA desplegada (claude-code, PC de Adam)
 
 - Encargo del proyecto (Adam aprobó desplegar la página de venta armada por IA: 89a2fc4, e28c8cc, a841b79).
@@ -819,8 +851,9 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-13 09:50 UTC.
 
 - **(aa) Página de venta armada por IA (13-12):** en producción desde 13-12 12:40 UTC (api, web, admin; rollback
-  `rollback-20261213-pagina`). Falta: un cliente de prueba (hoy solo feriapuebla y demo/FICTI) para la primera página
-  real con la Puerta IA (subir su tope de US$10/mes a US$50–100) y su capataz con `?preview`; feria en 9.4 por dos reglas
+  `rollback-20261213-pagina`). 13-12 16:10: primera página real en el cliente `prueba-ia` (esquema arreglado; armado
+  US$0.055, cambio US$0.019, sin publicar); su vista previa da 6.9 en el capataz por 5 defectos del renderer sin cartel ni
+  logo (detalle en la entrada de las 15:57): falta arreglarlos y repasar; feria en 9.4 por dos reglas
   nuevas del capataz (logo apilado del menú y página de 10.9 pantallas en teléfono): decisión de Adam. Doc: https://claude.ai/artifact/A9ahw3fgUbEqRADMi3mrhq
 - **(z) App pública nativa (comprador), 13-12:** en main en `apps/mobile-public/` (Android Compose e iOS SwiftUI).
   Android compila y pasa pruebas; capataz a ojo en emulador ≈ 9/10 (rondas 1–2 en

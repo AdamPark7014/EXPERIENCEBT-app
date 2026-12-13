@@ -45,6 +45,7 @@ Que la persona entienda en cinco segundos qué es, cuándo y dónde, por qué ir
 - surface: "claro" para eventos de día o familiares; "oscuro" para conciertos, antros y eventos de noche.
 - La foto de la portada ("hero.image") es la más fuerte: normalmente "cover" (el cartel). Si el cartel tiene mucho texto horneado, usa una foto y deja el cartel para otra sección.
 - Íconos permitidos: ${AUTO_ICONS.join(', ')}.
+- Cada sección trae todos los campos del esquema: llena solo los de su tipo y deja los demás vacíos ("", [], false; imagen con asset y alt vacíos).
 
 # Ejemplo de nivel (Feria de Puebla, aprobada 10/10; no copies sus textos en otros eventos)
 hero: kicker "Edición 2027", titleLight "La fiesta más grande", titleBold "de Puebla", intro "Dieciocho días de música, juegos, mole y fuegos artificiales en el corazón histórico de Los Fuertes. Tu entrada incluye el Teatro del Pueblo.", secondaryLabel "Ver cartelera".

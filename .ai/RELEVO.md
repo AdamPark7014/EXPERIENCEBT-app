@@ -7,6 +7,14 @@
 - **Tarea:** dominios automáticos con GoDaddy/Cloudflare, panel sin estilos y migración de DNS a Cloudflare.
 
 
+## 13-12-2026 15:57–16:20 UTC (claude-code, PC de Adam): cliente de prueba y primera página con IA
+
+- Cliente `prueba-ia` (evento DRAFT ficticio, 2 boletos de prueba) y https://prueba-ia.experiencebt.com.mx con HTTPS.
+- Esquema de la ficha plano (sin `anyOf`): la Puerta IA daba 400 «compiled grammar is too large». api desplegada;
+  respaldo `experiencebt-api:rollback-20261213-esquema`. Armado US$0.0554, cambio US$0.0189, sin publicar.
+- Capataz de la vista previa 6.9: 5 defectos del renderer `apps/web/components/auto` sin cartel/logo, sin arreglar.
+  Detalle y selectores en la bitácora del 13-12 15:57.
+
 ## 13-12-2026 12:15–12:55 UTC (claude-code, PC de Adam): página de venta con IA desplegada
 
 - api, web (feriapuebla) y manager (admin) desde main d6ecdc0 + ajuste del logo del menú de la feria; build en el clon

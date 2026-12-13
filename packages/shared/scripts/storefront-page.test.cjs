@@ -200,4 +200,22 @@ describe('utilidades', () => {
       assert.ok(!json.includes(`"${k}"`), k);
     }
   });
+  it('el esquema cabe en la gramática de structured outputs (sin uniones ni enums largos)', () => {
+    // 13-12-2026: la unión de 7 tipos de sección dio 400 «compiled grammar is too large» en la Puerta IA.
+    const json = JSON.stringify(STOREFRONT_PAGE_JSON_SCHEMA);
+    assert.ok(!json.includes('"anyOf"') && !json.includes('"oneOf"'), 'sin anyOf/oneOf');
+    assert.ok(json.length < 7000, `esquema de ${json.length} caracteres`);
+  });
+  it('acepta secciones planas con los campos de otros tipos vacíos', () => {
+    const page = feria();
+    const flat = page.sections.map((s) => ({
+      navLabel: '', title: '', lead: '', accent: '', note: '', image: { asset: '', alt: '' }, flip: false,
+      hours: '', transport: '', notice: '', items: [], facts: [], entries: [], perks: [], upcoming: [], faq: [],
+      ...s,
+    }));
+    const a = validateStorefrontPage(page, ctx);
+    const b = validateStorefrontPage({ ...page, sections: flat }, ctx);
+    assert.deepEqual(b.page.sections, a.page.sections);
+    assert.deepEqual(b.issues, a.issues);
+  });
 });
