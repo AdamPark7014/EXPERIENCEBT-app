@@ -26,6 +26,22 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-13 03:00 UTC (21:00 CDMX) · Admin nuevo y su API en producción (claude-code, sesión de la PC)
+
+**Qué decidió Adam:** tarjeta «¿Subo a producción el admin nuevo con sus cambios del API?» → «Sí, despliega» (02:38 UTC).
+
+**Desplegado desde main c3a018f** (incluye 50b5710 api y 4e9da23/2f00054/e0258c0/8896ddc admin): imágenes
+`pumpkin-api:c3a018f` y `pumpkin-admin:c3a018f` (también `:latest`), `remote-recreate.sh api` y `manager`; los dos sanos.
+Antes: jest de admin 14/14; el diff del API sin migración, `/admin/platform/ledger` solo SUPER_ADMIN y el reporte del
+evento con `assertOrganization`. tsc local da errores por paquetes resueltos contra el árbol sucio del repo principal
+(los mismos 8 del API ya estaban en 938d956); la compilación en Docker pasó.
+
+**Verificado sin sesión:** `/events`, `/clients/<feria>`, `/events/<feria>`, `/accounting` y `/login` → 200; 0 chunks
+de `/_next` rotos; `/admin/events`, `/admin/events/<feria>/report` y `/admin/platform/ledger` → 401 (existen); sin 5xx
+en el registro de la api. **No visto por dentro**: requiere la sesión de Adam. Capataz del admin con sesión pendiente.
+
+---
+
 ## 2026-12-13 01:55 UTC (19:55 CDMX) · Portada de la Feria a 10/10, arreglo del inicio del admin y logo nuevo en producción (claude-code, sesión de la PC)
 
 **Qué decidió Adam:** tarjeta «¿Rehago la portada de la feria con fotos e íconos?» → «Sí, rehacerla» (00:22);
