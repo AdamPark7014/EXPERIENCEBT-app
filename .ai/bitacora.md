@@ -26,6 +26,48 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-13 17:30–22:18 UTC · Página con IA de calibre, «Comprar boletos» por subdominio y pasarela por cliente y evento (claude-code, nube + PC de Adam)
+
+- **Adam (16:41–19:07):** el esqueleto «se ve horriblemente simple», la página con IA «debe ser casi del calibre que
+  las principales mitigando lo más posible gastos de IA», y seguir «hasta diez de diez».
+  - a8a8145 (nube): esqueleto rico (lineup, galería, banda, marquesina, variantes, pares de letra, tope de largo en
+    teléfono) y 208dd1b (ficha de prueba con 5 secciones). Después la PC de Adam tomó `apps/web/components/auto/*`,
+    `packages/shared/src/storefront-page.ts` y `apps/api/src/modules/ai-studio/page/*`: rondas 69ddcbb … 6eb883e
+    (generación con Haiku por la Puerta IA, ~US$0.008–0.011 por página; fotos generadas en la laptop).
+  - Capataz nuevo: prueba-ia y prueba-noche 5.5 → 7.6 → 8.6/8.0 → 9.7; queda un tachón menor (fotos del cierre en
+    teléfono, arreglado en 6eb883e, falta volver a pasarlo). Producción en ronda 7 (23b6aa1), respaldos ronda5/6/7.
+  - Adam (17:55): subdominio de ejemplo hecho por la IA desde admin → `prueba-ia` publicado (y `prueba-noche`).
+- **Adam (21:51):** «Comprar boletos» mandaba a lo mismo en las dos páginas; «cada evento… su propia vista de pagos,
+  que no anden ocupando cosas compartidas»; el capataz debió verlo (interacciones entre páginas).
+  - Causa: el servidor web llamaba a la API por el dominio fijo de la Feria y Traefik cambiaba el host; la API buscaba
+    el evento dentro de la Feria. fd1b82b: `SERVER_API_BASE` con `API_INTERNAL_URL=http://ebt-api:4000/api/v1`
+    (`deploy/experiencebt-platform.yml`). Despliegue y verificación de `/boletos` por subdominio: en la PC de Adam.
+  - Diagnóstico en producción: `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET` vacíos (no hay pasarela conectada, tampoco la de
+    Pumpkin); quedaban URLs y `MP_STATEMENT` de «terror» en `/opt/experiencebt/.env` (limpieza con copia: PC de Adam).
+- **Adam (21:52–21:54):** prueba de usuario final desde el panel (show de payasos, 30-08-2027, funciones 15:00 y
+  16:00, indicaciones vagas, imágenes de internet), calificar, pulir en ciclos y al final borrar las pruebas y dejar
+  solo Feria y Ficti. En curso en la PC de Adam (sesión de admin abierta en su Chrome).
+- **Adam (22:04):** «no vamos a utilizar Mercado Pago, vamos a utilizar esta pasarela mía» (CentumPay,
+  https://centumpay.centum.mx/), primero homologada en la Feria; «cada quien puede tener su propia pasarela de pagos y
+  debemos poder llenar todo… desde el panel y de cada evento»; puede haber predeterminada u otro proveedor.
+  - 21b76c8: `PaymentGatewayAccount` (migración `20261213230000_payment_gateway_accounts`, enum `CENTUMPAY`); llaves
+    cifradas con AES-256-GCM y llave maestra `PAYMENT_CREDENTIALS_KEY` (solo en el `.env` del servidor); orden al
+    cobrar: evento → organización → predeterminada de la plataforma solo si la organización la elige; sin pasarela la
+    venta en línea queda cerrada. Regreso del comprador y aviso de pago por el dominio del propio cliente
+    (`/api/v1/payments/webhooks/:proveedor/:cuenta`). `/payments/config` responde por tienda (`onlineSales`). En
+    producción se apaga la pasarela global por variables (`PAYMENTS_LEGACY_ENV_GATEWAY=0`).
+  - Panel: Ajustes → Pagos («Pasarela de pagos») y Ajustes del evento → «Pasarela»
+    (`apps/admin/components/payments/GatewayPanel.tsx`). API: `apps/api/src/modules/payment/payment-gateway.*`.
+  - CentumPay está en el catálogo (`packages/payments/src/gateway/catalog.ts`): guarda API KEY, API SECRET y API TOTP;
+    todavía no cobra. Su API no tiene documentación pública: está detrás del inicio de sesión («Pagos a distancia →
+    Documentación»).
+  - Pruebas: payments 27/27 (caja fuerte incluida), `payment-gateway.service.spec.ts` 9/9, tsc de api (archivos de
+    pagos), web y admin limpio. Sin desplegar todavía.
+- **Seguridad:** la captura que Adam mandó al chat muestra la contraseña de CentumPay: hay que cambiarla. Las llaves de
+  la API las captura Adam en el panel; nadie las copia a archivos del repo.
+- Web: en main, falta desplegar. API: en main, falta desplegar (migración + llave maestra). Android/iOS: no aplica.
+- Pendiente: ver (aa) y (ab) en Pendientes vivos.
+
 ## 2026-12-13 16:40–17:30 UTC (10:40–11:30 CDMX) · Página sin cartel desplegada y capataz con reglas de riqueza (claude-code, PC de Adam)
 
 - **Despliegue de d84e7db** (cartel tipográfico de rayos, botón con color, sin segundo «Ver boletos»): shared 47/47 y
@@ -875,7 +917,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-13 09:50 UTC.
+Actualizado: 2026-12-13 22:18 UTC.
 
 - **(aa) Página de venta armada por IA (13-12):** en producción desde 13-12 12:40 UTC (api, web, admin; rollback
   `rollback-20261213-pagina`). 13-12 16:10: primera página real en el cliente `prueba-ia` (esquema arreglado; armado
@@ -884,6 +926,18 @@ Actualizado: 2026-12-13 09:50 UTC.
   muchísimo, que todas las páginas sean medio distintas pero muy bien hechas»: el rediseño del esqueleto lo lleva la
   sesión de la nube. Capataz más estricto (reglas de riqueza): la vista previa saca 3/10 frente a la Feria; falta que el
   esqueleto nuevo llegue a 10. Feria: logo apilado y página larga en teléfono, decisión de Adam. Doc: https://claude.ai/artifact/A9ahw3fgUbEqRADMi3mrhq
+  13-12 noche: esqueleto rico y rondas de la PC de Adam, prueba-ia y prueba-noche en 9.7 con el capataz nuevo (falta
+  10/10); ~US$0.01 por página con Haiku. fd1b82b arregla «Comprar boletos» por subdominio (falta desplegar y
+  verificar). En curso: prueba de usuario final desde el panel (show de payasos), regla del capataz que recorra
+  enlaces y flujo de compra, y decidir de dónde salen las fotos cuando el cliente no sube ninguna. Al final: borrar
+  los clientes de prueba (prueba-ia, prueba-noche y los que se creen) tras enseñarle la lista a Adam; quedan Feria y
+  Ficti.
+- **(ab) Pasarela por cliente y evento + CentumPay (13-12):** en main 21b76c8, sin desplegar. Falta: desplegar con la
+  migración y `PAYMENT_CREDENTIALS_KEY` en el `.env` del servidor; que Adam abra CentumPay («Pagos a distancia →
+  Documentación») para leer su API y escribir el proveedor; homologarlo en la Feria; que Adam capture API KEY, SECRET
+  y TOTP en Ajustes → Pagos de la Feria; quitar «Mercado Pago» fijo de los textos de la tienda (checkout, orden,
+  términos, ayuda); capataz a las dos pantallas nuevas del panel; **Adam debe cambiar la contraseña de CentumPay**
+  (salió en una captura del chat).
 - **(z) App pública nativa (comprador), 13-12:** en main en `apps/mobile-public/` (Android Compose e iOS SwiftUI).
   Android compila y pasa pruebas; capataz a ojo en emulador ≈ 9/10 (rondas 1–2 en
   `C:\dev\datos\capataz\experiencebt-app-publica\`). iOS compila en CI (repo público desde 13-12 06:54 UTC; corrida 49079382376 verde en Android e iOS) y saca
@@ -898,7 +952,7 @@ Actualizado: 2026-12-13 09:50 UTC.
 - **(d) DNS de la feria:** HECHO 12-12 (taquilla/manager/acceso con HTTPS).
 - **(e) Datos oficiales 2027:** hoy 22 abr al 9 may, $50, venta abre 15 ene 2027. Confirmar fechas y precio, y cerrar
   acuerdo con el organizador antes de cobrar.
-- **(f) Mercado Pago:** falta el token para abrir la venta en línea.
+- **(f) Mercado Pago:** descartado por Adam el 13-12 22:04; la venta en línea de la Feria irá con CentumPay, ver (ab).
 - **(g) Org demo FICTI:** HECHO 12-12 21:34 (archivada en admin, fuera de taquilla y venta; reversible). 13-12: con
   los 10,192 registros reales, marca FICTI y resumen de registro.
 - **(p) FICTI:** panel del promotor revisado 13-12 (HECHO). Falta mostrar `posOps.registro` en el detalle de la orden y
