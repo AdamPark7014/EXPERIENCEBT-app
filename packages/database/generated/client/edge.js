@@ -1293,7 +1293,7 @@ const config = {
       "value": "prisma-client-js"
     },
     "output": {
-      "value": "C:\\dev\\apps\\EXPERIENCEBT-app\\packages\\database\\generated\\client",
+      "value": "C:\\dev\\temporal\\ebt-main-1213\\packages\\database\\generated\\client",
       "fromEnvVar": null
     },
     "config": {
@@ -1307,12 +1307,11 @@ const config = {
       }
     ],
     "previewFeatures": [],
-    "sourceFilePath": "C:\\dev\\apps\\EXPERIENCEBT-app\\packages\\database\\prisma\\schema.prisma",
+    "sourceFilePath": "C:\\dev\\temporal\\ebt-main-1213\\packages\\database\\prisma\\schema.prisma",
     "isCustomOutput": true
   },
   "relativeEnvPaths": {
-    "rootEnvPath": null,
-    "schemaEnvPath": "../../.env"
+    "rootEnvPath": null
   },
   "relativePath": "../../prisma",
   "clientVersion": "6.19.3",

@@ -1,7 +1,7 @@
 # RELEVO
 
 - **Último turno:** claude-code
-- **Fecha:** 2026-12-12
+- **Fecha:** 2026-12-13
 - **Rama:** main
 - **HEAD:** (ver git log) — GoDaddy, service worker, barrido, Cloudflare y migración de DNS
 - **Tarea:** dominios automáticos con GoDaddy/Cloudflare, panel sin estilos y migración de DNS a Cloudflare.
