@@ -155,10 +155,10 @@ $body: var(--font-body), system-ui, sans-serif;
   }
 }
 
+// Un solo bloque de texto (capataz `enlace-partido`): sin flex ni grid entre las palabras;
+// el renglón de «2027» baja por bloque y los espacios reales separan las palabras.
 .navWord {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: block;
   font-family: $display;
   line-height: 0.86;
   text-transform: uppercase;
@@ -166,10 +166,9 @@ $body: var(--font-body), system-ui, sans-serif;
 }
 
 .wLine {
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
+  display: block;
   white-space: nowrap;
+  word-spacing: 1px;
 }
 .wFeria {
   color: $navy;
@@ -182,6 +181,8 @@ $body: var(--font-body), system-ui, sans-serif;
   color: $purple;
 }
 .wYear {
+  display: block;
+  margin-top: 2px;
   color: $teal-ink;
   font-size: 16px;
   letter-spacing: 0.3em;

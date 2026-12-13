@@ -26,6 +26,31 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-13 12:15–12:55 UTC (06:15–06:55 CDMX) · Página de venta con IA desplegada (claude-code, PC de Adam)
+
+- Encargo del proyecto (Adam aprobó desplegar la página de venta armada por IA: 89a2fc4, e28c8cc, a841b79).
+- Construido desde un clon limpio de `main` en `C:\dev\temporal\ebt-main-1213` (HEAD d6ecdc0), porque el checkout
+  `C:\dev\apps\EXPERIENCEBT-app` tiene 49 archivos sin commitear del 12-12 (admin/shell/web, de otro agente; sin tocar,
+  sin `salvar`) y estaba atrás de origin.
+- Pruebas: shared 43/43, jest ai-studio 68/68, `tsc --noEmit` web y admin en verde.
+- Respaldo: `experiencebt-{api,feria-web,admin}:rollback-20261213-pagina` (imágenes de antes). Desplegado con
+  `rebuild-and-push.ps1` (api; web con `-ApiPublicBase https://feriapuebla…`; manager con `https://admin…`) →
+  `remote-recreate.sh api web manager` (dry-run antes). El admin incluye también los commits del hilo de pulido del
+  panel ya en main (a338322, 888fba3, d3b2522, a36e763).
+- Verificado: feria `/`, `/boletos`, health y admin `/login` 200; la feria sigue con su portada propia;
+  `GET /api/v1/tenant/storefront-page?slug=feriapuebla` → JSON (`page: null`); log de api sin errores; el contenedor
+  api tiene `ANTHROPIC_BASE_URL`, `ANTHROPIC_API_KEY` y `AI_MODEL` (= claude-sonnet-5-5, no Opus: más barato).
+- Prueba real con IA: **no se hizo**. En producción solo hay dos organizaciones: `feriapuebla` y `demo` (FICTI con
+  datos reales, archivada); ninguna es de prueba y no se creó nada público. Falta un cliente de prueba.
+- Capataz feria (`--anchos todos`): 9.4/10 (`C:\dev\datos\capataz\experiencebt-feria\2026-12-13_0643\INFORME.md`).
+  No es por el despliegue: son dos reglas nuevas del capataz. (1) `enlace-partido` grave: el logo del menú apila
+  «2027» bajo «Feria de Puebla» con palabras de colores en spans, y la regla lo lee como dos columnas; quité el flex
+  (FeriaHome.module.scss, se ve idéntico) pero sigue marcándolo. (2) `pagina-larga` menor: 10.9 pantallas en teléfono
+  (máximo 8). El pie nuevo («Compra» y «Legal» lado a lado) se ve bien. Web redesplegada con ese ajuste de CSS.
+- Disco del servidor 93 % (5.6 GB libres) tras cargar imágenes; `docker image prune -f` hecho.
+- Pendiente: decidir con Adam logo del menú (excepción o cambiar el lockup) y recorte de la página en teléfono;
+  cliente de prueba para la primera página con IA y su capataz con `?preview`; liberar disco del servidor.
+
 ## 2026-12-13 09:50 UTC (03:50 CDMX) · Página de venta del subdominio armada por IA, construida (claude-code, hilo «Diseñar generación de tiendas con IA»)
 
 - Adam: «perfeccionarlo de forma que queden de la forma más profesional posible y optimiza que no gasten tantos tokens,
@@ -776,9 +801,10 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-13 09:50 UTC.
 
-- **(aa) Página de venta armada por IA (13-12):** construida y en `main` (89a2fc4, e28c8cc), sin desplegar. Falta:
-  desplegar api + web + admin; primera página real con la Puerta IA (subir su tope de US$10/mes a US$50–100) y pasar el
-  capataz en producción, también a la Feria por el cambio del pie en el teléfono. Doc: https://claude.ai/artifact/A9ahw3fgUbEqRADMi3mrhq
+- **(aa) Página de venta armada por IA (13-12):** en producción desde 13-12 12:40 UTC (api, web, admin; rollback
+  `rollback-20261213-pagina`). Falta: un cliente de prueba (hoy solo feriapuebla y demo/FICTI) para la primera página
+  real con la Puerta IA (subir su tope de US$10/mes a US$50–100) y su capataz con `?preview`; feria en 9.4 por dos reglas
+  nuevas del capataz (logo apilado del menú y página de 10.9 pantallas en teléfono): decisión de Adam. Doc: https://claude.ai/artifact/A9ahw3fgUbEqRADMi3mrhq
 - **(z) App pública nativa (comprador), 13-12:** en main en `apps/mobile-public/` (Android Compose e iOS SwiftUI).
   Android compila y pasa pruebas; capataz a ojo en emulador ≈ 9/10 (rondas 1–2 en
   `C:\dev\datos\capataz\experiencebt-app-publica\`). iOS compila en CI (repo público desde 13-12 06:54 UTC; corrida 49079382376 verde en Android e iOS) y saca

@@ -7,6 +7,14 @@
 - **Tarea:** dominios automáticos con GoDaddy/Cloudflare, panel sin estilos y migración de DNS a Cloudflare.
 
 
+## 13-12-2026 12:15–12:55 UTC (claude-code, PC de Adam): página de venta con IA desplegada
+
+- api, web (feriapuebla) y manager (admin) desde main d6ecdc0 + ajuste del logo del menú de la feria; build en el clon
+  limpio `C:\dev\temporal\ebt-main-1213` (el checkout normal tiene 49 archivos sin commitear de otro agente, sin tocar).
+  Rollback: `experiencebt-{api,feria-web,admin}:rollback-20261213-pagina`. Smoke 200; storefront-page da JSON.
+- Sin prueba real con IA: no hay cliente de prueba. Capataz feria 9.4 por reglas nuevas (`enlace-partido` en el logo
+  apilado, `pagina-larga`). Disco del servidor 93 %. Detalle en la bitácora del 13-12 12:15.
+
 ## 13-12-2026 09:00–09:50 UTC (claude-code, nube): página de venta armada por IA
 
 - En `main` 89a2fc4 + e28c8cc, sin desplegar: ficha `packages/shared/src/storefront-page.ts`, estudio
