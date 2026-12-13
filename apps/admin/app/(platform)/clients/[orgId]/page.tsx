@@ -40,7 +40,7 @@ export default function ClientDetailPage() {
   );
   const cover = useMemo(() => {
     const live = events.filter((e) => eventPhase(e) === 'current');
-    return [...live, ...events].map(eventArt).find(Boolean) ?? null;
+    return [...live, ...events].map((e) => eventArt(e, 'banner')).find(Boolean) ?? null;
   }, [events]);
 
   const [colors, setColors] = useState<Colors | null>(null);
@@ -127,6 +127,7 @@ export default function ClientDetailPage() {
           <EventGallery
             events={events}
             loading={eventsQuery.isPending}
+            createHref="/clients/nuevo"
             emptyAction={
               <Link href="/clients/nuevo" className={page.chromeButton}>
                 Nuevo evento

@@ -23,8 +23,13 @@ export function EventArtCard({ event, showClient = false, priority = false }: Pr
     <Link href={`/events/${event.id}`} className={styles.card} data-phase={phase}>
       <div className={styles.art}>
         {art ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={art} alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" />
+          <>
+            {/* El arte completo, sin recortar, sobre su propio fondo desenfocado. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className={styles.artBlur} src={art} alt="" aria-hidden="true" loading={priority ? 'eager' : 'lazy'} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className={styles.artImg} src={art} alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" />
+          </>
         ) : (
           <div className={styles.artEmpty} aria-hidden="true">
             {org?.logoUrl ? (

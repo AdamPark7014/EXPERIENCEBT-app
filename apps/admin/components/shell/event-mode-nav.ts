@@ -200,8 +200,12 @@ export function resolveShellNavMode(
   pathname: string,
   surfaceMode: AdminSurfaceMode,
 ): 'global' | 'event' {
-  if (surfaceMode === 'access') return 'global';
-  return isEventWorkspacePath(pathname) ? 'event' : 'global';
+  // 13-12-2026: el menú lateral ya no cambia al entrar a un evento. Las
+  // secciones del evento son las pestañas de su propia página; el lateral se
+  // queda con los mismos módulos de siempre (Adam: «pocos módulos»).
+  void pathname;
+  void surfaceMode;
+  return 'global';
 }
 
 export { parseEventWorkspacePath, isEventWorkspacePath };

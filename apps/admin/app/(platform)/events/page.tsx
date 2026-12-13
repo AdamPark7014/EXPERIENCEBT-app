@@ -36,6 +36,7 @@ export default function EventsPage() {
           events={query.data ?? []}
           loading={query.isPending}
           showClient={platform}
+          createHref={newHref}
           emptyAction={
             <Link href={newHref} className={styles.chromeButton}>
               Nuevo evento

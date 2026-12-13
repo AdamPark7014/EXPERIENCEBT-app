@@ -23,7 +23,7 @@ export function EventHeader(_props: EventHeaderProps) {
   const org = report.data?.organization;
   const title = info?.title ?? event?.title ?? 'Evento';
   const status = info?.status ?? event?.status ?? '';
-  const art = info ? eventArt(info) : null;
+  const art = info ? eventArt(info, 'banner') : null;
   const startsAt = info?.startsAt ?? event?.startsAt ?? null;
   const venue = info?.venue ? [info.venue.name, info.venue.city].filter(Boolean).join(', ') : null;
   const backHref = mode === 'platform' && org ? `/clients/${org.id}` : '/events';

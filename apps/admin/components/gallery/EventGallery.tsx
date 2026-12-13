@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { EmptyState, SearchInput, Skeleton } from '@boletera/ui';
 import type { EventRow } from '@/lib/platform-api';
@@ -14,10 +15,12 @@ type Props = {
   loading?: boolean;
   showClient?: boolean;
   emptyAction?: React.ReactNode;
+  /** Primera tarjeta «+ Crear evento» en Actuales, como Arta. */
+  createHref?: string;
 };
 
 /** Cartelera: actuales, borradores, pasados y archivados, cada uno con su arte. */
-export function EventGallery({ events, loading = false, showClient = false, emptyAction }: Props) {
+export function EventGallery({ events, loading = false, showClient = false, emptyAction, createHref }: Props) {
   const [query, setQuery] = useState('');
   const groups = useMemo(() => {
     const now = Date.now();
@@ -50,7 +53,7 @@ export function EventGallery({ events, loading = false, showClient = false, empt
     return (
       <div className={styles.grid} aria-busy="true">
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} shape="rect" height={300} delay={i * 40} />
+          <Skeleton key={i} shape="rect" height={320} delay={i * 40} />
         ))}
       </div>
     );
@@ -100,6 +103,14 @@ export function EventGallery({ events, loading = false, showClient = false, empt
         <p className={styles.none}>Nada coincide con «{query}».</p>
       ) : (
         <div className={styles.grid}>
+          {createHref && (phase === 'current' || phase === 'draft') && !q ? (
+            <Link href={createHref} className={styles.create}>
+              <span className={styles.createIcon} aria-hidden="true">
+                +
+              </span>
+              Crear evento
+            </Link>
+          ) : null}
           {visible.map((e, i) => (
             <EventArtCard key={e.id} event={e} showClient={showClient} priority={i < 3} />
           ))}

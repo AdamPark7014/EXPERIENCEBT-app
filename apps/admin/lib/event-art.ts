@@ -12,8 +12,14 @@ export const PHASE_LABEL: Record<EventPhase, string> = {
 
 const SIX_HOURS = 6 * 60 * 60 * 1000;
 
-export function eventArt(event: Pick<EventRow, 'image' | 'bannerImage'>): string | null {
-  return event.bannerImage || event.image || null;
+/** Cartel (vertical) primero para tarjetas; portada (horizontal) primero para cabeceras. */
+export function eventArt(
+  event: Pick<EventRow, 'image' | 'bannerImage'>,
+  prefer: 'poster' | 'banner' = 'poster',
+): string | null {
+  return prefer === 'poster'
+    ? event.image || event.bannerImage || null
+    : event.bannerImage || event.image || null;
 }
 
 export function eventPhase(event: EventRow, now = Date.now()): EventPhase {

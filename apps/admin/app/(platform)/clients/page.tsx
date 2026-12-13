@@ -18,7 +18,7 @@ const PLATFORM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 function ClientCard({ row, events }: { row: PlatformClientRow; events: EventRow[] }) {
   const live = events.filter((e) => eventPhase(e) === 'current');
   const past = events.filter((e) => eventPhase(e) === 'past');
-  const cover = [...live, ...events].map(eventArt).find(Boolean) ?? null;
+  const cover = [...live, ...events].map((e) => eventArt(e, 'banner')).find(Boolean) ?? null;
   return (
     <Link href={`/clients/${row.organization.id}`} className={styles.card}>
       <div className={styles.cover}>
