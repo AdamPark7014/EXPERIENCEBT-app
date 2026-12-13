@@ -167,8 +167,8 @@ $accent: #ff6a13;
   min-height: 44px;
   color: inherit;
   text-decoration: none;
-  opacity: 0.8;
-  transition: opacity 0.15s ease;
+  // Sin opacidad: el pie ya es tenue y a 12 px necesita 4.5:1 sobre el azul.
+  transition: color 0.15s ease;
 
   img {
     width: 16px;
@@ -178,7 +178,6 @@ $accent: #ff6a13;
 
   &:hover,
   &:focus-visible {
-    opacity: 1;
     text-decoration: underline;
     text-underline-offset: 3px;
   }
