@@ -26,6 +26,66 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-12 23:50 UTC (17:50 CDMX) · Fila virtual probada, ficha de la Feria a 10/10, API y admin desplegados, FICTI con logo (claude-code, sesión de la PC)
+
+**Qué decidió Adam (sus palabras):** «SI ARCHIVALA Y CONTINUA CON TODO LO DEMAS DE DESARROLLO» (21:34); «Sí, pero primero
+despliega, ¿va?» (22:56, despliegue del admin nuevo); «Ya se ve bien, pero mejorarlo muchísimo más. Y revisa cómo va la
+página pública» (23:15).
+
+**Fila virtual (2f2e634):** pruebas 67 ok + 9/9 con Redis; carga local con 500 personas sin errores (alta p95 654 ms),
+ritmo exacto de 1 turno por segundo; apartar sin pase → 403 (dbee743 le agrega `code`). Sala de espera revisada a 390 y
+1536 (9496ea1). **Sigue apagada en todos los eventos**: encenderla es decisión de Adam.
+
+**API en producción (74cbd22, con 97b4c06 y dbee743; luego 603ee48):** la ficha pública del evento ya no expone datos
+privados del organizador (correo, RFC, banco, Stripe, comisión, KYC, settings): solo id, name, slug, logoUrl, bannerUrl,
+verified. `/admin/terminals` sin sesión → 401 (antes 500). `queueEnabled: false`.
+
+**«Casa del Terror» en la ficha:** venía del código, no de la base: `docker/web.Dockerfile` tenía
+`NEXT_PUBLIC_EVENT_SLUG=terror` por omisión → ahora `feriapuebla`. Quitados «PUMPKIN ZONE» y el póster dibujado
+(EventPosterArt/EventDiscoveryPanel usan el nombre y el banner de la organización).
+
+**Ficha de la Feria (`/events/feria-puebla-2027`) y `/boletos` — capataz:** 1.6 → 6.9 → 9 → 9.5 → 10/10 automático
+(ronda 9, las 11 pantallas, informe `C:\dev\datos\capataz\experiencebt-feria-tienda\2026-12-12_1748\INFORME.md`).
+Arreglos (2882328, 74cbd22, 2349db7, 9ccef5f): hueco de `/boletos` en teléfono (150 → 64 px), texto claro sobre la foto
+del encabezado (antes oscuro sobre oscuro), migas blancas, encabezado y «Entrar» legibles sobre la foto, menú del
+celular como hoja sólida, objetivos de 44 px, letra mínima 12 px y cuerpo 16 px, confianza en una columna en teléfono,
+barra de compra en una sola fila (~72 px) sin tapar el pie, una sola acción primaria, opción elegida como pastilla con
+tinte, «Cómo llegar» subrayado, sin pedir el mapa 3D cuando el evento es entrada general (antes 400 en cada visita).
+A ojo: encabezado, menú abierto, compra y políticas revisados a 390 y 1366. La captura larga de `/boletos` a 390 sigue
+mostrando un vacío: medido en navegador real el hueco es de 64 px (artefacto de la captura).
+**Portada `/` como landing: 7/10, igual que la portada en producción** (mismos tachones: secciones Teatro del Pueblo,
+Palenque y Cómo llegar con 93–280 palabras sin nada visual, rueda de la fortuna casi vacía, primera pantalla sin botón a
+844×390). No lo empeoró este despliegue; es trabajo de contenido aparte.
+
+**Admin nuevo en producción:** manager desde 603ee48 y luego 38ad942 (incluye b89c711): letra M PLUS Rounded 1c también
+en el login, botones en píldora, foto de perfil del evento. `/login` sin errores de `/_next` a 390 y 1536. El
+`/dashboard` no se vio por dentro (requiere la sesión de Adam).
+
+**FICTI / Tech Capital (org `cmtnkbvst0000ljt8stiwxmg1`):** respaldo
+`/opt/experiencebt/backups/db-20261212-2327-pre-logo-ficti.sql.gz`; logo oficial del Gobierno del Estado bajado de
+puebla.gob.mx (`Escudo_footer_2025.svg`, bloque escudo + «Gobierno del Estado 2024-2030», sin el lema), sobre azul
+marino 1024×1024 → `/opt/experiencebt/tenant-assets/cmtnkbvst0000ljt8stiwxmg1/logo-a96c9272b67a3a08.png` (dueño 1001);
+`Organization.logoUrl` y `TenantTheme.logoUrl` apuntan ahí. Copia local `C:\dev\temporal\ficti-logo\ficti-puebla-logo.png`.
+Revisión de solo lectura: un evento (`demo-acreditacion`, COMPLETED, archivado), 0 órdenes, 0 boletos, 0 escaneos,
+0 apartados, 1 oferta; no se vende ni aparece en la tienda (404); conserva 2 usuarios, 1 recinto y su tema.
+
+**Notado, no tocado:** errores de tipos en `access.service` (AdmitOutcome, @boletera/crypto) son del otro hilo. 31575d5
+trae trailers de coautoría de IA, contra la regla 9 (no se reescribió historia). Lo que queda con Pumpkin/Terror en la
+web solo aparece si el tenant es ese (favicons del layout, HeroVideo, textos `isTerror`, configs en `lib/event-config`,
+hosts en `next.config`).
+
+**Despliegues:** api (74cbd22 → 603ee48), manager (603ee48 → 38ad942), web (9ccef5f). Verificación tras cada uno en
+producción (ver abajo).
+
+**Verificado en producción tras el último despliegue (web 9ccef5f, 00:01 UTC):** ebt-web, ebt-api y ebt-manager sanos;
+la ficha no contiene «Casa del Terror» ni «PUMPKIN ZONE», `data-brand="feria"`, `og:site_name` «Feria de Puebla»; `/` y
+`/boletos` 200; apartar sin datos sigue respondiendo 400 «seatIds or offerId+quantity required» (la compra no cambió).
+**Capataz contra producción: 10/10 automático** en la ficha y `/boletos`, 11 pantallas
+(`C:\dev\datos\capataz\experiencebt-feria-tienda-prod\2026-12-12_1801\INFORME.md`).
+Limpieza local pendiente: contenedores `fila-api`, `fila-pg`, `fila-redis` y `web-local`, red `fila-net` y el proxy
+local del puerto 443 (todo desechable, en la PC).
+
+
 ## 2026-12-12 22:30 UTC (16:30 CDMX) · Admin completo al nivel premium (claude-code, hilo de alta de promotores)
 
 - Adam, 22:02: «el sistema de admmin sigue sin tener la calidad que estamos formando». Se pidió todo el admin (no solo
@@ -435,7 +495,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-12 22:30 UTC.
+Actualizado: 2026-12-13 00:05 UTC.
 
 - **(a) Cartelera:** hoy 18 tarjetas «Por anunciar». Recomendado: un solo aviso «Cartelera 2027 próximamente».
   Espera decisión de Adam.
@@ -453,17 +513,16 @@ Actualizado: 2026-12-12 22:30 UTC.
   cambiar `AI_MODEL` en `/opt/experiencebt/.env` y recrear api.
 - **(k) Dominios automáticos:** HECHO 12-12. La plataforma crea subdominios en Cloudflare (`DNS_PROVIDER=cloudflare`).
 - **(l) Deploy del 12-12:** HECHO (api, web, manager; seed con `allowReentry=false`).
-- **(o) Captura a 390 px de `/boletos`:** gran espacio vacío bajo la tarjeta (igual desde el 08-12; parece artefacto
-  de la captura de página completa con la barra fija). Revisar en un teléfono real.
+- **(o) `/boletos` a 390 px:** HECHO 12-12 (hueco real 150 → 64 px, medido en navegador; el vacío de la captura larga es artefacto). Ficha y `/boletos` 10/10 en producción.
+- **(x) Portada `/` de la feria como landing: 7/10** (igual en producción): Teatro del Pueblo, Palenque y Cómo llegar con mucho texto sin visual, rueda casi vacía, primera pantalla sin botón a 844×390. Rehacer con el criterio 2k (puntos con ícono, cifras, fotos).
 - **(m) Cargo por servicio de la feria:** la minuta propone $2 sobre $50; falta decisión de Adam y los
   porcentajes reales de la pasarela.
-- **(n) Fila virtual:** HECHA en código 12-12 (`docs/FILA-VIRTUAL.md`), apagada en todos los eventos. Falta desplegar,
-  prueba de carga y encenderla para la feria antes de la preventa (`metadata.queue.enabled=true`, ritmo a decidir).
+- **(n) Fila virtual:** desplegada apagada (api 74cbd22+) y con prueba de carga local (500 personas, 1 turno/s). Falta solo la decisión de Adam: encenderla para la feria antes de la preventa (`metadata.queue.enabled=true`) y el ritmo.
 - **(q) Alta de eventos y promotores (12-12):** desplegado; FICTI archivada y arte de la feria puestos (21:10–21:35).
   Falta: desplegar 97b4c06 (DTOs del alta y terminales) si no salió con el último deploy, probar el panel con la cuenta
   del promotor y mandarle `https://admin.experiencebt.com.mx/login`. Para comprar dominios: permiso
   `domains.domain:create` en el token de GoDaddy y tarjeta + datos del titular en la cuenta.
-- **(w) Admin premium (12-12 22:30):** aprobado por Adam 22:56; HECHO 12-12: desplegado (api 603ee48, manager 38ad942). FICTI con logo del Estado de Puebla y archivado.
+- **(w) Admin premium (12-12):** aprobado por Adam 22:56; desplegados api 603ee48 y manager 38ad942 (login redondeado, foto de perfil). Adam 23:15: «mejorarlo muchísimo más». FICTI con logo oficial del Gobierno del Estado (23:27).
 - **(p) Página corporativa v4 (portada estilo Arta en negro y cromo, 12-12):** en main hasta el commit de la portada
   con fotos propias; falta desplegar `corporate`, correr el capataz (ronda 3 en prod: 3.4/10) y visto bueno de Adam.
   Correo: en pausa por decisión de Adam.
