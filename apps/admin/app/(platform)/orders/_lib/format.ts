@@ -111,7 +111,8 @@ export function formatKpiValue(
 
 export function metricsRangeIso(range: MetricsRangeKey): { from: string; to: string } {
   const days = RANGE_OPTIONS.find((o) => o.value === range)?.days ?? 30;
-  const to = new Date();
+  // Redondeado al minuto: con la hora exacta, cada render daba otra llave y la consulta se repetía sin fin.
+  const to = new Date(Math.floor(Date.now() / 60_000) * 60_000);
   const from = new Date(to.getTime() - days * 24 * 60 * 60 * 1000);
   return { from: from.toISOString(), to: to.toISOString() };
 }

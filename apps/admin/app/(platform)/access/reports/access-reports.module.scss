@@ -94,9 +94,9 @@
 .downloadBtn {
   padding: 0.55rem 1rem;
   border-radius: var(--ar-radius);
-  border: 1px solid var(--ar-plata);
-  background: var(--ar-plata);
-  color: #0a0a0a;
+  border: 1px solid var(--ar-ink);
+  background: var(--ar-ink);
+  color: #ffffff;
   font: inherit;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -128,7 +128,7 @@
   padding: 0.75rem 0.95rem;
   border-radius: var(--ar-radius);
   border: 1px solid var(--ar-border);
-  background: linear-gradient(165deg, #151515 0%, #0f0f0f 100%);
+  background: var(--ar-elevated);
   font-size: 0.8125rem;
   line-height: 1.45;
   color: var(--ar-muted);
@@ -156,7 +156,7 @@
   padding: 1rem 1.05rem;
   border-radius: var(--ar-radius);
   border: 1px solid var(--ar-border);
-  background: linear-gradient(165deg, #151515 0%, #0f0f0f 100%);
+  background: var(--ar-elevated);
   min-height: 5.5rem;
 }
 
@@ -252,7 +252,7 @@
   }
 
   tbody tr:hover td {
-    background: rgba(255, 255, 255, 0.02);
+    background: var(--ar-sunken);
   }
 
   .num {
