@@ -27,6 +27,8 @@ import {
   RefundIdParamDto,
 } from './payment.dto';
 import { PaymentService } from './payment.service';
+import { requestPublicHost, type PublicHostHeaders } from '../tenant/request-host';
+import { TenantService } from '../tenant/tenant.service';
 
 @ApiTags('Payments')
 @Controller('payments')
@@ -34,12 +36,22 @@ export class PaymentController {
   constructor(
     private readonly paymentService: PaymentService,
     private readonly reconciliation: BanorteReconciliationService,
+    private readonly tenants: TenantService,
   ) {}
 
   @Get('config')
   @ApiOperation({ summary: 'Public payment config (Mercado Pago when PAYMENTS_GATEWAY=mercadopago)' })
-  getConfig() {
-    return this.paymentService.getPublicPaymentConfig();
+  async getConfig(
+    @Headers() headers: PublicHostHeaders,
+    @Query('eventId') eventId?: string,
+  ) {
+    // La tienda pregunta desde su propio dominio: se responde con la pasarela
+    // de ESA organización, no con una global.
+    const organization = await this.tenants
+      .resolveByHost(requestPublicHost(headers))
+      .catch(() => null);
+    if (!organization) return this.paymentService.getPublicPaymentConfig();
+    return this.paymentService.getPublicPaymentConfigFor(organization.id, eventId || undefined);
   }
 
   @Get('config/validate')
@@ -125,6 +137,31 @@ export class PaymentController {
       query,
       headers: { 'x-signature': xSignature, 'x-request-id': xRequestId },
     });
+  }
+
+  @Post('webhooks/:provider/:accountId')
+  @ApiOperation({ summary: 'Aviso de pago de una cuenta de pasarela (URL propia por cuenta)' })
+  async handleGatewayAccountWebhook(
+    @Param('provider') provider: string,
+    @Param('accountId') accountId: string,
+    @Body() body: Record<string, unknown>,
+    @Query() query: Record<string, string | undefined>,
+    @Headers() headers: Record<string, string | undefined>,
+  ) {
+    return this.paymentService.handleGatewayAccountWebhook(
+      provider,
+      accountId,
+      {
+        body,
+        query,
+        headers: {
+          ...headers,
+          'x-signature': headers['x-signature'],
+          'x-request-id': headers['x-request-id'],
+        },
+      },
+      headers['x-signature'],
+    );
   }
 
   @Post('webhooks/banorte')

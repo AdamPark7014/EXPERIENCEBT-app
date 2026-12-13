@@ -13,6 +13,7 @@ import {
   moneyFromMinor,
 } from '@boletera/shared';
 import type { PaymentErrorCode } from './errors';
+import type { GatewayAccount } from './gateway/account';
 
 /**
  * Alias of shared `SalesChannelValue` kept for retrocompat with older imports.
@@ -24,6 +25,7 @@ export type PaymentProviderId =
   | 'stripe'
   | 'banorte'
   | 'mercadopago'
+  | 'centumpay'
   | 'cash'
   | 'oxxo'
   | 'clip'
@@ -75,6 +77,11 @@ export interface PaymentContext {
    * Required for safe retries of createIntent.
    */
   idempotencyKey?: string;
+  /**
+   * Cuenta de pasarela de ESTA venta (organización o evento). Con ella el
+   * proveedor cobra con las llaves de ese cliente y regresa a su tienda.
+   */
+  account?: GatewayAccount;
 }
 
 export interface PaymentIntentResult {
@@ -113,9 +120,17 @@ export interface PaymentProvider {
   readonly id: PaymentProviderId;
   readonly supportedChannels: SalesChannelType[];
   createIntent(ctx: PaymentContext): Promise<PaymentIntentResult>;
-  capture(intentId: string, externalId?: string): Promise<PaymentCaptureResult>;
-  refund(paymentId: string, amount: number): Promise<RefundResult>;
-  handleWebhook?(payload: unknown, signature?: string): Promise<WebhookResult>;
+  capture(
+    intentId: string,
+    externalId?: string,
+    account?: GatewayAccount,
+  ): Promise<PaymentCaptureResult>;
+  refund(paymentId: string, amount: number, account?: GatewayAccount): Promise<RefundResult>;
+  handleWebhook?(
+    payload: unknown,
+    signature?: string,
+    account?: GatewayAccount,
+  ): Promise<WebhookResult>;
 }
 
 /** Resolve a MoneyAmount from PaymentContext (amountMinor preferred). */

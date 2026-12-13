@@ -333,6 +333,24 @@ exports.Prisma.PaymentIntentScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.PaymentGatewayAccountScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  eventId: 'eventId',
+  provider: 'provider',
+  label: 'label',
+  credentialsEnc: 'credentialsEnc',
+  credentialHints: 'credentialHints',
+  statementDescriptor: 'statementDescriptor',
+  testMode: 'testMode',
+  active: 'active',
+  lastVerifiedAt: 'lastVerifiedAt',
+  lastVerifyError: 'lastVerifyError',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  updatedBy: 'updatedBy'
+};
+
 exports.Prisma.AuditEventScalarFieldEnum = {
   id: 'id',
   organizationId: 'organizationId',
@@ -1030,6 +1048,7 @@ exports.PaymentGateway = exports.$Enums.PaymentGateway = {
   WORLDPAY: 'WORLDPAY',
   BANORTE: 'BANORTE',
   MERCADOPAGO: 'MERCADOPAGO',
+  CENTUMPAY: 'CENTUMPAY',
   CLIP: 'CLIP',
   OXXO: 'OXXO',
   SPEI: 'SPEI',
@@ -1272,6 +1291,7 @@ exports.Prisma.ModelName = {
   AccessZone: 'AccessZone',
   TicketScan: 'TicketScan',
   PaymentIntent: 'PaymentIntent',
+  PaymentGatewayAccount: 'PaymentGatewayAccount',
   AuditEvent: 'AuditEvent',
   CashierShift: 'CashierShift',
   Event: 'Event',

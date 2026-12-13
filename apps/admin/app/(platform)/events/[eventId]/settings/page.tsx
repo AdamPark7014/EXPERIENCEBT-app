@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Badge, Button, EmptyState, PageHeader } from '@boletera/ui';
 import { useToast } from '@/components/Toast/ToastProvider';
+import { GatewayPanel } from '@/components/payments/GatewayPanel';
 import { useEventWorkspace } from '@/components/event-workspace/EventWorkspaceContext';
 import { eventWorkspaceHref } from '@/components/event-workspace/event-nav';
 import moduleStyles from '@/components/event-workspace/modules/modules.module.scss';
@@ -14,6 +15,7 @@ import { formatCount, formatDateTime, formatPercentPoints, statusTone } from '..
 const SECTIONS = [
   { id: 'general', label: 'General' },
   { id: 'ventas', label: 'Ventas' },
+  { id: 'pasarela', label: 'Pasarela' },
   { id: 'operacion', label: 'Operación' },
   { id: 'publicacion', label: 'Publicación' },
 ] as const;
@@ -200,6 +202,10 @@ export default function EventSettingsPage() {
             </Button>
           </Link>
         </div>
+      </section>
+
+      <section id="pasarela" className={moduleStyles.settingsSection}>
+        <GatewayPanel eventId={eventId} />
       </section>
 
       <section id="operacion" className={moduleStyles.settingsSection}>

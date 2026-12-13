@@ -6,6 +6,7 @@ import { ChannelManagementModule } from '../channel-management/channel-managemen
 import { FraudModule } from '../fraud/fraud.module';
 import { InventoryModule } from '../inventory/inventory.module';
 import { NotificationModule } from '../notification/notification.module';
+import { PaymentGatewayModule } from '../payment/payment-gateway.module';
 import { PricingModule } from '../pricing/pricing.module';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
@@ -19,6 +20,7 @@ import { OrdersService } from './orders.service';
     PricingModule,
     FraudModule,
     NotificationModule,
+    PaymentGatewayModule,
     forwardRef(() => InventoryModule),
   ],
   controllers: [OrdersController],

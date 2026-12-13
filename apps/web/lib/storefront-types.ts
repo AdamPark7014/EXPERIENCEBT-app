@@ -222,6 +222,8 @@ export type PaymentMethodId = 'CARD' | 'SPEI' | 'OXXO';
 /** Respuesta de `/payments/config`. */
 export type GatewayConfig = {
   gateway?: string;
+  /** La pasarela de ESTA tienda puede cobrar (cualquier proveedor). */
+  onlineSales?: boolean;
   settlement: string;
   demo: boolean;
   mode?: 'demo' | 'live' | 'test';
@@ -238,8 +240,10 @@ export type GatewayConfig = {
 
 /** Venta online lista: gateway MP y token presente (sin inventar otros medios). */
 export function isMercadoPagoOnlineReady(
-  cfg: Pick<GatewayConfig, 'gateway' | 'validation'> | null | undefined,
+  cfg: Pick<GatewayConfig, 'gateway' | 'validation' | 'onlineSales'> | null | undefined,
 ): boolean {
+  // La API ya responde por tienda: cada evento abre con SU pasarela.
+  if (typeof cfg?.onlineSales === 'boolean') return cfg.onlineSales;
   if (!cfg || cfg.gateway !== 'MERCADOPAGO') return false;
   return !(cfg.validation?.missing ?? []).includes('MP_ACCESS_TOKEN');
 }

@@ -23,8 +23,11 @@ import {
   initDefaultProviders,
   getProvider,
   onlinePaymentProviderId,
+  legacyEnvGatewayAllowed,
   BanorteProvider,
   PaymentError,
+  type GatewayAccount,
+  type PaymentProviderId,
 } from '@boletera/payments';
 import QRCode from 'qrcode';
 import { AuditService } from '../../common/audit.service';
@@ -44,6 +47,7 @@ import { ChannelQuotaService } from '../channel-management/channel-quota.service
 import { TicketPdfService } from '../notification/ticket-pdf.service';
 import { BillingService } from '../billing/billing.service';
 import { InventoryService } from '../inventory/inventory.service';
+import { PaymentGatewayService, gatewayEnumFor } from '../payment/payment-gateway.service';
 import type {
   CreateOrderInput,
   HoldLookup,
@@ -79,6 +83,7 @@ export class OrdersService {
     private readonly billing: BillingService,
     private readonly tenant: TenantContextService,
     private readonly inventory: InventoryService,
+    private readonly gateways: PaymentGatewayService,
   ) {}
 
   private assertTenantIfPresent(organizationId: string): void {
@@ -263,17 +268,28 @@ export class OrdersService {
     // la terminal (MP Point / voucher) ya cobró y aquí sólo se registra el
     // cobro (cardLast4/cardAuthCode en posOps) — pasar por Checkout Pro
     // online duplicaría el cargo. Lo online es siempre Mercado Pago en Pumpkin.
-    const providerId =
-      method === 'CASH' || channel === SalesChannel.TAQUILLA
-        ? 'cash'
-        : onlinePaymentProviderId();
+    //
+    // Lo online cobra con la pasarela de ESTE evento u organización (panel →
+    // Pasarela de pagos). Sin pasarela propia la venta en línea queda cerrada:
+    // nunca se cobra con la cuenta de otro cliente.
+    let gatewayAccount: GatewayAccount | undefined;
+    let providerId: PaymentProviderId;
+    if (method === 'CASH' || channel === SalesChannel.TAQUILLA) {
+      providerId = 'cash';
+    } else {
+      const resolved = await this.gateways.resolveForSale(event.organizationId, event.id);
+      if (resolved.account) {
+        gatewayAccount = resolved.account;
+        providerId = resolved.account.provider;
+      } else if (legacyEnvGatewayAllowed()) {
+        providerId = onlinePaymentProviderId();
+      } else {
+        throw new BadRequestException(resolved.reason);
+      }
+    }
     const provider = getProvider(providerId);
-    const gatewayEnum =
-      providerId === 'mercadopago'
-        ? PaymentGateway.MERCADOPAGO
-        : providerId === 'banorte'
-          ? PaymentGateway.BANORTE
-          : PaymentGateway.CASH;
+    const gatewayEnum = gatewayEnumFor(providerId);
+    const redirectGateway = providerId === 'mercadopago' || providerId === 'centumpay';
     const payMethodEnum = this.toPaymentMethod(method);
 
     const posOps = {
@@ -282,7 +298,7 @@ export class OrdersService {
     };
 
     const asyncBanorte =
-      providerId === 'mercadopago' ||
+      redirectGateway ||
       (providerId === 'banorte' &&
       (provider as BanorteProvider).requiresAsyncCapture({
         amount: totalAmount,
@@ -296,7 +312,7 @@ export class OrdersService {
 
     // MP: OXXO/SPEI no liquidan en el redirect; el hold debe vivir hasta el webhook.
     const pendingTtlMs =
-      providerId === 'mercadopago' ? MP_PENDING_TTL_MS : ORDER_TTL_MS;
+      redirectGateway ? MP_PENDING_TTL_MS : ORDER_TTL_MS;
 
     // Claim idempotency key before mutating holds so concurrent retries share one order.
     if (dto.idempotencyKey) {
@@ -467,9 +483,14 @@ export class OrdersService {
             paymentMethod: method as 'CARD' | 'SPEI' | 'OXXO' | 'CASH',
             metadata: { publicId: created.publicId },
             idempotencyKey: dto.idempotencyKey,
+            account: gatewayAccount,
           });
 
-          const capture = await provider.capture(intent.intentId, intent.externalId);
+          const capture = await provider.capture(
+            intent.intentId,
+            intent.externalId,
+            gatewayAccount,
+          );
           if (!capture.success) {
             throw new BadRequestException(capture.error ?? 'Payment capture failed');
           }
@@ -572,12 +593,13 @@ export class OrdersService {
             ticketQty: String(holds.length),
           },
           idempotencyKey: dto.idempotencyKey,
+          account: gatewayAccount,
         });
       } catch (error) {
         if (PaymentError.isPaymentError(error) && error.code === 'NOT_CONFIGURED') {
           throw new BadRequestException(
             error.message ||
-              'Mercado Pago no está configurado (MP_ACCESS_TOKEN). La venta online no puede cobrar aún.',
+              'La pasarela de pagos de este evento no está configurada. La venta en línea no puede cobrar aún.',
           );
         }
         if (PaymentError.isPaymentError(error)) {
@@ -601,6 +623,7 @@ export class OrdersService {
               holdIds,
               items: pricedLines.map((l) => ({ offerId: l.offerId, holdIds: l.holdIds })),
               ...(intent.metadata as object),
+              ...(gatewayAccount ? { gatewayAccountId: gatewayAccount.id } : {}),
             },
           },
         });
@@ -619,6 +642,7 @@ export class OrdersService {
               holdIds,
               items: pricedLines.map((l) => ({ offerId: l.offerId, holdIds: l.holdIds })),
               ...(intent.metadata as object),
+              ...(gatewayAccount ? { gatewayAccountId: gatewayAccount.id } : {}),
             },
           },
         });

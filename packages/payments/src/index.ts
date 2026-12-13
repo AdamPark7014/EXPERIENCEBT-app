@@ -10,3 +10,6 @@ export * from './mercadopago/config';
 export * from './security/redact';
 export * from './security/idempotency';
 export * from './security/retry';
+export * from './gateway/account';
+export * from './gateway/catalog';
+export * from './security/vault';

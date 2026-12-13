@@ -13,6 +13,7 @@ import {
   Timeline,
 } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
+import { GatewayPanel } from '@/components/payments/GatewayPanel';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { http } from '@/lib/http';
 import { useOrders } from '@/lib/queries/orders';
@@ -312,6 +313,8 @@ export default function PaymentsSettingsPage() {
               : 'Entorno de producción: los cobros se liquidan a la cuenta Banorte del comercio.'}
         </p>
       </div>
+
+      <GatewayPanel organizationId={organizationId} />
 
       <div className={styles.grid}>
         <div className={styles.stack}>

@@ -74,6 +74,14 @@ export type TicketScan = $Result.DefaultSelection<Prisma.$TicketScanPayload>
  */
 export type PaymentIntent = $Result.DefaultSelection<Prisma.$PaymentIntentPayload>
 /**
+ * Model PaymentGatewayAccount
+ * Cuenta de pasarela: con qué llaves cobra una organización o un evento.
+ * organizationId null = predeterminada de la plataforma; eventId null = toda
+ * la organización. provider "platform" = la organización decidió cobrar con
+ * la predeterminada. Las llaves van cifradas (PAYMENT_CREDENTIALS_KEY).
+ */
+export type PaymentGatewayAccount = $Result.DefaultSelection<Prisma.$PaymentGatewayAccountPayload>
+/**
  * Model AuditEvent
  * 
  */
@@ -411,6 +419,7 @@ export const PaymentGateway: {
   WORLDPAY: 'WORLDPAY',
   BANORTE: 'BANORTE',
   MERCADOPAGO: 'MERCADOPAGO',
+  CENTUMPAY: 'CENTUMPAY',
   CLIP: 'CLIP',
   OXXO: 'OXXO',
   SPEI: 'SPEI',
@@ -1059,6 +1068,16 @@ export class PrismaClient<
     * ```
     */
   get paymentIntent(): Prisma.PaymentIntentDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.paymentGatewayAccount`: Exposes CRUD operations for the **PaymentGatewayAccount** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more PaymentGatewayAccounts
+    * const paymentGatewayAccounts = await prisma.paymentGatewayAccount.findMany()
+    * ```
+    */
+  get paymentGatewayAccount(): Prisma.PaymentGatewayAccountDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.auditEvent`: Exposes CRUD operations for the **AuditEvent** model.
@@ -1882,6 +1901,7 @@ export namespace Prisma {
     AccessZone: 'AccessZone',
     TicketScan: 'TicketScan',
     PaymentIntent: 'PaymentIntent',
+    PaymentGatewayAccount: 'PaymentGatewayAccount',
     AuditEvent: 'AuditEvent',
     CashierShift: 'CashierShift',
     Event: 'Event',
@@ -1937,7 +1957,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "organization" | "venue" | "venueLayout" | "section" | "seatRow" | "seat" | "eventSeatMap" | "seatHold" | "tenantTheme" | "accessZone" | "ticketScan" | "paymentIntent" | "auditEvent" | "cashierShift" | "event" | "eventSeries" | "salePhase" | "venueBlackout" | "offer" | "ticket" | "order" | "orderItem" | "payment" | "refund" | "user" | "session" | "userAccessPolicy" | "accessRole" | "eventAssignment" | "posTerminal" | "posCashierSession" | "resaleListing" | "resaleOffer" | "dynamicPrice" | "promotion" | "fraudFlag" | "eventAnalytics" | "promoterPayout" | "cart" | "wishlist" | "review" | "waitlistEntry" | "ticketTransfer" | "apiKey" | "fiscalProfile" | "cfdiInvoice" | "seasonPass" | "seasonPassEvent" | "seasonPassPurchase"
+      modelProps: "organization" | "venue" | "venueLayout" | "section" | "seatRow" | "seat" | "eventSeatMap" | "seatHold" | "tenantTheme" | "accessZone" | "ticketScan" | "paymentIntent" | "paymentGatewayAccount" | "auditEvent" | "cashierShift" | "event" | "eventSeries" | "salePhase" | "venueBlackout" | "offer" | "ticket" | "order" | "orderItem" | "payment" | "refund" | "user" | "session" | "userAccessPolicy" | "accessRole" | "eventAssignment" | "posTerminal" | "posCashierSession" | "resaleListing" | "resaleOffer" | "dynamicPrice" | "promotion" | "fraudFlag" | "eventAnalytics" | "promoterPayout" | "cart" | "wishlist" | "review" | "waitlistEntry" | "ticketTransfer" | "apiKey" | "fiscalProfile" | "cfdiInvoice" | "seasonPass" | "seasonPassEvent" | "seasonPassPurchase"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -2826,6 +2846,80 @@ export namespace Prisma {
           count: {
             args: Prisma.PaymentIntentCountArgs<ExtArgs>
             result: $Utils.Optional<PaymentIntentCountAggregateOutputType> | number
+          }
+        }
+      }
+      PaymentGatewayAccount: {
+        payload: Prisma.$PaymentGatewayAccountPayload<ExtArgs>
+        fields: Prisma.PaymentGatewayAccountFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.PaymentGatewayAccountFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentGatewayAccountPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.PaymentGatewayAccountFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentGatewayAccountPayload>
+          }
+          findFirst: {
+            args: Prisma.PaymentGatewayAccountFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentGatewayAccountPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.PaymentGatewayAccountFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentGatewayAccountPayload>
+          }
+          findMany: {
+            args: Prisma.PaymentGatewayAccountFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentGatewayAccountPayload>[]
+          }
+          create: {
+            args: Prisma.PaymentGatewayAccountCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentGatewayAccountPayload>
+          }
+          createMany: {
+            args: Prisma.PaymentGatewayAccountCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.PaymentGatewayAccountCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentGatewayAccountPayload>[]
+          }
+          delete: {
+            args: Prisma.PaymentGatewayAccountDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentGatewayAccountPayload>
+          }
+          update: {
+            args: Prisma.PaymentGatewayAccountUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentGatewayAccountPayload>
+          }
+          deleteMany: {
+            args: Prisma.PaymentGatewayAccountDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.PaymentGatewayAccountUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.PaymentGatewayAccountUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentGatewayAccountPayload>[]
+          }
+          upsert: {
+            args: Prisma.PaymentGatewayAccountUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PaymentGatewayAccountPayload>
+          }
+          aggregate: {
+            args: Prisma.PaymentGatewayAccountAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregatePaymentGatewayAccount>
+          }
+          groupBy: {
+            args: Prisma.PaymentGatewayAccountGroupByArgs<ExtArgs>
+            result: $Utils.Optional<PaymentGatewayAccountGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.PaymentGatewayAccountCountArgs<ExtArgs>
+            result: $Utils.Optional<PaymentGatewayAccountCountAggregateOutputType> | number
           }
         }
       }
@@ -5675,6 +5769,7 @@ export namespace Prisma {
     accessZone?: AccessZoneOmit
     ticketScan?: TicketScanOmit
     paymentIntent?: PaymentIntentOmit
+    paymentGatewayAccount?: PaymentGatewayAccountOmit
     auditEvent?: AuditEventOmit
     cashierShift?: CashierShiftOmit
     event?: EventOmit
@@ -5800,6 +5895,7 @@ export namespace Prisma {
     orders: number
     promoterPayouts: number
     posTerminals: number
+    paymentGatewayAccounts: number
     apiKeys: number
     cfdiInvoices: number
     seasonPasses: number
@@ -5814,6 +5910,7 @@ export namespace Prisma {
     orders?: boolean | OrganizationCountOutputTypeCountOrdersArgs
     promoterPayouts?: boolean | OrganizationCountOutputTypeCountPromoterPayoutsArgs
     posTerminals?: boolean | OrganizationCountOutputTypeCountPosTerminalsArgs
+    paymentGatewayAccounts?: boolean | OrganizationCountOutputTypeCountPaymentGatewayAccountsArgs
     apiKeys?: boolean | OrganizationCountOutputTypeCountApiKeysArgs
     cfdiInvoices?: boolean | OrganizationCountOutputTypeCountCfdiInvoicesArgs
     seasonPasses?: boolean | OrganizationCountOutputTypeCountSeasonPassesArgs
@@ -5884,6 +5981,13 @@ export namespace Prisma {
    */
   export type OrganizationCountOutputTypeCountPosTerminalsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: PosTerminalWhereInput
+  }
+
+  /**
+   * OrganizationCountOutputType without action
+   */
+  export type OrganizationCountOutputTypeCountPaymentGatewayAccountsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PaymentGatewayAccountWhereInput
   }
 
   /**
@@ -6173,6 +6277,7 @@ export namespace Prisma {
   export type EventCountOutputType = {
     offers: number
     tickets: number
+    paymentGatewayAccounts: number
     orders: number
     dynamicPrices: number
     reviews: number
@@ -6187,6 +6292,7 @@ export namespace Prisma {
   export type EventCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     offers?: boolean | EventCountOutputTypeCountOffersArgs
     tickets?: boolean | EventCountOutputTypeCountTicketsArgs
+    paymentGatewayAccounts?: boolean | EventCountOutputTypeCountPaymentGatewayAccountsArgs
     orders?: boolean | EventCountOutputTypeCountOrdersArgs
     dynamicPrices?: boolean | EventCountOutputTypeCountDynamicPricesArgs
     reviews?: boolean | EventCountOutputTypeCountReviewsArgs
@@ -6221,6 +6327,13 @@ export namespace Prisma {
    */
   export type EventCountOutputTypeCountTicketsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: TicketWhereInput
+  }
+
+  /**
+   * EventCountOutputType without action
+   */
+  export type EventCountOutputTypeCountPaymentGatewayAccountsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PaymentGatewayAccountWhereInput
   }
 
   /**
@@ -7236,6 +7349,7 @@ export namespace Prisma {
     promoterPayouts?: boolean | Organization$promoterPayoutsArgs<ExtArgs>
     tenantTheme?: boolean | Organization$tenantThemeArgs<ExtArgs>
     posTerminals?: boolean | Organization$posTerminalsArgs<ExtArgs>
+    paymentGatewayAccounts?: boolean | Organization$paymentGatewayAccountsArgs<ExtArgs>
     apiKeys?: boolean | Organization$apiKeysArgs<ExtArgs>
     fiscalProfile?: boolean | Organization$fiscalProfileArgs<ExtArgs>
     cfdiInvoices?: boolean | Organization$cfdiInvoicesArgs<ExtArgs>
@@ -7368,6 +7482,7 @@ export namespace Prisma {
     promoterPayouts?: boolean | Organization$promoterPayoutsArgs<ExtArgs>
     tenantTheme?: boolean | Organization$tenantThemeArgs<ExtArgs>
     posTerminals?: boolean | Organization$posTerminalsArgs<ExtArgs>
+    paymentGatewayAccounts?: boolean | Organization$paymentGatewayAccountsArgs<ExtArgs>
     apiKeys?: boolean | Organization$apiKeysArgs<ExtArgs>
     fiscalProfile?: boolean | Organization$fiscalProfileArgs<ExtArgs>
     cfdiInvoices?: boolean | Organization$cfdiInvoicesArgs<ExtArgs>
@@ -7389,6 +7504,7 @@ export namespace Prisma {
       promoterPayouts: Prisma.$PromoterPayoutPayload<ExtArgs>[]
       tenantTheme: Prisma.$TenantThemePayload<ExtArgs> | null
       posTerminals: Prisma.$PosTerminalPayload<ExtArgs>[]
+      paymentGatewayAccounts: Prisma.$PaymentGatewayAccountPayload<ExtArgs>[]
       apiKeys: Prisma.$ApiKeyPayload<ExtArgs>[]
       fiscalProfile: Prisma.$FiscalProfilePayload<ExtArgs> | null
       cfdiInvoices: Prisma.$CfdiInvoicePayload<ExtArgs>[]
@@ -7839,6 +7955,7 @@ export namespace Prisma {
     promoterPayouts<T extends Organization$promoterPayoutsArgs<ExtArgs> = {}>(args?: Subset<T, Organization$promoterPayoutsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PromoterPayoutPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     tenantTheme<T extends Organization$tenantThemeArgs<ExtArgs> = {}>(args?: Subset<T, Organization$tenantThemeArgs<ExtArgs>>): Prisma__TenantThemeClient<$Result.GetResult<Prisma.$TenantThemePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     posTerminals<T extends Organization$posTerminalsArgs<ExtArgs> = {}>(args?: Subset<T, Organization$posTerminalsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PosTerminalPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    paymentGatewayAccounts<T extends Organization$paymentGatewayAccountsArgs<ExtArgs> = {}>(args?: Subset<T, Organization$paymentGatewayAccountsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PaymentGatewayAccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     apiKeys<T extends Organization$apiKeysArgs<ExtArgs> = {}>(args?: Subset<T, Organization$apiKeysArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ApiKeyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     fiscalProfile<T extends Organization$fiscalProfileArgs<ExtArgs> = {}>(args?: Subset<T, Organization$fiscalProfileArgs<ExtArgs>>): Prisma__FiscalProfileClient<$Result.GetResult<Prisma.$FiscalProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     cfdiInvoices<T extends Organization$cfdiInvoicesArgs<ExtArgs> = {}>(args?: Subset<T, Organization$cfdiInvoicesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CfdiInvoicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -8503,6 +8620,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: PosTerminalScalarFieldEnum | PosTerminalScalarFieldEnum[]
+  }
+
+  /**
+   * Organization.paymentGatewayAccounts
+   */
+  export type Organization$paymentGatewayAccountsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentGatewayAccount
+     */
+    select?: PaymentGatewayAccountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentGatewayAccount
+     */
+    omit?: PaymentGatewayAccountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PaymentGatewayAccountInclude<ExtArgs> | null
+    where?: PaymentGatewayAccountWhereInput
+    orderBy?: PaymentGatewayAccountOrderByWithRelationInput | PaymentGatewayAccountOrderByWithRelationInput[]
+    cursor?: PaymentGatewayAccountWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: PaymentGatewayAccountScalarFieldEnum | PaymentGatewayAccountScalarFieldEnum[]
   }
 
   /**
@@ -22160,6 +22301,1242 @@ export namespace Prisma {
 
 
   /**
+   * Model PaymentGatewayAccount
+   */
+
+  export type AggregatePaymentGatewayAccount = {
+    _count: PaymentGatewayAccountCountAggregateOutputType | null
+    _min: PaymentGatewayAccountMinAggregateOutputType | null
+    _max: PaymentGatewayAccountMaxAggregateOutputType | null
+  }
+
+  export type PaymentGatewayAccountMinAggregateOutputType = {
+    id: string | null
+    organizationId: string | null
+    eventId: string | null
+    provider: string | null
+    label: string | null
+    credentialsEnc: string | null
+    statementDescriptor: string | null
+    testMode: boolean | null
+    active: boolean | null
+    lastVerifiedAt: Date | null
+    lastVerifyError: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    updatedBy: string | null
+  }
+
+  export type PaymentGatewayAccountMaxAggregateOutputType = {
+    id: string | null
+    organizationId: string | null
+    eventId: string | null
+    provider: string | null
+    label: string | null
+    credentialsEnc: string | null
+    statementDescriptor: string | null
+    testMode: boolean | null
+    active: boolean | null
+    lastVerifiedAt: Date | null
+    lastVerifyError: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    updatedBy: string | null
+  }
+
+  export type PaymentGatewayAccountCountAggregateOutputType = {
+    id: number
+    organizationId: number
+    eventId: number
+    provider: number
+    label: number
+    credentialsEnc: number
+    credentialHints: number
+    statementDescriptor: number
+    testMode: number
+    active: number
+    lastVerifiedAt: number
+    lastVerifyError: number
+    createdAt: number
+    updatedAt: number
+    updatedBy: number
+    _all: number
+  }
+
+
+  export type PaymentGatewayAccountMinAggregateInputType = {
+    id?: true
+    organizationId?: true
+    eventId?: true
+    provider?: true
+    label?: true
+    credentialsEnc?: true
+    statementDescriptor?: true
+    testMode?: true
+    active?: true
+    lastVerifiedAt?: true
+    lastVerifyError?: true
+    createdAt?: true
+    updatedAt?: true
+    updatedBy?: true
+  }
+
+  export type PaymentGatewayAccountMaxAggregateInputType = {
+    id?: true
+    organizationId?: true
+    eventId?: true
+    provider?: true
+    label?: true
+    credentialsEnc?: true
+    statementDescriptor?: true
+    testMode?: true
+    active?: true
+    lastVerifiedAt?: true
+    lastVerifyError?: true
+    createdAt?: true
+    updatedAt?: true
+    updatedBy?: true
+  }
+
+  export type PaymentGatewayAccountCountAggregateInputType = {
+    id?: true
+    organizationId?: true
+    eventId?: true
+    provider?: true
+    label?: true
+    credentialsEnc?: true
+    credentialHints?: true
+    statementDescriptor?: true
+    testMode?: true
+    active?: true
+    lastVerifiedAt?: true
+    lastVerifyError?: true
+    createdAt?: true
+    updatedAt?: true
+    updatedBy?: true
+    _all?: true
+  }
+
+  export type PaymentGatewayAccountAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PaymentGatewayAccount to aggregate.
+     */
+    where?: PaymentGatewayAccountWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PaymentGatewayAccounts to fetch.
+     */
+    orderBy?: PaymentGatewayAccountOrderByWithRelationInput | PaymentGatewayAccountOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: PaymentGatewayAccountWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PaymentGatewayAccounts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PaymentGatewayAccounts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned PaymentGatewayAccounts
+    **/
+    _count?: true | PaymentGatewayAccountCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: PaymentGatewayAccountMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: PaymentGatewayAccountMaxAggregateInputType
+  }
+
+  export type GetPaymentGatewayAccountAggregateType<T extends PaymentGatewayAccountAggregateArgs> = {
+        [P in keyof T & keyof AggregatePaymentGatewayAccount]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregatePaymentGatewayAccount[P]>
+      : GetScalarType<T[P], AggregatePaymentGatewayAccount[P]>
+  }
+
+
+
+
+  export type PaymentGatewayAccountGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PaymentGatewayAccountWhereInput
+    orderBy?: PaymentGatewayAccountOrderByWithAggregationInput | PaymentGatewayAccountOrderByWithAggregationInput[]
+    by: PaymentGatewayAccountScalarFieldEnum[] | PaymentGatewayAccountScalarFieldEnum
+    having?: PaymentGatewayAccountScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: PaymentGatewayAccountCountAggregateInputType | true
+    _min?: PaymentGatewayAccountMinAggregateInputType
+    _max?: PaymentGatewayAccountMaxAggregateInputType
+  }
+
+  export type PaymentGatewayAccountGroupByOutputType = {
+    id: string
+    organizationId: string | null
+    eventId: string | null
+    provider: string
+    label: string | null
+    credentialsEnc: string | null
+    credentialHints: JsonValue | null
+    statementDescriptor: string | null
+    testMode: boolean
+    active: boolean
+    lastVerifiedAt: Date | null
+    lastVerifyError: string | null
+    createdAt: Date
+    updatedAt: Date
+    updatedBy: string | null
+    _count: PaymentGatewayAccountCountAggregateOutputType | null
+    _min: PaymentGatewayAccountMinAggregateOutputType | null
+    _max: PaymentGatewayAccountMaxAggregateOutputType | null
+  }
+
+  type GetPaymentGatewayAccountGroupByPayload<T extends PaymentGatewayAccountGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<PaymentGatewayAccountGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof PaymentGatewayAccountGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], PaymentGatewayAccountGroupByOutputType[P]>
+            : GetScalarType<T[P], PaymentGatewayAccountGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type PaymentGatewayAccountSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    organizationId?: boolean
+    eventId?: boolean
+    provider?: boolean
+    label?: boolean
+    credentialsEnc?: boolean
+    credentialHints?: boolean
+    statementDescriptor?: boolean
+    testMode?: boolean
+    active?: boolean
+    lastVerifiedAt?: boolean
+    lastVerifyError?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    updatedBy?: boolean
+    organization?: boolean | PaymentGatewayAccount$organizationArgs<ExtArgs>
+    event?: boolean | PaymentGatewayAccount$eventArgs<ExtArgs>
+  }, ExtArgs["result"]["paymentGatewayAccount"]>
+
+  export type PaymentGatewayAccountSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    organizationId?: boolean
+    eventId?: boolean
+    provider?: boolean
+    label?: boolean
+    credentialsEnc?: boolean
+    credentialHints?: boolean
+    statementDescriptor?: boolean
+    testMode?: boolean
+    active?: boolean
+    lastVerifiedAt?: boolean
+    lastVerifyError?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    updatedBy?: boolean
+    organization?: boolean | PaymentGatewayAccount$organizationArgs<ExtArgs>
+    event?: boolean | PaymentGatewayAccount$eventArgs<ExtArgs>
+  }, ExtArgs["result"]["paymentGatewayAccount"]>
+
+  export type PaymentGatewayAccountSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    organizationId?: boolean
+    eventId?: boolean
+    provider?: boolean
+    label?: boolean
+    credentialsEnc?: boolean
+    credentialHints?: boolean
+    statementDescriptor?: boolean
+    testMode?: boolean
+    active?: boolean
+    lastVerifiedAt?: boolean
+    lastVerifyError?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    updatedBy?: boolean
+    organization?: boolean | PaymentGatewayAccount$organizationArgs<ExtArgs>
+    event?: boolean | PaymentGatewayAccount$eventArgs<ExtArgs>
+  }, ExtArgs["result"]["paymentGatewayAccount"]>
+
+  export type PaymentGatewayAccountSelectScalar = {
+    id?: boolean
+    organizationId?: boolean
+    eventId?: boolean
+    provider?: boolean
+    label?: boolean
+    credentialsEnc?: boolean
+    credentialHints?: boolean
+    statementDescriptor?: boolean
+    testMode?: boolean
+    active?: boolean
+    lastVerifiedAt?: boolean
+    lastVerifyError?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    updatedBy?: boolean
+  }
+
+  export type PaymentGatewayAccountOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "eventId" | "provider" | "label" | "credentialsEnc" | "credentialHints" | "statementDescriptor" | "testMode" | "active" | "lastVerifiedAt" | "lastVerifyError" | "createdAt" | "updatedAt" | "updatedBy", ExtArgs["result"]["paymentGatewayAccount"]>
+  export type PaymentGatewayAccountInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    organization?: boolean | PaymentGatewayAccount$organizationArgs<ExtArgs>
+    event?: boolean | PaymentGatewayAccount$eventArgs<ExtArgs>
+  }
+  export type PaymentGatewayAccountIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    organization?: boolean | PaymentGatewayAccount$organizationArgs<ExtArgs>
+    event?: boolean | PaymentGatewayAccount$eventArgs<ExtArgs>
+  }
+  export type PaymentGatewayAccountIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    organization?: boolean | PaymentGatewayAccount$organizationArgs<ExtArgs>
+    event?: boolean | PaymentGatewayAccount$eventArgs<ExtArgs>
+  }
+
+  export type $PaymentGatewayAccountPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "PaymentGatewayAccount"
+    objects: {
+      organization: Prisma.$OrganizationPayload<ExtArgs> | null
+      event: Prisma.$EventPayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      organizationId: string | null
+      eventId: string | null
+      provider: string
+      label: string | null
+      /**
+       * AES-256-GCM, atado al id del registro. Nunca sale de la API.
+       */
+      credentialsEnc: string | null
+      /**
+       * Últimos 4 caracteres de cada llave, para que el panel muestre qué hay.
+       */
+      credentialHints: Prisma.JsonValue | null
+      statementDescriptor: string | null
+      testMode: boolean
+      active: boolean
+      lastVerifiedAt: Date | null
+      lastVerifyError: string | null
+      createdAt: Date
+      updatedAt: Date
+      updatedBy: string | null
+    }, ExtArgs["result"]["paymentGatewayAccount"]>
+    composites: {}
+  }
+
+  type PaymentGatewayAccountGetPayload<S extends boolean | null | undefined | PaymentGatewayAccountDefaultArgs> = $Result.GetResult<Prisma.$PaymentGatewayAccountPayload, S>
+
+  type PaymentGatewayAccountCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<PaymentGatewayAccountFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: PaymentGatewayAccountCountAggregateInputType | true
+    }
+
+  export interface PaymentGatewayAccountDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['PaymentGatewayAccount'], meta: { name: 'PaymentGatewayAccount' } }
+    /**
+     * Find zero or one PaymentGatewayAccount that matches the filter.
+     * @param {PaymentGatewayAccountFindUniqueArgs} args - Arguments to find a PaymentGatewayAccount
+     * @example
+     * // Get one PaymentGatewayAccount
+     * const paymentGatewayAccount = await prisma.paymentGatewayAccount.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends PaymentGatewayAccountFindUniqueArgs>(args: SelectSubset<T, PaymentGatewayAccountFindUniqueArgs<ExtArgs>>): Prisma__PaymentGatewayAccountClient<$Result.GetResult<Prisma.$PaymentGatewayAccountPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one PaymentGatewayAccount that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {PaymentGatewayAccountFindUniqueOrThrowArgs} args - Arguments to find a PaymentGatewayAccount
+     * @example
+     * // Get one PaymentGatewayAccount
+     * const paymentGatewayAccount = await prisma.paymentGatewayAccount.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends PaymentGatewayAccountFindUniqueOrThrowArgs>(args: SelectSubset<T, PaymentGatewayAccountFindUniqueOrThrowArgs<ExtArgs>>): Prisma__PaymentGatewayAccountClient<$Result.GetResult<Prisma.$PaymentGatewayAccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PaymentGatewayAccount that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PaymentGatewayAccountFindFirstArgs} args - Arguments to find a PaymentGatewayAccount
+     * @example
+     * // Get one PaymentGatewayAccount
+     * const paymentGatewayAccount = await prisma.paymentGatewayAccount.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends PaymentGatewayAccountFindFirstArgs>(args?: SelectSubset<T, PaymentGatewayAccountFindFirstArgs<ExtArgs>>): Prisma__PaymentGatewayAccountClient<$Result.GetResult<Prisma.$PaymentGatewayAccountPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PaymentGatewayAccount that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PaymentGatewayAccountFindFirstOrThrowArgs} args - Arguments to find a PaymentGatewayAccount
+     * @example
+     * // Get one PaymentGatewayAccount
+     * const paymentGatewayAccount = await prisma.paymentGatewayAccount.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends PaymentGatewayAccountFindFirstOrThrowArgs>(args?: SelectSubset<T, PaymentGatewayAccountFindFirstOrThrowArgs<ExtArgs>>): Prisma__PaymentGatewayAccountClient<$Result.GetResult<Prisma.$PaymentGatewayAccountPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more PaymentGatewayAccounts that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PaymentGatewayAccountFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all PaymentGatewayAccounts
+     * const paymentGatewayAccounts = await prisma.paymentGatewayAccount.findMany()
+     * 
+     * // Get first 10 PaymentGatewayAccounts
+     * const paymentGatewayAccounts = await prisma.paymentGatewayAccount.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const paymentGatewayAccountWithIdOnly = await prisma.paymentGatewayAccount.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends PaymentGatewayAccountFindManyArgs>(args?: SelectSubset<T, PaymentGatewayAccountFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PaymentGatewayAccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a PaymentGatewayAccount.
+     * @param {PaymentGatewayAccountCreateArgs} args - Arguments to create a PaymentGatewayAccount.
+     * @example
+     * // Create one PaymentGatewayAccount
+     * const PaymentGatewayAccount = await prisma.paymentGatewayAccount.create({
+     *   data: {
+     *     // ... data to create a PaymentGatewayAccount
+     *   }
+     * })
+     * 
+     */
+    create<T extends PaymentGatewayAccountCreateArgs>(args: SelectSubset<T, PaymentGatewayAccountCreateArgs<ExtArgs>>): Prisma__PaymentGatewayAccountClient<$Result.GetResult<Prisma.$PaymentGatewayAccountPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many PaymentGatewayAccounts.
+     * @param {PaymentGatewayAccountCreateManyArgs} args - Arguments to create many PaymentGatewayAccounts.
+     * @example
+     * // Create many PaymentGatewayAccounts
+     * const paymentGatewayAccount = await prisma.paymentGatewayAccount.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends PaymentGatewayAccountCreateManyArgs>(args?: SelectSubset<T, PaymentGatewayAccountCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many PaymentGatewayAccounts and returns the data saved in the database.
+     * @param {PaymentGatewayAccountCreateManyAndReturnArgs} args - Arguments to create many PaymentGatewayAccounts.
+     * @example
+     * // Create many PaymentGatewayAccounts
+     * const paymentGatewayAccount = await prisma.paymentGatewayAccount.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many PaymentGatewayAccounts and only return the `id`
+     * const paymentGatewayAccountWithIdOnly = await prisma.paymentGatewayAccount.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends PaymentGatewayAccountCreateManyAndReturnArgs>(args?: SelectSubset<T, PaymentGatewayAccountCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PaymentGatewayAccountPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a PaymentGatewayAccount.
+     * @param {PaymentGatewayAccountDeleteArgs} args - Arguments to delete one PaymentGatewayAccount.
+     * @example
+     * // Delete one PaymentGatewayAccount
+     * const PaymentGatewayAccount = await prisma.paymentGatewayAccount.delete({
+     *   where: {
+     *     // ... filter to delete one PaymentGatewayAccount
+     *   }
+     * })
+     * 
+     */
+    delete<T extends PaymentGatewayAccountDeleteArgs>(args: SelectSubset<T, PaymentGatewayAccountDeleteArgs<ExtArgs>>): Prisma__PaymentGatewayAccountClient<$Result.GetResult<Prisma.$PaymentGatewayAccountPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one PaymentGatewayAccount.
+     * @param {PaymentGatewayAccountUpdateArgs} args - Arguments to update one PaymentGatewayAccount.
+     * @example
+     * // Update one PaymentGatewayAccount
+     * const paymentGatewayAccount = await prisma.paymentGatewayAccount.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends PaymentGatewayAccountUpdateArgs>(args: SelectSubset<T, PaymentGatewayAccountUpdateArgs<ExtArgs>>): Prisma__PaymentGatewayAccountClient<$Result.GetResult<Prisma.$PaymentGatewayAccountPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more PaymentGatewayAccounts.
+     * @param {PaymentGatewayAccountDeleteManyArgs} args - Arguments to filter PaymentGatewayAccounts to delete.
+     * @example
+     * // Delete a few PaymentGatewayAccounts
+     * const { count } = await prisma.paymentGatewayAccount.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends PaymentGatewayAccountDeleteManyArgs>(args?: SelectSubset<T, PaymentGatewayAccountDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PaymentGatewayAccounts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PaymentGatewayAccountUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many PaymentGatewayAccounts
+     * const paymentGatewayAccount = await prisma.paymentGatewayAccount.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends PaymentGatewayAccountUpdateManyArgs>(args: SelectSubset<T, PaymentGatewayAccountUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PaymentGatewayAccounts and returns the data updated in the database.
+     * @param {PaymentGatewayAccountUpdateManyAndReturnArgs} args - Arguments to update many PaymentGatewayAccounts.
+     * @example
+     * // Update many PaymentGatewayAccounts
+     * const paymentGatewayAccount = await prisma.paymentGatewayAccount.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more PaymentGatewayAccounts and only return the `id`
+     * const paymentGatewayAccountWithIdOnly = await prisma.paymentGatewayAccount.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends PaymentGatewayAccountUpdateManyAndReturnArgs>(args: SelectSubset<T, PaymentGatewayAccountUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PaymentGatewayAccountPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one PaymentGatewayAccount.
+     * @param {PaymentGatewayAccountUpsertArgs} args - Arguments to update or create a PaymentGatewayAccount.
+     * @example
+     * // Update or create a PaymentGatewayAccount
+     * const paymentGatewayAccount = await prisma.paymentGatewayAccount.upsert({
+     *   create: {
+     *     // ... data to create a PaymentGatewayAccount
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the PaymentGatewayAccount we want to update
+     *   }
+     * })
+     */
+    upsert<T extends PaymentGatewayAccountUpsertArgs>(args: SelectSubset<T, PaymentGatewayAccountUpsertArgs<ExtArgs>>): Prisma__PaymentGatewayAccountClient<$Result.GetResult<Prisma.$PaymentGatewayAccountPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of PaymentGatewayAccounts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PaymentGatewayAccountCountArgs} args - Arguments to filter PaymentGatewayAccounts to count.
+     * @example
+     * // Count the number of PaymentGatewayAccounts
+     * const count = await prisma.paymentGatewayAccount.count({
+     *   where: {
+     *     // ... the filter for the PaymentGatewayAccounts we want to count
+     *   }
+     * })
+    **/
+    count<T extends PaymentGatewayAccountCountArgs>(
+      args?: Subset<T, PaymentGatewayAccountCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], PaymentGatewayAccountCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a PaymentGatewayAccount.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PaymentGatewayAccountAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends PaymentGatewayAccountAggregateArgs>(args: Subset<T, PaymentGatewayAccountAggregateArgs>): Prisma.PrismaPromise<GetPaymentGatewayAccountAggregateType<T>>
+
+    /**
+     * Group by PaymentGatewayAccount.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PaymentGatewayAccountGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends PaymentGatewayAccountGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: PaymentGatewayAccountGroupByArgs['orderBy'] }
+        : { orderBy?: PaymentGatewayAccountGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, PaymentGatewayAccountGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPaymentGatewayAccountGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the PaymentGatewayAccount model
+   */
+  readonly fields: PaymentGatewayAccountFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for PaymentGatewayAccount.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__PaymentGatewayAccountClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    organization<T extends PaymentGatewayAccount$organizationArgs<ExtArgs> = {}>(args?: Subset<T, PaymentGatewayAccount$organizationArgs<ExtArgs>>): Prisma__OrganizationClient<$Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    event<T extends PaymentGatewayAccount$eventArgs<ExtArgs> = {}>(args?: Subset<T, PaymentGatewayAccount$eventArgs<ExtArgs>>): Prisma__EventClient<$Result.GetResult<Prisma.$EventPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the PaymentGatewayAccount model
+   */
+  interface PaymentGatewayAccountFieldRefs {
+    readonly id: FieldRef<"PaymentGatewayAccount", 'String'>
+    readonly organizationId: FieldRef<"PaymentGatewayAccount", 'String'>
+    readonly eventId: FieldRef<"PaymentGatewayAccount", 'String'>
+    readonly provider: FieldRef<"PaymentGatewayAccount", 'String'>
+    readonly label: FieldRef<"PaymentGatewayAccount", 'String'>
+    readonly credentialsEnc: FieldRef<"PaymentGatewayAccount", 'String'>
+    readonly credentialHints: FieldRef<"PaymentGatewayAccount", 'Json'>
+    readonly statementDescriptor: FieldRef<"PaymentGatewayAccount", 'String'>
+    readonly testMode: FieldRef<"PaymentGatewayAccount", 'Boolean'>
+    readonly active: FieldRef<"PaymentGatewayAccount", 'Boolean'>
+    readonly lastVerifiedAt: FieldRef<"PaymentGatewayAccount", 'DateTime'>
+    readonly lastVerifyError: FieldRef<"PaymentGatewayAccount", 'String'>
+    readonly createdAt: FieldRef<"PaymentGatewayAccount", 'DateTime'>
+    readonly updatedAt: FieldRef<"PaymentGatewayAccount", 'DateTime'>
+    readonly updatedBy: FieldRef<"PaymentGatewayAccount", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * PaymentGatewayAccount findUnique
+   */
+  export type PaymentGatewayAccountFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentGatewayAccount
+     */
+    select?: PaymentGatewayAccountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentGatewayAccount
+     */
+    omit?: PaymentGatewayAccountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PaymentGatewayAccountInclude<ExtArgs> | null
+    /**
+     * Filter, which PaymentGatewayAccount to fetch.
+     */
+    where: PaymentGatewayAccountWhereUniqueInput
+  }
+
+  /**
+   * PaymentGatewayAccount findUniqueOrThrow
+   */
+  export type PaymentGatewayAccountFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentGatewayAccount
+     */
+    select?: PaymentGatewayAccountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentGatewayAccount
+     */
+    omit?: PaymentGatewayAccountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PaymentGatewayAccountInclude<ExtArgs> | null
+    /**
+     * Filter, which PaymentGatewayAccount to fetch.
+     */
+    where: PaymentGatewayAccountWhereUniqueInput
+  }
+
+  /**
+   * PaymentGatewayAccount findFirst
+   */
+  export type PaymentGatewayAccountFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentGatewayAccount
+     */
+    select?: PaymentGatewayAccountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentGatewayAccount
+     */
+    omit?: PaymentGatewayAccountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PaymentGatewayAccountInclude<ExtArgs> | null
+    /**
+     * Filter, which PaymentGatewayAccount to fetch.
+     */
+    where?: PaymentGatewayAccountWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PaymentGatewayAccounts to fetch.
+     */
+    orderBy?: PaymentGatewayAccountOrderByWithRelationInput | PaymentGatewayAccountOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PaymentGatewayAccounts.
+     */
+    cursor?: PaymentGatewayAccountWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PaymentGatewayAccounts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PaymentGatewayAccounts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PaymentGatewayAccounts.
+     */
+    distinct?: PaymentGatewayAccountScalarFieldEnum | PaymentGatewayAccountScalarFieldEnum[]
+  }
+
+  /**
+   * PaymentGatewayAccount findFirstOrThrow
+   */
+  export type PaymentGatewayAccountFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentGatewayAccount
+     */
+    select?: PaymentGatewayAccountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentGatewayAccount
+     */
+    omit?: PaymentGatewayAccountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PaymentGatewayAccountInclude<ExtArgs> | null
+    /**
+     * Filter, which PaymentGatewayAccount to fetch.
+     */
+    where?: PaymentGatewayAccountWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PaymentGatewayAccounts to fetch.
+     */
+    orderBy?: PaymentGatewayAccountOrderByWithRelationInput | PaymentGatewayAccountOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PaymentGatewayAccounts.
+     */
+    cursor?: PaymentGatewayAccountWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PaymentGatewayAccounts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PaymentGatewayAccounts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PaymentGatewayAccounts.
+     */
+    distinct?: PaymentGatewayAccountScalarFieldEnum | PaymentGatewayAccountScalarFieldEnum[]
+  }
+
+  /**
+   * PaymentGatewayAccount findMany
+   */
+  export type PaymentGatewayAccountFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentGatewayAccount
+     */
+    select?: PaymentGatewayAccountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentGatewayAccount
+     */
+    omit?: PaymentGatewayAccountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PaymentGatewayAccountInclude<ExtArgs> | null
+    /**
+     * Filter, which PaymentGatewayAccounts to fetch.
+     */
+    where?: PaymentGatewayAccountWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PaymentGatewayAccounts to fetch.
+     */
+    orderBy?: PaymentGatewayAccountOrderByWithRelationInput | PaymentGatewayAccountOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing PaymentGatewayAccounts.
+     */
+    cursor?: PaymentGatewayAccountWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PaymentGatewayAccounts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PaymentGatewayAccounts.
+     */
+    skip?: number
+    distinct?: PaymentGatewayAccountScalarFieldEnum | PaymentGatewayAccountScalarFieldEnum[]
+  }
+
+  /**
+   * PaymentGatewayAccount create
+   */
+  export type PaymentGatewayAccountCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentGatewayAccount
+     */
+    select?: PaymentGatewayAccountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentGatewayAccount
+     */
+    omit?: PaymentGatewayAccountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PaymentGatewayAccountInclude<ExtArgs> | null
+    /**
+     * The data needed to create a PaymentGatewayAccount.
+     */
+    data: XOR<PaymentGatewayAccountCreateInput, PaymentGatewayAccountUncheckedCreateInput>
+  }
+
+  /**
+   * PaymentGatewayAccount createMany
+   */
+  export type PaymentGatewayAccountCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many PaymentGatewayAccounts.
+     */
+    data: PaymentGatewayAccountCreateManyInput | PaymentGatewayAccountCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PaymentGatewayAccount createManyAndReturn
+   */
+  export type PaymentGatewayAccountCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentGatewayAccount
+     */
+    select?: PaymentGatewayAccountSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentGatewayAccount
+     */
+    omit?: PaymentGatewayAccountOmit<ExtArgs> | null
+    /**
+     * The data used to create many PaymentGatewayAccounts.
+     */
+    data: PaymentGatewayAccountCreateManyInput | PaymentGatewayAccountCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PaymentGatewayAccountIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * PaymentGatewayAccount update
+   */
+  export type PaymentGatewayAccountUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentGatewayAccount
+     */
+    select?: PaymentGatewayAccountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentGatewayAccount
+     */
+    omit?: PaymentGatewayAccountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PaymentGatewayAccountInclude<ExtArgs> | null
+    /**
+     * The data needed to update a PaymentGatewayAccount.
+     */
+    data: XOR<PaymentGatewayAccountUpdateInput, PaymentGatewayAccountUncheckedUpdateInput>
+    /**
+     * Choose, which PaymentGatewayAccount to update.
+     */
+    where: PaymentGatewayAccountWhereUniqueInput
+  }
+
+  /**
+   * PaymentGatewayAccount updateMany
+   */
+  export type PaymentGatewayAccountUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update PaymentGatewayAccounts.
+     */
+    data: XOR<PaymentGatewayAccountUpdateManyMutationInput, PaymentGatewayAccountUncheckedUpdateManyInput>
+    /**
+     * Filter which PaymentGatewayAccounts to update
+     */
+    where?: PaymentGatewayAccountWhereInput
+    /**
+     * Limit how many PaymentGatewayAccounts to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PaymentGatewayAccount updateManyAndReturn
+   */
+  export type PaymentGatewayAccountUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentGatewayAccount
+     */
+    select?: PaymentGatewayAccountSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentGatewayAccount
+     */
+    omit?: PaymentGatewayAccountOmit<ExtArgs> | null
+    /**
+     * The data used to update PaymentGatewayAccounts.
+     */
+    data: XOR<PaymentGatewayAccountUpdateManyMutationInput, PaymentGatewayAccountUncheckedUpdateManyInput>
+    /**
+     * Filter which PaymentGatewayAccounts to update
+     */
+    where?: PaymentGatewayAccountWhereInput
+    /**
+     * Limit how many PaymentGatewayAccounts to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PaymentGatewayAccountIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * PaymentGatewayAccount upsert
+   */
+  export type PaymentGatewayAccountUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentGatewayAccount
+     */
+    select?: PaymentGatewayAccountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentGatewayAccount
+     */
+    omit?: PaymentGatewayAccountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PaymentGatewayAccountInclude<ExtArgs> | null
+    /**
+     * The filter to search for the PaymentGatewayAccount to update in case it exists.
+     */
+    where: PaymentGatewayAccountWhereUniqueInput
+    /**
+     * In case the PaymentGatewayAccount found by the `where` argument doesn't exist, create a new PaymentGatewayAccount with this data.
+     */
+    create: XOR<PaymentGatewayAccountCreateInput, PaymentGatewayAccountUncheckedCreateInput>
+    /**
+     * In case the PaymentGatewayAccount was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<PaymentGatewayAccountUpdateInput, PaymentGatewayAccountUncheckedUpdateInput>
+  }
+
+  /**
+   * PaymentGatewayAccount delete
+   */
+  export type PaymentGatewayAccountDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentGatewayAccount
+     */
+    select?: PaymentGatewayAccountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentGatewayAccount
+     */
+    omit?: PaymentGatewayAccountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PaymentGatewayAccountInclude<ExtArgs> | null
+    /**
+     * Filter which PaymentGatewayAccount to delete.
+     */
+    where: PaymentGatewayAccountWhereUniqueInput
+  }
+
+  /**
+   * PaymentGatewayAccount deleteMany
+   */
+  export type PaymentGatewayAccountDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PaymentGatewayAccounts to delete
+     */
+    where?: PaymentGatewayAccountWhereInput
+    /**
+     * Limit how many PaymentGatewayAccounts to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * PaymentGatewayAccount.organization
+   */
+  export type PaymentGatewayAccount$organizationArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Organization
+     */
+    select?: OrganizationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Organization
+     */
+    omit?: OrganizationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrganizationInclude<ExtArgs> | null
+    where?: OrganizationWhereInput
+  }
+
+  /**
+   * PaymentGatewayAccount.event
+   */
+  export type PaymentGatewayAccount$eventArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Event
+     */
+    select?: EventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Event
+     */
+    omit?: EventOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventInclude<ExtArgs> | null
+    where?: EventWhereInput
+  }
+
+  /**
+   * PaymentGatewayAccount without action
+   */
+  export type PaymentGatewayAccountDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentGatewayAccount
+     */
+    select?: PaymentGatewayAccountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentGatewayAccount
+     */
+    omit?: PaymentGatewayAccountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PaymentGatewayAccountInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Model AuditEvent
    */
 
@@ -24830,6 +26207,7 @@ export namespace Prisma {
     series?: boolean | Event$seriesArgs<ExtArgs>
     offers?: boolean | Event$offersArgs<ExtArgs>
     tickets?: boolean | Event$ticketsArgs<ExtArgs>
+    paymentGatewayAccounts?: boolean | Event$paymentGatewayAccountsArgs<ExtArgs>
     orders?: boolean | Event$ordersArgs<ExtArgs>
     dynamicPrices?: boolean | Event$dynamicPricesArgs<ExtArgs>
     reviews?: boolean | Event$reviewsArgs<ExtArgs>
@@ -24997,6 +26375,7 @@ export namespace Prisma {
     series?: boolean | Event$seriesArgs<ExtArgs>
     offers?: boolean | Event$offersArgs<ExtArgs>
     tickets?: boolean | Event$ticketsArgs<ExtArgs>
+    paymentGatewayAccounts?: boolean | Event$paymentGatewayAccountsArgs<ExtArgs>
     orders?: boolean | Event$ordersArgs<ExtArgs>
     dynamicPrices?: boolean | Event$dynamicPricesArgs<ExtArgs>
     reviews?: boolean | Event$reviewsArgs<ExtArgs>
@@ -25028,6 +26407,7 @@ export namespace Prisma {
       series: Prisma.$EventSeriesPayload<ExtArgs> | null
       offers: Prisma.$OfferPayload<ExtArgs>[]
       tickets: Prisma.$TicketPayload<ExtArgs>[]
+      paymentGatewayAccounts: Prisma.$PaymentGatewayAccountPayload<ExtArgs>[]
       orders: Prisma.$OrderPayload<ExtArgs>[]
       dynamicPrices: Prisma.$DynamicPricePayload<ExtArgs>[]
       reviews: Prisma.$ReviewPayload<ExtArgs>[]
@@ -25501,6 +26881,7 @@ export namespace Prisma {
     series<T extends Event$seriesArgs<ExtArgs> = {}>(args?: Subset<T, Event$seriesArgs<ExtArgs>>): Prisma__EventSeriesClient<$Result.GetResult<Prisma.$EventSeriesPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     offers<T extends Event$offersArgs<ExtArgs> = {}>(args?: Subset<T, Event$offersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OfferPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     tickets<T extends Event$ticketsArgs<ExtArgs> = {}>(args?: Subset<T, Event$ticketsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TicketPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    paymentGatewayAccounts<T extends Event$paymentGatewayAccountsArgs<ExtArgs> = {}>(args?: Subset<T, Event$paymentGatewayAccountsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PaymentGatewayAccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     orders<T extends Event$ordersArgs<ExtArgs> = {}>(args?: Subset<T, Event$ordersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     dynamicPrices<T extends Event$dynamicPricesArgs<ExtArgs> = {}>(args?: Subset<T, Event$dynamicPricesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$DynamicPricePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     reviews<T extends Event$reviewsArgs<ExtArgs> = {}>(args?: Subset<T, Event$reviewsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReviewPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -26044,6 +27425,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: TicketScalarFieldEnum | TicketScalarFieldEnum[]
+  }
+
+  /**
+   * Event.paymentGatewayAccounts
+   */
+  export type Event$paymentGatewayAccountsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PaymentGatewayAccount
+     */
+    select?: PaymentGatewayAccountSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PaymentGatewayAccount
+     */
+    omit?: PaymentGatewayAccountOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PaymentGatewayAccountInclude<ExtArgs> | null
+    where?: PaymentGatewayAccountWhereInput
+    orderBy?: PaymentGatewayAccountOrderByWithRelationInput | PaymentGatewayAccountOrderByWithRelationInput[]
+    cursor?: PaymentGatewayAccountWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: PaymentGatewayAccountScalarFieldEnum | PaymentGatewayAccountScalarFieldEnum[]
   }
 
   /**
@@ -67885,6 +69290,27 @@ export namespace Prisma {
   export type PaymentIntentScalarFieldEnum = (typeof PaymentIntentScalarFieldEnum)[keyof typeof PaymentIntentScalarFieldEnum]
 
 
+  export const PaymentGatewayAccountScalarFieldEnum: {
+    id: 'id',
+    organizationId: 'organizationId',
+    eventId: 'eventId',
+    provider: 'provider',
+    label: 'label',
+    credentialsEnc: 'credentialsEnc',
+    credentialHints: 'credentialHints',
+    statementDescriptor: 'statementDescriptor',
+    testMode: 'testMode',
+    active: 'active',
+    lastVerifiedAt: 'lastVerifiedAt',
+    lastVerifyError: 'lastVerifyError',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt',
+    updatedBy: 'updatedBy'
+  };
+
+  export type PaymentGatewayAccountScalarFieldEnum = (typeof PaymentGatewayAccountScalarFieldEnum)[keyof typeof PaymentGatewayAccountScalarFieldEnum]
+
+
   export const AuditEventScalarFieldEnum: {
     id: 'id',
     organizationId: 'organizationId',
@@ -69267,6 +70693,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutListRelationFilter
     tenantTheme?: XOR<TenantThemeNullableScalarRelationFilter, TenantThemeWhereInput> | null
     posTerminals?: PosTerminalListRelationFilter
+    paymentGatewayAccounts?: PaymentGatewayAccountListRelationFilter
     apiKeys?: ApiKeyListRelationFilter
     fiscalProfile?: XOR<FiscalProfileNullableScalarRelationFilter, FiscalProfileWhereInput> | null
     cfdiInvoices?: CfdiInvoiceListRelationFilter
@@ -69318,6 +70745,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutOrderByRelationAggregateInput
     tenantTheme?: TenantThemeOrderByWithRelationInput
     posTerminals?: PosTerminalOrderByRelationAggregateInput
+    paymentGatewayAccounts?: PaymentGatewayAccountOrderByRelationAggregateInput
     apiKeys?: ApiKeyOrderByRelationAggregateInput
     fiscalProfile?: FiscalProfileOrderByWithRelationInput
     cfdiInvoices?: CfdiInvoiceOrderByRelationAggregateInput
@@ -69372,6 +70800,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutListRelationFilter
     tenantTheme?: XOR<TenantThemeNullableScalarRelationFilter, TenantThemeWhereInput> | null
     posTerminals?: PosTerminalListRelationFilter
+    paymentGatewayAccounts?: PaymentGatewayAccountListRelationFilter
     apiKeys?: ApiKeyListRelationFilter
     fiscalProfile?: XOR<FiscalProfileNullableScalarRelationFilter, FiscalProfileWhereInput> | null
     cfdiInvoices?: CfdiInvoiceListRelationFilter
@@ -70570,6 +71999,114 @@ export namespace Prisma {
     updatedAt?: DateTimeWithAggregatesFilter<"PaymentIntent"> | Date | string
   }
 
+  export type PaymentGatewayAccountWhereInput = {
+    AND?: PaymentGatewayAccountWhereInput | PaymentGatewayAccountWhereInput[]
+    OR?: PaymentGatewayAccountWhereInput[]
+    NOT?: PaymentGatewayAccountWhereInput | PaymentGatewayAccountWhereInput[]
+    id?: StringFilter<"PaymentGatewayAccount"> | string
+    organizationId?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    eventId?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    provider?: StringFilter<"PaymentGatewayAccount"> | string
+    label?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    credentialsEnc?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    credentialHints?: JsonNullableFilter<"PaymentGatewayAccount">
+    statementDescriptor?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    testMode?: BoolFilter<"PaymentGatewayAccount"> | boolean
+    active?: BoolFilter<"PaymentGatewayAccount"> | boolean
+    lastVerifiedAt?: DateTimeNullableFilter<"PaymentGatewayAccount"> | Date | string | null
+    lastVerifyError?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    createdAt?: DateTimeFilter<"PaymentGatewayAccount"> | Date | string
+    updatedAt?: DateTimeFilter<"PaymentGatewayAccount"> | Date | string
+    updatedBy?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    organization?: XOR<OrganizationNullableScalarRelationFilter, OrganizationWhereInput> | null
+    event?: XOR<EventNullableScalarRelationFilter, EventWhereInput> | null
+  }
+
+  export type PaymentGatewayAccountOrderByWithRelationInput = {
+    id?: SortOrder
+    organizationId?: SortOrderInput | SortOrder
+    eventId?: SortOrderInput | SortOrder
+    provider?: SortOrder
+    label?: SortOrderInput | SortOrder
+    credentialsEnc?: SortOrderInput | SortOrder
+    credentialHints?: SortOrderInput | SortOrder
+    statementDescriptor?: SortOrderInput | SortOrder
+    testMode?: SortOrder
+    active?: SortOrder
+    lastVerifiedAt?: SortOrderInput | SortOrder
+    lastVerifyError?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    updatedBy?: SortOrderInput | SortOrder
+    organization?: OrganizationOrderByWithRelationInput
+    event?: EventOrderByWithRelationInput
+  }
+
+  export type PaymentGatewayAccountWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: PaymentGatewayAccountWhereInput | PaymentGatewayAccountWhereInput[]
+    OR?: PaymentGatewayAccountWhereInput[]
+    NOT?: PaymentGatewayAccountWhereInput | PaymentGatewayAccountWhereInput[]
+    organizationId?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    eventId?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    provider?: StringFilter<"PaymentGatewayAccount"> | string
+    label?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    credentialsEnc?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    credentialHints?: JsonNullableFilter<"PaymentGatewayAccount">
+    statementDescriptor?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    testMode?: BoolFilter<"PaymentGatewayAccount"> | boolean
+    active?: BoolFilter<"PaymentGatewayAccount"> | boolean
+    lastVerifiedAt?: DateTimeNullableFilter<"PaymentGatewayAccount"> | Date | string | null
+    lastVerifyError?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    createdAt?: DateTimeFilter<"PaymentGatewayAccount"> | Date | string
+    updatedAt?: DateTimeFilter<"PaymentGatewayAccount"> | Date | string
+    updatedBy?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    organization?: XOR<OrganizationNullableScalarRelationFilter, OrganizationWhereInput> | null
+    event?: XOR<EventNullableScalarRelationFilter, EventWhereInput> | null
+  }, "id">
+
+  export type PaymentGatewayAccountOrderByWithAggregationInput = {
+    id?: SortOrder
+    organizationId?: SortOrderInput | SortOrder
+    eventId?: SortOrderInput | SortOrder
+    provider?: SortOrder
+    label?: SortOrderInput | SortOrder
+    credentialsEnc?: SortOrderInput | SortOrder
+    credentialHints?: SortOrderInput | SortOrder
+    statementDescriptor?: SortOrderInput | SortOrder
+    testMode?: SortOrder
+    active?: SortOrder
+    lastVerifiedAt?: SortOrderInput | SortOrder
+    lastVerifyError?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    updatedBy?: SortOrderInput | SortOrder
+    _count?: PaymentGatewayAccountCountOrderByAggregateInput
+    _max?: PaymentGatewayAccountMaxOrderByAggregateInput
+    _min?: PaymentGatewayAccountMinOrderByAggregateInput
+  }
+
+  export type PaymentGatewayAccountScalarWhereWithAggregatesInput = {
+    AND?: PaymentGatewayAccountScalarWhereWithAggregatesInput | PaymentGatewayAccountScalarWhereWithAggregatesInput[]
+    OR?: PaymentGatewayAccountScalarWhereWithAggregatesInput[]
+    NOT?: PaymentGatewayAccountScalarWhereWithAggregatesInput | PaymentGatewayAccountScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"PaymentGatewayAccount"> | string
+    organizationId?: StringNullableWithAggregatesFilter<"PaymentGatewayAccount"> | string | null
+    eventId?: StringNullableWithAggregatesFilter<"PaymentGatewayAccount"> | string | null
+    provider?: StringWithAggregatesFilter<"PaymentGatewayAccount"> | string
+    label?: StringNullableWithAggregatesFilter<"PaymentGatewayAccount"> | string | null
+    credentialsEnc?: StringNullableWithAggregatesFilter<"PaymentGatewayAccount"> | string | null
+    credentialHints?: JsonNullableWithAggregatesFilter<"PaymentGatewayAccount">
+    statementDescriptor?: StringNullableWithAggregatesFilter<"PaymentGatewayAccount"> | string | null
+    testMode?: BoolWithAggregatesFilter<"PaymentGatewayAccount"> | boolean
+    active?: BoolWithAggregatesFilter<"PaymentGatewayAccount"> | boolean
+    lastVerifiedAt?: DateTimeNullableWithAggregatesFilter<"PaymentGatewayAccount"> | Date | string | null
+    lastVerifyError?: StringNullableWithAggregatesFilter<"PaymentGatewayAccount"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"PaymentGatewayAccount"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"PaymentGatewayAccount"> | Date | string
+    updatedBy?: StringNullableWithAggregatesFilter<"PaymentGatewayAccount"> | string | null
+  }
+
   export type AuditEventWhereInput = {
     AND?: AuditEventWhereInput | AuditEventWhereInput[]
     OR?: AuditEventWhereInput[]
@@ -70769,6 +72306,7 @@ export namespace Prisma {
     series?: XOR<EventSeriesNullableScalarRelationFilter, EventSeriesWhereInput> | null
     offers?: OfferListRelationFilter
     tickets?: TicketListRelationFilter
+    paymentGatewayAccounts?: PaymentGatewayAccountListRelationFilter
     orders?: OrderListRelationFilter
     dynamicPrices?: DynamicPriceListRelationFilter
     reviews?: ReviewListRelationFilter
@@ -70831,6 +72369,7 @@ export namespace Prisma {
     series?: EventSeriesOrderByWithRelationInput
     offers?: OfferOrderByRelationAggregateInput
     tickets?: TicketOrderByRelationAggregateInput
+    paymentGatewayAccounts?: PaymentGatewayAccountOrderByRelationAggregateInput
     orders?: OrderOrderByRelationAggregateInput
     dynamicPrices?: DynamicPriceOrderByRelationAggregateInput
     reviews?: ReviewOrderByRelationAggregateInput
@@ -70896,6 +72435,7 @@ export namespace Prisma {
     series?: XOR<EventSeriesNullableScalarRelationFilter, EventSeriesWhereInput> | null
     offers?: OfferListRelationFilter
     tickets?: TicketListRelationFilter
+    paymentGatewayAccounts?: PaymentGatewayAccountListRelationFilter
     orders?: OrderListRelationFilter
     dynamicPrices?: DynamicPriceListRelationFilter
     reviews?: ReviewListRelationFilter
@@ -74401,6 +75941,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
@@ -74452,6 +75993,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
@@ -74503,6 +76045,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
@@ -74554,6 +76097,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -75934,6 +77478,130 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type PaymentGatewayAccountCreateInput = {
+    id?: string
+    provider: string
+    label?: string | null
+    credentialsEnc?: string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: string | null
+    testMode?: boolean
+    active?: boolean
+    lastVerifiedAt?: Date | string | null
+    lastVerifyError?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updatedBy?: string | null
+    organization?: OrganizationCreateNestedOneWithoutPaymentGatewayAccountsInput
+    event?: EventCreateNestedOneWithoutPaymentGatewayAccountsInput
+  }
+
+  export type PaymentGatewayAccountUncheckedCreateInput = {
+    id?: string
+    organizationId?: string | null
+    eventId?: string | null
+    provider: string
+    label?: string | null
+    credentialsEnc?: string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: string | null
+    testMode?: boolean
+    active?: boolean
+    lastVerifiedAt?: Date | string | null
+    lastVerifyError?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updatedBy?: string | null
+  }
+
+  export type PaymentGatewayAccountUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    provider?: StringFieldUpdateOperationsInput | string
+    label?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialsEnc?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: NullableStringFieldUpdateOperationsInput | string | null
+    testMode?: BoolFieldUpdateOperationsInput | boolean
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastVerifyError?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    organization?: OrganizationUpdateOneWithoutPaymentGatewayAccountsNestedInput
+    event?: EventUpdateOneWithoutPaymentGatewayAccountsNestedInput
+  }
+
+  export type PaymentGatewayAccountUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: NullableStringFieldUpdateOperationsInput | string | null
+    eventId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: StringFieldUpdateOperationsInput | string
+    label?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialsEnc?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: NullableStringFieldUpdateOperationsInput | string | null
+    testMode?: BoolFieldUpdateOperationsInput | boolean
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastVerifyError?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type PaymentGatewayAccountCreateManyInput = {
+    id?: string
+    organizationId?: string | null
+    eventId?: string | null
+    provider: string
+    label?: string | null
+    credentialsEnc?: string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: string | null
+    testMode?: boolean
+    active?: boolean
+    lastVerifiedAt?: Date | string | null
+    lastVerifyError?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updatedBy?: string | null
+  }
+
+  export type PaymentGatewayAccountUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    provider?: StringFieldUpdateOperationsInput | string
+    label?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialsEnc?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: NullableStringFieldUpdateOperationsInput | string | null
+    testMode?: BoolFieldUpdateOperationsInput | boolean
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastVerifyError?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type PaymentGatewayAccountUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: NullableStringFieldUpdateOperationsInput | string | null
+    eventId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: StringFieldUpdateOperationsInput | string
+    label?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialsEnc?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: NullableStringFieldUpdateOperationsInput | string | null
+    testMode?: BoolFieldUpdateOperationsInput | boolean
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastVerifyError?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
   export type AuditEventCreateInput = {
     id?: string
     organizationId?: string | null
@@ -76149,6 +77817,7 @@ export namespace Prisma {
     series?: EventSeriesCreateNestedOneWithoutEventsInput
     offers?: OfferCreateNestedManyWithoutEventInput
     tickets?: TicketCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
     orders?: OrderCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
     reviews?: ReviewCreateNestedManyWithoutEventInput
@@ -76208,6 +77877,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     offers?: OfferUncheckedCreateNestedManyWithoutEventInput
     tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
     orders?: OrderUncheckedCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
     reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
@@ -76267,6 +77937,7 @@ export namespace Prisma {
     series?: EventSeriesUpdateOneWithoutEventsNestedInput
     offers?: OfferUpdateManyWithoutEventNestedInput
     tickets?: TicketUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
     orders?: OrderUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
     reviews?: ReviewUpdateManyWithoutEventNestedInput
@@ -76326,6 +77997,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
     tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
     orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
     reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
@@ -80416,6 +82088,12 @@ export namespace Prisma {
     none?: PosTerminalWhereInput
   }
 
+  export type PaymentGatewayAccountListRelationFilter = {
+    every?: PaymentGatewayAccountWhereInput
+    some?: PaymentGatewayAccountWhereInput
+    none?: PaymentGatewayAccountWhereInput
+  }
+
   export type ApiKeyListRelationFilter = {
     every?: ApiKeyWhereInput
     some?: ApiKeyWhereInput
@@ -80473,6 +82151,10 @@ export namespace Prisma {
   }
 
   export type PosTerminalOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type PaymentGatewayAccountOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -81775,6 +83457,68 @@ export namespace Prisma {
     _max?: NestedEnumPaymentStatusFilter<$PrismaModel>
   }
 
+  export type OrganizationNullableScalarRelationFilter = {
+    is?: OrganizationWhereInput | null
+    isNot?: OrganizationWhereInput | null
+  }
+
+  export type EventNullableScalarRelationFilter = {
+    is?: EventWhereInput | null
+    isNot?: EventWhereInput | null
+  }
+
+  export type PaymentGatewayAccountCountOrderByAggregateInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    eventId?: SortOrder
+    provider?: SortOrder
+    label?: SortOrder
+    credentialsEnc?: SortOrder
+    credentialHints?: SortOrder
+    statementDescriptor?: SortOrder
+    testMode?: SortOrder
+    active?: SortOrder
+    lastVerifiedAt?: SortOrder
+    lastVerifyError?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    updatedBy?: SortOrder
+  }
+
+  export type PaymentGatewayAccountMaxOrderByAggregateInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    eventId?: SortOrder
+    provider?: SortOrder
+    label?: SortOrder
+    credentialsEnc?: SortOrder
+    statementDescriptor?: SortOrder
+    testMode?: SortOrder
+    active?: SortOrder
+    lastVerifiedAt?: SortOrder
+    lastVerifyError?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    updatedBy?: SortOrder
+  }
+
+  export type PaymentGatewayAccountMinOrderByAggregateInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    eventId?: SortOrder
+    provider?: SortOrder
+    label?: SortOrder
+    credentialsEnc?: SortOrder
+    statementDescriptor?: SortOrder
+    testMode?: SortOrder
+    active?: SortOrder
+    lastVerifiedAt?: SortOrder
+    lastVerifyError?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    updatedBy?: SortOrder
+  }
+
   export type AuditEventCountOrderByAggregateInput = {
     id?: SortOrder
     organizationId?: SortOrder
@@ -83025,11 +84769,6 @@ export namespace Prisma {
     not?: NestedEnumUserRoleFilter<$PrismaModel> | $Enums.UserRole
   }
 
-  export type OrganizationNullableScalarRelationFilter = {
-    is?: OrganizationWhereInput | null
-    isNot?: OrganizationWhereInput | null
-  }
-
   export type AccessRoleNullableScalarRelationFilter = {
     is?: AccessRoleWhereInput | null
     isNot?: AccessRoleWhereInput | null
@@ -83716,11 +85455,6 @@ export namespace Prisma {
     in?: $Enums.FraudStatus[] | ListEnumFraudStatusFieldRefInput<$PrismaModel>
     notIn?: $Enums.FraudStatus[] | ListEnumFraudStatusFieldRefInput<$PrismaModel>
     not?: NestedEnumFraudStatusFilter<$PrismaModel> | $Enums.FraudStatus
-  }
-
-  export type EventNullableScalarRelationFilter = {
-    is?: EventWhereInput | null
-    isNot?: EventWhereInput | null
   }
 
   export type OrderNullableScalarRelationFilter = {
@@ -84658,6 +86392,13 @@ export namespace Prisma {
     connect?: PosTerminalWhereUniqueInput | PosTerminalWhereUniqueInput[]
   }
 
+  export type PaymentGatewayAccountCreateNestedManyWithoutOrganizationInput = {
+    create?: XOR<PaymentGatewayAccountCreateWithoutOrganizationInput, PaymentGatewayAccountUncheckedCreateWithoutOrganizationInput> | PaymentGatewayAccountCreateWithoutOrganizationInput[] | PaymentGatewayAccountUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: PaymentGatewayAccountCreateOrConnectWithoutOrganizationInput | PaymentGatewayAccountCreateOrConnectWithoutOrganizationInput[]
+    createMany?: PaymentGatewayAccountCreateManyOrganizationInputEnvelope
+    connect?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
+  }
+
   export type ApiKeyCreateNestedManyWithoutOrganizationInput = {
     create?: XOR<ApiKeyCreateWithoutOrganizationInput, ApiKeyUncheckedCreateWithoutOrganizationInput> | ApiKeyCreateWithoutOrganizationInput[] | ApiKeyUncheckedCreateWithoutOrganizationInput[]
     connectOrCreate?: ApiKeyCreateOrConnectWithoutOrganizationInput | ApiKeyCreateOrConnectWithoutOrganizationInput[]
@@ -84745,6 +86486,13 @@ export namespace Prisma {
     connectOrCreate?: PosTerminalCreateOrConnectWithoutOrganizationInput | PosTerminalCreateOrConnectWithoutOrganizationInput[]
     createMany?: PosTerminalCreateManyOrganizationInputEnvelope
     connect?: PosTerminalWhereUniqueInput | PosTerminalWhereUniqueInput[]
+  }
+
+  export type PaymentGatewayAccountUncheckedCreateNestedManyWithoutOrganizationInput = {
+    create?: XOR<PaymentGatewayAccountCreateWithoutOrganizationInput, PaymentGatewayAccountUncheckedCreateWithoutOrganizationInput> | PaymentGatewayAccountCreateWithoutOrganizationInput[] | PaymentGatewayAccountUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: PaymentGatewayAccountCreateOrConnectWithoutOrganizationInput | PaymentGatewayAccountCreateOrConnectWithoutOrganizationInput[]
+    createMany?: PaymentGatewayAccountCreateManyOrganizationInputEnvelope
+    connect?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
   }
 
   export type ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput = {
@@ -84940,6 +86688,20 @@ export namespace Prisma {
     deleteMany?: PosTerminalScalarWhereInput | PosTerminalScalarWhereInput[]
   }
 
+  export type PaymentGatewayAccountUpdateManyWithoutOrganizationNestedInput = {
+    create?: XOR<PaymentGatewayAccountCreateWithoutOrganizationInput, PaymentGatewayAccountUncheckedCreateWithoutOrganizationInput> | PaymentGatewayAccountCreateWithoutOrganizationInput[] | PaymentGatewayAccountUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: PaymentGatewayAccountCreateOrConnectWithoutOrganizationInput | PaymentGatewayAccountCreateOrConnectWithoutOrganizationInput[]
+    upsert?: PaymentGatewayAccountUpsertWithWhereUniqueWithoutOrganizationInput | PaymentGatewayAccountUpsertWithWhereUniqueWithoutOrganizationInput[]
+    createMany?: PaymentGatewayAccountCreateManyOrganizationInputEnvelope
+    set?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
+    disconnect?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
+    delete?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
+    connect?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
+    update?: PaymentGatewayAccountUpdateWithWhereUniqueWithoutOrganizationInput | PaymentGatewayAccountUpdateWithWhereUniqueWithoutOrganizationInput[]
+    updateMany?: PaymentGatewayAccountUpdateManyWithWhereWithoutOrganizationInput | PaymentGatewayAccountUpdateManyWithWhereWithoutOrganizationInput[]
+    deleteMany?: PaymentGatewayAccountScalarWhereInput | PaymentGatewayAccountScalarWhereInput[]
+  }
+
   export type ApiKeyUpdateManyWithoutOrganizationNestedInput = {
     create?: XOR<ApiKeyCreateWithoutOrganizationInput, ApiKeyUncheckedCreateWithoutOrganizationInput> | ApiKeyCreateWithoutOrganizationInput[] | ApiKeyUncheckedCreateWithoutOrganizationInput[]
     connectOrCreate?: ApiKeyCreateOrConnectWithoutOrganizationInput | ApiKeyCreateOrConnectWithoutOrganizationInput[]
@@ -85112,6 +86874,20 @@ export namespace Prisma {
     update?: PosTerminalUpdateWithWhereUniqueWithoutOrganizationInput | PosTerminalUpdateWithWhereUniqueWithoutOrganizationInput[]
     updateMany?: PosTerminalUpdateManyWithWhereWithoutOrganizationInput | PosTerminalUpdateManyWithWhereWithoutOrganizationInput[]
     deleteMany?: PosTerminalScalarWhereInput | PosTerminalScalarWhereInput[]
+  }
+
+  export type PaymentGatewayAccountUncheckedUpdateManyWithoutOrganizationNestedInput = {
+    create?: XOR<PaymentGatewayAccountCreateWithoutOrganizationInput, PaymentGatewayAccountUncheckedCreateWithoutOrganizationInput> | PaymentGatewayAccountCreateWithoutOrganizationInput[] | PaymentGatewayAccountUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: PaymentGatewayAccountCreateOrConnectWithoutOrganizationInput | PaymentGatewayAccountCreateOrConnectWithoutOrganizationInput[]
+    upsert?: PaymentGatewayAccountUpsertWithWhereUniqueWithoutOrganizationInput | PaymentGatewayAccountUpsertWithWhereUniqueWithoutOrganizationInput[]
+    createMany?: PaymentGatewayAccountCreateManyOrganizationInputEnvelope
+    set?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
+    disconnect?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
+    delete?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
+    connect?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
+    update?: PaymentGatewayAccountUpdateWithWhereUniqueWithoutOrganizationInput | PaymentGatewayAccountUpdateWithWhereUniqueWithoutOrganizationInput[]
+    updateMany?: PaymentGatewayAccountUpdateManyWithWhereWithoutOrganizationInput | PaymentGatewayAccountUpdateManyWithWhereWithoutOrganizationInput[]
+    deleteMany?: PaymentGatewayAccountScalarWhereInput | PaymentGatewayAccountScalarWhereInput[]
   }
 
   export type ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput = {
@@ -86017,6 +87793,38 @@ export namespace Prisma {
     set?: $Enums.PaymentStatus
   }
 
+  export type OrganizationCreateNestedOneWithoutPaymentGatewayAccountsInput = {
+    create?: XOR<OrganizationCreateWithoutPaymentGatewayAccountsInput, OrganizationUncheckedCreateWithoutPaymentGatewayAccountsInput>
+    connectOrCreate?: OrganizationCreateOrConnectWithoutPaymentGatewayAccountsInput
+    connect?: OrganizationWhereUniqueInput
+  }
+
+  export type EventCreateNestedOneWithoutPaymentGatewayAccountsInput = {
+    create?: XOR<EventCreateWithoutPaymentGatewayAccountsInput, EventUncheckedCreateWithoutPaymentGatewayAccountsInput>
+    connectOrCreate?: EventCreateOrConnectWithoutPaymentGatewayAccountsInput
+    connect?: EventWhereUniqueInput
+  }
+
+  export type OrganizationUpdateOneWithoutPaymentGatewayAccountsNestedInput = {
+    create?: XOR<OrganizationCreateWithoutPaymentGatewayAccountsInput, OrganizationUncheckedCreateWithoutPaymentGatewayAccountsInput>
+    connectOrCreate?: OrganizationCreateOrConnectWithoutPaymentGatewayAccountsInput
+    upsert?: OrganizationUpsertWithoutPaymentGatewayAccountsInput
+    disconnect?: OrganizationWhereInput | boolean
+    delete?: OrganizationWhereInput | boolean
+    connect?: OrganizationWhereUniqueInput
+    update?: XOR<XOR<OrganizationUpdateToOneWithWhereWithoutPaymentGatewayAccountsInput, OrganizationUpdateWithoutPaymentGatewayAccountsInput>, OrganizationUncheckedUpdateWithoutPaymentGatewayAccountsInput>
+  }
+
+  export type EventUpdateOneWithoutPaymentGatewayAccountsNestedInput = {
+    create?: XOR<EventCreateWithoutPaymentGatewayAccountsInput, EventUncheckedCreateWithoutPaymentGatewayAccountsInput>
+    connectOrCreate?: EventCreateOrConnectWithoutPaymentGatewayAccountsInput
+    upsert?: EventUpsertWithoutPaymentGatewayAccountsInput
+    disconnect?: EventWhereInput | boolean
+    delete?: EventWhereInput | boolean
+    connect?: EventWhereUniqueInput
+    update?: XOR<XOR<EventUpdateToOneWithWhereWithoutPaymentGatewayAccountsInput, EventUpdateWithoutPaymentGatewayAccountsInput>, EventUncheckedUpdateWithoutPaymentGatewayAccountsInput>
+  }
+
   export type NullableDecimalFieldUpdateOperationsInput = {
     set?: Decimal | DecimalJsLike | number | string | null
     increment?: Decimal | DecimalJsLike | number | string
@@ -86055,6 +87863,13 @@ export namespace Prisma {
     connectOrCreate?: TicketCreateOrConnectWithoutEventInput | TicketCreateOrConnectWithoutEventInput[]
     createMany?: TicketCreateManyEventInputEnvelope
     connect?: TicketWhereUniqueInput | TicketWhereUniqueInput[]
+  }
+
+  export type PaymentGatewayAccountCreateNestedManyWithoutEventInput = {
+    create?: XOR<PaymentGatewayAccountCreateWithoutEventInput, PaymentGatewayAccountUncheckedCreateWithoutEventInput> | PaymentGatewayAccountCreateWithoutEventInput[] | PaymentGatewayAccountUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: PaymentGatewayAccountCreateOrConnectWithoutEventInput | PaymentGatewayAccountCreateOrConnectWithoutEventInput[]
+    createMany?: PaymentGatewayAccountCreateManyEventInputEnvelope
+    connect?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
   }
 
   export type OrderCreateNestedManyWithoutEventInput = {
@@ -86138,6 +87953,13 @@ export namespace Prisma {
     connectOrCreate?: TicketCreateOrConnectWithoutEventInput | TicketCreateOrConnectWithoutEventInput[]
     createMany?: TicketCreateManyEventInputEnvelope
     connect?: TicketWhereUniqueInput | TicketWhereUniqueInput[]
+  }
+
+  export type PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput = {
+    create?: XOR<PaymentGatewayAccountCreateWithoutEventInput, PaymentGatewayAccountUncheckedCreateWithoutEventInput> | PaymentGatewayAccountCreateWithoutEventInput[] | PaymentGatewayAccountUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: PaymentGatewayAccountCreateOrConnectWithoutEventInput | PaymentGatewayAccountCreateOrConnectWithoutEventInput[]
+    createMany?: PaymentGatewayAccountCreateManyEventInputEnvelope
+    connect?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
   }
 
   export type OrderUncheckedCreateNestedManyWithoutEventInput = {
@@ -86269,6 +88091,20 @@ export namespace Prisma {
     update?: TicketUpdateWithWhereUniqueWithoutEventInput | TicketUpdateWithWhereUniqueWithoutEventInput[]
     updateMany?: TicketUpdateManyWithWhereWithoutEventInput | TicketUpdateManyWithWhereWithoutEventInput[]
     deleteMany?: TicketScalarWhereInput | TicketScalarWhereInput[]
+  }
+
+  export type PaymentGatewayAccountUpdateManyWithoutEventNestedInput = {
+    create?: XOR<PaymentGatewayAccountCreateWithoutEventInput, PaymentGatewayAccountUncheckedCreateWithoutEventInput> | PaymentGatewayAccountCreateWithoutEventInput[] | PaymentGatewayAccountUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: PaymentGatewayAccountCreateOrConnectWithoutEventInput | PaymentGatewayAccountCreateOrConnectWithoutEventInput[]
+    upsert?: PaymentGatewayAccountUpsertWithWhereUniqueWithoutEventInput | PaymentGatewayAccountUpsertWithWhereUniqueWithoutEventInput[]
+    createMany?: PaymentGatewayAccountCreateManyEventInputEnvelope
+    set?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
+    disconnect?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
+    delete?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
+    connect?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
+    update?: PaymentGatewayAccountUpdateWithWhereUniqueWithoutEventInput | PaymentGatewayAccountUpdateWithWhereUniqueWithoutEventInput[]
+    updateMany?: PaymentGatewayAccountUpdateManyWithWhereWithoutEventInput | PaymentGatewayAccountUpdateManyWithWhereWithoutEventInput[]
+    deleteMany?: PaymentGatewayAccountScalarWhereInput | PaymentGatewayAccountScalarWhereInput[]
   }
 
   export type OrderUpdateManyWithoutEventNestedInput = {
@@ -86433,6 +88269,20 @@ export namespace Prisma {
     update?: TicketUpdateWithWhereUniqueWithoutEventInput | TicketUpdateWithWhereUniqueWithoutEventInput[]
     updateMany?: TicketUpdateManyWithWhereWithoutEventInput | TicketUpdateManyWithWhereWithoutEventInput[]
     deleteMany?: TicketScalarWhereInput | TicketScalarWhereInput[]
+  }
+
+  export type PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput = {
+    create?: XOR<PaymentGatewayAccountCreateWithoutEventInput, PaymentGatewayAccountUncheckedCreateWithoutEventInput> | PaymentGatewayAccountCreateWithoutEventInput[] | PaymentGatewayAccountUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: PaymentGatewayAccountCreateOrConnectWithoutEventInput | PaymentGatewayAccountCreateOrConnectWithoutEventInput[]
+    upsert?: PaymentGatewayAccountUpsertWithWhereUniqueWithoutEventInput | PaymentGatewayAccountUpsertWithWhereUniqueWithoutEventInput[]
+    createMany?: PaymentGatewayAccountCreateManyEventInputEnvelope
+    set?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
+    disconnect?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
+    delete?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
+    connect?: PaymentGatewayAccountWhereUniqueInput | PaymentGatewayAccountWhereUniqueInput[]
+    update?: PaymentGatewayAccountUpdateWithWhereUniqueWithoutEventInput | PaymentGatewayAccountUpdateWithWhereUniqueWithoutEventInput[]
+    updateMany?: PaymentGatewayAccountUpdateManyWithWhereWithoutEventInput | PaymentGatewayAccountUpdateManyWithWhereWithoutEventInput[]
+    deleteMany?: PaymentGatewayAccountScalarWhereInput | PaymentGatewayAccountScalarWhereInput[]
   }
 
   export type OrderUncheckedUpdateManyWithoutEventNestedInput = {
@@ -89696,6 +91546,7 @@ export namespace Prisma {
     series?: EventSeriesCreateNestedOneWithoutEventsInput
     offers?: OfferCreateNestedManyWithoutEventInput
     tickets?: TicketCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
     orders?: OrderCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
     reviews?: ReviewCreateNestedManyWithoutEventInput
@@ -89754,6 +91605,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     offers?: OfferUncheckedCreateNestedManyWithoutEventInput
     tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
     orders?: OrderUncheckedCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
     reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
@@ -90156,6 +92008,50 @@ export namespace Prisma {
 
   export type PosTerminalCreateManyOrganizationInputEnvelope = {
     data: PosTerminalCreateManyOrganizationInput | PosTerminalCreateManyOrganizationInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type PaymentGatewayAccountCreateWithoutOrganizationInput = {
+    id?: string
+    provider: string
+    label?: string | null
+    credentialsEnc?: string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: string | null
+    testMode?: boolean
+    active?: boolean
+    lastVerifiedAt?: Date | string | null
+    lastVerifyError?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updatedBy?: string | null
+    event?: EventCreateNestedOneWithoutPaymentGatewayAccountsInput
+  }
+
+  export type PaymentGatewayAccountUncheckedCreateWithoutOrganizationInput = {
+    id?: string
+    eventId?: string | null
+    provider: string
+    label?: string | null
+    credentialsEnc?: string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: string | null
+    testMode?: boolean
+    active?: boolean
+    lastVerifiedAt?: Date | string | null
+    lastVerifyError?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updatedBy?: string | null
+  }
+
+  export type PaymentGatewayAccountCreateOrConnectWithoutOrganizationInput = {
+    where: PaymentGatewayAccountWhereUniqueInput
+    create: XOR<PaymentGatewayAccountCreateWithoutOrganizationInput, PaymentGatewayAccountUncheckedCreateWithoutOrganizationInput>
+  }
+
+  export type PaymentGatewayAccountCreateManyOrganizationInputEnvelope = {
+    data: PaymentGatewayAccountCreateManyOrganizationInput | PaymentGatewayAccountCreateManyOrganizationInput[]
     skipDuplicates?: boolean
   }
 
@@ -90763,6 +92659,43 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"PosTerminal"> | Date | string
   }
 
+  export type PaymentGatewayAccountUpsertWithWhereUniqueWithoutOrganizationInput = {
+    where: PaymentGatewayAccountWhereUniqueInput
+    update: XOR<PaymentGatewayAccountUpdateWithoutOrganizationInput, PaymentGatewayAccountUncheckedUpdateWithoutOrganizationInput>
+    create: XOR<PaymentGatewayAccountCreateWithoutOrganizationInput, PaymentGatewayAccountUncheckedCreateWithoutOrganizationInput>
+  }
+
+  export type PaymentGatewayAccountUpdateWithWhereUniqueWithoutOrganizationInput = {
+    where: PaymentGatewayAccountWhereUniqueInput
+    data: XOR<PaymentGatewayAccountUpdateWithoutOrganizationInput, PaymentGatewayAccountUncheckedUpdateWithoutOrganizationInput>
+  }
+
+  export type PaymentGatewayAccountUpdateManyWithWhereWithoutOrganizationInput = {
+    where: PaymentGatewayAccountScalarWhereInput
+    data: XOR<PaymentGatewayAccountUpdateManyMutationInput, PaymentGatewayAccountUncheckedUpdateManyWithoutOrganizationInput>
+  }
+
+  export type PaymentGatewayAccountScalarWhereInput = {
+    AND?: PaymentGatewayAccountScalarWhereInput | PaymentGatewayAccountScalarWhereInput[]
+    OR?: PaymentGatewayAccountScalarWhereInput[]
+    NOT?: PaymentGatewayAccountScalarWhereInput | PaymentGatewayAccountScalarWhereInput[]
+    id?: StringFilter<"PaymentGatewayAccount"> | string
+    organizationId?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    eventId?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    provider?: StringFilter<"PaymentGatewayAccount"> | string
+    label?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    credentialsEnc?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    credentialHints?: JsonNullableFilter<"PaymentGatewayAccount">
+    statementDescriptor?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    testMode?: BoolFilter<"PaymentGatewayAccount"> | boolean
+    active?: BoolFilter<"PaymentGatewayAccount"> | boolean
+    lastVerifiedAt?: DateTimeNullableFilter<"PaymentGatewayAccount"> | Date | string | null
+    lastVerifyError?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+    createdAt?: DateTimeFilter<"PaymentGatewayAccount"> | Date | string
+    updatedAt?: DateTimeFilter<"PaymentGatewayAccount"> | Date | string
+    updatedBy?: StringNullableFilter<"PaymentGatewayAccount"> | string | null
+  }
+
   export type ApiKeyUpsertWithWhereUniqueWithoutOrganizationInput = {
     where: ApiKeyWhereUniqueInput
     update: XOR<ApiKeyUpdateWithoutOrganizationInput, ApiKeyUncheckedUpdateWithoutOrganizationInput>
@@ -90968,6 +92901,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
@@ -91018,6 +92952,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
@@ -91075,6 +93010,7 @@ export namespace Prisma {
     series?: EventSeriesCreateNestedOneWithoutEventsInput
     offers?: OfferCreateNestedManyWithoutEventInput
     tickets?: TicketCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
     orders?: OrderCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
     reviews?: ReviewCreateNestedManyWithoutEventInput
@@ -91133,6 +93069,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     offers?: OfferUncheckedCreateNestedManyWithoutEventInput
     tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
     orders?: OrderUncheckedCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
     reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
@@ -91406,6 +93343,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
@@ -91456,6 +93394,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -92540,6 +94479,7 @@ export namespace Prisma {
     series?: EventSeriesCreateNestedOneWithoutEventsInput
     offers?: OfferCreateNestedManyWithoutEventInput
     tickets?: TicketCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
     orders?: OrderCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
     reviews?: ReviewCreateNestedManyWithoutEventInput
@@ -92598,6 +94538,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     offers?: OfferUncheckedCreateNestedManyWithoutEventInput
     tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
     orders?: OrderUncheckedCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
     reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
@@ -92703,6 +94644,7 @@ export namespace Prisma {
     series?: EventSeriesUpdateOneWithoutEventsNestedInput
     offers?: OfferUpdateManyWithoutEventNestedInput
     tickets?: TicketUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
     orders?: OrderUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
     reviews?: ReviewUpdateManyWithoutEventNestedInput
@@ -92761,6 +94703,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
     tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
     orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
     reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
@@ -92856,6 +94799,7 @@ export namespace Prisma {
     series?: EventSeriesCreateNestedOneWithoutEventsInput
     offers?: OfferCreateNestedManyWithoutEventInput
     tickets?: TicketCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
     orders?: OrderCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
     reviews?: ReviewCreateNestedManyWithoutEventInput
@@ -92914,6 +94858,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     offers?: OfferUncheckedCreateNestedManyWithoutEventInput
     tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
     orders?: OrderUncheckedCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
     reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
@@ -93027,6 +94972,7 @@ export namespace Prisma {
     series?: EventSeriesUpdateOneWithoutEventsNestedInput
     offers?: OfferUpdateManyWithoutEventNestedInput
     tickets?: TicketUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
     orders?: OrderUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
     reviews?: ReviewUpdateManyWithoutEventNestedInput
@@ -93085,6 +95031,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
     tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
     orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
     reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
@@ -93185,6 +95132,7 @@ export namespace Prisma {
     orders?: OrderCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
@@ -93235,6 +95183,7 @@ export namespace Prisma {
     orders?: OrderUncheckedCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
@@ -93301,6 +95250,7 @@ export namespace Prisma {
     orders?: OrderUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
@@ -93351,6 +95301,7 @@ export namespace Prisma {
     orders?: OrderUncheckedUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -93757,6 +95708,478 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type OrganizationCreateWithoutPaymentGatewayAccountsInput = {
+    id?: string
+    name: string
+    slug: string
+    description?: string | null
+    type?: $Enums.OrgType
+    website?: string | null
+    logoUrl?: string | null
+    bannerUrl?: string | null
+    email: string
+    phone?: string | null
+    country: string
+    timezone?: string
+    currency?: $Enums.Currency
+    address?: string | null
+    city?: string | null
+    state?: string | null
+    postalCode?: string | null
+    bankAccountName?: string | null
+    bankCode?: string | null
+    bankRoutingNumber?: string | null
+    bankAccountNumber?: string | null
+    paypalEmail?: string | null
+    stripeAccountId?: string | null
+    taxId?: string | null
+    verified?: boolean
+    verifiedAt?: Date | string | null
+    kycStatus?: $Enums.KYCStatus
+    amlStatus?: $Enums.AMLStatus
+    commissionRate?: number
+    feesInclusive?: boolean
+    allowResale?: boolean
+    resaleCommission?: number
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    venues?: VenueCreateNestedManyWithoutOrganizationInput
+    events?: EventCreateNestedManyWithoutOrganizationInput
+    eventSeries?: EventSeriesCreateNestedManyWithoutOrganizationInput
+    users?: UserCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleCreateNestedManyWithoutOrganizationInput
+    orders?: OrderCreateNestedManyWithoutOrganizationInput
+    promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
+    tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
+    posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
+    fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
+    cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
+    seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
+  }
+
+  export type OrganizationUncheckedCreateWithoutPaymentGatewayAccountsInput = {
+    id?: string
+    name: string
+    slug: string
+    description?: string | null
+    type?: $Enums.OrgType
+    website?: string | null
+    logoUrl?: string | null
+    bannerUrl?: string | null
+    email: string
+    phone?: string | null
+    country: string
+    timezone?: string
+    currency?: $Enums.Currency
+    address?: string | null
+    city?: string | null
+    state?: string | null
+    postalCode?: string | null
+    bankAccountName?: string | null
+    bankCode?: string | null
+    bankRoutingNumber?: string | null
+    bankAccountNumber?: string | null
+    paypalEmail?: string | null
+    stripeAccountId?: string | null
+    taxId?: string | null
+    verified?: boolean
+    verifiedAt?: Date | string | null
+    kycStatus?: $Enums.KYCStatus
+    amlStatus?: $Enums.AMLStatus
+    commissionRate?: number
+    feesInclusive?: boolean
+    allowResale?: boolean
+    resaleCommission?: number
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    venues?: VenueUncheckedCreateNestedManyWithoutOrganizationInput
+    events?: EventUncheckedCreateNestedManyWithoutOrganizationInput
+    eventSeries?: EventSeriesUncheckedCreateNestedManyWithoutOrganizationInput
+    users?: UserUncheckedCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleUncheckedCreateNestedManyWithoutOrganizationInput
+    orders?: OrderUncheckedCreateNestedManyWithoutOrganizationInput
+    promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
+    tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
+    posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
+    fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
+    cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+    seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
+  }
+
+  export type OrganizationCreateOrConnectWithoutPaymentGatewayAccountsInput = {
+    where: OrganizationWhereUniqueInput
+    create: XOR<OrganizationCreateWithoutPaymentGatewayAccountsInput, OrganizationUncheckedCreateWithoutPaymentGatewayAccountsInput>
+  }
+
+  export type EventCreateWithoutPaymentGatewayAccountsInput = {
+    id?: string
+    externalId?: string | null
+    slug: string
+    title: string
+    description?: string | null
+    image?: string | null
+    bannerImage?: string | null
+    category?: $Enums.EventCategory
+    genre?: string | null
+    rating?: string | null
+    startsAt: Date | string
+    endsAt?: Date | string | null
+    timezone: string
+    doorsAt?: Date | string | null
+    durationMinutes?: number | null
+    status?: $Enums.EventStatus
+    publishedAt?: Date | string | null
+    cancelledAt?: Date | string | null
+    announceAt?: Date | string | null
+    publishAt?: Date | string | null
+    salesStartAt?: Date | string | null
+    salesEndAt?: Date | string | null
+    rescheduledFrom?: Date | string | null
+    scheduleNote?: string | null
+    seriesOrder?: number | null
+    minPrice?: Decimal | DecimalJsLike | number | string
+    maxPrice?: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    totalCapacity: number
+    holdableCapacity?: number | null
+    allowResale?: boolean
+    transferAllowed?: boolean
+    refundable?: boolean
+    nonTransferable?: boolean
+    holdExpiration?: number
+    enableDynamic?: boolean
+    surgeThreshold?: number
+    surgePriceMultiplier?: number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization: OrganizationCreateNestedOneWithoutEventsInput
+    venue: VenueCreateNestedOneWithoutEventsInput
+    series?: EventSeriesCreateNestedOneWithoutEventsInput
+    offers?: OfferCreateNestedManyWithoutEventInput
+    tickets?: TicketCreateNestedManyWithoutEventInput
+    orders?: OrderCreateNestedManyWithoutEventInput
+    dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
+    reviews?: ReviewCreateNestedManyWithoutEventInput
+    fraudFlags?: FraudFlagCreateNestedManyWithoutEventInput
+    seatMap?: EventSeatMapCreateNestedOneWithoutEventInput
+    holds?: SeatHoldCreateNestedManyWithoutEventInput
+    waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
+    seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
+    salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+  }
+
+  export type EventUncheckedCreateWithoutPaymentGatewayAccountsInput = {
+    id?: string
+    externalId?: string | null
+    slug: string
+    organizationId: string
+    venueId: string
+    title: string
+    description?: string | null
+    image?: string | null
+    bannerImage?: string | null
+    category?: $Enums.EventCategory
+    genre?: string | null
+    rating?: string | null
+    startsAt: Date | string
+    endsAt?: Date | string | null
+    timezone: string
+    doorsAt?: Date | string | null
+    durationMinutes?: number | null
+    status?: $Enums.EventStatus
+    publishedAt?: Date | string | null
+    cancelledAt?: Date | string | null
+    announceAt?: Date | string | null
+    publishAt?: Date | string | null
+    salesStartAt?: Date | string | null
+    salesEndAt?: Date | string | null
+    rescheduledFrom?: Date | string | null
+    scheduleNote?: string | null
+    seriesId?: string | null
+    seriesOrder?: number | null
+    minPrice?: Decimal | DecimalJsLike | number | string
+    maxPrice?: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    totalCapacity: number
+    holdableCapacity?: number | null
+    allowResale?: boolean
+    transferAllowed?: boolean
+    refundable?: boolean
+    nonTransferable?: boolean
+    holdExpiration?: number
+    enableDynamic?: boolean
+    surgeThreshold?: number
+    surgePriceMultiplier?: number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    offers?: OfferUncheckedCreateNestedManyWithoutEventInput
+    tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    orders?: OrderUncheckedCreateNestedManyWithoutEventInput
+    dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
+    reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
+    fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutEventInput
+    seatMap?: EventSeatMapUncheckedCreateNestedOneWithoutEventInput
+    holds?: SeatHoldUncheckedCreateNestedManyWithoutEventInput
+    waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
+    seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
+    salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+  }
+
+  export type EventCreateOrConnectWithoutPaymentGatewayAccountsInput = {
+    where: EventWhereUniqueInput
+    create: XOR<EventCreateWithoutPaymentGatewayAccountsInput, EventUncheckedCreateWithoutPaymentGatewayAccountsInput>
+  }
+
+  export type OrganizationUpsertWithoutPaymentGatewayAccountsInput = {
+    update: XOR<OrganizationUpdateWithoutPaymentGatewayAccountsInput, OrganizationUncheckedUpdateWithoutPaymentGatewayAccountsInput>
+    create: XOR<OrganizationCreateWithoutPaymentGatewayAccountsInput, OrganizationUncheckedCreateWithoutPaymentGatewayAccountsInput>
+    where?: OrganizationWhereInput
+  }
+
+  export type OrganizationUpdateToOneWithWhereWithoutPaymentGatewayAccountsInput = {
+    where?: OrganizationWhereInput
+    data: XOR<OrganizationUpdateWithoutPaymentGatewayAccountsInput, OrganizationUncheckedUpdateWithoutPaymentGatewayAccountsInput>
+  }
+
+  export type OrganizationUpdateWithoutPaymentGatewayAccountsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    type?: EnumOrgTypeFieldUpdateOperationsInput | $Enums.OrgType
+    website?: NullableStringFieldUpdateOperationsInput | string | null
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    bannerUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: StringFieldUpdateOperationsInput | string
+    timezone?: StringFieldUpdateOperationsInput | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    city?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
+    postalCode?: NullableStringFieldUpdateOperationsInput | string | null
+    bankAccountName?: NullableStringFieldUpdateOperationsInput | string | null
+    bankCode?: NullableStringFieldUpdateOperationsInput | string | null
+    bankRoutingNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    bankAccountNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    paypalEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeAccountId?: NullableStringFieldUpdateOperationsInput | string | null
+    taxId?: NullableStringFieldUpdateOperationsInput | string | null
+    verified?: BoolFieldUpdateOperationsInput | boolean
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
+    amlStatus?: EnumAMLStatusFieldUpdateOperationsInput | $Enums.AMLStatus
+    commissionRate?: FloatFieldUpdateOperationsInput | number
+    feesInclusive?: BoolFieldUpdateOperationsInput | boolean
+    allowResale?: BoolFieldUpdateOperationsInput | boolean
+    resaleCommission?: FloatFieldUpdateOperationsInput | number
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    venues?: VenueUpdateManyWithoutOrganizationNestedInput
+    events?: EventUpdateManyWithoutOrganizationNestedInput
+    eventSeries?: EventSeriesUpdateManyWithoutOrganizationNestedInput
+    users?: UserUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUpdateManyWithoutOrganizationNestedInput
+    orders?: OrderUpdateManyWithoutOrganizationNestedInput
+    promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
+    tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
+    posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
+    fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
+    cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
+    seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
+  }
+
+  export type OrganizationUncheckedUpdateWithoutPaymentGatewayAccountsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    type?: EnumOrgTypeFieldUpdateOperationsInput | $Enums.OrgType
+    website?: NullableStringFieldUpdateOperationsInput | string | null
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    bannerUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: StringFieldUpdateOperationsInput | string
+    timezone?: StringFieldUpdateOperationsInput | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    city?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
+    postalCode?: NullableStringFieldUpdateOperationsInput | string | null
+    bankAccountName?: NullableStringFieldUpdateOperationsInput | string | null
+    bankCode?: NullableStringFieldUpdateOperationsInput | string | null
+    bankRoutingNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    bankAccountNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    paypalEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeAccountId?: NullableStringFieldUpdateOperationsInput | string | null
+    taxId?: NullableStringFieldUpdateOperationsInput | string | null
+    verified?: BoolFieldUpdateOperationsInput | boolean
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
+    amlStatus?: EnumAMLStatusFieldUpdateOperationsInput | $Enums.AMLStatus
+    commissionRate?: FloatFieldUpdateOperationsInput | number
+    feesInclusive?: BoolFieldUpdateOperationsInput | boolean
+    allowResale?: BoolFieldUpdateOperationsInput | boolean
+    resaleCommission?: FloatFieldUpdateOperationsInput | number
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    venues?: VenueUncheckedUpdateManyWithoutOrganizationNestedInput
+    events?: EventUncheckedUpdateManyWithoutOrganizationNestedInput
+    eventSeries?: EventSeriesUncheckedUpdateManyWithoutOrganizationNestedInput
+    users?: UserUncheckedUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUncheckedUpdateManyWithoutOrganizationNestedInput
+    orders?: OrderUncheckedUpdateManyWithoutOrganizationNestedInput
+    promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
+    tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
+    posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+    fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
+    cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+    seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
+  }
+
+  export type EventUpsertWithoutPaymentGatewayAccountsInput = {
+    update: XOR<EventUpdateWithoutPaymentGatewayAccountsInput, EventUncheckedUpdateWithoutPaymentGatewayAccountsInput>
+    create: XOR<EventCreateWithoutPaymentGatewayAccountsInput, EventUncheckedCreateWithoutPaymentGatewayAccountsInput>
+    where?: EventWhereInput
+  }
+
+  export type EventUpdateToOneWithWhereWithoutPaymentGatewayAccountsInput = {
+    where?: EventWhereInput
+    data: XOR<EventUpdateWithoutPaymentGatewayAccountsInput, EventUncheckedUpdateWithoutPaymentGatewayAccountsInput>
+  }
+
+  export type EventUpdateWithoutPaymentGatewayAccountsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    externalId?: NullableStringFieldUpdateOperationsInput | string | null
+    slug?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    bannerImage?: NullableStringFieldUpdateOperationsInput | string | null
+    category?: EnumEventCategoryFieldUpdateOperationsInput | $Enums.EventCategory
+    genre?: NullableStringFieldUpdateOperationsInput | string | null
+    rating?: NullableStringFieldUpdateOperationsInput | string | null
+    startsAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    timezone?: StringFieldUpdateOperationsInput | string
+    doorsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    durationMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    status?: EnumEventStatusFieldUpdateOperationsInput | $Enums.EventStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    announceAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    publishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesStartAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesEndAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rescheduledFrom?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    scheduleNote?: NullableStringFieldUpdateOperationsInput | string | null
+    seriesOrder?: NullableIntFieldUpdateOperationsInput | number | null
+    minPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    maxPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    totalCapacity?: IntFieldUpdateOperationsInput | number
+    holdableCapacity?: NullableIntFieldUpdateOperationsInput | number | null
+    allowResale?: BoolFieldUpdateOperationsInput | boolean
+    transferAllowed?: BoolFieldUpdateOperationsInput | boolean
+    refundable?: BoolFieldUpdateOperationsInput | boolean
+    nonTransferable?: BoolFieldUpdateOperationsInput | boolean
+    holdExpiration?: IntFieldUpdateOperationsInput | number
+    enableDynamic?: BoolFieldUpdateOperationsInput | boolean
+    surgeThreshold?: FloatFieldUpdateOperationsInput | number
+    surgePriceMultiplier?: FloatFieldUpdateOperationsInput | number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneRequiredWithoutEventsNestedInput
+    venue?: VenueUpdateOneRequiredWithoutEventsNestedInput
+    series?: EventSeriesUpdateOneWithoutEventsNestedInput
+    offers?: OfferUpdateManyWithoutEventNestedInput
+    tickets?: TicketUpdateManyWithoutEventNestedInput
+    orders?: OrderUpdateManyWithoutEventNestedInput
+    dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
+    reviews?: ReviewUpdateManyWithoutEventNestedInput
+    fraudFlags?: FraudFlagUpdateManyWithoutEventNestedInput
+    seatMap?: EventSeatMapUpdateOneWithoutEventNestedInput
+    holds?: SeatHoldUpdateManyWithoutEventNestedInput
+    waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
+    seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
+    salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+  }
+
+  export type EventUncheckedUpdateWithoutPaymentGatewayAccountsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    externalId?: NullableStringFieldUpdateOperationsInput | string | null
+    slug?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    venueId?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    bannerImage?: NullableStringFieldUpdateOperationsInput | string | null
+    category?: EnumEventCategoryFieldUpdateOperationsInput | $Enums.EventCategory
+    genre?: NullableStringFieldUpdateOperationsInput | string | null
+    rating?: NullableStringFieldUpdateOperationsInput | string | null
+    startsAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    timezone?: StringFieldUpdateOperationsInput | string
+    doorsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    durationMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    status?: EnumEventStatusFieldUpdateOperationsInput | $Enums.EventStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    announceAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    publishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesStartAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesEndAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rescheduledFrom?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    scheduleNote?: NullableStringFieldUpdateOperationsInput | string | null
+    seriesId?: NullableStringFieldUpdateOperationsInput | string | null
+    seriesOrder?: NullableIntFieldUpdateOperationsInput | number | null
+    minPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    maxPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    totalCapacity?: IntFieldUpdateOperationsInput | number
+    holdableCapacity?: NullableIntFieldUpdateOperationsInput | number | null
+    allowResale?: BoolFieldUpdateOperationsInput | boolean
+    transferAllowed?: BoolFieldUpdateOperationsInput | boolean
+    refundable?: BoolFieldUpdateOperationsInput | boolean
+    nonTransferable?: BoolFieldUpdateOperationsInput | boolean
+    holdExpiration?: IntFieldUpdateOperationsInput | number
+    enableDynamic?: BoolFieldUpdateOperationsInput | boolean
+    surgeThreshold?: FloatFieldUpdateOperationsInput | number
+    surgePriceMultiplier?: FloatFieldUpdateOperationsInput | number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
+    tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
+    dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
+    reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
+    fraudFlags?: FraudFlagUncheckedUpdateManyWithoutEventNestedInput
+    seatMap?: EventSeatMapUncheckedUpdateOneWithoutEventNestedInput
+    holds?: SeatHoldUncheckedUpdateManyWithoutEventNestedInput
+    waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
+    seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
+    salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+  }
+
   export type OrganizationCreateWithoutEventsInput = {
     id?: string
     name: string
@@ -93801,6 +96224,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
@@ -93851,6 +96275,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
@@ -94093,6 +96518,50 @@ export namespace Prisma {
 
   export type TicketCreateManyEventInputEnvelope = {
     data: TicketCreateManyEventInput | TicketCreateManyEventInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type PaymentGatewayAccountCreateWithoutEventInput = {
+    id?: string
+    provider: string
+    label?: string | null
+    credentialsEnc?: string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: string | null
+    testMode?: boolean
+    active?: boolean
+    lastVerifiedAt?: Date | string | null
+    lastVerifyError?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updatedBy?: string | null
+    organization?: OrganizationCreateNestedOneWithoutPaymentGatewayAccountsInput
+  }
+
+  export type PaymentGatewayAccountUncheckedCreateWithoutEventInput = {
+    id?: string
+    organizationId?: string | null
+    provider: string
+    label?: string | null
+    credentialsEnc?: string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: string | null
+    testMode?: boolean
+    active?: boolean
+    lastVerifiedAt?: Date | string | null
+    lastVerifyError?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updatedBy?: string | null
+  }
+
+  export type PaymentGatewayAccountCreateOrConnectWithoutEventInput = {
+    where: PaymentGatewayAccountWhereUniqueInput
+    create: XOR<PaymentGatewayAccountCreateWithoutEventInput, PaymentGatewayAccountUncheckedCreateWithoutEventInput>
+  }
+
+  export type PaymentGatewayAccountCreateManyEventInputEnvelope = {
+    data: PaymentGatewayAccountCreateManyEventInput | PaymentGatewayAccountCreateManyEventInput[]
     skipDuplicates?: boolean
   }
 
@@ -94552,6 +97021,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
@@ -94602,6 +97072,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -94785,6 +97256,22 @@ export namespace Prisma {
   export type TicketUpdateManyWithWhereWithoutEventInput = {
     where: TicketScalarWhereInput
     data: XOR<TicketUpdateManyMutationInput, TicketUncheckedUpdateManyWithoutEventInput>
+  }
+
+  export type PaymentGatewayAccountUpsertWithWhereUniqueWithoutEventInput = {
+    where: PaymentGatewayAccountWhereUniqueInput
+    update: XOR<PaymentGatewayAccountUpdateWithoutEventInput, PaymentGatewayAccountUncheckedUpdateWithoutEventInput>
+    create: XOR<PaymentGatewayAccountCreateWithoutEventInput, PaymentGatewayAccountUncheckedCreateWithoutEventInput>
+  }
+
+  export type PaymentGatewayAccountUpdateWithWhereUniqueWithoutEventInput = {
+    where: PaymentGatewayAccountWhereUniqueInput
+    data: XOR<PaymentGatewayAccountUpdateWithoutEventInput, PaymentGatewayAccountUncheckedUpdateWithoutEventInput>
+  }
+
+  export type PaymentGatewayAccountUpdateManyWithWhereWithoutEventInput = {
+    where: PaymentGatewayAccountScalarWhereInput
+    data: XOR<PaymentGatewayAccountUpdateManyMutationInput, PaymentGatewayAccountUncheckedUpdateManyWithoutEventInput>
   }
 
   export type OrderUpsertWithWhereUniqueWithoutEventInput = {
@@ -95123,6 +97610,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
@@ -95173,6 +97661,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
@@ -95299,6 +97788,7 @@ export namespace Prisma {
     venue: VenueCreateNestedOneWithoutEventsInput
     offers?: OfferCreateNestedManyWithoutEventInput
     tickets?: TicketCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
     orders?: OrderCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
     reviews?: ReviewCreateNestedManyWithoutEventInput
@@ -95357,6 +97847,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     offers?: OfferUncheckedCreateNestedManyWithoutEventInput
     tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
     orders?: OrderUncheckedCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
     reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
@@ -95434,6 +97925,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
@@ -95484,6 +97976,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -95628,6 +98121,7 @@ export namespace Prisma {
     series?: EventSeriesCreateNestedOneWithoutEventsInput
     offers?: OfferCreateNestedManyWithoutEventInput
     tickets?: TicketCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
     orders?: OrderCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
     reviews?: ReviewCreateNestedManyWithoutEventInput
@@ -95686,6 +98180,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     offers?: OfferUncheckedCreateNestedManyWithoutEventInput
     tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
     orders?: OrderUncheckedCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
     reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
@@ -95760,6 +98255,7 @@ export namespace Prisma {
     series?: EventSeriesUpdateOneWithoutEventsNestedInput
     offers?: OfferUpdateManyWithoutEventNestedInput
     tickets?: TicketUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
     orders?: OrderUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
     reviews?: ReviewUpdateManyWithoutEventNestedInput
@@ -95818,6 +98314,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
     tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
     orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
     reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
@@ -96019,6 +98516,7 @@ export namespace Prisma {
     venue: VenueCreateNestedOneWithoutEventsInput
     series?: EventSeriesCreateNestedOneWithoutEventsInput
     tickets?: TicketCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
     orders?: OrderCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
     reviews?: ReviewCreateNestedManyWithoutEventInput
@@ -96077,6 +98575,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
     orders?: OrderUncheckedCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
     reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
@@ -96283,6 +98782,7 @@ export namespace Prisma {
     venue?: VenueUpdateOneRequiredWithoutEventsNestedInput
     series?: EventSeriesUpdateOneWithoutEventsNestedInput
     tickets?: TicketUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
     orders?: OrderUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
     reviews?: ReviewUpdateManyWithoutEventNestedInput
@@ -96341,6 +98841,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
     orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
     reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
@@ -96462,6 +98963,7 @@ export namespace Prisma {
     venue: VenueCreateNestedOneWithoutEventsInput
     series?: EventSeriesCreateNestedOneWithoutEventsInput
     offers?: OfferCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
     orders?: OrderCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
     reviews?: ReviewCreateNestedManyWithoutEventInput
@@ -96520,6 +99022,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     offers?: OfferUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
     orders?: OrderUncheckedCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
     reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
@@ -96880,6 +99383,7 @@ export namespace Prisma {
     venue?: VenueUpdateOneRequiredWithoutEventsNestedInput
     series?: EventSeriesUpdateOneWithoutEventsNestedInput
     offers?: OfferUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
     orders?: OrderUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
     reviews?: ReviewUpdateManyWithoutEventNestedInput
@@ -96938,6 +99442,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
     orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
     reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
@@ -97245,6 +99750,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
@@ -97295,6 +99801,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
@@ -97353,6 +99860,7 @@ export namespace Prisma {
     series?: EventSeriesCreateNestedOneWithoutEventsInput
     offers?: OfferCreateNestedManyWithoutEventInput
     tickets?: TicketCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
     reviews?: ReviewCreateNestedManyWithoutEventInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutEventInput
@@ -97411,6 +99919,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     offers?: OfferUncheckedCreateNestedManyWithoutEventInput
     tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
     reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
     fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutEventInput
@@ -97815,6 +100324,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
@@ -97865,6 +100375,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -97929,6 +100440,7 @@ export namespace Prisma {
     series?: EventSeriesUpdateOneWithoutEventsNestedInput
     offers?: OfferUpdateManyWithoutEventNestedInput
     tickets?: TicketUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
     reviews?: ReviewUpdateManyWithoutEventNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutEventNestedInput
@@ -97987,6 +100499,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
     tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
     reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
     fraudFlags?: FraudFlagUncheckedUpdateManyWithoutEventNestedInput
@@ -98924,6 +101437,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
@@ -98974,6 +101488,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
@@ -99387,6 +101902,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
@@ -99437,6 +101953,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -100011,6 +102528,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
@@ -100061,6 +102579,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
@@ -100205,6 +102724,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
@@ -100255,6 +102775,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -100397,6 +102918,7 @@ export namespace Prisma {
     series?: EventSeriesCreateNestedOneWithoutEventsInput
     offers?: OfferCreateNestedManyWithoutEventInput
     tickets?: TicketCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
     orders?: OrderCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
     reviews?: ReviewCreateNestedManyWithoutEventInput
@@ -100455,6 +102977,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     offers?: OfferUncheckedCreateNestedManyWithoutEventInput
     tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
     orders?: OrderUncheckedCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
     reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
@@ -100681,6 +103204,7 @@ export namespace Prisma {
     series?: EventSeriesUpdateOneWithoutEventsNestedInput
     offers?: OfferUpdateManyWithoutEventNestedInput
     tickets?: TicketUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
     orders?: OrderUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
     reviews?: ReviewUpdateManyWithoutEventNestedInput
@@ -100739,6 +103263,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
     tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
     orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
     reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
@@ -100873,6 +103398,7 @@ export namespace Prisma {
     orders?: OrderCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
@@ -100923,6 +103449,7 @@ export namespace Prisma {
     orders?: OrderUncheckedCreateNestedManyWithoutOrganizationInput
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
@@ -101017,6 +103544,7 @@ export namespace Prisma {
     orders?: OrderUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
@@ -101067,6 +103595,7 @@ export namespace Prisma {
     orders?: OrderUncheckedUpdateManyWithoutOrganizationNestedInput
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -101488,6 +104017,7 @@ export namespace Prisma {
     series?: EventSeriesCreateNestedOneWithoutEventsInput
     offers?: OfferCreateNestedManyWithoutEventInput
     tickets?: TicketCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
     orders?: OrderCreateNestedManyWithoutEventInput
     reviews?: ReviewCreateNestedManyWithoutEventInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutEventInput
@@ -101546,6 +104076,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     offers?: OfferUncheckedCreateNestedManyWithoutEventInput
     tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
     orders?: OrderUncheckedCreateNestedManyWithoutEventInput
     reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
     fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutEventInput
@@ -101677,6 +104208,7 @@ export namespace Prisma {
     series?: EventSeriesUpdateOneWithoutEventsNestedInput
     offers?: OfferUpdateManyWithoutEventNestedInput
     tickets?: TicketUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
     orders?: OrderUpdateManyWithoutEventNestedInput
     reviews?: ReviewUpdateManyWithoutEventNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutEventNestedInput
@@ -101735,6 +104267,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
     tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
     orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
     reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
     fraudFlags?: FraudFlagUncheckedUpdateManyWithoutEventNestedInput
@@ -101956,6 +104489,7 @@ export namespace Prisma {
     series?: EventSeriesCreateNestedOneWithoutEventsInput
     offers?: OfferCreateNestedManyWithoutEventInput
     tickets?: TicketCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
     orders?: OrderCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
     reviews?: ReviewCreateNestedManyWithoutEventInput
@@ -102014,6 +104548,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     offers?: OfferUncheckedCreateNestedManyWithoutEventInput
     tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
     orders?: OrderUncheckedCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
     reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
@@ -102299,6 +104834,7 @@ export namespace Prisma {
     series?: EventSeriesUpdateOneWithoutEventsNestedInput
     offers?: OfferUpdateManyWithoutEventNestedInput
     tickets?: TicketUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
     orders?: OrderUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
     reviews?: ReviewUpdateManyWithoutEventNestedInput
@@ -102357,6 +104893,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
     tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
     orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
     reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
@@ -102641,6 +105178,7 @@ export namespace Prisma {
     orders?: OrderCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
@@ -102691,6 +105229,7 @@ export namespace Prisma {
     orders?: OrderUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
@@ -102757,6 +105296,7 @@ export namespace Prisma {
     orders?: OrderUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
@@ -102807,6 +105347,7 @@ export namespace Prisma {
     orders?: OrderUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -103164,6 +105705,7 @@ export namespace Prisma {
     series?: EventSeriesCreateNestedOneWithoutEventsInput
     offers?: OfferCreateNestedManyWithoutEventInput
     tickets?: TicketCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
     orders?: OrderCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutEventInput
@@ -103222,6 +105764,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     offers?: OfferUncheckedCreateNestedManyWithoutEventInput
     tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
     orders?: OrderUncheckedCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
     fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutEventInput
@@ -103369,6 +105912,7 @@ export namespace Prisma {
     series?: EventSeriesUpdateOneWithoutEventsNestedInput
     offers?: OfferUpdateManyWithoutEventNestedInput
     tickets?: TicketUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
     orders?: OrderUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutEventNestedInput
@@ -103427,6 +105971,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
     tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
     orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
     fraudFlags?: FraudFlagUncheckedUpdateManyWithoutEventNestedInput
@@ -103564,6 +106109,7 @@ export namespace Prisma {
     series?: EventSeriesCreateNestedOneWithoutEventsInput
     offers?: OfferCreateNestedManyWithoutEventInput
     tickets?: TicketCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
     orders?: OrderCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
     reviews?: ReviewCreateNestedManyWithoutEventInput
@@ -103622,6 +106168,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     offers?: OfferUncheckedCreateNestedManyWithoutEventInput
     tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
     orders?: OrderUncheckedCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
     reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
@@ -103696,6 +106243,7 @@ export namespace Prisma {
     series?: EventSeriesUpdateOneWithoutEventsNestedInput
     offers?: OfferUpdateManyWithoutEventNestedInput
     tickets?: TicketUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
     orders?: OrderUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
     reviews?: ReviewUpdateManyWithoutEventNestedInput
@@ -103754,6 +106302,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
     tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
     orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
     reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
@@ -103934,6 +106483,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
@@ -103984,6 +106534,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
@@ -104050,6 +106601,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
@@ -104100,6 +106652,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -104150,6 +106703,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
@@ -104200,6 +106754,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
@@ -104266,6 +106821,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
@@ -104316,6 +106872,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -104366,6 +106923,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
@@ -104416,6 +106974,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
@@ -104561,6 +107120,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
@@ -104611,6 +107171,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -104746,6 +107307,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
@@ -104796,6 +107358,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
     tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
     posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutOrganizationInput
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
@@ -104985,6 +107548,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
@@ -105035,6 +107599,7 @@ export namespace Prisma {
     promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
     tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
     posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutOrganizationNestedInput
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -105257,6 +107822,7 @@ export namespace Prisma {
     series?: EventSeriesCreateNestedOneWithoutEventsInput
     offers?: OfferCreateNestedManyWithoutEventInput
     tickets?: TicketCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
     orders?: OrderCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
     reviews?: ReviewCreateNestedManyWithoutEventInput
@@ -105315,6 +107881,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     offers?: OfferUncheckedCreateNestedManyWithoutEventInput
     tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
     orders?: OrderUncheckedCreateNestedManyWithoutEventInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
     reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
@@ -105442,6 +108009,7 @@ export namespace Prisma {
     series?: EventSeriesUpdateOneWithoutEventsNestedInput
     offers?: OfferUpdateManyWithoutEventNestedInput
     tickets?: TicketUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
     orders?: OrderUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
     reviews?: ReviewUpdateManyWithoutEventNestedInput
@@ -105500,6 +108068,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
     tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
     orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
     reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
@@ -105795,6 +108364,23 @@ export namespace Prisma {
     updatedAt?: Date | string
   }
 
+  export type PaymentGatewayAccountCreateManyOrganizationInput = {
+    id?: string
+    eventId?: string | null
+    provider: string
+    label?: string | null
+    credentialsEnc?: string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: string | null
+    testMode?: boolean
+    active?: boolean
+    lastVerifiedAt?: Date | string | null
+    lastVerifyError?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updatedBy?: string | null
+  }
+
   export type ApiKeyCreateManyOrganizationInput = {
     id?: string
     name: string
@@ -105989,6 +108575,7 @@ export namespace Prisma {
     series?: EventSeriesUpdateOneWithoutEventsNestedInput
     offers?: OfferUpdateManyWithoutEventNestedInput
     tickets?: TicketUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
     orders?: OrderUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
     reviews?: ReviewUpdateManyWithoutEventNestedInput
@@ -106047,6 +108634,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
     tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
     orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
     reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
@@ -106473,6 +109061,57 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type PaymentGatewayAccountUpdateWithoutOrganizationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    provider?: StringFieldUpdateOperationsInput | string
+    label?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialsEnc?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: NullableStringFieldUpdateOperationsInput | string | null
+    testMode?: BoolFieldUpdateOperationsInput | boolean
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastVerifyError?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    event?: EventUpdateOneWithoutPaymentGatewayAccountsNestedInput
+  }
+
+  export type PaymentGatewayAccountUncheckedUpdateWithoutOrganizationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    eventId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: StringFieldUpdateOperationsInput | string
+    label?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialsEnc?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: NullableStringFieldUpdateOperationsInput | string | null
+    testMode?: BoolFieldUpdateOperationsInput | boolean
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastVerifyError?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type PaymentGatewayAccountUncheckedUpdateManyWithoutOrganizationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    eventId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: StringFieldUpdateOperationsInput | string
+    label?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialsEnc?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: NullableStringFieldUpdateOperationsInput | string | null
+    testMode?: BoolFieldUpdateOperationsInput | boolean
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastVerifyError?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
   export type ApiKeyUpdateWithoutOrganizationInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
@@ -106810,6 +109449,7 @@ export namespace Prisma {
     series?: EventSeriesUpdateOneWithoutEventsNestedInput
     offers?: OfferUpdateManyWithoutEventNestedInput
     tickets?: TicketUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
     orders?: OrderUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
     reviews?: ReviewUpdateManyWithoutEventNestedInput
@@ -106868,6 +109508,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
     tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
     orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
     reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
@@ -107639,6 +110280,23 @@ export namespace Prisma {
     updatedAt?: Date | string
   }
 
+  export type PaymentGatewayAccountCreateManyEventInput = {
+    id?: string
+    organizationId?: string | null
+    provider: string
+    label?: string | null
+    credentialsEnc?: string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: string | null
+    testMode?: boolean
+    active?: boolean
+    lastVerifiedAt?: Date | string | null
+    lastVerifyError?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updatedBy?: string | null
+  }
+
   export type OrderCreateManyEventInput = {
     id?: string
     publicId: string
@@ -107930,6 +110588,57 @@ export namespace Prisma {
     emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PaymentGatewayAccountUpdateWithoutEventInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    provider?: StringFieldUpdateOperationsInput | string
+    label?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialsEnc?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: NullableStringFieldUpdateOperationsInput | string | null
+    testMode?: BoolFieldUpdateOperationsInput | boolean
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastVerifyError?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    organization?: OrganizationUpdateOneWithoutPaymentGatewayAccountsNestedInput
+  }
+
+  export type PaymentGatewayAccountUncheckedUpdateWithoutEventInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: StringFieldUpdateOperationsInput | string
+    label?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialsEnc?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: NullableStringFieldUpdateOperationsInput | string | null
+    testMode?: BoolFieldUpdateOperationsInput | boolean
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastVerifyError?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type PaymentGatewayAccountUncheckedUpdateManyWithoutEventInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: NullableStringFieldUpdateOperationsInput | string | null
+    provider?: StringFieldUpdateOperationsInput | string
+    label?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialsEnc?: NullableStringFieldUpdateOperationsInput | string | null
+    credentialHints?: NullableJsonNullValueInput | InputJsonValue
+    statementDescriptor?: NullableStringFieldUpdateOperationsInput | string | null
+    testMode?: BoolFieldUpdateOperationsInput | boolean
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastVerifyError?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type OrderUpdateWithoutEventInput = {
@@ -108455,6 +111164,7 @@ export namespace Prisma {
     venue?: VenueUpdateOneRequiredWithoutEventsNestedInput
     offers?: OfferUpdateManyWithoutEventNestedInput
     tickets?: TicketUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
     orders?: OrderUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
     reviews?: ReviewUpdateManyWithoutEventNestedInput
@@ -108513,6 +111223,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
     tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
     orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
     reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput

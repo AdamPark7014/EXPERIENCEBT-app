@@ -55,6 +55,22 @@ export function onlinePaymentProviderId(): 'mercadopago' | 'banorte' {
   return isMercadoPagoConfigured() ? 'mercadopago' : 'banorte';
 }
 
+/**
+ * Camino legado: una sola pasarela por despliegue, con llaves en variables
+ * de entorno. En producción queda apagado (cada cliente cobra con su cuenta
+ * del panel) salvo que PAYMENTS_LEGACY_ENV_GATEWAY=1 lo pida a propósito.
+ */
+export function legacyEnvGatewayAllowed(): boolean {
+  const flag = (process.env.PAYMENTS_LEGACY_ENV_GATEWAY ?? '').trim();
+  if (flag === '1' || flag.toLowerCase() === 'true') return true;
+  if (flag === '0' || flag.toLowerCase() === 'false') return false;
+  return process.env.NODE_ENV !== 'production';
+}
+
+export function hasProvider(id: string): id is PaymentProviderId {
+  return providers.has(id as PaymentProviderId);
+}
+
 export function listProviders(): PaymentProviderId[] {
   return Array.from(providers.keys());
 }

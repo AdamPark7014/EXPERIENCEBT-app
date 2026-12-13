@@ -26,6 +26,9 @@ import {
   isMercadoPagoConfigured,
   isMercadoPagoOnlyMode,
   validateMercadoPagoProductionConfig,
+  hasProvider,
+  legacyEnvGatewayAllowed,
+  type GatewayAccount,
   type MercadoPagoProvider,
   type MercadoPagoWebhookPayload,
 } from '@boletera/payments';
@@ -35,6 +38,11 @@ import { TenantContextService } from '../../common/tenant-context.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CampaignExecutionService } from '../campaign-execution/campaign-execution.service';
 import { NotificationService } from '../notification/notification.service';
+import {
+  PaymentGatewayService,
+  gatewayEnumFor,
+  providerIdForGateway,
+} from './payment-gateway.service';
 
 initDefaultProviders();
 
@@ -57,6 +65,7 @@ export class PaymentService {
     private readonly campaigns: CampaignExecutionService,
     private readonly tenant: TenantContextService,
     private readonly audit: AuditService,
+    private readonly gateways: PaymentGatewayService,
   ) {}
 
   private assertTenantIfPresent(organizationId: string): void {
@@ -236,12 +245,15 @@ export class PaymentService {
     }
 
     const mpIntent = await this.prisma.paymentIntent.findFirst({
-      where: { orderId: order.id, provider: PaymentGateway.MERCADOPAGO },
+      where: {
+        orderId: order.id,
+        provider: { in: [PaymentGateway.MERCADOPAGO, PaymentGateway.CENTUMPAY] },
+      },
       select: { id: true },
     });
     if (mpIntent) {
       throw new BadRequestException(
-        'Esta orden se cobra con Mercado Pago; la confirmación llega por webhook.',
+        'Esta orden se cobra en la pasarela del evento; la confirmación llega por su aviso de pago.',
       );
     }
 
@@ -626,14 +638,15 @@ export class PaymentService {
     }
 
     const gateway = order.payment.gateway;
-    const providerId =
-      gateway === PaymentGateway.MERCADOPAGO
-        ? 'mercadopago'
-        : gateway === PaymentGateway.CASH
-          ? 'cash'
-          : 'banorte';
+    const providerId = providerIdForGateway(gateway);
     const provider = getProvider(providerId);
-    const result = await provider.refund(order.payment.externalId, refundAmount);
+    // La devolución sale de la misma cuenta que cobró esta orden.
+    const refundAccount = await this.gatewayAccountOfOrder(order.id, order.organizationId);
+    const result = await provider.refund(
+      order.payment.externalId,
+      refundAmount,
+      refundAccount ?? undefined,
+    );
     const requestedBy = data.requestedBy ?? 'admin';
     const reasonCode = data.reasonCode ?? RefundReason.CUSTOMER_REQUEST;
     const notes = [
@@ -843,6 +856,54 @@ export class PaymentService {
     return this.applyWebhookResult(result, 'mercadopago');
   }
 
+  /** Cuenta de pasarela con la que se creó el cobro de una orden (si fue por cuenta). */
+  private async gatewayAccountOfOrder(
+    orderId: string,
+    organizationId: string,
+  ): Promise<GatewayAccount | null> {
+    const intents = await this.prisma.paymentIntent.findMany({
+      where: { orderId },
+      orderBy: { createdAt: 'desc' },
+      select: { metadata: true },
+    });
+    for (const intent of intents) {
+      const id = (intent.metadata as { gatewayAccountId?: unknown } | null)?.gatewayAccountId;
+      if (typeof id === 'string' && id) {
+        return this.gateways.accountForOrder(id, organizationId);
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Aviso de pago de una cuenta de pasarela (URL propia por cuenta). La firma
+   * se valida con las llaves de ESA cuenta, y una cuenta de organización solo
+   * puede tocar órdenes de su organización.
+   */
+  async handleGatewayAccountWebhook(
+    providerId: string,
+    accountId: string,
+    payload: unknown,
+    signature?: string,
+  ) {
+    const found = hasProvider(providerId)
+      ? await this.gateways.accountForWebhook(accountId, providerId)
+      : null;
+    if (!found) throw new NotFoundException('Cuenta de pasarela desconocida');
+    const provider = getProvider(found.account.provider);
+    if (!provider.handleWebhook) throw new NotFoundException('Esta pasarela no manda avisos');
+    let result;
+    try {
+      result = await provider.handleWebhook(payload, signature, found.account);
+    } catch (error) {
+      this.logger.warn(
+        `${providerId} webhook rejected (${accountId}): ${error instanceof Error ? error.message : error}`,
+      );
+      throw new BadRequestException('Invalid payment webhook');
+    }
+    return this.applyWebhookResult(result, providerId, found.organizationId ?? undefined);
+  }
+
   async handleBanorteWebhook(payload: unknown, signature?: string) {
     let result;
     try {
@@ -861,7 +922,8 @@ export class PaymentService {
    */
   private async applyWebhookResult(
     result: { orderId?: string; intentId?: string; status: string },
-    source: 'banorte' | 'mercadopago',
+    source: string,
+    onlyOrganizationId?: string,
   ) {
 
     if (!result.orderId) {
@@ -886,12 +948,16 @@ export class PaymentService {
       return { received: true };
     }
 
+    if (onlyOrganizationId && order.organizationId !== onlyOrganizationId) {
+      this.logger.warn(
+        `${source} webhook: la orden ${order.id} no es de la organización dueña de la cuenta`,
+      );
+      return { received: true };
+    }
+
     if (result.status === 'completed') {
       await this.completeOrder(order.id, result.intentId ?? `${source}_${order.id}`, {
-        gateway:
-          source === 'mercadopago'
-            ? PaymentGateway.MERCADOPAGO
-            : PaymentGateway.BANORTE,
+        gateway: gatewayEnumFor(source),
         source: `${source}_webhook`,
       });
     } else if (result.status === 'failed') {
@@ -916,6 +982,46 @@ export class PaymentService {
   }
 
   /** Config pública de la pasarela online activa (lo que consume el storefront). */
+  /**
+   * Config pública de la tienda de UNA organización: abre la venta en línea
+   * solo si ese cliente (o ese evento) tiene su pasarela lista.
+   */
+  async getPublicPaymentConfigFor(organizationId: string, eventId?: string) {
+    const effective = await this.gateways.effective(organizationId, eventId);
+    if (!effective.ready && legacyEnvGatewayAllowed()) {
+      const legacy = this.getPublicPaymentConfig();
+      const missing = legacy.validation?.missing ?? [];
+      return {
+        ...legacy,
+        onlineSales:
+          legacy.gateway === 'MERCADOPAGO' ? !missing.includes('MP_ACCESS_TOKEN') : true,
+      };
+    }
+    const gateway = (effective.provider ?? 'NONE').toUpperCase();
+    return {
+      gateway,
+      gatewayName: effective.providerName,
+      onlineSales: effective.ready,
+      demo: false,
+      mode: 'live' as const,
+      productionReady: effective.ready,
+      methods: effective.ready ? ['CARD', 'SPEI', 'OXXO'] : [],
+      settlement: effective.ready
+        ? `Cobro procesado por ${effective.providerName}; liquidación a la cuenta del organizador`
+        : 'Venta en línea cerrada',
+      buyerNote: effective.ready
+        ? `Pago seguro con ${effective.providerName}.`
+        : 'La venta en línea de este evento todavía no está abierta.',
+      accountClabeMasked: null,
+      validation: {
+        ready: effective.ready,
+        demo: false,
+        missing: effective.ready ? [] : ['PASARELA'],
+        warnings: [] as string[],
+      },
+    };
+  }
+
   getPublicPaymentConfig() {
     if (isMercadoPagoConfigured() || isMercadoPagoOnlyMode()) {
       const mp = getMercadoPagoConfig();

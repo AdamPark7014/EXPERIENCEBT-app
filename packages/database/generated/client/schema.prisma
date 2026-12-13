@@ -61,19 +61,20 @@ model Organization {
   settings         Json?
 
   // Relations
-  venues          Venue[]
-  events          Event[]
-  eventSeries     EventSeries[]
-  users           User[]           @relation("OrgUsers")
-  accessRoles     AccessRole[]
-  orders          Order[]          @relation("OrgOrders")
-  promoterPayouts PromoterPayout[]
-  tenantTheme     TenantTheme?
-  posTerminals    PosTerminal[]
-  apiKeys         ApiKey[]
-  fiscalProfile   FiscalProfile?
-  cfdiInvoices    CfdiInvoice[]
-  seasonPasses    SeasonPass[]
+  venues                 Venue[]
+  events                 Event[]
+  eventSeries            EventSeries[]
+  users                  User[]                  @relation("OrgUsers")
+  accessRoles            AccessRole[]
+  orders                 Order[]                 @relation("OrgOrders")
+  promoterPayouts        PromoterPayout[]
+  tenantTheme            TenantTheme?
+  posTerminals           PosTerminal[]
+  paymentGatewayAccounts PaymentGatewayAccount[]
+  apiKeys                ApiKey[]
+  fiscalProfile          FiscalProfile?
+  cfdiInvoices           CfdiInvoice[]
+  seasonPasses           SeasonPass[]
 
   // Audit
   createdAt DateTime @default(now())
@@ -364,6 +365,35 @@ model PaymentIntent {
   @@index([status, expiresAt])
 }
 
+/// Cuenta de pasarela: con qué llaves cobra una organización o un evento.
+/// organizationId null = predeterminada de la plataforma; eventId null = toda
+/// la organización. provider "platform" = la organización decidió cobrar con
+/// la predeterminada. Las llaves van cifradas (PAYMENT_CREDENTIALS_KEY).
+model PaymentGatewayAccount {
+  id                  String        @id @default(cuid())
+  organizationId      String?
+  organization        Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  eventId             String?
+  event               Event?        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  provider            String
+  label               String?
+  /// AES-256-GCM, atado al id del registro. Nunca sale de la API.
+  credentialsEnc      String?       @db.Text
+  /// Últimos 4 caracteres de cada llave, para que el panel muestre qué hay.
+  credentialHints     Json?
+  statementDescriptor String?
+  testMode            Boolean       @default(false)
+  active              Boolean       @default(true)
+  lastVerifiedAt      DateTime?
+  lastVerifyError     String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  updatedBy           String?
+
+  @@index([organizationId, eventId])
+  @@index([eventId])
+}
+
 model AuditEvent {
   id             String   @id @default(cuid())
   organizationId String?
@@ -477,18 +507,19 @@ model Event {
   metadata Json?
 
   // Relations
-  offers           Offer[]
-  tickets          Ticket[]
-  orders           Order[]
-  dynamicPrices    DynamicPrice[]
-  reviews          Review[]
-  fraudFlags       FraudFlag[]
-  seatMap          EventSeatMap?
-  holds            SeatHold[]
-  waitlistEntries  WaitlistEntry[]
-  seasonPassEvents SeasonPassEvent[]
-  salePhases       SalePhase[]
-  staffAssignments EventAssignment[]
+  offers                 Offer[]
+  tickets                Ticket[]
+  paymentGatewayAccounts PaymentGatewayAccount[]
+  orders                 Order[]
+  dynamicPrices          DynamicPrice[]
+  reviews                Review[]
+  fraudFlags             FraudFlag[]
+  seatMap                EventSeatMap?
+  holds                  SeatHold[]
+  waitlistEntries        WaitlistEntry[]
+  seasonPassEvents       SeasonPassEvent[]
+  salePhases             SalePhase[]
+  staffAssignments       EventAssignment[]
 
   // Audit
   createdAt DateTime @default(now())
@@ -1625,6 +1656,8 @@ enum PaymentGateway {
   BANORTE
   /// Mercado Pago Checkout Pro (redirect) — pasarela online de Pumpkin Zone.
   MERCADOPAGO
+  /// CentumPay (pagos a distancia de Centum).
+  CENTUMPAY
   CLIP
   OXXO
   SPEI

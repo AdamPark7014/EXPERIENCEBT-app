@@ -18,6 +18,7 @@
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { PaymentError } from '../errors';
+import { gatewayWebhookUrl, type GatewayAccount } from '../gateway/account';
 import { getMercadoPagoConfig } from '../mercadopago/config';
 import type {
   PaymentCaptureResult,
@@ -115,15 +116,38 @@ export class MercadoPagoProvider implements PaymentProvider {
   readonly id = 'mercadopago' as const;
   readonly supportedChannels: SalesChannelType[] = ['WEB', 'API'];
 
-  private get cfg() {
-    return getMercadoPagoConfig();
+  /**
+   * Con cuenta: llaves y direcciones de ESE cliente, nada global. Sin cuenta
+   * (camino legado de un solo comercio): variables de entorno.
+   */
+  private cfgFor(account?: GatewayAccount) {
+    if (!account) {
+      const env = getMercadoPagoConfig();
+      return {
+        ...env,
+        notificationUrl: `${env.apiUrl}/api/v1/payments/webhooks/mercadopago`,
+      };
+    }
+    const accessToken = (account.credentials.accessToken ?? '').trim();
+    return {
+      accessToken,
+      webhookSecret: (account.credentials.webhookSecret ?? '').trim(),
+      webUrl: account.webUrl.replace(/\/$/, ''),
+      apiUrl: account.apiUrl.replace(/\/$/, ''),
+      statementDescriptor: (account.statementDescriptor || 'EXPERIENCEBT').slice(0, 16),
+      isConfigured: accessToken.length > 0,
+      isTest: accessToken.startsWith('TEST-'),
+      notificationUrl: gatewayWebhookUrl(account),
+    };
   }
 
-  private requireConfigured(): void {
-    if (!this.cfg.isConfigured) {
+  private requireConfigured(account?: GatewayAccount): void {
+    if (!this.cfgFor(account).isConfigured) {
       throw new PaymentError(
         'NOT_CONFIGURED',
-        'Mercado Pago no está configurado: define MP_ACCESS_TOKEN.',
+        account
+          ? 'Mercado Pago no tiene llaves en esta cuenta: complétalas en el panel.'
+          : 'Mercado Pago no está configurado: define MP_ACCESS_TOKEN.',
       );
     }
   }
@@ -131,9 +155,10 @@ export class MercadoPagoProvider implements PaymentProvider {
   private async mpFetch<T>(
     path: string,
     init: { method?: string; body?: unknown; idempotencyKey?: string } = {},
+    account?: GatewayAccount,
   ): Promise<T> {
     const headers: Record<string, string> = {
-      Authorization: `Bearer ${this.cfg.accessToken}`,
+      Authorization: `Bearer ${this.cfgFor(account).accessToken}`,
       'Content-Type': 'application/json',
     };
     if (init.idempotencyKey) headers['X-Idempotency-Key'] = init.idempotencyKey;
@@ -163,14 +188,16 @@ export class MercadoPagoProvider implements PaymentProvider {
   }
 
   async createIntent(ctx: PaymentContext): Promise<PaymentIntentResult> {
-    this.requireConfigured();
+    const account = ctx.account;
+    const cfg = this.cfgFor(account);
+    this.requireConfigured(account);
     const money = resolveContextMoney(ctx);
     if (money.amountMinor <= 0) {
       throw new PaymentError('INVALID_AMOUNT', 'El monto debe ser mayor a cero');
     }
 
     const publicId = String(ctx.metadata?.publicId ?? ctx.orderId);
-    const orderUrl = `${this.cfg.webUrl}/orders/${encodeURIComponent(publicId)}`;
+    const orderUrl = `${cfg.webUrl}/orders/${encodeURIComponent(publicId)}`;
     const ttlMs = pendingTtlMs();
     const expiresAt = new Date(Date.now() + ttlMs);
     const { firstName, lastName } = splitName(ctx.buyerName ?? '');
@@ -209,8 +236,8 @@ export class MercadoPagoProvider implements PaymentProvider {
           failure: `${orderUrl}?pago=error`,
         },
         auto_return: 'approved',
-        notification_url: `${this.cfg.apiUrl}/api/v1/payments/webhooks/mercadopago`,
-        statement_descriptor: this.cfg.statementDescriptor,
+        notification_url: cfg.notificationUrl,
+        statement_descriptor: cfg.statementDescriptor,
         expires: true,
         expiration_date_to: expiresAt.toISOString(),
         // Voucher OXXO/efectivo: mismo techo que el hold (ver docs MP expiration-date).
@@ -222,12 +249,12 @@ export class MercadoPagoProvider implements PaymentProvider {
           event_id: ctx.metadata?.eventId ?? '',
         },
       },
-    });
+    }, account);
 
     // Sandbox (TEST-…): preferir sandbox_init_point para que el checkout
     // abra el entorno de pruebas de MP; prod usa init_point.
     const redirectUrl =
-      this.cfg.isTest && preference.sandbox_init_point
+      cfg.isTest && preference.sandbox_init_point
         ? preference.sandbox_init_point
         : preference.init_point;
 
@@ -242,7 +269,7 @@ export class MercadoPagoProvider implements PaymentProvider {
         // Para "reintentar pago" desde la orden sin crear otra preferencia.
         redirectUrl,
         expiresAt: expiresAt.toISOString(),
-        test: this.cfg.isTest,
+        test: cfg.isTest,
       },
     };
   }
@@ -251,10 +278,16 @@ export class MercadoPagoProvider implements PaymentProvider {
    * Camino síncrono: busca un pago aprobado de la preferencia. Con redirect
    * normalmente no hay ninguno todavía, así que devuelve AWAITING_CONFIRMATION.
    */
-  async capture(intentId: string): Promise<PaymentCaptureResult> {
-    this.requireConfigured();
+  async capture(
+    intentId: string,
+    _externalId?: string,
+    account?: GatewayAccount,
+  ): Promise<PaymentCaptureResult> {
+    this.requireConfigured(account);
     const search = await this.mpFetch<{ results?: MpPayment[] }>(
       `/v1/payments/search?preference_id=${encodeURIComponent(intentId)}&sort=date_created&criteria=desc`,
+      {},
+      account,
     );
     const approved = (search.results ?? []).find((p) => p.status === 'approved');
     if (!approved) {
@@ -272,8 +305,12 @@ export class MercadoPagoProvider implements PaymentProvider {
     };
   }
 
-  async refund(paymentId: string, amount: number): Promise<RefundResult> {
-    this.requireConfigured();
+  async refund(
+    paymentId: string,
+    amount: number,
+    account?: GatewayAccount,
+  ): Promise<RefundResult> {
+    this.requireConfigured(account);
     try {
       const body = amount > 0 ? { amount: Number(amount.toFixed(2)) } : {};
       const res = await this.mpFetch<{ id: number | string; status?: string }>(
@@ -283,6 +320,7 @@ export class MercadoPagoProvider implements PaymentProvider {
           body,
           idempotencyKey: `refund-${paymentId}-${amount}`,
         },
+        account,
       );
       return { success: true, refundId: String(res.id) };
     } catch (error) {
@@ -305,8 +343,9 @@ export class MercadoPagoProvider implements PaymentProvider {
     dataId: string,
     requestId: string | undefined,
     signature: string | undefined,
+    account?: GatewayAccount,
   ): boolean {
-    const secret = this.cfg.webhookSecret;
+    const secret = this.cfgFor(account).webhookSecret;
     if (!secret) {
       // Sin secreto: en producción se rechaza; en desarrollo se permite
       // porque el pago se valida igual contra la API de MP.
@@ -331,8 +370,12 @@ export class MercadoPagoProvider implements PaymentProvider {
     return a.length === b.length && timingSafeEqual(a, b);
   }
 
-  async handleWebhook(payload: unknown): Promise<WebhookResult> {
-    this.requireConfigured();
+  async handleWebhook(
+    payload: unknown,
+    _signature?: string,
+    account?: GatewayAccount,
+  ): Promise<WebhookResult> {
+    this.requireConfigured(account);
     const { body, query, headers } = (payload ?? {}) as Partial<MercadoPagoWebhookPayload>;
     const q = query ?? {};
     const b = (body ?? {}) as { type?: string; action?: string; data?: { id?: string | number } };
@@ -350,12 +393,18 @@ export class MercadoPagoProvider implements PaymentProvider {
       return { status: 'pending' };
     }
 
-    if (!this.verifySignature(dataId, headers?.['x-request-id'], headers?.['x-signature'])) {
+    if (
+      !this.verifySignature(dataId, headers?.['x-request-id'], headers?.['x-signature'], account)
+    ) {
       throw new PaymentError('INVALID_SIGNATURE', 'Firma de webhook de Mercado Pago inválida');
     }
 
     if (type === 'order') {
-      const order = await this.mpFetch<MpOrder>(`/v1/orders/${encodeURIComponent(dataId)}`);
+      const order = await this.mpFetch<MpOrder>(
+        `/v1/orders/${encodeURIComponent(dataId)}`,
+        {},
+        account,
+      );
       const payId = order.transactions?.payments?.[0]?.id;
       return {
         orderId: order.external_reference || undefined,
@@ -365,7 +414,11 @@ export class MercadoPagoProvider implements PaymentProvider {
     }
 
     // Fuente de verdad: la API de MP, nunca el cuerpo del webhook.
-    const payment = await this.mpFetch<MpPayment>(`/v1/payments/${encodeURIComponent(dataId)}`);
+    const payment = await this.mpFetch<MpPayment>(
+      `/v1/payments/${encodeURIComponent(dataId)}`,
+      {},
+      account,
+    );
 
     return {
       orderId: payment.external_reference || undefined,

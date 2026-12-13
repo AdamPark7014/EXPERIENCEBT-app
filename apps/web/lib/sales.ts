@@ -2,6 +2,8 @@ import { api } from '@/lib/api';
 
 export type PaymentConfig = {
   gateway?: string;
+  /** La pasarela de ESTA tienda puede cobrar (cualquier proveedor). */
+  onlineSales?: boolean;
   mode?: string;
   productionReady?: boolean;
   buyerNote?: string;
@@ -13,6 +15,8 @@ export type PaymentConfig = {
  * Gateway se fuerza a MP en terror; sin MP_ACCESS_TOKEN no se vende.
  */
 export function onlineSalesOpen(cfg: PaymentConfig | null): boolean {
+  // La API ya responde por tienda: cada evento abre con SU pasarela.
+  if (typeof cfg?.onlineSales === 'boolean') return cfg.onlineSales;
   if (cfg?.gateway !== 'MERCADOPAGO') return false;
   const missing = cfg.validation?.missing ?? [];
   return !missing.includes('MP_ACCESS_TOKEN');
