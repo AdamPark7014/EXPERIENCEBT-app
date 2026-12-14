@@ -1,0 +1,106 @@
+import { ForbiddenException } from '@nestjs/common';
+import { EventMapStudioService, heuristicPlacement, mergeChoice } from './event-map-studio.service';
+
+const dec = (n: number) => ({ toString: () => String(n), valueOf: () => n }) as never;
+
+function offers() {
+  return [
+    { id: 'o1', zone: 'vip', name: 'VIP', description: null, basePrice: dec(1500), totalQuantity: 200, remainingQuantity: 200, isAvailable: true },
+    { id: 'o2', zone: 'pista', name: 'Pista general', description: 'De pie', basePrice: dec(600), totalQuantity: 1500, remainingQuantity: 1500, isAvailable: true },
+    { id: 'o3', zone: 'gradas', name: 'Gradas', description: null, basePrice: dec(350), totalQuantity: 900, remainingQuantity: 900, isAvailable: true },
+  ];
+}
+
+function eventRow(extra: Record<string, unknown> = {}) {
+  return {
+    id: 'ev1',
+    slug: 'show-prueba',
+    title: 'Concierto de prueba',
+    description: null,
+    category: 'MUSIC',
+    organizationId: 'org1',
+    metadata: {},
+    venueId: 'v1',
+    venue: { id: 'v1', name: 'Arena de prueba', city: 'Puebla' },
+    offers: offers(),
+    seatMap: null,
+    organization: { tenantTheme: { primaryColor: '#123456', accentColor: '#e4572e', wordmark: null } },
+    ...extra,
+  };
+}
+
+function makeService(llmResult: unknown | Error | null) {
+  const calls: Record<string, unknown[]> = { layout: [], seatMap: [], event: [] };
+  const tx = {
+    venueLayout: { create: jest.fn(async (a: unknown) => (calls.layout.push(a), { id: 'lay1' })) },
+    eventSeatMap: { upsert: jest.fn(async (a: unknown) => (calls.seatMap.push(a), {})) },
+    event: { update: jest.fn(async (a: unknown) => (calls.event.push(a), {})) },
+  };
+  const prisma = {
+    event: { findUnique: jest.fn(async () => eventRow()), update: tx.event.update },
+    $transaction: jest.fn(async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
+  };
+  const llm = {
+    isConfigured: () => llmResult !== null,
+    json: jest.fn(async () => {
+      if (llmResult instanceof Error) throw llmResult;
+      return llmResult;
+    }),
+  };
+  return { svc: new EventMapStudioService(prisma as never, llm as never), prisma, llm, calls };
+}
+
+describe('mapa del evento', () => {
+  it('la heurística pone de pie la pista y al frente el VIP', () => {
+    const c = heuristicPlacement(offers(), 'concierto');
+    expect(c.shape).toBe('arena');
+    expect(c.zones.find((z) => z.zone === 'pista')!.seated).toBe(false);
+    expect(c.zones.find((z) => z.zone === 'vip')!.position).toBe('front');
+  });
+
+  it('mergeChoice ignora llaves inventadas y completa las que falten', () => {
+    const c = mergeChoice(
+      { shape: 'palenque', zones: [{ zone: 'inventada', seated: true, position: 'front' }, { zone: 'vip', seated: true, position: 'center' }] },
+      offers() as never,
+      '',
+    );
+    expect(c.shape).toBe('palenque');
+    expect(c.zones.map((z) => z.zone)).toEqual(['vip', 'pista', 'gradas']);
+    expect(c.zones[0]!.position).toBe('center');
+  });
+
+  it('genera con IA: cada zona del mapa lleva a su boleto y no publica sin save', async () => {
+    const { svc, calls, llm } = makeService({
+      shape: 'arena',
+      zones: [
+        { zone: 'vip', seated: true, position: 'front' },
+        { zone: 'pista', seated: false, position: 'front' },
+        { zone: 'gradas', seated: true, position: 'back' },
+      ],
+    });
+    const r = await svc.generate('ev1', { role: 'ADMIN', organizationId: 'org1' }, {});
+    expect(llm.json).toHaveBeenCalledTimes(1);
+    expect(r.mode).toBe('ai');
+    expect(r.check.ok).toBe(true);
+    expect(r.zones.map((z) => z.href).sort()).toEqual(['/boletos?zona=gradas', '/boletos?zona=pista', '/boletos?zona=vip']);
+    expect(r.zones.find((z) => z.zone === 'vip')!.color.toLowerCase()).toBe('#e4572e');
+    expect(r.saved).toBe(false);
+    expect(calls.seatMap).toHaveLength(0);
+  });
+
+  it('si la IA falla usa la heurística y con save publica y enciende el modo mapa', async () => {
+    const { svc, calls } = makeService(new Error('puerta caída'));
+    const r = await svc.generate('ev1', { role: 'SUPER_ADMIN' }, { save: true });
+    expect(r.mode).toBe('heuristic');
+    expect(r.saved).toBe(true);
+    expect(calls.layout).toHaveLength(1);
+    expect((calls.layout[0] as { data: { isActive: boolean } }).data.isActive).toBe(false);
+    expect(calls.seatMap).toHaveLength(1);
+    expect((calls.event[0] as { data: { metadata: Record<string, unknown> } }).data.metadata.saleMode).toBe('map');
+  });
+
+  it('otro cliente no puede tocar el mapa', async () => {
+    const { svc } = makeService(null);
+    await expect(svc.state('ev1', { role: 'ADMIN', organizationId: 'otra' })).rejects.toBeInstanceOf(ForbiddenException);
+  });
+});

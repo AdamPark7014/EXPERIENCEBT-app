@@ -7,6 +7,8 @@ import { AiStudioController } from './ai-studio.controller';
 import { BrandStudioService } from './brand/brand-studio.service';
 import { DomainAutomationService } from './domains/domain-automation.service';
 import { LlmClientService } from './llm/llm-client.service';
+import { EventMapController } from './map/event-map.controller';
+import { EventMapStudioService } from './map/event-map-studio.service';
 import { MapStudioService } from './map/map-studio.service';
 import { PageStudioService } from './page/page-studio.service';
 
@@ -16,8 +18,8 @@ import { PageStudioService } from './page/page-studio.service';
  */
 @Module({
   imports: [PrismaModule, AuthModule, TenantModule, VenueLayoutModule],
-  controllers: [AiStudioController],
-  providers: [LlmClientService, MapStudioService, BrandStudioService, DomainAutomationService, PageStudioService],
+  controllers: [AiStudioController, EventMapController],
+  providers: [LlmClientService, MapStudioService, EventMapStudioService, BrandStudioService, DomainAutomationService, PageStudioService],
   exports: [LlmClientService, DomainAutomationService],
 })
 export class AiStudioModule {}

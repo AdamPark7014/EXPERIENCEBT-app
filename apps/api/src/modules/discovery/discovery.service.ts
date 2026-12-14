@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { EventCategory, EventStatus, Prisma, SalePhaseStatus } from '@prisma/client';
-import { resolveSaleStatus } from '@boletera/shared';
+import { eventSaleMode, resolveSaleStatus } from '@boletera/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { parseQueueConfig } from '../virtual-queue/queue-config';
 
@@ -266,6 +266,8 @@ export class DiscoveryService {
       posterAspect: this.posterAspectOf(event.metadata),
       sale: this.saleStateOf(event),
       queueEnabled: parseQueueConfig(event.metadata).enabled,
+      /** «map» si el evento vende también por zonas en su mapa (opcional); si no, acceso general. */
+      saleMode: eventSaleMode(event),
     };
   }
 
