@@ -492,14 +492,16 @@ export class AccessService {
     });
 
     if (!outcome.ok) {
-      if (outcome.kind === 'capacity') {
+      // Sin strictNullChecks TypeScript no estrecha la unión por `ok`; se nombra el caso a mano.
+      const failed = outcome as Extract<AdmitOutcome, { ok: false; kind: 'capacity' }> | Extract<AdmitOutcome, { kind: 'race' }>;
+      if (failed.kind === 'capacity') {
         await this.rejectScan(
           ticket,
           command,
           zoneId,
           'ENTRY',
-          `Zone at capacity (${outcome.occupancy}/${outcome.capacity})`,
-          `Zona llena (${outcome.occupancy}/${outcome.capacity}) — espera salidas antes de entrar`,
+          `Zone at capacity (${failed.occupancy}/${failed.capacity})`,
+          `Zona llena (${failed.occupancy}/${failed.capacity}) — espera salidas antes de entrar`,
           startedAt,
         );
       } else {
@@ -515,7 +517,7 @@ export class AccessService {
       }
     }
 
-    const { scanId, serverMs } = outcome;
+    const { scanId, serverMs } = outcome as Extract<AdmitOutcome, { ok: true }>;
     // Order-level flag + rotate ticketsEmailToken (EXIT must not clear).
     await markEmailDeliveryBlockedAfterEntry(this.prisma, ticket.id);
     await this.audit.log({

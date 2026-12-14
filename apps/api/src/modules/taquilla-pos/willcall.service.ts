@@ -93,7 +93,6 @@ export class WillcallService {
           },
         },
       },
-      { signal },
     );
 
     if (signal?.aborted) throw new BadRequestException('Aborted');
