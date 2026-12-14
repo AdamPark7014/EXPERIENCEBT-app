@@ -72,7 +72,7 @@ export function StorefrontPagePanel({ orgId, saleHost }: { orgId: string; saleHo
     if (!job) return;
     const key = `${job.startedAt}:${job.status}`;
     if (lastJob.current && lastJob.current !== key && lastJob.current.startsWith(job.startedAt)) {
-      if (job.status === 'done') toast.success('La IA terminó. Revisa la vista previa antes de publicar.');
+      if (job.status === 'done') toast.success('La IA terminó: revisa la vista previa y publícala.');
       if (job.status === 'error') toast.error(job.error || 'La IA no pudo terminar.');
     }
     lastJob.current = key;
@@ -167,6 +167,33 @@ export function StorefrontPagePanel({ orgId, saleHost }: { orgId: string; saleHo
         </p>
       </div>
 
+      {/* Lo siguiente es publicar: sin esto el borrador se quedaba guardado y el público veía la página básica. */}
+      {unpublishedChanges && !running ? (
+        <div className={styles.ready} role="status" id="pagina-venta-pendiente">
+          <span>
+            <b>{published ? 'Hay cambios sin publicar' : 'Tu página está lista y todavía no se publica'}</b>
+            <small>
+              {published
+                ? `El público sigue viendo la versión anterior en ${saleHost}.`
+                : `El público ve la página básica en ${saleHost} hasta que la publiques.`}
+            </small>
+          </span>
+          <span className={styles.readyActions}>
+            <a className={page.chromeButton} href={previewUrl} target="_blank" rel="noreferrer">
+              Ver vista previa
+            </a>
+            <button
+              type="button"
+              className={styles.primary}
+              disabled={act.publish.isPending}
+              onClick={() => void publish()}
+            >
+              {act.publish.isPending ? 'Publicando…' : 'Publicar página'}
+            </button>
+          </span>
+        </div>
+      ) : null}
+
       {!data.ai.configured ? (
         <p className={styles.alert}>
           La IA no está conectada en este servidor (falta la Puerta IA). La página básica sigue funcionando.
@@ -244,7 +271,7 @@ export function StorefrontPagePanel({ orgId, saleHost }: { orgId: string; saleHo
           <div className={styles.actions}>
             <button
               type="button"
-              className={styles.primary}
+              className={unpublishedChanges ? page.chromeButton : styles.primary}
               disabled={running || !data.ai.configured || act.generate.isPending}
               onClick={() => void generate()}
             >

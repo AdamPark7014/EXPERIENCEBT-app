@@ -270,3 +270,43 @@
     min-width: 0;
   }
 }
+
+/* Borrador listo sin publicar: la acción principal del panel (14-12-2026). */
+.ready {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid #f3d48a;
+  border-radius: 14px;
+  background: #fff7e0;
+  color: #5c3d00;
+  scroll-margin-top: 5rem;
+  > span:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+  small {
+    font-size: 0.85rem;
+  }
+}
+
+.readyActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (max-width: 559px) {
+  .readyActions {
+    width: 100%;
+    > * {
+      flex: 1 1 auto;
+    }
+  }
+}
