@@ -26,6 +26,29 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-14 01:30–06:10 UTC · Página IA: ilustraciones propias, respaldo rico y sitio de varias rutas (claude-code, nube + PC de Adam)
+
+- **Adam (03:10):** la página de `pruebapayasos` «está super chafa». Causa: esa página nunca se publicó (había
+  borrador, `published` vacío) y producción enseñaba el respaldo de 3 bloques. Hecho: escenas ilustradas con los
+  colores de la marca (`theme.scene`, 9 escenas en `apps/web/components/auto/AutoScenes.tsx`), respaldo rico en
+  `apps/web/lib/tenant-page.ts`, regla `pagina-pobre` en el validador, cada foto una sola vez y plano dibujado
+  (44bf111, 37bf58a, 0856e7f). Panel: barra «Publicar página» y aviso de borrador sin publicar (f3640ca, 9b340e5).
+- **Decisión de Adam (03:27), imágenes:** «Las dos mejor»: ilustraciones propias ya, e imágenes generadas con IA
+  después. La Puerta IA hoy solo pasa texto: para imágenes por cliente falta que Adam dé de alta un proveedor de
+  imágenes y su llave en la Puerta. Mientras, banco pregenerado en la laptop (`C:\dev\tools\genera.py`), pendiente.
+- **Decisión de Adam (05:11):** «no debe ser una landing page… multi ruta». 7b0c070: cada evento es un sitio con
+  Inicio, El evento (`/evento`), Boletos, Cómo llegar (`/como-llegar`) y Preguntas (`/preguntas`). La IA escribe
+  `info` en la ficha (párrafos, para quién, programa, formas de llegar, reglas, preguntas); sin ficha o con ficha
+  vieja cada ruta sale con lo que sabe la base. Archivos: `apps/web/components/auto/AutoRoot.tsx`, `AutoPages.tsx`,
+  `AutoPages.module.scss`, `apps/web/app/{evento,como-llegar,preguntas}/page.tsx`, `apps/web/lib/tenant-server.ts`,
+  `packages/shared/src/storefront-page.ts`, `apps/api/src/modules/ai-studio/page/page-prompt.ts`.
+  Pruebas: shared 63/63, ai-studio 81/81, tsc web y api limpios. Capataz local (copia vieja, sin reglas de riqueza)
+  en las cuatro rutas y todos los anchos: 10/10 automático con ficha y con respaldo.
+- Mapa de `prueba-noche` armado desde el panel con IA (US$0.00045). Las rutas nuevas dan 404 en la Feria (portada propia).
+- **Despliegues:** web y api f3640ca en producción. 7b0c070 pedido: web a la sesión de la PC de Adam, api y manager
+  al hilo del panel. Falta confirmar.
+- Pendiente: (ac) en Pendientes vivos.
+
 ## 2026-12-14 02:13–02:45 UTC · Revisión de todo lo pedido y tres pendientes sin dueño (claude-code, nube)
 
 - **Adam (02:12):** «Revisa todos los prompts… revisa que todo ya esté hecho. Si falta algo, enlístalo todo y comienza a
@@ -1054,6 +1077,12 @@ Actualizado: 2026-12-14 02:45 UTC.
 - **(a) Cartelera:** hoy 18 tarjetas «Por anunciar». Recomendado: un solo aviso «Cartelera 2027 próximamente».
   Espera decisión de Adam.
 - **(b) `/boletos`:** ¿agregar logo y menú arriba? Espera decisión de Adam.
+- **(ac) Sitio de varias rutas por evento (14-12):** 7b0c070 en `main`. Falta: desplegar web, api y manager;
+  comprobar que la Puerta IA acepta el esquema con `info` (6875 caracteres; el tope conocido dio «compiled grammar is
+  too large» el 13-12); regenerar y publicar `pruebapayasos` desde el panel (Adam debe dar «Entrar»); capataz con
+  riqueza en producción en las cuatro rutas; regenerar y publicar el mapa de `prueba-noche` y avisar al hilo de
+  mapas; banco de imágenes por escena en `apps/web/public/auto-banco/`; proveedor de imágenes en la Puerta IA
+  (decisión y llave de Adam); borrar clientes de prueba solo con el visto bueno de Adam (quedan Feria y Ficti).
 - **(c) Pie de página:** contacto/WhatsApp oficial y política de reembolsos. Espera datos de Adam.
 - **(d) DNS de la feria:** HECHO 12-12 (taquilla/manager/acceso con HTTPS).
 - **(e) Datos oficiales 2027:** hoy 22 abr al 9 may, $50, venta abre 15 ene 2027. Confirmar fechas y precio, y cerrar
