@@ -2,6 +2,11 @@ import { resolveGeometry, projectTo3D, MAX_SEATS_3D } from '@boletera/venue-engi
 
 export type BowlSeat = {
   id: string;
+  /**
+   * Punto invisible que solo sirve para encuadrar: las esquinas de una zona de pie. Sin él, un
+   * evento todo de pie no tenía butacas, la proyección no tenía escala y el 3D salía vacío.
+   */
+  anchor?: boolean;
   label?: string;
   section?: string;
   row?: string;
@@ -509,6 +514,7 @@ export function layoutSeatsFromPublished(
       rotZ: p.rotZ,
       rowIndex: p.rowIndex,
       sectionIndex: p.sectionIndex,
+      ...(src?.anchor ? { decorative: true, anchor: true, section: undefined } : {}),
     };
   });
 

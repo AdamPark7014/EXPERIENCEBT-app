@@ -50,6 +50,11 @@ export function EventZoneStage({
       if (!zone) continue;
       if (zone.kind === 'standing') {
         const sold = zone.remaining == null ? 0 : Math.max(0, zone.drawn - zone.remaining);
+        // Esquinas invisibles: el 3D encuadra con las butacas y una zona de pie no tiene.
+        const pts = zone.outline.length >= 3 ? zone.outline : padOutline(zone.outline);
+        pts.forEach(([x, y], i) =>
+          seats.push({ id: `ancla-${zone.zone}-${i}`, anchor: true, x, y, elevation: 0, status: 'sold' } as Seat3D),
+        );
         gaZones.push({
           id: zone.zone,
           name: zone.name,

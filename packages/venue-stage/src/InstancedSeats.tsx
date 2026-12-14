@@ -138,7 +138,7 @@ export function InstancedSeats({
 
   const real = useMemo(() => seats.filter((s) => !s.decorative), [seats]);
   const deco = useMemo(() => {
-    const all = seats.filter((s) => s.decorative);
+    const all = seats.filter((s) => s.decorative && !s.anchor);
     const aggressive = lodAggressive ?? false;
     if (!aggressive) return all;
     return all.filter((s) => (s.rowIndex ?? 0) <= 8);
