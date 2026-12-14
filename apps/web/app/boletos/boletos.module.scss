@@ -153,6 +153,18 @@
   span { color: var(--pz-pumpkin); }
   /* Cada dato en su propia caja: al ocultar los «·» en el teléfono no se pegan («2:00 a. m.Centro…»). */
   .subItem { color: inherit; }
+  /* «· dato» va junto: si baja de renglón, el punto baja con su dato y no queda al final. */
+  .subPart { display: inline-flex; gap: inherit; align-items: baseline; color: inherit; }
+}
+
+// Teléfono, cualquier evento: cada dato en su renglón y sin «·».
+@media (max-width: 559px) {
+  .sub {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    [aria-hidden='true'] { display: none; }
+  }
 }
 
 .empty {

@@ -199,11 +199,16 @@ export default async function BoletosPage({
               </>
             ) : (
               <>
+                {/* Solo los datos que hay: sin horario no queda un «·» suelto. */}
                 <strong>{eventConfig.scheduleLabel}</strong>
-                <span aria-hidden="true">·</span>
-                <span className={styles.subItem}>{eventConfig.hoursLabel}</span>
-                <span aria-hidden="true">·</span>
-                <span className={styles.subItem}>{eventConfig.venue.name}</span>
+                {[eventConfig.hoursLabel, eventConfig.venue.name]
+                  .filter((x) => x && x.trim())
+                  .map((x) => (
+                    <span key={x} className={styles.subPart}>
+                      <span aria-hidden="true">·</span>
+                      <span className={styles.subItem}>{x}</span>
+                    </span>
+                  ))}
               </>
             )}
           </p>

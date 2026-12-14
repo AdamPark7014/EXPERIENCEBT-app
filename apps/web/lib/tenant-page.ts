@@ -203,7 +203,8 @@ export function eventConfigFromStorefront(sf: PublicStorefront): EventConfig {
     },
     producers: [],
     attractions: [],
-    tickets: offers.map((o, i) => ({
+    // «El más elegido»: el General si existe (no el más barato, que suele ser el de niños); con un solo boleto, ninguno.
+    tickets: offers.map((o, i, all) => ({
       id: o.zone,
       zone: o.zone,
       name: o.name,
@@ -213,7 +214,9 @@ export function eventConfigFromStorefront(sf: PublicStorefront): EventConfig {
         tickets && tickets.type === 'tickets'
           ? perksForOffer(tickets.perks, o.name, offers.map((x) => x.name))
           : [],
-      featured: i === 0,
+      featured:
+        all.length > 1 &&
+        i === Math.max(0, all.findIndex((x) => /general/i.test(x.name))),
     })),
   };
 }
