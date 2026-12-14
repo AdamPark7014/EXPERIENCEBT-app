@@ -35,11 +35,16 @@ function labelTexture(text: string): { tex: THREE.CanvasTexture; aspect: number;
   const font = `700 34px "Segoe UI", system-ui, sans-serif`;
   const probe = document.createElement('canvas').getContext('2d')!;
   probe.font = font;
-  const W = Math.ceil(Math.max(...lines.map((l) => probe.measureText(l).width))) + 20;
+  const W = Math.ceil(Math.max(...lines.map((l) => probe.measureText(l).width))) + 40;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
+  // Pastilla oscura detrás: sobre una multitud de color claro el contorno solo no alcanzaba.
+  ctx.fillStyle = 'rgba(11, 11, 12, 0.72)';
+  ctx.beginPath();
+  ctx.roundRect(2, 2, W - 4, H - 4, Math.min(18, (H - 4) / 2));
+  ctx.fill();
   ctx.font = font;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, useRef, type CSSProperties } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   OrbitControls,
   PerspectiveCamera,
@@ -774,14 +774,26 @@ function Scene({
   }, [gaZones, toWorld]);
   // Toma libre: la de siempre abarca hasta z≈8 delante del escenario. Si el recinto es más hondo
   // (una general detrás de las butacas), la cámara se aleja y el centro baja hacia el fondo.
+  const viewport = useThree((st) => st.size);
   const frame = useMemo(() => {
     let far = -Infinity;
-    for (const s of venueSeats) if (s.pz > far) far = s.pz;
+    let half = 0;
+    for (const s of venueSeats) {
+      if (s.pz > far) far = s.pz;
+      half = Math.max(half, Math.abs(s.px));
+    }
     const reach = 8;
-    if (!Number.isFinite(far) || far <= reach) return { zoom: 1, shift: 0 };
-    const extra = far - reach;
-    return { zoom: Math.min(1.9, 1 + extra / 16), shift: extra * 0.6 };
-  }, [venueSeats]);
+    const extra = Number.isFinite(far) && far > reach ? far - reach : 0;
+    let zoom = Math.min(1.9, 1 + extra / 16);
+    // Lienzo angosto (teléfono de 360): con la órbita automática lo ancho del recinto se salía
+    // por un lado. Se aleja la cámara hasta que la mitad del recinto quepa en el ancho visible.
+    const aspect = viewport.width / Math.max(1, viewport.height);
+    const tanH = Math.tan((40 * Math.PI) / 360) * aspect;
+    const dist = Math.hypot(10.2, 12.4) * zoom;
+    const need = (half * 1.08) / Math.max(0.2, tanH);
+    if (need > dist) zoom = Math.min(2.6, zoom * (need / dist));
+    return { zoom, shift: extra * 0.6 };
+  }, [venueSeats, viewport.width, viewport.height]);
   const concertMood = stageKind !== 'field' && !heatBySeat && !occupancyMode;
   return (
     <>
