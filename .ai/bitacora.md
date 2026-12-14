@@ -1058,6 +1058,10 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
   quedaba fuera de muros y cámara; bandas a la medida del aforo), f15b861 (un evento todo de pie salía vacío en el
   3D), f58d00b (encuadre en 360 y pastilla oscura en los rótulos). Corrida con web 438b5c1: 0 problemas, toques del
   3D en VIP, Preferente y General, CLS ≤0.034 (`...\2026-12-141857\`). Falta desplegar f58d00b (solo web).
+- 14-12 19:19 UTC Adam: «el mapa 3D de rock está super equis, no se parece en nada»; eligió «explanada al aire libre».
+  2a24d4e + d63f7fd: forma `explanada` (campo ancho, sin muros ni techo, cielo, valla, food trucks y torres de luz),
+  la IA la elige para festival/explanada/parque/aire libre y sale en «Modo de venta». Probado en local: 3D llega a las
+  3 zonas, plano bien en 390. Falta desplegar api, web y admin y rearmar el mapa de prueba-noche con «Explanada».
 
 ## Pendientes vivos
 
@@ -1080,7 +1084,7 @@ Actualizado: 2026-12-14 02:45 UTC.
   enlaces y flujo de compra, y decidir de dónde salen las fotos cuando el cliente no sube ninguna. Al final: borrar
   los clientes de prueba (prueba-ia, prueba-noche y los que se creen) tras enseñarle la lista a Adam; quedan Feria y
   Ficti.
-- **(ac) Mapas 3D de zonas por evento (14-12):** en producción (web 438b5c1) con el mapa de prueba-noche; capataz 0 problemas. Falta desplegar f58d00b (encuadre 360 y rótulos).
+- **(ac) Mapas 3D de zonas por evento (14-12):** en producción (web 438b5c1) con el mapa de prueba-noche; capataz 0 problemas. Falta desplegar f58d00b y 2a24d4e (explanada al aire libre, pedida por Adam el 14-12) en api, web y admin y rearmar prueba-noche.
 - **(ab) Pasarela por cliente y evento + CentumPay (13-12):** en main 21b76c8, sin desplegar. Falta: desplegar con la
   migración y `PAYMENT_CREDENTIALS_KEY` en el `.env` del servidor; cuando Adam se desocupe, abrir CentumPay («Pagos a distancia →
   Documentación») y llenar `packages/payments/src/centumpay/contract.ts` siguiendo `docs/PASARELAS.md` (el proveedor ya
