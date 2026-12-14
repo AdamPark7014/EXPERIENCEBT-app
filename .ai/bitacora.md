@@ -1053,8 +1053,11 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
   Capataz de compra en local: arena 4/4 zonas y teatro 3/3 desde el 3D, la agotada nunca; la lista de zonas liga cada
   una a su compra; 1366, 390 y 360 sin scroll horizontal.
 - Sin desplegar. La Feria sigue en acceso general (no se tocó).
-- Pendiente: desplegar api, web y admin; armar el mapa de prueba-noche desde el panel y correr el capataz ahí
-  (pruebapayasos y Feria de control en general).
+- 14-12 (02:30–19:10 UTC) capataz en producción sobre prueba-noche (desde la PC de Adam, script
+  `C:\dev\datos\capataz\experiencebt-mapas\capataz-mapa.cjs`). Arreglos: 4c6c6a9 (la general de pie al fondo
+  quedaba fuera de muros y cámara; bandas a la medida del aforo), f15b861 (un evento todo de pie salía vacío en el
+  3D), f58d00b (encuadre en 360 y pastilla oscura en los rótulos). Corrida con web 438b5c1: 0 problemas, toques del
+  3D en VIP, Preferente y General, CLS ≤0.034 (`...\2026-12-141857\`). Falta desplegar f58d00b (solo web).
 
 ## Pendientes vivos
 
@@ -1077,9 +1080,7 @@ Actualizado: 2026-12-14 02:45 UTC.
   enlaces y flujo de compra, y decidir de dónde salen las fotos cuando el cliente no sube ninguna. Al final: borrar
   los clientes de prueba (prueba-ia, prueba-noche y los que se creen) tras enseñarle la lista a Adam; quedan Feria y
   Ficti.
-- **(ac) Mapas 3D de zonas por evento (14-12):** en main hasta 9bfe893, sin desplegar. Modo de venta por evento:
-  acceso general (default, Feria) o mapa armado con IA desde Ajustes del evento. Falta: desplegar api, web y admin,
-  armar el mapa en prueba-noche y correr el capataz de compra en producción.
+- **(ac) Mapas 3D de zonas por evento (14-12):** en producción (web 438b5c1) con el mapa de prueba-noche; capataz 0 problemas. Falta desplegar f58d00b (encuadre 360 y rótulos).
 - **(ab) Pasarela por cliente y evento + CentumPay (13-12):** en main 21b76c8, sin desplegar. Falta: desplegar con la
   migración y `PAYMENT_CREDENTIALS_KEY` en el `.env` del servidor; cuando Adam se desocupe, abrir CentumPay («Pagos a distancia →
   Documentación») y llenar `packages/payments/src/centumpay/contract.ts` siguiendo `docs/PASARELAS.md` (el proveedor ya
