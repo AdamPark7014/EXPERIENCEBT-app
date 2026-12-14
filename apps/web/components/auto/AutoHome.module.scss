@@ -1506,9 +1506,12 @@ $shell-wide: 1440px;
 }
 
 // Titular largo (más de 18 letras): un escalón abajo para que el botón quepa en la primera pantalla.
+// Título largo (más de 18 letras): más chico para que quepa en dos renglones parejos y no deje una
+// palabra sola en el tercero (`titulo-con-viuda` con «Show de Payasos Chispitas»).
 .heroTitle[data-long] {
-  @media (min-width: 960px) { font-size: 56px; }
-  @media (min-width: 1366px) { font-size: 72px; }
+  font-size: 36px;
+  @media (min-width: 560px) { font-size: 44px; }
+  @media (min-width: 960px) { font-size: 48px; }
 }
 
 // ---------------------------------------------------------------- portadas «foto» y «cartel» (13-12-2026)

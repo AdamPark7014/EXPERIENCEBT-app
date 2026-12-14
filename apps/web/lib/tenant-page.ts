@@ -1,4 +1,4 @@
-import { eventDays, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
+import { eventDays, inferScene, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
 import { SERVER_API_BASE } from './api';
 import { resolveEventConfig, type EventConfig } from './event-config';
 
@@ -98,21 +98,53 @@ export function showtimesLabel(times: string[]): string {
 
 /** Ficha básica (sin IA) para un subdominio recién dado de alta: nunca enseña la marca de otro evento. */
 export function basicPage(sf: PublicStorefront): StorefrontPage {
+  const { facts } = sf;
   const hasCover = Boolean(sf.assets.cover);
+  const photo = (n: number, alt: string) => (sf.assets[`photo:${n}`] ? { asset: `photo:${n}`, alt } : null);
+  const times = showtimesLabel(facts.showtimes ?? []);
+  const many = (facts.showtimes ?? []).length > 1;
+  const tickets = facts.offers.filter((o) => o.available).length;
+  // Datos que la base sí sabe: sirven de sección aunque la IA todavía no haya escrito nada.
+  const know = [
+    times ? { icon: 'clock' as const, text: many ? `Funciones: ${times}` : `Empieza a las ${times}` } : null,
+    facts.venue ? { icon: 'pin' as const, text: `${facts.venue.name}, ${facts.venue.city}` } : null,
+    tickets > 1 ? { icon: 'ticket' as const, text: `${tickets} tipos de boleto` } : null,
+    { icon: 'qr' as const, text: 'Entrada con código QR' },
+  ].filter((x): x is NonNullable<typeof x> => Boolean(x));
   return {
     version: 1,
-    theme: { fontPair: 'moderna', surface: 'claro', hero: 'cartel', motif: 'rayos' },
+    theme: { fontPair: 'moderna', surface: 'claro', hero: 'cartel', motif: 'confeti', scene: inferScene(`${facts.eventName} ${facts.orgName}`) },
     hero: {
       kicker: 'Boletos oficiales',
       titleLight: '',
-      titleBold: sf.facts.eventName,
+      titleBold: facts.eventName,
       intro: 'Compra en línea con pago seguro y entra con el código QR desde tu celular.',
-      secondaryLabel: '',
-      secondaryTarget: '',
-      image: hasCover ? { asset: 'cover', alt: `Cartel de ${sf.facts.eventName}` } : null,
+      secondaryLabel: 'Ver detalles',
+      secondaryTarget: 'detalles',
+      image: hasCover ? { asset: 'cover', alt: `Cartel de ${facts.eventName}` } : null,
     },
+    // Respaldo sin IA (Adam, 14-12-2026: la página de respaldo se veía «chafa» con tres bloques): con lo
+    // que la base sabe y verdades de la boletera alcanza para una página completa, con foto o ilustración.
     sections: [
-      { type: 'tickets', id: 'boletos', navLabel: 'Boletos', title: 'Tu entrada', perks: ['Acceso con QR'], upcoming: [] },
+      {
+        type: 'feature',
+        id: 'detalles',
+        variant: 'a',
+        navLabel: 'Detalles',
+        title: 'Antes de ir',
+        accent: 'ir',
+        flip: false,
+        image: photo(0, `Ambiente de ${facts.eventName}`),
+        facts: know.slice(0, 4),
+      },
+      { type: 'tickets', id: 'boletos', navLabel: 'Boletos', title: 'Tu entrada', perks: ['Acceso con QR', 'Boleto digital en tu correo'], upcoming: [] },
+      {
+        type: 'band',
+        id: 'plan',
+        title: 'Aparta tu lugar desde hoy',
+        lead: 'Tus boletos llegan a tu correo en cuanto se confirma el pago.',
+        image: photo(1, `Así se vive ${facts.eventName}`),
+      },
       {
         type: 'arrive',
         id: 'llegar',
@@ -121,12 +153,16 @@ export function basicPage(sf: PublicStorefront): StorefrontPage {
         image: null,
         hours: '',
         transport: '',
-        faq: [],
+        faq: [
+          { q: '¿Cómo recibo mis boletos?', a: 'Llegan a tu correo con un código QR por boleto, en cuanto se confirma el pago.' },
+          { q: '¿Tengo que imprimirlos?', a: 'No. Muestra el código QR desde tu celular en la entrada.' },
+          { q: '¿Puedo usar el mismo QR dos veces?', a: 'No. Cada código QR entra una sola vez; no compartas capturas.' },
+        ],
         notice: 'Compra solo en este sitio o en taquillas autorizadas. Cada QR entra una sola vez.',
       },
       { type: 'final', id: 'cierre', title: 'Nos vemos ahí' },
     ],
-    seo: { title: sf.facts.eventName, description: `Boletos oficiales de ${sf.facts.eventName}.` },
+    seo: { title: facts.eventName, description: `Boletos oficiales de ${facts.eventName}.` },
     sources: [],
     pending: [],
   };

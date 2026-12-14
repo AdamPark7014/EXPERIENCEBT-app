@@ -73,7 +73,15 @@ export function AutoHome({
   const img = (ref: PageImageRef | null) => (ref && sf.assets[ref.asset] ? { src: sf.assets[ref.asset], ref } : null);
   const heroImg = img(page.hero.image);
   // Sin logo: el nombre corto (el del cliente si el del evento no cabe en el menú del teléfono).
-  const wordmark = brand.wordmark || (facts.eventName.length <= 20 || !brand.name ? facts.eventName : brand.name);
+  const rawWord = brand.wordmark || (facts.eventName.length <= 20 || !brand.name ? facts.eventName : brand.name);
+  // Un nombre largo todo en MAYÚSCULAS se lee peor (`mayusculas-largas`): se escribe como el nombre del evento
+  // si es el mismo, o con mayúscula inicial por palabra.
+  const wordmark =
+    rawWord.length > 16 && rawWord === rawWord.toLocaleUpperCase('es-MX')
+      ? rawWord.toLocaleLowerCase('es-MX') === facts.eventName.toLocaleLowerCase('es-MX')
+        ? facts.eventName
+        : rawWord.toLocaleLowerCase('es-MX').replace(/(^|\s)(\p{L})/gu, (_, sp: string, ch: string) => sp + ch.toLocaleUpperCase('es-MX'))
+      : rawWord;
   // El pie y lo global usan --font-heading/--font-body: con otro par se cambian en <body> para que la
   // página entera use dos familias (regla `canon-familias`).
   const pairVars = (
@@ -89,7 +97,11 @@ export function AutoHome({
   // Dos franjas del color fuerte seguidas se leen como un solo bloque: la segunda va en el tono claro.
   const softTone: boolean[] = [];
   page.sections.forEach((x, k) => {
-    const prevDeep = k > 0 && ['marquee', 'feature', 'band'].includes(page.sections[k - 1].type) && !softTone[k - 1];
+    // La portada «cartel» también es una franja del color fuerte.
+    const prevDeep =
+      k === 0
+        ? (page.theme.hero ?? 'dividida') === 'cartel'
+        : ['marquee', 'feature', 'band'].includes(page.sections[k - 1].type) && !softTone[k - 1];
     softTone[k] = (x.type === 'feature' || x.type === 'band') && (prevDeep || (x.type === 'feature' && x.flip && k > 0 && page.sections[k - 1].type !== 'feature'));
   });
   const artFor = (id: string) => ({ scene, crowd: artless.indexOf(id) % 2 === 0 });
