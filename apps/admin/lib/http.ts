@@ -204,7 +204,9 @@ async function performRefresh(): Promise<void> {
 function refreshAcrossTabs(): Promise<void> {
   const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
   if (!locks?.request) return performRefresh();
-  return locks.request('ebt-admin-auth-refresh', () => performRefresh()) as Promise<void>;
+  return locks.request('ebt-admin-auth-refresh', async () => {
+    await performRefresh();
+  });
 }
 
 export function refreshAuthentication(): Promise<void> {
