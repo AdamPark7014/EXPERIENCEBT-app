@@ -99,7 +99,15 @@ function toSeriesHit(item: EventListItem | EventDetail): SeriesEventHit {
   };
 }
 
-export default async function BoletosPage() {
+export default async function BoletosPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ zona?: string | string[] }>;
+}) {
+  // El mapa del evento liga a /boletos?zona=<zona>: ese boleto llega elegido.
+  // Los anillos en tramos mandan «zona~2»; el boleto es el de la zona.
+  const zonaRaw = (await searchParams)?.zona;
+  const zona = (Array.isArray(zonaRaw) ? zonaRaw[0] : zonaRaw)?.split('~')[0]?.trim() || null;
   const tenantSlug = await tenantSlugFromRequest();
   const eventConfig = await resolveEventConfigForTenant(tenantSlug);
   const timedHint =
@@ -232,8 +240,10 @@ export default async function BoletosPage() {
           <TicketPicker
             eventId={event!.id}
             canPurchase={canPurchase}
+            initialZone={zona}
             tiers={tiers.map((t) => ({
               id: t.id,
+              zone: t.zone,
               name: t.name,
               blurb: t.blurb,
               perks: [...t.perks],

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { API_BASE } from '@/lib/api';
 import { queueHeaders } from '@/lib/queue';
 import { EVENT, formatPrice } from '@/lib/event-config';
@@ -15,6 +15,8 @@ import styles from './TicketPicker.module.scss';
 
 export type PickerTier = {
   id: string;
+  /** Zona del inventario (Offer.zone); el mapa del evento liga por ella. */
+  zone?: string;
   name: string;
   blurb: string;
   perks: string[];
@@ -29,6 +31,8 @@ type Props = {
   eventId: string;
   canPurchase: boolean;
   tiers: PickerTier[];
+  /** Zona elegida en el mapa del evento: ese boleto llega con 1 y a la vista. */
+  initialZone?: string | null;
   eventTitle?: string;
   eventSlug?: string;
   startsAt?: string;
@@ -53,6 +57,7 @@ export function TicketPicker({
   eventId,
   canPurchase,
   tiers,
+  initialZone,
   eventTitle,
   eventSlug,
   startsAt,
@@ -62,7 +67,23 @@ export function TicketPicker({
   const router = useRouter();
   const addToCart = useCartStore((s) => s.addItem);
 
-  const [qty, setQty] = useState<Record<string, number>>({});
+  const preselected = useMemo(() => {
+    if (!initialZone) return null;
+    const wanted = initialZone.toLowerCase();
+    return (
+      tiers.find((t) => (t.zone ?? t.id).toLowerCase() === wanted && t.remaining > 0) ?? null
+    );
+  }, [initialZone, tiers]);
+  const [qty, setQty] = useState<Record<string, number>>(() =>
+    preselected && canPurchase ? { [preselected.id]: 1 } : {},
+  );
+
+  useEffect(() => {
+    if (!preselected) return;
+    document
+      .getElementById(`boleto-${preselected.id}`)
+      ?.scrollIntoView({ block: 'center', behavior: 'auto' });
+  }, [preselected]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -185,6 +206,7 @@ export function TicketPicker({
           return (
             <li
               key={tier.id}
+              id={`boleto-${tier.id}`}
               className={`${styles.tier} ${tier.featured ? styles.featured : ''} ${
                 soldOut ? styles.soldOut : ''
               }`}
