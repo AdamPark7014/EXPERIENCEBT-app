@@ -17,6 +17,8 @@
     "@boletera/shared": "workspace:*",
     "@boletera/ui": "workspace:*",
     "@boletera/venue-3d": "workspace:*",
+    "@boletera/venue-stage": "workspace:*",
+    "@react-three/postprocessing": "3.0.4",
     "@boletera/venue-engine": "workspace:*",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",

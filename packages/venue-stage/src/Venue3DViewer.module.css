@@ -1,0 +1,346 @@
+/*
+ * Visor 3D (base Black Ticket, repo propio) en el lenguaje ExperienceBT: el acento sale de --stage-accent (marca del evento).
+ * Los valores tras la coma son el mismo token, por si el visor se monta fuera de [data-black-ticket].
+ */
+
+.wrap {
+  width: 100%;
+  --venue-h: 520px;
+}
+
+.canvas {
+  position: relative;
+  width: 100%;
+  height: var(--venue-h);
+  overflow: hidden;
+  background: var(--ink, #0b0b0c);
+  border: 1px solid var(--line, #2c2c2f);
+  border-radius: var(--r-m, 8px);
+  color: var(--text, #f3f0e8);
+  font: var(--caption, 420 12px/16px system-ui, sans-serif);
+}
+
+.canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.overlayTop {
+  /* Barra propia arriba del visor: nada de botones ni textos encima de la escena. */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 0 10px;
+}
+
+.topLeft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.topLeft > .levelBar + .levelBar,
+.topLeft > .meta + .levelBar {
+  padding-left: 16px;
+  border-left: 1px solid var(--line, #2c2c2f);
+}
+
+.topLeft > .meta {
+  order: 10;
+  margin-left: auto;
+}
+
+.meta {
+  font: var(--caption, 420 12px/16px system-ui, sans-serif);
+  color: var(--text-secondary, #a39e94);
+  font-variant-numeric: tabular-nums;
+}
+
+.selBadge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  pointer-events: none;
+  font: var(--caption, 420 12px/16px system-ui, sans-serif);
+  color: var(--text, #f3f0e8);
+  background: var(--glass, rgba(28, 28, 31, 0.92));
+  border: 1px solid var(--stage-accent, #d5dae1);
+  border-radius: var(--r-s, 6px);
+  padding: 4px 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.overlayBottom {
+  /* Leyenda debajo del visor, fuera de la escena. */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0 0;
+}
+
+.legend,
+.sections,
+.egressLegend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.legend li,
+.sections li,
+.egressLegend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--caption, 420 12px/16px system-ui, sans-serif);
+  color: var(--text-secondary, #a39e94);
+}
+
+.sections em {
+  font-style: normal;
+  color: var(--text-tertiary, #8a857c);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend i,
+.sections i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+  flex: none;
+}
+
+.legAvail {
+  background: var(--seat-access, #8eafd0);
+}
+
+.legSel {
+  background: var(--stage-accent, #d5dae1);
+}
+
+/* Apartado: gris cálido translúcido con la diagonal del plano 2D (SeatMapViewer, «Apartada»). */
+.legHeld {
+  background:
+    linear-gradient(135deg, transparent 42%, var(--ink, #0b0b0c) 42% 58%, transparent 58%),
+    var(--seat-sold-line, #6a6258);
+  opacity: 0.85;
+}
+
+.legSold {
+  background: var(--seat-sold, #3a342c);
+  box-shadow: inset 0 0 0 1px var(--seat-sold-line, #6a6258);
+}
+
+.viewHeatBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  background: var(--glass, rgba(28, 28, 31, 0.92));
+  border: 1px solid var(--line, #2c2c2f);
+  border-radius: var(--r-s, 6px);
+  font: var(--caption, 420 12px/16px system-ui, sans-serif);
+  color: var(--text-secondary, #a39e94);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  align-self: flex-start;
+}
+
+/* El degradado es la escala de datos (precio o vista); lo pinta el componente con los mismos tonos que la escena. */
+.heatScale {
+  width: 88px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.tooltip {
+  position: absolute;
+  left: 50%;
+  top: 52px;
+  transform: translateX(-50%);
+  z-index: 3;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  background: var(--glass, rgba(28, 28, 31, 0.92));
+  border: 1px solid var(--line, #2c2c2f);
+  border-radius: var(--r-m, 8px);
+  box-shadow: var(--shadow-sheet, 0 12px 32px rgba(0, 0, 0, 0.45));
+  color: var(--text, #f3f0e8);
+  min-width: 160px;
+  text-align: center;
+}
+
+.tooltip strong {
+  font: var(--body-sm, 420 14px/20px system-ui, sans-serif);
+  font-weight: var(--weight-medium, 560);
+}
+
+.tooltip span {
+  font: var(--caption, 420 12px/16px system-ui, sans-serif);
+  color: var(--text-secondary, #a39e94);
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltip em {
+  margin-top: 2px;
+  font-style: normal;
+  font: var(--caption, 420 12px/16px system-ui, sans-serif);
+  color: var(--text-tertiary, #8a857c);
+}
+
+.levelBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.levelBtn,
+.levelActive {
+  appearance: none;
+  border: 1px solid var(--line, #2c2c2f);
+  border-radius: var(--r-s, 6px);
+  background: var(--glass, rgba(28, 28, 31, 0.92));
+  color: var(--text-secondary, #a39e94);
+  font: var(--caption, 420 12px/16px system-ui, sans-serif);
+  padding: 5px 10px;
+  cursor: pointer;
+  transition:
+    border-color var(--move-state, 120ms) var(--move-ease, ease),
+    color var(--move-state, 120ms) var(--move-ease, ease);
+}
+
+.levelBtn:hover:not(:disabled) {
+  border-color: var(--line-strong, #3a3a3e);
+  color: var(--text, #f3f0e8);
+}
+
+.levelBtn:disabled {
+  cursor: default;
+  color: var(--text-disabled, #5c5954);
+}
+
+.levelBtn:active:not(:disabled),
+.levelActive:active {
+  transform: scale(0.97);
+}
+
+/* Dedo: objetivos de 44 px. */
+@media (pointer: coarse) {
+  .levelBtn,
+  .levelActive {
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+}
+
+.levelActive {
+  border-color: var(--stage-accent, #d5dae1);
+  background: var(--ink-overlay, #1c1c1f);
+  color: var(--text, #f3f0e8);
+}
+
+.levelBtn:focus-visible,
+.levelActive:focus-visible {
+  outline: 1.5px solid var(--focus, #c6a56d);
+  outline-offset: 2px;
+}
+
+.egressHint {
+  margin: 0;
+  max-width: 18rem;
+  font: var(--caption, 420 12px/16px system-ui, sans-serif);
+  color: var(--text-secondary, #a39e94);
+}
+
+.egressLegend {
+  align-self: flex-start;
+}
+
+.egressLegend i {
+  width: 12px;
+  height: 3px;
+  border-radius: 1px;
+  display: inline-block;
+}
+
+.swatchRoute {
+  background: var(--text-secondary, #a39e94);
+}
+
+.swatchRouteActive {
+  background: var(--stage-accent, #d5dae1);
+}
+
+.swatchBottleneck {
+  background: var(--danger, #c9847a);
+  height: 4px;
+}
+
+/* Vista desde el asiento en panel chico: solo la escena. */
+.wrap[data-chrome='off'] .overlayTop,
+.wrap[data-chrome='off'] .overlayBottom,
+.wrap[data-chrome='off'] .tooltip {
+  display: none;
+}
+
+/*
+ * Teléfono: cada barra es una tira de una sola línea que se desliza con el dedo, y la leyenda
+ * de secciones se queda en la lista de zonas de la página. Así la escena no queda tapada.
+ */
+@media (max-width: 600px) {
+  .topLeft {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .topLeft > .levelBar + .levelBar,
+  .topLeft > .meta + .levelBar {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .topLeft > .meta {
+    margin-left: 0;
+  }
+
+  .levelBar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0 8px;
+    scroll-padding-inline: 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .levelBar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .levelBtn,
+  .levelActive {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .levelBar {
+    padding: 0;
+  }
+
+  .sections {
+    display: none;
+  }
+}

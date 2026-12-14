@@ -123,9 +123,13 @@ export type ProjectedScene3D = {
   seats: ProjectedSeat3D[];
   plates: SectionPlate3D[];
   stageZ: number;
+  /** Paso entre butacas en unidades del mundo 3D (para escalar butacas y gradas). */
+  seatSize?: number;
   stage?: {
     x: number;
     y: number;
+    /** Alto de la tarima en unidades del mundo. */
+    height?: number;
     z: number;
     width: number;
     depth: number;
@@ -177,17 +181,50 @@ export type ProjectedScene3D = {
   }>;
 };
 
+/**
+ * Códigos de incidencia. Los de integridad de inventario y accesibilidad
+ * vienen de la auditoría: sin ellos un mapa con ids duplicados o sin plazas
+ * accesibles se publica sin que nadie lo note.
+ */
+export type GeometryIssueCode =
+  | 'overlap'
+  | 'outside_shape'
+  | 'missing_position'
+  | 'unreachable_section'
+  | 'long_egress'
+  | 'egress_bottleneck'
+  | 'slow_clearance'
+  | 'no_exits'
+  /* ── Integridad del inventario ── */
+  /** Dos butacas comparten id: el guardado del API pisaría una con la otra. */
+  | 'duplicate_seat_id'
+  /** Dos butacas de la misma sección comparten etiqueta visible. */
+  | 'duplicate_seat_label'
+  /** Butacas sin etiqueta de fila: el acomodador no puede ubicarlas. */
+  | 'missing_row_label'
+  /** Sección declarada sin ninguna butaca. */
+  | 'empty_section'
+  /** Secciones que comparten id o slug. */
+  | 'duplicate_section'
+  /** El aforo declarado no coincide con las butacas generadas. */
+  | 'capacity_mismatch'
+  /** Salto en la numeración de una fila (butaca faltante en medio). */
+  | 'row_numbering_gap'
+  /* ── Accesibilidad ── */
+  /** Menos plazas de silla de ruedas que las exigidas por aforo. */
+  | 'accessible_shortfall'
+  /** Plaza de silla de ruedas sin butaca de acompañante ligada. */
+  | 'accessible_no_companion'
+  /** Acompañante que apunta a una plaza inexistente. */
+  | 'accessible_orphan_companion';
+
 export type GeometryIssue = {
-  code:
-    | 'overlap'
-    | 'outside_shape'
-    | 'missing_position'
-    | 'unreachable_section'
-    | 'long_egress'
-    | 'egress_bottleneck'
-    | 'slow_clearance'
-    | 'no_exits';
+  code: GeometryIssueCode;
   severity: 'warning' | 'error';
+  /** Cuántas entidades agrupa esta incidencia. */
+  count?: number;
+  /** Qué hacer para resolverla, en lenguaje de operación. */
+  hint?: string;
   seatIds: string[];
   sectionIds?: string[];
   message: string;
@@ -196,4 +233,6 @@ export type GeometryIssue = {
 export type GeometryValidation = {
   ok: boolean;
   issues: GeometryIssue[];
+  /** Conteo por código: permite al editor priorizar sin recorrer la lista. */
+  summary?: { code: GeometryIssueCode; severity: 'warning' | 'error'; count: number }[];
 };

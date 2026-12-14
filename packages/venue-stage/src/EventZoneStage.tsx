@@ -1,0 +1,131 @@
+'use client';
+
+import { useCallback, useMemo, type CSSProperties } from 'react';
+import type { SaleZone, SeatMapData } from '@boletera/shared';
+import { Venue3DViewer, type Seat3D } from './Venue3DViewer';
+import type { GaZone3D } from './StandingCrowd';
+import { applyStageTheme } from './theme';
+
+export interface EventZoneStageProps {
+  map: SeatMapData;
+  /** Zonas vendibles (`saleZonesFromMap`): solo esas se pintan como compra. */
+  zones: SaleZone[];
+  /** Color de marca del evento (hex). Sin él, plata de ExperienceBT. */
+  accent?: string | null;
+  /** Texto de la cinta LED del recinto (nombre corto del evento). */
+  sign?: string | null;
+  height?: number;
+  className?: string;
+  /** Tocar una butaca o el piso de una zona de pie elige su zona. */
+  onPickZone?: (zone: SaleZone) => void;
+}
+
+/**
+ * Escena 3D de compra por zonas: el recinto del evento con su escenario, gente en las zonas de pie y
+ * butacas del color de cada zona. Cada toque devuelve la zona (no un asiento): la compra sigue en
+ * `zone.href`. Las barras del visor se apagan; la tienda dibuja su propia leyenda accesible.
+ */
+export function EventZoneStage({
+  map,
+  zones,
+  accent,
+  sign,
+  height = 520,
+  className,
+  onPickZone,
+}: EventZoneStageProps) {
+  const themeKey = applyStageTheme({ accent, sign });
+
+  const byZone = useMemo(() => new Map(zones.map((z) => [z.zone, z])), [zones]);
+
+  const { seats, gaZones, seatZone } = useMemo(() => {
+    const seats: Seat3D[] = [];
+    const gaZones: GaZone3D[] = [];
+    const seatZone = new Map<string, string>();
+    for (const section of map.sections) {
+      const zone =
+        byZone.get(section.slug) ??
+        zones.find((z) => z.name === section.name || z.zone.toLowerCase() === section.slug.toLowerCase());
+      if (!zone) continue;
+      if (zone.kind === 'standing') {
+        const sold = zone.remaining == null ? 0 : Math.max(0, zone.drawn - zone.remaining);
+        gaZones.push({
+          id: zone.zone,
+          name: zone.name,
+          points: zone.outline.length >= 3 ? zone.outline : padOutline(zone.outline),
+          capacity: Math.max(zone.drawn, 1),
+          // La multitud se ve llena aunque no se haya vendido: es la escena, no el inventario.
+          sold: Math.max(sold, Math.round(zone.drawn * 0.75)),
+          color: zone.color,
+        });
+        continue;
+      }
+      for (const seat of section.seats) {
+        seatZone.set(seat.id, zone.zone);
+        seats.push({
+          id: seat.id,
+          label: seat.label,
+          section: zone.name,
+          row: seat.row,
+          status: zone.soldOut ? 'sold' : 'available',
+          color: zone.color,
+          price: zone.price,
+          x: seat.x,
+          y: seat.y,
+          rotation: seat.rotation,
+          elevation: seat.elevation,
+          position: seat.position,
+          coord3d: seat.coord3d,
+          levelId: seat.levelId,
+        } as Seat3D);
+      }
+    }
+    return { seats, gaZones, seatZone };
+  }, [map, zones, byZone]);
+
+  const pickSeat = useCallback(
+    (seatId: string) => {
+      const key = seatZone.get(seatId);
+      const zone = key ? byZone.get(key) : undefined;
+      if (zone && !zone.soldOut) onPickZone?.(zone);
+    },
+    [seatZone, byZone, onPickZone],
+  );
+
+  const pickGa = useCallback(
+    (z: GaZone3D) => {
+      const zone = byZone.get(z.id);
+      if (zone && !zone.soldOut) onPickZone?.(zone);
+    },
+    [byZone, onPickZone],
+  );
+
+  const style = { ['--stage-accent' as string]: accent || undefined } as CSSProperties;
+
+  return (
+    <div className={className} style={style}>
+      <Venue3DViewer
+        key={themeKey}
+        chrome={false}
+        height={height}
+        seats={seats}
+        gaZones={gaZones}
+        stage={map.venue?.stage}
+        furniture={map.venue?.furniture as never}
+        onToggleSeat={onPickZone ? pickSeat : undefined}
+        onPickGaZone={onPickZone ? pickGa : undefined}
+      />
+    </div>
+  );
+}
+
+/** Una zona de pie con menos de 3 puntos distintos se vuelve un cuadrito para tener piso. */
+function padOutline(points: Array<[number, number]>): Array<[number, number]> {
+  const [x, y] = points[0] ?? [0, 0];
+  return [
+    [x - 40, y - 30],
+    [x + 40, y - 30],
+    [x + 40, y + 30],
+    [x - 40, y + 30],
+  ];
+}

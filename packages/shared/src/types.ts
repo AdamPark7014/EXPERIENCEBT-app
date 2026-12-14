@@ -134,6 +134,10 @@ export interface SeatMapStage {
   x: number;
   y: number;
   width: number;
+  /** Fondo del escenario en unidades del mapa (antes fijo en 20). */
+  depth?: number;
+  /** `stage` = escenario (concierto, teatro); `field` = cancha o pista al centro (estadio). */
+  kind?: 'stage' | 'field';
   rotation?: number;
   elevation?: number;
 }
@@ -181,6 +185,12 @@ export interface SeatMapSection {
   slug: string;
   color: string;
   seats: SeatMapSeat[];
+  /**
+   * Aforo objetivo para secciones de admision general SIN butacas dibujadas.
+   * El generador de zonas GA lo fija y el inventario vende contra el, en vez de
+   * contar asientos que no existen.
+   */
+  capacity?: number;
   /** Optional hand-drawn zone outline (e.g. GA pits); auto-hull is used when absent. */
   shape?: SeatMapShape;
   /** Parametric seating blocks (engine may regenerate seats from these) */
@@ -194,6 +204,11 @@ export interface SeatMapSection {
   levelId?: string;
   /** When true, editor refuses to move/delete seats or reshape this section */
   locked?: boolean;
+  /**
+   * Escalón de precio sugerido por la plantilla: 1 = la zona más cara. Solo orienta al
+   * organizador al crear precios; el precio real vive en la oferta de cada evento.
+   */
+  priceRank?: number;
 }
 
 export interface SeatVisibility {

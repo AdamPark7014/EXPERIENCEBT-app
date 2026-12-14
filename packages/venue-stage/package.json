@@ -1,0 +1,30 @@
+{
+  "name": "@boletera/venue-stage",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Escena 3D de recinto para la tienda (zonas que se compran). Base: visor 3D de Black Ticket (repo propio AdamPark7014/BOLETERA-app), re-pintado por evento.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@boletera/shared": "workspace:*",
+    "@boletera/venue-engine": "workspace:*",
+    "postprocessing": "^6.39.6"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "@react-three/fiber": "^9.0.0",
+    "@react-three/postprocessing": "^3.0.4",
+    "@react-three/drei": "^10.0.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@react-three/postprocessing": "3.0.4",
+    "@types/react": "^19.3.0",
+    "@types/three": "^0.170.0",
+    "typescript": "^5.9.3"
+  }
+}

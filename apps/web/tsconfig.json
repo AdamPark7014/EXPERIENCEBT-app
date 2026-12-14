@@ -14,6 +14,7 @@
       "@/*": ["./*"],
       "@boletera/ui": ["../../packages/ui/src"],
       "@boletera/venue-3d": ["../../packages/venue-3d/src"],
+      "@boletera/venue-stage": ["../../packages/venue-stage/src"],
       "@boletera/venue-engine": ["../../packages/venue-engine/src/index.ts"],
       "@boletera/venue-engine/render": ["../../packages/venue-engine/src/render/index.ts"],
       "@boletera/venue-engine/*": ["../../packages/venue-engine/src/*"]

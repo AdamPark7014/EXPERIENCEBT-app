@@ -10,7 +10,7 @@ try {
 }
 
 const nextConfig: NextConfig = {
-  transpilePackages: ['@boletera/ui', '@boletera/venue-3d', '@boletera/venue-engine'],
+  transpilePackages: ['@boletera/ui', '@boletera/venue-3d', '@boletera/venue-stage', '@boletera/venue-engine'],
   sassOptions: {
     includePaths: [
       path.join(__dirname, 'styles'),

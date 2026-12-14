@@ -22,8 +22,13 @@
     "build": "tsc",
     "check-types": "tsc --noEmit",
     "smoke": "node scripts/run-smokes.cjs",
-    "bench:render": "pnpm build && node scripts/bench-render.cjs"
+    "bench:render": "pnpm build && node scripts/bench-render.cjs",
+    "test": "tsc && node scripts/smoke-template-spacing.cjs"
   },
-  "dependencies": { "@boletera/shared": "workspace:*" },
-  "devDependencies": { "typescript": "^5.9.3" }
+  "dependencies": {
+    "@boletera/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
 }
