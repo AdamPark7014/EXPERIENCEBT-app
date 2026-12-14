@@ -28,5 +28,5 @@ operación (`apps/mobile-native`, taquilla y acceso): distinto público, distint
 ## Antes de tiendas
 
 Capataz 10/10, ícono 3D del logo real aprobado por Adam, token de Mercado Pago para probar la compra de punta a punta,
-`assetlinks.json` y `apple-app-site-association` para los enlaces, capturas de tienda desde esta versión, y publicar
+llenar `APP_ANDROID_SHA256` y `APP_APPLE_TEAM_ID` en el `.env` del servidor (la web ya sirve `assetlinks.json` y `apple-app-site-association`; ver `apps/web/lib/app-links.ts`), capturas de tienda desde esta versión, y publicar
 solo desde GitHub Actions.

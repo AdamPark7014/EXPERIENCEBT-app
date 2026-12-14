@@ -45,6 +45,14 @@ targets:
         DEVELOPMENT_TEAM: ""
         SWIFT_EMIT_LOC_STRINGS: false
         ENABLE_USER_SCRIPT_SANDBOXING: true
+    # Enlace del correo de compra (universal link). iOS lo confirma contra
+    # https://feriapuebla.experiencebt.com.mx/.well-known/apple-app-site-association (APP_APPLE_TEAM_ID en el servidor).
+    # En CI se compila sin firmar, así que no pide el Team ID.
+    entitlements:
+      path: Resources/BoletosApp.entitlements
+      properties:
+        com.apple.developer.associated-domains:
+          - applinks:feriapuebla.experiencebt.com.mx
 
 schemes:
   BoletosApp:

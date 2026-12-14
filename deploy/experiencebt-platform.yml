@@ -144,6 +144,9 @@ services:
       # El servidor web habla con la API por la red interna para que cada subdominio
       # resuelva a SU cliente (por el dominio público el proxy pisa X-Forwarded-Host).
       API_INTERNAL_URL: http://ebt-api:4000/api/v1
+      # Enlaces de la app pública (vacíos = /.well-known responde 404). Ver apps/web/lib/app-links.ts.
+      APP_ANDROID_SHA256: ${APP_ANDROID_SHA256:-}
+      APP_APPLE_TEAM_ID: ${APP_APPLE_TEAM_ID:-}
     networks: [proxy]
     labels:
       - "traefik.enable=true"

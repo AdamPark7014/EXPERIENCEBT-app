@@ -39,8 +39,9 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Enlace del correo de compra: abre el boleto en la app y lo guarda. -->
-            <intent-filter>
+            <!-- Enlace del correo de compra: abre el boleto en la app y lo guarda. autoVerify: Android lo confirma
+                 contra https://feriapuebla.experiencebt.com.mx/.well-known/assetlinks.json (APP_ANDROID_SHA256). -->
+            <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
