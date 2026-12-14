@@ -196,9 +196,20 @@ async function performRefresh(): Promise<void> {
   authGeneration += 1;
 }
 
+/**
+ * Varias pestañas comparten la cookie de renovación: si dos renuevan a la vez, la segunda presenta un token ya rotado
+ * y la API cierra todas las sesiones. Con Web Locks solo una pestaña renueva a la vez; la siguiente ya manda la cookie
+ * nueva (Adam: «el panel me saca cada pocos minutos», 14-12-2026).
+ */
+function refreshAcrossTabs(): Promise<void> {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  if (!locks?.request) return performRefresh();
+  return locks.request('ebt-admin-auth-refresh', () => performRefresh()) as Promise<void>;
+}
+
 export function refreshAuthentication(): Promise<void> {
   if (!refreshPromise) {
-    refreshPromise = performRefresh().finally(() => {
+    refreshPromise = refreshAcrossTabs().finally(() => {
       refreshPromise = null;
     });
   }

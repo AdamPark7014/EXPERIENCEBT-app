@@ -14,6 +14,7 @@ import type { Permission } from './permissions.decorator';
 
 const BCRYPT_ROUNDS = 12;
 const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const REFRESH_GRACE_MS = 30 * 1000;
 
 /**
  * Vida del access token. Estaba escrito como '15m' en las tres firmas del
@@ -409,7 +410,31 @@ export class AuthService {
     return { ok: true, message: 'Contraseña actualizada. Ya puedes iniciar sesión.' };
   }
 
+  /**
+   * Gracia de renovación: durante 30 s, el token recién rotado vuelve a dar el mismo par nuevo en lugar de contarse como
+   * robo. Dos pestañas (o un reintento de red) que renuevan casi a la vez ya no cierran todas las sesiones del usuario.
+   */
+  private readonly refreshGrace = new Map<string, { expiresAt: number; result: Awaited<ReturnType<AuthService['refreshOnce']>> }>();
+
   async refresh(rawToken: string, context: SessionContext = {}) {
+    const key = this.hash(rawToken);
+    const now = Date.now();
+    for (const [k, v] of this.refreshGrace) if (v.expiresAt <= now) this.refreshGrace.delete(k);
+    const cached = this.refreshGrace.get(key);
+    if (cached) return cached.result;
+    try {
+      const result = await this.refreshOnce(rawToken, context);
+      this.refreshGrace.set(key, { expiresAt: now + REFRESH_GRACE_MS, result });
+      return result;
+    } catch (error) {
+      // Una renovación paralela con el mismo token pudo ganar la carrera un instante antes.
+      const raced = this.refreshGrace.get(key);
+      if (raced) return raced.result;
+      throw error;
+    }
+  }
+
+  private async refreshOnce(rawToken: string, context: SessionContext = {}) {
     const [sessionId] = rawToken.split('.');
     if (!sessionId) throw new UnauthorizedException('Invalid refresh token');
     const session = await this.prisma.session.findUnique({
@@ -421,6 +446,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid refresh token');
     }
     if (!this.safeHashMatch(rawToken, session.token)) {
+      if (this.refreshGrace.has(this.hash(rawToken))) throw new UnauthorizedException('Refresh token rotated');
       await this.prisma.session.deleteMany({ where: { userId: session.userId } });
       await this.audit.log({
         action: 'AUTH_REFRESH_REUSE_DETECTED',
@@ -444,8 +470,9 @@ export class AuthService {
       },
     });
     if (rotated.count !== 1) {
-      await this.prisma.session.deleteMany({ where: { userId: session.userId } });
-      throw new UnauthorizedException('Refresh token reuse detected');
+      // Otra renovación con este mismo token acaba de rotarlo: se le deja contestar con la gracia, sin cerrar sesiones.
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      throw new UnauthorizedException('Refresh token rotated');
     }
     const user = session.user;
     const permissions = await this.orgPermissionsFor(user.id, user.role);
