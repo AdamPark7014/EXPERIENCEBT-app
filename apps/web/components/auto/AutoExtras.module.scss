@@ -304,11 +304,13 @@
     align-items: center;
     padding: var(--sec-pad) 0;
     > img,
+    > svg,
     > div {
       grid-column: 2;
       grid-row: 1;
     }
-    > img {
+    > img,
+    > svg {
       justify-self: start;
       width: min(58%, 720px);
       height: auto;
@@ -325,7 +327,8 @@
     flex-direction: column;
     gap: 20px;
     padding: 56px 20px;
-    > img {
+    > img,
+    > svg {
       order: 2;
       width: 100%;
       height: auto;
@@ -340,7 +343,8 @@
 // La banda va al revés que el destacado ancho: foto a la derecha, tarjeta clara a la izquierda.
 .band {
   @media (min-width: 760px) {
-    > img {
+    > img,
+    > svg {
       justify-self: end;
     }
   }
@@ -446,7 +450,9 @@
 .marqueeTrack {
   display: flex;
   width: max-content;
-  animation: auto-marquee 38s linear infinite;
+  // Arranca alineada al margen de la página y espera un momento antes de correr.
+  padding-left: 20px;
+  animation: auto-marquee 38s linear 1.5s infinite;
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
@@ -598,5 +604,35 @@
   .wideCard & {
     background: color-mix(in srgb, var(--auto-deep-ink) 14%, transparent);
     color: var(--auto-deep-ink);
+  }
+}
+
+// Dibujo de la escena donde iría la foto: un tono más oscuro que la franja para que se lea como cuadro.
+.sceneArt {
+  --scene-bg: color-mix(in srgb, var(--auto-deep) 78%, #000);
+  display: block;
+}
+
+// Banda después de otra franja del color fuerte: va en el tono claro para no hacer un solo bloque.
+.bandSoft {
+  background: var(--auto-soft);
+  color: var(--auto-ink);
+  > img,
+  > svg {
+    border-color: var(--auto-deep);
+  }
+  @media (min-width: 760px) {
+    .bandCard {
+      background: var(--auto-deep);
+      color: var(--auto-deep-ink);
+    }
+  }
+}
+
+// Teléfono: en la portada el texto empieza pegado arriba, así que el adorno de la orilla de arriba
+// caía sobre la fecha y la sede (prueba de payasos, 13-12-2026). Se queda solo el de abajo.
+@media (max-width: 959px) {
+  .scatter [data-top] {
+    display: none;
   }
 }

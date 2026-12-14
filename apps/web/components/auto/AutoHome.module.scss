@@ -201,6 +201,7 @@ $shell-wide: 1440px;
 .navBrand {
   display: flex;
   align-items: center;
+  gap: 10px;
   min-height: 48px;
   min-width: 0;
   text-decoration: none;
@@ -213,6 +214,24 @@ $shell-wide: 1440px;
   width: auto;
   max-width: 180px;
   object-fit: contain;
+}
+
+// Emblema propio cuando el cliente no subió logo: el dibujo chico de la escena en el color de la marca.
+.navEmblem {
+  --emblem-bg: var(--auto-deep);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--auto-deep);
+  color: var(--auto-deep-ink);
+  box-shadow: inset 0 0 0 2px var(--auto-support);
+  svg {
+    width: 28px;
+    height: 28px;
+  }
 }
 
 .navWord {
@@ -1431,30 +1450,30 @@ $shell-wide: 1440px;
 
 .posterDate {
   position: relative;
-  align-self: center;
-  margin-top: 14%;
+  align-self: flex-start;
+  margin: 14px 0 0 14px;
   display: grid;
-  place-content: center;
   justify-items: center;
-  width: 52%;
-  aspect-ratio: 1;
-  border-radius: 50%;
+  padding: 10px 16px 9px;
+  border-radius: 14px;
   background: var(--auto-bg);
-  border: 5px solid var(--auto-deep);
+  border: 3px solid var(--auto-deep);
   color: var(--auto-ink);
   text-align: center;
+  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.7);
+  transform: rotate(-4deg);
   strong {
     font-family: var(--auto-display);
     font-weight: 800;
-    font-size: 56px;
+    font-size: 40px;
     line-height: 1;
     @media (max-width: 559px) {
-      font-size: 40px;
+      font-size: 28px;
     }
   }
   span {
-    margin-top: 6px;
-    font-size: 14px;
+    margin-top: 4px;
+    font-size: 12px;
     font-weight: 800;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -2047,5 +2066,50 @@ $shell-wide: 1440px;
   }
   .heroFotoCard .heroBold {
     font-size: clamp(48px, round(down, calc(100cqi / (var(--hero-len, 12) * 0.46)), 8px), 88px);
+  }
+}
+// Dibujo de la escena en el marco donde iría la foto.
+.sceneFrame svg {
+  --scene-bg: color-mix(in srgb, var(--auto-deep) 78%, #000);
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+// Teléfono chico: las tarjetas en lista (ícono a la izquierda, texto a la derecha). De dos en dos a
+// 360 px el texto bajaba a cinco renglones y cada tarjeta ocupaba 38 % de la pantalla (`tarjeta-grande`).
+@media (max-width: 479px) {
+  .bento {
+    grid-template-columns: 1fr;
+    &[data-count] > :first-child {
+      grid-column: auto;
+    }
+  }
+  .tile {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 4px;
+    align-items: start;
+    min-height: 0;
+    padding: 16px;
+    border-top-width: 1px;
+    border-left: 6px solid var(--auto-support);
+    h3,
+    p {
+      grid-column: 2;
+    }
+  }
+  .tileIcon {
+    grid-row: 1 / span 2;
+    margin: 0;
+    width: 52px;
+    height: 52px;
+  }
+  .tileLead {
+    border-left-color: transparent;
+    h3 {
+      font-size: 24px;
+    }
   }
 }

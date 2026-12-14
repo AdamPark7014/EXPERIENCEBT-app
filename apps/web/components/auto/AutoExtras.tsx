@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import type {
+  AutoScene,
   AutoMotif,
   BandSection,
   FeatureSection,
@@ -10,6 +11,7 @@ import type {
   PageImageRef,
 } from '@boletera/shared';
 import { AutoIcon } from './AutoIcon';
+import { SceneArt } from './AutoScenes';
 import base from './AutoHome.module.scss';
 import styles from './AutoExtras.module.scss';
 import { photoSrcSet, SIZES } from './photo';
@@ -88,11 +90,11 @@ export function Scatter({ motif, seed = 7, count = 26, edges = false }: { motif:
           color: PALETTE[Math.floor(c * PALETTE.length)],
         };
         return motif === 'estrellas' ? (
-          <svg key={i} className={styles.star} style={style} viewBox="0 0 20 20">
+          <svg key={i} className={styles.star} style={style} data-top={edges && y < 0.5 ? '' : undefined} viewBox="0 0 20 20">
             <path d="M10 0l2.2 7.8L20 10l-7.8 2.2L10 20l-2.2-7.8L0 10l7.8-2.2z" fill="currentColor" />
           </svg>
         ) : (
-          <span key={i} className={i % 3 === 0 ? styles.confettiDot : styles.confetti} style={style} />
+          <span key={i} className={i % 3 === 0 ? styles.confettiDot : styles.confetti} style={style} data-top={edges && y < 0.5 ? '' : undefined} />
         );
       })}
     </div>
@@ -203,12 +205,15 @@ export function Gallery({ s, photos, eventName }: { s: GallerySection; photos: s
 }
 
 /** Foto a todo lo ancho con una frase grande en una tarjeta sólida (el texto nunca va sobre la foto). */
-export function Band({ s, image }: { s: BandSection; image: Img }) {
-  if (!image) return null;
+export function Band({ s, image, art, soft = false }: { s: BandSection; image: Img; art: { scene: AutoScene; crowd: boolean }; soft?: boolean }) {
   return (
-    <section id={s.id} className={styles.band} aria-labelledby={`${s.id}-h`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={image.src} srcSet={photoSrcSet(image.src)} sizes={SIZES.full} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
+    <section id={s.id} className={`${styles.band} ${soft ? styles.bandSoft : ''}`} aria-labelledby={`${s.id}-h`}>
+      {image ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={image.src} srcSet={photoSrcSet(image.src)} sizes={SIZES.full} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
+      ) : (
+        <SceneArt scene={art.scene} crowd={art.crowd} className={styles.sceneArt} />
+      )}
       <div className={styles.bandCard}>
         <h2 id={`${s.id}-h`}>{s.title}</h2>
         {s.lead ? <p>{s.lead}</p> : null}

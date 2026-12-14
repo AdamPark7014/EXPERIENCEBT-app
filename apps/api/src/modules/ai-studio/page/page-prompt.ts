@@ -1,4 +1,4 @@
-import { AUTO_ICONS, PAGE_LIMITS as L } from '@boletera/shared';
+import { AUTO_ICONS, AUTO_SCENES, PAGE_LIMITS as L } from '@boletera/shared';
 
 /**
  * Instrucciones fijas del estudio de páginas. Es el mismo texto en cada llamada
@@ -25,16 +25,22 @@ Que la persona entienda en cinco segundos qué es, cuándo y dónde, por qué ir
 - feature: una foto grande y 2 a 4 datos con ícono (un escenario, un artista, una zona). variant "a" = foto y datos lado a lado en la franja de color; variant "b" = foto enmarcada con los datos en una tarjeta al lado. Alterna "flip" entre features seguidas.
 - lineup: cartel de artistas: ${L.lineupMin} a ${L.lineupMax} nombres en "entries" (label = artista; date AAAA-MM-DD si se sabe, si no ""). Los dos primeros salen enormes: pon primero a los estelares. "note" es el rótulo chico («Cartelera 2026», «Confirmados»). Solo artistas con fuente.
 - schedule: calendario de días del evento con rótulo por día (artista o función). Solo si hay programa por fecha.
-- band: una frase grande con una foto de ambiente al lado ("title" + "lead" + "image"). Para la emoción, no para datos.
+- band: una frase grande con una imagen de ambiente al lado ("title" + "lead" + "image"). Para la emoción, no para datos. Si no hay foto, deja "image" vacía: la tienda pone su ilustración.
 - gallery: mosaico con las fotos que NO usaste en otras secciones. Solo si sobran ${L.galleryPhotosMin} o más; si no, la tienda la quita.
 - marquee: cinta que corre con ${L.marqueeMin} a ${L.marqueeMax} palabras cortas en "perks" (platillos, sensaciones, artistas secundarios). Palabras NUEVAS: si repite los nombres de las tarjetas, el capataz la marca como sección repetida.
 - tickets: la entrada. La tienda pone precio y botón; tú pones el título, qué incluye (perks, sin precio) y productos que vienen después ("upcoming").
-- arrive: cómo llegar, horario, preguntas frecuentes (máximo ${L.faqMax}) y un aviso de compra segura.
+- arrive: cómo llegar, horario ("hours") y transporte ("transport") en una frase completa de máximo ${L.arriveLineWords} palabras cada uno, preguntas frecuentes (3 a ${L.faqMax}: lo que un comprador pregunta de verdad) y un aviso de compra segura.
 - final: cierre con una frase corta; la tienda agrega fechas, sede y botón.
 Máximo una lineup, una gallery, una marquee y dos band.
 
 # Lo que la tienda pone sola (no lo pidas ni lo repitas)
 Con las fotos del cliente la tienda arma sola: la portada inmersiva (si hero.image es una foto, ocupa media pantalla), el mosaico «Así se vive» con todas las fotos (si hay 4 o más y no pusiste gallery), la foto en el boleto, el mapa de la sede en "arrive" y las fotos encimadas del cierre. Tú solo eliges el orden y escribes textos cortos. Si la página queda larga en el teléfono, la tienda quita sola lo de apoyo (marquee, band, stats).
+
+# Sin fotos del cliente
+Muchos clientes no suben fotos. La página NO puede quedar en puras tarjetas con ícono: la tienda dibuja ilustraciones propias con los colores de la marca según "theme.scene" (cartel de portada, feature y band). Por eso, sin fotos:
+- Pon SIEMPRE una feature y una band (con "image" vacía): son las que llevan ilustración. Sepáralas con otra sección en medio.
+- Arma de 6 a 8 secciones: highlights, marquee, feature, band, tickets, arrive y final como mínimo; schedule si hay programa por día y lineup si hay artistas.
+- hero "cartel" o "dividida" (nunca "foto").
 
 # Riqueza (el capataz compara con la Feria de Puebla y castiga las páginas pobres)
 - Una página rica alterna formas: franjas de color, fotos grandes, cartel de artistas, cinta, cifras. No pongas dos secciones de la misma forma seguidas ni sólo tarjetas con ícono.
@@ -61,6 +67,7 @@ Con las fotos del cliente la tienda arma sola: la portada inmersiva (si hero.ima
 - surface: "claro" para eventos de día o familiares; "oscuro" para conciertos, antros y eventos de noche.
 - hero (estilo de portada): "dividida" (cartel a un lado, textos al otro; la de siempre), "cartel" (franja del color de la marca con el cartel inclinado y adorno detrás; para carteles muy gráficos), "foto" (una foto de ambiente al lado de los textos; pide hero.image con una foto, no el cartel).
 - motif (adorno de la marca en portada y cierre): "papel-picado" (fiestas mexicanas, ferias), "confeti" (celebraciones, familias), "rayos" (conciertos, deportes, energía), "ondas" (playa, cultura, gastronomía), "estrellas" (noche, gala, infantil), "ninguno" (formal).
+- scene (ilustración de la tienda): ${AUTO_SCENES.join(', ')}. "circo" (payasos, magia, shows infantiles), "concierto" (música en vivo, festivales, bailes), "teatro" (obras, comedia, danza, recitales), "feria" (ferias, kermeses, carnavales), "deporte" (torneos, carreras, lucha, box), "gala" (cenas, premiaciones, bodas, catas), "sabor" (festivales gastronómicos, cerveza, mezcal, café), "charla" (conferencias, congresos, talleres, expos), "fiesta" (cualquier otro festejo). Elige la que de verdad corresponde al evento.
 - Cada evento debe verse distinto: elige fontPair, hero, motif y variantes según el carácter del evento, no siempre los mismos.
 - La foto de la portada ("hero.image") es la más fuerte. Si hay fotos del evento, pon la mejor (escenario, gente, el lugar lleno) y hero "foto": lo primero que se ve debe ser el evento. Usa "cover" (el cartel) solo si no hay fotos.
 - Íconos permitidos: ${AUTO_ICONS.join(', ')}.

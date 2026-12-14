@@ -254,7 +254,8 @@ describe('secciones ricas (13-12-2026)', () => {
     const { page, issues } = validateStorefrontPage(rica(), ctx5);
     const types = page.sections.map((s) => s.type);
     for (const t of ['lineup', 'marquee', 'gallery']) assert.ok(types.includes(t), `falta ${t}`);
-    assert.deepEqual(page.theme, { fontPair: 'urbana', surface: 'oscuro', hero: 'cartel', motif: 'rayos' });
+    // La escena ilustrada se deduce del evento cuando la ficha no la trae (páginas de antes del 14-12-2026).
+    assert.deepEqual(page.theme, { fontPair: 'urbana', surface: 'oscuro', hero: 'cartel', motif: 'rayos', scene: 'feria' });
     assert.equal(page.sections.find((s) => s.type === 'marquee').words.length, 4);
     assert.ok(!issues.some((i) => i.rule === 'pagina-larga'), JSON.stringify(issues));
   });
@@ -298,5 +299,18 @@ describe('secciones ricas (13-12-2026)', () => {
     const t = autoThemeTokens({ primary: '#c8102e', secondary: '#111111', accent: '#ffd400' }, 'oscuro');
     assert.notEqual(t['--auto-pop'].toLowerCase(), '#111111');
     assert.ok(contrastRatio(t['--auto-pop-ink'], t['--auto-deep']) >= 4.5);
+  });
+});
+
+describe('escena ilustrada (14-12-2026)', () => {
+  const { inferScene, AUTO_SCENES } = require('../dist/storefront-page.js');
+  it('deduce la escena por lo que dice el evento', () => {
+    assert.equal(inferScene('Show de Payasos Chispitas'), 'circo');
+    assert.equal(inferScene('Noche de Rock en Vivo'), 'concierto');
+    assert.equal(inferScene('Feria de Puebla 2027 con Teatro del Pueblo'), 'feria');
+    assert.equal(inferScene('Monólogos de comedia'), 'teatro');
+    assert.equal(inferScene('Congreso de tecnología'), 'charla');
+    assert.equal(inferScene('Reunión anual'), 'fiesta');
+    assert.ok(AUTO_SCENES.includes(inferScene('Festival del mezcal')));
   });
 });

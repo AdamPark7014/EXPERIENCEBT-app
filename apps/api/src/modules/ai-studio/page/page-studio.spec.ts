@@ -71,6 +71,22 @@ function goodPage() {
           { icon: 'food', name: 'Cocina', blurb: 'Mole poblano y cemitas.' },
         ],
       },
+      // Sin fotos del cliente la página necesita una sección con ilustración (regla `pagina-pobre`).
+      {
+        type: 'feature',
+        id: 'noches',
+        variant: 'a',
+        navLabel: '',
+        title: 'Noches de palenque',
+        accent: 'palenque',
+        lead: '',
+        flip: false,
+        image: null,
+        facts: [
+          { icon: 'clock', text: 'Desde las 21:00' },
+          { icon: 'ticket', text: 'Boleto aparte' },
+        ],
+      },
       { type: 'tickets', id: 'boletos', navLabel: 'Boletos', title: 'Tu entrada', perks: ['Teatro incluido'], upcoming: [] },
       {
         type: 'arrive',

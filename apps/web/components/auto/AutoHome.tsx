@@ -13,13 +13,14 @@ import {
   type StorefrontPage,
   type TicketsSection,
 } from '@boletera/shared';
-import { eventSaleMode, readSeatMap } from '@boletera/shared';
+import { eventSaleMode, inferScene, readSeatMap, type AutoScene } from '@boletera/shared';
 import { EventCountdown } from '@/components/EventCountdown';
 import { formatPrice } from '@/lib/event-config';
 import { scheduleLabel, type PublicStorefront } from '@/lib/tenant-page';
 import { AutoIcon } from './AutoIcon';
 import { Band, FeatureWide, Gallery, HighlightsList, Lineup, Marquee, MotifLayer, PapelPicado, Rays, Scatter, Wave } from './AutoExtras';
 import styles from './AutoHome.module.scss';
+import { SceneArt, SceneGlyph } from './AutoScenes';
 import { SeatMapSection, type SeatMapSectionEvent } from './SeatMapSection';
 import { photoSrcSet, SIZES } from './photo';
 
@@ -79,6 +80,19 @@ export function AutoHome({
     { elegante: 'elegant', moderna: 'modern', urbana: 'urban', editorial: 'editorial', festiva: null } as const
   )[page.theme.fontPair];
   const motif = page.theme.motif ?? 'ninguno';
+  // Escena ilustrada: la que eligió la IA o, en páginas de antes, la que se deduce del evento.
+  const scene: AutoScene =
+    page.theme.scene ?? inferScene([facts.eventName, page.hero.titleLight, page.hero.titleBold, page.hero.intro].join(' '));
+  // Secciones sin foto que llevan dibujo: la primera, el público; la segunda, la escena; y así se alternan
+  // para que el mismo dibujo no salga dos veces seguidas (el cartel de la portada ya es la escena).
+  const artless = page.sections.filter((x) => (x.type === 'feature' || x.type === 'band') && !(x.image && sf.assets[x.image.asset])).map((x) => x.id);
+  // Dos franjas del color fuerte seguidas se leen como un solo bloque: la segunda va en el tono claro.
+  const softTone: boolean[] = [];
+  page.sections.forEach((x, k) => {
+    const prevDeep = k > 0 && ['marquee', 'feature', 'band'].includes(page.sections[k - 1].type) && !softTone[k - 1];
+    softTone[k] = (x.type === 'feature' || x.type === 'band') && (prevDeep || (x.type === 'feature' && x.flip && k > 0 && page.sections[k - 1].type !== 'feature'));
+  });
+  const artFor = (id: string) => ({ scene, crowd: artless.indexOf(id) % 2 === 0 });
   const heroStyle = page.theme.hero ?? 'dividida';
   const photos = galleryAssets(page, Object.keys(sf.assets)).map((k) => sf.assets[k]);
   const dayLabel = (iso: string) => {
@@ -161,7 +175,12 @@ export function AutoHome({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={brand.logoUrl} alt={wordmark} className={styles.navLogo} height={44} />
           ) : (
-            <span className={styles.navWord} title={wordmark}>{wordmark}</span>
+            <>
+              <span className={styles.navEmblem} aria-hidden="true">
+                <SceneGlyph scene={scene} />
+              </span>
+              <span className={styles.navWord} title={wordmark}>{wordmark}</span>
+            </>
           )}
         </Link>
         <ul className={styles.navLinks}>
@@ -199,7 +218,7 @@ export function AutoHome({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={heroImg.src} srcSet={photoSrcSet(heroImg.src)} sizes={SIZES.full} alt={heroImg.ref.alt} width={1200} height={800} fetchPriority="high" decoding="async" />
             ) : (
-              <AutoPoster sf={sf} />
+              <AutoPoster sf={sf} scene={scene} />
             )}
           </figure>
           <div className={`${styles.heroPanel} ${styles.heroCartelPanel}`}>
@@ -215,7 +234,7 @@ export function AutoHome({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={heroImg.src} srcSet={photoSrcSet(heroImg.src)} sizes={SIZES.full} alt={heroImg.ref.alt} width={1200} height={800} fetchPriority="high" decoding="async" />
             ) : (
-              <AutoPoster sf={sf} />
+              <AutoPoster sf={sf} scene={scene} />
             )}
           </figure>
           <div className={styles.heroPanel}>
@@ -248,14 +267,14 @@ export function AutoHome({
                   title={<Title title={s.title} accent={s.accent} id={`${s.id}-h`} className={styles.wideTitle} />}
                 />
               ) : (
-                <Feature key={s.id} s={s} image={img(s.image)} />
+                <Feature key={s.id} s={s} image={img(s.image)} art={artFor(s.id)} soft={softTone[i]} />
               );
             case 'lineup':
               return <Lineup key={s.id} s={s} dayLabel={dayLabel} />;
             case 'gallery':
               return <Gallery key={s.id} s={s} photos={photos} eventName={facts.eventName} />;
             case 'band':
-              return <Band key={s.id} s={s} image={img(s.image)} />;
+              return <Band key={s.id} s={s} image={img(s.image)} art={artFor(s.id)} soft={softTone[i]} />;
             case 'marquee':
               return <Marquee key={s.id} s={s} />;
             case 'schedule':
@@ -394,16 +413,31 @@ function Title({ title, accent, id, className }: { title: string; accent: string
   );
 }
 
-function Feature({ s, image }: { s: FeatureSection; image: { src: string; ref: PageImageRef } | null }) {
+function Feature({
+  s,
+  image,
+  art,
+  soft,
+}: {
+  s: FeatureSection;
+  image: { src: string; ref: PageImageRef } | null;
+  art: { scene: AutoScene; crowd: boolean };
+  soft: boolean;
+}) {
   return (
-    <section id={s.id} className={`${styles.feature} ${s.flip ? styles.featureAlt : ''}`} aria-labelledby={`${s.id}-h`}>
-      <div className={`${styles.shell} ${image ? styles.stage : styles.stageSolo} ${s.flip ? styles.stageFlip : ''}`}>
+    <section id={s.id} className={`${styles.feature} ${soft ? styles.featureAlt : ''}`} aria-labelledby={`${s.id}-h`}>
+      <div className={`${styles.shell} ${styles.stage} ${s.flip ? styles.stageFlip : ''}`}>
         {image ? (
           <figure className={styles.stagePhoto}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={image.src} srcSet={photoSrcSet(image.src)} sizes={SIZES.full} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
           </figure>
-        ) : null}
+        ) : (
+          // Sin foto del cliente: el dibujo de la escena, nunca una franja de puro texto.
+          <figure className={`${styles.stagePhoto} ${styles.sceneFrame}`}>
+            <SceneArt scene={art.scene} crowd={art.crowd} />
+          </figure>
+        )}
         <div className={styles.stageCopy}>
           <Title title={s.title} accent={s.accent} id={`${s.id}-h`} className={`${styles.h2} ${styles.stageTitle}`} />
           <ul className={styles.facts}>
@@ -430,7 +464,7 @@ const POSTER_MONTH = new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', month: 
  * evento abajo, en HTML con fondo sólido para que el contraste se mida y se lea bien.
  * Nunca un bloque vacío (reglas `escaparate-incompleto` e `ilustracion-vacia`).
  */
-function AutoPoster({ sf }: { sf: PublicStorefront }) {
+function AutoPoster({ sf, scene }: { sf: PublicStorefront; scene: AutoScene }) {
   const { facts } = sf;
   const days = eventDays(facts.startsAt, facts.endsAt);
   const first = days[0] ? new Date(`${days[0]}T12:00:00Z`) : null;
@@ -443,20 +477,9 @@ function AutoPoster({ sf }: { sf: PublicStorefront }) {
         .filter((m, i, all) => all.indexOf(m) === i)
     : [];
   const monthText = first ? `${months.join(' – ')} ${first.getUTCFullYear()}` : '';
-  const rays = 18;
-  const R = 520;
-  const ray = (i: number) => {
-    const p = (a: number) => `${(300 + Math.cos(a) * R).toFixed(1)} ${(330 + Math.sin(a) * R).toFixed(1)}`;
-    return `M300 330 L${p((i / rays) * Math.PI * 2)} L${p(((i + 0.5) / rays) * Math.PI * 2)} Z`;
-  };
   return (
     <div className={styles.autoPoster} role="img" aria-label={`Cartel de ${facts.eventName}: ${dayText} ${monthText}`}>
-      <svg className={styles.posterRays} viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <rect width="600" height="800" fill="var(--auto-bg)" />
-        {Array.from({ length: rays }, (_, i) => (
-          <path key={i} d={ray(i)} fill={i % 2 ? 'var(--auto-support)' : 'var(--auto-action)'} opacity={i % 2 ? 0.5 : 0.9} />
-        ))}
-      </svg>
+      <SceneArt scene={scene} className={styles.posterRays} />
       <div className={styles.posterDate} aria-hidden="true">
         <strong>{dayText}</strong>
         {monthText ? <span>{monthText}</span> : null}

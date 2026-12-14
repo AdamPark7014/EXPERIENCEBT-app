@@ -73,6 +73,31 @@ export type AutoHeroStyle = (typeof AUTO_HERO_STYLES)[number];
 export const AUTO_MOTIFS = ['papel-picado', 'confeti', 'rayos', 'ondas', 'estrellas', 'ninguno'] as const;
 export type AutoMotif = (typeof AUTO_MOTIFS)[number];
 
+/**
+ * Escena ilustrada: el dibujo propio de la tienda según el tipo de evento. Sale en el cartel y en
+ * las secciones sin foto, con los colores de la marca (Adam, 14-12-2026: sin fotos la página se
+ * veía pobre). La IA solo elige la escena; el dibujo es código.
+ */
+export const AUTO_SCENES = ['circo', 'concierto', 'teatro', 'feria', 'deporte', 'gala', 'sabor', 'charla', 'fiesta'] as const;
+export type AutoScene = (typeof AUTO_SCENES)[number];
+
+const SCENE_WORDS: Array<[AutoScene, RegExp]> = [
+  ['feria', /feria|kermés|kermes|juegos mecánicos|expo ganadera|fiestas patronales|carnaval/i],
+  ['circo', /payas|circo|malabar|mago\b|magia|infantil|niñ[oa]s|títere|titere|globos/i],
+  ['teatro', /teatro|obra\b|monólogo|monologo|stand ?up|comedia|ballet|danza|ópera|opera|musical\b|recital/i],
+  ['deporte', /torneo|partido|carrera|maratón|maraton|lucha libre|box\b|boxeo|fútbol|futbol|béisbol|beisbol|basquet|copa\b|liga\b|rodeo|jaripeo|charreada/i],
+  ['gala', /gala|cena|boda|graduación|graduacion|vino|cata\b|brindis|año nuevo|coctel|cóctel|premiación|premiacion/i],
+  ['sabor', /gastron|comida|taco|mole|cerveza|mezcal|café|cafe\b|food|sabor|cocina|parrilla|degustación|degustacion/i],
+  ['charla', /conferencia|congreso|foro\b|summit|taller|curso|seminario|expo\b|convención|convencion|charla|tech|hackat/i],
+  ['concierto', /concierto|festival|banda|rock|dj\b|reguet|cumbia|norteñ|electr|música|musica|tour\b|gira\b|rap\b|sonidero|baile/i],
+];
+
+/** Escena según lo que dice el evento; «fiesta» si nada coincide. */
+export function inferScene(text: string): AutoScene {
+  for (const [scene, re] of SCENE_WORDS) if (re.test(text)) return scene;
+  return 'fiesta';
+}
+
 /** Variante de diseño de una sección (para que dos páginas no salgan iguales). */
 export const AUTO_VARIANTS = ['a', 'b'] as const;
 export type AutoVariant = (typeof AUTO_VARIANTS)[number];
@@ -190,7 +215,7 @@ export type BandSection = {
   id: string;
   title: string;
   lead: string;
-  image: PageImageRef;
+  image: PageImageRef | null;
 };
 
 /** Cinta en movimiento con palabras (artistas, atracciones). */
@@ -211,7 +236,7 @@ export type PageSection =
 
 export type StorefrontPage = {
   version: typeof STOREFRONT_PAGE_VERSION;
-  theme: { fontPair: AutoFontPair; surface: AutoSurface; hero: AutoHeroStyle; motif: AutoMotif };
+  theme: { fontPair: AutoFontPair; surface: AutoSurface; hero: AutoHeroStyle; motif: AutoMotif; scene?: AutoScene };
   hero: PageHero;
   sections: PageSection[];
   seo: { title: string; description: string };
@@ -256,6 +281,8 @@ export const PAGE_LIMITS = {
   /** §2k-3 tarjeta habladora: > 25 palabras. Se deja margen. */
   cardWords: 22,
   factWords: 7,
+  /** Horario y transporte de «Cómo llegar»: una frase completa (con 7 palabras quedaba cortada a media idea). */
+  arriveLineWords: 14,
   faqMax: 5,
   faqQuestionWords: 12,
   faqAnswerWords: 40,
@@ -274,6 +301,8 @@ export const PAGE_LIMITS = {
   factsMin: 2,
   factsMax: 4,
   sectionsMin: 5,
+  /** Sin fotos del cliente se pide más contenido: la página no puede quedar en cuatro bloques. */
+  sectionsMinNoPhotos: 6,
   sectionsMax: 11,
   /**
    * §2k pagina-larga: máximo 8 pantallas en el teléfono más chico que revisa el capataz (360×780).
@@ -322,12 +351,13 @@ export const STOREFRONT_PAGE_JSON_SCHEMA: Record<string, unknown> = {
     theme: {
       type: 'object',
       additionalProperties: false,
-      required: ['fontPair', 'surface', 'hero', 'motif'],
+      required: ['fontPair', 'surface', 'hero', 'motif', 'scene'],
       properties: {
         fontPair: { type: 'string', enum: [...AUTO_FONT_PAIRS] },
         surface: { type: 'string', enum: [...AUTO_SURFACES] },
         hero: { type: 'string', enum: [...AUTO_HERO_STYLES] },
         motif: { type: 'string', enum: [...AUTO_MOTIFS] },
+        scene: { type: 'string', enum: [...AUTO_SCENES] },
       },
     },
     hero: {
@@ -370,8 +400,8 @@ export const STOREFRONT_PAGE_JSON_SCHEMA: Record<string, unknown> = {
           note: str('stats: de dónde salen las cifras; schedule: una línea. Otros: vacío.'),
           image: imageRef,
           flip: { type: 'boolean' },
-          hours: str('Solo arrive: horario de puertas, máximo 7 palabras, o vacío.'),
-          transport: str('Solo arrive: cómo llegar, máximo 7 palabras, o vacío.'),
+          hours: str('Solo arrive: horario de puertas, una frase completa de máximo 14 palabras, o vacío.'),
+          transport: str('Solo arrive: cómo llegar, una frase completa de máximo 14 palabras, o vacío.'),
           notice: str('Solo arrive: aviso de compra segura, máximo 35 palabras.'),
           items: {
             type: 'array',
@@ -512,7 +542,7 @@ export function fitWords(text: string, max: number): string {
   const head = w.slice(0, max).join(' ');
   const lastStop = Math.max(head.lastIndexOf('. '), head.lastIndexOf('! '), head.lastIndexOf('? '));
   if (lastStop >= head.length * 0.4) return head.slice(0, lastStop + 1);
-  return head.replace(/[,;:\-–—]+$/, '').replace(/\s+(?:y|o|de|la|el|en|con|para|por|a|los|las|del|al)$/i, '');
+  return head.replace(/[,;:\-–—]+$/, '').replace(/\s+(?:y|o|de|la|el|en|con|para|por|a|los|las|del|al|un|una|que|su|sus|se|sin|cada|antes|desde|hasta)$/i, '').replace(/\s+(?:y|o|de|la|el|en|con|para|por|a|los|las|del|al|un|una|que|su|sus|se|sin|cada|antes|desde|hasta)$/i, '');
 }
 
 /** Minúsculas de oración para botones y menú (regla de botones en sentence case). */
@@ -701,6 +731,18 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
     motif: (AUTO_MOTIFS as readonly string[]).includes(themeRaw.motif as string)
       ? (themeRaw.motif as AutoMotif)
       : 'ninguno',
+    scene: (AUTO_SCENES as readonly string[]).includes(themeRaw.scene as string)
+      ? (themeRaw.scene as AutoScene)
+      : inferScene(
+          [
+            (src.seo as Record<string, unknown> | undefined)?.title,
+            (src.hero as Record<string, unknown> | undefined)?.titleLight,
+            (src.hero as Record<string, unknown> | undefined)?.titleBold,
+            (src.hero as Record<string, unknown> | undefined)?.intro,
+          ]
+            .filter((x) => typeof x === 'string')
+            .join(' '),
+        ),
   };
 
   // ---- portada
@@ -891,8 +933,8 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
           navLabel: nav(),
           title: text(`${p}.title`, s.title, L.titleWords) || 'Cómo llegar',
           image: image(`${p}.image`, s.image),
-          hours: text(`${p}.hours`, s.hours, L.factWords),
-          transport: text(`${p}.transport`, s.transport, L.factWords),
+          hours: text(`${p}.hours`, s.hours, L.arriveLineWords),
+          transport: text(`${p}.transport`, s.transport, L.arriveLineWords),
           faq,
           notice: text(`${p}.notice`, s.notice, L.noticeWords),
         });
@@ -908,7 +950,7 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
           .map((e: Record<string, unknown>, j: number) => {
             const date = clean(e?.date).slice(0, 10);
             const ok = /^\d{4}-\d{2}-\d{2}$/.test(date) && start && end && date >= start && date <= end;
-            return { date: ok ? date : '', label: text(`${p}.entries[${j}].label`, e?.label, 4) };
+            return { date: ok ? date : '', label: text(`${p}.entries[${j}].label`, e?.label, 8) };
           })
           .filter((e) => e.label)
           .slice(0, L.lineupMax);
@@ -943,16 +985,13 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
       }
       case 'band': {
         const img = image(`${p}.image`, s.image);
-        if (!img || img.asset === 'cover') {
-          fixed.push(`${p}: banda quitada (necesita una foto)`);
-          return;
-        }
+        // Sin foto la banda no se quita: la tienda pone la ilustración de la escena.
         sections.push({
           type: 'band',
           id: uniqueId(s.id, 'banda'),
           title: text(`${p}.title`, s.title, 8),
           lead: text(`${p}.lead`, s.lead, 18),
-          image: img,
+          image: img && img.asset !== 'cover' ? img : null,
         });
         return;
       }
@@ -1041,6 +1080,8 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
     while (phoneHeight(ordered, photoCount) > budget && ordered.length > L.sectionsMin) {
       const at = ordered.map((s) => s.type).lastIndexOf(type);
       if (at === -1 || (type === 'feature' && ordered.filter((s) => s.type === 'feature').length <= 1)) break;
+      // Sin fotos, feature y band son las que llevan ilustración: siempre queda al menos una.
+      if (photoCount === 0 && (type === 'band' || type === 'feature') && ordered.filter((s) => s.type === 'band' || s.type === 'feature').length <= 1) break;
       const [gone] = ordered.splice(at, 1);
       fixed.push(`sections: «${gone.id}» quitada para que la página quepa en ${L.phoneScreensMax} pantallas del teléfono`);
     }
@@ -1061,6 +1102,22 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
   }
   if (ordered.length < L.sectionsMin) {
     issues.push({ path: 'sections', rule: 'escaparate-incompleto', message: `Solo hay ${ordered.length} secciones; mínimo ${L.sectionsMin}.` });
+  }
+  // Riqueza sin fotos (Adam, 14-12-2026): una página de puras tarjetas con ícono se ve pobre.
+  if (photoCount === 0) {
+    if (!ordered.some((s) => s.type === 'feature' || s.type === 'band')) {
+      issues.push({
+        path: 'sections',
+        rule: 'pagina-pobre',
+        message: 'No hay fotos y la página no trae feature ni band: agrega una feature (2 a 4 datos con ícono) y una band (frase de emoción) con "image" vacía; la tienda les pone ilustración.',
+      });
+    } else if (ordered.length < L.sectionsMinNoPhotos && phoneHeight(ordered, 0) < budget - 700) {
+      issues.push({
+        path: 'sections',
+        rule: 'pagina-pobre',
+        message: `Sin fotos la página necesita al menos ${L.sectionsMinNoPhotos} secciones (hay ${ordered.length}): agrega la que falte de highlights, marquee, feature, band o arrive con preguntas frecuentes.`,
+      });
+    }
   }
 
   // Menú: máximo 5 enlaces; los demás se quedan fuera del menú.
@@ -1203,7 +1260,9 @@ export type AutoThemeTokens = Record<
   | '--auto-support'
   | '--auto-pop'
   | '--auto-pop-ink'
-  | '--auto-deep-soft',
+  | '--auto-deep-soft'
+  | '--auto-art-s'
+  | '--auto-art-p',
   string
 >;
 
@@ -1261,6 +1320,9 @@ export function autoThemeTokens(
     '--auto-pop': pop,
     '--auto-pop-ink': popInk,
     '--auto-deep-soft': deepSoft,
+    // Colores de la marca tal cual para las ilustraciones (van sobre el color fuerte, no sobre blanco).
+    '--auto-art-s': ensureContrast(secondary, deep, 3),
+    '--auto-art-p': ensureContrast(pop, deep, 3),
   };
 }
 
