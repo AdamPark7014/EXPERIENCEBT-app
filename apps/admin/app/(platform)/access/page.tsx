@@ -218,7 +218,7 @@ export default function AccessLivePage() {
                     Por zona
                   </h2>
                   <p className={styles.panelDesc}>
-                    Dentro estimado por última ENTRY; flujo del día por punto
+                    Dentro según su última entrada; flujo del día por punto
                   </p>
                 </div>
                 <StatusDot

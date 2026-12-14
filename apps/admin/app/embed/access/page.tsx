@@ -13,7 +13,7 @@ import styles from '../embed.module.scss';
 const MODULES = [
   {
     href: '/scanner?embed=1',
-    title: 'Escáner ENTRY / EXIT',
+    title: 'Escáner de entradas y salidas',
     hint: 'Validación en puerta · ops internas',
     opsOnly: true,
   },

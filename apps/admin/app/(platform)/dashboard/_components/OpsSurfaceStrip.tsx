@@ -43,7 +43,7 @@ export function OpsSurfaceStrip() {
       </p>
       <ul className={styles.opsSurfaceLinks}>
         <li>
-          <Link href="/scanner">Escáner ENTRY/EXIT</Link>
+          <Link href="/scanner">Escáner de entradas y salidas</Link>
         </li>
         <li>
           <Link href="/scanner/mobile">Escáner móvil / PDA</Link>
