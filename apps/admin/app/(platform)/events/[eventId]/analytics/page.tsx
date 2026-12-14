@@ -92,7 +92,7 @@ export default function EventAnalyticsPage() {
           <KpiCard
             label="Entradas"
             value={formatCount(accessQuery.data.entries)}
-            hint="Escaneos ENTRY OK"
+            hint="Entradas admitidas"
             tone="success"
           />
           <KpiCard

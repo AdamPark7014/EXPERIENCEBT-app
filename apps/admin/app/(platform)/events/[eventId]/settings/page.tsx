@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { channelLabel, statusLabel } from '@/lib/event-art';
 import { Badge, Button, EmptyState, PageHeader } from '@boletera/ui';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { GatewayPanel } from '@/components/payments/GatewayPanel';
@@ -122,7 +123,7 @@ export default function EventSettingsPage() {
             <dt>Estado</dt>
             <dd>
               <Badge tone={statusTone(event.status)} variant="soft" size="sm" dot>
-                {event.status}
+                {statusLabel(event.status)}
               </Badge>
             </dd>
           </div>
@@ -182,7 +183,7 @@ export default function EventSettingsPage() {
               <tbody>
                 {hub!.channels.map((row) => (
                   <tr key={row.channel}>
-                    <td>{row.channel}</td>
+                    <td>{channelLabel(row.channel)}</td>
                     <td>{formatCount(row._count)}</td>
                     <td>{row._sum.totalAmount ?? '—'}</td>
                   </tr>
@@ -267,7 +268,7 @@ export default function EventSettingsPage() {
             <dt>Estado actual</dt>
             <dd>
               <Badge tone={statusTone(event.status)} variant="soft" size="sm" dot>
-                {event.status}
+                {statusLabel(event.status)}
               </Badge>
             </dd>
           </div>

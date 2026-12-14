@@ -178,17 +178,17 @@ export default function AccessLivePage() {
             <article className={`${styles.kpi} ${styles.kpiSuccess}`}>
               <span className={styles.kpiLabel}>Entradas hoy</span>
               <strong className={styles.kpiValue}>{formatCount(data.entriesToday)}</strong>
-              <span className={styles.kpiHint}>Escaneos ENTRY exitosos</span>
+              <span className={styles.kpiHint}>Entradas admitidas</span>
             </article>
             <article className={styles.kpi}>
               <span className={styles.kpiLabel}>Salidas hoy</span>
               <strong className={styles.kpiValue}>{formatCount(data.exitsToday)}</strong>
-              <span className={styles.kpiHint}>Escaneos EXIT exitosos</span>
+              <span className={styles.kpiHint}>Salidas registradas</span>
             </article>
             <article className={styles.kpi}>
               <span className={styles.kpiLabel}>Reingresos hoy</span>
               <strong className={styles.kpiValue}>{formatCount(data.reEntriesToday)}</strong>
-              <span className={styles.kpiHint}>ENTRY tras una EXIT previa</span>
+              <span className={styles.kpiHint}>Volvieron a entrar tras salir</span>
             </article>
             <article
               className={`${styles.kpi} ${data.denyRate >= 15 ? styles.kpiDanger : ''}`}

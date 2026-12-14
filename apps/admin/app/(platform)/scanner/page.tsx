@@ -450,7 +450,7 @@ export default function ScannerPage() {
               >
                 <span className={styles.modeBtnEyebrow}>Modo</span>
                 <span className={styles.modeBtnLabel}>ENTRADA</span>
-                <span className={styles.modeBtnHint}>Admitir · SOLD → dentro</span>
+                <span className={styles.modeBtnHint}>Admitir · boleto vendido entra</span>
               </button>
               <button
                 type="button"
