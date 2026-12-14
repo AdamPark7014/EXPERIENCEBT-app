@@ -66,6 +66,8 @@ const FRONT_BANDS: Record<'teatro' | 'arena' | 'foro', Record<'front' | 'center'
 };
 
 const GAP = 16;
+/** Fondo que pide una persona de pie frente a una butaca (medido: con 0.8 los huecos entre bandas quedan parejos). */
+const STANDING_WEIGHT = 0.8;
 
 /** Parte un trapecio en `n` tramos de izquierda a derecha con un pasillo entre ellos. */
 function splitBand(b: Band, n: number): Pt[][] {
@@ -157,6 +159,44 @@ function ringBand(shape: 'palenque' | 'estadio', pos: 'front' | 'center' | 'back
   return { polys, level };
 }
 
+type BandKey = 'front' | 'center' | 'back' | 'balcony';
+
+/**
+ * Reparte el fondo de la planta entre las bandas que sí se usan, según lo que necesita cada una:
+ * una butaca ocupa más que una persona de pie. Antes cada banda tenía un fondo fijo y un VIP de 80
+ * butacas al frente dejaba un hueco negro detrás, mientras la general al fondo quedaba apretada.
+ */
+function fitBands(shape: 'teatro' | 'arena' | 'foro', groups: Map<EventZonePosition, EventZoneInput[]>): Record<BandKey, Band> {
+  const base = FRONT_BANDS[shape];
+  const out: Record<BandKey, Band> = { ...base };
+  const keys = (['front', 'center', 'back'] as const).filter((k) => base[k].level === 0 && groups.has(k));
+  if (keys.length < 2) return out;
+  const need = (k: BandKey) =>
+    (groups.get(k) ?? []).reduce((n, z) => n + z.capacity * (z.seated ? 1 : STANDING_WEIGHT), 0);
+  const total = keys.reduce((n, k) => n + need(k), 0) || 1;
+  const minShare = 0.18;
+  const raw = keys.map((k) => Math.max(minShare, need(k) / total));
+  const sum = raw.reduce((a, b) => a + b, 0);
+  const first = base[keys[0]!];
+  const last = base[keys[keys.length - 1]!];
+  const y0 = first.y0;
+  const y1 = last.y1;
+  const usable = y1 - y0 - GAP * 2 * (keys.length - 1);
+  const xAt = (y: number): [number, number] => {
+    const t = (y - first.y0) / Math.max(1, last.y1 - first.y0);
+    return [first.top[0] + (last.bottom[0] - first.top[0]) * t, first.top[1] + (last.bottom[1] - first.top[1]) * t];
+  };
+  let y = y0;
+  keys.forEach((k, i) => {
+    const depth = (usable * raw[i]!) / sum;
+    const a = y;
+    const b = i === keys.length - 1 ? y1 : y + depth;
+    out[k] = { y0: a, y1: b, top: xAt(a), bottom: xAt(b), level: 0 };
+    y = b + GAP * 2;
+  });
+  return out;
+}
+
 function polyCapacityShare(total: number, parts: number, i: number): number {
   const base = Math.floor(total / parts);
   return i < total % parts ? base + 1 : base;
@@ -179,6 +219,8 @@ export function planEventZones(input: EventZonePlanInput): PlanBrief {
     list.push(z);
     groups.set(pos, list);
   }
+
+  const bands = ringed ? null : fitBands(shape as 'teatro' | 'arena' | 'foro', groups);
 
   for (const [pos, list] of groups) {
     if (ringed) {
@@ -211,7 +253,7 @@ export function planEventZones(input: EventZonePlanInput): PlanBrief {
       );
       continue;
     }
-    const band = FRONT_BANDS[s][pos as 'front' | 'center' | 'back' | 'balcony'];
+    const band = bands![pos as 'front' | 'center' | 'back' | 'balcony'];
     // Banda con zonas de pie y sentadas a la vez (p. ej. VIP y pista al frente): la más cara va
     // en una franja pegada al escenario y la otra detrás, cada una a todo lo ancho. Así el plano
     // queda simétrico, como una pista VIP delante de la general.

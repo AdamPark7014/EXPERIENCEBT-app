@@ -562,10 +562,15 @@ function ConstrainedOrbit({
   stageZ,
   autoOrbit,
   onUserInteract,
+  zoom = 1,
+  targetZ,
 }: {
   stageZ: number;
   autoOrbit: boolean;
   onUserInteract: () => void;
+  /** >1 cuando el recinto es más hondo que la toma de siempre (p. ej. una general al fondo). */
+  zoom?: number;
+  targetZ?: number;
 }) {
   // `any` here: drei's OrbitControls imperative handle type doesn't line up cleanly
   // with the minimal {object, update} shape this clamp actually needs.
@@ -589,8 +594,8 @@ function ConstrainedOrbit({
       minPolarAngle={0.55}
       maxPolarAngle={Math.PI / 2.35}
       minDistance={8}
-      maxDistance={22}
-      target={[0, 1.6, stageZ * 0.28]}
+      maxDistance={22 * zoom}
+      target={[0, 1.6, targetZ ?? stageZ * 0.28]}
       enableDamping
       dampingFactor={0.07}
       autoRotate={autoOrbit}
@@ -767,12 +772,22 @@ function Scene({
       return { name: z.name, x: (cx - toWorld.cx) * toWorld.scale, y: 0.4, z: (cy - toWorld.cy) * toWorld.scale };
     });
   }, [gaZones, toWorld]);
+  // Toma libre: la de siempre abarca hasta z≈8 delante del escenario. Si el recinto es más hondo
+  // (una general detrás de las butacas), la cámara se aleja y el centro baja hacia el fondo.
+  const frame = useMemo(() => {
+    let far = -Infinity;
+    for (const s of venueSeats) if (s.pz > far) far = s.pz;
+    const reach = 8;
+    if (!Number.isFinite(far) || far <= reach) return { zoom: 1, shift: 0 };
+    const extra = far - reach;
+    return { zoom: Math.min(1.9, 1 + extra / 16), shift: extra * 0.6 };
+  }, [venueSeats]);
   const concertMood = stageKind !== 'field' && !heatBySeat && !occupancyMode;
   return (
     <>
       <color attach="background" args={['#0a0a0d']} />
       {/* Humo de concierto: lo lejano se funde en penumbra cálida. */}
-      <fog attach="fog" args={['#0d0c11', 26, 70]} />
+      <fog attach="fog" args={['#0d0c11', 26 * frame.zoom, 70 * frame.zoom]} />
       <ambientLight intensity={0.78} />
       {/* Luz de sala a media intensidad, cálida, desde el techo. */}
       <directionalLight
@@ -887,8 +902,18 @@ function Scene({
         />
       ) : (
         <>
-          <PerspectiveCamera makeDefault position={[0, 10.2, 12.4]} fov={40} />
-          <ConstrainedOrbit stageZ={stageZ} autoOrbit={autoOrbit} onUserInteract={onUserInteract} />
+          <PerspectiveCamera
+            makeDefault
+            position={[0, 10.2 * frame.zoom, 12.4 * frame.zoom + frame.shift]}
+            fov={40}
+          />
+          <ConstrainedOrbit
+            stageZ={stageZ}
+            autoOrbit={autoOrbit}
+            onUserInteract={onUserInteract}
+            zoom={frame.zoom}
+            targetZ={stageZ * 0.28 + frame.shift}
+          />
         </>
       )}
     </>
@@ -1118,6 +1143,23 @@ export function Venue3DViewer({
   }, [heatMode, laidOut, occupancy]);
 
   const toWorld = useMemo(() => mapToWorldFromSeats(laidOutAll), [laidOutAll]);
+  // El edificio y la cámara abarcan también las zonas de pie: una general al fondo, detrás de las
+  // butacas, quedaba fuera de los muros y no se veía ni se podía tocar.
+  const venueSeats = useMemo(() => {
+    if (!gaZones?.length || !toWorld) return laidOutAll;
+    const extra = gaZones.flatMap((z) =>
+      z.points.map(
+        ([x, y]) =>
+          ({
+            px: (x - toWorld.cx) * toWorld.scale,
+            py: 0,
+            pz: (y - toWorld.cy) * toWorld.scale,
+            decorative: true,
+          }) as LaidOutSeat,
+      ),
+    );
+    return [...laidOutAll, ...extra];
+  }, [laidOutAll, gaZones, toWorld]);
 
   const heatBySeat =
     heatMode === 'view'
@@ -1194,8 +1236,8 @@ export function Venue3DViewer({
   const activeView: Venue3DView = view === 'asiento' && !mySeat ? 'libre' : view;
   const bounds = useMemo(
     () =>
-      venueBounds(laidOutAll, stagePose ? { x: stagePose.x, z: stagePose.z } : { x: 0, z: stageZ }),
-    [laidOutAll, stagePose, stageZ]
+      venueBounds(venueSeats, stagePose ? { x: stagePose.x, z: stagePose.z } : { x: 0, z: stageZ }),
+    [venueSeats, stagePose, stageZ]
   );
   const cameraShot =
     mode === 'orbit' ? shotFor(activeView, stageZ, mySeat, seatLookAt, bounds) : null;
@@ -1413,7 +1455,7 @@ export function Venue3DViewer({
             seatSize={seatSize}
             quality={quality}
             animate={animate}
-            venueSeats={laidOutAll}
+            venueSeats={venueSeats}
             gaZones={
               levelFilter === 'ALL'
                 ? gaZones
