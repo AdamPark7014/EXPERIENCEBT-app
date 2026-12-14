@@ -23,6 +23,10 @@ const shows = {
     { zone: 'numerado', name: 'Numerado', capacity: 900, seated: true, position: 'center', priceRank: 2 },
     { zone: 'general', name: 'General', capacity: 1400, seated: true, position: 'back', priceRank: 3 },
   ],
+  explanada: [
+    { zone: 'vip', name: 'VIP', capacity: 300, seated: false, position: 'front', priceRank: 1 },
+    { zone: 'general', name: 'General', capacity: 3000, seated: false, position: 'back', priceRank: 2 },
+  ],
   foro: [
     { zone: 'general', name: 'General de pie', capacity: 3000, seated: false, position: 'front', priceRank: 2 },
     { zone: 'mesas', name: 'Mesas VIP', capacity: 160, seated: true, position: 'back', priceRank: 1 },
@@ -33,6 +37,11 @@ const out = path.join(__dirname, '..', '.smoke-out');
 fs.mkdirSync(out, { recursive: true });
 
 for (const [shape, zones] of Object.entries(shows)) {
+  if (shape === 'explanada') {
+    const { mapData } = generateEventMap({ shape, zones }, {});
+    assert.equal(mapData.venue.setting, 'open-air', 'explanada: al aire libre');
+    assert.ok(mapData.venue.furniture.some((f) => f.type === 'food-truck'), 'explanada: food trucks');
+  }
   const brief = planEventZones({ shape, zones });
   assert.ok(brief.zones.length >= zones.length, `${shape}: cada boleto con polígono`);
   const { mapData } = generateEventMap({ shape, zones }, { accent: '#e4572e' });
