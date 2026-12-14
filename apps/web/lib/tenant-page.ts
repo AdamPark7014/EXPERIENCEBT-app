@@ -143,7 +143,8 @@ export function basicPage(sf: PublicStorefront): StorefrontPage {
         id: 'plan',
         title: 'Aparta tu lugar desde hoy',
         lead: 'Tus boletos llegan a tu correo en cuanto se confirma el pago.',
-        image: photo(1, `Así se vive ${facts.eventName}`),
+        // Sin foto: lleva la ilustración de la tienda y la segunda foto queda libre para el boleto.
+        image: null,
       },
       {
         type: 'arrive',

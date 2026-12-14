@@ -20,7 +20,7 @@ import { scheduleLabel, type PublicStorefront } from '@/lib/tenant-page';
 import { AutoIcon } from './AutoIcon';
 import { Band, FeatureWide, Gallery, HighlightsList, Lineup, Marquee, MotifLayer, PapelPicado, Rays, Scatter, Wave } from './AutoExtras';
 import styles from './AutoHome.module.scss';
-import { SceneArt, SceneGlyph } from './AutoScenes';
+import { MapArt, SceneArt, SceneGlyph } from './AutoScenes';
 import { SeatMapSection, type SeatMapSectionEvent } from './SeatMapSection';
 import { photoSrcSet, SIZES } from './photo';
 
@@ -118,9 +118,21 @@ export function AutoHome({
   const heroPhoto = heroImg && heroImg.ref.asset.startsWith('photo:') && heroStyle !== 'cartel' ? heroImg : null;
   const hasGallery = page.sections.some((s) => s.type === 'gallery');
   const autoGalleryAt = !hasGallery && shots.length >= AUTO_GALLERY_MIN ? autoGallerySlot(page) : -1;
-  const ticketShot = shots.find((p) => p.asset !== heroImg?.ref.asset) ?? shots[0] ?? null;
-  // Foto del lugar para la tarjeta del mapa: la última que no es portada ni boleto.
-  const arriveShot = [...shots].reverse().find((p) => p.asset !== heroImg?.ref.asset && p.asset !== ticketShot?.asset) ?? null;
+  // Fotos que ninguna sección pidió: son las que la tienda acomoda sola. Con pocas fotos (menos de 4) solo
+  // se usan esas, para que la misma foto no salga tres veces (respaldo de payasos, 14-12-2026).
+  const usedAssets = new Set(
+    [page.hero.image, ...page.sections.map((x) => (x as { image?: PageImageRef | null }).image ?? null)]
+      .filter((r): r is PageImageRef => Boolean(r))
+      .map((r) => r.asset),
+  );
+  const free = shots.filter((p) => !usedAssets.has(p.asset));
+  const plenty = shots.length >= AUTO_GALLERY_MIN;
+  const ticketShot = free[0] ?? (plenty ? (shots.find((p) => p.asset !== heroImg?.ref.asset) ?? shots[0] ?? null) : null);
+  // Foto del lugar para la tarjeta del mapa: otra libre o, si sobran fotos, la última que no es portada ni boleto.
+  const arriveShot =
+    free[1] ?? (plenty ? ([...shots].reverse().find((p) => p.asset !== heroImg?.ref.asset && p.asset !== ticketShot?.asset) ?? null) : null);
+  const spare = free.slice(2);
+  const finalShots = spare.length >= 2 ? spare.slice(-3) : plenty ? shots.slice(-3) : [];
   const secondaryOk =
     page.hero.secondaryLabel &&
     page.hero.secondaryTarget &&
@@ -321,10 +333,10 @@ export function AutoHome({
                     <Link href="/boletos" className={styles.ctaPrimary}>
                       {buyLabel}
                     </Link>
-                    {shots.length >= 2 ? (
+                    {finalShots.length >= 2 ? (
                       // Tira de recuerdos debajo del botón: cierre con el evento, sin pedirle nada a la IA.
-                      <ul className={styles.finalStack} data-count={Math.min(3, shots.length)} aria-label="Fotos del evento">
-                        {shots.slice(-3).map((p) => (
+                      <ul className={styles.finalStack} data-count={finalShots.length} aria-label="Fotos del evento">
+                        {finalShots.map((p) => (
                           <li key={p.asset}>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={p.src} srcSet={photoSrcSet(p.src)} sizes={SIZES.tile} alt={p.alt} width={1920} height={1280} loading="lazy" decoding="async" />
@@ -698,12 +710,17 @@ function Arrive({
               </li>
             ) : null}
           </ul>
-          {mapHref && cardPhoto ? (
+          {mapHref && (cardPhoto || !image) ? (
             // Tarjeta del lugar: foto del evento con el alfiler y el enlace al mapa. Sin iframe: no pesa,
             // no atrapa el dedo en el teléfono y siempre se ve completa.
-            <a className={styles.arriveMap} data-mapa="" href={mapHref} target="_blank" rel="noreferrer noopener">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={cardPhoto.src} srcSet={photoSrcSet(cardPhoto.src)} sizes={SIZES.full} alt={cardPhoto.alt} width={1920} height={1280} loading="lazy" decoding="async" />
+            <a className={`${styles.arriveMap} ${cardPhoto ? '' : styles.arriveMapDrawn}`} data-mapa="" href={mapHref} target="_blank" rel="noreferrer noopener">
+              {cardPhoto ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={cardPhoto.src} srcSet={photoSrcSet(cardPhoto.src)} sizes={SIZES.full} alt={cardPhoto.alt} width={1920} height={1280} loading="lazy" decoding="async" />
+              ) : (
+                // Sin foto del lugar: el plano dibujado con el alfiler, nunca solo un botón.
+                <MapArt />
+              )}
               <span className={styles.arriveMapChip}>
                 <AutoIcon name="pin" />
                 <span>

@@ -625,6 +625,36 @@ export function SceneArt({
   );
 }
 
+// ------------------------------------------------------------------ mapa
+
+/** Plano dibujado de la zona con el alfiler de la sede: la tarjeta de «Cómo llegar» cuando no hay foto del lugar. */
+export function MapArt({ className }: { className?: string }) {
+  const r = rnd(77);
+  const blocks: ReactNode[] = [];
+  for (let i = 0; i < 9; i++) {
+    for (let j = 0; j < 6; j++) {
+      if ((i === 4 || i === 5) && (j === 2 || j === 3)) continue;
+      const x = i * 92 - 10;
+      const y = j * 92 - 10;
+      const park = (i * 7 + j * 3) % 11 === 0;
+      blocks.push(<rect key={`${i}-${j}`} x={x + 9} y={y + 9} width={74} height={74} rx={10} fill={park ? S : W} opacity={park ? 0.55 : 0.07 + r() * 0.07} />);
+    }
+  }
+  return (
+    <svg className={className} viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Plano ilustrado de la zona con la ubicación de la sede (imagen ilustrativa)">
+      <rect width="800" height="500" fill={D} />
+      <g transform="rotate(-8 400 250)">{blocks}</g>
+      <path d="M-20 380 C160 330 240 470 420 410 S700 300 830 360" fill="none" stroke={P} strokeWidth="30" strokeLinecap="round" opacity="0.55" />
+      <path d="M-20 120 C180 150 260 60 400 232" fill="none" stroke={W} strokeWidth="7" strokeLinecap="round" strokeDasharray="2 18" opacity="0.9" />
+      <circle cx="400" cy="250" r="96" fill={W} opacity="0.1" />
+      <circle cx="400" cy="250" r="58" fill={W} opacity="0.14" />
+      <ellipse cx="400" cy="262" rx="30" ry="9" fill={K} opacity="0.45" />
+      <path d="M400 258 C352 196 340 176 340 150 a60 60 0 0 1 120 0 c0 26 -12 46 -60 108 Z" fill={A} stroke={W} strokeWidth="6" strokeLinejoin="round" />
+      <circle cx="400" cy="150" r="22" fill={W} />
+    </svg>
+  );
+}
+
 // ------------------------------------------------------------------ emblema
 
 const GLYPHS: Record<AutoScene, ReactNode> = {
