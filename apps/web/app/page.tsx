@@ -4,6 +4,8 @@ import { headers } from 'next/headers';
 import { AttractionIcon } from '@/components/AttractionIcon';
 import { HeroVideo } from '@/components/HeroVideo';
 import { AutoHome } from '@/components/auto/AutoHome';
+import type { SeatMapSectionEvent } from '@/components/auto/SeatMapSection';
+import { api } from '@/lib/api';
 import { FeriaHome } from '@/components/feria/FeriaHome';
 import { fetchPaymentConfig, onlineSalesOpen } from '@/lib/sales';
 import {
@@ -85,7 +87,11 @@ export default async function Home({
     const sf = await loadTenantStorefront(slug as string, preview);
     if (sf) {
       const salesOpen = onlineSalesOpen(await fetchPaymentConfig());
-      return <AutoHome sf={sf} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} />;
+      // El mapa del recinto (si el evento vende por zonas); sin mapa o si falla, la portada sigue igual.
+      const seatEvent = sf.facts.eventSlug
+        ? await api<SeatMapSectionEvent>(`/discovery/events/${sf.facts.eventSlug}`).catch(() => null)
+        : null;
+      return <AutoHome sf={sf} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} seatEvent={seatEvent} />;
     }
   }
   const event = await tenantEvent();

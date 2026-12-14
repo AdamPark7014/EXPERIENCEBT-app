@@ -13,12 +13,14 @@ import {
   type StorefrontPage,
   type TicketsSection,
 } from '@boletera/shared';
+import { eventSaleMode, readSeatMap } from '@boletera/shared';
 import { EventCountdown } from '@/components/EventCountdown';
 import { formatPrice } from '@/lib/event-config';
 import { scheduleLabel, type PublicStorefront } from '@/lib/tenant-page';
 import { AutoIcon } from './AutoIcon';
 import { Band, FeatureWide, Gallery, HighlightsList, Lineup, Marquee, MotifLayer, PapelPicado, Rays, Scatter, Wave } from './AutoExtras';
 import styles from './AutoHome.module.scss';
+import { SeatMapSection, type SeatMapSectionEvent } from './SeatMapSection';
 import { photoSrcSet, SIZES } from './photo';
 
 /**
@@ -33,10 +35,13 @@ export function AutoHome({
   sf,
   page,
   salesOpen,
+  seatEvent = null,
 }: {
   sf: PublicStorefront;
   page: StorefrontPage;
   salesOpen: boolean;
+  /** Evento tal cual `GET /discovery/events/:slug`: si vende por mapa, sale «Elige tu zona». */
+  seatEvent?: SeatMapSectionEvent | null;
 }) {
   const { facts, brand } = sf;
   const tokens = autoThemeTokens(
@@ -54,6 +59,16 @@ export function AutoHome({
     id: string;
     navLabel: string;
   }>;
+  // Mapa del recinto solo cuando el evento vende por zonas (la Feria y los de acceso general no).
+  const hasMap = Boolean(
+    seatEvent &&
+      eventSaleMode({ metadata: seatEvent.metadata, seatMap: seatEvent.seatMap }) === 'map' &&
+      readSeatMap(seatEvent.seatMap?.snapshotData),
+  );
+  if (hasMap) {
+    const at = nav.findIndex((n) => page.sections.findIndex((x) => x.id === n.id) > page.sections.findIndex((x) => x.type === 'tickets'));
+    nav.splice(at < 0 ? nav.length : at, 0, { id: 'mapa', navLabel: 'Mapa' });
+  }
   const img = (ref: PageImageRef | null) => (ref && sf.assets[ref.asset] ? { src: sf.assets[ref.asset], ref } : null);
   const heroImg = img(page.hero.image);
   // Sin logo: el nombre corto (el del cliente si el del evento no cabe en el menú del teléfono).
@@ -246,7 +261,18 @@ export function AutoHome({
             case 'schedule':
               return <Schedule key={s.id} s={s} facts={sf} tone={tone} />;
             case 'tickets':
-              return <Tickets key={s.id} s={s} sf={sf} salesOpen={salesOpen} shot={ticketShot} />;
+              return [
+                hasMap && seatEvent ? (
+                  <SeatMapSection
+                    key="mapa"
+                    event={seatEvent}
+                    accent={brand.accent || brand.primary}
+                    sign={wordmark}
+                    basePath="/boletos"
+                  />
+                ) : null,
+                <Tickets key={s.id} s={s} sf={sf} salesOpen={salesOpen} shot={ticketShot} />,
+              ];
             case 'arrive':
               return <Arrive key={s.id} s={s} sf={sf} image={img(s.image)} tone={tone} shot={arriveShot} />;
             case 'final':
