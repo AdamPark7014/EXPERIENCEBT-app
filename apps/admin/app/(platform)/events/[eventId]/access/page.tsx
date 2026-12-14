@@ -23,6 +23,24 @@ import styles from '@/components/event-workspace/event-workspace.module.scss';
 
 const LIMIT_OPTIONS = [50, 100, 200] as const;
 
+/** Lo que llega de la API en inglés se dice en español (sin jerga en el panel). */
+function directionLabel(direction: string | null | undefined): string {
+  if (direction === 'ENTRY') return 'Entrada';
+  if (direction === 'EXIT') return 'Salida';
+  return '—';
+}
+
+function channelLabel(channel: string | null | undefined): string {
+  switch ((channel ?? '').toUpperCase()) {
+    case 'ADMIN': return 'Panel';
+    case 'WEB': return 'Web';
+    case 'API': return 'App de acceso';
+    case 'TAQUILLA': return 'Taquilla';
+    case '': return '—';
+    default: return channel ?? '—';
+  }
+}
+
 export default function EventAccessPage() {
   const { eventId } = useEventWorkspace();
   const [limit, setLimit] = useState<(typeof LIMIT_OPTIONS)[number]>(50);
@@ -71,17 +89,17 @@ export default function EventAccessPage() {
         label: 'Resultado',
         multiple: true,
         options: [
-          { value: 'ok', label: 'OK', count: ok },
-          { value: 'fail', label: 'Falló', count: fail },
+          { value: 'ok', label: 'Admitido', count: ok },
+          { value: 'fail', label: 'Rechazado', count: fail },
         ],
       },
       {
         id: 'direction',
-        label: 'Dirección',
+        label: 'Sentido',
         multiple: true,
         options: [...dirs.entries()].map(([value, count]) => ({
           value,
-          label: value === 'NONE' ? 'Sin dirección' : value,
+          label: directionLabel(value === 'NONE' ? null : value),
           count,
         })),
       },
@@ -168,7 +186,7 @@ export default function EventAccessPage() {
           </div>
 
           <p className={moduleStyles.toolbarMeta}>
-            Mostrando {filtered.length} de {scans.length} escaneos (tope API {limit})
+            Mostrando {filtered.length} de {scans.length} escaneos (máximo {limit})
           </p>
 
           {filtered.length === 0 ? (
@@ -183,13 +201,13 @@ export default function EventAccessPage() {
               <table className={moduleStyles.tableDense}>
                 <thead>
                   <tr>
-                    <th>Hora</th>
+                    <th>Fecha y hora</th>
                     <th>Resultado</th>
-                    <th>Dir.</th>
+                    <th>Sentido</th>
                     <th>Zona</th>
                     <th>Boleto</th>
                     <th>Estación</th>
-                    <th>Canal</th>
+                    <th>Origen</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -208,14 +226,14 @@ export default function EventAccessPage() {
                           variant="soft"
                           size="sm"
                         >
-                          {scan.success ? 'OK' : scan.reason || 'Falló'}
+                          {scan.success ? 'Admitido' : scan.reason || 'Rechazado'}
                         </Badge>
                       </td>
-                      <td>{scan.direction ?? '—'}</td>
+                      <td>{directionLabel(scan.direction)}</td>
                       <td>{scan.zoneName ?? '—'}</td>
                       <td className={moduleStyles.mono}>{scan.ticketCode}</td>
                       <td>{scan.scannedBy}</td>
-                      <td>{scan.channel}</td>
+                      <td>{channelLabel(scan.channel)}</td>
                     </tr>
                   ))}
                 </tbody>
