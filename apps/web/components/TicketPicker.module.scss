@@ -42,6 +42,13 @@
 
 .soldOut { opacity: 0.55; }
 
+/* La zona elegida en el mapa: borde de marca entero, no solo el tinte del destacado. */
+.chosen {
+  border-color: var(--pz-pumpkin);
+  box-shadow: 0 0 0 1px var(--pz-pumpkin);
+  scroll-margin-top: 6rem;
+}
+
 .flag {
   position: absolute;
   top: -0.8rem;

@@ -203,15 +203,22 @@ export function TicketPicker({
           const cap = Math.min(tier.maxPerOrder, tier.remaining);
           const soldOut = tier.remaining <= 0;
 
+          const chosen = preselected?.id === tier.id;
           return (
             <li
               key={tier.id}
               id={`boleto-${tier.id}`}
-              className={`${styles.tier} ${tier.featured ? styles.featured : ''} ${
-                soldOut ? styles.soldOut : ''
-              }`}
+              className={`${styles.tier} ${tier.featured || chosen ? styles.featured : ''} ${
+                chosen ? styles.chosen : ''
+              } ${soldOut ? styles.soldOut : ''}`}
+              aria-current={chosen ? 'true' : undefined}
             >
-              {tier.featured && !soldOut && <span className={styles.flag}>El más elegido</span>}
+              {/* La zona que tocó en el mapa se marca aunque la venta en línea aún no abra. */}
+              {chosen && !soldOut ? (
+                <span className={styles.flag}>Tu zona</span>
+              ) : tier.featured && !soldOut && !preselected ? (
+                <span className={styles.flag}>El más elegido</span>
+              ) : null}
 
               <div className={styles.tierMain}>
                 <h2 className={styles.tierName}>{tier.name}</h2>
