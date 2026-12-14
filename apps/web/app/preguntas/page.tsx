@@ -21,7 +21,10 @@ const previewOf = async (searchParams: Search) => {
 export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
   const sf = await load(await previewOf(searchParams));
   if (!sf) return { title: 'Preguntas frecuentes' };
-  return { title: `Preguntas frecuentes · ${sf.facts.eventName}`, description: `Respuestas sobre el evento y tu compra de boletos para ${sf.facts.eventName}.` };
+  return {
+    title: `Preguntas frecuentes · ${sf.facts.eventName}`,
+    description: `Respuestas sobre el evento y tu compra de boletos para ${sf.facts.eventName}.`,
+  };
 }
 
 export default async function Page({ searchParams }: { searchParams: Search }) {

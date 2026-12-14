@@ -85,7 +85,10 @@ const SCENE_WORDS: Array<[AutoScene, RegExp]> = [
   ['feria', /feria|kermés|kermes|juegos mecánicos|expo ganadera|fiestas patronales|carnaval/i],
   ['circo', /payas|circo|malabar|mago\b|magia|infantil|niñ[oa]s|títere|titere|globos/i],
   ['teatro', /teatro|obra\b|monólogo|monologo|stand ?up|comedia|ballet|danza|ópera|opera|musical\b|recital/i],
-  ['deporte', /torneo|partido|carrera|maratón|maraton|lucha libre|box\b|boxeo|fútbol|futbol|béisbol|beisbol|basquet|copa\b|liga\b|rodeo|jaripeo|charreada/i],
+  [
+    'deporte',
+    /torneo|partido|carrera|maratón|maraton|lucha libre|box\b|boxeo|fútbol|futbol|béisbol|beisbol|basquet|copa\b|liga\b|rodeo|jaripeo|charreada/i,
+  ],
   ['gala', /gala|cena|boda|graduación|graduacion|vino|cata\b|brindis|año nuevo|coctel|cóctel|premiación|premiacion/i],
   ['sabor', /gastron|comida|taco|mole|cerveza|mezcal|café|cafe\b|food|sabor|cocina|parrilla|degustación|degustacion/i],
   ['charla', /conferencia|congreso|foro\b|summit|taller|curso|seminario|expo\b|convención|convencion|charla|tech|hackat/i],
@@ -251,9 +254,25 @@ export type PageInfo = {
   rules: string[];
   /** Preguntas del evento, además de las de la portada. */
   faq: { q: string; a: string }[];
+  /** Cifras del evento para la franja «En números» («60 min» / «de show»). Solo datos ciertos. */
+  stats: { value: string; label: string }[];
+  /** Quién lo presenta: un párrafo sobre la compañía, el artista o el organizador. Vacío si no se sabe. */
+  host: string;
+  /** Servicios de la sede que constan (baños, accesibilidad, comida, guardarropa). */
+  services: { title: string; detail: string }[];
 };
 
-export const EMPTY_PAGE_INFO: PageInfo = { about: [], audience: '', program: [], transport: [], rules: [], faq: [] };
+export const EMPTY_PAGE_INFO: PageInfo = {
+  about: [],
+  audience: '',
+  program: [],
+  transport: [],
+  rules: [],
+  faq: [],
+  stats: [],
+  host: '',
+  services: [],
+};
 
 export type StorefrontPage = {
   version: typeof STOREFRONT_PAGE_VERSION;
@@ -359,7 +378,12 @@ export const PAGE_LIMITS = {
 
 const str = (description: string) => ({ type: 'string', description });
 const S = { type: 'string' };
-const obj = (properties: Record<string, unknown>) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
+const obj = (properties: Record<string, unknown>) => ({
+  type: 'object',
+  additionalProperties: false,
+  required: Object.keys(properties),
+  properties,
+});
 // La gramática de structured outputs tiene tope de tamaño (13-12-2026: «compiled grammar is too
 // large» con el enum de íconos y el anyOf de imagen repetidos dentro de la unión de secciones).
 // Por eso imagen e ícono van como texto libre: el validador ya quita imágenes que no existen (o
@@ -369,18 +393,47 @@ const imageRef = {
   additionalProperties: false,
   required: ['asset', 'alt'],
   properties: {
-    asset: str('Una de las imágenes disponibles: "cover" o "photo:N"; vacío si la sección no lleva imagen. Nunca una URL.'),
-    alt: str('Qué se ve, en español, máximo 18 palabras. Si es ilustrativa, termina con "(imagen ilustrativa)". Vacío si no hay imagen.'),
+    asset: str('"cover", "photo:N" o vacío. Nunca una URL.'),
+    alt: str('Qué se ve (reglas en las instrucciones); vacío sin imagen.'),
   },
 };
-const iconEnum = str('Uno de los íconos permitidos (lista en las instrucciones); vacío si el campo no aplica.');
+const iconEnum = str('Ícono de la lista de las instrucciones, o vacío.');
 const navLabel = str('Texto del menú, 1 a 3 palabras. Vacío si no va en el menú.');
+
+/**
+ * Contenido de las rutas interiores («El evento», «Cómo llegar», «Preguntas»), en una llamada aparte:
+ * junto con la ficha, la gramática de structured outputs pasó el tope de la Puerta IA (14-12-2026, 400
+ * «compiled grammar is too large»). Descripciones mínimas: los límites van en las instrucciones.
+ */
+export const STOREFRONT_INFO_JSON_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['info'],
+  properties: {
+    info: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['about', 'audience', 'program', 'transport', 'rules', 'faq', 'stats', 'host', 'services'],
+      properties: {
+        about: { type: 'array', items: S },
+        audience: S,
+        program: { type: 'array', items: obj({ time: S, title: S, detail: S }) },
+        transport: { type: 'array', items: obj({ title: S, detail: S }) },
+        rules: { type: 'array', items: S },
+        faq: { type: 'array', items: obj({ q: S, a: S }) },
+        stats: { type: 'array', items: obj({ value: S, label: S }) },
+        host: S,
+        services: { type: 'array', items: obj({ title: S, detail: S }) },
+      },
+    },
+  },
+};
 
 /** Esquema de structured outputs (sin restricciones numéricas: el validador las aplica). */
 export const STOREFRONT_PAGE_JSON_SCHEMA: Record<string, unknown> = {
   type: 'object',
   additionalProperties: false,
-  required: ['theme', 'hero', 'sections', 'info', 'seo', 'sources', 'pending'],
+  required: ['theme', 'hero', 'sections', 'seo', 'sources', 'pending'],
   properties: {
     theme: {
       type: 'object',
@@ -417,8 +470,25 @@ export const STOREFRONT_PAGE_JSON_SCHEMA: Record<string, unknown> = {
         type: 'object',
         additionalProperties: false,
         required: [
-          'type', 'id', 'variant', 'navLabel', 'title', 'lead', 'accent', 'note', 'image', 'flip', 'hours', 'transport',
-          'notice', 'items', 'facts', 'entries', 'perks', 'upcoming', 'faq',
+          'type',
+          'id',
+          'variant',
+          'navLabel',
+          'title',
+          'lead',
+          'accent',
+          'note',
+          'image',
+          'flip',
+          'hours',
+          'transport',
+          'notice',
+          'items',
+          'facts',
+          'entries',
+          'perks',
+          'upcoming',
+          'faq',
         ],
         properties: {
           type: {
@@ -499,20 +569,6 @@ export const STOREFRONT_PAGE_JSON_SCHEMA: Record<string, unknown> = {
         },
       },
     },
-    // Rutas interiores. Descripciones mínimas (la gramática tiene tope de tamaño): los límites van en las instrucciones.
-    info: {
-      type: 'object',
-      additionalProperties: false,
-      required: ['about', 'audience', 'program', 'transport', 'rules', 'faq'],
-      properties: {
-        about: { type: 'array', items: S },
-        audience: S,
-        program: { type: 'array', items: obj({ time: S, title: S, detail: S }) },
-        transport: { type: 'array', items: obj({ title: S, detail: S }) },
-        rules: { type: 'array', items: S },
-        faq: { type: 'array', items: obj({ q: S, a: S }) },
-      },
-    },
     seo: {
       type: 'object',
       additionalProperties: false,
@@ -557,10 +613,56 @@ const FILLER = [
   /\b(?:incre[ií]ble|inolvidable|[uú]nic[oa] en su tipo)\b/i,
 ];
 /** Palabras vacías del inglés: un bloque con 2+ es texto en otro idioma (regla `idioma-mezclado`). */
-const EN_STOP = new Set(['the', 'and', 'your', 'with', 'for', 'you', 'our', 'get', 'tickets', 'now', 'buy', 'of', 'to', 'is', 'are', 'this', 'at']);
+const EN_STOP = new Set([
+  'the',
+  'and',
+  'your',
+  'with',
+  'for',
+  'you',
+  'our',
+  'get',
+  'tickets',
+  'now',
+  'buy',
+  'of',
+  'to',
+  'is',
+  'are',
+  'this',
+  'at',
+]);
 const STOP_ES = new Set([
-  'de', 'la', 'el', 'los', 'las', 'y', 'en', 'un', 'una', 'con', 'por', 'para', 'del', 'al', 'tu', 'tus', 'que', 'se',
-  'es', 'a', 'o', 'su', 'sus', 'más', 'lo', 'como', 'cada', 'sin', 'desde', 'hasta',
+  'de',
+  'la',
+  'el',
+  'los',
+  'las',
+  'y',
+  'en',
+  'un',
+  'una',
+  'con',
+  'por',
+  'para',
+  'del',
+  'al',
+  'tu',
+  'tus',
+  'que',
+  'se',
+  'es',
+  'a',
+  'o',
+  'su',
+  'sus',
+  'más',
+  'lo',
+  'como',
+  'cada',
+  'sin',
+  'desde',
+  'hasta',
 ]);
 
 export function words(text: string): string[] {
@@ -590,7 +692,10 @@ export function fitWords(text: string, max: number): string {
   const head = w.slice(0, max).join(' ');
   const lastStop = Math.max(head.lastIndexOf('. '), head.lastIndexOf('! '), head.lastIndexOf('? '));
   if (lastStop >= head.length * 0.4) return head.slice(0, lastStop + 1);
-  return head.replace(/[,;:\-–—]+$/, '').replace(/\s+(?:y|o|de|la|el|en|con|para|por|a|los|las|del|al|un|una|que|su|sus|se|sin|cada|antes|desde|hasta)$/i, '').replace(/\s+(?:y|o|de|la|el|en|con|para|por|a|los|las|del|al|un|una|que|su|sus|se|sin|cada|antes|desde|hasta)$/i, '');
+  return head
+    .replace(/[,;:\-–—]+$/, '')
+    .replace(/\s+(?:y|o|de|la|el|en|con|para|por|a|los|las|del|al|un|una|que|su|sus|se|sin|cada|antes|desde|hasta)$/i, '')
+    .replace(/\s+(?:y|o|de|la|el|en|con|para|por|a|los|las|del|al|un|una|que|su|sus|se|sin|cada|antes|desde|hasta)$/i, '');
 }
 
 /** Minúsculas de oración para botones y menú (regla de botones en sentence case). */
@@ -672,9 +777,7 @@ export function galleryAssets(page: Pick<StorefrontPage, 'hero' | 'sections'>, a
     const img = (s as { image?: PageImageRef | null }).image;
     if (img) used.add(img.asset);
   }
-  return assets
-    .filter((a) => a.startsWith('photo:') && !used.has(a))
-    .sort((a, b) => Number(a.slice(6)) - Number(b.slice(6)));
+  return assets.filter((a) => a.startsWith('photo:') && !used.has(a)).sort((a, b) => Number(a.slice(6)) - Number(b.slice(6)));
 }
 
 /**
@@ -691,17 +794,39 @@ export function phoneHeight(sections: PageSection[], photoCount = 0): number {
   if (photoCount >= 2 && sections.some((s) => s.type === 'final')) h += 120;
   for (const s of sections) {
     switch (s.type) {
-      case 'stats': h += 320; break;
-      case 'highlights': h += 200 + Math.ceil(s.items.length / 2) * 270; break;
-      case 'feature': h += s.variant === 'b' && s.image ? 520 : 620; break;
-      case 'schedule': h += 450; break;
-      case 'tickets': h += 600 + s.upcoming.length * 160; break;
-      case 'arrive': h += 540 + s.faq.length * 60 + (s.notice ? 90 : 0); break;
-      case 'final': h += 350; break;
-      case 'lineup': h += 400 + Math.ceil(Math.max(0, s.entries.length - 2) / 4) * 36; break;
-      case 'gallery': h += 640; break;
-      case 'band': h += 430; break;
-      case 'marquee': h += 85; break;
+      case 'stats':
+        h += 320;
+        break;
+      case 'highlights':
+        h += 200 + Math.ceil(s.items.length / 2) * 270;
+        break;
+      case 'feature':
+        h += s.variant === 'b' && s.image ? 520 : 620;
+        break;
+      case 'schedule':
+        h += 450;
+        break;
+      case 'tickets':
+        h += 600 + s.upcoming.length * 160;
+        break;
+      case 'arrive':
+        h += 540 + s.faq.length * 60 + (s.notice ? 90 : 0);
+        break;
+      case 'final':
+        h += 350;
+        break;
+      case 'lineup':
+        h += 400 + Math.ceil(Math.max(0, s.entries.length - 2) / 4) * 36;
+        break;
+      case 'gallery':
+        h += 640;
+        break;
+      case 'band':
+        h += 430;
+        break;
+      case 'marquee':
+        h += 85;
+        break;
     }
   }
   return h;
@@ -761,8 +886,7 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
     return { asset, alt };
   };
 
-  const icon = (value: unknown): AutoIcon =>
-    (AUTO_ICONS as readonly string[]).includes(value as string) ? (value as AutoIcon) : 'star';
+  const icon = (value: unknown): AutoIcon => ((AUTO_ICONS as readonly string[]).includes(value as string) ? (value as AutoIcon) : 'star');
 
   // ---- tema
   const themeRaw = (src.theme ?? {}) as Record<string, unknown>;
@@ -770,15 +894,9 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
     fontPair: (AUTO_FONT_PAIRS as readonly string[]).includes(themeRaw.fontPair as string)
       ? (themeRaw.fontPair as AutoFontPair)
       : 'festiva',
-    surface: (AUTO_SURFACES as readonly string[]).includes(themeRaw.surface as string)
-      ? (themeRaw.surface as AutoSurface)
-      : 'claro',
-    hero: (AUTO_HERO_STYLES as readonly string[]).includes(themeRaw.hero as string)
-      ? (themeRaw.hero as AutoHeroStyle)
-      : 'dividida',
-    motif: (AUTO_MOTIFS as readonly string[]).includes(themeRaw.motif as string)
-      ? (themeRaw.motif as AutoMotif)
-      : 'ninguno',
+    surface: (AUTO_SURFACES as readonly string[]).includes(themeRaw.surface as string) ? (themeRaw.surface as AutoSurface) : 'claro',
+    hero: (AUTO_HERO_STYLES as readonly string[]).includes(themeRaw.hero as string) ? (themeRaw.hero as AutoHeroStyle) : 'dividida',
+    motif: (AUTO_MOTIFS as readonly string[]).includes(themeRaw.motif as string) ? (themeRaw.motif as AutoMotif) : 'ninguno',
     scene: (AUTO_SCENES as readonly string[]).includes(themeRaw.scene as string)
       ? (themeRaw.scene as AutoScene)
       : inferScene(
@@ -1064,7 +1182,14 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
   const ticketIdx = sections.findIndex((s) => s.type === 'tickets');
   if (ticketIdx === -1) {
     const before = sections.findIndex((s) => s.type === 'arrive' || s.type === 'final');
-    const t: TicketsSection = { type: 'tickets', id: uniqueId('boletos', 'boletos'), navLabel: 'Boletos', title: 'Tu entrada', perks: [], upcoming: [] };
+    const t: TicketsSection = {
+      type: 'tickets',
+      id: uniqueId('boletos', 'boletos'),
+      navLabel: 'Boletos',
+      title: 'Tu entrada',
+      perks: [],
+      upcoming: [],
+    };
     sections.splice(before === -1 ? sections.length : before, 0, t);
     fixed.push('sections: se agregó la sección de boletos');
   }
@@ -1083,9 +1208,7 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
   // el capataz la marca como sección repetida.
   {
     const m = sections.find((s): s is MarqueeSection => s.type === 'marquee');
-    const names = new Set(
-      sections.flatMap((s) => (s.type === 'highlights' ? s.items.map((i) => i.name.toLowerCase()) : [])),
-    );
+    const names = new Set(sections.flatMap((s) => (s.type === 'highlights' ? s.items.map((i) => i.name.toLowerCase()) : [])));
     if (m && names.size && m.words.filter((w) => names.has(w.toLowerCase())).length * 2 >= m.words.length) {
       issues.push({
         path: `sections.${m.id}`,
@@ -1101,7 +1224,12 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
       fixed.push(`sections: galería quitada (menos de ${L.galleryPhotosMin} fotos que no salgan ya en la página)`);
     }
   }
-  for (const [type, max] of [['marquee', 1], ['gallery', 1], ['lineup', 1], ['band', 2]] as const) {
+  for (const [type, max] of [
+    ['marquee', 1],
+    ['gallery', 1],
+    ['lineup', 1],
+    ['band', 2],
+  ] as const) {
     let n = 0;
     for (let i = 0; i < sections.length; i++) {
       if (sections[i].type === type && ++n > max) {
@@ -1129,16 +1257,19 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
       const at = ordered.map((s) => s.type).lastIndexOf(type);
       if (at === -1 || (type === 'feature' && ordered.filter((s) => s.type === 'feature').length <= 1)) break;
       // Sin fotos, feature y band son las que llevan ilustración: siempre queda al menos una.
-      if (photoCount === 0 && (type === 'band' || type === 'feature') && ordered.filter((s) => s.type === 'band' || s.type === 'feature').length <= 1) break;
+      if (
+        photoCount === 0 &&
+        (type === 'band' || type === 'feature') &&
+        ordered.filter((s) => s.type === 'band' || s.type === 'feature').length <= 1
+      )
+        break;
       const [gone] = ordered.splice(at, 1);
       fixed.push(`sections: «${gone.id}» quitada para que la página quepa en ${L.phoneScreensMax} pantallas del teléfono`);
     }
   }
   const phone = phoneHeight(ordered, photoCount);
   if (phone > L.phoneScreensMax * L.phoneScreenPx) {
-    const optional = ordered
-      .filter((s) => ['band', 'gallery', 'marquee', 'stats', 'lineup', 'feature'].includes(s.type))
-      .map((s) => s.id);
+    const optional = ordered.filter((s) => ['band', 'gallery', 'marquee', 'stats', 'lineup', 'feature'].includes(s.type)).map((s) => s.id);
     issues.push({
       path: 'sections',
       rule: 'pagina-larga',
@@ -1149,7 +1280,11 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
     issues.push({ path: 'sections', rule: 'texto-de-mas-pagina', message: `Hay ${ordered.length} secciones; máximo ${L.sectionsMax}.` });
   }
   if (ordered.length < L.sectionsMin) {
-    issues.push({ path: 'sections', rule: 'escaparate-incompleto', message: `Solo hay ${ordered.length} secciones; mínimo ${L.sectionsMin}.` });
+    issues.push({
+      path: 'sections',
+      rule: 'escaparate-incompleto',
+      message: `Solo hay ${ordered.length} secciones; mínimo ${L.sectionsMin}.`,
+    });
   }
   // Riqueza sin fotos (Adam, 14-12-2026): una página de puras tarjetas con ícono se ve pobre.
   if (photoCount === 0) {
@@ -1157,7 +1292,8 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
       issues.push({
         path: 'sections',
         rule: 'pagina-pobre',
-        message: 'No hay fotos y la página no trae feature ni band: agrega una feature (2 a 4 datos con ícono) y una band (frase de emoción) con "image" vacía; la tienda les pone ilustración.',
+        message:
+          'No hay fotos y la página no trae feature ni band: agrega una feature (2 a 4 datos con ícono) y una band (frase de emoción) con "image" vacía; la tienda les pone ilustración.',
       });
     } else if (ordered.length < L.sectionsMinNoPhotos && phoneHeight(ordered, 0) < budget - 700) {
       issues.push({
@@ -1215,9 +1351,7 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
   // ---- rutas del sitio («El evento», «Cómo llegar», «Preguntas»)
   const infoRaw = (src.info ?? {}) as Record<string, unknown>;
   const arr = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
-  const homeFaq = new Set(
-    ordered.flatMap((s) => (s.type === 'arrive' ? s.faq.map((f) => f.q.toLocaleLowerCase('es-MX')) : [])),
-  );
+  const homeFaq = new Set(ordered.flatMap((s) => (s.type === 'arrive' ? s.faq.map((f) => f.q.toLocaleLowerCase('es-MX')) : [])));
   const info: PageInfo = {
     about: (Array.isArray(infoRaw.about) ? infoRaw.about : [])
       .map((x: unknown, j: number) => text(`info.about[${j}]`, x, L.aboutWords))
@@ -1251,14 +1385,34 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
       // La misma pregunta no sale en la portada y en «Preguntas».
       .filter((x) => x.q && x.a && !homeFaq.has(x.q.toLocaleLowerCase('es-MX')))
       .slice(0, L.infoFaqMax),
+    stats: arr(infoRaw.stats)
+      .map((x) => ({ value: fitChars(clean(x?.value), 10), label: fitWords(clean(x?.label), 4) }))
+      .filter((x) => x.value && x.label)
+      .slice(0, 4),
+    host: text('info.host', infoRaw.host, 50),
+    services: arr(infoRaw.services)
+      .map((x, j) => ({
+        title: text(`info.services[${j}].title`, x?.title, 4),
+        detail: text(`info.services[${j}].detail`, x?.detail, 20),
+      }))
+      .filter((x) => x.title && x.detail)
+      .slice(0, 6),
   };
   // Solo se exige en fichas que ya traen el bloque (las de antes del 14-12-2026 no lo tienen).
   if (src.info !== undefined) {
     if (info.about.length < L.aboutMin) {
-      issues.push({ path: 'info.about', rule: 'ruta-vacia', message: `«El evento» necesita ${L.aboutMin} o ${L.aboutMax} párrafos en info.about (hay ${info.about.length}).` });
+      issues.push({
+        path: 'info.about',
+        rule: 'ruta-vacia',
+        message: `«El evento» necesita ${L.aboutMin} o ${L.aboutMax} párrafos en info.about (hay ${info.about.length}).`,
+      });
     }
     if (info.faq.length + homeFaq.size < L.infoFaqMin) {
-      issues.push({ path: 'info.faq', rule: 'ruta-vacia', message: `«Preguntas» necesita al menos ${L.infoFaqMin} preguntas entre arrive.faq e info.faq, sin repetir.` });
+      issues.push({
+        path: 'info.faq',
+        rule: 'ruta-vacia',
+        message: `«Preguntas» necesita al menos ${L.infoFaqMin} preguntas entre arrive.faq e info.faq, sin repetir.`,
+      });
     }
   }
 
@@ -1277,7 +1431,10 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
       .map((u) => clean(u))
       .filter((u) => /^https?:\/\//i.test(u))
       .slice(0, 12),
-    pending: (Array.isArray(src.pending) ? src.pending : []).map((x) => clean(x)).filter(Boolean).slice(0, 12),
+    pending: (Array.isArray(src.pending) ? src.pending : [])
+      .map((x) => clean(x))
+      .filter(Boolean)
+      .slice(0, 12),
   };
 
   const total = pageWordCount(page);
@@ -1298,7 +1455,13 @@ function hexToRgb(hex: string): [number, number, number] | null {
 }
 
 function rgbToHex([r, g, b]: [number, number, number]): string {
-  return `#${[r, g, b].map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')}`;
+  return `#${[r, g, b]
+    .map((v) =>
+      Math.round(Math.min(255, Math.max(0, v)))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
 }
 
 function luminance(hex: string): number {

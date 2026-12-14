@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
+  STOREFRONT_INFO_JSON_SCHEMA,
   STOREFRONT_PAGE_JSON_SCHEMA,
   eventDays,
   fitChars,
@@ -24,14 +25,7 @@ import { safeFetchText } from '../brand/safe-fetch';
 import { LlmClientService, usageCostUsd, type LlmUsage } from '../llm/llm-client.service';
 import { PAGE_SYSTEM_PROMPT, RESEARCH_SYSTEM_PROMPT } from './page-prompt';
 import { planShows, saveShows } from '../../../common/show-plan';
-import {
-  EXTRACT_SCHEMA,
-  EXTRACT_SYSTEM_PROMPT,
-  parseMapsLink,
-  planEventDraft,
-  type ExtractedEvent,
-  type MapsInfo,
-} from './event-draft';
+import { EXTRACT_SCHEMA, EXTRACT_SYSTEM_PROMPT, parseMapsLink, planEventDraft, type ExtractedEvent, type MapsInfo } from './event-draft';
 
 export type GeneratePageInput = { instructions?: string; links?: string[]; research?: boolean };
 
@@ -77,7 +71,11 @@ export function factsBrief(f: StorefrontEventFacts): string {
   return [
     `Evento: ${f.eventName} (cliente: ${f.orgName})`,
     days.length ? `Días: ${days[0]} a ${days[days.length - 1]} (${days.length} días)` : 'Días: aún sin fecha en la base',
-    f.showtimes && f.showtimes.length > 1 ? `Funciones: ${f.showtimes.join(', ')} (${f.showtimes.length} funciones el mismo día)` : f.showtimes?.length ? `Hora: ${f.showtimes[0]}` : '',
+    f.showtimes && f.showtimes.length > 1
+      ? `Funciones: ${f.showtimes.join(', ')} (${f.showtimes.length} funciones el mismo día)`
+      : f.showtimes?.length
+        ? `Hora: ${f.showtimes[0]}`
+        : '',
     f.venue ? `Sede: ${f.venue.name}, ${f.venue.address}, ${f.venue.city}, ${f.venue.state}` : 'Sede: aún sin sede en la base',
     offers.length
       ? `Boletos a la venta (los pinta la tienda con su precio): ${offers.map((o) => `${o.name}${o.description ? ` — ${o.description}` : ''}`).join('; ')}`
@@ -137,7 +135,10 @@ export class PageStudioService {
 
   /** Arranca la generación y regresa de inmediato; el panel consulta `get` hasta que termina. */
   async startGenerate(orgId: string, input: GeneratePageInput, userId: string | null) {
-    const links = (input.links ?? []).map((l) => l.trim()).filter(Boolean).slice(0, 3);
+    const links = (input.links ?? [])
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .slice(0, 3);
     const clean = { instructions: (input.instructions ?? '').trim().slice(0, 2000), links, research: input.research === true };
     await this.begin(orgId, 'generate', (s) => {
       s.input = clean;
@@ -236,7 +237,13 @@ export class PageStudioService {
       const version = await work();
       await this.pages.update(orgId, (s) => {
         pushDraft(s, version);
-        s.job = { status: 'done', kind, startedAt: s.job?.startedAt ?? version.createdAt, finishedAt: new Date().toISOString(), error: null };
+        s.job = {
+          status: 'done',
+          kind,
+          startedAt: s.job?.startedAt ?? version.createdAt,
+          finishedAt: new Date().toISOString(),
+          error: null,
+        };
       });
       this.logger.log(
         `Página ${kind} ${orgId}: ${version.usage?.inputTokens ?? 0} in / ${version.usage?.outputTokens ?? 0} out, US$${version.usage?.usd ?? 0}`,
@@ -246,7 +253,13 @@ export class PageStudioService {
       this.logger.warn(`Página ${kind} ${orgId} falló: ${message}`);
       await this.pages
         .update(orgId, (s) => {
-          s.job = { status: 'error', kind, startedAt: s.job?.startedAt ?? new Date().toISOString(), finishedAt: new Date().toISOString(), error: message };
+          s.job = {
+            status: 'error',
+            kind,
+            startedAt: s.job?.startedAt ?? new Date().toISOString(),
+            finishedAt: new Date().toISOString(),
+            error: message,
+          };
         })
         .catch(() => undefined);
     } finally {
@@ -331,17 +344,18 @@ export class PageStudioService {
       .filter(Boolean)
       .join('\n');
 
-    const arma = (labeledImages: typeof images) => this.llm.jsonWithUsage<unknown>({
-      proceso: 'ebt-pagina-arma',
-      system: PAGE_SYSTEM_PROMPT,
-      cacheSystem: true,
-      model: pageModel(),
-      effort: 'high',
-      user,
-      labeledImages,
-      schema: STOREFRONT_PAGE_JSON_SCHEMA,
-      maxTokens: 32000,
-    });
+    const arma = (labeledImages: typeof images) =>
+      this.llm.jsonWithUsage<unknown>({
+        proceso: 'ebt-pagina-arma',
+        system: PAGE_SYSTEM_PROMPT,
+        cacheSystem: true,
+        model: pageModel(),
+        effort: 'high',
+        user,
+        labeledImages,
+        schema: STOREFRONT_PAGE_JSON_SCHEMA,
+        maxTokens: 32000,
+      });
     let first: Awaited<ReturnType<typeof arma>>;
     try {
       first = await arma(images);
@@ -352,7 +366,9 @@ export class PageStudioService {
     }
     usage.push(first.usage);
 
-    const { page, warnings } = await this.validateAndRepair(first.data, Object.keys(assets), facts, usage);
+    const repaired = await this.validateAndRepair(first.data, Object.keys(assets), facts, usage);
+    // 4) Rutas interiores en una llamada aparte (esquema chico): con la ficha la gramática no cabe.
+    const { page, warnings } = await this.writeRoutes(repaired, user, null, Object.keys(assets), facts, usage);
     page.pending = [...new Set([...page.pending, ...pending])];
     return {
       id: newId(),
@@ -384,7 +400,7 @@ export class PageStudioService {
         factsBrief(facts),
         '</datos_de_la_base>',
         `<imagenes_disponibles>${Object.keys(assets).join(', ') || 'ninguna'}</imagenes_disponibles>`,
-        `<ficha_actual>${JSON.stringify(current)}</ficha_actual>`,
+        `<ficha_actual>${JSON.stringify(withoutInfo(current))}</ficha_actual>`,
         `<cambio_pedido>${instruction}</cambio_pedido>`,
         'Aplica solo el cambio pedido y devuelve la ficha completa. Lo que no se pidió se queda igual, palabra por palabra.',
       ].join('\n'),
@@ -392,7 +408,15 @@ export class PageStudioService {
       maxTokens: 16000,
     });
     usage.push(res.usage);
-    const { page, warnings } = await this.validateAndRepair(res.data, Object.keys(assets), facts, usage);
+    const repaired = await this.validateAndRepair(withoutInfo(res.data), Object.keys(assets), facts, usage);
+    const { page, warnings } = await this.writeRoutes(
+      repaired,
+      `<datos_de_la_base>\n${factsBrief(facts)}\n</datos_de_la_base>`,
+      { current: current.info ?? null, instruction },
+      Object.keys(assets),
+      facts,
+      usage,
+    );
     return {
       id: newId(),
       page,
@@ -405,6 +429,62 @@ export class PageStudioService {
     };
   }
 
+  /**
+   * Escribe (o edita) `info`, el contenido de «El evento», «Cómo llegar» y «Preguntas», con su propio esquema
+   * chico. Si falla, la ficha se queda sin `info` y cada ruta sale con lo que sabe la base (nunca vacía).
+   * Una segunda vuelta solo si el validador dice que una ruta quedó corta.
+   */
+  private async writeRoutes(
+    base: { page: StorefrontPage; warnings: PageIssue[] },
+    context: string,
+    edit: { current: StorefrontPage['info'] | null; instruction: string } | null,
+    assets: string[],
+    facts: StorefrontEventFacts,
+    usage: LlmUsage[],
+  ): Promise<{ page: StorefrontPage; warnings: PageIssue[] }> {
+    const ctx = { assets, facts: { startsAt: facts.startsAt, endsAt: facts.endsAt } };
+    const { version: _v, info: _i, ...page } = base.page;
+    const ask = async (problems: string) => {
+      const res = await this.llm.jsonWithUsage<{ info?: unknown }>({
+        proceso: edit ? 'ebt-pagina-rutas-edita' : 'ebt-pagina-rutas',
+        system: PAGE_SYSTEM_PROMPT,
+        cacheSystem: true,
+        model: pageModel(),
+        effort: edit ? 'low' : 'medium',
+        user: [
+          context,
+          `<ficha_de_la_portada>${JSON.stringify(page)}</ficha_de_la_portada>`,
+          edit?.current ? `<info_actual>${JSON.stringify(edit.current)}</info_actual>` : '',
+          edit ? `<cambio_pedido>${edit.instruction}</cambio_pedido>` : '',
+          problems ? `<problemas_del_capataz>\n${problems}\n</problemas_del_capataz>` : '',
+          edit
+            ? 'Devuelve solo "info". Si el cambio pedido toca estas rutas, aplícalo; lo demás se queda igual, palabra por palabra.'
+            : 'La portada ya está hecha. Escribe solo "info": el contenido de las rutas «El evento», «Cómo llegar» y «Preguntas», con más información que la portada y sin repetir sus frases.',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        schema: STOREFRONT_INFO_JSON_SCHEMA,
+        maxTokens: 8000,
+      });
+      usage.push(res.usage);
+      return validateStorefrontPage({ ...page, info: res.data?.info ?? {} }, ctx);
+    };
+    try {
+      let result = await ask('');
+      const short = result.issues.filter((i) => i.rule === 'ruta-vacia');
+      if (short.length) {
+        const second = await ask(short.map((i) => `- ${i.path}: ${i.message}`).join('\n'));
+        if (second.issues.length <= result.issues.length) result = second;
+      }
+      return { page: result.page, warnings: [...base.warnings, ...result.issues.filter((i) => i.path.startsWith('info'))] };
+    } catch (error) {
+      this.logger.warn(`Rutas de la página: ${(error as Error).message}`);
+      // En una edición que falla, se conserva el contenido que ya tenía.
+      if (edit?.current) return { page: { ...base.page, info: edit.current }, warnings: base.warnings };
+      return base;
+    }
+  }
+
   /** Valida en código; si queda algo que pide criterio, una sola corrección con esfuerzo bajo. */
   private async validateAndRepair(
     raw: unknown,
@@ -415,7 +495,7 @@ export class PageStudioService {
     const ctx = { assets, facts: { startsAt: facts.startsAt, endsAt: facts.endsAt } };
     let result = validateStorefrontPage(raw, ctx);
     if (result.issues.length) {
-      const { version: _v, ...current } = result.page;
+      const { version: _v, info: _info, ...current } = result.page;
       try {
         const fix = await this.llm.jsonWithUsage<unknown>({
           proceso: 'ebt-pagina-corrige',
@@ -464,7 +544,9 @@ export class PageStudioService {
           `Cliente: ${org.name}`,
           `<pedido>\n${instructions}\n</pedido>`,
           maps ? `<link_del_mapa>${maps.query || maps.url}</link_del_mapa>` : '',
-        ].filter(Boolean).join('\n'),
+        ]
+          .filter(Boolean)
+          .join('\n'),
         schema: EXTRACT_SCHEMA,
         maxTokens: 1200,
       });
@@ -535,4 +617,11 @@ function newId(): string {
 function pushDraft(s: StorefrontPageState, version: PageVersion) {
   if (s.draft) s.history = [s.draft, ...s.history.filter((v) => v.id !== s.draft!.id)].slice(0, PAGE_HISTORY_MAX);
   s.draft = version;
+}
+
+/** La ficha de la portada va sin `info` (esa parte la escribe `writeRoutes` con su propio esquema). */
+function withoutInfo(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object') return raw;
+  const { info: _info, ...rest } = raw as Record<string, unknown>;
+  return rest;
 }

@@ -22,7 +22,7 @@ import styles from './AutoHome.module.scss';
 import { AutoRoot, autoScene, autoWordmark } from './AutoRoot';
 import { MapArt, SceneArt } from './AutoScenes';
 import { SeatMapSection, type SeatMapSectionEvent } from './SeatMapSection';
-import { photoSrcSet, SIZES } from './photo';
+import { bankShot, photoSrcSet, SIZES } from './photo';
 
 /**
  * Portada de un evento armada desde el panel (ficha de la IA).
@@ -228,7 +228,8 @@ export function AutoHome({
             case 'gallery':
               return <Gallery key={s.id} s={s} photos={photos} eventName={facts.eventName} />;
             case 'band':
-              return <Band key={s.id} s={s} image={img(s.image)} art={artFor(s.id)} soft={softTone[i]} />;
+              // Sin foto del cliente, la franja de emoción lleva un ambiente del banco propio (no otra ilustración).
+              return <Band key={s.id} s={s} image={img(s.image) ?? bankBand(scene)} art={artFor(s.id)} soft={softTone[i]} />;
             case 'marquee':
               return <Marquee key={s.id} s={s} />;
             case 'schedule':
@@ -293,7 +294,12 @@ export function AutoHome({
   );
 }
 
-function Stats({ s }: { s: StatsSection }) {
+function bankBand(scene: AutoScene) {
+  const shot = bankShot(scene, 3);
+  return { src: shot.src, ref: { asset: 'banco', alt: shot.alt } };
+}
+
+export function Stats({ s }: { s: StatsSection }) {
   return (
     <section id={s.id} className={styles.stats} aria-label={s.note || 'Cifras'}>
       <ul className={styles.statsList} data-count={s.items.length}>

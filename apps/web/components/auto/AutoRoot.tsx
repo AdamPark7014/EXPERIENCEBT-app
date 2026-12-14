@@ -1,60 +1,32 @@
-import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
-import {
-  autoThemeTokens,
-  inferScene,
-  type AutoScene,
-  type StorefrontPage,
-} from "@boletera/shared";
-import type { PublicStorefront } from "@/lib/tenant-page";
-import { SceneGlyph } from "./AutoScenes";
-import styles from "./AutoHome.module.scss";
+import Link from 'next/link';
+import type { CSSProperties, ReactNode } from 'react';
+import { autoThemeTokens, inferScene, type AutoScene, type StorefrontPage } from '@boletera/shared';
+import type { PublicStorefront } from '@/lib/tenant-page';
+import { SceneGlyph } from './AutoScenes';
+import styles from './AutoHome.module.scss';
 
 /** Rutas del sitio de un evento armado desde el panel (Adam, 14-12-2026: sitio de varias rutas, no una landing). */
 export const AUTO_ROUTES = [
-  { key: "inicio", href: "/", label: "Inicio" },
-  { key: "evento", href: "/evento", label: "El evento" },
-  { key: "llegar", href: "/como-llegar", label: "Cómo llegar" },
-  { key: "preguntas", href: "/preguntas", label: "Preguntas" },
+  { key: 'inicio', href: '/', label: 'Inicio' },
+  { key: 'evento', href: '/evento', label: 'El evento' },
+  { key: 'llegar', href: '/como-llegar', label: 'Cómo llegar' },
+  { key: 'preguntas', href: '/preguntas', label: 'Preguntas' },
 ] as const;
-export type AutoRouteKey = (typeof AUTO_ROUTES)[number]["key"];
+export type AutoRouteKey = (typeof AUTO_ROUTES)[number]['key'];
 
 /** Escena ilustrada: la que eligió la IA o, en páginas de antes, la que se deduce del evento. */
-export function autoScene(
-  sf: PublicStorefront,
-  page: StorefrontPage,
-): AutoScene {
-  return (
-    page.theme.scene ??
-    inferScene(
-      [
-        sf.facts.eventName,
-        page.hero.titleLight,
-        page.hero.titleBold,
-        page.hero.intro,
-      ].join(" "),
-    )
-  );
+export function autoScene(sf: PublicStorefront, page: StorefrontPage): AutoScene {
+  return page.theme.scene ?? inferScene([sf.facts.eventName, page.hero.titleLight, page.hero.titleBold, page.hero.intro].join(' '));
 }
 
 /** Nombre del menú cuando no hay logo: corto, completo y sin MAYÚSCULAS largas (`mayusculas-largas`). */
 export function autoWordmark(sf: PublicStorefront): string {
   const { facts, brand } = sf;
-  const raw =
-    brand.wordmark ||
-    (facts.eventName.length <= 20 || !brand.name
+  const raw = brand.wordmark || (facts.eventName.length <= 20 || !brand.name ? facts.eventName : brand.name);
+  if (raw.length > 16 && raw === raw.toLocaleUpperCase('es-MX')) {
+    return raw.toLocaleLowerCase('es-MX') === facts.eventName.toLocaleLowerCase('es-MX')
       ? facts.eventName
-      : brand.name);
-  if (raw.length > 16 && raw === raw.toLocaleUpperCase("es-MX")) {
-    return raw.toLocaleLowerCase("es-MX") ===
-      facts.eventName.toLocaleLowerCase("es-MX")
-      ? facts.eventName
-      : raw
-          .toLocaleLowerCase("es-MX")
-          .replace(
-            /(^|\s)(\p{L})/gu,
-            (_, sp: string, ch: string) => sp + ch.toLocaleUpperCase("es-MX"),
-          );
+      : raw.toLocaleLowerCase('es-MX').replace(/(^|\s)(\p{L})/gu, (_, sp: string, ch: string) => sp + ch.toLocaleUpperCase('es-MX'));
   }
   return raw;
 }
@@ -64,13 +36,9 @@ export function autoWordmark(sf: PublicStorefront): string {
  * capataz marca `mayusculas-largas` arriba de 24 letras, y «TODO» en mayúsculas se
  * lee como nota de programador. Si uno no cabe, toda la página va en frase.
  */
-function titleCase(page: StorefrontPage): "frase" | undefined {
-  const titles = page.sections
-    .map((s) => ("title" in s ? s.title : ""))
-    .filter(Boolean);
-  return titles.some((t) => t.length > 24 || /(^|\s)todo(\s|$)/i.test(t))
-    ? "frase"
-    : undefined;
+function titleCase(page: StorefrontPage): 'frase' | undefined {
+  const titles = page.sections.map((s) => ('title' in s ? s.title : '')).filter(Boolean);
+  return titles.some((t) => t.length > 24 || /(^|\s)todo(\s|$)/i.test(t)) ? 'frase' : undefined;
 }
 
 /**
@@ -111,16 +79,16 @@ export function AutoRoot({
   // página entera use dos familias (regla `canon-familias`).
   const pairVars = (
     {
-      elegante: "elegant",
-      moderna: "modern",
-      urbana: "urban",
-      editorial: "editorial",
+      elegante: 'elegant',
+      moderna: 'modern',
+      urbana: 'urban',
+      editorial: 'editorial',
       festiva: null,
     } as const
   )[page.theme.fontPair];
-  const q = preview ? `?preview=${encodeURIComponent(preview)}` : "";
+  const q = preview ? `?preview=${encodeURIComponent(preview)}` : '';
   const links = [
-    ...AUTO_ROUTES.filter((r) => r.key !== "inicio").map((r) => ({
+    ...AUTO_ROUTES.filter((r) => r.key !== 'inicio').map((r) => ({
       href: `${r.href}${q}`,
       label: r.label,
       current: r.key === active,
@@ -140,15 +108,11 @@ export function AutoRoot({
       ) : null}
       {sf.preview ? (
         <p className={styles.previewBar} role="status">
-          Vista previa: así se verá al publicar. Solo la ve quien tiene esta
-          liga.
+          Vista previa: así se verá al publicar. Solo la ve quien tiene esta liga.
         </p>
       ) : null}
-      <a
-        className={styles.skipLink}
-        href={active === "inicio" ? "#boletos" : "#contenido"}
-      >
-        {active === "inicio" ? "Saltar a boletos" : "Saltar al contenido"}
+      <a className={styles.skipLink} href={active === 'inicio' ? '#boletos' : '#contenido'}>
+        {active === 'inicio' ? 'Saltar a boletos' : 'Saltar al contenido'}
       </a>
 
       <header className={styles.top}>
@@ -156,12 +120,7 @@ export function AutoRoot({
           <Link href={`/${q}`} className={styles.navBrand}>
             {brand.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={brand.logoUrl}
-                alt={wordmark}
-                className={styles.navLogo}
-                height={44}
-              />
+              <img src={brand.logoUrl} alt={wordmark} className={styles.navLogo} height={44} />
             ) : (
               <>
                 <span className={styles.navEmblem} aria-hidden="true">
@@ -176,38 +135,24 @@ export function AutoRoot({
           <ul className={styles.navLinks}>
             {links.map((l) => (
               <li key={l.href}>
-                <Link
-                  href={l.href}
-                  aria-current={l.current ? "page" : undefined}
-                >
+                <Link href={l.href} aria-current={l.current ? 'page' : undefined}>
                   {l.label}
                 </Link>
               </li>
             ))}
           </ul>
           <Link href="/boletos" className={styles.navCta}>
-            {salesOpen ? "Comprar boletos" : "Boletos"}
+            {salesOpen ? 'Comprar boletos' : 'Boletos'}
           </Link>
         </nav>
       </header>
       {/* Teléfono y tableta: las rutas van en una tira bajo la barra (sin menú escondido: se ven todas). */}
-      <nav
-        className={styles.navTabs}
-        aria-label="Secciones del sitio"
-        data-scroll-x
-      >
-        <Link
-          href={`/${q}`}
-          aria-current={active === "inicio" ? "page" : undefined}
-        >
+      <nav className={styles.navTabs} aria-label="Secciones del sitio" data-scroll-x>
+        <Link href={`/${q}`} aria-current={active === 'inicio' ? 'page' : undefined}>
           Inicio
         </Link>
         {links.map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            aria-current={l.current ? "page" : undefined}
-          >
+          <Link key={l.href} href={l.href} aria-current={l.current ? 'page' : undefined}>
             {l.label}
           </Link>
         ))}

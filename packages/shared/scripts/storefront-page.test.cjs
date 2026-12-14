@@ -340,3 +340,14 @@ describe('sitio de varias rutas (14-12-2026)', () => {
     assert.equal(ok.page.info.faq.length, 6);
   });
 });
+
+describe('esquemas de la IA en dos llamadas (14-12-2026)', () => {
+  it('la ficha no pide info y las rutas van en su propio esquema chico', () => {
+    const { STOREFRONT_PAGE_JSON_SCHEMA, STOREFRONT_INFO_JSON_SCHEMA } = require('../dist/storefront-page.js');
+    // Con info dentro, la Puerta IA respondió 400 «compiled grammar is too large».
+    assert.ok(!STOREFRONT_PAGE_JSON_SCHEMA.properties.info);
+    assert.ok(!STOREFRONT_PAGE_JSON_SCHEMA.required.includes('info'));
+    assert.deepEqual(STOREFRONT_INFO_JSON_SCHEMA.required, ['info']);
+    assert.ok(JSON.stringify(STOREFRONT_INFO_JSON_SCHEMA).length < 2000);
+  });
+});

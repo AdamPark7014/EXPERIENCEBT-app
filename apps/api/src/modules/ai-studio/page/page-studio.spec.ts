@@ -189,18 +189,46 @@ describe('estudio de páginas: utilidades', () => {
   });
 });
 
+/** Contenido de las rutas, como lo devuelve la segunda llamada (14-12-2026). */
+function goodInfo() {
+  return {
+    about: ['La feria reúne música, juegos y comida durante tres semanas en Puebla.', 'Cada día hay un programa distinto para toda la familia.'],
+    audience: 'Familias y grupos de amigos.',
+    program: [{ time: 'Al llegar', title: 'Puertas abiertas', detail: 'Entra con tu código QR.' }],
+    transport: [{ title: 'En auto', detail: 'Hay estacionamiento en el recinto.' }],
+    rules: ['Cada boleto vale para un solo día.'],
+    faq: Array.from({ length: 6 }, (_, j) => ({ q: `¿Pregunta de la feria número ${j + 1}?`, a: 'Sí, así es.' })),
+    stats: [],
+    host: '',
+    services: [],
+  };
+}
+
+/** IA de prueba: la ficha sale de `page` (en orden) y las rutas, de `goodInfo`. */
+function fakeAi(...pages: unknown[]) {
+  let n = 0;
+  return jest.fn(async (req: { proceso: string }) =>
+    req.proceso.startsWith('ebt-pagina-rutas')
+      ? { data: { info: goodInfo() }, usage: usage() }
+      : { data: pages[Math.min(n++, pages.length - 1)], usage: usage({ inputTokens: 9000, outputTokens: 6000 }) },
+  );
+}
+
 describe('estudio de páginas: flujo', () => {
   it('genera, guarda el borrador con costo y no publica solo', async () => {
-    const jsonWithUsage = jest.fn(async () => ({ data: goodPage(), usage: usage({ inputTokens: 9000, outputTokens: 6000 }) }));
+    const jsonWithUsage = fakeAi(goodPage());
     const { svc, pages } = service({ jsonWithUsage, researchText: jest.fn() });
     await svc.startGenerate('org12345', { instructions: 'Familiar', links: [], research: false }, 'u1');
     await settle();
     expect(pages.current.job?.status).toBe('done');
     expect(pages.current.draft?.page.hero.titleBold).toBe('de Puebla');
+    expect(pages.current.draft?.page.info?.about).toHaveLength(2);
     expect(pages.current.published).toBeNull();
-    expect(pages.current.draft?.usage?.usd).toBeCloseTo((9000 * 4 + 6000 * 20) / 1e6, 4);
-    // Una sola llamada: la ficha salió limpia, no hubo corrección.
-    expect(jsonWithUsage).toHaveBeenCalledTimes(1);
+    expect(pages.current.draft?.usage?.usd).toBeCloseTo((9000 * 4 + 6000 * 20 + 1000 * 4 + 1000 * 20) / 1e6, 4);
+    // Dos llamadas: la ficha (limpia, sin corrección) y las rutas con su propio esquema chico.
+    expect(jsonWithUsage).toHaveBeenCalledTimes(2);
+    expect(jsonWithUsage.mock.calls[1][0].proceso).toBe('ebt-pagina-rutas');
+    expect(JSON.stringify(jsonWithUsage.mock.calls[0][0].schema)).not.toContain('"info"');
     const req = jsonWithUsage.mock.calls[0][0];
     expect(req.cacheSystem).toBe(true);
     expect(req.effort).toBe('high');
@@ -212,21 +240,18 @@ describe('estudio de páginas: flujo', () => {
   it('si el capataz encuentra algo, corrige una sola vez con esfuerzo bajo', async () => {
     const bad = goodPage();
     bad.hero.intro = 'Boletos desde $50 para toda la familia.';
-    const jsonWithUsage = jest
-      .fn()
-      .mockResolvedValueOnce({ data: bad, usage: usage() })
-      .mockResolvedValueOnce({ data: goodPage(), usage: usage() });
+    const jsonWithUsage = fakeAi(bad, goodPage());
     const { svc, pages } = service({ jsonWithUsage, researchText: jest.fn() });
     await svc.startGenerate('org12345', {}, null);
     await settle();
-    expect(jsonWithUsage).toHaveBeenCalledTimes(2);
+    expect(jsonWithUsage).toHaveBeenCalledTimes(3);
     expect(jsonWithUsage.mock.calls[1][0].effort).toBe('low');
     expect(jsonWithUsage.mock.calls[1][0].user).toContain('precio-inventado');
     expect(pages.current.draft?.warnings).toEqual([]);
   });
 
   it('la investigación web es opcional y si falla sigue con lo demás', async () => {
-    const jsonWithUsage = jest.fn(async () => ({ data: goodPage(), usage: usage() }));
+    const jsonWithUsage = fakeAi(goodPage());
     const researchText = jest.fn(async () => {
       throw new Error('sin búsqueda');
     });
@@ -239,7 +264,9 @@ describe('estudio de páginas: flujo', () => {
   });
 
   it('editar manda la ficha actual, publicar copia el borrador y regresar no gasta IA', async () => {
-    const jsonWithUsage = jest.fn(async () => ({ data: goodPage(), usage: usage() }));
+    const edited = goodPage();
+    edited.hero.titleBold = 'de todo Puebla';
+    const jsonWithUsage = fakeAi(goodPage(), edited);
     const { svc, pages } = service({ jsonWithUsage, researchText: jest.fn() });
     await svc.startGenerate('org12345', {}, null);
     await settle();
@@ -247,13 +274,14 @@ describe('estudio de páginas: flujo', () => {
     await svc.publish('org12345', 'u1');
     expect(pages.current.published?.id).toBe(firstId);
 
-    const edited = goodPage();
-    edited.hero.titleBold = 'de todo Puebla';
-    jsonWithUsage.mockResolvedValueOnce({ data: edited, usage: usage() });
     await svc.startEdit('org12345', 'Cambia el título', null);
     await settle();
-    expect(jsonWithUsage.mock.calls.at(-1)[0].user).toContain('<ficha_actual>');
-    expect(jsonWithUsage.mock.calls.at(-1)[0].effort).toBe('medium');
+    const editCall = jsonWithUsage.mock.calls.find((c) => c[0].proceso === 'ebt-pagina-edita')![0] as { user: string; effort: string };
+    expect(editCall.user).toContain('<ficha_actual>');
+    expect(editCall.effort).toBe('medium');
+    // Las rutas se revisan con la ficha y el cambio pedido; el contenido de antes sigue si no se pidió cambiarlo.
+    expect(jsonWithUsage.mock.calls.at(-1)[0].proceso).toBe('ebt-pagina-rutas-edita');
+    expect(pages.current.draft?.page.info?.faq).toHaveLength(6);
     expect(pages.current.draft?.page.hero.titleBold).toBe('de todo Puebla');
     expect(pages.current.published?.page.hero.titleBold).toBe('de Puebla'); // lo público no cambia hasta publicar
     expect(pages.current.history[0].id).toBe(firstId);
