@@ -24,7 +24,7 @@
 .dark {
   background: rgba(10, 10, 10, 0.5);
   border-bottom-color: rgba(255, 255, 255, 0.06);
-  color: #0b0709;
+  color: var(--paper-50, #0b0709);
 
   &.scrolled {
     background: rgba(10, 10, 10, 0.85);
@@ -70,11 +70,11 @@
   }
 
   .cta {
-    color: #f5efe6;
-    background: #0b0709;
+    color: var(--ink-950, #f5efe6);
+    background: var(--paper-50, #0b0709);
 
     &:hover {
-      background: #1c1417;
+      background: var(--paper-0, #1c1417);
     }
   }
 
@@ -134,12 +134,12 @@
   padding: 0.45rem 0.7rem;
   background: rgba(0, 0, 0, 0.04);
   border: 1px solid transparent;
-  color: #b3a89e;
+  color: var(--ink-500, #b3a89e);
 
   &:focus-within {
-    background: #1c1417;
-    border-color: rgba(255, 214, 170, 0.14);
-    color: #f5efe6;
+    background: var(--paper-0, #1c1417);
+    border-color: color-mix(in srgb, var(--ink-950, #f5efe6) 14%, transparent);
+    color: var(--ink-950, #f5efe6);
   }
 
   input {
@@ -150,7 +150,7 @@
     background: transparent;
     font: inherit;
     font-size: 0.8125rem;
-    color: #f5efe6;
+    color: var(--ink-950, #f5efe6);
   }
 }
 
@@ -162,8 +162,8 @@
   margin: 0;
   padding: 0.3rem 0;
   list-style: none;
-  background: #1c1417;
-  border: 1px solid rgba(255, 214, 170, 0.14);
+  background: var(--paper-0, #1c1417);
+  border: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 14%, transparent);
   z-index: 60;
   max-height: 16rem;
   overflow: auto;
@@ -185,17 +185,17 @@
 
   strong {
     font-size: 0.8125rem;
-    color: #f5efe6;
+    color: var(--ink-950, #f5efe6);
   }
 
   span {
     font-size: 0.7rem;
-    color: #b3a89e;
+    color: var(--ink-500, #b3a89e);
   }
 }
 
 .suggestActive {
-  background: #0b0709;
+  background: var(--paper-50, #0b0709);
 }
 
 .dark .searchLabel {
@@ -205,11 +205,11 @@
   &:focus-within {
     background: rgba(255, 255, 255, 0.12);
     border-color: rgba(255, 255, 255, 0.14);
-    color: #0b0709;
+    color: var(--paper-50, #0b0709);
   }
 
   input {
-    color: #0b0709;
+    color: var(--paper-50, #0b0709);
   }
 }
 
@@ -219,7 +219,7 @@
   align-items: center;
   min-height: 44px;
   gap: 0.625rem;
-  color: #f5efe6;
+  color: var(--ink-950, #f5efe6);
   text-decoration: none;
 }
 
@@ -290,7 +290,7 @@
   padding: 0 0.75rem;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #b3a89e;
+  color: var(--ink-500, #b3a89e);
   text-decoration: none;
   border-radius: 0;
   border-bottom: 2px solid transparent;
@@ -298,14 +298,14 @@
 }
 
 .navLink:hover {
-  color: #f5efe6;
+  color: var(--ink-950, #f5efe6);
   background: transparent;
 }
 
 .navActive {
-  color: #f5efe6;
+  color: var(--ink-950, #f5efe6);
   background: transparent;
-  border-bottom-color: #ff6a13;
+  border-bottom-color: var(--accent, #ff6a13);
 }
 
 :global(html[data-brand='terror']) .navActive,
@@ -327,13 +327,13 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  color: #b3a89e;
+  color: var(--ink-500, #b3a89e);
   border-radius: 8px;
   text-decoration: none;
   transition: background 0.15s, color 0.15s;
 
   &:hover {
-    color: #f5efe6;
+    color: var(--ink-950, #f5efe6);
     background: rgba(0, 0, 0, 0.04);
   }
 }
@@ -346,7 +346,7 @@
   padding: 0.3125rem 0.75rem 0.3125rem 0.3125rem;
   font-size: 0.8125rem;
   font-weight: 500;
-  color: #d5c8b8;
+  color: var(--ink-700, #d5c8b8);
   background: rgba(0, 0, 0, 0.04);
   border-radius: 999px;
   text-decoration: none;
@@ -365,8 +365,8 @@
   height: 1.625rem;
   font-size: 0.75rem;
   font-weight: 600;
-  color: #0b0709;
-  background: linear-gradient(135deg, #ff6a13, #ffb454);
+  color: var(--paper-50, #0b0709);
+  background: linear-gradient(135deg, var(--accent, #ff6a13), var(--accent-soft, #ffb454));
   border-radius: 50%;
 }
 
@@ -390,14 +390,14 @@
   padding: 0 1rem;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #1a0d05;
-  background: #f5efe6;
+  color: var(--pz-on-accent, #1a0d05);
+  background: var(--ink-950, #f5efe6);
   border-radius: 8px;
   text-decoration: none;
   transition: background 0.15s;
 
   &:hover {
-    background: #e8ddd0;
+    background: var(--ink-800, #e8ddd0);
   }
 }
 
@@ -428,14 +428,14 @@
   height: 44px;
   align-items: center;
   justify-content: center;
-  color: #b3a89e;
+  color: var(--ink-500, #b3a89e);
   background: transparent;
   border: none;
   border-radius: 8px;
   cursor: pointer;
 
   &:hover {
-    color: #f5efe6;
+    color: var(--ink-950, #f5efe6);
     background: rgba(0, 0, 0, 0.04);
   }
 
@@ -468,5 +468,35 @@
 
   .brandText {
     letter-spacing: 0.12em;
+  }
+}
+
+
+/* Evento armado por IA: el encabezado de compra, orden y cuenta usa los
+   colores del evento (los pone el layout), no el cristal negro heredado. */
+:global(html[data-brand='auto']) .header,
+:global(html[data-brand='auto']) .dark,
+:global(html[data-brand='auto']) .dark.scrolled {
+  background: color-mix(in srgb, var(--paper-50) 90%, transparent);
+  border-bottom-color: var(--ink-200);
+  color: var(--ink-950);
+
+  .brand,
+  .brandText,
+  .navLink,
+  .iconLink,
+  .userLink,
+  .menuBtn {
+    color: var(--ink-950);
+  }
+
+  .userLink {
+    background: transparent;
+  }
+
+  .cta {
+    background: var(--accent);
+    color: var(--pz-on-accent);
+    border-color: var(--accent);
   }
 }

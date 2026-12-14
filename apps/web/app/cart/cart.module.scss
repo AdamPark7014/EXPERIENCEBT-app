@@ -1,15 +1,15 @@
-$ink: #f5efe6;
-$mute: #b3a89e;
-$line: rgba(255, 214, 170, 0.14);
-$accent: #ff6a13;
-$paper: #0b0709;
+$ink: var(--ink-950, #f5efe6);
+$mute: var(--ink-500, #b3a89e);
+$line: color-mix(in srgb, var(--ink-950, #f5efe6) 14%, transparent);
+$accent: var(--accent, #ff6a13);
+$paper: var(--paper-50, #0b0709);
 
 .shell {
   min-height: 100vh;
   color: $ink;
   background:
-    radial-gradient(110% 70% at 100% -5%, rgba(255, 106, 19, 0.06), transparent 55%),
-    linear-gradient(180deg, #0b0709 0%, #141013 50%, #0b0709 100%);
+    radial-gradient(110% 70% at 100% -5%, color-mix(in srgb, var(--accent, #ff6a13) 6%, transparent), transparent 55%),
+    linear-gradient(180deg, var(--paper-50, #0b0709) 0%, var(--paper-100, #141013) 50%, var(--paper-50, #0b0709) 100%);
 }
 
 .page {
@@ -65,14 +65,14 @@ $paper: #0b0709;
 }
 
 .card {
-  background: #1c1417;
+  background: var(--paper-0, #1c1417);
   border: 1px solid $line;
   padding: 1.15rem 1.2rem 1.1rem;
 }
 
 .cardExpired {
   opacity: 0.92;
-  background: #0b0709;
+  background: var(--paper-50, #0b0709);
 }
 
 .cardTop {
@@ -185,7 +185,7 @@ $paper: #0b0709;
   padding: 0.7rem 1.15rem;
   border: none;
   background: $accent;
-  color: #1a0d05;
+  color: var(--pz-on-accent, #1a0d05);
   font: inherit;
   font-size: 0.88rem;
   font-weight: 700;
@@ -194,7 +194,7 @@ $paper: #0b0709;
   text-decoration: none;
 
   &:hover {
-    background: #e05a0e;
+    background: var(--accent-muted, #e05a0e);
   }
 }
 
@@ -249,7 +249,7 @@ $paper: #0b0709;
   justify-content: center;
   padding: 0.65rem 0.95rem;
   border: 1px solid $line;
-  background: #1c1417;
+  background: var(--paper-0, #1c1417);
   color: $ink;
   font: inherit;
   font-size: 0.86rem;
@@ -284,7 +284,7 @@ $paper: #0b0709;
 
 .expiredBlock {
   padding: 1rem 1.1rem;
-  border: 1px dashed rgba(255, 214, 170, 0.22);
+  border: 1px dashed color-mix(in srgb, var(--ink-950, #f5efe6) 22%, transparent);
   background: rgba(255, 255, 255, 0.65);
 
   h3 {
@@ -332,7 +332,7 @@ $paper: #0b0709;
 .summary {
   position: sticky;
   top: 5rem;
-  background: #1c1417;
+  background: var(--paper-0, #1c1417);
   border: 1px solid $line;
   padding: 1.15rem 1.2rem 1.2rem;
 
@@ -399,7 +399,7 @@ $paper: #0b0709;
   background: $paper;
   border: 1px solid $line;
   font-size: 0.82rem;
-  color: #b3a89e;
+  color: var(--ink-500, #b3a89e);
   line-height: 1.4;
 }
 
@@ -434,7 +434,7 @@ $paper: #0b0709;
   margin: 1rem auto 0;
   text-align: center;
   padding: 2.5rem 1.25rem;
-  background: #1c1417;
+  background: var(--paper-0, #1c1417);
   border: 1px solid $line;
 
   h2 {
@@ -459,8 +459,8 @@ $paper: #0b0709;
   span {
     width: 2.4rem;
     height: 3.2rem;
-    border: 2px solid rgba(255, 106, 19, 0.35);
-    background: linear-gradient(160deg, rgba(255, 106, 19, 0.12), transparent);
+    border: 2px solid color-mix(in srgb, var(--accent, #ff6a13) 35%, transparent);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--accent, #ff6a13) 12%, transparent), transparent);
   }
 }
 

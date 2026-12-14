@@ -26,6 +26,26 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-14 00:04–00:13 UTC · Compra con los colores de cada evento y boletos sin beneficios ajenos (claude-code, nube)
+
+- **Adam (00:04, captura de prueba-noche /boletos; 00:05):** «siguen teniendo colores e interfaz de Pumpkin, no tienen
+  personalizado cada uno de los eventos… todos son naranjas». (00:06) que la IA deje también una interfaz de venta
+  personalizada; los mapas 3D de asientos van en otro hilo.
+- Causa: las pantallas de compra leían variables (`--pz-*`, `--ink/--paper/--accent`, `--bl-*`) cuyo valor por defecto
+  es el tema naranja, y además traían naranjas y cafés escritos a mano.
+- Arreglo: `apps/web/lib/auto-brand-css.ts` llena esas variables desde la marca del evento (mismos colores y contrastes
+  de su portada) y `apps/web/app/layout.tsx` lo inyecta para la marca `auto`; los colores a mano de boletos, selector de
+  boletos, pago, orden, carrito, cuenta, login, legal, encabezado y pie pasan a variables. Encabezado con el nombre del
+  evento (`components/SiteBrand.tsx`) y menú propio (Inicio, Boletos, Ayuda).
+- `/boletos`: cada boleto muestra solo sus beneficios (`perksForOffer` en `apps/web/lib/tenant-page.ts`; antes el
+  primero presumía «Preferente:» y «VIP:»); con venta cerrada no hay «Total $0», el botón dice «Venta en línea muy
+  pronto» y el aviso ya no promete taquilla. Ayuda y pago sin jerga («holds», «sandbox»).
+- Probado en local con API simulada, tema claro y oscuro, 390 y 1366: capturas en `/mnt/project-files/pagina-ia/compra/`.
+  tsc de web limpio. La Feria conserva su `/boletos`; su pantalla de pago pasa de café a su morado (revisar con capataz).
+- Web: en main, falta desplegar. API: sin cambios. Android/iOS: no aplica.
+- Pendiente: desplegar, capataz en las pantallas de compra de cada evento (regla nueva: tachar colores por defecto) y
+  en la Feria.
+
 ## 2026-12-13 22:45–22:48 UTC · CentumPay listo para conectar (claude-code, nube)
 
 - **Adam (22:45):** «acomoda todo el código para que todo quede con la documentación y solo conectemos API y todo

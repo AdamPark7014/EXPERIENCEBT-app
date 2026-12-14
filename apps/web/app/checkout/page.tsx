@@ -326,7 +326,9 @@ function CheckoutForm() {
     Boolean(eventId) &&
     orderLines.length > 0;
   // Cada tienda cobra con su pasarela: el nombre viene de la API.
-  const payName = gatewayInfo?.gatewayName || 'Mercado Pago';
+  const payName =
+    gatewayInfo?.gatewayName ||
+    (gatewayInfo?.gateway === 'MERCADOPAGO' ? 'Mercado Pago' : 'la pasarela del evento');
   const payHint = demo
     ? 'Simulación local sin cargo real ni datos de tarjeta.'
     : `Serás redirigido a ${payName} para completar tu pago de forma segura.`;
@@ -361,7 +363,7 @@ function CheckoutForm() {
         {paymentsBlocked && (
           <p className={styles.error} role="alert">
             {gatewayInfo?.buyerNote ??
-              'El pago en línea aún no está disponible. Compra en taquilla o vuelve más tarde.'}{' '}
+              'El pago en línea aún no está disponible. Vuelve más tarde.'}{' '}
             <Link href={recoverHref}>Volver a boletos</Link>
           </p>
         )}
@@ -373,7 +375,7 @@ function CheckoutForm() {
         )}
         {!holdIds.length && !holdExpired && (
           <p className={styles.error} role="alert">
-            No encontramos holds activos para este checkout.{' '}
+            No encontramos boletos apartados para esta compra.{' '}
             <Link href="/cart">Regresar al carrito</Link> o{' '}
             <Link href={recoverHref}>elegir boletos de nuevo</Link>.
           </p>
@@ -562,7 +564,7 @@ function CheckoutForm() {
                 <h2>
                   {holdIds.length} boleto{holdIds.length === 1 ? '' : 's'}
                 </h2>
-                <p className={styles.lineMeta}>Reserva desde hold activo</p>
+                <p className={styles.lineMeta}>Boletos apartados para ti</p>
               </div>
             )}
 

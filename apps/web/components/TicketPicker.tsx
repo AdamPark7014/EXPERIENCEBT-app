@@ -267,11 +267,16 @@ export function TicketPicker({
           </ul>
         )}
 
-        <div className={styles.total}>
-          <span>Total</span>
-          <strong>{formatPrice(subtotal)}</strong>
-        </div>
-        <p className={styles.totalNote}>Impuestos incluidos · Sin cargos ocultos</p>
+        {/* Con la venta cerrada no hay nada que sumar: sin «Total $0». */}
+        {canPurchase && (
+          <>
+            <div className={styles.total}>
+              <span>Total</span>
+              <strong>{formatPrice(subtotal)}</strong>
+            </div>
+            <p className={styles.totalNote}>Impuestos incluidos · Sin cargos ocultos</p>
+          </>
+        )}
 
         {error && (
           <p className={styles.error} role="alert">
@@ -285,7 +290,9 @@ export function TicketPicker({
           onClick={() => void reserve()}
           disabled={!canPurchase || totalTickets === 0 || loading}
         >
-          {loading
+          {!canPurchase
+            ? 'Venta en línea muy pronto'
+            : loading
             ? 'Reservando…'
             : totalTickets === 0
               ? startsAt
@@ -296,15 +303,11 @@ export function TicketPicker({
                 : `Continuar · ${totalTickets} ${totalTickets === 1 ? 'boleto' : 'boletos'}`}
         </button>
 
-        {!canPurchase && (
-          <p className={styles.closed} role="status">
-            La venta en línea no está abierta en este momento.
+        {canPurchase && (
+          <p className={styles.reassure}>
+            Tus boletos se apartan el tiempo que indique la reserva mientras completas el pago.
           </p>
         )}
-
-        <p className={styles.reassure}>
-          Tus boletos se apartan el tiempo que indique la reserva mientras completas el pago.
-        </p>
       </aside>
     </div>
   );

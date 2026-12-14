@@ -50,13 +50,13 @@
   height: 0.6rem;
   border-radius: 50%;
   background: var(--pz-pumpkin);
-  box-shadow: 0 0 0 0 rgba(255, 106, 19, 0.6);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent, #ff6a13) 60%, transparent);
   animation: pulse 2s infinite;
 }
 
 @keyframes pulse {
-  70% { box-shadow: 0 0 0 0.75rem rgba(255, 106, 19, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(255, 106, 19, 0); }
+  70% { box-shadow: 0 0 0 0.75rem color-mix(in srgb, var(--accent, #ff6a13) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent, #ff6a13) 0%, transparent); }
 }
 
 @media (prefers-reduced-motion: reduce) {

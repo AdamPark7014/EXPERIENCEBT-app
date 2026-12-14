@@ -1,5 +1,6 @@
 'use client';
 
+import { useSiteBrandName } from './SiteBrand';
 import Link from 'next/link';
 import { PumpkinMark } from '@boletera/ui';
 import {
@@ -33,6 +34,13 @@ const terrorNav: { href: string; label: string }[] = [
   { href: '/ayuda', label: 'Ayuda' },
 ];
 
+/** Evento armado por IA: solo lo que existe en cualquier evento. */
+const autoNav: { href: string; label: string }[] = [
+  { href: '/', label: 'Inicio' },
+  { href: '/boletos', label: 'Boletos' },
+  { href: '/ayuda', label: 'Ayuda' },
+];
+
 function defaultSurfaceBrand(): SurfaceBrand {
   return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
 }
@@ -52,9 +60,11 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [surface, setSurface] = useState<SurfaceBrand>(defaultSurfaceBrand);
-  const brand = brandName ?? surface.name;
+  // Tienda de un evento armado por IA: su nombre, no el de la plataforma.
+  const eventName = useSiteBrandName();
+  const brand = brandName ?? eventName ?? surface.name;
   const showPumpkinMark = surface.id === 'pumpkin';
-  const navItems = surface.id === 'terror' ? terrorNav : pumpkinNav;
+  const navItems = eventName ? autoNav : surface.id === 'terror' ? terrorNav : pumpkinNav;
 
   useEffect(() => {
     setSurface(resolveSurfaceBrandFromHost(window.location.host));
@@ -97,6 +107,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
             const active =
               pathname === item.href ||
               (item.href.startsWith('/') &&
+                item.href !== '/' &&
                 !item.href.includes('#') &&
                 pathname.startsWith(item.href));
             return (

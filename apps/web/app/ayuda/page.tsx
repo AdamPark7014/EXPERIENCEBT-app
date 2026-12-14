@@ -11,7 +11,7 @@ export default function AyudaPage() {
       <SiteHeader theme="dark" />
       <main className={styles.page}>
         <h1>Ayuda</h1>
-        <p className={styles.updated}>Guía rápida del producto actual</p>
+        <p className={styles.updated}>Lo que necesitas para comprar y entrar</p>
 
         <h2>Comprar boletos</h2>
         <p>
@@ -26,20 +26,14 @@ export default function AyudaPage() {
             <Link href="/login/forgot">Recuperar contraseña</Link>
           </li>
           <li>
-            <Link href="/cuenta">Ver órdenes, transferir boletos y solicitar CFDI sandbox</Link>
+            <Link href="/cuenta">Ver tus órdenes, transferir boletos y pedir factura</Link>
           </li>
         </ul>
 
         <h2>Acceso al evento</h2>
         <p>
-          Presenta el QR del PDF o de la pantalla de orden. El personal escanea el código; no hay
-          app móvil nativa todavía.
-        </p>
-
-        <h2>Organizadores</h2>
-        <p>
-          Usa el panel Admin para crear eventos, ver órdenes y solicitar reembolsos. Taquilla está
-          pensada para venta presencial.
+          Presenta el QR del PDF o de la pantalla de orden. El personal escanea el código en la
+          entrada.
         </p>
 
         <p>

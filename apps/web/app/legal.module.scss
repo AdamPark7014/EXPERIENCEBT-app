@@ -2,12 +2,12 @@
   max-width: 40rem;
   margin: 0 auto;
   padding: 3rem 1.5rem 4rem;
-  color: #f5efe6;
+  color: var(--ink-950, #f5efe6);
   line-height: 1.6;
 }
 
 .updated {
-  color: #b3a89e;
+  color: var(--ink-500, #b3a89e);
   font-size: 0.875rem;
   margin-bottom: 1.5rem;
 }
@@ -25,5 +25,5 @@
 }
 
 .page a {
-  color: #ff6a13;
+  color: var(--accent, #ff6a13);
 }

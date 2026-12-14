@@ -72,9 +72,10 @@ function salesClosedCopy(
       body: 'Este despliegue no usa Banorte para la casa del terror. Si ves este mensaje, avisa a soporte — la venta online debe ser Mercado Pago.',
     };
   }
+  // No se promete taquilla: no todos los eventos tienen venta física.
   return {
     title: 'La venta en línea abre muy pronto',
-    body: 'Estamos terminando de conectar el pago en línea. Mientras tanto, tus boletos están disponibles en la taquilla del evento — efectivo y tarjeta.',
+    body: 'Estamos terminando de conectar el pago en línea. Revisa los boletos y sus precios; en cuanto abra podrás comprar aquí y recibir tu QR al instante.',
   };
 }
 

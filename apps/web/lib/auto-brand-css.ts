@@ -1,0 +1,95 @@
+import { autoThemeTokens, type AutoSurface } from '@boletera/shared';
+
+/**
+ * Colores de TODA la tienda de un evento armado por IA (compra, pago, orden,
+ * cuenta, pie), no solo de su portada.
+ *
+ * Las pantallas de compra leen tres familias de variables (`--ink/--paper/
+ * --accent`, `--pz-*` y `--bl-*`) que por defecto son las del tema naranja
+ * heredado. Aquí se llenan desde la marca del evento, con los mismos colores
+ * y contrastes de su portada (`autoThemeTokens`). El selector con `*` gana a
+ * los módulos que declaran `--pz-*` en su raíz, así ninguna pantalla se queda
+ * con los colores de otro evento.
+ */
+export function autoBrandCss(
+  brand: { primary: string; secondary: string; accent: string | null },
+  surface: AutoSurface,
+): string {
+  const t = autoThemeTokens(brand, surface);
+  const dark = surface === 'oscuro';
+  const bg = t['--auto-bg'];
+  const soft = t['--auto-soft'];
+  const ink = t['--auto-ink'];
+  const muted = t['--auto-muted'];
+  const line = t['--auto-line'];
+  const action = t['--auto-action'];
+  const hover = t['--auto-action-hover'];
+  const onAction = t['--auto-on-action'];
+  const accentInk = t['--auto-accent-ink'];
+  const panel = dark ? `color-mix(in srgb, ${bg} 92%, #ffffff)` : '#ffffff';
+  const inkAt = (pct: number) => `color-mix(in srgb, ${ink} ${pct}%, ${muted})`;
+  const rgb = hexTriplet(action);
+
+  const vars: Record<string, string> = {
+    '--ink-950': ink,
+    '--ink-900': inkAt(88),
+    '--ink-800': inkAt(72),
+    '--ink-700': inkAt(48),
+    '--ink-600': inkAt(24),
+    '--ink-500': muted,
+    '--ink-400': muted,
+    '--ink-300': `color-mix(in srgb, ${muted} 70%, ${bg})`,
+    '--ink-200': line,
+    '--ink-100': `color-mix(in srgb, ${line} 60%, ${bg})`,
+    '--paper-50': bg,
+    '--paper-100': soft,
+    '--paper-0': panel,
+    '--accent': action,
+    '--accent-muted': hover,
+    '--accent-soft': accentInk,
+    '--accent-tint': `color-mix(in srgb, ${action} 12%, transparent)`,
+    '--focus-ring': `color-mix(in srgb, ${action} 45%, transparent)`,
+    '--pz-night': bg,
+    '--pz-soot': soft,
+    '--pz-panel': panel,
+    '--pz-hairline': line,
+    '--pz-pumpkin': action,
+    '--pz-ember': hover,
+    '--pz-candle': accentInk,
+    '--pz-bone': ink,
+    '--pz-dim': muted,
+    '--pz-moss': dark ? '#7ddc9a' : '#15803d',
+    '--pz-accent-rgb': rgb,
+    '--pz-on-accent': onAction,
+    '--bl-accent': action,
+    '--bl-accent-hover': hover,
+    '--bl-accent-active': hover,
+    '--bl-accent-text': accentInk,
+    '--bl-on-accent': onAction,
+    '--bl-focus-ring': action,
+    // Campos y botones de @boletera/ui (formulario de pago).
+    '--bl-elevated': panel,
+    '--bl-elevated-hover': panel,
+    '--bl-surface': soft,
+    '--bl-surface-sunken': soft,
+    '--bl-surface-hover': soft,
+    '--bl-border': line,
+    '--bl-text-primary': ink,
+    '--bl-text-secondary': muted,
+  };
+  const body = Object.entries(vars)
+    .map(([k, v]) => `${k}:${v}`)
+    .join(';');
+  return (
+    `html[data-brand='auto'],html[data-brand='auto'] *{${body}}` +
+    `html[data-brand='auto'],html[data-brand='auto'] body{background:${bg};color:${ink}}` +
+    `html[data-brand='auto'] :focus-visible{outline-color:${action}}`
+  );
+}
+
+function hexTriplet(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return '232, 71, 59';
+  const n = parseInt(m[1], 16);
+  return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+}

@@ -13,7 +13,7 @@
 
   min-height: 100vh;
   background:
-    radial-gradient(90% 40% at 50% 0%, rgba(255, 106, 19, 0.1), transparent 65%),
+    radial-gradient(90% 40% at 50% 0%, color-mix(in srgb, var(--accent, #ff6a13) 10%, transparent), transparent 65%),
     var(--pz-night);
   color: var(--pz-bone);
   // La barra fija de compra ya tiene su hueco en el pie (body:has(summary) footer, 6rem):
@@ -183,7 +183,7 @@
   padding: 0.8rem 1.6rem;
   border-radius: var(--radius-pill);
   background: var(--pz-pumpkin);
-  color: #1a0d05;
+  color: var(--pz-on-accent, #1a0d05);
   font-weight: 700;
   text-decoration: none;
 }
@@ -196,19 +196,19 @@
 .notice {
   margin: 0 0 1.5rem;
   padding: 1.1rem 1.4rem;
-  border: 1px solid rgba(255, 180, 84, 0.3);
+  border: 1px solid color-mix(in srgb, var(--accent-soft, #ffb454) 30%, transparent);
   border-radius: 14px;
-  background: rgba(255, 106, 19, 0.09);
+  background: color-mix(in srgb, var(--accent, #ff6a13) 9%, transparent);
 
   h2 {
     margin: 0 0 0.3rem;
     font-size: 1.1rem;
-    color: #f5efe6;
+    color: var(--ink-950, #f5efe6);
   }
 
   p {
     margin: 0;
-    color: #b3a89e;
+    color: var(--ink-500, #b3a89e);
     line-height: 1.55;
   }
 }
