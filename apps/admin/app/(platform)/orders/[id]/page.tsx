@@ -51,6 +51,17 @@ type RefundResult = {
   message?: string;
 };
 
+/** Estados del boleto en español (la API los manda en inglés). */
+const TICKET_STATUS_ES: Record<string, string> = {
+  VALID: 'Válido',
+  SOLD: 'Vendido',
+  USED: 'Usado',
+  CANCELLED: 'Cancelado',
+  REFUNDED: 'Reembolsado',
+  RESERVED: 'Apartado',
+  TRANSFERRED: 'Transferido',
+};
+
 export default function OrderDetailPage() {
   const params = useParams();
   const orderId = String(params.id ?? '');
@@ -64,7 +75,16 @@ export default function OrderDetailPage() {
     [orderQuery.data],
   );
 
-  const auditQuery = useAuditLog(session.organizationId, 120);
+  // En la consola de ExperienceBT la sesión no trae cliente: la auditoría se pide con el cliente de la orden.
+  const raw = orderQuery.data as { organizationId?: unknown; event?: { organizationId?: unknown } } | undefined;
+  const orderOrgId =
+    typeof raw?.organizationId === 'string'
+      ? raw.organizationId
+      : typeof raw?.event?.organizationId === 'string'
+        ? raw.event.organizationId
+        : null;
+  const auditOrgId = session.organizationId ?? orderOrgId;
+  const auditQuery = useAuditLog(auditOrgId, 120);
   const fraudQuery = useFraudFlags(100, session.can('audit:read'));
 
   const cancelMutation = useCancelOrder();
@@ -290,7 +310,7 @@ export default function OrderDetailPage() {
             <Timeline items={timeline} label="Cronología de la orden" density="md" />
           </Section>
 
-          <Section title="Boletos" description={`${tickets.length} boleto(s)`}>
+          <Section title="Boletos" description={tickets.length === 1 ? '1 boleto' : `${tickets.length} boletos`}>
             {tickets.length === 0 ? (
               <EmptyState
                 title="Sin boletos"
@@ -328,7 +348,7 @@ export default function OrderDetailPage() {
                                     ? 'danger'
                                     : 'neutral'
                             }
-                            label={ticket.status}
+                            label={TICKET_STATUS_ES[ticket.status] ?? ticket.status}
                             size="sm"
                           />
                         </td>
@@ -399,7 +419,7 @@ export default function OrderDetailPage() {
           <Section title="Auditoría" description="Eventos del registro vinculados a esta orden">
             <ActivityFeed
               items={auditItems}
-              loading={auditQuery.isPending}
+              loading={Boolean(auditOrgId) && auditQuery.isPending}
               label="Auditoría de la orden"
               empty={
                 <EmptyState

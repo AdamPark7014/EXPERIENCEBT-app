@@ -1,7 +1,7 @@
 import type { TimelineItem, TimelineTone } from '@boletera/ui/src/components/Timeline';
 import type { ActivityItem } from '@boletera/ui/src/components/ActivityFeed';
 import type { AuditEntry } from '@/lib/queries/audit';
-import { formatDateTime, money, statusMeta } from './format';
+import { channelLabel, formatDateTime, money, statusMeta } from './format';
 import type { OrderDetailView, OrderFraudFlag } from './types';
 
 function toneForStatus(status: string): TimelineTone {
@@ -20,7 +20,7 @@ export function buildOrderTimeline(order: OrderDetailView): TimelineItem[] {
     {
       id: 'created',
       title: 'Orden creada',
-      description: `${order.publicId} · ${order.channel}`,
+      description: `${order.publicId} · ${channelLabel(order.channel)}`,
       timestamp: order.createdAt,
       tone: 'accent',
     },
