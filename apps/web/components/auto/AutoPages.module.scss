@@ -195,7 +195,7 @@
 
 .rulesArt {
   margin-top: 24px;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
 }
 
 .timeline {
@@ -471,10 +471,11 @@
 
 .hostGrid {
   display: grid;
-  gap: 32px;
-  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
   @media (min-width: 820px) {
-    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
     gap: 64px;
   }
 }
@@ -483,16 +484,16 @@
   --emblem-bg: var(--auto-deep);
   display: grid;
   place-items: center;
-  width: 160px;
-  height: 160px;
+  width: 80px;
+  height: 80px;
   border-radius: 50%;
   overflow: clip;
   background: var(--auto-deep);
   color: var(--auto-deep-ink);
   box-shadow: 0 0 0 4px var(--auto-art-s, var(--auto-support));
   svg {
-    width: 96px;
-    height: 96px;
+    width: 48px;
+    height: 48px;
   }
   img {
     width: 100%;
@@ -507,6 +508,13 @@
       height: 144px;
     }
   }
+}
+
+.offers h3,
+.services h3,
+.steps h3,
+.cards h3 {
+  text-wrap: balance;
 }
 
 .offers,
@@ -689,6 +697,7 @@
 // en escritorio, a un lado y pegada al bajar.
 .aboutArtPhone {
   margin: 8px 0 24px;
+  aspect-ratio: 16 / 9;
   @media (min-width: 960px) {
     display: none;
   }
@@ -697,4 +706,11 @@
   @media (max-width: 959px) {
     display: none;
   }
+}
+
+// Va después de `.dayArt, .rulesArt` para ganarle: la foto del programa es 16:9 (como las fotos del banco,
+// 1600 px; no se amplía al recortarla) y va centrada junto a la lista, sin dejar aire de más abajo.
+.dayArt {
+  aspect-ratio: 16 / 9;
+  align-self: center;
 }

@@ -4,7 +4,7 @@ import { EMPTY_PAGE_INFO, type AutoIcon as IconName, type PageImageRef, type Pag
 import { formatPrice } from '@/lib/event-config';
 import { scheduleLabel, showtimesLabel, type PublicStorefront } from '@/lib/tenant-page';
 import { AutoIcon } from './AutoIcon';
-import { Band, Gallery, Lineup, MotifLayer } from './AutoExtras';
+import { Gallery, Lineup, MotifLayer } from './AutoExtras';
 import { Highlights, Schedule, Stats } from './AutoHome';
 import { AutoRoot, autoScene, type AutoRouteKey } from './AutoRoot';
 import { MapArt, SceneGlyph } from './AutoScenes';
@@ -197,12 +197,6 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
     .filter((k) => k.startsWith('photo:'))
     .map((k) => sf.assets[k]);
   const stats = info.stats.length >= 3 ? info.stats : factStats(sf);
-  const band = page.sections.find((s) => s.type === 'band');
-  const bandShot = bankShot(scene, 3);
-  const bandImg =
-    band && band.type === 'band' && band.image && sf.assets[band.image.asset]
-      ? { src: sf.assets[band.image.asset], ref: band.image }
-      : { src: bandShot.src, ref: { asset: 'banco', alt: bandShot.alt } };
   const offers = facts.offers.slice(0, 4);
   const host = info.host;
   const hostName = sf.brand.name || facts.orgName;
@@ -324,10 +318,8 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
         </section>
       ) : null}
 
-      {band && band.type === 'band' ? <Band s={band} image={bandImg} art={{ scene, crowd: false }} /> : null}
-
       {offers.length ? (
-        <section className={`${base.block} ${band ? base.toneBase : nextTone()}`} aria-labelledby="precios-h">
+        <section className={`${base.block} ${nextTone()}`} aria-labelledby="precios-h">
           <div className={base.shell}>
             <Kicker>Boletos</Kicker>
             <h2 id="precios-h" className={base.h2}>
