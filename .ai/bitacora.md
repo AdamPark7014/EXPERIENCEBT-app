@@ -26,6 +26,24 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-14 02:20–19:00 UTC · Panel: sesión estable, recorrido en producción y textos en español (claude-code, PC de Adam)
+
+- Sesión: el panel sacaba a Adam cada pocos minutos (la rotación del refresh con varias pestañas o iframes disparaba la
+  detección de reúso y revocaba todo). Arreglo en 16c9aec/552aa68/025f743: `apps/admin/lib/http.ts` refresca bajo un
+  Web Lock entre pestañas y `apps/api/src/modules/auth/auth.service.ts` da 30 s de gracia al token recién rotado.
+- Recorrido de interacción en producción con la sesión de Adam (Claude in Chrome, una sola pestaña, iframe oculto):
+  43 pantallas, 0 botones o enlaces rotos, 0 errores. Encontró jerga en pantalla; corregida en dc5a786, 8b409b6, 99e8ab7
+  (ENTRY/EXIT/SOLD/COMPLETED/WEB/TAQUILLA → español, estado del evento y del boleto con etiqueta).
+- 06cc9b3: tarjeta de cliente sin portada teñida con su color de marca; filtros de Accesos en una sola fila.
+- Despliegues (rollbacks, máximo 2 por parte): api + manager desde 40aff71 (06:28, `rollback-20261214-rutas`), manager
+  desde 8b409b6 (06:40, `rollback-20261214-jerga`), api + manager desde 438b5c1 con el arreglo de «Armar con IA» 400
+  «compiled grammar is too large» (7f6c2fe) y 99e8ab7/06cc9b3 (`rollback-20261214-ia`). Smoke: health 200,
+  access/scans 401 sin sesión, login 200.
+- Docker de la PC: se cae cuando la PC corta procesos; se relanza con `Docker Desktop.exe` (nunca Reset). RAM libre
+  ~400 MB por procesos de otras sesiones (WSL 2.4 GB, llama-server 1 GB): no se tocan.
+- Capataz de diseño completo (`auditar.sh --anchos todos`) no terminó (salida 4: el stack local se cayó con el corte).
+- Pendiente: (ad).
+
 ## 2026-12-14 01:30–06:10 UTC · Página IA: ilustraciones propias, respaldo rico y sitio de varias rutas (claude-code, nube + PC de Adam)
 
 - **Adam (03:10):** la página de `pruebapayasos` «está super chafa». Causa: esa página nunca se publicó (había
@@ -1042,9 +1060,10 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-14 02:45 UTC.
 
-- **(ad) Panel del promotor y admin (14-12):** api + manager en producción desde fb2a7bd con enlaces y errores
-  arreglados (ver entrada del 14-12 02:20). Falta: desplegar d1406cc, capataz de diseño a 10/10 con la regla de texto
-  truncado, carga lenta del Mapa del recinto. Selector de evento en `/access` y `/scanner`: en main 902ccca, falta desplegar.
+- **(ad) Panel del promotor y admin (14-12):** en producción desde 438b5c1 (ver entrada del 14-12 18:30): enlaces,
+  errores humanos, sesión estable, textos en español, selector de evento en Accesos/Escáner. Falta: capataz de diseño
+  a 10/10 con todas las pantallas y la regla de texto truncado (levantar stack local con `levantar.ps1`), carga lenta
+  del Mapa del recinto, disco del servidor al 93 %.
 - **(aa) Página de venta armada por IA (13-12):** en producción desde 13-12 12:40 UTC (api, web, admin; rollback
   `rollback-20261213-pagina`). 13-12 16:10: primera página real en el cliente `prueba-ia` (esquema arreglado; armado
   US$0.055, cambio US$0.019, sin publicar). 13-12 17:00: d84e7db (cartel de rayos, botón con color) desplegado en web y
