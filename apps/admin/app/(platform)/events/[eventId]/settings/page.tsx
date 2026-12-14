@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Badge, Button, EmptyState, PageHeader } from '@boletera/ui';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { GatewayPanel } from '@/components/payments/GatewayPanel';
+import { SaleModePanel } from '@/components/seat-map/SaleModePanel';
 import { useEventWorkspace } from '@/components/event-workspace/EventWorkspaceContext';
 import { eventWorkspaceHref } from '@/components/event-workspace/event-nav';
 import moduleStyles from '@/components/event-workspace/modules/modules.module.scss';
@@ -202,6 +203,10 @@ export default function EventSettingsPage() {
             </Button>
           </Link>
         </div>
+      </section>
+
+      <section id="modo-venta" className={moduleStyles.settingsSection}>
+        <SaleModePanel eventId={eventId} />
       </section>
 
       <section id="pasarela" className={moduleStyles.settingsSection}>

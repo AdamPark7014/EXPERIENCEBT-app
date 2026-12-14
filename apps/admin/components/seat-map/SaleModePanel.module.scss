@@ -1,0 +1,137 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.lead {
+  margin: 0;
+  color: var(--bl-text-secondary, #3f3f46);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: end;
+  @media (max-width: 760px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.selectField {
+  display: grid;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+
+  select {
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--bl-border, #d4d4d8);
+    background: var(--bl-surface, #fff);
+    color: inherit;
+    font: inherit;
+  }
+}
+
+.actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.hint {
+  font-size: 0.8125rem;
+  color: var(--bl-text-secondary, #52525b);
+}
+
+.result {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.preview {
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: #0a0b0d;
+  min-height: 16rem;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.zones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+
+  li {
+    display: grid;
+    grid-template-columns: 0.75rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--bl-border, #e4e4e7);
+  }
+
+  i {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 0.25rem;
+  }
+
+  span {
+    display: grid;
+    gap: 0.125rem;
+    min-width: 0;
+  }
+
+  strong {
+    font-size: 0.9375rem;
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    font-size: 0.75rem;
+    color: var(--bl-text-secondary, #52525b);
+    overflow-wrap: anywhere;
+  }
+
+  em {
+    font-style: normal;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.problems,
+.warnings {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.problems {
+  color: var(--bl-danger, #b91c1c);
+}
+
+.warnings {
+  color: var(--bl-text-secondary, #52525b);
+}
