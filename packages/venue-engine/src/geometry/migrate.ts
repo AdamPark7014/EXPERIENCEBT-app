@@ -217,7 +217,9 @@ function hydrateVenue(raw: unknown): SeatMapVenueMeta | undefined {
       .map((f, i) => {
         const typeRaw = String(f.type ?? 'led');
         const type =
-          typeRaw === 'speaker' || typeRaw === 'door' || typeRaw === 'led' ? typeRaw : 'led';
+          typeRaw === 'speaker' || typeRaw === 'door' || typeRaw === 'led' || typeRaw === 'food-truck' || typeRaw === 'light-tower'
+            ? typeRaw
+            : 'led';
         return {
           id: String(f.id ?? `furn-${i}`),
           type,
@@ -291,6 +293,7 @@ function hydrateVenue(raw: unknown): SeatMapVenueMeta | undefined {
       })
       .filter((ex): ex is NonNullable<typeof ex> => ex != null);
   }
+  if (o.setting === 'open-air' || o.setting === 'indoor') venue.setting = o.setting;
   if (o.units === 'map' || o.units === 'meters') venue.units = o.units;
   if (o.scale != null && Number.isFinite(Number(o.scale))) venue.scale = Number(o.scale);
   if (o.snapPitch != null && Number.isFinite(Number(o.snapPitch)))

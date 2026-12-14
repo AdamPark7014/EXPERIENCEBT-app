@@ -12,7 +12,7 @@ import { generateFromPlan, type PlanBrief, type PlanZone } from './plan-venue';
  * lleva a su compra sin adivinar por nombre.
  */
 
-export type EventVenueShape = 'teatro' | 'arena' | 'palenque' | 'estadio' | 'foro';
+export type EventVenueShape = 'teatro' | 'arena' | 'palenque' | 'estadio' | 'foro' | 'explanada';
 export type EventZonePosition = 'front' | 'center' | 'back' | 'balcony' | 'left' | 'right';
 
 export interface EventZoneInput {
@@ -32,7 +32,7 @@ export interface EventZonePlanInput {
   zones: EventZoneInput[];
 }
 
-export const EVENT_VENUE_SHAPES: EventVenueShape[] = ['teatro', 'arena', 'palenque', 'estadio', 'foro'];
+export const EVENT_VENUE_SHAPES: EventVenueShape[] = ['teatro', 'arena', 'palenque', 'estadio', 'foro', 'explanada'];
 export const EVENT_ZONE_POSITIONS: EventZonePosition[] = ['front', 'center', 'back', 'balcony', 'left', 'right'];
 
 type Pt = [number, number];
@@ -44,7 +44,7 @@ type Band = { y0: number; y1: number; top: [number, number]; bottom: [number, nu
 const STAGE_TOP: Rect = { x: 360, y: 40, width: 280, height: 90 };
 
 /** Bandas por forma de recinto con escenario arriba (teatro, arena, foro). */
-const FRONT_BANDS: Record<'teatro' | 'arena' | 'foro', Record<'front' | 'center' | 'back' | 'balcony', Band>> = {
+const FRONT_BANDS: Record<'teatro' | 'arena' | 'foro' | 'explanada', Record<'front' | 'center' | 'back' | 'balcony', Band>> = {
   teatro: {
     front: { y0: 160, y1: 330, top: [330, 670], bottom: [270, 730], level: 0 },
     center: { y0: 360, y1: 560, top: [260, 740], bottom: [200, 800], level: 0 },
@@ -56,6 +56,14 @@ const FRONT_BANDS: Record<'teatro' | 'arena' | 'foro', Record<'front' | 'center'
     center: { y0: 460, y1: 640, top: [240, 760], bottom: [190, 810], level: 0 },
     back: { y0: 670, y1: 840, top: [180, 820], bottom: [130, 870], level: 1 },
     balcony: { y0: 860, y1: 980, top: [120, 880], bottom: [90, 910], level: 2 },
+  },
+  // Festival al aire libre: campo ancho y casi rectangular frente al escenario; la tribuna
+  // («balcony») es una plataforma al fondo.
+  explanada: {
+    front: { y0: 160, y1: 330, top: [250, 750], bottom: [230, 770], level: 0 },
+    center: { y0: 360, y1: 640, top: [200, 800], bottom: [180, 820], level: 0 },
+    back: { y0: 670, y1: 900, top: [170, 830], bottom: [160, 840], level: 0 },
+    balcony: { y0: 920, y1: 985, top: [250, 750], bottom: [250, 750], level: 1 },
   },
   foro: {
     front: { y0: 160, y1: 470, top: [270, 730], bottom: [200, 800], level: 0 },
@@ -89,7 +97,7 @@ function splitBand(b: Band, n: number): Pt[][] {
 }
 
 /** Laterales: franjas verticales a los costados de las bandas, inclinadas hacia el escenario. */
-function splitSide(side: 'left' | 'right', n: number, shape: 'teatro' | 'arena' | 'foro'): Pt[][] {
+function splitSide(side: 'left' | 'right', n: number, shape: 'teatro' | 'arena' | 'foro' | 'explanada'): Pt[][] {
   const yTop = 160;
   const yBottom = shape === 'teatro' ? 640 : 800;
   const out: Pt[][] = [];
@@ -166,7 +174,7 @@ type BandKey = 'front' | 'center' | 'back' | 'balcony';
  * una butaca ocupa más que una persona de pie. Antes cada banda tenía un fondo fijo y un VIP de 80
  * butacas al frente dejaba un hueco negro detrás, mientras la general al fondo quedaba apretada.
  */
-function fitBands(shape: 'teatro' | 'arena' | 'foro', groups: Map<EventZonePosition, EventZoneInput[]>): Record<BandKey, Band> {
+function fitBands(shape: 'teatro' | 'arena' | 'foro' | 'explanada', groups: Map<EventZonePosition, EventZoneInput[]>): Record<BandKey, Band> {
   const base = FRONT_BANDS[shape];
   const out: Record<BandKey, Band> = { ...base };
   const keys = (['front', 'center', 'back'] as const).filter((k) => base[k].level === 0 && groups.has(k));
@@ -220,7 +228,7 @@ export function planEventZones(input: EventZonePlanInput): PlanBrief {
     groups.set(pos, list);
   }
 
-  const bands = ringed ? null : fitBands(shape as 'teatro' | 'arena' | 'foro', groups);
+  const bands = ringed ? null : fitBands(shape as 'teatro' | 'arena' | 'foro' | 'explanada', groups);
 
   for (const [pos, list] of groups) {
     if (ringed) {
@@ -245,7 +253,7 @@ export function planEventZones(input: EventZonePlanInput): PlanBrief {
       }
       continue;
     }
-    const s = shape as 'teatro' | 'arena' | 'foro';
+    const s = shape as 'teatro' | 'arena' | 'foro' | 'explanada';
     if (pos === 'left' || pos === 'right') {
       const polys = splitSide(pos, list.length, s);
       list.forEach((z, i) =>
@@ -427,7 +435,47 @@ export function generateEventMap(
       color: colorOf.get(z.zone) ?? sec.color,
     };
   });
+  if (input.shape === 'explanada') openAirExtras(map, brief);
   return { mapData: map, brief };
+}
+
+/**
+ * Explanada: sin muros ni techo, food trucks a los costados del campo y torres de luz y audio
+ * (delay) a media pista. Las posiciones salen del plano 0–1000 y se pasan a las unidades del
+ * mapa con la misma escala que el escenario.
+ */
+function openAirExtras(map: SeatMapData, brief: PlanBrief) {
+  const venue = (map.venue ??= {});
+  venue.setting = 'open-air';
+  const st = venue.stage;
+  const plan = brief.stage;
+  if (!st || !plan) return;
+  const k = st.width / plan.width;
+  const tx = (x: number) => st.x + (x - plan.x) * k;
+  const ty = (y: number) => st.y + (y - plan.y) * k;
+  // Orillas del campo: lo más ancho que ocupan las zonas en cada altura.
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const z of brief.zones)
+    for (const [x, y] of z.points) {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+  if (!Number.isFinite(minX)) return;
+  const furniture = [...(venue.furniture ?? [])];
+  const trucks = 4;
+  for (let i = 0; i < trucks; i++) {
+    // A los costados de la pista media; no al fondo, donde quedarían fuera de la toma.
+    const y = 400 + ((Math.min(maxY - 60, 720) - 400) * i) / Math.max(1, trucks - 1);
+    furniture.push({ id: `food-izq-${i + 1}`, type: 'food-truck', x: tx(minX - 45), y: ty(y), rotation: 90 });
+    furniture.push({ id: `food-der-${i + 1}`, type: 'food-truck', x: tx(maxX + 45), y: ty(y), rotation: -90 });
+  }
+  const towerY = Math.min(maxY - 40, 560);
+  furniture.push({ id: 'torre-izq', type: 'light-tower', x: tx(minX + 40), y: ty(towerY) });
+  furniture.push({ id: 'torre-der', type: 'light-tower', x: tx(maxX - 40), y: ty(towerY) });
+  venue.furniture = furniture;
 }
 
 function hexToHsl(hex: string): [number, number, number] {

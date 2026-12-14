@@ -14,9 +14,9 @@ export class GenerateEventMapDto {
   @MaxLength(400)
   note?: string;
 
-  @ApiPropertyOptional({ enum: ['teatro', 'arena', 'palenque', 'estadio', 'foro'] })
+  @ApiPropertyOptional({ enum: ['teatro', 'arena', 'palenque', 'estadio', 'foro', 'explanada'] })
   @IsOptional()
-  @IsIn(['teatro', 'arena', 'palenque', 'estadio', 'foro'])
+  @IsIn(['teatro', 'arena', 'palenque', 'estadio', 'foro', 'explanada'])
   shape?: string;
 
   @ApiPropertyOptional({ description: 'true publica el mapa en el evento y enciende el modo mapa' })

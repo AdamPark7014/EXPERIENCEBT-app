@@ -15,6 +15,8 @@ export interface SeatMapData {
 }
 
 export interface SeatMapVenueMeta {
+  /** `open-air`: explanada o festival sin muros ni techo (el 3D dibuja cielo y piso de campo). */
+  setting?: 'indoor' | 'open-air';
   stage?: SeatMapStage;
   furniture?: SeatMapFurniture[];
   levels?: SeatMapLevel[];
@@ -144,7 +146,8 @@ export interface SeatMapStage {
 
 export interface SeatMapFurniture {
   id: string;
-  type: 'led' | 'speaker' | 'door';
+  /** food-truck y light-tower: festival al aire libre (explanada). */
+  type: 'led' | 'speaker' | 'door' | 'food-truck' | 'light-tower';
   x: number;
   y: number;
   rotation?: number;

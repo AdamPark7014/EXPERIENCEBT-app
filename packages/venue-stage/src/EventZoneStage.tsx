@@ -123,6 +123,7 @@ export function EventZoneStage({
         gaZones={gaZones}
         stage={map.venue?.stage}
         furniture={map.venue?.furniture as never}
+        setting={map.venue?.setting}
         onToggleSeat={onPickZone ? pickSeat : undefined}
         onPickGaZone={onPickZone ? pickGa : undefined}
       />

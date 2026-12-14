@@ -308,7 +308,7 @@ function bowlsToSeatMap(
       furniture: opts?.furniture as
         | {
             id: string;
-            type: 'led' | 'speaker' | 'door';
+            type: 'led' | 'speaker' | 'door' | 'food-truck' | 'light-tower';
             x: number;
             y: number;
             rotation?: number;

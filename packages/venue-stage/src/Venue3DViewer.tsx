@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { SeatViewCamera } from './SeatViewCamera';
 import { VenueArchitecture, venueBounds, type VenueBounds } from './VenueArchitecture';
 import { ConcertStage } from './ConcertStage';
+import { OpenAirExtras, OpenAirGround } from './OpenAir';
 import { SportsCourt } from './SportsCourt';
 import { SceneEffects } from './SceneEffects';
 import { detectQuality, prefersReducedMotion, type RenderQuality } from './quality';
@@ -94,6 +95,8 @@ export interface Venue3DViewerProps {
   mode?: 'orbit' | 'seat';
   /** `false` oculta las barras superpuestas (vista desde el asiento en un panel chico). */
   chrome?: boolean;
+  /** `open-air`: explanada sin muros ni techo (cielo, campo, valla y food trucks). */
+  setting?: 'indoor' | 'open-air';
   className?: string;
   height?: number;
   currency?: string;
@@ -370,6 +373,8 @@ function GeometryOverlays({
             </group>
           );
         }
+        // Festival: los dibuja OpenAirExtras a escala real.
+        if (item.type === 'food-truck' || item.type === 'light-tower') return null;
         // door / default
         return (
           <group key={item.id} position={[x, 0, z]} rotation={[0, rotY, 0]}>
@@ -698,9 +703,11 @@ function Scene({
   occupancyMode,
   stageKind,
   onPickGaZone,
+  openAir = false,
 }: {
   onPickGaZone?: (zone: GaZone3D) => void;
   stageKind?: string;
+  openAir?: boolean;
   gaZones?: GaZone3D[];
   toWorld?: MapToWorld | null;
   occupancyMode?: boolean;
@@ -782,6 +789,8 @@ function Scene({
       if (s.pz > far) far = s.pz;
       half = Math.max(half, Math.abs(s.px));
     }
+    // Al aire libre los food trucks quedan fuera de la valla: también entran en cuadro.
+    if (openAir) for (const f of furniture ?? []) half = Math.max(half, Math.abs(f.position[0]) + 0.6);
     const reach = 8;
     const extra = Number.isFinite(far) && far > reach ? far - reach : 0;
     let zoom = Math.min(1.9, 1 + extra / 16);
@@ -793,13 +802,22 @@ function Scene({
     const need = (half * 1.08) / Math.max(0.2, tanH);
     if (need > dist) zoom = Math.min(2.6, zoom * (need / dist));
     return { zoom, shift: extra * 0.6 };
-  }, [venueSeats, viewport.width, viewport.height]);
+  }, [venueSeats, viewport.width, viewport.height, openAir, furniture]);
+  // Metro en unidades de mundo: el plano mide 44 unidades por metro (motor de zonas).
+  const meter = toWorld ? Math.abs(toWorld.scale) * 44 : 0.2;
+  const openAirBounds = useMemo(
+    () => venueBounds(venueSeats, stagePose ? { x: stagePose.x, z: stagePose.z } : { x: 0, z: stageZ }),
+    [venueSeats, stagePose, stageZ],
+  );
   const concertMood = stageKind !== 'field' && !heatBySeat && !occupancyMode;
   return (
     <>
-      <color attach="background" args={['#0a0a0d']} />
-      {/* Humo de concierto: lo lejano se funde en penumbra cálida. */}
-      <fog attach="fog" args={['#0d0c11', 26 * frame.zoom, 70 * frame.zoom]} />
+      <color attach="background" args={[openAir ? '#05070d' : '#0a0a0d']} />
+      {/* Humo de concierto: lo lejano se funde en penumbra cálida (al aire libre, noche azul). */}
+      <fog
+        attach="fog"
+        args={[openAir ? '#070a12' : '#0d0c11', (openAir ? 30 : 26) * frame.zoom, (openAir ? 90 : 70) * frame.zoom]}
+      />
       <ambientLight intensity={0.78} />
       {/* Luz de sala a media intensidad, cálida, desde el techo. */}
       <directionalLight
@@ -813,11 +831,18 @@ function Scene({
       <directionalLight position={[-8, 9, -6]} intensity={0.65} color="#9fb4ff" />
       <hemisphereLight intensity={0.85} color="#fff4e0" groundColor="#16151a" />
 
-      <VenueArchitecture
-        seats={venueSeats}
-        stage={stagePose ? { x: stagePose.x, z: stagePose.z } : { x: 0, z: stageZ }}
-        quality={quality}
-      />
+      {openAir ? (
+        <>
+          <OpenAirGround b={openAirBounds} meter={meter} />
+          <OpenAirExtras furniture={furniture ?? []} meter={meter} accent={THEME.accent} />
+        </>
+      ) : (
+        <VenueArchitecture
+          seats={venueSeats}
+          stage={stagePose ? { x: stagePose.x, z: stagePose.z } : { x: 0, z: stageZ }}
+          quality={quality}
+        />
+      )}
       {stageKind === 'field' && stagePose ? (
         <SportsCourt
           pose={stagePose}
@@ -957,6 +982,7 @@ export function Venue3DViewer({
   gaZones,
   onPickGaZone,
   fill = false,
+  setting,
 }: Venue3DViewerProps) {
   const [hover, setHover] = useState<LaidOutSeat | null>(null);
   const [autoOrbit, setAutoOrbit] = useState(true);
@@ -1476,6 +1502,7 @@ export function Venue3DViewer({
             toWorld={toWorld}
             occupancyMode={heatMode === 'occupancy'}
             stageKind={stage?.kind}
+            openAir={setting === 'open-air'}
             onPickGaZone={onPickGaZone}
           />
         </Canvas>

@@ -73,7 +73,9 @@ Recibes el evento (nombre, tipo, recinto, descripción) y su lista de boletos (l
 Devuelve SOLO el esquema JSON:
 - shape: teatro (butacas frente a un escenario: teatro, auditorio, conferencia, stand-up), arena (concierto con pista
   y gradas), palenque (escenario o ruedo al centro con gradas alrededor: palenque, lucha libre, box, circo),
-  estadio (cancha al centro: deportes, estadio), foro (concierto chico o antro: mucho de pie, poco sentado).
+  estadio (cancha al centro: deportes, estadio), foro (concierto chico o antro bajo techo: mucho de pie, poco sentado),
+  explanada (al aire libre, sin techo: festival, explanada, parque, autódromo, campo, plaza; casi todo de pie).
+  Si el recinto o la descripción dicen explanada, aire libre, festival, parque o campo, usa explanada.
 - zones: un elemento por cada boleto, con su misma llave «zone» (no inventes ni repitas llaves).
   seated: false solo si el boleto es de pie (general, pista, «de pie», acceso general sin asiento).
   position: front (lo más cerca del escenario: VIP, primera fila, pista VIP), center, back (lo más lejos o barato),
@@ -87,7 +89,9 @@ export function heuristicPlacement(
   context = '',
 ): EventMapChoice {
   const text = `${context} ${offers.map((o) => o.name).join(' ')}`.toLowerCase();
-  const shape: EventVenueShape = /palenque|lucha|box|circo|ruedo/.test(text)
+  const shape: EventVenueShape = /explanada|aire libre|festival|parque|autódromo|autodromo/.test(text)
+    ? 'explanada'
+    : /palenque|lucha|box|circo|ruedo/.test(text)
     ? 'palenque'
     : /estadio|futbol|fútbol|beisbol|béisbol|cancha/.test(text)
       ? 'estadio'

@@ -36,6 +36,7 @@ const SHAPES = [
   { value: 'palenque', label: 'Palenque (al centro)' },
   { value: 'estadio', label: 'Estadio (cancha)' },
   { value: 'foro', label: 'Foro (casi todo de pie)' },
+  { value: 'explanada', label: 'Explanada o festival al aire libre' },
 ];
 const SHAPE_NAME: Record<string, string> = {
   teatro: 'teatro',
@@ -43,6 +44,7 @@ const SHAPE_NAME: Record<string, string> = {
   palenque: 'palenque',
   estadio: 'estadio',
   foro: 'foro',
+  explanada: 'explanada al aire libre',
 };
 const POSITION: Record<string, string> = {
   front: 'al frente',
