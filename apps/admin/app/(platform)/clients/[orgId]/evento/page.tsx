@@ -119,7 +119,8 @@ export default function NewClientEventPage() {
       await queryClient.invalidateQueries({ queryKey: queryKeys.events.all });
       const n = created.events.length;
       toast.success(n > 1 ? `Evento creado con ${n} funciones (en borrador)` : 'Evento creado (en borrador)');
-      router.push(`/clients/${orgId}`);
+      // Siguiente paso: la página de venta (si el cliente aún no tiene una publicada, el aviso lo ofrece arriba).
+      router.push(`/clients/${orgId}?nuevo=1`);
     } catch (error) {
       toast.error(errorText(error));
       setBusy(false);

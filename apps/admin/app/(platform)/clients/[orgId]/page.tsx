@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { Skeleton } from '@boletera/ui';
 import { useToast } from '@/components/Toast/ToastProvider';
@@ -9,6 +9,7 @@ import { QueryError } from '@/components/QueryStates';
 import { ClientAvatar } from '@/components/gallery/ClientAvatar';
 import { EventGallery } from '@/components/gallery/EventGallery';
 import { ShellIcon } from '@/components/shell/icons';
+import { StorefrontNotice } from '@/components/storefront/StorefrontNotice';
 import { StorefrontPagePanel } from '@/components/storefront/StorefrontPagePanel';
 import { eventArt, eventPhase } from '@/lib/event-art';
 import { useEvents } from '@/lib/queries/events';
@@ -30,6 +31,7 @@ type Colors = { primaryColor: string; secondaryColor: string; accentColor: strin
 export default function ClientDetailPage() {
   const toast = useToast();
   const { orgId } = useParams<{ orgId: string }>();
+  const justCreated = useSearchParams().get('nuevo') === '1';
   const clientQuery = usePlatformClient(orgId);
   const eventsQuery = useEvents();
   const update = useUpdatePlatformClient(orgId);
@@ -137,6 +139,8 @@ export default function ClientDetailPage() {
           </div>
         </div>
       </header>
+
+      <StorefrontNotice orgId={orgId} saleHost={saleHost} justCreated={justCreated} />
 
       <section className={styles.block} aria-labelledby="eventos">
         <h2 id="eventos" className={page.sectionTitle}>
