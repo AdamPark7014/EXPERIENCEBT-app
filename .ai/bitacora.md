@@ -26,6 +26,24 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-14 02:13–02:45 UTC · Revisión de todo lo pedido y tres pendientes sin dueño (claude-code, nube)
+
+- **Adam (02:12):** «Revisa todos los prompts… revisa que todo ya esté hecho. Si falta algo, enlístalo todo y comienza a
+  implementarlo». Se leyó el chat completo (11 al 14-12), los hilos y esta bitácora; la lista de hecho / en curso /
+  falta / depende de Adam quedó en el hilo «Revisar y completar todo lo pedido».
+- 3af5d19: el detalle de orden enseña los datos del registro (`posOps.registro`: tipo, empresa, cargo, escuela,
+  intereses, gafetes, otros). API `GET /admin/orders/:id` agrega `registration` (solo llaves conocidas; nunca
+  terminal ni tarjeta; `apps/api/src/modules/admin/order-registration.ts` + spec 2/2). Admin: sección «Registro» en
+  `/orders/[id]` y en la orden dentro del evento.
+- 902ccca: Accesos y Escáner de la consola (sin cliente) muestran qué evento miran y dejan elegirlo; por omisión el
+  que está pasando, el próximo o el más reciente (`apps/admin/lib/console-event.ts`). Con cliente en sesión no cambia.
+- 6e2bb46: la web sirve `/.well-known/assetlinks.json` y `/.well-known/apple-app-site-association` desde
+  `APP_ANDROID_SHA256` y `APP_APPLE_TEAM_ID` (vacíos = 404; `apps/web/lib/app-links.ts`, variables en
+  `deploy/experiencebt-platform.yml` y `.env.example`). App: `autoVerify` en Android y dominio asociado en iOS.
+- tsc de api, admin y web limpio. Web: en main, falta desplegar. API: en main, falta desplegar. Admin: en main, falta
+  desplegar. Android/iOS: en main (CI).
+- Pendiente: desplegar api, manager y web; Adam da la huella de firma de Play y el Team ID de Apple cuando existan.
+
 ## 2026-12-13 (17:00) a 2026-12-14 (02:20 UTC) · Panel del promotor y admin: nada cortado, cada enlace funciona, desplegado (claude-code, PC de Adam)
 
 - **Adam:** «el capataz… riguroso con interacciones entre páginas y que todo lleve a lugares»; «no quede nada cortado,
@@ -999,11 +1017,11 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-13 22:18 UTC.
+Actualizado: 2026-12-14 02:45 UTC.
 
 - **(ad) Panel del promotor y admin (14-12):** api + manager en producción desde fb2a7bd con enlaces y errores
   arreglados (ver entrada del 14-12 02:20). Falta: desplegar d1406cc, capataz de diseño a 10/10 con la regla de texto
-  truncado, selector de evento en `/access` y `/scanner` de la consola, carga lenta del Mapa del recinto.
+  truncado, carga lenta del Mapa del recinto. Selector de evento en `/access` y `/scanner`: en main 902ccca, falta desplegar.
 - **(aa) Página de venta armada por IA (13-12):** en producción desde 13-12 12:40 UTC (api, web, admin; rollback
   `rollback-20261213-pagina`). 13-12 16:10: primera página real en el cliente `prueba-ia` (esquema arreglado; armado
   US$0.055, cambio US$0.019, sin publicar). 13-12 17:00: d84e7db (cartel de rayos, botón con color) desplegado en web y
@@ -1031,8 +1049,8 @@ Actualizado: 2026-12-13 22:18 UTC.
   `C:\dev\datos\capataz\experiencebt-app-publica\`). iOS compila en CI (repo público desde 13-12 06:54 UTC; corrida 49079382376 verde en Android e iOS) y saca
   capturas del simulador como artefacto; copia en `C:\dev\datos\capataz\experiencebt-app-publica\ios-r1\`.
   Rediseño del 13-12 08:10 (canon NEXARA/ARTA) en `ios-r2\`; marca en Inicio y arreglos de SE en `ios-r3\`. Ícono 3D de fondo oscuro (elegido por Adam) instalado el 13-12; capataz con la matriz completa en `r4\` (13-12 14:40). Falta:
-  token de Mercado Pago para probar la compra de punta a punta, `assetlinks.json` y `apple-app-site-association` en la
-  web de la feria, capturas de tienda y flujos de publicación. Nada se sube a tiendas antes del 10.
+  token de Mercado Pago para probar la compra de punta a punta, llenar `APP_ANDROID_SHA256` y `APP_APPLE_TEAM_ID` en el `.env` (la web ya
+  sirve los archivos desde 6e2bb46, falta desplegar), capturas de tienda y flujos de publicación. Nada se sube a tiendas antes del 10.
 - **(a) Cartelera:** hoy 18 tarjetas «Por anunciar». Recomendado: un solo aviso «Cartelera 2027 próximamente».
   Espera decisión de Adam.
 - **(b) `/boletos`:** ¿agregar logo y menú arriba? Espera decisión de Adam.
@@ -1043,8 +1061,8 @@ Actualizado: 2026-12-13 22:18 UTC.
 - **(f) Mercado Pago:** descartado por Adam el 13-12 22:04; la venta en línea de la Feria irá con CentumPay, ver (ab).
 - **(g) Org demo FICTI:** HECHO 12-12 21:34 (archivada en admin, fuera de taquilla y venta; reversible). 13-12: con
   los 10,192 registros reales, marca FICTI y resumen de registro.
-- **(p) FICTI:** panel del promotor revisado 13-12 (HECHO). Falta mostrar `posOps.registro` en el detalle de la orden y
-  decidir dominio `ficti.experiencebt.com.mx`.
+- **(p) FICTI:** panel del promotor revisado 13-12 (HECHO). Datos del registro en el detalle de la orden: en main
+  3af5d19, falta desplegar. Falta decidir dominio `ficti.experiencebt.com.mx`.
 - **(r) Importar datos:** en producción la API 13-12; falta el admin (lo sube el hilo de pulido) y probarlo en un
   evento nuevo. Siguiente: resumir impresiones/altas y marca automática al importar.
 - **(q) Sacar de internet:** botón en producción 13-12; falta prueba de punta a punta en un cliente que elija Adam.
