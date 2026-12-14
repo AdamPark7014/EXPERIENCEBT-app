@@ -15,6 +15,7 @@ import { useEvents } from '@/lib/queries/events';
 import { usePlatformClient, useSetStorefrontOnline, useUpdatePlatformClient } from '@/lib/queries/platform-clients';
 import page from '@/components/gallery/page.module.scss';
 import styles from './client-detail.module.scss';
+import { EmailText } from '@/components/EmailText';
 
 const PANEL_HOST = 'admin.experiencebt.com.mx';
 const TAQUILLA_HOST = 'taquilla.experiencebt.com.mx';
@@ -122,7 +123,7 @@ export default function ClientDetailPage() {
           <ClientAvatar row={row} size={88} />
           <div className={styles.heroText}>
             <h1>{row.organization.name}</h1>
-            <p>{row.organization.email}</p>
+            <p><EmailText value={row.organization.email} /></p>
           </div>
           <div className={styles.heroActions}>
             <a className={page.chromeButton} href={`https://${saleHost}`} target="_blank" rel="noreferrer">

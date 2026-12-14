@@ -50,7 +50,7 @@ function ShellBottomBarComponent({ pathname, menuOpen, onOpenMenu }: Props) {
             <span className={styles.bottomIcon}>
               <ShellIcon name={item.icon} size={18} />
             </span>
-            <span className={styles.bottomLabel} title={item.label}>{item.label}</span>
+            <span className={styles.bottomLabel} title={item.label}>{item.shortLabel ?? item.label}</span>
           </Link>
         );
       })}

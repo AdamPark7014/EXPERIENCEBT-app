@@ -13,8 +13,9 @@ export type FraudFlag = {
   status: string;
 };
 
-export function useFraudFlags(limit = 50) {
+export function useFraudFlags(limit = 50, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: queryKeys.fraud.flags(limit),
     queryFn: async ({ signal }) => {
       const result = await http<{ data: FraudFlag[] } | FraudFlag[]>(

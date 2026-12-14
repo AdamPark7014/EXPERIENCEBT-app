@@ -169,3 +169,33 @@ export class AccessScanFiltersQueryDto {
   @MaxLength(64)
   organizationId!: string;
 }
+
+/** GET /access/scans — últimos escaneos (lista en el panel, no descarga). */
+export class AccessScansListQueryDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  organizationId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  eventId?: string;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 200 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  limit?: number;
+}
+
+/** GET /access/devices — terminales de la organización. */
+export class AccessDevicesQueryDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  organizationId?: string;
+}

@@ -256,8 +256,10 @@ export class AdminController {
   }
 
   @Get('branding')
-  @Roles('ADMIN', 'SUPER_ADMIN')
-  @Permissions('tenant:manage')
+  // Leer la marca de su propia organización (dominio de la página de venta) también lo necesita el promotor;
+  // cambiarla sigue siendo solo de ExperienceBT (POST/PUT abajo).
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER')
+  @Permissions('event:read')
   @ApiOperation({ summary: 'Tenant theme / branding' })
   getBranding(@Query() query: AdminScopeQueryDto) {
     return this.admin.getTheme(query.organizationId);

@@ -3,10 +3,12 @@
 import Link from 'next/link';
 import { Button, EmptyState, PageHeader, Skeleton } from '@boletera/ui';
 import { useBranding } from '@/lib/queries';
+import { useAdminSurface } from '@/lib/admin-surface';
+import { eventArt } from '@/lib/event-art';
+import { EmailText } from '@/components/EmailText';
 import { useEventWorkspace } from '@/components/event-workspace/EventWorkspaceContext';
 import { ModuleErrorState } from '@/components/event-workspace/modules';
 import moduleStyles from '@/components/event-workspace/modules/modules.module.scss';
-import styles from '@/components/event-workspace/event-workspace.module.scss';
 
 function storefrontUrl(
   subdomain: string | undefined,
@@ -24,94 +26,55 @@ function storefrontUrl(
 
 export default function EventPublicPagePage() {
   const { event } = useEventWorkspace();
-  const brandingQuery = useBranding();
-
-  const url = storefrontUrl(
-    brandingQuery.data?.subdomain,
-    brandingQuery.data?.customDomain,
-  );
+  const { mode } = useAdminSurface();
+  const orgId = event?.organization?.id ?? event?.organizationId ?? null;
+  const brandingQuery = useBranding(orgId);
+  const url = storefrontUrl(brandingQuery.data?.subdomain, brandingQuery.data?.customDomain);
+  const host = url?.replace(/^https:\/\//, '') ?? null;
+  const art = event ? eventArt(event as Parameters<typeof eventArt>[0], 'banner') : null;
 
   return (
     <div>
-      <PageHeader
-        title={event?.title ?? 'Storefront'}
-        description="Vista embebida del storefront del tenant (branding org). Aún no hay URL pública por eventId."
-        actions={
-          <div className={styles.actionsRow}>
-            {url ? (
-              <a href={url} target="_blank" rel="noreferrer">
-                <Button type="button" variant="outline" size="sm">
-                  Abrir en pestaña
-                </Button>
-              </a>
-            ) : null}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={brandingQuery.isFetching}
-              onClick={() => void brandingQuery.refetch()}
-            >
-              Actualizar
-            </Button>
-          </div>
-        }
-      />
+      <PageHeader title="Página de venta" description="Lo que ve el público para comprar." />
 
       {brandingQuery.isPending ? (
-        <div className={moduleStyles.previewFrame}>
-          <div className={moduleStyles.previewChrome}>
-            <div className={moduleStyles.previewDots} aria-hidden>
-              <span />
-              <span />
-              <span />
-            </div>
-            <div className={moduleStyles.previewUrlBar}>Cargando branding…</div>
-          </div>
-          <div className={moduleStyles.previewBody} style={{ padding: '1rem' }}>
-            <Skeleton shape="rect" height={420} />
-          </div>
-        </div>
+        <Skeleton shape="rect" height={260} />
       ) : brandingQuery.error ? (
         <ModuleErrorState
-          title="No se pudo cargar el branding"
+          title="No se pudo cargar la página de venta"
           error={brandingQuery.error}
           onRetry={() => void brandingQuery.refetch()}
         />
-      ) : !url ? (
+      ) : !url || !host ? (
         <EmptyState
-          title="Sin dominio público configurado"
-          description="El branding de la organización no tiene subdomain ni customDomain. Configúralo en Marca."
+          title="Todavía sin dominio de venta"
+          description="Cuando el cliente tenga su dominio, aquí aparece su página."
           illustration="inbox"
           action={
-            <Link href="/settings/branding">
-              <Button type="button" variant="secondary" size="sm">
-                Ir a Marca
-              </Button>
-            </Link>
+            mode === 'platform' && orgId ? (
+              <Link href={`/clients/${orgId}`}>
+                <Button type="button" variant="secondary" size="sm">
+                  Ir al cliente
+                </Button>
+              </Link>
+            ) : undefined
           }
         />
       ) : (
-        <div className={moduleStyles.previewFrame}>
-          <div className={moduleStyles.previewChrome}>
-            <div className={moduleStyles.previewDots} aria-hidden>
-              <span />
-              <span />
-              <span />
-            </div>
-            <div className={moduleStyles.previewUrlBar} title={url}>
-              {url}
-            </div>
-            <a href={url} target="_blank" rel="noreferrer">
-              <Button type="button" variant="ghost" size="sm">
-                Nueva pestaña
-              </Button>
-            </a>
-          </div>
-          <div className={moduleStyles.previewBody}>
-            <iframe title={`Storefront — ${event?.title ?? 'evento'}`} src={url} />
-          </div>
-        </div>
+        // La tienda no se deja incrustar (X-Frame-Options): en lugar de un marco vacío, una tarjeta que la abre.
+        <a href={url} target="_blank" rel="noreferrer" className={moduleStyles.storeCard}>
+          {art ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={art} alt="" width={640} height={240} className={moduleStyles.storeCardArt} />
+          ) : null}
+          <span className={moduleStyles.storeCardBody}>
+            <strong>{event?.title ?? 'Página de venta'}</strong>
+            <span className={moduleStyles.storeCardHost}>
+              <EmailText value={host} />
+            </span>
+          </span>
+          <span className={moduleStyles.storeCardCta}>Abrir página ↗</span>
+        </a>
       )}
     </div>
   );

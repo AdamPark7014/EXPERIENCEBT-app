@@ -424,11 +424,11 @@ $danger: $danger-700;
   border: 0;
 }
 
-/// Trunca a una linea con elipsis.
+/// Antes truncaba con «…». Regla de Adam (13-12-2026): nada cortado ni punteado; el texto baja de renglón y una
+/// palabra larga (correo, URL) se parte donde haga falta.
 @mixin truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /// Trunca a N lineas.

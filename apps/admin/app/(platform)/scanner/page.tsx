@@ -71,23 +71,29 @@ export default function ScannerPage() {
     router.replace('/access/reports');
   }, [canScan, router, status]);
 
+  const eventsForScope = useActiveEvents();
   const range = useMemo(() => buildScannerRange(rangeKey), [rangeKey]);
   const metricsParams = useMemo(
     () => ({
       from: range.from,
       to: range.to,
       organizationId: organizationId ?? undefined,
-      eventId: eventId || undefined,
+      eventId: (eventId || (organizationId ? '' : (eventsForScope.data?.[0]?.id ?? ''))) || undefined,
     }),
-    [eventId, organizationId, range.from, range.to],
+    [eventId, organizationId, range.from, range.to, eventsForScope.data],
   );
 
-  const access = useAccessMetrics(metricsParams);
-  const timeseries = useMetricsTimeseries({
-    ...metricsParams,
-    granularity: range.granularity,
-    metric: 'checkins',
-  });
+  // Sin cliente en la sesión, las métricas esperan a saber de qué evento son.
+  const scoped = Boolean(organizationId || metricsParams.eventId);
+  const access = useAccessMetrics(metricsParams, { enabled: scoped });
+  const timeseries = useMetricsTimeseries(
+    {
+      ...metricsParams,
+      granularity: range.granularity,
+      metric: 'checkins',
+    },
+    { enabled: scoped },
+  );
   const alerts = useMetricsAlerts(metricsParams);
   const events = useActiveEvents();
   const eventZones = useEventAccessZones(eventId);

@@ -20,6 +20,7 @@ import {
 import { useSession } from '@/lib/use-session';
 import { readableOn, shade } from '@/lib/brand-color';
 import styles from './wizard.module.scss';
+import { EmailText } from '@/components/EmailText';
 
 /**
  * Alta de un evento nuevo (cliente / promotor) desde la consola central.
@@ -822,7 +823,7 @@ export default function NuevoEventoWizardPage() {
               <>
                 <div>
                   <span className={styles.label}>Usuario</span>
-                  <code>{result.invite.email}</code>
+                  <code><EmailText value={result.invite.email ?? ''} /></code>
                 </div>
                 {result.invite.tempPassword ? (
                   <div>
@@ -862,7 +863,7 @@ export default function NuevoEventoWizardPage() {
                 <span className={styles.label}>Taquilla (https://taquilla.experiencebt.com.mx)</span>
                 {result.cashiers.map((c) => (
                   <code key={c.userId}>
-                    {c.email}
+                    <EmailText value={c.email} />
                     {c.tempPassword ? ` · ${c.tempPassword}` : ''}
                   </code>
                 ))}

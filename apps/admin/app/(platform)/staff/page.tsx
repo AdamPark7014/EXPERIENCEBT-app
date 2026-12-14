@@ -49,6 +49,7 @@ import {
   TEAM_ROLES,
 } from './_lib/roles';
 import styles from './staff.module.scss';
+import { EmailText } from '@/components/EmailText';
 
 function orgName(data: Record<string, unknown> | undefined): string | null {
   const name = data?.name;
@@ -140,7 +141,7 @@ export default function StaffPage() {
             </span>
             <div>
               <strong>{memberDisplayName(row.firstName, row.lastName)}</strong>
-              <span>{row.email}</span>
+              <span><EmailText value={row.email} /></span>
             </div>
           </div>
         ),
@@ -197,7 +198,7 @@ export default function StaffPage() {
             </span>
             <div>
               <strong>{memberDisplayName(row.firstName, row.lastName)}</strong>
-              <span>{row.email}</span>
+              <span><EmailText value={row.email} /></span>
             </div>
           </div>
         ),

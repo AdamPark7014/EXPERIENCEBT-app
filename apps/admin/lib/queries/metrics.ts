@@ -96,8 +96,9 @@ export function useInventoryMetrics(params: MetricsRangeParams = {}) {
   });
 }
 
-export function useOrdersMetrics(params: MetricsRangeParams = {}) {
+export function useOrdersMetrics(params: MetricsRangeParams = {}, options: { enabled?: boolean } = {}) {
   return useQuery({
+    enabled: options.enabled ?? true,
     queryKey: queryKeys.metrics.orders(params),
     queryFn: ({ signal }) =>
       http<OrdersPaymentsMetrics>(metricsUrl('orders', params), { signal }),
@@ -116,8 +117,9 @@ export function useAccessMetrics(params: MetricsRangeParams = {}, options: { ena
 }
 
 /** Live gate presence + today's flow. Polls every 15s for ops floor. */
-export function useAccessLiveOps(params: MetricsRangeParams = {}) {
+export function useAccessLiveOps(params: MetricsRangeParams = {}, options: { enabled?: boolean } = {}) {
   return useQuery({
+    enabled: options.enabled ?? true,
     queryKey: queryKeys.metrics.accessLive(params),
     queryFn: ({ signal }) =>
       http<AccessLiveOpsMetrics>(metricsUrl('access/live', params), { signal }),
@@ -171,8 +173,9 @@ export function useSettlementsMetrics(params: MetricsRangeParams = {}) {
   });
 }
 
-export function useMetricsTimeseries(params: TimeseriesParams) {
+export function useMetricsTimeseries(params: TimeseriesParams, options: { enabled?: boolean } = {}) {
   return useQuery({
+    enabled: options.enabled ?? true,
     queryKey: queryKeys.metrics.timeseries(params),
     queryFn: ({ signal }) =>
       http<MetricsTimeSeriesResponse>(

@@ -285,7 +285,7 @@ export default function AuditPage() {
         <div className={styles.metaCell}>
           <strong>{entityLabel(row.entityType)}</strong>
           <code className={styles.code}>
-            {row.entityId ? `${row.entityId.slice(0, 12)}…` : '—'}
+            {row.entityId ? row.entityId : '—'}
           </code>
         </div>
       ),

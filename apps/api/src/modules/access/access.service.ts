@@ -222,7 +222,16 @@ export class AccessService {
 
   /** Recent TicketScan rows for the validation log. */
   async listScans(options: { eventId?: string; limit?: number; organizationId?: string }) {
-    const orgId = this.tenant.resolveOrganization(options.organizationId);
+    // El equipo de ExperienceBT entra al evento sin nombrar cliente: el evento dice de quién es.
+    let requested = options.organizationId;
+    if (!requested && options.eventId && this.tenant.current().privileged) {
+      const event = await this.prisma.event.findUnique({
+        where: { id: options.eventId },
+        select: { organizationId: true },
+      });
+      requested = event?.organizationId ?? undefined;
+    }
+    const orgId = this.tenant.resolveOrganization(requested);
     const take = Math.min(200, Math.max(1, options.limit ?? 50));
     const scans = await this.prisma.ticketScan.findMany({
       where: {

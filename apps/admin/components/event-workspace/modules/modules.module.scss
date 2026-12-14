@@ -212,3 +212,72 @@
     text-decoration: underline;
   }
 }
+
+/* Página de venta: tarjeta que abre la tienda (no se puede incrustar). */
+.storeCard {
+  display: grid;
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--bl-border, #e4e4e7);
+  border-radius: 16px;
+  background: var(--bl-surface, #fff);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  &:hover {
+    border-color: var(--bl-border-strong, #c7cbd1);
+    box-shadow: 0 4px 16px rgba(15, 17, 21, 0.06);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bl-focus, #2563eb);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.storeCardArt {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8 / 3;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--bl-surface-sunken, #eef0f3);
+}
+
+.storeCardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+
+  strong {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+}
+
+.storeCardHost {
+  color: var(--bl-text-secondary, #4d535d);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.storeCardCta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #0b0c0f;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}

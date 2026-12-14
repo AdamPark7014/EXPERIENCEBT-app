@@ -9,6 +9,7 @@ import { ShellIcon } from './icons';
 import { roleLabel } from './nav-config';
 import { useTheme } from './use-theme';
 import styles from '@/app/(platform)/shell.module.scss';
+import { EmailText } from '@/components/EmailText';
 
 type ShellUserMenuProps = {
   linkProps: (href: string) => {
@@ -70,7 +71,7 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuPro
         >
           <Avatar name={displayName} size="sm" decorative />
           <span className={styles.userTriggerMeta}>
-            <strong title={displayName}>{displayName}</strong>
+            <strong title={displayName}><EmailText value={displayName} /></strong>
             <span>{roleLabel(role)}</span>
           </span>
           <span className={styles.srOnly}> · Menú de cuenta</span>
@@ -82,7 +83,7 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuPro
         <div className={styles.userMenuHeader}>
           <Avatar name={displayName} size="md" decorative />
           <div className={styles.userMenuWho}>
-            <strong title={displayName}>{displayName}</strong>
+            <strong title={displayName}><EmailText value={displayName} /></strong>
             <span className={styles.userMenuRole}>{roleLabel(role)}</span>
           </div>
         </div>

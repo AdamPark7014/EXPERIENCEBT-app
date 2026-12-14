@@ -41,15 +41,17 @@ export default function AccessLivePage() {
   const isPromoter = role?.toUpperCase() === 'PROMOTER';
   const showLatency = !isPromoter;
 
+  // Consola de ExperienceBT (sin cliente): se mira un evento a la vez; por omisión el primero activo.
+  const effectiveEventId = eventId || (organizationId ? '' : (events.data?.[0]?.id ?? ''));
   const params = useMemo(
     () => ({
       organizationId: organizationId ?? undefined,
-      eventId: eventId || undefined,
+      eventId: effectiveEventId || undefined,
     }),
-    [eventId, organizationId],
+    [effectiveEventId, organizationId],
   );
 
-  const live = useAccessLiveOps(params);
+  const live = useAccessLiveOps(params, { enabled: Boolean(organizationId || effectiveEventId) });
   const data = live.data;
 
   const eventOptions = useMemo(() => {

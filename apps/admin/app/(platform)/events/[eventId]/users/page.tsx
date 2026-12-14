@@ -18,6 +18,7 @@ import { useMobileTeam } from '@/lib/queries';
 import { useSession } from '@/lib/use-session';
 import styles from '@/components/event-workspace/event-workspace.module.scss';
 import { formatDateTime } from '../format';
+import { EmailText } from '@/components/EmailText';
 
 export default function EventUsersPage() {
   const { eventId, event } = useEventWorkspace();
@@ -217,7 +218,7 @@ export default function EventUsersPage() {
                         <td>
                           {member.firstName} {member.lastName}
                         </td>
-                        <td>{member.email}</td>
+                        <td><EmailText value={member.email} /></td>
                         <td>{member.roleLabel}</td>
                         <td>{member.eventScoped ? 'Eventos' : 'Org'}</td>
                         <td>

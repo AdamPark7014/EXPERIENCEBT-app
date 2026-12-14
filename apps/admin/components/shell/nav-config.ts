@@ -27,6 +27,8 @@ export type NavItemDef = {
   id: NavItemId;
   href: string;
   label: string;
+  /** Nombre corto para la barra inferior del teléfono. */
+  shortLabel?: string;
   icon: IconName;
   /** Short blurb for subdivision hubs. */
   blurb?: string;
@@ -266,6 +268,7 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
         id: 'accounting',
         href: '/accounting',
         label: 'Contabilidad',
+        shortLabel: 'Cuentas',
         icon: 'payments',
         blurb: 'Cobros, margen y lo que se debe a cada cliente.',
         keywords: ['pagos', 'liquidaciones', 'margen', 'comisión', 'cargo por servicio'],

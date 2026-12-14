@@ -54,6 +54,7 @@ import {
 } from './_lib/types';
 import { useOrgUrlState } from './_lib/use-org-url-state';
 import styles from './organization.module.scss';
+import { EmailText } from '@/components/EmailText';
 
 function OrganizationCockpit() {
   const { organizationId } = useSession();
@@ -244,7 +245,7 @@ function OrganizationCockpit() {
             <strong>
               {row.firstName} {row.lastName}
             </strong>
-            <span>{row.email}</span>
+            <span><EmailText value={row.email} /></span>
           </div>
         </div>
       ),

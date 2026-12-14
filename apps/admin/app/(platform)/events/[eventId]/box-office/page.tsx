@@ -30,9 +30,10 @@ function healthTone(status: string) {
 }
 
 export default function EventBoxOfficePage() {
-  const { eventId, hub, hubPending, hubError, refetchHub } = useEventWorkspace();
+  const { eventId, event, hub, hubPending, hubError, refetchHub } = useEventWorkspace();
+  const orgId = event?.organization?.id ?? event?.organizationId ?? null;
   const healthQuery = useChannelHealth(eventId);
-  const brandingQuery = useBranding();
+  const brandingQuery = useBranding(orgId);
   const posUrl = taquillaUrl(brandingQuery.data?.subdomain);
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
@@ -98,7 +99,7 @@ export default function EventBoxOfficePage() {
           description="Configura el subdomain del tenant en Marca para generar el enlace al POS."
           illustration="inbox"
           action={
-            <Link href="/settings/branding">
+            <Link href={orgId ? `/clients/${orgId}` : '/settings/branding'}>
               <Button type="button" variant="secondary" size="sm">
                 Ir a Marca
               </Button>

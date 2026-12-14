@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { TenantContextService } from '../../common/tenant-context.service';
 import { MetricsCacheService } from './metrics-cache.service';
 import type {
   AccessAttendanceMetrics,
@@ -62,6 +63,7 @@ export class MetricsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cache: MetricsCacheService,
+    private readonly tenant: TenantContextService,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -70,7 +72,8 @@ export class MetricsService {
 
   resolveOrganizationId(user: AuthUser, queryOrgId?: string): string {
     if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN') {
-      const orgId = queryOrgId ?? user.organizationId ?? undefined;
+      // Sin cliente nombrado: el del evento consultado (lo fija TenantContextInterceptor).
+      const orgId = queryOrgId ?? user.organizationId ?? this.tenant.current().organizationId ?? undefined;
       if (!orgId) {
         throw new BadRequestException(
           'organizationId es requerido para administradores de plataforma',

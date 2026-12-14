@@ -243,7 +243,7 @@ export function InventoryPanel({
             venueId && canManageVenue ? (
               <div className={styles.actionGroup}>
                 <Link href={`/venues/${venueId}/map`}>Layout</Link>
-                <Link href={`/venues/${venueId}/3d`}>Vista 3D</Link>
+                <Link href={`/venues/${venueId}/map`}>Mapa del recinto</Link>
               </div>
             ) : undefined
           }

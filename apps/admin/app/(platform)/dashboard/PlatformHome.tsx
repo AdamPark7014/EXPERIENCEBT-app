@@ -36,8 +36,10 @@ export function PlatformHome() {
   const data = overview.data;
   const recent = (data?.recentOrders ?? []).slice(0, 6);
   const eventsQuery = useEvents();
-  const onSale = (eventsQuery.data ?? [])
-    .filter((e) => eventPhase(e) === 'current')
+  // Una sola definición de «a la venta» en toda la portada (la misma de la sección y de la pastilla del evento).
+  const onSaleAll = (eventsQuery.data ?? []).filter((e) => eventPhase(e) === 'current');
+  const onSaleCount = eventsQuery.data ? onSaleAll.length : data?.activeEvents;
+  const onSale = onSaleAll
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
     .slice(0, 4);
 
@@ -71,14 +73,14 @@ export function PlatformHome() {
           {quietDay ? (
             <>
               <KpiCard label="Próximo evento" icon={<ShellIcon name="calendar" size={15} />} iconColor={iconColor('calendar')} value={nextDays ? `${nextDays} ${nextDays === 1 ? 'día' : 'días'}` : '—'} hint={nextEvent?.title ?? 'Sin fechas por venir'} loading={eventsQuery.isPending} href={nextEvent ? `/events/${nextEvent.id}` : '/events'} />
-              <KpiCard label="Eventos" icon={<ShellIcon name="events" size={15} />} iconColor={iconColor('events')} value={formatCount(data?.totalEvents)} hint={`${formatCount(data?.activeEvents)} a la venta`} loading={overview.isPending} href="/events" />
+              <KpiCard label="Eventos" icon={<ShellIcon name="events" size={15} />} iconColor={iconColor('events')} value={formatCount(data?.totalEvents)} hint={`${formatCount(onSaleCount)} a la venta`} loading={overview.isPending} href="/events" />
               <KpiCard label="Recintos" icon={<ShellIcon name="mapPin" size={15} />} iconColor={iconColor('mapPin')} value={formatCount(data?.totalVenues)} hint="Con su mapa" loading={overview.isPending} href="/events" />
             </>
           ) : (
             <>
           <KpiCard label="Ventas de hoy" icon={<ShellIcon name="payouts" size={15} />} iconColor={iconColor('payouts')} value={formatMxn(data?.revenueToday)} hint="En línea y taquilla" loading={overview.isPending} href="/accounting" />
           <KpiCard label="Órdenes de hoy" icon={<ShellIcon name="orders" size={15} />} iconColor={iconColor('orders')} value={formatCount(data?.ordersToday)} hint={`${formatCount(data?.activeHolds)} apartados en curso`} loading={overview.isPending} href="/accounting" />
-          <KpiCard label="Eventos a la venta" icon={<ShellIcon name="events" size={15} />} iconColor={iconColor('events')} value={formatCount(data?.activeEvents)} hint={`De ${formatCount(data?.totalEvents)} en total`} loading={overview.isPending} href="/events" />
+          <KpiCard label="Eventos a la venta" icon={<ShellIcon name="events" size={15} />} iconColor={iconColor('events')} value={formatCount(onSaleCount)} hint={`De ${formatCount(data?.totalEvents)} en total`} loading={overview.isPending} href="/events" />
             </>
           )}
           <KpiCard label="Clientes" icon={<ShellIcon name="building" size={15} />} iconColor={iconColor('building')} value={formatCount(clients.length)} hint="Con su marca" loading={clientsQuery.isPending} href="/clients" />

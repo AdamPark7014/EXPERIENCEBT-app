@@ -27,6 +27,7 @@ import {
   type OrderRow,
 } from '@/lib/queries/orders';
 import { useOrdersMetrics } from '@/lib/queries/metrics';
+import { useSession } from '@/lib/use-session';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { ChannelBadge, OrderStatusBadge } from './_components/OrderBadges';
 import { OrdersBulkBar } from './_components/OrdersBulkBar';
@@ -62,7 +63,10 @@ function OrdersOperationsCenter() {
 
   const metricsRange = metricsRangeIso(url.range);
   const ordersQuery = useOrders({});
-  const metricsQuery = useOrdersMetrics(metricsRange);
+  const { organizationId: sessionOrgId } = useSession();
+  // Sin cliente en la sesión (consola de ExperienceBT) las métricas no tienen a quién medir: solo la lista.
+  const scoped = Boolean(sessionOrgId);
+  const metricsQuery = useOrdersMetrics(metricsRange, { enabled: scoped });
   const cancelMutation = useCancelOrder();
   const resendMutation = useResendOrderEmail();
 
@@ -277,7 +281,7 @@ function OrdersOperationsCenter() {
         />
       </PageHeader>
 
-      {!ordersQuery.isPending && !hasOrders ? null : (
+      {!scoped || (!ordersQuery.isPending && !hasOrders) ? null : (
       <Section columns={allFree ? 2 : 4} gap="md" className={styles.kpiSection} aria-label="Indicadores">
         <KpiCard
           href="/reports"
@@ -354,7 +358,7 @@ function OrdersOperationsCenter() {
       </Section>
       )}
 
-      {hasOrders ? (
+      {hasOrders && scoped ? (
       <div className={styles.trendsRow} data-free={allFree ? 'true' : undefined}>
         <section className={styles.chartCard} aria-label="Órdenes por estado">
           <header className={styles.chartHead}>

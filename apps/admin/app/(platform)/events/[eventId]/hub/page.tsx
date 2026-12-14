@@ -45,6 +45,7 @@ import { ScheduleTab } from '../ScheduleTab';
 import { formatDateTime, formatPercentPoints, riskLabel, riskTone, statusTone } from '../format';
 import { buildHubMetricsRange } from '../range';
 import { HUB_TAB_LABELS, type HubTab } from '../tabs';
+import { useEventWorkspaceOptional } from '@/components/event-workspace/EventWorkspaceContext';
 import { useHubTab } from '../use-hub-tab';
 import styles from '../event-hub.module.scss';
 
@@ -88,15 +89,16 @@ export default function EventHubPage() {
   const canManageVenue = session.can('venue:manage');
   const canReadAnalytics = session.can('analytics:read');
 
+  const workspace = useEventWorkspaceOptional();
   const range = useMemo(() => buildHubMetricsRange(), []);
   const metricsParams = useMemo(
     () => ({
       from: range.from,
       to: range.to,
       eventId,
-      organizationId: session.organizationId ?? undefined,
+      organizationId: session.organizationId ?? workspace?.event?.organization?.id ?? undefined,
     }),
-    [eventId, range.from, range.to, session.organizationId],
+    [eventId, range.from, range.to, session.organizationId, workspace?.event?.organization?.id],
   );
 
   const hubQuery = useEventHub(eventId);
@@ -284,7 +286,7 @@ export default function EventHubPage() {
                     Layout
                   </Button>
                 </Link>
-                <Link href={`/venues/${venueId}/3d`}>
+                <Link href={`/venues/${venueId}/map`}>
                   <Button type="button" variant="ghost" size="sm">
                     Vista 3D
                   </Button>

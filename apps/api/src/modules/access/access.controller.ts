@@ -26,7 +26,9 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { AccessScanReportService } from './access-scan-report.service';
 import { AccessService } from './access.service';
 import {
+  AccessDevicesQueryDto,
   AccessScanFiltersQueryDto,
+  AccessScansListQueryDto,
   AccessScanReportQueryDto,
   EventZonesParamDto,
   ReportScanLatencyDto,
@@ -128,6 +130,32 @@ export class AccessController {
   @ApiOperation({ summary: 'Entry QR of a ticket, for its holder or the venue staff of its org' })
   qr(@CurrentUser() user: AuthenticatedUser, @Param() params: TicketIdParamDto) {
     return this.access.getQrForTicket(params.id, { userId: user.sub, role: user.role });
+  }
+
+  // El panel (Accesos del evento) lee la bitácora de escaneos y las terminales; el servicio ya existía pero no
+  // tenía ruta y la pantalla recibía 404 (capataz de enlaces, 13-12-2026).
+  @Get('scans')
+  @UseGuards(JwtAuthGuard, RolesGuard, OrgAccessGuard)
+  @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN', 'VENUE_MANAGER')
+  @Permissions('analytics:read')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Últimos escaneos de la organización (o de un evento)' })
+  listScans(@Query() query: AccessScansListQueryDto) {
+    return this.access.listScans({
+      organizationId: query.organizationId,
+      eventId: query.eventId,
+      limit: query.limit,
+    });
+  }
+
+  @Get('devices')
+  @UseGuards(JwtAuthGuard, RolesGuard, OrgAccessGuard)
+  @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN', 'VENUE_MANAGER')
+  @Permissions('analytics:read')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Terminales y escáneres de la organización' })
+  listDevices(@Query() query: AccessDevicesQueryDto) {
+    return this.access.listDevices(query.organizationId);
   }
 
   @Get('reports/filters')

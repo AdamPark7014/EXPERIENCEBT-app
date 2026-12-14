@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
-import { Suspense, type ReactNode } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, type ReactNode } from 'react';
+import { useAdminSurface } from '@/lib/admin-surface';
 import styles from './settings.module.scss';
 
 const SETTINGS_LINKS = [
@@ -14,6 +15,7 @@ const SETTINGS_LINKS = [
 ] as const;
 
 function SettingsSubnav() {
+  const { mode } = useAdminSurface();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const orgTab = searchParams.get('tab');
@@ -39,7 +41,7 @@ function SettingsSubnav() {
 
   return (
     <nav className={styles.subnav} aria-label="Subdivisiones de configuración">
-      {SETTINGS_LINKS.map((link) => {
+      {SETTINGS_LINKS.filter((link) => mode !== 'platform' || !PLATFORM_REDIRECTS[link.href]).map((link) => {
         const active = isActive(link.id, link.href);
         return (
           <Link
@@ -58,7 +60,26 @@ function SettingsSubnav() {
   );
 }
 
+/**
+ * En la consola de ExperienceBT no hay «una» organización: la marca y los datos son de cada cliente (su ficha) y
+ * el equipo propio vive en Equipo. Estas pantallas de promotor llevan allá en vez de fallar.
+ */
+const PLATFORM_REDIRECTS: Record<string, string> = {
+  '/settings/organization': '/clients',
+  '/settings/branding': '/clients',
+  '/settings/team': '/staff',
+};
+
 export default function SettingsLayout({ children }: { children: ReactNode }) {
+  const { mode } = useAdminSurface();
+  const pathname = usePathname();
+  const router = useRouter();
+  const target = mode === 'platform' ? PLATFORM_REDIRECTS[pathname] : undefined;
+  useEffect(() => {
+    if (target) router.replace(target);
+  }, [target, router]);
+  if (target) return null;
+
   return (
     <div className={styles.shell}>
       <Suspense fallback={<div className={styles.subnav} aria-hidden="true" />}>

@@ -65,7 +65,7 @@ export default function OrderDetailPage() {
   );
 
   const auditQuery = useAuditLog(session.organizationId, 120);
-  const fraudQuery = useFraudFlags(100);
+  const fraudQuery = useFraudFlags(100, session.can('audit:read'));
 
   const cancelMutation = useCancelOrder();
   const resendMutation = useResendOrderEmail();

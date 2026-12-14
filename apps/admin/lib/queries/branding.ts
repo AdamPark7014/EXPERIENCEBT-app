@@ -23,10 +23,15 @@ export type Branding = {
   faviconUrl?: string | null;
 };
 
-export function useBranding() {
+/** Marca de una organización. Sin `organizationId`, la de la sesión (el equipo de ExperienceBT debe nombrarla). */
+export function useBranding(organizationId?: string | null) {
   return useQuery({
-    queryKey: queryKeys.branding.detail(),
-    queryFn: ({ signal }) => http<Branding>('/admin/branding', { signal }),
+    queryKey: organizationId ? [...queryKeys.branding.detail(), organizationId] : queryKeys.branding.detail(),
+    queryFn: ({ signal }) =>
+      http<Branding>(
+        organizationId ? `/admin/branding?organizationId=${encodeURIComponent(organizationId)}` : '/admin/branding',
+        { signal },
+      ),
   });
 }
 
