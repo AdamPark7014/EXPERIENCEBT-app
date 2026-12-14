@@ -949,6 +949,29 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
   habladoras y pantallas de puro texto.
 - Pendiente: texto §2k para CAPATAZ-DISENO.md (lo agrega el hilo de la minuta) y seguir rondas hasta casi 10.
 
+
+## 2026-12-14 · Mapas 3D de zonas por evento (segundo modo de venta, opcional)
+
+- Adam: «que sean dos tipos… siempre entrada general, pero también podemos generar el tema de mapas y que se genere
+  con AI… copiar el código [de Black Ticket] y luego perfeccionarlo… que sea de cada evento… y que opcional. En Feria
+  es acceso general, entonces ahí no cuenta».
+- El código base es de Adam: repo propio `AdamPark7014/BOLETERA-app` (remoto de `C:\dev\apps\BOLETERA-app`). Se
+  copió su motor y su visor 3D y se adaptaron; nada dorado (dorado es de Black Ticket): negro y plata, color del evento.
+- Commits en main: b674413 (shared: `event-seat-map.ts`, regla zona del mapa = `Offer.zone`, modo `metadata.saleMode`),
+  97252df (venue-engine de BT + paquete nuevo `packages/venue-stage`), 90fbe68 (`event-zone-plan.ts`: teatro, arena,
+  palenque, estadio y foro con zonas a la capacidad real y paleta análoga), 83f496d (api
+  `ai-studio/events/:eventId/seat-map`: la IA acomoda las zonas, con respaldo heurístico; publicar crea el mapa del
+  evento y pone `saleMode=map`), dd7f66b (web: sección «Elige tu zona», plano SVG sin saltos y 3D bajo demanda, cada zona
+  lleva a `/boletos?zona=`), 8916f17 (admin: «Modo de venta» en Ajustes del evento), 9bfe893 (toque invisible por
+  asiento: antes 7 de cada 10 clics en el 3D se perdían). El hilo de tiendas montó la sección en AutoHome (8e189fd) y
+  la preselección de `/boletos?zona=` (f7c890a).
+- Pruebas: shared 60/60, venue-engine 31/31 + smoke de zonas, api 5/5, tsc web y admin limpios, `next build` de web OK.
+  Capataz de compra en local: arena 4/4 zonas y teatro 3/3 desde el 3D, la agotada nunca; la lista de zonas liga cada
+  una a su compra; 1366, 390 y 360 sin scroll horizontal.
+- Sin desplegar. La Feria sigue en acceso general (no se tocó).
+- Pendiente: desplegar api, web y admin; armar el mapa de prueba-noche desde el panel y correr el capataz ahí
+  (pruebapayasos y Feria de control en general).
+
 ## Pendientes vivos
 
 Actualizado: 2026-12-13 22:18 UTC.
@@ -966,6 +989,9 @@ Actualizado: 2026-12-13 22:18 UTC.
   enlaces y flujo de compra, y decidir de dónde salen las fotos cuando el cliente no sube ninguna. Al final: borrar
   los clientes de prueba (prueba-ia, prueba-noche y los que se creen) tras enseñarle la lista a Adam; quedan Feria y
   Ficti.
+- **(ac) Mapas 3D de zonas por evento (14-12):** en main hasta 9bfe893, sin desplegar. Modo de venta por evento:
+  acceso general (default, Feria) o mapa armado con IA desde Ajustes del evento. Falta: desplegar api, web y admin,
+  armar el mapa en prueba-noche y correr el capataz de compra en producción.
 - **(ab) Pasarela por cliente y evento + CentumPay (13-12):** en main 21b76c8, sin desplegar. Falta: desplegar con la
   migración y `PAYMENT_CREDENTIALS_KEY` en el `.env` del servidor; cuando Adam se desocupe, abrir CentumPay («Pagos a distancia →
   Documentación») y llenar `packages/payments/src/centumpay/contract.ts` siguiendo `docs/PASARELAS.md` (el proveedor ya
