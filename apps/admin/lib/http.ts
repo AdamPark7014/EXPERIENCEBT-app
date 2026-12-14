@@ -66,7 +66,34 @@ export type HttpOptions = Omit<RequestInit, 'body'> & {
   token?: string;
 };
 
+/**
+ * El panel nunca enseña errores técnicos crudos («Cannot GET /api/v1/…», «Bad Request», trazas en inglés):
+ * si el mensaje de la API suena a máquina, se usa uno claro en español según el código (Adam, 13-12-2026).
+ */
+const TECHNICAL_MESSAGE =
+  /(cannot (get|post|put|patch|delete)\b|\/api\/v\d|internal server error|bad request|not found|forbidden|unauthorized|is required|must be|should not|unexpected|undefined|null\b|prisma|econn|timeout|exception|stack|<html|<!doctype|\bat \S+ \()/i;
+
+function humanMessage(status: number): string {
+  if (status === 404) return 'Esta sección no está disponible por ahora.';
+  if (status === 403) return 'Tu cuenta no tiene acceso a esta sección.';
+  if (status === 409) return 'La operación entra en conflicto con el estado actual.';
+  if (status === 422 || status === 400) return 'No se pudo completar. Revisa los datos e intenta de nuevo.';
+  if (status === 429) return 'Demasiadas solicitudes seguidas. Espera un momento e intenta de nuevo.';
+  if (status >= 500) return 'El servicio no respondió. Intenta de nuevo en un momento.';
+  return 'No se pudo completar. Intenta de nuevo.';
+}
+
+function friendly(message: string, status: number): string {
+  const text = message.trim();
+  if (!text || TECHNICAL_MESSAGE.test(text) || text.length > 240) return humanMessage(status);
+  return text;
+}
+
 function messageFromBody(body: unknown, status: number): string {
+  return friendly(rawMessageFromBody(body, status), status);
+}
+
+function rawMessageFromBody(body: unknown, status: number): string {
   if (typeof body === 'string' && body.trim()) return body.trim();
   if (body && typeof body === 'object') {
     const candidate = body as BackendErrorBody;
@@ -79,10 +106,7 @@ function messageFromBody(body: unknown, status: number): string {
     if (typeof candidate.message === 'string') return candidate.message;
     if (typeof candidate.error === 'string') return candidate.error;
   }
-  if (status === 404) return 'No se encontró el recurso solicitado.';
-  if (status === 409) return 'La operación entra en conflicto con el estado actual.';
-  if (status === 422 || status === 400) return 'Revisa los datos enviados e intenta de nuevo.';
-  return `La solicitud falló (${status}).`;
+  return humanMessage(status);
 }
 
 async function errorBody(response: Response): Promise<unknown> {
@@ -246,7 +270,7 @@ export async function http<T>(path: string, options: HttpOptions = {}): Promise<
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw new RequestAbortedError();
     }
-    throw new NetworkError(error instanceof Error ? error.message : undefined);
+    throw new NetworkError();
   }
 }
 
