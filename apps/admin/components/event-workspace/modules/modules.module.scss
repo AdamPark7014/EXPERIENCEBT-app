@@ -7,6 +7,12 @@
   margin-bottom: 0.85rem;
 }
 
+/* El buscador con sus filtros ocupa el ancho libre: así «Sentido» no baja solo a otro renglón. */
+.toolbarGrow {
+  flex: 1 1 34rem;
+  min-width: 0;
+}
+
 .toolbarMeta {
   margin: 0;
   font-size: 0.75rem;

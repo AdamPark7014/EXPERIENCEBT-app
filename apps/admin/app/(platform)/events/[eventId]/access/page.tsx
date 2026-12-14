@@ -161,6 +161,7 @@ export default function EventAccessPage() {
         <>
           <div className={moduleStyles.toolbar}>
             <FilterBar
+              className={moduleStyles.toolbarGrow}
               filters={filterDefs}
               value={filters}
               onChange={setFilters}

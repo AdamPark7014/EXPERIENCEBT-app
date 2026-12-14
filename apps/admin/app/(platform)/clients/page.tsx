@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { EmptyState, PageHeader, SearchInput, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
 import { ClientAvatar } from '@/components/gallery/ClientAvatar';
@@ -15,6 +15,18 @@ import styles from './clients.module.scss';
 
 const PLATFORM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 
+/** Sin portada: franja teñida con los colores de la marca del cliente, no un gris igual para todos. */
+function brandTint(row: PlatformClientRow): CSSProperties | undefined {
+  const t = row.organization.tenantTheme;
+  const hex = /^#[0-9a-f]{3,8}$/i;
+  const p = t?.primaryColor && hex.test(t.primaryColor) ? t.primaryColor : null;
+  if (!p) return undefined;
+  const q = t?.secondaryColor && hex.test(t.secondaryColor) ? t.secondaryColor : p;
+  return {
+    background: `radial-gradient(120% 120% at 20% 0%, rgba(255, 255, 255, 0.75), transparent 55%), linear-gradient(150deg, color-mix(in srgb, ${p} 28%, #f3f5f8), color-mix(in srgb, ${q} 45%, #e6eaef) 80%)`,
+  };
+}
+
 function ClientCard({ row, events }: { row: PlatformClientRow; events: EventRow[] }) {
   const live = events.filter((e) => eventPhase(e) === 'current');
   const past = events.filter((e) => eventPhase(e) === 'past');
@@ -26,7 +38,7 @@ function ClientCard({ row, events }: { row: PlatformClientRow; events: EventRow[
           // eslint-disable-next-line @next/next/no-img-element
           <img src={cover} alt="" width={640} height={208} loading="lazy" />
         ) : (
-          <div className={styles.coverEmpty} />
+          <div className={styles.coverEmpty} style={brandTint(row)} />
         )}
       </div>
       <div className={styles.cardBody}>
