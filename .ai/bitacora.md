@@ -26,6 +26,31 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-13 (17:00) a 2026-12-14 (02:20 UTC) · Panel del promotor y admin: nada cortado, cada enlace funciona, desplegado (claude-code, PC de Adam)
+
+- **Adam:** «el capataz… riguroso con interacciones entre páginas y que todo lleve a lugares»; «no quede nada cortado,
+  punteado»; «Asegúrate de ya haber desplegado todo porfa revisa».
+- **En main:** 7de07d0 (tableta táctil, portada del admin), c4ebade (sin «…»; correos que bajan en la @ con
+  `EmailText`; enlaces rotos: Mapa del recinto, Órdenes del evento, `/venues`, Marca/Organización/Equipo en la consola;
+  Página de venta como tarjeta porque la tienda no se deja incrustar; API: `GET /access/scans` y `/access/devices`,
+  marca legible para el promotor, el interceptor de tenant deduce el cliente del evento o la compra para el
+  superadmin), 2ce2272 (el panel ya no enseña errores técnicos crudos: `lib/http.ts` los cambia por mensajes en
+  español), fb2a7bd (la API no compilaba en Docker: tipos de `AdmitOutcome` y `willcall`), d1406cc (escaneos en
+  español). Otra sesión quitó los mismos «…» en paralelo (90c9913); en el rebase me quedé con su versión.
+- **Desplegado 14-12 02:05 UTC:** api + manager desde el clon limpio `C:\dev\temporal\ebt-main-1213` en fb2a7bd
+  (incluye mapas 3D 9bfe893 y pasarela 21b76c8; la migración `payment_gateway_accounts` ya estaba aplicada). Respaldo
+  `experiencebt-{api,admin}:rollback-20261214-enlaces` (+ `rollback-20261213-1848`; máximo 2). Script:
+  `C:\dev\temporal\ebt-panel-db\desplegar.sh` (se detiene si un build falla). Verificado: `/access/scans` 401 sin
+  sesión (antes 404), FICTI → Accesos carga en producción con la sesión de Chrome de Adam, Feria `/` y `/boletos` 200.
+- **Capataz de interacción** (fuera de git): `C:\dev\temporal\ebt-panel-db\enlaces.mjs` en local (FICTI 19 páginas,
+  Feria 14, 0 fallas) y un recorrido en el navegador contra producción (iframe del mismo origen, hasta 80 pantallas).
+  Capataz de diseño: `texto-truncado` es grave aunque tenga title (`C:\dev\scripts\capataz\lib\medidor.js`).
+- **Trampas:** Docker de la PC se cae cuando la PC se desconecta (relanzar `Docker Desktop.exe`, nunca Reset); el build
+  del admin a veces falla por la fuente de Google (reintentar); `set -e` sin `pipefail` dejó pasar un build fallido.
+- **Pendiente:** desplegar d1406cc (escaneos en español); ronda del capataz de diseño a 10/10 con la regla nueva;
+  `/access` y `/scanner` de la consola miran el primer evento activo (falta selector claro); Mapa del recinto tarda en
+  cargar; capturas finales para Adam.
+
 ## 2026-12-14 00:04–00:13 UTC · Compra con los colores de cada evento y boletos sin beneficios ajenos (claude-code, nube)
 
 - **Adam (00:04, captura de prueba-noche /boletos; 00:05):** «siguen teniendo colores e interfaz de Pumpkin, no tienen
@@ -976,6 +1001,9 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-13 22:18 UTC.
 
+- **(ad) Panel del promotor y admin (14-12):** api + manager en producción desde fb2a7bd con enlaces y errores
+  arreglados (ver entrada del 14-12 02:20). Falta: desplegar d1406cc, capataz de diseño a 10/10 con la regla de texto
+  truncado, selector de evento en `/access` y `/scanner` de la consola, carga lenta del Mapa del recinto.
 - **(aa) Página de venta armada por IA (13-12):** en producción desde 13-12 12:40 UTC (api, web, admin; rollback
   `rollback-20261213-pagina`). 13-12 16:10: primera página real en el cliente `prueba-ia` (esquema arreglado; armado
   US$0.055, cambio US$0.019, sin publicar). 13-12 17:00: d84e7db (cartel de rayos, botón con color) desplegado en web y
