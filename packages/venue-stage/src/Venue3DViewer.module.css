@@ -20,6 +20,16 @@
   font: var(--caption, 420 12px/16px system-ui, sans-serif);
 }
 
+.wrap[data-fill] {
+  height: 100%;
+}
+
+.wrap[data-fill] .canvas {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
 .canvas canvas {
   display: block;
   width: 100% !important;

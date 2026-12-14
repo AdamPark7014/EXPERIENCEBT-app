@@ -12,16 +12,30 @@ export function shortSectionName(name: string): string {
   const base = name.split(/\s[·|–-]\s/)[0]!.trim();
   const m = /(\d+[A-Za-z]?)$/.exec(base);
   if (m && base.length > 6) return m[1]!;
-  return base.length > 14 ? `${base.slice(0, 13)}…` : base;
+  // Nunca se corta con «…» (regla de Adam): un nombre largo baja a dos renglones parejos.
+  return base;
+}
+
+/** Parte un rótulo largo en dos renglones por el espacio más cercano a la mitad. */
+export function labelLines(text: string, max = 14): string[] {
+  if (text.length <= max || !text.includes(' ')) return [text];
+  const mid = text.length / 2;
+  let best = -1;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+  }
+  return best < 0 ? [text] : [text.slice(0, best), text.slice(best + 1)];
 }
 
 /** Rótulo pintado una vez en un lienzo: letra clara con contorno oscuro, nítida a 2x. */
-function labelTexture(text: string): { tex: THREE.CanvasTexture; aspect: number } {
-  const H = 56;
-  const font = `700 34px Archivo, "Segoe UI", system-ui, sans-serif`;
+function labelTexture(text: string): { tex: THREE.CanvasTexture; aspect: number; lines: number } {
+  const LINE = 44;
+  const lines = labelLines(text);
+  const H = 12 + LINE * lines.length;
+  const font = `700 34px "Segoe UI", system-ui, sans-serif`;
   const probe = document.createElement('canvas').getContext('2d')!;
   probe.font = font;
-  const W = Math.ceil(probe.measureText(text).width) + 20;
+  const W = Math.ceil(Math.max(...lines.map((l) => probe.measureText(l).width))) + 20;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -32,14 +46,17 @@ function labelTexture(text: string): { tex: THREE.CanvasTexture; aspect: number 
   ctx.lineJoin = 'round';
   ctx.lineWidth = 9;
   ctx.strokeStyle = 'rgba(11, 11, 12, 0.92)';
-  ctx.strokeText(text, W / 2, H / 2 + 1);
-  ctx.fillStyle = THEME.text;
-  ctx.fillText(text, W / 2, H / 2 + 1);
+  lines.forEach((line, i) => {
+    const y = 6 + LINE * i + LINE / 2 + 1;
+    ctx.strokeText(line, W / 2, y);
+    ctx.fillStyle = THEME.text;
+    ctx.fillText(line, W / 2, y);
+  });
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.minFilter = THREE.LinearFilter;
   tex.generateMipmaps = false;
-  return { tex, aspect: W / H };
+  return { tex, aspect: W / H, lines: lines.length };
 }
 
 /**
@@ -52,10 +69,13 @@ export function SectionNameLabels({
   seats,
   seatSize = 0.3,
   max = 64,
+  extra = [],
 }: {
   seats: LaidOutSeat[];
   seatSize?: number;
   max?: number;
+  /** Rótulos que no salen de butacas (zonas de pie): nombre y punto en el mundo. */
+  extra?: Array<{ name: string; x: number; y: number; z: number }>;
 }) {
   const labels = useMemo(() => {
     const acc = new Map<string, { x: number; z: number; y: number; n: number }>();
@@ -79,8 +99,17 @@ export function SectionNameLabels({
         x: a.x / a.n,
         y: a.y + Math.max(0.25, seatSize * 3),
         z: a.z / a.n,
-      }));
-  }, [seats, max, seatSize]);
+      }))
+      .concat(
+        extra.map((e) => ({
+          key: `ga:${e.name}`,
+          ...labelTexture(e.name),
+          x: e.x,
+          y: e.y + Math.max(0.25, seatSize * 3),
+          z: e.z,
+        })),
+      );
+  }, [seats, max, seatSize, extra]);
 
   useEffect(() => () => labels.forEach((l) => l.tex.dispose()), [labels]);
 
@@ -98,7 +127,10 @@ export function SectionNameLabels({
     const h = (px / Math.max(1, size.height)) * 2 * Math.tan((fov * Math.PI) / 360);
     g.children.forEach((child, i) => {
       const l = labels[i];
-      if (l) child.scale.set(h * l.aspect, h, 1);
+      if (l) {
+        const hh = h * (l.lines === 1 ? 1 : 1.85);
+        child.scale.set(hh * l.aspect, hh, 1);
+      }
     });
   });
 

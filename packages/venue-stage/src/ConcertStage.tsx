@@ -466,6 +466,7 @@ export function ConcertStage({
       {showLabel && (
         <Billboard position={[0, trussY + 0.3 * u, 0]} follow>
           <Text
+ font={THEME.font}
             fontSize={Math.max(0.2, 0.34 * u)}
             color={THEME.text}
             anchorX="center"

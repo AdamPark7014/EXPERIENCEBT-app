@@ -162,6 +162,8 @@ export interface Venue3DViewerProps {
   gaZones?: GaZone3D[];
   /** Tocar el piso de una zona de pie (pista general) la elige para comprar por cantidad. */
   onPickGaZone?: (zone: GaZone3D) => void;
+  /** Llena la caja que lo contiene (alto del padre) en vez de usar `height`. */
+  fill?: boolean;
 }
 
 function resolveHeatDefault(heatDefault?: boolean | Venue3DHeatMode): Venue3DHeatMode {
@@ -295,6 +297,7 @@ function GeometryOverlays({
             </mesh>
             <Billboard position={[0, 2.6, 0]}>
               <Text
+ font={THEME.font}
                 fontSize={0.28}
                 color={THEME.text}
                 anchorX="center"
@@ -326,6 +329,7 @@ function GeometryOverlays({
               </mesh>
               <Billboard position={[0, 0.85, 0]}>
                 <Text
+ font={THEME.font}
                   fontSize={0.22}
                   color={THEME.textSecondary}
                   anchorX="center"
@@ -352,6 +356,7 @@ function GeometryOverlays({
               </mesh>
               <Billboard position={[0, 0.7, 0]}>
                 <Text
+ font={THEME.font}
                   fontSize={0.2}
                   color={THEME.textSecondary}
                   anchorX="center"
@@ -374,6 +379,7 @@ function GeometryOverlays({
             </mesh>
             <Billboard position={[0, 2.25, 0]}>
               <Text
+ font={THEME.font}
                 fontSize={0.22}
                 color={THEME.textSecondary}
                 anchorX="center"
@@ -407,6 +413,7 @@ function GeometryOverlays({
             </mesh>
             <Billboard position={[0, 0.55, 0]}>
               <Text
+ font={THEME.font}
                 fontSize={0.24}
                 color={THEME.text}
                 anchorX="center"
@@ -751,6 +758,15 @@ function Scene({
   cameraShot?: CameraShot | null;
 }) {
   // Ambiente de concierto (teléfonos encendidos) solo con escenario y sin capas de datos encima.
+  // Rótulo de cada zona de pie, al centro de su contorno (las de butacas salen de sus asientos).
+  const gaLabels = useMemo(() => {
+    if (!gaZones?.length || !toWorld) return [];
+    return gaZones.map((z) => {
+      const cx = z.points.reduce((n, p) => n + p[0], 0) / Math.max(1, z.points.length);
+      const cy = z.points.reduce((n, p) => n + p[1], 0) / Math.max(1, z.points.length);
+      return { name: z.name, x: (cx - toWorld.cx) * toWorld.scale, y: 0.4, z: (cy - toWorld.cy) * toWorld.scale };
+    });
+  }, [gaZones, toWorld]);
   const concertMood = stageKind !== 'field' && !heatBySeat && !occupancyMode;
   return (
     <>
@@ -814,7 +830,7 @@ function Scene({
       />
       <SelectedMarkers seats={seats} selectedIds={selectedIds} seatSize={seatSize} />
       {mode !== 'seat' && !cameraShot?.key.startsWith('asiento') ? (
-        <SectionNameLabels seats={seats} seatSize={seatSize} />
+        <SectionNameLabels seats={seats} seatSize={seatSize} extra={gaLabels} />
       ) : null}
       {gaZones && gaZones.length > 0 && toWorld ? (
         <StandingCrowd
@@ -903,6 +919,7 @@ export function Venue3DViewer({
   onHeatModeChange,
   gaZones,
   onPickGaZone,
+  fill = false,
 }: Venue3DViewerProps) {
   const [hover, setHover] = useState<LaidOutSeat | null>(null);
   const [autoOrbit, setAutoOrbit] = useState(true);
@@ -1188,6 +1205,7 @@ export function Venue3DViewer({
       className={`${styles.wrap} ${className ?? ''}`}
       style={wrapStyle}
       data-chrome={chrome ? undefined : 'off'}
+      data-fill={fill ? '' : undefined}
     >
       <div className={styles.overlayTop}>
         <div className={styles.topLeft}>

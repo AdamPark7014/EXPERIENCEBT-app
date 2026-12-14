@@ -14,6 +14,7 @@ export interface EventZoneStageProps {
   accent?: string | null;
   /** Texto de la cinta LED del recinto (nombre corto del evento). */
   sign?: string | null;
+  /** Alto fijo; sin él la escena llena la caja que la contiene. */
   height?: number;
   className?: string;
   /** Tocar una butaca o el piso de una zona de pie elige su zona. */
@@ -30,7 +31,7 @@ export function EventZoneStage({
   zones,
   accent,
   sign,
-  height = 520,
+  height,
   className,
   onPickZone,
 }: EventZoneStageProps) {
@@ -56,7 +57,7 @@ export function EventZoneStage({
           capacity: Math.max(zone.drawn, 1),
           // La multitud se ve llena aunque no se haya vendido: es la escena, no el inventario.
           sold: Math.max(sold, Math.round(zone.drawn * 0.75)),
-          color: zone.color,
+          color: zone.soldOut ? '#3a3f48' : zone.color,
         });
         continue;
       }
@@ -68,7 +69,8 @@ export function EventZoneStage({
           section: zone.name,
           row: seat.row,
           status: zone.soldOut ? 'sold' : 'available',
-          color: zone.color,
+          // Agotada: gris, para que no invite a tocarla.
+          color: zone.soldOut ? '#3a3f48' : zone.color,
           price: zone.price,
           x: seat.x,
           y: seat.y,
@@ -100,14 +102,18 @@ export function EventZoneStage({
     [byZone, onPickZone],
   );
 
-  const style = { ['--stage-accent' as string]: accent || undefined } as CSSProperties;
+  const style = {
+    ['--stage-accent' as string]: accent || undefined,
+    ...(height == null ? { height: '100%' } : {}),
+  } as CSSProperties;
 
   return (
     <div className={className} style={style}>
       <Venue3DViewer
         key={themeKey}
         chrome={false}
-        height={height}
+        height={height ?? 520}
+        fill={height == null}
         seats={seats}
         gaZones={gaZones}
         stage={map.venue?.stage}

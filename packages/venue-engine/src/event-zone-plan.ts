@@ -297,16 +297,26 @@ function arrangeMiddleOut<T>(list: T[]): T[] {
 /** Tope de butacas dibujadas: arriba de esto las zonas sentadas se venden por cupo sin dibujar cada una. */
 export const EVENT_MAP_MAX_DRAWN = 12000;
 
-/** Paleta de zonas a partir del color del evento: la más cara lleva el acento, las demás se abren en el círculo. */
+/**
+ * Paleta de zonas a partir del color del evento: la zona más cara lleva el acento tal cual y las
+ * demás son vecinas suyas en el círculo de color (análogas), con saturación contenida y cada vez
+ * más sobrias hacia las baratas. Así el mapa se ve de la marca y no como un arcoíris de demo.
+ */
 export function eventZonePalette(accent: string | null | undefined, n: number): string[] {
   const base = /^#[0-9a-f]{6}$/i.test(accent ?? '') ? accent! : '#8fb4d6';
-  const [h, s, l] = hexToHsl(base);
+  const [h, s] = hexToHsl(base);
+  const offsets = [0, 34, -34, 68, -68, 150, 102, -102, 190, 124, -124, 220];
   const colors: string[] = [];
   for (let i = 0; i < n; i++) {
-    const hue = (h + i * 47) % 360;
-    const sat = Math.max(0.35, Math.min(0.75, s || 0.55));
-    const light = Math.max(0.42, Math.min(0.66, (l || 0.55) + (i % 2 ? 0.06 : -0.02)));
-    colors.push(i === 0 ? base : hslToHex(hue, sat, light));
+    if (i === 0) {
+      colors.push(base);
+      continue;
+    }
+    const step = Math.min(i, 8);
+    const hue = (h + offsets[i % offsets.length]! + 360) % 360;
+    const sat = Math.max(0.16, Math.min(0.58, (s || 0.5) * 0.85) - step * 0.05);
+    const light = 0.6 - (i % 2) * 0.06 + Math.min(step, 4) * 0.015;
+    colors.push(hslToHex(hue, sat, light));
   }
   return colors;
 }

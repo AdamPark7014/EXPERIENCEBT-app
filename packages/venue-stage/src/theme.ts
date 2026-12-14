@@ -30,6 +30,11 @@ export const THEME = {
   bonePressed: '#E6E9EE',
   /** Texto de la cinta LED del recinto. */
   sign: 'ExperienceBT',
+  /**
+   * Letra de los textos 3D (troika). Sin ella troika baja una letra de cdn.jsdelivr.net: aquí va
+   * una .woff servida por la propia tienda (Barlow Semi Condensed, OFL, `apps/web/public/fonts/escena`).
+   */
+  font: '/fonts/escena/barlow-semi-condensed-700.woff' as string | undefined,
   signTag: 'BOLETOS OFICIALES',
 };
 
@@ -57,8 +62,11 @@ export function mixHex(a: string, b: string, t: number): string {
  * Pinta la escena con la marca del evento. Sin acento válido vuelve a la plata de ExperienceBT.
  * Devuelve una llave para usar como `key` del lienzo: si cambia, los materiales se rehacen.
  */
-export function applyStageTheme(input: { accent?: string | null; sign?: string | null; signTag?: string | null } = {}): string {
+export function applyStageTheme(
+  input: { accent?: string | null; sign?: string | null; signTag?: string | null; font?: string | null } = {},
+): string {
   Object.assign(THEME, DEFAULTS);
+  if (input.font !== undefined) THEME.font = input.font || undefined;
   if (isHex(input.accent)) {
     THEME.accent = input.accent;
     THEME.accentDeep = mixHex(input.accent, THEME.ink, 0.45);

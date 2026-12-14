@@ -1,0 +1,84 @@
+// Colores: la zona trae su color (--zone); el resto sale de la sección que lo contiene
+// (--zm-ink, --zm-line, --zm-stage), así funciona igual en la página armada y en la compra.
+
+.plan {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.stage {
+  fill: var(--zm-stage, #d5dae1);
+}
+
+.stageLabel {
+  fill: var(--zm-stage-ink, #0a0b0d);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.zone {
+  cursor: pointer;
+  transition: opacity 160ms ease;
+
+  .seats circle {
+    fill: color-mix(in srgb, var(--zone) 80%, transparent);
+    transition: fill 160ms ease;
+  }
+
+  &[data-active] .seats circle,
+  a:hover > & .seats circle,
+  a:focus-visible > & .seats circle {
+    fill: var(--zone);
+  }
+
+  &[data-soldout] .seats circle {
+    fill: color-mix(in srgb, var(--zone) 25%, transparent);
+  }
+
+  polygon {
+    fill: color-mix(in srgb, var(--zone) 72%, transparent);
+    stroke: var(--zone);
+    stroke-linejoin: round;
+    transition: fill 160ms ease;
+  }
+
+  text {
+    fill: var(--zm-label, #fff);
+    font-weight: 800;
+    paint-order: stroke;
+    stroke: color-mix(in srgb, #000 55%, transparent);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+
+  &[data-active] polygon,
+  a:hover > & polygon,
+  a:focus-visible > & polygon {
+    fill: var(--zone);
+  }
+
+  &[data-dim] {
+    opacity: 0.45;
+  }
+
+  &[data-soldout] {
+    cursor: default;
+    polygon {
+      fill: color-mix(in srgb, var(--zone) 22%, transparent);
+      stroke-dasharray: 6 6;
+    }
+  }
+}
+
+a:focus-visible > .zone polygon {
+  stroke: var(--zm-ink, #fff);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zone,
+  .zone polygon {
+    transition: none;
+  }
+}

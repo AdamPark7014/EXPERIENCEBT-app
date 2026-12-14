@@ -56,6 +56,7 @@ export function SectionPriceLabels({
       {labels.map((l) => (
         <Billboard key={l.key} position={[l.x, l.y, l.z]} follow>
           <Text
+ font={THEME.font}
             fontSize={0.28}
             color={THEME.text}
             anchorX="center"

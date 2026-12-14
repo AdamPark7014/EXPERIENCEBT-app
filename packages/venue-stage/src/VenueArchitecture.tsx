@@ -353,6 +353,7 @@ export function VenueArchitecture({
               />
             </mesh>
             <Text
+ font={THEME.font}
               position={[0, 0, 0.025]}
               fontSize={0.1}
               color="#eafff0"
