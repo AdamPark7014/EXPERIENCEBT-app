@@ -1,5 +1,6 @@
 'use client';
 
+import { channelLabel } from '@/lib/event-art';
 import Link from 'next/link';
 import { useDeferredValue, useMemo, useState } from 'react';
 import {
@@ -192,7 +193,7 @@ export default function EventBoxOfficePage() {
             <tbody>
               {hubFiltered.map((row) => (
                 <tr key={row.channel}>
-                  <td>{row.channel}</td>
+                  <td>{channelLabel(row.channel)}</td>
                   <td>{row._count}</td>
                   <td>{row._sum.totalAmount ?? '—'}</td>
                 </tr>

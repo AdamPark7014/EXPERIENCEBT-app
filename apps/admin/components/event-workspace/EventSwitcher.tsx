@@ -1,5 +1,6 @@
 'use client';
 
+import { statusLabel } from '@/lib/event-art';
 import { useMemo, useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useActiveEvents } from '@/lib/queries';
@@ -100,7 +101,7 @@ export function EventSwitcher({
                 >
                   <span className={styles.switcherOptionTitle}>{event.title}</span>
                   <span className={styles.switcherOptionMeta}>
-                    {event.status}
+                    {statusLabel(event.status)}
                     {event.startsAt
                       ? ` · ${new Date(event.startsAt).toLocaleDateString('es-MX', {
                           day: 'numeric',

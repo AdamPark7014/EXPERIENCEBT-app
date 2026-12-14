@@ -1,5 +1,6 @@
 'use client';
 
+import { statusLabel } from '@/lib/event-art';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -303,7 +304,7 @@ export default function EventHubPage() {
       >
         <div className={styles.statusRow}>
           <Badge tone={statusTone(event.status)} variant="soft" size="sm" dot>
-            {event.status}
+            {statusLabel(event.status)}
           </Badge>
           {paceRow ? (
             <Badge

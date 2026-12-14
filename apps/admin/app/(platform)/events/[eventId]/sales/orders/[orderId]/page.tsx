@@ -24,6 +24,16 @@ import {
 import { parseOrderDetail } from '../../../../../orders/_lib/parse';
 import styles from '@/components/event-workspace/event-workspace.module.scss';
 
+const TICKET_STATUS_ES: Record<string, string> = {
+  VALID: 'Válido',
+  SOLD: 'Vendido',
+  USED: 'Usado',
+  CANCELLED: 'Cancelado',
+  REFUNDED: 'Reembolsado',
+  RESERVED: 'Apartado',
+  TRANSFERRED: 'Transferido',
+};
+
 export default function EventSalesOrderDetailPage() {
   const params = useParams();
   const orderId = String(params.orderId ?? '');
@@ -142,7 +152,7 @@ export default function EventSalesOrderDetailPage() {
               {tickets.map((ticket) => (
                 <tr key={ticket.id}>
                   <td className={moduleStyles.mono}>{ticket.code}</td>
-                  <td>{ticket.status}</td>
+                  <td>{TICKET_STATUS_ES[ticket.status] ?? ticket.status}</td>
                   <td>
                     {[ticket.section, ticket.row, ticket.seatNumber]
                       .filter(Boolean)
