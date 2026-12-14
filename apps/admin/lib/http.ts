@@ -201,10 +201,13 @@ async function performRefresh(): Promise<void> {
  * y la API cierra todas las sesiones. Con Web Locks solo una pestaña renueva a la vez; la siguiente ya manda la cookie
  * nueva (Adam: «el panel me saca cada pocos minutos», 14-12-2026).
  */
-function refreshAcrossTabs(): Promise<void> {
+async function refreshAcrossTabs(): Promise<void> {
   const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
-  if (!locks?.request) return performRefresh();
-  return locks.request('ebt-admin-auth-refresh', async () => {
+  if (!locks?.request) {
+    await performRefresh();
+    return;
+  }
+  await locks.request('ebt-admin-auth-refresh', async () => {
     await performRefresh();
   });
 }
