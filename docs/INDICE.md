@@ -10,6 +10,7 @@
 - [`README.md`](../README.md) — ExperienceBT App
 
 ## docs
+- [`docs/ARQUITECTURA-EXPERIENCE.md`](../docs/ARQUITECTURA-EXPERIENCE.md) — Arquitectura de ExperienceBT (mapa único: hosts, alta, modalidad de servicio, escalado)
 - [`docs/ACCESS-CONTROL.md`](../docs/ACCESS-CONTROL.md) — Control de acceso — SOP operador
 - [`docs/ACCESS-MULTI-HOST-SMOKE.md`](../docs/ACCESS-MULTI-HOST-SMOKE.md) — Smoke checklist — access control multi-host
 - [`docs/ACCESS-ZONES.md`](../docs/ACCESS-ZONES.md) — Zonas de acceso (AccessZone)

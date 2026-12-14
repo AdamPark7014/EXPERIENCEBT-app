@@ -11,6 +11,8 @@ import { EventGallery } from '@/components/gallery/EventGallery';
 import { ShellIcon } from '@/components/shell/icons';
 import { StorefrontNotice } from '@/components/storefront/StorefrontNotice';
 import { StorefrontPagePanel } from '@/components/storefront/StorefrontPagePanel';
+import { AccountsPanel } from '@/components/platform/AccountsPanel';
+import { ServicePlanPanel } from '@/components/platform/ServicePlanPanel';
 import { eventArt, eventPhase } from '@/lib/event-art';
 import { useEvents } from '@/lib/queries/events';
 import { usePlatformClient, useSetStorefrontOnline, useUpdatePlatformClient } from '@/lib/queries/platform-clients';
@@ -260,6 +262,10 @@ export default function ClientDetailPage() {
           </ul>
         </section>
       </div>
+
+      <ServicePlanPanel orgId={orgId} />
+
+      <AccountsPanel orgId={orgId} clientName={row.organization.name} />
     </div>
   );
 }

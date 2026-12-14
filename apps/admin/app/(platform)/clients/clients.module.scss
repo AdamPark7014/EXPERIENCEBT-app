@@ -108,6 +108,14 @@
   overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
 }
 
+.plan {
+  max-width: 100%;
+  color: var(--bl-text-primary, #1d2025);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .stats {
   display: flex;
   gap: 1rem;

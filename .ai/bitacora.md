@@ -26,6 +26,30 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-14 20:30 UTC · Modalidad de servicio, equipo del cliente, equipo interno y arquitectura (claude-code, nube, hilo «Construir plataforma escalable Experience multi-tenant»)
+
+- **Adam (11-12 06:15, el hilo se retomó el 14-12):** armar toda la infraestructura de Experience: admin interno,
+  perfiles de administración del cliente desde el admin, subdominio o dominio propio por cliente, servicio
+  «paulatino» o «permanente» con comisión o pago fijo, escalable y estandarizado; además, la página pública se veía
+  mal. Revisado contra main: subdominios, dominio propio, alta de promotores, página con IA y corporativo negro y
+  plata ya estaban hechos por otros hilos (12–14 dic). Faltaban tres piezas, hechas aquí:
+  - **Modalidad de servicio** por cliente (`apps/api/src/modules/platform/`, `settings.servicePlan`, sin migración):
+    por evento o permanente; comisión (se escribe también en `commissionRate`), cargo por boleto, mensualidad,
+    cuota de arranque, días de gracia, inicio/fin, notas internas. Al guardar ajusta la vigencia del dominio.
+    Rutas `GET|PUT /admin/platform/clients/:orgId/plan`, `GET /admin/platform/service-plans` (solo SUPER_ADMIN).
+    Panel en la ficha del cliente y resumen en cada tarjeta de Clientes.
+  - **Equipo del cliente** en su ficha: crear cuentas (Administrador, Operación, Taquilla, Acceso) con contraseña
+    temporal y liga de 7 días, mensaje listo para copiar; desactivar/reactivar (cierra sesiones).
+    `GET|POST|PATCH /admin/platform/clients/:orgId/accounts`.
+  - **Equipo interno** en `/team` (antes «no se administra desde aquí»): alta y baja de SUPER_ADMIN; no se puede
+    desactivar a uno mismo ni al último activo. `GET|POST|PATCH /admin/platform/team`.
+  - `docs/ARQUITECTURA-EXPERIENCE.md`: mapa único (líneas de negocio, hosts, alta, modalidad, escalado).
+- **Verificado:** `service-plan.spec.ts` 6/6 (`npx jest --preset ts-jest --rootDir src modules/platform`); tsc del
+  admin limpio; tsc de la api sin errores nuevos (los 21 de siempre: paquetes sin compilar y `page-studio.spec`);
+  capturas con API simulada de la ficha (1366 y 390) y de Equipo.
+- Web: no aplica. API: en main, falta desplegar (sin migración). Admin: en main, falta desplegar. Android/iOS: no aplica.
+- Pendiente: (ae).
+
 ## 2026-12-14 02:20–19:00 UTC · Panel: sesión estable, recorrido en producción y textos en español (claude-code, PC de Adam)
 
 - Sesión: el panel sacaba a Adam cada pocos minutos (la rotación del refresh con varias pestañas o iframes disparaba la
@@ -1067,6 +1091,10 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-14 02:45 UTC.
 
+- **(ae) Modalidad de servicio, equipo del cliente y equipo interno (14-12):** en main, sin desplegar (api y
+  manager, sin migración). Falta: desplegar, capturar la modalidad real de la Feria y Ficti, capataz de las dos
+  pantallas nuevas, y la revisión a ojo de Adam del corporativo en su teléfono (su queja del 11-12 sobre la paleta
+  ya la atendieron las rondas 2–19 del 12–13 dic).
 - **(ad) Panel del promotor y admin (14-12):** en producción desde 438b5c1 (ver entrada del 14-12 18:30): enlaces,
   errores humanos, sesión estable, textos en español, selector de evento en Accesos/Escáner. Falta: capataz de diseño
   a 10/10 con todas las pantallas y la regla de texto truncado (levantar stack local con `levantar.ps1`), carga lenta

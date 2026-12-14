@@ -9,6 +9,7 @@ import { eventArt, eventPhase } from '@/lib/event-art';
 import type { EventRow } from '@/lib/platform-api';
 import { useEvents } from '@/lib/queries/events';
 import { usePlatformClients, type PlatformClientRow } from '@/lib/queries/platform-clients';
+import { useServicePlans } from '@/lib/queries/platform-ops';
 import { useSession } from '@/lib/use-session';
 import page from '@/components/gallery/page.module.scss';
 import styles from './clients.module.scss';
@@ -27,7 +28,7 @@ function brandTint(row: PlatformClientRow): CSSProperties | undefined {
   };
 }
 
-function ClientCard({ row, events }: { row: PlatformClientRow; events: EventRow[] }) {
+function ClientCard({ row, events, plan }: { row: PlatformClientRow; events: EventRow[]; plan?: string }) {
   const live = events.filter((e) => eventPhase(e) === 'current');
   const past = events.filter((e) => eventPhase(e) === 'past');
   const cover = [...live, ...events].map((e) => eventArt(e, 'banner')).find(Boolean) ?? null;
@@ -45,6 +46,7 @@ function ClientCard({ row, events }: { row: PlatformClientRow; events: EventRow[
         <ClientAvatar row={row} />
         <strong className={styles.name}>{row.organization.name}</strong>
         <span className={styles.sub}>{row.organization.tenantTheme?.customDomain || row.hosts.storefront}</span>
+        {plan ? <span className={styles.plan}>{plan}</span> : null}
         <span className={styles.stats}>
           <span>
             <b>{live.length}</b> {live.length === 1 ? 'actual' : 'actuales'}
@@ -64,6 +66,11 @@ export default function PlatformClientsPage() {
   const allowed = PLATFORM_ROLES.has((role ?? '').toUpperCase()) && can('tenant:manage');
   const clientsQuery = usePlatformClients(allowed);
   const eventsQuery = useEvents();
+  const plansQuery = useServicePlans(allowed && (role ?? '').toUpperCase() === 'SUPER_ADMIN');
+  const planByOrg = useMemo(
+    () => new Map((plansQuery.data ?? []).map((p) => [p.organizationId, p.summary])),
+    [plansQuery.data],
+  );
   const [query, setQuery] = useState('');
   const rows = clientsQuery.data ?? [];
 
@@ -130,7 +137,12 @@ export default function PlatformClientsPage() {
       ) : (
         <div className={styles.grid}>
           {visible.map((row) => (
-            <ClientCard key={row.organization.id} row={row} events={eventsByOrg.get(row.organization.id) ?? []} />
+            <ClientCard
+              key={row.organization.id}
+              row={row}
+              events={eventsByOrg.get(row.organization.id) ?? []}
+              plan={planByOrg.get(row.organization.id)}
+            />
           ))}
         </div>
       )}
