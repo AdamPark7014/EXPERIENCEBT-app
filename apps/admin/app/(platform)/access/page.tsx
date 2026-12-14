@@ -5,6 +5,7 @@ import { Badge, Button, EmptyState, Skeleton, StatusDot } from '@boletera/ui';
 import type { AccessLiveScanRow } from '@boletera/shared';
 import { useAccessLiveOps } from '@/lib/queries';
 import { useActiveEvents } from '@/lib/queries/events';
+import { consoleEventLabel, defaultConsoleEventId } from '@/lib/console-event';
 import { useSession } from '@/lib/use-session';
 import {
   errorMessage,
@@ -41,8 +42,10 @@ export default function AccessLivePage() {
   const isPromoter = role?.toUpperCase() === 'PROMOTER';
   const showLatency = !isPromoter;
 
-  // Consola de ExperienceBT (sin cliente): se mira un evento a la vez; por omisión el primero activo.
-  const effectiveEventId = eventId || (organizationId ? '' : (events.data?.[0]?.id ?? ''));
+  // Consola de ExperienceBT (sin cliente): se mira un evento a la vez; por omisión el que está pasando,
+  // el próximo o el más reciente, y el selector enseña cuál es.
+  const isConsole = !organizationId;
+  const effectiveEventId = eventId || (isConsole ? defaultConsoleEventId(events.data) : '');
   const params = useMemo(
     () => ({
       organizationId: organizationId ?? undefined,
@@ -56,8 +59,8 @@ export default function AccessLivePage() {
 
   const eventOptions = useMemo(() => {
     const rows = events.data ?? [];
-    return rows.map((ev) => ({ id: ev.id, title: ev.title }));
-  }, [events.data]);
+    return rows.map((ev) => ({ id: ev.id, title: consoleEventLabel(ev, isConsole) }));
+  }, [events.data, isConsole]);
 
   const latencyHint = useMemo(() => {
     const lat = data?.latency;
@@ -108,10 +111,15 @@ export default function AccessLivePage() {
         <select
           id="access-event-filter"
           className={styles.select}
-          value={eventId}
+          value={effectiveEventId}
           onChange={(e) => setEventId(e.target.value)}
+          disabled={events.isPending}
         >
-          <option value="">Todos los eventos de la org</option>
+          {isConsole ? (
+            events.isPending ? <option value="">Cargando eventos…</option> : null
+          ) : (
+            <option value="">Todos los eventos</option>
+          )}
           {eventOptions.map((ev) => (
             <option key={ev.id} value={ev.id}>
               {ev.title}

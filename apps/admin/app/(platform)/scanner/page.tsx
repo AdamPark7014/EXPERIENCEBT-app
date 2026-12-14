@@ -20,6 +20,7 @@ import {
   useMetricsTimeseries,
 } from '@/lib/queries';
 import { useActiveEvents } from '@/lib/queries/events';
+import { consoleEventLabel, defaultConsoleEventId } from '@/lib/console-event';
 import { useSession } from '@/lib/use-session';
 import { AccessPointsPanel } from './AccessPointsPanel';
 import { ArrivalCurve } from './ArrivalCurve';
@@ -71,16 +72,20 @@ export default function ScannerPage() {
     router.replace('/access/reports');
   }, [canScan, router, status]);
 
-  const eventsForScope = useActiveEvents();
+  const events = useActiveEvents();
+  // Consola de ExperienceBT (sin cliente): un evento a la vez; por omisión el que está pasando, el próximo o
+  // el más reciente, y el selector enseña cuál es (sin «Todos», que en la consola no aplica).
+  const isConsole = !organizationId;
+  const selectedEventId = eventId || (isConsole ? defaultConsoleEventId(events.data) : '');
   const range = useMemo(() => buildScannerRange(rangeKey), [rangeKey]);
   const metricsParams = useMemo(
     () => ({
       from: range.from,
       to: range.to,
       organizationId: organizationId ?? undefined,
-      eventId: (eventId || (organizationId ? '' : (eventsForScope.data?.[0]?.id ?? ''))) || undefined,
+      eventId: selectedEventId || undefined,
     }),
-    [eventId, organizationId, range.from, range.to, eventsForScope.data],
+    [selectedEventId, organizationId, range.from, range.to],
   );
 
   // Sin cliente en la sesión, las métricas esperan a saber de qué evento son.
@@ -95,8 +100,7 @@ export default function ScannerPage() {
     { enabled: scoped },
   );
   const alerts = useMetricsAlerts(metricsParams);
-  const events = useActiveEvents();
-  const eventZones = useEventAccessZones(eventId);
+  const eventZones = useEventAccessZones(selectedEventId);
 
   useEffect(() => {
     setHighVis(readHighVisibility());
@@ -106,13 +110,13 @@ export default function ScannerPage() {
   const selectedZone = zones.find((zone) => zone.id === station.zoneId) ?? null;
 
   useEffect(() => {
-    if (!eventId) return;
+    if (!selectedEventId) return;
     if (!zones.length) return;
     if (station.zoneId && zones.some((zone) => zone.id === station.zoneId)) return;
     station.setZoneId(zones[0]!.id);
     // Only re-bind when the event's zone catalog changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- station setters are stable; zoneId read intentionally omitted
-  }, [eventId, zones]);
+  }, [selectedEventId, zones]);
 
   const gateOptions = selectedZone?.gateLabels ?? [];
 
@@ -338,14 +342,18 @@ export default function ScannerPage() {
             <label className={styles.stationField}>
               <span>Evento</span>
               <select
-                value={eventId}
+                value={selectedEventId}
                 onChange={(e) => setEventId(e.target.value)}
                 disabled={events.isPending}
               >
-                <option value="">Todos</option>
+                {isConsole ? (
+                  events.isPending ? <option value="">Cargando eventos…</option> : null
+                ) : (
+                  <option value="">Todos</option>
+                )}
                 {(events.data ?? []).map((event) => (
                   <option key={event.id} value={event.id}>
-                    {event.title}
+                    {consoleEventLabel(event, isConsole)}
                   </option>
                 ))}
               </select>
@@ -355,9 +363,9 @@ export default function ScannerPage() {
               <select
                 value={station.zoneId}
                 onChange={(e) => station.setZoneId(e.target.value)}
-                disabled={!eventId || eventZones.isPending || zones.length === 0}
+                disabled={!selectedEventId || eventZones.isPending || zones.length === 0}
               >
-                {!eventId ? (
+                {!selectedEventId ? (
                   <option value="">Elige un evento</option>
                 ) : zones.length === 0 ? (
                   <option value="">Sin zonas</option>
@@ -379,7 +387,7 @@ export default function ScannerPage() {
               options={RANGE_OPTIONS}
             />
           </div>
-          {eventId && !eventZones.isPending && zones.length === 0 ? (
+          {selectedEventId && !eventZones.isPending && zones.length === 0 ? (
             <p className={styles.degradeBanner} role="status">
               Este venue no tiene zonas.{' '}
               <Link href="/access-zones">Configúralas aquí</Link>.
