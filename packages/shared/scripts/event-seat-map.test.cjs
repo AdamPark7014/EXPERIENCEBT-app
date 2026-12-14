@@ -59,4 +59,25 @@ describe('event-seat-map', () => {
     assert.equal(convexHull([[0, 0], [10, 0], [10, 10], [0, 10], [5, 5]]).length, 4);
     assert.equal(zoneHref('zona a&b'), '/boletos?zona=zona%20a%26b');
   });
+  it('zona de pie sin butacas (motor de planos) y anillo en tramos', () => {
+    const ringMap = {
+      sections: [
+        { id: 'a', slug: 'gradas', name: 'Gradas', color: '#111111', seats: seats('g1', 4) },
+        { id: 'b', slug: 'gradas~2', name: 'Gradas', color: '#111111', seats: seats('g2', 4) },
+        { id: 'c', slug: 'pista', name: 'Pista', color: '#222222', seats: [], capacity: 800, shape: { points: [[0, 0], [100, 0], [100, 50], [0, 50]] } },
+      ],
+    };
+    const off = [
+      { id: 'x', zone: 'gradas', name: 'Gradas', basePrice: 300 },
+      { id: 'y', zone: 'pista', name: 'Pista', basePrice: 500 },
+    ];
+    assert.ok(readSeatMap(ringMap));
+    const zones = saleZonesFromMap(ringMap, off);
+    assert.equal(zones.length, 2);
+    assert.equal(zones[0].outlines.length, 2);
+    assert.equal(zones[0].drawn, 8);
+    assert.equal(zones[1].kind, 'standing');
+    assert.equal(zones[1].drawn, 800);
+    assert.equal(validateEventSeatMap(ringMap, off).ok, true);
+  });
 });

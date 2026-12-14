@@ -3,6 +3,7 @@ export * from './seatmap-canvas';
 export * from './layout-templates';
 // Solo ExperienceBT: mapa desde una especificación (la IA describe secciones, el motor dibuja).
 export * from './layout-from-spec';
+export * from './event-zone-plan';
 export * from './geometry';
 // Índice espacial y operaciones de edición masiva: los usa el editor de mapas
 // para sostener 45.000 butacas (hit-test 0,13 ms, edición de todas en 5,3 ms).

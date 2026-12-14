@@ -37,3 +37,4 @@ scripts/_tmp_*
 /requirements.txt
 .ai/index/
 apps/mobile-native/android/.kotlin/
+packages/venue-engine/.smoke-out/

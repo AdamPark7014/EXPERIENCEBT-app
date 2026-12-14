@@ -46,6 +46,8 @@ export interface SaleZone {
   /** Centro y contorno (envolvente convexa) en coordenadas del mapa. */
   center: { x: number; y: number };
   outline: Array<[number, number]>;
+  /** Un contorno por tramo (una zona en anillo tiene varios). */
+  outlines: Array<Array<[number, number]>>;
   href: string;
 }
 
@@ -62,7 +64,7 @@ export function readSeatMap(raw: unknown): SeatMapData | null {
       typeof s.slug === 'string' &&
       s.slug.length > 0 &&
       Array.isArray(s.seats) &&
-      s.seats.length > 0,
+      (s.seats.length > 0 || shapePoints(s as unknown as SeatMapSection).length >= 3),
   );
   if (!sections.length) return null;
   return { ...(raw as unknown as SeatMapData), sections };
@@ -91,14 +93,32 @@ export function normalizeZoneKey(value: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+/** Contorno dibujado de una zona de pie (`shape.points`), si lo trae. */
+export function shapePoints(section: Pick<SeatMapSection, 'shape'>): Array<[number, number]> {
+  const pts = (section.shape as { points?: unknown } | undefined)?.points;
+  if (!Array.isArray(pts)) return [];
+  return pts
+    .filter((p): p is [number, number] => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]))
+    .map((p) => [Number(p[0]), Number(p[1])]);
+}
+
+/**
+ * Llave de boleto de una sección. Una zona partida en tramos (anillo de palenque) repite el
+ * `zone` con sufijo `~2`, `~3`…: todos los tramos llevan al mismo boleto.
+ */
+export function sectionZoneKey(slug: string): string {
+  return slug.replace(/~\d+$/, '');
+}
+
 /** Boleto de una sección: primero por `zone === slug`, luego por nombre normalizado. */
 export function offerForSection<T extends SaleZoneOffer>(
   section: Pick<SeatMapSection, 'slug' | 'name'>,
   offers: readonly T[],
 ): T | undefined {
-  const exact = offers.find((o) => o.zone === section.slug);
+  const key = sectionZoneKey(section.slug);
+  const exact = offers.find((o) => o.zone === key);
   if (exact) return exact;
-  const slug = normalizeZoneKey(section.slug);
+  const slug = normalizeZoneKey(key);
   const name = normalizeZoneKey(section.name);
   return offers.find((o) => {
     const z = normalizeZoneKey(o.zone);
@@ -108,6 +128,7 @@ export function offerForSection<T extends SaleZoneOffer>(
 }
 
 export function sectionKind(section: Pick<SeatMapSection, 'seats'>): SaleZoneKind {
+  // Zona de pie del motor de planos: sin butacas, con contorno y aforo.
   const seats = section.seats ?? [];
   if (!seats.length) return 'standing';
   const meta = (i: number) => (seats[i]?.metadata ?? {}) as Record<string, unknown>;
@@ -159,18 +180,27 @@ export function saleZonesFromMap(
   offers: readonly SaleZoneOffer[],
   opts: { basePath?: string } = {},
 ): SaleZone[] {
-  const zones: SaleZone[] = [];
-  const seen = new Set<string>();
+  const zones = new Map<string, SaleZone & { _pts: Array<[number, number]> }>();
   for (const section of map.sections) {
     const offer = offerForSection(section, offers);
-    if (!offer || seen.has(offer.id)) continue;
-    seen.add(offer.id);
-    const pts = section.seats.map((s) => [s.x, s.y] as [number, number]);
-    const cx = pts.reduce((n, p) => n + p[0], 0) / Math.max(1, pts.length);
-    const cy = pts.reduce((n, p) => n + p[1], 0) / Math.max(1, pts.length);
+    if (!offer) continue;
+    const seatPts = section.seats.map((s) => [s.x, s.y] as [number, number]);
+    const shape = shapePoints(section);
+    const pts = seatPts.length ? seatPts : shape;
+    if (!pts.length) continue;
+    const outline = shape.length >= 3 && !seatPts.length ? shape : convexHull(pts);
+    const capacity = (section as { capacity?: number }).capacity;
+    const drawn = seatPts.length || (typeof capacity === 'number' ? capacity : 0);
+    const prev = zones.get(offer.id);
+    if (prev) {
+      prev._pts.push(...pts);
+      prev.outlines.push(outline);
+      prev.drawn += drawn;
+      continue;
+    }
     const remaining =
       typeof offer.remainingQuantity === 'number' ? Math.max(0, offer.remainingQuantity) : null;
-    zones.push({
+    zones.set(offer.id, {
       zone: offer.zone,
       offerId: offer.id,
       name: offer.name?.trim() || section.name,
@@ -179,13 +209,19 @@ export function saleZonesFromMap(
       price: toNumber(offer.basePrice),
       remaining,
       soldOut: offer.isAvailable === false || remaining === 0,
-      drawn: section.seats.length,
-      center: { x: Math.round(cx * 10) / 10, y: Math.round(cy * 10) / 10 },
-      outline: convexHull(pts),
+      drawn,
+      center: { x: 0, y: 0 },
+      outline,
+      outlines: [outline],
       href: zoneHref(offer.zone, opts.basePath),
+      _pts: [...pts],
     });
   }
-  return zones;
+  return Array.from(zones.values()).map(({ _pts, ...zone }) => {
+    const cx = _pts.reduce((n, p) => n + p[0], 0) / Math.max(1, _pts.length);
+    const cy = _pts.reduce((n, p) => n + p[1], 0) / Math.max(1, _pts.length);
+    return { ...zone, center: { x: Math.round(cx * 10) / 10, y: Math.round(cy * 10) / 10 } };
+  });
 }
 
 export interface EventSeatMapCheck {
@@ -208,15 +244,18 @@ export function validateEventSeatMap(
   }
   const used = new Map<string, string>();
   for (const section of map.sections) {
-    if (!section.seats?.length) problems.push(`La zona «${section.name}» no tiene lugares dibujados.`);
+    if (!section.seats?.length && shapePoints(section).length < 3) {
+      problems.push(`La zona «${section.name}» no tiene lugares dibujados.`);
+    }
     const offer = offerForSection(section, offers);
     if (!offer) {
       problems.push(`La zona «${section.name}» no corresponde a ningún boleto del evento.`);
       continue;
     }
     const prev = used.get(offer.id);
-    if (prev) problems.push(`Las zonas «${prev}» y «${section.name}» llevan al mismo boleto.`);
-    else used.set(offer.id, section.name);
+    const isPart = section.slug !== sectionZoneKey(section.slug);
+    if (prev && !isPart) problems.push(`Las zonas «${prev}» y «${section.name}» llevan al mismo boleto.`);
+    else if (!prev) used.set(offer.id, section.name);
   }
   for (const offer of offers) {
     if (!used.has(offer.id)) {
