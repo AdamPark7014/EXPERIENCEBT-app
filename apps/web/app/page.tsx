@@ -91,7 +91,7 @@ export default async function Home({
       const seatEvent = sf.facts.eventSlug
         ? await api<SeatMapSectionEvent>(`/discovery/events/${sf.facts.eventSlug}`).catch(() => null)
         : null;
-      return <AutoHome sf={sf} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} seatEvent={seatEvent} />;
+      return <AutoHome sf={sf} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} seatEvent={seatEvent} preview={preview} />;
     }
   }
   const event = await tenantEvent();

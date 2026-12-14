@@ -37,8 +37,10 @@ const terrorNav: { href: string; label: string }[] = [
 /** Evento armado por IA: solo lo que existe en cualquier evento. */
 const autoNav: { href: string; label: string }[] = [
   { href: '/', label: 'Inicio' },
+  { href: '/evento', label: 'El evento' },
   { href: '/boletos', label: 'Boletos' },
-  { href: '/ayuda', label: 'Ayuda' },
+  { href: '/como-llegar', label: 'Cómo llegar' },
+  { href: '/preguntas', label: 'Preguntas' },
 ];
 
 function defaultSurfaceBrand(): SurfaceBrand {

@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import {
-  autoThemeTokens,
   eventDays,
   galleryAssets,
   type ArriveSection,
@@ -13,14 +12,15 @@ import {
   type StorefrontPage,
   type TicketsSection,
 } from '@boletera/shared';
-import { eventSaleMode, inferScene, readSeatMap, type AutoScene } from '@boletera/shared';
+import { eventSaleMode, readSeatMap, type AutoScene } from '@boletera/shared';
 import { EventCountdown } from '@/components/EventCountdown';
 import { formatPrice } from '@/lib/event-config';
 import { scheduleLabel, type PublicStorefront } from '@/lib/tenant-page';
 import { AutoIcon } from './AutoIcon';
 import { Band, FeatureWide, Gallery, HighlightsList, Lineup, Marquee, MotifLayer, PapelPicado, Rays, Scatter, Wave } from './AutoExtras';
 import styles from './AutoHome.module.scss';
-import { MapArt, SceneArt, SceneGlyph } from './AutoScenes';
+import { AutoRoot, autoScene, autoWordmark } from './AutoRoot';
+import { MapArt, SceneArt } from './AutoScenes';
 import { SeatMapSection, type SeatMapSectionEvent } from './SeatMapSection';
 import { photoSrcSet, SIZES } from './photo';
 
@@ -37,60 +37,34 @@ export function AutoHome({
   page,
   salesOpen,
   seatEvent = null,
+  preview = null,
 }: {
   sf: PublicStorefront;
   page: StorefrontPage;
   salesOpen: boolean;
   /** Evento tal cual `GET /discovery/events/:slug`: si vende por mapa, sale «Elige tu zona». */
   seatEvent?: SeatMapSectionEvent | null;
+  /** Liga de vista previa del borrador: el menú la conserva al cambiar de ruta. */
+  preview?: string | null;
 }) {
   const { facts, brand } = sf;
-  const tokens = autoThemeTokens(
-    { primary: brand.primary, secondary: brand.secondary, accent: brand.accent },
-    page.theme.surface,
-  );
   const offers = facts.offers.filter((o) => o.available);
   const main = offers[0] ?? null;
   const dateLabel = scheduleLabel(facts.startsAt, facts.endsAt, facts.showtimes);
   const place = facts.venue ? `${facts.venue.name}, ${facts.venue.city}` : '';
   const buyLabel = main ? `${salesOpen ? 'Comprar' : 'Ver boletos'} · ${formatPrice(main.price)}` : 'Ver boletos';
   const future = facts.startsAt && new Date(facts.startsAt).getTime() > Date.now();
-  // «Boletos» ya es el botón de la barra: no se repite como liga.
-  const nav = page.sections.filter((s) => s.type !== 'tickets' && 'navLabel' in s && s.navLabel) as Array<{
-    id: string;
-    navLabel: string;
-  }>;
   // Mapa del recinto solo cuando el evento vende por zonas (la Feria y los de acceso general no).
   const hasMap = Boolean(
     seatEvent &&
       eventSaleMode({ metadata: seatEvent.metadata, seatMap: seatEvent.seatMap }) === 'map' &&
       readSeatMap(seatEvent.seatMap?.snapshotData),
   );
-  if (hasMap) {
-    const at = nav.findIndex((n) => page.sections.findIndex((x) => x.id === n.id) > page.sections.findIndex((x) => x.type === 'tickets'));
-    nav.splice(at < 0 ? nav.length : at, 0, { id: 'mapa', navLabel: 'Mapa' });
-  }
   const img = (ref: PageImageRef | null) => (ref && sf.assets[ref.asset] ? { src: sf.assets[ref.asset], ref } : null);
   const heroImg = img(page.hero.image);
-  // Sin logo: el nombre corto (el del cliente si el del evento no cabe en el menú del teléfono).
-  const rawWord = brand.wordmark || (facts.eventName.length <= 20 || !brand.name ? facts.eventName : brand.name);
-  // Un nombre largo todo en MAYÚSCULAS se lee peor (`mayusculas-largas`): se escribe como el nombre del evento
-  // si es el mismo, o con mayúscula inicial por palabra.
-  const wordmark =
-    rawWord.length > 16 && rawWord === rawWord.toLocaleUpperCase('es-MX')
-      ? rawWord.toLocaleLowerCase('es-MX') === facts.eventName.toLocaleLowerCase('es-MX')
-        ? facts.eventName
-        : rawWord.toLocaleLowerCase('es-MX').replace(/(^|\s)(\p{L})/gu, (_, sp: string, ch: string) => sp + ch.toLocaleUpperCase('es-MX'))
-      : rawWord;
-  // El pie y lo global usan --font-heading/--font-body: con otro par se cambian en <body> para que la
-  // página entera use dos familias (regla `canon-familias`).
-  const pairVars = (
-    { elegante: 'elegant', moderna: 'modern', urbana: 'urban', editorial: 'editorial', festiva: null } as const
-  )[page.theme.fontPair];
+  const wordmark = autoWordmark(sf);
   const motif = page.theme.motif ?? 'ninguno';
-  // Escena ilustrada: la que eligió la IA o, en páginas de antes, la que se deduce del evento.
-  const scene: AutoScene =
-    page.theme.scene ?? inferScene([facts.eventName, page.hero.titleLight, page.hero.titleBold, page.hero.intro].join(' '));
+  const scene: AutoScene = autoScene(sf, page);
   // Secciones sin foto que llevan dibujo: la primera, el público; la segunda, la escena; y así se alternan
   // para que el mismo dibujo no salga dos veces seguidas (el cartel de la portada ya es la escena).
   const artless = page.sections.filter((x) => (x.type === 'feature' || x.type === 'band') && !(x.image && sf.assets[x.image.asset])).map((x) => x.id);
@@ -174,56 +148,12 @@ export function AutoHome({
   );
 
   return (
-    <div
-      className={styles.root}
-      data-fonts={page.theme.fontPair}
-      data-case={titleCase(page)}
-      data-surface={page.theme.surface}
-      style={tokens as CSSProperties}
-    >
-      {pairVars ? (
-        <style>{`body:not(#ebt-auto){--font-heading:var(--font-${pairVars}-heading);--font-body:var(--font-${pairVars}-body)}`}</style>
-      ) : null}
-      {sf.preview ? (
-        <p className={styles.previewBar} role="status">
-          Vista previa: así se verá al publicar. Solo la ve quien tiene esta liga.
-        </p>
-      ) : null}
-      <a className={styles.skipLink} href="#boletos">
-        Saltar a boletos
-      </a>
-
-      <nav className={styles.nav} aria-label="Principal">
-        <Link href="/" className={styles.navBrand}>
-          {brand.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={brand.logoUrl} alt={wordmark} className={styles.navLogo} height={44} />
-          ) : (
-            <>
-              <span className={styles.navEmblem} aria-hidden="true">
-                <SceneGlyph scene={scene} />
-              </span>
-              <span className={styles.navWord} title={wordmark}>{wordmark}</span>
-            </>
-          )}
-        </Link>
-        <ul className={styles.navLinks}>
-          {nav.map((s) => (
-            <li key={s.id}>
-              <a href={`#${s.id}`}>{s.navLabel}</a>
-            </li>
-          ))}
-        </ul>
-        <Link href="/boletos" className={styles.navCta}>
-          {salesOpen ? 'Comprar boletos' : 'Boletos'}
-        </Link>
-      </nav>
-
+    <AutoRoot sf={sf} page={page} salesOpen={salesOpen} active="inicio" preview={preview} extraNav={hasMap ? [{ href: '#mapa', label: 'Mapa' }] : []}>
       {heroPhoto ? (
         // Portada inmersiva (13-12-2026): con una foto real del evento, la foto domina la primera pantalla
         // de orilla a orilla del lado derecho y los textos van al lado sobre el color de la marca. La regla
         // de la riqueza pide que lo primero que se vea sea el evento, no un bloque de texto.
-        <header className={styles.heroFoto}>
+        <section aria-label="Portada" className={styles.heroFoto}>
           <figure className={styles.heroFotoArt}>
             {motif === 'papel-picado' ? <PapelPicado className={styles.heroPapel} count={10} /> : null}
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -233,9 +163,9 @@ export function AutoHome({
             {motif === 'confeti' || motif === 'estrellas' ? <Scatter motif={motif} seed={11} count={12} edges /> : null}
             {heroCopy}
           </div>
-        </header>
+        </section>
       ) : heroStyle === 'cartel' ? (
-        <header className={styles.heroCartel}>
+        <section aria-label="Portada" className={styles.heroCartel}>
           <MotifLayer motif={motif === 'ninguno' ? 'rayos' : motif} seed={3} />
           <figure className={styles.heroCartelArt}>
             {heroImg ? (
@@ -248,9 +178,9 @@ export function AutoHome({
           <div className={`${styles.heroPanel} ${styles.heroCartelPanel}`}>
             {heroCopy}
           </div>
-        </header>
+        </section>
       ) : (
-        <header className={styles.hero}>
+        <section aria-label="Portada" className={styles.hero}>
           <figure className={`${styles.heroArt} ${!heroImg || heroImg.ref.asset === 'cover' ? styles.heroPoster : ''}`}>
             {motif === 'rayos' ? <Rays className={styles.heroRays} /> : null}
             {motif === 'papel-picado' ? <PapelPicado className={styles.heroPapel} count={12} /> : null}
@@ -265,7 +195,7 @@ export function AutoHome({
             {motif === 'confeti' || motif === 'estrellas' ? <Scatter motif={motif} seed={11} count={14} edges /> : null}
             {heroCopy}
           </div>
-        </header>
+        </section>
       )}
 
       <main>
@@ -319,7 +249,9 @@ export function AutoHome({
             case 'arrive':
               return <Arrive key={s.id} s={s} sf={sf} image={img(s.image)} tone={tone} shot={arriveShot} />;
             case 'final':
-              return (
+              return [
+                <Explore key="explora" preview={preview} tone={tone} />,
+                (
                 <section key={s.id} id={s.id} className={styles.final} aria-labelledby={`${s.id}-h`}>
                   {motif === 'ondas' && waveColor(page.sections[i - 1], i - 1) ? (
                     <Wave color={waveColor(page.sections[i - 1], i - 1)!} />
@@ -346,7 +278,8 @@ export function AutoHome({
                     ) : null}
                   </div>
                 </section>
-              );
+              ),
+              ];
             default:
               return null;
           }
@@ -356,7 +289,7 @@ export function AutoHome({
           <AutoGallery key="asi-se-vive" shots={shots} eventName={facts.eventName} />
         ) : null}
       </main>
-    </div>
+    </AutoRoot>
   );
 }
 
@@ -384,7 +317,44 @@ function waveColor(prev: StorefrontPage['sections'][number] | undefined, i: numb
   return null;
 }
 
-function Highlights({ s, tone }: { s: HighlightsSection; tone: string }) {
+/** «Explora el sitio»: la portada lleva a cada ruta con una tarjeta (el sitio no es una sola página). */
+function Explore({ preview, tone }: { preview: string | null; tone: string }) {
+  const q = preview ? `?preview=${encodeURIComponent(preview)}` : '';
+  const items = [
+    { href: `/evento${q}`, icon: 'sparkle' as const, title: 'El evento', text: 'Qué se vive, programa y para quién es.' },
+    { href: `/como-llegar${q}`, icon: 'pin' as const, title: 'Cómo llegar', text: 'Sede, formas de llegar y reglas de acceso.' },
+    { href: `/preguntas${q}`, icon: 'info' as const, title: 'Preguntas', text: 'Respuestas sobre el evento y tu compra.' },
+  ];
+  return (
+    <section className={`${styles.block} ${tone}`} aria-labelledby="explora-h">
+      <div className={styles.shell}>
+        <h2 id="explora-h" className={styles.h2}>
+          Conoce más
+        </h2>
+        <ul className={styles.explore}>
+          {items.map((it) => (
+            <li key={it.href}>
+              <Link href={it.href}>
+                <span className={styles.factIcon}>
+                  <AutoIcon name={it.icon} />
+                </span>
+                <span>
+                  <strong>{it.title}</strong>
+                  <small>{it.text}</small>
+                </span>
+                <span className={styles.exploreGo} aria-hidden="true">
+                  →
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+export function Highlights({ s, tone }: { s: HighlightsSection; tone: string }) {
   return (
     <section id={s.id} className={`${styles.block} ${tone}`} aria-labelledby={`${s.id}-h`}>
       <div className={styles.shell}>
@@ -408,18 +378,7 @@ function Highlights({ s, tone }: { s: HighlightsSection; tone: string }) {
   );
 }
 
-/**
- * Títulos de sección en mayúsculas (par «festiva») solo si TODOS son cortos: el
- * capataz marca `mayusculas-largas` arriba de 24 letras, y «TODO» en mayúsculas se
- * lee como nota de programador. Si uno no cabe, toda la página va en frase con la
- * letra del cuerpo (mezclar los dos estilos se ve desordenado).
- */
-function titleCase(page: StorefrontPage): 'frase' | undefined {
-  const titles = page.sections.map((s) => ('title' in s ? s.title : '')).filter(Boolean);
-  return titles.some((t) => t.length > 24 || /(^|\s)todo(\s|$)/i.test(t)) ? 'frase' : undefined;
-}
-
-function Title({ title, accent, id, className }: { title: string; accent: string; id: string; className: string }) {
+export function Title({ title, accent, id, className }: { title: string; accent: string; id: string; className: string }) {
   if (!accent || !title.includes(accent)) {
     return (
       <h2 id={id} className={className}>
@@ -437,7 +396,7 @@ function Title({ title, accent, id, className }: { title: string; accent: string
   );
 }
 
-function Feature({
+export function Feature({
   s,
   image,
   art,
@@ -519,7 +478,7 @@ function AutoPoster({ sf, scene }: { sf: PublicStorefront; scene: AutoScene }) {
 const WEEKDAY = new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', weekday: 'short' });
 const MONTH = new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', month: 'long' });
 
-function Schedule({ s, facts: sf, tone }: { s: ScheduleSection; facts: PublicStorefront; tone: string }) {
+export function Schedule({ s, facts: sf, tone }: { s: ScheduleSection; facts: PublicStorefront; tone: string }) {
   const days = eventDays(sf.facts.startsAt, sf.facts.endsAt);
   const labels = new Map(s.entries.map((e) => [e.date, e.label]));
   if (!days.length) return null;

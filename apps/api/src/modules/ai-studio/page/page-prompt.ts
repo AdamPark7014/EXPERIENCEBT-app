@@ -36,6 +36,13 @@ Máximo una lineup, una gallery, una marquee y dos band.
 # Lo que la tienda pone sola (no lo pidas ni lo repitas)
 Con las fotos del cliente la tienda arma sola: la portada inmersiva (si hero.image es una foto, ocupa media pantalla), el mosaico «Así se vive» con todas las fotos (si hay 4 o más y no pusiste gallery), la foto en el boleto, el mapa de la sede en "arrive" y las fotos encimadas del cierre. Tú solo eliges el orden y escribes textos cortos. Si la página queda larga en el teléfono, la tienda quita sola lo de apoyo (marquee, band, stats).
 
+# El sitio tiene varias rutas (no es una sola página)
+La portada resume y vende. Además el sitio tiene tres rutas que llenas en "info", con MÁS información que la portada y sin repetir sus frases:
+- «El evento» (info.about, info.audience, info.program): ${L.aboutMin} o ${L.aboutMax} párrafos que cuentan qué es y qué se vive (concretos, con datos del cliente o de la investigación); para quién es; y el programa en orden (llegada, cada función o bloque, cierre). En "time" usa solo horas que vengan de la base o de una fuente; si no hay, usa momentos («Al llegar», «Durante el show», «Al terminar»).
+- «Cómo llegar» (info.transport, info.rules): 2 a ${L.transportMax} formas de llegar o estacionarse con datos ciertos de la sede (si no los sabes, di lo general cierto: «Ubica la sede en el mapa y llega con 30 minutos de margen») y 3 a ${L.rulesMax} reglas de acceso (edad desde la que se paga boleto, reingreso, objetos no permitidos, mascotas). Lo que no sepas con certeza va en "pending", no lo inventes como regla.
+- Límites de "info": cada párrafo de about ≤ ${L.aboutWords} palabras; audience ≤ 25; program: title ≤ 6 y detail ≤ 24, máximo ${L.programMax} pasos; transport: title ≤ 4 («En auto», «Transporte público», «Estacionamiento») y detail ≤ 25; cada regla ≤ 18; pregunta ≤ ${L.faqQuestionWords} y respuesta ≤ ${L.faqAnswerWords}.
+- «Preguntas» (info.faq): ${L.infoFaqMin} a ${L.infoFaqMax} preguntas reales de un comprador sobre ESTE evento (duración, edades, asientos, comida, accesibilidad, clima, cambios de función), distintas de las de arrive.faq. No escribas preguntas sobre el pago, el QR o la factura: la tienda ya las pone.
+
 # Sin fotos del cliente
 Muchos clientes no suben fotos. La página NO puede quedar en puras tarjetas con ícono: la tienda dibuja ilustraciones propias con los colores de la marca según "theme.scene" (cartel de portada, feature y band). Por eso, sin fotos:
 - Pon SIEMPRE una feature y una band (con "image" vacía): son las que llevan ilustración. Sepáralas con otra sección en medio.

@@ -234,11 +234,34 @@ export type PageSection =
   | BandSection
   | MarqueeSection;
 
+/**
+ * Contenido de las rutas del sitio del evento (Adam, 14-12-2026: «no debe ser una landing page…
+ * multi ruta»). La portada resume; «El evento», «Cómo llegar» y «Preguntas» cuentan lo demás.
+ */
+export type PageInfo = {
+  /** «El evento»: qué es, en 1 a 3 párrafos. */
+  about: string[];
+  /** Para quién es (edades, tipo de público), una frase. */
+  audience: string;
+  /** Cómo transcurre: momentos del evento en orden. */
+  program: { time: string; title: string; detail: string }[];
+  /** «Cómo llegar»: opciones para llegar (auto, transporte público, taxi, estacionamiento). */
+  transport: { title: string; detail: string }[];
+  /** Reglas de acceso: qué sí y qué no. */
+  rules: string[];
+  /** Preguntas del evento, además de las de la portada. */
+  faq: { q: string; a: string }[];
+};
+
+export const EMPTY_PAGE_INFO: PageInfo = { about: [], audience: '', program: [], transport: [], rules: [], faq: [] };
+
 export type StorefrontPage = {
   version: typeof STOREFRONT_PAGE_VERSION;
   theme: { fontPair: AutoFontPair; surface: AutoSurface; hero: AutoHeroStyle; motif: AutoMotif; scene?: AutoScene };
   hero: PageHero;
   sections: PageSection[];
+  /** Contenido de las rutas (opcional: las páginas de antes no lo traen y sus rutas salen con lo básico). */
+  info?: PageInfo;
   seo: { title: string; description: string };
   /** Páginas de donde salieron los datos públicos (para que Adam los revise). */
   sources: string[];
@@ -303,6 +326,15 @@ export const PAGE_LIMITS = {
   sectionsMin: 5,
   /** Sin fotos del cliente se pide más contenido: la página no puede quedar en cuatro bloques. */
   sectionsMinNoPhotos: 6,
+  /** Rutas del sitio: contenido mínimo para que «El evento», «Cómo llegar» y «Preguntas» no queden vacías. */
+  aboutMin: 2,
+  aboutMax: 3,
+  aboutWords: 55,
+  programMax: 8,
+  transportMax: 4,
+  rulesMax: 8,
+  infoFaqMin: 5,
+  infoFaqMax: 10,
   sectionsMax: 11,
   /**
    * §2k pagina-larga: máximo 8 pantallas en el teléfono más chico que revisa el capataz (360×780).
@@ -326,6 +358,8 @@ export const PAGE_LIMITS = {
 // ---------------------------------------------------------------- esquema para la IA
 
 const str = (description: string) => ({ type: 'string', description });
+const S = { type: 'string' };
+const obj = (properties: Record<string, unknown>) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
 // La gramática de structured outputs tiene tope de tamaño (13-12-2026: «compiled grammar is too
 // large» con el enum de íconos y el anyOf de imagen repetidos dentro de la unión de secciones).
 // Por eso imagen e ícono van como texto libre: el validador ya quita imágenes que no existen (o
@@ -346,7 +380,7 @@ const navLabel = str('Texto del menú, 1 a 3 palabras. Vacío si no va en el men
 export const STOREFRONT_PAGE_JSON_SCHEMA: Record<string, unknown> = {
   type: 'object',
   additionalProperties: false,
-  required: ['theme', 'hero', 'sections', 'seo', 'sources', 'pending'],
+  required: ['theme', 'hero', 'sections', 'info', 'seo', 'sources', 'pending'],
   properties: {
     theme: {
       type: 'object',
@@ -463,6 +497,20 @@ export const STOREFRONT_PAGE_JSON_SCHEMA: Record<string, unknown> = {
             },
           },
         },
+      },
+    },
+    // Rutas interiores. Descripciones mínimas (la gramática tiene tope de tamaño): los límites van en las instrucciones.
+    info: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['about', 'audience', 'program', 'transport', 'rules', 'faq'],
+      properties: {
+        about: { type: 'array', items: S },
+        audience: S,
+        program: { type: 'array', items: obj({ time: S, title: S, detail: S }) },
+        transport: { type: 'array', items: obj({ title: S, detail: S }) },
+        rules: { type: 'array', items: S },
+        faq: { type: 'array', items: obj({ q: S, a: S }) },
       },
     },
     seo: {
@@ -1164,12 +1212,63 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
     }
   }
 
+  // ---- rutas del sitio («El evento», «Cómo llegar», «Preguntas»)
+  const infoRaw = (src.info ?? {}) as Record<string, unknown>;
+  const arr = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
+  const homeFaq = new Set(
+    ordered.flatMap((s) => (s.type === 'arrive' ? s.faq.map((f) => f.q.toLocaleLowerCase('es-MX')) : [])),
+  );
+  const info: PageInfo = {
+    about: (Array.isArray(infoRaw.about) ? infoRaw.about : [])
+      .map((x: unknown, j: number) => text(`info.about[${j}]`, x, L.aboutWords))
+      .filter(Boolean)
+      .slice(0, L.aboutMax),
+    audience: text('info.audience', infoRaw.audience, 25),
+    program: arr(infoRaw.program)
+      .map((x, j) => ({
+        time: fitChars(clean(x?.time), 18),
+        title: text(`info.program[${j}].title`, x?.title, 6),
+        detail: text(`info.program[${j}].detail`, x?.detail, 24),
+      }))
+      .filter((x) => x.title)
+      .slice(0, L.programMax),
+    transport: arr(infoRaw.transport)
+      .map((x, j) => ({
+        title: text(`info.transport[${j}].title`, x?.title, 4),
+        detail: text(`info.transport[${j}].detail`, x?.detail, 25),
+      }))
+      .filter((x) => x.title && x.detail)
+      .slice(0, L.transportMax),
+    rules: (Array.isArray(infoRaw.rules) ? infoRaw.rules : [])
+      .map((x: unknown, j: number) => text(`info.rules[${j}]`, x, 18))
+      .filter(Boolean)
+      .slice(0, L.rulesMax),
+    faq: arr(infoRaw.faq)
+      .map((x, j) => ({
+        q: text(`info.faq[${j}].q`, x?.q, L.faqQuestionWords),
+        a: text(`info.faq[${j}].a`, x?.a, L.faqAnswerWords),
+      }))
+      // La misma pregunta no sale en la portada y en «Preguntas».
+      .filter((x) => x.q && x.a && !homeFaq.has(x.q.toLocaleLowerCase('es-MX')))
+      .slice(0, L.infoFaqMax),
+  };
+  // Solo se exige en fichas que ya traen el bloque (las de antes del 14-12-2026 no lo tienen).
+  if (src.info !== undefined) {
+    if (info.about.length < L.aboutMin) {
+      issues.push({ path: 'info.about', rule: 'ruta-vacia', message: `«El evento» necesita ${L.aboutMin} o ${L.aboutMax} párrafos en info.about (hay ${info.about.length}).` });
+    }
+    if (info.faq.length + homeFaq.size < L.infoFaqMin) {
+      issues.push({ path: 'info.faq', rule: 'ruta-vacia', message: `«Preguntas» necesita al menos ${L.infoFaqMin} preguntas entre arrive.faq e info.faq, sin repetir.` });
+    }
+  }
+
   const seoRaw = (src.seo ?? {}) as Record<string, unknown>;
   const page: StorefrontPage = {
     version: STOREFRONT_PAGE_VERSION,
     theme,
     hero,
     sections: ordered,
+    info,
     seo: {
       title: fitChars(clean(seoRaw.title), L.seoTitleChars),
       description: fitChars(clean(seoRaw.description), L.seoDescriptionChars),

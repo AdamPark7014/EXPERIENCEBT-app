@@ -314,3 +314,29 @@ describe('escena ilustrada (14-12-2026)', () => {
     assert.ok(AUTO_SCENES.includes(inferScene('Festival del mezcal')));
   });
 });
+
+describe('sitio de varias rutas (14-12-2026)', () => {
+  const faq = (n) => Array.from({ length: n }, (_, j) => ({ q: `¿Pregunta distinta número ${j + 1}?`, a: 'Sí, así es.' }));
+  it('una ficha de antes (sin info) sigue valiendo y sale con info vacía', () => {
+    const { page, issues } = validateStorefrontPage(feria(), ctx);
+    assert.deepEqual(page.info.about, []);
+    assert.ok(!issues.some((i) => i.rule === 'ruta-vacia'));
+  });
+  it('con info corta devuelve «ruta-vacia»; completa, la conserva', () => {
+    const corta = validateStorefrontPage({ ...feria(), info: { about: ['Un solo párrafo del evento.'], audience: '', program: [], transport: [], rules: [], faq: [] } }, ctx);
+    assert.ok(corta.issues.some((i) => i.rule === 'ruta-vacia' && i.path === 'info.about'));
+    const info = {
+      about: ['La feria reúne música, juegos y comida durante tres semanas.', 'Cada día hay un programa distinto para toda la familia.'],
+      audience: 'Familias y grupos de amigos.',
+      program: [{ time: 'Al llegar', title: 'Puertas abiertas', detail: 'Entra con tu código QR.' }],
+      transport: [{ title: 'En auto', detail: 'Hay estacionamiento en el recinto.' }],
+      rules: ['Cada boleto vale para un solo día.'],
+      faq: faq(6),
+    };
+    const ok = validateStorefrontPage({ ...feria(), info }, ctx);
+    assert.ok(!ok.issues.some((i) => i.rule === 'ruta-vacia'), JSON.stringify(ok.issues));
+    assert.equal(ok.page.info.about.length, 2);
+    assert.equal(ok.page.info.program[0].title, 'Puertas abiertas');
+    assert.equal(ok.page.info.faq.length, 6);
+  });
+});
