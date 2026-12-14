@@ -50,6 +50,7 @@ import type {
   UpdateBuyerEmailDto,
   UpdatePlatformClientDto,
 } from './dto/admin.dto';
+import { registrationFromPosOps } from './order-registration';
 
 /** Public event root for new platform clients (storefront / taquilla / manager). */
 const PLATFORM_EVENT_ROOT =
@@ -1155,6 +1156,13 @@ export class AdminService {
       where: { id: probe.id, organizationId },
       select: ORDER_DETAIL_SELECT,
     });
+  }
+
+  /** Detalle para el panel: la orden y, si es un registro (FICTI), sus datos de registro en español. */
+  async getOrderDetail(requestedOrgId: string | undefined, orderId: string) {
+    const order = await this.getOrder(requestedOrgId, orderId);
+    const ops = await this.prisma.order.findUnique({ where: { id: order.id }, select: { posOps: true } });
+    return { ...order, registration: registrationFromPosOps(ops?.posOps) };
   }
 
   async requestRefund(

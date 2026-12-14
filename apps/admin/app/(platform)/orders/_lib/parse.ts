@@ -161,6 +161,10 @@ export function parseOrderDetail(data: unknown): OrderDetailView | null {
     fraudFlags: fraudRaw
       .map(parseFraudFlag)
       .filter((f): f is OrderFraudFlag => f !== null),
+    registration: (Array.isArray(data.registration) ? data.registration : [])
+      .filter(isRecord)
+      .map((f) => ({ label: asString(f.label), value: asString(f.value) }))
+      .filter((f) => f.label && f.value),
   };
 }
 

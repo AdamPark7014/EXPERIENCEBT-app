@@ -87,7 +87,7 @@ export class AdminController {
     @Query() query: AdminScopeQueryDto,
     @Param() params: OrderIdParamDto,
   ) {
-    return this.admin.getOrder(query.organizationId, params.id);
+    return this.admin.getOrderDetail(query.organizationId, params.id);
   }
 
   @Post('orders/:id/refund')

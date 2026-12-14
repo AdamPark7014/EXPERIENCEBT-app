@@ -112,6 +112,22 @@ export default function EventSalesOrderDetailPage() {
         </div>
       </dl>
 
+      {order.registration.length > 0 ? (
+        <section aria-labelledby="order-registration">
+          <h2 id="order-registration" className={moduleStyles.settingsSectionTitle}>
+            Registro
+          </h2>
+          <dl className={styles.detailList}>
+            {order.registration.map((field) => (
+              <div key={field.label} className={styles.detailRow}>
+                <dt>{field.label}</dt>
+                <dd>{field.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+
       {tickets.length > 0 ? (
         <div className={styles.tableWrap}>
           <table className={moduleStyles.tableDense}>

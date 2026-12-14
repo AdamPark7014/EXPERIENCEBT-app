@@ -103,6 +103,8 @@ export type OrderDetailView = OrderRow & {
   refunds: OrderRefund[];
   items: OrderItemDetail[];
   fraudFlags?: OrderFraudFlag[];
+  /** Datos del registro (eventos de registro como FICTI): empresa, cargo, escuela… */
+  registration: { label: string; value: string }[];
 };
 
 export type StatusMeta = {
