@@ -133,6 +133,8 @@ export function InstancedSeats({
   const bodyGeo = useMemo(() => personBodyGeometry(), []);
   const headGeo = useMemo(() => personHeadGeometry(), []);
   const decoMesh = useRef<THREE.InstancedMesh>(null);
+  /** Caja invisible por butaca (de la grada al respaldo): tocar «cerca» de una butaca cuenta. */
+  const hitMesh = useRef<THREE.InstancedMesh>(null);
 
   const real = useMemo(() => seats.filter((s) => !s.decorative), [seats]);
   const deco = useMemo(() => {
@@ -168,6 +170,27 @@ export function InstancedSeats({
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     if (back.instanceColor) back.instanceColor.needsUpdate = true;
   }, [real, selectedIds, heatBySeat, k]);
+
+  // Zona de toque: con miles de butacas el cojín mide pocos píxeles y 7 de cada 10 clics caían
+  // entre butacas (medido en el capataz del 14-12). La caja cubre el paso completo de la fila.
+  useLayoutEffect(() => {
+    const mesh = hitMesh.current;
+    if (!mesh || !onToggleSeat) return;
+    const pitch = 0.3 * k;
+    mesh.count = real.length;
+    for (let i = 0; i < real.length; i++) {
+      const seat = real[i]!;
+      const h = Math.max(pitch * 1.6, seat.py + pitch * 1.2);
+      _dummy.position.set(seat.px, seat.py + pitch * 1.2 - h / 2, seat.pz);
+      _dummy.rotation.set(0, seat.rotY, 0);
+      _dummy.scale.set(pitch * 1.08, h, pitch * 1.9);
+      _dummy.updateMatrix();
+      mesh.setMatrixAt(i, _dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+    mesh.computeBoundingBox();
+  }, [real, k, onToggleSeat]);
 
   // Gradas: un escalón sólido del piso a cada butaca elevada, del ancho de la butaca y del
   // fondo de la fila. Juntos forman las tribunas y balcones en vez de sillas flotando.
@@ -315,6 +338,20 @@ export function InstancedSeats({
         <meshStandardMaterial roughness={0.95} />
       </instancedMesh>
 
+      {onToggleSeat && real.length > 0 ? (
+        <instancedMesh
+          ref={hitMesh}
+          args={[undefined, undefined, real.length]}
+          frustumCulled={false}
+          renderOrder={-1}
+          onClick={onClick}
+          onPointerOver={onOver}
+          onPointerOut={onOut}
+        >
+          <boxGeometry args={[1, 1, 1]} />
+          <meshBasicMaterial colorWrite={false} depthWrite={false} transparent opacity={0} />
+        </instancedMesh>
+      ) : null}
       <instancedMesh
         ref={seatMesh}
         args={[undefined, undefined, Math.max(real.length, 1)]}
