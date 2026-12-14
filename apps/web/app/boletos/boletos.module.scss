@@ -363,3 +363,10 @@
     }
   }
 }
+
+// Eventos armados desde el panel: el color de marca puede ser claro (lima, amarillo); como texto va
+// su versión con contraste (--bl-accent-text), no el relleno de los botones.
+:global(html[data-brand='auto']) .kicker,
+:global(html[data-brand='auto']) .sub [aria-hidden='true'] {
+  color: var(--bl-accent-text);
+}
