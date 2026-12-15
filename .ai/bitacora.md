@@ -26,6 +26,30 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-15 20:30–21:35 UTC · api, web y admin al día con main 277e0e5 (claude-code, PC de Adam)
+
+- **Adam (15-12 20:29, tarjeta):** «Sí, súbelo todo» a «¿Subo a producción lo que ya está en main y falta desplegar?».
+- Build desde un clon limpio de origin/main (`C:\dev\temporal\ebt-deploy-20261215`); el checkout normal
+  (`ed3c01a` + 68 archivos sin commit de otras sesiones) no se tocó. Script y logs:
+  `C:\dev\temporal\ebt-deploy-20261215-logs\`.
+- **Respaldos:** base `backups/ebt-db-20261215-predeploy.dump` (copia con md5 en
+  `C:\dev\datos\respaldos-experiencebt\20261215\`, junto con el dump retirado del 13-12 «antes-renombrar»).
+  Imágenes `experiencebt-{api,admin,feria-web}:rollback-20261215` (= lo que corría) y `…:rollback-20261214-1338`;
+  se quitaron 21 etiquetas rollback viejas (regla de 2 por parte). Disco del servidor 99 % → 83 % antes, 85 % después.
+- **Migraciones:** ninguna pendiente (las 12 del repo están en `_prisma_migrations`, incluida `payment_gateway_accounts`).
+  CentumPay no se activó (sin `PAYMENT_CREDENTIALS_KEY`).
+- **Desplegado 21:29 UTC:** api `50edfe12b40a`, manager `5dc87a580d6b` (`-ApiPublicBase https://admin.experiencebt.com.mx`),
+  web `930cd63ef66a` (`-ApiPublicBase https://feriapuebla.experiencebt.com.mx`). Incluye modalidad de servicio, equipo
+  del cliente e interno, sitio de varias rutas, explanada 3D, registro en la orden, selector de evento y `.well-known`.
+- **Smoke:** feriapuebla `/` y `/boletos` 200; admin health 200, `/login` 200, `access/scans` 401 sin sesión;
+  pruebapayasos `/`, `/evento`, `/como-llegar`, `/preguntas`, `/boletos` 200; Feria `/evento` 404 como antes (portada
+  propia, acceso general sin cambios); logs de api y web sin errores; los tres contenedores healthy.
+- **Volver atrás:** `docker tag experiencebt-<parte>:rollback-20261215 experiencebt-<parte>:latest` y
+  `bash scripts/remote-recreate.sh api web manager` en `/opt/experiencebt`.
+- Web, API, admin: hecho. Android/iOS: no aplica (sin cambios de app en este despliegue).
+- Pendiente: capataz en producción de las rutas y pantallas nuevas; regenerar y publicar pruebapayasos y el mapa de
+  prueba-noche desde el panel.
+
 ## 2026-12-14 20:30 UTC · Modalidad de servicio, equipo del cliente, equipo interno y arquitectura (claude-code, nube, hilo «Construir plataforma escalable Experience multi-tenant»)
 
 - **Adam (11-12 06:15, el hilo se retomó el 14-12):** armar toda la infraestructura de Experience: admin interno,
@@ -1089,16 +1113,16 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-14 02:45 UTC.
+Actualizado: 2026-12-15 21:35 UTC.
 
-- **(ae) Modalidad de servicio, equipo del cliente y equipo interno (14-12):** en main, sin desplegar (api y
-  manager, sin migración). Falta: desplegar, capturar la modalidad real de la Feria y Ficti, capataz de las dos
+- **(ae) Modalidad de servicio, equipo del cliente y equipo interno (14-12):** en producción desde 15-12 21:29 UTC
+  (277e0e5). Falta: capturar la modalidad real de la Feria y Ficti, capataz de las dos
   pantallas nuevas, y la revisión a ojo de Adam del corporativo en su teléfono (su queja del 11-12 sobre la paleta
   ya la atendieron las rondas 2–19 del 12–13 dic).
 - **(ad) Panel del promotor y admin (14-12):** en producción desde 438b5c1 (ver entrada del 14-12 18:30): enlaces,
   errores humanos, sesión estable, textos en español, selector de evento en Accesos/Escáner. Falta: capataz de diseño
   a 10/10 con todas las pantallas y la regla de texto truncado (levantar stack local con `levantar.ps1`), carga lenta
-  del Mapa del recinto, disco del servidor al 93 %.
+  del Mapa del recinto. Disco del servidor: 85 % tras limpiar rollbacks el 15-12 (sigue justo, vigilar).
 - **(aa) Página de venta armada por IA (13-12):** en producción desde 13-12 12:40 UTC (api, web, admin; rollback
   `rollback-20261213-pagina`). 13-12 16:10: primera página real en el cliente `prueba-ia` (esquema arreglado; armado
   US$0.055, cambio US$0.019, sin publicar). 13-12 17:00: d84e7db (cartel de rayos, botón con color) desplegado en web y
@@ -1112,9 +1136,9 @@ Actualizado: 2026-12-14 02:45 UTC.
   enlaces y flujo de compra, y decidir de dónde salen las fotos cuando el cliente no sube ninguna. Al final: borrar
   los clientes de prueba (prueba-ia, prueba-noche y los que se creen) tras enseñarle la lista a Adam; quedan Feria y
   Ficti.
-- **(ac) Mapas 3D de zonas por evento (14-12):** en producción (web 438b5c1) con el mapa de prueba-noche; capataz 0 problemas. Falta desplegar f58d00b y 2a24d4e (explanada al aire libre, pedida por Adam el 14-12) en api, web y admin y rearmar prueba-noche.
-- **(ab) Pasarela por cliente y evento + CentumPay (13-12):** en main 21b76c8, sin desplegar. Falta: desplegar con la
-  migración y `PAYMENT_CREDENTIALS_KEY` en el `.env` del servidor; cuando Adam se desocupe, abrir CentumPay («Pagos a distancia →
+- **(ac) Mapas 3D de zonas por evento (14-12):** en producción (web 438b5c1) con el mapa de prueba-noche; capataz 0 problemas. 15-12: f58d00b y 2a24d4e (explanada al aire libre) desplegados en api, web y admin. Falta rearmar prueba-noche.
+- **(ab) Pasarela por cliente y evento + CentumPay (13-12):** código en producción y migración aplicada (13-12;
+  confirmado 15-12), sin activar. Falta: `PAYMENT_CREDENTIALS_KEY` en el `.env` del servidor; cuando Adam se desocupe, abrir CentumPay («Pagos a distancia →
   Documentación») y llenar `packages/payments/src/centumpay/contract.ts` siguiendo `docs/PASARELAS.md` (el proveedor ya
   está escrito y probado); homologarlo en la Feria; que Adam capture API KEY, SECRET
   y TOTP en Ajustes → Pagos de la Feria; capataz a las dos pantallas nuevas del panel; **Adam debe cambiar la contraseña de CentumPay**
@@ -1129,8 +1153,8 @@ Actualizado: 2026-12-14 02:45 UTC.
 - **(a) Cartelera:** hoy 18 tarjetas «Por anunciar». Recomendado: un solo aviso «Cartelera 2027 próximamente».
   Espera decisión de Adam.
 - **(b) `/boletos`:** ¿agregar logo y menú arriba? Espera decisión de Adam.
-- **(ac) Sitio de varias rutas por evento (14-12):** 7b0c070 en `main`. Falta: desplegar web, api y manager;
-  comprobar que la Puerta IA acepta el esquema con `info` (6875 caracteres; el tope conocido dio «compiled grammar is
+- **(ac) Sitio de varias rutas por evento (14-12):** en producción desde 15-12 21:29 UTC (las 4 rutas de
+  pruebapayasos dan 200). Falta: comprobar que la Puerta IA acepta el esquema con `info` (6875 caracteres; el tope conocido dio «compiled grammar is
   too large» el 13-12); regenerar y publicar `pruebapayasos` desde el panel (Adam debe dar «Entrar»); capataz con
   riqueza en producción en las cuatro rutas; regenerar y publicar el mapa de `prueba-noche` y avisar al hilo de
   mapas; banco de imágenes por escena en `apps/web/public/auto-banco/`; proveedor de imágenes en la Puerta IA
