@@ -27,6 +27,31 @@ const HEX = /^#[0-9a-f]{6}$/i;
 type Colors = { primaryColor: string; secondaryColor: string; accentColor: string };
 
 /**
+ * La ficha se parte en apartados (Adam, 16-12-2026: limpia, formal, cada cosa en su lugar). Antes era una sola
+ * página de más de seis pantallas en celular. Los apartados siguen montados al cambiar: lo escrito no se pierde.
+ */
+const TABS = [
+  { id: 'resumen', label: 'Resumen' },
+  { id: 'pagina', label: 'Página' },
+  { id: 'marca', label: 'Marca' },
+  { id: 'contrato', label: 'Contrato' },
+  { id: 'equipo', label: 'Equipo' },
+] as const;
+type TabId = (typeof TABS)[number]['id'];
+
+/** Enlaces viejos y los del tablero de lanzamiento (`#marca`, `#equipo`…) abren el apartado correcto. */
+function tabFromHash(hash: string): TabId | null {
+  const h = hash.replace(/^#/, '');
+  if (!h) return null;
+  if (h.startsWith('pagina')) return 'pagina';
+  if (h === 'marca' || h === 'dominios') return 'marca';
+  if (h === 'modalidad' || h === 'contrato') return 'contrato';
+  if (h === 'equipo') return 'equipo';
+  if (h === 'eventos' || h === 'resumen') return 'resumen';
+  return null;
+}
+
+/**
  * Ficha del cliente (13-12-2026): su arte, sus eventos actuales y pasados,
  * su marca y dónde vende. Cliente → eventos → evento.
  */
@@ -48,6 +73,27 @@ export default function ClientDetailPage() {
     const live = events.filter((e) => eventPhase(e) === 'current');
     return [...live, ...events].map((e) => eventArt(e, 'banner')).find(Boolean) ?? null;
   }, [events]);
+
+  const [tab, setTab] = useState<TabId>('resumen');
+  // Confirmación en su lugar para sacar o volver a publicar la página (sin ventana del navegador).
+  const [confirming, setConfirming] = useState(false);
+  const ready = Boolean(row && theme);
+  useEffect(() => {
+    if (!ready) return;
+    const sync = () => {
+      const next = tabFromHash(window.location.hash);
+      if (!next) return;
+      setTab(next);
+      const id = window.location.hash.slice(1);
+      window.setTimeout(() => {
+        const el = document.getElementById(id) ?? document.getElementById('apartados');
+        el?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }, 80);
+    };
+    sync();
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, [ready]);
 
   const [colors, setColors] = useState<Colors | null>(null);
   useEffect(() => {
@@ -96,10 +142,7 @@ export default function ClientDetailPage() {
 
   const offline = row.storefront?.offline === true;
   const toggleStorefront = async () => {
-    const question = offline
-      ? `¿Volver a publicar ${saleHost}? La página de boletos se abre otra vez.`
-      : `¿Sacar ${saleHost} de internet? La página de boletos deja de abrir. El admin, los registros y los reportes se quedan.`;
-    if (!window.confirm(question)) return;
+    setConfirming(false);
     try {
       await storefront.mutateAsync(offline);
       toast.success(offline ? 'Página de boletos publicada otra vez.' : 'Página de boletos fuera de internet.');
@@ -141,6 +184,37 @@ export default function ClientDetailPage() {
         </div>
       </header>
 
+      <div id="apartados" className={styles.tabs} role="tablist" aria-label="Apartados del cliente">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            id={`tab-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls={`panel-${t.id}`}
+            tabIndex={tab === t.id ? 0 : -1}
+            className={styles.tab}
+            onClick={() => {
+              setTab(t.id);
+              window.history.replaceState(null, '', `#${t.id}`);
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+              e.preventDefault();
+              const i = TABS.findIndex((x) => x.id === tab);
+              const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]!;
+              setTab(next.id);
+              window.history.replaceState(null, '', `#${next.id}`);
+              document.getElementById(`tab-${next.id}`)?.focus();
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div id="panel-resumen" role="tabpanel" aria-labelledby="tab-resumen" hidden={tab !== 'resumen'} className={styles.tabPanel}>
       <LaunchPanel orgId={orgId} saleHost={saleHost} />
 
       <section className={styles.block} aria-labelledby="eventos">
@@ -162,9 +236,13 @@ export default function ClientDetailPage() {
           />
         )}
       </section>
+      </div>
 
-      <StorefrontPagePanel orgId={orgId} saleHost={saleHost} />
+      <div id="panel-pagina" role="tabpanel" aria-labelledby="tab-pagina" hidden={tab !== 'pagina'} className={styles.tabPanel}>
+        <StorefrontPagePanel orgId={orgId} saleHost={saleHost} />
+      </div>
 
+      <div id="panel-marca" role="tabpanel" aria-labelledby="tab-marca" hidden={tab !== 'marca'} className={styles.tabPanel}>
       <div className={styles.twoCol}>
         <section className={page.panel} aria-labelledby="marca">
           <div className={page.panelHead}>
@@ -201,6 +279,21 @@ export default function ClientDetailPage() {
             <span className={styles.previewChip} style={{ background: colors?.accentColor }} />
           </div>
           <div className={styles.rowEnd}>
+            {dirty ? (
+              <button
+                type="button"
+                className={page.ghostButton}
+                onClick={() =>
+                  setColors({
+                    primaryColor: theme.primaryColor,
+                    secondaryColor: theme.secondaryColor,
+                    accentColor: theme.accentColor || theme.secondaryColor,
+                  })
+                }
+              >
+                Deshacer
+              </button>
+            ) : null}
             <button
               type="button"
               className={page.chromeButton}
@@ -233,15 +326,37 @@ export default function ClientDetailPage() {
                   <small>Subdominio de ExperienceBT</small>
                 )}
               </span>
-              <button
-                type="button"
-                className={`${page.chromeButton} ${styles.hostAction}`}
-                disabled={storefront.isPending}
-                onClick={() => void toggleStorefront()}
-              >
-                {storefront.isPending ? 'Guardando…' : offline ? 'Volver a publicar' : 'Sacar de internet'}
-              </button>
+              {confirming ? null : (
+                <button
+                  type="button"
+                  className={`${page.ghostButton} ${styles.hostAction}`}
+                  disabled={storefront.isPending}
+                  onClick={() => setConfirming(true)}
+                >
+                  {storefront.isPending ? 'Guardando…' : offline ? 'Volver a publicar' : 'Sacar de internet'}
+                </button>
+              )}
             </li>
+            {confirming ? (
+              <li className={styles.confirm} role="alertdialog" aria-label="Confirmar">
+                <span>
+                  <b>{offline ? `¿Volver a publicar ${saleHost}?` : `¿Sacar ${saleHost} de internet?`}</b>
+                  <small>
+                    {offline
+                      ? 'La página de boletos se abre otra vez para el público.'
+                      : 'La página de boletos deja de abrir. El panel, los registros y los reportes se quedan. Se puede volver a publicar.'}
+                  </small>
+                </span>
+                <span className={styles.confirmActions}>
+                  <button type="button" className={page.ghostButton} autoFocus onClick={() => setConfirming(false)}>
+                    Cancelar
+                  </button>
+                  <button type="button" className={page.chromeButton} onClick={() => void toggleStorefront()}>
+                    {offline ? 'Sí, publicar' : 'Sí, sacar'}
+                  </button>
+                </span>
+              </li>
+            ) : null}
             <li>
               <ShellIcon name="home" size={16} className={styles.hostIcon} data-tone="blue" />
               <span>
@@ -261,13 +376,18 @@ export default function ClientDetailPage() {
           </ul>
         </section>
       </div>
-
-      <div id="modalidad" className={styles.anchor}>
-        <ServicePlanPanel orgId={orgId} />
       </div>
 
-      <div id="equipo" className={styles.anchor}>
-        <AccountsPanel orgId={orgId} clientName={row.organization.name} />
+      <div id="panel-contrato" role="tabpanel" aria-labelledby="tab-contrato" hidden={tab !== 'contrato'} className={styles.tabPanel}>
+        <div id="modalidad" className={`${page.panel} ${styles.anchor}`}>
+          <ServicePlanPanel orgId={orgId} />
+        </div>
+      </div>
+
+      <div id="panel-equipo" role="tabpanel" aria-labelledby="tab-equipo" hidden={tab !== 'equipo'} className={styles.tabPanel}>
+        <div id="equipo" className={`${page.panel} ${styles.anchor}`}>
+          <AccountsPanel orgId={orgId} clientName={row.organization.name} />
+        </div>
       </div>
     </div>
   );

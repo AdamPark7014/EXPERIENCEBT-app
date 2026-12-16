@@ -26,6 +26,17 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-16 08:10–08:40 UTC · Ronda 5: ficha del cliente por apartados (claude-code, nube, mismo hilo)
+
+- `apps/admin/app/(platform)/clients/[orgId]/page.tsx` + `client-detail.module.scss`: la ficha era una sola página de más de seis pantallas en celular. Ahora tiene cinco apartados en un control segmentado: Resumen (lanzamiento y eventos), Página, Marca, Contrato, Equipo.
+  - Los apartados siguen montados al cambiar, así que lo escrito en uno no se pierde al ver otro.
+  - Los enlaces del tablero de lanzamiento (`#marca`, `#pagina-venta`, `#modalidad`, `#equipo`) abren su apartado; no se tocó la API.
+  - «Sacar de internet» ya no usa la ventana del navegador: confirma en su lugar, con «Cancelar» enfocado.
+  - «Deshacer» en los colores sin guardar. Contrato y Equipo ahora van en tarjeta, como el resto.
+  - Arreglo: en celular el botón «Importar datos» del encabezado se cortaba.
+- Comprobado: tsc del admin limpio; visto corriendo con API simulada a 1366 y 390, sin desborde. Sin capataz todavía.
+- Nada desplegado. Producción sigue en 277e0e5.
+
 ## 2026-12-16 07:25–08:10 UTC · Ronda 4: «Nuevo cliente» formal y a prueba de errores (claude-code, nube, mismo hilo)
 
 Adam (07:22): «que al mismo tiempo sea muy formal todo. Como Apple literal».

@@ -79,6 +79,16 @@
 
   @media (max-width: 640px) {
     padding-top: 0;
+    width: 100%;
+
+    // Dos botones parejos que caben: antes el segundo se cortaba en celular.
+    > * {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0 0.75rem;
+      white-space: nowrap;
+    }
   }
 }
 
@@ -239,4 +249,112 @@
 .anchor {
   min-width: 0;
   scroll-margin-top: 96px;
+}
+
+// Apartados de la ficha: un control segmentado, uno solo a la vista.
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--bl-border, #e1e4e9);
+  border-radius: 14px;
+  background: var(--bl-surface-hover, #eef0f3);
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-margin-top: 88px;
+  align-self: flex-start;
+  max-width: 100%;
+
+  @media (max-width: 560px) {
+    align-self: stretch;
+  }
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.tab {
+  flex: none;
+  min-height: 44px;
+  padding: 0 1.125rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--bl-text-secondary, #4d535d);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    color: var(--bl-text-primary, #0b0c0f);
+  }
+
+  &[aria-selected='true'] {
+    background: var(--surface, #fff);
+    color: var(--bl-text-primary, #0b0c0f);
+    box-shadow: 0 1px 2px rgba(11, 12, 15, 0.12);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bl-focus-ring, #3d8fd1);
+    outline-offset: -2px;
+  }
+
+  // En celular los cinco caben a lo ancho, sin deslizar.
+  @media (max-width: 560px) {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 0.25rem;
+    font-size: 0.8125rem;
+  }
+}
+
+.tabPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+// Confirmación en su lugar (sacar o volver a publicar la página).
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--bl-border, #e1e4e9);
+  border-left: 4px solid #c2410c;
+  border-radius: 12px;
+  background: var(--surface, #fff);
+
+  > span:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 1 14rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    color: var(--bl-text-secondary, #4d535d);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+}
+
+.confirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
