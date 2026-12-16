@@ -99,6 +99,7 @@ function VentaForm() {
   const [eventTitle, setEventTitle] = useState('');
   const [eventMeta, setEventMeta] = useState('');
   const [mapData, setMapData] = useState<MapData | null>(null);
+  const [mapEventId, setMapEventId] = useState('');
   const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
   const [holdIds, setHoldIds] = useState<string[]>([]);
   const [holdExpiresAt, setHoldExpiresAt] = useState<Date | null>(null);
@@ -249,17 +250,21 @@ function VentaForm() {
   useEffect(() => {
     if (!eventId) {
       setMapData(null);
+      setMapEventId('');
       return;
     }
     let cancelled = false;
     apiFetch(`/inventory/${eventId}/map`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data: MapData | null) => {
-        if (!cancelled) setMapData(data);
+        if (cancelled) return;
+        setMapData(data);
+        setMapEventId(eventId);
       })
       .catch((e: unknown) => {
         if (cancelled) return;
         setMapData(null);
+        setMapEventId(eventId);
         showToast(errMessage(e, 'No se pudo cargar el mapa'), 'warn');
       });
     void syncInventoryCache(eventId);
@@ -300,6 +305,9 @@ function VentaForm() {
   }, [holdExpiresAt, showToast]);
 
   const seatMode = Boolean(mapData?.sections?.some((s) => (s.seats?.length ?? 0) > 0));
+  // Hasta saber si la función tiene mapa no se pinta ni cantidad ni mapa: antes se armaba como venta
+  // por zona y al llegar el mapa se rehacía como venta con asientos (la página brincaba, capataz r34).
+  const mapPending = Boolean(eventId) && mapEventId !== eventId;
   const ticketCount = seatMode ? selectedSeats.length : qty;
   const selectedOffer = useMemo(
     () => offers.find((o) => o.id === offerId) ?? null,
@@ -718,6 +726,7 @@ function VentaForm() {
 
   const canCharge =
     Boolean(eventId && offerId && ticketCount >= 1) &&
+    !mapPending &&
     !loading &&
     !holding &&
     !inventoryShortage &&
@@ -739,7 +748,7 @@ function VentaForm() {
   return (
     <PosShell
       title={eventTitle || 'Cobrar'}
-      eyebrow={`POS · ${seatMode ? 'Asientos' : 'Zona GA'}${online ? '' : ' · OFFLINE'}`}
+      eyebrow={`Venta · ${seatMode ? 'Asientos' : 'Por zona'}${online ? '' : ' · Sin conexión'}`}
       description="1 elegir · 2 cantidad · 3 cobrar"
       online={online}
       backHref="/eventos"
@@ -908,9 +917,6 @@ function VentaForm() {
                 type="button"
                 role="option"
                 aria-selected={offerId === o.id}
-                aria-label={`${o.name || o.zone || 'General'}, ${money(Number(o.basePrice))}${
-                  o.remainingQuantity != null ? `, ${o.remainingQuantity} disponibles` : ''
-                }`}
                 className={offerId === o.id ? styles.offerActive : styles.offerBtn}
                 onClick={() => selectOffer(o)}
               >
@@ -932,7 +938,7 @@ function VentaForm() {
             )}
           </div>
 
-          {!seatMode && eventId && (
+          {!seatMode && !mapPending && eventId && (
             <>
               <div className={styles.qtyRow} aria-label="Cantidad">
                 <button
@@ -1009,9 +1015,11 @@ function VentaForm() {
             <span className={styles.stepNum} aria-hidden="true">
               2
             </span>
-            {seatMode ? 'Asientos' : 'Cantidad'}
+            {mapPending ? 'Asientos o cantidad' : seatMode ? 'Asientos' : 'Cantidad'}
           </h2>
-          {seatMode ? (
+          {mapPending ? (
+            <div className={styles.mapSkeleton} role="status" aria-label="Cargando el mapa" />
+          ) : seatMode ? (
             <PosSeatMap
               eventId={eventId}
               mapData={mapData}
@@ -1020,7 +1028,7 @@ function VentaForm() {
               offers={mapOffers}
             />
           ) : (
-            <p className={styles.focusHint}>Evento sin mapa — venta por oferta/zona.</p>
+            <p className={styles.focusHint}>Esta función no tiene asientos numerados: se vende por zona.</p>
           )}
           {seatMode && selectedSeats.length > 0 && (
             <button
@@ -1182,6 +1190,8 @@ function VentaForm() {
             <p className={styles.chargeHint} role="status">
               {!eventId
                 ? 'Selecciona una función'
+                : mapPending
+                  ? 'Cargando la función…'
                 : !offerId
                   ? 'Selecciona una zona'
                   : ticketCount < 1

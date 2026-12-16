@@ -49,6 +49,8 @@
 
 body {
   margin: 0;
+  font-size: 0.875rem; /* cuerpo de 14 px en todas las vistas (canon) */
+  line-height: 1.45;
   --bl-font-sans: var(--font-body), 'Nunito', 'Segoe UI', system-ui, sans-serif;
   font-family: var(--font-body), 'Nunito', 'Segoe UI', system-ui, sans-serif;
   background: var(--bg);
@@ -221,4 +223,9 @@ label.ebt-field {
   :root {
     --tap: 44px;
   }
+}
+
+/* <small> sin tamaño propio daba 13.5 px (un sexto tamaño de letra): se alinea a la escala. */
+small {
+  font-size: 0.75rem;
 }

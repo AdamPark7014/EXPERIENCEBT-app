@@ -124,6 +124,11 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-16 · Rondas 34 y 35: taquilla, cuarta medición y cuarta pasada (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Ronda 34 (PC, 5c860a4 compilada): inicio 8.0, venta con mapa 2.8, venta por zonas 5.1, buscar 6.2, corte 6.3, ajustes 8.9. Reporte C:\dev\datos\capataz\ebt-r34-taquilla-REPORTE.md.
+- Ronda 35: Venta espera a saber si hay mapa (`mapPending`) antes de pintar cantidad o mapa, con un esqueleto del alto del mapa y «Cobrar» deshabilitado mientras; el aviso de mapa sin publicar pasa a un renglón de estado fijo arriba del mapa (ya no lo tapa ni empuja); flecha de regreso 44 px; teclas del corte a 8 px; separación entre zonas y cantidad; efectivo rápido a 8 px; las zonas se anuncian con su texto visible; `small` a 12 px (quitaba el sexto tamaño); cuerpo global 14 px con interlineado 1.45; Buscar a 44 px; «F1» con contraste mayor a 6:1; textos «Venta · Por zona», «Sin conexión».
+
 ## 2026-12-16 · Rondas 32 y 33: admin 10/10 real y portada de respaldo (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Ronda 32 (PC, 3be3368 compilado con fotos reales): capataz automático 10/10, sin bloqueos, graves ni menores; las ocho vistas en 10. Informe C:\dev\datos\capataz\ebt-admin-r32\2026-12-16_1431\INFORME.md.

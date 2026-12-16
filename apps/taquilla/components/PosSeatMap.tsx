@@ -905,15 +905,18 @@ export const PosSeatMap = memo(function PosSeatMap({
         </p>
       )}
 
+      {/* Renglón de estado siempre presente con su alto: el aviso de mapa sin publicar ya no tapa
+          el mapa ni empuja nada cuando llega la disponibilidad (capataz r34). */}
+      <p className={counts.unissued > 0 && !connError ? styles.mapStatusWarn : styles.mapStatus} role="status">
+        {connError
+          ? ' '
+          : counts.total > 0 && counts.unissued === counts.total
+            ? 'Mapa sin publicar: estos asientos aún no tienen boleto. Pide que lo publiquen desde el panel.'
+            : counts.unissued > 0
+              ? `${counts.unissued} asientos sin boleto. Pide que vuelvan a publicar el mapa.`
+              : 'Toca un asiento para elegirlo; vuelve a tocarlo para quitarlo.'}
+      </p>
       <div ref={viewportRef} className={styles.mapShell}>
-        {/* El aviso va encima del mapa y no empuja nada cuando llega la disponibilidad (CLS). */}
-        {!connError && counts.total > 0 && counts.unissued > 0 ? (
-          <p className={styles.mapNotice} role="status">
-            {counts.unissued === counts.total
-              ? 'Este mapa todavía no está publicado: sus asientos no tienen boletos y no se pueden vender. Pide que lo publiquen desde el panel, en el mapa del evento.'
-              : `${counts.unissued} asientos del mapa no tienen boleto y no se pueden vender. Pide que vuelvan a publicar el mapa desde el panel.`}
-          </p>
-        ) : null}
         <svg
           className={styles.map}
           role="img"

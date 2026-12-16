@@ -39,8 +39,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 44px; // objetivo táctil mínimo en todas las vistas
+  height: 44px;
   font-size: 1rem;
   color: var(--muted);
   background: var(--surface);

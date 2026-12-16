@@ -71,7 +71,8 @@
   input {
     flex: 1;
     min-width: 0;
-    padding: 0.625rem 0.5rem;
+    min-height: var(--tap, 44px);
+    padding: 0 0.5rem;
     font-size: 1rem; /* ≥16px — prevent iOS focus zoom on PDA */
     color: var(--text);
     background: transparent;
@@ -80,7 +81,8 @@
   }
 
   button {
-    padding: 0.625rem 1rem;
+    min-height: var(--tap, 44px);
+    padding: 0 1rem;
     font-weight: 700;
     color: var(--accent-fg);
     background: var(--accent);
