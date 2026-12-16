@@ -26,6 +26,47 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-16 16:42–20:20 UTC · Despliegue de api, admin y web (f9085d9) y taquilla (dc64951), con migración (claude-code, PC de Adam)
+
+- **Adam (16:42 UTC):** «Sí, hazlo, puedes hacer lo que me digas, lo que me acabas de decir, sube ambas cosas, ¿vale? Y
+  continúa a full». Lo tomé como el sí a copiar las fotos de los clientes y a subir a producción. Después escribió (19:52)
+  «continua mi pc volvio».
+- Se desplegó desde la copia limpia `C:\dev\temporal\ebt-deploy-20261216`; el checkout normal no se tocó. Scripts y logs
+  están en `C:\dev\temporal\ebt-deploy-20261216-logs\` (`build-f9085d9.sh`, `subir-f9085d9.sh`).
+- **Respaldos:**
+  - Base: `backups/ebt-db-20261216-1650-predeploy.dump` (md5 b2ad2f43…), con copia en
+    `C:\dev\datos\respaldos-experiencebt\20261216\`.
+  - Imágenes: `experiencebt-{api,admin,feria-web,taquilla}:rollback-20261216`, que es lo que corría antes.
+  - Se quitaron las `rollback-20261214-1338` (máximo 2 por parte) y la etiqueta intermedia `taquilla:f9085d9`.
+  - Disco: 88 % → 83 % → 89 %.
+- **Migración (16:50 UTC):** `20261216080000_event_conversations` (tablas nuevas, sin tocar datos), aplicada con
+  `prisma@6.19.3 migrate deploy` en un contenedor `node:22-alpine` dentro de la red `experiencebt_internal`. Los archivos
+  de prisma están en `/opt/experiencebt/migra-20261216/`. `migrate status` mostró que era la única pendiente.
+- **En producción:**
+  - 17:10 UTC: api `fb6e11ac5b17`, manager `4f5a099643a3` y web `d5f0f9632102`, todos desde **f9085d9**.
+  - 17:16 UTC: taquilla `c074d4868493` desde **dc64951**, compilada con `NEXT_PUBLIC_API_URL=/api/v1`, igual que la anterior.
+- **Revisado:**
+  - api health 200 (admin y taquilla); admin `/login` 200; `access/scans` y `events/x/conversation` dan 401 sin sesión.
+  - Feria `/` y `/boletos` 200; pruebapayasos `/`, `/evento` y `/boletos` 200; experiencebt.com.mx 200.
+  - El login de la taquilla y el del admin cambian de tema claro a oscuro sin errores en la consola.
+  - Logs sin 5xx. A las 20:00 UTC los 4 contenedores seguían healthy después de 3 h.
+  - dc64951 en local: Buscar va directo a `willcall/lookup` (ya no hay 400), y el CLS de Venta y Ajustes bajó a ~0.
+- **No hecho:**
+  - La prueba «Poner a la venta» con el cliente de prueba necesita entrar al admin de producción con una cuenta real.
+    Eso es de Adam.
+  - El folio en Buscar de producción tampoco se probó, porque pide sesión de cajero.
+- **Volver atrás:** `docker tag experiencebt-<parte>:rollback-20261216 experiencebt-<parte>:latest` y luego
+  `bash scripts/remote-recreate.sh api web manager taquilla`. La migración es aditiva y puede quedarse.
+- **Rondas (solo medición):**
+  - Taquilla r28: `C:\dev\datos\capataz\ebt-r28-taquilla-REPORTE.md`. Trae el diff de hidratación, la causa del CLS y el 400 de Buscar.
+  - Admin r29, compilado con las fotos reales: `C:\dev\datos\capataz\ebt-r29-REPORTE.md`, 3.8/10.
+  - Fotos de los clientes copiadas (solo lectura) a `C:\dev\datos\respaldos-experiencebt\tenant-assets-20261216\`.
+- Web, API, admin y taquilla: hechos. Android/iOS: no aplica, porque no hubo cambios en la app.
+- **Pendiente:**
+  - Admin, Página: la «×» encima de cada foto, miniaturas sin medidas y rejilla 5+1.
+  - Admin: foco invisible en Nuevo cliente y Nuevo evento, y CLS de Nuevo evento a 844.
+  - Prueba «Poner a la venta» con Adam.
+
 ## 2026-12-16 07:52–08:10 UTC · Panel del promotor, fase 1: conversación por evento con carriles (claude-code, nube, hilo «Diseñar panel del promotor con chats por niveles»)
 
 Adam aprobó el prototipo del panel (canvas https://claude.ai/artifact/GB59JkTbsmuEBXCj9s2RUs, propuesta
