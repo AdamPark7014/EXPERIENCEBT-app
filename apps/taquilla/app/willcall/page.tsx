@@ -7,6 +7,7 @@ import { OrderTicketActions } from '@/components/OrderTicketActions';
 import { PosShell } from '@/components/PosShell';
 import { willcallFulfill, willcallLookup } from '@/lib/pos';
 import styles from './willcall.module.scss';
+import { apiErrorMessage } from '@/lib/api-error';
 
 type Row = {
   orderId: string;
@@ -53,7 +54,7 @@ export default function WillcallPage() {
       setRows(data as Row[]);
       setVerified({});
     } catch (err) {
-      setToast(err instanceof Error ? err.message : 'Error');
+      setToast(apiErrorMessage(err, 'Error'));
       setRows([]);
     } finally {
       setLoading(false);
@@ -70,7 +71,7 @@ export default function WillcallPage() {
       setToast('Entregado ✓');
       await search();
     } catch (err) {
-      setToast(err instanceof Error ? err.message : 'No se pudo entregar');
+      setToast(apiErrorMessage(err, 'No se pudo entregar'));
     }
   }
 

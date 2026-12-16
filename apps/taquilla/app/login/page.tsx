@@ -6,6 +6,7 @@ import { apiFetch, saveTaquillaSession, type TaquillaUser } from '@/lib/auth';
 import { openShift } from '@/lib/pos';
 import { LogoMark, LogoWordmark } from '@/components/brand/EbtLogo';
 import styles from './login.module.scss';
+import { apiErrorMessage } from '@/lib/api-error';
 
 export default function TaquillaLoginPage() {
   const router = useRouter();
@@ -62,7 +63,7 @@ export default function TaquillaLoginPage() {
 
       router.replace('/');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error de conexión');
+      setError(apiErrorMessage(err, 'Error de conexión'));
     } finally {
       setLoading(false);
     }

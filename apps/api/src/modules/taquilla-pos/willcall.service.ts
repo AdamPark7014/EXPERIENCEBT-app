@@ -341,7 +341,8 @@ export class WillcallService {
     const endsAt = order.event.endsAt ? new Date(order.event.endsAt).toISOString() : null;
 
     return {
-      receiptNumber: `RCP-${order.publicId}`,
+      // Folio corto y legible (8 caracteres). Buscar acepta parte del localizador, así que lo encuentra igual.
+      receiptNumber: `RCP-${order.publicId.replace(/-/g, '').slice(0, 8).toUpperCase()}`,
       orderId: order.id,
       /** Localizador de orden — lo que el cliente/staff busca en will-call. */
       publicId: order.publicId,

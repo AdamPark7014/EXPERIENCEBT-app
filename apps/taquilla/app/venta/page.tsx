@@ -31,6 +31,7 @@ import {
   type PosReceipt,
 } from '@/lib/pos';
 import styles from './venta.module.scss';
+import { apiErrorMessage } from '@/lib/api-error';
 
 type Offer = {
   id: string;
@@ -76,18 +77,7 @@ function formatTtl(seconds: number) {
 }
 
 function errMessage(e: unknown, fallback: string) {
-  if (e instanceof Error && e.message.trim()) {
-    const raw = e.message.trim();
-    try {
-      const parsed = JSON.parse(raw) as { message?: string | string[] };
-      if (typeof parsed.message === 'string') return parsed.message;
-      if (Array.isArray(parsed.message)) return parsed.message.join(', ');
-    } catch {
-      /* plain text */
-    }
-    return raw.slice(0, 240);
-  }
-  return fallback;
+  return apiErrorMessage(e, fallback);
 }
 
 function VentaForm() {

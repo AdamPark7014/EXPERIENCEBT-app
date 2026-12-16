@@ -35,6 +35,26 @@ function cssToken(name: string, fallback: string): string {
   return value || fallback;
 }
 
+/**
+ * Tema claro u oscuro de la taquilla: al cambiar, el lienzo de asientos se vuelve a pintar con los
+ * colores del tema (el SVG ya los toma de CSS).
+ */
+function useThemeTick(): number {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setTick((n) => n + 1);
+    const obs = new MutationObserver(bump);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    mq.addEventListener('change', bump);
+    return () => {
+      obs.disconnect();
+      mq.removeEventListener('change', bump);
+    };
+  }, []);
+  return tick;
+}
+
 function seatHeldColor(): string {
   return cssToken('--seat-held', SEAT_HELD_FALLBACK);
 }
@@ -111,10 +131,10 @@ function seatFillColor(
   const blocked = Boolean(seat.visibility?.blocked);
   const price = typeof seat.price === 'number' ? seat.price : 0;
   const overBudget = priceCap != null && price > priceCap;
-  if (isSelected) return '#e11d48';
-  if (blocked || status === 'sold') return '#3f3f46';
+  if (isSelected) return cssToken('--seat-selected', '#e11d48');
+  if (blocked || status === 'sold') return cssToken('--seat-sold', '#3f3f46');
   if (status === 'held') return seatHeldColor();
-  if (overBudget) return '#2a2a2e';
+  if (overBudget) return cssToken('--seat-over', '#2a2a2e');
   if (heatMode === 'price' && price > 0 && priceRange.max > 0) {
     return priceHeatColor(price, priceRange.min, priceRange.max);
   }
@@ -262,7 +282,7 @@ const SvgSeatLayer = memo(function SvgSeatLayer({
               height={SEAT_HALF_H * 2}
               rx={2}
               fill={fill}
-              stroke={isSelected ? '#fff' : restricted ? 'rgba(148,163,184,0.9)' : 'transparent'}
+              stroke={isSelected ? cssToken('--seat-ring', '#fff') : restricted ? cssToken('--seat-restricted', 'rgba(148,163,184,0.9)') : 'transparent'}
               strokeWidth={1.5}
               strokeDasharray={restricted ? '2 1.5' : undefined}
               className={disabled ? styles.seatDisabled : styles.seat}
@@ -307,6 +327,7 @@ const CanvasSeatLayer = memo(function CanvasSeatLayer({
   );
   const index = useMemo(() => buildSeatGrid(visible), [visible]);
   const drawGen = useRef(0);
+  const themeTick = useThemeTick();
 
   const paint = useCallback(() => {
     const canvas = canvasRef.current;
@@ -366,7 +387,10 @@ const CanvasSeatLayer = memo(function CanvasSeatLayer({
       ctx.fillStyle = fill;
       ctx.fill();
       if (isSelected || restricted || focusedId === s.id) {
-        ctx.strokeStyle = isSelected || focusedId === s.id ? '#fff' : 'rgba(148,163,184,0.9)';
+        ctx.strokeStyle =
+          isSelected || focusedId === s.id
+            ? cssToken('--seat-ring', '#fff')
+            : cssToken('--seat-restricted', 'rgba(148,163,184,0.9)');
         ctx.lineWidth = 1.5 / Math.max(scale, 0.5);
         if (restricted && !isSelected) ctx.setLineDash([2, 1.5]);
         ctx.stroke();
@@ -387,6 +411,7 @@ const CanvasSeatLayer = memo(function CanvasSeatLayer({
     scale,
     tx,
     ty,
+    themeTick,
   ]);
 
   useEffect(() => {
@@ -905,7 +930,7 @@ export const PosSeatMap = memo(function PosSeatMap({
                   key={aisle.id}
                   points={aisle.points.map(([x, y]) => `${x},${y}`).join(' ')}
                   fill="none"
-                  stroke="rgba(148,163,184,0.4)"
+                  stroke="rgba(148,163,184,0.4)" className={styles.aisle}
                   strokeWidth={10}
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -920,7 +945,7 @@ export const PosSeatMap = memo(function PosSeatMap({
                 <polygon
                   key={obs.id}
                   points={obs.points.map(([x, y]) => `${x},${y}`).join(' ')}
-                  fill="rgba(63,63,70,0.5)"
+                  fill="rgba(63,63,70,0.5)" className={styles.obstacle}
                   stroke="rgba(161,161,170,0.45)"
                   strokeWidth={1}
                 />
@@ -970,7 +995,7 @@ export const PosSeatMap = memo(function PosSeatMap({
                     cy={y}
                     r={r}
                     fill="rgba(34,197,94,0.9)"
-                    stroke="#14532d"
+                    stroke="#14532d" className={styles.exitDot}
                     strokeWidth={1.5}
                   />
                   <text
@@ -979,7 +1004,7 @@ export const PosSeatMap = memo(function PosSeatMap({
                     textAnchor="middle"
                     fontSize={8}
                     fontWeight={700}
-                    fill="#bbf7d0"
+                    fill="#bbf7d0" className={styles.exitText}
                   >
                     {ex.label ?? 'Salida'}
                   </text>
@@ -1035,12 +1060,12 @@ export const PosSeatMap = memo(function PosSeatMap({
                       width={52}
                       height={16}
                       rx={2}
-                      fill="#1a0510"
+                      fill="#1a0510" className={styles.ledBox}
                       stroke="#be123c"
                       strokeWidth={1}
                     />
                     <rect x={-22} y={-5} width={44} height={10} rx={1} fill="#be123c" opacity={0.55} />
-                    <text y={-12} textAnchor="middle" fontSize={7} fontWeight={700} fill="#fda4af">
+                    <text y={-12} textAnchor="middle" fontSize={7} fontWeight={700} fill="#fda4af" className={styles.ledText}>
                       LED
                     </text>
                   </g>
@@ -1059,12 +1084,12 @@ export const PosSeatMap = memo(function PosSeatMap({
                       width={14}
                       height={20}
                       rx={2}
-                      fill="#0f0f12"
+                      fill="#0f0f12" className={styles.speakerBox}
                       stroke="#404040"
                       strokeWidth={1}
                     />
-                    <circle cx={0} cy={-4} r={3.4} fill="#27272a" />
-                    <circle cx={0} cy={5} r={2.4} fill="#27272a" />
+                    <circle cx={0} cy={-4} r={3.4} fill="#27272a" className={styles.speakerDot} />
+                    <circle cx={0} cy={5} r={2.4} fill="#27272a" className={styles.speakerDot} />
                   </g>
                 );
               }
@@ -1085,7 +1110,7 @@ export const PosSeatMap = memo(function PosSeatMap({
                       stroke="#22c55e"
                       strokeWidth={1.2}
                     />
-                    <text y={-8} textAnchor="middle" fontSize={7} fill="#86efac" fontWeight={700}>
+                    <text y={-8} textAnchor="middle" fontSize={7} fill="#86efac" className={styles.doorText} fontWeight={700}>
                       Puerta
                     </text>
                   </g>
@@ -1112,7 +1137,7 @@ export const PosSeatMap = memo(function PosSeatMap({
                     textAnchor="middle"
                     fontSize={8}
                     fontWeight={700}
-                    fill="#fecdd3"
+                    fill="#fecdd3" className={styles.focusText}
                   >
                     {f.label ?? 'Foco'}
                   </text>

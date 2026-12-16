@@ -50,6 +50,7 @@ import {
   type VarianceKind,
 } from './_lib/format';
 import styles from './corte.module.scss';
+import { apiErrorMessage } from '@/lib/api-error';
 
 type ClosedSessionReport = Partial<SessionSummary> & {
   closingCashCounted?: number;
@@ -329,10 +330,10 @@ export default function CortePage() {
           managerPin: managerPin || undefined,
           startedAt: new Date().toISOString(),
           status: 'failed',
-          error: e instanceof Error ? e.message : 'Error en corte',
+          error: apiErrorMessage(e, 'Error en corte'),
         },
       });
-      showToast(e instanceof Error ? e.message : 'Error en corte — puedes reintentar');
+      showToast(apiErrorMessage(e, 'Error en corte — puedes reintentar'));
     } finally {
       inFlightRef.current = false;
       setLoading(false);
@@ -364,7 +365,7 @@ export default function CortePage() {
       applyClosedResult(data);
       showToast('Cierre recuperado correctamente');
     } catch (e) {
-      showToast(e instanceof Error ? e.message : 'No se pudo reintentar el cierre');
+      showToast(apiErrorMessage(e, 'No se pudo reintentar el cierre'));
     } finally {
       inFlightRef.current = false;
       setLoading(false);
@@ -448,7 +449,7 @@ export default function CortePage() {
       showToast('Handoff listo — turno del nuevo cajero abierto');
       router.replace('/');
     } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Error en handoff');
+      showToast(apiErrorMessage(e, 'Error en handoff'));
     } finally {
       inFlightRef.current = false;
       setLoading(false);
@@ -469,7 +470,7 @@ export default function CortePage() {
       setReportStatus('ready');
       showToast('Retiro registrado');
     } catch (e) {
-      showToast(e instanceof Error ? e.message : 'No se pudo registrar el retiro');
+      showToast(apiErrorMessage(e, 'No se pudo registrar el retiro'));
     }
   }
 

@@ -1,6 +1,7 @@
 import { apiFetch, getCashierId as getAuthCashierId } from '../auth';
 import { CASHIER_KEY, CLOSE_INTENT_KEY, SESSION_KEY } from './keys';
 import type { CloseIntentState } from './types';
+import { apiErrorMessage } from '@/lib/api-error';
 
 export type CloseIntentInput = {
   sessionId: string;
@@ -76,7 +77,7 @@ export async function retryCloseIntent(): Promise<Record<string, unknown>> {
     clearCloseIntent();
     return result;
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Error al cerrar turno';
+    const message = apiErrorMessage(error, 'Error al cerrar turno');
     localStorage.setItem(
       CLOSE_INTENT_KEY,
       JSON.stringify({

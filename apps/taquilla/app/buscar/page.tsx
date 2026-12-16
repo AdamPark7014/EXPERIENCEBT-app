@@ -7,6 +7,7 @@ import { OrderTicketActions } from '@/components/OrderTicketActions';
 import { PosShell } from '@/components/PosShell';
 import { scanTicket, voidOrder, willcallLookup } from '@/lib/pos';
 import styles from './buscar.module.scss';
+import { apiErrorMessage } from '@/lib/api-error';
 
 function money(n: number) {
   return `$${n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -140,7 +141,7 @@ export default function BuscarPage() {
       }
       setOrders(rows);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No encontrado');
+      setError(apiErrorMessage(err, 'No encontrado'));
     } finally {
       setLoading(false);
     }
@@ -174,7 +175,7 @@ export default function BuscarPage() {
       setResult({ ...result, status: 'ANULADA', valid: false });
       setManagerPin('');
     } catch (err) {
-      setToast(err instanceof Error ? err.message : 'No se pudo anular');
+      setToast(apiErrorMessage(err, 'No se pudo anular'));
     } finally {
       setVoiding(false);
     }

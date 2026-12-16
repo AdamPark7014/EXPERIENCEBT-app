@@ -10,6 +10,7 @@ import {
   updateBuyerEmail,
 } from '@/lib/pos';
 import styles from './OrderTicketActions.module.scss';
+import { apiErrorMessage } from '@/lib/api-error';
 
 const EDIT_EMAIL_ROLES = new Set([
   'TAQUILLA',
@@ -25,16 +26,7 @@ function canEditBuyerEmail(): boolean {
 }
 
 function parseApiError(err: unknown): string {
-  if (!(err instanceof Error)) return 'Error';
-  const raw = err.message.trim();
-  try {
-    const parsed = JSON.parse(raw) as { message?: string | string[] };
-    if (Array.isArray(parsed.message)) return parsed.message.join(' · ');
-    if (typeof parsed.message === 'string') return parsed.message;
-  } catch {
-    /* plain text */
-  }
-  return raw.slice(0, 180) || 'Error';
+  return apiErrorMessage(err, 'No se pudo completar. Intenta de nuevo.');
 }
 
 export function OrderTicketActions({

@@ -13,6 +13,7 @@ import {
   resolveOrgId,
 } from './session';
 import type { PaymentMethod } from './types';
+import { apiErrorMessage } from '@/lib/api-error';
 
 export type PosCheckoutResult = {
   orderId: string;
@@ -116,7 +117,7 @@ export async function posCheckout(params: {
     markSaleConfirmed(result.orderId, result.publicId);
     return result;
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Error de checkout';
+    const message = apiErrorMessage(error, 'Error de checkout');
     markSaleFailed(message);
     throw error;
   }

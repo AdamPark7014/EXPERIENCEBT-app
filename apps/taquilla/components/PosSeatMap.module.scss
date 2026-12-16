@@ -234,7 +234,7 @@
 }
 
 .stageRect {
-  fill: #1a1216;
+  fill: var(--map-stage, #1a1216);
   stroke: rgba(var(--accent-rgb), 0.45);
   stroke-width: 1;
 }
@@ -266,7 +266,7 @@
   margin: 0;
   font-size: 0.72rem;
   font-weight: 600;
-  color: #fbcfe8;
+  color: var(--map-egress-text, #fbcfe8);
 }
 
 .egressLegend {
@@ -332,4 +332,38 @@
   color: var(--muted);
   border: 1px dashed rgba(var(--ink-rgb), 0.12);
   border-radius: 8px;
+}
+
+// Piezas del recinto: toman el color del tema (en claro, tinta oscura sobre blanco).
+.aisle {
+  stroke: var(--map-line, rgba(148, 163, 184, 0.4));
+}
+.obstacle {
+  fill: var(--map-obstacle, rgba(63, 63, 70, 0.5));
+  stroke: var(--map-obstacle-line, rgba(161, 161, 170, 0.45));
+}
+.exitDot {
+  stroke: var(--map-exit-line, #14532d);
+}
+.exitText {
+  fill: var(--map-exit-text, #bbf7d0);
+}
+.ledBox {
+  fill: var(--map-led-bg, #1a0510);
+}
+.ledText {
+  fill: var(--map-led-text, #fda4af);
+}
+.speakerBox {
+  fill: var(--map-speaker, #0f0f12);
+  stroke: var(--map-speaker-line, #404040);
+}
+.speakerDot {
+  fill: var(--map-speaker-dot, #27272a);
+}
+.doorText {
+  fill: var(--map-door-text, #86efac);
+}
+.focusText {
+  fill: var(--map-focus-text, #fecdd3);
 }

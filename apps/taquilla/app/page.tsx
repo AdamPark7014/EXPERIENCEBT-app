@@ -32,6 +32,7 @@ import { formatMxn } from '@/lib/pos/money';
 import { OperatorBoard, type EventRow } from '@/components/OperatorBoard';
 import { ShiftStatus } from '@/components/ShiftStatus';
 import styles from './taquilla.module.scss';
+import { apiErrorMessage } from '@/lib/api-error';
 
 type ToastTone = 'info' | 'danger';
 
@@ -218,7 +219,7 @@ export default function TaquillaHome() {
         }
       })
       .catch((err: unknown) => {
-        const msg = err instanceof Error ? err.message : 'Error de impresora';
+        const msg = apiErrorMessage(err, 'Error de impresora');
         showToast(`Error de impresora: ${msg}`, 'danger');
       });
   }, [lastReceipt, showToast]);

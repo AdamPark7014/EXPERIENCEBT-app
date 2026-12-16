@@ -23,6 +23,7 @@ import { buildPreviewSrcDoc, printTicketFacesChrome } from '@/lib/ticket-face-pr
 import { resolveSurfaceBrand } from '@boletera/shared';
 import type { PosReceipt } from '@/lib/pos/types';
 import styles from './ajustes.module.scss';
+import { apiErrorMessage } from '@/lib/api-error';
 
 function buildTestReceipt(): PosReceipt {
   const brand = resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
@@ -137,7 +138,7 @@ export default function AjustesPage() {
           : `Boleto térmico de prueba impreso vía ${via === 'bridge' ? 'puente de red' : 'USB serial'} ✓`,
       );
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'No se pudo imprimir la prueba');
+      setMsg(apiErrorMessage(e, 'No se pudo imprimir la prueba'));
     }
   }
 

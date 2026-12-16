@@ -59,6 +59,14 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-16 · Ronda 22: taquilla en tema claro, errores en español y folio corto (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Mapa de asientos de taquilla (components/PosSeatMap.tsx): vendidos, seleccionado, fuera de presupuesto, aros y piezas del recinto (pasillos, obstáculos, salidas, LED, bocinas, puertas, focos, escenario) toman tokens `--seat-*` y `--map-*`; valores claros en app/globals.scss. El lienzo se vuelve a pintar al cambiar de tema (useThemeTick).
+- Nuevo lib/api-error.ts (`apiErrorMessage`): traduce los errores conocidos del API (asiento no disponible, apartado vencido, turno, sesión, permisos, sin conexión…), escribe fechas ISO como fecha local y nunca enseña inglés desconocido (usa la frase del lugar). Conectado en venta, corte, ajustes, buscar, login, entregas, inicio, OrderTicketActions y lib/pos.
+- Folio del recibo: el API (taquilla-pos/willcall.service.ts) da `RCP-` + 8 caracteres en mayúsculas en vez del UUID completo. Buscar usa `contains` sobre publicId, así que el folio corto encuentra la orden.
+- tsc de taquilla limpio; prueba local del traductor 1/1. No visto todavía con datos reales en la PC. Necesita desplegar api y taquilla.
+- Nada desplegado. Producción sigue en 277e0e5.
+
 ## 2026-12-16 · Rondas 20 y 21: las ocho vistas del admin en 10 y tres detalles a ojo (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Ronda 20, capataz en la PC sobre main f06bc0f (claro, 11 anchos, sin los artefactos del entorno local): las ocho vistas en 10, 0 graves y 0 menores. Reporte: C:\dev\datos\capataz\ebt-r20-REPORTE.md. El automático local sigue en 0 solo por fotos 404 y el botón de Next en dev.
