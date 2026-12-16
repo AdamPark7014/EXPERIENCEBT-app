@@ -48,6 +48,7 @@ type EventOption = {
   startsAt?: string;
   venueName?: string;
   offers?: Offer[];
+  hasSeatMap?: boolean;
 };
 
 type MapData = {
@@ -188,6 +189,7 @@ function VentaForm() {
           venue?: { name?: string };
           organization?: { name?: string };
           offers?: Offer[];
+          hasSeatMap?: boolean;
         }>;
         const mapped: EventOption[] = list.map((e) => ({
           id: e.id,
@@ -196,6 +198,7 @@ function VentaForm() {
           // La taquilla general vende eventos de varios clientes: se muestra el organizador.
           venueName: [e.venue?.name, e.organization?.name].filter(Boolean).join(' · ') || undefined,
           offers: e.offers,
+          hasSeatMap: e.hasSeatMap,
         }));
         setEvents(mapped);
 
@@ -253,6 +256,13 @@ function VentaForm() {
       setMapEventId('');
       return;
     }
+    // La lista ya dice si la función tiene mapa: sin mapa no se pide (adiós al 404 y a la espera).
+    if (events.find((e) => e.id === eventId)?.hasSeatMap === false) {
+      setMapData(null);
+      setMapEventId(eventId);
+      void syncInventoryCache(eventId);
+      return;
+    }
     let cancelled = false;
     apiFetch(`/inventory/${eventId}/map`)
       .then((r) => (r.ok ? r.json() : null))
@@ -271,7 +281,8 @@ function VentaForm() {
     return () => {
       cancelled = true;
     };
-  }, [eventId, showToast]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eventId, events.length, showToast]);
 
   useEffect(() => {
     holdRef.current = holdIds;
@@ -307,7 +318,9 @@ function VentaForm() {
   const seatMode = Boolean(mapData?.sections?.some((s) => (s.seats?.length ?? 0) > 0));
   // Hasta saber si la función tiene mapa no se pinta ni cantidad ni mapa: antes se armaba como venta
   // por zona y al llegar el mapa se rehacía como venta con asientos (la página brincaba, capataz r34).
-  const mapPending = Boolean(eventId) && mapEventId !== eventId;
+  const currentEvent = events.find((e) => e.id === eventId);
+  const mapPending = Boolean(eventId) && currentEvent?.hasSeatMap !== false && mapEventId !== eventId;
+  const bootLoading = catalogLoading && events.length === 0 && !loadError;
   const ticketCount = mapPending ? 0 : seatMode ? selectedSeats.length : qty;
   const selectedOffer = useMemo(
     () => offers.find((o) => o.id === offerId) ?? null,
@@ -838,6 +851,11 @@ function VentaForm() {
         </div>
       )}
 
+      {/* Hasta tener el catálogo se muestra un solo bloque: todo llega armado de una vez y nada brinca (capataz r38). */}
+      {bootLoading ? (
+        <div className={styles.pageSkeleton} role="status" aria-label="Cargando la venta" />
+      ) : (
+      <>
       <form className={styles.grid3} onSubmit={onSubmitGuard} aria-busy={loading || holding}>
         <section className={styles.col} aria-label="Evento y zona">
           <h2>
@@ -932,7 +950,7 @@ function VentaForm() {
             ))}
             {catalogLoading && offers.length === 0
               ? // Lugar reservado mientras llegan las zonas: lo de abajo no brinca (CLS).
-                [0, 1, 2, 3].map((i) => <span key={i} className={styles.offerSkeleton} aria-hidden="true" />)
+                [0, 1].map((i) => <span key={i} className={styles.offerSkeleton} aria-hidden="true" />)
               : null}
             {!catalogLoading && eventId && offers.length === 0 && (
               <p className={styles.focusHint}>Sin zonas disponibles</p>
@@ -1234,7 +1252,7 @@ function VentaForm() {
           <span>
             ×{ticketCount}
             {!online ? ' · OFFLINE' : ''}
-            {holdExpiresAt && ttlLeft > 0 ? ` · hold ${formatTtl(ttlLeft)}` : ''}
+            {holdExpiresAt && ttlLeft > 0 ? ` · apartado ${formatTtl(ttlLeft)}` : ''}
           </span>
           <strong>{method === 'COMP' ? money(0) : money(subtotal)}</strong>
         </div>
@@ -1247,6 +1265,8 @@ function VentaForm() {
           {loading ? '…' : 'Cobrar'}
         </button>
       </div>
+      </>
+      )}
     </PosShell>
   );
 }

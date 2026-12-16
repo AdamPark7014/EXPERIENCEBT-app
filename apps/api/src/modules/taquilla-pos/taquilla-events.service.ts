@@ -34,7 +34,15 @@ export class TaquillaEventsService {
   async list(user: TaquillaUser, q?: string) {
     const orgIds = await this.orgScope(user);
     if (!orgIds.length) return [];
-    return this.discovery.listEvents({ orgId: orgIds, q, limit: 100 });
+    const events = await this.discovery.listEvents({ orgId: orgIds, q, limit: 100 });
+    // La taquilla decide desde la lista si la función se vende por asiento o por zona; antes
+    // esperaba a pedir el mapa y la pantalla se rearmaba al llegar (capataz r38).
+    const ids = events.map((e) => e.id);
+    const maps = ids.length
+      ? await this.prisma.eventSeatMap.findMany({ where: { eventId: { in: ids } }, select: { eventId: true } })
+      : [];
+    const withMap = new Set(maps.map((m) => m.eventId));
+    return events.map((e) => ({ ...e, hasSeatMap: withMap.has(e.id) }));
   }
 
   private async allOrgIds(): Promise<string[]> {

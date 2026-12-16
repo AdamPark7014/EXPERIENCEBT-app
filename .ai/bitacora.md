@@ -124,6 +124,11 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-16 · Rondas 38 y 39: taquilla, sexta medición y venta armada de una vez (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Ronda 38 (PC, 4cce382): inicio 8.5, venta con mapa 5.2, venta por zonas 6.9, buscar 9.6, corte 8.8, ajustes 9.4; Venta solo brinca a 820×1180. Reporte ebt-r38-taquilla-REPORTE.md.
+- Ronda 39: el api de taquilla (taquilla-events.service.ts) marca cada evento con `hasSeatMap`; Venta ya no pide /map para funciones sin mapa (sin 404) y decide el modo con la lista. Mientras carga el catálogo se muestra un solo bloque y la venta aparece armada de una vez. Esqueletos con las medidas reales (2 zonas, tarjeta de 44 px, mapa con la fórmula de .mapShell). Botones − y + de 48 px. «hold» → «apartado». Cambio de api: necesita desplegar api y taquilla juntos.
+
 ## 2026-12-16 · Rondas 36 y 37: taquilla, quinta medición y quinta pasada (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Ronda 36 (PC, 8e2f2aa): inicio 8.5, venta con mapa 3.8, venta por zonas 5.7, buscar 9.6, corte 7.7, ajustes 9.4; Venta aún brinca al cargar. Reporte ebt-r36-taquilla-REPORTE.md.

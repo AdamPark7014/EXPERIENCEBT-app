@@ -814,9 +814,9 @@
   margin-top: 0.75rem; // separado de la última zona
 
   button {
-    width: 64px;
-    height: 64px;
-    font-size: 1.75rem;
+    width: 48px; // grande para el dedo, sin salirse del resto de controles
+    height: 48px;
+    font-size: 1.25rem;
     font-weight: 600;
     color: var(--text);
     background: rgba(var(--ink-rgb), 0.04);
@@ -1185,21 +1185,22 @@
 
 .offerSkeleton {
   display: block;
-  min-height: 64px;
+  min-height: 56px;
   border-radius: 12px;
   background: rgba(var(--ink-rgb), 0.05);
 }
 
 // Mismo alto que el mapa (aviso + barra + lienzo): la columna no cambia de tamaño cuando llega.
 .mapSkeleton {
-  height: calc(3rem + 3rem + 1.5rem + min(52vh, 420px));
-  min-height: calc(3rem + 3rem + 1.5rem + 280px);
+  // Renglón de estado (3rem) + barra del mapa (~2.25rem) + separaciones + lienzo (misma fórmula que .mapShell).
+  height: calc(3rem + 2.25rem + 1.5rem + min(52vh, 420px));
+  min-height: calc(3rem + 2.25rem + 1.5rem + 280px);
   border-radius: 10px;
   background: rgba(var(--ink-rgb), 0.05);
 }
 
 .eventChipSkeleton {
-  height: 64px;
+  height: 44px;
   border-radius: 12px;
   background: rgba(var(--ink-rgb), 0.05);
 }
@@ -1209,4 +1210,10 @@
   .mobileSticky {
     position: static;
   }
+}
+
+.pageSkeleton {
+  height: min(70vh, 640px);
+  border-radius: 12px;
+  background: rgba(var(--ink-rgb), 0.04);
 }
