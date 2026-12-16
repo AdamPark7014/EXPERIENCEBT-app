@@ -59,6 +59,14 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-16 · Rondas 18 y 19: sexta medición y los dos detalles que quedaban (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Ronda 18, capataz en la PC de Adam sobre main c55d590 (tema claro, sin los artefactos del entorno local): clientes 9.8, nuevo cliente 10, Resumen 10, Página 9.9, Marca 10, Plan 10, Equipo 10, nuevo evento 10. Reporte: C:\dev\datos\capataz\ebt-r18-REPORTE.md.
+- Ronda 19 (solo estilos del admin): la tarjeta de cliente en celular va compacta, sin franja de portada y con el logo a la izquierda (antes una tarjeta ocupaba 41 % del alto a 360/390); «+ Foto» ocupa siempre su propio renglón a todo el ancho en vez de quedar como mosaico suelto.
+- Visto en local a 390 px con API simulada, sin desborde. Falta volver a medir en la PC.
+- La nota automática local sigue en 0 solo por fotos de tenant 404 (viven en el servidor) y el botón de Next en dev; para la nota real hace falta correr el admin compilado y tener las imágenes.
+- Nada desplegado. Producción sigue en 277e0e5.
+
 ## 2026-12-16 12:05–12:30 UTC · Rondas 16 y 17: quinta medición y ajuste fino (claude-code, nube, mismo hilo)
 
 Quinta medición sobre f5a230b (reporte `C:\dev\datos\capataz\ebt-r16-REPORTE.md`). Mi arreglo del enlace «Saltar al contenido» (recorte con `clip-path`) metió 2 bloqueos en las 8 vistas: el capataz lo leyó como texto visible con contraste 1.06:1. Sin eso: Resumen, Marca, Plan y Equipo 10; Página 9.9; nuevo cliente 9.5; clientes 9.3; nuevo evento 9.0.
