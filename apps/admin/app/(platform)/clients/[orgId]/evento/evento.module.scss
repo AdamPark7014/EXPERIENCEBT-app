@@ -32,7 +32,7 @@
     align-items: center;
     gap: 0.625rem;
     margin: 0;
-    font-size: 1.125rem;
+    font-size: 1.25rem;
     font-weight: 700;
     letter-spacing: -0.01em;
     color: var(--bl-text-primary, #18181b);
@@ -54,7 +54,7 @@
   border-radius: 50%;
   background: var(--bl-text-primary, #18181b);
   color: var(--bl-elevated, #fff);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -81,7 +81,7 @@
 
 // Igual que la etiqueta de `Input` de @boletera/ui: en el mismo formulario no hay dos estilos de etiqueta.
 .label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.4;
   color: var(--bl-text-secondary, #52525b);
@@ -101,7 +101,7 @@
 
 .error {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.4;
   color: var(--bl-danger, #dc2626);
 }
@@ -253,7 +253,7 @@
   border-radius: 6px;
   background: rgba(183, 121, 31, 0.1);
   color: var(--bl-text-primary, #18181b);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.45;
 }
 
@@ -284,12 +284,12 @@
   }
 
   b {
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
   }
 
   small {
     color: var(--bl-text-secondary, #71717a);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -459,7 +459,7 @@
 }
 
 .ticketTitle {
-  font-size: 1.375rem;
+  font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.015em;
@@ -517,7 +517,7 @@
 
   dd {
     margin: 2px 0 0;
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 600;
     overflow-wrap: anywhere;
   }
@@ -537,7 +537,7 @@
     gap: 0.75rem;
     padding: 0.5rem 0;
     border-top: 1px solid var(--tk-line);
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
   }
 
   span {
@@ -572,7 +572,7 @@
 
   dd {
     margin: 2px 0 0;
-    font-size: 1.125rem;
+    font-size: 1.25rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
@@ -585,5 +585,5 @@
   border-left: 3px solid #b7791f;
   border-radius: 6px;
   background: rgba(183, 121, 31, 0.1);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }

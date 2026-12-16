@@ -52,7 +52,7 @@
     border-radius: 50%;
     background: var(--bl-surface-hover, #f1f2f4);
     font-weight: 700;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
   }
 
@@ -79,8 +79,11 @@
     li:not([data-state='active']) > button,
     li:not([data-state='active']) > div {
       padding: 0 0.5rem;
-      font-size: 0;
       gap: 0;
+
+      em {
+        display: none;
+      }
     }
   }
 }
@@ -157,7 +160,7 @@
   margin-top: 0.5rem;
   padding-top: 1.125rem;
   border-top: 1px solid var(--bl-border, #e4e4e7);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--bl-text-primary, #18181b);
 }
@@ -166,7 +169,7 @@
 .label {
   display: block;
   margin-bottom: 6px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.4;
   color: var(--bl-text-secondary, #52525b);
@@ -412,7 +415,7 @@
 
 .fieldError {
   margin: -0.5rem 0 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.4;
   color: var(--bl-danger, #dc2626);
 }
@@ -439,12 +442,12 @@
   }
 
   b {
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
   }
 
   small {
     color: var(--bl-text-secondary, #71717a);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     line-height: 1.4;
   }
 }
@@ -486,6 +489,11 @@
   top: 1rem;
   display: grid;
   gap: 0.2rem;
+
+  // En una columna la vista previa va después del formulario y no se pega: pegada tapaba 298 px del celular.
+  @media (max-width: 1100px) {
+    position: static;
+  }
 }
 
 .loginPreview {
@@ -747,4 +755,8 @@
   margin-top: 0.375rem;
   font-size: 0.875rem;
   color: var(--bl-text-secondary, #52525b);
+}
+
+.steps em {
+  font-style: normal;
 }

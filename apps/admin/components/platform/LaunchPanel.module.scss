@@ -61,7 +61,7 @@
     inset: 0;
     display: grid;
     place-items: center;
-    font-size: 1.125rem;
+    font-size: 1.25rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
@@ -90,7 +90,7 @@
   min-width: 0;
 
   h2 {
-    font-size: 1.5rem;
+    font-size: 1.25rem;
     font-weight: 700;
     line-height: 1.2;
     text-wrap: balance;
@@ -99,7 +99,7 @@
   p {
     margin-top: 4px;
     color: var(--lp-muted);
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     overflow-wrap: anywhere;
   }
 }
@@ -143,7 +143,7 @@
     0 6px 18px rgba(0, 0, 0, 0.35);
   color: #0b0c0f;
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -200,7 +200,7 @@
     gap: 6px;
     margin: 0;
     padding-left: 1.25rem;
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -256,12 +256,12 @@
   min-width: 0;
 
   b {
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
   }
 
   small {
     color: var(--lp-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -324,7 +324,7 @@
 
   h3 {
     color: var(--lp-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -333,7 +333,7 @@
 
 .calm {
   color: var(--lp-muted);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   line-height: 1.5;
 
   a {
@@ -438,13 +438,13 @@
   min-width: 0;
 
   b {
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 700;
   }
 
   small {
     color: var(--lp-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     line-height: 1.4;
     overflow-wrap: anywhere;
   }
@@ -452,7 +452,7 @@
 
 .stepSide {
   color: var(--tone);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -510,14 +510,14 @@
   }
 
   b {
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 700;
     overflow-wrap: anywhere;
   }
 
   small {
     color: var(--lp-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -575,7 +575,7 @@
 
   small {
     color: var(--lp-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -594,7 +594,7 @@
     align-items: center;
     gap: 0.5rem;
     color: var(--lp-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 
   input {
@@ -685,7 +685,7 @@
 .offerNote {
   flex: 1 1 100%;
   color: var(--lp-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   text-align: right;
 
   @media (max-width: 640px) {
@@ -715,4 +715,12 @@
   height: 44px;
   color: var(--lp-ok);
   opacity: 0.7;
+}
+
+.loadingBox {
+  height: 600px;
+
+  @media (max-width: 900px) {
+    height: 840px;
+  }
 }

@@ -525,7 +525,7 @@ export default function NuevoClienteWizardPage() {
           const inner = (
             <>
               <span>{index < step ? '✓' : index + 1}</span>
-              {label}
+              <em>{label}</em>
             </>
           );
           return (

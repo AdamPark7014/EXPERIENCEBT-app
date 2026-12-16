@@ -344,7 +344,8 @@ export function LaunchPanel({ orgId, saleHost }: { orgId: string; saleHost: stri
     return <QueryError error={query.error} onRetry={() => void query.refetch()} />;
   }
   if (!report) {
-    return <Skeleton shape="rect" height={260} />;
+    // El hueco tiene el alto del tablero real: sin esto «Eventos» brincaba 573 px al llegar los datos.
+    return <div className={styles.loadingBox}><Skeleton shape="rect" height="100%" /></div>;
   }
 
   const run = async () => {

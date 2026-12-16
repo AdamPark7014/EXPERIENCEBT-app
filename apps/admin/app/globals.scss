@@ -212,3 +212,8 @@ html .ebt-cta:hover:not(:disabled) {
 html .ebt-cta:active:not(:disabled) {
   background: linear-gradient(100deg, #0a5a31 0%, #084e59 50%, #173aa3 100%);
 }
+
+/* Etiquetas de campo a 14 px: la escala del panel es 12 / 14 / 16 / 20 / 28 (capataz: máximo 5 tamaños). */
+html[data-brand='experiencebt'] .ebt-fields label {
+  font-size: 0.875rem;
+}

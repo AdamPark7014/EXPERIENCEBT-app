@@ -59,6 +59,21 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-16 11:10–11:40 UTC · Rondas 12 y 13: tercera medición y escala de letra (claude-code, nube, mismo hilo)
+
+Tercera medición sobre 3d16b58 (reporte `C:\dev\datos\capataz\ebt-r12-REPORTE.md`), sin artefactos locales, ronda 10 → 12: clientes 8.8 → 9.3, nuevo cliente 6.3 → 6.3, Resumen 5.2 → 6.7, Página 7.2 → 8.6, Marca 7.8 → 9.5, Plan 7.3 → 8.8, Equipo 8.1 → 9.5, nuevo evento 6.8 → 6.8.
+
+Lo que pide el canon (perfil erp): máximo 5 tamaños de letra por vista contando menú y barras, cuerpo 13–14 px en escritorio y 14–16 en celular, título 18–28; controles de 28–36 px en escritorio y 44 o más en táctil (mide el `input`, no la caja que lo envuelve, y cuenta el enlace oculto «Saltar al contenido»).
+
+Arreglado en la ronda 13:
+- Escala única 12 / 14 / 16 / 20 / 28 en lista de clientes, nuevo cliente, ficha, lanzamiento, página de venta y nuevo evento (antes 7–8 tamaños). Etiquetas de campo a 14 px en estas pantallas. Contado en la nube con el mismo criterio: 5 por vista, más uno de un texto solo para lectores de pantalla.
+- Nuevo cliente: los pasos ocultos en celular ya no usan `font-size: 0`; la vista previa del panel ya no va pegada en una columna (tapaba 298 px a 360).
+- Resumen: el hueco de carga del lanzamiento tiene el alto del tablero real; «Eventos» ya no brinca 573 px.
+- Apartado «Plan» con 44 px de ancho mínimo a 360.
+
+- Comprobado: tsc del admin limpio; visto a 360 y 1366 con API simulada. Falta la cuarta medición del capataz.
+- Nada desplegado. Producción sigue en 277e0e5.
+
 ## 2026-12-16 10:30–11:10 UTC · Rondas 10 y 11: segunda medición del capataz y arreglos (claude-code, nube, mismo hilo)
 
 Segunda medición en la PC de Adam sobre a830603 (reporte `C:\dev\datos\capataz\ebt-r10-REPORTE.md`). El automático da 0/10 en local por fotos que dan 404 fuera del servidor y por el botón de Next en desarrollo. Sin eso, ronda 6 → ronda 10: clientes 8.8 → 8.8, nuevo cliente 5.8 → 6.3, Resumen 5.5 → 5.2, Página 5.5 → 7.2, Marca 7.8 → 7.8, Plan 6.9 → 7.3, Equipo 8.1 → 8.1, nuevo evento 5.0 → 6.8. Mapa 3D confirmado: arrastrar ya no elige zona, un toque sí, y en celular los mandos no tapan etiquetas. La «franja negra» a 1366 solo sale en la captura de página completa del capataz, no en el navegador.
