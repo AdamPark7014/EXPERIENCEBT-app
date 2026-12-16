@@ -67,6 +67,8 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
 - Corte: contador de efectivo compacto en celular y sin el monto repetido en un tercer renglón; textos «Ventas sin enviar», «Volver al inicio» y aviso de turno en español claro.
 - Buscar: ayuda sin «…» y ejemplo de folio en el campo. Ajustes: vista previa del boleto 5×8 completa (480 px, 5:8).
 - Consola limpia y sin desborde en local en las cinco vistas.
+- Ronda 28 (PC, f9085d9 compilada): inicio 6.5, venta 1.3, buscar 5.2, corte 5.7, ajustes 6.9; 3 bloqueos, 25 graves. Reporte ebt-r28-taquilla-REPORTE.md. Fotos del servidor copiadas (solo lectura) a C:\dev\datos\respaldos-experiencebt\tenant-assets-20261216.
+- Con su detalle: Inicio sin error de hidratación (fondo de caja guardado se lee tras pintar); Buscar no prueba /scan con un folio (adiós 400); Ajustes reserva el alto de la vista previa; Venta reserva lugar para las zonas mientras cargan y el aviso de mapa sin publicar va encima del mapa sin empujar. Pendiente: la columna Cobrar cambia al llegar el mapa.
 
 ## 2026-12-16 · Rondas 26 y 27: segunda medición de la taquilla y segunda pasada (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 

@@ -923,6 +923,10 @@ function VentaForm() {
                 </span>
               </button>
             ))}
+            {catalogLoading && eventId && offers.length === 0
+              ? // Lugar reservado mientras llegan las zonas: lo de abajo no brinca (CLS).
+                [0, 1, 2, 3].map((i) => <span key={i} className={styles.offerSkeleton} aria-hidden="true" />)
+              : null}
             {!catalogLoading && eventId && offers.length === 0 && (
               <p className={styles.focusHint}>Sin zonas disponibles</p>
             )}

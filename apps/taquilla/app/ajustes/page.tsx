@@ -232,7 +232,8 @@ export default function AjustesPage() {
             srcDoc={previewSrc}
           />
         ) : (
-          <p>Generando vista previa…</p>
+          // Mismo alto que la vista previa: el botón de abajo no brinca cuando llega (CLS).
+          <div className={styles.preview} role="status" aria-label="Generando vista previa" />
         )}
         <button type="button" onClick={() => void testPrint5x8()}>
           Imprimir / PDF 5×8 (Chrome)

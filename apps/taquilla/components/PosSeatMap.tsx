@@ -755,13 +755,7 @@ export const PosSeatMap = memo(function PosSeatMap({
           {connError}
         </p>
       )}
-      {!connError && counts.total > 0 && counts.unissued > 0 ? (
-        <p className={styles.connError} role="status">
-          {counts.unissued === counts.total
-            ? 'Este mapa todavía no está publicado: sus asientos no tienen boletos y no se pueden vender. Pide que lo publiquen desde el panel, en el mapa del evento.'
-            : `${counts.unissued} asientos del mapa no tienen boleto y no se pueden vender. Pide que vuelvan a publicar el mapa desde el panel.`}
-        </p>
-      ) : null}
+
       <div className={styles.toolbar}>
         <ul className={styles.legend}>
           <li>
@@ -912,6 +906,14 @@ export const PosSeatMap = memo(function PosSeatMap({
       )}
 
       <div ref={viewportRef} className={styles.mapShell}>
+        {/* El aviso va encima del mapa y no empuja nada cuando llega la disponibilidad (CLS). */}
+        {!connError && counts.total > 0 && counts.unissued > 0 ? (
+          <p className={styles.mapNotice} role="status">
+            {counts.unissued === counts.total
+              ? 'Este mapa todavía no está publicado: sus asientos no tienen boletos y no se pueden vender. Pide que lo publiquen desde el panel, en el mapa del evento.'
+              : `${counts.unissued} asientos del mapa no tienen boleto y no se pueden vender. Pide que vuelvan a publicar el mapa desde el panel.`}
+          </p>
+        ) : null}
         <svg
           className={styles.map}
           role="img"

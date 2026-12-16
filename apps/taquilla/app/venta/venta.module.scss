@@ -1181,3 +1181,10 @@
     background: var(--surface-2);
   }
 }
+
+.offerSkeleton {
+  display: block;
+  min-height: 64px;
+  border-radius: 12px;
+  background: rgba(var(--ink-rgb), 0.05);
+}

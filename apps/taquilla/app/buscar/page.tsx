@@ -121,7 +121,10 @@ export default function BuscarPage() {
     setOrders([]);
 
     try {
-      if (looksLikeTicketCode(code)) {
+      // Un folio de recibo (RCP-XXXXXXXX u 8 caracteres) va directo a órdenes: antes probaba
+      // primero como boleto y dejaba un 400 en la consola.
+      const isFolio = /^RCP-/i.test(raw.trim()) || /^[0-9a-f]{8}$/i.test(code);
+      if (!isFolio && looksLikeTicketCode(code)) {
         try {
           const data = await scanTicket(code);
           setResult(data as ScanResult);

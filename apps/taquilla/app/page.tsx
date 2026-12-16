@@ -92,6 +92,8 @@ export default function TaquillaHome() {
   const [time, setTime] = useState('');
   const [date, setDate] = useState('');
   const [terminalLabel, setTerminalLabel] = useState('TAQ-01');
+  // Fondo guardado en este navegador: se lee después de pintar para no romper la hidratación.
+  const [storedOpeningCash, setStoredOpeningCash] = useState(0);
   const [terminalId, setTerminalId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [cashierName, setCashierName] = useState('');
@@ -230,6 +232,7 @@ export default function TaquillaHome() {
       return;
     }
     setTerminalLabel(getTerminalLabel());
+    setStoredOpeningCash(getOpeningCash());
     setTerminalId(getTerminalId());
     setSessionId(getSessionId());
     const user = getTaquillaUser();
@@ -360,7 +363,7 @@ export default function TaquillaHome() {
   }
 
   const sessionOpen = Boolean(sessionId);
-  const openingCash = summary?.openingCash ?? getOpeningCash();
+  const openingCash = summary?.openingCash ?? storedOpeningCash;
   const expectedCash = summary ? summary.expectedCash : null;
   const dropsTotal = summary?.dropsTotal ?? null;
   const degraded = !online || pending > 0 || failedSync.length > 0 || summaryStatus === 'error' || Boolean(pendingSale);
