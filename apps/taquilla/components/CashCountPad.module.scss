@@ -38,7 +38,7 @@
 }
 
 .displayLabel {
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -99,10 +99,10 @@
 
 .modeBtn,
 .modeActive {
-  min-height: 44px;
+  min-height: var(--tap, 44px);
   padding: 0.625rem 0.75rem;
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 650;
   color: var(--text);
   border-radius: 9px;
@@ -174,7 +174,7 @@
 
 .denomLabel {
   min-width: 4.5rem;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--text);
   font-variant-numeric: tabular-nums;
@@ -198,7 +198,7 @@
   align-items: center;
 
   button {
-    min-height: 44px;
+    min-height: var(--tap, 44px);
     font: inherit;
     font-size: 1.25rem;
     font-weight: 700;
@@ -216,10 +216,10 @@
 
   input {
     width: 100%;
-    min-height: 44px;
+    min-height: var(--tap, 44px);
     text-align: center;
     font: inherit;
-    font-size: 1.0625rem;
+    font-size: 1rem;
     font-weight: 650;
     font-variant-numeric: tabular-nums;
     color: var(--text);

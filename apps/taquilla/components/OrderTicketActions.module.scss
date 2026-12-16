@@ -15,9 +15,9 @@
 .primary,
 .ghost {
   flex: 1 1 8rem;
-  min-height: 44px;
+  min-height: var(--tap, 44px);
   padding: 0.65rem 0.85rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   border-radius: 8px;
   cursor: pointer;
@@ -65,7 +65,7 @@
 }
 
 .emailLabel {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;

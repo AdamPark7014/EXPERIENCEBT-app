@@ -9,14 +9,14 @@
 }
 
 .switch .option {
-  min-height: 44px;
+  min-height: var(--tap, 44px);
   padding: 0 1.125rem;
   border: 0;
   border-radius: 10px;
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
 

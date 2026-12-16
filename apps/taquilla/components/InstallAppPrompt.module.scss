@@ -35,7 +35,7 @@
 .primary,
 .ghost {
   border-radius: 999px;
-  min-height: 44px;
+  min-height: var(--tap, 44px);
   padding: 0.5rem 1rem;
   font-size: 0.875rem;
   font-weight: 600;

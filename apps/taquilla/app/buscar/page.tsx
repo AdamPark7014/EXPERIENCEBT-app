@@ -195,6 +195,9 @@ export default function BuscarPage() {
       </p>
 
       <form onSubmit={(e) => void submit(e)} className={styles.search}>
+        <label htmlFor="lookup-input" className="ebt-sr-only">
+          Código, nombre, correo o folio
+        </label>
         <input
           id="lookup-input"
           autoFocus
@@ -283,7 +286,7 @@ export default function BuscarPage() {
               type="password"
               value={managerPin}
               onChange={(e) => setManagerPin(e.target.value)}
-              placeholder="PIN"
+              inputMode="numeric"
               autoComplete="off"
             />
           </label>
@@ -301,7 +304,7 @@ export default function BuscarPage() {
                 </button>
               )}
           </div>
-          <p style={{ marginTop: '0.75rem', fontSize: '0.85rem', opacity: 0.75 }}>
+          <p style={{ marginTop: '0.75rem', fontSize: '0.875rem', opacity: 0.75 }}>
             Para cambiar boletos: anula esta venta y cobra de nuevo en Cobrar.
           </p>
         </section>

@@ -912,7 +912,6 @@ export const PosSeatMap = memo(function PosSeatMap({
       )}
 
       <div ref={viewportRef} className={styles.mapShell}>
-        <p className={styles.stage}>Escenario</p>
         <svg
           className={styles.map}
           role="img"
@@ -920,25 +919,25 @@ export const PosSeatMap = memo(function PosSeatMap({
           aria-describedby={showEgress ? 'pos-egress-legend pos-egress-status' : undefined}
         >
           <g transform={`translate(${tx} ${ty}) scale(${scale})`}>
-            {projected.stage ? (
-              <rect
-                x={projected.stage.x}
-                y={projected.stage.y}
-                width={projected.stage.width}
-                height={18}
-                rx={2}
-                className={styles.stageRect}
-              />
-            ) : (
-              <rect
-                x={bounds.minX + (bounds.width - bounds.width * 0.42) / 2}
-                y={bounds.minY - 32}
-                width={bounds.width * 0.42}
-                height={18}
-                rx={2}
-                className={styles.stageRect}
-              />
-            )}
+            {(() => {
+              // «Escenario» va escrito dentro de su rectángulo: se mueve y acerca con el mapa y
+              // ya no flota encima de los botones (capataz r23).
+              const st = projected.stage
+                ? { x: projected.stage.x, y: projected.stage.y, w: projected.stage.width }
+                : {
+                    x: bounds.minX + (bounds.width - bounds.width * 0.42) / 2,
+                    y: bounds.minY - 32,
+                    w: bounds.width * 0.42,
+                  };
+              return (
+                <g>
+                  <rect x={st.x} y={st.y} width={st.w} height={18} rx={2} className={styles.stageRect} />
+                  <text x={st.x + st.w / 2} y={st.y + 12.5} textAnchor="middle" className={styles.stageText}>
+                    Escenario
+                  </text>
+                </g>
+              );
+            })()}
             {projected.aisles.map((aisle) => {
               if (levelFilter !== 'ALL' && aisle.levelId && aisle.levelId !== levelFilter) {
                 return null;

@@ -968,24 +968,35 @@ function VentaForm() {
           )}
 
           <div className={styles.buyerFields}>
-            <input
-              placeholder="Nombre"
-              value={buyerName}
-              autoComplete="name"
-              onChange={(e) => setBuyerName(e.target.value)}
-            />
-            <input
-              placeholder="Email"
-              type="email"
-              value={buyerEmail}
-              autoComplete="email"
-              onChange={(e) => setBuyerEmail(e.target.value)}
-            />
-            <input
-              placeholder="Código promo"
-              value={promoCode}
-              onChange={(e) => setPromoCode(e.target.value)}
-            />
+            <label className="ebt-field">
+              <span>Nombre del comprador</span>
+              <input
+                placeholder="Opcional"
+                value={buyerName}
+                autoComplete="name"
+                onChange={(e) => setBuyerName(e.target.value)}
+              />
+            </label>
+            <label className="ebt-field">
+              <span>Correo para enviar boletos</span>
+              <input
+                placeholder="Opcional"
+                type="email"
+                inputMode="email"
+                value={buyerEmail}
+                autoComplete="email"
+                onChange={(e) => setBuyerEmail(e.target.value)}
+              />
+            </label>
+            <label className="ebt-field">
+              <span>Código de descuento</span>
+              <input
+                placeholder="Opcional"
+                autoCapitalize="characters"
+                value={promoCode}
+                onChange={(e) => setPromoCode(e.target.value)}
+              />
+            </label>
           </div>
         </section>
 
@@ -1117,13 +1128,16 @@ function VentaForm() {
                 <option value="press">Prensa</option>
                 <option value="artist">Artista</option>
               </select>
-              <input
-                type="password"
-                placeholder="PIN gerente"
-                autoComplete="off"
-                value={managerPin}
-                onChange={(e) => setManagerPin(e.target.value)}
-              />
+              <label className="ebt-field">
+                <span>PIN de gerente</span>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={managerPin}
+                  onChange={(e) => setManagerPin(e.target.value)}
+                />
+              </label>
             </div>
           )}
 

@@ -18,7 +18,7 @@
 
   h1 {
     margin: 0.5rem 0 0.125rem;
-    font-size: 1.375rem;
+    font-size: 1.25rem;
     font-weight: 650;
     line-height: 1.2;
     color: var(--text);
@@ -26,7 +26,7 @@
 
   p {
     margin: 0;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     color: var(--muted);
   }
 }
@@ -42,7 +42,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
+  min-height: var(--tap, 44px);
   padding: 0 1rem;
   font: inherit;
   font-size: 0.875rem;
@@ -109,7 +109,7 @@
 .notice {
   margin: 0.875rem 0 0;
   padding: 0.75rem 0.875rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.45;
   color: var(--danger);
   background: var(--danger-bg);
@@ -140,7 +140,7 @@
   }
 
   dt {
-    font-size: 0.625rem;
+    font-size: 0.75rem;
     font-weight: 650;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -149,7 +149,7 @@
 
   dd {
     margin: 0.25rem 0 0;
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--text);
@@ -159,7 +159,7 @@
   small {
     display: block;
     margin-top: 0.125rem;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 500;
     font-family: ui-monospace, monospace;
     color: var(--muted-2);

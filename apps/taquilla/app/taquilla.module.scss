@@ -54,14 +54,14 @@
   border-radius: 6px;
 
   small {
-    font-size: 0.625rem;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.04em;
     color: var(--muted-2);
   }
 
   strong {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 600;
     color: var(--text);
     font-variant-numeric: tabular-nums;
@@ -76,7 +76,7 @@
 
   .eyebrow {
     margin: 0 0 0.2rem;
-    font-size: 0.625rem;
+    font-size: 0.75rem;
     font-weight: 650;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -84,7 +84,7 @@
   }
 
   strong {
-    font-size: 1.5rem;
+    font-size: 1.25rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--text);
@@ -93,7 +93,7 @@
 
   small {
     margin-top: 0.125rem;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     color: var(--muted-2);
     text-transform: capitalize;
   }
@@ -186,7 +186,7 @@
     flex-wrap: wrap;
     gap: 0.5rem;
     padding: 0.5rem 0.75rem;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     border-radius: 6px;
     border: 1px solid;
   }
@@ -292,14 +292,14 @@
   }
 
   small {
-    font-size: 0.625rem;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.04em;
     color: var(--muted-2);
   }
 
   strong {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 600;
     color: var(--text);
   }
@@ -320,14 +320,14 @@
 
   strong {
     display: block;
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 700;
   }
 
   p {
     margin: 0.25rem 0 0;
     max-width: 48rem;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     line-height: 1.45;
     opacity: 0.95;
   }
@@ -361,10 +361,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap, 44px);
     padding: 0 1rem;
     font: inherit;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 650;
     color: inherit;
     text-decoration: none;
@@ -406,7 +406,7 @@
 
   h2 {
     margin: 0.25rem 0 0;
-    font-size: 1.125rem;
+    font-size: 1rem;
     font-weight: 650;
     color: var(--text);
   }
@@ -419,7 +419,7 @@
 
 .eyebrow {
   display: block;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 650;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -476,7 +476,7 @@
   }
 
   strong {
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 650;
   }
 
@@ -494,7 +494,7 @@
   min-height: 1.5rem;
   margin-bottom: 0.125rem;
   padding: 0 0.4375rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-family: ui-monospace, monospace;
   font-weight: 700;
   color: var(--text);
@@ -560,7 +560,7 @@
 
     h2 {
       margin: 0.25rem 0 0;
-      font-size: 1.0625rem;
+      font-size: 1rem;
       font-weight: 650;
     }
   }
@@ -588,7 +588,7 @@
     }
 
     dt {
-      font-size: 0.625rem;
+      font-size: 0.75rem;
       font-weight: 650;
       letter-spacing: 0.1em;
       text-transform: uppercase;
@@ -652,7 +652,7 @@
 }
 
 .hotkeysTitle {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 650;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -666,7 +666,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--muted);
 
   li {
@@ -682,7 +682,7 @@
     min-width: 2rem;
     height: 1.5rem;
     padding: 0 0.4375rem;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-family: ui-monospace, monospace;
     font-weight: 600;
     color: var(--text);

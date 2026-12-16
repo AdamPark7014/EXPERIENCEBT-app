@@ -59,6 +59,14 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-16 · Ronda 25: diseño de la taquilla, primera pasada (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Letra: 150 tamaños de las hojas de la taquilla llevados a la escala 12/14/16/20/28 (antes hasta 10 tamaños por vista).
+- Campos con nombre visible (`label.ebt-field` en globals.scss): comprador, correo, código de descuento y PIN de gerente en Venta; PIN actual y nuevo en Ajustes; búsqueda con etiqueta para lector de pantalla; teclado numérico en PIN.
+- Alto de controles por token `--tap`: 36 px con mouse, 44 px con dedo (19 reglas que fijaban 44 px).
+- Mapa: «Escenario» se dibuja dentro de su rectángulo en el SVG (ya no flota sobre los botones); botón del lienzo con fondo del tema.
+- Visto en local (API simulada): sin errores de consola ni desborde. Quedan en Ajustes: vista previa del boleto 5×8 recortada y select de impresora sin estilo. Falta medir en la PC.
+
 ## 2026-12-16 · Rondas 23 y 24: primera medición de la taquilla y arreglos de función (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Ronda 23, capataz en la PC sobre main cea394f (primera vez sobre la taquilla, claro): inicio 1.2, venta 0, buscar 2.3, corte 0, ajustes 0; 11 bloqueos, 107 graves, 31 menores. Reporte: C:\dev\datos\capataz\ebt-r23-taquilla-REPORTE.md. Confirmado: asientos sin boleto apagados con aviso, tema cambia al instante, folio corto RCP-7311ACB7 encontrado en Buscar.

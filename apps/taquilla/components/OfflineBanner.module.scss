@@ -86,10 +86,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;
+  min-height: var(--tap, 44px);
   min-width: 7.5rem;
   padding: 0.625rem 1rem;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.01em;
   border-radius: var(--radius-sm);

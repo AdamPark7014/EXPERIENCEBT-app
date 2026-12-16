@@ -70,7 +70,7 @@ select {
 input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']):not([type='file']),
 select,
 textarea {
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 /* POS chrome — negro / blanco / plata, siempre ExperienceBT (la taquilla es nuestra) */
@@ -184,4 +184,39 @@ html[data-theme='dark'] {
 :focus-visible {
   outline: 2px solid #a1a1aa;
   outline-offset: 2px;
+}
+
+/* Cada campo con su nombre visible arriba: el placeholder solo da un ejemplo (capataz r23). */
+label.ebt-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+
+  > span {
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+}
+
+.ebt-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Alto de controles: 36 px con mouse (canon de escritorio), 44 px con dedo (pantallas táctiles de caja). */
+:root {
+  --tap: 36px;
+}
+@media (pointer: coarse) {
+  :root {
+    --tap: 44px;
+  }
 }

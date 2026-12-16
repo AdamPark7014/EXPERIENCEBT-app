@@ -324,18 +324,26 @@ export default function AjustesPage() {
       <section className={styles.section}>
         <h2>PIN de gerente</h2>
         <p>Requerido para anulaciones, cortesías y diferencias mayores a $50.</p>
-        <input
-          type="password"
-          placeholder="PIN actual"
-          value={currentPin}
-          onChange={(e) => setCurrentPin(e.target.value)}
-        />
-        <input
-          type="password"
-          placeholder="Nuevo PIN"
-          value={pin}
-          onChange={(e) => setPin(e.target.value)}
-        />
+        <label className="ebt-field">
+          <span>PIN actual</span>
+          <input
+            type="password"
+            inputMode="numeric"
+            autoComplete="current-password"
+            value={currentPin}
+            onChange={(e) => setCurrentPin(e.target.value)}
+          />
+        </label>
+        <label className="ebt-field">
+          <span>PIN nuevo (4 a 8 dígitos)</span>
+          <input
+            type="password"
+            inputMode="numeric"
+            autoComplete="new-password"
+            value={pin}
+            onChange={(e) => setPin(e.target.value)}
+          />
+        </label>
         <button type="button" onClick={() => void savePin()}>
           Guardar PIN
         </button>
