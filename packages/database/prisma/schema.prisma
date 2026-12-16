@@ -521,6 +521,7 @@ model Event {
   salePhases       SalePhase[]
   staffAssignments EventAssignment[]
   conversationThreads EventThread[]
+  stationCredentials StationCredential[]
   
   // Audit
   createdAt        DateTime  @default(now())
@@ -990,6 +991,7 @@ model User {
   stationThreads   EventThread[] @relation("ThreadStation")
   eventMessages    EventMessage[]
   threadReads      EventThreadRead[]
+  stationCredential StationCredential?
   
   // Audit
   createdAt        DateTime  @default(now())
@@ -2011,4 +2013,30 @@ model SeasonPassPurchase {
   @@index([seasonPassId])
   @@index([buyerEmail])
   @@index([seasonPassId, status])
+}
+
+/// Bóveda de accesos (16-12-2026, fase 2 del panel del promotor). Guarda cifrada
+/// la contraseña de cada ESTACIÓN (taquilla o puerta) creada por el alta exprés,
+/// para que ExperienceBT y el cliente puedan verla después con su contraseña y
+/// quede registro. Las contraseñas personales nunca se guardan aquí (decisión de
+/// Adam): a una persona se le restablece. `sealed` usa AES-256-GCM con
+/// ACCESS_VAULT_KEY (o PAYMENT_CREDENTIALS_KEY) atado al usuario de la estación.
+model StationCredential {
+  id               String   @id @default(cuid())
+
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  eventId          String
+  event            Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  organizationId   String
+  sealed           String
+  rotatedAt        DateTime?
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([eventId])
+  @@index([organizationId])
 }
