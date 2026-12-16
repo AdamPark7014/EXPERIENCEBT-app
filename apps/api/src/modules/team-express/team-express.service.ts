@@ -1,11 +1,12 @@
 import {
   BadRequestException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
   ServiceUnavailableException,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { openCredentials, sealCredentials } from '@boletera/payments';
 import * as bcrypt from 'bcrypt';
@@ -355,6 +356,11 @@ export class TeamExpressService {
 
   async openVault(eventId: string, user: AuthenticatedUser, password: string) {
     const { event } = await this.access(eventId, user, 'manage');
+    // Cinco intentos fallidos en 10 minutos bloquean la bóveda para esa persona hasta que pase el plazo.
+    const failures = await this.prisma.auditEvent.count({
+      where: { userId: user.sub, action: 'VAULT_OPEN_FAILED', createdAt: { gte: new Date(Date.now() - 10 * 60 * 1000) } },
+    });
+    if (failures >= 5) throw new HttpException('Demasiados intentos; espere 10 minutos', HttpStatus.TOO_MANY_REQUESTS);
     const me = await this.prisma.user.findUnique({ where: { id: user.sub }, select: { password: true } });
     const ok = !!me?.password && !!password && (await bcrypt.compare(password, me.password));
     await this.audit.log({
@@ -365,14 +371,16 @@ export class TeamExpressService {
       userId: user.sub,
       metadata: { eventId },
     });
-    if (!ok) throw new UnauthorizedException('La contraseña no coincide');
+    // 400 y no 401: un 401 haría que el panel cerrara la sesión de quien solo se equivocó de contraseña.
+    if (!ok) throw new BadRequestException('La contraseña no coincide');
     const { pass, expiresAt } = issueVaultPass(user.sub, eventId, passSecret());
     return { pass, expiresAt: expiresAt.toISOString() };
   }
 
   private requirePass(eventId: string, user: AuthenticatedUser, pass: string | undefined) {
     if (!checkVaultPass(pass, user.sub, eventId, passSecret())) {
-      throw new UnauthorizedException('La bóveda se cerró; vuelva a escribir su contraseña');
+      // 423 (bloqueado): el panel cierra la bóveda y pide la contraseña otra vez, sin tocar la sesión.
+      throw new HttpException('La bóveda se cerró; vuelva a escribir su contraseña', HttpStatus.LOCKED);
     }
   }
 

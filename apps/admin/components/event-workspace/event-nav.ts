@@ -4,6 +4,7 @@ import type { IconName } from '@/components/shell/icons';
 export type EventWorkspaceSectionId =
   | 'overview'
   | 'conversation'
+  | 'team'
   | 'sales'
   | 'box-office'
   | 'access'
@@ -47,6 +48,15 @@ export const EVENT_WORKSPACE_NAV: readonly EventNavItem[] = [
     label: 'Conversación',
     icon: 'chat',
     blurb: 'Un solo lugar por evento; cada quien ve su nivel.',
+  },
+  {
+    // La API decide por nivel: ExperienceBT y la dirección del cliente administran, supervisión solo ve.
+    id: 'team',
+    segment: 'team',
+    label: 'Equipo y accesos',
+    icon: 'team',
+    blurb: 'Estaciones, personas y bóveda de contraseñas.',
+    anyOf: ['event:write', 'role:write', 'event:read'],
   },
   {
     id: 'sales',
@@ -159,6 +169,7 @@ export function activeEventSection(
 /** Breadcrumb / UI labels for path segments (EN + legacy ES). */
 export const EVENT_SECTION_LABELS: Record<string, string> = {
   conversation: 'Conversación',
+  team: 'Equipo y accesos',
   sales: 'Ventas',
   'box-office': 'Taquillas',
   access: 'Accesos',

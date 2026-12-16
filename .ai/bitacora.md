@@ -26,6 +26,30 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-16 20:00–20:45 UTC · Panel del promotor, fase 2: Equipo y accesos (alta exprés, interruptores, bóveda) (claude-code, nube, hilo «Diseñar panel del promotor con chats por niveles»)
+
+- **Qué:** sección nueva del evento «Equipo y accesos» (`/events/:id/team`). API en `apps/api/src/modules/team-express`
+  (b861f2c y este commit); admin en `components/team/TeamAccessPanel.tsx`, `lib/queries/team.ts`.
+- **Alta exprés:** se escribe el equipo en una frase («3 taquillas, puerta General y puerta VIP, un supervisor; la
+  contadora es Ana, ana@x.mx»). La IA lo interpreta si está configurada; si no, reglas (`express-plan.ts`). Siempre
+  se revisa antes de crear (nombres, tipo, correos, quitar). Numeración sigue la existente y no repite estaciones.
+- **Estaciones:** cada una es un usuario TAQUILLA/SCANNER limitado al evento, con `EventAssignment.station` y usuario
+  `{nombre}.{8 del id}@estaciones.experiencebt.com.mx`; contraseña dictable (`k7rm-2xpd-9hav`) guardada cifrada en
+  `StationCredential` (AES-256-GCM, `ACCESS_VAULT_KEY` o, si falta, `PAYMENT_CREDENTIALS_KEY`).
+- **Personas:** supervisión (VENUE_MANAGER) y oficina del cliente (PROMOTER) limitadas al evento, con contraseña
+  temporal mostrada una vez y liga para elegir la suya. Sin correo no se crean. Sus contraseñas no se guardan
+  (decisión de Adam).
+- **Interruptores:** por acceso y «Apagar todas» las estaciones; al apagar se cierran sesiones; barra con Deshacer.
+- **Bóveda:** se abre con la contraseña de quien entra, 10 min (pase HMAC atado a persona y evento), 5 fallos en 10
+  min bloquean. Ver y cambiar contraseña de estación quedan en el registro (AuditEvent) visible en la pantalla.
+  Errores de bóveda devuelven 400/423, nunca 401 (un 401 cerraría la sesión del panel).
+- **Quién:** ExperienceBT y dirección del cliente administran; supervisión solo ve la lista; campo no entra.
+- **Probado:** 15 pruebas de jest; HTTP con sesiones reales (niveles, 403, 400 de campos de más, bóveda, cambio de
+  contraseña: la nueva entra y la vieja no); navegador con sesiones reales en claro, oscuro y celular (390 px).
+- **Despliegue (sin hacer):** migración aditiva `20261216120000_station_credentials` (`prisma migrate deploy` con
+  respaldo previo). Opcional `ACCESS_VAULT_KEY` en `.env` del servidor (ver `deploy/experiencebt.env.example`).
+- **Pendiente:** capataz de la pantalla; hilo de estación en la app de taquilla; segundo factor (código) en la bóveda.
+
 ## 2026-12-16 16:42–20:20 UTC · Despliegue de api, admin y web (f9085d9) y taquilla (dc64951), con migración (claude-code, PC de Adam)
 
 - **Adam (16:42 UTC):** «Sí, hazlo, puedes hacer lo que me digas, lo que me acabas de decir, sube ambas cosas, ¿vale? Y
@@ -1479,6 +1503,8 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-16 08:10 UTC.
 
+- **(ah) Equipo y accesos del evento (16-12):** en main, sin desplegar. Migración aditiva
+  `20261216120000_station_credentials`; `ACCESS_VAULT_KEY` opcional. Antes de subir: capataz de la pantalla.
 - **(ag) Conversación por evento (16-12):** en main desde 7d86bb9, sin desplegar. El despliegue de api necesita
   `prisma migrate deploy` (migración aditiva `20261216080000_event_conversations`) y respaldo previo. Antes: capataz de la pantalla en un cliente de prueba. Después: hilo de estación en la app de taquilla y fase 2.
 - **(af) Lanzamiento en un clic (16-12):** en main, falta desplegar api y admin (sin migración) con el visto bueno de
