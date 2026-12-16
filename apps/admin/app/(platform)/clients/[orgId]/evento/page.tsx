@@ -2,13 +2,20 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useMemo, useState, type FormEvent } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Input, PageHeader } from '@boletera/ui';
 import { useToast } from '@/components/Toast/ToastProvider';
+import {
+  duplicateTicketNames,
+  eventFormSummary,
+  eventFormWarnings,
+  venueNameFromMapsLink,
+} from '@/lib/event-form-checks';
 import { http } from '@/lib/http';
 import { queryKeys } from '@/lib/query-keys';
 import { usePlatformClient } from '@/lib/queries/platform-clients';
+import { draftAge, useFormDraft } from '@/lib/use-form-draft';
 import styles from './evento.module.scss';
 
 /**
@@ -18,6 +25,37 @@ import styles from './evento.module.scss';
  */
 
 type Ticket = { name: string; price: string; quantity: string };
+type SavedVenue = { id: string; name: string; address: string | null; city: string | null; state: string | null; website: string | null };
+type Draft = {
+  title: string;
+  category: string;
+  description: string;
+  date: string;
+  times: string[];
+  duration: string;
+  mapsUrl: string;
+  venueName: string;
+  address: string;
+  city: string;
+  state: string;
+  tickets: Ticket[];
+};
+const EMPTY: Draft = {
+  title: '',
+  category: 'FAMILY',
+  description: '',
+  date: '',
+  times: [''],
+  duration: '60',
+  mapsUrl: '',
+  venueName: '',
+  address: '',
+  city: 'Puebla',
+  state: 'Puebla',
+  tickets: [{ name: 'General', price: '', quantity: '' }],
+};
+const count = new Intl.NumberFormat('es-MX');
+const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
 type Created = { venueId: string; events: { id: string; slug: string; startsAt: string; time: string }[] };
 
 const CATEGORIES: { value: string; label: string }[] = [
@@ -67,6 +105,50 @@ export default function NewClientEventPage() {
   const [tickets, setTickets] = useState<Ticket[]>([{ name: 'General', price: '', quantity: '' }]);
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  // El nombre del recinto lo escribió la persona: un link de mapa pegado después ya no lo pisa.
+  const venueTyped = useRef(false);
+
+  const snapshot: Draft = { title, category, description, date, times, duration, mapsUrl, venueName, address, city, state, tickets };
+  const applyDraft = (d: Draft) => {
+    setTitle(d.title ?? '');
+    setCategory(d.category || 'FAMILY');
+    setDescription(d.description ?? '');
+    setDate(d.date ?? '');
+    setTimes(Array.isArray(d.times) && d.times.length ? d.times : ['']);
+    setDuration(d.duration ?? '60');
+    setMapsUrl(d.mapsUrl ?? '');
+    setVenueName(d.venueName ?? '');
+    setAddress(d.address ?? '');
+    setCity(d.city ?? '');
+    setState(d.state ?? '');
+    setTickets(Array.isArray(d.tickets) && d.tickets.length ? d.tickets : EMPTY.tickets);
+    venueTyped.current = Boolean(d.venueName);
+  };
+  const draft = useFormDraft<Draft>(orgId ? `evento:${orgId}` : null, snapshot, { empty: EMPTY, onRestore: applyDraft });
+
+  // Recintos que este cliente ya usó: un toque los llena, sin capturarlos dos veces.
+  const venues = useQuery({
+    queryKey: ['platform', 'client-venues', orgId],
+    queryFn: ({ signal }) => http<SavedVenue[]>(`/admin/platform/clients/${orgId}/venues`, { signal }),
+    enabled: Boolean(orgId),
+    staleTime: 60_000,
+  });
+  const fillVenue = (v: SavedVenue) => {
+    venueTyped.current = true;
+    setVenueName(v.name);
+    setAddress(v.address ?? '');
+    if (v.city) setCity(v.city);
+    if (v.state) setState(v.state);
+    if (v.website && MAPS.test(v.website)) setMapsUrl(v.website);
+  };
+
+  // Pegar el link del mapa llena el nombre del recinto si sigue vacío.
+  useEffect(() => {
+    if (venueTyped.current || !MAPS.test(mapsUrl.trim())) return;
+    const name = venueNameFromMapsLink(mapsUrl);
+    if (name) setVenueName(name);
+  }, [mapsUrl]);
 
   const cleanTimes = useMemo(() => [...new Set(times.filter(Boolean))].sort(), [times]);
   const errors = useMemo(() => {
@@ -82,9 +164,13 @@ export default function NewClientEventPage() {
       else if (t.price === '' || Number(t.price) < 0) e[`t${i}`] = 'Escribe el precio (0 si es gratis).';
       else if (t.quantity === '' || Number(t.quantity) < 0) e[`t${i}`] = 'Escribe cuántos hay por función.';
     });
+    for (const i of duplicateTicketNames(tickets)) e[`t${i}`] = 'Ya hay un boleto con ese nombre. Cámbialo para que el público los distinga.';
     return e;
   }, [title, date, cleanTimes, venueName, mapsUrl, tickets]);
   const show = (key: string) => (tried ? errors[key] : undefined);
+  const warnings = useMemo(() => eventFormWarnings({ date, times, tickets }), [date, times, tickets]);
+  const warn = (key: string) => warnings.filter((w) => w.field === key);
+  const summary = useMemo(() => eventFormSummary({ times, tickets }), [times, tickets]);
 
   function setTicket(i: number, patch: Partial<Ticket>) {
     setTickets((list) => list.map((t, j) => (j === i ? { ...t, ...patch } : t)));
@@ -93,8 +179,16 @@ export default function NewClientEventPage() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setTried(true);
-    if (Object.keys(errors).length || busy) {
-      toast.error(Object.values(errors)[0] ?? 'Revisa los datos.');
+    if (busy) return;
+    if (Object.keys(errors).length) {
+      const n = Object.keys(errors).length;
+      toast.error(n === 1 ? Object.values(errors)[0]! : `Faltan ${n} datos. Te llevo al primero.`);
+      // Al primer campo con error: se ve y queda listo para escribir.
+      window.requestAnimationFrame(() => {
+        const first = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-error="true"]');
+        first?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        first?.focus({ preventScroll: true });
+      });
       return;
     }
     setBusy(true);
@@ -117,6 +211,7 @@ export default function NewClientEventPage() {
         },
       });
       await queryClient.invalidateQueries({ queryKey: queryKeys.events.all });
+      draft.clear();
       const n = created.events.length;
       toast.success(n > 1 ? `Evento creado con ${n} funciones (en borrador)` : 'Evento creado (en borrador)');
       // Siguiente paso: la página de venta (si el cliente aún no tiene una publicada, el aviso lo ofrece arriba).
@@ -139,7 +234,33 @@ export default function NewClientEventPage() {
         }
       />
 
-      <form className={styles.form} onSubmit={onSubmit} noValidate>
+      {draft.restored && draft.restoredAt ? (
+        <div className={styles.restored} role="status">
+          <span>
+            <b>Recuperamos lo que habías escrito</b>
+            <small>Se guardó solo {draftAge(draft.restoredAt)} en este navegador.</small>
+          </span>
+          <span className={styles.restoredActions}>
+            <button
+              type="button"
+              className={styles.linkButton}
+              onClick={() => {
+                applyDraft(EMPTY);
+                venueTyped.current = false;
+                setTried(false);
+                draft.clear();
+              }}
+            >
+              Empezar de cero
+            </button>
+            <Button type="button" variant="secondary" size="md" onClick={draft.dismiss}>
+              Seguir con esto
+            </Button>
+          </span>
+        </div>
+      ) : null}
+
+      <form ref={formRef} className={styles.form} onSubmit={onSubmit} noValidate>
         <section className={styles.panel} aria-labelledby="ev-que">
           <h2 id="ev-que">Evento</h2>
           <Input label="Nombre" requiredMark value={title} onChange={(e) => setTitle(e.target.value)} error={show('title')} placeholder="Show de magia para toda la familia" autoFocus />
@@ -162,7 +283,22 @@ export default function NewClientEventPage() {
         <section className={styles.panel} aria-labelledby="ev-cuando">
           <h2 id="ev-cuando">Fecha y funciones</h2>
           <div className={styles.row2}>
-            <Input label="Día" type="date" requiredMark value={date} onChange={(e) => setDate(e.target.value)} error={show('date')} />
+            <Input
+              label="Día"
+              type="date"
+              requiredMark
+              value={date}
+              min={new Date().toISOString().slice(0, 10)}
+              onChange={(e) => setDate(e.target.value)}
+              error={show('date')}
+              hint={
+                date && !errors.date
+                  ? new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(
+                      new Date(`${date}T12:00:00-06:00`),
+                    )
+                  : undefined
+              }
+            />
             <Input label="Duración de cada función (min)" type="number" inputMode="numeric" min={5} value={duration} onChange={(e) => setDuration(e.target.value)} />
           </div>
           <div className={styles.field}>
@@ -186,7 +322,18 @@ export default function NewClientEventPage() {
                 </li>
               ))}
             </ul>
-            {show('times') ? <p className={styles.error}>{show('times')}</p> : null}
+            {show('times') ? (
+              <p className={styles.error} data-error="true" tabIndex={-1}>
+                {show('times')}
+              </p>
+            ) : null}
+            {warn('date')
+              .concat(warn('times'))
+              .map((w) => (
+                <p key={w.text} className={styles.warning}>
+                  {w.text}
+                </p>
+              ))}
             <div className={styles.inline}>
               <Button type="button" variant="secondary" size="md" onClick={() => setTimes((list) => [...list, ''])} disabled={times.length >= 12}>
                 Agregar función
@@ -198,6 +345,19 @@ export default function NewClientEventPage() {
 
         <section className={styles.panel} aria-labelledby="ev-donde">
           <h2 id="ev-donde">Recinto</h2>
+          {venues.data?.length ? (
+            <div className={styles.field}>
+              <span className={styles.label}>Recintos que ya usó este cliente</span>
+              <div className={styles.chips}>
+                {venues.data.slice(0, 6).map((v) => (
+                  <button key={v.id} type="button" className={styles.chip} aria-pressed={venueName.trim() === v.name} onClick={() => fillVenue(v)}>
+                    {v.name}
+                    {v.city ? <small>{v.city}</small> : null}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
           <Input
             label="Link de Google Maps"
             type="url"
@@ -208,7 +368,11 @@ export default function NewClientEventPage() {
             hint="Es el botón «Cómo llegar» de la página de venta."
             placeholder="https://maps.app.goo.gl/…"
           />
-          <Input label="Nombre del recinto" requiredMark value={venueName} onChange={(e) => setVenueName(e.target.value)} error={show('venueName')} placeholder="Auditorio Metropolitano" />
+          <Input label="Nombre del recinto" requiredMark value={venueName}
+            onChange={(e) => {
+              venueTyped.current = e.target.value.trim() !== '';
+              setVenueName(e.target.value);
+            }} error={show('venueName')} placeholder="Auditorio Metropolitano" />
           <Input label="Dirección" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Calle, número y colonia" />
           <div className={styles.row2}>
             <Input label="Ciudad" value={city} onChange={(e) => setCity(e.target.value)} />
@@ -227,7 +391,16 @@ export default function NewClientEventPage() {
                   <Input label="Precio" type="number" inputMode="decimal" min={0} leading="$" value={t.price} onChange={(e) => setTicket(i, { price: e.target.value })} />
                   <Input label="Cupo por función" type="number" inputMode="numeric" min={0} value={t.quantity} onChange={(e) => setTicket(i, { quantity: e.target.value })} />
                 </div>
-                {show(`t${i}`) ? <p className={styles.error}>{show(`t${i}`)}</p> : null}
+                {show(`t${i}`) ? (
+                  <p className={styles.error} data-error="true" tabIndex={-1}>
+                    {show(`t${i}`)}
+                  </p>
+                ) : null}
+                {warn(`t${i}`).map((w) => (
+                  <p key={w.text} className={styles.warning}>
+                    {w.text}
+                  </p>
+                ))}
                 {tickets.length > 1 ? (
                   <Button type="button" variant="ghost" size="md" onClick={() => setTickets((list) => list.filter((_, j) => j !== i))}>
                     Quitar boleto
@@ -242,6 +415,21 @@ export default function NewClientEventPage() {
             </Button>
           </div>
         </section>
+
+        {summary.shows > 0 && summary.perShow > 0 ? (
+          <div className={styles.summary} role="status" aria-label="Lo que se va a crear">
+            <span>
+              <b>{summary.shows}</b> {summary.shows === 1 ? 'función' : 'funciones'}
+            </span>
+            <span>
+              <b>{count.format(summary.total)}</b> boletos{summary.shows > 1 ? ` (${count.format(summary.perShow)} por función)` : ''}
+            </span>
+            <span>
+              <b>{summary.revenue > 0 ? money.format(summary.revenue) : 'Gratis'}</b>
+              {summary.revenue > 0 ? ' si se agota' : ''}
+            </span>
+          </div>
+        ) : null}
 
         <div className={styles.footer}>
           <Link href={`/clients/${orgId}`} className={styles.back}>

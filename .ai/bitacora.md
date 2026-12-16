@@ -26,6 +26,30 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-16 06:52–07:25 UTC · Ronda 2: alta de evento que no pierde lo escrito y avisa errores de dedo (claude-code, nube, mismo hilo)
+
+- **Adam (06:51):** «continuar con las demás rondas mejorando por mucho la sistemática».
+- **Despliegue en pausa:** la sesión de la PC dejó construidas las imágenes de e351ba3 (api 44bee4bdf8b3, admin
+  aea926962b07) y el respaldo `backups/ebt-db-20261216-predeploy.dump` (copia en
+  `C:\dev\datos\respaldos-experiencebt\20261216\`), pero **no subió nada**: Adam pidió pulir primero y la regla es
+  que nada por debajo de 10 en el capataz va a producción. Producción sigue en 277e0e5. Se sube cuando Adam diga
+  «súbelo», reconstruyendo desde el main de ese momento.
+- **Piezas reusables (admin):** `lib/use-form-draft.ts` (borrador automático en el navegador, 7 días, aviso de
+  recuperado con «Empezar de cero»; por eso no hace falta el «¿seguro que quieres salir?») y
+  `lib/event-form-checks.ts` (avisos que no bloquean, lógica pura). Regla para los demás formularios largos: usar
+  estas dos piezas en vez de inventar otra.
+- **«Nuevo evento» (`clients/[orgId]/evento`):** borrador automático por cliente; recintos que el cliente ya usó como
+  botones (la ruta `GET …/venues` existía y nadie la usaba); pegar el link de Google Maps llena el nombre del recinto;
+  el día se lee en palabras («lunes, 30 de agosto de 2027») y no deja elegir días pasados; avisos: hora de madrugada
+  («¿Querías decir 3 p. m.?»), año lejano, precio o cupo con un cero de más o de menos, cupo 0, hora repetida; nombres
+  de boleto repetidos sí bloquean; al enviar con errores lleva y enfoca el primer campo; barra de resumen antes del
+  botón (funciones, boletos, ingreso si se agota).
+- **Verificado:** tsc del admin limpio; 6 pruebas de `event-form-checks` con `node --test`; en navegador con API
+  simulada a 1366 y 390: se llena, se recarga y recupera todo, sin desborde.
+- Web: sin cambios. API: sin cambios. Admin: en main, falta desplegar. Android/iOS: no aplica.
+- Pendiente: (af). Siguientes rondas: «Nuevo cliente» con las mismas piezas, capataz de las pantallas nuevas, mapa 3D
+  visto corriendo, tablero para el promotor.
+
 ## 2026-12-16 06:45–07:20 UTC · Pulido de interacción: errores de dedo en el lanzamiento y mandos del mapa 3D (claude-code, nube, mismo hilo)
 
 - **Adam (16-12 06:43):** «pule muchísimo el diseño, interacción entre módulos, que no se encimen botones… el usuario
