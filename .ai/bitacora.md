@@ -1838,3 +1838,17 @@ Actualizado: 2026-12-16 08:10 UTC.
   (simulación y envío real, también con el evento agotado), duplicar, venta web bloqueada si está agotado, titular
   obligatorio y tope por compra. 86 pruebas de shared y 4 de duplicar en verde; tsc sin errores nuevos. Panel de
   cortesías y «Venta y compra» vistos en navegador (escritorio y 390 px). Falta capataz. Nada desplegado.
+- 21:26–21:52 UTC (claude-code, PC de Adam): **despliegue a producción de main c6bcc73** por el «súbelo» de Adam
+  (21:25 UTC, en respuesta a «Las cortesías por lista ya están en main, sin subir»).
+  - Respaldo `/opt/experiencebt/backups/ebt-db-20261216-2127-predeploy-b.dump` (54 tablas, md5 fc2fb634…), copia en
+    `C:\dev\datos\respaldos-experiencebt\20261216-b\`. Imágenes que corrían (api/admin/web f9085d9, taquilla dc64951)
+    etiquetadas `rollback-20261216b`.
+  - Migraciones aplicadas 21:28 UTC: `20261216120000_station_credentials` y `20261216210000_order_attendees` (solo crean
+    tabla y columna; eran las únicas pendientes).
+  - api f099cc0ade74, admin ac88e9c1b7b5, web 020808bcd4ec, taquilla e475381fbcb9, todas de c6bcc73, arriba 21:47 UTC.
+  - Revisado: health 200, admin /login 200 (claro y oscuro), feriapuebla / y /boletos 200, payasos /, /evento y /boletos
+    200, experiencebt.com.mx 200, taquilla /login 200 y cambia de tema, `/taquilla/events` 401 sin sesión y el código
+    corriendo trae `hasSeatMap`. Logs sin 5xx en los primeros minutos.
+  - Disco del servidor al 97 % tras subir: borré solo las imágenes `rollback-20261215`; queda en 94 %. Hace falta limpiar.
+  - Regresar un servicio: `docker tag experiencebt-<s>:rollback-20261216b experiencebt-<s>:latest` y
+    `bash scripts/remote-recreate.sh <servicio>`.
