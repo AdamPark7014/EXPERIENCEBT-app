@@ -2,7 +2,7 @@
 
 .launch {
   --lp-ink: #f4f5f7;
-  --lp-muted: #a9afb9;
+  --lp-muted: #c3c8d0; /* 9:1 sobre el fondo del tablero */
   --lp-line: rgba(255, 255, 255, 0.12);
   --lp-card: rgba(255, 255, 255, 0.05);
   --lp-ok: #5fd39a;
@@ -383,6 +383,16 @@
     gap: 0.75rem;
     min-height: 56px;
     padding: 0.625rem 0.875rem;
+
+    // En celular la acción baja a su propio renglón: el texto usa todo el ancho.
+    @media (max-width: 560px) {
+      grid-template-columns: 24px minmax(0, 1fr);
+
+      .stepSide {
+        grid-column: 2;
+        white-space: normal;
+      }
+    }
   }
 }
 

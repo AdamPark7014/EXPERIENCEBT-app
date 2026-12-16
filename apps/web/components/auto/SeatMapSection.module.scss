@@ -102,6 +102,17 @@
   inset: 0;
 }
 
+// En celular los mandos tienen su propia franja bajo el mapa: antes tapaban las etiquetas de las zonas.
+@media (max-width: 599px) {
+  .stageBox {
+    aspect-ratio: 1 / 1.16;
+  }
+
+  .scene {
+    inset: 0 0 68px;
+  }
+}
+
 // La escena recibe foco para manejarla con teclado.
 .scene:focus-visible {
   outline: 3px solid var(--auto-action);

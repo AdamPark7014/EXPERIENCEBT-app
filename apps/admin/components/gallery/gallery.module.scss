@@ -321,6 +321,13 @@
     outline: 2px solid var(--bl-focus-ring, #3d8fd1);
     outline-offset: 3px;
   }
+
+  // En celular es un renglón completo arriba de las tarjetas: antes era un rectángulo vacío al lado.
+  @media (max-width: 480px) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    min-height: 64px;
+  }
 }
 
 .createIcon {

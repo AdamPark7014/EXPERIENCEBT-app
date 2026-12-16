@@ -179,3 +179,36 @@ html[data-brand='experiencebt'][data-theme='dark'] {
     font-size: 1.5rem !important;
   }
 }
+
+/* Campos: el borde se tiene que ver (capataz 16-12: 1.27:1). Solo el contorno de los controles, no las tarjetas. */
+html[data-brand='experiencebt'] {
+  --bl-field-border: #8d949e; /* 3.1:1 sobre blanco */
+}
+
+html[data-brand='experiencebt'][data-theme='dark'] {
+  --bl-field-border: #5d6470; /* 3.2:1 sobre #0d0f13 */
+}
+
+html[data-brand='experiencebt'] .ebt-fields :is(select, textarea):not([aria-invalid='true']):not(:focus-visible) {
+  border-color: var(--bl-field-border);
+}
+
+/* Acción principal de la pantalla (Adam 16-12: verde a azul). Una sola por vista; el resto sigue en plata.
+   Texto blanco: 5.4:1 sobre el verde y 6.7:1 sobre el azul. */
+html .ebt-cta {
+  --bl-button-primary-fg: #fff;
+  background: linear-gradient(100deg, #0f7a43 0%, #0b6b7a 50%, #1d4ed8 100%);
+  border-color: transparent;
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 6px 18px -8px rgba(29, 78, 216, 0.55);
+}
+
+html .ebt-cta:hover:not(:disabled) {
+  background: linear-gradient(100deg, #0c6a3a 0%, #095c69 50%, #1a44bf 100%);
+}
+
+html .ebt-cta:active:not(:disabled) {
+  background: linear-gradient(100deg, #0a5a31 0%, #084e59 50%, #173aa3 100%);
+}

@@ -37,7 +37,7 @@ const DEFAULT_ROOT = 'experiencebt.com.mx';
 /** Login universal: todos entran por admin; la marca del evento sale de su sesión, ya dentro del panel. */
 const PANEL_HOST = 'admin.experiencebt.com.mx';
 type SaleMode = 'subdomain' | 'own' | 'buy';
-const STEPS = ['Cliente y promotor', 'Marca y arte', 'Subdominio', 'Listo'] as const;
+const STEPS = ['Cliente y promotor', 'Marca y arte', 'Subdominio'] as const;
 const HEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const SLUG = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
@@ -477,7 +477,7 @@ export default function NuevoClienteWizardPage() {
     : null;
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ebt-fields`}>
       <PageHeader
         title="Nuevo cliente"
         description="Da de alta al promotor, su marca y su subdominio. Después das de alta su evento con fecha, funciones y boletos."
@@ -920,14 +920,14 @@ export default function NuevoClienteWizardPage() {
                   Atrás
                 </Button>
               ) : (
-                <span className={styles.stepCount}>Paso 1 de 3</span>
+                <span />
               )}
               {step < 2 ? (
-                <Button key="next" type="button" size="lg" onClick={goNext}>
+                <Button key="next" type="button" size="lg" className="ebt-cta" onClick={goNext}>
                   Continuar
                 </Button>
               ) : (
-                <Button key="create" type="submit" size="lg" loading={busy} loadingLabel="Dando de alta…">
+                <Button key="create" type="submit" size="lg" className="ebt-cta" loading={busy} loadingLabel="Dando de alta…">
                   Crear cliente
                 </Button>
               )}
@@ -1083,7 +1083,7 @@ export default function NuevoClienteWizardPage() {
                 Ver su ficha
               </Button>
             </span>
-            <Button type="button" size="lg" onClick={() => router.push(`/clients/${result.organization.id}/evento`)}>
+            <Button type="button" size="lg" className="ebt-cta" onClick={() => router.push(`/clients/${result.organization.id}/evento`)}>
               Dar de alta su evento
             </Button>
           </div>

@@ -953,7 +953,9 @@
   border-radius: 10px;
   cursor: pointer;
 
-  @media (max-width: 900px) {
+  // Un solo menú por pantalla (Adam 16-12): en celular el menú es «Más» de la barra inferior. La hamburguesa
+  // queda solo para el teléfono acostado, donde no hay barra inferior.
+  @media (max-width: 900px) and (max-height: 500px) {
     display: inline-flex;
   }
 

@@ -254,7 +254,7 @@
 // Apartados de la ficha: un control segmentado, uno solo a la vista.
 .tabs {
   display: flex;
-  gap: 4px;
+  gap: 8px;
   padding: 4px;
   border: 1px solid var(--bl-border, #e1e4e9);
   border-radius: 14px;
@@ -293,6 +293,10 @@
     color: var(--bl-text-primary, #0b0c0f);
   }
 
+  &:active {
+    background: color-mix(in srgb, var(--bl-text-primary, #0b0c0f) 10%, transparent);
+  }
+
   &[aria-selected='true'] {
     background: var(--surface, #fff);
     color: var(--bl-text-primary, #0b0c0f);
@@ -308,8 +312,14 @@
   @media (max-width: 560px) {
     flex: 1 1 0;
     min-width: 0;
-    padding: 0 0.25rem;
+    padding: 0 0.125rem;
     font-size: 0.8125rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .tabs {
+    gap: 4px;
   }
 }
 

@@ -420,7 +420,7 @@
 
 .ticket {
   --tk-ink: #f4f6f8;
-  --tk-muted: #a3aab4;
+  --tk-muted: #c3c8d0; /* 7:1 o más sobre el boleto */
   --tk-line: rgba(255, 255, 255, 0.14);
 
   position: relative;
@@ -437,7 +437,7 @@
 
   [data-empty='true'] {
     color: var(--tk-muted);
-    opacity: 0.7;
+    opacity: 0.85;
   }
 }
 

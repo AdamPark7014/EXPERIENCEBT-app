@@ -34,7 +34,7 @@ const TABS = [
   { id: 'resumen', label: 'Resumen' },
   { id: 'pagina', label: 'Página' },
   { id: 'marca', label: 'Marca' },
-  { id: 'contrato', label: 'Contrato' },
+  { id: 'contrato', label: 'Plan' },
   { id: 'equipo', label: 'Equipo' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
@@ -152,7 +152,7 @@ export default function ClientDetailPage() {
   };
 
   return (
-    <div className={page.page}>
+    <div className={`${page.page} ebt-fields`}>
       <Link href="/clients" className={styles.back}>
         <ShellIcon name="chevronRight" size={14} className={styles.backIcon} />
         Clientes

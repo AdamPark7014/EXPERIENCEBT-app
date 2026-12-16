@@ -59,6 +59,27 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-16 09:50–10:30 UTC · Ronda 9: arreglos del capataz y del mapa 3D (claude-code, nube, mismo hilo)
+
+El capataz corrió en la PC de Adam sobre acaad8e (11 tamaños, base local desechable). Ninguna pantalla nueva llegó a 10. Reporte: `C:\dev\datos\capataz\ebt-r6-REPORTE.md`. Notas (entre paréntesis, sin lo que solo falla en local): clientes 2.7 (8.8), nuevo cliente 3.8 (5.8), ficha Resumen 4.0 (5.5), Página 0.6 (5.5), Marca 6.3 (7.8), Contrato 5.4 (6.9), Equipo 6.6 (8.1), nuevo evento 2.8 (5.0).
+
+Arreglado en esta ronda:
+- Un solo menú en celular: la hamburguesa de arriba ya no sale cuando existe la barra inferior con «Más» (`shell.module.scss`); queda solo en teléfono acostado.
+- Ficha: «Contrato» pasa a llamarse «Plan» y los cinco apartados caben a 360 px, con 8 px entre sí en escritorio y respuesta al toque.
+- Lanzamiento en celular: la acción de cada pendiente baja a su renglón (el texto quedaba en 70–120 px); gris del texto más claro.
+- Eventos en celular: «Crear evento» es un renglón completo, no un rectángulo vacío.
+- Página de venta: el «×» de las fotos mide 44 px; textareas a 16 px en celular.
+- Nuevo cliente: tres pasos en la barra (el cuarto era la pantalla final) y sin el «Paso 1 de 3» repetido.
+- Bordes de campos: token nuevo `--bl-field-border` en `packages/ui` Input (3.1:1 en claro, 3.2:1 en oscuro, definido en `apps/admin/app/globals.scss`).
+- Acción principal con color: clase global `ebt-cta` (verde a azul, texto blanco ≥ 5.4:1) en «Continuar/Crear cliente», «Crear evento», «Poner a la venta» y «Publicar página». Una por pantalla; lo demás sigue en plata.
+- Mapa 3D: soltar después de arrastrar ya no elige zona ni asiento (`e.delta > 6` en `StandingCrowd.tsx` e `InstancedSeats.tsx`). En celular los mandos tienen su franja bajo el mapa y ya no tapan las etiquetas.
+
+Sin arreglar todavía: 7–8 tamaños de letra distintos por pantalla; vista previa del panel en «Nuevo cliente» (cajas negras); la pantalla «Página» sigue larga; la franja negra a 1366 en «Nuevo evento» no la pude reproducir en la nube. Falta volver a pasar el capataz.
+
+- Regla 9 (commits sin Co-Authored-By): desde este commit ya no llevan el trailer. Los de hoy hasta 45987e1 sí lo traen; no se reescribió historia.
+- Comprobado: tsc de admin, web y venue-stage limpios; admin visto a 360 y 1366 en claro y oscuro con API simulada. El mapa 3D no se volvió a ver corriendo después del arreglo.
+- Nada desplegado. Producción sigue en 277e0e5.
+
 ## 2026-12-16 09:05–09:50 UTC · Ronda 8: tema claro en la taquilla (claude-code, nube, mismo hilo)
 
 Decisión de Adam (07:43, tarjeta): la página de venta al público se queda con la marca de cada evento; claro y oscuro van en paneles y taquilla.

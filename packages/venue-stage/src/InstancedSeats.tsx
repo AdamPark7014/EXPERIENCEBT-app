@@ -289,6 +289,8 @@ export function InstancedSeats({
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
+    // Soltar después de arrastrar para girar no es un toque: no cambia el asiento.
+    if (e.delta > 6) return;
     const id = e.instanceId;
     if (id == null || id < 0 || id >= real.length) return;
     const seat = real[id]!;

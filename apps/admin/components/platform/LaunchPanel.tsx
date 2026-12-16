@@ -383,7 +383,7 @@ export function LaunchPanel({ orgId, saleHost }: { orgId: string; saleHost: stri
             <button
               ref={goRef}
               type="button"
-              className={styles.go}
+              className={`${styles.go} ebt-cta`}
               onClick={() => {
                 setResult(null);
                 setConfirming(true);

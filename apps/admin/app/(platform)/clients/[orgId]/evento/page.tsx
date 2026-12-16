@@ -223,7 +223,7 @@ export default function NewClientEventPage() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ebt-fields`}>
       <PageHeader
         title="Nuevo evento"
         description={`Para ${clientName}. Queda en borrador hasta que abras la venta.`}
@@ -448,7 +448,7 @@ export default function NewClientEventPage() {
           <Link href={`/clients/${orgId}`} className={styles.back}>
             Cancelar
           </Link>
-          <Button type="submit" variant="primary" size="md" loading={busy} loadingLabel="Creando…">
+          <Button type="submit" variant="primary" size="lg" className="ebt-cta" loading={busy} loadingLabel="Creando…">
             {cleanTimes.length > 1 ? `Crear evento con ${cleanTimes.length} funciones` : 'Crear evento'}
           </Button>
         </div>

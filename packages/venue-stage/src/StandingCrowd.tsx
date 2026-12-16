@@ -241,6 +241,8 @@ export function StandingCrowd({
             onPickZone
               ? (e) => {
                   e.stopPropagation();
+                  // Soltar después de arrastrar para girar no es un toque: no elige la zona.
+                  if (e.delta > 6) return;
                   onPickZone(f.zone);
                 }
               : undefined

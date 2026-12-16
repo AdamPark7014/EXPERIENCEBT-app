@@ -184,7 +184,7 @@ export function StorefrontPagePanel({ orgId, saleHost }: { orgId: string; saleHo
             </a>
             <button
               type="button"
-              className={styles.primary}
+              className={`${styles.primary} ebt-cta`}
               disabled={act.publish.isPending}
               onClick={() => void publish()}
             >

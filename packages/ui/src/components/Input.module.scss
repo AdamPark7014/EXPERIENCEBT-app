@@ -31,7 +31,8 @@
   gap: $space-2;
   width: 100%;
   background: $c-elevated;
-  border: 1px solid $c-border;
+  // --bl-field-border: cada app puede marcar más el contorno de los campos sin oscurecer todas las tarjetas.
+  border: 1px solid var(--bl-field-border, #{$c-border});
   border-radius: $radius-md;
   box-shadow: $shadow-xs;
   transition:
