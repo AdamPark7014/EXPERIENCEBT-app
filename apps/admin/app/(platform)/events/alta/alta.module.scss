@@ -17,7 +17,7 @@
   border: 1px solid var(--bl-border-strong, #d4d4d8);
   border-radius: 10px;
   background: var(--bl-surface, #fff);
-  color: var(--bl-text, #18181b);
+  color: var(--bl-text-primary, #18181b);
 }
 
 .list {
@@ -38,7 +38,7 @@
   border: 1px solid var(--bl-border, #e4e4e7);
   border-radius: 14px;
   background: var(--bl-elevated, #fff);
-  color: var(--bl-text, #18181b);
+  color: var(--bl-text-primary, #18181b);
   text-decoration: none;
 
   &:hover {

@@ -54,6 +54,8 @@
   composes: chromeButton;
   background: transparent;
   box-shadow: none;
+  // Sin fondo cromado, la tinta es la del tema: en oscuro la tinta del cromado no se leía.
+  color: var(--bl-text-primary, #0b0c0f);
 
   &:hover {
     background: var(--bl-surface-hover, #eef0f3);

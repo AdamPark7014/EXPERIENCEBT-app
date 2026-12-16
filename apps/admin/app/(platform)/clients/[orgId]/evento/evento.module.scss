@@ -35,7 +35,7 @@
     font-size: 1.125rem;
     font-weight: 700;
     letter-spacing: -0.01em;
-    color: var(--bl-text, #18181b);
+    color: var(--bl-text-primary, #18181b);
   }
 
   @media (max-width: 560px) {
@@ -52,7 +52,7 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--bl-text, #18181b);
+  background: var(--bl-text-primary, #18181b);
   color: var(--bl-elevated, #fff);
   font-size: 0.8125rem;
   font-weight: 700;
@@ -113,7 +113,7 @@
   padding: 0.5rem 1rem;
   font: inherit;
   font-size: 1rem;
-  color: var(--bl-text, #18181b);
+  color: var(--bl-text-primary, #18181b);
   background-color: var(--bl-elevated, #fff);
   border: 1px solid var(--bl-border, #e4e4e7);
   border-radius: 16px;
@@ -232,11 +232,11 @@
   border-radius: 10px;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--bl-text, #18181b);
+  color: var(--bl-text-primary, #18181b);
   text-decoration: none;
 
   &:hover {
-    background: var(--bl-hover, rgba(0, 0, 0, 0.04));
+    background: var(--bl-surface-hover, rgba(0, 0, 0, 0.04));
   }
 
   &:focus-visible {
@@ -252,7 +252,7 @@
   border-left: 3px solid #b7791f;
   border-radius: 6px;
   background: rgba(183, 121, 31, 0.1);
-  color: var(--bl-text, #18181b);
+  color: var(--bl-text-primary, #18181b);
   font-size: 0.8125rem;
   line-height: 1.45;
 }
@@ -314,11 +314,11 @@
   cursor: pointer;
 
   &:hover {
-    color: var(--bl-text, #18181b);
+    color: var(--bl-text-primary, #18181b);
   }
 
   &:active {
-    background: var(--bl-hover, rgba(0, 0, 0, 0.06));
+    background: var(--bl-surface-hover, rgba(0, 0, 0, 0.06));
   }
 
   &:focus-visible {
@@ -343,7 +343,7 @@
   border: 1px solid var(--bl-border, #d4d4d8);
   border-radius: 999px;
   background: var(--surface, #fff);
-  color: var(--bl-text, #18181b);
+  color: var(--bl-text-primary, #18181b);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
@@ -356,7 +356,7 @@
   }
 
   &:hover {
-    background: var(--bl-hover, rgba(0, 0, 0, 0.04));
+    background: var(--bl-surface-hover, rgba(0, 0, 0, 0.04));
   }
 
   &:active {
@@ -364,8 +364,8 @@
   }
 
   &[aria-pressed='true'] {
-    border-color: var(--bl-text, #18181b);
-    box-shadow: inset 0 0 0 1px var(--bl-text, #18181b);
+    border-color: var(--bl-text-primary, #18181b);
+    box-shadow: inset 0 0 0 1px var(--bl-text-primary, #18181b);
   }
 
   &:focus-visible {
@@ -381,7 +381,7 @@
   gap: 0.5rem 1.5rem;
   padding: 0.875rem 1rem;
   border-radius: 12px;
-  background: var(--bl-text, #18181b);
+  background: var(--bl-text-primary, #18181b);
   color: #f4f4f5;
   font-size: 0.875rem;
 
@@ -488,7 +488,7 @@
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    background: var(--bl-bg, #f4f5f7);
+    background: var(--bl-surface, #f4f5f7);
   }
 
   &::before {

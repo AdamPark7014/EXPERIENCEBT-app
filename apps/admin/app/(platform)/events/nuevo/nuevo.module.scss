@@ -26,7 +26,7 @@
     margin: 0;
     font-size: 1rem;
     font-weight: 650;
-    color: var(--bl-text, #18181b);
+    color: var(--bl-text-primary, #18181b);
   }
 }
 
@@ -64,7 +64,7 @@
 .label {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--bl-text, #18181b);
+  color: var(--bl-text-primary, #18181b);
 }
 
 .req {
@@ -78,7 +78,7 @@
   padding: 0.5rem 0.75rem;
   font: inherit;
   font-size: 0.875rem;
-  color: var(--bl-text, #18181b);
+  color: var(--bl-text-primary, #18181b);
   background: var(--bl-surface, #fff);
   border: 1px solid var(--bl-border-strong, #d4d4d8);
   border-radius: 10px;
@@ -119,7 +119,7 @@
   dd {
     margin: 0;
     font-size: 1rem;
-    color: var(--bl-text, #18181b);
+    color: var(--bl-text-primary, #18181b);
   }
 }
 

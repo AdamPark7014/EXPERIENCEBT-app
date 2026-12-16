@@ -35,7 +35,7 @@
     transition: border-color 0.15s ease, background 0.15s ease;
 
     &:hover {
-      border-color: var(--bl-text, #18181b);
+      border-color: var(--bl-text-primary, #18181b);
     }
 
     &:focus-visible {
@@ -50,19 +50,19 @@
     width: 26px;
     height: 26px;
     border-radius: 50%;
-    background: #f1f2f4;
+    background: var(--bl-surface-hover, #f1f2f4);
     font-weight: 700;
     font-size: 0.8125rem;
     font-variant-numeric: tabular-nums;
   }
 
   li[data-state='active'] > div {
-    color: var(--bl-text, #18181b);
-    border-color: var(--bl-text, #18181b);
+    color: var(--bl-text-primary, #18181b);
+    border-color: var(--bl-text-primary, #18181b);
     font-weight: 700;
 
     span {
-      background: var(--bl-text, #18181b);
+      background: var(--bl-text-primary, #18181b);
       color: var(--bl-elevated, #fff);
     }
   }
@@ -159,7 +159,7 @@
   border-top: 1px solid var(--bl-border, #e4e4e7);
   font-size: 0.9375rem;
   font-weight: 700;
-  color: var(--bl-text, #18181b);
+  color: var(--bl-text-primary, #18181b);
 }
 
 // Igual que la etiqueta de los campos de @boletera/ui.
@@ -181,14 +181,14 @@
   font: inherit;
   font-size: 0.875rem;
   color: var(--bl-text-secondary, #52525b);
-  background: #fafafa;
+  background: var(--bl-surface-hover, #fafafa);
   border: 1.5px dashed #d4d4d8;
   border-radius: 16px;
   cursor: pointer;
 
   &:hover,
   &:focus-visible {
-    border-color: #0a0a0a;
+    border-color: var(--bl-text-primary, #0a0a0a);
     outline: none;
   }
 
@@ -264,8 +264,8 @@
     flex-wrap: wrap;
     padding: 0.55rem 0.75rem;
     border-radius: 10px;
-    background: #fafafa;
-    border: 1px solid #f0f0f0;
+    background: var(--bl-surface-hover, #fafafa);
+    border: 1px solid var(--bl-border, #f0f0f0);
     font-size: 0.875rem;
   }
 
@@ -306,7 +306,7 @@
   padding: 0 2.5rem 0 0.875rem;
   font: inherit;
   font-size: 16px;
-  color: var(--bl-text, #18181b);
+  color: var(--bl-text-primary, #18181b);
   border: 1px solid var(--bl-border, #d4d4d8);
   border-radius: 10px;
   background: var(--bl-elevated, #fff)
@@ -324,8 +324,8 @@
   margin: 0;
   padding: 0.6rem 0.75rem;
   border-radius: 10px;
-  background: #fef3c7;
-  color: #78350f;
+  background: color-mix(in srgb, #f59e0b 18%, transparent);
+  color: var(--bl-text-primary, #78350f);
   font-size: 0.875rem;
 }
 
@@ -383,7 +383,7 @@
   overflow-wrap: anywhere;
 
   b {
-    color: var(--bl-text, #18181b);
+    color: var(--bl-text-primary, #18181b);
     font-weight: 600;
   }
 
@@ -393,14 +393,14 @@
     border: 1px solid var(--bl-border, #d4d4d8);
     border-radius: 999px;
     background: var(--bl-elevated, #fff);
-    color: var(--bl-text, #18181b);
+    color: var(--bl-text-primary, #18181b);
     font: inherit;
     font-size: 0.875rem;
     font-weight: 600;
     cursor: pointer;
 
     &:hover {
-      border-color: var(--bl-text, #18181b);
+      border-color: var(--bl-text-primary, #18181b);
     }
 
     &:focus-visible {
@@ -470,7 +470,7 @@
   cursor: pointer;
 
   &:hover {
-    color: var(--bl-text, #18181b);
+    color: var(--bl-text-primary, #18181b);
   }
 
   &:focus-visible {
@@ -611,7 +611,7 @@
       border-radius: 999px;
       font-size: 0.75rem;
       font-weight: 700;
-      background: #e4e4e7;
+      background: var(--bl-surface-hover, #e4e4e7);
     }
 
     div {
@@ -639,8 +639,8 @@
   gap: 0.7rem;
   padding: 1rem;
   border-radius: 16px;
-  background: #fafafa;
-  border: 1px solid #f0f0f0;
+  background: var(--bl-surface-hover, #fafafa);
+  border: 1px solid var(--bl-border, #f0f0f0);
 
   code {
     display: block;
@@ -710,12 +710,12 @@
   }
 
   &[data-active='true'] {
-    border-color: #0a0a0a;
-    box-shadow: 0 0 0 1px #0a0a0a;
+    border-color: var(--bl-text-primary, #0a0a0a);
+    box-shadow: 0 0 0 1px var(--bl-text-primary, #0a0a0a);
   }
 
   &:focus-within {
-    outline: 2px solid #0a0a0a;
+    outline: 2px solid var(--bl-focus-ring, #0a0a0a);
     outline-offset: 2px;
   }
 }
@@ -724,8 +724,8 @@
   margin: 0;
   padding: 0.6rem 0.75rem;
   border-radius: 10px;
-  background: #dcfce7;
-  color: #14532d;
+  background: color-mix(in srgb, #16a34a 18%, transparent);
+  color: var(--bl-text-primary, #14532d);
   font-size: 0.875rem;
 }
 
@@ -737,7 +737,7 @@
   object-fit: cover;
   border-radius: 50%;
   box-shadow:
-    0 0 0 3px #fff,
+    0 0 0 3px var(--bl-elevated, #fff),
     0 0 0 4px var(--bl-border, #e1e4e9),
     0 10px 24px rgba(11, 12, 15, 0.16);
 }

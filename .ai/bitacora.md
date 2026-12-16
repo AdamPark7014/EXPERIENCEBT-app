@@ -26,6 +26,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-16 08:40–09:05 UTC · Ronda 7: tema oscuro sin textos perdidos en el admin (claude-code, nube, mismo hilo)
+
+Adam (07:36, en el hilo del panel del promotor): tema claro y oscuro en todo el sistema, más plateado con algo de color y el logo de ExperienceBT.
+
+- El admin ya tenía los dos temas, el botón de sol/luna, el cromado plateado y el logo de ExperienceBT en la barra. Lo que fallaba: en oscuro había textos invisibles.
+  - Causa: `var(--bl-text, …)` y `var(--bl-hover, …)` no existen como tokens (los buenos son `--bl-text-primary` y `--bl-surface-hover`), así que caía el color de respaldo oscuro sobre fondo oscuro. Corregido en `clients/nuevo`, `clients/[orgId]/evento`, `events/nuevo`, `events/alta` y `ErrorBoundary`.
+  - Colores fijos (`#fff`, `#fafafa`, `#0a0a0a`) del asistente de cliente pasados a tokens del tema.
+  - `components/gallery/page.module.scss`: el botón sin fondo (`ghostButton`) usaba tinta del cromado y no se leía en oscuro. `gallery.module.scss`: pestaña activa y etiqueta de estado, igual.
+- Comprobado: tsc limpio; lista de clientes, ficha, «Nuevo cliente» y «Nuevo evento» vistos en oscuro y claro con API simulada.
+- Pendiente: `apps/web` (lo que ve el comprador) no tiene tema claro/oscuro; cada evento usa los colores de su marca. Falta decidir cómo convive el tema oscuro con la marca de cada evento.
+- Nada desplegado. Producción sigue en 277e0e5.
+
 ## 2026-12-16 08:10–08:40 UTC · Ronda 5: ficha del cliente por apartados (claude-code, nube, mismo hilo)
 
 - `apps/admin/app/(platform)/clients/[orgId]/page.tsx` + `client-detail.module.scss`: la ficha era una sola página de más de seis pantallas en celular. Ahora tiene cinco apartados en un control segmentado: Resumen (lanzamiento y eventos), Página, Marca, Contrato, Equipo.
