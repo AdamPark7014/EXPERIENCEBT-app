@@ -100,6 +100,12 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-16 · Ronda 30: admin con fotos reales (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Ronda 29 (PC, admin compilado con las fotos reales): 3.8/10; lista, Resumen, Marca, Plan y Equipo en 10. Bajan Página (× encima de cada foto, fotos sin medidas, cuadrícula 5 + 1), Nuevo evento (salto al cargar en horizontal) y foco de teclado poco visible en Nuevo cliente y Nuevo evento. Reporte C:\dev\datos\capataz\ebt-r29-REPORTE.md.
+- Arreglos: «Quitar» debajo de cada foto (ya no encima), fotos con width/height y lazy, cuadrícula fija 3 columnas (2 en celular); foco con anillo sólido en los campos (packages/ui Input: outline en :focus-within) y en select/textarea de `.ebt-fields`.
+- Pendiente: salto de Nuevo evento con el teléfono acostado.
+
 ## 2026-12-16 · Ronda 29: taquilla, tercera pasada (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Adam (16:42 UTC) aprobó subir a producción y copiar las fotos del servidor; despliegue de f9085d9 encargado a la PC con respaldo y rollback-20261216. Adam (16:43): «súbelo de nivel»; se toma la taquilla, lo más bajo en el capataz.

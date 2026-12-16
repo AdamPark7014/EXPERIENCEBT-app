@@ -214,6 +214,12 @@ html .ebt-cta:active:not(:disabled) {
 }
 
 /* Etiquetas de campo a 14 px: la escala del panel es 12 / 14 / 16 / 20 / 28 (capataz: máximo 5 tamaños). */
+/* Foco visible al moverse con teclado en listas y áreas de texto de los formularios. */
+html .ebt-fields :is(select, textarea):focus-visible {
+  outline: 2px solid var(--bl-focus-ring, #3d8fd1);
+  outline-offset: 1px;
+}
+
 html[data-brand='experiencebt'] .ebt-fields label {
   font-size: 0.875rem;
 }

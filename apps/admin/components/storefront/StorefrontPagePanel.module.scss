@@ -78,47 +78,68 @@
 }
 
 .photos {
+  // Columnas fijas: 6 fotos quedan 3 + 3 (2 + 2 + 2 en celular), nunca 5 + 1.
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
   margin: 0.25rem 0 0;
   padding: 0;
   list-style: none;
+
+  @media (max-width: 600px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   li {
-    position: relative;
-    aspect-ratio: 4 / 3;
-    border-radius: 12px;
-    overflow: hidden;
-    background: var(--bl-surface-hover, #eef0f3);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
   }
   img {
+    display: block;
     width: 100%;
-    height: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
     object-fit: cover;
+    border-radius: 12px;
+    background: var(--bl-surface-hover, #eef0f3);
   }
   // «+ Foto» siempre en su propio renglón a todo el ancho: nunca queda como un mosaico suelto al final.
   li:has(.photoAdd) {
     grid-column: 1 / -1;
-    aspect-ratio: auto;
     height: 48px;
-    background: transparent;
   }
 }
 
+// «Quitar» va debajo de su foto, no encima: no tapa la imagen y se lee qué hace.
 .photoRemove {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 0.5rem;
   border: 0;
-  border-radius: 999px;
-  background: rgba(11, 12, 15, 0.72);
-  color: #fff;
-  font-size: 1rem;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bl-danger, #b3261e);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
   cursor: pointer;
+
+  &:hover {
+    background: var(--bl-surface-hover, #eef0f3);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--bl-focus-ring, #3d8fd1);
+    outline-offset: 2px;
+  }
+  @media (pointer: fine) {
+    min-height: 32px;
+  }
+}
+
+:global(html[data-theme='dark']) .photoRemove {
+  color: #ff9a8f;
 }
 
 .photoAdd {

@@ -239,7 +239,7 @@ export function StorefrontPagePanel({ orgId, saleHost }: { orgId: string; saleHo
               {data.photos.map((p, i) => (
                 <li key={p.url}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.url} alt={`Foto ${i + 1}`} />
+                  <img src={p.url} alt={`Foto ${i + 1}`} width={320} height={240} loading="lazy" />
                   <button
                     type="button"
                     className={styles.photoRemove}
@@ -247,7 +247,7 @@ export function StorefrontPagePanel({ orgId, saleHost }: { orgId: string; saleHo
                     disabled={act.removePhoto.isPending}
                     onClick={() => act.removePhoto.mutate(i, { onError: (err) => fail(err, 'No se pudo quitar.') })}
                   >
-                    ×
+                    Quitar
                   </button>
                 </li>
               ))}

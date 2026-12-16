@@ -48,6 +48,9 @@
   &:focus-within {
     border-color: $c-accent;
     box-shadow: 0 0 0 3px $c-accent-subtle;
+    // Anillo sólido además del halo: con acentos plata el halo solo casi no se veía (capataz r29).
+    outline: 2px solid var(--bl-focus-ring, #3d8fd1);
+    outline-offset: 1px;
   }
 }
 
