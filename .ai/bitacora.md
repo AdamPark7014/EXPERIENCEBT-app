@@ -124,6 +124,12 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-16 · Rondas 32 y 33: admin 10/10 real y portada de respaldo (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Ronda 32 (PC, 3be3368 compilado con fotos reales): capataz automático 10/10, sin bloqueos, graves ni menores; las ocho vistas en 10. Informe C:\dev\datos\capataz\ebt-admin-r32\2026-12-16_1431\INFORME.md.
+- Ronda 33: ficha del cliente sin portada usa la primera foto de su página; sin fotos, degradado con su color de marca; sin marca, plata (oscuro en tema oscuro) en vez de la franja negra.
+- Para el próximo despliegue del api: migración 20261216120000_station_credentials (hilo del panel del promotor).
+
 ## 2026-12-16 · Ronda 30: admin con fotos reales (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Ronda 29 (PC, admin compilado con las fotos reales): 3.8/10; lista, Resumen, Marca, Plan y Equipo en 10. Bajan Página (× encima de cada foto, fotos sin medidas, cuadrícula 5 + 1), Nuevo evento (salto al cargar en horizontal) y foco de teclado poco visible en Nuevo cliente y Nuevo evento. Reporte C:\dev\datos\capataz\ebt-r29-REPORTE.md.

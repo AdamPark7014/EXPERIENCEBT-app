@@ -30,8 +30,9 @@
 .heroArt {
   height: 180px;
   background:
-    radial-gradient(120% 120% at 20% 0%, rgba(255, 255, 255, 0.25), transparent 55%),
-    linear-gradient(150deg, #3a3f47, #0b0c0f 75%);
+    /* Sin portada ni color de marca: plata de ExperienceBT, no una franja negra vacía. */
+    radial-gradient(120% 120% at 20% 0%, rgba(255, 255, 255, 0.9), transparent 55%),
+    linear-gradient(150deg, #e9edf2, #c7ccd4 75%);
 
   img {
     width: 100%;
@@ -389,4 +390,10 @@
 
 .back {
   transition: color 0.15s ease;
+}
+
+:global(html[data-theme='dark']) .heroArt:not([style]) {
+  background:
+    radial-gradient(120% 120% at 20% 0%, rgba(255, 255, 255, 0.18), transparent 55%),
+    linear-gradient(150deg, #3a3f47, #1d2025 75%);
 }

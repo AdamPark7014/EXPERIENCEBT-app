@@ -16,6 +16,7 @@ import { ServicePlanPanel } from '@/components/platform/ServicePlanPanel';
 import { eventArt, eventPhase } from '@/lib/event-art';
 import { useEvents } from '@/lib/queries/events';
 import { usePlatformClient, useSetStorefrontOnline, useUpdatePlatformClient } from '@/lib/queries/platform-clients';
+import { useStorefrontPage } from '@/lib/queries/storefront-page';
 import page from '@/components/gallery/page.module.scss';
 import styles from './client-detail.module.scss';
 import { EmailText } from '@/components/EmailText';
@@ -69,10 +70,19 @@ export default function ClientDetailPage() {
     () => (eventsQuery.data ?? []).filter((e) => (e.organizationId ?? e.organization?.id) === orgId),
     [eventsQuery.data, orgId],
   );
+  // Sin portada de evento se usa la primera foto subida para la página; sin nada, el degradado de su marca.
+  const pagePhotos = useStorefrontPage(orgId).data?.photos;
   const cover = useMemo(() => {
     const live = events.filter((e) => eventPhase(e) === 'current');
-    return [...live, ...events].map((e) => eventArt(e, 'banner')).find(Boolean) ?? null;
-  }, [events]);
+    return [...live, ...events].map((e) => eventArt(e, 'banner')).find(Boolean) ?? pagePhotos?.[0]?.url ?? null;
+  }, [events, pagePhotos]);
+  const heroTint = useMemo(() => {
+    const hex = /^#[0-9a-f]{3,8}$/i;
+    const p = theme?.primaryColor && hex.test(theme.primaryColor) ? theme.primaryColor : null;
+    if (!p) return undefined;
+    const q = theme?.secondaryColor && hex.test(theme.secondaryColor) ? theme.secondaryColor : p;
+    return { background: `linear-gradient(150deg, color-mix(in srgb, ${p} 35%, #eef0f3), color-mix(in srgb, ${q} 55%, #dfe3e8) 80%)` };
+  }, [theme?.primaryColor, theme?.secondaryColor]);
 
   const [tab, setTab] = useState<TabId>('resumen');
   // Confirmación en su lugar para sacar o volver a publicar la página (sin ventana del navegador).
@@ -159,7 +169,7 @@ export default function ClientDetailPage() {
       </Link>
 
       <header className={styles.hero}>
-        <div className={styles.heroArt} aria-hidden="true">
+        <div className={styles.heroArt} aria-hidden="true" style={cover ? undefined : heroTint}>
           {cover ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={cover} alt="" />
