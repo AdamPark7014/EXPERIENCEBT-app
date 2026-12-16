@@ -7,6 +7,7 @@ import { useToast } from '@/components/Toast/ToastProvider';
 import { GatewayPanel } from '@/components/payments/GatewayPanel';
 import { SaleModePanel } from '@/components/seat-map/SaleModePanel';
 import { SaleSettingsPanel } from '@/components/event-workspace/SaleSettingsPanel';
+import { DuplicateEventPanel } from '@/components/event-workspace/DuplicateEventPanel';
 import { useEventWorkspace } from '@/components/event-workspace/EventWorkspaceContext';
 import { eventWorkspaceHref } from '@/components/event-workspace/event-nav';
 import moduleStyles from '@/components/event-workspace/modules/modules.module.scss';
@@ -141,6 +142,10 @@ export default function EventSettingsPage() {
             <dd>{formatCount(event.totalCapacity)}</dd>
           </div>
         </dl>
+      </section>
+
+      <section id="duplicar" className={moduleStyles.settingsSection}>
+        <DuplicateEventPanel eventId={eventId} title={event.title} startsAt={String(event.startsAt)} />
       </section>
 
       <section id="ventas" className={moduleStyles.settingsSection}>

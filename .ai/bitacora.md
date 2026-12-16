@@ -1798,3 +1798,8 @@ Actualizado: 2026-12-16 08:10 UTC.
   pendiente. 82 pruebas de shared en verde; tsc de api, admin y web sin errores nuevos; no visto en navegador.
 - Ideas de eficiencia (duplicar evento, funciones en una frase, semáforo «listo para vender», cortesías por lista,
   códigos en una frase, buscador universal, cambios masivos, corte explicado, liquidación sola) agregadas al documento.
+- 21:30–21:50 UTC: «Duplicar en otra fecha» (idea 1 del documento). API `POST /events/manage/:eventId/duplicate`
+  {startDate, title?}: copia zonas, precios, fases, página y ajustes de venta, recorre todas las fechas lo mismo y deja
+  el nuevo evento en DRAFT; no copia boletos, ventas ni campañas con códigos. Lógica pura en
+  `event-management/event-duplicate.ts` (3 pruebas en verde). Panel: Configuración → General → «Duplicar en otra
+  fecha» (`DuplicateEventPanel.tsx`). Sin migración. No visto en navegador.

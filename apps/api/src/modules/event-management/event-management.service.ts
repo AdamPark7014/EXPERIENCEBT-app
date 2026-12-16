@@ -8,6 +8,7 @@ import { EventStatus, Prisma } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
 import { getEventTemplate, normalizeSaleSettings, saleSettingsFromMetadata } from '@boletera/shared';
 import { AuditService } from '../../common/audit.service';
+import { planDuplicate } from './event-duplicate';
 import { TenantContextService } from '../../common/tenant-context.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
@@ -17,6 +18,7 @@ import type {
   CreateEventDto,
   CreateEventSeriesDto,
   CreateResidencyDto,
+  DuplicateEventDto,
   SearchEventsQueryDto,
   SetPricingRulesDto,
   UpdateOfferDto,
@@ -493,6 +495,101 @@ export class EventManagementService {
     });
 
     return updated;
+  }
+
+  async duplicateEvent(eventId: string, data: DuplicateEventDto) {
+    const organizationId = this.scopedOrganizationId();
+    const source = await this.prisma.event.findFirst({
+      where: { id: eventId, organizationId },
+      include: { offers: true, salePhases: true },
+    });
+    if (!source) throw new NotFoundException('Evento no encontrado');
+    this.tenant.assertOrganization(source.organizationId);
+
+    const startsAt = this.parseDate(data.startDate, 'startDate');
+    const plan = planDuplicate(source, { startsAt, title: data.title });
+
+    const event = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.event.create({
+        data: {
+          title: plan.title,
+          slug: this.slugify(plan.title),
+          organizationId,
+          venueId: source.venueId,
+          description: source.description,
+          image: source.image,
+          bannerImage: source.bannerImage,
+          category: source.category,
+          genre: source.genre,
+          rating: source.rating,
+          timezone: source.timezone,
+          durationMinutes: source.durationMinutes,
+          ...plan.dates,
+          status: EventStatus.DRAFT,
+          minPrice: source.minPrice,
+          maxPrice: source.maxPrice,
+          currency: source.currency,
+          totalCapacity: source.totalCapacity,
+          holdableCapacity: source.holdableCapacity,
+          allowResale: source.allowResale,
+          transferAllowed: source.transferAllowed,
+          refundable: source.refundable,
+          nonTransferable: source.nonTransferable,
+          holdExpiration: source.holdExpiration,
+          enableDynamic: source.enableDynamic,
+          surgeThreshold: source.surgeThreshold,
+          surgePriceMultiplier: source.surgePriceMultiplier,
+          metadata: { ...plan.metadata, duplicatedFrom: source.id } as Prisma.InputJsonValue,
+          offers: {
+            create: source.offers.map((o, i) => ({
+              name: o.name,
+              zone: o.zone,
+              description: o.description,
+              basePrice: o.basePrice,
+              fees: o.fees,
+              currency: o.currency,
+              totalQuantity: o.totalQuantity,
+              remainingQuantity: plan.offers[i].remainingQuantity,
+              minPerOrder: o.minPerOrder,
+              maxPerOrder: o.maxPerOrder,
+              minAge: o.minAge,
+              restrictedCards: o.restrictedCards,
+              startDate: plan.offers[i].startDate,
+              endDate: plan.offers[i].endDate,
+              isAvailable: o.isAvailable,
+            })),
+          },
+          salePhases: {
+            create: source.salePhases.map((p, i) => ({
+              name: p.name,
+              kind: p.kind,
+              code: p.code,
+              startsAt: plan.salePhases[i].startsAt,
+              endsAt: plan.salePhases[i].endsAt,
+              channels: p.channels,
+              allocationPercent: p.allocationPercent,
+              maxPerOrder: p.maxPerOrder,
+              discountPercent: p.discountPercent,
+              priority: p.priority,
+              notes: p.notes,
+            })),
+          },
+        },
+        include: { offers: true, salePhases: true },
+      });
+      return created;
+    });
+
+    await this.audit.log({
+      action: 'EVENT_DUPLICATED',
+      entityType: 'Event',
+      entityId: event.id,
+      organizationId,
+      userId: this.actorUserId(),
+      metadata: { from: source.id, shiftDays: Math.round(plan.shiftMs / 86_400_000) },
+    });
+
+    return { event, notes: plan.notes };
   }
 
   async getSaleSettings(eventId: string) {

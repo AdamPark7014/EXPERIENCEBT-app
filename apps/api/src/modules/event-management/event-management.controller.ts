@@ -22,6 +22,7 @@ import {
   CreateEventDto,
   CreateEventSeriesDto,
   CreateResidencyDto,
+  DuplicateEventDto,
   EventIdParamDto,
   OfferParamsDto,
   SearchEventsQueryDto,
@@ -90,6 +91,14 @@ export class EventManagementController {
     @Body() data: SetPricingRulesDto,
   ) {
     return this.eventService.setPricingRules(params.eventId, data);
+  }
+
+  @Post(':eventId/duplicate')
+  @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN')
+  @Permissions('event:write')
+  @ApiOperation({ summary: 'Duplicar el evento en otra fecha: precios, zonas, fases y ajustes; nada de ventas' })
+  duplicateEvent(@Param() params: EventIdParamDto, @Body() data: DuplicateEventDto) {
+    return this.eventService.duplicateEvent(params.eventId, data);
   }
 
   @Get(':eventId/sale-settings')

@@ -424,3 +424,15 @@ export class SearchEventsQueryDto {
   @MaxLength(64)
   cursor?: string;
 }
+
+/** Duplicar un evento con todo su configuración en otra fecha. */
+export class DuplicateEventDto {
+  /** Nuevo inicio (ISO 8601). Todas las demás fechas se recorren lo mismo. */
+  @IsDateString()
+  startDate!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  title?: string;
+}
