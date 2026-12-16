@@ -15,9 +15,15 @@
 .skipLink {
   position: absolute;
   left: 1rem;
-  top: -100px;
+  top: 1rem;
   z-index: 2000;
   padding: 0.5rem 1rem;
+  // Escondido con recorte (como el texto solo para lector de pantalla) hasta que recibe el foco.
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
   background: var(--bl-elevated, #fff);
   color: var(--bl-text-primary, #0b0d11);
   border: 1px solid var(--bl-border, var(--bl-border, #e4e4e7));
@@ -28,7 +34,10 @@
   box-shadow: var(--bl-shadow-md);
 
   &:focus {
-    top: 1rem;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
     outline: 2px solid var(--shell-focus);
     outline-offset: 2px;
   }

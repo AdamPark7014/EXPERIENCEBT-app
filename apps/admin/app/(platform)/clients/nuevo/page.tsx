@@ -556,7 +556,8 @@ export default function NuevoClienteWizardPage() {
                   inputSize="lg"
                   label="Nombre del cliente"
                   placeholder="Circo Hermanos Vázquez"
-                  autoComplete="off"
+                  name="organization"
+                  autoComplete="organization"
                   error={shown.name}
                   requiredMark
                   value={form.name}
@@ -584,6 +585,8 @@ export default function NuevoClienteWizardPage() {
                     id="cliente-email"
                     inputSize="lg"
                     label="Correo de contacto del cliente"
+                    name="email"
+                    autoComplete="email"
                     type="email"
                     inputMode="email"
                     autoCapitalize="none"
@@ -600,12 +603,16 @@ export default function NuevoClienteWizardPage() {
                   <Input
                     inputSize="lg"
                     label="Nombre"
+                    name="given-name"
+                    autoComplete="given-name"
                     value={form.promoterFirstName}
                     onChange={(e) => patch({ promoterFirstName: e.target.value })}
                   />
                   <Input
                     inputSize="lg"
                     label="Apellido"
+                    name="family-name"
+                    autoComplete="family-name"
                     value={form.promoterLastName}
                     onChange={(e) => patch({ promoterLastName: e.target.value })}
                   />
@@ -615,6 +622,8 @@ export default function NuevoClienteWizardPage() {
                     id="cliente-promoterEmail"
                     inputSize="lg"
                     label="Correo del promotor"
+                    name="promoter-email"
+                    autoComplete="off"
                     type="email"
                     inputMode="email"
                     autoCapitalize="none"
@@ -749,6 +758,8 @@ export default function NuevoClienteWizardPage() {
                       id="cliente-supportEmail"
                       inputSize="lg"
                       label="Correo de soporte"
+                      name="support-email"
+                      autoComplete="email"
                       type="email"
                       inputMode="email"
                       autoCapitalize="none"

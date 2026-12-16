@@ -267,7 +267,7 @@ export default function NewClientEventPage() {
             <span className={styles.stepNo} aria-hidden="true">1</span>
             Evento
           </h2>
-          <Input inputSize="lg" label="Nombre" requiredMark value={title} onChange={(e) => setTitle(e.target.value)} error={show('title')} placeholder="Show de magia para toda la familia" autoFocus />
+          <Input inputSize="lg" label="Nombre" requiredMark value={title} onChange={(e) => setTitle(e.target.value)} error={show('title')} placeholder="Show de magia para toda la familia" name="event-title" autoComplete="off" autoFocus />
           <label className={styles.field}>
             <span className={styles.label}>Tipo de evento</span>
             <select className={styles.select} value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -382,11 +382,11 @@ export default function NewClientEventPage() {
             onChange={(e) => {
               venueTyped.current = e.target.value.trim() !== '';
               setVenueName(e.target.value);
-            }} error={show('venueName')} placeholder="Auditorio Metropolitano" />
-          <Input inputSize="lg" label="Dirección" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Calle, número y colonia" />
+            }} error={show('venueName')} placeholder="Auditorio Metropolitano" name="venue-name" autoComplete="off" />
+          <Input inputSize="lg" label="Dirección" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Calle, número y colonia" name="street-address" autoComplete="street-address" />
           <div className={styles.row2}>
-            <Input inputSize="lg" label="Ciudad" value={city} onChange={(e) => setCity(e.target.value)} />
-            <Input inputSize="lg" label="Estado" value={state} onChange={(e) => setState(e.target.value)} />
+            <Input inputSize="lg" label="Ciudad" name="city" autoComplete="address-level2" value={city} onChange={(e) => setCity(e.target.value)} />
+            <Input inputSize="lg" label="Estado" name="state" autoComplete="address-level1" value={state} onChange={(e) => setState(e.target.value)} />
           </div>
         </section>
 

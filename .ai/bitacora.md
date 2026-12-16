@@ -59,6 +59,22 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-16 11:40–12:05 UTC · Rondas 14 y 15: cuarta medición y altos de controles (claude-code, nube, mismo hilo)
+
+Cuarta medición sobre 78628a9 (reporte `C:\dev\datos\capataz\ebt-r14-REPORTE.md`), sin artefactos locales, ronda 12 → 14: clientes 9.3 → 9.3, nuevo cliente 6.3 → 8.2, Resumen 6.7 → 9.0, Página 8.6 → 9.2, Marca 9.5 → 9.5, Plan 8.8 → 8.8, Equipo 9.5 → 10, nuevo evento 6.8 → 7.5. Claro y oscuro salen iguales. Ya no hay hallazgos de escala de letra.
+
+Arreglado en la ronda 15:
+- `packages/ui` Input: el `input` llena el alto de su caja (`align-self: stretch`). El capataz medía 25 px porque mide el campo y no la caja; era lo que más restaba en nuevo cliente, Plan y nuevo evento.
+- Enlace «Saltar al contenido» escondido con recorte en vez de `top: -100px` (aparece igual al recibir foco).
+- Altos con ratón en pantalla ancha: 36 px en apartados, migaja, botones cromados, campos de cupo y controles de la página de venta (canon 28–36). En táctil siguen en 44 px.
+- Campos de cupo con borde visible sobre el tablero oscuro; el apartado activo responde al ratón; transición en botones.
+- `autoComplete` y `name` en los campos de nuevo cliente y nuevo evento.
+
+Sigue abierto: tarjeta sola en su renglón en la lista de clientes (5 tarjetas a 820 y 1536); tarjetas de 41 % del alto en celular; «+ Foto» sola en su renglón a 390.
+
+- Comprobado: tsc del admin limpio; visto a 360 y 1366 con API simulada. Falta la quinta medición.
+- Nada desplegado. Producción sigue en 277e0e5.
+
 ## 2026-12-16 11:10–11:40 UTC · Rondas 12 y 13: tercera medición y escala de letra (claude-code, nube, mismo hilo)
 
 Tercera medición sobre 3d16b58 (reporte `C:\dev\datos\capataz\ebt-r12-REPORTE.md`), sin artefactos locales, ronda 10 → 12: clientes 8.8 → 9.3, nuevo cliente 6.3 → 6.3, Resumen 5.2 → 6.7, Página 7.2 → 8.6, Marca 7.8 → 9.5, Plan 7.3 → 8.8, Equipo 8.1 → 9.5, nuevo evento 6.8 → 6.8.

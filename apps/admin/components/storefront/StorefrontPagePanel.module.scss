@@ -318,3 +318,23 @@
     font-size: 16px;
   }
 }
+
+// Con ratón y pantalla ancha los controles miden 36 px (canon del panel: 28–36); 44 px es para táctil.
+@media (min-width: 901px) and (pointer: fine) {
+  .input,
+  .check,
+  .primary {
+    min-height: 36px;
+  }
+
+  .photoRemove {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+.primary,
+.photoRemove,
+.photoAdd {
+  transition: background 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
+}

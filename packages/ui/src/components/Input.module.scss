@@ -68,6 +68,8 @@
 
 .input {
   flex: 1;
+  // El campo llena su caja: todo el alto visible es zona de toque (y así lo miden las herramientas).
+  align-self: stretch;
   min-width: 0;
   width: 100%;
   background: transparent;
