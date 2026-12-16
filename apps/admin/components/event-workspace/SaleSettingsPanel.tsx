@@ -272,7 +272,7 @@ export function SaleSettingsPanel({ eventId }: { eventId: string }) {
         <fieldset className={styles.group} disabled={disabled}>
           <legend>Datos por boleto</legend>
           <p className={styles.hint}>
-            Se guardan ya; el checkout los empezará a pedir en la siguiente entrega.
+            La compra en línea los pide por cada boleto antes de pagar. En taquilla se guardan si se capturan.
           </p>
           <label className={styles.check}>
             <input type="checkbox" checked={draft.holderName} onChange={(e) => set('holderName', e.target.checked)} />
@@ -284,7 +284,7 @@ export function SaleSettingsPanel({ eventId }: { eventId: string }) {
           </label>
           <label className={styles.check}>
             <input type="checkbox" checked={draft.verifyEmail} onChange={(e) => set('verifyEmail', e.target.checked)} />
-            Verificar el correo antes de pagar
+            Verificar el correo antes de pagar (se activa en la siguiente entrega)
           </label>
           {draft.questions.map((q, i) => (
             <div key={i} className={styles.question}>

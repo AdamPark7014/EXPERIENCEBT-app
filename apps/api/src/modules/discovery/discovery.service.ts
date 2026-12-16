@@ -281,6 +281,17 @@ export class DiscoveryService {
     };
   }
 
+  /** Campos por boleto y tope por compra para el checkout; acepta id o slug del evento. */
+  async checkoutFields(idOrSlug: string, orgId: OrgScope) {
+    const event = await this.prisma.event.findFirst({
+      where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }], organizationId: this.orgWhere(orgId) },
+      select: { metadata: true },
+    });
+    if (!event) throw new NotFoundException('Event not found');
+    const pub = publicSaleSettings(event.metadata);
+    return { ...pub.buyerFields, maxPerOrder: pub.maxPerOrder };
+  }
+
   /** Lightweight typeahead rows for discovery search. */
   async suggest(params: { orgId: OrgScope; q: string; limit?: number }) {
     const q = params.q.trim();

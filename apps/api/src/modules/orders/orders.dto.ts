@@ -18,6 +18,26 @@ import { Type } from 'class-transformer';
 
 const PAYMENT_METHODS = ['CARD', 'SPEI', 'OXXO', 'CASH', 'COMP'] as const;
 
+/** Datos de un boleto (los pide el evento en Ventas → Venta y compra). */
+export class AttendeeDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  idNumber?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(2)
+  @IsString({ each: true })
+  @MaxLength(200, { each: true })
+  answers?: string[];
+}
+
 export class OrderLineItemDto {
   @IsString()
   @MinLength(1)
@@ -65,6 +85,13 @@ export class CreateOrderDto {
   @IsEmail()
   @MaxLength(255)
   buyerEmail!: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(40)
+  @ValidateNested({ each: true })
+  @Type(() => AttendeeDto)
+  attendees?: AttendeeDto[];
 
   @IsOptional()
   @IsString()

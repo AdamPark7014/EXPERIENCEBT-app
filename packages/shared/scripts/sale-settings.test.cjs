@@ -87,3 +87,21 @@ describe('publicSaleSettings', () => {
     assert.equal(p.tracking.gtmId, 'GTM-ABC1234');
   });
 });
+
+describe('validateAttendees', () => {
+  const { validateAttendees } = require('../dist/sale-settings.js');
+  const fields = { holderName: true, holderId: true, questions: [{ label: 'Talla', required: true }, { label: 'Alergias', required: false }] };
+  it('sin campos pedidos no guarda nada', () => {
+    assert.deepEqual(validateAttendees({ holderName: false, holderId: false, questions: [] }, [{ name: 'x' }], 1), { value: [], errors: [] });
+  });
+  it('pide un registro por boleto y marca boleto y campo', () => {
+    const r = validateAttendees(fields, [{ name: 'Ana López', idNumber: 'lopa900101', answers: ['M'] }], 2);
+    assert.equal(r.value.length, 2);
+    assert.equal(r.value[0].idNumber, 'LOPA900101');
+    assert.deepEqual(r.errors.map((e) => `${e.index}:${e.field}`), ['1:name', '1:idNumber', '1:answers.0']);
+  });
+  it('una respuesta opcional vacía no es error', () => {
+    const r = validateAttendees(fields, [{ name: 'Ana López', idNumber: 'LOPA900101', answers: ['M', ''] }], 1);
+    assert.equal(r.errors.length, 0);
+  });
+});

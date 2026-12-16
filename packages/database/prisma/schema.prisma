@@ -792,6 +792,8 @@ model Order {
 
   /// POS ops: will-call, comps, clientSaleId, exchange refs
   posOps           Json?
+  /// Datos por boleto que pidió el evento (nombre, identificación, respuestas), en el orden de los boletos.
+  attendees        Json?
 
   // Expiration
   expiresAt        DateTime

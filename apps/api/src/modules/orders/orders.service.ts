@@ -19,7 +19,14 @@ import {
 } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { generateTicketCode } from '@boletera/crypto';
-import { saleBlockReason, saleSettingsFromMetadata, ticketLimitReason } from '@boletera/shared';
+import {
+  checkoutBuyerFields,
+  saleBlockReason,
+  saleSettingsFromMetadata,
+  ticketLimitReason,
+  validateAttendees,
+  type Attendee,
+} from '@boletera/shared';
 import {
   initDefaultProviders,
   getProvider,
@@ -97,12 +104,22 @@ export class OrdersService {
     metadata: unknown,
     dto: CreateOrderInput,
     requested: number,
-  ): Promise<void> {
+  ): Promise<Attendee[]> {
     const settings = saleSettingsFromMetadata(metadata);
     const channel = String(dto.channel ?? SalesChannel.WEB);
     const closed = saleBlockReason(settings, channel);
     if (closed) throw new ForbiddenException({ message: closed, code: 'SALE_CLOSED' });
-    if (!settings.maxPerOrder && !settings.maxPerEmail) return;
+    // Datos por boleto: se exigen en línea; en taquilla se guardan si vienen, sin trabar la fila.
+    const onSite = channel === 'TAQUILLA' || channel === 'ADMIN';
+    const attendees = validateAttendees(checkoutBuyerFields(settings), dto.attendees, requested);
+    if (attendees.errors.length && !onSite) {
+      const first = attendees.errors[0];
+      throw new BadRequestException({
+        message: `Boleto ${first.index + 1}: ${first.message}`,
+        code: 'ATTENDEE_DATA',
+      });
+    }
+    if (!settings.maxPerOrder && !settings.maxPerEmail) return attendees.value;
     const email = (dto.buyerEmail ?? '').trim();
     const already =
       settings.maxPerEmail && email
@@ -119,6 +136,7 @@ export class OrdersService {
         : null;
     const reason = ticketLimitReason(settings, requested, already?._sum.quantity ?? 0);
     if (reason) throw new BadRequestException({ message: reason, code: 'TICKET_LIMIT' });
+    return attendees.value;
   }
 
   private assertTenantIfPresent(organizationId: string): void {
@@ -223,7 +241,7 @@ export class OrdersService {
     });
     if (!event) throw new NotFoundException('Event not found');
     this.assertTenantIfPresent(event.organizationId);
-    await this.assertSaleSettingsAllow(event.id, event.metadata, dto, holds.length);
+    const attendees = await this.assertSaleSettingsAllow(event.id, event.metadata, dto, holds.length);
 
     const org = await this.prisma.organization.findFirst({
       where: { id: event.organizationId },
@@ -475,6 +493,9 @@ export class OrdersService {
               ...(Object.keys(posOps).length
                 ? { posOps: posOps as Prisma.InputJsonValue }
                 : {}),
+              ...(attendees.length
+                ? { attendees: attendees as unknown as Prisma.InputJsonValue }
+                : {}),
               items: {
                 create: pricedLines.map((line) => ({
                   offerId: line.offerId,
@@ -576,6 +597,7 @@ export class OrdersService {
             eventId: event.id,
             buyerEmail: dto.buyerEmail,
             buyerName: dto.buyerName,
+            holderNames: attendees.map((a) => a.name),
             pricedLines,
             orderItems: created.items,
           });
@@ -833,16 +855,21 @@ export class OrdersService {
       eventId: string;
       buyerEmail: string;
       buyerName: string;
+      /** Titular de cada boleto, en el orden de los boletos; vacío = el comprador. */
+      holderNames?: string[];
       pricedLines: PricedLine[];
       orderItems: Array<{ id: string; offerId: string }>;
     },
   ): Promise<void> {
     const itemByOffer = new Map(opts.orderItems.map((i) => [i.offerId, i]));
+    let ticketIndex = 0;
+    const holderFor = () => opts.holderNames?.[ticketIndex++] || opts.buyerName;
     for (const line of opts.pricedLines) {
       const orderItem = itemByOffer.get(line.offerId);
       if (!orderItem) continue;
 
       for (const hold of line.holds) {
+        const holderName = holderFor();
         if (hold.status !== HoldStatus.CONVERTED) {
           await tx.seatHold.updateMany({
             where: { id: hold.id, status: HoldStatus.ACTIVE },
@@ -860,7 +887,7 @@ export class OrdersService {
             data: {
               status: TicketStatus.SOLD,
               buyerEmail: opts.buyerEmail,
-              buyerName: opts.buyerName,
+              buyerName: holderName,
               code: generateTicketCode(),
               orderItemId: orderItem.id,
             },
@@ -887,7 +914,7 @@ export class OrdersService {
             data: {
               status: TicketStatus.SOLD,
               buyerEmail: opts.buyerEmail,
-              buyerName: opts.buyerName,
+              buyerName: holderName,
               code: generateTicketCode(),
               orderItemId: orderItem.id,
             },

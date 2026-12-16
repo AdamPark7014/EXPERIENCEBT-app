@@ -8,6 +8,8 @@ export type CreateOrderInput = {
   buyerName: string;
   buyerEmail: string;
   buyerPhone?: string;
+  /** Datos por boleto, en el orden de los boletos. */
+  attendees?: { name?: string; idNumber?: string; answers?: string[] }[];
   userId?: string;
   paymentMethod?: string;
   promotionCode?: string;

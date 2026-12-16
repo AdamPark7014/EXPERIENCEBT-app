@@ -40,6 +40,13 @@ import {
   type GatewayConfig,
   type PaymentAction,
 } from '@/lib/storefront-types';
+import {
+  needsAttendeeData,
+  validateAttendees,
+  type Attendee,
+  type CheckoutBuyerFields,
+} from '@boletera/shared';
+import { AttendeeFields } from './AttendeeFields';
 import styles from './checkout.module.scss';
 
 type OrderCreationResponse = {
@@ -98,6 +105,9 @@ function CheckoutForm() {
   const [pricingState, setPricingState] = useState<RequestState>('idle');
   const [error, setError] = useState('');
   const [gatewayInfo, setGatewayInfo] = useState<GatewayConfig | null>(null);
+  const [buyerFields, setBuyerFields] = useState<CheckoutBuyerFields | null>(null);
+  const [attendees, setAttendees] = useState<Attendee[]>([]);
+  const [attendeeErrors, setAttendeeErrors] = useState<Record<string, string>>({});
   const submittingRef = useRef(false);
   const idempotencyRef = useRef<{ seed: string; key: string } | null>(null);
   const handleHoldExpire = useCallback(() => setHoldExpired(true), []);
@@ -105,6 +115,48 @@ function CheckoutForm() {
   useEffect(() => {
     setBrandName(resolveSurfaceBrandFromHost(window.location.host).name);
   }, []);
+
+  // Datos por boleto que pide el evento. Si la consulta falla se sigue sin ellos:
+  // el API revisa de nuevo y explica qué falta.
+  useEffect(() => {
+    if (!eventId) return;
+    const controller = new AbortController();
+    fetch(`${API_BASE}/discovery/checkout-fields/${encodeURIComponent(eventId)}`, {
+      signal: controller.signal,
+      cache: 'no-store',
+    })
+      .then((r) => (r.ok ? (r.json() as Promise<CheckoutBuyerFields>) : null))
+      .then((f) => setBuyerFields(f && needsAttendeeData(f) ? f : null))
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [eventId]);
+
+  const ticketCount = holdIds.length;
+  useEffect(() => {
+    if (!buyerFields) return;
+    setAttendees((prev) =>
+      Array.from({ length: ticketCount }, (_, i) =>
+        prev[i] ?? {
+          name: i === 0 ? name : '',
+          idNumber: '',
+          answers: buyerFields.questions.map(() => ''),
+        },
+      ),
+    );
+    // name solo siembra el primer boleto; no se sigue al escribir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buyerFields, ticketCount]);
+
+  function patchAttendee(index: number, patch: Partial<Attendee>) {
+    setAttendees((prev) => prev.map((a, i) => (i === index ? { ...a, ...patch } : a)));
+    setAttendeeErrors((prev) => {
+      const next = { ...prev };
+      for (const key of Object.keys(patch)) {
+        for (const k of Object.keys(next)) if (k.startsWith(`${index}:${key}`)) delete next[k];
+      }
+      return next;
+    });
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -242,6 +294,16 @@ function CheckoutForm() {
       holdExpired,
     });
     setFieldErrors(errors);
+    const attendeeCheck = buyerFields
+      ? validateAttendees(buyerFields, attendees, ticketCount)
+      : { value: [], errors: [] };
+    setAttendeeErrors(
+      Object.fromEntries(attendeeCheck.errors.map((e) => [`${e.index}:${e.field}`, e.message])),
+    );
+    if (attendeeCheck.errors.length && !hasCheckoutErrors(errors)) {
+      setError('Revisa los datos de cada boleto marcados en rojo.');
+      return;
+    }
     if (hasCheckoutErrors(errors)) {
       setError(errors.holds ?? 'Revisa los datos marcados e inténtalo de nuevo.');
       return;
@@ -276,6 +338,7 @@ function CheckoutForm() {
           holdIds,
           buyerName: name.trim(),
           buyerEmail: email.trim().toLowerCase(),
+          ...(attendeeCheck.value.length ? { attendees: attendeeCheck.value } : {}),
           paymentMethod: CHECKOUT_PAYMENT_METHOD,
           promotionCode: promoValid ? promo.trim() : undefined,
         }),
@@ -444,6 +507,16 @@ function CheckoutForm() {
                 disabled={loading || holdExpired}
               />
             </div>
+
+            {buyerFields && (
+              <AttendeeFields
+                fields={buyerFields}
+                value={attendees}
+                errors={attendeeErrors}
+                disabled={loading || holdExpired}
+                onChange={patchAttendee}
+              />
+            )}
 
             <div className={styles.promoLabel}>
               <label htmlFor="checkout-promo">Código promocional</label>

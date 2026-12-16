@@ -82,6 +82,17 @@ export class DiscoveryController {
     });
   }
 
+  /** Lo que el checkout debe pedir por boleto (el checkout solo conoce el id del evento). */
+  @Get('checkout-fields/:slug')
+  async checkoutFields(
+    @Headers() headers: { host?: string; 'x-forwarded-host'?: string | string[] },
+    @Param() params: DiscoverySlugParamDto,
+  ) {
+    const orgIds = await this.tenant.discoveryOrgIds(requestPublicHost(headers));
+    if (!orgIds.length) throw new NotFoundException('Tenant not found');
+    return this.discovery.checkoutFields(params.slug, orgIds);
+  }
+
   @Get('events/:slug')
   async getEvent(
     @Headers() headers: { host?: string; 'x-forwarded-host'?: string | string[] },

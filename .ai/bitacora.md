@@ -1789,3 +1789,12 @@ Actualizado: 2026-12-16 08:10 UTC.
 - Pendiente: datos y preguntas por boleto se guardan pero el checkout aún no los pide (fase 1b); píxeles solo en
   `events/[slug]`, falta la portada por tenant (`components/auto`); no visto en navegador ni pasado por capataz.
 - tsc de api, admin y web sin errores nuevos (los 24 de `*.spec.ts` ya estaban).
+
+- 21:00–21:30 UTC, fase 1B: el checkout en línea pide nombre del titular, INE o pasaporte y hasta 2 preguntas por
+  boleto cuando el evento lo pide (`apps/web/app/checkout/AttendeeFields.tsx`, consulta pública
+  `GET /discovery/checkout-fields/:idOrSlug`). El API los revisa con la misma regla (`validateAttendees`), los guarda en
+  `Order.attendees` y pone el nombre del titular en cada boleto. **Migración aditiva nueva**
+  `20261216210000_order_attendees`: el despliegue de api necesita `prisma migrate deploy`. Verificar correo sigue
+  pendiente. 82 pruebas de shared en verde; tsc de api, admin y web sin errores nuevos; no visto en navegador.
+- Ideas de eficiencia (duplicar evento, funciones en una frase, semáforo «listo para vender», cortesías por lista,
+  códigos en una frase, buscador universal, cambios masivos, corte explicado, liquidación sola) agregadas al documento.

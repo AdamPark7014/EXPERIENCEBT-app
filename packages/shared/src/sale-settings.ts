@@ -269,6 +269,7 @@ export function ticketLimitReason(
 /** Lo que la tienda puede ver: nada de topes por correo ni configuración interna. */
 export interface PublicSaleSettings {
   maxPerOrder: number | null;
+  buyerFields: CheckoutBuyerFields;
   metaDescription: string;
   hashtag: string;
   tracking: SaleSettings['tracking'];
@@ -279,9 +280,75 @@ export function publicSaleSettings(metadata: unknown): PublicSaleSettings {
   const s = saleSettingsFromMetadata(metadata);
   return {
     maxPerOrder: s.maxPerOrder,
+    buyerFields: checkoutBuyerFields(s),
     metaDescription: s.metaDescription,
     hashtag: s.hashtag,
     tracking: { ...s.tracking },
     legalText: s.legalText,
   };
+}
+
+/** Lo que el checkout debe pedir por cada boleto. */
+export interface CheckoutBuyerFields {
+  holderName: boolean;
+  holderId: boolean;
+  questions: BuyerQuestion[];
+}
+
+export function checkoutBuyerFields(s: SaleSettings): CheckoutBuyerFields {
+  return { holderName: s.holderName, holderId: s.holderId, questions: s.questions.map((q) => ({ ...q })) };
+}
+
+export function needsAttendeeData(f: CheckoutBuyerFields): boolean {
+  return f.holderName || f.holderId || f.questions.length > 0;
+}
+
+/** Datos de un boleto tal como se guardan en Order.attendees (mismo orden que los boletos). */
+export interface Attendee {
+  name: string;
+  idNumber: string;
+  answers: string[];
+}
+
+export interface AttendeeError {
+  index: number;
+  field: 'name' | 'idNumber' | `answers.${number}`;
+  message: string;
+}
+
+export const ATTENDEE_LIMITS = { name: 120, idNumber: 30, answer: 200 } as const;
+
+/**
+ * Revisa los datos por boleto contra lo que pide el evento. count = boletos de la orden.
+ * Sin campos pedidos devuelve [] (no se guarda nada). Cada error dice boleto y campo.
+ */
+export function validateAttendees(
+  fields: CheckoutBuyerFields,
+  input: unknown,
+  count: number,
+): { value: Attendee[]; errors: AttendeeError[] } {
+  if (!needsAttendeeData(fields)) return { value: [], errors: [] };
+  const list = Array.isArray(input) ? input : [];
+  const value: Attendee[] = [];
+  const errors: AttendeeError[] = [];
+  for (let i = 0; i < count; i++) {
+    const raw = (list[i] && typeof list[i] === 'object' ? list[i] : {}) as Record<string, unknown>;
+    const name = str(raw.name).slice(0, ATTENDEE_LIMITS.name);
+    const idNumber = str(raw.idNumber).toUpperCase().slice(0, ATTENDEE_LIMITS.idNumber);
+    const rawAnswers = Array.isArray(raw.answers) ? raw.answers : [];
+    const answers = fields.questions.map((_, q) => str(rawAnswers[q]).slice(0, ATTENDEE_LIMITS.answer));
+    if (fields.holderName && name.length < 3) {
+      errors.push({ index: i, field: 'name', message: 'Escriba nombre y apellido.' });
+    }
+    if (fields.holderId && !/^[A-Z0-9-]{5,30}$/.test(idNumber)) {
+      errors.push({ index: i, field: 'idNumber', message: 'Escriba la clave de su INE o el número de pasaporte.' });
+    }
+    fields.questions.forEach((q, qi) => {
+      if (q.required && !answers[qi]) {
+        errors.push({ index: i, field: `answers.${qi}`, message: 'Esta respuesta es obligatoria.' });
+      }
+    });
+    value.push({ name: fields.holderName ? name : '', idNumber: fields.holderId ? idNumber : '', answers });
+  }
+  return { value, errors };
 }
