@@ -17,27 +17,31 @@
   left: 1rem;
   top: 1rem;
   z-index: 2000;
-  padding: 0.5rem 1rem;
-  // Escondido con recorte (como el texto solo para lector de pantalla) hasta que recibe el foco.
+  // Sin foco es una caja real de 1×1 px, recortada (igual que el texto solo para lector de pantalla).
   width: 1px;
   height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
-  clip-path: inset(50%);
+  clip: rect(0, 0, 0, 0);
   white-space: nowrap;
-  background: var(--bl-elevated, #fff);
-  color: var(--bl-text-primary, #0b0d11);
-  border: 1px solid var(--bl-border, var(--bl-border, #e4e4e7));
-  border-radius: 10px;
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
-  box-shadow: var(--bl-shadow-md);
 
   &:focus {
     width: auto;
     height: auto;
+    margin: 0;
+    padding: 0.5rem 1rem;
     overflow: visible;
-    clip-path: none;
+    clip: auto;
+    background: var(--bl-elevated, #fff);
+    color: var(--bl-text-primary, #0b0d11);
+    border: 1px solid var(--bl-border, #e4e4e7);
+    border-radius: 10px;
+    box-shadow: var(--bl-shadow-md);
     outline: 2px solid var(--shell-focus);
     outline-offset: 2px;
   }

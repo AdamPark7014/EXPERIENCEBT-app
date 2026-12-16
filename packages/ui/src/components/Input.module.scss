@@ -146,7 +146,8 @@
   .md,
   .lg {
     height: auto;
-    min-height: 44px;
+    // 46 px de caja = 44 px de campo más 1 px de borde arriba y abajo: el campo mismo mide 44.
+    min-height: 46px;
     font-size: 16px;
   }
 }

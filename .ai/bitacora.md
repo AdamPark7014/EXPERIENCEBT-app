@@ -59,6 +59,21 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-16 12:05–12:30 UTC · Rondas 16 y 17: quinta medición y ajuste fino (claude-code, nube, mismo hilo)
+
+Quinta medición sobre f5a230b (reporte `C:\dev\datos\capataz\ebt-r16-REPORTE.md`). Mi arreglo del enlace «Saltar al contenido» (recorte con `clip-path`) metió 2 bloqueos en las 8 vistas: el capataz lo leyó como texto visible con contraste 1.06:1. Sin eso: Resumen, Marca, Plan y Equipo 10; Página 9.9; nuevo cliente 9.5; clientes 9.3; nuevo evento 9.0.
+
+Arreglado en la ronda 17:
+- Enlace de salto: caja real de 1×1 px sin foco (`clip: rect(0,0,0,0)`, sin padding ni borde); al recibir foco se ve completo.
+- `packages/ui` Input en táctil: caja de 46 px para que el campo mida 44 (el borde le quitaba 2 px).
+- Nuevo cliente y nuevo evento: campos de tamaño normal (32 px con ratón, canon 28–36) en vez de `lg` (40 px); selects y textareas igual. En táctil, 44 px.
+- Nuevo evento: 2 px más entre «Función 1» y «Agregar función» (quedaban a 7 px).
+- Lista de clientes: ninguna tarjeta sola en su renglón cuando la cuenta deja una suelta (5 tarjetas: 3 + 2).
+- Medido en la nube con el mismo criterio: campos 32 px a 1366 y 44 px a 390; mediana de controles 32–36 en escritorio y 44 en celular; enlace de salto 1×1.
+
+Sigue abierto: tarjetas de 41 % del alto en celular en la lista; «+ Foto» sola en su renglón a 390. Falta la sexta medición.
+- Nada desplegado. Producción sigue en 277e0e5.
+
 ## 2026-12-16 11:40–12:05 UTC · Rondas 14 y 15: cuarta medición y altos de controles (claude-code, nube, mismo hilo)
 
 Cuarta medición sobre 78628a9 (reporte `C:\dev\datos\capataz\ebt-r14-REPORTE.md`), sin artefactos locales, ronda 12 → 14: clientes 9.3 → 9.3, nuevo cliente 6.3 → 8.2, Resumen 6.7 → 9.0, Página 8.6 → 9.2, Marca 9.5 → 9.5, Plan 8.8 → 8.8, Equipo 9.5 → 10, nuevo evento 6.8 → 7.5. Claro y oscuro salen iguales. Ya no hay hallazgos de escala de letra.

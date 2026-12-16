@@ -109,14 +109,15 @@
 .select,
 .textarea {
   width: 100%;
-  min-height: 42px;
-  padding: 0.5rem 1rem;
+  // Mismo alto que los campos: 34 px con ratón, 46 px en táctil.
+  min-height: 34px;
+  padding: 0.3125rem 0.75rem;
   font: inherit;
-  font-size: 1rem;
+  font-size: 0.875rem;
   color: var(--bl-text-primary, #18181b);
   background-color: var(--bl-elevated, #fff);
   border: 1px solid var(--bl-border, #e4e4e7);
-  border-radius: 16px;
+  border-radius: 10px;
   box-shadow: 0 1px 2px rgba(11, 12, 15, 0.04);
   transition:
     border-color 120ms ease,
@@ -133,7 +134,9 @@
   }
 
   @media (pointer: coarse), (max-width: 640px) {
-    min-height: 44px;
+    min-height: 46px;
+    padding: 0.5rem 0.75rem;
+    font-size: 16px;
   }
 }
 
@@ -182,6 +185,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  margin-bottom: 2px;
   max-width: 20rem;
 }
 

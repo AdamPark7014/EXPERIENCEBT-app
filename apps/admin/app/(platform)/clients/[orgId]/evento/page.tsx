@@ -267,7 +267,7 @@ export default function NewClientEventPage() {
             <span className={styles.stepNo} aria-hidden="true">1</span>
             Evento
           </h2>
-          <Input inputSize="lg" label="Nombre" requiredMark value={title} onChange={(e) => setTitle(e.target.value)} error={show('title')} placeholder="Show de magia para toda la familia" name="event-title" autoComplete="off" autoFocus />
+          <Input label="Nombre" requiredMark value={title} onChange={(e) => setTitle(e.target.value)} error={show('title')} placeholder="Show de magia para toda la familia" name="event-title" autoComplete="off" autoFocus />
           <label className={styles.field}>
             <span className={styles.label}>Tipo de evento</span>
             <select className={styles.select} value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -290,7 +290,7 @@ export default function NewClientEventPage() {
             Fecha y funciones
           </h2>
           <div className={styles.row2}>
-            <Input inputSize="lg"
+            <Input
               label="Día"
               type="date"
               requiredMark
@@ -306,7 +306,7 @@ export default function NewClientEventPage() {
                   : undefined
               }
             />
-            <Input inputSize="lg" label="Duración de cada función (min)" type="number" inputMode="numeric" min={5} value={duration} onChange={(e) => setDuration(e.target.value)} />
+            <Input label="Duración de cada función (min)" type="number" inputMode="numeric" min={5} value={duration} onChange={(e) => setDuration(e.target.value)} />
           </div>
           <div className={styles.field}>
             <span className={styles.label}>
@@ -315,7 +315,7 @@ export default function NewClientEventPage() {
             <ul className={styles.times}>
               {times.map((t, i) => (
                 <li key={i}>
-                  <Input inputSize="lg"
+                  <Input
                     aria-label={`Función ${i + 1}`}
                     type="time"
                     value={t}
@@ -368,7 +368,7 @@ export default function NewClientEventPage() {
               </div>
             </div>
           ) : null}
-          <Input inputSize="lg"
+          <Input
             label="Link de Google Maps"
             type="url"
             inputMode="url"
@@ -378,15 +378,15 @@ export default function NewClientEventPage() {
             hint="Es el botón «Cómo llegar» de la página de venta."
             placeholder="https://maps.app.goo.gl/…"
           />
-          <Input inputSize="lg" label="Nombre del recinto" requiredMark value={venueName}
+          <Input label="Nombre del recinto" requiredMark value={venueName}
             onChange={(e) => {
               venueTyped.current = e.target.value.trim() !== '';
               setVenueName(e.target.value);
             }} error={show('venueName')} placeholder="Auditorio Metropolitano" name="venue-name" autoComplete="off" />
-          <Input inputSize="lg" label="Dirección" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Calle, número y colonia" name="street-address" autoComplete="street-address" />
+          <Input label="Dirección" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Calle, número y colonia" name="street-address" autoComplete="street-address" />
           <div className={styles.row2}>
-            <Input inputSize="lg" label="Ciudad" name="city" autoComplete="address-level2" value={city} onChange={(e) => setCity(e.target.value)} />
-            <Input inputSize="lg" label="Estado" name="state" autoComplete="address-level1" value={state} onChange={(e) => setState(e.target.value)} />
+            <Input label="Ciudad" name="city" autoComplete="address-level2" value={city} onChange={(e) => setCity(e.target.value)} />
+            <Input label="Estado" name="state" autoComplete="address-level1" value={state} onChange={(e) => setState(e.target.value)} />
           </div>
         </section>
 
@@ -400,9 +400,9 @@ export default function NewClientEventPage() {
             {tickets.map((t, i) => (
               <li key={i}>
                 <div className={styles.ticketRow}>
-                  <Input inputSize="lg" label="Boleto" value={t.name} onChange={(e) => setTicket(i, { name: e.target.value })} placeholder="General" />
-                  <Input inputSize="lg" label="Precio" type="number" inputMode="decimal" min={0} leading="$" value={t.price} onChange={(e) => setTicket(i, { price: e.target.value })} />
-                  <Input inputSize="lg" label="Cupo por función" type="number" inputMode="numeric" min={0} value={t.quantity} onChange={(e) => setTicket(i, { quantity: e.target.value })} />
+                  <Input label="Boleto" value={t.name} onChange={(e) => setTicket(i, { name: e.target.value })} placeholder="General" />
+                  <Input label="Precio" type="number" inputMode="decimal" min={0} leading="$" value={t.price} onChange={(e) => setTicket(i, { price: e.target.value })} />
+                  <Input label="Cupo por función" type="number" inputMode="numeric" min={0} value={t.quantity} onChange={(e) => setTicket(i, { quantity: e.target.value })} />
                 </div>
                 {show(`t${i}`) ? (
                   <p className={styles.error} data-error="true" tabIndex={-1}>

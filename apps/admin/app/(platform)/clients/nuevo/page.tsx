@@ -553,7 +553,7 @@ export default function NuevoClienteWizardPage() {
                 </header>
                 <Input
                   id="cliente-name"
-                  inputSize="lg"
+                 
                   label="Nombre del cliente"
                   placeholder="Circo Hermanos Vázquez"
                   name="organization"
@@ -568,7 +568,7 @@ export default function NuevoClienteWizardPage() {
                 />
                 <Input
                   id="cliente-slug"
-                  inputSize="lg"
+                 
                   label="Subdominio"
                   autoCapitalize="none"
                   autoCorrect="off"
@@ -583,7 +583,7 @@ export default function NuevoClienteWizardPage() {
                 <div>
                   <Input
                     id="cliente-email"
-                    inputSize="lg"
+                   
                     label="Correo de contacto del cliente"
                     name="email"
                     autoComplete="email"
@@ -601,7 +601,7 @@ export default function NuevoClienteWizardPage() {
                 <div className={styles.divider}>Promotor (quien entra al panel)</div>
                 <div className={styles.row}>
                   <Input
-                    inputSize="lg"
+                   
                     label="Nombre"
                     name="given-name"
                     autoComplete="given-name"
@@ -609,7 +609,7 @@ export default function NuevoClienteWizardPage() {
                     onChange={(e) => patch({ promoterFirstName: e.target.value })}
                   />
                   <Input
-                    inputSize="lg"
+                   
                     label="Apellido"
                     name="family-name"
                     autoComplete="family-name"
@@ -620,7 +620,7 @@ export default function NuevoClienteWizardPage() {
                 <div>
                   <Input
                     id="cliente-promoterEmail"
-                    inputSize="lg"
+                   
                     label="Correo del promotor"
                     name="promoter-email"
                     autoComplete="off"
@@ -690,7 +690,7 @@ export default function NuevoClienteWizardPage() {
                   </div>
                 </div>
                 <Input
-                  inputSize="lg"
+                 
                   label="Página o red social del cliente (opcional)"
                   placeholder="https://sitio-del-cliente.mx"
                   inputMode="url"
@@ -747,7 +747,7 @@ export default function NuevoClienteWizardPage() {
                 ) : null}
                 <div className={styles.row}>
                   <Input
-                    inputSize="lg"
+                   
                     label="Nombre en pantalla"
                     hint="Si se deja vacío, el nombre del cliente."
                     value={form.wordmark}
@@ -756,7 +756,7 @@ export default function NuevoClienteWizardPage() {
                   <div>
                     <Input
                       id="cliente-supportEmail"
-                      inputSize="lg"
+                     
                       label="Correo de soporte"
                       name="support-email"
                       autoComplete="email"
@@ -773,7 +773,7 @@ export default function NuevoClienteWizardPage() {
                   </div>
                 </div>
                 <Input
-                  inputSize="lg"
+                 
                   label="Frase del cliente"
                   placeholder="Magia y risas para toda la familia"
                   value={form.tagline}
@@ -814,7 +814,7 @@ export default function NuevoClienteWizardPage() {
                 {form.saleMode === 'own' ? (
                   <Input
                     id="cliente-customDomain"
-                    inputSize="lg"
+                   
                     label="Dominio del cliente"
                     placeholder="micliente.mx"
                     inputMode="url"
@@ -885,7 +885,7 @@ export default function NuevoClienteWizardPage() {
                     </label>
                     {form.domainMode === 'event_end' ? (
                       <Input
-                        inputSize="lg"
+                       
                         inputMode="numeric"
                         label="Días extra después del evento"
                         value={form.graceDays}
