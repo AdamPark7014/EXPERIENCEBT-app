@@ -5,7 +5,7 @@
   gap: 1.25rem;
   padding-block: 0.25rem 2rem;
   min-width: 0;
-  max-width: 46rem;
+  max-width: 72rem;
 }
 
 .form {
@@ -17,18 +17,58 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1.25rem;
+  gap: 1.125rem;
+  padding: 1.5rem;
   border: 1px solid var(--bl-border, #e4e4e7);
-  border-radius: 16px;
+  border-radius: 20px;
   background: var(--bl-elevated, #fff);
+  box-shadow:
+    0 1px 2px rgba(11, 12, 15, 0.04),
+    0 8px 24px -16px rgba(11, 12, 15, 0.12);
   min-width: 0;
 
   h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
     margin: 0;
-    font-size: 1rem;
-    font-weight: 650;
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
     color: var(--bl-text, #18181b);
+  }
+
+  @media (max-width: 560px) {
+    padding: 1.125rem;
+    border-radius: 16px;
+  }
+}
+
+// Número de paso: orden de captura, de un vistazo.
+.stepNo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--bl-text, #18181b);
+  color: var(--bl-elevated, #fff);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+// Formulario a la izquierda y el boleto que se va armando a la derecha (en pantallas anchas).
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+
+  @media (min-width: 1180px) {
+    grid-template-columns: minmax(0, 46rem) minmax(260px, 340px);
+    gap: 2rem;
   }
 }
 
@@ -39,10 +79,12 @@
   min-width: 0;
 }
 
+// Igual que la etiqueta de `Input` de @boletera/ui: en el mismo formulario no hay dos estilos de etiqueta.
 .label {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--bl-text, #18181b);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--bl-text-secondary, #52525b);
 }
 
 .req {
@@ -67,26 +109,53 @@
 .select,
 .textarea {
   width: 100%;
-  min-height: 44px;
-  padding: 0.5rem 0.75rem;
+  min-height: 42px;
+  padding: 0.5rem 1rem;
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 1rem;
   color: var(--bl-text, #18181b);
-  background: var(--bl-surface, #fff);
-  border: 1px solid var(--bl-border-strong, #d4d4d8);
-  border-radius: 10px;
+  background-color: var(--bl-elevated, #fff);
+  border: 1px solid var(--bl-border, #e4e4e7);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(11, 12, 15, 0.04);
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+
+  &:hover {
+    border-color: var(--bl-border-strong, #d4d4d8);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--bl-accent, #525252);
+    box-shadow: 0 0 0 3px var(--bl-accent-subtle, rgba(82, 82, 82, 0.16));
+  }
+
+  @media (pointer: coarse), (max-width: 640px) {
+    min-height: 44px;
+  }
+}
+
+// Flecha propia: la del navegador cambia en cada sistema.
+.select {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2371717a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  background-size: 16px;
+  cursor: pointer;
 }
 
 .textarea {
   min-height: 5.5rem;
   resize: vertical;
   line-height: 1.45;
-}
 
-.select:focus-visible,
-.textarea:focus-visible {
-  outline: 2px solid var(--bl-accent, #525252);
-  outline-offset: 1px;
+  &::placeholder {
+    color: var(--bl-text-tertiary, #a1a1aa);
+  }
 }
 
 .row2 {
@@ -320,4 +389,201 @@
     font-size: 1rem;
     font-variant-numeric: tabular-nums;
   }
+
+  @media (min-width: 1180px) {
+    display: none;
+  }
+}
+
+// Vista previa: el boleto que se va armando. Negro y plata, como la marca.
+.preview {
+  display: none;
+
+  @media (min-width: 1180px) {
+    position: sticky;
+    top: 88px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    min-width: 0;
+  }
+}
+
+.previewLabel {
+  margin: 0;
+  color: var(--bl-text-secondary, #71717a);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ticket {
+  --tk-ink: #f4f6f8;
+  --tk-muted: #a3aab4;
+  --tk-line: rgba(255, 255, 255, 0.14);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.12), transparent 55%),
+    linear-gradient(160deg, #20242b, #0b0c0f 72%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.08) inset,
+    0 24px 48px -24px rgba(11, 12, 15, 0.45);
+  color: var(--tk-ink);
+
+  [data-empty='true'] {
+    color: var(--tk-muted);
+    opacity: 0.7;
+  }
+}
+
+.ticketTop {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 1.25rem 1.25rem 1rem;
+  min-width: 0;
+}
+
+.ticketOrg {
+  color: var(--tk-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.ticketTitle {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.ticketVenue {
+  color: var(--tk-muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+// Perforación del boleto: dos muescas y la línea punteada.
+.ticketCut {
+  position: relative;
+  height: 1px;
+  margin: 0 1.125rem;
+  background: repeating-linear-gradient(90deg, var(--tk-line) 0 6px, transparent 6px 12px);
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: -10px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--bl-bg, #f4f5f7);
+  }
+
+  &::before {
+    left: calc(-1.125rem - 10px);
+  }
+
+  &::after {
+    right: calc(-1.125rem - 10px);
+  }
+}
+
+.ticketFacts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1rem 1.25rem 0.5rem;
+
+  dt {
+    color: var(--tk-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+.ticketPrices {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0.25rem 1.25rem 1.125rem;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--tk-line);
+    font-size: 0.9375rem;
+  }
+
+  span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  b {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+
+  > div {
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--bl-border, #e4e4e7);
+    border-radius: 14px;
+    background: var(--bl-elevated, #fff);
+  }
+
+  dt {
+    color: var(--bl-text-secondary, #71717a);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+}
+
+.previewWarn {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid #b7791f;
+  border-radius: 6px;
+  background: rgba(183, 121, 31, 0.1);
+  font-size: 0.8125rem;
 }

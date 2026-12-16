@@ -260,10 +260,14 @@ export default function NewClientEventPage() {
         </div>
       ) : null}
 
+      <div className={styles.layout}>
       <form ref={formRef} className={styles.form} onSubmit={onSubmit} noValidate>
         <section className={styles.panel} aria-labelledby="ev-que">
-          <h2 id="ev-que">Evento</h2>
-          <Input label="Nombre" requiredMark value={title} onChange={(e) => setTitle(e.target.value)} error={show('title')} placeholder="Show de magia para toda la familia" autoFocus />
+          <h2 id="ev-que">
+            <span className={styles.stepNo} aria-hidden="true">1</span>
+            Evento
+          </h2>
+          <Input inputSize="lg" label="Nombre" requiredMark value={title} onChange={(e) => setTitle(e.target.value)} error={show('title')} placeholder="Show de magia para toda la familia" autoFocus />
           <label className={styles.field}>
             <span className={styles.label}>Tipo de evento</span>
             <select className={styles.select} value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -281,9 +285,12 @@ export default function NewClientEventPage() {
         </section>
 
         <section className={styles.panel} aria-labelledby="ev-cuando">
-          <h2 id="ev-cuando">Fecha y funciones</h2>
+          <h2 id="ev-cuando">
+            <span className={styles.stepNo} aria-hidden="true">2</span>
+            Fecha y funciones
+          </h2>
           <div className={styles.row2}>
-            <Input
+            <Input inputSize="lg"
               label="Día"
               type="date"
               requiredMark
@@ -299,7 +306,7 @@ export default function NewClientEventPage() {
                   : undefined
               }
             />
-            <Input label="Duración de cada función (min)" type="number" inputMode="numeric" min={5} value={duration} onChange={(e) => setDuration(e.target.value)} />
+            <Input inputSize="lg" label="Duración de cada función (min)" type="number" inputMode="numeric" min={5} value={duration} onChange={(e) => setDuration(e.target.value)} />
           </div>
           <div className={styles.field}>
             <span className={styles.label}>
@@ -308,7 +315,7 @@ export default function NewClientEventPage() {
             <ul className={styles.times}>
               {times.map((t, i) => (
                 <li key={i}>
-                  <Input
+                  <Input inputSize="lg"
                     aria-label={`Función ${i + 1}`}
                     type="time"
                     value={t}
@@ -344,7 +351,10 @@ export default function NewClientEventPage() {
         </section>
 
         <section className={styles.panel} aria-labelledby="ev-donde">
-          <h2 id="ev-donde">Recinto</h2>
+          <h2 id="ev-donde">
+            <span className={styles.stepNo} aria-hidden="true">3</span>
+            Recinto
+          </h2>
           {venues.data?.length ? (
             <div className={styles.field}>
               <span className={styles.label}>Recintos que ya usó este cliente</span>
@@ -358,7 +368,7 @@ export default function NewClientEventPage() {
               </div>
             </div>
           ) : null}
-          <Input
+          <Input inputSize="lg"
             label="Link de Google Maps"
             type="url"
             inputMode="url"
@@ -368,28 +378,31 @@ export default function NewClientEventPage() {
             hint="Es el botón «Cómo llegar» de la página de venta."
             placeholder="https://maps.app.goo.gl/…"
           />
-          <Input label="Nombre del recinto" requiredMark value={venueName}
+          <Input inputSize="lg" label="Nombre del recinto" requiredMark value={venueName}
             onChange={(e) => {
               venueTyped.current = e.target.value.trim() !== '';
               setVenueName(e.target.value);
             }} error={show('venueName')} placeholder="Auditorio Metropolitano" />
-          <Input label="Dirección" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Calle, número y colonia" />
+          <Input inputSize="lg" label="Dirección" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Calle, número y colonia" />
           <div className={styles.row2}>
-            <Input label="Ciudad" value={city} onChange={(e) => setCity(e.target.value)} />
-            <Input label="Estado" value={state} onChange={(e) => setState(e.target.value)} />
+            <Input inputSize="lg" label="Ciudad" value={city} onChange={(e) => setCity(e.target.value)} />
+            <Input inputSize="lg" label="Estado" value={state} onChange={(e) => setState(e.target.value)} />
           </div>
         </section>
 
         <section className={styles.panel} aria-labelledby="ev-boletos">
-          <h2 id="ev-boletos">Boletos</h2>
+          <h2 id="ev-boletos">
+            <span className={styles.stepNo} aria-hidden="true">4</span>
+            Boletos
+          </h2>
           <p className={styles.muted}>Precio en pesos con IVA y cuántos hay en cada función.</p>
           <ul className={styles.tickets}>
             {tickets.map((t, i) => (
               <li key={i}>
                 <div className={styles.ticketRow}>
-                  <Input label="Boleto" value={t.name} onChange={(e) => setTicket(i, { name: e.target.value })} placeholder="General" />
-                  <Input label="Precio" type="number" inputMode="decimal" min={0} leading="$" value={t.price} onChange={(e) => setTicket(i, { price: e.target.value })} />
-                  <Input label="Cupo por función" type="number" inputMode="numeric" min={0} value={t.quantity} onChange={(e) => setTicket(i, { quantity: e.target.value })} />
+                  <Input inputSize="lg" label="Boleto" value={t.name} onChange={(e) => setTicket(i, { name: e.target.value })} placeholder="General" />
+                  <Input inputSize="lg" label="Precio" type="number" inputMode="decimal" min={0} leading="$" value={t.price} onChange={(e) => setTicket(i, { price: e.target.value })} />
+                  <Input inputSize="lg" label="Cupo por función" type="number" inputMode="numeric" min={0} value={t.quantity} onChange={(e) => setTicket(i, { quantity: e.target.value })} />
                 </div>
                 {show(`t${i}`) ? (
                   <p className={styles.error} data-error="true" tabIndex={-1}>
@@ -440,6 +453,63 @@ export default function NewClientEventPage() {
           </Button>
         </div>
       </form>
+
+      <aside className={styles.preview} aria-label="Vista previa del boleto">
+        <p className={styles.previewLabel}>Así queda</p>
+        <div className={styles.ticket}>
+          <div className={styles.ticketTop}>
+            <span className={styles.ticketOrg}>{clientName}</span>
+            <strong className={styles.ticketTitle} data-empty={!title.trim()}>
+              {title.trim() || 'Nombre del evento'}
+            </strong>
+            <span className={styles.ticketVenue} data-empty={!venueName.trim()}>
+              {venueName.trim() || 'Recinto'}
+              {venueName.trim() && city.trim() ? ` · ${city.trim()}` : ''}
+            </span>
+          </div>
+          <div className={styles.ticketCut} aria-hidden="true" />
+          <dl className={styles.ticketFacts}>
+            <div>
+              <dt>Día</dt>
+              <dd data-empty={!date}>
+                {date
+                  ? new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(
+                      new Date(`${date}T12:00:00-06:00`),
+                    )
+                  : 'Por elegir'}
+              </dd>
+            </div>
+            <div>
+              <dt>{cleanTimes.length > 1 ? 'Funciones' : 'Función'}</dt>
+              <dd data-empty={!cleanTimes.length}>{cleanTimes.length ? cleanTimes.map(timeLabel).join(' · ') : 'Por elegir'}</dd>
+            </div>
+          </dl>
+          <ul className={styles.ticketPrices}>
+            {tickets.map((t, i) => (
+              <li key={i} data-empty={!t.name.trim() || t.price === ''}>
+                <span>{t.name.trim() || 'Boleto'}</span>
+                <b>{t.price === '' ? '$ —' : Number(t.price) > 0 ? money.format(Number(t.price)) : 'Gratis'}</b>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <dl className={styles.totals}>
+          <div>
+            <dt>Boletos</dt>
+            <dd>{summary.total > 0 ? count.format(summary.total) : '—'}</dd>
+          </div>
+          <div>
+            <dt>Si se agota</dt>
+            <dd>{summary.revenue > 0 ? money.format(summary.revenue) : '—'}</dd>
+          </div>
+        </dl>
+        {warnings.length ? (
+          <p className={styles.previewWarn}>
+            {warnings.length === 1 ? 'Hay un dato que revisar' : `Hay ${warnings.length} datos que revisar`} antes de crear.
+          </p>
+        ) : null}
+      </aside>
+      </div>
     </div>
   );
 }

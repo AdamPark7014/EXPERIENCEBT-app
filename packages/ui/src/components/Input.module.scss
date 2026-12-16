@@ -136,3 +136,21 @@
   @include type('xs', $weight-medium);
   color: $c-danger-text;
 }
+
+// Táctil: mismo criterio que Button y SearchInput (44 px). 16 px evita el zoom de iOS al enfocar.
+@media (pointer: coarse), (max-width: 640px) {
+  .sm,
+  .md,
+  .lg {
+    height: auto;
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
+// El anillo de foco vive en el contenedor (`.field:focus-within`). Las reglas globales de marca
+// (`html[data-brand] :focus-visible`) pintaban un segundo anillo dentro del campo: se apaga aquí.
+html .field .input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

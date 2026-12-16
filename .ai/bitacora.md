@@ -26,6 +26,23 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-16 07:10–07:45 UTC · Ronda 3: dirección visual y «Nuevo evento» como pantalla modelo (claude-code, nube, mismo hilo)
+
+- **Adam (07:08):** «que toda la plataforma se vea futurista, pero de tech, pero al mismo tiempo muy como boletera,
+  limpia, como Apple… todo se ve impecable». Es la dirección visual para todas las rondas.
+- **Base (`packages/ui/src/components/Input.module.scss`, afecta a todo lo que usa `Input`):** en táctil el campo mide
+  44 px y 16 px de letra (antes 34 px y 14 px, por debajo de la regla de 44 y con zoom de iOS al enfocar); se apaga el
+  segundo anillo de foco que las reglas de marca pintaban dentro del campo.
+- **«Nuevo evento» como modelo:** campos amplios (`inputSize="lg"`), lista y texto largo con el mismo borde, radio,
+  sombra y foco que `Input` y flecha propia; una sola etiqueta; secciones numeradas 1–4; tarjetas con sombra suave; en
+  pantallas ≥ 1180 px, a la derecha, el **boleto que se va armando** (negro y plata con perforación: cliente, evento,
+  recinto, día, funciones, precios) con totales y aviso de datos por revisar; abajo de 1180 px queda la barra de resumen.
+- **Verificado:** tsc del admin limpio; capturas a 1366 y 390 sin desborde.
+- **Sin revisar:** las otras 14 pantallas del admin y las 2 de la web que usan `Input` (el cambio solo aplica en
+  táctil o ≤ 640 px); pasar el capataz antes de desplegar.
+- Web: en main (solo el `Input` compartido), falta desplegar. API: sin cambios. Admin: en main, falta desplegar.
+- Pendiente: (af). Llevar el mismo modelo a «Nuevo cliente», ficha del cliente y ajustes.
+
 ## 2026-12-16 06:52–07:25 UTC · Ronda 2: alta de evento que no pierde lo escrito y avisa errores de dedo (claude-code, nube, mismo hilo)
 
 - **Adam (06:51):** «continuar con las demás rondas mejorando por mucho la sistemática».
