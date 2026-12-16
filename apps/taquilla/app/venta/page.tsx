@@ -308,7 +308,7 @@ function VentaForm() {
   // Hasta saber si la función tiene mapa no se pinta ni cantidad ni mapa: antes se armaba como venta
   // por zona y al llegar el mapa se rehacía como venta con asientos (la página brincaba, capataz r34).
   const mapPending = Boolean(eventId) && mapEventId !== eventId;
-  const ticketCount = seatMode ? selectedSeats.length : qty;
+  const ticketCount = mapPending ? 0 : seatMode ? selectedSeats.length : qty;
   const selectedOffer = useMemo(
     () => offers.find((o) => o.id === offerId) ?? null,
     [offers, offerId],
@@ -849,7 +849,8 @@ function VentaForm() {
           {!eventId ? (
             <div className={styles.eventPick}>
               {catalogLoading ? (
-                <p className={styles.focusHint}>Cargando funciones…</p>
+                // Mismo alto que la tarjeta del evento que casi siempre llega: lo de abajo no brinca.
+                <div className={styles.eventChipSkeleton} role="status" aria-label="Cargando funciones" />
               ) : events.length === 0 ? (
                 <div className={styles.emptyBlock}>
                   <p className={styles.focusHint}>Sin eventos disponibles para cobrar.</p>
@@ -929,7 +930,7 @@ function VentaForm() {
                 </span>
               </button>
             ))}
-            {catalogLoading && eventId && offers.length === 0
+            {catalogLoading && offers.length === 0
               ? // Lugar reservado mientras llegan las zonas: lo de abajo no brinca (CLS).
                 [0, 1, 2, 3].map((i) => <span key={i} className={styles.offerSkeleton} aria-hidden="true" />)
               : null}

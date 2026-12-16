@@ -44,16 +44,28 @@
   }
 
   em {
+    // Ancho fijo para hasta 5 cifras: «0 → 2000» ya no empuja la barra a otro renglón.
+    display: inline-block;
+    min-width: 5ch;
     font-style: normal;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
     color: var(--text);
+  }
+
+  @media (max-width: 600px) {
+    gap: 0.5rem 1rem;
+
+    li {
+      min-height: 24px;
+    }
   }
 }
 
 .levelBar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 0.5rem;
 }
 
 .levelBtn,
@@ -389,7 +401,7 @@
 .mapStatusWarn {
   display: flex;
   align-items: center;
-  min-height: 2.5rem;
+  min-height: 3rem; // alto fijo: cabe el aviso de dos renglones sin mover el mapa
   margin: 0;
   padding: 0.25rem 0.75rem;
   border-radius: 8px;

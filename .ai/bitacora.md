@@ -124,6 +124,11 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-16 · Rondas 36 y 37: taquilla, quinta medición y quinta pasada (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Ronda 36 (PC, 8e2f2aa): inicio 8.5, venta con mapa 3.8, venta por zonas 5.7, buscar 9.6, corte 7.7, ajustes 9.4; Venta aún brinca al cargar. Reporte ebt-r36-taquilla-REPORTE.md.
+- Ronda 37: esqueleto de la tarjeta del evento y de zonas mientras carga el catálogo (aunque aún no haya evento elegido); 0 boletos mientras no se sabe si hay mapa (no aparecen y desaparecen los montos rápidos); renglón de estado del mapa a 3rem y conteos de la leyenda con ancho fijo; barra fija de cobrar estática con poca altura (teléfono acostado); separaciones de 8 px en niveles del mapa y en Teclado/Denominaciones; controles de 48 px a `--tap`; botones heredan el cuerpo (quita el 13.3 px).
+
 ## 2026-12-16 · Rondas 34 y 35: taquilla, cuarta medición y cuarta pasada (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Ronda 34 (PC, 5c860a4 compilada): inicio 8.0, venta con mapa 2.8, venta por zonas 5.1, buscar 6.2, corte 6.3, ajustes 8.9. Reporte C:\dev\datos\capataz\ebt-r34-taquilla-REPORTE.md.

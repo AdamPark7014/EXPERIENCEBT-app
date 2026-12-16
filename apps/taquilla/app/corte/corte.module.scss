@@ -287,7 +287,7 @@
   input,
   textarea {
     width: 100%;
-    min-height: 48px;
+    min-height: var(--tap, 44px);
     padding: 0.875rem;
     font: inherit;
     font-size: 1rem;
@@ -657,7 +657,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 48px;
+  min-height: var(--tap, 44px);
   padding: 0.875rem 1rem;
   font: inherit;
   font-size: 0.875rem;

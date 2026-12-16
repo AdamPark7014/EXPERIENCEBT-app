@@ -272,7 +272,7 @@
     }
 
     button {
-      min-height: 48px;
+      min-height: var(--tap, 44px);
       min-width: 7.5rem;
       padding: 0.75rem 1.1rem;
       font-size: 1rem;
@@ -424,7 +424,7 @@
 .holdBtn {
   margin-top: 0.75rem;
   width: 100%;
-  min-height: 48px;
+  min-height: var(--tap, 44px);
   padding: 0.75rem;
   font-weight: 600;
   color: #141013;
@@ -1192,8 +1192,21 @@
 
 // Mismo alto que el mapa (aviso + barra + lienzo): la columna no cambia de tamaño cuando llega.
 .mapSkeleton {
-  height: calc(2.5rem + 3rem + min(52vh, 420px));
-  min-height: calc(2.5rem + 3rem + 280px);
+  height: calc(3rem + 3rem + 1.5rem + min(52vh, 420px));
+  min-height: calc(3rem + 3rem + 1.5rem + 280px);
   border-radius: 10px;
   background: rgba(var(--ink-rgb), 0.05);
+}
+
+.eventChipSkeleton {
+  height: 64px;
+  border-radius: 12px;
+  background: rgba(var(--ink-rgb), 0.05);
+}
+
+// Teléfono acostado: la barra fija de cobrar tapaba botones; con poca altura va en su lugar.
+@media (max-height: 500px) {
+  .mobileSticky {
+    position: static;
+  }
 }
