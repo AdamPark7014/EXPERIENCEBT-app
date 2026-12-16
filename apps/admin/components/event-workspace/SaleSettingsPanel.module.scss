@@ -1,0 +1,116 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.group {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--bl-border, #d4d4d8);
+  border-radius: 0.75rem;
+  min-width: 0;
+
+  legend {
+    padding: 0 0.375rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--bl-text-primary, #18181b);
+  }
+
+  &:disabled {
+    opacity: 0.7;
+  }
+}
+
+.hint {
+  margin: 0;
+  color: var(--bl-text-secondary, #52525b);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.statusGrid {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+}
+
+.statusOption {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--bl-border, #d4d4d8);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+
+  &[data-active='true'] {
+    border-color: var(--bl-accent, #0071e3);
+    background: var(--bl-surface-hover, rgba(0, 113, 227, 0.06));
+    font-weight: 600;
+  }
+
+  input {
+    accent-color: var(--bl-accent, #0071e3);
+  }
+}
+
+.row {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  font-size: 0.875rem;
+
+  input {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--bl-accent, #0071e3);
+  }
+}
+
+.question {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+
+  @media (max-width: 560px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.textareaField {
+  display: grid;
+  gap: 0.375rem;
+
+  textarea {
+    width: 100%;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--bl-border, #d4d4d8);
+    border-radius: 0.5rem;
+    background: var(--bl-surface, #fff);
+    color: inherit;
+    font: inherit;
+    line-height: 1.5;
+    resize: vertical;
+  }
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}

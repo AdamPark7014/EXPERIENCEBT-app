@@ -30,6 +30,19 @@ export type SaleStateInfo = {
   requiresCode: boolean;
   nextChangeAt: string | null;
   activePhase: { id: string; name: string; kind: SalePhaseKind } | null;
+  /** Aviso del promotor (agotado, solo taquilla, próximamente…); manda sobre SALE_STATE_MESSAGE. */
+  message?: string | null;
+  /** Apertura de la venta cuando el promotor eligió «Próximamente con cuenta atrás». */
+  countdownTo?: string | null;
+};
+
+/** Lo público de Ventas → Venta y compra en el panel. */
+export type StorefrontSaleSettings = {
+  maxPerOrder: number | null;
+  metaDescription: string;
+  hashtag: string;
+  tracking: { metaPixelId: string; tiktokPixelId: string; ga4Id: string; gtmId: string };
+  legalText: string;
 };
 
 export const SALE_STATE_MESSAGE: Readonly<Record<SaleState, string>> = {
@@ -95,6 +108,7 @@ export type EventListItem = {
 /** Respuesta de `/discovery/events/:slug`. */
 export type EventDetail = {
   id: string;
+  storefront?: StorefrontSaleSettings;
   slug: string;
   title: string;
   description: string | null;

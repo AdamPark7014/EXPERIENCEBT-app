@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { EventStatus, Prisma } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
-import { getEventTemplate } from '@boletera/shared';
+import { getEventTemplate, normalizeSaleSettings, saleSettingsFromMetadata } from '@boletera/shared';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -493,6 +493,30 @@ export class EventManagementService {
     });
 
     return updated;
+  }
+
+  async getSaleSettings(eventId: string) {
+    const event = await this.requireEvent(eventId);
+    return saleSettingsFromMetadata(event.metadata);
+  }
+
+  async updateSaleSettings(eventId: string, data: Record<string, unknown>) {
+    const organizationId = this.scopedOrganizationId();
+    await this.requireEvent(eventId, organizationId);
+    const { value, errors } = normalizeSaleSettings(data);
+    if (errors.length) {
+      throw new BadRequestException({ message: 'Revise los campos marcados.', errors });
+    }
+    await this.mergeMetadata(organizationId, eventId, { saleSettings: value });
+    await this.audit.log({
+      action: 'EVENT_SALE_SETTINGS_UPDATED',
+      entityType: 'Event',
+      entityId: eventId,
+      organizationId,
+      userId: this.actorUserId(),
+      metadata: { status: value.status, maxPerOrder: value.maxPerOrder, maxPerEmail: value.maxPerEmail },
+    });
+    return value;
   }
 
   async allocateChannels(eventId: string, data: AllocateChannelsDto) {

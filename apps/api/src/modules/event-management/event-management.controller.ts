@@ -92,6 +92,27 @@ export class EventManagementController {
     return this.eventService.setPricingRules(params.eventId, data);
   }
 
+  @Get(':eventId/sale-settings')
+  @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN', 'VENUE_MANAGER')
+  @Permissions('event:read')
+  @ApiOperation({ summary: 'Ajustes de venta y compra del evento' })
+  getSaleSettings(@Param() params: EventIdParamDto) {
+    return this.eventService.getSaleSettings(params.eventId);
+  }
+
+  @Put(':eventId/sale-settings')
+  @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN')
+  @Permissions('event:write')
+  @ApiOperation({ summary: 'Guardar ajustes de venta y compra (estado, topes, datos por boleto, SEO, píxeles)' })
+  updateSaleSettings(
+    @Param() params: EventIdParamDto,
+    // Objeto libre a propósito: normalizeSaleSettings valida campo por campo y
+    // devuelve cada error en su campo para el panel.
+    @Body() data: Record<string, unknown>,
+  ) {
+    return this.eventService.updateSaleSettings(params.eventId, data);
+  }
+
   @Put(':eventId/channels')
   @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN')
   @Permissions('event:write')

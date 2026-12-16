@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { EventCategory, EventStatus, Prisma, SalePhaseStatus } from '@prisma/client';
-import { eventSaleMode, resolveSaleStatus } from '@boletera/shared';
+import { eventSaleMode, publicSaleSettings, resolveSaleStatus, saleBlockReason, saleSettingsFromMetadata } from '@boletera/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { parseQueueConfig } from '../virtual-queue/queue-config';
 
@@ -67,7 +67,7 @@ export class DiscoveryService {
     return { OR: [{ announceAt: null }, { announceAt: { lte: now } }] };
   }
 
-  private saleStateOf(event: SaleWindowFields, now = new Date()) {
+  private saleStateOf(event: SaleWindowFields & { metadata?: unknown }, now = new Date()) {
     const status = resolveSaleStatus(
       {
         status: event.status,
@@ -81,9 +81,17 @@ export class DiscoveryService {
       },
       now,
     );
+    // Estado elegido por el promotor (Ventas → Venta y compra) manda sobre las fechas:
+    // agotado, solo taquilla, próximamente con cuenta atrás o un aviso propio.
+    const settings = saleSettingsFromMetadata(event.metadata);
+    const closedBy = saleBlockReason(settings, 'WEB', now);
     return {
       state: status.state,
-      canPurchase: status.canPurchase,
+      canPurchase: status.canPurchase && !closedBy,
+      /** Aviso del promotor para el comprador; null = usar el texto del estado. */
+      message: closedBy,
+      /** Solo con «Próximamente con cuenta atrás». */
+      countdownTo: settings.status === 'coming_soon_countdown' ? settings.countdownTo : null,
       requiresCode: status.gatedPhases.length > 0,
       nextChangeAt: status.nextChangeAt ?? null,
       activePhase: status.activePhase
@@ -268,6 +276,8 @@ export class DiscoveryService {
       queueEnabled: parseQueueConfig(event.metadata).enabled,
       /** «map» si el evento vende también por zonas en su mapa (opcional); si no, acceso general. */
       saleMode: eventSaleMode(event),
+      /** Lo público de Ventas → Venta y compra (SEO, píxeles, textos legales, tope por compra). */
+      storefront: publicSaleSettings(event.metadata),
     };
   }
 

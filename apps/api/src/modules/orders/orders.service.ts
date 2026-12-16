@@ -19,6 +19,7 @@ import {
 } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { generateTicketCode } from '@boletera/crypto';
+import { saleBlockReason, saleSettingsFromMetadata, ticketLimitReason } from '@boletera/shared';
 import {
   initDefaultProviders,
   getProvider,
@@ -85,6 +86,40 @@ export class OrdersService {
     private readonly inventory: InventoryService,
     private readonly gateways: PaymentGatewayService,
   ) {}
+
+  /**
+   * Ajustes de venta del evento (panel → Ventas → Venta y compra): estado de la
+   * venta en línea y topes por compra y por correo. Taquilla y admin no se cierran
+   * por el estado, pero sí respetan los topes.
+   */
+  private async assertSaleSettingsAllow(
+    eventId: string,
+    metadata: unknown,
+    dto: CreateOrderInput,
+    requested: number,
+  ): Promise<void> {
+    const settings = saleSettingsFromMetadata(metadata);
+    const channel = String(dto.channel ?? SalesChannel.WEB);
+    const closed = saleBlockReason(settings, channel);
+    if (closed) throw new ForbiddenException({ message: closed, code: 'SALE_CLOSED' });
+    if (!settings.maxPerOrder && !settings.maxPerEmail) return;
+    const email = (dto.buyerEmail ?? '').trim();
+    const already =
+      settings.maxPerEmail && email
+        ? await this.prisma.orderItem.aggregate({
+            _sum: { quantity: true },
+            where: {
+              order: {
+                eventId,
+                status: 'COMPLETED',
+                buyerEmail: { equals: email, mode: 'insensitive' },
+              },
+            },
+          })
+        : null;
+    const reason = ticketLimitReason(settings, requested, already?._sum.quantity ?? 0);
+    if (reason) throw new BadRequestException({ message: reason, code: 'TICKET_LIMIT' });
+  }
 
   private assertTenantIfPresent(organizationId: string): void {
     const ctx = this.tenant.current();
@@ -173,6 +208,7 @@ export class OrdersService {
         currency: true,
         title: true,
         startsAt: true,
+        metadata: true,
         offers: {
           where: { isAvailable: true },
           select: {
@@ -187,6 +223,7 @@ export class OrdersService {
     });
     if (!event) throw new NotFoundException('Event not found');
     this.assertTenantIfPresent(event.organizationId);
+    await this.assertSaleSettingsAllow(event.id, event.metadata, dto, holds.length);
 
     const org = await this.prisma.organization.findFirst({
       where: { id: event.organizationId },

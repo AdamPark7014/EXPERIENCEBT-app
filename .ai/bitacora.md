@@ -1746,3 +1746,20 @@ Actualizado: 2026-12-16 08:10 UTC.
   `rollback-20261213f` (8433ef69e072 = ronda 17). Para volver a la ronda 18: `docker tag
   experiencebt-corporate:rollback-20261213g experiencebt-corporate:latest` y `cd /opt/experiencebt && bash
   scripts/remote-recreate.sh corporate`.
+
+## 2026-12-16 20:10–21:00 UTC (claude-code, nube): Palco4 vs ExperienceBT y fase 1 «Venta y compra»
+
+- Recorrido de solo lectura del backoffice de Palco4 (palco4.newticket.com.mx, versión v25.12.237) en el Chrome de
+  Adam con su sesión de Gerente. Hallazgo: Black Ticket corre sobre Palco4 (136 eventos con promotor BLACK TICKET).
+  No se guardó ni creó nada allá. Comparativo y plan en 7 fases: https://claude.ai/artifact/FmbwuedquF8h6S61vZVoB6 ;
+  notas crudas (42 interfaces DWR, informes, canales) en project files `palco4/notas-crudas.md`.
+- Fase 1 en main, sin desplegar (no necesita migración; vive en `Event.metadata.saleSettings`):
+  `packages/shared/src/sale-settings.ts` (regla única + 79 pruebas en verde), API `GET/PUT
+  /events/manage/:eventId/sale-settings`, la orden respeta estado de venta en línea y topes por compra y por correo
+  (`orders.service.ts` `assertSaleSettingsAllow`; taquilla y admin no se cierran por estado), discovery manda
+  `sale.message`, `sale.countdownTo` y `storefront` (SEO, píxeles, términos), tienda `events/[slug]` con píxeles
+  (`components/storefront/TrackingPixels.tsx`), meta descripción y términos; panel Ventas → «Venta y compra»
+  (`components/event-workspace/SaleSettingsPanel.tsx`).
+- Pendiente: datos y preguntas por boleto se guardan pero el checkout aún no los pide (fase 1b); píxeles solo en
+  `events/[slug]`, falta la portada por tenant (`components/auto`); no visto en navegador ni pasado por capataz.
+- tsc de api, admin y web sin errores nuevos (los 24 de `*.spec.ts` ya estaban).

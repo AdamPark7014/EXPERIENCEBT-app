@@ -43,6 +43,7 @@ import type {
 } from '@/lib/storefront-types';
 import { SALE_STATE_MESSAGE } from '@/lib/storefront-types';
 import { QueueGate } from '@/components/QueueGate';
+import { TrackingPixels } from '@/components/storefront/TrackingPixels';
 import { EventPurchaseClient } from './EventPurchaseClient';
 import styles from './event.module.scss';
 
@@ -120,6 +121,7 @@ export async function generateMetadata({
     const venue = [event.venue?.name, event.venue?.city].filter(Boolean).join(', ');
     const title = `${event.title} | Boletos oficiales`;
     const description =
+      event.storefront?.metaDescription ||
       event.description?.slice(0, 155) ||
       `Compra boletos oficiales para ${event.title}${venue ? ` en ${venue}` : ''} · ${longDateTime(event.startsAt)}.`;
     const image = absoluteUrl(event.bannerImage || event.image);
@@ -175,7 +177,8 @@ export default async function EventPage({
     !(event.transferAllowed === false || event.nonTransferable);
   const canPurchase = event.sale?.canPurchase ?? true;
   const saleState = event.sale?.state;
-  const saleMessage = saleState ? SALE_STATE_MESSAGE[saleState] : null;
+  const saleMessage = event.sale?.message || (saleState ? SALE_STATE_MESSAGE[saleState] : null);
+  const opensAt = event.sale?.countdownTo ?? event.sale?.nextChangeAt ?? null;
 
   const remainingKnown = event.offers
     .map((o) => o.remainingQuantity)
@@ -230,6 +233,7 @@ export default async function EventPage({
   return (
     <>
       <JsonLd data={eventJsonLd(event)} />
+      <TrackingPixels tracking={event.storefront?.tracking} />
       <SiteHeader theme="dark" />
       <main className={styles.page}>
         <section className={styles.hero}>
@@ -300,12 +304,10 @@ export default async function EventPage({
               {saleMessage && !canPurchase && (
                 <div className={styles.saleBanner} role="status">
                   <strong>{saleMessage}</strong>
-                  {event.sale?.nextChangeAt && (
+                  {opensAt && (
                     <span>
-                      Próximo cambio:{' '}
-                      <time dateTime={event.sale.nextChangeAt}>
-                        {longDateTime(event.sale.nextChangeAt)}
-                      </time>
+                      {event.sale?.countdownTo ? 'La venta abre el ' : 'Próximo cambio: '}
+                      <time dateTime={opensAt}>{longDateTime(opensAt)}</time>
                     </span>
                   )}
                 </div>
@@ -519,6 +521,15 @@ export default async function EventPage({
               </div>
             </aside>
           </div>
+
+          {event.storefront?.legalText && (
+            <section className={styles.legalTerms} aria-label="Términos del evento">
+              <h2>Términos del evento</h2>
+              {event.storefront.legalText.split(/\n{2,}/).map((p, i) => (
+                <p key={i}>{p}</p>
+              ))}
+            </section>
+          )}
 
           {related.length > 0 && (
             <section className={styles.related} aria-label="Más eventos">
