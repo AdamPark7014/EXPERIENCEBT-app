@@ -5,6 +5,7 @@ import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { InstallAppPrompt } from '@/components/InstallAppPrompt';
 import { THEME_BOOT } from '@/lib/theme';
 import { ThemeBoot } from '@/components/ThemeBoot';
+import Script from 'next/script';
 import '@boletera/ui/src/styles/brands.scss';
 import './globals.scss';
 
@@ -61,8 +62,10 @@ export default async function TaquillaLayout({ children }: { children: React.Rea
   return (
     <html lang="es" data-brand={brand.dataBrand} suppressHydrationWarning>
       <body className={body.variable}>
-        {/* Tema antes de pintar: sin destello del contrario. */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+        {/* Tema antes de pintar, sin destello del contrario. Con next/script no rompe la hidratación. */}
+        <Script id="theme-boot" strategy="beforeInteractive">
+          {THEME_BOOT}
+        </Script>
         <ThemeBoot />
         <ServiceWorkerRegister />
         <InstallAppPrompt appLabel={brand.boxofficeSubtitle} />

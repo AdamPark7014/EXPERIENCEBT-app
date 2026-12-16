@@ -8,6 +8,7 @@ import { PosShell } from '@/components/PosShell';
 import { scanTicket, voidOrder, willcallLookup } from '@/lib/pos';
 import styles from './buscar.module.scss';
 import { apiErrorMessage } from '@/lib/api-error';
+import { folioOf, searchTerm } from '@/lib/folio';
 
 function money(n: number) {
   return `$${n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -112,7 +113,7 @@ export default function BuscarPage() {
   }, []);
 
   async function runLookup(raw: string) {
-    const code = raw.trim();
+    const code = searchTerm(raw);
     if (!code) return;
     setLoading(true);
     setError('');
@@ -163,7 +164,7 @@ export default function BuscarPage() {
     const qty = result.tickets?.length ?? 1;
     if (
       !window.confirm(
-        `¿Anular esta venta?\n\n${qty} boleto(s) · ${amount}\nOrden ${result.publicId ?? result.orderId}\n\nEsta acción no se puede deshacer.`,
+        `¿Anular esta venta?\n\n${qty} boleto(s) · ${amount}\nOrden ${result.publicId ? folioOf(result.publicId) : result.orderId}\n\nEsta acción no se puede deshacer.`,
       )
     ) {
       return;
@@ -190,7 +191,7 @@ export default function BuscarPage() {
       )}
 
       <p style={{ marginBottom: '0.75rem', opacity: 0.85 }}>
-        Escanea un QR, pega un código BLT-… o busca por nombre, correo o folio ORD-…
+        Escanea un QR, pega un código BLT-… o busca por nombre, correo o folio RCP-…
       </p>
 
       <form onSubmit={(e) => void submit(e)} className={styles.search}>
@@ -220,7 +221,7 @@ export default function BuscarPage() {
                   setResult(rowToResult(row));
                 }}
               >
-                <strong>{row.publicId}</strong> · {row.buyerName || row.buyerEmail}
+                <strong>{folioOf(row.publicId)}</strong> · {row.buyerName || row.buyerEmail}
                 <br />
                 <small>
                   {row.eventTitle} · {money(row.total)}
@@ -245,7 +246,7 @@ export default function BuscarPage() {
             {result.publicId && (
               <div>
                 <dt>Orden</dt>
-                <dd>{result.publicId}</dd>
+                <dd>{folioOf(result.publicId)}</dd>
               </div>
             )}
             {result.buyerEmail && (

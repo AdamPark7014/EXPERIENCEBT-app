@@ -59,6 +59,14 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-16 · Rondas 23 y 24: primera medición de la taquilla y arreglos de función (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Ronda 23, capataz en la PC sobre main cea394f (primera vez sobre la taquilla, claro): inicio 1.2, venta 0, buscar 2.3, corte 0, ajustes 0; 11 bloqueos, 107 graves, 31 menores. Reporte: C:\dev\datos\capataz\ebt-r23-taquilla-REPORTE.md. Confirmado: asientos sin boleto apagados con aviso, tema cambia al instante, folio corto RCP-7311ACB7 encontrado en Buscar.
+- Ronda 24: fondo del mapa con token `--map-bg` (seguía negro en claro); Buscar acepta el folio con «RCP-» (lib/folio.ts) y la ficha, la lista y entregas muestran el folio corto en vez del UUID; ayuda dice «folio RCP-…»; sin API sale «Sin conexión con el servidor…» (lib/auth.ts ya no arma el texto técnico; regla de api-error por prefijo); el error de asiento dice «A-1» y no el id interno; hidratación: tema con next/script beforeInteractive y Ajustes lee Web Serial en useEffect. Consola limpia en inicio, venta, buscar, corte y ajustes en local.
+- Pendiente para la siguiente ronda de la taquilla: escala de letra (cuerpo 12 px, hasta 10 tamaños), etiquetas visibles en Nombre/Email/Código promo/búsqueda/PIN, encimado de «ESCENARIO» con el botón del mapa y salto al cargar (CLS 0.42), barra de Cobrar tapando «VIP» a 844, controles de 44 px en escritorio, barra inferior en Inicio en teléfono, contraste, indicador «En línea» que no cambia sin API.
+- Autoría (regla 9): desde aquí los commits van con autor AdamPark7014, sin trailers. Los anteriores con autor «Claude» no se reescriben sin que Adam lo pida.
+- Nada desplegado. Producción sigue en 277e0e5.
+
 ## 2026-12-16 · Ronda 22: taquilla en tema claro, errores en español y folio corto (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Mapa de asientos de taquilla (components/PosSeatMap.tsx): vendidos, seleccionado, fuera de presupuesto, aros y piezas del recinto (pasillos, obstáculos, salidas, LED, bocinas, puertas, focos, escenario) toman tokens `--seat-*` y `--map-*`; valores claros en app/globals.scss. El lienzo se vuelve a pintar al cambiar de tema (useThemeTick).

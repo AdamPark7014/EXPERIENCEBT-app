@@ -63,6 +63,9 @@ function buildTestJob() {
 export default function AjustesPage() {
   const router = useRouter();
   const [serialOk, setSerialOk] = useState(false);
+  // Se sabe solo en el navegador: leerlo al pintar en el servidor rompía la hidratación.
+  const [serialSupported, setSerialSupported] = useState(false);
+  useEffect(() => setSerialSupported(isSerialSupported()), []);
   const [bridge, setBridge] = useState('');
   const [bridgePrinter, setBridgePrinter] = useState('');
   const [printerOptions, setPrinterOptions] = useState<string[]>([]);
@@ -305,7 +308,7 @@ export default function AjustesPage() {
         {bridgeState && <p>{bridgeState}</p>}
 
         <h3>USB serial</h3>
-        <p>Web Serial {isSerialSupported() ? 'disponible' : 'no disponible en este navegador'}.</p>
+        <p>Web Serial {serialSupported ? 'disponible' : 'no disponible en este navegador'}.</p>
         <p>Estado: {serialOk ? 'conectada' : 'sin puerto'}</p>
         <button type="button" onClick={() => void connectPrinter()}>
           Conectar impresora USB

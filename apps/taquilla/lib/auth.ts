@@ -96,7 +96,7 @@ export async function apiFetch(path: string, init: RequestInit = {}) {
   } catch (err) {
     const msg =
       err instanceof TypeError
-        ? `Failed to fetch → ${API} (¿API en :4000 / CORS para :3002?)`
+        ? 'Sin conexión con el servidor. Revisa el internet e intenta de nuevo.'
         : err instanceof Error
           ? err.message
           : 'Network error';

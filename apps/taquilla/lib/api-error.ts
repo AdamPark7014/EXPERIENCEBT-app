@@ -4,12 +4,21 @@
  * fechas ISO se escriben como fecha local y lo técnico se cambia por una frase que diga qué hacer.
  */
 
+/**
+ * El API manda el id interno del asiento («evento-…-vip-prueba-A-1»). Al cajero se le dice la
+ * fila y número del final («A-1»); si la venta conoce el nombre de la sección lo antepone ella.
+ */
+function seatName(id: string): string {
+  const m = id.match(/([A-Za-z]{1,3})-?(\d{1,4})$/);
+  return m ? `${m[1]!.toUpperCase()}-${m[2]}` : id;
+}
+
 type Rule = [RegExp, string | ((m: RegExpMatchArray) => string)];
 
 const RULES: Rule[] = [
-  [/^Seat (\S+) not available$/i, (m) => `El asiento ${m[1]} ya no está disponible. Elige otro.`],
-  [/^Seat (\S+) held by another user$/i, (m) => `El asiento ${m[1]} lo está apartando otra caja. Elige otro.`],
-  [/^Seat (\S+) could not be sold$/i, (m) => `No se pudo vender el asiento ${m[1]}. Elige otro.`],
+  [/^Seat (\S+) not available$/i, (m) => `El asiento ${seatName(m[1]!)} ya no está disponible. Elige otro.`],
+  [/^Seat (\S+) held by another user$/i, (m) => `El asiento ${seatName(m[1]!)} lo está apartando otra caja. Elige otro.`],
+  [/^Seat (\S+) could not be sold$/i, (m) => `No se pudo vender el asiento ${seatName(m[1]!)}. Elige otro.`],
   [/^Seats not in layout:/i, 'Esos asientos no están en el mapa publicado del evento. Pide que publiquen el mapa desde el panel.'],
   [/^Offer \S+ not available$/i, 'Ese tipo de boleto ya no está a la venta.'],
   [/^Maximum (\d+) seats per hold$/i, (m) => `Máximo ${m[1]} asientos por venta.`],
@@ -41,7 +50,7 @@ const RULES: Rule[] = [
   [/^(Authentication required|Authenticated user required|User required|Invalid refresh token|Refresh token rotated|Refresh token reuse detected)$/i, 'Tu sesión terminó. Vuelve a entrar.'],
   [/^(Organization access denied|Not allowed to view this order|Not your order|Forbidden.*)$/i, 'Tu usuario no tiene permiso para esto.'],
   [/^(Unauthorized)$/i, 'Tu sesión terminó. Vuelve a entrar.'],
-  [/^(Failed to fetch|NetworkError.*|Load failed|fetch failed)$/i, 'Sin conexión con el servidor. Revisa el internet e intenta de nuevo.'],
+  [/^(Failed to fetch|NetworkError|Load failed|fetch failed|Network error)/i, 'Sin conexión con el servidor. Revisa el internet e intenta de nuevo.'],
   [/^(Internal server error|Bad Gateway|Service Unavailable|Gateway Timeout)$/i, 'El servidor no respondió. Intenta de nuevo en un momento.'],
   [/^Aborted$/i, 'Se canceló la operación.'],
 ];
@@ -80,6 +89,6 @@ export function apiErrorMessage(err: unknown, fallback: string): string {
   }
   const out = [...new Set(parts.map(translateOne).filter(Boolean))].join(' · ');
   // Un mensaje en inglés que no conocemos no se le enseña al cajero: mejor la frase del lugar.
-  const looksEnglish = /\b(the|not|is|are|required|invalid|must|failed|error|cannot|already)\b/i.test(out) && !/[áéíóúñ¿¡]/i.test(out);
+  const looksEnglish = /\b(the|not|is|are|required|invalid|must|failed|error|cannot|already)\b/i.test(out) && !/[áéíóúñ]/i.test(out);
   return (looksEnglish ? fallback : out).slice(0, 240) || fallback;
 }

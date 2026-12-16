@@ -160,7 +160,7 @@
   min-height: 280px;
   overflow: hidden;
   padding: 0;
-  background: #0a0a0c;
+  background: var(--map-bg, #0a0a0c);
   border: 1px solid rgba(var(--ink-rgb), 0.12);
   border-radius: 10px;
   touch-action: manipulation;

@@ -8,6 +8,7 @@ import { PosShell } from '@/components/PosShell';
 import { willcallFulfill, willcallLookup } from '@/lib/pos';
 import styles from './willcall.module.scss';
 import { apiErrorMessage } from '@/lib/api-error';
+import { folioOf } from '@/lib/folio';
 
 type Row = {
   orderId: string;
@@ -114,7 +115,7 @@ export default function WillcallPage() {
                 </span>
               </div>
               <span className={styles.meta}>
-                {r.publicId} · {r.buyerEmail || 'sin email'}
+                {folioOf(r.publicId)} · {r.buyerEmail || 'sin email'}
               </span>
               <span className={styles.meta}>{r.eventTitle} · ${r.total.toFixed(2)}</span>
               <ul className={styles.ticketList}>
