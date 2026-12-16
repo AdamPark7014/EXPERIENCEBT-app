@@ -59,6 +59,15 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-16 · Ronda 29: taquilla, tercera pasada (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Adam (16:42 UTC) aprobó subir a producción y copiar las fotos del servidor; despliegue de f9085d9 encargado a la PC con respaldo y rollback-20261216. Adam (16:43): «súbelo de nivel»; se toma la taquilla, lo más bajo en el capataz.
+- Aviso «En línea» de PosShell sigue la conexión real (useSyncExternalStore sobre lib/connectivity) y authFetch marca «Sin conexión» cuando el servidor no responde.
+- Venta: métodos de pago en renglones compactos en celular (≤600 px) y sin teclas rápidas con dedo; quitado tinte durazno de hover.
+- Corte: contador de efectivo compacto en celular y sin el monto repetido en un tercer renglón; textos «Ventas sin enviar», «Volver al inicio» y aviso de turno en español claro.
+- Buscar: ayuda sin «…» y ejemplo de folio en el campo. Ajustes: vista previa del boleto 5×8 completa (480 px, 5:8).
+- Consola limpia y sin desborde en local en las cinco vistas.
+
 ## 2026-12-16 · Rondas 26 y 27: segunda medición de la taquilla y segunda pasada (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Ronda 26, capataz en la PC sobre 2a80f91 con la taquilla compilada (notas reales): inicio 4.6, venta 0, buscar 4.1, corte 3.1, ajustes 4.1; bloqueos 11→4, graves 107→60. Reporte: C:\dev\datos\capataz\ebt-r26-taquilla-REPORTE.md.

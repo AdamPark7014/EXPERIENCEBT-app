@@ -604,7 +604,7 @@ export default function CortePage() {
           </strong>
         </div>
         <div>
-          <span>Cola offline</span>
+          <span>Ventas sin enviar</span>
           <strong className={pendingSales > 0 ? styles.valueWarn : styles.valueOk}>
             {pendingSales > 0 ? `${pendingSales} pendientes` : 'Vacía'}
           </strong>
@@ -639,9 +639,9 @@ export default function CortePage() {
 
       {reportStatus === 'empty' && recovery.kind === 'none' && (
         <div className={styles.empty}>
-          <p>Sin turno activo. Abre turno en login o realiza una venta para generar sesión.</p>
+          <p>No hay turno abierto en esta caja. Ábrelo al entrar o con tu primera venta.</p>
           <Link href="/" className={styles.secondaryBtn}>
-            Volver al dashboard
+            Volver al inicio
           </Link>
         </div>
       )}

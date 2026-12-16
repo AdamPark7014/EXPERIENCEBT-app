@@ -458,7 +458,7 @@
 }
 
 .toast_info {
-  background: rgba(255, 214, 170, 0.09);
+  background: rgba(var(--ink-rgb), 0.06);
   color: var(--cream);
   border-color: rgba(var(--ink-rgb), 0.14);
 }
@@ -626,13 +626,13 @@
   font-size: 0.875rem;
   color: var(--muted);
   background: rgba(var(--ink-rgb), 0.04);
-  border: 1px solid rgba(255, 214, 170, 0.12);
+  border: 1px solid rgba(var(--ink-rgb), 0.08);
   border-radius: 8px;
   text-decoration: none;
   transition: background 0.15s;
 
   &:hover {
-    background: rgba(255, 214, 170, 0.12);
+    background: rgba(var(--ink-rgb), 0.08);
   }
 }
 
@@ -782,7 +782,7 @@
   margin-bottom: 1.25rem;
   padding: 1rem 1rem 1.25rem;
   background: rgba(var(--ink-rgb), 0.03);
-  border: 1px solid rgba(255, 214, 170, 0.09);
+  border: 1px solid rgba(var(--ink-rgb), 0.06);
   border-radius: 14px;
 
   header {
@@ -826,7 +826,7 @@
     transition: background 0.1s, transform 0.05s;
 
     &:hover:not(:disabled) {
-      background: rgba(255, 214, 170, 0.12);
+      background: rgba(var(--ink-rgb), 0.08);
     }
     &:active:not(:disabled) {
       transform: scale(0.96);
@@ -874,13 +874,13 @@
     font-weight: 500;
     color: var(--muted);
     background: rgba(var(--ink-rgb), 0.03);
-    border: 1px solid rgba(255, 214, 170, 0.12);
+    border: 1px solid rgba(var(--ink-rgb), 0.08);
     border-radius: 8px;
     cursor: pointer;
     transition: background 0.15s, color 0.15s;
 
     &:hover {
-      background: rgba(255, 214, 170, 0.09);
+      background: rgba(var(--ink-rgb), 0.06);
       color: var(--text);
     }
   }
@@ -898,8 +898,30 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 0.625rem;
 
-  @media (max-width: 420px) {
+  // En celular cada método es un renglón compacto (antes 3 columnas apretadas hasta 420 px).
+  @media (max-width: 600px) {
     grid-template-columns: 1fr;
+    gap: 0.5rem;
+
+    .method,
+    .methodActive {
+      flex-direction: row;
+      justify-content: flex-start;
+      min-height: var(--tap, 44px);
+      padding: 0.5rem 0.875rem;
+
+      kbd {
+        position: static;
+        margin-left: auto;
+      }
+    }
+  }
+
+  // Con dedo no hay teclado: las teclas rápidas sobran.
+  @media (pointer: coarse) {
+    kbd {
+      display: none;
+    }
   }
 }
 
@@ -919,7 +941,7 @@
   transition: background 0.15s, border-color 0.15s, transform 0.05s;
 
   &:hover {
-    background: rgba(255, 214, 170, 0.09);
+    background: rgba(var(--ink-rgb), 0.06);
   }
   &:active {
     transform: scale(0.98);
@@ -934,7 +956,7 @@
     font-weight: 600;
     padding: 0.125rem 0.375rem;
     color: var(--muted);
-    background: rgba(255, 214, 170, 0.09);
+    background: rgba(var(--ink-rgb), 0.06);
     border-radius: 4px;
   }
 }
@@ -949,7 +971,7 @@
 }
 
 .methodActive {
-  background: rgba(255, 214, 170, 0.12);
+  background: rgba(var(--ink-rgb), 0.08);
   border-color: rgba(var(--ink-rgb), 0.28);
   box-shadow: none;
 
@@ -974,7 +996,7 @@
   gap: 0.5rem;
   padding-bottom: 0.875rem;
   margin-bottom: 0.875rem;
-  border-bottom: 1px dashed rgba(255, 214, 170, 0.12);
+  border-bottom: 1px dashed rgba(var(--ink-rgb), 0.08);
 
   > div {
     display: flex;
@@ -996,7 +1018,7 @@
 
 .total {
   padding-top: 0.5rem;
-  border-top: 1px dashed rgba(255, 214, 170, 0.12);
+  border-top: 1px dashed rgba(var(--ink-rgb), 0.08);
 
   span {
     font-size: 0.75rem !important;
@@ -1131,7 +1153,7 @@
     font-size: 0.875rem;
     font-weight: 500;
     color: var(--text);
-    background: rgba(255, 214, 170, 0.09);
+    background: rgba(var(--ink-rgb), 0.06);
     border: 1px solid rgba(var(--ink-rgb), 0.12);
     border-radius: 8px;
     cursor: pointer;

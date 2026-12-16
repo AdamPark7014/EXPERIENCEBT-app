@@ -84,12 +84,13 @@
 .preview {
   display: block;
   width: 100%;
-  max-width: 280px;
-  height: 430px;
+  max-width: 480px; // el boleto mide 5 in (480 px): cabe completo, sin recorte
+  height: auto;
+  aspect-ratio: 5 / 8;
   margin: 0 0 0.75rem;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
-  background: #ddd;
+  background: #fff;
 }
 
 .smoke {

@@ -55,7 +55,6 @@ export function CashCountPad({
   const [denoms, setDenoms] = useState<DenomCounts>(() => emptyDenomCounts());
 
   const parsed = useMemo(() => parseMoneyInput(value), [value]);
-  const display = value.trim() === '' ? '0.00' : value;
 
   function applyDenomTotal(next: DenomCounts) {
     setDenoms(next);
@@ -98,7 +97,6 @@ export function CashCountPad({
               }}
             />
           </label>
-          <span className={styles.displayRaw}>{display}</span>
         </div>
         <div className={styles.modeSwitch} role="group" aria-label="Modo de conteo">
           <button

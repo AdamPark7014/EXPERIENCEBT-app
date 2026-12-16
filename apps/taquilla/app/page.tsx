@@ -609,7 +609,7 @@ export default function TaquillaHome() {
               </dd>
             </div>
             <div>
-              <dt>Cola offline</dt>
+              <dt>Ventas sin enviar</dt>
               <dd className={pending || failedSync.length ? styles.valueWarn : styles.valueOk}>
                 {failedSync.length
                   ? `${failedSync.length} fallidas`

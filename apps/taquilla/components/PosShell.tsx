@@ -1,13 +1,20 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useSyncExternalStore } from 'react';
+import {
+  getOnlineStatus,
+  getServerOnlineStatus,
+  startConnectivityHeartbeat,
+  subscribeOnlineStatus,
+} from '@/lib/connectivity';
 import styles from './PosShell.module.scss';
 
 export function PosShell({
   title,
   eyebrow = 'Taquilla',
   description,
-  online = true,
+  online,
   backHref = '/',
   children,
   wide = false,
@@ -25,6 +32,10 @@ export function PosShell({
   /** Indicador numerado del flujo (p. ej. cobrar). */
   steps?: React.ReactNode;
 }) {
+  // Sin «online» de la página, el aviso de arriba sigue la conexión real (antes decía «En línea» aunque el servidor no respondiera).
+  const live = useSyncExternalStore(subscribeOnlineStatus, getOnlineStatus, getServerOnlineStatus);
+  useEffect(() => startConnectivityHeartbeat(), []);
+  const isOnline = online ?? live.online;
   const width = size ?? (wide ? 'wide' : 'sm');
   const pageClass =
     width === 'wide' ? styles.pageWide : width === 'md' ? styles.pageMd : styles.page;
@@ -41,9 +52,9 @@ export function PosShell({
           <h1>{title}</h1>
           {description ? <p className={styles.description}>{description}</p> : null}
         </div>
-        <span className={online ? styles.netOn : styles.netOff}>
+        <span className={isOnline ? styles.netOn : styles.netOff} role="status">
           <span className={styles.dot} />
-          {online ? 'En línea' : 'Sin conexión'}
+          {isOnline ? 'En línea' : 'Sin conexión'}
         </span>
       </header>
       {steps ? <div className={styles.stepsSlot}>{steps}</div> : null}

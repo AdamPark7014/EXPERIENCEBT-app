@@ -191,7 +191,7 @@ export default function BuscarPage() {
       )}
 
       <p style={{ marginBottom: '0.75rem', opacity: 0.85 }}>
-        Escanea un QR, pega un código BLT-… o busca por nombre, correo o folio RCP-…
+        Escanea el QR del boleto o escribe su código, el nombre o correo del comprador, o el folio del recibo.
       </p>
 
       <form onSubmit={(e) => void submit(e)} className={styles.search}>
@@ -203,7 +203,7 @@ export default function BuscarPage() {
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Código, nombre, correo o folio…"
+          placeholder="Ej.: RCP-7311ACB7 o ana@correo.com"
         />
         <button type="submit" disabled={loading}>
           {loading ? '…' : 'Buscar'}
