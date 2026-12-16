@@ -3,6 +3,7 @@ import type { IconName } from '@/components/shell/icons';
 /** Canon IA segments (EN). UI labels remain Spanish. */
 export type EventWorkspaceSectionId =
   | 'overview'
+  | 'conversation'
   | 'sales'
   | 'box-office'
   | 'access'
@@ -38,6 +39,14 @@ export const EVENT_WORKSPACE_NAV: readonly EventNavItem[] = [
     icon: 'analytics',
     blurb: 'Ventas, zonas, aforo, entradas por día y liquidación.',
     permission: 'event:read',
+  },
+  {
+    // Sin permiso propio: entra quien llegó al evento y la API decide qué carriles e hilos le tocan.
+    id: 'conversation',
+    segment: 'conversation',
+    label: 'Conversación',
+    icon: 'chat',
+    blurb: 'Un solo lugar por evento; cada quien ve su nivel.',
   },
   {
     id: 'sales',
@@ -149,6 +158,7 @@ export function activeEventSection(
 
 /** Breadcrumb / UI labels for path segments (EN + legacy ES). */
 export const EVENT_SECTION_LABELS: Record<string, string> = {
+  conversation: 'Conversación',
   sales: 'Ventas',
   'box-office': 'Taquillas',
   access: 'Accesos',

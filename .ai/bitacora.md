@@ -26,6 +26,34 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-16 07:52–08:10 UTC · Panel del promotor, fase 1: conversación por evento con carriles (claude-code, nube, hilo «Diseñar panel del promotor con chats por niveles»)
+
+Adam aprobó el prototipo del panel (canvas https://claude.ai/artifact/GB59JkTbsmuEBXCj9s2RUs, propuesta
+https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a implementar». Se empezó por la fase 1.
+
+- **Qué es:** un evento tiene UNA conversación con cuatro carriles (Interno EBT, Mesa del evento, Operación de campo,
+  Atención al público). Nadie recibe un chat por persona: cada quien ve solo los carriles y los hilos de su nivel.
+- **Niveles (derivados del rol que ya existe, sin columnas nuevas):** SUPER_ADMIN = ExperienceBT (ve todo);
+  ADMIN/PROMOTER del cliente = dirección (mesa y público); VENUE_MANAGER = supervisión (campo); TAQUILLA/SCANNER =
+  campo (solo su hilo de estación y los avisos, que lee pero no escribe). Notas internas: solo ExperienceBT.
+- **API (7d86bb9):** `apps/api/src/modules/conversations/` (`conversation-access.ts` es la matriz pura, 16 pruebas;
+  servicio con 8 pruebas en memoria). Rutas `GET /events/:eventId/conversation`, `POST …/threads`,
+  `GET|POST …/threads/:threadId/messages`. 403 a quien pide un hilo ajeno aunque conozca el id. Los hilos nacen solos
+  al abrir la conversación (General, Operación, Pagos y reembolsos, Avisos, uno por taquilla o puerta asignada), bajo
+  candado por evento. Probado contra Postgres real en la nube (migraciones completas + flujo con 6 cuentas).
+- **Migración `20261216080000_event_conversations`:** aditiva (EventThread, EventMessage, EventThreadRead, 3 enums).
+  **Cualquier despliegue de api desde 7d86bb9 necesita `prisma migrate deploy` antes.**
+- **Admin:** entrada «Conversación» en el menú del evento (`/events/[eventId]/conversation`, enlace directo
+  `?hilo=<id>`), `components/conversation/`, `lib/queries/conversation.ts`. Carriles arriba, hilos a la izquierda,
+  «Lo ven: …» en cada hilo, nota interna en ámbar para no confundirla, borrador por hilo, error en su lugar sin perder
+  el texto, se actualiza sola cada 6 s. Vista en claro, oscuro y celular con API simulada; **no vista con sesión real**.
+- **Falta de la fase 1:** verla con sesión real en un cliente de prueba; la app de taquilla aún no muestra su hilo;
+  «oficina del cliente» (contabilidad) todavía cae como dirección; sin tiempo real (consulta periódica).
+- **Fases siguientes (sin empezar):** 2 alta exprés + bóveda, 3 bandeja «Hoy» y asistente de IA en la esquina,
+  4 atención al público y automatizaciones, 5 modo en vivo + app. Preguntas abiertas para Adam: quién es el ejecutivo
+  de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
+- Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
+
 ## 2026-12-16 09:05–09:50 UTC · Ronda 8: tema claro en la taquilla (claude-code, nube, mismo hilo)
 
 Decisión de Adam (07:43, tarjeta): la página de venta al público se queda con la marca de cada evento; claro y oscuro van en paneles y taquilla.
@@ -1256,8 +1284,11 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-16 07:15 UTC.
+Actualizado: 2026-12-16 08:10 UTC.
 
+- **(ag) Conversación por evento (16-12):** en main desde 7d86bb9, sin desplegar. El despliegue de api necesita
+  `prisma migrate deploy` (migración aditiva `20261216080000_event_conversations`) y respaldo previo. Antes: verla con
+  sesión real en un cliente de prueba. Después: hilo de estación en la app de taquilla y fase 2.
 - **(af) Lanzamiento en un clic (16-12):** en main, falta desplegar api y admin (sin migración) con el visto bueno de
   Adam. Después: probar «Poner a la venta» de punta a punta en un cliente de prueba (emitir, comprar un boleto en
   taquilla), capataz de la ficha del cliente con el panel nuevo, y siguientes automatizaciones propuestas a Adam:

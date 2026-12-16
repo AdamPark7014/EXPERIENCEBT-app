@@ -214,7 +214,8 @@ export class ConversationService {
         kind: thread.kind,
         audience: audienceLabel(thread, thread.title),
         canWrite: canWriteThread(level, viewer, thread),
-        canWriteInternalNote: canWriteInternalNote(level) && canWriteThread(level, viewer, thread),
+        // En el carril interno todo es ya solo de ExperienceBT: la nota interna sobra.
+        canWriteInternalNote: canWriteInternalNote(level) && thread.lane !== 'INTERNAL' && canWriteThread(level, viewer, thread),
         closed: !!thread.closedAt,
       },
       messages: rows

@@ -161,6 +161,9 @@ describe('ConversationService', () => {
     expect(seen.messages[0]).toMatchObject({ authorName: 'Luis Aguilar', authorLevel: 'ExperienceBT', mine: false });
     expect(seen.thread.canWriteInternalNote).toBe(false);
     expect((await svc.messages(EV, op, EBT)).messages).toHaveLength(2);
+    expect((await svc.messages(EV, op, EBT)).thread.canWriteInternalNote).toBe(true);
+    const general = thread(all, 'INTERNAL', 'General').id;
+    expect((await svc.messages(EV, general, EBT)).thread.canWriteInternalNote).toBe(false);
     expect(thread(await svc.overview(EV, DIR), 'TABLE', 'Operación').unread).toBe(0);
   });
 

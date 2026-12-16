@@ -49,7 +49,8 @@ export type IconName =
   | 'external'
   | 'upload'
   | 'check'
-  | 'dot';
+  | 'dot'
+  | 'chat';
 
 type IconProps = SVGProps<SVGSVGElement> & {
   name: IconName;
@@ -89,6 +90,7 @@ const PATHS: Record<IconName, string> = {
   audit:
     'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8',
   search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',
+  chat: 'M5 5h14v10H9l-4 4z',
   bell: 'M6 8a6 6 0 1 1 12 0v5l2 3H4l2-3V8zM10 19a2 2 0 1 0 4 0',
   help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-1 .4-1 1.2-1 1.7M12 17h.01',
   menu: 'M4 6h16M4 12h16M4 18h16',
