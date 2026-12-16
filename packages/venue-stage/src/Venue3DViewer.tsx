@@ -1,7 +1,7 @@
 /// <reference path="./react-three-fiber.d.ts" />
 'use client';
 
-import { useEffect, useMemo, useState, useRef, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef, type CSSProperties, type MutableRefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   OrbitControls,
@@ -163,6 +163,10 @@ export interface Venue3DViewerProps {
   onHeatModeChange?: (mode: Venue3DHeatMode) => void;
   /** Zonas de admisión general (pista) con su aforo y vendidos: se llenan de gente de pie. */
   gaZones?: GaZone3D[];
+  /** Recibe el mando de la cámara (girar, acercar, vista inicial) para botones fuera de la escena. */
+  cameraRef?: MutableRefObject<Venue3DCameraHandle | null>;
+  /** La persona movió la cámara con el dedo, el mouse o un botón. */
+  onUserInteract?: () => void;
   /** Tocar el piso de una zona de pie (pista general) la elige para comprar por cantidad. */
   onPickGaZone?: (zone: GaZone3D) => void;
   /** Llena la caja que lo contiene (alto del padre) en vez de usar `height`. */
@@ -562,6 +566,24 @@ function SelectedMarkers({
 }
 
 const MIN_CAM_Y = 3.4;
+const MIN_ORBIT_DISTANCE = 8;
+const MIN_POLAR = 0.55;
+const MAX_POLAR = Math.PI / 2.35;
+
+/**
+ * Mando de la cámara para botones y teclado fuera de la escena (16-12-2026): quien no sabe arrastrar,
+ * o se perdió girando, puede girar por pasos, acercarse, alejarse y volver a la vista inicial.
+ */
+export type Venue3DCameraHandle = {
+  /** Gira alrededor del recinto; positivo = hacia la derecha. En radianes. */
+  rotate: (radians: number) => void;
+  /** <1 acerca, >1 aleja. */
+  zoom: (factor: number) => void;
+  /** Vuelve a la toma con la que abrió la escena. */
+  reset: () => void;
+};
+
+type OrbitGoal = { theta: number; phi: number; radius: number };
 
 function ConstrainedOrbit({
   stageZ,
@@ -569,6 +591,7 @@ function ConstrainedOrbit({
   onUserInteract,
   zoom = 1,
   targetZ,
+  cameraRef,
 }: {
   stageZ: number;
   autoOrbit: boolean;
@@ -576,15 +599,80 @@ function ConstrainedOrbit({
   /** >1 cuando el recinto es más hondo que la toma de siempre (p. ej. una general al fondo). */
   zoom?: number;
   targetZ?: number;
+  cameraRef?: MutableRefObject<Venue3DCameraHandle | null>;
 }) {
   // `any` here: drei's OrbitControls imperative handle type doesn't line up cleanly
   // with the minimal {object, update} shape this clamp actually needs.
   const ref = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const goal = useRef<OrbitGoal | null>(null);
+  const home = useRef<OrbitGoal | null>(null);
+  const maxDistance = 22 * zoom;
+  const scratch = useMemo(() => ({ offset: new THREE.Vector3(), spherical: new THREE.Spherical() }), []);
 
-  useFrame(() => {
-    const ctrl = ref.current as { object: { position: { y: number } }; update: () => void } | null;
+  useEffect(() => {
+    if (!cameraRef) return;
+    const read = (): OrbitGoal | null => {
+      const ctrl = ref.current as { object: THREE.Camera; target: THREE.Vector3 } | null;
+      if (!ctrl) return null;
+      scratch.spherical.setFromVector3(scratch.offset.copy(ctrl.object.position).sub(ctrl.target));
+      return { theta: scratch.spherical.theta, phi: scratch.spherical.phi, radius: scratch.spherical.radius };
+    };
+    // Los pasos se suman sobre la meta pendiente: tres toques seguidos giran tres pasos, no uno.
+    const from = () => goal.current ?? read();
+    cameraRef.current = {
+      rotate: (radians) => {
+        const g = from();
+        if (!g) return;
+        onUserInteract();
+        goal.current = { ...g, theta: g.theta + radians };
+      },
+      zoom: (factor) => {
+        const g = from();
+        if (!g) return;
+        onUserInteract();
+        goal.current = { ...g, radius: Math.min(maxDistance, Math.max(MIN_ORBIT_DISTANCE, g.radius * factor)) };
+      },
+      reset: () => {
+        const g = read();
+        if (!g || !home.current) return;
+        onUserInteract();
+        // Camino corto: nunca da la vuelta completa para regresar.
+        const turns = Math.round((g.theta - home.current.theta) / (Math.PI * 2));
+        goal.current = { ...home.current, theta: home.current.theta + turns * Math.PI * 2 };
+      },
+    };
+    return () => {
+      cameraRef.current = null;
+    };
+  }, [cameraRef, maxDistance, onUserInteract, scratch]);
+
+  useFrame((_, delta) => {
+    const ctrl = ref.current as { object: THREE.Camera; target: THREE.Vector3; update: () => void } | null;
     if (!ctrl) return;
     const cam = ctrl.object;
+    if (!home.current) {
+      scratch.spherical.setFromVector3(scratch.offset.copy(cam.position).sub(ctrl.target));
+      home.current = { theta: scratch.spherical.theta, phi: scratch.spherical.phi, radius: scratch.spherical.radius };
+    }
+    const g = goal.current;
+    if (g) {
+      const sph = scratch.spherical.setFromVector3(scratch.offset.copy(cam.position).sub(ctrl.target));
+      // `theta` de Spherical va de −π a π: se lleva a la vuelta más cercana a la meta.
+      const theta = sph.theta + Math.round((g.theta - sph.theta) / (Math.PI * 2)) * Math.PI * 2;
+      const k = 1 - Math.exp(-delta * 9);
+      const next = {
+        theta: theta + (g.theta - theta) * k,
+        phi: sph.phi + (g.phi - sph.phi) * k,
+        radius: sph.radius + (g.radius - sph.radius) * k,
+      };
+      const done =
+        Math.abs(g.theta - next.theta) < 0.002 && Math.abs(g.phi - next.phi) < 0.002 && Math.abs(g.radius - next.radius) < 0.01;
+      const end = done ? g : next;
+      sph.set(end.radius, Math.min(MAX_POLAR, Math.max(MIN_POLAR, end.phi)), end.theta);
+      cam.position.copy(ctrl.target).add(scratch.offset.setFromSpherical(sph));
+      cam.lookAt(ctrl.target);
+      if (done) goal.current = null;
+    }
     if (cam.position.y < MIN_CAM_Y) {
       cam.position.y = MIN_CAM_Y;
       ctrl.update();
@@ -596,16 +684,20 @@ function ConstrainedOrbit({
       ref={ref}
       enablePan={false}
       // Stay above the horizon so we never look under the floor.
-      minPolarAngle={0.55}
-      maxPolarAngle={Math.PI / 2.35}
-      minDistance={8}
-      maxDistance={22 * zoom}
+      minPolarAngle={MIN_POLAR}
+      maxPolarAngle={MAX_POLAR}
+      minDistance={MIN_ORBIT_DISTANCE}
+      maxDistance={maxDistance}
       target={[0, 1.6, targetZ ?? stageZ * 0.28]}
       enableDamping
       dampingFactor={0.07}
       autoRotate={autoOrbit}
       autoRotateSpeed={0.55}
-      onStart={onUserInteract}
+      onStart={() => {
+        // El dedo manda: si la persona arrastra, se suelta el movimiento pedido por botón.
+        goal.current = null;
+        onUserInteract();
+      }}
     />
   );
 }
@@ -704,7 +796,9 @@ function Scene({
   stageKind,
   onPickGaZone,
   openAir = false,
+  cameraRef,
 }: {
+  cameraRef?: MutableRefObject<Venue3DCameraHandle | null>;
   onPickGaZone?: (zone: GaZone3D) => void;
   stageKind?: string;
   openAir?: boolean;
@@ -950,6 +1044,7 @@ function Scene({
             onUserInteract={onUserInteract}
             zoom={frame.zoom}
             targetZ={stageZ * 0.28 + frame.shift}
+            cameraRef={cameraRef}
           />
         </>
       )}
@@ -983,6 +1078,8 @@ export function Venue3DViewer({
   onPickGaZone,
   fill = false,
   setting,
+  cameraRef,
+  onUserInteract: onUserInteractProp,
 }: Venue3DViewerProps) {
   const [hover, setHover] = useState<LaidOutSeat | null>(null);
   const [autoOrbit, setAutoOrbit] = useState(true);
@@ -992,6 +1089,12 @@ export function Venue3DViewer({
     setQuality(detectQuality(!chrome || height < 360));
     setAnimate(!prefersReducedMotion());
   }, [chrome, height]);
+  const interactRef = useRef(onUserInteractProp);
+  interactRef.current = onUserInteractProp;
+  const stopAutoOrbit = useCallback(() => {
+    setAutoOrbit(false);
+    interactRef.current?.();
+  }, []);
   const [view, setView] = useState<Venue3DView>('libre');
   const [levelFilter, setLevelFilter] = useState<string | 'ALL'>('ALL');
   const [showEgress, setShowEgress] = useState(false);
@@ -1488,7 +1591,8 @@ export function Venue3DViewer({
             selectedSeat={seatTarget}
             seatLookAt={selectedSeat ? undefined : seatLookAt}
             autoOrbit={autoOrbit && selectedIds.length === 0}
-            onUserInteract={() => setAutoOrbit(false)}
+            onUserInteract={stopAutoOrbit}
+            cameraRef={cameraRef}
             cameraShot={cameraShot}
             seatSize={seatSize}
             quality={quality}

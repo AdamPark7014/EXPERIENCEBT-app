@@ -9,7 +9,7 @@ import {
   type SaleZone,
   type SaleZoneOffer,
 } from '@boletera/shared';
-import type { EventZoneStageProps } from '@boletera/venue-stage';
+import type { EventZoneStageProps, Venue3DCameraHandle } from '@boletera/venue-stage';
 import { ZonePlan } from '../seatmap/ZonePlan';
 import base from './AutoHome.module.scss';
 import styles from './SeatMapSection.module.scss';
@@ -63,7 +63,7 @@ export function SeatMapSection({
   event,
   id = 'mapa',
   title = 'Elige tu zona',
-  intro = 'Toca una zona del recinto para ver sus boletos.',
+  intro = 'Toca una zona para ver su precio; la compra empieza hasta que tú lo confirmas.',
   accent,
   sign,
   basePath,
@@ -83,6 +83,11 @@ export function SeatMapSection({
   const [Stage, setStage] = useState<ComponentType<EventZoneStageProps> | null>(null);
   const [failed, setFailed] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
+  const cameraRef = useRef<Venue3DCameraHandle | null>(null);
+  // Zona elegida con un toque. Tocar no compra: un dedo que giraba el recinto no te saca de la página.
+  const [picked, setPicked] = useState<string | null>(null);
+  const [moved, setMoved] = useState(false);
+  const [going, setGoing] = useState(false);
 
   // 3D solo si el navegador puede y la persona no pidió menos movimiento; si no, el plano.
   useEffect(() => {
@@ -120,7 +125,41 @@ export function SeatMapSection({
     };
   }, [view, near, Stage, failed]);
 
+  // Esc suelta la zona elegida, igual que tocar «Cambiar».
+  useEffect(() => {
+    if (!picked) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPicked(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [picked]);
+
   if (mode !== 'map' || !map || !zones.length) return null;
+
+  const pickedZone = picked ? zones.find((z) => z.zone === picked && !z.soldOut) ?? null : null;
+  const cam = (fn: (c: Venue3DCameraHandle) => void) => {
+    if (cameraRef.current) fn(cameraRef.current);
+  };
+  const STEP = Math.PI / 8;
+  // Con el foco en la escena: flechas giran, + y − acercan y alejan, 0 o Inicio regresan.
+  const onSceneKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const act: Record<string, () => void> = {
+      ArrowLeft: () => cam((c) => c.rotate(-STEP)),
+      ArrowRight: () => cam((c) => c.rotate(STEP)),
+      ArrowUp: () => cam((c) => c.zoom(0.82)),
+      ArrowDown: () => cam((c) => c.zoom(1.22)),
+      '+': () => cam((c) => c.zoom(0.82)),
+      '=': () => cam((c) => c.zoom(0.82)),
+      '-': () => cam((c) => c.zoom(1.22)),
+      '0': () => cam((c) => c.reset()),
+      Home: () => cam((c) => c.reset()),
+    };
+    const run = act[e.key];
+    if (!run || e.target !== e.currentTarget) return;
+    e.preventDefault();
+    run();
+  };
 
   const show3d = view === '3d' && can3d && !failed;
   const ordered = [...zones].sort((a, b) => b.price - a.price);
@@ -142,21 +181,72 @@ export function SeatMapSection({
               <ZonePlan
                 map={map}
                 zones={zones}
-                activeZone={active}
+                activeZone={active ?? picked}
                 onHoverZone={setActive}
                 className={show3d && Stage ? styles.hidden : styles.plan}
               />
               {show3d && Stage ? (
-                <div className={styles.scene}>
+                <div
+                  className={styles.scene}
+                  tabIndex={0}
+                  role="application"
+                  aria-label="Recinto en 3D. Flechas izquierda y derecha giran, más y menos acercan y alejan, cero regresa a la vista inicial. Las zonas y sus precios están en la lista de al lado."
+                  onKeyDown={onSceneKey}
+                >
                   <Stage
                     map={map}
                     zones={zones}
                     accent={accent}
                     sign={sign}
                     className={styles.sceneInner}
-                    onPickZone={(z) => router.push(z.href)}
+                    onPickZone={(z) => setPicked(z.zone)}
+                    cameraRef={cameraRef}
+                    onUserInteract={() => setMoved(true)}
                   />
                 </div>
+              ) : null}
+              {show3d && Stage ? (
+                <div className={styles.controls} role="toolbar" aria-label="Mover la vista del recinto">
+                  <button type="button" aria-label="Girar a la izquierda" title="Girar a la izquierda" onClick={() => cam((c) => c.rotate(-STEP))}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M9 5 4 10l5 5" />
+                      <path d="M4 10h9a7 7 0 0 1 7 7v1" />
+                    </svg>
+                  </button>
+                  <button type="button" aria-label="Girar a la derecha" title="Girar a la derecha" onClick={() => cam((c) => c.rotate(STEP))}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m15 5 5 5-5 5" />
+                      <path d="M20 10h-9a7 7 0 0 0-7 7v1" />
+                    </svg>
+                  </button>
+                  <span className={styles.controlsGap} aria-hidden="true" />
+                  <button type="button" aria-label="Acercar" title="Acercar" onClick={() => cam((c) => c.zoom(0.82))}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  </button>
+                  <button type="button" aria-label="Alejar" title="Alejar" onClick={() => cam((c) => c.zoom(1.22))}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 12h14" />
+                    </svg>
+                  </button>
+                </div>
+              ) : null}
+              {show3d && Stage && moved ? (
+                <button
+                  type="button"
+                  className={styles.home}
+                  onClick={() => {
+                    cam((c) => c.reset());
+                    setMoved(false);
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 12a8 8 0 1 0 2.6-5.9" />
+                    <path d="M4 4v5h5" />
+                  </svg>
+                  Vista inicial
+                </button>
               ) : null}
               {show3d && !Stage ? (
                 <p className={styles.loading} role="status">
@@ -174,8 +264,42 @@ export function SeatMapSection({
                 </button>
               </div>
             ) : null}
-            {show3d && Stage ? (
-              <p className={styles.hint}>Arrastra para girar el recinto y toca una zona para comprar.</p>
+            {pickedZone ? (
+              <div className={styles.pick} role="status" aria-live="polite">
+                <span className={styles.swatch} style={{ background: pickedZone.color }} aria-hidden="true" />
+                <span className={styles.zoneText}>
+                  <strong>{pickedZone.name}</strong>
+                  <small>
+                    {KIND[pickedZone.kind]} · {money(pickedZone.price)}
+                    {pickedZone.remaining != null && pickedZone.remaining <= 50 ? ` · Quedan ${pickedZone.remaining}` : ''}
+                  </small>
+                </span>
+                <span className={styles.pickActions}>
+                  <button type="button" className={styles.pickBack} onClick={() => setPicked(null)}>
+                    Cambiar
+                  </button>
+                  <a
+                    className={styles.pickGo}
+                    href={pickedZone.href}
+                    aria-busy={going || undefined}
+                    onClick={(e) => {
+                      // Un doble toque no abre dos veces la compra.
+                      if (going) {
+                        e.preventDefault();
+                        return;
+                      }
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                      e.preventDefault();
+                      setGoing(true);
+                      router.push(pickedZone.href);
+                    }}
+                  >
+                    {going ? 'Abriendo…' : 'Comprar aquí'}
+                  </a>
+                </span>
+              </div>
+            ) : show3d && Stage ? (
+              <p className={styles.hint}>Arrastra para girar y pellizca para acercar. Toca una zona para ver su precio.</p>
             ) : null}
           </div>
 
@@ -208,7 +332,7 @@ export function SeatMapSection({
                     <a
                       className={styles.zoneRow}
                       href={z.href}
-                      data-active={active === z.zone || undefined}
+                      data-active={active === z.zone || picked === z.zone || undefined}
                       onMouseEnter={() => setActive(z.zone)}
                       onMouseLeave={() => setActive(null)}
                       onFocus={() => setActive(z.zone)}

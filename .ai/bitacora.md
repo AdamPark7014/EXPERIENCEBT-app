@@ -26,6 +26,28 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-16 06:45–07:20 UTC · Pulido de interacción: errores de dedo en el lanzamiento y mandos del mapa 3D (claude-code, nube, mismo hilo)
+
+- **Adam (16-12 06:43):** «pule muchísimo el diseño, interacción entre módulos, que no se encimen botones… el usuario
+  se va a equivocar… el movimiento en el mismo mapa, el regresar, el girar, cada micro cosita… cada cosa tiene un gran
+  porqué». Criterio a repetir en todo módulo: el error del usuario se previene, se avisa en su lugar y se puede deshacer.
+- **Panel de lanzamiento (`apps/admin/components/platform/LaunchPanel.tsx`):** el cupo acepta «3,000» pegado, enseña
+  la cifra con separador, pide segundo toque si parece un cero de más (≥ 10 veces el anterior o ≥ 20,000), no deja
+  bajar de lo vendido y lo dice bajo el campo, Esc regresa el valor, «Deshacer» 10 s tras guardar; «Confirmar» se
+  bloquea si hay cupos escritos sin guardar; el foco cae en «Confirmar» y Esc cierra; aviso de resultado con «Ver la
+  tienda»; cada paso lleva ícono por estado (listo, se hace solo, falta).
+- **Mapa del comprador (`apps/web/components/auto/SeatMapSection.tsx`, `packages/venue-stage`):** tocar una zona en
+  3D ya no manda a comprar (un dedo que giraba te sacaba de la página): la elige y abre una barra con nombre, tipo,
+  precio, «Comprar aquí» y «Cambiar» (Esc también). Mandos de 44 px sobre la escena: girar izquierda/derecha, acercar,
+  alejar; «Vista inicial» aparece solo después de mover la cámara y regresa por el camino corto. Teclado con foco en la
+  escena: flechas, + y −, 0 o Inicio. `Venue3DViewer` expone `cameraRef` (`Venue3DCameraHandle`: rotate, zoom, reset)
+  y `onUserInteract`; el arrastre del dedo cancela el movimiento pedido por botón.
+- **Verificado:** tsc de admin, web y venue-stage limpios; capturas del panel a 1366 y 390 con cupo de más y cupo
+  vacío (sin desborde). **El mapa 3D no se vio corriendo** (sin datos de evento en la nube): revisarlo en
+  `prueba-noche` al desplegar web, antes de darlo por bueno.
+- Web: en main, falta desplegar. API: sin cambios en esta entrada. Admin: en main, falta desplegar. Android/iOS: no aplica.
+- Pendiente: (af).
+
 ## 2026-12-16 06:20–07:15 UTC · Lanzamiento en un clic: tablero por cliente y «Poner a la venta» (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - **Adam (16-12 06:19 y 06:20):** «métele muchísimo punch a toda la automatización de procesos… y la visual… no me

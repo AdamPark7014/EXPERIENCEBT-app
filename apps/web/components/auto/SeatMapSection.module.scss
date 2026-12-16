@@ -102,6 +102,208 @@
   inset: 0;
 }
 
+// La escena recibe foco para manejarla con teclado.
+.scene:focus-visible {
+  outline: 3px solid var(--auto-action);
+  outline-offset: -3px;
+  border-radius: inherit;
+}
+
+// Mandos de la vista: abajo a la derecha, donde cae el pulgar. 44 px y 8 px entre sí.
+.controls {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 8px;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--auto-deep-ink, #fff) 28%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--auto-deep, #000) 78%, transparent);
+    color: var(--auto-deep-ink, #fff);
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition:
+      background 120ms ease,
+      transform 120ms ease;
+  }
+
+  button:hover {
+    background: color-mix(in srgb, var(--auto-deep-ink, #fff) 18%, var(--auto-deep, #000));
+  }
+
+  button:active {
+    transform: scale(0.94);
+    background: color-mix(in srgb, var(--auto-deep-ink, #fff) 28%, var(--auto-deep, #000));
+  }
+
+  button:focus-visible {
+    outline: 3px solid var(--auto-action);
+    outline-offset: 2px;
+  }
+
+  svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.controlsGap {
+  width: 4px;
+}
+
+// «Vista inicial» aparece solo cuando la persona ya movió la cámara: es su camino de regreso.
+.home {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border: 1px solid color-mix(in srgb, var(--auto-deep-ink, #fff) 28%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--auto-deep, #000) 78%, transparent);
+  color: var(--auto-deep-ink, #fff);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  animation: homeIn 180ms ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--auto-deep-ink, #fff) 18%, var(--auto-deep, #000));
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--auto-action);
+    outline-offset: 2px;
+  }
+
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  // En teléfono solo el ícono: no se encima con los mandos de la derecha.
+  @media (max-width: 479px) {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+    font-size: 0;
+    gap: 0;
+  }
+}
+
+@keyframes homeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+// Zona elegida: qué es, cuánto cuesta, y dos salidas claras (comprar o cambiar).
+.pick {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--auto-deep-ink, #fff) 12%, transparent);
+  border: 1px solid var(--auto-action);
+  animation: homeIn 180ms ease;
+
+  @media (max-width: 599px) {
+    grid-template-columns: 16px minmax(0, 1fr);
+  }
+}
+
+.pickActions {
+  display: flex;
+  gap: 8px;
+
+  @media (max-width: 599px) {
+    grid-column: 1 / -1;
+
+    > * {
+      flex: 1;
+    }
+  }
+}
+
+.pickBack,
+.pickGo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--auto-action);
+    outline-offset: 2px;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+.pickBack {
+  border: 1px solid color-mix(in srgb, var(--auto-deep-ink, #fff) 32%, transparent);
+  background: transparent;
+  color: inherit;
+
+  &:hover {
+    background: color-mix(in srgb, var(--auto-deep-ink, #fff) 10%, transparent);
+  }
+}
+
+.pickGo {
+  border: 0;
+  background: var(--auto-action);
+  color: var(--auto-on-action);
+
+  &:hover {
+    filter: brightness(1.08);
+  }
+
+  &[aria-busy] {
+    opacity: 0.7;
+    cursor: progress;
+  }
+}
+
 .loading {
   position: absolute;
   left: 16px;
@@ -230,7 +432,13 @@ a.zoneRow:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .zoneRow {
+  .zoneRow,
+  .controls button {
     transition: none;
+  }
+
+  .home,
+  .pick {
+    animation: none;
   }
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
 import { ShellIcon } from '@/components/shell/icons';
@@ -77,7 +77,15 @@ function StepItem({ step }: { step: LaunchStep }) {
   const body = (
     <>
       <span className={styles.mark} aria-hidden="true">
-        {step.state === 'done' ? <ShellIcon name="check" size={14} /> : null}
+        {step.state === 'done' ? (
+          <ShellIcon name="check" size={14} />
+        ) : step.state === 'auto' ? (
+          <svg viewBox="0 0 12 12" width="10" height="10">
+            <path d="M3 1.5v9l7.5-4.5z" fill="currentColor" />
+          </svg>
+        ) : (
+          <b>!</b>
+        )}
       </span>
       <span className={styles.stepText}>
         <b>{step.title}</b>
@@ -120,23 +128,83 @@ function StepItem({ step }: { step: LaunchStep }) {
   );
 }
 
-function OfferRow({ orgId, offer, seated }: { orgId: string; offer: LaunchOffer; seated: boolean }) {
+/** Un cupo mucho mayor que el anterior casi siempre es un cero de más: se pregunta antes de guardar. */
+function looksLikeTypo(next: number, prev: number): boolean {
+  return next >= 20_000 || (prev > 0 && next >= prev * 10);
+}
+
+function OfferRow({
+  orgId,
+  offer,
+  seated,
+  onDirty,
+}: {
+  orgId: string;
+  offer: LaunchOffer;
+  seated: boolean;
+  onDirty: (offerId: string, dirty: boolean) => void;
+}) {
   const toast = useToast();
   const save = useSetOfferQuantity(orgId);
   const [value, setValue] = useState(String(offer.quantity));
+  const [sure, setSure] = useState(false);
+  const [undo, setUndo] = useState<number | null>(null);
   const n = Number(value);
   const valid = value.trim() !== '' && Number.isInteger(n) && n >= 0;
-  const dirty = valid && n !== offer.quantity;
+  const dirty = value.trim() === '' || n !== offer.quantity;
+  const below = valid && n < offer.sold;
+  const risky = valid && dirty && !below && looksLikeTypo(n, offer.quantity);
 
-  const submit = async () => {
-    if (!dirty || save.isPending) return;
+  // El valor guardado manda cuando llega del servidor y la persona no está escribiendo.
+  const lastSaved = useRef(offer.quantity);
+  useEffect(() => {
+    if (lastSaved.current !== offer.quantity) {
+      lastSaved.current = offer.quantity;
+      setValue(String(offer.quantity));
+      setSure(false);
+    }
+  }, [offer.quantity]);
+
+  useEffect(() => {
+    onDirty(offer.id, dirty);
+    return () => onDirty(offer.id, false);
+  }, [offer.id, dirty, onDirty]);
+
+  // «Deshacer» dura lo que tarda uno en darse cuenta del error.
+  useEffect(() => {
+    if (undo === null) return;
+    const t = window.setTimeout(() => setUndo(null), 10_000);
+    return () => window.clearTimeout(t);
+  }, [undo]);
+
+  const commit = async (quantity: number, isUndo = false) => {
+    if (save.isPending) return;
+    const before = offer.quantity;
     try {
-      await save.mutateAsync({ offerId: offer.id, quantity: n });
-      toast.success(`Cupo de ${offer.name}: ${count.format(n)}.`);
+      await save.mutateAsync({ offerId: offer.id, quantity });
+      setSure(false);
+      setUndo(isUndo ? null : before);
+      toast.success(isUndo ? `Cupo de ${offer.name} de vuelta en ${count.format(quantity)}.` : `Cupo de ${offer.name}: ${count.format(quantity)}.`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudo guardar el cupo.');
     }
   };
+
+  const submit = () => {
+    if (!valid || !dirty || below) return;
+    if (risky && !sure) {
+      setSure(true);
+      return;
+    }
+    void commit(n);
+  };
+
+  let note: { tone: 'bad' | 'warn' | 'calm'; text: string } | null = null;
+  if (value.trim() === '') note = { tone: 'bad', text: 'Escribe cuántos boletos hay (0 lo deja en pausa).' };
+  else if (below) note = { tone: 'bad', text: `Ya se vendieron ${count.format(offer.sold)}: no puede ser menos.` };
+  else if (risky && sure) note = { tone: 'warn', text: `Son ${count.format(n)} boletos, antes ${count.format(offer.quantity)}. Toca otra vez para confirmar.` };
+  else if (dirty && n >= 1000) note = { tone: 'calm', text: `${count.format(n)} boletos` };
+  else if (dirty && n === 0) note = { tone: 'calm', text: 'En 0 este boleto queda en pausa.' };
 
   return (
     <li className={styles.offer} data-empty={offer.quantity === 0}>
@@ -154,7 +222,7 @@ function OfferRow({ orgId, offer, seated }: { orgId: string; offer: LaunchOffer;
           className={styles.offerForm}
           onSubmit={(e) => {
             e.preventDefault();
-            void submit();
+            submit();
           }}
         >
           <label>
@@ -162,22 +230,60 @@ function OfferRow({ orgId, offer, seated }: { orgId: string; offer: LaunchOffer;
             <input
               inputMode="numeric"
               pattern="[0-9]*"
+              autoComplete="off"
               value={value}
-              onChange={(e) => setValue(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              onChange={(e) => {
+                // Se aceptan comas, puntos y espacios pegados («3,000»): solo cuentan los dígitos.
+                setValue(e.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 6));
+                setSure(false);
+              }}
+              onFocus={(e) => e.currentTarget.select()}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && dirty) {
+                  e.stopPropagation();
+                  setValue(String(offer.quantity));
+                  setSure(false);
+                }
+              }}
               aria-label={`Cupo de ${offer.name}`}
-              aria-invalid={!valid}
+              aria-invalid={!valid || below}
+              aria-describedby={note ? `cupo-nota-${offer.id}` : undefined}
+              data-dirty={dirty && valid && !below}
             />
           </label>
-          <button type="submit" className={styles.offerSave} disabled={!dirty || save.isPending}>
-            {save.isPending ? 'Guardando…' : 'Guardar'}
-          </button>
+          {dirty ? (
+            <button type="submit" className={styles.offerSave} data-sure={risky && sure} disabled={!valid || below || save.isPending}>
+              {save.isPending ? 'Guardando…' : risky && sure ? 'Sí, guardar' : 'Guardar'}
+            </button>
+          ) : undo !== null ? (
+            <button type="button" className={styles.offerUndo} disabled={save.isPending} onClick={() => void commit(undo, true)}>
+              {save.isPending ? 'Regresando…' : 'Deshacer'}
+            </button>
+          ) : (
+            <span className={styles.offerSaved} aria-hidden="true">
+              <ShellIcon name="check" size={14} />
+            </span>
+          )}
         </form>
       )}
+      {note && !seated ? (
+        <small id={`cupo-nota-${offer.id}`} className={styles.offerNote} data-tone={note.tone} role={note.tone === 'calm' ? undefined : 'alert'}>
+          {note.text}
+        </small>
+      ) : null}
     </li>
   );
 }
 
-function EventBlock({ orgId, event }: { orgId: string; event: LaunchEvent }) {
+function EventBlock({
+  orgId,
+  event,
+  onDirty,
+}: {
+  orgId: string;
+  event: LaunchEvent;
+  onDirty: (offerId: string, dirty: boolean) => void;
+}) {
   return (
     <div className={styles.event}>
       <div className={styles.eventHead}>
@@ -191,7 +297,7 @@ function EventBlock({ orgId, event }: { orgId: string; event: LaunchEvent }) {
       </div>
       <ul className={styles.offers}>
         {event.offers.map((offer) => (
-          <OfferRow key={`${offer.id}:${offer.quantity}`} orgId={orgId} offer={offer} seated={event.seated} />
+          <OfferRow key={offer.id} orgId={orgId} offer={offer} seated={event.seated} onDirty={onDirty} />
         ))}
       </ul>
     </div>
@@ -204,7 +310,35 @@ export function LaunchPanel({ orgId, saleHost }: { orgId: string; saleHost: stri
   const goLive = useGoLive(orgId);
   const [confirming, setConfirming] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [result, setResult] = useState<GoLiveResult['done'] | null>(null);
+  // Cupos escritos y sin guardar: lanzar con ellos a medias emitiría la cantidad vieja.
+  const [dirtyIds, setDirtyIds] = useState<ReadonlySet<string>>(() => new Set());
+  const onDirty = useCallback((offerId: string, dirty: boolean) => {
+    setDirtyIds((prev) => {
+      if (prev.has(offerId) === dirty) return prev;
+      const next = new Set(prev);
+      if (dirty) next.add(offerId);
+      else next.delete(offerId);
+      return next;
+    });
+  }, []);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const goRef = useRef<HTMLButtonElement>(null);
   const report = query.data;
+
+  // Al abrir la confirmación el foco cae en «Confirmar»; Esc la cierra y regresa el foco al botón.
+  useEffect(() => {
+    if (!confirming) return;
+    confirmRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !goLive.isPending) {
+        setConfirming(false);
+        window.setTimeout(() => goRef.current?.focus(), 0);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [confirming, goLive.isPending]);
 
   if (query.error && !report) {
     return <QueryError error={query.error} onRetry={() => void query.refetch()} />;
@@ -217,6 +351,7 @@ export function LaunchPanel({ orgId, saleHost }: { orgId: string; saleHost: stri
     try {
       const result = await goLive.mutateAsync();
       setConfirming(false);
+      setResult(result.done);
       toast.success(doneText(result.done));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudo poner a la venta.');
@@ -245,7 +380,15 @@ export function LaunchPanel({ orgId, saleHost }: { orgId: string; saleHost: stri
         </div>
         <div className={styles.topActions}>
           {report.state === 'ready' && !confirming ? (
-            <button type="button" className={styles.go} onClick={() => setConfirming(true)}>
+            <button
+              ref={goRef}
+              type="button"
+              className={styles.go}
+              onClick={() => {
+                setResult(null);
+                setConfirming(true);
+              }}
+            >
               {report.steps.find((s) => s.key === 'sale')?.state === 'done' ? 'Aplicar cambios' : 'Poner a la venta'}
             </button>
           ) : null}
@@ -283,14 +426,46 @@ export function LaunchPanel({ orgId, saleHost }: { orgId: string; saleHost: stri
               {report.warnings.map((w) => w.split(':')[0]).join(', ')}.
             </p>
           ) : null}
+          {dirtyIds.size ? (
+            <p className={styles.confirmBad} role="alert">
+              {dirtyIds.size === 1 ? 'Hay un cupo escrito sin guardar.' : `Hay ${dirtyIds.size} cupos escritos sin guardar.`}{' '}
+              <a href="#lanzamiento-boletos">Guárdalo o regrésalo</a> antes de lanzar.
+            </p>
+          ) : null}
           <div className={styles.confirmActions}>
             <button type="button" className={styles.ghost} onClick={() => setConfirming(false)} disabled={goLive.isPending}>
               Cancelar
             </button>
-            <button type="button" className={styles.go} onClick={() => void run()} disabled={goLive.isPending}>
+            <button
+              ref={confirmRef}
+              type="button"
+              className={styles.go}
+              onClick={() => void run()}
+              disabled={goLive.isPending || dirtyIds.size > 0}
+              aria-busy={goLive.isPending || undefined}
+            >
               {goLive.isPending ? 'Poniendo a la venta…' : 'Confirmar'}
             </button>
           </div>
+        </div>
+      ) : null}
+
+      {result && !confirming ? (
+        <div className={styles.result} role="status">
+          <span className={styles.resultMark} aria-hidden="true">
+            <ShellIcon name="check" size={16} />
+          </span>
+          <span className={styles.resultText}>
+            <b>{doneText(result)}</b>
+            <small>Compruébalo como lo ve el público.</small>
+          </span>
+          <a className={styles.ghost} href={`https://${saleHost}`} target="_blank" rel="noreferrer">
+            Ver la tienda
+            <ShellIcon name="external" size={16} />
+          </a>
+          <button type="button" className={styles.resultClose} aria-label="Cerrar aviso" onClick={() => setResult(null)}>
+            <ShellIcon name="close" size={16} />
+          </button>
         </div>
       ) : null}
 
@@ -325,7 +500,7 @@ export function LaunchPanel({ orgId, saleHost }: { orgId: string; saleHost: stri
           {report.events.length ? (
             <>
               {events.map((e) => (
-                <EventBlock key={e.id} orgId={orgId} event={e} />
+                <EventBlock key={e.id} orgId={orgId} event={e} onDirty={onDirty} />
               ))}
               {report.events.length > 3 ? (
                 <button type="button" className={styles.more} onClick={() => setShowAll((v) => !v)}>

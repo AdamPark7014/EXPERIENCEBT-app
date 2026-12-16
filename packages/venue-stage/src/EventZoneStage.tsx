@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useMemo, type CSSProperties } from 'react';
+import { useCallback, useMemo, type CSSProperties, type MutableRefObject } from 'react';
 import type { SaleZone, SeatMapData } from '@boletera/shared';
-import { Venue3DViewer, type Seat3D } from './Venue3DViewer';
+import { Venue3DViewer, type Seat3D, type Venue3DCameraHandle } from './Venue3DViewer';
 import type { GaZone3D } from './StandingCrowd';
 import { applyStageTheme } from './theme';
 
@@ -19,6 +19,10 @@ export interface EventZoneStageProps {
   className?: string;
   /** Tocar una butaca o el piso de una zona de pie elige su zona. */
   onPickZone?: (zone: SaleZone) => void;
+  /** Mando de la cámara para los botones de la tienda (girar, acercar, vista inicial). */
+  cameraRef?: MutableRefObject<Venue3DCameraHandle | null>;
+  /** La persona movió la cámara. */
+  onUserInteract?: () => void;
 }
 
 /**
@@ -34,6 +38,8 @@ export function EventZoneStage({
   height,
   className,
   onPickZone,
+  cameraRef,
+  onUserInteract,
 }: EventZoneStageProps) {
   const themeKey = applyStageTheme({ accent, sign });
 
@@ -126,6 +132,8 @@ export function EventZoneStage({
         setting={map.venue?.setting}
         onToggleSeat={onPickZone ? pickSeat : undefined}
         onPickGaZone={onPickZone ? pickGa : undefined}
+        cameraRef={cameraRef}
+        onUserInteract={onUserInteract}
       />
     </div>
   );
