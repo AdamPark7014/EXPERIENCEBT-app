@@ -520,6 +520,7 @@ model Event {
   seasonPassEvents SeasonPassEvent[]
   salePhases       SalePhase[]
   staffAssignments EventAssignment[]
+  conversationThreads EventThread[]
   
   // Audit
   createdAt        DateTime  @default(now())
@@ -986,6 +987,9 @@ model User {
   accessPolicy     UserAccessPolicy?
   eventAssignments EventAssignment[] @relation("AssignedUser")
   assignmentsMade  EventAssignment[] @relation("AssignmentAuthor")
+  stationThreads   EventThread[] @relation("ThreadStation")
+  eventMessages    EventMessage[]
+  threadReads      EventThreadRead[]
   
   // Audit
   createdAt        DateTime  @default(now())
@@ -1101,6 +1105,71 @@ model EventAssignment {
   @@unique([userId, eventId])
   @@index([eventId])
   @@index([organizationId])
+  @@index([userId])
+}
+
+/// Conversacion por evento (16-12-2026). Un evento tiene UNA conversacion con
+/// cuatro carriles; cada hilo vive en un carril y eso decide quien lo lee.
+/// La matriz de permisos esta en `conversations/conversation-access.ts`.
+model EventThread {
+  id               String   @id @default(cuid())
+
+  eventId          String
+  event            Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  /// Denormalizado desde el evento, igual que en `EventAssignment`.
+  organizationId   String
+
+  lane             ConversationLane
+  kind             ConversationThreadKind @default(TOPIC)
+  title            String   @db.VarChar(120)
+
+  /// Solo en hilos STATION: la taquilla o la puerta duena del hilo.
+  stationUserId    String?
+  stationUser      User?    @relation("ThreadStation", fields: [stationUserId], references: [id], onDelete: SetNull)
+
+  createdById      String?
+  closedAt         DateTime?
+  lastMessageAt    DateTime?
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  messages         EventMessage[]
+  reads            EventThreadRead[]
+
+  @@unique([eventId, stationUserId])
+  @@index([eventId, lane])
+  @@index([organizationId])
+}
+
+model EventMessage {
+  id               String   @id @default(cuid())
+
+  threadId         String
+  thread           EventThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  authorKind       ConversationAuthor @default(USER)
+  authorId         String?
+  author           User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  body             String   @db.Text
+  /// Nota interna de ExperienceBT: nadie mas la ve, ni en hilos que si puede leer.
+  internalNote     Boolean  @default(false)
+
+  createdAt        DateTime @default(now())
+
+  @@index([threadId, createdAt])
+}
+
+/// Hasta donde leyo cada quien, para contar pendientes sin marcar mensaje por mensaje.
+model EventThreadRead {
+  threadId         String
+  thread           EventThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt       DateTime @default(now())
+
+  @@id([threadId, userId])
   @@index([userId])
 }
 
@@ -1717,6 +1786,26 @@ enum Currency {
   SGD
   HKD
   NZD
+}
+
+enum ConversationLane {
+  INTERNAL
+  TABLE
+  FIELD
+  PUBLIC
+}
+
+enum ConversationThreadKind {
+  TOPIC
+  STATION
+  BROADCAST
+  CASE
+}
+
+enum ConversationAuthor {
+  USER
+  AI
+  SYSTEM
 }
 
 enum UserRole {

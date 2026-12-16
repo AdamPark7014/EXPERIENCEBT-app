@@ -40,6 +40,7 @@ import { MetricsModule } from './modules/metrics/metrics.module';
 import { AiEngineModule } from './modules/ai-engine/ai-engine.module';
 import { AiStudioModule } from './modules/ai-studio/ai-studio.module';
 import { PlatformModule } from './modules/platform/platform.module';
+import { ConversationModule } from './modules/conversations/conversation.module';
 import { DataImportModule } from './modules/data-import/data-import.module';
 import { VirtualQueueModule } from './modules/virtual-queue/virtual-queue.module';
 import { MobileModule } from './modules/mobile/mobile.module';
@@ -110,6 +111,7 @@ import { AppService } from './app.service';
     AiEngineModule,
     AiStudioModule,
     PlatformModule,
+    ConversationModule,
     DataImportModule,
     MobileModule,
   ],
