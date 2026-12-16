@@ -46,7 +46,12 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
 - **Admin:** entrada «Conversación» en el menú del evento (`/events/[eventId]/conversation`, enlace directo
   `?hilo=<id>`), `components/conversation/`, `lib/queries/conversation.ts`. Carriles arriba, hilos a la izquierda,
   «Lo ven: …» en cada hilo, nota interna en ámbar para no confundirla, borrador por hilo, error en su lugar sin perder
-  el texto, se actualiza sola cada 6 s. Vista en claro, oscuro y celular con API simulada; **no vista con sesión real**.
+  el texto, se actualiza sola cada 6 s. Vista en claro, oscuro y celular con API simulada.
+- **Con sesión real (08:10–08:20 UTC, todo en la nube):** api + admin + Postgres + Redis locales, cuentas de prueba de
+  los cuatro niveles. Por HTTP: cada nivel recibe solo lo suyo, 403 al hilo ajeno, 401 sin sesión, 400 a mensaje vacío
+  o campos de más. En navegador con inicio de sesión real: ExperienceBT manda mensaje y nota interna, el cliente no ve
+  la nota y abre un tema, supervisión ve el pendiente de Taquilla 2 en celular. Único defecto: la ruta decía
+  «Conversation»; corregido. **Falta verla en producción o prueba-noche**, que es donde corre el capataz.
 - **Falta de la fase 1:** verla con sesión real en un cliente de prueba; la app de taquilla aún no muestra su hilo;
   «oficina del cliente» (contabilidad) todavía cae como dirección; sin tiempo real (consulta periódica).
 - **Fases siguientes (sin empezar):** 2 alta exprés + bóveda, 3 bandeja «Hoy» y asistente de IA en la esquina,
@@ -1287,8 +1292,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-16 08:10 UTC.
 
 - **(ag) Conversación por evento (16-12):** en main desde 7d86bb9, sin desplegar. El despliegue de api necesita
-  `prisma migrate deploy` (migración aditiva `20261216080000_event_conversations`) y respaldo previo. Antes: verla con
-  sesión real en un cliente de prueba. Después: hilo de estación en la app de taquilla y fase 2.
+  `prisma migrate deploy` (migración aditiva `20261216080000_event_conversations`) y respaldo previo. Antes: capataz de la pantalla en un cliente de prueba. Después: hilo de estación en la app de taquilla y fase 2.
 - **(af) Lanzamiento en un clic (16-12):** en main, falta desplegar api y admin (sin migración) con el visto bueno de
   Adam. Después: probar «Poner a la venta» de punta a punta en un cliente de prueba (emitir, comprar un boleto en
   taquilla), capataz de la ficha del cliente con el panel nuevo, y siguientes automatizaciones propuestas a Adam:

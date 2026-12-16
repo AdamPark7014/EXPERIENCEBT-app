@@ -80,6 +80,7 @@ const SEGMENT_LABELS: Record<string, string> = {
 
 /** Module labels under `/events/:eventId/…` (overrides flat GLOBAL labels). */
 const EVENT_MODULE_LABELS: Record<string, string> = {
+  conversation: 'Conversación',
   sales: 'Ventas',
   ventas: 'Ventas',
   'box-office': 'Taquillas',
