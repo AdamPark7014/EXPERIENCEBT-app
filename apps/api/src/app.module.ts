@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CompsModule } from './modules/comps/comps.module';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { BullModule } from '@nestjs/bull';
@@ -116,6 +117,7 @@ import { AppService } from './app.service';
     TeamExpressModule,
     DataImportModule,
     MobileModule,
+    CompsModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],

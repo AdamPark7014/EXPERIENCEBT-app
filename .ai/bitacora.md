@@ -1809,3 +1809,17 @@ Actualizado: 2026-12-16 08:10 UTC.
   el nuevo evento en DRAFT; no copia boletos, ventas ni campañas con códigos. Lógica pura en
   `event-management/event-duplicate.ts` (3 pruebas en verde). Panel: Configuración → General → «Duplicar en otra
   fecha» (`DuplicateEventPanel.tsx`). Sin migración. No visto en navegador.
+- 22:00–23:00 UTC: «Cortesías por lista» (idea 4). Se pega la lista (de Excel o escrita: nombre, correo y cantidad en
+  cualquier orden, separada por coma, punto y coma, tabulador o `|`); se ve en vivo cuántas personas y boletos salen,
+  los errores por renglón y si alcanza el cupo, y se confirma en dos pasos. API `POST /events/manage/:eventId/comps`
+  {offerId, list, reason?, dryRun?} (`apps/api/src/modules/comps`), cada persona recibe una orden de cortesía con su
+  nombre en el boleto y llave de idempotencia; si un renglón falla los demás siguen y en el panel quedan solo los que
+  fallaron. Regla compartida `packages/shared/src/comp-list.ts` (máx. 200 personas, 10 boletos c/u). Panel:
+  Configuración → «Cortesías» (`CompsPanel.tsx`). Sin migración. Envío por WhatsApp pendiente (solo correo).
+- Ajustes: los topes de boletos ya no aplican a cortesías y se revisan antes que los datos del titular; órdenes sin
+  datos de titular (taquilla, cortesías) guardan `attendees` vacío; duplicar un evento «Agotado» lo regresa a
+  «Automático» con aviso.
+- Probado contra Postgres local con el API compilado: ajustes de venta (400 con errores, normaliza IDs), cortesías
+  (simulación y envío real, también con el evento agotado), duplicar, venta web bloqueada si está agotado, titular
+  obligatorio y tope por compra. 86 pruebas de shared y 4 de duplicar en verde; tsc sin errores nuevos. Panel de
+  cortesías y «Venta y compra» vistos en navegador (escritorio y 390 px). Falta capataz. Nada desplegado.

@@ -48,6 +48,14 @@ describe('planDuplicate', () => {
     expect(p.notes.join(' ')).toMatch(/campañas/);
   });
 
+  it('no hereda «Agotado»', () => {
+    const src = source();
+    (src.metadata as { saleSettings: Record<string, unknown> }).saleSettings = { status: 'sold_out', statusText: 'Ya no hay' };
+    const p = planDuplicate(src, { startsAt: target, title: 'Otro', now });
+    expect((p.metadata.saleSettings as { status: string }).status).toBe('auto');
+    expect(p.notes.join(' ')).toMatch(/Agotado/);
+  });
+
   it('avisa si el título no cambió o una fase quedó en el pasado', () => {
     const p = planDuplicate(source(), { startsAt: d('2027-01-12T02:00:00Z'), now });
     expect(p.title).toBe('Noche de Rock 2026');

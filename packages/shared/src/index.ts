@@ -14,3 +14,4 @@ export * from './ai-contracts';
 export * from './storefront-page';
 export * from './event-seat-map';
 export * from './sale-settings';
+export * from './comp-list';

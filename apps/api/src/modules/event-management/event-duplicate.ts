@@ -64,11 +64,20 @@ export function planDuplicate(
   }
   for (const key of METADATA_DROP) delete meta[key];
 
-  // La cuenta atrás de la venta se recorre igual que el evento.
+  // La cuenta atrás de la venta se recorre igual que el evento; «Agotado» no se hereda.
   const sale = meta.saleSettings as Record<string, unknown> | undefined;
-  if (sale && typeof sale.countdownTo === 'string') {
-    const moved = shift(new Date(sale.countdownTo), shiftMs);
-    meta.saleSettings = { ...sale, countdownTo: moved ? moved.toISOString() : null };
+  if (sale && typeof sale === 'object') {
+    const next: Record<string, unknown> = { ...sale };
+    if (typeof sale.countdownTo === 'string') {
+      const moved = shift(new Date(sale.countdownTo), shiftMs);
+      next.countdownTo = moved ? moved.toISOString() : null;
+    }
+    if (sale.status === 'sold_out') {
+      next.status = 'auto';
+      next.statusText = '';
+      notes.push('El original estaba «Agotado»; el nuevo queda en venta normal según sus fechas.');
+    }
+    meta.saleSettings = next;
   }
 
   const salePhases = source.salePhases.map((p) => ({

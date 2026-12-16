@@ -109,7 +109,30 @@ export class OrdersService {
     const channel = String(dto.channel ?? SalesChannel.WEB);
     const closed = saleBlockReason(settings, channel);
     if (closed) throw new ForbiddenException({ message: closed, code: 'SALE_CLOSED' });
-    // Datos por boleto: se exigen en línea; en taquilla se guardan si vienen, sin trabar la fila.
+
+    // Topes primero: «máximo 4 por compra» sirve más que pedir datos de un quinto boleto.
+    // Las cortesías las decide el organizador; los topes son para compradores.
+    if (!dto.isComp && (settings.maxPerOrder || settings.maxPerEmail)) {
+      const email = (dto.buyerEmail ?? '').trim();
+      const already =
+        settings.maxPerEmail && email
+          ? await this.prisma.orderItem.aggregate({
+              _sum: { quantity: true },
+              where: {
+                order: {
+                  eventId,
+                  status: 'COMPLETED',
+                  buyerEmail: { equals: email, mode: 'insensitive' },
+                },
+              },
+            })
+          : null;
+      const reason = ticketLimitReason(settings, requested, already?._sum.quantity ?? 0);
+      if (reason) throw new BadRequestException({ message: reason, code: 'TICKET_LIMIT' });
+    }
+
+    // Datos por boleto: se exigen en línea; en taquilla, admin y cortesías se guardan si vienen,
+    // sin trabar la fila.
     const onSite = channel === 'TAQUILLA' || channel === 'ADMIN';
     const attendees = validateAttendees(checkoutBuyerFields(settings), dto.attendees, requested);
     if (attendees.errors.length && !onSite) {
@@ -119,24 +142,8 @@ export class OrdersService {
         code: 'ATTENDEE_DATA',
       });
     }
-    if (!settings.maxPerOrder && !settings.maxPerEmail) return attendees.value;
-    const email = (dto.buyerEmail ?? '').trim();
-    const already =
-      settings.maxPerEmail && email
-        ? await this.prisma.orderItem.aggregate({
-            _sum: { quantity: true },
-            where: {
-              order: {
-                eventId,
-                status: 'COMPLETED',
-                buyerEmail: { equals: email, mode: 'insensitive' },
-              },
-            },
-          })
-        : null;
-    const reason = ticketLimitReason(settings, requested, already?._sum.quantity ?? 0);
-    if (reason) throw new BadRequestException({ message: reason, code: 'TICKET_LIMIT' });
-    return attendees.value;
+    const captured = attendees.value.some((a) => a.name || a.idNumber || a.answers.some(Boolean));
+    return captured ? attendees.value : [];
   }
 
   private assertTenantIfPresent(organizationId: string): void {

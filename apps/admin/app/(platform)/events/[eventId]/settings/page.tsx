@@ -8,6 +8,7 @@ import { GatewayPanel } from '@/components/payments/GatewayPanel';
 import { SaleModePanel } from '@/components/seat-map/SaleModePanel';
 import { SaleSettingsPanel } from '@/components/event-workspace/SaleSettingsPanel';
 import { DuplicateEventPanel } from '@/components/event-workspace/DuplicateEventPanel';
+import { CompsPanel } from '@/components/event-workspace/CompsPanel';
 import { useEventWorkspace } from '@/components/event-workspace/EventWorkspaceContext';
 import { eventWorkspaceHref } from '@/components/event-workspace/event-nav';
 import moduleStyles from '@/components/event-workspace/modules/modules.module.scss';
@@ -214,6 +215,21 @@ export default function EventSettingsPage() {
 
       <section id="venta-compra" className={moduleStyles.settingsSection}>
         <SaleSettingsPanel eventId={eventId} />
+      </section>
+
+      <section id="cortesias" className={moduleStyles.settingsSection}>
+        <CompsPanel
+          eventId={eventId}
+          offers={offers.map((o) => {
+            // El API manda el restante aunque el tipo del panel no lo declare; sin él, el servidor revisa.
+            const remaining = (o as { remainingQuantity?: unknown }).remainingQuantity;
+            return {
+              id: String(o.id),
+              name: String(o.name),
+              remainingQuantity: typeof remaining === 'number' ? remaining : null,
+            };
+          })}
+        />
       </section>
 
       <section id="modo-venta" className={moduleStyles.settingsSection}>
