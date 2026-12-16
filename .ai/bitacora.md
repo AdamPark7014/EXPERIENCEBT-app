@@ -26,6 +26,22 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-16 07:25–08:10 UTC · Ronda 4: «Nuevo cliente» formal y a prueba de errores (claude-code, nube, mismo hilo)
+
+Adam (07:22): «que al mismo tiempo sea muy formal todo. Como Apple literal».
+
+- `apps/admin/app/(platform)/clients/nuevo/page.tsx` + `wizard.module.scss`: el alta de cliente usa el modelo de «Nuevo evento».
+  - Textos: decía «evento» en todo un asistente de clientes (título «Evento y promotor», botón «Crear evento»). Ahora dice cliente.
+  - Borrador automático (`lib/use-form-draft.ts`, llave `cliente-nuevo`): guarda texto y paso; el arte no se guarda y el aviso lo dice.
+  - Errores en su campo (antes solo un aviso flotante) y el cursor va al primero. Correos con formato completo.
+  - Corrector de correos nuevo `lib/email-suggest.ts`: «¿Quisiste decir ventas@gmail.com?» con un toque; sugiere, nunca cambia solo.
+  - Pasos ya hechos se reabren con un toque; «Atrás» ya no aparece apagado en el paso 1; en celular la acción principal va arriba y a todo el ancho.
+  - Pantalla final con una sola acción principal («Dar de alta su evento»); antes había cuatro botones parejos.
+  - Color de botones por defecto: de dorado `#c9a227` a plata `#c7ccd4` (identidad: nunca dorado).
+- `apps/admin/components/ErrorBoundary.tsx` + `.module.scss`: pantalla de fallo formal; el mensaje técnico queda plegado en «Detalle para soporte».
+- Comprobado: tsc del admin limpio; pruebas del corrector 2/2; visto corriendo con API simulada a 1366 y 390, sin desborde horizontal. No se probó el alta contra una base real ni se pasó el capataz.
+- Nada desplegado. Producción sigue en 277e0e5.
+
 ## 2026-12-16 07:10–07:45 UTC · Ronda 3: dirección visual y «Nuevo evento» como pantalla modelo (claude-code, nube, mismo hilo)
 
 - **Adam (07:08):** «que toda la plataforma se vea futurista, pero de tech, pero al mismo tiempo muy como boletera,
