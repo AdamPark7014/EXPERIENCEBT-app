@@ -1022,9 +1022,9 @@
   padding: 1rem;
   font-size: 1.0625rem;
   font-weight: 650;
-  color: var(--accent-fg, #0a0a0a);
-  background: var(--accent, #e4e4e7);
-  border: 1px solid var(--border-strong, #a1a1aa);
+  color: var(--cta-fg, #fff);
+  background: var(--cta-gradient);
+  border: 1px solid transparent;
   border-radius: 10px;
   cursor: pointer;
   touch-action: manipulation;
@@ -1093,7 +1093,7 @@
     small {
       display: block;
       font-size: 0.75rem;
-      color: rgba(134, 239, 172, 0.85);
+      color: var(--success);
       font-family: ui-monospace, monospace;
     }
   }
@@ -1138,5 +1138,23 @@
     &:hover {
       background: rgba(var(--ink-rgb), 0.1);
     }
+  }
+}
+
+// «Reimprimir» en el recibo: un botón de verdad, no el del navegador.
+.receipt button {
+  min-height: 44px;
+  padding: 0 1rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-2);
   }
 }

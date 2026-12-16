@@ -505,24 +505,23 @@
 }
 
 .primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-fg);
+  background: var(--cta-gradient);
+  border-color: transparent;
+  color: var(--cta-fg);
   box-shadow: 0 10px 24px -12px rgba(var(--accent-rgb), 0.65);
 
   .actionKey {
-    color: var(--accent-fg);
-    background: color-mix(in srgb, var(--accent-fg) 12%, transparent);
-    border-color: color-mix(in srgb, var(--accent-fg) 28%, transparent);
+    color: var(--cta-fg);
+    background: color-mix(in srgb, var(--cta-fg) 16%, transparent);
+    border-color: color-mix(in srgb, var(--cta-fg) 34%, transparent);
   }
 
   > span:last-child {
-    color: color-mix(in srgb, var(--accent-fg) 78%, transparent);
+    color: color-mix(in srgb, var(--cta-fg) 88%, transparent);
   }
 
   &:hover {
-    background: var(--cream-2);
-    border-color: var(--cream-2);
+    filter: brightness(1.08);
   }
 }
 

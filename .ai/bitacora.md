@@ -59,6 +59,23 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-16 10:30–11:10 UTC · Rondas 10 y 11: segunda medición del capataz y arreglos (claude-code, nube, mismo hilo)
+
+Segunda medición en la PC de Adam sobre a830603 (reporte `C:\dev\datos\capataz\ebt-r10-REPORTE.md`). El automático da 0/10 en local por fotos que dan 404 fuera del servidor y por el botón de Next en desarrollo. Sin eso, ronda 6 → ronda 10: clientes 8.8 → 8.8, nuevo cliente 5.8 → 6.3, Resumen 5.5 → 5.2, Página 5.5 → 7.2, Marca 7.8 → 7.8, Plan 6.9 → 7.3, Equipo 8.1 → 8.1, nuevo evento 5.0 → 6.8. Mapa 3D confirmado: arrastrar ya no elige zona, un toque sí, y en celular los mandos no tapan etiquetas. La «franja negra» a 1366 solo sale en la captura de página completa del capataz, no en el navegador.
+
+Arreglado en la ronda 11:
+- Lista de clientes: tonos de «Listo para vender», «En venta» y «Falta» con contraste en claro y en oscuro (`clients.module.scss`).
+- Ficha: migaja «Clientes» a 44 px, selectores de color a 44 px, apartados con 8 px entre sí también en celular y respuesta al toque en el activo.
+- Mapa 3D: «Vista inicial» regresa al ángulo con que abre la página (el encuadre se sigue tomando hasta el primer gesto), no al primer cuadro.
+- Taquilla: acción principal con color en los dos temas (`--cta-gradient` verde a azul y `--cta-fg`): «Nueva venta», «Cobrar», «Preparar cierre de turno». Antes en claro quedaba blanco sobre blanco. «Cuadrado/Faltante» del corte con tokens de éxito y peligro; restos gris oscuro del corte y del conteo a tokens; «Reimprimir» del recibo con estilo.
+
+Sigue abierto:
+- Capataz: 7–8 tamaños de letra (el canon pide 5); controles de 38 px en celular en algunas pantallas; «Nuevo cliente» a 360 con barras que ocupan 57 % del alto; «Plan» con 13 controles en la primera pantalla; salto al cargar Resumen a 820.
+- Taquilla en claro: el mapa de asientos sigue con paleta oscura (colores fijos en `PosSeatMap.tsx`); avisos de error en inglés y con fecha ISO; el recibo muestra el UUID entero como folio.
+- **Falla de función (pendiente nuevo):** en prueba-noche la taquilla dice 2000 asientos disponibles pero reservar A-1 responde «not available»; el evento nunca se publicó desde el mapa. Revisar en producción antes de vender con asientos en taquilla.
+- No se volvió a pasar el capataz después de la ronda 11.
+- Nada desplegado. Producción sigue en 277e0e5. Ojo: main ya trae la migración 20261216080000_event_conversations (hilo del panel del promotor).
+
 ## 2026-12-16 09:50–10:30 UTC · Ronda 9: arreglos del capataz y del mapa 3D (claude-code, nube, mismo hilo)
 
 El capataz corrió en la PC de Adam sobre acaad8e (11 tamaños, base local desechable). Ninguna pantalla nueva llegó a 10. Reporte: `C:\dev\datos\capataz\ebt-r6-REPORTE.md`. Notas (entre paréntesis, sin lo que solo falla en local): clientes 2.7 (8.8), nuevo cliente 3.8 (5.8), ficha Resumen 4.0 (5.5), Página 0.6 (5.5), Marca 6.3 (7.8), Contrato 5.4 (6.9), Equipo 6.6 (8.1), nuevo evento 2.8 (5.0).

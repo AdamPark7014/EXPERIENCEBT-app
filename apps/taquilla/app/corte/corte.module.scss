@@ -124,7 +124,7 @@
 
   > div {
     padding: 0.75rem;
-    background: rgba(0, 0, 0, 0.18);
+    background: rgba(var(--ink-rgb), 0.05);
     border: 1px solid rgba(var(--border-warm-rgb), 0.12);
     border-radius: 10px;
   }
@@ -422,9 +422,9 @@
 }
 
 .varianceOk {
-  color: #052e16;
-  background: #86efac;
-  border: 1px solid #4ade80;
+  color: var(--success);
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
 }
 
 .varianceSobrante,
@@ -435,9 +435,9 @@
 }
 
 .varianceFaltante {
-  color: #450a0a;
-  background: #fca5a5;
-  border: 1px solid #ef4444;
+  color: var(--danger);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
 }
 
 .recoveryBanner {
@@ -622,7 +622,7 @@
   flex-direction: column;
   gap: 0.875rem;
   padding: 1rem;
-  background: rgba(0, 0, 0, 0.22);
+  background: rgba(var(--ink-rgb), 0.05);
   border: 1px solid rgba(var(--ink-rgb), 0.1);
   border-radius: 12px;
 
@@ -698,9 +698,9 @@
   min-height: 52px;
   font-size: 1.0625rem;
   font-weight: 700;
-  color: var(--accent-fg);
+  color: var(--cta-fg);
   background: var(--cta-gradient);
-  border: 1px solid var(--cream-3);
+  border: 1px solid transparent;
   box-shadow: 0 12px 28px -8px rgba(var(--accent-rgb), 0.45);
 
   &:hover:not(:disabled) {

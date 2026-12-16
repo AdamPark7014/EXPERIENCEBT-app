@@ -606,6 +606,7 @@ function ConstrainedOrbit({
   const ref = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const goal = useRef<OrbitGoal | null>(null);
   const home = useRef<OrbitGoal | null>(null);
+  const touched = useRef(false);
   const maxDistance = 22 * zoom;
   const scratch = useMemo(() => ({ offset: new THREE.Vector3(), spherical: new THREE.Spherical() }), []);
 
@@ -623,18 +624,21 @@ function ConstrainedOrbit({
       rotate: (radians) => {
         const g = from();
         if (!g) return;
+        touched.current = true;
         onUserInteract();
         goal.current = { ...g, theta: g.theta + radians };
       },
       zoom: (factor) => {
         const g = from();
         if (!g) return;
+        touched.current = true;
         onUserInteract();
         goal.current = { ...g, radius: Math.min(maxDistance, Math.max(MIN_ORBIT_DISTANCE, g.radius * factor)) };
       },
       reset: () => {
         const g = read();
         if (!g || !home.current) return;
+        touched.current = true;
         onUserInteract();
         // Camino corto: nunca da la vuelta completa para regresar.
         const turns = Math.round((g.theta - home.current.theta) / (Math.PI * 2));
@@ -650,7 +654,9 @@ function ConstrainedOrbit({
     const ctrl = ref.current as { object: THREE.Camera; target: THREE.Vector3; update: () => void } | null;
     if (!ctrl) return;
     const cam = ctrl.object;
-    if (!home.current) {
+    // «Vista inicial» es el ángulo con que abre la página, no el primer cuadro: mientras nadie toque, se sigue
+    // tomando (la entrada animada y el giro automático lo van moviendo).
+    if (!home.current || !touched.current) {
       scratch.spherical.setFromVector3(scratch.offset.copy(cam.position).sub(ctrl.target));
       home.current = { theta: scratch.spherical.theta, phi: scratch.spherical.phi, radius: scratch.spherical.radius };
     }
@@ -696,6 +702,7 @@ function ConstrainedOrbit({
       onStart={() => {
         // El dedo manda: si la persona arrastra, se suelta el movimiento pedido por botón.
         goal.current = null;
+        touched.current = true;
         onUserInteract();
       }}
     />

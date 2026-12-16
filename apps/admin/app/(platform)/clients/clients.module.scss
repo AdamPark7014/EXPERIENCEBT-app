@@ -118,7 +118,7 @@
 
 // Avance de lanzamiento: de un vistazo, quién ya vende y a quién le falta qué.
 .launch {
-  --tone: #2a6fd6;
+  --tone: #1f5fc4; /* 5.6:1 sobre blanco */
 
   display: flex;
   flex-direction: column;
@@ -127,11 +127,24 @@
   margin-top: 10px;
 
   &[data-state='live'] {
-    --tone: #1a8a55;
+    --tone: #12713f; /* 6:1 sobre blanco */
   }
 
   &[data-state='blocked'] {
-    --tone: #c0392b;
+    --tone: #b3261e;
+  }
+}
+
+// En oscuro los mismos tonos, aclarados (7:1 o más sobre la tarjeta).
+:global(html[data-theme='dark']) .launch {
+  --tone: #8ab4ff;
+
+  &[data-state='live'] {
+    --tone: #5fd39a;
+  }
+
+  &[data-state='blocked'] {
+    --tone: #ff9a8f;
   }
 }
 
