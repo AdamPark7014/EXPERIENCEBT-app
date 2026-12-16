@@ -201,7 +201,7 @@
     min-height: 1.5rem;
     padding: 0 0.4rem;
     font: inherit;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-family: ui-monospace, monospace;
     font-weight: 700;
     color: var(--text);
@@ -280,7 +280,7 @@
   }
 
   small {
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     color: var(--muted);
   }
 
@@ -379,7 +379,7 @@
     font: inherit;
     color: var(--text);
     background: rgba(var(--ink-rgb), 0.04);
-    border: 1px solid rgba(var(--ink-rgb), 0.12);
+    border: 1px solid var(--field-border);
     border-radius: 8px;
   }
 
@@ -518,7 +518,7 @@
     font-variant-numeric: tabular-nums;
 
     small {
-      font-size: 0.75rem;
+      font-size: 0.875rem;
       font-weight: 500;
       color: var(--muted);
     }
@@ -576,7 +576,7 @@
 
 .pct {
   min-width: 2.5rem;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--muted);
   text-align: right;
 }
@@ -611,7 +611,7 @@
   }
 
   span {
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     color: var(--muted);
     text-align: right;
   }

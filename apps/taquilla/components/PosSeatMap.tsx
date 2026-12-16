@@ -915,7 +915,7 @@ export const PosSeatMap = memo(function PosSeatMap({
         <svg
           className={styles.map}
           role="img"
-          aria-label={showEgress ? 'Mapa POS con rutas de salida' : 'Mapa POS'}
+          aria-label={showEgress ? 'Mapa de asientos con rutas de salida' : 'Mapa de asientos'}
           aria-describedby={showEgress ? 'pos-egress-legend pos-egress-status' : undefined}
         >
           <g transform={`translate(${tx} ${ty}) scale(${scale})`}>

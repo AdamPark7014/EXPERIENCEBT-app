@@ -85,6 +85,16 @@ export default function CortePage() {
   const confirmInputRef = useRef<HTMLInputElement>(null);
   const inFlightRef = useRef(false);
 
+  // La caja se lee del navegador después de pintar: leerla al pintar rompía la hidratación.
+  const [terminalLabel, setTerminalLabel] = useState('');
+  const [cashierName, setCashierName] = useState('');
+  useEffect(() => {
+    setTerminalLabel(getTerminalLabel());
+    // Al cajero se le dice su nombre, no su id interno.
+    const u = getTaquillaUser();
+    const full = [u?.firstName, u?.lastName].filter(Boolean).join(' ');
+    setCashierName(full || u?.email || getCashierId() || '');
+  }, []);
   const [report, setReport] = useState<SessionSummary | null>(null);
   const [reportStatus, setReportStatus] = useState<'loading' | 'ready' | 'error' | 'empty'>('loading');
   const [counted, setCounted] = useState('');
@@ -581,11 +591,11 @@ export default function CortePage() {
       <section className={styles.statusStrip} aria-label="Estado operativo del corte">
         <div>
           <span>Terminal</span>
-          <strong>{getTerminalLabel()}</strong>
+          <strong>{terminalLabel || '—'}</strong>
         </div>
         <div>
           <span>Cajero</span>
-          <strong>{getCashierId()}</strong>
+          <strong>{cashierName || '—'}</strong>
         </div>
         <div>
           <span>Red</span>

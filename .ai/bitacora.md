@@ -59,6 +59,13 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-16 · Rondas 26 y 27: segunda medición de la taquilla y segunda pasada (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Ronda 26, capataz en la PC sobre 2a80f91 con la taquilla compilada (notas reales): inicio 4.6, venta 0, buscar 4.1, corte 3.1, ajustes 4.1; bloqueos 11→4, graves 107→60. Reporte: C:\dev\datos\capataz\ebt-r26-taquilla-REPORTE.md.
+- Ronda 27: Corte sin error de hidratación (caja y cajero se leen tras pintar; muestra el nombre del cajero, no su id); botón del lienzo del mapa invisible hasta foco de teclado (ya no tapa el mapa); etiquetas del mapa a 12 px; verde de éxito #166534 en claro (contraste ≥4.5 sobre verde claro); borde de campos con token `--field-border` (claro #7a818c, oscuro #6b7280) y foco con aro visible; texto de cuerpo 12→14 px (50 reglas; las etiquetas en mayúsculas siguen en 12); títulos de pantalla 20 px; select y botones de Ajustes al alto `--tap` con separación; «POS» cambiado por «Caja»/«Venta»/«Mapa de asientos».
+- Sin resolver todavía: error #418 de Inicio (no se reproduce en local con API simulada), salto al cargar en Venta (CLS 0.44) y Ajustes, vista previa 5×8 recortada, barra de Cobrar tapando a 844, «CONTADO» al 73 % del alto en Corte a 360, indicador «En línea» que no cambia sin API en Venta y Buscar, 400 en consola al buscar.
+- Nada desplegado. Producción sigue en 277e0e5.
+
 ## 2026-12-16 · Ronda 25: diseño de la taquilla, primera pasada (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Letra: 150 tamaños de las hojas de la taquilla llevados a la escala 12/14/16/20/28 (antes hasta 10 tamaños por vista).

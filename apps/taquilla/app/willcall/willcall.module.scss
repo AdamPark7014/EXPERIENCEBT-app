@@ -49,7 +49,7 @@
   }
 
   kbd {
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     padding: 0.2rem 0.4rem;
     color: var(--cream-2);
     border: 1px solid rgba(var(--ink-rgb), 0.3);
@@ -120,7 +120,7 @@
 .meta {
   display: block;
   margin-top: 0.15rem;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 
@@ -151,13 +151,13 @@
 
   code {
     font-family: ui-monospace, monospace;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     color: var(--text);
   }
 
   em {
     font-style: normal;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     color: var(--muted);
   }
 }
@@ -165,7 +165,7 @@
 .done {
   display: block;
   margin-top: 0.45rem;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-style: normal;
   color: var(--success);
 }

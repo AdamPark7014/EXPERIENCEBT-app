@@ -21,6 +21,7 @@
   --ink-on-cream: #0a0a0a;
   --ink-on-cream-muted: #52525b;
   --success: #4ade80;
+  --field-border: #6b7280; /* 3:1 o más sobre fondo negro */
   --success-bg: rgba(74, 222, 128, 0.1);
   --success-border: rgba(74, 222, 128, 0.28);
   --warn: #ffb454;
@@ -136,7 +137,8 @@ html[data-brand='experiencebt'][data-theme='light'] {
   --cream-3: #4d535d;
   --ink-on-cream: #ffffff;
   --ink-on-cream-muted: #d3d8df;
-  --success: #15803d;
+  --success: #166534; /* 6:1 o más también sobre el fondo verde claro */
+  --field-border: #7a818c; /* 3.9:1 sobre blanco */
   --success-bg: rgba(21, 128, 61, 0.1);
   --success-border: rgba(21, 128, 61, 0.35);
   --warn: #7a4a00;
@@ -164,13 +166,13 @@ html[data-brand='experiencebt'][data-theme='light'] {
   --map-obstacle: rgba(141, 148, 158, 0.25);
   --map-obstacle-line: rgba(77, 83, 93, 0.45);
   --map-exit-line: #14532d;
-  --map-exit-text: #15803d;
+  --map-exit-text: #166534;
   --map-led-bg: #fff1f2;
   --map-led-text: #9f1239;
   --map-speaker: #e4e7eb;
   --map-speaker-line: #8d949e;
   --map-speaker-dot: #5d6470;
-  --map-door-text: #15803d;
+  --map-door-text: #166534;
   --map-focus-text: #9f1239;
   --map-egress-text: #9d174d;
   --cta-gradient: linear-gradient(100deg, #0f7a43 0%, #0b6b7a 50%, #1d4ed8 100%); /* acción principal: verde a azul (Adam 16-12) */

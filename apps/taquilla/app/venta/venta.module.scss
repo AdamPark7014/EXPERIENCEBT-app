@@ -61,7 +61,7 @@
     padding: 0.35rem 0.7rem;
     border-radius: 999px;
     border: 1px solid var(--border);
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 600;
     color: var(--muted);
     background: var(--surface);
@@ -75,7 +75,7 @@
   width: 1.1rem;
   height: 1.1rem;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   background: var(--surface-2);
   color: var(--muted);
@@ -176,7 +176,7 @@
   span {
     display: block;
     margin-top: 0.2rem;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     color: var(--muted);
   }
 }
@@ -186,7 +186,7 @@
   flex-shrink: 0;
   min-height: var(--tap, 44px);
   padding: 0.45rem 0.75rem;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--cream);
   background: transparent;
@@ -260,7 +260,7 @@
       gap: 0.1rem;
 
       span {
-        font-size: 0.75rem;
+        font-size: 0.875rem;
         color: var(--muted);
       }
 
@@ -294,7 +294,7 @@
 
 .chargeHint {
   margin: 0.5rem 0 0;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--muted);
 }
@@ -310,7 +310,7 @@
 .invHint,
 .invWarn {
   margin: 0.5rem 0 0;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -510,7 +510,7 @@
   }
 
   span {
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     color: var(--muted);
   }
 }
@@ -532,12 +532,13 @@
     font-size: 0.875rem;
     color: var(--text);
     background: rgba(var(--ink-rgb), 0.03);
-    border: 1px solid rgba(var(--ink-rgb), 0.1);
+    border: 1px solid var(--field-border);
     border-radius: 8px;
 
     &:focus {
-      outline: none;
-      border-color: rgba(var(--ink-rgb), 0.4);
+      outline: 2px solid var(--text);
+      outline-offset: 1px;
+      border-color: var(--text);
     }
   }
 }
@@ -574,7 +575,7 @@
       font-size: 1rem;
       color: var(--text);
       background: rgba(var(--ink-rgb), 0.03);
-      border: 1px solid rgba(var(--ink-rgb), 0.12);
+      border: 1px solid var(--field-border);
       border-radius: 8px;
     }
   }
@@ -662,7 +663,7 @@
   align-items: center;
   gap: 0.375rem;
   padding: 0.3125rem 0.625rem;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 500;
   border-radius: 999px;
 }
@@ -765,7 +766,7 @@
       font-family: ui-monospace, monospace;
       color: var(--text);
       background: rgba(var(--ink-rgb), 0.03);
-      border: 1px solid rgba(var(--ink-rgb), 0.1);
+      border: 1px solid var(--field-border);
       border-radius: 8px;
 
       &:focus {
@@ -798,7 +799,7 @@
     }
 
     small {
-      font-size: 0.75rem;
+      font-size: 0.875rem;
       color: var(--muted);
     }
   }
@@ -856,7 +857,7 @@
   span {
     display: block;
     margin-top: 0.25rem;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     color: var(--muted);
   }
 }
@@ -928,7 +929,7 @@
     position: absolute;
     top: 0.5rem;
     right: 0.5rem;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-family: ui-monospace, monospace;
     font-weight: 600;
     padding: 0.125rem 0.375rem;
@@ -1045,7 +1046,7 @@
 
   small {
     padding: 0.1875rem 0.5rem;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--ink-on-cream-muted, #52525b);
@@ -1092,7 +1093,7 @@
 
     small {
       display: block;
-      font-size: 0.75rem;
+      font-size: 0.875rem;
       color: var(--success);
       font-family: ui-monospace, monospace;
     }

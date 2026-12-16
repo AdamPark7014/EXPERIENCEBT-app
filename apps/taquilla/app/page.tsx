@@ -389,7 +389,7 @@ export default function TaquillaHome() {
             TAQUILLA
           </span>
           <span className={styles.terminal}>
-            <small>Terminal POS</small>
+            <small>Caja</small>
             <strong>{terminalLabel}</strong>
           </span>
         </div>

@@ -1238,7 +1238,7 @@ function VentaForm() {
 
 export default function VentaPage() {
   return (
-    <Suspense fallback={<PosShell title="Cobrar" eyebrow="POS" backHref="/eventos" wide><p>Cargando…</p></PosShell>}>
+    <Suspense fallback={<PosShell title="Cobrar" eyebrow="Venta" backHref="/eventos" wide><p>Cargando…</p></PosShell>}>
       <VentaForm />
     </Suspense>
   );
