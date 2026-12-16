@@ -26,6 +26,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-16 09:05–09:50 UTC · Ronda 8: tema claro en la taquilla (claude-code, nube, mismo hilo)
+
+Decisión de Adam (07:43, tarjeta): la página de venta al público se queda con la marca de cada evento; claro y oscuro van en paneles y taquilla.
+
+- La taquilla solo existía en oscuro. Ahora tiene claro, oscuro y automático: Ajustes → Apariencia (`components/ThemeSwitch.tsx`, `lib/theme.ts`, llave `ebt.taquilla.theme`, por terminal). Arranca en oscuro, como estaba.
+- `app/globals.scss`: bloque `html[data-theme='light']` con los mismos nombres de token; token nuevo `--ink-rgb`.
+- 198 colores fijos claro-sobre-oscuro (`rgba(255,255,255,…)`, `#f5efe6`, `#86efac`…) pasados a tokens en venta, corte, buscar, eventos, entrega y componentes. En oscuro se ve igual que antes. `OfflineBanner` no se tocó: su fondo es oscuro en los dos temas.
+- Arreglo de paso: en Cobrar la caja de «Cambio» se salía del panel y en celular la pantalla desbordaba 13 px (`.tender` con `minmax(0, 1fr)`).
+- Comprobado: tsc limpio; inicio, cobrar, eventos, buscar, corte, entrega, ajustes y login vistos en claro y oscuro a 1280 y 390 con API simulada y sin datos.
+- No visto en claro: mapa de asientos (`PosSeatMap`), corte con turno abierto, conteo de efectivo y recibos, porque necesitan datos reales. Revisarlos antes de desplegar la taquilla.
+- Nada desplegado. Producción sigue en 277e0e5.
+
 ## 2026-12-16 08:40–09:05 UTC · Ronda 7: tema oscuro sin textos perdidos en el admin (claude-code, nube, mismo hilo)
 
 Adam (07:36, en el hilo del panel del promotor): tema claro y oscuro en todo el sistema, más plateado con algo de color y el logo de ExperienceBT.

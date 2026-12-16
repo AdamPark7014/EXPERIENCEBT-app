@@ -33,7 +33,7 @@
 .btn {
   color: var(--text);
   background: rgba(var(--border-warm-rgb), 0.09);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(var(--ink-rgb), 0.14);
 }
 
 .primary {
@@ -51,7 +51,7 @@
 .ghost {
   color: var(--cream-2);
   background: transparent;
-  border: 1px dashed rgba(244, 244, 245, 0.35);
+  border: 1px dashed rgba(var(--ink-rgb), 0.35);
 }
 
 .emailBox {
@@ -59,8 +59,8 @@
   flex-direction: column;
   gap: 0.4rem;
   padding: 0.65rem 0.75rem;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(var(--ink-rgb), 0.03);
+  border: 1px solid rgba(var(--ink-rgb), 0.1);
   border-radius: 8px;
 }
 
@@ -69,7 +69,7 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(250, 250, 250, 0.45);
+  color: var(--muted);
 }
 
 .emailRow {
@@ -85,7 +85,7 @@
   font-size: 0.875rem;
   color: var(--text);
   background: rgba(0, 0, 0, 0.25);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(var(--ink-rgb), 0.14);
   border-radius: 6px;
   outline: none;
 
@@ -97,6 +97,6 @@
 .emailMeta {
   margin: 0;
   font-size: 0.75rem;
-  color: rgba(250, 250, 250, 0.5);
+  color: var(--muted);
   word-break: break-all;
 }

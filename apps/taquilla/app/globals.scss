@@ -7,6 +7,7 @@
   --border: rgba(192, 192, 192, 0.16);
   --border-strong: rgba(192, 192, 192, 0.28);
   --text: #f4f4f5;
+  --ink-rgb: 244, 244, 245;
   --muted: #a1a1aa;
   --muted-2: #8c929c;
   --accent: #c0c0c0;
@@ -82,6 +83,7 @@ html[data-brand='experiencebt'] {
   --border: rgba(192, 192, 192, 0.16);
   --border-strong: rgba(192, 192, 192, 0.28);
   --text: #f4f4f5;
+  --ink-rgb: 244, 244, 245;
   --muted: #a1a1aa;
   --muted-2: #8c929c; /* ≥ 4.5:1 sobre #161619 (capataz 12-12) */
   --accent: #c0c0c0;
@@ -105,6 +107,54 @@ html[data-brand='experiencebt'] {
   --banner-cta-fg: #0a0a0a;
   --seat-held: #a1a1aa;
   --cta-gradient: linear-gradient(180deg, #e4e4e7 0%, #a1a1aa 100%);
+}
+
+/* Tema claro (Adam 16-12-2026): blanco, tinta negra y plata; mismos nombres de token que el oscuro. */
+html[data-theme='light'],
+html[data-brand='experiencebt'][data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --bg-deep: #f4f5f7;
+  --bg-mid: #f8f9fa;
+  --surface: #ffffff;
+  --surface-2: #f1f2f4;
+  --border: rgba(11, 12, 15, 0.12);
+  --border-strong: rgba(11, 12, 15, 0.3);
+  --text: #0b0c0f;
+  --ink-rgb: 11, 12, 15;
+  --muted: #4d535d; /* 7.6:1 sobre #fff */
+  --muted-2: #5d6470; /* 5.9:1 sobre #fff */
+  --accent: #23272e;
+  --accent-fg: #ffffff;
+  --accent-rgb: 35, 39, 46;
+  --border-warm-rgb: 11, 12, 15;
+  --warn-amber-rgb: 77, 83, 93;
+  --cream: #23272e;
+  --cream-2: #3a3f47;
+  --cream-3: #4d535d;
+  --ink-on-cream: #ffffff;
+  --ink-on-cream-muted: #d3d8df;
+  --success: #15803d;
+  --success-bg: rgba(21, 128, 61, 0.1);
+  --success-border: rgba(21, 128, 61, 0.35);
+  --warn: #7a4a00;
+  --warn-bg: rgba(180, 110, 0, 0.1);
+  --warn-border: rgba(180, 110, 0, 0.35);
+  --danger: #b91c1c;
+  --danger-bg: rgba(185, 28, 28, 0.08);
+  --danger-border: rgba(185, 28, 28, 0.35);
+  --banner-offline-bg: #23272e;
+  --banner-degraded-bg: #3a3f47;
+  --banner-pending-bg: #7f1d1d;
+  --banner-fg: #ffffff;
+  --banner-cta: #eceff3;
+  --banner-cta-fg: #0b0c0f;
+  --seat-held: #8d949e;
+  --cta-gradient: linear-gradient(180deg, #ffffff 0%, #eceff3 45%, #d3d8df 100%);
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 :focus-visible {

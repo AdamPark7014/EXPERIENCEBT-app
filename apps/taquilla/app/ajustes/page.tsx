@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getOrgId, getTaquillaToken, apiFetch } from '@/lib/auth';
 import { PosShell } from '@/components/PosShell';
+import { ThemeSwitch } from '@/components/ThemeSwitch';
 import {
   connectSerialPrinter,
   getBridgePrinterName,
@@ -206,6 +207,12 @@ export default function AjustesPage() {
   return (
     <PosShell title="Ajustes" eyebrow="Terminal" backHref="/">
       {msg && <p className={styles.msg}>{msg}</p>}
+
+      <section className={styles.section}>
+        <h2>Apariencia</h2>
+        <p className={styles.smoke}>Claro para lugares con mucha luz, oscuro para la noche. Se recuerda en esta terminal.</p>
+        <ThemeSwitch />
+      </section>
 
       <section className={styles.section}>
         <h2>Boleto profesional 5×8</h2>

@@ -29,7 +29,7 @@
     font-size: 0.9375rem;
 
     &::placeholder {
-      color: rgba(250, 250, 250, 0.3);
+      color: var(--muted);
     }
   }
 
@@ -38,9 +38,9 @@
     font-family: ui-monospace, monospace;
     font-weight: 600;
     padding: 0.1875rem 0.4375rem;
-    color: rgba(244, 244, 245, 0.7);
-    background: rgba(244, 244, 245, 0.08);
-    border: 1px solid rgba(244, 244, 245, 0.2);
+    color: var(--muted);
+    background: rgba(var(--ink-rgb), 0.08);
+    border: 1px solid rgba(var(--ink-rgb), 0.2);
     border-radius: 4px;
   }
 }
@@ -61,7 +61,7 @@
   gap: 0.875rem;
   width: 100%;
   padding: 1rem 1.125rem;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(var(--ink-rgb), 0.03);
   border: 1px solid rgba(var(--border-warm-rgb), 0.12);
   border-radius: 12px;
   text-decoration: none;
@@ -73,7 +73,7 @@
 
   &:hover {
     background: rgba(var(--border-warm-rgb), 0.09);
-    border-color: rgba(244, 244, 245, 0.3);
+    border-color: rgba(var(--ink-rgb), 0.3);
     transform: translateY(-1px);
   }
 }
@@ -89,7 +89,7 @@
   margin: -0.25rem 0 0;
   padding: 0.5rem 0.75rem 0.75rem;
   background: rgba(8, 14, 24, 0.7);
-  border: 1px solid rgba(244, 244, 245, 0.2);
+  border: 1px solid rgba(var(--ink-rgb), 0.2);
   border-top: none;
   border-radius: 0 0 12px 12px;
 }
@@ -97,7 +97,7 @@
 .offerEmpty {
   padding: 0.75rem;
   font-size: 0.8125rem;
-  color: rgba(250, 250, 250, 0.5);
+  color: var(--muted);
 }
 
 .offerRow {
@@ -109,13 +109,13 @@
   margin-top: 0.375rem;
   text-decoration: none;
   color: inherit;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(var(--ink-rgb), 0.03);
   border: 1px solid rgba(var(--border-warm-rgb), 0.09);
   border-radius: 8px;
 
   &:hover {
-    border-color: rgba(244, 244, 245, 0.35);
-    background: rgba(244, 244, 245, 0.06);
+    border-color: rgba(var(--ink-rgb), 0.35);
+    background: rgba(var(--ink-rgb), 0.06);
   }
 
   strong {
@@ -128,7 +128,7 @@
     display: block;
     margin-top: 0.125rem;
     font-size: 0.6875rem;
-    color: rgba(250, 250, 250, 0.5);
+    color: var(--muted);
   }
 
   em {
@@ -153,7 +153,7 @@
 .idx {
   font-family: ui-monospace, monospace;
   font-size: 0.75rem;
-  color: rgba(250, 250, 250, 0.35);
+  color: var(--muted);
   font-weight: 600;
   letter-spacing: 0.04em;
 }
@@ -164,8 +164,8 @@
   align-items: center;
   min-width: 3rem;
   padding: 0.5rem 0.625rem;
-  background: rgba(244, 244, 245, 0.08);
-  border: 1px solid rgba(244, 244, 245, 0.2);
+  background: rgba(var(--ink-rgb), 0.08);
+  border: 1px solid rgba(var(--ink-rgb), 0.2);
   border-radius: 9px;
 
   strong {
@@ -181,7 +181,7 @@
     font-size: 0.625rem;
     font-weight: 600;
     letter-spacing: 0.08em;
-    color: rgba(244, 244, 245, 0.7);
+    color: var(--muted);
   }
 }
 
@@ -202,7 +202,7 @@
     display: block;
     margin-top: 0.125rem;
     font-size: 0.75rem;
-    color: rgba(250, 250, 250, 0.55);
+    color: var(--muted);
   }
 }
 
@@ -221,8 +221,8 @@
 .empty {
   padding: 3rem 1rem;
   text-align: center;
-  color: rgba(250, 250, 250, 0.55);
-  background: rgba(255, 255, 255, 0.02);
+  color: var(--muted);
+  background: rgba(var(--ink-rgb), 0.02);
   border: 1px dashed rgba(var(--border-warm-rgb), 0.12);
   border-radius: 12px;
 }
@@ -235,7 +235,7 @@
   span {
     display: block;
     height: 64px;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0%, rgba(var(--border-warm-rgb), 0.09) 50%, rgba(255, 255, 255, 0.03) 100%);
+    background: linear-gradient(90deg, rgba(var(--ink-rgb), 0.03) 0%, rgba(var(--border-warm-rgb), 0.09) 50%, rgba(var(--ink-rgb), 0.03) 100%);
     background-size: 200% 100%;
     border-radius: 12px;
     animation: shimmer 1.4s ease-in-out infinite;

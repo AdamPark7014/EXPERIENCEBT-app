@@ -3,6 +3,8 @@ import { Nunito } from 'next/font/google';
 import { SURFACE_BRAND_EXPERIENCEBT } from '@boletera/shared';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { InstallAppPrompt } from '@/components/InstallAppPrompt';
+import { THEME_BOOT } from '@/lib/theme';
+import { ThemeBoot } from '@/components/ThemeBoot';
 import '@boletera/ui/src/styles/brands.scss';
 import './globals.scss';
 
@@ -57,8 +59,11 @@ export async function generateViewport(): Promise<Viewport> {
 export default async function TaquillaLayout({ children }: { children: React.ReactNode }) {
   const brand = await brandFromRequest();
   return (
-    <html lang="es" data-brand={brand.dataBrand}>
+    <html lang="es" data-brand={brand.dataBrand} suppressHydrationWarning>
       <body className={body.variable}>
+        {/* Tema antes de pintar: sin destello del contrario. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+        <ThemeBoot />
         <ServiceWorkerRegister />
         <InstallAppPrompt appLabel={brand.boxofficeSubtitle} />
         {children}

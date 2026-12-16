@@ -22,7 +22,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(var(--ink-rgb), 0.03);
   border: 1px solid rgba(var(--border-warm-rgb), 0.12);
   border-radius: 8px;
 }
@@ -35,7 +35,7 @@
   margin: 0;
   padding: 0;
   font-size: 0.7rem;
-  color: rgba(250, 250, 250, 0.65);
+  color: var(--muted);
 
   li {
     display: inline-flex;
@@ -58,9 +58,9 @@
 
 .levelBtn,
 .levelActive {
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(var(--ink-rgb), 0.12);
   background: transparent;
-  color: rgba(250, 250, 250, 0.7);
+  color: var(--muted);
   font-size: 0.68rem;
   font-weight: 600;
   min-height: 44px;
@@ -87,7 +87,7 @@
   gap: 0.55rem;
   font-size: 0.65rem;
   font-weight: 600;
-  color: rgba(250, 250, 250, 0.5);
+  color: var(--muted);
 }
 
 .priceHeatPanel {
@@ -141,17 +141,17 @@
 }
 .dotSelected {
   background: var(--text);
-  box-shadow: 0 0 0 2px rgba(250, 250, 250, 0.25);
+  box-shadow: 0 0 0 2px rgba(var(--ink-rgb), 0.25);
 }
 
 .liveOn {
   font-size: 0.65rem;
   font-weight: 600;
-  color: #86efac;
+  color: var(--success);
 }
 .liveOff {
   font-size: 0.65rem;
-  color: rgba(250, 250, 250, 0.4);
+  color: var(--muted);
 }
 
 .mapShell {
@@ -161,7 +161,7 @@
   overflow: hidden;
   padding: 0;
   background: #0a0a0c;
-  border: 1px solid rgba(244, 244, 245, 0.12);
+  border: 1px solid rgba(var(--ink-rgb), 0.12);
   border-radius: 10px;
   touch-action: manipulation;
 }
@@ -192,7 +192,7 @@
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(var(--ink-rgb), 0.25);
   border-radius: 8px;
   background: rgba(24, 24, 27, 0.85);
   color: transparent;
@@ -223,7 +223,7 @@
   font-size: 0.6rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(244, 244, 245, 0.5);
+  color: var(--muted);
   pointer-events: none;
 }
 
@@ -259,7 +259,7 @@
 .focusHint {
   margin: 0;
   font-size: 0.75rem;
-  color: rgba(250, 250, 250, 0.55);
+  color: var(--muted);
 }
 
 .egressHint {
@@ -278,7 +278,7 @@
   padding: 0.4rem 0.65rem;
   font-size: 0.68rem;
   font-weight: 600;
-  color: rgba(250, 250, 250, 0.72);
+  color: var(--muted);
   background: rgba(244, 114, 182, 0.07);
   border: 1px solid rgba(244, 114, 182, 0.2);
   border-radius: 8px;
@@ -329,7 +329,7 @@
   margin: 0;
   padding: 1rem;
   font-size: 0.875rem;
-  color: rgba(250, 250, 250, 0.5);
-  border: 1px dashed rgba(255, 255, 255, 0.12);
+  color: var(--muted);
+  border: 1px dashed rgba(var(--ink-rgb), 0.12);
   border-radius: 8px;
 }

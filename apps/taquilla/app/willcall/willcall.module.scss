@@ -11,7 +11,7 @@
 .hint {
   margin: 0 0 0.85rem;
   font-size: 0.82rem;
-  color: rgba(250, 250, 250, 0.55);
+  color: var(--muted);
   line-height: 1.4;
 }
 
@@ -20,10 +20,10 @@
   gap: 0.5rem;
   align-items: center;
   padding: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(var(--ink-rgb), 0.12);
   border-radius: 10px;
   margin-bottom: 1rem;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(var(--ink-rgb), 0.03);
 
   input {
     flex: 1;
@@ -52,7 +52,7 @@
     font-size: 0.65rem;
     padding: 0.2rem 0.4rem;
     color: var(--cream-2);
-    border: 1px solid rgba(244, 244, 245, 0.3);
+    border: 1px solid rgba(var(--ink-rgb), 0.3);
     border-radius: 4px;
   }
 }
@@ -71,7 +71,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.95rem 1rem;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(var(--ink-rgb), 0.03);
   border: 1px solid rgba(var(--border-warm-rgb), 0.12);
   border-radius: 10px;
 }
@@ -114,21 +114,21 @@
 
 .badgeDone {
   background: rgba(34, 197, 94, 0.15);
-  color: #86efac;
+  color: var(--success);
 }
 
 .meta {
   display: block;
   margin-top: 0.15rem;
   font-size: 0.78rem;
-  color: rgba(250, 250, 250, 0.5);
+  color: var(--muted);
 }
 
 .secondary {
   display: block;
   margin-top: 0.1rem;
   font-size: 0.84rem;
-  color: rgba(250, 250, 250, 0.72);
+  color: var(--muted);
 }
 
 .ticketList {
@@ -158,7 +158,7 @@
   em {
     font-style: normal;
     font-size: 0.72rem;
-    color: rgba(250, 250, 250, 0.45);
+    color: var(--muted);
   }
 }
 
@@ -167,7 +167,7 @@
   margin-top: 0.45rem;
   font-size: 0.75rem;
   font-style: normal;
-  color: #86efac;
+  color: var(--success);
 }
 
 .verify {
@@ -197,7 +197,7 @@
     font-weight: 600;
     color: var(--text);
     background: rgba(var(--border-warm-rgb), 0.09);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(var(--ink-rgb), 0.12);
     border-radius: 6px;
     cursor: pointer;
     white-space: nowrap;
@@ -232,7 +232,7 @@
 }
 
 .empty {
-  color: rgba(250, 250, 250, 0.5);
+  color: var(--muted);
   text-align: center;
   margin-top: 1.5rem;
   font-size: 0.9rem;
