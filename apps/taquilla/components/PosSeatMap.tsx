@@ -132,7 +132,7 @@ function seatFillColor(
   const price = typeof seat.price === 'number' ? seat.price : 0;
   const overBudget = priceCap != null && price > priceCap;
   if (isSelected) return cssToken('--seat-selected', '#e11d48');
-  if (blocked || status === 'sold') return cssToken('--seat-sold', '#3f3f46');
+  if (blocked || status === 'sold' || status === 'none') return cssToken('--seat-sold', '#3f3f46');
   if (status === 'held') return seatHeldColor();
   if (overBudget) return cssToken('--seat-over', '#2a2a2e');
   if (heatMode === 'price' && price > 0 && priceRange.max > 0) {
@@ -151,7 +151,8 @@ function isSeatDisabled(
   const blocked = Boolean(seat.visibility?.blocked);
   const price = typeof seat.price === 'number' ? seat.price : 0;
   const overBudget = priceCap != null && price > priceCap;
-  return status === 'sold' || status === 'held' || blocked || overBudget;
+  // 'none': el asiento está en el mapa pero no tiene boleto emitido (mapa sin publicar); no se puede vender.
+  return status === 'sold' || status === 'held' || status === 'none' || blocked || overBudget;
 }
 
 /** Simple uniform grid for O(1)-ish hit tests on dense maps. */
@@ -583,6 +584,9 @@ export const PosSeatMap = memo(function PosSeatMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projected.seats, map.sections, offersKey]);
 
+  const seatsRef = useRef<SeatView[]>([]);
+  seatsRef.current = seats;
+
   const levels = useMemo(() => {
     const list = [...(map.venue?.levels ?? [])];
     list.sort((a, b) => a.zIndex - b.zIndex);
@@ -640,13 +644,15 @@ export const PosSeatMap = memo(function PosSeatMap({
     let available = 0;
     let held = 0;
     let sold = 0;
+    let unissued = 0;
     for (const s of visibleSeats) {
       const st = statusBySeat[s.id];
       if (st === 'sold') sold += 1;
       else if (st === 'held') held += 1;
+      else if (st === 'none') unissued += 1;
       else available += 1;
     }
-    return { available, held, sold, total: visibleSeats.length };
+    return { available, held, sold, unissued, total: visibleSeats.length };
   }, [visibleSeats, statusBySeat]);
 
   useEffect(() => {
@@ -686,6 +692,11 @@ export const PosSeatMap = memo(function PosSeatMap({
         const next: Record<string, string> = {};
         for (const t of data.tickets ?? []) {
           if (t.seatId) next[t.seatId] = String(t.status ?? '').toLowerCase();
+        }
+        // Asiento del mapa sin boleto: antes se pintaba como disponible y al apartarlo el API decía
+        // «not available». Ahora se ve apagado y no se deja elegir.
+        for (const seat of seatsRef.current) {
+          if (!next[seat.id]) next[seat.id] = 'none';
         }
         if (!statusesEqual(statusRef.current, next)) {
           setStatusBySeat(next);
@@ -744,6 +755,13 @@ export const PosSeatMap = memo(function PosSeatMap({
           {connError}
         </p>
       )}
+      {!connError && counts.total > 0 && counts.unissued > 0 ? (
+        <p className={styles.connError} role="status">
+          {counts.unissued === counts.total
+            ? 'Este mapa todavía no está publicado: sus asientos no tienen boletos y no se pueden vender. Pide que lo publiquen desde el panel, en el mapa del evento.'
+            : `${counts.unissued} asientos del mapa no tienen boleto y no se pueden vender. Pide que vuelvan a publicar el mapa desde el panel.`}
+        </p>
+      ) : null}
       <div className={styles.toolbar}>
         <ul className={styles.legend}>
           <li>
