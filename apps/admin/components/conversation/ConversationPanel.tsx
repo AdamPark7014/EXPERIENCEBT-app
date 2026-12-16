@@ -13,12 +13,88 @@ import styles from './conversation.module.scss';
 
 const MAX_BODY = 4000;
 
+/** Íconos de trazo, en blanco sobre un mosaico de color (mismo lenguaje que el menú del panel). */
+const PATH = {
+  lock: 'M7 10h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM8 10V7a4 4 0 0 1 8 0v3',
+  table: 'M5 5h14v10H9l-4 4z',
+  ticket: 'M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z',
+  person: 'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM4 21c0-4 3.6-7 8-7s8 3 8 7',
+  megaphone: 'M4 10v4h3l6 4V6L7 10zM17 9a4 4 0 0 1 0 6',
+  spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
+  send: 'M12 19V5M5 12l7-7l7 7',
+  plus: 'M12 5v14M5 12h14',
+  back: 'M15 6l-6 6l6 6',
+} as const;
+
+const LANE_LOOK: Record<ConversationLaneId, { color: string; icon: keyof typeof PATH }> = {
+  INTERNAL: { color: '#64748b', icon: 'lock' },
+  TABLE: { color: '#7c5cff', icon: 'table' },
+  FIELD: { color: '#16a34a', icon: 'ticket' },
+  PUBLIC: { color: '#2f6fed', icon: 'person' },
+};
+
+function threadLook(laneId: ConversationLaneId, kind: string): { color: string; icon: keyof typeof PATH } {
+  if (kind === 'STATION') return { color: '#ea580c', icon: 'ticket' };
+  if (kind === 'BROADCAST') return { color: '#e5484d', icon: 'megaphone' };
+  if (kind === 'CASE') return { color: '#2f6fed', icon: 'person' };
+  return LANE_LOOK[laneId];
+}
+
+/** Color del nivel de quien escribe; ExperienceBT va en plata, la marca. */
+const LEVEL_TONE: Record<string, string> = {
+  ExperienceBT: 'chrome',
+  'Dirección del cliente': 'violet',
+  'Supervisión de campo': 'indigo',
+  'Personal de campo': 'green',
+};
+
+function Glyph({ name, size = 16 }: { name: keyof typeof PATH; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d={PATH[name]} />
+    </svg>
+  );
+}
+
+function Tile({ color, icon, size = 28 }: { color: string; icon: keyof typeof PATH; size?: number }) {
+  return (
+    <span className={styles.tile} style={{ background: color, width: size, height: size }} aria-hidden>
+      <Glyph name={icon} size={Math.round(size * 0.56)} />
+    </span>
+  );
+}
+
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join('');
+}
+
 function errorText(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
-const timeFmt = new Intl.DateTimeFormat('es-MX', { hour: 'numeric', minute: '2-digit' });
-const dayFmt = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' });
+const timeFmt = new Intl.DateTimeFormat('es-MX', {
+  hour: 'numeric',
+  minute: '2-digit',
+});
+const dayFmt = new Intl.DateTimeFormat('es-MX', {
+  day: 'numeric',
+  month: 'short',
+});
 
 function when(iso: string): string {
   const d = new Date(iso);
@@ -160,29 +236,37 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
   return (
     <section className={styles.root} aria-label="Conversación del evento">
       <header className={styles.top}>
-        <div role="tablist" aria-label="Carriles" className={styles.lanes}>
-          {lanes.map((l) => (
-            <button
-              key={l.id}
-              type="button"
-              role="tab"
-              aria-selected={l.id === lane.id}
-              className={styles.lane}
-              data-lane={l.id}
-              data-active={l.id === lane.id || undefined}
-              onClick={() => pickLane(l.id)}
-            >
-              <span className={styles.laneDot} aria-hidden />
-              {l.label}
-              {l.unread > 0 ? (
-                <span className={styles.badge} aria-label={`${l.unread} sin leer`}>
-                  {l.unread}
-                </span>
-              ) : null}
-            </button>
-          ))}
-        </div>
-        <p className={styles.level}>Usted ve esta conversación como: {overview.data.levelLabel}</p>
+        {/* Con un solo carril no hay nada que elegir: el talón del hilo ya dice cuál es. */}
+        {lanes.length > 1 ? (
+          <div role="tablist" aria-label="Carriles" className={styles.lanes}>
+            {lanes.map((l) => (
+              <button
+                key={l.id}
+                type="button"
+                role="tab"
+                aria-selected={l.id === lane.id}
+                className={styles.lane}
+                data-lane={l.id}
+                data-active={l.id === lane.id || undefined}
+                onClick={() => pickLane(l.id)}
+              >
+                <Tile color={LANE_LOOK[l.id].color} icon={LANE_LOOK[l.id].icon} size={22} />
+                {l.label}
+                {l.unread > 0 ? (
+                  <span className={styles.badge} aria-label={`${l.unread} sin leer`}>
+                    {l.unread}
+                  </span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <p className={styles.level}>
+          <span className={styles.levelLabel}>Usted ve como</span>
+          <span className={styles.levelChip} data-tone={LEVEL_TONE[overview.data.levelLabel] ?? 'chrome'}>
+            {overview.data.levelLabel}
+          </span>
+        </p>
       </header>
 
       <div className={styles.body} data-show-thread={showThread || undefined}>
@@ -196,7 +280,13 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
               aria-current={t.id === activeThreadId ? 'true' : undefined}
               onClick={() => pickThread(t.id)}
             >
-              <span className={styles.threadTitle}>{t.title}</span>
+              <Tile {...threadLook(lane.id, t.kind)} size={30} />
+              <span className={styles.threadText}>
+                <span className={styles.threadTitle}>{t.title}</span>
+                <span className={styles.threadKind}>
+                  {t.kind === 'STATION' ? 'Estación' : t.kind === 'BROADCAST' ? 'Avisos' : t.kind === 'CASE' ? 'Caso' : 'Tema'}
+                </span>
+              </span>
               {t.unread > 0 ? (
                 <span className={styles.badge} aria-label={`${t.unread} sin leer`}>
                   {t.unread}
@@ -240,6 +330,9 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
               </form>
             ) : (
               <button type="button" className={styles.newTopic} onClick={() => setTopicOpen(true)}>
+                <span className={styles.plus} aria-hidden>
+                  <Glyph name="plus" size={14} />
+                </span>
                 Abrir un tema nuevo
               </button>
             )
@@ -253,12 +346,23 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
             <>
               <header className={styles.paneHead}>
                 <button type="button" className={styles.back} onClick={() => setShowThread(false)}>
+                  <Glyph name="back" size={16} />
                   Hilos
                 </button>
-                <div>
+                <span className={styles.headTile}>
+                  <Tile {...threadLook(lane.id, row.kind)} size={40} />
+                </span>
+                <div className={styles.paneText}>
                   <h2 className={styles.paneTitle}>{row.title}</h2>
-                  <p className={styles.audience}>{row.audience}</p>
+                  <p className={styles.audience}>
+                    <Glyph name="lock" size={13} />
+                    {row.audience}
+                  </p>
                 </div>
+                <span className={styles.stub} aria-hidden>
+                  <span className={styles.stubLabel}>Carril</span>
+                  <span className={styles.stubValue}>{lane.label}</span>
+                </span>
               </header>
 
               <div className={styles.messages} ref={listRef} role="log" aria-live="polite" aria-label={`Mensajes de ${row.title}`}>
@@ -272,18 +376,41 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
                   </div>
                 ) : null}
                 {detail.data && detail.data.messages.length === 0 ? (
-                  <p className={styles.state}>{canWrite ? 'Aún no hay mensajes. Escriba el primero.' : 'Aún no hay mensajes en este hilo.'}</p>
+                  <div className={styles.emptyThread}>
+                    <Tile {...threadLook(lane.id, row.kind)} size={48} />
+                    <p>{canWrite ? 'Aún no hay mensajes. Escriba el primero.' : 'Aún no hay mensajes en este hilo.'}</p>
+                  </div>
                 ) : null}
                 {detail.data?.messages.map((m) => (
-                  <article key={m.id} className={styles.msg} data-mine={m.mine || undefined} data-note={m.internalNote || undefined}>
-                    <p className={styles.msgMeta}>
-                      {m.internalNote ? <span className={styles.noteTag}>Nota interna</span> : null}
-                      <span>{m.mine ? 'Usted' : m.authorName}</span>
-                      {!m.mine && m.authorLevel ? <span>{m.authorLevel}</span> : null}
-                      <time dateTime={m.createdAt}>{when(m.createdAt)}</time>
-                    </p>
-                    <p className={styles.msgBody}>{m.body}</p>
-                  </article>
+                  <div key={m.id} className={styles.msgRow} data-mine={m.mine || undefined}>
+                    {!m.mine ? (
+                      m.authorKind === 'USER' ? (
+                        <span className={styles.avatar} aria-hidden>
+                          {initials(m.authorName)}
+                        </span>
+                      ) : (
+                        <Tile color="#5856d6" icon="spark" size={32} />
+                      )
+                    ) : null}
+                    <article className={styles.msg} data-mine={m.mine || undefined} data-note={m.internalNote || undefined}>
+                      <p className={styles.msgMeta}>
+                        {m.internalNote ? (
+                          <span className={styles.noteTag}>
+                            <Glyph name="lock" size={12} />
+                            Nota interna
+                          </span>
+                        ) : null}
+                        <span className={styles.author}>{m.mine ? 'Usted' : m.authorName}</span>
+                        {!m.mine && m.authorLevel ? (
+                          <span className={styles.levelChip} data-tone={LEVEL_TONE[m.authorLevel] ?? 'chrome'} data-size="sm">
+                            {m.authorLevel}
+                          </span>
+                        ) : null}
+                        <time dateTime={m.createdAt}>{when(m.createdAt)}</time>
+                      </p>
+                      <p className={styles.msgBody}>{m.body}</p>
+                    </article>
+                  </div>
                 ))}
               </div>
 
@@ -295,6 +422,7 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
                         Mensaje
                       </button>
                       <button type="button" aria-pressed={note} onClick={() => setNote(true)}>
+                        <Glyph name="lock" size={13} />
                         Nota interna
                       </button>
                     </div>
@@ -313,7 +441,11 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
                     aria-invalid={tooLong || post.isError || undefined}
                   />
                   <div className={styles.composerFoot}>
-                    <p id="conv-hint" className={post.isError || tooLong ? styles.error : styles.hint} role={post.isError || tooLong ? 'alert' : undefined}>
+                    <p
+                      id="conv-hint"
+                      className={post.isError || tooLong ? styles.error : styles.hint}
+                      role={post.isError || tooLong ? 'alert' : undefined}
+                    >
                       {tooLong
                         ? `El mensaje pasa de ${MAX_BODY.toLocaleString('es-MX')} caracteres. Recórtelo para enviarlo.`
                         : post.isError
@@ -324,6 +456,7 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
                     </p>
                     <button type="submit" className={styles.primary} disabled={!text || tooLong || post.isPending}>
                       {post.isPending ? 'Enviando…' : note && canNote ? 'Guardar nota' : 'Enviar'}
+                      <Glyph name="send" size={16} />
                     </button>
                   </div>
                 </form>
