@@ -333,7 +333,7 @@ export function StorefrontPagePanel({ orgId, saleHost }: { orgId: string; saleHo
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') void edit();
                     }}
-                    placeholder="Ej.: Más corto el texto del hero y que la cartelera vaya antes"
+                    placeholder="Ej.: Acorta el texto de portada"
                     disabled={running}
                   />
                   <button

@@ -345,3 +345,23 @@
 .photoAdd {
   transition: background 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
 }
+
+// En celular nada apretado: el campo de «Pide un cambio» ocupa el renglón y «Enviar» va debajo;
+// en el historial, «Regresar» baja a su propio renglón si el texto de la versión no cabe a su lado.
+@media (max-width: 600px) {
+  .chat {
+    flex-wrap: wrap;
+
+    .input {
+      flex: 1 1 100%;
+    }
+  }
+
+  .versions li {
+    flex-wrap: wrap;
+
+    > span {
+      flex: 1 1 100%;
+    }
+  }
+}

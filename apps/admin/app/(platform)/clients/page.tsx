@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { Fragment, useMemo, useState, type CSSProperties } from 'react';
 import { EmptyState, PageHeader, SearchInput, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
 import { ClientAvatar } from '@/components/gallery/ClientAvatar';
@@ -58,7 +58,16 @@ function ClientCard({
       <div className={styles.cardBody}>
         <ClientAvatar row={row} />
         <strong className={styles.name}>{row.organization.name}</strong>
-        <span className={styles.sub}>{row.organization.tenantTheme?.customDomain || row.hosts.storefront}</span>
+        <span className={styles.sub}>
+          {/* Si no cabe, el dominio se parte en un punto y no a media palabra. */}
+          {(row.organization.tenantTheme?.customDomain || row.hosts.storefront).split('.').map((part, i) => (
+            <Fragment key={i}>
+              {i > 0 ? <wbr /> : null}
+              {i > 0 ? '.' : ''}
+              {part}
+            </Fragment>
+          ))}
+        </span>
         {plan ? <span className={styles.plan}>{plan}</span> : null}
         {launch ? (
           <span className={styles.launch} data-state={launch.state}>

@@ -59,6 +59,12 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-16 · Rondas 20 y 21: las ocho vistas del admin en 10 y tres detalles a ojo (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Ronda 20, capataz en la PC sobre main f06bc0f (claro, 11 anchos, sin los artefactos del entorno local): las ocho vistas en 10, 0 graves y 0 menores. Reporte: C:\dev\datos\capataz\ebt-r20-REPORTE.md. El automático local sigue en 0 solo por fotos 404 y el botón de Next en dev.
+- Ronda 21 (detalles vistos a ojo a 390 px, no medidos aún): el dominio de la tarjeta de cliente se parte en un punto y no a media palabra; «Pide un cambio» con ejemplo corto y el campo a renglón completo en celular; en el historial de versiones «Regresar» baja a su renglón en celular.
+- Nada desplegado. Producción sigue en 277e0e5.
+
 ## 2026-12-16 · Rondas 18 y 19: sexta medición y los dos detalles que quedaban (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Ronda 18, capataz en la PC de Adam sobre main c55d590 (tema claro, sin los artefactos del entorno local): clientes 9.8, nuevo cliente 10, Resumen 10, Página 9.9, Marca 10, Plan 10, Equipo 10, nuevo evento 10. Reporte: C:\dev\datos\capataz\ebt-r18-REPORTE.md.
