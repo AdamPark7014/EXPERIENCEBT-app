@@ -46,6 +46,10 @@ Todo desde `admin.experiencebt.com.mx` con una cuenta del equipo (SUPER_ADMIN):
    - **Modalidad de servicio** (nuevo, §4).
    - **Equipo del cliente** (nuevo): crear y desactivar sus cuentas — Administrador, Operación, Taquilla, Acceso.
 4. **Ajustes → Pagos**: pasarela del cliente o del evento, con llaves cifradas (`docs/PASARELAS.md`).
+5. **Lanzamiento** (16-12-2026), arriba de la ficha: un tablero dice qué está listo y qué falta, y «Poner a la venta»
+   emite los boletos, abre las funciones, publica la página y reabre la tienda en un clic. Sin este paso un evento
+   dado de alta en el panel se queda en borrador y sin boletos. Código: `apps/api/src/modules/platform/launch.ts`
+   (lógica pura con pruebas), `launch.service.ts` y `apps/admin/components/platform/LaunchPanel.tsx`.
 
 El equipo interno se administra en **Equipo** (nuevo): alta y baja de cuentas SUPER_ADMIN. No se puede desactivar
 uno mismo ni dejar la plataforma sin ninguna cuenta activa. Desactivar cierra sus sesiones al momento.

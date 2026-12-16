@@ -26,6 +26,35 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-16 06:20–07:15 UTC · Lanzamiento en un clic: tablero por cliente y «Poner a la venta» (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- **Adam (16-12 06:19 y 06:20):** «métele muchísimo punch a toda la automatización de procesos… y la visual… no me
+  convence nada»; «no solo visualmente, también en proceso está demasiado ineficiente».
+- **Hallazgo:** un evento dado de alta desde el panel («Nuevo evento» o el borrador de la IA) nacía en `DRAFT`, con
+  sus tipos de boleto (`Offer`) pero **sin boletos emitidos** (`Ticket`), y «Publicar inventario» solo sirve con mapa
+  de asientos. La venta general aparta filas `Ticket` `AVAILABLE` (`inventory.service.ts`), así que esos eventos no se
+  podían vender sin un seeder. El cupo que la IA deja en 0 tampoco se podía capturar en ninguna pantalla. Para saber
+  qué le faltaba a un cliente había que abrir siete pantallas.
+- **Hecho (API, `apps/api/src/modules/platform/`):** `launch.ts` (lógica pura, 11 pruebas) arma el tablero de 9 pasos
+  (marca, evento, boletos, página, dirección, cobro en línea, equipo, modalidad, a la venta) con estado `done`/`auto`/
+  `todo`/`warn`; `launch.service.ts` junta los hechos y ejecuta. Rutas, solo SUPER_ADMIN:
+  `GET /admin/platform/launch` (resumen de todos), `GET /admin/platform/clients/:orgId/launch`,
+  `POST …/launch/go-live` (emite los boletos que faltan con candado de fila, pasa las funciones `DRAFT` a `SCHEDULED`,
+  activa los boletos, publica el borrador de la página y reabre la tienda si estaba fuera de internet; idempotente y
+  auditado como `PLATFORM_CLIENT_GO_LIVE`) y `PUT …/launch/offers/:offerId` (cupo; no baja de lo vendido o apartado y
+  retira los boletos libres que sobren). Sin migración. Eventos con asientos numerados no se tocan: mandan a su mapa.
+  Sin pasarela se puede lanzar (vende la taquilla) y queda como pendiente visible.
+- **Hecho (admin):** `components/platform/LaunchPanel.tsx` arriba de la ficha del cliente (tarjeta negra y plata con
+  anillo de avance, botón «Poner a la venta» con confirmación que dice qué va a pasar, pasos por resolver con enlace
+  directo, cupo por función editable); sustituye al aviso `StorefrontNotice`. Lista de Clientes: barra de avance y
+  «En venta / Listo para vender / Falta: …» por tarjeta. Anclas `#modalidad` y `#equipo` en la ficha.
+- **Verificado:** `npx jest --preset ts-jest --rootDir src modules/platform` 17/17; tsc del admin limpio; tsc de la
+  api solo con el error de siempre de paquetes sin compilar (`@boletera/crypto`); capturas con API simulada a 1366 y
+  390 en los tres estados, sin desborde horizontal (`/mnt/project-files/lanzamiento/`). **No probado contra una base
+  real**: antes de usar el botón en un cliente de verdad, probarlo en `prueba-ia` o `pruebapayasos`.
+- Web: no aplica. API: en main, falta desplegar (sin migración). Admin: en main, falta desplegar. Android/iOS: no aplica.
+- Pendiente: (af).
+
 ## 2026-12-15 20:30–21:35 UTC · api, web y admin al día con main 277e0e5 (claude-code, PC de Adam)
 
 - **Adam (15-12 20:29, tarjeta):** «Sí, súbelo todo» a «¿Subo a producción lo que ya está en main y falta desplegar?».
@@ -1113,8 +1142,12 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-15 21:35 UTC.
+Actualizado: 2026-12-16 07:15 UTC.
 
+- **(af) Lanzamiento en un clic (16-12):** en main, falta desplegar api y admin (sin migración) con el visto bueno de
+  Adam. Después: probar «Poner a la venta» de punta a punta en un cliente de prueba (emitir, comprar un boleto en
+  taquilla), capataz de la ficha del cliente con el panel nuevo, y siguientes automatizaciones propuestas a Adam:
+  alta exprés (un solo texto crea cliente, evento, página y mapa), y que el panel del promotor vea su propio tablero.
 - **(ae) Modalidad de servicio, equipo del cliente y equipo interno (14-12):** en producción desde 15-12 21:29 UTC
   (277e0e5). Falta: capturar la modalidad real de la Feria y Ficti, capataz de las dos
   pantallas nuevas, y la revisión a ojo de Adam del corporativo en su teléfono (su queja del 11-12 sobre la paleta

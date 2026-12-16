@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { Skeleton } from '@boletera/ui';
 import { useToast } from '@/components/Toast/ToastProvider';
@@ -9,9 +9,9 @@ import { QueryError } from '@/components/QueryStates';
 import { ClientAvatar } from '@/components/gallery/ClientAvatar';
 import { EventGallery } from '@/components/gallery/EventGallery';
 import { ShellIcon } from '@/components/shell/icons';
-import { StorefrontNotice } from '@/components/storefront/StorefrontNotice';
 import { StorefrontPagePanel } from '@/components/storefront/StorefrontPagePanel';
 import { AccountsPanel } from '@/components/platform/AccountsPanel';
+import { LaunchPanel } from '@/components/platform/LaunchPanel';
 import { ServicePlanPanel } from '@/components/platform/ServicePlanPanel';
 import { eventArt, eventPhase } from '@/lib/event-art';
 import { useEvents } from '@/lib/queries/events';
@@ -33,7 +33,6 @@ type Colors = { primaryColor: string; secondaryColor: string; accentColor: strin
 export default function ClientDetailPage() {
   const toast = useToast();
   const { orgId } = useParams<{ orgId: string }>();
-  const justCreated = useSearchParams().get('nuevo') === '1';
   const clientQuery = usePlatformClient(orgId);
   const eventsQuery = useEvents();
   const update = useUpdatePlatformClient(orgId);
@@ -142,7 +141,7 @@ export default function ClientDetailPage() {
         </div>
       </header>
 
-      <StorefrontNotice orgId={orgId} saleHost={saleHost} justCreated={justCreated} />
+      <LaunchPanel orgId={orgId} saleHost={saleHost} />
 
       <section className={styles.block} aria-labelledby="eventos">
         <h2 id="eventos" className={page.sectionTitle}>
@@ -263,9 +262,13 @@ export default function ClientDetailPage() {
         </section>
       </div>
 
-      <ServicePlanPanel orgId={orgId} />
+      <div id="modalidad" className={styles.anchor}>
+        <ServicePlanPanel orgId={orgId} />
+      </div>
 
-      <AccountsPanel orgId={orgId} clientName={row.organization.name} />
+      <div id="equipo" className={styles.anchor}>
+        <AccountsPanel orgId={orgId} clientName={row.organization.name} />
+      </div>
     </div>
   );
 }

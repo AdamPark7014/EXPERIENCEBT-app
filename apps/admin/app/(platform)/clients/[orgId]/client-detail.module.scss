@@ -234,3 +234,9 @@
     background: #0284c7;
   }
 }
+
+// Destinos de los pasos del lanzamiento: el salto no queda tapado por la barra de arriba.
+.anchor {
+  min-width: 0;
+  scroll-margin-top: 96px;
+}

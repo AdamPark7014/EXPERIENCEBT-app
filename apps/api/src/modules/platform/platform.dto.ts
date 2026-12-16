@@ -4,6 +4,7 @@ import {
   IsBoolean,
   IsEmail,
   IsIn,
+  IsInt,
   IsNumber,
   IsOptional,
   IsString,
@@ -141,4 +142,19 @@ export class SetActiveDto {
   @ApiProperty()
   @IsBoolean()
   active!: boolean;
+}
+
+export class PlatformOrgOfferParamDto extends PlatformOrgParamDto {
+  @ApiProperty()
+  @IsString()
+  @Matches(IDENTIFIER)
+  offerId!: string;
+}
+
+export class SetOfferQuantityDto {
+  @ApiProperty({ description: 'Cuántos boletos hay de este tipo en la función' })
+  @IsInt()
+  @Min(0)
+  @Max(250000)
+  quantity!: number;
 }

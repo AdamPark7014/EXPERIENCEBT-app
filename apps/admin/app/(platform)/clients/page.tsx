@@ -9,6 +9,7 @@ import { eventArt, eventPhase } from '@/lib/event-art';
 import type { EventRow } from '@/lib/platform-api';
 import { useEvents } from '@/lib/queries/events';
 import { usePlatformClients, type PlatformClientRow } from '@/lib/queries/platform-clients';
+import { useLaunchOverview, type LaunchRow } from '@/lib/queries/launch';
 import { useServicePlans } from '@/lib/queries/platform-ops';
 import { useSession } from '@/lib/use-session';
 import page from '@/components/gallery/page.module.scss';
@@ -28,7 +29,19 @@ function brandTint(row: PlatformClientRow): CSSProperties | undefined {
   };
 }
 
-function ClientCard({ row, events, plan }: { row: PlatformClientRow; events: EventRow[]; plan?: string }) {
+const LAUNCH_LABEL: Record<LaunchRow['state'], string> = { live: 'En venta', ready: 'Listo para vender', blocked: 'Falta' };
+
+function ClientCard({
+  row,
+  events,
+  plan,
+  launch,
+}: {
+  row: PlatformClientRow;
+  events: EventRow[];
+  plan?: string;
+  launch?: LaunchRow;
+}) {
   const live = events.filter((e) => eventPhase(e) === 'current');
   const past = events.filter((e) => eventPhase(e) === 'past');
   const cover = [...live, ...events].map((e) => eventArt(e, 'banner')).find(Boolean) ?? null;
@@ -47,6 +60,17 @@ function ClientCard({ row, events, plan }: { row: PlatformClientRow; events: Eve
         <strong className={styles.name}>{row.organization.name}</strong>
         <span className={styles.sub}>{row.organization.tenantTheme?.customDomain || row.hosts.storefront}</span>
         {plan ? <span className={styles.plan}>{plan}</span> : null}
+        {launch ? (
+          <span className={styles.launch} data-state={launch.state}>
+            <span className={styles.launchBar} aria-hidden="true">
+              <i style={{ width: `${launch.percent}%` }} />
+            </span>
+            <span className={styles.launchText}>
+              <b>{launch.state === 'blocked' && launch.next ? `Falta: ${launch.next}` : LAUNCH_LABEL[launch.state]}</b>
+              <span>{launch.percent}%</span>
+            </span>
+          </span>
+        ) : null}
         <span className={styles.stats}>
           <span>
             <b>{live.length}</b> {live.length === 1 ? 'actual' : 'actuales'}
@@ -70,6 +94,11 @@ export default function PlatformClientsPage() {
   const planByOrg = useMemo(
     () => new Map((plansQuery.data ?? []).map((p) => [p.organizationId, p.summary])),
     [plansQuery.data],
+  );
+  const launchQuery = useLaunchOverview(allowed && (role ?? '').toUpperCase() === 'SUPER_ADMIN');
+  const launchByOrg = useMemo(
+    () => new Map((launchQuery.data ?? []).map((l) => [l.organizationId, l])),
+    [launchQuery.data],
   );
   const [query, setQuery] = useState('');
   const rows = clientsQuery.data ?? [];
@@ -142,6 +171,7 @@ export default function PlatformClientsPage() {
               row={row}
               events={eventsByOrg.get(row.organization.id) ?? []}
               plan={planByOrg.get(row.organization.id)}
+              launch={launchByOrg.get(row.organization.id)}
             />
           ))}
         </div>

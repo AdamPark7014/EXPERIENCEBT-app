@@ -116,6 +116,60 @@
   overflow-wrap: anywhere;
 }
 
+// Avance de lanzamiento: de un vistazo, quién ya vende y a quién le falta qué.
+.launch {
+  --tone: #2a6fd6;
+
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin-top: 10px;
+
+  &[data-state='live'] {
+    --tone: #1a8a55;
+  }
+
+  &[data-state='blocked'] {
+    --tone: #c0392b;
+  }
+}
+
+.launchBar {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bl-border, #e1e4e9);
+
+  i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--tone);
+  }
+}
+
+.launchText {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+
+  b {
+    min-width: 0;
+    color: var(--tone);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  span {
+    color: var(--bl-text-secondary, #4d535d);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 .stats {
   display: flex;
   gap: 1rem;

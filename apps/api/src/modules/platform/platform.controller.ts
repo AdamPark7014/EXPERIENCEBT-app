@@ -8,12 +8,15 @@ import { RolesGuard } from '../auth/roles.guard';
 import {
   CreateAccountDto,
   CreateClientAccountDto,
+  PlatformOrgOfferParamDto,
   PlatformOrgParamDto,
   PlatformOrgUserParamDto,
   PlatformUserParamDto,
   SetActiveDto,
+  SetOfferQuantityDto,
   UpdateServicePlanDto,
 } from './platform.dto';
+import { LaunchService } from './launch.service';
 import { PlatformService } from './platform.service';
 
 type AuthedRequest = { user?: AuthenticatedUser };
@@ -26,7 +29,34 @@ type AuthedRequest = { user?: AuthenticatedUser };
 @Roles('SUPER_ADMIN')
 @Permissions('tenant:manage')
 export class PlatformController {
-  constructor(private readonly platform: PlatformService) {}
+  constructor(
+    private readonly platform: PlatformService,
+    private readonly launch: LaunchService,
+  ) {}
+
+  @Get('launch')
+  @ApiOperation({ summary: 'Avance de lanzamiento de todos los clientes (resumen)' })
+  launchOverview() {
+    return this.launch.overview();
+  }
+
+  @Get('clients/:orgId/launch')
+  @ApiOperation({ summary: 'Tablero de lanzamiento: qué está listo, qué hace la plataforma sola y qué falta' })
+  launchReport(@Param() params: PlatformOrgParamDto) {
+    return this.launch.report(params.orgId);
+  }
+
+  @Post('clients/:orgId/launch/go-live')
+  @ApiOperation({ summary: 'Pone a la venta: emite boletos, abre las funciones, publica la página y reabre la tienda' })
+  goLive(@Param() params: PlatformOrgParamDto, @Req() req: AuthedRequest) {
+    return this.launch.goLive(params.orgId, req.user?.sub);
+  }
+
+  @Put('clients/:orgId/launch/offers/:offerId')
+  @ApiOperation({ summary: 'Cambia el cupo de un tipo de boleto (no baja de lo vendido o apartado)' })
+  setOfferQuantity(@Param() params: PlatformOrgOfferParamDto, @Body() body: SetOfferQuantityDto, @Req() req: AuthedRequest) {
+    return this.launch.setOfferQuantity(params.orgId, params.offerId, body.quantity, req.user?.sub);
+  }
 
   @Get('service-plans')
   @ApiOperation({ summary: 'Modalidad de servicio de todos los clientes (resumen)' })
