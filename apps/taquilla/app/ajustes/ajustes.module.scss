@@ -10,7 +10,7 @@
 
 .section {
   margin-bottom: 1.25rem;
-  padding: 1rem 1.125rem;
+  padding: 1rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -97,4 +97,20 @@
   margin-top: 0.75rem !important;
   font-size: 0.75rem !important;
   color: var(--muted);
+}
+
+// Una sola acción sólida por tarjeta; las pruebas van en contorno.
+.section button.secondary {
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+
+  &:hover {
+    background: var(--surface-2);
+  }
+}
+
+.section button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

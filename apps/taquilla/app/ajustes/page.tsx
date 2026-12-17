@@ -26,7 +26,6 @@ import styles from './ajustes.module.scss';
 import { apiErrorMessage } from '@/lib/api-error';
 
 function buildTestReceipt(): PosReceipt {
-  const brand = resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
   const start = new Date('2026-10-10T19:00:00-06:00').toISOString();
   const end = new Date('2026-10-10T19:45:00-06:00').toISOString();
   return {
@@ -35,7 +34,7 @@ function buildTestReceipt(): PosReceipt {
     localizador: 'ORD-PRUEBA',
     timestamp: new Date().toISOString(),
     terminalId: 'test',
-    eventName: brand.name,
+    eventName: 'Evento de prueba',
     eventStartsAt: start,
     eventEndsAt: end,
     hoursLabel: '11:00 am — Medianoche',
@@ -89,7 +88,10 @@ export default function AjustesPage() {
   useEffect(() => {
     let cancelled = false;
     void buildPreviewSrcDoc(buildTestReceipt()).then((html) => {
-      if (!cancelled) setPreviewSrc(html);
+      // El boleto mide 5 in (480 px): se escala al ancho del cuadro para verse completo en cualquier pantalla.
+      const fit =
+        '<script>(function(){function f(){document.documentElement.style.zoom=String(Math.min(1,innerWidth/480));}f();addEventListener("resize",f);})();</script>';
+      if (!cancelled) setPreviewSrc(html.includes('</body>') ? html.replace('</body>', `${fit}</body>`) : html + fit);
     });
     return () => {
       cancelled = true;
@@ -158,15 +160,15 @@ export default function AjustesPage() {
           : '';
       const src = res.printerSource ? ` (${res.printerSource})` : '';
       setBridgeState(
-        `Puente en línea ✓${res.printerName ? ` · ${res.printerName}${src}` : ''}${label}`,
+        `Conectado ✓${res.printerName ? ` · ${res.printerName}${src}` : ''}${label}`,
       );
     } else if (res.ok) {
       setBridgeState(
-        'Puente responde, pero NO ve la impresora (conecta USB QL-800 / instala driver Brother)',
+        'El programa de impresión responde, pero no ve la impresora de etiquetas. Revisa que esté encendida y con el cable USB puesto.',
       );
     } else {
       setBridgeState(
-        `Sin conexión con el puente: ${res.error ?? 'corre tools/print-bridge/start.cmd en esta PC'}`,
+        'El programa de impresión no responde. Ábrelo en esta computadora y vuelve a probar.',
       );
     }
   }
@@ -174,26 +176,26 @@ export default function AjustesPage() {
   async function testPrintLabel() {
     setBridgeUrl(bridge);
     setBridgePrinterName(bridgePrinter);
-    setMsg('Enviando etiqueta de prueba al agente local…');
+    setMsg('Enviando etiqueta de prueba…');
     const result = await printTestLabelViaBridge({
       title: 'EXPERIENCEBT · PRUEBA',
       body: `Taquilla · ${new Date().toLocaleString('es-MX')}\nMarca: ${brand.printHeader}`,
-      footer: 'Imprimir prueba · QL',
+      footer: 'Etiqueta de prueba',
       printerName: bridgePrinter || undefined,
     });
     setMsg(
       result.ok
-        ? 'Etiqueta de prueba enviada a la impresora local ✓'
+        ? 'Etiqueta de prueba enviada ✓'
         : (result.error ?? 'No se pudo imprimir la etiqueta'),
     );
   }
 
   async function testPrint5x8() {
-    setMsg('Abriendo diálogo Chrome 5×8…');
+    setMsg('Abriendo el cuadro de impresión…');
     const result = await printTicketFacesChrome(buildTestReceipt(), { reprint: true });
     setMsg(
       result.ok
-        ? 'Diálogo de impresión abierto — elige papel 5×8 in (o Guardar como PDF)'
+        ? 'Elige papel de 5 × 8 pulgadas o «Guardar como PDF».'
         : result.error,
     );
   }
@@ -219,107 +221,89 @@ export default function AjustesPage() {
       </section>
 
       <section className={styles.section}>
-        <h2>Boleto profesional 5×8</h2>
+        <h2>Boleto de cartón 5 × 8</h2>
         <p>
-          Face de cartón / PDF: <strong>5 in de ancho × 8 in de alto</strong> (retrato). Marca{' '}
-          <strong>{brand.printHeader}</strong> en negro/plata — no chrome naranja. QR + nombre
-          legibles en una sola cara.
+          Boleto de 5 × 8 pulgadas con la marca <strong>{brand.printHeader}</strong>, el QR y el nombre del
+          comprador en una sola cara. Sirve para cartón o para guardarlo como PDF.
         </p>
         {previewSrc ? (
-          <iframe
-            className={styles.preview}
-            title="Vista previa boleto 5×8"
-            srcDoc={previewSrc}
-          />
+          <iframe className={styles.preview} title="Vista previa del boleto 5 × 8" srcDoc={previewSrc} />
         ) : (
           // Mismo alto que la vista previa: el botón de abajo no brinca cuando llega (CLS).
           <div className={styles.preview} role="status" aria-label="Generando vista previa" />
         )}
         <button type="button" onClick={() => void testPrint5x8()}>
-          Imprimir / PDF 5×8 (Chrome)
+          Imprimir boleto de prueba
         </button>
         <p className={styles.smoke}>
-          Smoke Chrome: Destino = impresora o «Guardar como PDF» → tamaño personalizado 5×8 in
-          (márgenes ninguno). Si no hay 5×8, Letter + escala 100% y recortar.
+          En el cuadro de impresión elige la impresora o «Guardar como PDF», tamaño 5 × 8 pulgadas y márgenes en
+          «Ninguno».
         </p>
       </section>
 
       <section className={styles.section}>
-        <h2>Etiqueta QL (Brother QL-800)</h2>
+        <h2>Programa de impresión</h2>
         <p>
-          Impresora USB vía <strong>agente local</strong> en esta laptop (
-          <code>tools/print-bridge</code>). No pasa por Hetzner. En cada PC: driver Brother → USB →{' '}
-          <code>start.cmd</code>.
+          La impresora de etiquetas y la térmica de red se usan con el programa de impresión de ExperienceBT, que
+          debe estar abierto en esta computadora. Soporte te ayuda a instalarlo la primera vez.
         </p>
-        <input
-          type="url"
-          placeholder="http://127.0.0.1:9631"
-          value={bridge}
-          onChange={(e) => setBridge(e.target.value)}
-          aria-label="URL del agente de impresión local"
-        />
-        <label htmlFor="ql-printer-select">Impresora Windows</label>
-        <select
-          id="ql-printer-select"
-          value={bridgePrinter}
-          onChange={(e) => {
-            setBridgePrinter(e.target.value);
-            setBridgePrinterName(e.target.value);
-          }}
-          aria-label="Impresora Windows del spooler"
-        >
-          <option value="">
-            {printerOptions.length ? 'Auto-detectar QL-800' : 'Probar agente para listar…'}
-          </option>
-          {printerOptions.map((name) => (
-            <option key={name} value={name}>
-              {name}
+        <label className="ebt-field">
+          <span>Dirección del programa</span>
+          <input
+            type="url"
+            placeholder="http://127.0.0.1:9631"
+            value={bridge}
+            onChange={(e) => setBridge(e.target.value)}
+          />
+        </label>
+        <label className="ebt-field">
+          <span>Impresora de etiquetas</span>
+          <select
+            value={bridgePrinter}
+            onChange={(e) => {
+              setBridgePrinter(e.target.value);
+              setBridgePrinterName(e.target.value);
+            }}
+          >
+            <option value="">
+              {printerOptions.length ? 'Elegir sola la Brother QL-800' : 'Prueba la conexión para ver la lista'}
             </option>
-          ))}
-        </select>
+            {printerOptions.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
         <button type="button" onClick={() => void saveAndProbeBridge()}>
-          Guardar y probar agente
+          Guardar y probar conexión
         </button>
-        <button type="button" onClick={() => void testPrintLabel()}>
-          Imprimir prueba
+        <button type="button" className={styles.secondary} onClick={() => void testPrintLabel()}>
+          Imprimir etiqueta de prueba
         </button>
-        {bridgeState && <p>{bridgeState}</p>}
-        <p className={styles.smoke}>
-          Arranque: doble clic <code>tools/print-bridge/start.cmd</code> (o{' '}
-          <code>pnpm print-bridge</code>). Ver <code>docs/IMPRESORA-QL800.md</code>.
-        </p>
+        {bridgeState && <p role="status">{bridgeState}</p>}
       </section>
 
       <section className={styles.section}>
-        <h2>Impresora térmica</h2>
+        <h2>Impresora térmica de 80 mm</h2>
         <p>
-          Rollo Epson de 80 mm. Dos formas: <strong>puente de red</strong> (recomendada) o{' '}
-          <strong>USB serial</strong>. En venta/reimpresión: USB → puente → gafete 5×8 Chrome → texto
-          plano.
+          Si está en red, se usa con el programa de impresión de arriba. Si está conectada por cable USB a esta
+          computadora, conéctala aquí.
         </p>
-
-        <h3>Puente de red (Epson Ethernet)</h3>
-        <p>
-          Misma URL del agente. Con <code>PRINTER_HOST</code> el puente manda la impresión al puerto
-          9100. Sin host, usa solo etiquetas Windows.
+        <p role="status">
+          {serialSupported
+            ? serialOk
+              ? 'Impresora USB conectada.'
+              : 'Ninguna impresora USB conectada.'
+            : 'Este navegador no permite impresoras USB; usa Chrome o Edge.'}
         </p>
-        <button type="button" onClick={() => void saveAndProbeBridge()}>
-          Guardar y probar puente
-        </button>
-        {bridgeState && <p>{bridgeState}</p>}
-
-        <h3>USB serial</h3>
-        <p>Web Serial {serialSupported ? 'disponible' : 'no disponible en este navegador'}.</p>
-        <p>Estado: {serialOk ? 'conectada' : 'sin puerto'}</p>
-        <button type="button" onClick={() => void connectPrinter()}>
+        <button type="button" onClick={() => void connectPrinter()} disabled={!serialSupported}>
           Conectar impresora USB
         </button>
-
-        <h3>Prueba térmica</h3>
-        <p>Imprime un boleto de prueba con QR y acentos (rollo 80 mm). No toca ninguna venta.</p>
-        <button type="button" onClick={() => void testPrint()}>
+        <button type="button" className={styles.secondary} onClick={() => void testPrint()}>
           Imprimir boleto térmico de prueba
         </button>
+        <p className={styles.smoke}>La prueba lleva QR y acentos y no toca ninguna venta.</p>
       </section>
 
       <section className={styles.section}>

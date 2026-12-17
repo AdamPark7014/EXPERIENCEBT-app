@@ -124,6 +124,11 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-17 · Rondas 52 (resultado) y 53 (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Ronda 52 (PC, 544dcef): Venta 10/10 automático (mapa, Feria y oscuro). Inicio 9.0, Buscar 8.9, Corte 8.9, Ajustes 9.0: todas por los íconos grises de la barra de abajo. A ojo, Ajustes no pasaba: vista previa del boleto cortada, notas de desarrollo a la vista, siete botones negros iguales, «EXPERIENCEBT» repetido en el boleto de prueba. Reporte ebt-r52-taquilla-REPORTE.md.
+- Ronda 53: barra de abajo con un color por módulo (Inicio índigo, Venta verde, Buscar azul, Corte ámbar, Ajustes violeta) y pastilla en la activa; Ajustes reescrito en lenguaje de mostrador, vista previa escalada al ancho, una sola acción sólida por tarjeta (pruebas en contorno), sin el botón repetido «Guardar y probar puente», boleto de prueba con «Evento de prueba»; párrafo del relevo en Corte a 60ch.
+
 ## 2026-12-17 · Rondas 50 y 52 (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Ronda 50 (PC, 902fcc2): sin bloqueos. Ajustes 10/10 automático (primera vista en 10); venta con mapa 9.9, buscar 9.9, corte 9.5, Feria 9.3 (falso positivo de la barra sticky), inicio 8.8 (aún sin la barra de 0acb7cf). CLS ≤ 0.003. Reporte ebt-r50-taquilla-REPORTE.md.
