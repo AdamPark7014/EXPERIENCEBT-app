@@ -10,6 +10,10 @@ const listeners = new Set<Listener>();
 export function markSessionExpired(value = true): void {
   if (expired === value) return;
   expired = value;
+  if (typeof document !== 'undefined') {
+    if (expired) document.documentElement.dataset.session = 'expired';
+    else delete document.documentElement.dataset.session;
+  }
   for (const l of listeners) l(expired);
 }
 

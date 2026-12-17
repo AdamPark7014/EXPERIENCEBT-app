@@ -83,7 +83,9 @@
     color: var(--muted-2);
   }
 
+  // Reloj y fecha nacen vacíos (se llenan en el navegador): su alto va reservado para que nada baje.
   strong {
+    min-height: 1.25rem;
     font-size: 1.25rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -92,6 +94,7 @@
   }
 
   small {
+    min-height: 1.25rem;
     margin-top: 0.125rem;
     font-size: 0.875rem;
     color: var(--muted-2);

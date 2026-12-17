@@ -124,6 +124,11 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-17 · Rondas 42 y 43 (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Ronda 42 (PC, b92a446): inicio 8.0, venta con mapa 6.9 (bloqueo nuevo: la leyenda en fichas ensanchaba la página a 531 px en celular), venta por zonas 9.1, buscar 9.7, corte 9.1, ajustes 9.8. Renovación de sesión 53651f8 probada en montaje de mismo origen: un solo /auth/refresh y la petición se repite sin aviso; sin cookies sale el aviso. Reporte ebt-r42-taquilla-REPORTE.md. Ojo en Windows: compilar con MSYS_NO_PATHCONV=1 desde Git Bash o /api/v1 se vuelve una ruta de Git.
+- Ronda 43: columnas de Venta con minmax(0, …) (adiós desplazamiento lateral); reloj y fecha de Inicio con alto reservado; con mouse, campos del comprador a 36 px y «Cobrar»/«Cambiar» a 40 px; con la sesión vencida la venta se atenúa y no responde (html[data-session='expired']).
+
 ## 2026-12-17 · Rondas 40 y 41: taquilla sin bloqueos y sesión vencida explicada (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Ronda 40 (PC, 28d0315 = c6bcc73 compilada): sin bloqueos. Inicio 8.5, venta con mapa 6.9, venta por zonas 9.1, buscar 9.6, corte 8.8, ajustes 9.4; Venta ya no brinca (CLS ≤0.002). Reporte ebt-r40-taquilla-REPORTE.md.

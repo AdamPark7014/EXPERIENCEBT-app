@@ -2,11 +2,11 @@
 
 .grid3 {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr); // sin esto la leyenda deslizable ensanchaba la página en celular
   gap: 1rem;
 
   @media (min-width: 1100px) {
-    grid-template-columns: 0.9fr 1.3fr 0.9fr;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr) minmax(0, 0.9fr);
   }
 }
 
@@ -1227,7 +1227,23 @@
   .offerBtn,
   .offerActive,
   .method,
-  .methodActive {
+  .methodActive,
+  .changeEvent,
+  .cobrar {
     min-height: 40px;
   }
+  .buyerFields input,
+  .buyerFields select {
+    min-height: 36px;
+    padding-top: 0.4rem;
+    padding-bottom: 0.4rem;
+  }
+}
+
+// Con la sesión vencida la venta se atenúa y no responde: manda el aviso de arriba.
+:global(html[data-session='expired']) .grid3,
+:global(html[data-session='expired']) .mobileSticky {
+  opacity: 0.35;
+  pointer-events: none;
+  user-select: none;
 }
