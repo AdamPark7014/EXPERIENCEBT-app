@@ -37,7 +37,7 @@
   font-size: 0.75rem;
   color: var(--muted);
 
-  li {
+  .legendItem {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
@@ -61,7 +61,7 @@
     gap: 0.5rem;
     margin-bottom: 0.25rem;
 
-    li {
+    .legendItem {
       min-width: 0;
       min-height: 44px;
       padding: 0 0.75rem;

@@ -145,7 +145,7 @@ html[data-brand='experiencebt'][data-theme='light'] {
   --ink-on-cream: #ffffff;
   --ink-on-cream-muted: #d3d8df;
   --success: #166534; /* 6:1 o más también sobre el fondo verde claro */
-  --field-border: #7a818c; /* 3.9:1 sobre blanco */
+  --field-border: #5f6670; /* 5.9:1 sobre blanco, 3:1 o más también sobre gris */
   --success-bg: rgba(21, 128, 61, 0.1);
   --success-border: rgba(21, 128, 61, 0.35);
   --warn: #7a4a00;
@@ -249,4 +249,14 @@ a {
   a {
     transition: none;
   }
+}
+
+// Títulos parejos: sin una palabra sola en el último renglón.
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
 }

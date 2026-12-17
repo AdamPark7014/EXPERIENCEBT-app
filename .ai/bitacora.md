@@ -124,6 +124,13 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-17 · Rondas 46 y 47 (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Ronda 46 (PC, 521c216): sin bloqueos. Inicio 8.5, venta con mapa 7.5, venta por zonas 9.1, buscar 9.7, corte 9.1, ajustes 9.8. Sesión vencida: inert y teclas F bloqueadas, confirmado. Reporte ebt-r46-taquilla-REPORTE.md.
+- Ronda 47: leyenda del mapa como grupo (div role=group) en vez de lista; con mouse los controles de venta a 36 px («Cobrar» queda en 40 como acción principal); borde de campos en claro #5f6670 (el de Corte daba 2.81:1); títulos con text-wrap: balance.
+- Falsos positivos del capataz, a corregir en el capataz y no en la taquilla: «tarjetas pegadas» con la barra sticky de cobrar (medidor.js no descarta sticky/fixed).
+- No se agrega barra inferior en Inicio: Inicio ya es el menú (mosaicos Venta, Buscar, Corte, Ajustes); una barra repetiría el menú, contra la regla de Adam de un solo menú por pantalla.
+
 ## 2026-12-17 · Rondas 44 y 45 (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Ronda 44 (PC, 10e3d89): inicio 8.5, venta con mapa 5.5 con un bloqueo (la leyenda del mapa en celular se deslizaba de lado), venta por zonas 9.1, buscar 9.7, corte 9.1, ajustes 9.8. Reporte ebt-r44-taquilla-REPORTE.md.

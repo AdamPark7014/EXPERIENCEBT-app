@@ -757,20 +757,20 @@ export const PosSeatMap = memo(function PosSeatMap({
       )}
 
       <div className={styles.toolbar}>
-        <ul className={styles.legend}>
-          <li>
+        <div className={styles.legend} role="group" aria-label="Leyenda de asientos">
+          <span className={styles.legendItem}>
             <span className={`${styles.dot} ${styles.dotAvailable}`} /> Disp. <em>{counts.available}</em>
-          </li>
-          <li>
+          </span>
+          <span className={styles.legendItem}>
             <span className={`${styles.dot} ${styles.dotHeld}`} /> Reserva <em>{counts.held}</em>
-          </li>
-          <li>
+          </span>
+          <span className={styles.legendItem}>
             <span className={`${styles.dot} ${styles.dotSold}`} /> Vend. <em>{counts.sold}</em>
-          </li>
-          <li>
+          </span>
+          <span className={styles.legendItem}>
             <span className={`${styles.dot} ${styles.dotSelected}`} /> Sel. <em>{selected.length}</em>
-          </li>
-        </ul>
+          </span>
+        </div>
         {levels.length > 0 && (
           <div className={styles.levelBar} role="toolbar" aria-label="Niveles">
             <button
