@@ -12,7 +12,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
-  margin-bottom: 0.875rem;
+  margin-bottom: 0.75rem;
 
   @media (min-width: 720px) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -28,7 +28,7 @@
 
   span {
     display: block;
-    margin-bottom: 0.4rem;
+    margin-bottom: 0.5rem;
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.1em;
@@ -49,7 +49,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  margin-bottom: 0.875rem;
+  margin-bottom: 0.75rem;
   padding: 0.875rem 1rem;
   color: var(--warn);
   background: rgba(var(--warn-amber-rgb), 0.1);
@@ -102,7 +102,7 @@
 
 .heroTotal {
   display: block;
-  margin: 0.35rem 0;
+  margin: 0.25rem 0;
   font-size: 1.75rem;
   font-weight: 700;
   letter-spacing: -0.04em;
@@ -138,7 +138,7 @@
   }
 
   dd {
-    margin: 0.3rem 0 0;
+    margin: 0.25rem 0 0;
     font-size: 1rem;
     font-weight: 650;
     color: var(--text);
@@ -148,8 +148,8 @@
 
 .grid {
   display: grid;
-  gap: 0.875rem;
-  margin-bottom: 0.875rem;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
 
   @media (min-width: 900px) {
     grid-template-columns: 1.1fr 1fr;
@@ -158,7 +158,7 @@
 
 .panel,
 .closePanel {
-  margin-bottom: 0.875rem;
+  margin-bottom: 0.75rem;
   padding: 1rem 1.125rem 1.125rem;
   background: rgba(var(--ink-rgb), 0.03);
   border: 1px solid rgba(var(--border-warm-rgb), 0.12);
@@ -176,7 +176,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 0.875rem;
+  margin-bottom: 0.75rem;
 
   h2 {
     margin: 0.2rem 0 0;
@@ -189,7 +189,7 @@
 .hotkeyHint {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.25rem;
   font-size: 0.75rem;
   color: var(--muted);
 
@@ -217,7 +217,7 @@
   margin: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.625rem;
+  gap: 0.75rem;
 
   > div {
     padding: 0.75rem 0.875rem;
@@ -235,7 +235,7 @@
   }
 
   dd {
-    margin: 0.3rem 0 0;
+    margin: 0.25rem 0 0;
     font-size: 0.875rem;
     font-weight: 650;
     color: var(--text);
@@ -262,20 +262,18 @@
 .formStack {
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
+  gap: 0.75rem;
   margin-top: 1rem;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.5rem;
 
   > span {
     font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-weight: 650;
     color: var(--muted);
   }
 
@@ -371,7 +369,7 @@
 .denomControls {
   display: grid;
   grid-template-columns: 44px 1fr 44px;
-  gap: 0.35rem;
+  gap: 0.25rem;
 
   button,
   input {
@@ -443,8 +441,8 @@
 .recoveryBanner {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  margin-bottom: 0.875rem;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
   padding: 0.9375rem 1rem;
   color: #e0e7ff;
   background: rgba(99, 102, 241, 0.14);
@@ -474,7 +472,8 @@
 }
 
 .handoffHint {
-  margin: 0 0 0.875rem;
+  max-width: 65ch;
+  margin: 0 0 0.75rem;
   font-size: 0.875rem;
   line-height: 1.45;
   color: var(--muted);
@@ -502,7 +501,7 @@
 
   span {
     display: block;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.25rem;
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -531,7 +530,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
+  gap: 0.75rem;
 
   li {
     display: grid;
@@ -546,7 +545,7 @@
 
   strong {
     display: block;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.25rem;
     font-size: 0.875rem;
     font-weight: 550;
     color: var(--text);
@@ -589,7 +588,7 @@
 
 .dropList {
   list-style: none;
-  margin: 0.875rem 0 0;
+  margin: 0.75rem 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -620,7 +619,7 @@
 .confirmBox {
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
+  gap: 0.75rem;
   padding: 1rem;
   background: rgba(var(--ink-rgb), 0.05);
   border: 1px solid rgba(var(--ink-rgb), 0.1);
@@ -643,7 +642,7 @@
 .actions {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.625rem;
+  gap: 0.75rem;
   margin-top: 0.25rem;
 
   @media (min-width: 640px) {
@@ -712,7 +711,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.875rem;
+  gap: 0.75rem;
   padding: 2.5rem 1rem;
   margin-bottom: 1rem;
   text-align: center;

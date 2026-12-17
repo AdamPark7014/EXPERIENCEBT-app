@@ -205,6 +205,9 @@ export default function BuscarPage() {
           id="lookup-input"
           autoFocus
           autoComplete="off"
+          inputMode="email"
+          autoCapitalize="off"
+          spellCheck={false}
           enterKeyHint="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

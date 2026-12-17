@@ -915,13 +915,16 @@ export default function CortePage() {
               </p>
               <div className={styles.formStack}>
                 <label className={styles.field} htmlFor={handoffInputId}>
-                  <span>ID / email del cajero entrante</span>
+                  <span>Correo del cajero que entra</span>
                   <input
                     id={handoffInputId}
                     value={handoffCashier}
                     onChange={(e) => setHandoffCashier(e.target.value)}
-                    placeholder="cajero-siguiente"
+                    placeholder="Ej.: ana@correo.com"
                     autoComplete="off"
+                    inputMode="email"
+                    autoCapitalize="off"
+                    spellCheck={false}
                   />
                 </label>
                 <button

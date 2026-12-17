@@ -57,7 +57,7 @@
 .emailBox {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.5rem;
   padding: 0.65rem 0.75rem;
   background: rgba(var(--ink-rgb), 0.03);
   border: 1px solid rgba(var(--ink-rgb), 0.1);
@@ -74,7 +74,7 @@
 
 .emailRow {
   display: flex;
-  gap: 0.4rem;
+  gap: 0.5rem;
   align-items: center;
 }
 
