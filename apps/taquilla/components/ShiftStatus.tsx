@@ -9,24 +9,15 @@ export type SummaryStatus = 'idle' | 'loading' | 'ready' | 'error';
 export type ShiftStatusProps = {
   sessionOpen: boolean;
   cashierName: string;
-  terminalLabel: string;
-  terminalId: string | null;
-  sessionId: string | null;
   openingCash: number;
   expectedCash: number | null;
   dropsTotal: number | null;
   startTime: string | null;
-  online: boolean;
   pendingCount: number;
   failedCount: number;
   summaryStatus: SummaryStatus;
   onRefresh: () => void;
 };
-
-function shortId(id: string | null): string {
-  if (!id) return 'Sin asignar';
-  return id.length > 12 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id;
-}
 
 function formatStart(startTime: string | null): string {
   if (!startTime) return 'Sin registro';
@@ -52,14 +43,10 @@ function elapsedSince(startTime: string | null): string | null {
 export function ShiftStatus({
   sessionOpen,
   cashierName,
-  terminalLabel,
-  terminalId,
-  sessionId,
   openingCash,
   expectedCash,
   dropsTotal,
   startTime,
-  online,
   pendingCount,
   failedCount,
   summaryStatus,
@@ -83,7 +70,7 @@ export function ShiftStatus({
           </span>
           <h1>{cashierName || 'Cajero sin identificar'}</h1>
           <p>
-            {terminalLabel} · {elapsed ?? (sessionOpen ? 'Turno en curso' : 'Abre turno para vender')}
+            {elapsed ?? (sessionOpen ? 'Turno en curso' : 'Abre turno para vender')}
           </p>
         </div>
         <div className={styles.headActions}>
@@ -107,24 +94,6 @@ export function ShiftStatus({
 
       <dl className={styles.grid}>
         <div>
-          <dt>Cajero</dt>
-          <dd>{cashierName || '—'}</dd>
-        </div>
-        <div>
-          <dt>Terminal</dt>
-          <dd>
-            {terminalLabel}
-            <small>{shortId(terminalId)}</small>
-          </dd>
-        </div>
-        <div>
-          <dt>Sesión</dt>
-          <dd>
-            {sessionOpen ? 'Activa' : 'Sin sesión'}
-            <small>{shortId(sessionId)}</small>
-          </dd>
-        </div>
-        <div>
           <dt>Inicio de turno</dt>
           <dd>{formatStart(startTime)}</dd>
         </div>
@@ -144,10 +113,6 @@ export function ShiftStatus({
                 : formatMxn(expectedCash)}
             {dropsTotal !== null && dropsTotal > 0 && <small>Retiros {formatMxn(dropsTotal)}</small>}
           </dd>
-        </div>
-        <div>
-          <dt>Red</dt>
-          <dd className={online ? styles.ok : styles.bad}>{online ? 'Conectada' : 'Sin conexión'}</dd>
         </div>
         <div>
           <dt>Sincronización</dt>

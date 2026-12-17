@@ -7,6 +7,7 @@ import { THEME_BOOT } from '@/lib/theme';
 import { ThemeBoot } from '@/components/ThemeBoot';
 import Script from 'next/script';
 import '@boletera/ui/src/styles/brands.scss';
+import { MobileNav } from '@/components/MobileNav';
 import './globals.scss';
 
 const body = Nunito({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
@@ -70,6 +71,7 @@ export default async function TaquillaLayout({ children }: { children: React.Rea
         <ServiceWorkerRegister />
         <InstallAppPrompt appLabel={brand.boxofficeSubtitle} />
         {children}
+        <MobileNav />
       </body>
     </html>
   );

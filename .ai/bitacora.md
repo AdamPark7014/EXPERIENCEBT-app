@@ -124,6 +124,11 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-17 · Ronda 51: Inicio de taquilla sin datos repetidos y barra de abajo en celular (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Barra fija abajo en celular (components/MobileNav.tsx): Inicio, Venta, Buscar, Corte, Ajustes; no sale en Venta (ahí abajo va «Cobrar») ni en el login. En Inicio, en celular, se esconden los mosaicos que ya están en la barra. Se le preguntó a Adam con tarjeta si prefiere esto o dejar los mosaicos; se avanzó con la barra (recomendada).
+- Inicio sin repetir: fuera el panel «Terminal y caja» (todo ya estaba en el estado del turno), fuera la franja de atajos (las teclas ya van en cada mosaico) y fuera cajero, terminal, sesión y red del estado del turno (ya están arriba). Logo real de ExperienceBT en vez del ícono que parecía menú. Fecha sin «De» en mayúscula. Jerga quitada: «Un job a la vez», «Primario… soporte», «Venta COMP», «CFG».
+
 ## 2026-12-17 · Rondas 48 y 49 (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Ronda 48 (PC, 2c8b44b, claro y oscuro): sin bloqueos. Inicio 8.6, venta con mapa 9.2, venta Feria 9.8, buscar 9.9, corte 9.3, ajustes 9.8. Lo que queda: barra inferior en Inicio (decisión de Adam) y el falso positivo de la barra sticky (-0.63 en venta con mapa). Reporte ebt-r48-taquilla-REPORTE.md.

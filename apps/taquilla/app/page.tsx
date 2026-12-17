@@ -18,7 +18,6 @@ import {
   pushFailedSync,
   getLastReceipt,
   getSessionId,
-  getTerminalId,
   getOpeningCash,
   printReceipt,
   syncOfflineSales,
@@ -94,7 +93,6 @@ export default function TaquillaHome() {
   const [terminalLabel, setTerminalLabel] = useState('TAQ-01');
   // Fondo guardado en este navegador: se lee después de pintar para no romper la hidratación.
   const [storedOpeningCash, setStoredOpeningCash] = useState(0);
-  const [terminalId, setTerminalId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [cashierName, setCashierName] = useState('');
   const [summary, setSummary] = useState<SessionSummary | null>(null);
@@ -233,7 +231,6 @@ export default function TaquillaHome() {
     }
     setTerminalLabel(getTerminalLabel());
     setStoredOpeningCash(getOpeningCash());
-    setTerminalId(getTerminalId());
     setSessionId(getSessionId());
     const user = getTaquillaUser();
     setCashierName(
@@ -248,9 +245,9 @@ export default function TaquillaHome() {
     const tick = () => {
       const d = new Date();
       setTime(d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-      setDate(
-        d.toLocaleDateString('es-MX', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }),
-      );
+      // «Jueves, 17 de diciembre de 2026»: solo la primera letra en mayúscula.
+      const txt = d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      setDate(txt.charAt(0).toUpperCase() + txt.slice(1));
     };
     tick();
     const id = window.setInterval(tick, 1000);
@@ -384,12 +381,9 @@ export default function TaquillaHome() {
       <header className={styles.topbar}>
         <div className={styles.topLeft}>
           <span className={styles.brand}>
-            <svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <rect width="32" height="32" rx="9" fill="#f4f4f5" />
-              <path d="M9 11h14M9 16h14M9 21h9" stroke="#18181b" strokeWidth="2.4" strokeLinecap="round" />
-              <circle cx="22" cy="21" r="2.5" fill="#18181b" />
-            </svg>
-            TAQUILLA
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/ebt-mark.svg" width={24} height={24} alt="" className={styles.brandMark} />
+            Taquilla
           </span>
           <span className={styles.terminal}>
             <small>Caja</small>
@@ -404,10 +398,6 @@ export default function TaquillaHome() {
         </div>
 
         <div className={styles.topRight}>
-          <span className={styles.cashierChip}>
-            <small>Cajero</small>
-            <strong>{cashierName}</strong>
-          </span>
           <span
             className={
               statusOffline ? styles.statusDanger : degraded ? styles.statusOff : styles.statusOn
@@ -503,14 +493,10 @@ export default function TaquillaHome() {
         <ShiftStatus
           sessionOpen={sessionOpen}
           cashierName={cashierName}
-          terminalLabel={terminalLabel}
-          terminalId={terminalId}
-          sessionId={sessionId}
           openingCash={openingCash}
           expectedCash={expectedCash}
           dropsTotal={dropsTotal}
           startTime={summary?.startTime ?? null}
-          online={online}
           pendingCount={pending}
           failedCount={failedSync.length}
           summaryStatus={summaryStatus}
@@ -519,14 +505,13 @@ export default function TaquillaHome() {
 
         <div className={styles.sectionHeading}>
           <div>
-            <span className={styles.eyebrow}>Un job a la vez</span>
+            <span className={styles.eyebrow}>Accesos</span>
             <h2>Cobrar y operar</h2>
           </div>
-          <span>Primario: Nueva venta · el resto es soporte</span>
-        </div>
+                  </div>
 
         <section className={styles.quickActions} aria-label="Acciones frecuentes">
-          <Link href="/venta" className={`${styles.actionCard} ${styles.primary}`}>
+          <Link href="/venta" className={`${styles.actionCard} ${styles.primary} ${styles.inBar}`}>
             <span className={styles.actionKey}>F1</span>
             <strong>Nueva venta</strong>
             <span>Evento, lugares y cobro</span>
@@ -536,7 +521,7 @@ export default function TaquillaHome() {
             <strong>Eventos</strong>
             <span>Catálogo del día</span>
           </Link>
-          <Link href="/buscar" className={styles.actionCard}>
+          <Link href="/buscar" className={`${styles.actionCard} ${styles.inBar}`}>
             <span className={styles.actionKey}>F3</span>
             <strong>Buscar</strong>
             <span>Código u orden</span>
@@ -549,7 +534,7 @@ export default function TaquillaHome() {
           <Link href="/eventos?comp=1" className={styles.actionCard}>
             <span className={styles.actionKey}>F5</span>
             <strong>Cortesías</strong>
-            <span>Venta COMP</span>
+            <span>Boletos sin cobro</span>
           </Link>
           <button type="button" className={styles.actionCard} onClick={reprint}>
             <span className={styles.actionKey}>R</span>
@@ -560,7 +545,7 @@ export default function TaquillaHome() {
                 : 'Sin venta reciente'}
             </span>
           </button>
-          <Link href="/corte" className={styles.actionCard}>
+          <Link href="/corte" className={`${styles.actionCard} ${styles.inBar}`}>
             <span className={styles.actionKey}>F12</span>
             <strong>Corte de caja</strong>
             <span>
@@ -571,62 +556,12 @@ export default function TaquillaHome() {
                   : 'Conciliar y cerrar turno'}
             </span>
           </Link>
-          <Link href="/ajustes" className={styles.actionCard}>
-            <span className={styles.actionKey}>CFG</span>
+          <Link href="/ajustes" className={`${styles.actionCard} ${styles.inBar}`}>
             <strong>Ajustes</strong>
             <span>Impresora, terminal y PIN</span>
           </Link>
         </section>
 
-        <section className={styles.terminalPanel} aria-label="Resumen de terminal y caja">
-          <header>
-            <div>
-              <span className={styles.eyebrow}>Terminal y caja</span>
-              <h2>Estación {terminalLabel}</h2>
-            </div>
-            <span className={sessionOpen ? styles.chipOk : styles.chipWarn}>
-              {sessionOpen ? 'Sesión activa' : 'Sin sesión'}
-            </span>
-          </header>
-          <dl>
-            <div>
-              <dt>ID terminal</dt>
-              <dd>{terminalId ?? 'Sin registrar'}</dd>
-            </div>
-            <div>
-              <dt>ID sesión</dt>
-              <dd>{sessionId ?? '—'}</dd>
-            </div>
-            <div>
-              <dt>Fondo</dt>
-              <dd>{formatMxn(openingCash)}</dd>
-            </div>
-            <div>
-              <dt>Efectivo esperado</dt>
-              <dd>
-                {summaryStatus === 'error'
-                  ? 'No disponible'
-                  : expectedCash === null
-                    ? '—'
-                    : formatMxn(expectedCash)}
-              </dd>
-            </div>
-            <div>
-              <dt>Ventas sin enviar</dt>
-              <dd className={pending || failedSync.length ? styles.valueWarn : styles.valueOk}>
-                {failedSync.length
-                  ? `${failedSync.length} fallidas`
-                  : pending
-                    ? `${pending} pendientes`
-                    : 'Vacía'}
-              </dd>
-            </div>
-            <div>
-              <dt>Último recibo</dt>
-              <dd>{lastReceipt?.receiptNumber ?? 'Ninguno'}</dd>
-            </div>
-          </dl>
-        </section>
 
         <OperatorBoard
           events={events}
@@ -639,35 +574,6 @@ export default function TaquillaHome() {
         />
       </div>
 
-      <footer className={styles.footer}>
-        <span className={styles.hotkeysTitle}>Atajos</span>
-        <ul className={styles.hotkeys}>
-          <li>
-            <kbd>F1</kbd> Nueva venta
-          </li>
-          <li>
-            <kbd>F2</kbd> Eventos
-          </li>
-          <li>
-            <kbd>F3</kbd> Buscar
-          </li>
-          <li>
-            <kbd>F4</kbd> Entregar
-          </li>
-          <li>
-            <kbd>F5</kbd> Cortesías
-          </li>
-          <li>
-            <kbd>R</kbd> Reimprimir
-          </li>
-          <li>
-            <kbd>F12</kbd> Corte
-          </li>
-          <li>
-            <kbd>Esc</kbd> Quitar foco
-          </li>
-        </ul>
-      </footer>
     </main>
   );
 }

@@ -38,11 +38,18 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
   font-size: 0.875rem;
   font-weight: 650;
-  letter-spacing: 0.04em;
   color: var(--text);
+}
+
+// Logo real de ExperienceBT (cromo). En claro lleva un filo para no perderse sobre blanco.
+.brandMark {
+  display: block;
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 0 0.5px rgba(0, 0, 0, 0.55));
 }
 
 .terminal {
@@ -98,7 +105,6 @@
     margin-top: 0.125rem;
     font-size: 0.875rem;
     color: var(--muted-2);
-    text-transform: capitalize;
   }
 }
 
@@ -548,67 +554,6 @@
   }
 }
 
-.terminalPanel {
-  padding: 1rem 1.125rem 1.125rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-
-  > header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-bottom: 0.75rem;
-
-    h2 {
-      margin: 0.25rem 0 0;
-      font-size: 1rem;
-      font-weight: 650;
-    }
-  }
-
-  dl {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
-    margin: 0;
-
-    @media (min-width: 800px) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    @media (min-width: 1100px) {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-
-    > div {
-      min-width: 0;
-      padding: 0.625rem 0.75rem;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-    }
-
-    dt {
-      font-size: 0.75rem;
-      font-weight: 650;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--muted-2);
-    }
-
-    dd {
-      margin: 0.25rem 0 0;
-      font-size: 0.875rem;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      color: var(--text);
-      overflow-wrap: anywhere;
-    }
-  }
-}
-
 .chipOk,
 .chipWarn {
   display: inline-flex;
@@ -718,5 +663,19 @@
   .topCenter {
     align-items: flex-start;
     text-align: left;
+  }
+}
+
+// En celular Venta, Buscar, Corte y Ajustes viven en la barra de abajo: aquí no se repiten.
+@media (max-width: 600px) {
+  .inBar {
+    display: none !important;
+  }
+}
+
+// Con el dedo no hay teclas F: la ficha de atajo sobra.
+@media (pointer: coarse) {
+  .actionKey {
+    display: none;
   }
 }

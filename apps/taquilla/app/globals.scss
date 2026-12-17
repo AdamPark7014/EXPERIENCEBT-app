@@ -260,3 +260,10 @@ h3 {
 p {
   text-wrap: pretty;
 }
+
+// Espacio para la barra de abajo del celular, solo donde se muestra.
+@media (max-width: 600px) {
+  body:has(nav[aria-label='Menú de la taquilla']) {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+}
