@@ -82,7 +82,52 @@ export function clearTaquillaSession() {
   localStorage.removeItem('boletera_last_receipt');
 }
 
-export async function apiFetch(path: string, init: RequestInit = {}) {
+/**
+ * Renovación de la sesión (17-12-2026). El token dura 15 minutos; la cookie de renovación vive
+ * en este mismo host (taquilla.experiencebt.com.mx/api) y solo hay que mandar el CSRF en cabecera.
+ * Antes el cajero tenía que volver a entrar cada 15 minutos.
+ */
+let refreshing: Promise<boolean> | null = null;
+
+function readCookie(name: string): string | null {
+  if (typeof document === 'undefined') return null;
+  const hit = document.cookie.split('; ').find((c) => c.startsWith(`${name}=`));
+  return hit ? decodeURIComponent(hit.slice(name.length + 1)) : null;
+}
+
+async function doRefresh(): Promise<boolean> {
+  const csrf = readCookie('boletera_csrf');
+  if (!csrf) return false;
+  try {
+    const res = await fetch(`${API}/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf },
+      body: '{}',
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { accessToken?: unknown };
+    if (typeof data.accessToken !== 'string' || !data.accessToken) return false;
+    localStorage.setItem(TOKEN_KEY, data.accessToken);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Una sola renovación a la vez, también entre pestañas: dos a la vez rotarían el mismo token y cerrarían la sesión. */
+export function refreshTaquillaSession(): Promise<boolean> {
+  if (!refreshing) {
+    const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+    const run = locks?.request ? locks.request('ebt-taquilla-auth-refresh', doRefresh) : doRefresh();
+    refreshing = Promise.resolve(run).finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
+}
+
+export async function apiFetch(path: string, init: RequestInit = {}, retried = false): Promise<Response> {
   const token = getTaquillaToken();
   const headers = new Headers(init.headers);
   if (!headers.has('Content-Type') && init.body) {
@@ -92,10 +137,14 @@ export async function apiFetch(path: string, init: RequestInit = {}) {
 
   try {
     const res = await fetch(`${API}${path.startsWith('/') ? path : `/${path}`}`, {
+      credentials: 'include',
       ...init,
       headers,
     });
     setOnlineStatus(true, 'probe');
+    if (res.status === 401 && token && !retried && !path.includes('/auth/')) {
+      if (await refreshTaquillaSession()) return apiFetch(path, init, true);
+    }
     if (res.status === 401 && token && !path.includes('/auth/login')) markSessionExpired(true);
     else if (res.ok && token) markSessionExpired(false);
     return res;
