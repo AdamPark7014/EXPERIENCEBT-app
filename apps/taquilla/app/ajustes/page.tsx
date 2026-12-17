@@ -293,14 +293,14 @@ export default function AjustesPage() {
       <section className={styles.section}>
         <h2>Impresora térmica</h2>
         <p>
-          Rollo Epson 80 mm (ESC/POS). Dos formas: <strong>puente de red</strong> (recomendada) o{' '}
+          Rollo Epson de 80 mm. Dos formas: <strong>puente de red</strong> (recomendada) o{' '}
           <strong>USB serial</strong>. En venta/reimpresión: USB → puente → gafete 5×8 Chrome → texto
           plano.
         </p>
 
         <h3>Puente de red (Epson Ethernet)</h3>
         <p>
-          Misma URL del agente. Con <code>PRINTER_HOST</code> el puente reenvía ESC/POS a puerto
+          Misma URL del agente. Con <code>PRINTER_HOST</code> el puente manda la impresión al puerto
           9100. Sin host, usa solo etiquetas Windows.
         </p>
         <button type="button" onClick={() => void saveAndProbeBridge()}>

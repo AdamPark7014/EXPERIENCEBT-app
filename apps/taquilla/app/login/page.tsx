@@ -19,6 +19,13 @@ export default function TaquillaLoginPage() {
   const [online, setOnline] = useState(true);
 
   useEffect(() => {
+    // Viene del aviso de sesión vencida: se explica arriba del formulario.
+    if (new URLSearchParams(window.location.search).get('vencida') === '1') {
+      setError('Tu sesión venció por seguridad. Vuelve a entrar con tu correo y contraseña.');
+    }
+  }, []);
+
+  useEffect(() => {
     setOnline(typeof navigator !== 'undefined' ? navigator.onLine : true);
     const on = () => setOnline(true);
     const off = () => setOnline(false);

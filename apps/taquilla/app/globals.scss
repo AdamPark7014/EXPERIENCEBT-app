@@ -234,3 +234,19 @@ label.ebt-field {
 small {
   font-size: 0.75rem;
 }
+
+/* Respuesta suave al pasar y presionar (capataz r40: botones sin transición). */
+button,
+a {
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a {
+    transition: none;
+  }
+}

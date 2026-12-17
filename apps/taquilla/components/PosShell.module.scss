@@ -117,3 +117,30 @@
   border-radius: 50%;
   background: currentColor;
 }
+
+.expired {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--warn-border, rgba(180, 110, 0, 0.35));
+  border-radius: 12px;
+  background: var(--warn-bg, rgba(180, 110, 0, 0.1));
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+.expiredCta {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap, 44px);
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: var(--cta-gradient);
+  color: var(--cta-fg);
+  font-weight: 700;
+  text-decoration: none;
+}

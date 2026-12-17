@@ -124,6 +124,13 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-17 · Rondas 40 y 41: taquilla sin bloqueos y sesión vencida explicada (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Ronda 40 (PC, 28d0315 = c6bcc73 compilada): sin bloqueos. Inicio 8.5, venta con mapa 6.9, venta por zonas 9.1, buscar 9.6, corte 8.8, ajustes 9.4; Venta ya no brinca (CLS ≤0.002). Reporte ebt-r40-taquilla-REPORTE.md.
+- Ronda 41: aviso «Tu sesión venció… Entrar de nuevo» en PosShell cuando el api responde 401 (lib/session-expired.ts), y el login lo explica con ?vencida=1; leyenda del mapa en fichas de 32 px en una fila en celular; barra de cobrar a 24 px del bloque anterior; radios solo 8/12/píldora en venta, mapa, corte y contador; bordes de campos de Corte al token; controles de Venta a 40 px con mouse; «ESC/POS» fuera de Ajustes; Buscar sin autocompletar; transiciones suaves en botones y enlaces.
+- Hallazgo de fondo: el token de la taquilla dura 15 min y la taquilla no lo renueva (las cookies de renovación viven en el host del api y la taquilla no puede leer su CSRF). Un cajero real tendría que volver a entrar cada 15 min. Propuesta: servir /api también en taquilla.experiencebt.com.mx (Traefik) y renovar como el admin. Pendiente de decidir.
+- Pendiente: barra inferior de Inicio en celular.
+
 ## 2026-12-16 · Rondas 38 y 39: taquilla, sexta medición y venta armada de una vez (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Ronda 38 (PC, 4cce382): inicio 8.5, venta con mapa 5.2, venta por zonas 6.9, buscar 9.6, corte 8.8, ajustes 9.4; Venta solo brinca a 820×1180. Reporte ebt-r38-taquilla-REPORTE.md.

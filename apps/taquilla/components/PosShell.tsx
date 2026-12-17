@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useSyncExternalStore } from 'react';
+import { isSessionExpired, serverSessionExpired, subscribeSessionExpired } from '@/lib/session-expired';
 import {
   getOnlineStatus,
   getServerOnlineStatus,
@@ -36,6 +37,7 @@ export function PosShell({
   const live = useSyncExternalStore(subscribeOnlineStatus, getOnlineStatus, getServerOnlineStatus);
   useEffect(() => startConnectivityHeartbeat(), []);
   const isOnline = online ?? live.online;
+  const sessionExpired = useSyncExternalStore(subscribeSessionExpired, isSessionExpired, serverSessionExpired);
   const width = size ?? (wide ? 'wide' : 'sm');
   const pageClass =
     width === 'wide' ? styles.pageWide : width === 'md' ? styles.pageMd : styles.page;
@@ -57,6 +59,14 @@ export function PosShell({
           {isOnline ? 'En línea' : 'Sin conexión'}
         </span>
       </header>
+      {sessionExpired ? (
+        <p className={styles.expired} role="alert">
+          <span>Tu sesión venció por seguridad. Vuelve a entrar para seguir vendiendo; tu turno sigue abierto.</span>
+          <Link href="/login?vencida=1" className={styles.expiredCta}>
+            Entrar de nuevo
+          </Link>
+        </p>
+      ) : null}
       {steps ? <div className={styles.stepsSlot}>{steps}</div> : null}
       {children}
     </div>

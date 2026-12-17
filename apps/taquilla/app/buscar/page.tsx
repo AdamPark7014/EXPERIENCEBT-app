@@ -204,6 +204,8 @@ export default function BuscarPage() {
         <input
           id="lookup-input"
           autoFocus
+          autoComplete="off"
+          enterKeyHint="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Ej.: RCP-7311ACB7 o ana@correo.com"

@@ -1,4 +1,5 @@
 import { setOnlineStatus } from './connectivity';
+import { markSessionExpired } from './session-expired';
 const TOKEN_KEY = 'taquilla_token';
 const CASHIER_KEY = 'taquilla_cashier';
 const ORG_KEY = 'boletera_org';
@@ -95,6 +96,8 @@ export async function apiFetch(path: string, init: RequestInit = {}) {
       headers,
     });
     setOnlineStatus(true, 'probe');
+    if (res.status === 401 && token && !path.includes('/auth/login')) markSessionExpired(true);
+    else if (res.ok && token) markSessionExpired(false);
     return res;
   } catch (err) {
     // Si el servidor no responde, el aviso de arriba pasa a «Sin conexión» en ese momento.
