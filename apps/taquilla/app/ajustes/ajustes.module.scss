@@ -114,3 +114,11 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+// En celular los botones apilados van a todo lo ancho, parejos.
+@media (max-width: 600px) {
+  .section button {
+    width: 100%;
+    margin-right: 0;
+  }
+}
