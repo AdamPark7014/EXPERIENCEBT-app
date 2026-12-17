@@ -123,6 +123,8 @@ export function EventZoneStage({
       <Venue3DViewer
         key={themeKey}
         chrome={false}
+        opening="sala"
+        zoneTint
         height={height ?? 520}
         fill={height == null}
         seats={seats}

@@ -124,6 +124,11 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-17 · Mapa 3D de la página de venta al nivel de la referencia (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Adam mandó capturas del visor 3D con butacas (Auditorio Metropolitano, «Levantarme») y dijo que el nuestro aún no se ve así. La tienda usa EventZoneStage (venue-stage): abría de lejos y desde arriba, con nombres de zona encimados, acabado «medio» (sin oclusión) y butacas libres en gris.
+- Cambios en packages/venue-stage: `opening="sala"` (toma desde la luneta mirando el escenario; con gente de pie el ojo se adelanta a media zona de butacas; sin giro automático; órbita con distancia y altura mínimas menores), nombres de zona solo al alejarse, acabado completo en escritorio también sin barras, `zoneTint` (butacas libres con el color de su zona en la tienda por zonas) y gradas casi color concreto (antes muros del color de la zona). Probado con swiftshader en auditorio, teatro y explanada, escritorio y 390 px. Falta verlo con GPU real y en prueba-noche tras desplegar web.
+
 ## 2026-12-17 · Rondas 54 y 55 (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Ronda 54 (PC, fbdba6b): sin bloqueos ni graves. Automático: Inicio 10, Venta con mapa 10, Feria 10, Buscar 9.9, Corte 9.9, Ajustes 9.9 (claro y oscuro). A ojo pasan Ajustes y Buscar; Inicio, Venta y Corte tenían repetidos y jerga. Reporte ebt-r54-taquilla-REPORTE.md, capturas ebt-r54-ojo.

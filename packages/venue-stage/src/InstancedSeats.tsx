@@ -17,6 +17,7 @@ const _dummy = new THREE.Object3D();
 const _color = new THREE.Color();
 const _riserColor = new THREE.Color();
 const _concrete = new THREE.Color('#2b2a2e');
+const _white = new THREE.Color('#ffffff');
 
 /** Número estable por butaca para variar ropa y tono sin parpadeos entre renders. */
 function hash(id: string) {
@@ -41,7 +42,8 @@ function isAccessibleSeat(seat: LaidOutSeat): boolean {
 export function seatInstanceColor(
   seat: LaidOutSeat,
   selected: boolean,
-  heat?: string | null
+  heat?: string | null,
+  zoneTint = false
 ): THREE.Color {
   const blocked = seat.visibility?.blocked || seat.status === 'blocked';
   if (blocked) return _color.set(THEME.inkOverlay);
@@ -49,6 +51,8 @@ export function seatInstanceColor(
   if (heat) return _color.set(heat);
   // Regla de Adam (12-12-2026): lo ocupado toma el color de su zona y lo libre queda en gris.
   if (seat.status === 'sold' || seat.status === 'held') return zoneColor(seat);
+  // Compra por zonas: la butaca libre lleva el color de su zona (se elige zona, no butaca).
+  if (zoneTint && seat.color) return _color.set(seat.color).lerp(_white, 0.12);
   if (isResale(seat)) return _color.set(THEME.moneyOut);
   if (isAccessibleSeat(seat)) return _color.set(THEME.seatAccess);
   if (seat.visibility?.restrictedView) return _color.set(FREE_GRAY_DIM);
@@ -105,6 +109,8 @@ export type InstancedSeatsProps = {
   crowd?: boolean;
   /** Teléfonos encendidos entre el público (ambiente de concierto). */
   phones?: boolean;
+  /** Butacas libres con el color de su zona en vez de gris (tienda que vende por zona). */
+  zoneTint?: boolean;
 };
 
 /**
@@ -121,6 +127,7 @@ export function InstancedSeats({
   risers = true,
   crowd = true,
   phones = false,
+  zoneTint = false,
 }: InstancedSeatsProps) {
   const k = Math.min(1.3, Math.max(0.06, (seatSize ?? 0.3) / 0.3));
   const riserMesh = useRef<THREE.InstancedMesh>(null);
@@ -162,14 +169,14 @@ export function InstancedSeats({
       mesh.setMatrixAt(i, _dummy.matrix);
       back.setMatrixAt(i, _dummy.matrix);
       const heat = heatBySeat?.get(seat.id);
-      seatInstanceColor(seat, selected, heat);
+      seatInstanceColor(seat, selected, heat, zoneTint);
       mesh.setColorAt(i, _color);
     }
     mesh.instanceMatrix.needsUpdate = true;
     back.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     if (back.instanceColor) back.instanceColor.needsUpdate = true;
-  }, [real, selectedIds, heatBySeat, k]);
+  }, [real, selectedIds, heatBySeat, k, zoneTint]);
 
   // Zona de toque: con miles de butacas el cojín mide pocos píxeles y 7 de cada 10 clics caían
   // entre butacas (medido en el capataz del 14-12). La caja cubre el paso completo de la fila.
@@ -213,7 +220,8 @@ export function InstancedSeats({
       mesh.setMatrixAt(i, _dummy.matrix);
       // La grada toma el tono de su zona, oscurecido: de lejos se leen las zonas por color.
       // Concreto con apenas el tono de la zona: de lejos se distinguen, de cerca es grada real.
-      _riserColor.set(seat.color || THEME.inkRaised).lerp(_concrete, 0.76);
+      // Casi concreto: de frente la grada se lee como escalón oscuro, no como muro del color de la zona.
+      _riserColor.set(seat.color || THEME.inkRaised).lerp(_concrete, 0.9);
       mesh.setColorAt(i, _riserColor);
     }
     mesh.instanceMatrix.needsUpdate = true;

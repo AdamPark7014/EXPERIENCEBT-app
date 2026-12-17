@@ -171,6 +171,13 @@ export interface Venue3DViewerProps {
   onPickGaZone?: (zone: GaZone3D) => void;
   /** Llena la caja que lo contiene (alto del padre) en vez de usar `height`. */
   fill?: boolean;
+  /**
+   * Toma con que abre: `overview` (de lejos y desde arriba, gira sola) o `sala` (dentro del recinto,
+   * a la altura del público, mirando al escenario; los rótulos aparecen al alejarse).
+   */
+  opening?: 'overview' | 'sala';
+  /** Butacas libres con el color de su zona (tienda por zonas) en vez del gris de «libre». */
+  zoneTint?: boolean;
 }
 
 function resolveHeatDefault(heatDefault?: boolean | Venue3DHeatMode): Venue3DHeatMode {
@@ -591,11 +598,18 @@ function ConstrainedOrbit({
   onUserInteract,
   zoom = 1,
   targetZ,
+  targetY = 1.6,
+  minDistance = MIN_ORBIT_DISTANCE,
+  minY = MIN_CAM_Y,
   cameraRef,
 }: {
   stageZ: number;
   autoOrbit: boolean;
   onUserInteract: () => void;
+  targetY?: number;
+  /** Más cerca y más bajo que la órbita general (toma de sala dentro del recinto). */
+  minDistance?: number;
+  minY?: number;
   /** >1 cuando el recinto es más hondo que la toma de siempre (p. ej. una general al fondo). */
   zoom?: number;
   targetZ?: number;
@@ -633,7 +647,7 @@ function ConstrainedOrbit({
         if (!g) return;
         touched.current = true;
         onUserInteract();
-        goal.current = { ...g, radius: Math.min(maxDistance, Math.max(MIN_ORBIT_DISTANCE, g.radius * factor)) };
+        goal.current = { ...g, radius: Math.min(maxDistance, Math.max(minDistance, g.radius * factor)) };
       },
       reset: () => {
         const g = read();
@@ -648,7 +662,7 @@ function ConstrainedOrbit({
     return () => {
       cameraRef.current = null;
     };
-  }, [cameraRef, maxDistance, onUserInteract, scratch]);
+  }, [cameraRef, maxDistance, minDistance, onUserInteract, scratch]);
 
   useFrame((_, delta) => {
     const ctrl = ref.current as { object: THREE.Camera; target: THREE.Vector3; update: () => void } | null;
@@ -679,8 +693,8 @@ function ConstrainedOrbit({
       cam.lookAt(ctrl.target);
       if (done) goal.current = null;
     }
-    if (cam.position.y < MIN_CAM_Y) {
-      cam.position.y = MIN_CAM_Y;
+    if (cam.position.y < minY) {
+      cam.position.y = minY;
       ctrl.update();
     }
   });
@@ -692,9 +706,9 @@ function ConstrainedOrbit({
       // Stay above the horizon so we never look under the floor.
       minPolarAngle={MIN_POLAR}
       maxPolarAngle={MAX_POLAR}
-      minDistance={MIN_ORBIT_DISTANCE}
+      minDistance={minDistance}
       maxDistance={maxDistance}
-      target={[0, 1.6, targetZ ?? stageZ * 0.28]}
+      target={[0, targetY, targetZ ?? stageZ * 0.28]}
       enableDamping
       dampingFactor={0.07}
       autoRotate={autoOrbit}
@@ -793,6 +807,8 @@ function Scene({
   autoOrbit,
   onUserInteract,
   cameraShot,
+  opening = 'overview',
+  zoneTint = false,
   seatSize,
   quality,
   animate,
@@ -869,6 +885,8 @@ function Scene({
   onUserInteract: () => void;
   /** Cámara fija desde arriba, de lado o desde el asiento; sin ella, órbita libre. */
   cameraShot?: CameraShot | null;
+  opening?: 'overview' | 'sala';
+  zoneTint?: boolean;
 }) {
   // Ambiente de concierto (teléfonos encendidos) solo con escenario y sin capas de datos encima.
   // Rótulo de cada zona de pie, al centro de su contorno (las de butacas salen de sus asientos).
@@ -885,9 +903,13 @@ function Scene({
   const viewport = useThree((st) => st.size);
   const frame = useMemo(() => {
     let far = -Infinity;
+    let floorFar = -Infinity;
     let half = 0;
     for (const s of venueSeats) {
       if (s.pz > far) far = s.pz;
+      // Última fila a ras de piso (luneta): ahí va el ojo de la toma de sala, no en un balcón.
+      // Las esquinas invisibles de una zona de pie no cuentan: el ojo va tras la última butaca.
+      if (s.py < 1.2 && !s.anchor && s.pz > floorFar) floorFar = s.pz;
       half = Math.max(half, Math.abs(s.px));
     }
     // Al aire libre los food trucks quedan fuera de la valla: también entran en cuadro.
@@ -902,7 +924,11 @@ function Scene({
     const dist = Math.hypot(10.2, 12.4) * zoom;
     const need = (half * 1.08) / Math.max(0.2, tanH);
     if (need > dist) zoom = Math.min(2.6, zoom * (need / dist));
-    return { zoom, shift: extra * 0.6 };
+    return {
+      zoom,
+      shift: extra * 0.6,
+      far: Number.isFinite(floorFar) ? floorFar : Number.isFinite(far) ? far : 8,
+    };
   }, [venueSeats, viewport.width, viewport.height, openAir, furniture]);
   // Metro en unidades de mundo: el plano mide 44 unidades por metro (motor de zonas).
   const meter = toWorld ? Math.abs(toWorld.scale) * 44 : 0.2;
@@ -911,6 +937,22 @@ function Scene({
     [venueSeats, stagePose, stageZ],
   );
   const concertMood = stageKind !== 'field' && !heatBySeat && !occupancyMode;
+  // Toma de apertura. «sala»: sentado en la luneta, a tres cuartos de la sala, mirando el escenario
+  // de frente. «overview»: la de siempre, de lejos y desde arriba, girando sola.
+  const sala = opening === 'sala';
+  const orbitTargetZ = sala ? stageZ + 0.6 : stageZ * 0.28 + frame.shift;
+  const orbitTargetY = sala ? 1.3 : 1.6;
+  // Con gente de pie la toma sube un poco: se ve la multitud por encima, no una nuca enfrente.
+  const salaPhi = gaZones?.length ? 1.1 : 1.18;
+  // Al fondo de la luneta: se ve el escenario completo, la sala por delante y los balcones a los lados.
+  // Con gente de pie detrás, el ojo se adelanta a media zona de butacas: el escenario se ve cerca.
+  const salaEyeZ = gaZones?.length ? stageZ + (frame.far - stageZ) * 0.62 : frame.far + 0.4;
+  const salaRadius = Math.max(5.5, (salaEyeZ - orbitTargetZ) / Math.sin(salaPhi));
+  const openingPos: [number, number, number] = sala
+    ? [0, orbitTargetY + salaRadius * Math.cos(salaPhi), orbitTargetZ + salaRadius * Math.sin(salaPhi)]
+    : [0, 10.2 * frame.zoom, 12.4 * frame.zoom + frame.shift];
+  // Con la toma de sala los nombres de zona estorban: salen cuando la persona se aleja.
+  const labelsFrom = opening === 'sala' ? salaRadius * 1.35 : 0;
   return (
     <>
       <color attach="background" args={[openAir ? '#05070d' : '#0a0a0d']} />
@@ -980,10 +1022,17 @@ function Scene({
         onHoverSeat={onHoverSeat}
         seatSize={seatSize}
         phones={concertMood}
+        zoneTint={zoneTint}
       />
       <SelectedMarkers seats={seats} selectedIds={selectedIds} seatSize={seatSize} />
       {mode !== 'seat' && !cameraShot?.key.startsWith('asiento') ? (
-        <SectionNameLabels seats={seats} seatSize={seatSize} extra={gaLabels} />
+        <SectionNameLabels
+          seats={seats}
+          seatSize={seatSize}
+          extra={gaLabels}
+          from={labelsFrom}
+          center={[0, orbitTargetY, orbitTargetZ]}
+        />
       ) : null}
       {gaZones && gaZones.length > 0 && toWorld ? (
         <StandingCrowd
@@ -1040,17 +1089,16 @@ function Scene({
         />
       ) : (
         <>
-          <PerspectiveCamera
-            makeDefault
-            position={[0, 10.2 * frame.zoom, 12.4 * frame.zoom + frame.shift]}
-            fov={40}
-          />
+          <PerspectiveCamera makeDefault position={openingPos} fov={opening === 'sala' ? 50 : 40} />
           <ConstrainedOrbit
             stageZ={stageZ}
             autoOrbit={autoOrbit}
             onUserInteract={onUserInteract}
             zoom={frame.zoom}
-            targetZ={stageZ * 0.28 + frame.shift}
+            targetZ={orbitTargetZ}
+            targetY={orbitTargetY}
+            minDistance={sala ? 2 : MIN_ORBIT_DISTANCE}
+            minY={sala ? 0.9 : MIN_CAM_Y}
             cameraRef={cameraRef}
           />
         </>
@@ -1087,13 +1135,17 @@ export function Venue3DViewer({
   setting,
   cameraRef,
   onUserInteract: onUserInteractProp,
+  opening = 'overview',
+  zoneTint = false,
 }: Venue3DViewerProps) {
   const [hover, setHover] = useState<LaidOutSeat | null>(null);
-  const [autoOrbit, setAutoOrbit] = useState(true);
+  // Desde la sala no gira sola: la toma ya cuenta el lugar; girar a ras de butacas marea.
+  const [autoOrbit, setAutoOrbit] = useState(opening !== 'sala');
   const [quality, setQuality] = useState<RenderQuality>('medium');
   const [animate, setAnimate] = useState(true);
   useEffect(() => {
-    setQuality(detectQuality(!chrome || height < 360));
+    // La tienda (sin barras) también lleva el acabado completo en un escritorio capaz.
+    setQuality(detectQuality(height < 360));
     setAnimate(!prefersReducedMotion());
   }, [chrome, height]);
   const interactRef = useRef(onUserInteractProp);
@@ -1601,6 +1653,8 @@ export function Venue3DViewer({
             onUserInteract={stopAutoOrbit}
             cameraRef={cameraRef}
             cameraShot={cameraShot}
+            opening={opening}
+            zoneTint={zoneTint}
             seatSize={seatSize}
             quality={quality}
             animate={animate}

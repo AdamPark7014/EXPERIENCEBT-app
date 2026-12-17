@@ -70,17 +70,24 @@ function labelTexture(text: string): { tex: THREE.CanvasTexture; aspect: number;
  * gradas de colores y hay que adivinar cuál es cuál. Son sprites (una textura por rótulo), no
  * texto 3D: cien rótulos no le cuestan cuadros al teléfono.
  */
+const _center = new THREE.Vector3();
+
 export function SectionNameLabels({
   seats,
   seatSize = 0.3,
   max = 64,
   extra = [],
+  from = 0,
+  center,
 }: {
   seats: LaidOutSeat[];
   seatSize?: number;
   max?: number;
   /** Rótulos que no salen de butacas (zonas de pie): nombre y punto en el mundo. */
   extra?: Array<{ name: string; x: number; y: number; z: number }>;
+  /** Solo se ven con la cámara a más de esta distancia de `center` (0 = siempre). */
+  from?: number;
+  center?: [number, number, number];
 }) {
   const labels = useMemo(() => {
     const acc = new Map<string, { x: number; z: number; y: number; n: number }>();
@@ -124,6 +131,10 @@ export function SectionNameLabels({
   useFrame(({ camera, size }) => {
     const g = root.current;
     if (!g) return;
+    if (from > 0) {
+      const [cx, cy, cz] = center ?? [0, 0, 0];
+      g.visible = camera.position.distanceTo(_center.set(cx, cy, cz)) > from;
+    }
     const fov = (camera as THREE.PerspectiveCamera).fov ?? 40;
     const key = `${size.height}|${size.width}|${fov}|${g.children.length}`;
     if (key === last.current) return;
