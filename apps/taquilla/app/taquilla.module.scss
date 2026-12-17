@@ -23,7 +23,7 @@
   align-items: center;
   gap: 1rem;
   min-height: 4.5rem;
-  padding: 0.875rem clamp(1rem, 3vw, 2rem);
+  padding: 0.75rem clamp(1rem, 3vw, 2rem);
   background: color-mix(in srgb, var(--surface) 96%, transparent);
   border-bottom: 1px solid var(--border);
   backdrop-filter: blur(16px);
@@ -55,7 +55,7 @@
 .terminal {
   display: inline-flex;
   flex-direction: column;
-  padding: 0.2rem 0.55rem;
+  padding: 0.2rem 0.5rem;
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -291,7 +291,7 @@
   display: none;
   flex-direction: column;
   align-items: flex-end;
-  padding: 0.2rem 0.55rem;
+  padding: 0.2rem 0.5rem;
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -324,7 +324,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.875rem 1.5rem;
+  padding: 0.75rem 1.5rem;
   border-bottom: 1px solid;
 
   strong {
@@ -559,7 +559,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 32px;
-  padding: 0.25rem 0.625rem;
+  padding: 0.25rem 0.75rem;
   font-size: 0.875rem;
   font-weight: 650;
   border-radius: 999px;

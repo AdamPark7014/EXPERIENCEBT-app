@@ -124,6 +124,12 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-17 · Rondas 50 y 52 (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Ronda 50 (PC, 902fcc2): sin bloqueos. Ajustes 10/10 automático (primera vista en 10); venta con mapa 9.9, buscar 9.9, corte 9.5, Feria 9.3 (falso positivo de la barra sticky), inicio 8.8 (aún sin la barra de 0acb7cf). CLS ≤ 0.003. Reporte ebt-r50-taquilla-REPORTE.md.
+- Ronda 52: rellenos y posiciones a la rejilla de 4 px (55 valores) cuidando que los controles con mouse sigan en 36 px; indicador «En vivo / Se actualiza solo» con ancho fijo (quitaba el último salto de Venta); correo del relevo con type=email; párrafo del relevo a 32rem.
+- Pendiente en el capataz (decisión de Adam, no se tocó): descartar sticky/fixed en «tarjetas pegadas» y aceptar inputmode=email en la regla de correo.
+
 ## 2026-12-17 · Ronda 51: Inicio de taquilla sin datos repetidos y barra de abajo en celular (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Barra fija abajo en celular (components/MobileNav.tsx): Inicio, Venta, Buscar, Corte, Ajustes; no sale en Venta (ahí abajo va «Cobrar») ni en el login. En Inicio, en celular, se esconden los mosaicos que ya están en la barra. Se le preguntó a Adam con tarjeta si prefiere esto o dejar los mosaicos; se avanzó con la barra (recomendada).

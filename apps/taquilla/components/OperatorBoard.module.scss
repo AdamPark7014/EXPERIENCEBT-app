@@ -10,7 +10,7 @@
 
 .kpi {
   min-width: 0;
-  padding: 0.875rem 1rem;
+  padding: 0.75rem 1rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -77,7 +77,7 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--tap, 44px);
-  padding: 0 0.625rem;
+  padding: 0 0.75rem;
   font: inherit;
   font-size: 0.875rem;
   color: var(--text);

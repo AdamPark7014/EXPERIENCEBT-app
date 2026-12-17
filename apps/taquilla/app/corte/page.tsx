@@ -922,6 +922,7 @@ export default function CortePage() {
                     onChange={(e) => setHandoffCashier(e.target.value)}
                     placeholder="Ej.: ana@correo.com"
                     autoComplete="off"
+                    type="email"
                     inputMode="email"
                     autoCapitalize="off"
                     spellCheck={false}

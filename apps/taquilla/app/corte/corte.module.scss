@@ -20,7 +20,7 @@
 
   > div {
     min-height: 4.5rem;
-    padding: 0.75rem 0.875rem;
+    padding: 0.75rem 0.75rem;
     background: rgba(var(--ink-rgb), 0.03);
     border: 1px solid rgba(var(--border-warm-rgb), 0.12);
     border-radius: 12px;
@@ -50,7 +50,7 @@
   flex-direction: column;
   gap: 0.25rem;
   margin-bottom: 0.75rem;
-  padding: 0.875rem 1rem;
+  padding: 0.75rem 1rem;
   color: var(--warn);
   background: rgba(var(--warn-amber-rgb), 0.1);
   border: 1px solid rgba(var(--warn-amber-rgb), 0.35);
@@ -159,7 +159,7 @@
 .panel,
 .closePanel {
   margin-bottom: 0.75rem;
-  padding: 1rem 1.125rem 1.125rem;
+  padding: 1rem 1rem 1rem;
   background: rgba(var(--ink-rgb), 0.03);
   border: 1px solid rgba(var(--border-warm-rgb), 0.12);
   border-radius: 12px;
@@ -199,7 +199,7 @@
     justify-content: center;
     min-width: 2rem;
     min-height: 1.5rem;
-    padding: 0 0.4rem;
+    padding: 0 0.5rem;
     font: inherit;
     font-size: 0.875rem;
     font-family: ui-monospace, monospace;
@@ -220,7 +220,7 @@
   gap: 0.75rem;
 
   > div {
-    padding: 0.75rem 0.875rem;
+    padding: 0.75rem 0.75rem;
     background: rgba(var(--ink-rgb), 0.03);
     border: 1px solid rgba(var(--border-warm-rgb), 0.09);
     border-radius: 12px;
@@ -286,7 +286,7 @@
   textarea {
     width: 100%;
     min-height: var(--tap, 44px);
-    padding: 0.875rem;
+    padding: 0.75rem;
     font: inherit;
     font-size: 1rem;
     font-variant-numeric: tabular-nums;
@@ -323,7 +323,7 @@
 .modeActive,
 .modeIdle {
   min-height: var(--tap, 44px);
-  padding: 0.625rem 0.75rem;
+  padding: 0.75rem 0.75rem;
   font: inherit;
   font-size: 0.875rem;
   font-weight: 650;
@@ -413,7 +413,7 @@
 .varianceFaltante,
 .varianceBad {
   margin: 0;
-  padding: 0.75rem 0.875rem;
+  padding: 0.75rem 0.75rem;
   font-size: 0.875rem;
   font-weight: 700;
   border-radius: 12px;
@@ -472,7 +472,7 @@
 }
 
 .handoffHint {
-  max-width: 65ch;
+  max-width: 32rem;
   margin: 0 0 0.75rem;
   font-size: 0.875rem;
   line-height: 1.45;
@@ -598,7 +598,7 @@
     display: flex;
     justify-content: space-between;
     gap: 0.75rem;
-    padding: 0.625rem 0.75rem;
+    padding: 0.75rem 0.75rem;
     background: rgba(var(--ink-rgb), 0.03);
     border: 1px solid rgba(var(--border-warm-rgb), 0.09);
     border-radius: 8px;
@@ -657,7 +657,7 @@
   justify-content: center;
   gap: 0.5rem;
   min-height: var(--tap, 44px);
-  padding: 0.875rem 1rem;
+  padding: 0.75rem 1rem;
   font: inherit;
   font-size: 0.875rem;
   font-weight: 650;

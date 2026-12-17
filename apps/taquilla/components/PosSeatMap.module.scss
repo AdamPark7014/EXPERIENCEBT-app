@@ -166,6 +166,14 @@
   box-shadow: 0 0 0 2px rgba(var(--ink-rgb), 0.25);
 }
 
+// Mismo ancho para «En vivo» y «Se actualiza solo»: la barra no brinca al conectarse.
+.liveOn,
+.liveOff {
+  display: inline-block;
+  width: 6rem;
+  text-align: right;
+  white-space: nowrap;
+}
 .liveOn {
   font-size: 0.75rem;
   font-weight: 600;
