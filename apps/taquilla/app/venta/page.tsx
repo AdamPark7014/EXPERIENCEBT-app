@@ -8,6 +8,7 @@ import {
   useRef,
   useMemo,
   useTransition,
+  useSyncExternalStore,
   type FormEvent,
 } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -32,6 +33,7 @@ import {
 } from '@/lib/pos';
 import styles from './venta.module.scss';
 import { apiErrorMessage } from '@/lib/api-error';
+import { isSessionExpired, serverSessionExpired, subscribeSessionExpired } from '@/lib/session-expired';
 
 type Offer = {
   id: string;
@@ -83,6 +85,7 @@ function errMessage(e: unknown, fallback: string) {
 
 function VentaForm() {
   const router = useRouter();
+  const sessionExpired = useSyncExternalStore(subscribeSessionExpired, isSessionExpired, serverSessionExpired);
   const params = useSearchParams();
   const eventIdParam = params.get('eventId') ?? '';
   const offerFromUrl = params.get('offerId') ?? '';
@@ -641,6 +644,8 @@ function VentaForm() {
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      // Con la sesión vencida no se cobra ni se aparta nada desde el teclado: manda el aviso.
+      if (isSessionExpired()) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         if (cardWaiting && cardCancellable) {
@@ -856,7 +861,7 @@ function VentaForm() {
         <div className={styles.pageSkeleton} role="status" aria-label="Cargando la venta" />
       ) : (
       <>
-      <form className={styles.grid3} onSubmit={onSubmitGuard} aria-busy={loading || holding}>
+      <form className={styles.grid3} onSubmit={onSubmitGuard} aria-busy={loading || holding} inert={sessionExpired}>
         <section className={styles.col} aria-label="Evento y zona">
           <h2>
             <span className={styles.stepNum} aria-hidden="true">
@@ -1247,7 +1252,7 @@ function VentaForm() {
         </section>
       </form>
 
-      <div className={styles.mobileSticky} aria-hidden={false}>
+      <div className={styles.mobileSticky} aria-hidden={false} inert={sessionExpired}>
         <div>
           <span>
             ×{ticketCount}

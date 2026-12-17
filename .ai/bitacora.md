@@ -124,6 +124,11 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-17 · Rondas 44 y 45 (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Ronda 44 (PC, 10e3d89): inicio 8.5, venta con mapa 5.5 con un bloqueo (la leyenda del mapa en celular se deslizaba de lado), venta por zonas 9.1, buscar 9.7, corte 9.1, ajustes 9.8. Reporte ebt-r44-taquilla-REPORTE.md.
+- Ronda 45: leyenda del mapa en celular en dos columnas de 44 px, sin desplazamiento; con mouse las zonas van en un renglón (71→40 px), los métodos con su tecla al lado (57→40), «Recibido» y «Cobrar» a 40; con la sesión vencida la venta queda `inert` y las teclas F no cobran; «Polling · Canvas» cambió a «Se actualiza solo».
+
 ## 2026-12-17 · Rondas 42 y 43 (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Ronda 42 (PC, b92a446): inicio 8.0, venta con mapa 6.9 (bloqueo nuevo: la leyenda en fichas ensanchaba la página a 531 px en celular), venta por zonas 9.1, buscar 9.7, corte 9.1, ajustes 9.8. Renovación de sesión 53651f8 probada en montaje de mismo origen: un solo /auth/refresh y la petición se repite sin aviso; sin cookies sale el aviso. Reporte ebt-r42-taquilla-REPORTE.md. Ojo en Windows: compilar con MSYS_NO_PATHCONV=1 desde Git Bash o /api/v1 se vuelve una ruta de Git.

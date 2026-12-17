@@ -835,8 +835,7 @@ export const PosSeatMap = memo(function PosSeatMap({
           </>
         ) : null}
         <span className={live ? styles.liveOn : styles.liveOff}>
-          {live ? 'En vivo' : 'Polling'}
-          {useCanvas ? ' · Canvas' : ''}
+          {live ? 'En vivo' : 'Se actualiza solo'}
         </span>
       </div>
 

@@ -53,21 +53,20 @@
     color: var(--text);
   }
 
-  // En celular la leyenda va como fichas en una sola fila que se desliza, no en 4 renglones.
+  // En celular la leyenda va en dos columnas parejas: se lee completa sin deslizar de lado.
   @media (max-width: 600px) {
-    flex-wrap: nowrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
     gap: 0.5rem;
-    overflow-x: auto;
-    scrollbar-width: none;
     margin-bottom: 0.25rem;
 
     li {
-      flex: none;
-      min-height: 32px;
-      padding: 0 0.625rem;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0 0.75rem;
       border: 1px solid var(--border);
-      border-radius: 999px;
+      border-radius: 12px;
       background: var(--surface);
     }
   }

@@ -1232,6 +1232,42 @@
   .cobrar {
     min-height: 40px;
   }
+  // Zona en un renglón: nombre a la izquierda, precio a la derecha (antes 71 px en columna).
+  .offerBtn,
+  .offerActive {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.75rem;
+  }
+  // Método en un renglón con su tecla al lado; la tecla ya no se baja a una segunda línea.
+  .methods {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .method,
+  .methodActive {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.5rem;
+    white-space: nowrap;
+    min-width: 0;
+
+    kbd {
+      position: static;
+      padding: 0 0.3rem;
+      font-size: 0.75rem;
+    }
+  }
+  .cobrar {
+    padding: 0.5rem 1rem;
+  }
+  .tender label input {
+    min-height: 40px;
+    padding-top: 0.4rem;
+    padding-bottom: 0.4rem;
+  }
   .buyerFields input,
   .buyerFields select {
     min-height: 36px;
