@@ -497,8 +497,6 @@ export default function TaquillaHome() {
           expectedCash={expectedCash}
           dropsTotal={dropsTotal}
           startTime={summary?.startTime ?? null}
-          pendingCount={pending}
-          failedCount={failedSync.length}
           summaryStatus={summaryStatus}
           onRefresh={refreshSummary}
         />
@@ -536,7 +534,7 @@ export default function TaquillaHome() {
             <strong>Cortesías</strong>
             <span>Boletos sin cobro</span>
           </Link>
-          <button type="button" className={styles.actionCard} onClick={reprint}>
+          <button type="button" className={styles.actionCard} onClick={reprint} disabled={!lastReceipt}>
             <span className={styles.actionKey}>R</span>
             <strong>Reimprimir</strong>
             <span>
@@ -548,13 +546,7 @@ export default function TaquillaHome() {
           <Link href="/corte" className={`${styles.actionCard} ${styles.inBar}`}>
             <span className={styles.actionKey}>F12</span>
             <strong>Corte de caja</strong>
-            <span>
-              {summaryStatus === 'error'
-                ? 'Resumen no disponible'
-                : summary
-                  ? `Esperado ${formatMxn(summary.expectedCash)}`
-                  : 'Conciliar y cerrar turno'}
-            </span>
+            <span>Contar y cerrar el turno</span>
           </Link>
           <Link href="/ajustes" className={`${styles.actionCard} ${styles.inBar}`}>
             <strong>Ajustes</strong>

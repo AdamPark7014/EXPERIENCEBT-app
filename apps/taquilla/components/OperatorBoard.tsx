@@ -39,7 +39,7 @@ function formatEventDate(startsAt: string): string {
   if (Number.isNaN(parsed.getTime())) return 'Fecha por confirmar';
   return parsed.toLocaleString('es-MX', {
     weekday: 'short',
-    day: '2-digit',
+    day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
@@ -118,9 +118,6 @@ export function OperatorBoard({
         <section className={styles.panel} aria-label="Eventos disponibles para venta">
           <header className={styles.panelHead}>
             <h2>Eventos de hoy y próximos</h2>
-            <Link href="/eventos" className={styles.panelLink}>
-              Ver todos
-            </Link>
           </header>
 
           {eventsStatus === 'loading' ? (

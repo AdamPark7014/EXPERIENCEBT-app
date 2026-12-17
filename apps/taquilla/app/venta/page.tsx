@@ -767,7 +767,6 @@ function VentaForm() {
     <PosShell
       title={eventTitle || 'Cobrar'}
       eyebrow={`Venta · ${seatMode ? 'Asientos' : 'Por zona'}${online ? '' : ' · Sin conexión'}`}
-      description="1 elegir · 2 cantidad · 3 cobrar"
       online={online}
       backHref="/eventos"
       wide
@@ -962,45 +961,6 @@ function VentaForm() {
             )}
           </div>
 
-          {!seatMode && !mapPending && eventId && (
-            <>
-              <div className={styles.qtyRow} aria-label="Cantidad">
-                <button
-                  type="button"
-                  aria-label="Menos"
-                  onClick={() => setQty(Math.max(1, qty - 1))}
-                >
-                  −
-                </button>
-                <div className={styles.qtyDisplay}>
-                  <strong>{qty}</strong>
-                  <span>boletos</span>
-                </div>
-                <button
-                  type="button"
-                  aria-label="Más"
-                  disabled={remainingForOffer != null && qty >= remainingForOffer}
-                  onClick={() =>
-                    setQty((q) =>
-                      remainingForOffer != null ? Math.min(remainingForOffer, q + 1) : q + 1,
-                    )
-                  }
-                >
-                  +
-                </button>
-              </div>
-              {remainingForOffer != null && (
-                <p
-                  className={inventoryShortage ? styles.invWarn : styles.invHint}
-                  role="status"
-                >
-                  Disponibles en zona: {remainingForOffer}
-                  {inventoryShortage ? ' · reduce la cantidad' : ''}
-                </p>
-              )}
-            </>
-          )}
-
           <div className={styles.buyerFields}>
             <label className="ebt-field">
               <span>Nombre del comprador</span>
@@ -1051,8 +1011,41 @@ function VentaForm() {
               onToggle={toggleSeat}
               offers={mapOffers}
             />
+          ) : eventId ? (
+            <>
+              <div className={styles.qtyRow} aria-label="Cantidad">
+                <button
+                  type="button"
+                  aria-label="Menos"
+                  onClick={() => setQty(Math.max(1, qty - 1))}
+                >
+                  −
+                </button>
+                <div className={styles.qtyDisplay}>
+                  <strong>{qty}</strong>
+                  <span>boletos</span>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Más"
+                  disabled={remainingForOffer != null && qty >= remainingForOffer}
+                  onClick={() =>
+                    setQty((q) =>
+                      remainingForOffer != null ? Math.min(remainingForOffer, q + 1) : q + 1,
+                    )
+                  }
+                >
+                  +
+                </button>
+              </div>
+              {remainingForOffer != null && inventoryShortage && (
+                <p className={styles.invWarn} role="status">
+                  Solo quedan {remainingForOffer} en esta zona: reduce la cantidad.
+                </p>
+              )}
+            </>
           ) : (
-            <p className={styles.focusHint}>Esta función no tiene asientos numerados: se vende por zona.</p>
+            <p className={styles.focusHint}>Elige primero el evento y la zona.</p>
           )}
           {seatMode && selectedSeats.length > 0 && (
             <button

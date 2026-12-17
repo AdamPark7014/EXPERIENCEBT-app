@@ -679,3 +679,18 @@
     display: none;
   }
 }
+
+// Reimprimir sin venta reciente: se ve apagada, no como acción.
+.actionCard:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+// En celular los accesos son renglones de 56 px, no tarjetas de 108 px con media pantalla vacía.
+@media (max-width: 600px) {
+  .actionCard {
+    min-height: 56px;
+    padding: 0.5rem 1rem;
+    justify-content: center;
+  }
+}

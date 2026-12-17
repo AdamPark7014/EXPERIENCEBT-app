@@ -211,15 +211,16 @@
 }
 
 .quickCash {
-  display: flex;
-  flex-wrap: wrap;
+  // Cinco montos en un solo renglón parejo: ninguno se queda solo abajo.
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.5rem, 1fr));
   gap: 0.5rem;
   margin-top: 0.75rem;
 
   button {
     min-height: var(--tap, 44px);
-    min-width: 4.25rem;
-    padding: 0.25rem 0.75rem;
+    min-width: 0;
+    padding: 0.25rem;
     font-size: 0.875rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;

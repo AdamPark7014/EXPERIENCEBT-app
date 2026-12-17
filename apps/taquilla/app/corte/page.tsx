@@ -41,7 +41,6 @@ import {
   classifyMethod,
   formatDateTimeMx,
   methodLabel,
-  methodMeta,
   needsManagerPin,
   pesosFromCentavos,
   varianceKind,
@@ -512,14 +511,6 @@ export default function CortePage() {
     return groups;
   }, [report]);
 
-  const methodEntries = useMemo(() => {
-    if (!report?.byMethod) return [] as Array<[string, number]>;
-    return Object.entries(report.byMethod)
-      .map(([method, amount]) => [method, Number(amount) || 0] as [string, number])
-      .sort((a, b) => b[1] - a[1]);
-  }, [report]);
-
-  const totalMethods = methodEntries.reduce((sum, [, amount]) => sum + amount, 0);
   const phraseOk = closePhrase.trim().toUpperCase() === CLOSE_CONFIRM_PHRASE;
   const syncBlocked = !online || pendingSales > 0;
   const canClose =
@@ -613,11 +604,11 @@ export default function CortePage() {
 
       {syncBlocked && (
         <div className={styles.degradedBanner} role="status">
-          <strong>{online ? 'Operación degradada' : 'Modo offline'}</strong>
+          <strong>{online ? 'Ventas por enviar' : 'Sin conexión'}</strong>
           <span>
             {online
-              ? 'Hay ventas pendientes de sincronización. Conciliación bloqueada hasta vaciar la cola.'
-              : 'Sin red: puedes revisar el arqueo, pero el cierre y handoff requieren conexión.'}
+              ? 'Hay ventas que aún no llegan al servidor. El corte se habilita en cuanto se envíen.'
+              : 'Puedes revisar el arqueo; cerrar o entregar el turno necesita conexión.'}
           </span>
         </div>
       )}
@@ -630,7 +621,7 @@ export default function CortePage() {
 
       {reportStatus === 'error' && (
         <div className={styles.empty}>
-          <p>No se pudo cargar el resumen del turno. Los importes no se inventan.</p>
+          <p>No se pudo cargar el resumen del turno.</p>
           <button type="button" className={styles.secondaryBtn} onClick={loadReport}>
             Reintentar
           </button>
@@ -697,7 +688,7 @@ export default function CortePage() {
                   <dd>{formatMxn(report.cashSales)}</dd>
                 </div>
                 <div>
-                  <dt>Retiros (drops)</dt>
+                  <dt>Retiros</dt>
                   <dd>{formatMxn(report.dropsTotal ?? 0)}</dd>
                 </div>
                 <div className={styles.detailAccent}>
@@ -709,7 +700,7 @@ export default function CortePage() {
               {!closed && (
                 <div className={styles.formStack}>
                   <label className={styles.field} htmlFor={dropInputId}>
-                    <span>Retiro de efectivo (drop)</span>
+                    <span>Retirar efectivo de la caja</span>
                     <div className={styles.inlineField}>
                       <input
                         id={dropInputId}
@@ -745,15 +736,16 @@ export default function CortePage() {
 
                   {varianceCentavos != null && kind && varianceClass && (
                     <p className={varianceClass} role="status" aria-live="polite">
-                      Esperado {formatMxn(expected)} · Contado{' '}
-                      {countedCentavos != null ? formatMxn(countedCentavos) : '—'} · Diferencia{' '}
+                      Contado {countedCentavos != null ? formatMxn(countedCentavos) : '—'} · Diferencia{' '}
                       {formatMxn(varianceCentavos)} · {varianceLabel(kind)}
                     </p>
                   )}
 
                   <label className={styles.field} htmlFor={pinInputId}>
                     <span>
-                      PIN gerente {pinRequired ? '(requerido: |diferencia| &gt; $50)' : '(si aplica)'}
+                      {pinRequired
+                        ? 'PIN de gerente (obligatorio: la diferencia pasa de $50)'
+                        : 'PIN de gerente (solo si la diferencia pasa de $50)'}
                     </span>
                     <input
                       id={pinInputId}
@@ -762,7 +754,6 @@ export default function CortePage() {
                       onChange={(e) => setManagerPin(e.target.value)}
                       autoComplete="off"
                       inputMode="numeric"
-                      placeholder="2468"
                     />
                   </label>
                 </div>
@@ -798,108 +789,55 @@ export default function CortePage() {
               )}
             </section>
 
-            <section className={styles.panel} aria-labelledby="metodos-title">
+            <section className={styles.panel} aria-labelledby="audit-title">
               <header className={styles.panelHead}>
                 <div>
-                  <p className={styles.eyebrow}>Conciliación</p>
-                  <h2 id="metodos-title">Efectivo / tarjeta / cortesía</h2>
+                  <p className={styles.eyebrow}>Auditoría</p>
+                  <h2 id="audit-title">Bitácora del cierre</h2>
                 </div>
               </header>
+              <dl className={styles.auditGrid}>
+                <div>
+                  <dt>Inicio</dt>
+                  <dd>{formatDateTimeMx(report.startTime)}</dd>
+                </div>
+                <div>
+                  <dt>Fin</dt>
+                  <dd>{formatDateTimeMx(closedReport?.endTime ?? report.endTime)}</dd>
+                </div>
+                <div>
+                  <dt>Retiros registrados</dt>
+                  <dd>{report.cashDrops?.length ?? 0}</dd>
+                </div>
+              </dl>
 
-              <ul className={styles.methodCards}>
-                <li>
-                  <span>Efectivo</span>
-                  <strong>{formatMxn(methodGroups.CASH)}</strong>
-                </li>
-                <li>
-                  <span>Tarjeta</span>
-                  <strong>{formatMxn(methodGroups.CARD)}</strong>
-                </li>
-                <li>
-                  <span>Cortesía</span>
-                  <strong>
-                    {formatMxn(methodGroups.COMP)}
-                    <small> · {report.compCount ?? 0}</small>
-                  </strong>
-                </li>
-              </ul>
-
-              {methodEntries.length > 0 ? (
-                <ul className={styles.breakdown}>
-                  {methodEntries.map(([method, amount]) => {
-                    const pct = totalMethods ? Math.round((amount / totalMethods) * 100) : 0;
-                    const meta = methodMeta(method);
-                    return (
-                      <li key={method}>
-                        <div className={styles.methodInfo}>
-                          <strong>{meta.label}</strong>
-                          <div className={styles.bar} aria-hidden="true">
-                            <span style={{ width: `${pct}%`, background: meta.color }} />
-                          </div>
-                        </div>
-                        <span className={styles.amount}>{formatMxn(amount)}</span>
-                        <span className={styles.pct}>{pct}%</span>
-                      </li>
-                    );
-                  })}
+              {(report.cashDrops?.length ?? 0) > 0 && (
+                <ul className={styles.dropList}>
+                  {report.cashDrops?.map((drop, index) => (
+                    <li key={`${drop.at ?? 'drop'}-${index}`}>
+                      <strong>{formatMxn(drop.amount)}</strong>
+                      <span>
+                        {drop.note || 'Retiro'} · {formatDateTimeMx(drop.at)}
+                      </span>
+                    </li>
+                  ))}
                 </ul>
-              ) : (
-                <p className={styles.panelEmpty}>Sin desglose por método en este turno.</p>
+              )}
+
+              {!closed && (
+                <label className={styles.field}>
+                  <span>Nota del corte (opcional, sale en el reporte)</span>
+                  <textarea
+                    rows={3}
+                    value={auditNote}
+                    onChange={(e) => setAuditNote(e.target.value)}
+                    placeholder="Observaciones del arqueo, testigos, incidencias…"
+                  />
+                </label>
               )}
             </section>
           </div>
 
-          <section className={styles.panel} aria-labelledby="audit-title">
-            <header className={styles.panelHead}>
-              <div>
-                <p className={styles.eyebrow}>Auditoría</p>
-                <h2 id="audit-title">Bitácora del cierre</h2>
-              </div>
-            </header>
-            <dl className={styles.auditGrid}>
-              <div>
-                <dt>Sesión</dt>
-                <dd>{getSessionId() ?? '—'}</dd>
-              </div>
-              <div>
-                <dt>Inicio</dt>
-                <dd>{formatDateTimeMx(report.startTime)}</dd>
-              </div>
-              <div>
-                <dt>Fin</dt>
-                <dd>{formatDateTimeMx(closedReport?.endTime ?? report.endTime)}</dd>
-              </div>
-              <div>
-                <dt>Drops registrados</dt>
-                <dd>{report.cashDrops?.length ?? 0}</dd>
-              </div>
-            </dl>
-
-            {(report.cashDrops?.length ?? 0) > 0 && (
-              <ul className={styles.dropList}>
-                {report.cashDrops?.map((drop, index) => (
-                  <li key={`${drop.at ?? 'drop'}-${index}`}>
-                    <strong>{formatMxn(drop.amount)}</strong>
-                    <span>
-                      {drop.note || 'Retiro'} · {formatDateTimeMx(drop.at)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {!closed && (
-              <label className={styles.field}>
-                <span>Nota de auditoría (opcional, se incluye en export)</span>
-                <textarea
-                  rows={3}
-                  value={auditNote}
-                  onChange={(e) => setAuditNote(e.target.value)}
-                  placeholder="Observaciones del arqueo, testigos, incidencias…"
-                />
-              </label>
-            )}
-          </section>
 
           {!closed && (
             <section className={styles.panel} aria-labelledby="handoff-title">

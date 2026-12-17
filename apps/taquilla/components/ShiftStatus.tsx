@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { formatMxn } from '@/lib/pos/money';
 import styles from './ShiftStatus.module.scss';
 
@@ -13,8 +12,6 @@ export type ShiftStatusProps = {
   expectedCash: number | null;
   dropsTotal: number | null;
   startTime: string | null;
-  pendingCount: number;
-  failedCount: number;
   summaryStatus: SummaryStatus;
   onRefresh: () => void;
 };
@@ -24,7 +21,8 @@ function formatStart(startTime: string | null): string {
   const parsed = new Date(startTime);
   if (Number.isNaN(parsed.getTime())) return 'Sin registro';
   return parsed.toLocaleString('es-MX', {
-    day: '2-digit',
+    weekday: 'short',
+    day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
@@ -47,18 +45,10 @@ export function ShiftStatus({
   expectedCash,
   dropsTotal,
   startTime,
-  pendingCount,
-  failedCount,
   summaryStatus,
   onRefresh,
 }: ShiftStatusProps) {
   const elapsed = elapsedSince(startTime);
-  const syncLabel = failedCount
-    ? `${failedCount} con error`
-    : pendingCount
-      ? `${pendingCount} en cola`
-      : 'Al día';
-  const syncTone = failedCount ? styles.bad : pendingCount ? styles.warn : styles.ok;
 
   return (
     <section className={styles.shift} aria-label="Estado del turno">
@@ -77,11 +67,6 @@ export function ShiftStatus({
           <button type="button" className={styles.ghostBtn} onClick={onRefresh}>
             {summaryStatus === 'loading' ? 'Actualizando…' : 'Actualizar turno'}
           </button>
-          {sessionOpen && (
-            <Link href="/corte" className={styles.primaryBtn}>
-              Corte de caja
-            </Link>
-          )}
         </div>
       </header>
 
@@ -113,10 +98,6 @@ export function ShiftStatus({
                 : formatMxn(expectedCash)}
             {dropsTotal !== null && dropsTotal > 0 && <small>Retiros {formatMxn(dropsTotal)}</small>}
           </dd>
-        </div>
-        <div>
-          <dt>Sincronización</dt>
-          <dd className={syncTone}>{syncLabel}</dd>
         </div>
       </dl>
     </section>

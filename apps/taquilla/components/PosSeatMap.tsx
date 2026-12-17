@@ -759,16 +759,16 @@ export const PosSeatMap = memo(function PosSeatMap({
       <div className={styles.toolbar}>
         <div className={styles.legend} role="group" aria-label="Leyenda de asientos">
           <span className={styles.legendItem}>
-            <span className={`${styles.dot} ${styles.dotAvailable}`} /> Disp. <em>{counts.available}</em>
+            <span className={`${styles.dot} ${styles.dotAvailable}`} /> Disponibles <em>{counts.available}</em>
           </span>
           <span className={styles.legendItem}>
-            <span className={`${styles.dot} ${styles.dotHeld}`} /> Reserva <em>{counts.held}</em>
+            <span className={`${styles.dot} ${styles.dotHeld}`} /> Apartados <em>{counts.held}</em>
           </span>
           <span className={styles.legendItem}>
-            <span className={`${styles.dot} ${styles.dotSold}`} /> Vend. <em>{counts.sold}</em>
+            <span className={`${styles.dot} ${styles.dotSold}`} /> Vendidos <em>{counts.sold}</em>
           </span>
           <span className={styles.legendItem}>
-            <span className={`${styles.dot} ${styles.dotSelected}`} /> Sel. <em>{selected.length}</em>
+            <span className={`${styles.dot} ${styles.dotSelected}`} /> Elegidos <em>{selected.length}</em>
           </span>
         </div>
         {levels.length > 0 && (
@@ -1224,16 +1224,14 @@ export const PosSeatMap = memo(function PosSeatMap({
         )}
       </div>
 
-      <p className={styles.focusHint}>
+      <p className={focused ? styles.focusHint : 'ebt-sr-only'}>
         {focused
           ? `${focused.label}${focused.sectionName ? ` · ${focused.sectionName}` : ''}${
               focused.price != null
                 ? ` · $${focused.price.toLocaleString('es-MX', { maximumFractionDigits: 0 })} MXN`
                 : ''
             }`
-          : useCanvas
-            ? 'Toca asientos · flechas/Enter en foco del mapa'
-            : 'Selecciona asientos · mismo mapa que web (DB)'}
+          : 'Con teclado: flechas para moverte por el mapa y Enter para elegir un asiento.'}
       </p>
     </div>
   );

@@ -124,6 +124,11 @@ https://claude.ai/artifact/4stsxZxYAfRHMdqxEWMx7f) y pidió «comienza a impleme
   de cuenta, avisos por app o WhatsApp, monto de reembolso sin consulta.
 - Sin desplegar. `packages/database/generated/client` está versionado y `pnpm db:generate` lo ensucia: no se subió.
 
+## 2026-12-17 · Rondas 54 y 55 (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Ronda 54 (PC, fbdba6b): sin bloqueos ni graves. Automático: Inicio 10, Venta con mapa 10, Feria 10, Buscar 9.9, Corte 9.9, Ajustes 9.9 (claro y oscuro). A ojo pasan Ajustes y Buscar; Inicio, Venta y Corte tenían repetidos y jerga. Reporte ebt-r54-taquilla-REPORTE.md, capturas ebt-r54-ojo.
+- Ronda 55, a ojo: Corte sin ID interno de sesión, sin PIN de ejemplo, sin «drops»/«export»/«handoff», sin el panel de conciliación que repetía efectivo/tarjeta/cortesía (Auditoría ocupa su columna), «Esperado» una sola vez, F12 oculto con el dedo. Inicio sin botón de corte repetido, sin «Sincronización» (ya lo dice el estado de arriba), sin «Ver todos» (lo hace la ficha Eventos), Reimprimir apagado sin venta, fichas de 56 px en celular, fechas con un solo formato, «Vender» sin mayúsculas. Venta sin el subtítulo de pasos repetido, cantidad en la columna 2 (antes vacía), leyenda con palabras completas, sin «Disponibles en zona» repetido (solo avisa si faltan), ayuda de teclado del mapa solo para lector de pantalla, montos rápidos en un renglón.
+
 ## 2026-12-17 · Rondas 52 (resultado) y 53 (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Ronda 52 (PC, 544dcef): Venta 10/10 automático (mapa, Feria y oscuro). Inicio 9.0, Buscar 8.9, Corte 8.9, Ajustes 9.0: todas por los íconos grises de la barra de abajo. A ojo, Ajustes no pasaba: vista previa del boleto cortada, notas de desarrollo a la vista, siete botones negros iguales, «EXPERIENCEBT» repetido en el boleto de prueba. Reporte ebt-r52-taquilla-REPORTE.md.

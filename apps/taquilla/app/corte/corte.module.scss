@@ -472,7 +472,7 @@
 }
 
 .handoffHint {
-  max-width: 60ch;
+  max-width: 28rem;
   margin: 0 0 0.75rem;
   font-size: 0.875rem;
   line-height: 1.45;
@@ -751,5 +751,12 @@
 
   .inlineField {
     grid-template-columns: 1fr;
+  }
+}
+
+// Con el dedo no hay tecla F12.
+@media (pointer: coarse) {
+  .hotkeyHint {
+    display: none;
   }
 }
