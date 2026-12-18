@@ -26,6 +26,36 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 15:58–17:25 UTC · Despliegue de main 4e8366b, precios de prueba a $1 y compra de varios boletos (claude-code, PC de Adam)
+
+Adam (16:00 UTC): «sí, súbelo». Adam (16:10 UTC): «despliega todo lo que no este desplegado… todas las pruebas de ahorita
+incluyendo la feria ponlas a un peso… no se por que no permite comprar mas de un boleto por compra eso si se debe poder hacer».
+
+- **En producción desde 17:20 UTC:** api 4e8366b (d971171e6ba2), admin/manager 4e8366b (cfaaea5f7fc1), web de la feria
+  (ee59c4a2edf7) y taquilla (607961b38982) desde bd04fd5. Entre bd04fd5 y 4e8366b solo cambian api y admin. Trae: editor de
+  recintos con IA, tienda sin «modo demo», recintos de pie, carrito, aviso de total en taquilla, precios por zona editables en
+  Configuración → Ventas, cobro al precio puesto (ya no recorta al `maxPrice` viejo sin dinámico) y códigos de preventa que
+  descuentan. worker, corporate y Traefik sin tocar. Sin migraciones (15 de 15). Pruebas de pricing 23/23 en verde.
+- Build desde la copia limpia `C:\dev\temporal\ebt-deploy-20261216` (scripts y logs en `…-logs\build-bd04fd5.sh`, `e18-*`).
+- **Respaldo** `/opt/experiencebt/backups/ebt-db-20261218-1559-predeploy.dump` (55 tablas, md5 2836de38…), copia en
+  `C:\dev\datos\respaldos-experiencebt\20261218e\`. **Regresar:** `docker tag experiencebt-<s>:rollback-20261218e
+  experiencebt-<s>:latest` y `bash scripts/remote-recreate.sh <servicio>` (api; admin → manager; feria-web → web; taquilla).
+- **Precios a $1 (solo datos, una transacción):** 11 ofertas (Feria 1, Prueba IA 2, Prueba Noche 4, Payasos 4) con
+  `basePrice` = 1 y 6 eventos con `minPrice` = `maxPrice` = 1. Boletos vendidos y órdenes sin tocar. Precios de antes en
+  `C:\dev\datos\respaldos-experiencebt\precios-antes-de-1peso-20261218.csv`. **Antes de abrir la venta de la Feria el
+  15-01-2027 hay que regresar los precios reales desde ese CSV** (Feria $50).
+- **«No deja comprar más de un boleto»:** el evento `prueba-de-pago-1-peso` tenía `maxPerOrder` 1 (oferta y
+  `metadata.saleSettings`) y solo 2 boletos. Ahora 10 por compra y 20 boletos sin asiento (18 nuevos, `BLT-…`), aforo 20.
+  La tienda ya muestra máximo 10 y 20 disponibles. No había apartados vencidos. No se compró nada.
+- **Revisado:** health 200; admin /login 200; feriapuebla / y /boletos 200 con $1; taquilla /login 200 (redirige a
+  taquilla.experiencebt.com.mx); `venue-catalog` 401 sin sesión; prueba-noche `/events/prueba-de-pago-1-peso` 200 sin
+  «modo demo». Venta en línea de la Feria sigue cerrada («Venta en línea muy pronto», `salesStartAt` 15-01-2027). Logs de
+  api sin 5xx. Disco del servidor 92 % (5.9 GB libres), sin borrar nada. Capataz: no se corrió en este despliegue.
+- Notado: las etiquetas `api:rollback-20261218c` y `admin:rollback-20261218d` ya no están en el servidor (no las borré yo).
+  El texto fijo de la feria en `apps/web/lib/event-config.ts` aún dice «entrada general $50» en el copy (el precio que se
+  cobra sale de la API).
+- Web, API, admin y taquilla: hechos. Android/iOS: no aplica (sin cambios en las apps).
+
 ## 2026-12-18 · Catálogo con un recinto por lugar y edición con IA (claude-code, PC de Adam)
 
 Adam (10:54 UTC): «No me dejes copias de 2 copias de un mismo recinto… en cada evento como antiguo sí déjalo… Igual que se
@@ -1750,7 +1780,11 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-16 08:10 UTC.
+Actualizado: 2026-12-18 17:25 UTC.
+
+- **(ai) Precios de prueba a $1 (18-12):** Feria, Prueba IA, Prueba Noche y Payasos a $1 por pedido de Adam. Regresar los
+  precios reales desde `C:\dev\datos\respaldos-experiencebt\precios-antes-de-1peso-20261218.csv` **antes del 15-01-2027**
+  (apertura de la venta de la Feria). Recintos editables con IA, tienda sin «modo demo» y precios por zona: desplegados 18-12.
 
 - **(ah) Equipo y accesos del evento (16-12):** en main, sin desplegar. Migración aditiva
   `20261216120000_station_credentials`; `ACCESS_VAULT_KEY` opcional. Antes de subir: capataz de la pantalla.
