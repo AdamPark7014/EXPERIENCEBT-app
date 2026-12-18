@@ -567,7 +567,15 @@ function VentaForm() {
       saveLastReceipt(rec);
       const print = await printReceipt(rec);
       resetAfterSale();
-      if (print.ok) {
+      // El total lo pone el API: si no coincide con lo que se cobró en pantalla, el cajero debe saberlo ya.
+      const expected = activeMethod === 'COMP' ? 0 : subtotal;
+      const charged = Number(rec.total);
+      if (Number.isFinite(charged) && Math.abs(charged - expected) >= 0.01) {
+        showToast(
+          `Venta ${rec.receiptNumber}: el sistema registró ${money(charged)} y en pantalla decía ${money(expected)}. Revisa el cobro con tu gerente.${print.ok ? '' : ' Sin imprimir: usa Reimprimir.'}`,
+          'warn',
+        );
+      } else if (print.ok) {
         showToast(`Venta OK · ${rec.receiptNumber}`, 'ok');
       } else {
         // La venta SÍ se cobró; sólo falló el papel. Que se note la diferencia.
