@@ -139,7 +139,10 @@ export function getTokenData(creds: CentumPayCredentials, input: CentumPayCharge
     tx_info: {
       cart: {
         description: input.description,
-        concept: [{ item: input.item, cant: 1, price: total }],
+        // `price` es el importe de la línea e `item_price` el de cada unidad («c/u» en su CheckOut). Sin
+        // `item_price` la ventana mostraba «$0.00 c/u» y al pagar daba «Ha ocurrido un error inesperado»
+        // (prueba real de Adam, 18-12-2026). Black Ticket, con la misma cuenta, ya lo manda.
+        concept: [{ item: input.item, cant: 1, price: total, item_price: total }],
         discount: 0,
         subtotal: total,
         total,

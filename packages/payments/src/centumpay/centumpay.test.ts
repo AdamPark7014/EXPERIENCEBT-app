@@ -115,6 +115,10 @@ describe('CentumPay', () => {
     assert.equal(call.body.data.order_details.my_id, 'ord_1');
     assert.equal(call.body.data.order_details.wl_name, 'wl_centumpay');
     assert.equal(call.body.data.tx_info.cart.total, 150);
+    // Precio por unidad («c/u»): sin él CentumPay mostraba $0.00 y fallaba al pagar.
+    assert.deepEqual(call.body.data.tx_info.cart.concept, [
+      { item: call.body.data.tx_info.cart.concept[0].item, cant: 1, price: 150, item_price: 150 },
+    ]);
     assert.equal(intent.intentId, 'venta-1');
     assert.equal(
       intent.redirectUrl,
