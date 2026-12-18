@@ -119,6 +119,12 @@ describe('CentumPay', () => {
     assert.deepEqual(call.body.data.tx_info.cart.concept, [
       { item: call.body.data.tx_info.cart.concept[0].item, cant: 1, price: 150, item_price: 150 },
     ]);
+    // Sin el paso de datos personales en su ventana.
+    assert.deepEqual(call.body.data.checkout_options, {
+      client_name: false,
+      client_phone: false,
+      client_address: false,
+    });
     assert.equal(intent.intentId, 'venta-1');
     assert.equal(
       intent.redirectUrl,

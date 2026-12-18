@@ -131,6 +131,10 @@ export function getTokenData(creds: CentumPayCredentials, input: CentumPayCharge
   const total = pesos(input.amount);
   return {
     web_site: creds.website,
+    // No está en el manual: su ventana deja de pedir nombre, celular y dirección (paso «Datos personales» con
+    // «Guardar») y pasa directo a la tarjeta. Sin esto el comprador llenaba ese paso y al pagar salía «Ha ocurrido
+    // un error inesperado» (18-12-2026). Black Ticket, con la misma cuenta, ya lo manda; el correo sí lo pide siempre.
+    checkout_options: { client_name: false, client_phone: false, client_address: false },
     order_details: {
       wl_name: creds.wlName || CENTUMPAY_CONTRACT.defaultWlName,
       my_id: input.orderId,
