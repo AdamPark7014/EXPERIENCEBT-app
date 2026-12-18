@@ -26,6 +26,29 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 · Recintos de Palco4 y CentumPay en producción (claude-code, PC de Adam)
+
+Adam eligió «Sí, subir todo junto» (04:29 UTC). Arriba desde las 04:57 UTC:
+
+- **api** e157628 (d6e8f62cfa49) y **admin** 6e2a49c (9ab3d68713ea); entre esos commits no cambia el panel. web, taquilla,
+  corporate y worker sin tocar. Sin migraciones (15 de 15).
+- La api con CentumPay 6bd3bd6 ya la había subido otra sesión a las 04:01 UTC; esta versión la incluye completa.
+- **Respaldo** `/opt/experiencebt/backups/ebt-db-20261218-recintos-predeploy.dump` (55 tablas, md5 29b4445e…), copia
+  idéntica en `C:\dev\datos\respaldos-experiencebt\20261218-recintos\`.
+- **Regresar**: `docker tag experiencebt-<s>:rollback-20261218d experiencebt-<s>:latest` y
+  `bash scripts/remote-recreate.sh <servicio>` (s = api, servicio api; s = admin, servicio manager).
+- **Carga** (4 min, con `CENTUMPAY_RECONCILE=0` solo en el cargador): 162 recintos en `catalogo-recintos`, 792,337 lugares y
+  156,730 butacas, igual que el ensayo. 9.89 de promedio con plano. Boletos (30,193) y órdenes (10,192) sin cambio.
+  Reporte y planos en `C:\dev\datos\palco4\carga-produccion\`.
+- Nombres sin palabras gritadas («AUDITORIO METROPOLITANO PUEBLA ballet» → «Auditorio Metropolitano Puebla ballet»).
+- **Revisado**: 44 recintos con «auditorio» en la base y ninguno sin plano; panel, feria y corporativo 200; la ruta
+  `venue-catalog` da 401 sin sesión. El alta de evento se probó con la imagen real del panel contra la base local (1366 y
+  390 px, buscar y elegir). En producción falta verlo con la sesión de Adam. No se corrió el capataz.
+- **Pendiente**: (1) `/tmp/recintos-in`, `/tmp/recintos-carga` dentro de ebt-api y `/tmp/recintos-carga.log` en el servidor
+  siguen ahí, el borrado no se autorizó (sin secretos; lo del contenedor se va al recrearlo). (2) Disco del servidor 96 %, 3.6 GB
+  libres: liberar antes del siguiente despliegue. (3) Entre 04:58 y 04:59 UTC llegaron avisos de CentumPay «webhook
+  without orderId» cada 15 s; luego pararon, sin revisar la causa. (4) El catálogo incluye las salas «Teatro Test» de Palco4.
+
 ## 2026-12-18 · Recintos de Palco4 leídos con la IA interna (claude-code, PC de Adam)
 
 Pedido de Adam: «aprovecha jalarlos y meterlos con la API, con el sistema que tenemos de AI interno… si no se ven como
