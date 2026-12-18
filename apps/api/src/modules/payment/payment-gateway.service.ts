@@ -43,6 +43,8 @@ export type GatewayAccountView = {
   statementDescriptor: string | null;
   testMode: boolean;
   active: boolean;
+  lastVerifiedAt: Date | null;
+  lastVerifyError: string | null;
   webhookUrl: string | null;
   updatedAt: string;
 };
@@ -166,6 +168,8 @@ export class PaymentGatewayService {
       statementDescriptor: row.statementDescriptor,
       testMode: row.testMode,
       active: row.active,
+      lastVerifiedAt: row.lastVerifiedAt,
+      lastVerifyError: row.lastVerifyError,
       webhookUrl:
         usesOwnKeys && origin
           ? gatewayWebhookUrl({

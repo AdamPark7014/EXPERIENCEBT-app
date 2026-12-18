@@ -23,6 +23,8 @@ type AccountView = {
   credentialHints: Record<string, string>;
   statementDescriptor: string | null;
   testMode: boolean;
+  lastVerifiedAt?: string | null;
+  lastVerifyError?: string | null;
   webhookUrl: string | null;
 };
 type GatewayView = {
@@ -266,6 +268,15 @@ export function GatewayPanel({ eventId, organizationId }: GatewayPanelProps) {
                 onChange={(e) => setStatement(e.target.value)}
               />
             </div>
+            {sameProvider && own?.lastVerifyError ? (
+              <p className={styles.lead} role="alert">
+                {entry.name} rechazó la comprobación de las llaves: {own.lastVerifyError}
+              </p>
+            ) : sameProvider && own?.lastVerifiedAt ? (
+              <p className={styles.lead}>
+                {entry.name} aceptó las llaves y ya tiene registrada la dirección para avisos de pago.
+              </p>
+            ) : null}
             {sameProvider && own?.webhookUrl ? (
               <div className={styles.webhook}>
                 <Input
