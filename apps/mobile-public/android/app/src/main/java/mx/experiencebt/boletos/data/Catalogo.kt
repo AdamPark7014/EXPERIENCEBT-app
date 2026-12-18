@@ -98,7 +98,7 @@ object Catalogo {
             "¿Cómo recibo mis boletos?" to
                 "Al pagar quedan aquí, en Mis boletos, y te llegan por correo. Funcionan sin señal: no hace falta imprimir.",
             "¿Puedo pagar en efectivo?" to
-                "En la app se paga con tarjeta o Mercado Pago. En las taquillas de la sede se acepta efectivo y tarjeta.",
+                "En la app se paga en línea con tarjeta, SPEI u OXXO. En las taquillas de la sede se acepta efectivo y tarjeta.",
         ),
         beneficios = listOf(
             "Teatro del Pueblo incluido",

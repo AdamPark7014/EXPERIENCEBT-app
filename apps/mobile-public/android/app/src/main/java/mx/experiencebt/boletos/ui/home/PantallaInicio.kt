@@ -347,7 +347,7 @@ private fun CuentaRegresiva(modelo: AppModelo, irABoletos: () -> Unit) {
             Spacer(Modifier.height(6.dp))
             Text("La venta está abierta", style = MaterialTheme.typography.headlineSmall, color = Color(0xFFF4F6F8))
             Spacer(Modifier.height(4.dp))
-            Text("Paga con tarjeta o Mercado Pago y recibe tu QR al instante.", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFA3AAB4))
+            Text("Paga en línea y recibe tu QR al instante.", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFA3AAB4))
             Spacer(Modifier.height(16.dp))
             BotonCromo("Comprar boletos", onClick = irABoletos, modifier = Modifier.fillMaxWidth(), icono = Icons.Outlined.ConfirmationNumber)
         } else {

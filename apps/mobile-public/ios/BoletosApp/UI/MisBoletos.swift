@@ -220,7 +220,7 @@ struct BoletoPantalla: View {
                 if !orden.pagada || orden.codigos.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Confirmando tu pago").font(Tipo.renglon()).foregroundStyle(.white)
-                        Text("El QR aparece aquí en cuanto Mercado Pago lo acredite. Abre la app con señal para actualizar.")
+                        Text("El QR aparece aquí en cuanto se acredite el pago. Abre la app con señal para actualizar.")
                             .font(Tipo.cuerpo()).foregroundStyle(Color(hex: 0xA3AAB4))
                     }
                     .padding(22).frame(maxWidth: .infinity, alignment: .leading)

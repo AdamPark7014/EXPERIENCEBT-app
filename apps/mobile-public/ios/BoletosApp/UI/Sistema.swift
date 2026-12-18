@@ -3,7 +3,7 @@ import EventKitUI
 import SafariServices
 import SwiftUI
 
-/// Pago de Mercado Pago en Safari (SFSafariViewController), nunca en un WebView.
+/// Cobro de la pasarela (CentumPay u otra) en Safari (SFSafariViewController), nunca en un WebView.
 struct SafariVista: UIViewControllerRepresentable {
     let url: URL
     func makeUIViewController(context: Context) -> SFSafariViewController {

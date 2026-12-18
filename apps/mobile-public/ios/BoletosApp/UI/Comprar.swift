@@ -55,7 +55,7 @@ struct Comprar: View {
 
                 Label(c.avisoExclusividad, systemImage: "checkmark.shield")
                     .font(Tipo.cuerpo()).foregroundStyle(p.apagado).padding(.top, 18)
-                Label("Pago protegido por Mercado Pago: tarjeta, SPEI u OXXO.", systemImage: "lock")
+                Label("Pago seguro en la página de cobro del evento: tarjeta, SPEI u OXXO.", systemImage: "lock")
                     .font(Tipo.cuerpo()).foregroundStyle(p.apagado).padding(.top, 10)
             }
             .padding(.horizontal, 20)
@@ -252,7 +252,7 @@ private struct ResultadoCompra: View {
     private var datos: (icono: String, color: Color, titulo: String, texto: String) {
         switch modelo.compra {
         case .revisando: return ("hourglass", p.foco, "Confirmando tu pago", "Esto toma unos segundos. No cierres la app.")
-        case .pendiente: return ("clock", p.aviso, "Pago en revisión", "Mercado Pago aún no confirma. Tu boleto aparecerá en Mis boletos en cuanto se acredite.")
+        case .pendiente: return ("clock", p.aviso, "Pago en revisión", "El banco aún no confirma. Tu boleto aparecerá en Mis boletos en cuanto se acredite.")
         case .lista: return ("checkmark.circle", p.exito, "¡Listo, ya tienes tus boletos!", "Tus QR están guardados y funcionan sin señal.")
         case let .fallo(m): return ("exclamationmark.circle", p.error, "No se completó la compra", m)
         default: return ("ticket", p.texto, "", "")

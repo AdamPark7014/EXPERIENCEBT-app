@@ -49,10 +49,14 @@ struct ConfigPago: Decodable {
     struct Validacion: Decodable { let missing: [String]? }
     let gateway: String?
     let validation: Validacion?
+    /// `onlineSales` de la API: la pasarela de ESTA tienda puede cobrar (CentumPay, Mercado Pago…).
+    let onlineSales: Bool?
 
-    /// Misma regla que `onlineSalesOpen` de la web: Mercado Pago con token.
+    /// Misma regla que `onlineSalesOpen` de la web: manda lo que diga la API por tienda; solo una API vieja
+    /// sin `onlineSales` cae a la regla anterior (Mercado Pago con token).
     var ventaEnLinea: Bool {
-        gateway == "MERCADOPAGO" && !(validation?.missing ?? []).contains("MP_ACCESS_TOKEN")
+        if let onlineSales { return onlineSales }
+        return gateway == "MERCADOPAGO" && !(validation?.missing ?? []).contains("MP_ACCESS_TOKEN")
     }
 }
 

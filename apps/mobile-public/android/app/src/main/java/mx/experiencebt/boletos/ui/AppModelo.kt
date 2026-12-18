@@ -30,7 +30,7 @@ sealed interface Carga {
 sealed interface Compra {
     data object Quieta : Compra
     data object Apartando : Compra
-    /** Mercado Pago abierto en la pestaña del sistema; al volver se consulta el estado. */
+    /** Página de cobro abierta en la pestaña del sistema; al volver se consulta el estado. */
     data class EnPago(val publicId: String, val token: String, val url: String) : Compra
     data class Revisando(val publicId: String) : Compra
     data class Pendiente(val publicId: String) : Compra
@@ -95,7 +95,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     fun avisar(texto: String?) { _aviso.value = texto }
 
-    /** Aparta, crea la orden y entrega la URL de Mercado Pago. */
+    /** Aparta, crea la orden y entrega la URL de cobro de la pasarela del evento (hoy CentumPay). */
     fun comprar(cantidad: Int, nombre: String, correo: String) {
         val listo = _carga.value as? Carga.Listo ?: return
         val oferta = listo.evento.ofertas.firstOrNull { it.disponible } ?: return
@@ -122,7 +122,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Al volver de Mercado Pago: consulta el estado unas veces antes de darlo por pendiente. */
+    /** Al volver del cobro: consulta el estado unas veces antes de darlo por pendiente. */
     fun revisar(publicId: String) {
         _compra.value = Compra.Revisando(publicId)
         viewModelScope.launch {

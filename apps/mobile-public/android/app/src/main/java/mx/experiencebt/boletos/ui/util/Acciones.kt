@@ -34,7 +34,7 @@ object Acciones {
         }
     }
 
-    /** Pestaña del sistema (Custom Tabs): el pago de Mercado Pago nunca va en un WebView. */
+    /** Pestaña del sistema (Custom Tabs): el cobro (CentumPay u otra pasarela) nunca va en un WebView. */
     fun abrirWeb(ctx: Context, url: String) {
         val tab = CustomTabsIntent.Builder()
             .setShowTitle(true)

@@ -45,9 +45,17 @@ data class Evento(
     val filaVirtual: Boolean,
 )
 
-data class ConfigPago(val pasarela: String?, val lista: Boolean) {
-    /** Misma regla que `onlineSalesOpen` de la web: Mercado Pago con token. */
-    val ventaEnLinea: Boolean get() = pasarela == "MERCADOPAGO" && lista
+data class ConfigPago(
+    val pasarela: String?,
+    val lista: Boolean,
+    /** `onlineSales` de la API: la pasarela de ESTA tienda puede cobrar (CentumPay, Mercado Pago…). */
+    val ventaApi: Boolean? = null,
+) {
+    /**
+     * Misma regla que `onlineSalesOpen` de la web: manda lo que diga la API por tienda; solo una API vieja sin
+     * `onlineSales` cae a la regla anterior (Mercado Pago con token).
+     */
+    val ventaEnLinea: Boolean get() = ventaApi ?: (pasarela == "MERCADOPAGO" && lista)
 }
 
 data class OrdenCreada(val publicId: String, val token: String, val urlPago: String?, val total: Double)
@@ -71,7 +79,11 @@ class Api(private val evento: EventoCatalogo) {
     suspend fun configPago(): ConfigPago = withContext(Dispatchers.IO) {
         val o = JSONObject(get("/payments/config"))
         val faltan = o.optJSONObject("validation")?.optJSONArray("missing")?.strings().orEmpty()
-        ConfigPago(o.optStringOrNull("gateway"), lista = "MP_ACCESS_TOKEN" !in faltan)
+        ConfigPago(
+            o.optStringOrNull("gateway"),
+            lista = "MP_ACCESS_TOKEN" !in faltan,
+            ventaApi = if (o.has("onlineSales") && !o.isNull("onlineSales")) o.optBoolean("onlineSales") else null,
+        )
     }
 
     /** Aparta [cantidad] accesos de una oferta de admisión general. Devuelve los ids del apartado. */

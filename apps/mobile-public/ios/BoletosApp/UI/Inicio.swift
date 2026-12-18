@@ -221,7 +221,7 @@ struct CuentaRegresiva: View {
             if modelo.carga.ventaAbierta {
                 Etiqueta(texto: "Boletos oficiales", color: Color(hex: 0xC7CCD4))
                 Text("La venta está abierta").font(Tipo.seccion()).foregroundStyle(Color(hex: 0xF4F6F8)).padding(.top, 6)
-                Text("Paga con tarjeta o Mercado Pago y recibe tu QR al instante.").font(Tipo.cuerpo()).foregroundStyle(Color(hex: 0xA3AAB4)).padding(.top, 4)
+                Text("Paga en línea y recibe tu QR al instante.").font(Tipo.cuerpo()).foregroundStyle(Color(hex: 0xA3AAB4)).padding(.top, 4)
                 BotonCromo(texto: "Comprar boletos", icono: "ticket") { modelo.pestana = .comprar }.padding(.top, 16)
             } else {
                 Etiqueta(texto: "La venta en línea abre en", color: Color(hex: 0xC7CCD4))

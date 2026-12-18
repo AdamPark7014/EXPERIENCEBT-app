@@ -101,7 +101,7 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit) {
     var hoja by rememberSaveable { mutableStateOf(false) }
     var pagoAbierto by rememberSaveable { mutableStateOf<String?>(null) }
 
-    // Mercado Pago se abre en la pestaña del sistema; al volver a la app revisamos el pago.
+    // El cobro se abre en la pestaña del sistema; al volver a la app revisamos el pago.
     LaunchedEffect(compra) {
         val c2 = compra
         if (c2 is Compra.EnPago && pagoAbierto != c2.publicId) {
@@ -183,7 +183,7 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit) {
             Row(verticalAlignment = Alignment.Top) {
                 Icon(Icons.Outlined.Lock, null, tint = p.apagado, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
-                Text("Pago protegido por Mercado Pago: tarjeta, SPEI u OXXO.", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+                Text("Pago seguro en la página de cobro del evento: tarjeta, SPEI u OXXO.", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
             }
         }
 
@@ -347,7 +347,7 @@ private fun EstadoCompra(compra: Compra, modelo: AppModelo, verBoleto: (String) 
         Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).navigationBarsPadding().padding(bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val (icono, color, titulo, texto) = when (compra) {
                 is Compra.Revisando -> Cuatro(Icons.Outlined.HourglassTop, p.foco, "Confirmando tu pago", "Esto toma unos segundos. No cierres la app.")
-                is Compra.Pendiente -> Cuatro(Icons.Outlined.Schedule, p.aviso, "Pago en revisión", "Mercado Pago aún no confirma. Tu boleto aparecerá en Mis boletos en cuanto se acredite.")
+                is Compra.Pendiente -> Cuatro(Icons.Outlined.Schedule, p.aviso, "Pago en revisión", "El banco aún no confirma. Tu boleto aparecerá en Mis boletos en cuanto se acredite.")
                 is Compra.Lista -> Cuatro(Icons.Outlined.CheckCircle, p.exito, "¡Listo, ya tienes tus boletos!", "Tus QR están guardados y funcionan sin señal.")
                 is Compra.Fallo -> Cuatro(Icons.Outlined.Schedule, p.error, "No se completó la compra", compra.mensaje)
                 else -> return@Column

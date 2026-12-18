@@ -28,6 +28,13 @@ class ApiParseTest {
         assertEquals(null, e.descripcion)
     }
 
+    @Test fun ventaEnLineaSigueALaApiPorTienda() {
+        // CentumPay (13-12): la API dice si esta tienda cobra; la app no exige Mercado Pago.
+        assertTrue(ConfigPago("CENTUMPAY", lista = false, ventaApi = true).ventaEnLinea)
+        assertFalse(ConfigPago("CENTUMPAY", lista = true, ventaApi = false).ventaEnLinea)
+        assertFalse(ConfigPago("MERCADOPAGO", lista = true, ventaApi = false).ventaEnLinea)
+    }
+
     @Test fun ventaEnLineaSoloConMercadoPagoListo() {
         assertFalse(ConfigPago("MERCADOPAGO", lista = false).ventaEnLinea)
         assertFalse(ConfigPago("BANORTE", lista = true).ventaEnLinea)

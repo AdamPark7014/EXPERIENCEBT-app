@@ -17,7 +17,7 @@ enum Carga {
 enum Compra: Equatable {
     case quieta
     case apartando
-    /// Mercado Pago abierto en Safari; al cerrarlo se consulta el estado.
+    /// Página de cobro abierta en Safari; al cerrarlo se consulta el estado.
     case enPago(publicId: String, url: URL)
     case revisando(String)
     case pendiente(String)
@@ -96,7 +96,7 @@ final class Modelo {
         }
     }
 
-    /// Al volver de Mercado Pago: consulta el estado unas veces antes de darlo por pendiente.
+    /// Al volver del cobro: consulta el estado unas veces antes de darlo por pendiente.
     func revisar(_ publicId: String) async {
         compra = .revisando(publicId)
         for intento in 0..<6 {

@@ -320,7 +320,7 @@ fun PantallaBoleto(o: OrdenGuardada, cerrar: () -> Unit, quitar: () -> Unit) {
                 Column(Modifier.padding(20.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF14171C)).padding(22.dp)) {
                     Text("Confirmando tu pago", style = MaterialTheme.typography.titleMedium, color = Color.White)
                     Spacer(Modifier.height(4.dp))
-                    Text("El QR aparece aquí en cuanto Mercado Pago lo acredite. Abre la app con señal para actualizar.", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFA3AAB4))
+                    Text("El QR aparece aquí en cuanto se acredite el pago. Abre la app con señal para actualizar.", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFA3AAB4))
                 }
             } else {
                 val pager = rememberPagerState { o.codigos.size }

@@ -89,7 +89,7 @@ enum Catalogo {
             .init(q: "¿Mi entrada sirve para cualquier día?", a: "Sí. Vale para un acceso en cualquier día de la feria; el QR se marca como usado al pasar el torniquete."),
             .init(q: "¿El Teatro del Pueblo cuesta aparte?", a: "No. Los conciertos del Teatro del Pueblo están incluidos con tu entrada, hasta llenar el aforo."),
             .init(q: "¿Cómo recibo mis boletos?", a: "Al pagar quedan aquí, en Mis boletos, y te llegan por correo. Funcionan sin señal: no hace falta imprimir."),
-            .init(q: "¿Puedo pagar en efectivo?", a: "En la app se paga con tarjeta o Mercado Pago. En las taquillas de la sede se acepta efectivo y tarjeta."),
+            .init(q: "¿Puedo pagar en efectivo?", a: "En la app se paga en línea con tarjeta, SPEI u OXXO. En las taquillas de la sede se acepta efectivo y tarjeta."),
         ],
         beneficios: ["Teatro del Pueblo incluido", "Pabellones, expo y zona gastronómica", "Acceso rápido con QR en torniquete"],
         avisoExclusividad: "Compra solo aquí o en taquillas autorizadas. Cada QR entra una sola vez.",
