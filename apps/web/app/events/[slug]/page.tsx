@@ -33,8 +33,8 @@ import {
   canonical,
   eventJsonLd,
   mapsUrl,
-  resolveSiteName,
 } from '@/lib/seo';
+import { resolveSiteNameForTenant } from '@/lib/tenant-page';
 import type {
   CartPricing,
   EventDetail,
@@ -112,7 +112,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   // Nombre del sitio por tenant (el default de módulo sale del build y no es la tienda que se visita).
-  const siteName = resolveSiteName((await headers()).get('x-ebt-tenant'));
+  const siteName = await resolveSiteNameForTenant((await headers()).get('x-ebt-tenant'));
   try {
     const event = await apiCached<EventDetail>(
       `/discovery/events/${slug}`,

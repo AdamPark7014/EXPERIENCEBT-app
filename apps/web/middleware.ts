@@ -52,7 +52,8 @@ export async function middleware(req: NextRequest) {
   if (isLocalDev(parsed.hostname)) {
     const requestHeaders = new Headers(req.headers);
     requestHeaders.set('x-ebt-surface', 'event_storefront');
-    requestHeaders.set('x-ebt-tenant', '');
+    // En local se puede probar una tienda concreta (p. ej. una armada desde su ficha) con LOCAL_TENANT_SLUG.
+    requestHeaders.set('x-ebt-tenant', process.env.LOCAL_TENANT_SLUG ?? '');
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
 

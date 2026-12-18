@@ -272,6 +272,15 @@ export async function resolveEventConfigForTenant(tenantSlug: string | null): Pr
   return sf ? eventConfigFromStorefront(sf) : neutralEventConfig(tenantSlug as string);
 }
 
+/**
+ * Nombre del sitio que se visita, para metadatos (og:site_name, títulos). Tiendas del código: su nombre; tiendas
+ * armadas desde la ficha: el nombre del evento (antes salía el default del build, «Pumpkin Zone», en cualquier tienda).
+ */
+export async function resolveSiteNameForTenant(tenantSlug: string | null): Promise<string> {
+  const event = await resolveEventConfigForTenant(tenantSlug);
+  return event.brand === 'auto' ? event.name : resolveEventConfig(tenantSlug).name;
+}
+
 /** Sin API: datos neutros de ExperienceBT, nunca la marca de otro evento (capataz §2j). */
 export function neutralEventConfig(tenantSlug: string): EventConfig {
   const name = tenantSlug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
