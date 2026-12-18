@@ -98,13 +98,14 @@ describe('PaymentGatewayService: cada quien cobra con su pasarela', () => {
     expect((await service.resolveForSale('feria', 'feria-e1')).scope).toBe('organization');
   });
 
-  it('la predeterminada de la plataforma solo aplica si la organización la eligió', async () => {
-    await service.save({ organizationId: null, eventId: null }, { provider: 'mercadopago', credentials: MP });
+  it('sin pasarela propia, todo cliente y evento cobra con la de la plataforma', async () => {
     expect((await service.resolveForSale('payasos', 'payasos-e1')).account).toBeUndefined();
-    await service.save({ organizationId: 'payasos', eventId: null }, { provider: 'platform' });
+    await service.save({ organizationId: null, eventId: null }, { provider: 'mercadopago', credentials: MP });
     const resolved = await service.resolveForSale('payasos', 'payasos-e1');
     expect(resolved.scope).toBe('platform');
     expect(resolved.account?.webUrl).toBe('https://payasos.ejemplo.test');
+    await service.save({ organizationId: 'payasos', eventId: null }, { provider: 'platform' });
+    expect((await service.resolveForSale('payasos', 'payasos-e1')).scope).toBe('platform');
   });
 
   it('las llaves se guardan cifradas y el panel solo ve los últimos cuatro', async () => {
@@ -191,5 +192,26 @@ describe('PaymentGatewayService: cada quien cobra con su pasarela', () => {
     await expect(
       service.save({ organizationId: 'feria', eventId: null }, { provider: 'mercadopago', credentials: MP }),
     ).rejects.toThrow(/llave maestra/);
+  });
+
+  it('la cuenta CentumPay del servidor (CENTUMPAY_*) cobra para todos y gana a una CentumPay por cliente', async () => {
+    const vars = {
+      CENTUMPAY_API_KEY: 'llave-servidor-prueba',
+      CENTUMPAY_API_SECRET: 'secreto-servidor-prueba',
+      CENTUMPAY_API_TOTP: 'GEZDGNBVGY3TQOJQ',
+      CENTUMPAY_API_HASH: 'hash-servidor-prueba',
+      CENTUMPAY_TEST_MODE: '1',
+    };
+    Object.assign(process.env, vars);
+    try {
+      const resolved = await service.resolveForSale('payasos', 'payasos-e1');
+      expect(resolved.scope).toBe('platform');
+      expect(resolved.account?.id).toBe('servidor');
+      expect(resolved.account?.credentials.apiKey).toBe('llave-servidor-prueba');
+      const hook = await service.accountForWebhook('servidor', 'centumpay');
+      expect(hook?.organizationId).toBeNull();
+    } finally {
+      for (const k of Object.keys(vars)) delete process.env[k];
+    }
   });
 });

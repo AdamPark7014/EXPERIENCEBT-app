@@ -9,6 +9,9 @@ import {
 import { PaymentGateway, Prisma, type PaymentGatewayAccount } from '@prisma/client';
 import {
   CentumPayProvider,
+  SERVER_GATEWAY_ACCOUNT_ID,
+  centumPayCredentialsFromEnv,
+  centumPayServerTestMode,
   GATEWAY_CATALOG,
   centumPayAccountAllowed,
   PLATFORM_GATEWAY,
@@ -74,6 +77,40 @@ export type ResolvedGateway = {
   scope?: GatewayScope;
   reason: string;
 };
+
+/** Host fijo por donde entran los avisos de la cuenta de la plataforma. */
+function platformWebhookOrigin(): string {
+  const fromEnv = (process.env.PAYMENTS_WEBHOOK_ORIGIN ?? '').trim().replace(/\/$/, '');
+  return fromEnv || `https://admin.${experienceHostRootsFromEnv()[0]}`;
+}
+
+/**
+ * Cuenta CentumPay del servidor (/opt/secrets/centumpay.env → variables
+ * CENTUMPAY_*): la de toda la plataforma. Se arma en memoria; las llaves solo
+ * viven en el entorno del proceso.
+ */
+function serverCentumPayRow(): PaymentGatewayAccount | null {
+  const creds = centumPayCredentialsFromEnv();
+  if (!creds || !isCredentialVaultReady()) return null;
+  const epoch = new Date(0);
+  return {
+    id: SERVER_GATEWAY_ACCOUNT_ID,
+    organizationId: null,
+    eventId: null,
+    provider: 'centumpay',
+    label: 'Cuenta del servidor',
+    credentialsEnc: sealCredentials(creds, SERVER_GATEWAY_ACCOUNT_ID),
+    credentialHints: Object.fromEntries(Object.entries(creds).map(([k, v]) => [k, maskCredential(v)])),
+    statementDescriptor: null,
+    testMode: centumPayServerTestMode(),
+    active: true,
+    lastVerifiedAt: null,
+    lastVerifyError: null,
+    createdAt: epoch,
+    updatedAt: epoch,
+    updatedBy: null,
+  } as PaymentGatewayAccount;
+}
 
 const NO_GATEWAY =
   'Este evento todavía no tiene pasarela de pagos. La venta en línea está cerrada hasta que se configure en el panel.';
@@ -301,8 +338,7 @@ export class PaymentGatewayService {
     });
 
     const origin = organizationId ? await this.storefrontOrigin(organizationId) : null;
-    const saved =
-      provider === 'centumpay' && organizationId ? await this.registerCentumPayWebhook(row, organizationId) : row;
+    const saved = provider === 'centumpay' ? await this.registerCentumPayWebhook(row, organizationId) : row;
     return this.toView(saved, eventId ? 'event' : organizationId ? 'organization' : 'platform', origin);
   }
 
@@ -311,11 +347,28 @@ export class PaymentGatewayService {
    * que se registra sola al guardar. Si falla, queda anotado en la cuenta y la
    * venta no se bloquea por eso.
    */
-  private async registerCentumPayWebhook(row: PaymentGatewayAccount, organizationId: string) {
-    if (!row.credentialsEnc || !(await this.storefrontOrigin(organizationId))) return row;
+  private async registerCentumPayWebhook(row: PaymentGatewayAccount, organizationId: string | null) {
+    if (!row.credentialsEnc) return row;
+    let account: GatewayAccount;
+    if (organizationId) {
+      if (!(await this.storefrontOrigin(organizationId))) return row;
+      account = await this.toAccount(row, organizationId);
+    } else {
+      // Cuenta de la plataforma: CentumPay guarda UNA dirección de avisos por
+      // comercio, así que se registra en el host fijo del API.
+      const origin = platformWebhookOrigin();
+      account = {
+        id: row.id,
+        provider: row.provider as PaymentProviderId,
+        credentials: openCredentials(row.credentialsEnc, row.id),
+        webUrl: origin,
+        apiUrl: origin,
+        testMode: row.testMode,
+      };
+    }
     let error: string | null = null;
     try {
-      await new CentumPayProvider().registerWebhook(await this.toAccount(row, organizationId));
+      await new CentumPayProvider().registerWebhook(account);
     } catch (e) {
       error = (e instanceof Error ? e.message : String(e)).slice(0, 300);
       this.logger.warn(`CentumPay set_sale_webhook (${row.id}): ${error}`);
@@ -347,6 +400,30 @@ export class PaymentGatewayService {
     return `pga_${randomUUID().replace(/-/g, '')}`;
   }
 
+  /**
+   * Al arrancar, si el servidor trae la cuenta CentumPay, registra en CentumPay
+   * la dirección de avisos de esa cuenta (una por comercio). No bloquea el
+   * arranque: si falla, queda en el log y la conciliación sigue.
+   */
+  async onApplicationBootstrap(): Promise<void> {
+    const row = serverCentumPayRow();
+    if (!row || process.env.NODE_ENV === 'test') return;
+    const origin = platformWebhookOrigin();
+    try {
+      await new CentumPayProvider().registerWebhook({
+        id: row.id,
+        provider: 'centumpay',
+        credentials: openCredentials(row.credentialsEnc!, row.id),
+        webUrl: origin,
+        apiUrl: origin,
+        testMode: row.testMode,
+      });
+      this.logger.log(`CentumPay del servidor: avisos registrados en ${origin}`);
+    } catch (e) {
+      this.logger.warn(`CentumPay del servidor: no se pudo registrar el aviso de pago: ${e instanceof Error ? e.message : e}`);
+    }
+  }
+
   /** Fila que aplica a la venta y de qué nivel viene. */
   private async pick(
     organizationId: string,
@@ -363,10 +440,16 @@ export class PaymentGatewayService {
     });
     const own =
       rows.find((r) => r.eventId && r.eventId === eventId) ?? rows.find((r) => !r.eventId);
-    if (!own) return null;
-    if (own.provider !== PLATFORM_GATEWAY) {
+    // Decisión de Adam (18-12-2026): la cuenta de la plataforma es la de todos.
+    // Un cliente o evento sin pasarela propia cobra con ella; solo cobra con otra
+    // cuenta quien tenga una puesta a propósito.
+    const server = serverCentumPayRow();
+    // La cuenta CentumPay del servidor gana sobre cualquier CentumPay guardada
+    // por cliente: CentumPay manda los avisos de pago a UNA sola dirección.
+    if (own && own.provider !== PLATFORM_GATEWAY && !(server && own.provider === 'centumpay')) {
       return { row: own, scope: own.eventId ? 'event' : 'organization' };
     }
+    if (server) return { row: server, scope: 'platform' };
     const platform = await this.prisma.paymentGatewayAccount.findFirst({
       where: { organizationId: null, eventId: null, active: true },
     });
@@ -444,7 +527,10 @@ export class PaymentGatewayService {
    * qué cuenta se hizo y la devolución sale de la misma.
    */
   async accountForOrder(accountId: string, organizationId: string): Promise<GatewayAccount | null> {
-    const row = await this.prisma.paymentGatewayAccount.findUnique({ where: { id: accountId } });
+    const row =
+      accountId === SERVER_GATEWAY_ACCOUNT_ID
+        ? serverCentumPayRow()
+        : await this.prisma.paymentGatewayAccount.findUnique({ where: { id: accountId } });
     if (!row) return null;
     // La cuenta debe ser de la organización de la orden o la de la plataforma.
     if (row.organizationId && row.organizationId !== organizationId) return null;
@@ -460,11 +546,13 @@ export class PaymentGatewayService {
     accountId: string,
     provider: string,
   ): Promise<{ account: GatewayAccount; organizationId: string | null } | null> {
-    const row = await this.prisma.paymentGatewayAccount.findUnique({ where: { id: accountId } });
+    const row =
+      accountId === SERVER_GATEWAY_ACCOUNT_ID
+        ? serverCentumPayRow()
+        : await this.prisma.paymentGatewayAccount.findUnique({ where: { id: accountId } });
     if (!row || row.provider !== provider || !row.credentialsEnc) return null;
     const origin =
-      (row.organizationId ? await this.storefrontOrigin(row.organizationId) : null) ??
-      `https://${experienceHostRootsFromEnv()[0]}`;
+      (row.organizationId ? await this.storefrontOrigin(row.organizationId) : null) ?? platformWebhookOrigin();
     return {
       organizationId: row.organizationId,
       account: {

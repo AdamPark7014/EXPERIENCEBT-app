@@ -16,3 +16,4 @@ export * from './security/vault';
 export * from './providers/centumpay.provider';
 export * from './centumpay/contract';
 export * from './centumpay/totp';
+export * from './gateway/server-account';
