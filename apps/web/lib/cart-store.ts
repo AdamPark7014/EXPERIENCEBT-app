@@ -37,6 +37,8 @@ type CartState = {
   addItem: (item: CartItem) => void;
   removeAt: (index: number) => void;
   clear: () => void;
+  /** Quita las reservas vencidas: sus boletos ya regresaron a la venta y solo estorbaban. */
+  dropExpired: () => void;
 };
 
 export function normalizeCartItem(item: CartItem): CartItem {
@@ -134,6 +136,14 @@ export const useCartStore = create<CartState>()(
           if (item) void releaseHoldIds(cartHoldIds(item));
           return { items: s.items.filter((_, i) => i !== index) };
         }),
+      dropExpired: () =>
+        set((s) => {
+          const now = Date.now();
+          const alive = s.items.filter((i) => !isExpired(i, now));
+          if (alive.length === s.items.length) return s;
+          void releaseHoldIds(s.items.filter((i) => isExpired(i, now)).flatMap((i) => cartHoldIds(i)));
+          return { items: alive };
+        }),
       clear: () =>
         set((s) => {
           const ids = s.items.flatMap((item) => cartHoldIds(item));
@@ -153,4 +163,10 @@ export const useCartStore = create<CartState>()(
 
 export function secondsUntil(iso: string) {
   return Math.max(0, Math.floor((new Date(iso).getTime() - Date.now()) / 1000));
+}
+
+/** Una reserva sin fecha válida también cuenta como vencida: no hay forma de pagarla. */
+export function isExpired(item: Pick<CartItem, 'expiresAt'>, now = Date.now()): boolean {
+  const t = new Date(item.expiresAt).getTime();
+  return !Number.isFinite(t) || t <= now;
 }

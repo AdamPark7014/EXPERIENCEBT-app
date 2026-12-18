@@ -15,6 +15,20 @@ import { PrismaService } from '../prisma/prisma.service';
 import { LayoutAccessService } from './layout-access.service';
 import { layoutToMapData } from './map-data.mapper';
 
+/** Aforo de una zona de pie: solo cuenta si la sección no tiene butacas. */
+export function standingCapacity(section: { seats: unknown[]; metadata?: unknown }): number {
+  if (section.seats.length) return 0;
+  const meta = section.metadata;
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return 0;
+  const cap = (meta as Record<string, unknown>).capacity;
+  return typeof cap === 'number' && Number.isFinite(cap) && cap > 0 ? Math.floor(cap) : 0;
+}
+
+/** Lugares que vende una sección: sus butacas o, si es de pie, su aforo. */
+export function sectionPlaces(section: { seats: unknown[]; metadata?: unknown }): number {
+  return section.seats.length + standingCapacity(section);
+}
+
 @Injectable()
 export class EventPublishService {
   private readonly logger = new Logger(EventPublishService.name);
@@ -85,8 +99,11 @@ export class EventPublishService {
     }
 
     const snapshotData = layoutToMapData(layout);
-    const totalSeats = snapshotData.sections.reduce((n, s) => n + s.seats.length, 0);
-    if (totalSeats === 0) throw new BadRequestException('No hay asientos en el mapa');
+    // Butacas más el aforo de las zonas de pie (sin butacas, con `metadata.capacity`).
+    const totalSeats = layout.sections.reduce((n, s) => n + sectionPlaces(s), 0);
+    if (totalSeats === 0) {
+      throw new BadRequestException('El mapa no tiene asientos ni zonas de pie con aforo');
+    }
 
     const soldOrIssued = await this.prisma.ticket.count({
       where: {
@@ -149,7 +166,7 @@ export class EventPublishService {
       const qtyByZone = new Map<string, number>();
       for (const section of layout.sections) {
         const key = sectionZoneKey(section.slug);
-        qtyByZone.set(key, (qtyByZone.get(key) ?? 0) + section.seats.length);
+        qtyByZone.set(key, (qtyByZone.get(key) ?? 0) + sectionPlaces(section));
       }
 
       for (const section of layout.sections) {
@@ -157,7 +174,7 @@ export class EventPublishService {
         keepZones.push(slug);
         const tier = section.seats[0]?.tier ?? 'standard';
         const price = tierPrices[tier] ?? tierPrices.standard;
-        const qty = qtyByZone.get(slug) ?? section.seats.length;
+        const qty = qtyByZone.get(slug) ?? sectionPlaces(section);
 
         const offer = await tx.offer.upsert({
           where: { eventId_zone: { eventId, zone: slug } },
@@ -197,6 +214,19 @@ export class EventPublishService {
               ? seat.label.split('-').pop()
               : seat.label,
             row: seat.row?.label ?? (seat.label.includes('-') ? seat.label.split('-')[0] : 'GA'),
+            section: section.name,
+          });
+        }
+
+        // Zona de pie: boletos sin asiento, uno por lugar del aforo (se venden por zona y cantidad).
+        const standing = standingCapacity(section);
+        for (let i = 0; i < standing; i++) {
+          ticketRows.push({
+            code: generateTicketCode(),
+            eventId,
+            offerId: offer.id,
+            status: TicketStatus.AVAILABLE,
+            row: 'GA',
             section: section.name,
           });
         }

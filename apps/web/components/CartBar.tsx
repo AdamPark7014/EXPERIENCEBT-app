@@ -10,13 +10,20 @@ import styles from './CartBar.module.scss';
 export function CartBar() {
   const rawItems = useCartStore((s) => s.items);
   const removeAt = useCartStore((s) => s.removeAt);
+  const dropExpired = useCartStore((s) => s.dropExpired);
   const [tick, setTick] = useState(0);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const id = window.setInterval(() => setTick((t) => t + 1), 1000);
+    // Al abrir y cada segundo: una reserva vencida se quita sola (antes se quedaba «Carrito · 2 boletos»
+    // y no dejaba comprar).
+    dropExpired();
+    const id = window.setInterval(() => {
+      dropExpired();
+      setTick((t) => t + 1);
+    }, 1000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [dropExpired]);
 
   const pathname = usePathname();
   const items = rawItems.map(normalizeCartItem);
