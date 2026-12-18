@@ -456,6 +456,8 @@
       font-weight: 600;
       text-decoration: underline;
       text-underline-offset: 0.15em;
+      // Sin partirse en dos renglones: partido, su caja cubría el texto del renglón de arriba.
+      white-space: nowrap;
 
       &:hover {
         text-decoration: underline;

@@ -399,7 +399,7 @@ export default async function OrderPage({
           <div className={styles.sectionHead}>
             <h2>Tus boletos ({tickets.length})</h2>
             {completed && (
-              <a className={styles.pdfLink} href={pdfHref}>
+              <a className={styles.pdfLink} href={pdfHref} download>
                 Descargar PDF
               </a>
             )}
@@ -451,7 +451,7 @@ export default async function OrderPage({
             </a>
           )}
           {completed && (
-            <a className={styles.link} href={pdfHref}>
+            <a className={styles.link} href={pdfHref} download>
               Descargar PDF
             </a>
           )}

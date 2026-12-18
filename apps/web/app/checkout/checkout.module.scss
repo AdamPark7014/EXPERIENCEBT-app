@@ -418,7 +418,8 @@
 }
 
 .lineItems {
-  padding: 1rem 1.1rem;
+  // Mismo relleno que el desglose de cargos de abajo: los textos de las dos cajas quedan en la misma línea.
+  padding: var(--space-4);
   background: var(--paper-0, #1c1417);
   border: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 14%, transparent);
 }

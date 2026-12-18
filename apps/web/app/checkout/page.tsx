@@ -92,7 +92,10 @@ function CheckoutForm() {
   const holdIds = useMemo(() => orderLines.flatMap((line) => line.holdIds), [orderLines]);
   const cartExpires = cartItem?.expiresAt;
   const expiresAt = params.get('expiresAt') || cartExpires || null;
-  const [holdExpired, setHoldExpired] = useState(false);
+  // Ya vencida al abrir (el servidor también lo ve): el aviso sale desde el primer pintado y la página no brinca.
+  const [holdExpired, setHoldExpired] = useState(
+    () => !!expiresAt && Date.parse(expiresAt) <= Date.now(),
+  );
   const [name, setName] = useState(
     () => `${storedUser?.firstName ?? ''} ${storedUser?.lastName ?? ''}`.trim(),
   );
