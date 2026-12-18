@@ -1,5 +1,6 @@
 'use client';
 
+import { newIdempotencyKey } from '@/lib/checkout-guards';
 import dynamic from 'next/dynamic';
 import {
   useEffect,
@@ -387,7 +388,7 @@ export function EventPurchaseClient({
       const holdRes = await fetch(`${API_BASE}/inventory/holds`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...queueHeaders(eventId) },
-        body: JSON.stringify({ eventId, seatIds: selected, sessionId: crypto.randomUUID() }),
+        body: JSON.stringify({ eventId, seatIds: selected, sessionId: newIdempotencyKey() }),
       });
       const holdData = (await holdRes.json()) as HoldResponse & { message?: string };
       if (!holdRes.ok) {
@@ -429,14 +430,14 @@ export function EventPurchaseClient({
               eventId,
               offerId: focusedOffer.id,
               quantity: qty,
-              sessionId: crypto.randomUUID(),
+              sessionId: newIdempotencyKey(),
             }
           : {
               eventId,
               offerId: focusedOffer.id,
               quantity: qty,
               contiguous: true,
-              sessionId: crypto.randomUUID(),
+              sessionId: newIdempotencyKey(),
             };
       const holdRes = await fetch(endpoint, {
         method: 'POST',

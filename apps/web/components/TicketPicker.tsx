@@ -1,5 +1,6 @@
 'use client';
 
+import { newIdempotencyKey } from '@/lib/checkout-guards';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { API_BASE } from '@/lib/api';
@@ -38,7 +39,10 @@ type Props = {
   initialZone?: string | null;
   eventTitle?: string;
   eventSlug?: string;
+  /** Turno elegido: cambia el botón a «Reservar turno». */
   startsAt?: string;
+  /** Fecha del evento para el carrito cuando no hay turnos (no cambia el botón). */
+  eventStartsAt?: string;
   venueName?: string;
   venueCity?: string;
   /** Mapa del evento: cada acceso con zona en el mapa ofrece «Ver desde aquí». */
@@ -66,6 +70,7 @@ export function TicketPicker({
   eventTitle,
   eventSlug,
   startsAt,
+  eventStartsAt,
   venueName,
   venueCity,
   zoneView,
@@ -138,7 +143,7 @@ export function TicketPicker({
 
       // Un hold por acceso. Si alguno falla, se liberan los ya creados.
       const lines: CartOfferLine[] = [];
-      const sessionId = crypto.randomUUID();
+      const sessionId = newIdempotencyKey();
 
       for (const tier of selected) {
         const quantity = qty[tier.id] ?? 0;
@@ -185,7 +190,7 @@ export function TicketPicker({
         eventId,
         eventTitle: eventTitle ?? EVENT.name,
         slug: eventSlug ?? EVENT.slug,
-        startsAt: startsAt ?? EVENT.startsAt,
+        startsAt: startsAt ?? eventStartsAt ?? EVENT.startsAt,
         venueName: venueName ?? EVENT.venue.name,
         venueCity: venueCity ?? EVENT.venue.city,
         lines,

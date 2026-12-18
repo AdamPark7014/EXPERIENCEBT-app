@@ -41,6 +41,8 @@ type EventHit = {
   id: string;
   slug: string;
   title?: string;
+  startsAt?: string | null;
+  venue?: { name?: string | null; city?: string | null } | null;
   metadata?: unknown;
   seatMap?: { snapshotData?: unknown } | null;
   offers?: OfferHit[];
@@ -247,6 +249,12 @@ export default async function BoletosPage({
           <QueueGate eventId={event!.id} enabled={canPurchase && Boolean(event!.queueEnabled)}>
           <TicketPicker
             eventId={event!.id}
+            // El carrito y el pago muestran ESTE evento (antes caían al de la compilación: Feria o Pumpkin).
+            eventTitle={event!.title ?? eventConfig.name}
+            eventSlug={event!.slug}
+            eventStartsAt={event!.startsAt ?? eventConfig.startsAt}
+            venueName={event!.venue?.name ?? eventConfig.venue.name}
+            venueCity={event!.venue?.city ?? eventConfig.venue.city}
             canPurchase={canPurchase}
             initialZone={zona}
             zoneView={

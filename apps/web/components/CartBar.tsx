@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { normalizeCartItem, secondsUntil, useCartStore } from '@/lib/cart-store';
 import { countdown, countdownSpoken } from '@/lib/format';
 import styles from './CartBar.module.scss';
@@ -17,8 +18,10 @@ export function CartBar() {
     return () => window.clearInterval(id);
   }, []);
 
+  const pathname = usePathname();
   const items = rawItems.map(normalizeCartItem);
-  if (!items.length) return null;
+  // En el carrito y el pago ya está el resumen con su reloj: la barra flotante tapaba el formulario.
+  if (!items.length || pathname?.startsWith('/checkout') || pathname?.startsWith('/cart')) return null;
   void tick;
 
   const seats = items.reduce((s, i) => s + (i.seatCount || 0), 0);

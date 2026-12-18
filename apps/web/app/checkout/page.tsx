@@ -21,7 +21,6 @@ import { HoldCountdown } from '@/components/HoldCountdown';
 import { PriceBreakdown } from '@/components/storefront/PriceBreakdown';
 import { PurchaseSteps } from '@/components/storefront/PurchaseSteps';
 import { TICKETS_HREF } from '@/lib/purchase-routes';
-import { TrustRow, TRUST_OFFICIAL, TRUST_QR, trustPayment } from '@/components/storefront/TrustRow';
 import { API_BASE, ApiError, api } from '@/lib/api';
 import { authHeaders, getStoredUser } from '@/lib/auth';
 import { normalizeCartItem, useCartStore } from '@/lib/cart-store';
@@ -413,11 +412,10 @@ function CheckoutForm() {
         <header className={styles.hero}>
           <h1>Completa tu compra</h1>
           <p>
+            {/* El modo de prueba ya lo dice el aviso del formulario y el botón: aquí no se repite. */}
             {paymentsBlocked
               ? `Pago en línea pendiente · ${holdIds.length} boleto${holdIds.length === 1 ? '' : 's'}`
-              : demo
-                ? `Modo demo · ${holdIds.length} boleto${holdIds.length === 1 ? '' : 's'} · sin cargo real`
-                : `Pago con ${payName} · ${holdIds.length} boleto${holdIds.length === 1 ? '' : 's'}`}
+              : `${holdIds.length} boleto${holdIds.length === 1 ? '' : 's'}${cartItem?.eventTitle ? ` · ${cartItem.eventTitle}` : ''}`}
             {!storedUser ? ' · Compra como invitado' : ''}
           </p>
         </header>
@@ -451,11 +449,6 @@ function CheckoutForm() {
 
         <div className={styles.layout}>
           <form className={styles.formCol} aria-label="Datos de pago" onSubmit={pay} noValidate>
-            <TrustRow
-              items={[TRUST_OFFICIAL, TRUST_QR, trustPayment(demo)]}
-              tone="light"
-            />
-
             {gatewayInfo && (
               <p
                 className={`${styles.banorteNote} ${demo ? styles.banorteDemo : ''}`}
@@ -622,14 +615,14 @@ function CheckoutForm() {
                     ))}
                   </ul>
                 )}
-                <ul className={styles.seatList}>
-                  {(seatLabels.length
-                    ? seatLabels
-                    : Array.from({ length: holdIds.length }, (_, i) => `Boleto ${i + 1}`)
-                  ).map((label, i) => (
-                    <li key={`${label}-${i}`}>{label}</li>
-                  ))}
-                </ul>
+                {/* Solo con asiento numerado: en acceso general la etiqueta repetía el nombre del boleto. */}
+                {seatLabels.some((label) => !orderLines.some((l) => 'offerName' in l && l.offerName === label)) ? (
+                  <ul className={styles.seatList}>
+                    {seatLabels.map((label, i) => (
+                      <li key={`${label}-${i}`}>{label}</li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
             ) : (
               <div className={styles.lineItems}>
@@ -656,12 +649,6 @@ function CheckoutForm() {
                 loading={pricingState === 'loading'}
               />
             </div>
-
-            <ol className={styles.nextSteps}>
-              <li>Revisa el total</li>
-              <li>{demo ? 'Simula el pago (sin cargo)' : `Paga en ${payName}`}</li>
-              <li>Recibe QR de acceso</li>
-            </ol>
 
             <Link href="/cart" className={styles.backCart}>
               ← Volver al carrito

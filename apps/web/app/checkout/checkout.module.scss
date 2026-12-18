@@ -70,9 +70,11 @@
 }
 
 .banorteDemo {
-  background: color-mix(in srgb, var(--accent-soft, #ffb454) 8%, transparent);
-  border-color: #fdba74;
-  color: #9a3412;
+  background: color-mix(in srgb, #fdba74 10%, transparent);
+  border-color: color-mix(in srgb, #fdba74 60%, transparent);
+  border-radius: 10px;
+  // Legible en fondo oscuro (antes naranja oscuro sobre morado).
+  color: #fed7aa;
 }
 
 .fieldGrid {
@@ -95,20 +97,30 @@
     color: var(--ink-500, #b3a89e);
   }
 
+  /* La caja del campo es el div del componente (blanca por omisión): se pinta ella, no el input.
+     Antes se pintaba el input y quedaban franjas blancas a los lados. */
+  div:has(> input) {
+    background: var(--paper-50, #0b0709);
+    border: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 22%, transparent);
+    border-radius: 10px;
+    box-shadow: none;
+  }
+
+  div:has(> input):focus-within {
+    border-color: var(--accent, #ff6a13);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #ff6a13) 30%, transparent);
+  }
+
   input {
     width: 100%;
-    padding: 0.75rem 0.85rem;
-    border: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 14%, transparent);
-    background: var(--paper-0, #1c1417);
-    font-size: 0.95rem;
+    min-height: 48px;
+    padding: 0 0.85rem;
+    border: 0;
+    background: transparent;
+    font-size: 1rem;
     font-weight: 500;
     color: var(--ink-950, #f5efe6);
-
-    &:focus {
-      outline: 2px solid color-mix(in srgb, var(--accent, #ff6a13) 35%, transparent);
-      outline-offset: -1px;
-      border-color: var(--accent, #ff6a13);
-    }
+    outline: none;
   }
 }
 
@@ -130,9 +142,12 @@
     display: block;
     width: 100%;
     margin-top: 0.4rem;
-    padding: 0.75rem 0.85rem;
-    border: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 14%, transparent);
-    background: var(--paper-0, #1c1417);
+    min-height: 48px;
+    padding: 0 0.85rem;
+    // Mismo aspecto que nombre y correo: un solo estilo de campo en la página.
+    border: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 22%, transparent);
+    border-radius: 10px;
+    background: var(--paper-50, #0b0709);
     font: inherit;
     font-size: 0.95rem;
     font-weight: 500;
@@ -223,13 +238,27 @@
     flex: 1;
   }
 
+  input {
+    margin-top: 0;
+  }
+
   button {
-    padding: 0.65rem 0.9rem;
-    border: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 14%, transparent);
-    background: var(--paper-0, #1c1417);
+    align-self: stretch;
+    min-height: 48px;
+    padding: 0 1rem;
+    // Antes casi no se veía (texto oscuro sobre fondo oscuro).
+    color: var(--ink-950, #f5efe6);
+    border: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 35%, transparent);
+    border-radius: 10px;
+    background: transparent;
     cursor: pointer;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 700;
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
   }
 }
 
@@ -512,7 +541,7 @@
     color: #e8e8e8;
   }
 
-  .fieldGrid input:focus,
+  .fieldGrid div:has(> input):focus-within,
   .formCol label input:focus,
   .promoLabel input:focus {
     border-color: #c0c0c0;
@@ -568,4 +597,9 @@
   letter-spacing: 0.02em;
   text-transform: uppercase;
   opacity: 0.7;
+}
+
+/* Aire entre la nota del correo y el código promocional. */
+.promoLabel {
+  margin-top: 1.25rem;
 }

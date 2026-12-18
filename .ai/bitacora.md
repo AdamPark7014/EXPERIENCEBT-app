@@ -26,6 +26,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 · Compra en línea recorrida de punta a punta (claude-code, nube)
+
+- Se levantó la tienda completa en la nube (Postgres, Redis, API compilada, web con `next start`, seed de feria de prueba) y se compró paso a paso en celular y escritorio.
+- Fallas reales arregladas: (1) el carrito y el pago mostraban el evento de la compilación (en producción «Feria de Puebla» para cualquier otro evento; en local «Pumpkin Zone»): /boletos ahora pasa título, fecha y recinto reales a TicketPicker (`eventStartsAt` aparte de `startsAt`, que es el turno). (2) `crypto.randomUUID` no existe en celulares viejos ni fuera de HTTPS y la compra se detenía con un error en inglés: ahora usa `newIdempotencyKey` (lib/checkout-guards.ts), también en /events/[slug].
+- Pago (apps/web/app/checkout): campos sin franjas blancas (se pinta la caja del componente, no el input), reloj de la reserva legible en fondo oscuro, sin barra flotante del carrito encima del formulario, sin los tres mosaicos ni la lista de pasos repetidos, «modo demo» dicho una vez, etiquetas de asiento solo si hay asiento numerado, código promocional con el mismo campo y «Validar» visible.
+- Ojo: el hilo de la pasarela trabaja en api y packages/payments; aquí solo se tocó la vista del pago, no su lógica.
+
 ## 2026-12-18 · Taquilla tras la ronda 56 (claude-code, nube)
 
 - r56 (main 3f09757): Inicio 8.4, Venta con mapa 9.5, Venta Feria 10, Buscar 9.9, Corte 9.9, Ajustes 10. Reporte C:\dev\datos\capataz\ebt-r56-taquilla-REPORTE.md.
