@@ -1,3 +1,4 @@
+import { campaignCodeDiscount } from './campaign-code';
 import {
   BadRequestException,
   ConflictException,
@@ -187,6 +188,19 @@ export class PricingService {
         appliedRules.push(
           `Promotion ${ctx.promotionCode}: -${discountAmount.toFixed(2)}`,
         );
+      } else if (!promotion) {
+        const fromCampaign = campaignCodeDiscount(
+          event.metadata,
+          ctx.promotionCode,
+          basePrice * dynamicMultiplier * ctx.quantity,
+          ctx.timestamp ?? new Date(),
+        );
+        if (fromCampaign) {
+          discountAmount = fromCampaign.discount;
+          appliedRules.push(
+            `Campaign code ${ctx.promotionCode} (${fromCampaign.campaign}): -${discountAmount.toFixed(2)}`,
+          );
+        }
       }
     }
 
