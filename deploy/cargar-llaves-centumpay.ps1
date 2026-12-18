@@ -30,6 +30,10 @@ function Leer-Llaves {
   }
   $faltan = @($mapa.Values | Where-Object { -not $llaves.Contains($_) })
   if ($faltan.Count -gt 0) { throw "En el archivo faltan: $($faltan -join ', ')" }
+  $valores = @($llaves.Values)
+  if (@($valores | Select-Object -Unique).Count -ne $valores.Count) {
+    throw 'Hay dos llaves con el mismo valor (¿se pegó la misma dos veces?). Corrígelo en el Bloc de notas; no se subió nada.'
+  }
   Write-Host 'Leídas las 4 llaves reales (no se muestran).' -ForegroundColor Green
   return $llaves
 }

@@ -7,6 +7,12 @@ set -euo pipefail
 SECRETO=/opt/secrets/centumpay.env
 install -d -m 700 /opt/secrets
 if [ -f /tmp/centumpay.env.nuevo ]; then
+  # Las 4 llaves vienen nuevas; los ajustes del servidor (LIVE, WEBSITE, WL_NAME, TEST_MODE) se conservan.
+  if [ -f "$SECRETO" ]; then
+    grep -E '^CENTUMPAY_(LIVE|WEBSITE|WL_NAME|TEST_MODE)=' "$SECRETO" | while IFS= read -r l; do
+      grep -q "^${l%%=*}=" /tmp/centumpay.env.nuevo || echo "$l" >> /tmp/centumpay.env.nuevo
+    done || true
+  fi
   mv /tmp/centumpay.env.nuevo "$SECRETO"
 fi
 chmod 600 "$SECRETO"
