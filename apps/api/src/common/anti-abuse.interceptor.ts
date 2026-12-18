@@ -41,6 +41,9 @@ export class AntiAbuseInterceptor implements NestInterceptor {
     if (path.includes('/auth/forgot-password')) {
       return { name: 'password-recovery', limit: 3, ttl: 15 * 60_000 };
     }
+    // La configuración pública de pago (qué pasarela, llave pública) solo se lee al abrir el pago: no cuenta
+    // como intento de cobro; si contara, recargar el pago unas veces dejaba al comprador sin pasarela (429).
+    if (request.method === 'GET' && path.endsWith('/payments/config')) return undefined;
     if (path.includes('/payment') || path.includes('/refund')) {
       return { name: 'payment', limit: 20, ttl: 60_000 };
     }
