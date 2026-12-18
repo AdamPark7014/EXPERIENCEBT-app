@@ -130,6 +130,7 @@ export class InventoryService {
         select: {
           id: true,
           seatId: true,
+          offerId: true,
           status: true,
           section: true,
           row: true,
@@ -285,7 +286,10 @@ export class InventoryService {
         data: {
           eventId: opts.eventId,
           seatId,
-          offerId: opts.offerId ?? ticket?.offerId,
+          // El precio sale del boleto del asiento, nunca del que mande el cliente: antes la taquilla
+          // vendía un asiento VIP de $1,800 al precio de la zona elegida ($450), y lo mismo podía
+          // pedir cualquiera por el apartado público.
+          offerId: ticket?.offerId ?? opts.offerId,
           userId: opts.userId,
           sessionId: opts.sessionId,
           channel: opts.channel,

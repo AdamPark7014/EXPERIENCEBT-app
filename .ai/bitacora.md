@@ -26,6 +26,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 · Precio por asiento en taquilla y apartados (claude-code, nube)
+
+- Ronda 62 en la PC encontró que la taquilla vendía un asiento VIP ($1,800) al precio de la zona elegida ($450): `holdSeats` guardaba la oferta que mandaba el cliente y el pedido cobra la del apartado. Lo mismo podía pedirse por `POST /inventory/holds` público.
+- Arreglo: el apartado usa siempre la oferta del boleto del asiento (`inventory.service.ts`); `getAvailability` devuelve `offerId`; la venta de taquilla suma el precio de cada asiento elegido y muestra «Varía por asiento» si hay precios distintos.
+- Prueba nueva `inventory/hold-seat-price.unit.ts` (asientos de dos zonas; falla sin el arreglo).
+- Ronda 62 además: Venta con mapa bajó a 6.6 por los botones de zoom encima del mapa; siguen esos arreglos.
+- Sin desplegar. Producción también tiene el error de apartado si se vende por asiento.
+
 ## 2026-12-18 · Taquilla ronda 60: mapa usable en celular y venta por zona (claude-code, nube)
 
 - r60 (main 28b1088): el mapa de asientos no servía en el teléfono (asiento de 1.4 px, sin acercar). Inicio 9.5 (fichas: «Ajustes» sola), Corte 9.9, demás igual.

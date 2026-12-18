@@ -105,6 +105,9 @@ function VentaForm() {
   const [mapData, setMapData] = useState<MapData | null>(null);
   const [mapEventId, setMapEventId] = useState('');
   const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
+  // Oferta de cada asiento (sale de los boletos): el total suma el precio de cada asiento elegido,
+  // no el de la zona marcada arriba.
+  const [seatOffer, setSeatOffer] = useState<Map<string, string>>(() => new Map());
   const [holdIds, setHoldIds] = useState<string[]>([]);
   const [holdExpiresAt, setHoldExpiresAt] = useState<Date | null>(null);
   const [ttlLeft, setTtlLeft] = useState(0);
@@ -273,12 +276,19 @@ function VentaForm() {
     Promise.all([
       apiFetch(`/inventory/${eventId}/map`).then((r) => (r.ok ? (r.json() as Promise<MapData>) : null)),
       apiFetch(`/inventory/${eventId}/availability`)
-        .then((r) => (r.ok ? (r.json() as Promise<{ tickets?: Array<{ seatId?: string | null }> }>) : null))
+        .then((r) =>
+          r.ok
+            ? (r.json() as Promise<{ tickets?: Array<{ seatId?: string | null; offerId?: string | null }> }>)
+            : null,
+        )
         .catch(() => null),
     ])
       .then(([data, avail]) => {
         if (cancelled) return;
         const seatTickets = avail?.tickets ? avail.tickets.some((t) => Boolean(t.seatId)) : true;
+        const bySeat = new Map<string, string>();
+        for (const t of avail?.tickets ?? []) if (t.seatId && t.offerId) bySeat.set(t.seatId, t.offerId);
+        setSeatOffer(bySeat);
         setMapData(seatTickets ? data : null);
         setMapEventId(eventId);
       })
@@ -343,7 +353,17 @@ function VentaForm() {
       : null;
   const inventoryShortage =
     !seatMode && remainingForOffer != null && ticketCount > remainingForOffer;
-  const subtotal = ticketCount * unitPrice;
+  const seatPrices = useMemo(() => {
+    if (!seatMode || mapPending) return [] as number[];
+    return selectedSeats.map((id) => {
+      const offer = offers.find((o) => o.id === seatOffer.get(id));
+      const price = offer ? Number(offer.basePrice) : NaN;
+      return Number.isFinite(price) ? price : unitPrice;
+    });
+  }, [seatMode, mapPending, selectedSeats, seatOffer, offers, unitPrice]);
+  const mixedPrices = seatPrices.length > 1 && seatPrices.some((p) => p !== seatPrices[0]);
+  const shownUnitPrice = seatPrices.length && !mixedPrices ? seatPrices[0] : unitPrice;
+  const subtotal = seatPrices.length ? seatPrices.reduce((a, b) => a + b, 0) : ticketCount * unitPrice;
   const receivedNum = Number(cashReceived);
   const change =
     method === 'CASH' && Number.isFinite(receivedNum) && receivedNum >= subtotal
@@ -1192,7 +1212,7 @@ function VentaForm() {
             </div>
             <div>
               <span>P. unitario</span>
-              <strong>{money(unitPrice)}</strong>
+              <strong>{mixedPrices ? 'Varía por asiento' : money(shownUnitPrice)}</strong>
             </div>
             <div className={styles.total}>
               <span>TOTAL</span>

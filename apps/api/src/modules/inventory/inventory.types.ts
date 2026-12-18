@@ -27,6 +27,7 @@ export type CreateBestAvailableHoldInput = {
 export type AvailabilityTicket = {
   id: string;
   seatId: string | null;
+  offerId: string | null;
   status: TicketStatus;
   section: string | null;
   row: string | null;
