@@ -42,7 +42,15 @@ export class TaquillaEventsService {
       ? await this.prisma.eventSeatMap.findMany({ where: { eventId: { in: ids } }, select: { eventId: true } })
       : [];
     const withMap = new Set(maps.map((m) => m.eventId));
-    return events.map((e) => ({ ...e, hasSeatMap: withMap.has(e.id) }));
+    // Zonas siempre de la más barata a la más cara: antes el orden cambiaba solo entre cargas y el
+    // inicio decía «Desde $950» con boletos de $450 (capataz r64).
+    return events.map((e) => ({
+      ...e,
+      offers: Array.isArray(e.offers)
+        ? [...e.offers].sort((a, b) => Number(a.basePrice) - Number(b.basePrice))
+        : e.offers,
+      hasSeatMap: withMap.has(e.id),
+    }));
   }
 
   private async allOrgIds(): Promise<string[]> {

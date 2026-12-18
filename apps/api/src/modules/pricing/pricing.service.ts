@@ -144,25 +144,30 @@ export class PricingService {
       }
     }
 
-    const daysUntilEvent =
-      (event.startsAt.getTime() - (ctx.timestamp?.getTime() ?? Date.now())) /
-      (1000 * 60 * 60 * 24);
-    const timeMultiplier = calculateTimeMultiplierLegacy(daysUntilEvent);
-    if (timeMultiplier !== 1) {
-      dynamicMultiplier *= timeMultiplier;
-      appliedRules.push(
-        `Time-based pricing: ${daysUntilEvent.toFixed(0)} days until event`,
-      );
-    }
+    // Fecha y segmento solo mueven el precio con el precio dinámico encendido. Antes aplicaban
+    // siempre: un evento con dinámico apagado cobraba 10 % menos a más de 90 días y hasta 40 % más
+    // el último día, distinto de lo que mostraban la taquilla y la página (capataz r64).
+    if (event.enableDynamic) {
+      const daysUntilEvent =
+        (event.startsAt.getTime() - (ctx.timestamp?.getTime() ?? Date.now())) /
+        (1000 * 60 * 60 * 24);
+      const timeMultiplier = calculateTimeMultiplierLegacy(daysUntilEvent);
+      if (timeMultiplier !== 1) {
+        dynamicMultiplier *= timeMultiplier;
+        appliedRules.push(
+          `Time-based pricing: ${daysUntilEvent.toFixed(0)} days until event`,
+        );
+      }
 
-    const segmentKey =
-      ctx.customerSegment === 'EARLY_BUYER'
-        ? 'EARLY_BIRD'
-        : ctx.customerSegment || 'REGULAR';
-    const segmentMultiplier = SEGMENT_MULTIPLIERS[segmentKey] ?? 1;
-    if (segmentMultiplier !== 1) {
-      dynamicMultiplier *= segmentMultiplier;
-      appliedRules.push(`Customer segment: ${ctx.customerSegment || 'REGULAR'}`);
+      const segmentKey =
+        ctx.customerSegment === 'EARLY_BUYER'
+          ? 'EARLY_BIRD'
+          : ctx.customerSegment || 'REGULAR';
+      const segmentMultiplier = SEGMENT_MULTIPLIERS[segmentKey] ?? 1;
+      if (segmentMultiplier !== 1) {
+        dynamicMultiplier *= segmentMultiplier;
+        appliedRules.push(`Customer segment: ${ctx.customerSegment || 'REGULAR'}`);
+      }
     }
 
     let discountAmount = 0;

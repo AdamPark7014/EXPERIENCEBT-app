@@ -96,6 +96,8 @@ type SeatView = {
   y: number;
   rotation?: number;
   label: string;
+  /** Fila tal como viene del mapa; si falta, se saca de la etiqueta («A-12»). */
+  row?: string;
   color?: string;
   sectionName: string;
   sectionColor: string;
@@ -162,8 +164,12 @@ function isSeatDisabled(
   return status === 'sold' || status === 'held' || status === 'none' || blocked || overBudget;
 }
 
-/** «A-12» → fila «A» y número «12»; sin guion, todo es el número. */
-function splitSeatLabel(label: string): { row: string; num: string } {
+/** «A-12» → fila «A» y número «12». Con la fila del mapa se usa esa; sin guion, todo es número. */
+function splitSeatLabel(label: string, row?: string): { row: string; num: string } {
+  if (row) {
+    const rest = label.startsWith(row) ? label.slice(row.length).replace(/^[\s\-·.]+/, '') : '';
+    return { row, num: rest || label.slice(label.lastIndexOf('-') + 1) || label };
+  }
   const i = label.lastIndexOf('-');
   if (i <= 0) return { row: '', num: label };
   return { row: label.slice(0, i), num: label.slice(i + 1) };
@@ -316,7 +322,7 @@ const SvgSeatLayer = memo(function SvgSeatLayer({
             />
             {showNumbers ? (
               <text y={0.3} textAnchor="middle" dominantBaseline="middle" className={styles.seatNum}>
-                {splitSeatLabel(s.label).num}
+                {splitSeatLabel(s.label, s.row).num}
               </text>
             ) : null}
           </g>
@@ -354,13 +360,13 @@ const CanvasSeatLayer = memo(function CanvasSeatLayer({
   const rowHeads = useMemo(() => {
     const first = new Map<string, SeatView>();
     for (const st of visible) {
-      const { row } = splitSeatLabel(st.label);
+      const { row } = splitSeatLabel(st.label, st.row);
       if (!row) continue;
       const key = st.sectionId + '|' + row;
       const cur = first.get(key);
       if (!cur || st.x < cur.x) first.set(key, st);
     }
-    return [...first.values()].map((st) => ({ row: splitSeatLabel(st.label).row, x: st.x, y: st.y }));
+    return [...first.values()].map((st) => ({ row: splitSeatLabel(st.label, st.row).row, x: st.x, y: st.y }));
   }, [visible]);
   const drawGen = useRef(0);
   const themeTick = useThemeTick();
@@ -448,7 +454,7 @@ const CanvasSeatLayer = memo(function CanvasSeatLayer({
         const st = statusBySeat[s.id];
         const sel = selectedSet.has(s.id);
         ctx.fillStyle = sel ? '#fff' : isSeatDisabled(s, st, priceCap) ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.78)';
-        ctx.fillText(splitSeatLabel(s.label).num, s.x, s.y + 0.3);
+        ctx.fillText(splitSeatLabel(s.label, s.row).num, s.x, s.y + 0.3);
       }
     }
     ctx.restore();
@@ -458,12 +464,17 @@ const CanvasSeatLayer = memo(function CanvasSeatLayer({
       ctx.font = '700 11px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      // Sin encimarse: si una etiqueta cae sobre otra ya puesta, se omite.
+      const placed: Array<{ x0: number; x1: number; y0: number; y1: number }> = [];
       for (const r of rowHeads) {
         const sy = ty + r.y * scale;
         if (sy < 8 || sy > h - 8) continue;
-        const sx = Math.max(16, tx + (r.x - SEAT_HALF_W) * scale - 16);
-        if (sx > w - 16) continue;
         const tw = Math.max(20, ctx.measureText(r.row).width + 10);
+        const sx = Math.max(tw / 2 + 4, tx + (r.x - SEAT_HALF_W) * scale - tw / 2 - 4);
+        if (sx > w - 16) continue;
+        const box = { x0: sx - tw / 2 - 2, x1: sx + tw / 2 + 2, y0: sy - 11, y1: sy + 11 };
+        if (placed.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1)) continue;
+        placed.push(box);
         ctx.fillStyle = 'rgba(10,10,12,0.82)';
         ctx.beginPath();
         ctx.roundRect?.(sx - tw / 2, sy - 9, tw, 18, 9);
@@ -654,6 +665,7 @@ export const PosSeatMap = memo(function PosSeatMap({
         y: s.y,
         rotation: s.rotation,
         label: s.label,
+        row: s.row && s.row !== 'GA' ? s.row : undefined,
         color: s.color,
         sectionName: section?.name ?? s.sectionId,
         sectionColor: s.color || section?.color || '#5b9fd4',
@@ -685,7 +697,7 @@ export const PosSeatMap = memo(function PosSeatMap({
   const rowMarks = useMemo(() => {
     const first = new Map<string, SeatView>();
     for (const st of visibleSeats) {
-      const { row } = splitSeatLabel(st.label);
+      const { row } = splitSeatLabel(st.label, st.row);
       if (!row) continue;
       const key = st.sectionId + '|' + row;
       const cur = first.get(key);
@@ -693,7 +705,7 @@ export const PosSeatMap = memo(function PosSeatMap({
     }
     return [...first.entries()].map(([key, st]) => ({
       key,
-      row: splitSeatLabel(st.label).row,
+      row: splitSeatLabel(st.label, st.row).row,
       x: st.x - SEAT_HALF_W - 3,
       y: st.y,
     }));

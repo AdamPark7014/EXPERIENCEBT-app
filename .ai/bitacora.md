@@ -26,6 +26,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 · Precio fijo cuando el dinámico está apagado (claude-code, nube)
+
+- Ronda 64 (PC): Venta con mapa 6.6 → 9.5; Inicio 10, Venta Feria 10, Buscar 9.9, Corte 9.9, Ajustes 10. Reporte C:\dev\datos\capataz\ebt-r64-taquilla-REPORTE.md.
+- Hallazgo de dinero: `PricingService.calculatePrice` aplicaba siempre el ajuste por días al evento (0.9 a más de 90 días, hasta 1.4 el último día) y el de segmento, aunque `enableDynamic` estuviera apagado. Dos VIP: pantalla $3,600, orden $3,240. Ahora fecha y segmento solo con dinámico encendido. Prueba `pricing/static-price.unit.ts`. Ojo: producción tiene el mismo error (la Feria a más de 90 días cobraría 10 % menos que lo que muestra).
+- Mapa: nombre de fila desde `row` del mapa (no solo de la etiqueta), sin etiquetas encimadas.
+- Zonas de taquilla ordenadas de la más barata a la más cara en `/taquilla/events`; el inicio dice «Desde» con la más barata y suma disponibles de todas las zonas.
+- Abierto: VIP gris en el evento de prueba es el color guardado de la zona (dato, no código). Sugerido: que la taquilla muestre el total de la api antes de cobrar.
+
 ## 2026-12-18 · Taquilla: mapa tras la ronda 62 (claude-code, nube)
 
 - Botones +, − y ver todo pasan a la barra del mapa junto a «Más», 8 px entre ellos; ya no tapan asientos.

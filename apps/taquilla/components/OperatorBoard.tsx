@@ -139,9 +139,15 @@ export function OperatorBoard({
           ) : (
             <ul className={styles.eventList}>
               {events.map((event) => {
-                const offer = event.offers?.[0];
-                const price = offer ? Number(offer.basePrice) : 0;
-                const remaining = offer?.remainingQuantity;
+                // «Desde» es la zona más barata y «disponibles» suma todas las zonas.
+                const prices = (event.offers ?? [])
+                  .map((o) => Number(o.basePrice))
+                  .filter((n) => Number.isFinite(n) && n > 0);
+                const price = prices.length ? Math.min(...prices) : 0;
+                const counts = (event.offers ?? [])
+                  .map((o) => o.remainingQuantity)
+                  .filter((n): n is number => typeof n === 'number');
+                const remaining = counts.length ? counts.reduce((a, b) => a + b, 0) : undefined;
                 const soldOut = typeof remaining === 'number' && remaining <= 0;
                 return (
                   <li key={event.id} className={styles.eventItem}>
