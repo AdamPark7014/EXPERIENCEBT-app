@@ -845,20 +845,6 @@ function VentaForm() {
         </div>
       )}
 
-      {(holdExpiresAt && ttlLeft > 0) || holding ? (
-        <div className={`${styles.holdBanner} ${holding ? styles.holdBusy : ''}`} role="status">
-          {holding ? (
-            <>Creando hold…</>
-          ) : (
-            <>
-              Reserva activa · {formatTtl(ttlLeft)} ·{' '}
-              <button type="button" onClick={() => void clearHolds()}>
-                Liberar Esc
-              </button>
-            </>
-          )}
-        </div>
-      ) : null}
 
       {cardWaiting && (
         <div className={styles.cardWait} role="alertdialog" aria-live="assertive" aria-label="Esperando tarjeta">
@@ -1038,6 +1024,7 @@ function VentaForm() {
               selected={selectedSeats}
               onToggle={toggleSeat}
               offers={mapOffers}
+              focusZone={selectedOffer?.zone || undefined}
             />
           ) : eventId ? (
             <>
@@ -1075,7 +1062,19 @@ function VentaForm() {
           ) : (
             <p className={styles.focusHint}>Elige primero el evento y la zona.</p>
           )}
-          {seatMode && selectedSeats.length > 0 && (
+          {/* Tras apartar, el aviso queda aquí, junto al mapa, en vez del botón: antes el botón
+              seguía diciendo «Reservar selección» y el aviso verde quedaba arriba, fuera de vista. */}
+          {seatMode && holdIds.length > 0 && holdExpiresAt && ttlLeft > 0 ? (
+            <div className={styles.holdBanner} role="status">
+              <span>
+                {holdIds.length === 1 ? 'Asiento apartado' : `${holdIds.length} asientos apartados`} · vence en{' '}
+                {formatTtl(ttlLeft)}
+              </span>
+              <button type="button" onClick={() => void clearHolds()}>
+                Liberar<span className={styles.keyHint}> (Esc)</span>
+              </button>
+            </div>
+          ) : seatMode && selectedSeats.length > 0 ? (
             <button
               type="button"
               className={styles.holdBtn}
@@ -1091,7 +1090,7 @@ function VentaForm() {
                 </>
               )}
             </button>
-          )}
+          ) : null}
         </section>
 
         <section className={`${styles.colTender} ${styles.stickyTender}`} aria-label="Cobro">

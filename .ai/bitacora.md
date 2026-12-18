@@ -26,6 +26,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 · Taquilla: mapa tras la ronda 62 (claude-code, nube)
+
+- Botones +, − y ver todo pasan a la barra del mapa junto a «Más», 8 px entre ellos; ya no tapan asientos.
+- «+» acerca hacia los asientos elegidos o, si no hay, a la zona elegida; cambiar de zona encuadra esa zona (la zona que viene marcada al abrir no mueve nada).
+- Con el mapa completo a la vista, un dedo mueve la página (touch-action pan-y); acercado, un dedo mueve el mapa.
+- Al acercar (asiento de 20 px o más) se ve el número de cada asiento y el nombre de la fila pegado al borde izquierdo.
+- VIP gris: el tope de precio quedaba fijo al primer máximo y apagaba los asientos caros; ahora solo filtra con «Precio» encendido. Los asientos de vista premium ya no se pintan del color de «apartado».
+- Tras apartar, en lugar del botón queda junto al mapa «2 asientos apartados · vence en 4:58» con «Liberar (Esc)»; se quitó el aviso de arriba (y su punto suelto). El texto bajo el mapa dice lo elegido, no el último asiento tocado.
+- Probado con Playwright a 390 px contra la taquilla en dev con datos simulados (VIP $1,800 + Platea $450): total $3,600 por dos VIP. Falta ronda 64 del capataz en la PC.
+
 ## 2026-12-18 · Precio por asiento en taquilla y apartados (claude-code, nube)
 
 - Ronda 62 en la PC encontró que la taquilla vendía un asiento VIP ($1,800) al precio de la zona elegida ($450): `holdSeats` guardaba la oferta que mandaba el cliente y el pedido cobra la del apartado. Lo mismo podía pedirse por `POST /inventory/holds` público.

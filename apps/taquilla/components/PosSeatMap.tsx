@@ -113,6 +113,8 @@ type PosSeatMapProps = {
   selected: string[];
   onToggle: (seatId: string) => void;
   offers?: OfferRow[];
+  /** Zona elegida en la venta: al cambiarla el mapa se acerca a ella y «+» acerca ahí. */
+  focusZone?: string;
 };
 
 function statusesEqual(a: Record<string, string>, b: Record<string, string>) {
@@ -145,7 +147,6 @@ function seatFillColor(
     return priceHeatColor(price, priceRange.min, priceRange.max);
   }
   if (heatMode === 'view' && viewScore != null) return sightlineHeatColor(viewScore);
-  if (seat.visibility?.premiumView) return seatHeldColor();
   return seat.sectionColor;
 }
 
@@ -160,6 +161,16 @@ function isSeatDisabled(
   // 'none': el asiento está en el mapa pero no tiene boleto emitido (mapa sin publicar); no se puede vender.
   return status === 'sold' || status === 'held' || status === 'none' || blocked || overBudget;
 }
+
+/** «A-12» → fila «A» y número «12»; sin guion, todo es el número. */
+function splitSeatLabel(label: string): { row: string; num: string } {
+  const i = label.lastIndexOf('-');
+  if (i <= 0) return { row: '', num: label };
+  return { row: label.slice(0, i), num: label.slice(i + 1) };
+}
+
+/** Con el asiento a 20 px o más en pantalla ya cabe su número. */
+const NUMBERS_MIN_SCALE = 20 / (SEAT_HALF_W * 2);
 
 /** Simple uniform grid for O(1)-ish hit tests on dense maps. */
 function buildSeatGrid(seats: SeatView[], cell = 28) {
@@ -237,7 +248,8 @@ const SvgSeatLayer = memo(function SvgSeatLayer({
   onFocus,
   onToggle,
   levelFilter,
-}: Omit<SeatLayerProps, 'useCanvas' | 'scale' | 'tx' | 'ty' | 'focusedId'>) {
+  showNumbers,
+}: Omit<SeatLayerProps, 'useCanvas' | 'scale' | 'tx' | 'ty' | 'focusedId'> & { showNumbers: boolean }) {
   const onKeyDown = useCallback(
     (e: ReactKeyboardEvent, seatId: string, disabled: boolean) => {
       if (disabled) return;
@@ -302,6 +314,11 @@ const SvgSeatLayer = memo(function SvgSeatLayer({
               onClick={() => !disabled && !gesture.moved && onToggle(s.id)}
               onKeyDown={(e) => onKeyDown(e, s.id, disabled)}
             />
+            {showNumbers ? (
+              <text y={0.3} textAnchor="middle" dominantBaseline="middle" className={styles.seatNum}>
+                {splitSeatLabel(s.label).num}
+              </text>
+            ) : null}
           </g>
         );
       })}
@@ -333,6 +350,18 @@ const CanvasSeatLayer = memo(function CanvasSeatLayer({
     [seats, levelFilter],
   );
   const index = useMemo(() => buildSeatGrid(visible), [visible]);
+  /** Filas con su asiento más a la izquierda, para fijar su nombre al borde al acercar. */
+  const rowHeads = useMemo(() => {
+    const first = new Map<string, SeatView>();
+    for (const st of visible) {
+      const { row } = splitSeatLabel(st.label);
+      if (!row) continue;
+      const key = st.sectionId + '|' + row;
+      const cur = first.get(key);
+      if (!cur || st.x < cur.x) first.set(key, st);
+    }
+    return [...first.values()].map((st) => ({ row: splitSeatLabel(st.label).row, x: st.x, y: st.y }));
+  }, [visible]);
   const drawGen = useRef(0);
   const themeTick = useThemeTick();
 
@@ -405,9 +434,47 @@ const CanvasSeatLayer = memo(function CanvasSeatLayer({
       }
       ctx.restore();
     }
+    if (scale >= NUMBERS_MIN_SCALE) {
+      // Número de cada asiento visible en pantalla (solo los que caben en el marco).
+      const x0 = -tx / scale - SEAT_HALF_W;
+      const y0 = -ty / scale - SEAT_HALF_H;
+      const x1 = (w - tx) / scale + SEAT_HALF_W;
+      const y1 = (h - ty) / scale + SEAT_HALF_H;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `700 ${7 / Math.max(1, scale / NUMBERS_MIN_SCALE) + 0.5}px system-ui, sans-serif`;
+      for (const s of visible) {
+        if (s.x < x0 || s.x > x1 || s.y < y0 || s.y > y1) continue;
+        const st = statusBySeat[s.id];
+        const sel = selectedSet.has(s.id);
+        ctx.fillStyle = sel ? '#fff' : isSeatDisabled(s, st, priceCap) ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.78)';
+        ctx.fillText(splitSeatLabel(s.label).num, s.x, s.y + 0.3);
+      }
+    }
     ctx.restore();
+    if (scale >= NUMBERS_MIN_SCALE) {
+      // Nombre de la fila a la izquierda de su primer asiento; si la fila sigue fuera del marco,
+      // se queda pegado al borde izquierdo para saber siempre en qué fila estás.
+      ctx.font = '700 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const r of rowHeads) {
+        const sy = ty + r.y * scale;
+        if (sy < 8 || sy > h - 8) continue;
+        const sx = Math.max(16, tx + (r.x - SEAT_HALF_W) * scale - 16);
+        if (sx > w - 16) continue;
+        const tw = Math.max(20, ctx.measureText(r.row).width + 10);
+        ctx.fillStyle = 'rgba(10,10,12,0.82)';
+        ctx.beginPath();
+        ctx.roundRect?.(sx - tw / 2, sy - 9, tw, 18, 9);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.fillText(r.row, sx, sy + 0.5);
+      }
+    }
   }, [
     visible,
+    rowHeads,
     statusBySeat,
     selectedSet,
     heatMode,
@@ -532,6 +599,7 @@ export const PosSeatMap = memo(function PosSeatMap({
   selected,
   onToggle,
   offers = [],
+  focusZone,
 }: PosSeatMapProps) {
   const [statusBySeat, setStatusBySeat] = useState<Record<string, string>>({});
   const [focusedId, setFocusedId] = useState<string | null>(null);
@@ -613,6 +681,24 @@ export const PosSeatMap = memo(function PosSeatMap({
 
   const useCanvas = seats.length >= CANVAS_SEAT_THRESHOLD;
 
+  /** Nombre de cada fila junto a su primer asiento; se muestra al acercar. */
+  const rowMarks = useMemo(() => {
+    const first = new Map<string, SeatView>();
+    for (const st of visibleSeats) {
+      const { row } = splitSeatLabel(st.label);
+      if (!row) continue;
+      const key = st.sectionId + '|' + row;
+      const cur = first.get(key);
+      if (!cur || st.x < cur.x) first.set(key, st);
+    }
+    return [...first.entries()].map(([key, st]) => ({
+      key,
+      row: splitSeatLabel(st.label).row,
+      x: st.x - SEAT_HALF_W - 3,
+      y: st.y,
+    }));
+  }, [visibleSeats]);
+
   const priceRange = useMemo(() => {
     const prices = visibleSeats
       .map((s) => s.price)
@@ -621,9 +707,12 @@ export const PosSeatMap = memo(function PosSeatMap({
     return { min: Math.min(...prices), max: Math.max(...prices) };
   }, [visibleSeats]);
 
+  // El tope de precio solo filtra con «Precio» encendido; antes quedaba fijo al primer máximo y
+  // los asientos VIP salían grises y sin poder elegirse (capataz r62).
   useEffect(() => {
-    if (priceCap == null && priceRange.max > 0) setPriceCap(priceRange.max);
-  }, [priceRange.max, priceCap]);
+    if (priceRange.max > 0) setPriceCap(priceRange.max);
+  }, [priceRange.max]);
+  const activeCap = heatMode === 'price' ? priceCap : null;
 
   const sightlineBySeat = useMemo(() => {
     if (heatMode !== 'view') return null;
@@ -678,6 +767,79 @@ export const PosSeatMap = memo(function PosSeatMap({
     },
     [zoomAt],
   );
+
+  /** Asientos de la zona elegida en la venta (por slug o nombre, igual que las ofertas). */
+  const zoneSeats = useMemo(() => {
+    const z = (focusZone ?? '').trim().toLowerCase();
+    if (!z) return [] as SeatView[];
+    const ids = new Set(
+      map.sections
+        .filter((sec) => (sec.slug ?? '').toLowerCase() === z || (sec.name ?? '').toLowerCase() === z)
+        .map((sec) => sec.id),
+    );
+    return ids.size ? seats.filter((st) => ids.has(st.sectionId)) : [];
+  }, [focusZone, map.sections, seats]);
+
+  /** Lleva la vista a encuadrar esos asientos, sin pasar del acercamiento máximo. */
+  const frameSeats = useCallback((list: SeatView[]) => {
+    const el = viewportRef.current;
+    if (!el || !list.length) return;
+    const xs = list.map((p) => p.x);
+    const ys = list.map((p) => p.y);
+    const minX = Math.min(...xs) - SEAT_HALF_W * 3;
+    const maxX = Math.max(...xs) + SEAT_HALF_W * 3;
+    const minY = Math.min(...ys) - SEAT_HALF_H * 3;
+    const maxY = Math.max(...ys) + SEAT_HALF_H * 3;
+    const fit = Math.min(el.clientWidth / (maxX - minX), el.clientHeight / (maxY - minY));
+    const next = Math.min(Math.max(fitRef.current * 24, 3), Math.max(fitRef.current, fit));
+    const view = {
+      scale: next,
+      tx: el.clientWidth / 2 - ((minX + maxX) / 2) * next,
+      ty: el.clientHeight / 2 - ((minY + maxY) / 2) * next,
+    };
+    viewRef.current = view;
+    setScale(view.scale);
+    setTx(view.tx);
+    setTy(view.ty);
+  }, []);
+
+  /**
+   * «+» acerca hacia lo que importa: los asientos elegidos, si no la zona elegida. Antes acercaba
+   * al centro del mapa, que suele estar vacío (capataz r62).
+   */
+  const zoomIn = useCallback(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const picked = selected.length ? seats.filter((p) => selectedSet.has(p.id)) : zoneSeats;
+    if (!picked.length) {
+      zoomCenter(1.6);
+      return;
+    }
+    const v = viewRef.current;
+    const cx = picked.reduce((a, p) => a + p.x, 0) / picked.length;
+    const cy = picked.reduce((a, p) => a + p.y, 0) / picked.length;
+    const next = Math.min(Math.max(fitRef.current * 24, 3), v.scale * 1.6);
+    const view = { scale: next, tx: el.clientWidth / 2 - cx * next, ty: el.clientHeight / 2 - cy * next };
+    viewRef.current = view;
+    setScale(view.scale);
+    setTx(view.tx);
+    setTy(view.ty);
+  }, [selected.length, seats, selectedSet, zoneSeats, zoomCenter]);
+
+  // Al cambiar de zona en la venta, el mapa va a ella. La zona que viene marcada al abrir no
+  // mueve nada: al entrar se ve el mapa completo.
+  const lastZone = useRef<string | null>(null);
+  useEffect(() => {
+    if (!seats.length) return;
+    const zone = focusZone ?? '';
+    if (lastZone.current === null) {
+      lastZone.current = zone;
+      return;
+    }
+    if (lastZone.current === zone) return;
+    lastZone.current = zone;
+    if (zoneSeats.length) frameSeats(zoneSeats);
+  }, [focusZone, seats.length, zoneSeats, frameSeats]);
 
   const fitAll = useCallback(() => {
     const el = viewportRef.current;
@@ -741,6 +903,8 @@ export const PosSeatMap = memo(function PosSeatMap({
         return;
       }
       const start = startRef.current;
+      // Con el mapa completo a la vista, un dedo mueve la página (el navegador hace el scroll).
+      if (e.pointerType === 'touch' && viewRef.current.scale <= fitRef.current * 1.02) return;
       if (!gesture.moved && start && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) return;
       if (!gesture.moved) {
         gesture.moved = true;
@@ -869,7 +1033,14 @@ export const PosSeatMap = memo(function PosSeatMap({
     return <p className={styles.empty}>Sin mapa — usa venta por zona.</p>;
   }
 
-  const focused = seats.find((s) => s.id === focusedId);
+  const picked = selected.length ? seats.filter((st) => selectedSet.has(st.id)) : [];
+  let pickedSummary = '';
+  if (picked.length) {
+    const names = picked.slice(0, 6).map((st) => st.label).join(', ');
+    const more = picked.length > 6 ? ' y ' + (picked.length - 6) + ' más' : '';
+    const zones = [...new Set(picked.map((st) => st.sectionName))].join(', ');
+    pickedSummary = 'Elegidos: ' + names + more + ' · ' + zones;
+  }
 
   return (
     <div className={styles.wrap}>
@@ -923,6 +1094,19 @@ export const PosSeatMap = memo(function PosSeatMap({
         >
           Más
         </button>
+        <div className={styles.zoomControls} role="group" aria-label="Acercar el mapa">
+          <button type="button" onClick={zoomIn} aria-label="Acercar">
+            +
+          </button>
+          <button type="button" onClick={() => zoomCenter(1 / 1.6)} aria-label="Alejar">
+            −
+          </button>
+          <button type="button" onClick={fitAll} aria-label="Ver todo el mapa">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            </svg>
+          </button>
+        </div>
         {showAdvanced ? (
           <>
         <button
@@ -1041,24 +1225,12 @@ export const PosSeatMap = memo(function PosSeatMap({
       <div
         ref={viewportRef}
         className={styles.mapShell}
+        style={{ touchAction: scale <= fitRef.current * 1.02 ? 'pan-y' : 'none' }}
         onPointerDown={onShellPointerDown}
         onPointerMove={onShellPointerMove}
         onPointerUp={onShellPointerUp}
         onPointerCancel={onShellPointerUp}
       >
-        <div className={styles.zoomControls} role="group" aria-label="Acercar el mapa">
-          <button type="button" onClick={() => zoomCenter(1.6)} aria-label="Acercar">
-            +
-          </button>
-          <button type="button" onClick={() => zoomCenter(1 / 1.6)} aria-label="Alejar">
-            −
-          </button>
-          <button type="button" onClick={fitAll} aria-label="Ver todo el mapa">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.6" />
-            </svg>
-          </button>
-        </div>
         <svg
           className={styles.map}
           role="img"
@@ -1330,6 +1502,13 @@ export const PosSeatMap = memo(function PosSeatMap({
               );
             })}
 
+            {!useCanvas &&
+              scale >= NUMBERS_MIN_SCALE &&
+              rowMarks.map((m) => (
+                <text key={m.key} x={m.x} y={m.y} textAnchor="end" dominantBaseline="middle" className={styles.rowLabel}>
+                  {m.row}
+                </text>
+              ))}
             {!useCanvas && (
               <SvgSeatLayer
                 seats={seats}
@@ -1337,11 +1516,12 @@ export const PosSeatMap = memo(function PosSeatMap({
                 selectedSet={selectedSet}
                 heatMode={heatMode}
                 priceRange={priceRange}
-                priceCap={priceCap}
+                priceCap={activeCap}
                 sightlineBySeat={sightlineBySeat}
                 onFocus={onFocus}
                 onToggle={onToggle}
                 levelFilter={levelFilter}
+                showNumbers={scale >= NUMBERS_MIN_SCALE}
               />
             )}
           </g>
@@ -1354,7 +1534,7 @@ export const PosSeatMap = memo(function PosSeatMap({
             selectedSet={selectedSet}
             heatMode={heatMode}
             priceRange={priceRange}
-            priceCap={priceCap}
+            priceCap={activeCap}
             sightlineBySeat={sightlineBySeat}
             focusedId={focusedId}
             onFocus={onFocus}
@@ -1367,14 +1547,9 @@ export const PosSeatMap = memo(function PosSeatMap({
         )}
       </div>
 
-      <p className={focused ? styles.focusHint : 'ebt-sr-only'}>
-        {focused
-          ? `${focused.label}${focused.sectionName ? ` · ${focused.sectionName}` : ''}${
-              focused.price != null
-                ? ` · $${focused.price.toLocaleString('es-MX', { maximumFractionDigits: 0 })} MXN`
-                : ''
-            }`
-          : 'Con teclado: flechas para moverte por el mapa y Enter para elegir un asiento.'}
+      {/* Lo elegido, no el último asiento tocado (antes mostraba uno vendido si lo tocabas). */}
+      <p className={pickedSummary ? styles.focusHint : 'ebt-sr-only'} aria-live="polite">
+        {pickedSummary || 'Con teclado: flechas para moverte por el mapa y Enter para elegir un asiento.'}
       </p>
     </div>
   );

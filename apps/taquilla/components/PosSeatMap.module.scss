@@ -196,20 +196,17 @@
   background: var(--map-bg, #0a0a0c);
   border: 1px solid rgba(var(--ink-rgb), 0.12);
   border-radius: 12px;
-  // Arrastrar y pellizcar los maneja el mapa, no la página.
+  // Arrastrar y pellizcar los maneja el mapa; con todo el mapa a la vista, un dedo mueve la
+  // página (el componente cambia touch-action en línea).
   touch-action: none;
   cursor: grab;
 }
 
-/* Acercar, alejar y ver todo: arriba a la derecha, encima del lienzo. */
+// En la barra, junto a «Más»: fuera del mapa para no tapar asientos (capataz r62).
 .zoomControls {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 3;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  gap: 8px;
+  margin-left: auto;
 
   button {
     display: grid;
@@ -252,7 +249,7 @@
   height: 100%;
   display: block;
   pointer-events: auto;
-  touch-action: none;
+  touch-action: inherit;
   cursor: pointer;
 }
 
@@ -317,6 +314,20 @@
   fill: var(--map-stage, #1a1216);
   stroke: rgba(var(--accent-rgb), 0.45);
   stroke-width: 1;
+}
+
+.rowLabel {
+  font-size: 7px;
+  font-weight: 700;
+  fill: var(--muted, #a1a1aa);
+  pointer-events: none;
+}
+
+.seatNum {
+  font-size: 6px;
+  font-weight: 700;
+  fill: rgba(0, 0, 0, 0.78);
+  pointer-events: none;
 }
 
 .sectionLabel {
