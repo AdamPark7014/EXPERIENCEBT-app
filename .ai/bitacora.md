@@ -44,6 +44,8 @@ Adam eligió «Sí, subir todo junto» (04:29 UTC). Arriba desde las 04:57 UTC:
 - **Revisado**: 44 recintos con «auditorio» en la base y ninguno sin plano; panel, feria y corporativo 200; la ruta
   `venue-catalog` da 401 sin sesión. El alta de evento se probó con la imagen real del panel contra la base local (1366 y
   390 px, buscar y elegir). En producción falta verlo con la sesión de Adam. No se corrió el capataz.
+- **Cierre 10:25 UTC** («Sí, borrar esas tres cosas», Adam): resuelto (1) y borradas las imágenes `rollback-20261218` de api y
+  admin. Disco 93 % → 90 %, 7.4 GB libres. Siguen `rollback-20261218c`, `…d` y los respaldos de la base.
 - **Pendiente**: (1) `/tmp/recintos-in`, `/tmp/recintos-carga` dentro de ebt-api y `/tmp/recintos-carga.log` en el servidor
   siguen ahí, el borrado no se autorizó (sin secretos; lo del contenedor se va al recrearlo). (2) Disco del servidor 96 %, 3.6 GB
   libres: liberar antes del siguiente despliegue. (3) Entre 04:58 y 04:59 UTC llegaron avisos de CentumPay «webhook
