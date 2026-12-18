@@ -5,7 +5,7 @@ import { AttractionIcon } from '@/components/AttractionIcon';
 import { HeroVideo } from '@/components/HeroVideo';
 import { AutoHome } from '@/components/auto/AutoHome';
 import type { SeatMapSectionEvent } from '@/components/auto/SeatMapSection';
-import { api } from '@/lib/api';
+import { api, apiCachedSafe } from '@/lib/api';
 import { FeriaHome } from '@/components/feria/FeriaHome';
 import { fetchPaymentConfig, onlineSalesOpen } from '@/lib/sales';
 import {
@@ -97,7 +97,12 @@ export default async function Home({
   const event = await tenantEvent();
   if (event.brand === 'feria') {
     const salesOpen = onlineSalesOpen(await fetchPaymentConfig());
-    return <FeriaHome event={event} salesOpen={salesOpen} />;
+    // El precio de la portada sale del inventario real (como en /boletos); el del código queda de respaldo.
+    const live = await apiCachedSafe<{ offers?: { zone?: string; name?: string; basePrice?: string | number }[] }>(
+      `/discovery/events/${event.slug}`,
+      60,
+    );
+    return <FeriaHome event={withLivePrices(event, live?.offers ?? [])} salesOpen={salesOpen} />;
   }
 
   return (
@@ -415,3 +420,22 @@ function Check() {
   );
 }
 
+/** Cambia el precio de cada boleto de la portada por el de su zona en el API (por zona o por nombre). */
+function withLivePrices(
+  event: EventConfig,
+  offers: { zone?: string; name?: string; basePrice?: string | number }[],
+): EventConfig {
+  if (!offers.length) return event;
+  const norm = (v?: string | null) => (v ?? '').trim().toLowerCase();
+  return {
+    ...event,
+    tickets: event.tickets.map((t) => {
+      const match =
+        offers.find((o) => norm(o.zone) === norm(t.zone) || norm(o.zone) === norm(t.id)) ??
+        offers.find((o) => norm(o.name) === norm(t.name)) ??
+        (offers.length === 1 ? offers[0] : undefined);
+      const price = Number(match?.basePrice);
+      return Number.isFinite(price) && price > 0 ? { ...t, price } : t;
+    }),
+  };
+}
