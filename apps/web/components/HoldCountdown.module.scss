@@ -16,11 +16,11 @@
 
 .label {
   grid-area: label;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  opacity: 0.7;
+  opacity: 0.85;
   align-self: end;
 }
 
@@ -37,8 +37,8 @@
 
 .hint {
   grid-area: hint;
-  font-size: 0.8rem;
-  opacity: 0.7;
+  font-size: 0.875rem;
+  opacity: 0.85;
 }
 
 .urgent {
@@ -58,13 +58,16 @@
   border-color: #fecaca;
   background: #fef2f2;
 
+  // Sin transparencia: el rojo atenuado no llegaba a 4.5:1 sobre el rosa.
   .time,
   .label {
     color: #b91c1c;
+    opacity: 1;
   }
 
   .hint {
     color: #991b1b;
+    opacity: 1;
   }
 }
 

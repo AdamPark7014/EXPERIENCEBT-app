@@ -214,7 +214,8 @@ export default async function OrderPage({
           trail={[
             { name: 'Inicio', path: '/' },
             { name: 'Mi cuenta', path: '/cuenta' },
-            { name: `Orden ${order.publicId}` },
+            // Folio corto: el completo no cabía en el teléfono y se cortaba con «…» (está completo abajo).
+            { name: `Orden ${order.publicId.slice(0, 8)}` },
           ]}
         />
 

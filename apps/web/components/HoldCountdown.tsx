@@ -12,7 +12,9 @@ export function HoldCountdown({
   expiresAt: string | null | undefined;
   onExpire?: () => void;
 }) {
-  const [left, setLeft] = useState(() => (expiresAt ? secondsUntil(expiresAt) : 0));
+  // null hasta montar: el servidor y el navegador calculan la hora en momentos distintos y el texto no coincidía
+  // (error de hidratación en el pago). El primer tick del efecto pone el valor real.
+  const [left, setLeft] = useState<number | null>(null);
   const expiredNotified = useRef(false);
 
   useEffect(() => {
@@ -36,8 +38,8 @@ export function HoldCountdown({
 
   if (!expiresAt) return null;
 
-  const urgent = left > 0 && left < 60;
-  const expired = left <= 0;
+  const urgent = left != null && left > 0 && left < 60;
+  const expired = left != null && left <= 0;
 
   return (
     <div
@@ -48,11 +50,13 @@ export function HoldCountdown({
       aria-label={
         expired
           ? 'Reserva expirada'
-          : `Boletos reservados, quedan ${countdownSpoken(left)}`
+          : left == null
+            ? 'Boletos reservados'
+            : `Boletos reservados, quedan ${countdownSpoken(left)}`
       }
     >
       <span className={styles.label}>{expired ? 'Reserva expirada' : 'Boletos reservados'}</span>
-      <strong className={styles.time}>{countdown(left)}</strong>
+      <strong className={styles.time}>{left == null ? '--:--' : countdown(left)}</strong>
       <span className={styles.hint}>
         {expired
           ? 'Vuelve a elegir tus boletos'

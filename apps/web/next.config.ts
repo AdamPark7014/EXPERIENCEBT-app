@@ -31,6 +31,12 @@ const nextConfig: NextConfig = {
       { protocol: 'http', hostname: '127.0.0.1' },
     ],
   },
+  // En local la API vive en otro puerto: se reproduce la ruta /api/v1 que en producción hace Traefik por dominio
+  // (enlaces relativos como el PDF de los boletos). En producción no se usa.
+  async rewrites() {
+    if (process.env.NODE_ENV === 'production' || !/^https?:\/\//.test(apiUrl)) return [];
+    return [{ source: '/api/v1/:path*', destination: `${apiUrl.replace(/\/$/, '')}/:path*` }];
+  },
   experimental: {
     optimizePackageImports: ['@boletera/ui'],
     serverActions: {

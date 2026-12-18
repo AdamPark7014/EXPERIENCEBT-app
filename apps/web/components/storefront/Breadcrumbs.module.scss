@@ -22,7 +22,10 @@
   a {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    // 44 × 44 en el teléfono: «Inicio» medía 31 px de ancho.
     min-height: 44px;
+    min-width: 44px;
     color: var(--ink-600);
     border-radius: var(--radius-sm);
 
