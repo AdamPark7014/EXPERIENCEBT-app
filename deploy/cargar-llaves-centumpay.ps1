@@ -47,7 +47,7 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'No se pudo copiar el secreto al servidor (scp).' }
   & scp @Scp (Join-Path $Aqui 'centumpay-servidor.sh') "${Remoto}:/tmp/centumpay-servidor.sh"
   if ($LASTEXITCODE -ne 0) { throw 'No se pudo copiar centumpay-servidor.sh.' }
-  & ssh @Ssh $Remoto 'chmod 600 /tmp/centumpay.env.nuevo && sed -i "s/\r$//" /tmp/centumpay.env.nuevo /tmp/centumpay-servidor.sh && bash /tmp/centumpay-servidor.sh'
+  & ssh @Ssh $Remoto 'chmod 600 /tmp/centumpay.env.nuevo && sed -i ''s/\r$//'' /tmp/centumpay.env.nuevo /tmp/centumpay-servidor.sh && bash /tmp/centumpay-servidor.sh'
   if ($LASTEXITCODE -ne 0) { throw 'El servidor no terminó de configurar la pasarela.' }
 
   Write-Host ''

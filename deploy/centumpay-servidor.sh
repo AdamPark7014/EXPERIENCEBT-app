@@ -23,7 +23,8 @@ for envf in /opt/experiencebt/.env /opt/blackticket-prueba/.env; do
 done
 
 # Recrea solo los contenedores que usan la pasarela, con la MISMA imagen.
-for c in ebt-api ebt-worker bt-prueba-api; do
+# ebt-worker no usa CentumPay (el aviso lo atiende ebt-api); se deja como está.
+for c in ebt-api bt-prueba-api; do
   docker inspect "$c" >/dev/null 2>&1 || continue
   files=$(docker inspect "$c" --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}')
   dir=$(docker inspect "$c" --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}')
