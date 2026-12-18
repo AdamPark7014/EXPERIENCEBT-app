@@ -498,6 +498,16 @@
     background: transparent;
   }
 
+  // Menú del teléfono con el fondo claro del evento: la hoja azul marino del encabezado oscuro dejaba los enlaces
+  // (tinta oscura) ilegibles.
+  .nav {
+    @media (max-width: 768px) {
+      background: var(--paper-50);
+      border-bottom-color: var(--ink-200);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+    }
+  }
+
   // Secundario: la acción principal de cada pantalla es la de la página (una sola primaria).
   .cta {
     background: transparent;
