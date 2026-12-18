@@ -26,6 +26,25 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 · Despliegue de main a producción (claude-code, PC de Adam)
+
+- Por el «subelo» de Adam (02:25 UTC). En producción desde las 03:24 UTC (antes c6bcc73):
+  api 21adabb (19a7846bd61c), admin d7a3493 (3c9da3ae32e0), web 79a0881 (67190eebb14f) y taquilla 79a0881 (c280cddf78ab).
+  Entre esos commits y 21adabb no hay cambios de código de admin, web ni taquilla.
+- worker sin tocar: sigue con la imagen de septiembre. Su código no cambió, no usa CentumPay y su imagen ya no existe en el
+  servidor, así que recrearlo no tendría regreso.
+- Migraciones: ninguna pendiente (15 de 15 aplicadas).
+- Respaldo `/opt/experiencebt/backups/ebt-db-20261218-predeploy.dump` (55 tablas, md5 ebb370b9…), copia en
+  `C:\dev\datos\respaldos-experiencebt\20261218\`.
+- Regresar un servicio: `docker tag experiencebt-<s>:rollback-20261218 experiencebt-<s>:latest` y
+  `bash scripts/remote-recreate.sh <servicio>` (s = api, feria-web, admin, taquilla).
+- Pruebas antes de subir: inventario 4, precios 19 y pasarela 10, todas bien.
+- Revisado: health 200 en admin, feria y taquilla; feriapuebla / y /boletos con $50; login de admin y de taquilla; sin errores
+  de consola a 390 y 1366. `/taquilla/events` da 401 sin sesión. No se probó una venta en producción.
+- **CentumPay, por corregir:** al arrancar, el api dice «La semilla TOTP no es base32». `CENTUMPAY_API_TOTP` del servidor no
+  tiene el formato esperado y no se registró la dirección de avisos. No cobra en vivo: `liveApproved` false y sin `CENTUMPAY_LIVE`.
+- Disco del servidor: 92 % tras subir. Se borraron solo las cuatro imágenes `rollback-20261216b`.
+
 ## 2026-12-18 · Precio fijo cuando el dinámico está apagado (claude-code, nube)
 
 - Ronda 64 (PC): Venta con mapa 6.6 → 9.5; Inicio 10, Venta Feria 10, Buscar 9.9, Corte 9.9, Ajustes 10. Reporte C:\dev\datos\capataz\ebt-r64-taquilla-REPORTE.md.
