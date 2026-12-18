@@ -13,6 +13,8 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { OrderQrCards } from '@/components/OrderQrCards';
 import { PaymentReturnWatcher } from '@/components/PaymentReturnWatcher';
 import { SimulateDemoPaymentButton } from '@/components/SimulateDemoPaymentButton';
+import { OrderTokenRecovery } from '@/components/OrderTokenRecovery';
+import { isOrderToken, withOrderToken } from '@/lib/order-access';
 import { Breadcrumbs } from '@/components/storefront/Breadcrumbs';
 import { PurchaseSteps } from '@/components/storefront/PurchaseSteps';
 import { TICKETS_HREF } from '@/lib/purchase-routes';
@@ -99,12 +101,21 @@ export async function generateMetadata({
   };
 }
 
-export default async function OrderPage({ params }: { params: Promise<{ publicId: string }> }) {
+export default async function OrderPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ publicId: string }>;
+  searchParams: Promise<{ token?: string | string[] }>;
+}) {
   const { publicId } = await params;
+  // Comprador invitado: la API pide la llave de la orden (?token=, del pago o del correo) o una sesión.
+  const rawToken = (await searchParams).token;
+  const orderToken = isOrderToken(rawToken) ? rawToken : null;
   let order: OrderDetail | null = null;
   let gatewayDemo = false;
   try {
-    order = await api<OrderDetail>(`/orders/${publicId}`);
+    order = await api<OrderDetail>(withOrderToken(`/orders/${publicId}`, orderToken));
   } catch {
     order = null;
   }
@@ -120,6 +131,7 @@ export default async function OrderPage({ params }: { params: Promise<{ publicId
       <div className={styles.shell}>
         <SiteHeader theme="dark" />
         <main className={styles.page}>
+          <OrderTokenRecovery publicId={publicId} />
           <PurchaseSteps current="done" />
           <div className={styles.empty}>
             <h1>Orden no encontrada</h1>
@@ -159,7 +171,7 @@ export default async function OrderPage({ params }: { params: Promise<{ publicId
   const paymentHref = isMercadoPago && pendingMeta?.redirectUrl
     ? pendingMeta.redirectUrl
     : `/orders/${publicId}/pago${order.paymentMethod ? `?method=${order.paymentMethod}` : ''}`;
-  const pdfHref = `${API_PATH}/orders/${publicId}/tickets.pdf`;
+  const pdfHref = `${API_PATH}${withOrderToken(`/orders/${publicId}/tickets.pdf`, orderToken)}`;
   const speiReference =
     pendingMeta?.concept || pendingMeta?.reference || order.pendingPayment?.reference || publicId;
   const oxxoReference =

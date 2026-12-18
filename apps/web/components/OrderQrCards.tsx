@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { API_BASE, errorMessage } from '@/lib/api';
+import { orderPathWithToken } from '@/lib/order-access';
 import type { OrderQrCodes } from '@/lib/storefront-types';
 import styles from './OrderQrCards.module.scss';
 
@@ -27,7 +28,7 @@ export function OrderQrCards({ publicId }: { publicId: string }) {
     setState('loading');
     setError('');
 
-    fetch(`${API_BASE}/orders/${publicId}/qrcodes`, { signal: controller.signal })
+    fetch(`${API_BASE}${orderPathWithToken(publicId, `/orders/${publicId}/qrcodes`)}`, { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) {
           throw new Error(

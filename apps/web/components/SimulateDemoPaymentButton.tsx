@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { API_BASE, errorMessage } from '@/lib/api';
+import { orderPathWithToken } from '@/lib/order-access';
 import styles from './SimulateDemoPaymentButton.module.scss';
 
 /**
@@ -25,11 +26,11 @@ export function SimulateDemoPaymentButton({
 
   async function resolveOrderId(): Promise<string> {
     if (orderId) return orderId;
-    const res = await fetch(`${API_BASE}/orders/${publicId}`, { cache: 'no-store' });
+    const res = await fetch(`${API_BASE}${orderPathWithToken(publicId, `/orders/${publicId}`)}`, { cache: 'no-store' });
     if (!res.ok) throw new Error('Orden no encontrada');
     const order = (await res.json()) as { id?: string; status?: string };
     if (order.status === 'COMPLETED') {
-      router.replace(`/orders/${publicId}`);
+      router.replace(orderPathWithToken(publicId, `/orders/${publicId}`));
       router.refresh();
       throw new Error('ORDER_ALREADY_COMPLETED');
     }
@@ -66,7 +67,7 @@ export function SimulateDemoPaymentButton({
             : 'No se pudo simular el acreditamiento';
         throw new Error(message);
       }
-      router.replace(`/orders/${publicId}`);
+      router.replace(orderPathWithToken(publicId, `/orders/${publicId}`));
       router.refresh();
     } catch (e) {
       if (e instanceof Error && e.message === 'ORDER_ALREADY_COMPLETED') return;

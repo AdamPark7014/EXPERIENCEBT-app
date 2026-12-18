@@ -33,6 +33,7 @@ import {
   type CheckoutFormErrors,
 } from '@/lib/checkout-guards';
 import { dateTime, moneyExact } from '@/lib/format';
+import { rememberOrderToken, withOrderToken } from '@/lib/order-access';
 import {
   isMercadoPagoOnlineReady,
   type CartPricing,
@@ -50,6 +51,8 @@ import styles from './checkout.module.scss';
 
 type OrderCreationResponse = {
   publicId: string;
+  /** Llave del comprador invitado para leer su orden, QR y PDF (sin ella la API da 401). */
+  capabilityToken?: string;
   paymentAction?: PaymentAction | null;
 };
 
@@ -343,17 +346,22 @@ function CheckoutForm() {
         }),
       });
 
+      // Se guarda antes de salir a la pasarela: al volver, la orden se lee con esta llave.
+      rememberOrderToken(order.publicId, order.capabilityToken);
+      // Las reservas ya son de la orden: el carrito no debe seguir ofreciéndolas (ni liberarlas).
+      useCartStore.getState().forgetEvent(eventId);
+
       if (order.paymentAction) {
         const action = order.paymentAction;
         if (action.redirectUrl) {
           window.location.href = action.redirectUrl;
           return;
         }
-        router.push(`/orders/${order.publicId}/pago`);
+        router.push(withOrderToken(`/orders/${order.publicId}/pago`, order.capabilityToken));
         return;
       }
 
-      router.push(`/orders/${order.publicId}`);
+      router.push(withOrderToken(`/orders/${order.publicId}`, order.capabilityToken));
     } catch (e) {
       const detail = paymentErrorMessage(e);
       setError(detail);

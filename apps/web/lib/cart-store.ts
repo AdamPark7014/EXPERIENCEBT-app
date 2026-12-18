@@ -37,6 +37,8 @@ type CartState = {
   addItem: (item: CartItem) => void;
   removeAt: (index: number) => void;
   clear: () => void;
+  /** Quita el evento del carrito SIN liberar sus reservas: ya se convirtieron en una orden. */
+  forgetEvent: (eventId: string) => void;
   /** Quita las reservas vencidas: sus boletos ya regresaron a la venta y solo estorbaban. */
   dropExpired: () => void;
 };
@@ -144,6 +146,8 @@ export const useCartStore = create<CartState>()(
           void releaseHoldIds(s.items.filter((i) => isExpired(i, now)).flatMap((i) => cartHoldIds(i)));
           return { items: alive };
         }),
+      forgetEvent: (eventId) =>
+        set((s) => ({ items: s.items.filter((i) => i.eventId !== eventId) })),
       clear: () =>
         set((s) => {
           const ids = s.items.flatMap((item) => cartHoldIds(item));

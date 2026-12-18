@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { API_BASE, errorMessage } from '@/lib/api';
+import { orderPathWithToken } from '@/lib/order-access';
 import { moneyExact, paymentMethodLabel } from '@/lib/format';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SimulateDemoPaymentButton } from '@/components/SimulateDemoPaymentButton';
@@ -64,7 +65,7 @@ function PagoContent() {
   const loadOrder = useCallback(
     async (signal?: AbortSignal) => {
       if (!publicId) return null;
-      const res = await fetch(`${API_BASE}/orders/${publicId}`, {
+      const res = await fetch(`${API_BASE}${orderPathWithToken(publicId, `/orders/${publicId}`)}`, {
         cache: 'no-store',
         signal,
       });
@@ -88,7 +89,7 @@ function PagoContent() {
 
       if (order.status === 'COMPLETED') {
         setPollState('confirmed');
-        router.replace(`/orders/${publicId}`);
+        router.replace(orderPathWithToken(publicId, `/orders/${publicId}`));
         return;
       }
 
@@ -116,7 +117,7 @@ function PagoContent() {
       }
 
       setPollState('confirmed');
-      router.replace(`/orders/${publicId}`);
+      router.replace(orderPathWithToken(publicId, `/orders/${publicId}`));
     } catch (e) {
       setPollState('error');
       setError(errorMessage(e, 'Error al confirmar pago'));
@@ -144,7 +145,7 @@ function PagoContent() {
       .then((order) => {
         if (order?.status === 'COMPLETED') {
           setPollState('confirmed');
-          router.replace(`/orders/${publicId}`);
+          router.replace(orderPathWithToken(publicId, `/orders/${publicId}`));
         }
       })
       .catch(() => {
@@ -180,7 +181,7 @@ function PagoContent() {
         if (data.status === 'COMPLETED') {
           setPollState('confirmed');
           setConfirming(false);
-          router.replace(`/orders/${publicId}`);
+          router.replace(orderPathWithToken(publicId, `/orders/${publicId}`));
         }
       } catch {
         /* keep polling */
@@ -204,7 +205,7 @@ function PagoContent() {
         const data = (await res.json()) as { status?: string };
         if (data.status === 'COMPLETED') {
           setPollState('confirmed');
-          router.replace(`/orders/${publicId}`);
+          router.replace(orderPathWithToken(publicId, `/orders/${publicId}`));
         }
       } catch {
         /* keep polling */

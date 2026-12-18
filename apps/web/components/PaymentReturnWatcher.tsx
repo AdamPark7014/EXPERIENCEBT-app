@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
+import { orderPathWithToken } from '@/lib/order-access';
 import styles from './PaymentReturnWatcher.module.scss';
 
 type Props = {
@@ -40,7 +41,7 @@ export function PaymentReturnWatcher({ publicId, initialStatus, resumeUrl }: Pro
     const tick = async () => {
       if (cancelled) return;
       try {
-        const order = await api<{ status: string }>(`/orders/${publicId}`, { cache: 'no-store' });
+        const order = await api<{ status: string }>(orderPathWithToken(publicId, `/orders/${publicId}`), { cache: 'no-store' });
         if (order.status !== 'PENDING') {
           router.refresh();
           return;
