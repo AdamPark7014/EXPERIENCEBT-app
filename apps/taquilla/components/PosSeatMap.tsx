@@ -21,6 +21,12 @@ import {
 } from '@boletera/venue-engine';
 import styles from './PosSeatMap.module.scss';
 
+/**
+ * Si el último toque fue para mover o acercar el mapa, no elige asiento al soltar. Es de módulo
+ * porque en la taquilla hay un solo mapa a la vez.
+ */
+const gesture = { moved: false };
+
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 /** Above this seat count, seats render on canvas (SVG stays for venue chrome). */
 const CANVAS_SEAT_THRESHOLD = 64;
@@ -293,7 +299,7 @@ const SvgSeatLayer = memo(function SvgSeatLayer({
               aria-pressed={isSelected}
               aria-disabled={disabled}
               onFocus={() => onFocus(s.id)}
-              onClick={() => !disabled && onToggle(s.id)}
+              onClick={() => !disabled && !gesture.moved && onToggle(s.id)}
               onKeyDown={(e) => onKeyDown(e, s.id, disabled)}
             />
           </g>
@@ -449,6 +455,7 @@ const CanvasSeatLayer = memo(function CanvasSeatLayer({
   const onPointer = useCallback(
     (e: ReactPointerEvent<HTMLCanvasElement>) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (gesture.moved) return;
       const world = toWorld(e.clientX, e.clientY);
       if (!world) return;
       const id = hitTestSeat(world.x, world.y, seatsById, index);
@@ -495,7 +502,7 @@ const CanvasSeatLayer = memo(function CanvasSeatLayer({
       <canvas
         ref={canvasRef}
         className={styles.seatCanvas}
-        onPointerDown={onPointer}
+        onPointerUp={onPointer}
         aria-hidden
       />
       <button
@@ -539,6 +546,12 @@ export const PosSeatMap = memo(function PosSeatMap({
   const [tx, setTx] = useState(0);
   const [ty, setTy] = useState(0);
   const viewportRef = useRef<HTMLDivElement>(null);
+  /** Escala con la que cabe todo el mapa; el acercamiento llega hasta 24 veces eso. */
+  const fitRef = useRef(1);
+  const viewRef = useRef({ scale: 1, tx: 0, ty: 0 });
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const pinchRef = useRef<{ dist: number; mid: { x: number; y: number } } | null>(null);
+  const startRef = useRef<{ x: number; y: number } | null>(null);
   const statusRef = useRef(statusBySeat);
   const availabilityInFlight = useRef(false);
   const availabilityDirty = useRef(false);
@@ -640,6 +653,115 @@ export const PosSeatMap = memo(function PosSeatMap({
     return egressOverlay.paths[0]?.sectionId ?? null;
   }, [egressOverlay, selected, seats]);
 
+  useEffect(() => {
+    viewRef.current = { scale, tx, ty };
+  }, [scale, tx, ty]);
+
+  /** Acerca o aleja manteniendo fijo el punto (cx, cy) del marco. */
+  const zoomAt = useCallback((factor: number, cx: number, cy: number) => {
+    const v = viewRef.current;
+    const min = fitRef.current * 0.8;
+    const max = Math.max(fitRef.current * 24, 3);
+    const next = Math.min(max, Math.max(min, v.scale * factor));
+    const k = next / v.scale;
+    const view = { scale: next, tx: cx - (cx - v.tx) * k, ty: cy - (cy - v.ty) * k };
+    viewRef.current = view;
+    setScale(view.scale);
+    setTx(view.tx);
+    setTy(view.ty);
+  }, []);
+
+  const zoomCenter = useCallback(
+    (factor: number) => {
+      const el = viewportRef.current;
+      if (el) zoomAt(factor, el.clientWidth / 2, el.clientHeight / 2);
+    },
+    [zoomAt],
+  );
+
+  const fitAll = useCallback(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const next = fitRef.current;
+    const view = {
+      scale: next,
+      tx: el.clientWidth / 2 - (bounds.minX + bounds.width / 2) * next,
+      ty: el.clientHeight / 2 - (bounds.minY + bounds.height / 2) * next,
+    };
+    viewRef.current = view;
+    setScale(view.scale);
+    setTx(view.tx);
+    setTy(view.ty);
+  }, [bounds]);
+
+  // Rueda del mouse: acercar donde está el cursor (listener no pasivo para no mover la página).
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = el.getBoundingClientRect();
+      zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - rect.left, e.clientY - rect.top);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [zoomAt]);
+
+  // Arrastrar para mover y pellizcar para acercar. Un toque sin moverse sigue eligiendo asiento.
+  const onShellPointerDown = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button:not([data-seat-canvas])')) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointersRef.current.size === 1) {
+      gesture.moved = false;
+      startRef.current = { x: e.clientX, y: e.clientY };
+    }
+    if (pointersRef.current.size === 2) {
+      const [a, b] = [...pointersRef.current.values()];
+      pinchRef.current = { dist: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+      gesture.moved = true;
+    }
+  }, []);
+
+  const onShellPointerMove = useCallback(
+    (e: ReactPointerEvent<HTMLDivElement>) => {
+      const prev = pointersRef.current.get(e.pointerId);
+      if (!prev) return;
+      const el = viewportRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointersRef.current.size >= 2 && pinchRef.current) {
+        const [a, b] = [...pointersRef.current.values()];
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const v = viewRef.current;
+        viewRef.current = { ...v, tx: v.tx + (mid.x - pinchRef.current.mid.x), ty: v.ty + (mid.y - pinchRef.current.mid.y) };
+        zoomAt(dist / Math.max(1, pinchRef.current.dist), mid.x - rect.left, mid.y - rect.top);
+        pinchRef.current = { dist, mid };
+        return;
+      }
+      const start = startRef.current;
+      if (!gesture.moved && start && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) return;
+      if (!gesture.moved) {
+        gesture.moved = true;
+        el.setPointerCapture?.(e.pointerId);
+      }
+      const v = viewRef.current;
+      const view = { ...v, tx: v.tx + (e.clientX - prev.x), ty: v.ty + (e.clientY - prev.y) };
+      viewRef.current = view;
+      setTx(view.tx);
+      setTy(view.ty);
+    },
+    [zoomAt],
+  );
+
+  const onShellPointerUp = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
+    pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size < 2) pinchRef.current = null;
+    // El asiento se elige en el pointerup del lienzo, que llega antes; luego se limpia la marca.
+    if (pointersRef.current.size === 0) window.setTimeout(() => (gesture.moved = false), 0);
+  }, []);
+
   const counts = useMemo(() => {
     let available = 0;
     let held = 0;
@@ -663,6 +785,7 @@ export const PosSeatMap = memo(function PosSeatMap({
     const vh = el.clientHeight - pad * 2;
     if (vw <= 0 || vh <= 0) return;
     const next = Math.min(vw / bounds.width, vh / bounds.height, 2.4);
+    fitRef.current = next;
     setScale(next);
     setTx(el.clientWidth / 2 - (bounds.minX + bounds.width / 2) * next);
     setTy(el.clientHeight / 2 - (bounds.minY + bounds.height / 2) * next);
@@ -915,7 +1038,27 @@ export const PosSeatMap = memo(function PosSeatMap({
               ? `${counts.unissued} asientos sin boleto. Pide que vuelvan a publicar el mapa.`
               : 'Toca un asiento para elegirlo; vuelve a tocarlo para quitarlo.'}
       </p>
-      <div ref={viewportRef} className={styles.mapShell}>
+      <div
+        ref={viewportRef}
+        className={styles.mapShell}
+        onPointerDown={onShellPointerDown}
+        onPointerMove={onShellPointerMove}
+        onPointerUp={onShellPointerUp}
+        onPointerCancel={onShellPointerUp}
+      >
+        <div className={styles.zoomControls} role="group" aria-label="Acercar el mapa">
+          <button type="button" onClick={() => zoomCenter(1.6)} aria-label="Acercar">
+            +
+          </button>
+          <button type="button" onClick={() => zoomCenter(1 / 1.6)} aria-label="Alejar">
+            −
+          </button>
+          <button type="button" onClick={fitAll} aria-label="Ver todo el mapa">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            </svg>
+          </button>
+        </div>
         <svg
           className={styles.map}
           role="img"

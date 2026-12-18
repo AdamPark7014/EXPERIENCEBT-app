@@ -267,11 +267,19 @@ function VentaForm() {
       return;
     }
     let cancelled = false;
-    apiFetch(`/inventory/${eventId}/map`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: MapData | null) => {
+    // Mapa y boletos juntos: un mapa armado en el estudio del evento vende por zona (sus boletos no
+    // llevan asiento, igual que en la página web). Antes la taquilla lo pintaba con todos los
+    // asientos apagados y «Mapa sin publicar», y no dejaba vender.
+    Promise.all([
+      apiFetch(`/inventory/${eventId}/map`).then((r) => (r.ok ? (r.json() as Promise<MapData>) : null)),
+      apiFetch(`/inventory/${eventId}/availability`)
+        .then((r) => (r.ok ? (r.json() as Promise<{ tickets?: Array<{ seatId?: string | null }> }>) : null))
+        .catch(() => null),
+    ])
+      .then(([data, avail]) => {
         if (cancelled) return;
-        setMapData(data);
+        const seatTickets = avail?.tickets ? avail.tickets.some((t) => Boolean(t.seatId)) : true;
+        setMapData(seatTickets ? data : null);
         setMapEventId(eventId);
       })
       .catch((e: unknown) => {
@@ -1054,7 +1062,14 @@ function VentaForm() {
               disabled={holding || loading}
               onClick={reserveSelection}
             >
-              {holding ? 'Reservando…' : `Reservar selección (${selectedSeats.length}) · F6`}
+              {holding ? (
+                'Reservando…'
+              ) : (
+                <>
+                  Reservar selección ({selectedSeats.length})
+                  <span className={styles.keyHint}> · F6</span>
+                </>
+              )}
             </button>
           )}
         </section>

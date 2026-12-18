@@ -441,15 +441,42 @@
   grid-template-columns: 1fr;
   gap: 0.75rem;
 
+  // La última ficha llena el renglón: ninguna queda sola con un hueco al lado (capataz r60).
   @media (min-width: 600px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > :last-child:nth-child(2n + 1) {
+      grid-column: span 2;
+    }
   }
 
   @media (min-width: 1000px) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    > :last-child:nth-child(n) {
+      grid-column: auto;
+    }
+    > :last-child:nth-child(3n + 1) {
+      grid-column: span 3;
+    }
+    > :last-child:nth-child(3n + 2) {
+      grid-column: span 2;
+    }
   }
 
   @media (min-width: 1280px) {
+    > :last-child:nth-child(n) {
+      grid-column: auto;
+    }
+    > :last-child:nth-child(4n + 1) {
+      grid-column: span 4;
+    }
+    > :last-child:nth-child(4n + 2) {
+      grid-column: span 3;
+    }
+    > :last-child:nth-child(4n + 3) {
+      grid-column: span 2;
+    }
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

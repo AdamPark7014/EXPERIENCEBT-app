@@ -26,6 +26,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 · Taquilla ronda 60: mapa usable en celular y venta por zona (claude-code, nube)
+
+- r60 (main 28b1088): el mapa de asientos no servía en el teléfono (asiento de 1.4 px, sin acercar). Inicio 9.5 (fichas: «Ajustes» sola), Corte 9.9, demás igual.
+- PosSeatMap: arrastrar para mover, pellizco y rueda para acercar (hasta 24× el ajuste), botones +, − y «ver todo»; un toque sin moverse sigue eligiendo asiento (el lienzo elige al soltar). Probado con 2,000 asientos a 390 px: acercado, los asientos miden más de 40 px y el toque los elige.
+- Venta: si el mapa del evento no tiene boletos con asiento (mapas del estudio del evento, que venden por zona como la web), la taquilla vende por zona y cantidad en vez de pintar todo apagado con «Mapa sin publicar». Ojo: publicar desde el estudio no crea boletos por asiento; solo event-publish.service.ts (plano del recinto) los crea.
+- «· F6» oculto en pantalla táctil; la última ficha de Inicio llena su renglón.
+
 ## 2026-12-18 · Taquilla ronda 58 y arreglos a ojo (claude-code, nube)
 
 - r58 (main f358b60): Inicio 10, Corte 10, Venta Feria 10, Ajustes 10, Buscar 9.9 y Venta con mapa 9.5 (ambos falsos positivos del capataz). Reporte C:\dev\datos\capataz\ebt-r58-taquilla-REPORTE.md.

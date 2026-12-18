@@ -1296,3 +1296,10 @@
   pointer-events: none;
   user-select: none;
 }
+
+/* Tecla de atajo junto a un botón: en pantalla táctil no hay teclado de funciones. */
+.keyHint {
+  @media (pointer: coarse) {
+    display: none;
+  }
+}
