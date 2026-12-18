@@ -444,9 +444,11 @@ function CheckoutForm() {
         )}
         {!holdIds.length && !holdExpired && (
           <p className={styles.error} role="alert">
-            No encontramos boletos apartados para esta compra.{' '}
-            <Link href="/cart">Regresar al carrito</Link> o{' '}
-            <Link href={recoverHref}>elegir boletos de nuevo</Link>.
+            No encontramos boletos apartados para esta compra.
+            <span className={styles.errorLinks}>
+              <Link href="/cart">Regresar al carrito</Link>
+              <Link href={recoverHref}>Elegir boletos de nuevo</Link>
+            </span>
           </p>
         )}
         {fieldErrors.holds && !holdExpired && holdIds.length > 0 && (

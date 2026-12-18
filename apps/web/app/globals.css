@@ -117,6 +117,9 @@ body {
   color: var(--ink-950);
   background: var(--paper-0);
   font-family: var(--font-body), 'Space Grotesk', system-ui, sans-serif;
+  /* Campos y botones de @boletera/ui con la misma letra de la tienda (antes traían Inter: tres familias en la compra).
+     Va en body porque ahí define next/font --font-body. */
+  --bl-font-sans: var(--font-body), 'Space Grotesk', system-ui, sans-serif;
   font-size: var(--text-base);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;

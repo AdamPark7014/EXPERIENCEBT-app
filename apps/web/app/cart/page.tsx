@@ -285,6 +285,7 @@ export default function CartPage() {
             {emptyArt}
             <EmptyState
               title="Carrito vacío"
+              headingLevel="h2"
               description={`Elige tus boletos y apártalos ${holdMinutesFromSeconds()} minutos mientras pagas.`}
               action={
                 <div className={styles.emptyActions}>

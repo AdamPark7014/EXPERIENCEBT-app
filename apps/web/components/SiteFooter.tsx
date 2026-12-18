@@ -25,7 +25,7 @@ export function SiteFooter(props?: {
         </div>
 
         <div className={styles.col}>
-          <h3>Compra</h3>
+          <h2>Compra</h2>
           <ul>
             <li>
               <Link href="/boletos">Comprar boletos</Link>
@@ -40,7 +40,7 @@ export function SiteFooter(props?: {
         </div>
 
         <div className={styles.col}>
-          <h3>Legal</h3>
+          <h2>Legal</h2>
           <ul>
             <li>
               <Link href="/terminos">Términos</Link>

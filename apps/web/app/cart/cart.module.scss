@@ -25,7 +25,7 @@ $paper: var(--paper-50, #0b0709);
 
 .eyebrow {
   margin: 0 0 0.4rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -35,7 +35,7 @@ $paper: var(--paper-50, #0b0709);
 .hero h1 {
   margin: 0 0 0.45rem;
   font-family: var(--font-heading), 'Bebas Neue', sans-serif;
-  font-size: clamp(2.4rem, 5vw, 3.4rem);
+  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
   letter-spacing: 0.03em;
   line-height: 0.92;
 }
@@ -43,7 +43,7 @@ $paper: var(--paper-50, #0b0709);
 .lead {
   margin: 0;
   color: $mute;
-  font-size: 0.98rem;
+  font-size: 1rem;
   line-height: 1.5;
 }
 
@@ -84,7 +84,7 @@ $paper: var(--paper-50, #0b0709);
 
 .kicker {
   margin: 0 0 0.25rem;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -93,7 +93,7 @@ $paper: var(--paper-50, #0b0709);
 
 .kickerExpired {
   margin: 0 0 0.25rem;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -102,7 +102,7 @@ $paper: var(--paper-50, #0b0709);
 
 .card h2 {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   line-height: 1.2;
 
   a {
@@ -118,7 +118,7 @@ $paper: var(--paper-50, #0b0709);
 .meta {
   margin: 0.35rem 0 0;
   color: $mute;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
 .timer {
@@ -129,7 +129,7 @@ $paper: var(--paper-50, #0b0709);
 
   span {
     display: block;
-    font-size: 0.62rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -137,7 +137,7 @@ $paper: var(--paper-50, #0b0709);
   }
 
   strong {
-    font-size: 1.35rem;
+    font-size: 1.25rem;
     font-family: var(--font-heading), 'Bebas Neue', sans-serif;
     letter-spacing: 0.04em;
   }
@@ -156,7 +156,7 @@ $paper: var(--paper-50, #0b0709);
   border-top: 1px solid $line;
 
   dt {
-    font-size: 0.62rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -165,7 +165,7 @@ $paper: var(--paper-50, #0b0709);
 
   dd {
     margin: 0.15rem 0 0;
-    font-size: 0.9rem;
+    font-size: 0.875rem;
     font-weight: 600;
   }
 }
@@ -182,12 +182,13 @@ $paper: var(--paper-50, #0b0709);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 44px;
   padding: 0.7rem 1.15rem;
   border: none;
   background: $accent;
   color: var(--pz-on-accent, #1a0d05);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   cursor: pointer;
@@ -247,12 +248,13 @@ $paper: var(--paper-50, #0b0709);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 44px;
   padding: 0.65rem 0.95rem;
   border: 1px solid $line;
   background: var(--paper-0, #1c1417);
   color: $ink;
   font: inherit;
-  font-size: 0.86rem;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
@@ -271,7 +273,7 @@ $paper: var(--paper-50, #0b0709);
   background: transparent;
   color: $mute;
   font: inherit;
-  font-size: 0.86rem;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   text-decoration: underline;
@@ -289,13 +291,13 @@ $paper: var(--paper-50, #0b0709);
 
   h3 {
     margin: 0 0 0.25rem;
-    font-size: 0.95rem;
+    font-size: 1rem;
   }
 
   > p {
     margin: 0 0 0.75rem;
     color: $mute;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
 
   ul {
@@ -312,13 +314,13 @@ $paper: var(--paper-50, #0b0709);
     justify-content: space-between;
     gap: 0.75rem;
     align-items: center;
-    font-size: 0.9rem;
+    font-size: 0.875rem;
   }
 
   a,
   button {
     font: inherit;
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     font-weight: 600;
     color: $mute;
     background: none;
@@ -339,7 +341,7 @@ $paper: var(--paper-50, #0b0709);
   h2 {
     margin: 0 0 0.85rem;
     font-family: var(--font-heading), 'Bebas Neue', sans-serif;
-    font-size: 1.55rem;
+    font-size: 1.5rem;
     letter-spacing: 0.04em;
   }
 
@@ -360,7 +362,7 @@ $paper: var(--paper-50, #0b0709);
     display: flex;
     justify-content: space-between;
     gap: 1rem;
-    font-size: 0.9rem;
+    font-size: 0.875rem;
     color: $mute;
 
     strong {
@@ -378,7 +380,7 @@ $paper: var(--paper-50, #0b0709);
   color: $ink !important;
 
   strong {
-    font-size: 1.1rem;
+    font-size: 1.25rem;
   }
 }
 
@@ -388,7 +390,7 @@ $paper: var(--paper-50, #0b0709);
 
 .hint {
   margin: 0.85rem 0 0;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: $mute;
   line-height: 1.4;
 }
@@ -398,7 +400,7 @@ $paper: var(--paper-50, #0b0709);
   padding: 0.65rem 0.75rem;
   background: $paper;
   border: 1px solid $line;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--ink-500, #b3a89e);
   line-height: 1.4;
 }
@@ -418,7 +420,7 @@ $paper: var(--paper-50, #0b0709);
   a,
   button {
     font: inherit;
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     font-weight: 600;
     color: $mute;
     background: none;
@@ -447,7 +449,7 @@ $paper: var(--paper-50, #0b0709);
   p {
     margin: 0 0 1.25rem;
     color: $mute;
-    font-size: 0.95rem;
+    font-size: 1rem;
   }
 }
 

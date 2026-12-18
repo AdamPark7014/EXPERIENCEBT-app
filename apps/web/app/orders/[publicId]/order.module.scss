@@ -366,22 +366,44 @@
 
 .link {
   background: var(--accent);
-  color: var(--paper-0);
+  color: var(--pz-on-accent, var(--paper-0));
 
   &:hover {
     background: var(--accent-muted);
   }
+
+  &:active {
+    transform: scale(0.98);
+  }
 }
 
+// Secundario con borde: una sola acción primaria por pantalla.
 .secondary {
-  background: var(--ink-950);
-  color: var(--paper-0);
+  background: transparent;
+  color: var(--ink-950);
+  border: 1px solid var(--ink-400);
+
+  &:hover {
+    background: var(--paper-100);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
 }
 
 .ghost {
   background: var(--paper-0);
   color: var(--ink-950);
   border: 1px solid var(--ink-200);
+
+  &:hover {
+    background: var(--paper-100);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
 }
 
 .actions {
@@ -466,7 +488,8 @@
 
   h1 {
     font-family: var(--font-heading), 'Bebas Neue', sans-serif;
-    font-size: var(--text-xl);
+    // Mismo tamaño de título que carrito y pago.
+    font-size: clamp(1.75rem, 3.5vw, 2.5rem);
     letter-spacing: 0.04em;
     margin: 0 0 var(--space-2);
   }
