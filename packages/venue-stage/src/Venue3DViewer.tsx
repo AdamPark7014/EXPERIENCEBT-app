@@ -1078,7 +1078,12 @@ function Scene({
       </Environment>
 
       {mode === 'seat' && selectedSeat ? (
-        <SeatViewCamera target={selectedSeat} lookAt={seatLookAt} />
+        <SeatViewCamera
+          target={selectedSeat}
+          lookAt={seatLookAt}
+          // Teléfono vertical: más ángulo para que el escenario y lo que lo rodea quepan de lado a lado.
+          fov={viewport.width < viewport.height ? 72 : 55}
+        />
       ) : cameraShot ? (
         <SeatViewCamera
           key={cameraShot.key}
@@ -1672,8 +1677,10 @@ export function Venue3DViewer({
           />
         </Canvas>
 
-        {selectedIds.length > 0 && (
-          <span className={styles.selBadge}>{selectedIds.length} elegidos</span>
+        {chrome && selectedIds.length > 0 && (
+          <span className={styles.selBadge}>
+            {selectedIds.length === 1 ? '1 elegido' : `${selectedIds.length} elegidos`}
+          </span>
         )}
 
         {hover && !hover.decorative && (

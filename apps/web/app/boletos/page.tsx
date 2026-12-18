@@ -40,6 +40,9 @@ type OfferHit = {
 type EventHit = {
   id: string;
   slug: string;
+  title?: string;
+  metadata?: unknown;
+  seatMap?: { snapshotData?: unknown } | null;
   offers?: OfferHit[];
   sale?: { canPurchase?: boolean; state?: string };
   series?: { id: string } | null;
@@ -246,6 +249,14 @@ export default async function BoletosPage({
             eventId={event!.id}
             canPurchase={canPurchase}
             initialZone={zona}
+            zoneView={
+              event!.seatMap
+                ? {
+                    event: { metadata: event!.metadata, seatMap: event!.seatMap, offers: event!.offers ?? [] },
+                    sign: event!.title ?? null,
+                  }
+                : null
+            }
             tiers={tiers.map((t) => ({
               id: t.id,
               zone: t.zone,

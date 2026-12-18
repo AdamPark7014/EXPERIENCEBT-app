@@ -453,3 +453,18 @@ a.zoneRow:focus-visible {
     animation: none;
   }
 }
+
+// Rótulo de la vista desde la zona elegida: arriba a la izquierda, sin tapar el escenario.
+.seatBadge {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--auto-deep, #000) 78%, transparent);
+  color: var(--auto-deep-ink, #fff);
+  font-size: 14px;
+  font-weight: 700;
+  pointer-events: none;
+}

@@ -87,6 +87,8 @@ export function SeatMapSection({
   // Zona elegida con un toque. Tocar no compra: un dedo que giraba el recinto no te saca de la página.
   const [picked, setPicked] = useState<string | null>(null);
   const [moved, setMoved] = useState(false);
+  // Al elegir zona la cámara se sienta ahí: «así se ve desde tu lugar». Se puede volver a la sala.
+  const [fromZone, setFromZone] = useState(true);
   const [going, setGoing] = useState(false);
 
   // 3D solo si el navegador puede y la persona no pidió menos movimiento; si no, el plano.
@@ -162,6 +164,7 @@ export function SeatMapSection({
   };
 
   const show3d = view === '3d' && can3d && !failed;
+  const seatView = Boolean(show3d && Stage && pickedZone && fromZone);
   const ordered = [...zones].sort((a, b) => b.price - a.price);
 
   return (
@@ -199,13 +202,17 @@ export function SeatMapSection({
                     accent={accent}
                     sign={sign}
                     className={styles.sceneInner}
-                    onPickZone={(z) => setPicked(z.zone)}
+                    onPickZone={(z) => {
+                      setPicked(z.zone);
+                      setFromZone(true);
+                    }}
+                    viewFrom={seatView ? pickedZone!.zone : null}
                     cameraRef={cameraRef}
                     onUserInteract={() => setMoved(true)}
                   />
                 </div>
               ) : null}
-              {show3d && Stage ? (
+              {show3d && Stage && !seatView ? (
                 <div className={styles.controls} role="toolbar" aria-label="Mover la vista del recinto">
                   <button type="button" aria-label="Girar a la izquierda" title="Girar a la izquierda" onClick={() => cam((c) => c.rotate(-STEP))}>
                     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -232,7 +239,12 @@ export function SeatMapSection({
                   </button>
                 </div>
               ) : null}
-              {show3d && Stage && moved ? (
+              {seatView ? (
+                <p className={styles.seatBadge} role="status">
+                  Así se ve desde {pickedZone!.name}
+                </p>
+              ) : null}
+              {show3d && Stage && moved && !seatView ? (
                 <button
                   type="button"
                   className={styles.home}
@@ -275,6 +287,11 @@ export function SeatMapSection({
                   </small>
                 </span>
                 <span className={styles.pickActions}>
+                  {show3d && Stage ? (
+                    <button type="button" className={styles.pickBack} onClick={() => setFromZone((v) => !v)}>
+                      {fromZone ? 'Ver la sala' : 'Ver desde aquí'}
+                    </button>
+                  ) : null}
                   <button type="button" className={styles.pickBack} onClick={() => setPicked(null)}>
                     Cambiar
                   </button>

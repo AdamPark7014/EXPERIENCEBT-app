@@ -23,6 +23,11 @@ export interface EventZoneStageProps {
   cameraRef?: MutableRefObject<Venue3DCameraHandle | null>;
   /** La persona movió la cámara. */
   onUserInteract?: () => void;
+  /**
+   * Zona (`zone.zone`) desde la que se ve el escenario: la cámara se sienta a media zona, a la altura
+   * de los ojos. `null` = vista de la sala.
+   */
+  viewFrom?: string | null;
 }
 
 /**
@@ -40,15 +45,18 @@ export function EventZoneStage({
   onPickZone,
   cameraRef,
   onUserInteract,
+  viewFrom = null,
 }: EventZoneStageProps) {
   const themeKey = applyStageTheme({ accent, sign });
 
   const byZone = useMemo(() => new Map(zones.map((z) => [z.zone, z])), [zones]);
 
-  const { seats, gaZones, seatZone } = useMemo(() => {
+  const { seats, gaZones, seatZone, eyeSeat } = useMemo(() => {
     const seats: Seat3D[] = [];
     const gaZones: GaZone3D[] = [];
     const seatZone = new Map<string, string>();
+    // Lugar «típico» de cada zona: la butaca más cerca de su centro (o el centro del piso si es de pie).
+    const eyeSeat = new Map<string, string>();
     for (const section of map.sections) {
       const zone =
         byZone.get(section.slug) ??
@@ -61,6 +69,11 @@ export function EventZoneStage({
         pts.forEach(([x, y], i) =>
           seats.push({ id: `ancla-${zone.zone}-${i}`, anchor: true, x, y, elevation: 0, status: 'sold' } as Seat3D),
         );
+        const cx = pts.reduce((n, p) => n + p[0], 0) / pts.length;
+        const cy = pts.reduce((n, p) => n + p[1], 0) / pts.length;
+        const eyeId = `vista-${zone.zone}`;
+        seats.push({ id: eyeId, anchor: true, x: cx, y: cy, elevation: 0, status: 'sold' } as Seat3D);
+        eyeSeat.set(zone.zone, eyeId);
         gaZones.push({
           id: zone.zone,
           name: zone.name,
@@ -71,6 +84,20 @@ export function EventZoneStage({
           color: zone.soldOut ? '#3a3f48' : zone.color,
         });
         continue;
+      }
+      if (section.seats.length && !eyeSeat.has(zone.zone)) {
+        const cx = section.seats.reduce((n, st) => n + st.x, 0) / section.seats.length;
+        const cy = section.seats.reduce((n, st) => n + st.y, 0) / section.seats.length;
+        let best = section.seats[0]!;
+        let bestD = Infinity;
+        for (const st of section.seats) {
+          const d = (st.x - cx) ** 2 + (st.y - cy) ** 2;
+          if (d < bestD) {
+            bestD = d;
+            best = st;
+          }
+        }
+        eyeSeat.set(zone.zone, best.id);
       }
       for (const seat of section.seats) {
         seatZone.set(seat.id, zone.zone);
@@ -93,7 +120,7 @@ export function EventZoneStage({
         } as Seat3D);
       }
     }
-    return { seats, gaZones, seatZone };
+    return { seats, gaZones, seatZone, eyeSeat };
   }, [map, zones, byZone]);
 
   const pickSeat = useCallback(
@@ -125,6 +152,8 @@ export function EventZoneStage({
         chrome={false}
         opening="sala"
         zoneTint
+        mode={viewFrom && eyeSeat.has(viewFrom) ? 'seat' : 'orbit'}
+        selectedIds={viewFrom && eyeSeat.has(viewFrom) ? [eyeSeat.get(viewFrom)!] : EMPTY}
         height={height ?? 520}
         fill={height == null}
         seats={seats}
@@ -142,6 +171,8 @@ export function EventZoneStage({
 }
 
 /** Una zona de pie con menos de 3 puntos distintos se vuelve un cuadrito para tener piso. */
+const EMPTY: string[] = [];
+
 function padOutline(points: Array<[number, number]>): Array<[number, number]> {
   const [x, y] = points[0] ?? [0, 0];
   return [

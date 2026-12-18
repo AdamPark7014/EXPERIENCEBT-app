@@ -26,6 +26,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 · «Así se ve desde tu zona» en la compra (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Adam: la vista del lugar «se ve como la de super lejos». Ahora el comprador ve el recinto desde su zona.
+- `packages/venue-stage`: `EventZoneStage` acepta `viewFrom` (butaca más cercana al centro de la sección; en zonas de pie, un punto en el centro del contorno) y pone el visor en modo asiento; fov 72 en vertical, 55 en horizontal.
+- `apps/web`: en el mapa de la página, el panel de la zona elegida alterna «Ver desde aquí» / «Ver la sala» con aviso «Así se ve desde …». Nuevo `ZoneViewSheet` (diálogo a pantalla completa en celular) abierto desde «Ver desde aquí» en cada acceso de `/boletos`; sin WebGL cae al plano 2D con la zona resaltada.
+- Sin desplegar, sin migración. Pendiente: lectura del auditorio con IA (rápida y fiel), más mejoras de compra.
+
 ## 2026-12-16 20:00–20:45 UTC · Panel del promotor, fase 2: Equipo y accesos (alta exprés, interruptores, bóveda) (claude-code, nube, hilo «Diseñar panel del promotor con chats por niveles»)
 
 - **Qué:** sección nueva del evento «Equipo y accesos» (`/events/:id/team`). API en `apps/api/src/modules/team-express`

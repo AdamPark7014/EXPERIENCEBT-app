@@ -11,6 +11,9 @@ import {
   type GatewayConfig,
   type HoldResponse,
 } from '@/lib/storefront-types';
+import { readSeatMap, saleZonesFromMap } from '@boletera/shared';
+import type { SeatMapSectionEvent } from './auto/SeatMapSection';
+import { ZoneViewSheet } from './auto/ZoneViewSheet';
 import styles from './TicketPicker.module.scss';
 
 export type PickerTier = {
@@ -38,6 +41,8 @@ type Props = {
   startsAt?: string;
   venueName?: string;
   venueCity?: string;
+  /** Mapa del evento: cada acceso con zona en el mapa ofrece «Ver desde aquí». */
+  zoneView?: { event: SeatMapSectionEvent; accent?: string | null; sign?: string | null } | null;
 };
 
 type HoldApiResponse = HoldResponse & { message?: string };
@@ -63,8 +68,16 @@ export function TicketPicker({
   startsAt,
   venueName,
   venueCity,
+  zoneView,
 }: Props) {
   const router = useRouter();
+  // Zonas que existen en el mapa publicado: solo esas se pueden «ver desde aquí».
+  const mapZones = useMemo(() => {
+    const map = readSeatMap(zoneView?.event.seatMap?.snapshotData);
+    if (!map) return new Set<string>();
+    return new Set(saleZonesFromMap(map, zoneView?.event.offers ?? []).map((z) => z.zone));
+  }, [zoneView]);
+  const [viewing, setViewing] = useState<string | null>(null);
   const addToCart = useCartStore((s) => s.addItem);
 
   const preselected = useMemo(() => {
@@ -269,11 +282,30 @@ export function TicketPicker({
                     )}
                   </>
                 )}
+                {tier.zone && mapZones.has(tier.zone) ? (
+                  <button type="button" className={styles.viewFrom} onClick={() => setViewing(tier.zone!)}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    Ver desde aquí
+                  </button>
+                ) : null}
               </div>
             </li>
           );
         })}
       </ul>
+
+      {viewing && zoneView ? (
+        <ZoneViewSheet
+          event={zoneView.event}
+          zone={viewing}
+          accent={zoneView.accent}
+          sign={zoneView.sign}
+          onClose={() => setViewing(null)}
+        />
+      ) : null}
 
       {/* Resumen pegajoso: el total siempre visible mientras se eligen accesos. */}
       <aside className={styles.summary} aria-label="Resumen de compra">
