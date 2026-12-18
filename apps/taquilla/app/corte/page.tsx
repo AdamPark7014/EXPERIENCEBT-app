@@ -825,7 +825,7 @@ export default function CortePage() {
               )}
 
               {!closed && (
-                <label className={styles.field}>
+                <label className={`${styles.field} ${styles.noteField}`}>
                   <span>Nota del corte (opcional, sale en el reporte)</span>
                   <textarea
                     rows={3}

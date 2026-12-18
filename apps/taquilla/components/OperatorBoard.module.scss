@@ -212,7 +212,7 @@
   justify-content: center;
   flex-shrink: 0;
   min-width: 7rem;
-  min-height: 48px;
+  min-height: var(--tap, 44px);
   padding: 0 1.25rem;
   font-size: 0.875rem;
   font-weight: 700;
@@ -221,10 +221,12 @@
   color: var(--accent-fg);
   background: var(--accent);
   border-radius: var(--radius-sm);
-  transition: background 0.15s;
+  transition: filter 0.15s, box-shadow 0.15s;
 
+  // Antes cambiaba a --cream, que en el tema claro es casi el mismo tono: no se notaba.
   &:hover {
-    background: var(--cream);
+    filter: brightness(1.1);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
   }
 
   &:active {
@@ -238,7 +240,7 @@
   justify-content: center;
   flex-shrink: 0;
   min-width: 7rem;
-  min-height: 48px;
+  min-height: var(--tap, 44px);
   padding: 0 1.25rem;
   font-size: 0.875rem;
   font-weight: 650;

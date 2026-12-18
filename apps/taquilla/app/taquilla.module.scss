@@ -158,8 +158,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  // 36 px con mouse, 44 px en pantalla táctil (token --tap).
+  width: var(--tap, 44px);
+  height: var(--tap, 44px);
   background: var(--surface-2);
   color: var(--muted);
   border: 1px solid var(--border);

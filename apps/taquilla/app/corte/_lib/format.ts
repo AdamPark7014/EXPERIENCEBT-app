@@ -50,10 +50,11 @@ export function formatDateTimeMx(value?: string | null): string {
   if (!value) return 'No disponible';
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return 'No disponible';
+  // Mismo formato que el turno en Inicio: «mié, 18 dic, 10:30 a. m.».
   return parsed.toLocaleString('es-MX', {
-    day: '2-digit',
+    weekday: 'short',
+    day: 'numeric',
     month: 'short',
-    year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
   });

@@ -149,6 +149,34 @@
     overflow-wrap: anywhere;
   }
 
+  /* Celular: renglones de dato y valor en vez de tres columnas de 97 px (la fecha ocupaba tres renglones). */
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+    gap: 0;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+
+    > div {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      background: none;
+      border: 0;
+      border-radius: 0;
+    }
+
+    > div + div {
+      border-top: 1px solid var(--border);
+    }
+
+    dd {
+      margin: 0;
+      text-align: right;
+    }
+  }
+
   small {
     display: block;
     margin-top: 0.125rem;

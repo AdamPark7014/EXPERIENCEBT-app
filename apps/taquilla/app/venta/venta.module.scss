@@ -996,6 +996,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  margin-top: 1rem;
   padding-bottom: 0.75rem;
   margin-bottom: 0.75rem;
   border-bottom: 1px dashed rgba(var(--ink-rgb), 0.08);
@@ -1076,6 +1077,11 @@
     color: var(--ink-on-cream-muted, #52525b);
     background: rgba(24, 24, 27, 0.06);
     border-radius: 8px;
+
+    // En pantalla táctil no hay tecla Enter a la vista.
+    @media (pointer: coarse) {
+      display: none;
+    }
   }
 }
 

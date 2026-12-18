@@ -226,6 +226,11 @@
     border-radius: 12px;
   }
 
+  // Con un número impar de datos, el último ocupa el renglón completo (no queda solo a la mitad).
+  > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
   dt {
     font-size: 0.75rem;
     font-weight: 700;
@@ -759,4 +764,9 @@
   .hotkeyHint {
     display: none;
   }
+}
+
+/* La nota del corte va después de la bitácora: necesita aire arriba. */
+.noteField {
+  margin-top: 1rem;
 }

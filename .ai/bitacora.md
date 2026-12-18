@@ -26,6 +26,11 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 · Taquilla tras la ronda 56 (claude-code, nube)
+
+- r56 (main 3f09757): Inicio 8.4, Venta con mapa 9.5, Venta Feria 10, Buscar 9.9, Corte 9.9, Ajustes 10. Reporte C:\dev\datos\capataz\ebt-r56-taquilla-REPORTE.md.
+- Arreglos: datos del turno en renglones en celular (antes tres columnas de 97 px), salir y regresar con `--tap` (36 px con mouse, 44 táctil), «Vender» con alto `--tap` y realce visible al pasar el mouse, «Enter» oculto en Cobrar en pantalla táctil, aire arriba de «Boletos» en Cobrar y de la nota del corte, «Retiros registrados» a renglón completo, fecha del corte con el mismo formato que Inicio. Falta medir de nuevo (ronda 58).
+
 ## 2026-12-18 · Lector de planos ajustado con la IA real (claude-code, nube + PC de Adam)
 
 - Prueba con la IA real en la PC (17 llamadas, US$0.30): Auditorio Metropolitano de Puebla, Teatro Metropólitan y Arena Monterrey. Con 0–1000 los contornos salían corridos. Lo que funcionó y quedó en main: coordenadas en píxeles con «La imagen mide W x H píxeles.» al inicio del mensaje, conversión a 0–1000 en el servidor (`imageSize`, `normalizePlanRead`), imagen a 1200 px, prompt nuevo (leyenda de colores, bloques por pasillo, unir vecinos si pasan de 40, nombres sin repetir), modelo por omisión claude-sonnet-5-5 en effort low. Resultado: Puebla 20 zonas en su bloque, Metropólitan 23, arena 31; 11 a 17 s por plano, 2 a 3 centavos de dólar. Haiku y effort medium salieron peor.

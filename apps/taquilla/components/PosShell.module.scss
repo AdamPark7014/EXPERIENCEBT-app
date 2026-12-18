@@ -39,8 +39,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px; // objetivo táctil mínimo en todas las vistas
-  height: 44px;
+  width: var(--tap, 44px); // 36 px con mouse, 44 px táctil
+  height: var(--tap, 44px);
   font-size: 1rem;
   color: var(--muted);
   background: var(--surface);
