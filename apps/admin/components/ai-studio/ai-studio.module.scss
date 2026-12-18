@@ -295,3 +295,10 @@
   padding: 0;
   list-style: none;
 }
+
+/* En el teléfono el plano se ve chico: el color y la lista de zonas dicen cuál es cuál. */
+.mapLabel {
+  @media (max-width: 600px) {
+    display: none;
+  }
+}

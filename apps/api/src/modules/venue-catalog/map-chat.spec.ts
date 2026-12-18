@@ -1,6 +1,6 @@
-import { generateFromPlan } from '@boletera/venue-engine';
+import { generateFromPlan, listZones, mapCapacity } from '@boletera/venue-engine';
 import { askMapChange, toZoneOps } from './map-chat';
-import { newPlanNotes } from './venue-catalog.service';
+import { distinctColors, newPlanNotes } from './venue-catalog.service';
 import { capacityFromNotes } from '../ai-studio/map/map-studio.service';
 
 describe('chat del plano', () => {
@@ -42,5 +42,23 @@ describe('chat del plano', () => {
     });
     expect(capacityFromNotes(newPlanNotes('', map))).toBeNull();
     expect(capacityFromNotes(newPlanNotes('aforo 5,200', map))).toBe(5200);
+  });
+
+  it('un dibujo de un solo color deja cada zona con el suyo; si ya hay varios, no toca nada', () => {
+    const left: [number, number][] = [[100, 200], [450, 200], [450, 800], [100, 800]];
+    const right: [number, number][] = [[550, 200], [900, 200], [900, 800], [550, 800]];
+    const make = (b: string) =>
+      generateFromPlan({
+        capacity: 300, faithful: true, stage: { x: 300, y: 20, width: 400, height: 80 },
+        zones: [
+          { name: 'A', seated: true, capacity: 150, points: left, color: '#ff8800' },
+          { name: 'B', seated: true, capacity: 150, points: right, color: b },
+        ],
+      });
+    const same = distinctColors(make('#ff8800'));
+    expect(new Set(listZones(same).map((z) => z.color)).size).toBe(2);
+    expect(mapCapacity(same)).toBe(300);
+    const varied = make('#0088ff');
+    expect(distinctColors(varied)).toBe(varied);
   });
 });

@@ -14,7 +14,7 @@ import { useSession } from '@/lib/use-session';
 import { ChatPanel, DataPanel, errorText, PlanPanel } from '../paneles';
 import styles from '../recintos.module.scss';
 
-const KIND = { seated: 'Butacas', standing: 'De pie', tables: 'Mesas' } as const;
+const KIND = { standing: 'De pie', tables: 'Mesas' } as const;
 const n = (v: number) => v.toLocaleString('es-MX');
 
 /** Un recinto del catálogo: su plano y cómo cambiarlo (con palabras o con el plano nuevo). Nada cambia hasta «Guardar». */
@@ -93,15 +93,23 @@ export default function CatalogVenuePage() {
 
   return (
     <div className={`${page.page} ${styles.detail}`} ref={top}>
-      <PageHeader title={venue.name} description={[placeOf(venue), `${n(venue.totalCapacity)} lugares`].filter(Boolean).join(' · ')} />
+      <PageHeader
+        title={venue.name}
+        description={[placeOf(venue), `${n(venue.totalCapacity)} lugares`].filter(Boolean).join(' · ')}
+        actions={
+          <Button type="button" variant="outline" size="sm" onClick={() => router.push('/recintos')}>
+            Volver a recintos
+          </Button>
+        }
+      />
 
       {draft ? (
         <div className={styles.draft} role="status">
           <p>
             <b>Cambios sin guardar.</b>{' '}
             {data.capacity === venue.totalCapacity
-              ? `El aforo sigue en ${n(data.capacity)}.`
-              : `El aforo pasa de ${n(venue.totalCapacity)} a ${n(data.capacity)}.`}
+              ? `Siguen siendo ${n(data.capacity)} lugares.`
+              : `Pasa de ${n(venue.totalCapacity)} a ${n(data.capacity)} lugares.`}
           </p>
           <div className={styles.draftActions}>
             <Button
@@ -113,7 +121,7 @@ export default function CatalogVenuePage() {
             </Button>
             {draft.canUndo ? (
               <Button variant="outline" disabled={busy} onClick={() => void run(() => act.undo.mutateAsync(), 'Deshecho')}>
-                Deshacer
+                Deshacer lo último
               </Button>
             ) : null}
             <Button
@@ -121,7 +129,7 @@ export default function CatalogVenuePage() {
               disabled={busy}
               onClick={() => void run(() => act.discard.mutateAsync(), 'Cambios descartados')}
             >
-              Descartar
+              Descartar todo
             </Button>
           </div>
         </div>
@@ -166,7 +174,7 @@ export default function CatalogVenuePage() {
                     <i style={{ background: z.color }} aria-hidden="true" />
                     <span>
                       {z.name}
-                      <small>{KIND[z.kind]}</small>
+                      {z.kind === 'seated' ? null : <small>{KIND[z.kind]}</small>}
                     </span>
                     <b>{n(z.capacity)}</b>
                   </li>
@@ -183,9 +191,12 @@ export default function CatalogVenuePage() {
           ) : null}
           <PlanPanel act={act} busy={busy} onRead={showPlan} />
           <section className={`${page.panel} ${styles.last}`} aria-label="Borrar recinto">
-            <p className={styles.hint}>Los eventos que ya lo usan conservan su plano.</p>
+            <div className={page.panelHead}>
+              <h2>Borrar del catálogo</h2>
+            </div>
+            <p className={styles.hint}>No se puede recuperar. Los eventos que ya lo usan conservan su plano.</p>
             <div className={styles.actions}>
-              <Button variant="danger" onClick={() => setDeleting(true)}>
+              <Button variant="outline" className={styles.delete} onClick={() => setDeleting(true)}>
                 Borrar recinto
               </Button>
             </div>
@@ -208,7 +219,7 @@ export default function CatalogVenuePage() {
           </div>
         }
       >
-        <p className={styles.hint}>Ya no saldrá al crear un evento. Los eventos que ya lo usan no cambian.</p>
+        <p className={styles.hint}>Ya no saldrá al crear un evento y no se puede recuperar. Los eventos que ya lo usan no cambian.</p>
       </Modal>
     </div>
   );

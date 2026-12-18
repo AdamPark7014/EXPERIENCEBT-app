@@ -415,7 +415,7 @@ export class VenueCatalogService {
       this.logger.warn(`Plano nuevo de ${id} no se pudo leer: ${(err as Error).message}`);
       throw new BadRequestException('No se pudo leer el plano. Prueba con una imagen más clara o más grande.');
     }
-    await this.putDraft(id, drawn.mapData, {
+    await this.putDraft(id, distinctColors(drawn.mapData), {
       source: 'plano',
       notes: ['Plano nuevo leído con IA.'],
       warnings: drawn.warnings,
@@ -457,6 +457,18 @@ export class VenueCatalogService {
     await this.prisma.venue.delete({ where: { id } });
     return { id, name: venue.name };
   }
+}
+
+const ZONE_TONES = ['#f59e0b', '#22c55e', '#3b82f6', '#ec4899', '#8b5cf6', '#14b8a6', '#ef4444', '#eab308'];
+
+/** Un dibujo de un solo color deja todas las zonas iguales y no se distinguen: cada una toma el suyo. */
+export function distinctColors(map: SeatMapData): SeatMapData {
+  const zones = listZones(map);
+  if (zones.length < 2 || new Set(zones.map((z) => z.color.toLowerCase())).size > 1) return map;
+  return applyZoneOps(
+    map,
+    zones.map((z, i) => ({ op: 'color' as const, zone: z.name, color: ZONE_TONES[i % ZONE_TONES.length]! })),
+  ).mapData;
 }
 
 /** Indicaciones para leer un plano nuevo: lo que escribió la persona y las zonas de hoy, solo como guía. */

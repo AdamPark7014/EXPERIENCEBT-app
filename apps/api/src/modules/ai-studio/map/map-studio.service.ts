@@ -400,7 +400,7 @@ export async function readPlanImage(
   });
   const warnings: string[] = [];
   const full = opts.known?.length ? withKnownZones(got, opts.known) : got;
-  const snapped = img ? snapRead(full, img, img.width / seen.width) : full;
+  const snapped = img ? snapRead(full, img, img.width / seen.width, Boolean(opts.known?.length)) : full;
   const placed = opts.known?.length ? placeMissing(snapped, img ?? seen, warnings) : snapped;
   const drawnSize = img ?? seen;
   const raw = normalizePlanRead(placed, drawnSize);
@@ -497,7 +497,12 @@ const toPolys = (v: unknown): Pt[][] =>
     .filter((b) => b.length >= 3);
 
 /** Ajusta los contornos de la IA a los píxeles del plano; `scale` pasa de la imagen que vio la IA a la real. */
-function snapRead(read: PlanRead, img: NonNullable<Awaited<ReturnType<typeof decodeImage>>>, scale: number): PlanRead {
+function snapRead(
+  read: PlanRead,
+  img: NonNullable<Awaited<ReturnType<typeof decodeImage>>>,
+  scale: number,
+  officialColors: boolean,
+): PlanRead {
   const st = read.stage ?? {};
   const stage = {
     x: (Number(st.x) || 0) * scale,
@@ -517,7 +522,7 @@ function snapRead(read: PlanRead, img: NonNullable<Awaited<ReturnType<typeof dec
       seated: z.seated !== false,
     };
   });
-  const snapped = snapZones(img, zones, stage.width > 0 ? stage : null);
+  const snapped = snapZones(img, zones, stage.width > 0 ? stage : null, officialColors);
   return {
     ...read,
     stage: clearStage(stage, snapped.flatMap((z) => z.blocks), img),

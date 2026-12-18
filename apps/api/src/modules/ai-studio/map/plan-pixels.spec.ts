@@ -51,6 +51,21 @@ describe('plan-pixels', () => {
     expect(got[1]!.blocks).toHaveLength(1);
   });
 
+  it('un tramado de puntos con un color que solo está en las orillas no parte la zona en migajas', async () => {
+    const dots = Array.from({ length: 12 * 9 }, (_, i) => {
+      const [x, y] = [45 + (i % 12) * 25, 85 + Math.floor(i / 12) * 25];
+      return `<circle cx="${x}" cy="${y}" r="9" fill="#ff8800"/><rect x="${x + 11}" y="${y}" width="2" height="2" fill="#e05090"/>`;
+    }).join('');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="#fff"/>${dots}</svg>`;
+    const png = await sharp(Buffer.from(svg)).png().toBuffer();
+    const img = (await decodeImage(`data:image/png;base64,${png.toString('base64')}`))!;
+    const k = img.width / 400;
+    const box = ([[32, 72], [340, 72], [340, 300], [32, 300]] as Pt[]).map(([x, y]): Pt => [x * k, y * k]);
+    const [got] = snapZones(img, [{ name: 'VIP', color: '#e05090', capacity: 300, seated: true, blocks: [box] }], null);
+    expect(got!.source).toBe('ia');
+    expect(got!.blocks).toEqual([box]);
+  });
+
   it('una imagen que no se puede leer no truena: se queda con lo que dijo la IA', async () => {
     expect(await decodeImage('data:image/png;base64,iVBORw0KGgo=')).toBeNull();
   });

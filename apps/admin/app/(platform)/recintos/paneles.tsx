@@ -32,7 +32,8 @@ export function ChatPanel({
   const logRef = useRef<HTMLUListElement>(null);
   const ideas = useMemo(() => {
     const [a, b] = zones;
-    return [a ? `${a} son 300 lugares` : null, b ? `Quita ${b}` : null, a ? `${a} ahora se llama ${a === 'VIP' ? 'Platea' : 'VIP'}` : null].filter(
+    const free = ['Preferente', 'Platea', 'VIP', 'Gradas'].find((x) => !zones.some((z) => z.toLowerCase() === x.toLowerCase()));
+    return [a ? `${a} son 300 lugares` : null, b ? `Quita ${b}` : null, a && free ? `${a} ahora se llama ${free}` : null].filter(
       (x): x is string => Boolean(x),
     );
   }, [zones]);
@@ -83,7 +84,8 @@ export function ChatPanel({
           {act.chat.isPending ? <li data-role="assistant">Cambiando el plano…</li> : null}
         </ul>
       ) : (
-        <div className={styles.ideas}>
+        <div className={styles.ideas} role="group" aria-label="Ejemplos">
+          <p className={styles.hint}>Ejemplos que puedes tocar y ajustar:</p>
           {ideas.map((idea) => (
             <button key={idea} type="button" onClick={() => setText(idea)}>
               {idea}
@@ -92,12 +94,12 @@ export function ChatPanel({
         </div>
       )}
       <form className={styles.composer} onSubmit={(e) => void send(e)}>
-        <label htmlFor="recinto-chat">¿Qué cambió en el recinto?</label>
+        <label htmlFor="recinto-chat">¿Qué quieres cambiar?</label>
         <textarea
           id="recinto-chat"
           value={text}
           maxLength={1000}
-          placeholder="Escríbelo con tus palabras"
+          placeholder="Escríbelo con tus palabras. Lo ves antes de guardar."
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) void send(e);
@@ -188,7 +190,7 @@ export function PlanPanel({
         }}
       >
         {image ? <img src={image} alt="Plano elegido" /> : <span>Elige una foto o captura del plano</span>}
-        <small>{image ? 'Toca para cambiarla' : 'PNG, JPG o WebP'}</small>
+        <small>{image ? 'Toca para cambiarla' : 'Lo ves antes de guardar'}</small>
       </button>
       <input
         ref={fileRef}
@@ -298,7 +300,7 @@ export function DataPanel({ venue, act, locked }: { venue: CatalogVenue; act: Ac
           <Input label="Estado" name="recinto-estado" autoComplete="off" maxLength={80} value={form.state} onChange={set('state')} />
         </div>
         <Input
-          label="Aforo total"
+          label="Lugares en total"
           name="recinto-aforo"
           type="number"
           inputMode="numeric"

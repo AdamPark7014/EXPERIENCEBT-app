@@ -160,7 +160,7 @@ export function buildBreadcrumbs(
 
     if (isTechnicalId(segment)) {
       let label = 'Detalle';
-      if (parent === 'venues' && venueNames?.has(segment)) {
+      if ((parent === 'venues' || parent === 'recintos') && venueNames?.has(segment)) {
         label = venueNames.get(segment)!;
       } else if ((parent === 'events' || parent === 'clients') && eventNames?.has(segment)) {
         // Mismo mapa para nombres de eventos y de clientes (ids distintos).

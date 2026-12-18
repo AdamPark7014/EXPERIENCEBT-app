@@ -45,6 +45,13 @@ puedan editar esos recintos que tenemos como precargados… con IA, con un chat 
 - **Panel:** menú «Recintos» (`/recintos`): buscar, ver, cambiar datos, chat, plano nuevo con comparación, deshacer y borrar.
 - **Probado en local** con la base de ensayo y la IA real: 9 indicaciones de chat y un plano (6–7 s). Pruebas: venue-catalog 15,
   ai-studio 93 y las del motor, en verde. Los eventos ya creados no cambian.
+- **Lectura de planos:** un plano con tramado de puntos a veces salía en pedazos, porque la IA reportaba un color que solo está
+  en las orillas. Ahora, si el color no cubre la zona, manda el contorno de la IA (solo cuando el color no es oficial). Los 162
+  planos de Palco4 salen idénticos con las lecturas guardadas. Un dibujo de un solo color ya da un color a cada zona.
+- **Capataz:** 10/10 automático en la ronda 4 (2.1 → 9.4 → 9.7 → 10), 11 tamaños, claro y oscuro:
+  `C:\dev\datos\capataz\ebt-admin-recintos\2026-12-18_0643\INFORME.md`. Dos revisores a ojo; lo suyo quedó corregido salvo lo
+  del marco general del panel («En espera», ⌘K, avisos sobre la barra), que no es de esta pantalla. En el capataz (fuera de
+  git) corregí tres falsos positivos: texto SVG medido por `color`, letreros de dibujos y columnas lado a lado en el ritmo.
 - **Sin desplegar:** API y panel. Pendiente el sí de Adam.
 
 ## 2026-12-18 · Recintos de Palco4 y CentumPay en producción (claude-code, PC de Adam)

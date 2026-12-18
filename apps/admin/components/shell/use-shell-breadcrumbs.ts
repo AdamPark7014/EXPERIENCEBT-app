@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { parseEventWorkspacePath } from '@/components/event-workspace/event-nav';
 import { useEventHub, useEvents, usePlatformClients, useVenues } from '@/lib/queries';
+import { useVenueCatalog } from '@/lib/queries/venue-catalog';
 import { buildBreadcrumbs, type BreadcrumbCrumb } from './routes';
 
 /**
@@ -13,15 +14,16 @@ export function useShellBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
   const { data: venues = [] } = useVenues();
   const { data: events = [] } = useEvents();
   const { data: clients = [] } = usePlatformClients(pathname.startsWith('/clients/'));
+  const { data: catalog = [] } = useVenueCatalog(pathname.startsWith('/recintos/'));
   const workspace = parseEventWorkspacePath(pathname);
   const eventId = workspace?.eventId ?? '';
   const hubQuery = useEventHub(eventId);
 
   const venueNames = useMemo(() => {
     const map = new Map<string, string>();
-    for (const venue of venues) map.set(venue.id, venue.name);
+    for (const venue of [...venues, ...catalog]) map.set(venue.id, venue.name);
     return map;
-  }, [venues]);
+  }, [catalog, venues]);
 
   const eventNames = useMemo(() => {
     const map = new Map<string, string>();

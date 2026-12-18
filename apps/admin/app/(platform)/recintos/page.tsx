@@ -20,10 +20,12 @@ export default function CatalogVenuesPage() {
 
   const rows = useMemo(() => {
     const words = plain(query).split(/\s+/).filter(Boolean);
-    return (list.data ?? []).filter((v) => {
-      const text = plain([v.name, v.address, v.city, v.state].filter(Boolean).join(' '));
-      return words.every((w) => text.includes(w));
-    });
+    return (list.data ?? [])
+      .filter((v) => {
+        const text = plain([v.name, v.address, v.city, v.state].filter(Boolean).join(' '));
+        return words.every((w) => text.includes(w));
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
   }, [list.data, query]);
 
   if (!allowed) {
@@ -58,7 +60,7 @@ export default function CatalogVenuesPage() {
       {list.error ? (
         <QueryError error={list.error} onRetry={() => void list.refetch()} />
       ) : list.isPending ? (
-        <div className={styles.grid} aria-busy="true">
+        <div className={styles.loading} aria-busy="true">
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <Skeleton key={i} shape="rect" height={76} delay={i * 40} />
           ))}
@@ -77,11 +79,12 @@ export default function CatalogVenuesPage() {
               <Link href={`/recintos/${v.id}`} className={styles.card}>
                 <span className={styles.name}>{v.name}</span>
                 <span className={styles.place}>
-                  {placeOf(v) || 'Ciudad por capturar'}
+                  {placeOf(v) || 'Sin ciudad'}
                 </span>
                 <span className={styles.cap}>
                   <b>{v.totalCapacity.toLocaleString('es-MX')}</b> lugares
                 </span>
+                <i className={styles.chevron} aria-hidden="true" />
               </Link>
             </li>
           ))}

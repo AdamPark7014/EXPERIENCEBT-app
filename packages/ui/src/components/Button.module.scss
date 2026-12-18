@@ -119,12 +119,13 @@
 }
 
 .danger {
-  background: $c-danger;
+  // Rojo fijo: el de tema oscuro daba 3.8:1 con texto blanco.
+  background: $danger-600;
   color: #ffffff;
   box-shadow: $shadow-xs;
 
   &:hover:not(:disabled) {
-    background: $c-danger-hover;
+    background: $danger-700;
   }
 }
 

@@ -476,7 +476,33 @@ function boxDistance(x: number, y: number, block: Pt[]): number {
 
 type Rect = { x: number; y: number; width: number; height: number };
 
-export function snapZones(img: Raster & { exact?: boolean }, zones: SnapZone[], stage: Rect | null): SnappedZone[] {
+/**
+ * Una zona hecha migajas: lo que se halló de su color apenas cubre lo que marcó la IA. Pasa en planos con tramado
+ * de puntos, cuando el color reportado solo existe en el borde difuminado entre un punto y otro.
+ */
+function crumbled(zone: SnapZone, got: SnappedZone): boolean {
+  if (got.source !== 'pixeles' || got.seats || !zone.blocks.length) return false;
+  const size = (blocks: Pt[][]) => blocks.reduce((n, b) => n + Math.abs(polyArea(b)), 0);
+  // Entre mesa y mesa sí hay mucho aire.
+  return size(got.blocks) < size(zone.blocks) * (got.tables ? 0.15 : 0.4);
+}
+
+/**
+ * Ajusta cada zona a los píxeles de su color. Si el color lo dijo la IA y no cubre la zona, manda su contorno;
+ * con `officialColors` el color es un hecho y manda el pixel.
+ */
+export function snapZones(
+  img: Raster & { exact?: boolean },
+  zones: SnapZone[],
+  stage: Rect | null,
+  officialColors = false,
+): SnappedZone[] {
+  return snapByColor(img, zones, stage).map((got, i) =>
+    !officialColors && crumbled(zones[i]!, got) ? { blocks: zones[i]!.blocks, source: 'ia' as const } : got,
+  );
+}
+
+function snapByColor(img: Raster & { exact?: boolean }, zones: SnapZone[], stage: Rect | null): SnappedZone[] {
   const W = img.width;
   const H = img.height;
   const tol = img.exact === false ? 34 : 13;

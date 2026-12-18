@@ -19,7 +19,10 @@ export type CatalogVenue = {
 
 /** «Cholula, Puebla»; sin repetir y sin los «Sin ciudad» que venían de origen. */
 export function placeOf(v: Pick<CatalogVenue, 'city' | 'state'>): string {
-  const parts = [v.city, v.state].map((x) => x?.trim() ?? '').filter((x) => x && !/^sin (ciudad|estado)$/i.test(x));
+  const parts = [v.city, v.state]
+    .map((x) => x?.trim() ?? '')
+    .filter((x) => x && !/^sin (ciudad|estado)$/i.test(x))
+    .map((x) => x.charAt(0).toLocaleUpperCase('es') + x.slice(1));
   return [...new Set(parts)].join(', ');
 }
 

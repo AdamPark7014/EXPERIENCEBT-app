@@ -35,7 +35,7 @@ export function MapPreview({ mapData }: { mapData: SeatMapData }) {
     | { x: number; y: number; width: number; depth?: number; kind?: string }
     | undefined;
   const stageH = stage?.depth && stage.depth > 0 ? stage.depth : 36 * unit;
-  const fs = 13 * unit;
+  const fs = 18 * unit;
   const zones = mapData.sections
     .map((s) => ({ s, pts: shapeOf(s) }))
     .filter((z) => z.s.seats.length === 0 && z.pts.length >= 3);
@@ -52,7 +52,15 @@ export function MapPreview({ mapData }: { mapData: SeatMapData }) {
       const y = pts.reduce((n, p) => n + p[1], 0) / pts.length;
       return { slug: s.slug, name: s.name, x, y };
     })
-    .filter((l): l is { slug: string; name: string; x: number; y: number } => Boolean(l));
+    .filter((l): l is { slug: string; name: string; x: number; y: number } => Boolean(l))
+    // Una zona partida en muchos bloques lleva un solo letrero, en el bloque más cercano a su centro.
+    .filter((l, _, all) => {
+      const same = all.filter((o) => o.name === l.name);
+      const cx = same.reduce((n, o) => n + o.x, 0) / same.length;
+      const cy = same.reduce((n, o) => n + o.y, 0) / same.length;
+      const far = (o: { x: number; y: number }) => Math.hypot(o.x - cx, o.y - cy);
+      return same.reduce((a, b) => (far(b) < far(a) ? b : a)) === l;
+    });
 
   return (
     <svg
@@ -69,7 +77,7 @@ export function MapPreview({ mapData }: { mapData: SeatMapData }) {
             x={stage.x + stage.width / 2}
             y={stage.y + stageH / 2 + fs * 0.4}
             textAnchor="middle"
-            fontSize={fs * 1.05}
+            fontSize={fs}
             fontWeight={700}
             fill="#e5e7eb"
             letterSpacing={3 * unit}
@@ -95,7 +103,7 @@ export function MapPreview({ mapData }: { mapData: SeatMapData }) {
         ))}
       </g>
       {labels.map((l) => (
-        <text key={l.slug} x={l.x} y={l.y} textAnchor="middle" fontSize={fs} fontWeight={600} fill="#f3f4f6">
+        <text key={l.slug} className={styles.mapLabel} x={l.x} y={l.y} textAnchor="middle" fontSize={fs} fontWeight={600} fill="#f3f4f6" stroke="#0f1115" strokeWidth={fs * 0.3} paintOrder="stroke">
           {l.name}
         </text>
       ))}
