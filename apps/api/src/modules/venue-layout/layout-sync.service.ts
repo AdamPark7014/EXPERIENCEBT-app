@@ -157,7 +157,7 @@ export class LayoutSyncService {
         where: { id: venueId },
         data: { totalCapacity: seatCount },
       });
-    });
+    }, { maxWait: 10_000, timeout: 120_000 });
 
     await this.audit.log({
       action: 'venue_layout.save',
@@ -200,6 +200,7 @@ export class LayoutSyncService {
       ...(sec.rowPitch != null ? { rowPitch: sec.rowPitch } : {}),
       ...(sec.curvature != null ? { curvature: sec.curvature } : {}),
       ...(sec.levelId ? { levelId: sec.levelId } : {}),
+      ...(sec.capacity != null ? { capacity: sec.capacity } : {}),
     };
     const sectionMetadataPayload: Prisma.InputJsonValue | typeof Prisma.JsonNull =
       Object.keys(sectionMetadata).length > 0
@@ -269,6 +270,20 @@ export class LayoutSyncService {
       await tx.seat.deleteMany({ where: { sectionId: section.id } });
     }
 
+    // Un recinto trae miles de butacas: se busca y se inserta por lotes (de una en una no acababa
+    // dentro del tiempo de la transacción).
+    const CHUNK = 1000;
+    const inLayout = new Set<string>();
+    const elsewhere = new Set<string>();
+    for (let i = 0; i < keepSeatIds.length; i += CHUNK) {
+      const found = await tx.seat.findMany({
+        where: { id: { in: keepSeatIds.slice(i, i + CHUNK) } },
+        select: { id: true, section: { select: { layoutId: true } } },
+      });
+      for (const f of found) (f.section.layoutId === layoutId ? inLayout : elsewhere).add(f.id);
+    }
+    const creates: Prisma.SeatCreateManyInput[] = [];
+
     for (const seat of sec.seats) {
       const rowLabel = seat.row || seat.label.split('-')[0] || 'A';
       const rowId = rowByLabel.get(rowLabel);
@@ -276,14 +291,7 @@ export class LayoutSyncService {
         throw new BadRequestException(`Missing row mapping for seat ${seat.label}`);
       }
 
-      const existing = seat.id
-        ? await tx.seat.findFirst({
-            where: {
-              id: seat.id,
-              section: { layoutId },
-            },
-          })
-        : null;
+      const existing = seat.id && inLayout.has(seat.id) ? { id: seat.id } : null;
 
       const seatPayload = {
         sectionId: section.id,
@@ -316,16 +324,18 @@ export class LayoutSyncService {
           viewQuality?: number | null;
         } = { ...seatPayload };
         if (seat.id && !seat.id.startsWith('tmp-')) {
-          const taken = await tx.seat.findUnique({ where: { id: seat.id } });
-          if (taken) {
+          if (elsewhere.has(seat.id)) {
             throw new BadRequestException(
               `Seat id ${seat.id} belongs to another layout`,
             );
           }
           createSeat.id = seat.id;
         }
-        await tx.seat.create({ data: createSeat });
+        creates.push(createSeat);
       }
+    }
+    for (let i = 0; i < creates.length; i += CHUNK) {
+      await tx.seat.createMany({ data: creates.slice(i, i + CHUNK) });
     }
   }
 }

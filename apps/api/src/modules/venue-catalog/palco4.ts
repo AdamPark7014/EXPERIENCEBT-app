@@ -1,4 +1,5 @@
-import type { VenueSpec } from '@boletera/venue-engine';
+import type { PlanBrief } from '@boletera/venue-engine';
+import { visualMatch, type Pt, type Raster } from '../ai-studio/map/plan-pixels';
 
 /**
  * Recintos de Palco4 (el motor que usaba Black Ticket) para el catálogo de ExperienceBT.
@@ -89,7 +90,17 @@ export function officialZones(s: Palco4Sala): OfficialZone[] {
       out.push({ name, capacity: Math.max(0, Number(z[1]) || 0), seated: z[2] === 1, color: z[3] ?? null, group: g.n ?? null });
     }
   }
-  return out;
+  // Zonas en cero: Palco4 las arrastra de otra configuración de la misma sala y ahí no se venden.
+  const used = out.some((z) => z.capacity > 0) ? out.filter((z) => z.capacity > 0) : out;
+  // Palco4 trae zonas llamadas «.» o con el código del color, y dos con el mismo nombre.
+  const seen = new Map<string, number>();
+  return used.map((z) => {
+    const base = /[\p{L}\d]/u.test(z.name) && !/^#[0-9a-f]{6}$/i.test(z.name) ? z.name : 'Zona';
+    const n = (seen.get(base.toLowerCase()) ?? 0) + 1;
+    seen.set(base.toLowerCase(), n);
+    const name = n > 1 ? `${base} ${n}` : base;
+    return name === 'Zona' && used.length === 1 ? { ...z, name: 'General' } : { ...z, name };
+  });
 }
 
 const norm = (s: string) =>
@@ -122,8 +133,8 @@ export function planNotes(r: Palco4Recinto, s: Palco4Sala): string {
   ];
   if (zones.length) {
     lines.push(
-      `Zonas oficiales del recinto (${zones.length}). Usa estos nombres tal cual, con su aforo y tipo; cada una es un bloque del plano. ` +
-        'Si el plano tiene un bloque que no está en la lista, no lo agregues. Si el color del bloque coincide con el de la zona, úsalo para ubicarla.',
+      `Zonas oficiales del recinto (${zones.length}), con su aforo, tipo y el color de sus bloques en el plano. ` +
+        'Ubica cada una por su color; un bloque que no es de ninguna (gris, sin venta) se ignora.',
     );
     for (const z of zones) {
       lines.push(`- ${z.name} · ${z.capacity} · ${z.seated ? 'butacas numeradas' : 'de pie'}${z.color ? ` · color ${z.color}` : ''}`);
@@ -132,18 +143,59 @@ export function planNotes(r: Palco4Recinto, s: Palco4Sala): string {
   return lines.join('\n');
 }
 
-/** Mapa sin plano: las zonas oficiales como secciones (numeradas con butacas, las demás de pie). */
-export function specFromZones(r: Palco4Recinto, s: Palco4Sala): VenueSpec {
-  const zones = officialZones(s);
-  const sections = zones.length
-    ? zones.map((z) => ({
+/**
+ * Mapa sin plano: las zonas oficiales en franjas de frente al escenario, con su color y su aforo
+ * exacto (numeradas con butacas, las demás de pie). Las zonas chicas seguidas (suites, palcos)
+ * comparten renglón.
+ */
+export function briefFromZones(s: Palco4Sala): PlanBrief {
+  const official = officialZones(s);
+  const zones: Omit<OfficialZone, 'group'>[] = official.length
+    ? official.map((z) => ({ ...z, capacity: Math.max(1, z.capacity) }))
+    : [{ name: 'General', seated: false, capacity: Math.max(1, s.aforo), color: null }];
+  const total = zones.reduce((n, z) => n + z.capacity, 0);
+  const rows: (typeof zones)[] = [];
+  for (const z of zones) {
+    const last = rows[rows.length - 1];
+    const small = (x: { capacity: number }) => x.capacity < total * 0.06;
+    if (last && last.length < 8 && small(z) && last.every(small)) last.push(z);
+    else rows.push([z]);
+  }
+  const weight = rows.map((r) => Math.sqrt(r.reduce((n, z) => n + z.capacity, 0)));
+  const sum = weight.reduce((a, b) => a + b, 0);
+  const [top, gap] = [170, 14];
+  const free = 960 - top - gap * (rows.length - 1);
+  // Nada más angosto que media franja pareja: si no, no cabe ni una fila.
+  const share = weight.map((w) => Math.max(w / sum, 0.5 / rows.length));
+  const norm1 = share.reduce((a, b) => a + b, 0);
+  let y = top;
+  const out: PlanBrief['zones'] = [];
+  rows.forEach((row, i) => {
+    const h = (free * share[i]!) / norm1;
+    const w = (900 - gap * (row.length - 1)) / row.length;
+    row.forEach((z, k) => {
+      const x = 50 + k * (w + gap);
+      const box: [number, number][] = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+      out.push({
         name: z.name.slice(0, 40),
-        kind: (z.seated ? 'seated' : 'standing') as 'seated' | 'standing',
-        capacity: Math.max(1, z.capacity),
-        ...(z.color ? { color: z.color } : {}),
-      }))
-    : [{ name: 'General', kind: 'standing' as const, capacity: Math.max(1, s.aforo) }];
-  return { name: venueName(r, s), stage: 'top', sections };
+        seated: z.seated,
+        capacity: z.capacity,
+        level: 0,
+        points: box,
+        blocks: [box],
+        ...(z.color && /^#[0-9a-f]{6}$/i.test(z.color) ? { color: z.color } : {}),
+      });
+    });
+    y += h + gap;
+  });
+  return {
+    capacity: total,
+    stage: { x: 300, y: 40, width: 400, height: 90 },
+    stageKind: 'stage',
+    zones: out,
+    aspect: 0.8,
+    faithful: true,
+  };
 }
 
 export type PlanComparison = {
@@ -158,6 +210,12 @@ export type PlanComparison = {
   /** Diferencia de aforo por zona encontrada (leído − oficial). */
   zoneDiffs: { name: string; official: number; read: number }[];
   kindMismatches: string[];
+  /** Nota de los datos (zonas, aforo y tipo), sin lo visual. */
+  dataScore: number;
+  /** Parecido del dibujo con el plano original (0–10); null si no hay plano o no se distinguen colores. */
+  visual: number | null;
+  /** Zonas oficiales cuyo color no se ve en el plano. */
+  notVisible: string[];
 };
 
 function similar(a: string, b: string) {
@@ -227,6 +285,38 @@ export function compareWithOfficial(
     readCapacity,
     zoneDiffs,
     kindMismatches,
+    dataScore: Math.round(score * 10) / 10,
+    visual: null,
+    notVisible: [],
+  };
+}
+
+/**
+ * Suma lo visual a la nota: la mitad son los datos y la mitad cuánto coincide cada zona dibujada con
+ * sus píxeles en el plano. Sin esto, una sala con nombres y aforos correctos pero la mitad de los
+ * bloques fuera de lugar sacaba 10.
+ */
+export function withVisual(
+  c: PlanComparison,
+  official: OfficialZone[],
+  blocks: { name: string; points: Pt[] }[],
+  img: Raster,
+): PlanComparison {
+  const v = visualMatch(
+    img,
+    official.map((z) => ({
+      color: z.color,
+      blocks: blocks
+        .filter((b) => b.name === z.name)
+        .map((b) => b.points.map((p): Pt => [(p[0] * img.width) / 1000, (p[1] * img.height) / 1000])),
+    })),
+  );
+  const visual = v.score === null ? null : Math.round(v.score * 100) / 10;
+  return {
+    ...c,
+    visual,
+    notVisible: v.notVisible.map((i) => official[i]!.name),
+    score: visual === null ? c.dataScore : Math.round(((c.dataScore + visual) / 2) * 10) / 10,
   };
 }
 

@@ -1,17 +1,20 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { SeatMapData } from '@boletera/shared';
-import { generateLayoutFromSpec } from '@boletera/venue-engine';
+import { generateFromPlan } from '@boletera/venue-engine';
+import { TenantContextService } from '../../common/tenant-context.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { VenueLayoutService } from '../venue-layout/venue-layout.service';
 import { LlmClientService } from '../ai-studio/llm/llm-client.service';
-import { readPlanImage } from '../ai-studio/map/map-studio.service';
+import { readPlanImage, summarizeMap } from '../ai-studio/map/map-studio.service';
+import { decodeImage } from '../ai-studio/map/plan-pixels';
 import {
+  briefFromZones,
   compareWithOfficial,
   officialZones,
   palco4ExternalId,
   planNotes,
-  specFromZones,
   venueFields,
+  withVisual,
   type Palco4Recinto,
   type Palco4Sala,
   type PlanComparison,
@@ -19,6 +22,18 @@ import {
 
 /** Organización que guarda el catálogo compartido de recintos (no vende: solo plantillas). */
 export const CATALOG_ORG_SLUG = 'catalogo-recintos';
+
+/** Copia de un mapa con ids propios para otro recinto. */
+export function reidMap(map: SeatMapData, prefix: string): SeatMapData {
+  return {
+    ...map,
+    sections: map.sections.map((s, i) => ({
+      ...s,
+      id: `${prefix}-sec-${i}`,
+      seats: s.seats.map((seat, j) => ({ ...seat, id: `${prefix}-${i}-${j}` })),
+    })),
+  };
+}
 
 export type CatalogImportResult = {
   sala: number;
@@ -40,7 +55,13 @@ export class VenueCatalogService {
     private readonly prisma: PrismaService,
     private readonly layouts: VenueLayoutService,
     private readonly llm: LlmClientService,
+    private readonly tenant: TenantContextService,
   ) {}
+
+  /** El candado entre organizaciones sigue puesto: solo el plano del catálogo se abre a nombre del catálogo. */
+  private asCatalog<T>(orgId: string, work: () => Promise<T>): Promise<T> {
+    return this.tenant.run({ organizationId: orgId, privileged: false }, work);
+  }
 
   async catalogOrgId(): Promise<string> {
     const org = await this.prisma.organization.upsert({
@@ -66,13 +87,18 @@ export class VenueCatalogService {
     const name = venueFields(r, s, s.aforo).name;
     if (s.png && this.llm.isConfigured()) {
       try {
-        const drawn = await readPlanImage(this.llm, s.png, planNotes(r, s));
+        const drawn = await readPlanImage(this.llm, s.png, planNotes(r, s), {
+          known: official,
+          idPrefix: `p4-${s.id}`,
+        });
+        const comparison = compareWithOfficial(official, drawn.summary, s.aforo);
+        const img = await decodeImage(s.png);
         return {
           sala: s.id,
           name,
           source: 'plano',
           mapData: drawn.mapData,
-          comparison: compareWithOfficial(official, drawn.summary, s.aforo),
+          comparison: img ? withVisual(comparison, official, drawn.read.zones, img) : comparison,
           warnings: drawn.warnings,
           read: drawn.read,
           ms: Date.now() - started,
@@ -87,14 +113,14 @@ export class VenueCatalogService {
   }
 
   private fromZones(r: Palco4Recinto, s: Palco4Sala, started: number) {
-    const result = generateLayoutFromSpec(specFromZones(r, s));
+    const mapData = generateFromPlan(briefFromZones(s), { idPrefix: `p4-${s.id}` });
     return {
       sala: s.id,
       name: venueFields(r, s, s.aforo).name,
       source: 'zonas' as const,
-      mapData: result.mapData,
-      comparison: compareWithOfficial(officialZones(s), result.summary, s.aforo),
-      warnings: result.warnings,
+      mapData,
+      comparison: compareWithOfficial(officialZones(s), summarizeMap(mapData).summary, s.aforo),
+      warnings: [],
       ms: Date.now() - started,
     };
   }
@@ -113,7 +139,9 @@ export class VenueCatalogService {
           data: { ...fields, externalId, organizationId: orgId, slug: await this.freeSlug(`recinto-${fields.name}`) },
           select: { id: true },
         });
-    await this.layouts.saveMap(venue.id, orgId, got.mapData);
+    await this.asCatalog(orgId, () => this.layouts.saveMap(venue.id, orgId, got.mapData));
+    // saveMap cuenta solo butacas; el aforo del recinto incluye las zonas de pie.
+    await this.prisma.venue.update({ where: { id: venue.id }, data: { totalCapacity: capacity } });
     const { mapData: _drop, ...rest } = got;
     return { ...rest, venueId: venue.id };
   }
@@ -172,10 +200,11 @@ export class VenueCatalogService {
   /** Copia el plano del recinto del catálogo al recinto del cliente (no se comparten butacas entre clientes). */
   async copyLayoutTo(catalogVenueId: string, venueId: string, organizationId: string) {
     const orgId = await this.catalogOrgId();
-    const source = await this.layouts.getActiveLayout(catalogVenueId, orgId);
+    const source = await this.asCatalog(orgId, () => this.layouts.getActiveLayout(catalogVenueId, orgId));
     const mapData = source.layout.mapData as SeatMapData;
     if (!mapData?.sections?.length) return;
-    await this.layouts.saveMap(venueId, organizationId, mapData);
+    // Butacas y zonas nuevas: sus ids son únicos en toda la base y los del catálogo ya están ocupados.
+    await this.layouts.saveMap(venueId, organizationId, reidMap(mapData, `v${venueId.slice(-10)}`));
     const seats = mapData.sections.reduce((n, s) => n + (s.seats?.length ? s.seats.length : (s.capacity ?? 0)), 0);
     await this.prisma.venue.update({ where: { id: venueId }, data: { totalCapacity: seats } });
   }

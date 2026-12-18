@@ -10,18 +10,22 @@
  * `cargar` hace lo mismo y además crea o actualiza cada recinto del catálogo (organización
  * «catalogo-recintos») con su mapa. Respaldar la base antes de `cargar` en producción.
  *
+ * Cada lectura de la IA se guarda en <salida>/lecturas/sala-<id>.json. Con --lecturas=dir se usan esas en
+ * lugar de llamar a la IA: así se redibuja sin gastar y se carga exactamente lo que ya se revisó.
+ *
  * El JSON sale del backoffice de Palco4 (solo lectura) y no va al repo: trae los planos en base64.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { SeatMapData } from '@boletera/shared';
 import { LlmClientService } from '../modules/ai-studio/llm/llm-client.service';
 import { imageSize } from '../modules/ai-studio/map/map-studio.service';
-import { usefulSalas, type Palco4Export, type Palco4Recinto, type Palco4Sala } from '../modules/venue-catalog/palco4';
+import { officialZones, usefulSalas, type Palco4Export, type Palco4Recinto, type Palco4Sala } from '../modules/venue-catalog/palco4';
 import type { CatalogImportResult } from '../modules/venue-catalog/venue-catalog.service';
 import { VenueCatalogService } from '../modules/venue-catalog/venue-catalog.service';
 
-type Args = { mode: 'leer' | 'cargar'; file: string; out: string; salas: Set<number> | null; onlyPlan: boolean; conc: number };
+type Args = { mode: 'leer' | 'cargar'; file: string; out: string; salas: Set<number> | null; onlyPlan: boolean; conc: number; reads: string | null };
 
 function parseArgs(argv: string[]): Args {
   const [mode, file, ...rest] = argv;
@@ -36,6 +40,7 @@ function parseArgs(argv: string[]): Args {
     file,
     out: opt('salida') ?? `recintos-palco4-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}`,
     salas: salas ? new Set(salas.split(',').map(Number)) : null,
+    reads: opt('lecturas') ?? null,
     onlyPlan: rest.includes('--solo-plano'),
     conc: Math.max(1, Math.min(8, Number(opt('concurrencia')) || (mode === 'cargar' ? 2 : 3))),
   };
@@ -56,11 +61,14 @@ function overlaySvg(s: Palco4Sala, read: any, mapData: SeatMapData | undefined):
     const st = read.stage;
     left.push(`<rect x="${st.x * fx}" y="${st.y * fy}" width="${st.width * fx}" height="${st.height * fy}" fill="none" stroke="#000" stroke-width="3" stroke-dasharray="8 4"/>`);
   }
+  const named = new Set<string>();
   for (const z of read?.zones ?? []) {
     const pts = (z.points as [number, number][]).map(([x, y]) => `${(x * fx).toFixed(1)},${(y * fy).toFixed(1)}`).join(' ');
     const cx = (z.points as [number, number][]).reduce((n, p) => n + p[0], 0) / z.points.length;
     const cy = (z.points as [number, number][]).reduce((n, p) => n + p[1], 0) / z.points.length;
     left.push(`<polygon points="${pts}" fill="rgba(255,0,80,.12)" stroke="#e0004d" stroke-width="2"/>`);
+    if (named.has(z.name)) continue;
+    named.add(z.name);
     left.push(`<text x="${cx * fx}" y="${cy * fy}" font-size="${Math.max(10, W / 70)}" text-anchor="middle" fill="#e0004d" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(z.name)}</text>`);
   }
   // Mapa dibujado: butacas y zonas de pie, escalado al mismo alto.
@@ -68,7 +76,9 @@ function overlaySvg(s: Palco4Sala, read: any, mapData: SeatMapData | undefined):
   const pts: { x: number; y: number; c: string }[] = [];
   for (const sec of mapData?.sections ?? []) for (const st of sec.seats ?? []) pts.push({ x: st.x, y: st.y, c: sec.color });
   const shapes = (mapData?.sections ?? []).filter((sec) => !sec.seats?.length && (sec as any).shape?.points?.length);
-  const all = [...pts, ...shapes.flatMap((sec: any) => sec.shape.points.map((p: any) => ({ x: p.x ?? p[0], y: p.y ?? p[1], c: sec.color })))];
+  const st2 = mapData?.venue?.stage;
+  const box = st2 ? [{ x: st2.x, y: st2.y, c: '' }, { x: st2.x + st2.width, y: st2.y + (st2.depth ?? 20), c: '' }] : [];
+  const all = [...box, ...pts, ...shapes.flatMap((sec: any) => sec.shape.points.map((p: any) => ({ x: p.x ?? p[0], y: p.y ?? p[1], c: sec.color })))];
   if (all.length) {
     const minX = Math.min(...all.map((p) => p.x));
     const maxX = Math.max(...all.map((p) => p.x));
@@ -81,10 +91,11 @@ function overlaySvg(s: Palco4Sala, read: any, mapData: SeatMapData | undefined):
       const p = sec.shape.points.map((q: any) => `${tx(q.x ?? q[0])},${ty(q.y ?? q[1])}`).join(' ');
       right.push(`<polygon points="${p}" fill="${sec.color}" fill-opacity=".5" stroke="${sec.color}"/>`);
     }
-    const r = Math.max(1.2, Math.min(4, 9 * k));
+    if (st2) right.push(`<rect x="${tx(st2.x)}" y="${ty(st2.y)}" width="${st2.width * k}" height="${(st2.depth ?? 20) * k}" fill="#222"/>`);
+    const r = Math.max(0.6, Math.min(4, 9 * k));
     for (const p of pts) right.push(`<circle cx="${tx(p.x).toFixed(1)}" cy="${ty(p.y).toFixed(1)}" r="${r.toFixed(1)}" fill="${p.c}"/>`);
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W * 2 + 20} ${H}" width="${W * 2 + 20}" height="${H}" style="background:#fff">${left.join('')}${right.join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W * 2 + 20} ${H}" width="${W * 2 + 20}" height="${H}" ><rect width="100%" height="100%" fill="#fff"/>${left.join('')}${right.join('')}</svg>`;
 }
 
 async function pool<T, R>(items: T[], n: number, fn: (t: T, i: number) => Promise<R>): Promise<R[]> {
@@ -101,22 +112,58 @@ async function pool<T, R>(items: T[], n: number, fn: (t: T, i: number) => Promis
   return out;
 }
 
+/**
+ * Guarda cada respuesta de la IA y reusa las de --lecturas. Si la puerta dice que se llegó al límite por
+ * minuto, espera y reintenta: antes esas salas se quedaban sin plano.
+ */
+function keepReads(llm: LlmClientService, args: Args) {
+  const sala = new AsyncLocalStorage<number>();
+  const ask = llm.json.bind(llm) as LlmClientService['json'];
+  llm.json = (async (req: Parameters<LlmClientService['json']>[0]) => {
+    const file = `sala-${sala.getStore()}.json`;
+    const saved = args.reads ? join(args.reads, file) : '';
+    let got: unknown;
+    if (saved && existsSync(saved)) got = JSON.parse(readFileSync(saved, 'utf8'));
+    else {
+      for (let i = 0; ; i++) {
+        try {
+          got = await ask(req);
+          break;
+        } catch (err) {
+          if (i >= 4 || !/límite/.test((err as Error).message)) throw err;
+          await new Promise((r) => setTimeout(r, 20_000 + i * 10_000));
+        }
+      }
+    }
+    writeFileSync(join(args.out, 'lecturas', file), JSON.stringify(got));
+    return got;
+  }) as LlmClientService['json'];
+  return sala;
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const data = JSON.parse(readFileSync(args.file, 'utf8')) as Palco4Export;
   mkdirSync(join(args.out, 'planos'), { recursive: true });
+  mkdirSync(join(args.out, 'lecturas'), { recursive: true });
 
   const work: { r: Palco4Recinto; s: Palco4Sala }[] = [];
   for (const r of data.recintos) {
     for (const s of usefulSalas(r)) {
       if (args.salas && !args.salas.has(s.id)) continue;
       if (args.onlyPlan && !s.png) continue;
+      // Salas sin aforo ni en sus zonas: Palco4 las dejó a medias y no hay qué vender.
+      if (!(s.aforo > 0) && !officialZones(s).some((z) => z.capacity > 0)) {
+        console.log(`Sin aforo en Palco4, se omite: ${r.n} / ${s.n} (sala ${s.id})`);
+        continue;
+      }
       work.push({ r, s });
     }
   }
   console.log(`${work.length} salas (${work.filter((w) => w.s.png).length} con plano), modo ${args.mode}.`);
 
   let service: VenueCatalogService;
+  let llm: LlmClientService;
   let close: () => Promise<void> = async () => {};
   if (args.mode === 'cargar') {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -125,18 +172,21 @@ async function main() {
     const { AppModule } = require('../app.module');
     const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });
     service = app.get(VenueCatalogService);
+    // El cliente de IA del catálogo es propio: si se toma el de otro módulo, --lecturas no hace nada.
+    llm = (service as unknown as { llm: LlmClientService }).llm;
     close = () => app.close();
   } else {
-    service = new VenueCatalogService(null as never, null as never, new LlmClientService());
+    service = new VenueCatalogService(null as never, null as never, (llm = new LlmClientService()), null as never);
   }
+  const salaOf = keepReads(llm, args);
 
   const results = await pool(work, args.conc, async ({ r, s }, i) => {
     let res: CatalogImportResult & { mapData?: SeatMapData };
     try {
       if (args.mode === 'cargar') {
-        res = await service.importSala(r, s);
+        res = await salaOf.run(s.id, () => service.importSala(r, s));
       } else {
-        res = { ...(await service.readSala(r, s)), venueId: null };
+        res = { ...(await salaOf.run(s.id, () => service.readSala(r, s))), venueId: null };
       }
     } catch (err) {
       res = {
@@ -150,11 +200,11 @@ async function main() {
         error: (err as Error).message,
       };
     }
-    if (s.png || res.read) writeFileSync(join(args.out, 'planos', `sala-${s.id}.svg`), overlaySvg(s, res.read, res.mapData));
+    if (res.mapData || s.png) writeFileSync(join(args.out, 'planos', `sala-${s.id}.svg`), overlaySvg(s, res.read, res.mapData));
     const c = res.comparison;
     console.log(
       `[${i + 1}/${work.length}] ${res.name} (sala ${s.id}, ${res.source}) ` +
-        (c ? `${c.score}/10 · zonas ${c.matched}/${c.official} (+${c.extra.length}) · aforo ${c.readCapacity}/${c.officialCapacity}` : '') +
+        (c ? `${c.score}/10 (datos ${c.dataScore}, visual ${c.visual ?? '—'}) · zonas ${c.matched}/${c.official} (+${c.extra.length}) · aforo ${c.readCapacity}/${c.officialCapacity}` : '') +
         (res.error ? ` · ERROR ${res.error}` : '') +
         ` · ${(res.ms / 1000).toFixed(1)} s`,
     );
@@ -171,14 +221,14 @@ async function main() {
     `Fuente: ${data.fuente}, leído ${data.leido}. Salas: ${results.length}; con plano: ${plan.length}.`,
     `Promedio con plano: ${avg(plan).toFixed(2)}/10; todas: ${avg(scored).toFixed(2)}/10. Debajo de 8: ${scored.filter((r) => r.comparison.score < 8).length}. Errores: ${results.filter((r) => r.error).length}.`,
     '',
-    '| Sala | Recinto | Fuente | Nota | Zonas | Sobran | Aforo leído / oficial | Faltan | Error |',
-    '|---|---|---|---|---|---|---|---|---|',
+    '| Sala | Recinto | Fuente | Nota | Datos | Visual | Zonas | Sobran | Aforo leído / oficial | Faltan | Error |',
+    '|---|---|---|---|---|---|---|---|---|---|---|',
     ...results
       .slice()
       .sort((a, b) => (a.comparison?.score ?? -1) - (b.comparison?.score ?? -1))
       .map((r) => {
         const c = r.comparison;
-        return `| ${r.sala} | ${r.name} | ${r.source} | ${c ? c.score : '—'} | ${c ? `${c.matched}/${c.official}` : '—'} | ${c ? c.extra.slice(0, 4).join(', ') : ''} | ${c ? `${c.readCapacity} / ${c.officialCapacity}` : '—'} | ${c ? c.missing.slice(0, 4).join(', ') : ''} | ${r.error ?? ''} |`;
+        return `| ${r.sala} | ${r.name} | ${r.source} | ${c ? c.score : '—'} | ${c ? c.dataScore : '—'} | ${c?.visual ?? '—'} | ${c ? `${c.matched}/${c.official}` : '—'} | ${c ? c.extra.slice(0, 4).join(', ') : ''} | ${c ? `${c.readCapacity} / ${c.officialCapacity}` : '—'} | ${c ? c.missing.slice(0, 4).join(', ') : ''} | ${r.error ?? ''} |`;
       }),
   ].join('\n');
   writeFileSync(join(args.out, 'reporte.md'), md);

@@ -6,6 +6,7 @@ import {
   generateAccessibleSpaces,
 } from './geometry/accessibility';
 import { REAL_VENUE_UNITS_PER_METER } from './real-venues';
+import { generateFaithfulPlan } from './plan-faithful';
 
 /**
  * Plano a partir de un dibujo (foto, PDF o croquis del recinto).
@@ -37,6 +38,13 @@ export type PlanZone = {
   priceRank?: number;
   /** Aforo de la zona si el dibujo lo dice. */
   capacity?: number;
+  /** Todos los bloques de la zona (0–1000). `points` es el primero. */
+  blocks?: [number, number][][];
+  /** Butacas dibujadas una por una, por bloque (0–1000). */
+  seatBlocks?: [number, number][][];
+  /** Mesas: las sillas de cada una (0–1000). */
+  tables?: [number, number][][];
+  color?: string;
 };
 
 export type PlanBrief = {
@@ -48,6 +56,10 @@ export type PlanBrief = {
   zones: PlanZone[];
   /** Nombres de los niveles en orden (0 = piso). */
   levelNames?: string[];
+  /** Alto ÷ ancho de la imagen: las coordenadas vienen en 0–1000 por eje. */
+  aspect?: number;
+  /** Dibujar fiel al plano: bloques llenos, color y aforo exacto por zona (plan-faithful.ts). */
+  faithful?: boolean;
 };
 
 const ZONE_TONES = ['#D8C08A', '#C6A56D', '#C9847A', '#B07A4F', '#9C86B8', '#8EAFD0', '#8EAE96'];
@@ -216,10 +228,21 @@ export function sanitizePlanBrief(raw: unknown, capacity: number): PlanBrief | n
   if (!raw || typeof raw !== 'object') return null;
   const o = raw as Record<string, unknown>;
   const clamp = (v: unknown) => Math.max(0, Math.min(1000, Number(v) || 0));
+  // El escenario puede quedar fuera de la imagen cuando el plano no lo dibuja.
+  const near = (v: unknown) => Math.max(-400, Math.min(1400, Number(v) || 0));
+  const polys = (v: unknown, min: number, max: number) =>
+    (Array.isArray(v) ? v : [])
+      .map((b) =>
+        (Array.isArray(b) ? b : [])
+          .filter((p): p is unknown[] => Array.isArray(p) && p.length >= 2)
+          .map((p) => [near(p[0]), near(p[1])] as [number, number])
+          .slice(0, max)
+      )
+      .filter((b) => b.length >= min);
   const st = (o.stage ?? {}) as Record<string, unknown>;
   const stage = {
-    x: clamp(st.x),
-    y: clamp(st.y),
+    x: near(st.x),
+    y: near(st.y),
     width: Math.max(10, clamp(st.width)),
     height: Math.max(10, clamp(st.height)),
   };
@@ -228,12 +251,16 @@ export function sanitizePlanBrief(raw: unknown, capacity: number): PlanBrief | n
   for (const z of zonesRaw.slice(0, 60)) {
     if (!z || typeof z !== 'object') continue;
     const zz = z as Record<string, unknown>;
-    const pts = Array.isArray(zz.points) ? zz.points : [];
+    const blocks = polys(zz.blocks, 3, 400).filter((b) => polygonArea(b) >= 4);
+    const pts = blocks[0] ?? (Array.isArray(zz.points) ? zz.points : []);
     const points = pts
       .map((p) => (Array.isArray(p) ? ([clamp(p[0]), clamp(p[1])] as [number, number]) : null))
       .filter((p): p is [number, number] => Boolean(p))
-      .slice(0, 64);
-    if (points.length < 3 || polygonArea(points) < 40) continue;
+      .slice(0, blocks.length ? 400 : 64);
+    if (points.length < 3 || (!blocks.length && polygonArea(points) < 40)) continue;
+    const seatBlocks = polys(zz.seatBlocks, 1, 20000);
+    const tables = polys(zz.tables, 1, 40);
+    const color = /^#[0-9a-f]{6}$/i.test(String(zz.color ?? '')) ? String(zz.color) : undefined;
     const name =
       String(zz.name ?? '')
         .trim()
@@ -248,6 +275,10 @@ export function sanitizePlanBrief(raw: unknown, capacity: number): PlanBrief | n
       level: Number.isFinite(level) ? Math.max(0, Math.min(4, Math.round(level))) : 0,
       priceRank: Number.isFinite(rank) ? Math.max(1, Math.min(8, Math.round(rank))) : undefined,
       capacity: Number.isFinite(cap) && cap > 0 ? Math.round(cap) : undefined,
+      ...(blocks.length ? { blocks } : {}),
+      ...(seatBlocks.length ? { seatBlocks } : {}),
+      ...(tables.length ? { tables } : {}),
+      ...(color ? { color } : {}),
     });
   }
   if (!zones.length) return null;
@@ -263,6 +294,8 @@ export function sanitizePlanBrief(raw: unknown, capacity: number): PlanBrief | n
     stageKind: o.stageKind === 'field' ? 'field' : 'stage',
     zones,
     levelNames,
+    ...(Number(o.aspect) > 0 ? { aspect: Number(o.aspect) } : {}),
+    ...(o.faithful === true ? { faithful: true } : {}),
   };
 }
 
@@ -273,6 +306,7 @@ export function sanitizePlanBrief(raw: unknown, capacity: number): PlanBrief | n
  */
 export function generateFromPlan(brief: PlanBrief, opts: { idPrefix?: string } = {}): SeatMapData {
   const prefix = opts.idPrefix ?? 'plano';
+  if (brief.faithful) return generateFaithfulPlan(brief, prefix);
   const total = brief.capacity;
   const used = new Set<string>();
   const seatedZones = brief.zones.filter((z) => z.seated);

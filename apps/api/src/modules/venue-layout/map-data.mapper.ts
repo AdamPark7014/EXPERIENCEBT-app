@@ -79,6 +79,8 @@ export function layoutToMapData(layout: LayoutMapSource): SeatMapData {
         rowPitch: typeof meta.rowPitch === 'number' ? meta.rowPitch : undefined,
         curvature: typeof meta.curvature === 'number' ? meta.curvature : undefined,
         levelId: typeof meta.levelId === 'string' ? meta.levelId : undefined,
+        // Aforo de las zonas de pie: no tienen butacas que contar.
+        ...(typeof meta.capacity === 'number' ? { capacity: meta.capacity } : {}),
         seats: sec.seats.map((s) => {
           const c3 = asCoord3d(s.coord3d);
           const visibility =

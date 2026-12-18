@@ -1,4 +1,7 @@
-import { compareWithOfficial, homologateName, officialZones, planNotes, venueName, type Palco4Recinto } from './palco4';
+import { briefFromZones, compareWithOfficial, homologateName, officialZones, planNotes, venueName, type Palco4Recinto } from './palco4';
+import { generateFromPlan } from '@boletera/venue-engine';
+import { summarizeMap } from '../ai-studio/map/map-studio.service';
+import { reidMap } from './venue-catalog.service';
 
 const recinto: Palco4Recinto = {
   id: 30,
@@ -49,5 +52,24 @@ describe('palco4 → catálogo', () => {
     expect(bad.extra).toEqual(['Platea']);
     expect(bad.kindMismatches).toEqual(['Gran VIP']);
     expect(bad.score).toBeLessThan(5);
+  });
+
+  it('la copia para un cliente estrena ids y conserva lo demás', () => {
+    const seat = { id: 'p4-1-0-0', label: 'A-1', x: 1, y: 2 };
+    const map = { width: 10, height: 10, sections: [{ id: 'a', slug: 'vip', name: 'VIP', seats: [seat] }, { id: 'b', slug: 'vip~2', name: 'VIP', capacity: 40, seats: [] }] };
+    const copy = reidMap(map as never, 'v9');
+    expect(copy.sections.map((s) => [s.id, s.slug, s.capacity])).toEqual([['v9-sec-0', 'vip', undefined], ['v9-sec-1', 'vip~2', 40]]);
+    expect(copy.sections[0]!.seats[0]).toEqual({ ...seat, id: 'v9-0-0' });
+  });
+
+  it('sin plano arma las zonas oficiales con su aforo exacto e ids propios de la sala', () => {
+    const map = generateFromPlan(briefFromZones(recinto.salas[0]!), { idPrefix: 'p4-101' });
+    expect(summarizeMap(map).summary.map((z) => [z.name, z.kind, z.capacity])).toEqual([
+      ['Gran VIP', 'seated', 60],
+      ['General', 'standing', 1029],
+    ]);
+    const other = generateFromPlan(briefFromZones(recinto.salas[0]!), { idPrefix: 'p4-102' });
+    const ids = new Set(map.sections.flatMap((s) => s.seats.map((x) => x.id)));
+    expect(other.sections.flatMap((s) => s.seats).some((x) => ids.has(x.id))).toBe(false);
   });
 });

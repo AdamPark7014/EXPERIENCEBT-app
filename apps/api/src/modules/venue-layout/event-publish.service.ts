@@ -7,6 +7,7 @@ import {
 import { EventStatus, Prisma, TicketStatus } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
 import { generateTicketCode } from '@boletera/crypto';
+import { sectionZoneKey } from '@boletera/shared';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
 import { ChannelManagementService } from '../channel-management/channel-management.service';
@@ -144,12 +145,19 @@ export class EventPublishService {
       const keepZones: string[] = [];
       const ticketRows: Prisma.TicketCreateManyInput[] = [];
 
+      // Una zona en varios bloques (`slug`, `slug~2`…) es un solo boleto con la suma de sus butacas.
+      const qtyByZone = new Map<string, number>();
       for (const section of layout.sections) {
-        const slug = section.slug;
+        const key = sectionZoneKey(section.slug);
+        qtyByZone.set(key, (qtyByZone.get(key) ?? 0) + section.seats.length);
+      }
+
+      for (const section of layout.sections) {
+        const slug = sectionZoneKey(section.slug);
         keepZones.push(slug);
         const tier = section.seats[0]?.tier ?? 'standard';
         const price = tierPrices[tier] ?? tierPrices.standard;
-        const qty = section.seats.length;
+        const qty = qtyByZone.get(slug) ?? section.seats.length;
 
         const offer = await tx.offer.upsert({
           where: { eventId_zone: { eventId, zone: slug } },

@@ -26,6 +26,34 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 · Recintos de Palco4 leídos con la IA interna (claude-code, PC de Adam)
+
+Pedido de Adam: «aprovecha jalarlos y meterlos con la API, con el sistema que tenemos de AI interno… si no se ven como
+se deberían ver, como se ven en Palco 4, entonces perfeccionas el modelo de IA hasta que nos dé recintos totalmente
+bien hechos». Solo recintos: ni eventos ni ventas. Palco4 no se tocó.
+
+- **Lectura de planos** (`ai-studio/map`): la IA identifica zonas, color, bloques y escenario; `plan-pixels.ts` ajusta
+  cada bloque a los píxeles de su color (butaca por butaca cuando el plano las dibuja) y `venue-engine/plan-faithful.ts`
+  llena cada bloque con el aforo exacto. Una zona en varios bloques son secciones `slug`, `slug~2`… y cuenta como una.
+- **Nota nueva**: mitad datos (zonas, aforo, tipo) y mitad parecido con el plano. La anterior daba 10 a planos mal
+  dibujados. 76 salas leídas en la primera ronda, con la nota nueva: 8.07 de promedio y 0.5 la peor. Ahora las 91 salas
+  con plano: 9.89 de promedio y 9.1 la peor, además de revisadas a ojo en hojas de contacto.
+- **Salas sin plano** (71) y 3 cuyo plano no sirve (1299 vacío, 887 y 1302 sin las zonas): zonas oficiales en franjas,
+  con color y aforo exacto. Se omiten 1080 y 126, que en Palco4 no tienen aforo.
+- **Errores que habrían tirado la carga y ya están corregidos**: el candado entre organizaciones negaba guardar y copiar
+  el catálogo (ahora solo esa operación corre a nombre del catálogo); ids de butaca repetidos entre recintos y al copiar
+  a un cliente; aforo de zonas de pie que se perdía al guardar; guardado butaca por butaca (ahora por lotes); al
+  publicar, una zona en varios bloques generaba varias ofertas.
+- **Ensayo** en Postgres local desechable: 162 recintos, 156,730 butacas, aforo total 792,337, dos cargas seguidas sin
+  duplicar, aforo exacto en todas. Copia del Auditorio Metropolitano a dos clientes y publicación: 5,495 boletos en
+  9 zonas. Un cliente sigue sin poder abrir el plano del catálogo directamente.
+- `sharp` entra como dependencia de la api (lee los píxeles). Sin migraciones. Pruebas de la api: 286 en verde y una en
+  rojo que no es de este cambio (`app.controller.spec.ts` no declara PrismaService).
+- **Cargar en producción** (falta el sí de Adam): respaldo, desplegar api y admin, y
+  `node dist/cli/recintos-palco4.js cargar <json> --salida=… --lecturas=C:\dev\datos\palco4\ronda2\lecturas`, para
+  cargar justo lo revisado y sin gastar IA.
+- Notado, no tocado: un recinto solo de pie no se puede publicar desde su plano («No hay asientos en el mapa»).
+
 ## 2026-12-18 · Despliegue de main a producción (claude-code, PC de Adam)
 
 - Por el «subelo» de Adam (02:25 UTC). En producción desde las 03:24 UTC (antes c6bcc73):
