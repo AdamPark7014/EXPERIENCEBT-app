@@ -31,23 +31,32 @@ Reglas:
 
 /**
  * Lectura de un plano (imagen). La IA no dibuja butacas: marca dónde está el escenario y el
- * contorno de cada zona sobre la imagen (0 a 1000), si es de butacas o de pie, su nivel y su
- * precio. El motor (`generateFromPlan`) llena cada contorno con filas en arco a escala real.
+ * contorno de cada zona en píxeles de la imagen, si es de butacas o de pie, su nivel y su precio;
+ * aquí se pasan a 0–1000 y el motor (`generateFromPlan`) llena cada contorno con filas en arco a
+ * escala real. Probado el 18-12-2026 con la IA real en tres recintos: en píxeles y con la medida
+ * en el mensaje los contornos caen en su bloque; en 0–1000 salían corridos.
  */
 const PLAN_SYSTEM = `Lees planos de recintos (auditorios, teatros, arenas, palenques, explanadas) para ExperienceBT,
 una boletera mexicana. Recibes la imagen del plano y, a veces, indicaciones del administrador.
 
-Devuelve SOLO el esquema JSON. Coordenadas sobre la imagen de 0 a 1000 en ambos ejes (x a la derecha,
-y hacia abajo), aunque la imagen no sea cuadrada.
+Devuelve SOLO el esquema JSON. Todas las coordenadas son píxeles de la imagen: x de izquierda a derecha, y de
+arriba hacia abajo, con origen en la esquina superior izquierda. La medida exacta de la imagen viene en el mensaje.
 
-- stage: rectángulo del escenario (o de la cancha/ruedo si es deporte o palenque: stageKind "field").
-- zones: una por cada zona que el plano distingue (por color, nombre o línea). Respeta sus nombres
-  tal como se leen («Luneta A», «Balcón 2», «Platea Oro»). Si una zona está partida en bloques con el
-  mismo nombre y precio, puedes unirla; si los bloques tienen nombre o color propio, van separados.
-  - points: contorno de la zona, de 4 a 16 vértices siguiendo su forma real (curvas incluidas), en orden.
-    Ajústalo al área donde están las butacas, no a la etiqueta ni al pasillo.
-  - seated: false solo si es de pie (pista, general, GA, «de pie»).
-  - level: 0 piso o luneta; 1 primer balcón, mezzanine o gradas altas; 2 segundo balcón…
+- stage: rectángulo justo del escenario dibujado (o de la cancha/ruedo si es deporte o palenque: stageKind
+  "field"). Si hay pasarela o escenario B, stage es solo el principal.
+- zones: todas las zonas donde va público, también las que estén en blanco o gris porque no se venden en ese
+  evento. Cada bloque dibujado pertenece a una sola zona y los contornos no se enciman entre sí ni con el escenario.
+  - Si hay leyenda de colores, el nombre sale de la leyenda según el color del bloque; la leyenda y los
+    botones de la página no son zonas.
+  - Un bloque separado por un pasillo es una zona aparte. Si hay más de 40 bloques, une los vecinos del mismo
+    lado, mismo nivel y mismo color hasta quedar entre 20 y 40 zonas, con un contorno que los cubra a todos
+    («106-108 e», «Gradas 407-408»). Nunca unas bloques de lados distintos del recinto.
+  - name: tal como se lee. Si se repite, agrega el lado para que no haya dos iguales
+    («Luneta Lateral izquierda», «Balcón Superior 3»).
+  - points: contorno de la zona, de 4 a 12 vértices siguiendo su orilla real (curvas incluidas), en orden.
+    Las esquinas del contorno caen en las esquinas del bloque de color, no en la etiqueta ni en el pasillo.
+  - seated: false solo si es de pie (pista, cancha general, GA, «de pie»).
+  - level: 0 piso o luneta; 1 primer balcón, mezzanine o gradas; 2 el siguiente nivel…
   - priceRank: 1 la más cara (VIP, primeras filas, la más cercana); sube hacia la más barata.
   - capacity: aforo de la zona si el plano o las indicaciones lo dicen; 0 si no.
   - price: precio en MXN si se ve o se indica; 0 si no.
@@ -105,9 +114,80 @@ type PlanRead = {
   name?: string;
   capacity?: number;
   capacitySource?: 'indicaciones' | 'plano' | 'estimado';
-  zones?: Array<{ name?: string; price?: number; seated?: boolean }>;
+  stage?: { x?: number; y?: number; width?: number; height?: number };
+  zones?: Array<{ name?: string; price?: number; seated?: boolean; capacity?: number; points?: unknown }>;
   doubts?: string[];
 };
+
+/** Ancho y alto de una imagen PNG, JPEG, GIF o WebP en data URL (sin decodificarla). */
+export function imageSize(dataUrl: string): { width: number; height: number } | null {
+  const m = dataUrl.match(/^data:image\/[a-z+]+;base64,(.+)$/);
+  if (!m) return null;
+  const buf = Buffer.from(m[1]!, 'base64');
+  if (buf.length < 30) return null;
+  // PNG: IHDR justo después de la firma.
+  if (buf.readUInt32BE(0) === 0x89504e47) return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  // GIF
+  if (buf.toString('ascii', 0, 3) === 'GIF') return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
+  // WebP
+  if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
+    const kind = buf.toString('ascii', 12, 16);
+    if (kind === 'VP8X') return { width: 1 + buf.readUIntLE(24, 3), height: 1 + buf.readUIntLE(27, 3) };
+    if (kind === 'VP8L') {
+      const b = buf.readUInt32LE(21);
+      return { width: (b & 0x3fff) + 1, height: ((b >> 14) & 0x3fff) + 1 };
+    }
+    if (kind === 'VP8 ') return { width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff };
+    return null;
+  }
+  // JPEG: recorre los segmentos hasta el SOF.
+  if (buf[0] === 0xff && buf[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < buf.length) {
+      if (buf[i] !== 0xff) return null;
+      const marker = buf[i + 1]!;
+      const len = buf.readUInt16BE(i + 2);
+      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+        return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+      }
+      i += 2 + len;
+    }
+  }
+  return null;
+}
+
+/**
+ * Pasa la lectura de píxeles a 0–1000 y deja nombres únicos (el precio y el boleto se ligan por
+ * nombre: dos «Balcón Inferior» se pisarían).
+ */
+export function normalizePlanRead(raw: PlanRead, size: { width: number; height: number }): PlanRead {
+  const fx = 1000 / Math.max(1, size.width);
+  const fy = 1000 / Math.max(1, size.height);
+  const st = raw.stage ?? {};
+  const seen = new Map<string, number>();
+  return {
+    ...raw,
+    stage: {
+      x: (Number(st.x) || 0) * fx,
+      y: (Number(st.y) || 0) * fy,
+      width: (Number(st.width) || 0) * fx,
+      height: (Number(st.height) || 0) * fy,
+    },
+    zones: (raw.zones ?? []).map((z) => {
+      const base = String(z.name ?? '').trim().slice(0, 36) || 'Zona';
+      const n = (seen.get(base.toLowerCase()) ?? 0) + 1;
+      seen.set(base.toLowerCase(), n);
+      const pts = Array.isArray(z.points) ? z.points : [];
+      return {
+        ...z,
+        name: n > 1 ? `${base} ${n}` : base,
+        points: pts
+          .filter((p): p is number[] => Array.isArray(p) && p.length >= 2)
+          .map((p) => [Number(p[0]) * fx, Number(p[1]) * fy]),
+      };
+    }),
+  };
+}
 
 /** Resumen por sección del mapa dibujado (mismo formato que el de la especificación). */
 export function summarizeMap(
@@ -238,21 +318,25 @@ export class MapStudioService {
 
   /** Lee el plano con IA y lo dibuja con el motor de escala real. */
   private async readPlan(imageDataUrl: string, notes: string) {
-    const raw = await this.llm.json<PlanRead>({
+    const size = imageSize(imageDataUrl);
+    if (!size || size.width < 50 || size.height < 50) throw new Error('no se pudo medir la imagen');
+    const got = await this.llm.json<PlanRead>({
       proceso: 'ebt-mapa-plano',
       system: PLAN_SYSTEM,
       cacheSystem: true,
       effort: ((process.env.MAP_PLAN_AI_EFFORT ?? '').trim() as 'low' | 'medium' | 'high') || 'low',
-      model: (process.env.MAP_PLAN_AI_MODEL ?? '').trim() || undefined,
+      // Sonnet 5.5 fue el que mejor leyó los tres planos de prueba; Haiku inventó zonas en la arena.
+      model: (process.env.MAP_PLAN_AI_MODEL ?? '').trim() || 'claude-sonnet-5-5',
       images: [{ dataUrl: imageDataUrl }],
-      user: notes
-        ? `Indicaciones del administrador:\n${notes.slice(0, 1500)}`
-        : 'Sin indicaciones: lee todo del plano.',
+      user:
+        `La imagen mide ${size.width} x ${size.height} píxeles.\n` +
+        (notes ? `Indicaciones del administrador:\n${notes.slice(0, 1500)}` : 'Sin indicaciones: lee todo del plano.'),
       schema: PLAN_SCHEMA,
       maxTokens: 6000,
     });
+    const raw = normalizePlanRead(got, size);
     const typed = capacityFromNotes(notes);
-    const declared = (raw.zones ?? []).reduce((n, z) => n + (Number((z as { capacity?: number }).capacity) || 0), 0);
+    const declared = (raw.zones ?? []).reduce((n, z) => n + (Number(z.capacity) || 0), 0);
     const capacity = typed ?? (Number(raw.capacity) > 0 ? Number(raw.capacity) : declared || 1000);
     const brief = sanitizePlanBrief(raw, capacity);
     if (!brief) throw new Error('la IA no encontró zonas en la imagen');

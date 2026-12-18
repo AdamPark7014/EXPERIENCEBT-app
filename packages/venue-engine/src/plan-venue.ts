@@ -123,7 +123,9 @@ function fillPolygon(
   // es 0: la primera fila arranca en la orilla interior.
   const rMin = inside(focus.x, focus.y, poly)
     ? SEAT_PITCH
-    : Math.max(SEAT_PITCH, Math.min(...dists) * 0.98);
+    : // Distancia a la orilla más cercana, no al vértice: si no, las zonas pegadas al escenario
+      // arrancan lejos y dejan un hueco (VIP del Metropólitan salía con 50 butacas en vez de 188).
+      Math.max(SEAT_PITCH, edgeDistance(focus.x, focus.y, poly));
   const rMax = Math.max(...dists);
   const seats: SeatMapSeat[] = [];
   let rowIndex = 0;
@@ -377,7 +379,21 @@ export function generateFromPlan(brief: PlanBrief, opts: { idPrefix?: string } =
     const sec = sections[i]!;
     if (z.capacity && sec.seats.length > z.capacity) trimTo([sec], z.capacity, { x: 0, y: 0 });
   }
-  trimTo(sections, seatedTarget, { x: 0, y: 0 });
+  {
+    // El exceso se reparte en proporción entre las zonas sin aforo escrito (antes salía todo de las
+    // más baratas y una zona quedaba con 13 butacas); el redondeo sale de las más baratas.
+    const fixed = new Set(seatedZones.flatMap((z, i) => (z.capacity ? [sections[i]!] : [])));
+    const free = sections.filter((sec) => !fixed.has(sec));
+    const made = sections.reduce((n, s) => n + s.seats.length, 0);
+    const freeMade = free.reduce((n, s) => n + s.seats.length, 0);
+    const freeTarget = seatedTarget - (made - freeMade);
+    if (made > seatedTarget && freeMade > 0 && freeTarget > 0) {
+      for (const sec of free) {
+        trimTo([sec], Math.ceil((sec.seats.length * freeTarget) / freeMade), { x: 0, y: 0 });
+      }
+    }
+    trimTo(sections, seatedTarget, { x: 0, y: 0 });
+  }
 
   // Zonas de pie con su contorno y su parte del aforo.
   const gaSections: SeatMapSection[] = gaZones.map((z, i) => {

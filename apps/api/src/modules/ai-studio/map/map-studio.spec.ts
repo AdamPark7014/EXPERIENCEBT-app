@@ -1,9 +1,19 @@
 // El servicio de layouts arrastra módulos de cifrado: aquí basta un doble.
 jest.mock('../../venue-layout/venue-layout.service', () => ({ VenueLayoutService: class {} }));
 
-import { MapStudioService, capacityFromNotes } from './map-studio.service';
+import { MapStudioService, capacityFromNotes, imageSize, normalizePlanRead } from './map-studio.service';
 
-const PNG = 'data:image/png;base64,iVBORw0KGgo=';
+/** PNG mínimo (solo encabezado) de 1000 × 1000: la lectura viene en píxeles de esta imagen. */
+function pngOf(width: number, height: number) {
+  const b = Buffer.alloc(33);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b, 0);
+  b.writeUInt32BE(13, 8);
+  b.write('IHDR', 12, 'ascii');
+  b.writeUInt32BE(width, 16);
+  b.writeUInt32BE(height, 20);
+  return `data:image/png;base64,${b.toString('base64')}`;
+}
+const PNG = pngOf(1000, 1000);
 
 /** Lo que devolvería la IA al leer un auditorio: escenario arriba, luneta en tres bloques y balcón. */
 function planRead(extra: Record<string, unknown> = {}) {
@@ -52,6 +62,31 @@ function makeService(result: unknown | Error) {
   return { svc: new MapStudioService(llm as never, layouts as never), calls, layouts };
 }
 
+describe('medidas del plano', () => {
+  it('mide PNG y JPEG sin decodificarlos', () => {
+    expect(imageSize(pngOf(1200, 886))).toEqual({ width: 1200, height: 886 });
+    const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x03, 0x75, 0x04, 0xb0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(imageSize(`data:image/jpeg;base64,${jpg.toString('base64')}`)).toEqual({ width: 1200, height: 885 });
+  });
+
+  it('pasa píxeles a 0–1000 y no deja nombres repetidos', () => {
+    const r = normalizePlanRead(
+      {
+        stage: { x: 600, y: 0, width: 300, height: 100 },
+        zones: [
+          { name: 'Balcón Inferior', points: [[0, 0], [1200, 0], [1200, 600]] },
+          { name: 'Balcón Inferior', points: [[0, 0], [600, 300], [0, 600]] },
+        ],
+      },
+      { width: 1200, height: 600 },
+    );
+    expect(r.stage).toMatchObject({ x: 500, y: 0, width: 250 });
+    expect(r.stage?.height).toBeCloseTo(166.67, 1);
+    expect(r.zones?.[0]?.points).toEqual([[0, 0], [1000, 0], [1000, 1000]]);
+    expect(r.zones?.map((z) => z.name)).toEqual(['Balcón Inferior', 'Balcón Inferior 2']);
+  });
+});
+
 describe('aforo escrito en las indicaciones', () => {
   it('lee «aforo 5,634» y «3000 personas»', () => {
     expect(capacityFromNotes('Aforo 5,634. VIP rojo')).toBe(5634);
@@ -74,7 +109,8 @@ describe('mapa leído del plano', () => {
     expect(r.mapData.venue?.levels?.map((l) => l.name)).toEqual(['Luneta', 'Balcón']);
     // Rápido: una sola llamada, razonamiento bajo y system en caché.
     expect(calls).toHaveLength(1);
-    expect(calls[0]).toMatchObject({ proceso: 'ebt-mapa-plano', effort: 'low', cacheSystem: true });
+    expect(calls[0]).toMatchObject({ proceso: 'ebt-mapa-plano', effort: 'low', cacheSystem: true, model: 'claude-sonnet-5-5' });
+    expect(String(calls[0].user)).toMatch(/^La imagen mide 1000 x 1000 píxeles\./);
     // Lo que leyó vuelve para pintarlo sobre el plano.
     expect(r.read?.zones).toHaveLength(5);
     // Aforo estimado y dudas de la IA llegan como avisos.

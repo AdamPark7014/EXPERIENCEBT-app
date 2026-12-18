@@ -26,6 +26,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 · Lector de planos ajustado con la IA real (claude-code, nube + PC de Adam)
+
+- Prueba con la IA real en la PC (17 llamadas, US$0.30): Auditorio Metropolitano de Puebla, Teatro Metropólitan y Arena Monterrey. Con 0–1000 los contornos salían corridos. Lo que funcionó y quedó en main: coordenadas en píxeles con «La imagen mide W x H píxeles.» al inicio del mensaje, conversión a 0–1000 en el servidor (`imageSize`, `normalizePlanRead`), imagen a 1200 px, prompt nuevo (leyenda de colores, bloques por pasillo, unir vecinos si pasan de 40, nombres sin repetir), modelo por omisión claude-sonnet-5-5 en effort low. Resultado: Puebla 20 zonas en su bloque, Metropólitan 23, arena 31; 11 a 17 s por plano, 2 a 3 centavos de dólar. Haiku y effort medium salieron peor.
+- Motor (`plan-venue.ts`): la primera fila arranca a la distancia de la orilla, no del vértice (VIP del Metropólitan 50 → 188 butacas), y el sobrante de aforo se reparte en proporción entre las zonas sin aforo escrito.
+- Pendiente: butacas sueltas en la última fila de algunas zonas; medir cuánto varía la lectura entre corridas. Reportes en la PC: C:\dev\datos\planos-prueba\REPORTE.md.
+
 ## 2026-12-18 · Lectura de planos con IA: contornos reales y escala real (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Adam: «cuando cargues un auditorio y lees indicaciones… haga la interpretación adecuada con AI del mapa y mapea muy rápido».

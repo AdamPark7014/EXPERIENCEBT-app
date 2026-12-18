@@ -57,8 +57,8 @@ export default function VenueMapStudioPage() {
       return;
     }
     try {
-      // 1568 px es lo más que aprovecha la IA; más grande solo tarda más en subir.
-      setImage(await downscaleToDataUrl(file, 1568));
+      // 1200 px de lado mayor: con eso se probó la lectura con la IA real (rápida y en su lugar).
+      setImage(await downscaleToDataUrl(file, 1200));
     } catch (err) {
       toast.error((err as Error).message);
     }
