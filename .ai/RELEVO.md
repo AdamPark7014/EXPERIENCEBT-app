@@ -1,11 +1,18 @@
 # RELEVO
 
 - **Último turno:** claude-code
-- **Fecha:** 2026-12-13
+- **Fecha:** 2026-12-18
 - **Rama:** main
 - **HEAD:** (ver git log) — GoDaddy, service worker, barrido, Cloudflare y migración de DNS
 - **Tarea:** dominios automáticos con GoDaddy/Cloudflare, panel sin estilos y migración de DNS a Cloudflare.
 
+
+## 18-12-2026 18:55–19:45 UTC (claude-code, PC de Adam): prueba local de punta a punta y app del comprador
+
+- Local (sin producción): «Poner a la venta» emite boletos, tienda compra varios y taquilla vende. Arreglos en main:
+  6fb459f (web: llave de la orden del invitado tras el pago; carrito suelta lo comprado) y f091eae (app: venta con
+  CentumPay vía `onlineSales`). CI de la app verde (Android + iOS). Capturas en `C:\dev\datos\capataz\experiencebt-app-publica\r5\`.
+- Sin desplegar (disco): web 6fb459f es pendiente (aj) de la bitácora. Detalle en la bitácora del 18-12 18:55.
 
 ## 13-12-2026 16:40–17:30 UTC (claude-code, PC de Adam): página sin cartel desplegada y capataz de riqueza
 
