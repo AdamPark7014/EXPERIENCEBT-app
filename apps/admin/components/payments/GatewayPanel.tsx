@@ -22,6 +22,7 @@ type AccountView = {
   providerName: string;
   credentialHints: Record<string, string>;
   statementDescriptor: string | null;
+  testMode: boolean;
   webhookUrl: string | null;
 };
 type GatewayView = {
@@ -73,6 +74,7 @@ export function GatewayPanel({ eventId, organizationId }: GatewayPanelProps) {
   const [choice, setChoice] = useState<string>(INHERIT);
   const [values, setValues] = useState<Record<string, string>>({});
   const [statement, setStatement] = useState('');
+  const [mode, setMode] = useState<'live' | 'test'>('live');
   const [busy, setBusy] = useState(false);
 
   const query = useMemo(() => {
@@ -93,6 +95,7 @@ export function GatewayPanel({ eventId, organizationId }: GatewayPanelProps) {
       setView(next);
       setChoice(saved?.provider ?? INHERIT);
       setStatement(saved?.statementDescriptor ?? '');
+      setMode(saved?.testMode ? 'test' : 'live');
       setValues({});
     } catch (error) {
       setLoadError(error);
@@ -150,7 +153,9 @@ export function GatewayPanel({ eventId, organizationId }: GatewayPanelProps) {
           body: {
             ...scope,
             provider: choice,
-            ...(entry ? { credentials: values, statementDescriptor: statement } : {}),
+            ...(entry
+              ? { credentials: values, statementDescriptor: statement, testMode: mode === 'test' }
+              : {}),
           },
         });
         toast.success('Pasarela guardada');
@@ -217,6 +222,21 @@ export function GatewayPanel({ eventId, organizationId }: GatewayPanelProps) {
               {entry.status === 'pending'
                 ? ' Puedes guardar las llaves desde ahora; el cobro se activa al terminar la homologación.'
                 : ''}
+            </p>
+            <SegmentedControl
+              label="Modo de la cuenta"
+              options={[
+                { value: 'test', label: 'Pruebas (sandbox)' },
+                { value: 'live', label: 'Cobro real' },
+              ]}
+              value={mode}
+              onValueChange={(next) => setMode(next === 'test' ? 'test' : 'live')}
+              fullWidth
+            />
+            <p className={styles.lead}>
+              {mode === 'test'
+                ? `Usa las llaves de pruebas de ${entry.name}: nadie paga de verdad.`
+                : `Usa las llaves reales de ${entry.name}: cada compra cobra a la tarjeta del comprador.`}
             </p>
             <div className={styles.fields}>
               {entry.fields.map((field) => {

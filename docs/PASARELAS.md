@@ -30,6 +30,8 @@ Taquilla y efectivo no pasan por la pasarela.
 
 ## Llaves: reglas
 
+- Cada cuenta tiene «Modo de la cuenta» en el panel: **Pruebas (sandbox)** usa la URL de pruebas de `contract.ts` y las
+  llaves de pruebas del proveedor; **Cobro real**, la de producción.
 - Se escriben en el panel y se guardan cifradas. El panel solo vuelve a mostrar los últimos 4 caracteres.
 - La llave maestra es `PAYMENT_CREDENTIALS_KEY` en `/opt/experiencebt/.env` (generada en el servidor con
   `openssl rand -hex 32`). No va al repo ni a ningún chat. Si se pierde o cambia, las llaves guardadas ya no abren y
