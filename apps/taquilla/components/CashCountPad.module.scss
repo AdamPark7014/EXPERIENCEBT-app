@@ -158,7 +158,13 @@
   grid-column: span 1;
   font-size: 0.875rem;
   font-weight: 650;
+  white-space: nowrap;
   background: rgba(var(--ink-rgb), 0.1);
+}
+
+// «= Esperado» ocupa las dos celdas que quedaban (antes había un hueco a su lado y se partía en dos renglones).
+.keyExpected {
+  grid-column: span 2;
 }
 
 .denomList {

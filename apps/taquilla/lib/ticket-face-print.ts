@@ -203,6 +203,7 @@ html, body {
   font-size: 11px;
   color: #3d3d3d;
   margin-top: 8px;
+  margin-bottom: 8px; /* el localizador no toca la línea del pie */
 }
 .footer {
   text-align: center;

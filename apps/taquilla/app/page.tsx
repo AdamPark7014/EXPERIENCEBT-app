@@ -514,11 +514,7 @@ export default function TaquillaHome() {
             <strong>Nueva venta</strong>
             <span>Evento, lugares y cobro</span>
           </Link>
-          <Link href="/eventos" className={styles.actionCard}>
-            <span className={styles.actionKey}>F2</span>
-            <strong>Eventos</strong>
-            <span>Catálogo del día</span>
-          </Link>
+          {/* Sin ficha «Eventos»: la lista «Eventos de hoy y próximos» ya está en esta pantalla. F2 sigue abriendo el catálogo. */}
           <Link href="/buscar" className={`${styles.actionCard} ${styles.inBar}`}>
             <span className={styles.actionKey}>F3</span>
             <strong>Buscar</strong>

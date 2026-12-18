@@ -150,7 +150,7 @@ export function CashCountPad({
           </button>
           <button
             type="button"
-            className={styles.keyAction}
+            className={`${styles.keyAction} ${styles.keyExpected}`}
             disabled={disabled || expectedPesos == null}
             onClick={setExactExpected}
           >

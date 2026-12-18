@@ -26,6 +26,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 · Taquilla ronda 58 y arreglos a ojo (claude-code, nube)
+
+- r58 (main f358b60): Inicio 10, Corte 10, Venta Feria 10, Ajustes 10, Buscar 9.9 y Venta con mapa 9.5 (ambos falsos positivos del capataz). Reporte C:\dev\datos\capataz\ebt-r58-taquilla-REPORTE.md.
+- Arreglos a ojo: leyenda del mapa con los mismos colores que los asientos, dato y valor del turno sin partirse en celular, «= Esperado» a dos celdas sin hueco, sin ficha «Eventos» repetida en Inicio (F2 sigue), aire bajo «Localizador» en el boleto.
+- Pendiente: mitad vacía de «Bitácora del cierre» y columna Cantidad de Feria a 1366; ver asientos con un mapa publicado (el de prueba está sin publicar, por eso se ven tenues).
+
 ## 2026-12-18 · Compra en línea recorrida de punta a punta (claude-code, nube)
 
 - Se levantó la tienda completa en la nube (Postgres, Redis, API compilada, web con `next start`, seed de feria de prueba) y se compró paso a paso en celular y escritorio.
