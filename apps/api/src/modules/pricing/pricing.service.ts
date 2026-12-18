@@ -215,10 +215,12 @@ export class PricingService {
       { basePrice, zone: offer.zone },
       candidate,
     );
-    const unit = guard.clamped ? roundMoneyPublic(
+    // La banda (piso y techo) es del precio dinámico. Sin dinámico se cobra el precio que el promotor puso
+    // a la zona: antes un cambio de precio arriba del maxPrice del evento se cobraba al techo viejo.
+    const unit = guard.clamped && event.enableDynamic ? roundMoneyPublic(
       Math.min(guard.ceiling, Math.max(guard.floor, candidate)),
     ) : candidate;
-    if (guard.clamped) {
+    if (guard.clamped && event.enableDynamic) {
       dynamicMultiplier = unit / Math.max(basePrice, 0.01);
       appliedRules.push(`Guardrail band: ${guard.bandLabel}`);
     }

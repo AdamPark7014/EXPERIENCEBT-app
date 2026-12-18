@@ -9,6 +9,7 @@ import { SaleModePanel } from '@/components/seat-map/SaleModePanel';
 import { SaleSettingsPanel } from '@/components/event-workspace/SaleSettingsPanel';
 import { DuplicateEventPanel } from '@/components/event-workspace/DuplicateEventPanel';
 import { CompsPanel } from '@/components/event-workspace/CompsPanel';
+import { OfferPricesEditor } from '@/components/event-workspace/OfferPricesEditor';
 import { useEventWorkspace } from '@/components/event-workspace/EventWorkspaceContext';
 import { eventWorkspaceHref } from '@/components/event-workspace/event-nav';
 import moduleStyles from '@/components/event-workspace/modules/modules.module.scss';
@@ -153,24 +154,16 @@ export default function EventSettingsPage() {
         <h2 className={moduleStyles.settingsSectionTitle}>Ventas</h2>
         {offers.length > 0 ? (
           <div className={styles.tableWrap}>
-            <table className={moduleStyles.tableDense}>
-              <thead>
-                <tr>
-                  <th>Oferta</th>
-                  <th>Zona</th>
-                  <th>Precio base</th>
-                </tr>
-              </thead>
-              <tbody>
-                {offers.map((offer) => (
-                  <tr key={offer.id}>
-                    <td>{offer.name}</td>
-                    <td>{offer.zone}</td>
-                    <td>{offer.basePrice}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <OfferPricesEditor
+              eventId={eventId}
+              offers={offers.map((o) => ({
+                id: String(o.id),
+                name: String(o.name),
+                zone: String(o.zone ?? ''),
+                basePrice: o.basePrice,
+              }))}
+              onSaved={() => void refetchHub?.()}
+            />
           </div>
         ) : (
           <p className={moduleStyles.muted}>

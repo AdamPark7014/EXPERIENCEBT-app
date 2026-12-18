@@ -1,7 +1,7 @@
 import { PricingService } from './pricing.service';
 
 // Con el precio dinámico apagado se cobra el precio de la zona, sin importar cuántos días falten.
-function serviceFor(enableDynamic: boolean, daysAhead: number) {
+function serviceFor(enableDynamic: boolean, daysAhead: number, maxPrice = 100000) {
   const prisma = {
     event: {
       findUnique: async () => ({
@@ -10,7 +10,7 @@ function serviceFor(enableDynamic: boolean, daysAhead: number) {
         startsAt: new Date(Date.now() + daysAhead * 86_400_000),
         enableDynamic,
         minPrice: 0,
-        maxPrice: 100000,
+        maxPrice,
         surgeThreshold: null,
         surgePriceMultiplier: null,
         metadata: {},
@@ -41,5 +41,10 @@ describe('precio sin dinámico', () => {
   it('con dinámico encendido sí ajusta por fecha', async () => {
     const r = await serviceFor(true, 200).calculatePrice({ eventId: 'ev', offerId: 'vip', quantity: 2 } as never);
     expect(Number(r.adjustedPrice)).toBeLessThan(1800);
+  });
+
+  it('un precio nuevo arriba del tope viejo del evento se cobra completo', async () => {
+    const r = await serviceFor(false, 30, 500).calculatePrice({ eventId: 'ev', offerId: 'vip', quantity: 1 } as never);
+    expect(Number(r.adjustedPrice)).toBe(1800);
   });
 });

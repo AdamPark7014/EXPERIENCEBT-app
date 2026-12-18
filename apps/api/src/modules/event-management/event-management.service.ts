@@ -470,14 +470,19 @@ export class EventManagementService {
       });
 
       if (data.basePrice != null) {
-        const min = await tx.offer.aggregate({
+        // «Desde» y el tope del evento siguen a los precios de las zonas (antes solo el mínimo).
+        const band = await tx.offer.aggregate({
           where: { eventId, isAvailable: true, event: { organizationId } },
           _min: { basePrice: true },
+          _max: { basePrice: true },
         });
-        if (min._min.basePrice) {
+        if (band._min.basePrice) {
           await tx.event.updateMany({
             where: { id: eventId, organizationId },
-            data: { minPrice: min._min.basePrice },
+            data: {
+              minPrice: band._min.basePrice,
+              ...(band._max.basePrice ? { maxPrice: band._max.basePrice } : {}),
+            },
           });
         }
       }
