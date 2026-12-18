@@ -317,50 +317,62 @@ export class MapStudioService {
   }
 
   /** Lee el plano con IA y lo dibuja con el motor de escala real. */
-  private async readPlan(imageDataUrl: string, notes: string) {
-    const size = imageSize(imageDataUrl);
-    if (!size || size.width < 50 || size.height < 50) throw new Error('no se pudo medir la imagen');
-    const got = await this.llm.json<PlanRead>({
-      proceso: 'ebt-mapa-plano',
-      system: PLAN_SYSTEM,
-      cacheSystem: true,
-      effort: ((process.env.MAP_PLAN_AI_EFFORT ?? '').trim() as 'low' | 'medium' | 'high') || 'low',
-      // Sonnet 5.5 fue el que mejor leyó los tres planos de prueba; Haiku inventó zonas en la arena.
-      model: (process.env.MAP_PLAN_AI_MODEL ?? '').trim() || 'claude-sonnet-5-5',
-      images: [{ dataUrl: imageDataUrl }],
-      user:
-        `La imagen mide ${size.width} x ${size.height} píxeles.\n` +
-        (notes ? `Indicaciones del administrador:\n${notes.slice(0, 1500)}` : 'Sin indicaciones: lee todo del plano.'),
-      schema: PLAN_SCHEMA,
-      maxTokens: 6000,
-    });
-    const raw = normalizePlanRead(got, size);
-    const typed = capacityFromNotes(notes);
-    const declared = (raw.zones ?? []).reduce((n, z) => n + (Number(z.capacity) || 0), 0);
-    const capacity = typed ?? (Number(raw.capacity) > 0 ? Number(raw.capacity) : declared || 1000);
-    const brief = sanitizePlanBrief(raw, capacity);
-    if (!brief) throw new Error('la IA no encontró zonas en la imagen');
-    const mapData = generateFromPlan(brief, { idPrefix: 'plano' });
-    const prices = new Map<string, number>();
-    for (const z of raw.zones ?? []) {
-      const name = String(z.name ?? '').trim().slice(0, 40);
-      if (name && Number(z.price) > 0) prices.set(name, Number(z.price));
-    }
-    const warnings: string[] = [];
-    if (!typed && raw.capacitySource === 'estimado') {
-      warnings.push(
-        `Aforo estimado por la IA: ${capacity.toLocaleString('es-MX')}. Si sabes el real, escríbelo en las indicaciones («aforo 5,634»).`,
-      );
-    }
-    for (const d of (raw.doubts ?? []).slice(0, 4)) {
-      const t = String(d).trim().slice(0, 200);
-      if (t) warnings.push(t);
-    }
-    // Lo que leyó, sobre la imagen (0–1000), para que el admin compare contra su plano.
-    const read = {
-      stage: brief.stage,
-      zones: brief.zones.map((z) => ({ name: z.name, points: z.points, seated: z.seated, level: z.level ?? 0 })),
-    };
-    return { mapData, ...summarizeMap(mapData, prices), warnings, read, planName: raw.name || undefined };
+  private readPlan(imageDataUrl: string, notes: string) {
+    return readPlanImage(this.llm, imageDataUrl, notes);
   }
+}
+
+/**
+ * Lee el plano con IA y lo dibuja con el motor de escala real. Exportada para el catálogo de recintos
+ * (importación de Palco4), que corre fuera de una petición.
+ */
+export async function readPlanImage(
+  llm: Pick<LlmClientService, 'json'>,
+  imageDataUrl: string,
+  notes: string,
+) {
+  const size = imageSize(imageDataUrl);
+  if (!size || size.width < 50 || size.height < 50) throw new Error('no se pudo medir la imagen');
+  const got = await llm.json<PlanRead>({
+    proceso: 'ebt-mapa-plano',
+    system: PLAN_SYSTEM,
+    cacheSystem: true,
+    effort: ((process.env.MAP_PLAN_AI_EFFORT ?? '').trim() as 'low' | 'medium' | 'high') || 'low',
+    // Sonnet 5.5 fue el que mejor leyó los tres planos de prueba; Haiku inventó zonas en la arena.
+    model: (process.env.MAP_PLAN_AI_MODEL ?? '').trim() || 'claude-sonnet-5-5',
+    images: [{ dataUrl: imageDataUrl }],
+    user:
+      `La imagen mide ${size.width} x ${size.height} píxeles.\n` +
+      (notes ? `Indicaciones del administrador:\n${notes.slice(0, 4000)}` : 'Sin indicaciones: lee todo del plano.'),
+    schema: PLAN_SCHEMA,
+    maxTokens: 6000,
+  });
+  const raw = normalizePlanRead(got, size);
+  const typed = capacityFromNotes(notes);
+  const declared = (raw.zones ?? []).reduce((n, z) => n + (Number(z.capacity) || 0), 0);
+  const capacity = typed ?? (Number(raw.capacity) > 0 ? Number(raw.capacity) : declared || 1000);
+  const brief = sanitizePlanBrief(raw, capacity);
+  if (!brief) throw new Error('la IA no encontró zonas en la imagen');
+  const mapData = generateFromPlan(brief, { idPrefix: 'plano' });
+  const prices = new Map<string, number>();
+  for (const z of raw.zones ?? []) {
+    const name = String(z.name ?? '').trim().slice(0, 40);
+    if (name && Number(z.price) > 0) prices.set(name, Number(z.price));
+  }
+  const warnings: string[] = [];
+  if (!typed && raw.capacitySource === 'estimado') {
+    warnings.push(
+      `Aforo estimado por la IA: ${capacity.toLocaleString('es-MX')}. Si sabes el real, escríbelo en las indicaciones («aforo 5,634»).`,
+    );
+  }
+  for (const d of (raw.doubts ?? []).slice(0, 4)) {
+    const t = String(d).trim().slice(0, 200);
+    if (t) warnings.push(t);
+  }
+  // Lo que leyó, sobre la imagen (0–1000), para que el admin compare contra su plano.
+  const read = {
+    stage: brief.stage,
+    zones: brief.zones.map((z) => ({ name: z.name, points: z.points, seated: z.seated, level: z.level ?? 0 })),
+  };
+  return { mapData, ...summarizeMap(mapData, prices), warnings, read, planName: raw.name || undefined };
 }

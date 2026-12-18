@@ -25,6 +25,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { SHOW_CATEGORIES, ShowPlanError, planShows, saveShows } from '../../common/show-plan';
 import { parseMapsLink } from '../ai-studio/page/event-draft';
+import { VenueCatalogService } from '../venue-catalog/venue-catalog.service';
 
 class ClientEventTicketDto {
   @IsString()
@@ -94,6 +95,11 @@ export class CreateClientEventDto {
   @MaxLength(80)
   state?: string;
 
+  /** Recinto elegido del catálogo (importado de Palco4): trae dirección, coordenadas y plano. */
+  @IsOptional()
+  @Matches(/^[A-Za-z0-9_-]{6,64}$/)
+  catalogVenueId?: string;
+
   /** Link de Google Maps del recinto: es el botón «Cómo llegar» de la página. */
   @IsOptional()
   @IsString()
@@ -122,7 +128,10 @@ class OrgParam {
 @UseGuards(JwtAuthGuard, RolesGuard, OrgAccessGuard)
 @ApiBearerAuth()
 export class ClientEventsController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly catalog: VenueCatalogService,
+  ) {}
 
   @Get(':orgId/venues')
   @Roles('SUPER_ADMIN')
@@ -146,6 +155,7 @@ export class ClientEventsController {
     if (!org) throw new NotFoundException('Cliente no encontrado');
     const maps = body.mapsUrl ? parseMapsLink(body.mapsUrl) : null;
     if (body.mapsUrl && !maps) throw new BadRequestException('El link del mapa debe ser de Google Maps.');
+    const fromCatalog = body.catalogVenueId ? await this.catalog.catalogVenue(body.catalogVenueId) : null;
     let plan;
     try {
       plan = planShows(
@@ -158,12 +168,12 @@ export class ClientEventsController {
           durationMinutes: body.durationMinutes,
           venue: {
             name: body.venueName,
-            address: body.address || maps?.query || '',
-            city: body.city,
-            state: body.state,
+            address: body.address || maps?.query || fromCatalog?.address || '',
+            city: body.city || fromCatalog?.city,
+            state: body.state || fromCatalog?.state,
             mapsUrl: maps?.url ?? null,
-            latitude: maps?.lat ?? null,
-            longitude: maps?.lng ?? null,
+            latitude: maps?.lat ?? fromCatalog?.latitude ?? null,
+            longitude: maps?.lng ?? fromCatalog?.longitude ?? null,
           },
           tickets: body.tickets,
           source: 'panel',
@@ -175,6 +185,8 @@ export class ClientEventsController {
       throw error;
     }
     const saved = await this.prisma.$transaction((tx) => saveShows(tx, org.id, org.slug, plan));
+    // El plano del catálogo se copia al recinto del cliente: zonas y butacas listas para vender.
+    if (fromCatalog) await this.catalog.copyLayoutTo(fromCatalog.id, saved.venueId, org.id);
     return {
       venueId: saved.venueId,
       events: saved.events.map((e) => ({ id: e.id, slug: e.slug, startsAt: e.startsAt.toISOString(), time: e.time })),

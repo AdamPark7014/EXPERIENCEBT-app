@@ -26,6 +26,7 @@ import styles from './evento.module.scss';
 
 type Ticket = { name: string; price: string; quantity: string };
 type SavedVenue = { id: string; name: string; address: string | null; city: string | null; state: string | null; website: string | null };
+type CatalogVenue = { id: string; name: string; address: string | null; city: string | null; state: string | null; totalCapacity: number };
 type Draft = {
   title: string;
   category: string;
@@ -108,6 +109,10 @@ export default function NewClientEventPage() {
   const formRef = useRef<HTMLFormElement>(null);
   // El nombre del recinto lo escribió la persona: un link de mapa pegado después ya no lo pisa.
   const venueTyped = useRef(false);
+  // Recinto del catálogo (importado de Palco4): su plano con zonas se copia al crear el evento.
+  const [catalogVenueId, setCatalogVenueId] = useState<string | null>(null);
+  const [catalogQuery, setCatalogQuery] = useState('');
+  const [catalogTerm, setCatalogTerm] = useState('');
 
   const snapshot: Draft = { title, category, description, date, times, duration, mapsUrl, venueName, address, city, state, tickets };
   const applyDraft = (d: Draft) => {
@@ -141,6 +146,26 @@ export default function NewClientEventPage() {
     if (v.city) setCity(v.city);
     if (v.state) setState(v.state);
     if (v.website && MAPS.test(v.website)) setMapsUrl(v.website);
+  };
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setCatalogTerm(catalogQuery.trim()), 250);
+    return () => window.clearTimeout(t);
+  }, [catalogQuery]);
+  const catalog = useQuery({
+    queryKey: ['platform', 'venue-catalog', catalogTerm],
+    queryFn: ({ signal }) => http<CatalogVenue[]>(`/admin/platform/venue-catalog?q=${encodeURIComponent(catalogTerm)}`, { signal }),
+    enabled: catalogTerm.length >= 2,
+    staleTime: 5 * 60_000,
+  });
+  const pickCatalog = (v: CatalogVenue) => {
+    venueTyped.current = true;
+    setCatalogVenueId(v.id);
+    setVenueName(v.name);
+    setAddress(v.address ?? '');
+    if (v.city) setCity(v.city);
+    if (v.state) setState(v.state);
+    setCatalogQuery('');
   };
 
   // Pegar el link del mapa llena el nombre del recinto si sigue vacío.
@@ -203,6 +228,7 @@ export default function NewClientEventPage() {
           showtimes: cleanTimes,
           ...(Number(duration) > 0 ? { durationMinutes: Math.round(Number(duration)) } : {}),
           venueName: venueName.trim(),
+          ...(catalogVenueId ? { catalogVenueId } : {}),
           ...(address.trim() ? { address: address.trim() } : {}),
           ...(city.trim() ? { city: city.trim() } : {}),
           ...(state.trim() ? { state: state.trim() } : {}),
@@ -360,7 +386,7 @@ export default function NewClientEventPage() {
               <span className={styles.label}>Recintos que ya usó este cliente</span>
               <div className={styles.chips}>
                 {venues.data.slice(0, 6).map((v) => (
-                  <button key={v.id} type="button" className={styles.chip} aria-pressed={venueName.trim() === v.name} onClick={() => fillVenue(v)}>
+                  <button key={v.id} type="button" className={styles.chip} aria-pressed={venueName.trim() === v.name} onClick={() => { setCatalogVenueId(null); fillVenue(v); }}>
                     {v.name}
                     {v.city ? <small>{v.city}</small> : null}
                   </button>
@@ -368,6 +394,34 @@ export default function NewClientEventPage() {
               </div>
             </div>
           ) : null}
+          <div className={styles.field}>
+            <Input
+              label="Buscar en el catálogo de recintos"
+              type="search"
+              value={catalogQuery}
+              onChange={(e) => setCatalogQuery(e.target.value)}
+              placeholder="Auditorio, teatro o ciudad"
+              hint={catalogVenueId ? 'Se usará el plano del catálogo con sus zonas y aforo.' : 'Trae dirección, aforo y plano con zonas.'}
+              name="venue-catalog"
+              autoComplete="off"
+            />
+            {catalogTerm.length >= 2 && catalog.data ? (
+              catalog.data.length ? (
+                <div className={styles.chips}>
+                  {catalog.data.slice(0, 8).map((v) => (
+                    <button key={v.id} type="button" className={styles.chip} aria-pressed={catalogVenueId === v.id} onClick={() => pickCatalog(v)}>
+                      {v.name}
+                      <small>
+                        {[v.city, v.totalCapacity ? `${v.totalCapacity.toLocaleString('es-MX')} lugares` : null].filter(Boolean).join(' · ')}
+                      </small>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className={styles.muted}>No hay recintos con ese nombre. Captúralo abajo.</p>
+              )
+            ) : null}
+          </div>
           <Input
             label="Link de Google Maps"
             type="url"
@@ -382,6 +436,7 @@ export default function NewClientEventPage() {
             onChange={(e) => {
               venueTyped.current = e.target.value.trim() !== '';
               setVenueName(e.target.value);
+              setCatalogVenueId(null);
             }} error={show('venueName')} placeholder="Auditorio Metropolitano" name="venue-name" autoComplete="off" />
           <Input label="Dirección" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Calle, número y colonia" name="street-address" autoComplete="street-address" />
           <div className={styles.row2}>
