@@ -26,6 +26,27 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 · Catálogo con un recinto por lugar y edición con IA (claude-code, PC de Adam)
+
+Adam (10:54 UTC): «No me dejes copias de 2 copias de un mismo recinto… en cada evento como antiguo sí déjalo… Igual que se
+puedan editar esos recintos que tenemos como precargados… con IA, con un chat embebido… O adjuntando el nuevo recinto».
+
+- **Producción, solo datos (≈11:20 UTC):** el catálogo pasó de 162 a 79 recintos: 78 versiones repetidas y 5 de prueba o venta
+  en línea. Ningún evento, abono, serie ni boleto los usaba (la transacción lo comprueba y aborta si no). 19 cambiaron de
+  nombre al del lugar. Boletos 30,194, órdenes 10,193 y eventos 7, sin cambio.
+- **Respaldo:** `/opt/experiencebt/backups/ebt-db-20261218-antes-limpieza-recintos.dump`, copia en
+  `C:\dev\datos\respaldos-experiencebt\`. Lista, motivos y SQL en `C:\dev\datos\palco4\limpieza-ensayo\`.
+- **Regla** (`venue-catalog/catalog-unique.ts`): se juntan por nombre, dirección o menos de 40 m; gana el año más nuevo y, sin
+  año, el id más alto; los días sueltos y acomodos parciales no cuentan. `cargar` ya mete uno por lugar; `limpiar` ensaya y con
+  `--aplicar` borra. Lo editado en el panel queda con `:editado` en `externalId` y ninguna importación lo pisa.
+- **API:** `admin/platform/venue-catalog/:id` (ver, datos, borrar), `/chat`, `/plan`, `/draft/{undo,save}`, `/draft`. El cambio vive
+  como borrador en el servidor (VenueLayout apagado), porque un mapa grande pasa del límite de 1 MB por petición. La IA del chat
+  (Haiku, variable `MAP_CHAT_AI_MODEL`) solo elige cambios por zona; las cuentas las hace `venue-engine/zone-ops.ts`.
+- **Panel:** menú «Recintos» (`/recintos`): buscar, ver, cambiar datos, chat, plano nuevo con comparación, deshacer y borrar.
+- **Probado en local** con la base de ensayo y la IA real: 9 indicaciones de chat y un plano (6–7 s). Pruebas: venue-catalog 15,
+  ai-studio 93 y las del motor, en verde. Los eventos ya creados no cambian.
+- **Sin desplegar:** API y panel. Pendiente el sí de Adam.
+
 ## 2026-12-18 · Recintos de Palco4 y CentumPay en producción (claude-code, PC de Adam)
 
 Adam eligió «Sí, subir todo junto» (04:29 UTC). Arriba desde las 04:57 UTC:

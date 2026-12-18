@@ -11,6 +11,10 @@ function shapeOf(section: SeatMapData['sections'][number]): Pt[] {
   return Array.isArray(pts) ? (pts.filter((p) => Array.isArray(p) && p.length >= 2) as Pt[]) : [];
 }
 
+// Con reduce y no Math.min(...v): una zona grande trae miles de butacas.
+const least = (v: number[]) => v.reduce((a, b) => Math.min(a, b));
+const most = (v: number[]) => v.reduce((a, b) => Math.max(a, b));
+
 /** Vista 2D ligera del mapa generado (SVG): escenario, butacas por color y zonas de pie con su contorno. */
 export function MapPreview({ mapData }: { mapData: SeatMapData }) {
   const view = mapData.viewport ?? { minX: 0, minY: 0, width: 900, height: 600 };
@@ -40,7 +44,7 @@ export function MapPreview({ mapData }: { mapData: SeatMapData }) {
       if (s.seats.length) {
         const xs = s.seats.map((p) => p.x);
         const ys = s.seats.map((p) => p.y);
-        return { slug: s.slug, name: s.name, x: (Math.min(...xs) + Math.max(...xs)) / 2, y: Math.min(...ys) - fs };
+        return { slug: s.slug, name: s.name, x: (least(xs) + most(xs)) / 2, y: least(ys) - fs };
       }
       const pts = shapeOf(s);
       if (pts.length < 3) return null;
@@ -84,9 +88,12 @@ export function MapPreview({ mapData }: { mapData: SeatMapData }) {
           strokeWidth={2 * unit}
         />
       ))}
-      {seats.map((s) => (
-        <circle key={s.key} cx={s.x} cy={s.y} r={r} fill={s.color} />
-      ))}
+      {/* Filo claro: una zona de color oscuro se perdía sobre el fondo. */}
+      <g stroke="rgba(255,255,255,0.55)" strokeWidth={r * 0.16}>
+        {seats.map((s) => (
+          <circle key={s.key} cx={s.x} cy={s.y} r={r} fill={s.color} />
+        ))}
+      </g>
       {labels.map((l) => (
         <text key={l.slug} x={l.x} y={l.y} textAnchor="middle" fontSize={fs} fontWeight={600} fill="#f3f4f6">
           {l.name}

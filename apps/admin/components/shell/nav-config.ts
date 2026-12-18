@@ -274,6 +274,15 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
         keywords: ['pagos', 'liquidaciones', 'margen', 'comisión', 'cargo por servicio'],
         match: 'prefix',
       },
+      {
+        id: 'recintos',
+        href: '/recintos',
+        label: 'Recintos',
+        icon: 'mapPin',
+        blurb: 'Los planos listos para crear un evento.',
+        keywords: ['precargados', 'venues', 'planos', 'mapas', 'catálogo', 'aforo', 'zonas', 'sede'],
+        match: 'prefix',
+      },
     ],
   },
 ];

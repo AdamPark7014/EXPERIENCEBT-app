@@ -46,6 +46,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   team: 'Equipo',
   clients: 'Clientes',
   accounting: 'Contabilidad',
+  recintos: 'Recintos precargados',
   domains: 'Dominios',
   tenants: 'Subdominios',
   themes: 'Marcas',
@@ -105,6 +106,7 @@ const PARENT_DETAIL_LABEL: Record<string, string> = {
   clients: 'Cliente',
   orders: 'Detalle de la orden',
   venues: 'Venue',
+  recintos: 'Recinto',
   campaigns: 'Detalle de campaña',
   partners: 'Detalle de partner',
 };
