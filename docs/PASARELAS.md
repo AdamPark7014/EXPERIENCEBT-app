@@ -41,41 +41,30 @@ Taquilla y efectivo no pasan por la pasarela.
 - Un aviso de pago de la cuenta de una organización solo puede tocar órdenes de esa organización, y la devolución sale
   de la misma cuenta que cobró (`gatewayAccountId` en el `PaymentIntent`).
 
-## CentumPay: lo que ya está y lo que falta
+## CentumPay: estado (18-12-2026)
 
-Hecho y probado (con un servidor falso): formulario con API KEY, API SECRET y API TOTP; creación del cobro; liga de
-pago; regreso a la tienda del cliente; aviso de pago con firma y consulta del estado a la API (el cuerpo del aviso nunca
-marca una orden como pagada); devolución total y parcial; código temporal según RFC 6238.
+Contrato confirmado contra su **Manual de Integración v1.00** (portal → Pagos a distancia → Documentación →
+Descargar). Resumen de su API en `packages/payments/src/centumpay/contract.ts`.
 
-Falta **solo** confirmar el contrato contra su documentación, que no es pública: está en el portal, en
-**Pagos a distancia → Documentación**. Hasta entonces `confirmed: false`, el proveedor no se registra y CentumPay no
-cobra, aunque sus llaves ya se puedan guardar.
+- **Llaves:** API KEY, API SECRET, API TOTP y API HASH. Opcionales en el panel: «Sitio registrado en CentumPay»
+  (`web_site`; si va vacío se usa la tienda del cliente) e «Identificador wl_name» (si va vacío, `wl_centumpay`).
+- **Pruebas:** ambiente testnet con **llaves distintas que se piden a soporte de CentumPay**. En el panel se pone la
+  cuenta en «Pruebas (sandbox)» y se usan `test-ecommapi-centumpay.centum.mx` y `test-api-centumpay.centum.mx`.
+- **Cobro real cerrado** hasta terminar la homologación: `liveApproved: false` en `contract.ts`. Con eso, una cuenta en
+  «Cobro real» deja la venta en línea cerrada y solo cobran cuentas en modo pruebas. Ojo: una cuenta en modo pruebas
+  abre la venta de esa tienda con pagos de mentira; probar en un cliente o evento de prueba, no en la Feria.
+- **Aviso de pago:** se registra solo al guardar la cuenta (`set_sale_webhook` + `test_sale_webhook`). Se valida el
+  campo `auth` (HMAC-SHA256 con API SECRET) y luego se consulta `token_status`; la orden se ubica por el token de la
+  venta.
+- **No hay en la API:** devoluciones (se hacen en el portal de CentumPay), cancelar ligas, URL de regreso a la tienda,
+  terminales físicas.
 
-### Pasos para conectarlo (cuando Adam abra el portal)
+### Pasos para abrir el cobro real
 
-1. Adam entra a CentumPay en su navegador y deja abierta «Pagos a distancia → Documentación». Nadie más teclea su
-   contraseña.
-2. Leer la documentación completa y llenar en `packages/payments/src/centumpay/contract.ts` cada punto marcado
-   `CONFIRMAR`:
-   - URL base de producción y de pruebas.
-   - Autenticación: nombres de las cabeceras, qué se firma con API SECRET, y dígitos, periodo y algoritmo del TOTP.
-   - Crear cobro o liga: ruta, campos del cuerpo y de la respuesta (id y liga de pago).
-   - Consultar cobro: ruta y nombres exactos de los estados (`mapCentumPayStatus`).
-   - Devolución: ruta y cuerpo, total y parcial.
-   - Aviso de pago: cómo se valida (cabecera y qué se firma), dónde viene el id del cobro, reintentos.
-   - Anotar aquí abajo todo servicio extra que ofrezcan (historial, conciliación, cancelar liga, cargos recurrentes,
-     meses sin intereses, límites, códigos de error).
-3. Poner `confirmed: true`, ajustar `src/centumpay/centumpay.test.ts` a los campos reales y correr
-   `pnpm --filter @boletera/payments test`.
-4. En `catalog.ts`, pasar CentumPay a `status: 'ready'`.
-5. Desplegar la API. Adam captura sus tres llaves en el panel de la organización de la Feria (Ajustes → Pagos →
-   CentumPay) y registra en CentumPay la «Dirección para avisos de pago» que muestra el panel.
-6. Homologación en la Feria: una compra real de monto mínimo, ver que la orden pasa a pagada sola, que llega el
-   boleto, y devolverla desde el panel. Después, abrir la venta.
-
-### Servicios de la API de CentumPay
-
-Pendiente de leer la documentación. No escribir aquí nada supuesto.
+1. Llaves testnet en un cliente de prueba (modo pruebas); compra de prueba aprobada y rechazada; revisar que la
+   orden pasa a pagada sola por el aviso.
+2. Poner `liveApproved: true`, desplegar la API.
+3. Llaves reales en Ajustes → Pagos de la Feria, «Cobro real». Compra mínima real y devolución en el portal.
 
 ## Agregar otro proveedor
 

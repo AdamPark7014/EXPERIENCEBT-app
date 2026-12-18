@@ -136,19 +136,40 @@ describe('PaymentGatewayService: cada quien cobra con su pasarela', () => {
     ).rejects.toThrow(/Faltan llaves/);
   });
 
-  it('CentumPay guarda sus tres llaves y no cobra hasta que su proveedor exista', async () => {
-    await service.save(
-      { organizationId: 'feria', eventId: null },
-      {
-        provider: 'centumpay',
-        credentials: { apiKey: 'llave-prueba-aaaa', apiSecret: 'secreto-prueba-bbbb', apiTotp: 'semilla-prueba-cccc' },
-      },
-    );
-    const before = await service.effective('feria', null);
-    expect(before.provider).toBe('centumpay');
-    if (!before.ready) expect(before.reason).toMatch(/homologación/);
-    registerProvider({ id: 'centumpay', supportedChannels: ['WEB'] } as unknown as PaymentProvider);
-    expect((await service.effective('feria', null)).ready).toBe(true);
+  it('CentumPay: cobro real cerrado hasta homologar, modo pruebas abierto, aviso registrado al guardar', async () => {
+    const calls: any[] = [];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (_url: string, init?: RequestInit) => {
+      calls.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ status: { code: '0', description: 'ok' }, payload: [] }));
+    }) as typeof fetch;
+    try {
+      const credentials = {
+        apiKey: 'llave-prueba-aaaa',
+        apiSecret: 'secreto-prueba-bbbb',
+        apiTotp: 'GEZDGNBVGY3TQOJQ',
+        apiHash: 'hash-prueba-dddd',
+      };
+      await service.save({ organizationId: 'feria', eventId: null }, { provider: 'centumpay', credentials });
+      const live = await service.effective('feria', null);
+      expect(live.provider).toBe('centumpay');
+      expect(live.ready).toBe(false);
+      expect(live.reason).toMatch(/homologación/);
+
+      const view = await service.save(
+        { organizationId: 'feria', eventId: null },
+        { provider: 'centumpay', credentials: {}, testMode: true },
+      );
+      expect(view.testMode).toBe(true);
+      expect((await service.effective('feria', null)).ready).toBe(true);
+      expect(calls.map((c) => c.method)).toContain('set_sale_webhook');
+      expect(calls.find((c) => c.method === 'set_sale_webhook').data.webhook_url).toContain(
+        `/api/v1/payments/webhooks/centumpay/${view.id}`,
+      );
+      expect(JSON.stringify(calls)).not.toContain('secreto-prueba-bbbb');
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 
   it('una cuenta de otra organización no sirve para la orden ni un evento ajeno se configura', async () => {

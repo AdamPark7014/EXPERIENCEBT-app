@@ -27,12 +27,17 @@ test('campo vacío al editar conserva la llave guardada y lo que falta se report
   const kept = normalizeGatewayCredentials(
     'centumpay',
     { apiKey: '  nueva  ', apiSecret: '' },
-    { apiSecret: 'guardada', apiTotp: 'semilla' },
+    { apiSecret: 'guardada', apiTotp: 'semilla', apiHash: 'hash' },
   );
-  assert.deepEqual(kept.credentials, { apiKey: 'nueva', apiSecret: 'guardada', apiTotp: 'semilla' });
+  assert.deepEqual(kept.credentials, {
+    apiKey: 'nueva',
+    apiSecret: 'guardada',
+    apiTotp: 'semilla',
+    apiHash: 'hash',
+  });
   assert.deepEqual(kept.missing, []);
   const empty = normalizeGatewayCredentials('centumpay', {});
-  assert.equal(empty.missing.length, 3);
+  assert.equal(empty.missing.length, 4);
 });
 
 test('el panel solo ve los últimos cuatro caracteres', () => {

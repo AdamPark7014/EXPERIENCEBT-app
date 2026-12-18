@@ -8,7 +8,9 @@ import {
 } from '@nestjs/common';
 import { PaymentGateway, Prisma, type PaymentGatewayAccount } from '@prisma/client';
 import {
+  CentumPayProvider,
   GATEWAY_CATALOG,
+  centumPayAccountAllowed,
   PLATFORM_GATEWAY,
   gatewayCatalogEntry,
   gatewayWebhookUrl,
@@ -295,7 +297,29 @@ export class PaymentGatewayService {
     });
 
     const origin = organizationId ? await this.storefrontOrigin(organizationId) : null;
-    return this.toView(row, eventId ? 'event' : organizationId ? 'organization' : 'platform', origin);
+    const saved =
+      provider === 'centumpay' && organizationId ? await this.registerCentumPayWebhook(row, organizationId) : row;
+    return this.toView(saved, eventId ? 'event' : organizationId ? 'organization' : 'platform', origin);
+  }
+
+  /**
+   * CentumPay recibe la dirección de avisos por API (`set_sale_webhook`), así
+   * que se registra sola al guardar. Si falla, queda anotado en la cuenta y la
+   * venta no se bloquea por eso.
+   */
+  private async registerCentumPayWebhook(row: PaymentGatewayAccount, organizationId: string) {
+    if (!row.credentialsEnc || !(await this.storefrontOrigin(organizationId))) return row;
+    let error: string | null = null;
+    try {
+      await new CentumPayProvider().registerWebhook(await this.toAccount(row, organizationId));
+    } catch (e) {
+      error = (e instanceof Error ? e.message : String(e)).slice(0, 300);
+      this.logger.warn(`CentumPay set_sale_webhook (${row.id}): ${error}`);
+    }
+    return this.prisma.paymentGatewayAccount.update({
+      where: { id: row.id },
+      data: { lastVerifiedAt: error ? null : new Date(), lastVerifyError: error },
+    });
   }
 
   async remove(
@@ -360,6 +384,13 @@ export class PaymentGatewayService {
         ...base,
         ready: false,
         reason: `Las llaves de ${base.providerName} están guardadas; el cobro se activa en cuanto termine su homologación.`,
+      };
+    }
+    if (row.provider === 'centumpay' && !centumPayAccountAllowed(row)) {
+      return {
+        ...base,
+        ready: false,
+        reason: 'CentumPay está en homologación: por ahora solo cobra con la cuenta en modo pruebas.',
       };
     }
     if (!(await this.storefrontOrigin(organizationId))) {

@@ -926,6 +926,16 @@ export class PaymentService {
     onlyOrganizationId?: string,
   ) {
 
+    if (!result.orderId && result.intentId && source === 'centumpay') {
+      // CentumPay: la orden se ubica por el token de la venta (va firmado en el
+      // aviso), nunca por datos del aviso que no van firmados.
+      const intent = await this.prisma.paymentIntent.findFirst({
+        where: { provider: PaymentGateway.CENTUMPAY, externalId: result.intentId },
+        select: { orderId: true },
+      });
+      if (intent?.orderId) result = { ...result, orderId: intent.orderId };
+    }
+
     if (!result.orderId) {
       this.logger.warn(`${source} webhook without orderId`);
       return { received: true };

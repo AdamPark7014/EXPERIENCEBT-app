@@ -1,19 +1,32 @@
 /**
- * CentumPay — pagos a distancia (liga de pago).
+ * CentumPay — pagos a distancia (CheckOut de CentumPay).
  *
- * Flujo, igual de estricto que el de Mercado Pago:
- *   createIntent  → crea el cobro y devuelve la liga; el comprador paga en
- *                   CentumPay y vuelve a la orden en SU tienda.
- *   handleWebhook → valida que el aviso sea de CentumPay con las llaves de la
- *                   cuenta y luego CONSULTA el cobro a la API. El cuerpo del
- *                   aviso nunca decide que una orden está pagada.
- *   capture       → consulta el cobro (camino síncrono).
- *   refund        → devolución total o parcial, desde la cuenta que cobró.
+ * Flujo, según su Manual de Integración v1.00 (ver `centumpay/contract.ts`):
+ *   createIntent  → `get_token` crea la venta; el comprador paga en la ventana
+ *                   CheckOut de CentumPay.
+ *   handleWebhook → valida `auth` con las llaves de la cuenta y luego CONSULTA
+ *                   `token_status`. El cuerpo del aviso nunca decide que una
+ *                   orden está pagada, y la orden se busca por el token de la
+ *                   venta (firmado), no por datos que no van firmados.
+ *   capture       → `token_status` (camino síncrono).
+ *   refund        → CentumPay no tiene devoluciones por API: se hacen en su
+ *                   portal y aquí se avisa.
  *
- * Solo cobra con una cuenta del panel (llaves del cliente o del evento); no
- * hay llaves globales. Rutas, cabeceras y campos salen de `centumpay/contract`.
+ * Solo cobra con una cuenta del panel; no hay llaves globales. Mientras
+ * `liveApproved` sea `false`, solo cobran cuentas en modo pruebas.
  */
-import { CENTUMPAY_CONTRACT, type CentumPayContract, type CentumPayCredentials } from '../centumpay/contract';
+import {
+  CENTUMPAY_CONTRACT,
+  centumPayMessage,
+  checkoutUrl,
+  getTokenData,
+  parseSaleStatus,
+  parseSaleToken,
+  unwrapEnvelope,
+  verifyWebhook,
+  type CentumPayContract,
+  type CentumPayCredentials,
+} from '../centumpay/contract';
 import { totpCode } from '../centumpay/totp';
 import { PaymentError } from '../errors';
 import { gatewayWebhookUrl, type GatewayAccount } from '../gateway/account';
@@ -31,7 +44,6 @@ import { resolveContextMoney } from '../types';
 /** Lo que la API le pasa al proveedor desde el controlador del aviso. */
 export type CentumPayWebhookPayload = {
   body: unknown;
-  /** Cuerpo tal como llegó, para validar la firma byte por byte. */
   rawBody?: string;
   headers: Record<string, string | undefined>;
 };
@@ -42,6 +54,14 @@ function pendingTtlMs(): number {
   return hours * 60 * 60 * 1000;
 }
 
+/** ¿Esta cuenta puede cobrar hoy? Cuentas reales solo con la homologación aprobada. */
+export function centumPayAccountAllowed(
+  account: Pick<GatewayAccount, 'testMode'>,
+  contract: Pick<CentumPayContract, 'liveApproved'> = CENTUMPAY_CONTRACT,
+): boolean {
+  return Boolean(account.testMode) || contract.liveApproved;
+}
+
 export class CentumPayProvider implements PaymentProvider {
   readonly id = 'centumpay' as const;
   readonly supportedChannels: SalesChannelType[] = ['WEB', 'API'];
@@ -50,18 +70,18 @@ export class CentumPayProvider implements PaymentProvider {
 
   private credentials(account?: GatewayAccount): CentumPayCredentials {
     if (!this.contract.confirmed) {
-      throw new PaymentError(
-        'NOT_CONFIGURED',
-        'CentumPay está pendiente de homologación: falta confirmar su API (docs/PASARELAS.md).',
-      );
+      throw new PaymentError('NOT_CONFIGURED', 'CentumPay está pendiente de homologación.');
     }
     const c = account?.credentials ?? {};
-    const creds = {
+    const creds: CentumPayCredentials = {
       apiKey: (c.apiKey ?? '').trim(),
       apiSecret: (c.apiSecret ?? '').trim(),
       apiTotp: (c.apiTotp ?? '').trim(),
+      apiHash: (c.apiHash ?? '').trim(),
+      website: (c.website ?? '').trim() || (account?.webUrl ?? '').replace(/\/$/, ''),
+      wlName: (c.wlName ?? '').trim(),
     };
-    if (!account || !creds.apiKey || !creds.apiSecret || !creds.apiTotp) {
+    if (!account || !creds.apiKey || !creds.apiSecret || !creds.apiTotp || !creds.apiHash) {
       throw new PaymentError(
         'NOT_CONFIGURED',
         'CentumPay no tiene llaves en esta cuenta: complétalas en el panel.',
@@ -70,93 +90,90 @@ export class CentumPayProvider implements PaymentProvider {
     return creds;
   }
 
-  private async call<T>(
+  private async call(
     account: GatewayAccount,
     creds: CentumPayCredentials,
-    method: 'GET' | 'POST',
-    path: string,
-    body?: Record<string, unknown>,
-    idempotencyKey?: string,
-  ): Promise<T> {
-    const rawBody = body === undefined ? '' : JSON.stringify(body);
+    method: string,
+    data: Record<string, unknown>,
+  ): Promise<unknown> {
     const totp = totpCode(creds.apiTotp, this.contract.totp);
-    const headers: Record<string, string> = {
-      Accept: 'application/json',
-      ...(rawBody ? { 'Content-Type': 'application/json' } : {}),
-      ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
-      ...this.contract.authHeaders(creds, totp, { method, path, rawBody }),
-    };
-    const base = (account.testMode ? this.contract.baseUrl.test : this.contract.baseUrl.live).replace(
-      /\/$/,
-      '',
-    );
-    const res = await fetch(`${base}${path}`, {
-      method,
-      headers,
-      body: rawBody || undefined,
+    const body = JSON.stringify(centumPayMessage(creds, totp, method, data));
+    const url = account.testMode ? this.contract.apiUrl.test : this.contract.apiUrl.live;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body,
       signal: AbortSignal.timeout(15_000),
     });
-    const textBody = await res.text();
-    let data: unknown = null;
+    const raw = await res.text();
+    let json: unknown = null;
     try {
-      data = textBody ? JSON.parse(textBody) : null;
+      json = raw ? JSON.parse(raw) : null;
     } catch {
-      data = null;
+      json = null;
     }
-    if (!res.ok) {
-      const message = (data as { message?: unknown } | null)?.message;
+    if (!res.ok && !json) {
+      throw new PaymentError('PROVIDER_ERROR', `CentumPay respondió ${res.status}`);
+    }
+    try {
+      return unwrapEnvelope(json);
+    } catch (error) {
       throw new PaymentError(
         'PROVIDER_ERROR',
-        `CentumPay: ${typeof message === 'string' ? message : `respondió ${res.status}`}`,
+        error instanceof Error ? error.message : 'CentumPay rechazó la llamada',
       );
     }
-    return data as T;
+  }
+
+  private async saleStatus(account: GatewayAccount, creds: CentumPayCredentials, saleToken: string) {
+    return parseSaleStatus(
+      await this.call(account, creds, 'token_status', { web_site: creds.website, sale_token: saleToken }),
+    );
   }
 
   async createIntent(ctx: PaymentContext): Promise<PaymentIntentResult> {
     const account = ctx.account;
     const creds = this.credentials(account);
+    if (!centumPayAccountAllowed(account!, this.contract)) {
+      throw new PaymentError(
+        'NOT_CONFIGURED',
+        'CentumPay aún está en homologación: solo cobra con una cuenta en modo pruebas.',
+      );
+    }
     const money = resolveContextMoney(ctx);
     if (money.amountMinor <= 0) {
       throw new PaymentError('INVALID_AMOUNT', 'El monto debe ser mayor a cero');
     }
+    if (money.currency.toUpperCase() !== 'MXN') {
+      throw new PaymentError('INVALID_AMOUNT', 'CentumPay solo cobra en pesos mexicanos');
+    }
     const publicId = String(ctx.metadata?.publicId ?? ctx.orderId);
     const eventName = ctx.metadata?.eventName?.trim() || 'Boletos';
-    const expiresAt = new Date(Date.now() + pendingTtlMs());
-    const response = await this.call<unknown>(
+    const payload = await this.call(
       account!,
       creds,
-      'POST',
-      this.contract.createCharge.path,
-      this.contract.createCharge.body({
+      'get_token',
+      getTokenData(creds, {
         orderId: ctx.orderId,
         publicId,
-        amount: Number((money.amountMinor / 100).toFixed(2)),
-        currency: money.currency,
-        description: `${eventName} · orden ${publicId}`,
-        buyerName: ctx.buyerName,
-        buyerEmail: ctx.buyerEmail,
-        returnUrl: `${account!.webUrl.replace(/\/$/, '')}/orders/${encodeURIComponent(publicId)}`,
-        webhookUrl: gatewayWebhookUrl(account!),
-        expiresAt,
-        statementDescriptor: account!.statementDescriptor,
+        amount: money.amountMinor / 100,
+        description: `${eventName} · orden ${publicId}`.slice(0, 120),
+        item: eventName.slice(0, 80),
       }),
-      ctx.idempotencyKey,
     );
-    const charge = this.contract.createCharge.parse(response);
-    if (!charge.id || !charge.payUrl) {
-      throw new PaymentError('PROVIDER_ERROR', 'CentumPay no devolvió la liga de pago');
-    }
+    const saleToken = parseSaleToken(payload);
+    if (!saleToken) throw new PaymentError('PROVIDER_ERROR', 'CentumPay no devolvió el token de la venta');
+    const payUrl = checkoutUrl(creds, saleToken, Boolean(account!.testMode));
+    const expiresAt = new Date(Date.now() + pendingTtlMs());
     return {
-      intentId: charge.id,
-      externalId: charge.id,
-      redirectUrl: charge.payUrl,
+      intentId: saleToken,
+      externalId: saleToken,
+      redirectUrl: payUrl,
       status: 'requires_action',
       metadata: {
         type: 'CENTUMPAY',
-        chargeId: charge.id,
-        // Para «reintentar pago» desde la orden sin crear otro cobro.
-        redirectUrl: charge.payUrl,
+        chargeId: saleToken,
+        redirectUrl: payUrl,
         expiresAt: expiresAt.toISOString(),
         test: Boolean(account!.testMode),
       },
@@ -169,41 +186,40 @@ export class CentumPayProvider implements PaymentProvider {
     account?: GatewayAccount,
   ): Promise<PaymentCaptureResult> {
     const creds = this.credentials(account);
-    const charge = this.contract.getCharge.parse(
-      await this.call<unknown>(account!, creds, 'GET', this.contract.getCharge.path(intentId)),
-    );
-    if (charge.status !== 'completed') {
+    const status = await this.saleStatus(account!, creds, intentId);
+    if (status !== 'completed') {
       return {
         success: false,
         externalId: intentId,
-        errorCode: 'AWAITING_CONFIRMATION',
-        error: 'El pago aún no está confirmado en CentumPay',
+        errorCode: status === 'failed' ? 'DECLINED' : 'AWAITING_CONFIRMATION',
+        error:
+          status === 'failed'
+            ? 'CentumPay rechazó el pago'
+            : 'El pago aún no está confirmado en CentumPay',
       };
     }
-    return { success: true, externalId: charge.id || intentId, paidAt: charge.paidAt ?? new Date() };
+    return { success: true, externalId: intentId, paidAt: new Date() };
   }
 
-  async refund(paymentId: string, amount: number, account?: GatewayAccount): Promise<RefundResult> {
-    try {
-      const creds = this.credentials(account);
-      const response = await this.call<unknown>(
-        account!,
-        creds,
-        'POST',
-        this.contract.refund.path(paymentId),
-        this.contract.refund.body(amount > 0 ? Number(amount.toFixed(2)) : 0),
-        `refund-${paymentId}-${amount}`,
-      );
-      const { refundId } = this.contract.refund.parse(response);
-      return { success: true, refundId: refundId || `centumpay_${paymentId}` };
-    } catch (error) {
-      return {
-        success: false,
-        refundId: '',
-        errorCode: 'PROVIDER_ERROR',
-        error: error instanceof Error ? error.message : 'Error al reembolsar',
-      };
-    }
+  async refund(_paymentId: string, _amount: number, _account?: GatewayAccount): Promise<RefundResult> {
+    return {
+      success: false,
+      refundId: '',
+      errorCode: 'PROVIDER_ERROR',
+      error: 'CentumPay no permite devoluciones por API: hazla en el portal de CentumPay (Transacciones).',
+    };
+  }
+
+  /**
+   * Registra en CentumPay la dirección de avisos de esta cuenta
+   * (`set_sale_webhook`) y pide un aviso de prueba (`test_sale_webhook`).
+   */
+  async registerWebhook(account: GatewayAccount): Promise<{ webhookUrl: string }> {
+    const creds = this.credentials(account);
+    const webhookUrl = gatewayWebhookUrl(account);
+    await this.call(account, creds, 'set_sale_webhook', { web_site: creds.website, webhook_url: webhookUrl });
+    await this.call(account, creds, 'test_sale_webhook', { web_site: creds.website });
+    return { webhookUrl };
   }
 
   async handleWebhook(
@@ -212,25 +228,18 @@ export class CentumPayProvider implements PaymentProvider {
     account?: GatewayAccount,
   ): Promise<WebhookResult> {
     const creds = this.credentials(account);
-    const { body, rawBody, headers } = (payload ?? {}) as Partial<CentumPayWebhookPayload>;
-    const lower = Object.fromEntries(
-      Object.entries(headers ?? {}).map(([k, v]) => [k.toLowerCase(), v]),
-    );
-    const raw = rawBody ?? JSON.stringify(body ?? {});
-    if (!this.contract.webhook.verify({ rawBody: raw, headers: lower, creds })) {
+    const { body } = (payload ?? {}) as Partial<CentumPayWebhookPayload>;
+    if (!verifyWebhook(body, creds)) {
       throw new PaymentError('INVALID_SIGNATURE', 'Aviso de CentumPay con firma inválida');
     }
-    const chargeId = this.contract.webhook.chargeId(body);
-    if (!chargeId) return { status: 'pending' };
+    const b = (body ?? {}) as Record<string, unknown>;
+    const saleToken = typeof b.token === 'string' ? b.token : '';
+    // Aviso de prueba de `test_sale_webhook` o evento que no es venta: se acusa y ya.
+    if (!saleToken || b.event !== 'sale') return { status: 'pending' };
 
-    // Fuente de verdad: la API de CentumPay, nunca el cuerpo del aviso.
-    const charge = this.contract.getCharge.parse(
-      await this.call<unknown>(account!, creds, 'GET', this.contract.getCharge.path(chargeId)),
-    );
-    return {
-      orderId: charge.orderReference || undefined,
-      intentId: charge.id || chargeId,
-      status: charge.status,
-    };
+    // Fuente de verdad: la API de CentumPay, nunca el cuerpo del aviso. Sin
+    // orderId: la API busca la orden por el token de la venta.
+    const status = await this.saleStatus(account!, creds, saleToken);
+    return { intentId: saleToken, status };
   }
 }

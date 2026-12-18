@@ -30,8 +30,9 @@ export const GATEWAY_CATALOG: readonly GatewayCatalogEntry[] = [
   {
     id: 'centumpay',
     name: 'CentumPay',
-    status: 'pending',
-    summary: 'Pagos a distancia de Centum. Las llaves están en CentumPay → Pagos a distancia → Documentación.',
+    status: 'ready',
+    summary:
+      'Pagos a distancia de Centum. Las llaves reales están en CentumPay → Pagos a distancia → Documentación; las de pruebas las da soporte de CentumPay.',
     fields: [
       { key: 'apiKey', label: 'API KEY', secret: true, required: true },
       { key: 'apiSecret', label: 'API SECRET', secret: true, required: true },
@@ -41,6 +42,27 @@ export const GATEWAY_CATALOG: readonly GatewayCatalogEntry[] = [
         secret: true,
         required: true,
         hint: 'Semilla con la que se calcula el código temporal de cada llamada.',
+      },
+      {
+        key: 'apiHash',
+        label: 'API HASH',
+        secret: true,
+        required: true,
+        hint: 'Abre la ventana de pago de CentumPay.',
+      },
+      {
+        key: 'website',
+        label: 'Sitio registrado en CentumPay',
+        secret: false,
+        required: false,
+        hint: 'El sitio con el que se dio de alta el comercio. Vacío = la tienda del cliente.',
+      },
+      {
+        key: 'wlName',
+        label: 'Identificador wl_name',
+        secret: false,
+        required: false,
+        hint: 'Lo asigna CentumPay. Vacío = wl_centumpay.',
       },
     ],
   },

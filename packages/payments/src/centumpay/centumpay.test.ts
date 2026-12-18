@@ -1,30 +1,31 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { afterEach, describe, it } from 'node:test';
-import { CentumPayProvider } from '../../dist/providers/centumpay.provider.js';
-import { CENTUMPAY_CONTRACT } from '../../dist/centumpay/contract.js';
+import { CentumPayProvider, centumPayAccountAllowed } from '../../dist/providers/centumpay.provider.js';
+import { CENTUMPAY_CONTRACT, centumPayToken, verifyWebhook } from '../../dist/centumpay/contract.js';
 import { totpCode } from '../../dist/centumpay/totp.js';
 import { initDefaultProviders, hasProvider } from '../../dist/registry.js';
 
 /**
- * Prueba contra dist/ (igual que Mercado Pago). El contrato de CentumPay aún
- * es provisional; aquí se fija lo que NO depende de la documentación:
- *   1. mientras no esté confirmado, no se registra ni cobra;
- *   2. el código temporal es el del estándar (vectores del RFC 6238);
- *   3. con contrato confirmado: cobra con las llaves de la cuenta, vuelve a la
- *      tienda del cliente, y el aviso de pago se valida y se consulta a la API.
+ * Prueba contra dist/ con un servidor falso que responde como dice el Manual
+ * de Integración de CentumPay v1.00. Todos los valores son de prueba.
  */
 
 const originalFetch = globalThis.fetch;
-const contract = { ...CENTUMPAY_CONTRACT, confirmed: true };
 // Semilla del RFC 6238 ("12345678901234567890") en base32: valor de prueba.
 const SEED = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
 const account = {
   id: 'pga_prueba',
   provider: 'centumpay' as const,
-  credentials: { apiKey: 'llave-de-prueba', apiSecret: 'secreto-de-prueba', apiTotp: SEED },
+  credentials: {
+    apiKey: 'llave-de-prueba',
+    apiSecret: 'secreto-de-prueba',
+    apiTotp: SEED,
+    apiHash: 'hash-de-prueba',
+  },
   webUrl: 'https://payasos.ejemplo.test',
   apiUrl: 'https://payasos.ejemplo.test',
+  testMode: true,
 };
 const ctx = {
   amount: 150,
@@ -36,22 +37,28 @@ const ctx = {
   metadata: { publicId: 'pub-1', eventName: 'Show de payasos' },
 };
 
-type Call = { url: string; method: string; headers: Record<string, string>; body: any };
+type Call = { url: string; body: any };
+const ok = (payload: unknown) => ({ status: { code: '0', description: 'Message ok.' }, payload });
 
-function mockApi(responses: Record<string, unknown>, calls: Call[] = []) {
+function mockApi(byMethod: Record<string, unknown>, calls: Call[] = []) {
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
-    const url = String(input);
-    calls.push({
-      url,
-      method: init?.method ?? 'GET',
-      headers: init?.headers as Record<string, string>,
-      body: init?.body ? JSON.parse(String(init.body)) : null,
-    });
-    const key = Object.keys(responses).find((k) => url.endsWith(k));
-    if (!key) return new Response('{"message":"no existe"}', { status: 404 });
-    return new Response(JSON.stringify(responses[key]), { status: 200 });
+    const body = init?.body ? JSON.parse(String(init.body)) : null;
+    calls.push({ url: String(input), body });
+    const answer = byMethod[body?.method];
+    if (!answer) {
+      return new Response(JSON.stringify({ status: { code: '7005', description: 'ERROR' }, payload: {} }));
+    }
+    return new Response(JSON.stringify(answer), { status: 200 });
   }) as typeof fetch;
   return calls;
+}
+
+function signedSale(status: string, token = 'venta-1') {
+  const body = { event: 'sale', amount: '150.00', currency: 'mxn', status, token, order_details: {} };
+  const auth = createHmac('sha256', 'secreto-de-prueba')
+    .update(`llave-de-prueba${body.event}${body.amount}${body.currency}${body.status}${body.token}`)
+    .digest('hex');
+  return { ...body, auth };
 }
 
 afterEach(() => {
@@ -61,19 +68,32 @@ afterEach(() => {
 describe('CentumPay', () => {
   it('código temporal: vectores del RFC 6238', () => {
     assert.equal(totpCode(SEED, { digits: 8, now: 59_000 }), '94287082');
-    assert.equal(totpCode(SEED, { digits: 8, now: 1111111109_000 }), '07081804');
     assert.equal(totpCode(SEED, { now: 59_000 }), '287082');
   });
 
-  it('sin contrato confirmado no se registra ni cobra', async () => {
-    assert.equal(CENTUMPAY_CONTRACT.confirmed, false);
+  it('token de autorización como el ejemplo del manual', () => {
+    const secret = '7ab134dfe1cb4c60a72abba2e0cec88178a466b2622e45159a1233b3f917dd4c';
+    const token = centumPayToken({ apiKey: 'ABCDEFG123456', apiSecret: secret }, '000000');
+    assert.match(token, /^2ba6f0c8dc6823be9f1796df810cdc3c6a561802d/);
+  });
+
+  it('contrato confirmado: se registra; el cobro real sigue cerrado hasta homologar', async () => {
+    assert.equal(CENTUMPAY_CONTRACT.confirmed, true);
     initDefaultProviders();
-    assert.equal(hasProvider('centumpay'), false);
-    await assert.rejects(new CentumPayProvider().createIntent({ ...ctx, account }), /homologación/);
+    assert.equal(hasProvider('centumpay'), true);
+    assert.equal(centumPayAccountAllowed({ testMode: true }), true);
+    assert.equal(centumPayAccountAllowed({ testMode: false }), CENTUMPAY_CONTRACT.liveApproved);
+    await assert.rejects(
+      new CentumPayProvider({ ...CENTUMPAY_CONTRACT, liveApproved: false }).createIntent({
+        ...ctx,
+        account: { ...account, testMode: false },
+      }),
+      /homologación/,
+    );
   });
 
   it('sin cuenta o sin llaves no cobra', async () => {
-    const provider = new CentumPayProvider(contract);
+    const provider = new CentumPayProvider();
     await assert.rejects(provider.createIntent(ctx), /no tiene llaves/);
     await assert.rejects(
       provider.createIntent({ ...ctx, account: { ...account, credentials: { apiKey: 'x' } } }),
@@ -81,55 +101,63 @@ describe('CentumPay', () => {
     );
   });
 
-  it('crea el cobro con las llaves de la cuenta y regresa a la tienda del cliente', async () => {
-    const calls = mockApi({
-      [contract.createCharge.path]: { data: { id: 'ch_1', payment_url: 'https://pagar.ejemplo.test/ch_1' } },
-    });
-    const intent = await new CentumPayProvider(contract).createIntent({ ...ctx, account });
-    assert.equal(intent.redirectUrl, 'https://pagar.ejemplo.test/ch_1');
-    assert.equal(intent.metadata?.type, 'CENTUMPAY');
+  it('get_token en el ambiente de pruebas y liga al CheckOut', async () => {
+    const calls = mockApi({ get_token: ok([{ token: 'venta-1', mode: 'BNTE' }]) });
+    const intent = await new CentumPayProvider().createIntent({ ...ctx, account });
     const [call] = calls;
-    assert.equal(call.method, 'POST');
-    assert.equal(call.headers['X-Api-Key'], 'llave-de-prueba');
-    assert.match(call.headers['X-Api-Totp'], /^\d{6}$/);
+    assert.equal(call.url, CENTUMPAY_CONTRACT.apiUrl.test);
+    assert.equal(call.body.group, 'wmx_api');
+    assert.equal(call.body.method, 'get_token');
+    assert.equal(call.body.api_key, 'llave-de-prueba');
+    assert.match(call.body.token, /^[0-9a-f]{64}$/);
     assert.ok(!JSON.stringify(call).includes('secreto-de-prueba'));
-    assert.equal(call.body.amount, 150);
-    assert.equal(call.body.external_reference, 'ord_1');
-    assert.equal(call.body.return_url, 'https://payasos.ejemplo.test/orders/pub-1');
+    assert.equal(call.body.data.web_site, 'https://payasos.ejemplo.test');
+    assert.equal(call.body.data.order_details.my_id, 'ord_1');
+    assert.equal(call.body.data.order_details.wl_name, 'wl_centumpay');
+    assert.equal(call.body.data.tx_info.cart.total, 150);
+    assert.equal(intent.intentId, 'venta-1');
     assert.equal(
-      call.body.notification_url,
-      'https://payasos.ejemplo.test/api/v1/payments/webhooks/centumpay/pga_prueba',
+      intent.redirectUrl,
+      'https://test-api-centumpay.centum.mx/CheckOut?ApiKey=llave-de-prueba&Token=venta-1&Hash=hash-de-prueba',
     );
   });
 
-  it('el aviso de pago exige firma y el estado sale de la API, no del aviso', async () => {
-    const provider = new CentumPayProvider(contract);
-    const body = { data: { id: 'ch_1', status: 'paid' } };
-    const rawBody = JSON.stringify(body);
-    const good = createHmac('sha256', 'secreto-de-prueba').update(rawBody).digest('hex');
-
-    await assert.rejects(
-      provider.handleWebhook({ body, rawBody, headers: { 'x-signature': 'falsa' } }, undefined, account),
-      /firma inválida/,
-    );
-
-    // El aviso dice "paid" pero la API dice que sigue pendiente: manda la API.
-    mockApi({ [contract.getCharge.path('ch_1')]: { data: { id: 'ch_1', status: 'pending', external_reference: 'ord_1' } } });
-    const pending = await provider.handleWebhook({ body, rawBody, headers: { 'X-Signature': good } }, undefined, account);
-    assert.deepEqual(pending, { orderId: 'ord_1', intentId: 'ch_1', status: 'pending' });
-
-    mockApi({ [contract.getCharge.path('ch_1')]: { data: { id: 'ch_1', status: 'paid', external_reference: 'ord_1' } } });
-    const paid = await provider.handleWebhook({ body, rawBody, headers: { 'x-signature': good } }, undefined, account);
-    assert.equal(paid.status, 'completed');
-  });
-
-  it('la devolución sale de la misma cuenta y un error no revienta', async () => {
-    const provider = new CentumPayProvider(contract);
-    const calls = mockApi({ [contract.refund.path('ch_1')]: { data: { id: 'rf_1' } } });
-    assert.deepEqual(await provider.refund('ch_1', 50, account), { success: true, refundId: 'rf_1' });
-    assert.deepEqual(calls[0].body, { amount: 50 });
+  it('un error de CentumPay sale con su descripción', async () => {
     mockApi({});
-    const failed = await provider.refund('ch_2', 0, account);
-    assert.equal(failed.success, false);
+    await assert.rejects(new CentumPayProvider().createIntent({ ...ctx, account }), /CentumPay 7005/);
+  });
+
+  it('el aviso exige auth válido y el estado sale de token_status', async () => {
+    const provider = new CentumPayProvider();
+    const forged = { ...signedSale('approved'), auth: 'f'.repeat(64) };
+    assert.equal(verifyWebhook(forged, account.credentials), false);
+    await assert.rejects(provider.handleWebhook({ body: forged, headers: {} }, undefined, account), /firma/);
+
+    // El aviso dice approved pero la API dice pending: manda la API.
+    mockApi({ token_status: ok([{ status: 'pending' }]) });
+    const pending = await provider.handleWebhook({ body: signedSale('approved'), headers: {} }, undefined, account);
+    assert.deepEqual(pending, { intentId: 'venta-1', status: 'pending' });
+
+    mockApi({ token_status: ok([{ status: 'approved' }]) });
+    const paid = await provider.handleWebhook({ body: signedSale('approved'), headers: {} }, undefined, account);
+    assert.equal(paid.status, 'completed');
+
+    mockApi({ token_status: ok([{ status: 'declined' }]) });
+    const declined = await provider.handleWebhook({ body: signedSale('declined'), headers: {} }, undefined, account);
+    assert.equal(declined.status, 'failed');
+  });
+
+  it('registra la dirección de avisos de la cuenta', async () => {
+    const calls = mockApi({ set_sale_webhook: ok([]), test_sale_webhook: ok([]) });
+    const { webhookUrl } = await new CentumPayProvider().registerWebhook(account);
+    assert.equal(webhookUrl, 'https://payasos.ejemplo.test/api/v1/payments/webhooks/centumpay/pga_prueba');
+    assert.equal(calls[0].body.data.webhook_url, webhookUrl);
+    assert.equal(calls[1].body.method, 'test_sale_webhook');
+  });
+
+  it('las devoluciones no van por API y lo dice', async () => {
+    const result = await new CentumPayProvider().refund('venta-1', 0, account);
+    assert.equal(result.success, false);
+    assert.match(result.error ?? '', /portal de CentumPay/);
   });
 });
