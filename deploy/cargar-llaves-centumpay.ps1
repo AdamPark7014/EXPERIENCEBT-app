@@ -63,7 +63,8 @@ function Cargar-ExperienceBT($llaves) {
   $clave = $null
   $h = @{ Authorization = "Bearer $($login.accessToken)" }
 
-  $clientes = @(Invoke-RestMethod -Uri "$EbtApi/admin/platform/clients" -Headers $h)
+  # PowerShell 5 entrega el arreglo JSON como un solo objeto: se desenvuelve uno por uno.
+  $clientes = @((Invoke-RestMethod -Uri "$EbtApi/admin/platform/clients" -Headers $h) | ForEach-Object { $_ })
   for ($i = 0; $i -lt $clientes.Count; $i++) { Write-Host ("[{0}] {1}" -f ($i + 1), $clientes[$i].organization.name) }
   $sel = Read-Host 'Números de los clientes que cobran con esta cuenta (ej. 1,3)'
   foreach ($n in ($sel -split '[,\s]+' | Where-Object { $_ })) {
