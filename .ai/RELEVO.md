@@ -7,6 +7,15 @@
 - **Tarea:** dominios automáticos con GoDaddy/Cloudflare, panel sin estilos y migración de DNS a Cloudflare.
 
 
+## 18-12-2026 19:50–23:35 UTC (claude-code, PC de Adam): compra 10/10 y CentumPay
+
+- Desplegados api + feria-web desde 63ca1a3 (rollback `experiencebt-{api,feria-web}:rollback-20261218j`; antes api
+  e34afcc con rollback-20261218i). CentumPay: `item_price` y `checkout_options` en false, como Black Ticket.
+- El pago real de $1 sigue dando «error inesperado» al pagar con tarjeta; probable causa del comercio en CentumPay.
+  Sin cobros. Detalle y texto para soporte en la bitácora del 18-12 22:15.
+- Capataz de la compra con datos reales 10/10 (local). Stack local detenido: contenedores `ebt-e2e-pg`/`ebt-e2e-redis`
+  (`docker start` para volver), api en `C:\dev\temporal\ebt-e2e\api.sh`.
+
 ## 18-12-2026 18:55–19:45 UTC (claude-code, PC de Adam): prueba local de punta a punta y app del comprador
 
 - Local (sin producción): «Poner a la venta» emite boletos, tienda compra varios y taquilla vende. Arreglos en main:
