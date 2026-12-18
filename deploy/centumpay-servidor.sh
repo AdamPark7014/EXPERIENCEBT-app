@@ -13,7 +13,7 @@ chmod 600 "$SECRETO"
 echo "Secreto en $SECRETO ($(grep -c '^CENTUMPAY_' "$SECRETO") variables)."
 
 # Cada sistema recibe las variables por su .env (los compose ya lo cargan).
-for envf in /opt/experiencebt/.env /opt/blackticket-prueba/.env; do
+for envf in /opt/experiencebt/.env /opt/blackticket/.env /opt/blackticket-prueba/.env; do
   [ -f "$envf" ] || continue
   cp -p "$envf" "$envf.bak-centumpay-$(date +%Y%m%d%H%M%S)"
   { grep -v '^CENTUMPAY_' "$envf" || true; cat "$SECRETO"; } > "$envf.nuevo"
@@ -24,7 +24,7 @@ done
 
 # Recrea solo los contenedores que usan la pasarela, con la MISMA imagen.
 # ebt-worker no usa CentumPay (el aviso lo atiende ebt-api); se deja como está.
-for c in ebt-api bt-prueba-api; do
+for c in ebt-api bt-api bt-prueba-api; do
   docker inspect "$c" >/dev/null 2>&1 || continue
   files=$(docker inspect "$c" --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}')
   dir=$(docker inspect "$c" --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}')

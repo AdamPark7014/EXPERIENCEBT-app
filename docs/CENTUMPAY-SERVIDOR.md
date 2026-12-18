@@ -10,7 +10,7 @@ servicio del servidor), guardada como secreto del servidor igual que la API de C
 | Secreto (fuente única) | `/opt/secrets/centumpay.env` en el Hetzner (5.78.215.109), permisos 600, dueño root |
 | Copia local de Adam | `C:\dev\secrets\experiencebt\centumpay.env` y `centumpay-llaves.txt` |
 | ExperienceBT | líneas `CENTUMPAY_*` en `/opt/experiencebt/.env` (las lee `ebt-api`; el worker no las necesita) |
-| Black Ticket | líneas `CENTUMPAY_*` en `/opt/blackticket-prueba/.env` (las lee `bt-prueba-api`) |
+| Black Ticket | líneas `CENTUMPAY_*` en `/opt/blackticket/.env` (las lee `bt-api`) |
 
 Nunca va a un repo, un commit ni un chat.
 
@@ -31,7 +31,7 @@ Nunca va a un repo, un commit ni un chat.
 
 Adam: doble clic en `C:\dev\secrets\experiencebt\cargar-llaves-centumpay.bat` (copia de `deploy/` de este repo). Lee
 `centumpay-llaves.txt`, escribe `/opt/secrets/centumpay.env` por SSH, lo copia a los `.env` de cada sistema (con
-respaldo `.env.bak-centumpay-*`) y recrea solo `ebt-api` y `bt-prueba-api` con la misma imagen. No imprime
+respaldo `.env.bak-centumpay-*`) y recrea solo `ebt-api` y `bt-api` con la misma imagen. No imprime
 llaves. Para rotar llaves: cambiar el archivo de texto y volver a darle doble clic.
 
 ## Cómo la usa cada sistema
