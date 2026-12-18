@@ -270,8 +270,9 @@ export class OrdersService {
 
     let promotionId: string | undefined;
     if (dto.promotionCode) {
+      // Solo códigos del mismo cliente: el código es único en toda la base, pero el de otro cliente no aplica.
       const promo = await this.prisma.promotion.findFirst({
-        where: { code: dto.promotionCode },
+        where: { code: dto.promotionCode, organizationId: event.organizationId },
         select: { id: true },
       });
       if (promo) promotionId = promo.id;
