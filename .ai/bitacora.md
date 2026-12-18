@@ -26,6 +26,25 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 22:15–23:35 UTC · CentumPay sigue fallando; api y tienda desplegadas (claude-code, PC de Adam)
+
+- Adam volvió a pagar $1 a las 23:17 (orden cca8f9fa): ya «$1.00 c/u», pero al dar **Pagar con la tarjeta puesta**
+  (dato de Adam, 23:24: «Al pagar») sigue «Ha ocurrido un error inesperado». Sin cobro: `token_status` = pending.
+- Revisado: `token_status` no valida `web_site` (acepta cualquier dominio); misma API key que Black Ticket (hash
+  comparado, sin mostrarla). Ventana abierta sin escribir ni pagar: `comm_validate_api_token` 0 «Message ok» con
+  `checkout_options` en true (pedía nombre, celular y dirección). Arreglo 63ca1a3: `checkout_options` en false, como
+  Black Ticket. Como el error sale al pagar con tarjeta, lo más probable es que sea del comercio en CentumPay
+  (habilitación de cobro con tarjeta, 3D Secure o monto mínimo): texto para soporte en el reporte de las 23:25.
+- Diseño de la compra (pausado desde las 20:00): rondas locales con datos reales 5.3 → 6.9 → 9.9 → 10 → 10 (informe
+  `C:\dev\datos\capataz\experiencebt-compra-local-con-datos\2026-12-18_1642`); a ojo se arregló el menú del teléfono
+  (e0a8a74). Commits e1ec8d5, 9c54206 (api: GET /payments/config ya no gasta el límite de cobros, con prueba),
+  e0a8a74. Capataz: descarga de PDF ya no cuenta como enlace roto (`C:\dev\scripts\capataz\lib\recorridos.mjs`).
+- Adam, tarjeta 23:24: «Sí, subir los dos». Desplegados api (ca1fb9f73fc2) y feria-web (48b31a21ebce) desde 63ca1a3.
+  Respaldo `backups/ebt-db-20261218-2330-predeploy-centumpay2-web.dump`; rollback
+  `experiencebt-{api,feria-web}:rollback-20261218j`. Smoke: health 200; feriapuebla / y /boletos 200 con $1;
+  prueba-noche evento, /cart y /checkout 200 sin errores de consola a 390 y 1366. Disco 91 % (6.5 GB).
+- Pendiente: que Adam vuelva a pagar; si falla igual, escribir a soporte de CentumPay (texto en el reporte).
+
 ## 2026-12-18 21:50–22:15 UTC · Error de CentumPay en el pago de $1 y api desplegada (claude-code, PC de Adam)
 
 - Adam pagó el boleto de $1 de prueba-noche desde su iPhone: el CheckOut de CentumPay mostraba «$0.00 c/u» y al
