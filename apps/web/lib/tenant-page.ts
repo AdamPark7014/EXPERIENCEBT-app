@@ -1,5 +1,6 @@
 import { eventDays, inferScene, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
 import { SERVER_API_BASE } from './api';
+import type { StorefrontSaleSettings } from './storefront-types';
 import { resolveEventConfig, type EventConfig } from './event-config';
 
 /**
@@ -20,6 +21,8 @@ export type PublicStorefront = {
     accent: string | null;
   };
   assets: Record<string, string>;
+  /** Píxeles del evento principal; falta en APIs anteriores al 18-12. */
+  tracking?: StorefrontSaleSettings['tracking'];
 };
 
 /** Slugs con portada hecha a mano en el código. Vacío = desarrollo local (Pumpkin). */

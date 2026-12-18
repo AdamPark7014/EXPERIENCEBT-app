@@ -1,7 +1,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { PageIssue, StorefrontEventFacts, StorefrontPage } from '@boletera/shared';
+import { publicSaleSettings, type PageIssue, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -128,6 +128,8 @@ export type PublicStorefrontPage = {
     accent: string | null;
   };
   assets: Record<string, string>;
+  /** Píxeles del promotor del evento principal (Ventas → Venta y compra); la portada los carga igual que la ficha del evento. */
+  tracking: ReturnType<typeof publicSaleSettings>['tracking'];
 };
 
 @Injectable()
@@ -169,6 +171,10 @@ export class StorefrontPageService {
    * datos y la tienda los pinta; nunca salen de la ficha.
    */
   async facts(orgId: string): Promise<StorefrontEventFacts> {
+    return (await this.factsWithMeta(orgId)).facts;
+  }
+
+  private async factsWithMeta(orgId: string): Promise<{ facts: StorefrontEventFacts; metadata: unknown }> {
     const org = await this.prisma.organization.findUnique({ where: { id: orgId }, select: { name: true } });
     if (!org) throw new NotFoundException('Cliente no encontrado.');
     const select = {
@@ -204,7 +210,7 @@ export class StorefrontPageService {
     const v = event?.venue;
     const mapsQuery =
       v && (v.latitude != null && v.longitude != null ? `${v.latitude},${v.longitude}` : [v.name, v.address, v.city].filter(Boolean).join(', '));
-    return {
+    const facts: StorefrontEventFacts = {
       orgName: org.name,
       eventName: event?.title ?? org.name,
       eventSlug: event?.slug ?? null,
@@ -233,6 +239,7 @@ export class StorefrontPageService {
         available: o.isAvailable,
       })),
     };
+    return { facts, metadata: event?.metadata ?? null };
   }
 
   /** Lo que la tienda necesita para dibujar la página de `slug` (público, sin datos privados). */
@@ -259,10 +266,12 @@ export class StorefrontPageService {
     const preview = Boolean(previewRaw && state.draft && sameToken(previewRaw, state.previewToken));
     const version = preview ? state.draft : state.published;
     const t = org.tenantTheme;
+    const { facts, metadata } = await this.factsWithMeta(org.id);
     return {
       page: version?.page ?? null,
       preview,
-      facts: await this.facts(org.id),
+      facts,
+      tracking: publicSaleSettings(metadata).tracking,
       brand: {
         name: org.name,
         wordmark: t?.wordmark ?? null,

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { autoThemeTokens, inferScene, type AutoScene, type StorefrontPage } from '@boletera/shared';
 import type { PublicStorefront } from '@/lib/tenant-page';
+import { TrackingPixels } from '@/components/storefront/TrackingPixels';
 import { SceneGlyph } from './AutoScenes';
 import styles from './AutoHome.module.scss';
 
@@ -106,6 +107,8 @@ export function AutoRoot({
       {pairVars ? (
         <style>{`body:not(#ebt-auto){--font-heading:var(--font-${pairVars}-heading);--font-body:var(--font-${pairVars}-body)}`}</style>
       ) : null}
+      {/* Píxeles del promotor en todas las rutas del sitio; la vista previa no se mide. */}
+      {sf.preview ? null : <TrackingPixels tracking={sf.tracking} />}
       {sf.preview ? (
         <p className={styles.previewBar} role="status">
           Vista previa: así se verá al publicar. Solo la ve quien tiene esta liga.
