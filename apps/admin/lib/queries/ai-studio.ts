@@ -35,8 +35,19 @@ export type MapSummaryRow = {
   price?: number;
 };
 
+/** Contornos que la IA leyó sobre el plano (coordenadas 0–1000 de la imagen). */
+export type PlanReadOverlay = {
+  stage: { x: number; y: number; width: number; height: number };
+  zones: Array<{ name: string; points: [number, number][]; seated: boolean; level: number }>;
+};
+
 export type GeneratedMap = {
   mode: 'ai' | 'heuristic';
+  /** plano = leído de la imagen; descripcion = del texto. */
+  source?: 'plano' | 'descripcion';
+  /** Lo que tardó en el servidor. */
+  ms?: number;
+  read?: PlanReadOverlay;
   aiError?: string;
   mapData: SeatMapData;
   summary: MapSummaryRow[];

@@ -1,9 +1,10 @@
 'use client';
 
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { useParams } from 'next/navigation';
 import { Badge, Button, EmptyState, Modal, PageHeader } from '@boletera/ui';
 import { MapPreview } from '@/components/ai-studio/MapPreview';
+import { PlanReadOverlay } from '@/components/ai-studio/PlanReadOverlay';
 import { downscaleToDataUrl } from '@/components/ai-studio/image-tools';
 import styles from '@/components/ai-studio/ai-studio.module.scss';
 import { useToast } from '@/components/Toast/ToastProvider';
@@ -32,19 +33,46 @@ export default function VenueMapStudioPage() {
   const [image, setImage] = useState<string | null>(null);
   const [result, setResult] = useState<GeneratedMap | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  /** Imagen con la que se generó el resultado (para compararla aunque luego cambie). */
+  const [resultImage, setResultImage] = useState<string | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    if (!generate.isPending) return;
+    const t0 = Date.now();
+    setElapsed(0);
+    const id = window.setInterval(() => setElapsed(Math.floor((Date.now() - t0) / 1000)), 1000);
+    return () => window.clearInterval(id);
+  }, [generate.isPending]);
 
   const aiOn = status.data?.ai.configured ?? false;
   const currentSeats =
     layout.data?.layout.mapData.sections.reduce((s, sec) => s + sec.seats.length, 0) ?? 0;
 
-  async function onImage(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+  async function takeFile(file: File | undefined) {
     if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+      toast.error('Sube el plano como imagen PNG, JPG o WebP. Si lo tienes en PDF, toma una captura de la página.');
+      return;
+    }
     try {
-      setImage(await downscaleToDataUrl(file));
+      // 1568 px es lo más que aprovecha la IA; más grande solo tarda más en subir.
+      setImage(await downscaleToDataUrl(file, 1568));
     } catch (err) {
       toast.error((err as Error).message);
     }
+  }
+
+  function onImage(e: ChangeEvent<HTMLInputElement>) {
+    void takeFile(e.target.files?.[0]);
+    e.target.value = '';
+  }
+
+  function onDrop(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    setDragging(false);
+    void takeFile(e.dataTransfer.files?.[0]);
   }
 
   async function preview() {
@@ -54,6 +82,7 @@ export default function VenueMapStudioPage() {
         imageDataUrl: image ?? undefined,
       });
       setResult(data);
+      setResultImage(image);
     } catch (err) {
       toast.error((err as Error).message || 'No se pudo generar el mapa');
     }
@@ -78,7 +107,7 @@ export default function VenueMapStudioPage() {
         <PageHeader
           eyebrow={layout.data?.venue.name ?? 'Recinto'}
           title="Estudio de mapa"
-          description="Describe el recinto o sube el plano y se genera el mapa de asientos completo, listo para vender."
+          description="Sube el plano del recinto y la IA lo lee: escenario, zonas, niveles y aforo. El mapa sale a escala real, listo para vender."
           actions={
             <Badge tone={aiOn ? 'success' : 'neutral'} variant="soft" dot>
               {aiOn ? `IA activa · ${status.data?.ai.model}` : 'Modo sin IA (lectura por reglas)'}
@@ -87,51 +116,73 @@ export default function VenueMapStudioPage() {
         />
       </div>
 
-      <section className={styles.panel} aria-label="Descripción del recinto">
+      <section className={styles.panel} aria-label="Plano e indicaciones">
+        <span className={styles.label}>1. Plano del recinto</span>
+        <div
+          className={`${styles.drop} ${dragging ? styles.dropActive : ''}`}
+          role="button"
+          tabIndex={0}
+          aria-label={image ? 'Cambiar el plano' : 'Subir el plano del recinto'}
+          onClick={() => fileRef.current?.click()}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && fileRef.current?.click()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={onDrop}
+        >
+          {image ? <img src={image} alt="Plano cargado" /> : <span>Arrastra aquí el plano o toca para subirlo</span>}
+          <span className={styles.hint}>
+            {aiOn ? 'PNG, JPG o WebP. Sirve una foto o una captura del PDF.' : 'Leer planos necesita la IA del servidor.'}
+          </span>
+        </div>
+        <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={onImage} />
+        {image ? (
+          <Button type="button" variant="ghost" size="sm" onClick={() => setImage(null)}>
+            Quitar plano
+          </Button>
+        ) : null}
+
         <label className={styles.label} htmlFor="map-prompt">
-          ¿Cómo es el recinto?
+          {image ? '2. Indicaciones (opcional)' : '2. O descríbelo con palabras'}
         </label>
         <textarea
           id="map-prompt"
           className={styles.textarea}
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
-          placeholder="Ej. Auditorio con platea de 18 filas de 32, VIP de 4 filas de 20 al frente y balcón de 350"
+          placeholder={
+            image
+              ? 'Ej. Aforo 5,634. La zona roja es VIP a $2,500. Los palcos no se venden.'
+              : 'Ej. Auditorio con platea de 18 filas de 32, VIP de 4 filas de 20 al frente y balcón de 350'
+          }
         />
-        <div className={styles.examples}>
-          {EXAMPLES.map((ex) => (
-            <button key={ex} type="button" onClick={() => setPrompt(ex)}>
-              {ex.split(':')[0]}
-            </button>
-          ))}
-        </div>
-
-        <span className={styles.label}>Plano o foto (opcional)</span>
-        <div
-          className={styles.drop}
-          role="button"
-          tabIndex={0}
-          onClick={() => fileRef.current?.click()}
-          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && fileRef.current?.click()}
-        >
-          {image ? <img src={image} alt="Plano cargado" /> : <span>Toca para subir el plano del recinto</span>}
-          {!aiOn ? <span className={styles.hint}>Leer planos desde imagen necesita la IA del servidor.</span> : null}
-        </div>
-        <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={onImage} />
-        {image ? (
-          <Button type="button" variant="ghost" size="sm" onClick={() => setImage(null)}>
-            Quitar imagen
-          </Button>
-        ) : null}
+        {!image ? (
+          <div className={styles.examples}>
+            {EXAMPLES.map((ex) => (
+              <button key={ex} type="button" onClick={() => setPrompt(ex)}>
+                {ex.split(':')[0]}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className={styles.hint}>Lo que escribas aquí manda sobre lo que se lee en el plano: aforo, nombres, precios.</p>
+        )}
 
         <div className={styles.actions}>
           <Button
             type="button"
+            className="ebt-cta"
             loading={generate.isPending}
             disabled={!prompt.trim() && !image}
             onClick={() => void preview()}
           >
-            Generar vista previa
+            {generate.isPending
+              ? `${image ? 'Leyendo el plano' : 'Armando el mapa'}… ${elapsed} s`
+              : image
+                ? 'Leer plano'
+                : 'Generar vista previa'}
           </Button>
           <Button
             type="button"
@@ -152,14 +203,19 @@ export default function VenueMapStudioPage() {
         {!result ? (
           <EmptyState
             title="Aún no hay mapa"
-            description="Escribe la descripción o elige un ejemplo y genera la vista previa."
+            description="Sube el plano y toca «Leer plano». También puedes describir el recinto con palabras."
             illustration="seats"
           />
         ) : (
           <>
             <div className={styles.actions}>
               <Badge tone={result.mode === 'ai' ? 'success' : 'info'} variant="soft">
-                {result.mode === 'ai' ? 'Generado con IA' : 'Generado por reglas'}
+                {result.source === 'plano'
+                  ? 'Leído del plano'
+                  : result.mode === 'ai'
+                    ? 'Generado con IA'
+                    : 'Generado por reglas'}
+                {result.ms ? ` en ${(result.ms / 1000).toLocaleString('es-MX', { maximumFractionDigits: 1 })} s` : ''}
               </Badge>
               <Badge tone="neutral" variant="soft">
                 Aforo {result.totalCapacity.toLocaleString('es-MX')}
@@ -170,13 +226,30 @@ export default function VenueMapStudioPage() {
                 </Badge>
               ) : null}
             </div>
-            <MapPreview mapData={result.mapData} />
+            {result.read && resultImage ? (
+              <div className={styles.compare}>
+                <div>
+                  <p className={styles.compareTitle}>Tu plano, con lo que leyó la IA</p>
+                  <PlanReadOverlay image={resultImage} read={result.read} />
+                </div>
+                <div>
+                  <p className={styles.compareTitle}>Mapa generado</p>
+                  <MapPreview mapData={result.mapData} />
+                </div>
+              </div>
+            ) : (
+              <MapPreview mapData={result.mapData} />
+            )}
             {result.aiError ? <p className={styles.warn}>La IA no respondió ({result.aiError}); se usó la lectura por reglas.</p> : null}
-            {result.warnings.map((w) => (
-              <p key={w} className={styles.warn}>
-                {w}
-              </p>
-            ))}
+            {result.warnings.length ? (
+              <ul className={styles.doubts} aria-label="Revisa antes de guardar">
+                {result.warnings.map((w) => (
+                  <li key={w} className={styles.warn}>
+                    {w}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             <table className={styles.legend}>
               <thead>
                 <tr>

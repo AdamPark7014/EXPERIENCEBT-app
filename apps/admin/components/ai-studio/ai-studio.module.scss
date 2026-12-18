@@ -222,3 +222,76 @@
     gap: 6px;
   }
 }
+
+/* Plano del admin con los contornos que leyó la IA. */
+.overlay {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.overlayFrame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid rgba(127, 127, 127, 0.25);
+  background: #0f1115;
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.overlayKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+
+  em {
+    font-style: normal;
+    opacity: 0.7;
+  }
+}
+
+.compare {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr;
+
+  @media (min-width: 1280px) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.compareTitle {
+  margin: 0 0 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.dropActive {
+  border-color: var(--bl-accent, #6366f1);
+  background: rgba(99, 102, 241, 0.08);
+}
+
+.doubts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

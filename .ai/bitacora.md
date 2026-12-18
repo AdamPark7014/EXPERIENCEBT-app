@@ -26,6 +26,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 · Lectura de planos con IA: contornos reales y escala real (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
+
+- Adam: «cuando cargues un auditorio y lees indicaciones… haga la interpretación adecuada con AI del mapa y mapea muy rápido».
+- Antes: la imagen solo daba una lista de secciones (front/center/back) y el motor las apilaba en bandas rectas; `plan-venue.ts` (`generateFromPlan`, filas en arco recortadas al contorno, escala real, aforo exacto) existía pero nadie lo usaba.
+- Ahora (`apps/api/src/modules/ai-studio/map/map-studio.service.ts`): con plano, la IA devuelve escenario y el contorno de cada zona (0–1000 sobre la imagen), nivel, precio, aforo y dudas (`proceso` ebt-mapa-plano); el motor dibuja con `generateFromPlan`. Una sola llamada, effort low, system en caché; variables opcionales MAP_PLAN_AI_MODEL y MAP_PLAN_AI_EFFORT. Las indicaciones mandan: «aforo 5,634» se lee también sin IA (`capacityFromNotes`). Si la IA falla y hay texto, cae a la descripción.
+- Admin (`venues/[venueId]/map`): plano primero e indicaciones después, arrastrar y soltar, contador de segundos, «Leído del plano en X s», tu plano con los contornos que leyó la IA al lado del mapa generado (`PlanReadOverlay`), dudas como avisos. MapPreview dibuja zonas de pie y escala texto en mapas a escala real.
+- Pruebas: `map-studio.spec.ts` (IA simulada), 87 de ai-studio en verde. Falta probar con la IA real (token de la Puerta IA, en la PC) y un plano de verdad. Sin desplegar, sin migración.
+
 ## 2026-12-18 · «Así se ve desde tu zona» en la compra (claude-code, nube, hilo «Mejorar automatización y visual de la plataforma»)
 
 - Adam: la vista del lugar «se ve como la de super lejos». Ahora el comprador ve el recinto desde su zona.
