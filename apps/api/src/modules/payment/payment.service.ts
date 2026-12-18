@@ -989,7 +989,11 @@ export class PaymentService {
     }
 
     if (!result.orderId) {
-      this.logger.warn(`${source} webhook without orderId`);
+      // Con una sola cuenta de CentumPay para ExperienceBT y Black Ticket, llegan aquí avisos de ventas
+      // de la otra plataforma: se registra el token para poder rastrearlos, sin tocar ninguna orden.
+      this.logger.warn(
+        `${source} webhook without orderId${result.intentId ? ` (token ${String(result.intentId).slice(0, 12)}…, no es de esta plataforma)` : ''}`,
+      );
       return { received: true };
     }
 

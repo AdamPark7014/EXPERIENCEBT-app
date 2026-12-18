@@ -41,6 +41,15 @@ export function money(
   return moneyFormatter(currency, false).format(toAmount(value));
 }
 
+/** Sin centavos si el monto es entero; con ellos si no ($1.66 ya no se redondea a «$2»). */
+export function moneyAuto(
+  value: string | number | null | undefined,
+  currency: string = DEFAULT_CURRENCY,
+): string {
+  const n = toAmount(value);
+  return moneyFormatter(currency, Math.round(n * 100) % 100 !== 0).format(n);
+}
+
 /** `$1,250.50 MXN` — para desgloses de cobro donde los centavos importan. */
 export function moneyExact(
   value: string | number | null | undefined,

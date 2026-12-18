@@ -18,7 +18,7 @@ import {
 import type { Venue3DViewerProps } from '@boletera/venue-3d';
 import { API_BASE, errorMessage } from '@/lib/api';
 import { useCartStore, type CartOfferLine } from '@/lib/cart-store';
-import { money, plural } from '@/lib/format';
+import { money, moneyAuto, plural } from '@/lib/format';
 import { queueHeaders } from '@/lib/queue';
 import type { CartPricing, HoldResponse, OfferSummary } from '@/lib/storefront-types';
 import styles from './event.module.scss';
@@ -492,7 +492,7 @@ export function EventPurchaseClient({
   const stickySubtitle = (() => {
     if (!canPurchase) return saleMessage ?? 'La venta no está abierta';
     if (livePricing) {
-      return `Estimado ${money(livePricing.total, currency)} (con cargos)`;
+      return `Estimado ${moneyAuto(livePricing.total, currency)} (con cargos)`;
     }
     if (pricingLoading) return 'Calculando cargos…';
     if (buyMode === 'map') {
