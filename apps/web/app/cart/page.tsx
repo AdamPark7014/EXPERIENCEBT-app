@@ -14,6 +14,7 @@ import {
   type CartItem,
 } from '@/lib/cart-store';
 import { holdMinutesFromSeconds } from '@/lib/hold';
+import { fetchPaymentConfig } from '@/lib/sales';
 import { countdown, countdownSpoken, dateTime, money } from '@/lib/format';
 import styles from './cart.module.scss';
 
@@ -212,6 +213,18 @@ export default function CartPage() {
   const clear = useCartStore((s) => s.clear);
   const router = useRouter();
   const [nowTick, setNowTick] = useState(0);
+  // Solo se dice «modo demo» si la API lo confirma: con cobro real nunca.
+  const [paymentDemo, setPaymentDemo] = useState(false);
+
+  useEffect(() => {
+    let vivo = true;
+    void fetchPaymentConfig().then((cfg) => {
+      if (vivo) setPaymentDemo(Boolean(cfg?.demo));
+    });
+    return () => {
+      vivo = false;
+    };
+  }, []);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowTick((t) => t + 1), 5000);
@@ -377,7 +390,7 @@ export default function CartPage() {
 
               <div className={styles.trustWrap}>
                 <TrustRow
-                  items={[TRUST_OFFICIAL, TRUST_QR, trustPayment(true)]}
+                  items={[TRUST_OFFICIAL, TRUST_QR, trustPayment(paymentDemo)]}
                   tone="light"
                 />
               </div>

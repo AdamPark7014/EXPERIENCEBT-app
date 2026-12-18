@@ -5,6 +5,8 @@ export type PaymentConfig = {
   /** La pasarela de ESTA tienda puede cobrar (cualquier proveedor). */
   onlineSales?: boolean;
   mode?: string;
+  /** true solo en tiendas sin cobro real (modo demo de la API). */
+  demo?: boolean;
   productionReady?: boolean;
   buyerNote?: string;
   validation?: { missing?: string[]; ready?: boolean };

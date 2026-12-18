@@ -109,7 +109,8 @@ export function EventPurchaseClient({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [buyMode, setBuyMode] = useState<'map' | 'best' | 'ga'>(hasSeatMap ? 'map' : 'ga');
-  const [qty, setQty] = useState(Math.min(2, ticketCap));
+  // Se empieza en 1: proponer 2 hacía fallar compras donde solo queda 1 o el tope es 1.
+  const [qty, setQty] = useState(1);
   const [livePricing, setLivePricing] = useState<CartPricing | null>(null);
   const [pricingLoading, setPricingLoading] = useState(false);
 

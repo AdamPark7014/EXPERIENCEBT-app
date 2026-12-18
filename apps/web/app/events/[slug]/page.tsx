@@ -44,6 +44,7 @@ import type {
 import { SALE_STATE_MESSAGE } from '@/lib/storefront-types';
 import { QueueGate } from '@/components/QueueGate';
 import { TrackingPixels } from '@/components/storefront/TrackingPixels';
+import { remainingFromOffers } from '@/lib/slots';
 import { EventPurchaseClient } from './EventPurchaseClient';
 import styles from './event.module.scss';
 
@@ -379,7 +380,14 @@ export default async function EventPage({
                     focusZone={zone ?? null}
                     canPurchase={canPurchase}
                     saleMessage={saleMessage}
-                    maxTickets={event.maxTicketsPerOrder ?? 8}
+                    maxTickets={Math.max(
+                      1,
+                      Math.min(
+                        event.maxTicketsPerOrder ?? 8,
+                        event.storefront?.maxPerOrder ?? 8,
+                        remainingFromOffers(event.offers) ?? 8,
+                      ),
+                    )}
                   />
                   </QueueGate>
                 )}
