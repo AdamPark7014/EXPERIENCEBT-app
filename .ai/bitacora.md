@@ -26,6 +26,34 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 18:55–19:40 UTC · Prueba local de «Poner a la venta», compra y taquilla; app del comprador sin Mercado Pago (claude-code, PC de Adam)
+
+- Pedido (Adam 18:50, «¿Cómo vas con todo el desarrollo? ¿Qué falta?», con nota del coordinador): recorrer «Poner a la
+  venta» de punta a punta en LOCAL (no producción), revisar la app del comprador y sacar capturas. Sin despliegues (disco).
+- Stack local desechable en `C:\dev\temporal\ebt-e2e\` (Postgres 55611 y Redis 56611 en Docker `ebt-e2e-pg` y
+  `ebt-e2e-redis`, API 4611 desde ese folder, admin 3612, web 3611, taquilla 3613; scripts `api.sh` y `fronts.sh`;
+  contraseñas de prueba solo en archivos `*.pass` de esa carpeta).
+- Recorrido: cliente nuevo «Prueba E2E Local» desde Clientes → evento con una zona a $1 y 30 de cupo → «Poner a la
+  venta» → 1 función abierta y 30 boletos emitidos (BLT-…) → tienda: compra de 3 y de 1 boleto con el pago de prueba,
+  orden COMPLETED con QR y PDF → taquilla: turno abierto y venta de 2 en efectivo (RCP-…). Inventario cuadra.
+- **Falla encontrada y arreglada (6fb459f):** al volver del pago, el comprador invitado veía «No se confirmó el pago /
+  No pudimos cargar la orden»: la API pide la llave de la orden (`?token=`) y la tienda la tiraba. Ahora se guarda en el
+  navegador y viaja en la orden, el pago, los QR y el PDF (`apps/web/lib/order-access.ts`, `OrderTokenRecovery`);
+  además el carrito suelta el evento ya comprado. Pruebas: `node --test apps/web/lib/order-access.node-test.ts` (3/3),
+  tsc y eslint. **Afecta producción** (CentumPay regresa igual sin llave): hay que desplegar `web` cuando haya disco.
+- **App del comprador (f091eae):** solo abría la venta con Mercado Pago; con CentumPay (13-12) la daba por cerrada.
+  Ahora sigue `onlineSales` de `/payments/config` como la web; el cobro se abre en la pestaña del sistema / Safari con la
+  URL de la API (sin llaves en la app) y se quitaron los textos de Mercado Pago. `gradlew testDebugUnitTest
+  assembleDebug` en verde; CI «Apps · mobile-public» 50368678509: Android, capturas e iOS (simulador) en verde.
+- Capturas Android (variante `-PDEMO=1`, matriz de `capturas-ci.sh`, 38 imágenes) en
+  `C:\dev\datos\capataz\experiencebt-app-publica\r5\`: la Feria a $1, máximo 10 por compra y «Abre el 15 ene»
+  (la app respeta que la venta de la Feria abre el 15-01 aunque CentumPay ya esté listo). Capataz de la app sin correr.
+- Servidor: el disco ya estaba en 87 % (alguien corrió `docker image prune -af`); eso también borró las imágenes
+  `rollback-20261218e` de api, admin, taquilla y feria-web. Quedan `feria-web:rollback-20261218g` y
+  `api:rollback-20261218d`; los 11 respaldos de la base siguen.
+- Notado, no tocado: en local el pago de prueba de Banorte regresa a `localhost:3000` si no hay `BANORTE_RETURN_URL`
+  (solo demo). El (ah) dice «sin desplegar» pero su migración ya está aplicada en producción (15/15).
+
 ## 2026-12-18 17:40 UTC · Portada de la Feria con el precio real (claude-code, PC de Adam)
 
 - Dentro del «despliega todo lo que no este desplegado» de Adam (16:10 UTC): solo la web de la Feria (feria-web) desde
@@ -1790,8 +1818,10 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-18 17:25 UTC.
+Actualizado: 2026-12-18 19:40 UTC.
 
+- **(aj) Desplegar web 6fb459f (18-12):** sin él, el comprador invitado no ve su orden al volver de CentumPay. Hacerlo
+  cuando haya disco y con el capataz; la app del comprador (f091eae) necesita versión nueva en tiendas.
 - **(ai) Precios de prueba a $1 (18-12):** Feria, Prueba IA, Prueba Noche y Payasos a $1 por pedido de Adam. Regresar los
   precios reales desde `C:\dev\datos\respaldos-experiencebt\precios-antes-de-1peso-20261218.csv` **antes del 15-01-2027**
   (apertura de la venta de la Feria). Recintos editables con IA, tienda sin «modo demo» y precios por zona: desplegados 18-12.
