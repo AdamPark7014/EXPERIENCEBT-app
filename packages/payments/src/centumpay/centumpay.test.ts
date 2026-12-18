@@ -127,11 +127,27 @@ describe('CentumPay', () => {
     await assert.rejects(new CentumPayProvider().createIntent({ ...ctx, account }), /CentumPay 7005/);
   });
 
-  it('el aviso exige auth válido y el estado sale de token_status', async () => {
+  it('el aviso no decide nada: el estado sale de token_status, con o sin firma', async () => {
     const provider = new CentumPayProvider();
     const forged = { ...signedSale('approved'), auth: 'f'.repeat(64) };
     assert.equal(verifyWebhook(forged, account.credentials), false);
-    await assert.rejects(provider.handleWebhook({ body: forged, headers: {} }, undefined, account), /firma/);
+    // Firma que no cuadra (como los avisos reales): manda la API, no el cuerpo.
+    mockApi({ token_status: ok([{ status: 'pending' }]) });
+    assert.deepEqual(
+      await provider.handleWebhook({ body: forged, headers: {} }, undefined, account),
+      { intentId: 'venta-1', status: 'pending' },
+    );
+    // Sin firma válida ni token: se rechaza.
+    await assert.rejects(
+      provider.handleWebhook({ body: { event: 'sale', auth: 'x' }, headers: {} }, undefined, account),
+      /firma/,
+    );
+    // Si CentumPay no contesta, se acusa como pendiente (la conciliación lo retoma).
+    mockApi({});
+    assert.equal(
+      (await provider.handleWebhook({ body: signedSale('approved'), headers: {} }, undefined, account)).status,
+      'pending',
+    );
 
     // El aviso dice approved pero la API dice pending: manda la API.
     mockApi({ token_status: ok([{ status: 'pending' }]) });
@@ -153,6 +169,18 @@ describe('CentumPay', () => {
     assert.equal(webhookUrl, 'https://payasos.ejemplo.test/api/v1/payments/webhooks/centumpay/pga_prueba');
     assert.equal(calls[0].body.data.webhook_url, webhookUrl);
     assert.equal(calls[1].body.method, 'test_sale_webhook');
+  });
+
+  it('reintenta cuando CentumPay responde 503', async () => {
+    let n = 0;
+    globalThis.fetch = (async () => {
+      n++;
+      if (n < 3) return new Response('Service Unavailable', { status: 503 });
+      return new Response(JSON.stringify(ok([{ status: 'approved' }])), { status: 200 });
+    }) as typeof fetch;
+    const r = await new CentumPayProvider().capture('venta-1', undefined, account);
+    assert.equal(r.success, true);
+    assert.equal(n, 3);
   });
 
   it('las devoluciones no van por API y lo dice', async () => {

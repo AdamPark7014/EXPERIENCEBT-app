@@ -904,6 +904,58 @@ export class PaymentService {
     return this.applyWebhookResult(result, providerId, found.organizationId ?? undefined);
   }
 
+  /**
+   * CentumPay: revisa con `token_status` los cobros que siguen pendientes (el
+   * aviso puede no llegar o llegar cuando CentumPay falla). Lo llama un timer
+   * del api cada 30 s; mismo camino que el aviso, así que no duplica boletos.
+   */
+  async reconcileCentumPay(limit = 50) {
+    const desde = new Date(Date.now() - 6 * 60 * 60 * 1000);
+    const intents = await this.prisma.paymentIntent.findMany({
+      where: {
+        provider: PaymentGateway.CENTUMPAY,
+        status: PaymentStatus.PENDING,
+        createdAt: { gte: desde },
+        externalId: { not: null },
+        orderId: { not: null },
+      },
+      orderBy: { createdAt: 'asc' },
+      take: Math.min(Math.max(limit, 1), 200),
+      select: { externalId: true, orderId: true, metadata: true },
+    });
+    let completed = 0;
+    let failed = 0;
+    const provider = getProvider('centumpay');
+    for (const intent of intents) {
+      const order = await this.prisma.order.findUnique({
+        where: { id: intent.orderId! },
+        select: { id: true, organizationId: true, status: true },
+      });
+      if (!order || order.status !== OrderStatus.PENDING) continue;
+      const accountId = (intent.metadata as { gatewayAccountId?: unknown } | null)?.gatewayAccountId;
+      if (typeof accountId !== 'string' || !accountId) continue;
+      const account = await this.gateways.accountForOrder(accountId, order.organizationId);
+      if (!account) continue;
+      try {
+        const r = await provider.capture(intent.externalId!, undefined, account);
+        const status = r.success ? 'completed' : r.errorCode === 'DECLINED' ? 'failed' : null;
+        if (!status) continue;
+        await this.applyWebhookResult(
+          { orderId: order.id, intentId: intent.externalId!, status },
+          'centumpay',
+          order.organizationId,
+        );
+        if (status === 'completed') completed++;
+        else failed++;
+      } catch (error) {
+        this.logger.warn(
+          `CentumPay conciliación ${order.id}: ${error instanceof Error ? error.message : error}`,
+        );
+      }
+    }
+    return { checked: intents.length, completed, failed };
+  }
+
   async handleBanorteWebhook(payload: unknown, signature?: string) {
     let result;
     try {

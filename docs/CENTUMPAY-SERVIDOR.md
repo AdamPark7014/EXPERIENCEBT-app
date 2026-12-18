@@ -19,13 +19,13 @@ Nunca va a un repo, un commit ni un chat.
 | Variable | Qué es |
 | --- | --- |
 | `CENTUMPAY_API_KEY` | API KEY (portal → Pagos a distancia → Documentación) |
-| `CENTUMPAY_API_SECRET` | API SECRET: firma HMAC-SHA256 de cada llamada y de los avisos |
+| `CENTUMPAY_API_SECRET` | API SECRET: firma HMAC-SHA256 de cada llamada |
 | `CENTUMPAY_API_TOTP` | Semilla base32 del código de 6 dígitos / 30 s |
 | `CENTUMPAY_API_HASH` | Abre la ventana de pago (CheckOut) |
 | `CENTUMPAY_WEBSITE` | Opcional. Sitio con el que se dio de alta el comercio (`web_site`). Vacío = la tienda de cada cliente |
 | `CENTUMPAY_WL_NAME` | Opcional. `wl_name` que asigne CentumPay. Vacío = `wl_centumpay` |
 | `CENTUMPAY_TEST_MODE` | `1` = ambiente de pruebas (llaves de pruebas de soporte CentumPay) |
-| `CENTUMPAY_LIVE` | `1` = cobro real abierto. Se enciende cuando las llaves pasan la comprobación |
+| `CENTUMPAY_LIVE` | `1` = cobro real abierto. **Por sistema**: va en el `.env` de cada uno (no en el secreto común) y los scripts lo conservan |
 
 ## Cómo se cargan o se cambian
 
@@ -58,3 +58,11 @@ llaves. Para rotar llaves: cambiar el archivo de texto y volver a darle doble cl
 3. Devoluciones: CentumPay no las tiene por API; se hacen en su portal.
 
 Detalle de la API: `packages/payments/src/centumpay/contract.ts`. Guía general de pasarelas: `docs/PASARELAS.md`.
+
+## Notas de producción (18-12-2026)
+
+- La firma `auth` de los avisos que describe el manual (p. 17) **no coincide** con los avisos reales. Ningún
+  servicio debe decidir un pago por el aviso: siempre `token_status`. ExperienceBT además concilia sola cada 30 s
+  los cobros pendientes de las últimas 6 h (timer dentro del api, `CENTUMPAY_RECONCILE=0` lo apaga).
+- CentumPay responde 503 a ratos: las llamadas se reintentan con pausa (0.5 s, 1.5 s, 3 s).
+- `web_site` aceptado: `https://boletos.blackticketapp.com` sin configurar `CENTUMPAY_WEBSITE`.

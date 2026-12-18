@@ -7,9 +7,9 @@ set -euo pipefail
 SECRETO=/opt/secrets/centumpay.env
 install -d -m 700 /opt/secrets
 if [ -f /tmp/centumpay.env.nuevo ]; then
-  # Las 4 llaves vienen nuevas; los ajustes del servidor (LIVE, WEBSITE, WL_NAME, TEST_MODE) se conservan.
+  # Las 4 llaves vienen nuevas; los ajustes del servidor (WEBSITE, WL_NAME, TEST_MODE) se conservan.
   if [ -f "$SECRETO" ]; then
-    grep -E '^CENTUMPAY_(LIVE|WEBSITE|WL_NAME|TEST_MODE)=' "$SECRETO" | while IFS= read -r l; do
+    grep -E '^CENTUMPAY_(WEBSITE|WL_NAME|TEST_MODE)=' "$SECRETO" | while IFS= read -r l; do
       grep -q "^${l%%=*}=" /tmp/centumpay.env.nuevo || echo "$l" >> /tmp/centumpay.env.nuevo
     done || true
   fi
@@ -22,7 +22,9 @@ echo "Secreto en $SECRETO ($(grep -c '^CENTUMPAY_' "$SECRETO") variables)."
 for envf in /opt/experiencebt/.env /opt/blackticket/.env /opt/blackticket-prueba/.env; do
   [ -f "$envf" ] || continue
   cp -p "$envf" "$envf.bak-centumpay-$(date +%Y%m%d%H%M%S)"
-  { grep -v '^CENTUMPAY_' "$envf" || true; cat "$SECRETO"; } > "$envf.nuevo"
+  # CENTUMPAY_LIVE es por sistema (cada uno enciende su cobro real): se conserva
+  # el de cada .env y nunca se toma del secreto común.
+  { grep -v '^CENTUMPAY_' "$envf" || true; grep -v '^CENTUMPAY_LIVE=' "$SECRETO" || true; grep '^CENTUMPAY_LIVE=' "$envf" || true; } > "$envf.nuevo"
   chmod --reference="$envf" "$envf.nuevo"
   mv "$envf.nuevo" "$envf"
   echo "Actualizado $envf"

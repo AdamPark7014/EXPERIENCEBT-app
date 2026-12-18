@@ -5,6 +5,7 @@ import { CampaignExecutionModule } from '../campaign-execution/campaign-executio
 import { NotificationModule } from '../notification/notification.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { BanorteReconciliationService } from './banorte-reconciliation.service';
+import { CentumPayReconcileService } from './centumpay-reconcile.service';
 import { PaymentGatewayController } from './payment-gateway.controller';
 import { PaymentGatewayModule } from './payment-gateway.module';
 import { TenantModule } from '../tenant/tenant.module';
@@ -22,7 +23,7 @@ import { PaymentController } from './payment.controller';
     TenantModule,
   ],
   controllers: [PaymentController, PaymentGatewayController],
-  providers: [PaymentService, BanorteReconciliationService],
+  providers: [PaymentService, BanorteReconciliationService, CentumPayReconcileService],
   exports: [PaymentService, BanorteReconciliationService],
 })
 export class PaymentModule {}

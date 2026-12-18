@@ -4,8 +4,8 @@
  * Flujo, según su Manual de Integración v1.00 (ver `centumpay/contract.ts`):
  *   createIntent  → `get_token` crea la venta; el comprador paga en la ventana
  *                   CheckOut de CentumPay.
- *   handleWebhook → valida `auth` con las llaves de la cuenta y luego CONSULTA
- *                   `token_status`. El cuerpo del aviso nunca decide que una
+ *   handleWebhook → CONSULTA `token_status` (la firma `auth` del manual no
+ *                   coincide con los avisos reales, así que no decide nada). El cuerpo del aviso nunca decide que una
  *                   orden está pagada, y la orden se busca por el token de la
  *                   venta (firmado), no por datos que no van firmados.
  *   capture       → `token_status` (camino síncrono).
@@ -104,12 +104,30 @@ export class CentumPayProvider implements PaymentProvider {
     const totp = totpCode(creds.apiTotp, this.contract.totp);
     const body = JSON.stringify(centumPayMessage(creds, totp, method, data));
     const url = account.testMode ? this.contract.apiUrl.test : this.contract.apiUrl.live;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body,
-      signal: AbortSignal.timeout(15_000),
-    });
+    // CentumPay a veces responde 503 de paso: se reintenta con pausa. En
+    // get_token solo ante 5xx (no se sabe si un corte de red alcanzó a crear la venta).
+    const pausas = [500, 1_500, 3_000];
+    let res: Response | null = null;
+    for (let intento = 0; ; intento++) {
+      try {
+        res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          // El TOTP cambia cada 30 s: cada intento firma de nuevo.
+          body: intento === 0 ? body : JSON.stringify(centumPayMessage(creds, totpCode(creds.apiTotp, this.contract.totp), method, data)),
+          signal: AbortSignal.timeout(15_000),
+        });
+      } catch (error) {
+        if (method === 'get_token' || intento >= pausas.length) throw error;
+        await new Promise((r) => setTimeout(r, pausas[intento]));
+        continue;
+      }
+      if (res.status >= 502 && res.status <= 504 && intento < pausas.length) {
+        await new Promise((r) => setTimeout(r, pausas[intento]));
+        continue;
+      }
+      break;
+    }
     const raw = await res.text();
     let json: unknown = null;
     try {
@@ -234,17 +252,28 @@ export class CentumPayProvider implements PaymentProvider {
   ): Promise<WebhookResult> {
     const creds = this.credentials(account);
     const { body } = (payload ?? {}) as Partial<CentumPayWebhookPayload>;
-    if (!verifyWebhook(body, creds)) {
-      throw new PaymentError('INVALID_SIGNATURE', 'Aviso de CentumPay con firma inválida');
-    }
+    // La firma `auth` del manual no coincide con los avisos reales de CentumPay
+    // (probado el 18-12-2026). No hace falta: el cuerpo nunca decide el pago,
+    // siempre se consulta `token_status` con nuestras llaves, y la API solo
+    // toca la orden cuyo cobro guardó ese mismo token.
+    const firmaValida = verifyWebhook(body, creds);
     const b = (body ?? {}) as Record<string, unknown>;
-    const saleToken = typeof b.token === 'string' ? b.token : '';
+    const saleToken = typeof b.token === 'string' && b.token.length <= 4096 ? b.token : '';
+    if (!firmaValida && !saleToken) {
+      throw new PaymentError('INVALID_SIGNATURE', 'Aviso de CentumPay sin firma válida ni token');
+    }
     // Aviso de prueba de `test_sale_webhook` o evento que no es venta: se acusa y ya.
     if (!saleToken || b.event !== 'sale') return { status: 'pending' };
 
     // Fuente de verdad: la API de CentumPay, nunca el cuerpo del aviso. Sin
     // orderId: la API busca la orden por el token de la venta.
-    const status = await this.saleStatus(account!, creds, saleToken);
-    return { intentId: saleToken, status };
+    // Si CentumPay no contesta (o el token no es de una venta, como el aviso de
+    // prueba), se acusa sin tocar nada: la conciliación periódica lo retoma.
+    try {
+      const status = await this.saleStatus(account!, creds, saleToken);
+      return { intentId: saleToken, status };
+    } catch {
+      return { intentId: saleToken, status: 'pending' };
+    }
   }
 }
