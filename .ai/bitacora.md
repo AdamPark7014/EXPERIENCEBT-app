@@ -26,6 +26,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 17:40 UTC · Portada de la Feria con el precio real (claude-code, PC de Adam)
+
+- Dentro del «despliega todo lo que no este desplegado» de Adam (16:10 UTC): solo la web de la Feria (feria-web) desde
+  main 493f268 (imagen 0ffab60d4979). La portada toma el precio del inventario (`/discovery/events/{slug}`) y ya no el $50
+  fijo de `event-config.ts`. Sin cambios de datos, sin respaldo de base nuevo.
+- Regresar: `docker tag experiencebt-feria-web:rollback-20261218g experiencebt-feria-web:latest` y
+  `bash scripts/remote-recreate.sh web`.
+- Revisado: `/` («Comprar entrada · $1») y `/boletos` ($1, «Venta en línea muy pronto») en 200, sin errores de consola a
+  390 y 1366. **Disco del servidor 94 % (4.7 GB libres):** limpiar rollbacks viejos antes del siguiente despliegue.
+
 ## 2026-12-18 15:58–17:25 UTC · Despliegue de main 4e8366b, precios de prueba a $1 y compra de varios boletos (claude-code, PC de Adam)
 
 Adam (16:00 UTC): «sí, súbelo». Adam (16:10 UTC): «despliega todo lo que no este desplegado… todas las pruebas de ahorita
