@@ -26,6 +26,21 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 21:50–22:15 UTC · Error de CentumPay en el pago de $1 y api desplegada (claude-code, PC de Adam)
+
+- Adam pagó el boleto de $1 de prueba-noche desde su iPhone: el CheckOut de CentumPay mostraba «$0.00 c/u» y al
+  pagar «Ha ocurrido un error inesperado». Sin cobro: orden 9e215166 PENDING, PaymentIntent PENDING; get_token
+  aceptado y `token_status` (consulta de solo lectura) = «pending». Logs del api sin errores. Semilla TOTP base32
+  válida (sin mostrarla). `web_site` = dominio de la tienda, aceptado (sin él: 0101 «Mensaje incorrecto»).
+- Causa probable: el concepto solo llevaba `price`; faltaba `item_price` (precio por unidad), que Black Ticket ya manda
+  y que aparece en el ejemplo de aviso del manual. Arreglo e34afcc (`packages/payments/src/centumpay/contract.ts` +
+  prueba; 37/37).
+- Adam, tarjeta 22:08: «Sí, súbelo». Desplegado solo api: respaldo `backups/ebt-db-20261218-2210-predeploy-centumpay.dump`,
+  rollback `experiencebt-api:rollback-20261218i`. Health 200, prueba-noche 200, dist con item_price. Disco 88 %.
+- Pendiente: que Adam vuelva a pagar $1. Si falla igual, es de CentumPay (texto de soporte en el reporte de las 22:00:
+  comercio habilitado para tarjeta real, 3D Secure, monto mínimo). Ronda de diseño de la compra sigue en local (5.3 con
+  datos reales en la ronda 5), sin desplegar; bb5e4c9 sin subir a producción.
+
 ## 2026-12-18 19:45–20:05 UTC · Tienda (feria-web) desplegada con el arreglo de la orden 6fb459f (claude-code, PC de Adam)
 
 - Base: «despliega todo lo que no esté desplegado» de Adam (16:10) y nota del coordinador. Solo `web`; sin migraciones.
