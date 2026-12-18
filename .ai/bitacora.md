@@ -26,6 +26,22 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-18 19:45–20:05 UTC · Tienda (feria-web) desplegada con el arreglo de la orden 6fb459f (claude-code, PC de Adam)
+
+- Base: «despliega todo lo que no esté desplegado» de Adam (16:10) y nota del coordinador. Solo `web`; sin migraciones.
+- Respaldo: `experiencebt-feria-web:rollback-20261218h` (= 0ffab60d4979, la 493f268). Imagen nueva fc8ee8c0dd5e desde
+  main ab1172f (incluye 6fb459f). Disco del servidor 90 % antes de subir.
+- Revisado: ebt-web sano; feriapuebla `/` «Comprar entrada · $1», `/boletos` $1 con «Venta en línea muy pronto»;
+  prueba-noche `/events/prueba-de-pago-1-peso` 200 con $1; `/orders/<id inexistente>` muestra «Orden no encontrada»;
+  sin errores de consola a 390 y 1366. No se compró nada.
+- **Capataz después de subir (no antes): 0/10** sobre evento, carrito, pago y orden de prueba-noche, 11 anchos
+  (`C:\dev\datos\capataz\experiencebt-compra\2026-12-18_1349\INFORME.md`): 4 bloqueos (contraste en la página del evento,
+  textos encimados en /checkout de escritorio, y la regla `compra-sin-boletos` que busca «Pumpkin Zone», o sea
+  configuración vieja del capataz), 39 graves (letra chica, botones de 43 px, tres familias de letra…). Son de diseño y
+  ya estaban: este cambio no movió nada visual. Pendiente (ak).
+- Regresar: `docker tag experiencebt-feria-web:rollback-20261218h experiencebt-feria-web:latest` y
+  `bash scripts/remote-recreate.sh web`.
+
 ## 2026-12-18 18:55–19:40 UTC · Prueba local de «Poner a la venta», compra y taquilla; app del comprador sin Mercado Pago (claude-code, PC de Adam)
 
 - Pedido (Adam 18:50, «¿Cómo vas con todo el desarrollo? ¿Qué falta?», con nota del coordinador): recorrer «Poner a la
@@ -1818,10 +1834,12 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-18 19:40 UTC.
+Actualizado: 2026-12-18 20:05 UTC.
 
-- **(aj) Desplegar web 6fb459f (18-12):** sin él, el comprador invitado no ve su orden al volver de CentumPay. Hacerlo
-  cuando haya disco y con el capataz; la app del comprador (f091eae) necesita versión nueva en tiendas.
+- **(aj) App del comprador f091eae (18-12):** necesita versión nueva en tiendas (la web 6fb459f ya está arriba).
+- **(ak) Capataz de la compra en 0/10 (18-12):** evento, carrito, pago y orden; informe en
+  `C:\dev\datos\capataz\experiencebt-compra\2026-12-18_1349\`. Ronda de diseño pendiente; corregir también la regla
+  `compra-sin-boletos` que espera «Pumpkin Zone».
 - **(ai) Precios de prueba a $1 (18-12):** Feria, Prueba IA, Prueba Noche y Payasos a $1 por pedido de Adam. Regresar los
   precios reales desde `C:\dev\datos\respaldos-experiencebt\precios-antes-de-1peso-20261218.csv` **antes del 15-01-2027**
   (apertura de la venta de la Feria). Recintos editables con IA, tienda sin «modo demo» y precios por zona: desplegados 18-12.
