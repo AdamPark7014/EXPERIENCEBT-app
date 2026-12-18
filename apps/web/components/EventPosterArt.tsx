@@ -89,6 +89,8 @@ export function EventPosterArt({
     ['--glow']: colors.glow,
     ['--poster-aspect']: aspect,
   } as CSSProperties;
+  // El tamaño va en el id: la página del evento pinta el mismo cartel dos veces (id único por página).
+  const gradientId = `g-${event.id}-${size}`;
   const sizes =
     size === 'hero'
       ? '100vw'
@@ -125,13 +127,13 @@ export function EventPosterArt({
         <div className={styles.art}>
           <svg className={styles.rings} viewBox="0 0 200 260" preserveAspectRatio="xMidYMid slice">
             <defs>
-              <radialGradient id={`g-${event.id}`} cx="35%" cy="30%" r="70%">
+              <radialGradient id={gradientId} cx="35%" cy="30%" r="70%">
                 <stop offset="0%" stopColor={colors.c} stopOpacity="0.55" />
                 <stop offset="55%" stopColor={colors.b} stopOpacity="0.35" />
                 <stop offset="100%" stopColor={colors.a} stopOpacity="1" />
               </radialGradient>
             </defs>
-            <rect width="200" height="260" fill={`url(#g-${event.id})`} />
+            <rect width="200" height="260" fill={`url(#${gradientId})`} />
             <circle cx="100" cy="118" r="78" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="1.2" />
             <circle cx="100" cy="118" r="54" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="1.2" />
             <circle cx="100" cy="118" r="28" fill="none" stroke={colors.c} strokeWidth="2" opacity="0.85" />

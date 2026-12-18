@@ -17,7 +17,8 @@
 }
 
 .low {
-  background: var(--warning-soft);
+  // Colores fijos: va sobre la foto oscura del evento y sobre fondos claros (antes 1.7:1 en oscuro).
+  background: #fef3c7;
   color: #92400e;
 }
 
