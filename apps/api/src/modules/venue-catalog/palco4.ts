@@ -53,15 +53,26 @@ const SMALL = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'y', 'e', 'en', 'a
 /** Siglas que se quedan en mayúsculas. */
 const KEEP_UPPER = new Set([
   'CCU', 'AIFA', 'CRIT', 'GNP', 'BUAP', 'UDLAP', 'UPAEP', 'CDMX', 'VIP', 'UNAM', 'IMSS', 'ISSSTE', 'DIF', 'CU',
-  'FMF', 'WTC', 'CIS', 'II', 'III', 'IV', 'VI', 'VII', 'VIII', 'IX', 'XI', 'XII', 'GA', 'A', 'B', 'C', 'D',
+  'FMF', 'WTC', 'ICCS', 'CIS', 'II', 'III', 'IV', 'VI', 'VII', 'VIII', 'IX', 'XI', 'XII', 'GA', 'A', 'B', 'C', 'D',
 ]);
 
 /** «AUDITORIO CRIT PUEBLA» → «Auditorio CRIT Puebla». Respeta lo que ya viene en mayúsculas y minúsculas. */
 export function homologateName(raw: string): string {
   const s = String(raw ?? '').replace(/\s+/g, ' ').trim();
   if (!s) return s;
-  // Si ya trae minúsculas, alguien lo escribió a mano: se respeta.
-  if (/[a-záéíóúñü]/.test(s)) return s;
+  // Si ya trae minúsculas, alguien lo escribió a mano: solo se bajan las palabras gritadas.
+  if (/[a-záéíóúñü]/.test(s)) {
+    return s
+      .split(' ')
+      .map((w, i) => {
+        if (KEEP_UPPER.has(w) && w !== 'A') return w;
+        if (i > 0 && w !== 'A' && /^\p{Lu}+$/u.test(w) && SMALL.has(w.toLowerCase())) return w.toLowerCase();
+        if (/^\p{Lu}{4,}$/u.test(w) || /^\p{Lu}\p{Ll}{2,}\p{Lu}$/u.test(w)) return w[0]! + w.slice(1).toLowerCase();
+        return w;
+      })
+      .join(' ')
+      .replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+  }
   return s
     .toLowerCase()
     .split(' ')

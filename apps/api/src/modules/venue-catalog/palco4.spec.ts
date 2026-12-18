@@ -24,6 +24,9 @@ describe('palco4 → catálogo', () => {
     expect(homologateName('AUDITORIO CRIT PUEBLA')).toBe('Auditorio CRIT Puebla');
     expect(homologateName('ATRIO DE LA CATEDRAL DE PUEBLA')).toBe('Atrio de la Catedral de Puebla');
     expect(homologateName('Teatro Principal')).toBe('Teatro Principal');
+    expect(homologateName('AUDITORIO METROPOLITANO PUEBLA ballet')).toBe('Auditorio Metropolitano Puebla ballet');
+    expect(homologateName('Auditorio Explanada PueblA RING')).toBe('Auditorio Explanada Puebla Ring');
+    expect(homologateName('Complejo Cultural Universitario · CCU sin B')).toBe('Complejo Cultural Universitario · CCU sin B');
   });
 
   it('nombra el recinto sin repetir la sala cuando solo hay una', () => {
