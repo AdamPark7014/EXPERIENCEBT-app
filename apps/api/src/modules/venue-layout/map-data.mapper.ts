@@ -122,13 +122,28 @@ export function layoutToMapData(layout: LayoutMapSource): SeatMapData {
         }),
       };
     });
+    const venue = stored?.venue ?? (layout.metadata as SeatMapData['venue']) ?? undefined;
     const xs = sections.flatMap((s) => s.seats.map((seat) => seat.x));
     const ys = sections.flatMap((s) => s.seats.map((seat) => seat.y));
+    // Zonas de pie y escenario también ocupan lugar: sin ellos, una explanada se veía fuera de cuadro.
+    for (const s of sections) {
+      const points = (s.shape as { points?: unknown } | undefined)?.points;
+      if (s.seats.length || !Array.isArray(points)) continue;
+      for (const p of points as [number, number][]) {
+        xs.push(Number(p[0]) || 0);
+        ys.push(Number(p[1]) || 0);
+      }
+    }
+    const stage = venue?.stage as { x?: number; y?: number; width?: number; depth?: number } | undefined;
+    if (stage && xs.length && Number.isFinite(stage.x) && Number.isFinite(stage.y)) {
+      xs.push(stage.x!, stage.x! + (stage.width ?? 0));
+      ys.push(stage.y!, stage.y! + (stage.depth ?? 0));
+    }
     const pad = 40;
-    const minX = (xs.length ? Math.min(...xs) : 0) - pad;
-    const minY = (ys.length ? Math.min(...ys) : 0) - pad;
-    const maxX = (xs.length ? Math.max(...xs) : 800) + pad;
-    const maxY = (ys.length ? Math.max(...ys) : 500) + pad;
+    const minX = (xs.length ? xs.reduce((a, b) => Math.min(a, b)) : 0) - pad;
+    const minY = (ys.length ? ys.reduce((a, b) => Math.min(a, b)) : 0) - pad;
+    const maxX = (xs.length ? xs.reduce((a, b) => Math.max(a, b)) : 800) + pad;
+    const maxY = (ys.length ? ys.reduce((a, b) => Math.max(a, b)) : 500) + pad;
     return {
       version: 3,
       sections,
@@ -138,7 +153,7 @@ export function layoutToMapData(layout: LayoutMapSource): SeatMapData {
         width: Math.max(maxX - minX, 100),
         height: Math.max(maxY - minY, 100),
       },
-      venue: stored?.venue ?? (layout.metadata as SeatMapData['venue']) ?? undefined,
+      venue,
     };
   }
   return (layout.mapData as SeatMapData) ?? {

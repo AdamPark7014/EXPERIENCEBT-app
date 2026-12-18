@@ -3,12 +3,17 @@
  *
  *   node dist/cli/recintos-palco4.js leer   <palco4-recintos.json> [--salida=dir] [--salas=101,524] [--solo-plano] [--concurrencia=3]
  *   node dist/cli/recintos-palco4.js cargar <palco4-recintos.json> [--salida=dir] [--salas=...] [--concurrencia=2]
+ *   node dist/cli/recintos-palco4.js limpiar <palco4-recintos.json> [--salida=dir] [--aplicar]
  *
  * `leer` no toca la base: lee cada plano con la IA (ANTHROPIC_API_KEY / ANTHROPIC_BASE_URL), lo compara
  * con las zonas oficiales de Palco4 y deja en --salida un reporte (reporte.md, reporte.json) y, por sala,
  * un SVG con el plano original, los contornos que leyó la IA y las butacas que dibujó el motor.
  * `cargar` hace lo mismo y además crea o actualiza cada recinto del catálogo (organización
  * «catalogo-recintos») con su mapa. Respaldar la base antes de `cargar` en producción.
+ *
+ * `cargar` mete un recinto por lugar, en su versión más reciente (regla en venue-catalog/catalog-unique.ts), y no
+ * toca los que ya se editaron en el panel. `limpiar` quita del catálogo las versiones repetidas y las de prueba; sin
+ * --aplicar solo escribe limpieza.md con lo que se iría. Respaldar la base antes de --aplicar.
  *
  * Cada lectura de la IA se guarda en <salida>/lecturas/sala-<id>.json. Con --lecturas=dir se usan esas en
  * lugar de llamar a la IA: así se redibuja sin gastar y se carga exactamente lo que ya se revisó.
@@ -23,14 +28,15 @@ import { LlmClientService } from '../modules/ai-studio/llm/llm-client.service';
 import { imageSize } from '../modules/ai-studio/map/map-studio.service';
 import { officialZones, usefulSalas, type Palco4Export, type Palco4Recinto, type Palco4Sala } from '../modules/venue-catalog/palco4';
 import type { CatalogImportResult } from '../modules/venue-catalog/venue-catalog.service';
+import { uniqueCatalog } from '../modules/venue-catalog/catalog-unique';
 import { VenueCatalogService } from '../modules/venue-catalog/venue-catalog.service';
 
-type Args = { mode: 'leer' | 'cargar'; file: string; out: string; salas: Set<number> | null; onlyPlan: boolean; conc: number; reads: string | null };
+type Args = { mode: 'leer' | 'cargar' | 'limpiar'; file: string; out: string; salas: Set<number> | null; apply: boolean; onlyPlan: boolean; conc: number; reads: string | null };
 
 function parseArgs(argv: string[]): Args {
   const [mode, file, ...rest] = argv;
-  if ((mode !== 'leer' && mode !== 'cargar') || !file) {
-    console.error('Uso: recintos-palco4 <leer|cargar> <palco4-recintos.json> [--salida=dir] [--salas=1,2] [--solo-plano] [--concurrencia=3]');
+  if ((mode !== 'leer' && mode !== 'cargar' && mode !== 'limpiar') || !file) {
+    console.error('Uso: recintos-palco4 <leer|cargar|limpiar> <palco4-recintos.json> [--salida=dir] [--salas=1,2] [--solo-plano] [--aplicar] [--concurrencia=3]');
     process.exit(2);
   }
   const opt = (k: string) => rest.find((a) => a.startsWith(`--${k}=`))?.split('=')[1];
@@ -41,6 +47,7 @@ function parseArgs(argv: string[]): Args {
     out: opt('salida') ?? `recintos-palco4-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}`,
     salas: salas ? new Set(salas.split(',').map(Number)) : null,
     reads: opt('lecturas') ?? null,
+    apply: rest.includes('--aplicar'),
     onlyPlan: rest.includes('--solo-plano'),
     conc: Math.max(1, Math.min(8, Number(opt('concurrencia')) || (mode === 'cargar' ? 2 : 3))),
   };
@@ -141,16 +148,61 @@ function keepReads(llm: LlmClientService, args: Args) {
   return sala;
 }
 
+/** Levanta la API sin puerto, para usar sus servicios con la base. */
+async function openApp() {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { NestFactory } = require('@nestjs/core');
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { AppModule } = require('../app.module');
+  const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });
+  return { service: app.get(VenueCatalogService) as VenueCatalogService, close: () => app.close() as Promise<void> };
+}
+
+async function clean(args: Args, data: Palco4Export) {
+  const { service, close } = await openApp();
+  const r = await service.cleanCatalog(data.recintos, args.apply);
+  const md = [
+    `# Limpieza del catálogo de recintos (${args.apply ? 'aplicada' : 'ensayo, sin cambios'})`,
+    '',
+    `Antes: ${r.before}. Después: ${r.after}. Se van: ${r.removed.length}.`,
+    '',
+    '## Se van',
+    '',
+    '| Sala | Recinto | Aforo | Se queda | Motivo |',
+    '|---|---|---|---|---|',
+    ...r.removed.map((x) => `| ${x.sala} | ${x.name} | ${x.capacity} | ${x.into ?? '—'} | ${x.reason} |`),
+    '',
+    '## Dudas',
+    '',
+    ...r.doubts.map((d) => `- ${d.name} (sala ${d.sala}): ${d.doubt}.`),
+    '',
+    '## Cambian de nombre',
+    '',
+    ...r.renamed.map((x) => `- ${x.from} → ${x.to}`),
+    ...(r.blocked.length ? ['', '## No se borraron', '', ...r.blocked.map((b) => `- ${b.name} (sala ${b.sala}): ${b.why}`)] : []),
+    ...(r.missing.length ? ['', '## Faltan en la base (correr `cargar`)', '', ...r.missing.map((m) => `- ${m}`)] : []),
+  ].join('\n');
+  writeFileSync(join(args.out, 'limpieza.md'), md);
+  writeFileSync(join(args.out, 'limpieza.json'), JSON.stringify(r, null, 1));
+  console.log(`${args.apply ? 'Aplicado' : 'Ensayo'}: ${r.before} → ${r.after}; bloqueados ${r.blocked.length}, faltan ${r.missing.length}. Reporte en ${args.out}`);
+  await close();
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const data = JSON.parse(readFileSync(args.file, 'utf8')) as Palco4Export;
   mkdirSync(join(args.out, 'planos'), { recursive: true });
   mkdirSync(join(args.out, 'lecturas'), { recursive: true });
 
+  if (args.mode === 'limpiar') return clean(args, data);
+
+  // Al cargar, solo la versión que se queda de cada recinto; `--salas` manda si alguien pide una en especial.
+  const keep = args.mode === 'cargar' && !args.salas ? new Set(uniqueCatalog(data.recintos).groups.map((g) => g.keep.s.id)) : null;
   const work: { r: Palco4Recinto; s: Palco4Sala }[] = [];
   for (const r of data.recintos) {
     for (const s of usefulSalas(r)) {
       if (args.salas && !args.salas.has(s.id)) continue;
+      if (keep && !keep.has(s.id)) continue;
       if (args.onlyPlan && !s.png) continue;
       // Salas sin aforo ni en sus zonas: Palco4 las dejó a medias y no hay qué vender.
       if (!(s.aforo > 0) && !officialZones(s).some((z) => z.capacity > 0)) {
@@ -166,25 +218,26 @@ async function main() {
   let llm: LlmClientService;
   let close: () => Promise<void> = async () => {};
   if (args.mode === 'cargar') {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { NestFactory } = require('@nestjs/core');
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { AppModule } = require('../app.module');
-    const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });
-    service = app.get(VenueCatalogService);
+    const app = await openApp();
+    service = app.service;
     // El cliente de IA del catálogo es propio: si se toma el de otro módulo, --lecturas no hace nada.
     llm = (service as unknown as { llm: LlmClientService }).llm;
-    close = () => app.close();
+    close = app.close;
   } else {
     service = new VenueCatalogService(null as never, null as never, (llm = new LlmClientService()), null as never);
   }
   const salaOf = keepReads(llm, args);
 
-  const results = await pool(work, args.conc, async ({ r, s }, i) => {
+  const all = await pool(work, args.conc, async ({ r, s }, i) => {
     let res: CatalogImportResult & { mapData?: SeatMapData };
     try {
       if (args.mode === 'cargar') {
-        res = await salaOf.run(s.id, () => service.importSala(r, s));
+        const got = await salaOf.run(s.id, () => service.importSala(r, s));
+        if (!got) {
+          console.log(`[${i + 1}/${work.length}] ${r.n} (sala ${s.id}): editado en el panel, no se toca.`);
+          return null;
+        }
+        res = got;
       } else {
         res = { ...(await salaOf.run(s.id, () => service.readSala(r, s))), venueId: null };
       }
@@ -212,6 +265,7 @@ async function main() {
     return keep;
   });
 
+  const results = all.filter((r): r is NonNullable<typeof r> => r !== null);
   const scored = results.filter((r) => r.comparison);
   const plan = scored.filter((r) => r.source === 'plano');
   const avg = (xs: typeof scored) => (xs.length ? xs.reduce((n, r) => n + r.comparison.score, 0) / xs.length : 0);

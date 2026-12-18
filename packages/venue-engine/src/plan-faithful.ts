@@ -24,7 +24,7 @@ const ROW = 38;
 const GA_PER_M2 = 2.2;
 const TONES = ['#D8C08A', '#C6A56D', '#C9847A', '#B07A4F', '#9C86B8', '#8EAFD0', '#8EAE96'];
 
-const area = (p: Pt[]) => {
+export const area = (p: Pt[]) => {
   let a = 0;
   for (let i = 0; i < p.length; i++) {
     const [x1, y1] = p[i]!;
@@ -42,7 +42,7 @@ const inside = (x: number, y: number, poly: Pt[]) => {
   }
   return hit;
 };
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1] ?? 0;
+export const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1] ?? 0;
 
 /** Reparte `total` en proporción a los pesos; suma exacta y al menos 1 si alcanza. */
 export function shareOut(total: number, weights: number[]): number[] {
@@ -122,7 +122,7 @@ function arcCenter(blocks: Pt[][], stage: Pt, crowd: Pt): Pt {
   return best;
 }
 
-function shapeOf(poly: Pt[], center: Pt, stage: Pt): Shape {
+export function shapeOf(poly: Pt[], center: Pt, stage: Pt): Shape {
   const r = minRect(poly);
   if (r.fill >= Math.min(1, annularFill(poly, center)) - 0.02) {
     const n = poly.length;
@@ -308,7 +308,7 @@ export function rowsFromDots(dots: Pt[], center: Pt, stage: Pt): Row[] {
   });
 }
 
-function slugify(name: string, used: Set<string>) {
+export function slugify(name: string, used: Set<string>) {
   const base =
     name
       .normalize('NFD')

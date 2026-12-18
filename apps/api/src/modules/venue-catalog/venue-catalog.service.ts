@@ -1,6 +1,7 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { SeatMapData } from '@boletera/shared';
-import { generateFromPlan } from '@boletera/venue-engine';
+import { applyZoneOps, generateFromPlan, listZones, mapCapacity, type ZoneOp } from '@boletera/venue-engine';
 import { TenantContextService } from '../../common/tenant-context.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { VenueLayoutService } from '../venue-layout/venue-layout.service';
@@ -19,9 +20,24 @@ import {
   type Palco4Sala,
   type PlanComparison,
 } from './palco4';
+import { catalogName, uniqueCatalog } from './catalog-unique';
+import { askMapChange, type ChatTurn } from './map-chat';
 
 /** Organización que guarda el catálogo compartido de recintos (no vende: solo plantillas). */
 export const CATALOG_ORG_SLUG = 'catalogo-recintos';
+
+/** Plano en edición: un layout apagado del mismo recinto; nada lo usa hasta que se guarda. */
+const DRAFT = 'Borrador del catálogo';
+/** Lo que Adam cambió a mano en el panel ya no lo pisa una importación de Palco4. */
+const EDITED = ':editado';
+
+type DraftMeta = {
+  source: 'plano' | 'chat';
+  notes: string[];
+  warnings: string[];
+  /** Plano anterior, para deshacer el último cambio. */
+  previous: SeatMapData | null;
+};
 
 /** Copia de un mapa con ids propios para otro recinto. */
 export function reidMap(map: SeatMapData, prefix: string): SeatMapData {
@@ -126,11 +142,13 @@ export class VenueCatalogService {
   }
 
   /** Crea o actualiza el recinto del catálogo para una sala de Palco4 y guarda su mapa. */
-  async importSala(r: Palco4Recinto, s: Palco4Sala): Promise<CatalogImportResult> {
+  async importSala(r: Palco4Recinto, s: Palco4Sala): Promise<CatalogImportResult | null> {
     const orgId = await this.catalogOrgId();
+    const edited = await this.prisma.venue.count({ where: { externalId: palco4ExternalId(s) + EDITED } });
+    if (edited) return null;
     const got = await this.readSala(r, s);
     const capacity = got.comparison.readCapacity || s.aforo;
-    const fields = venueFields(r, s, capacity);
+    const fields = { ...venueFields(r, s, capacity), name: catalogName(r) };
     const externalId = palco4ExternalId(s);
     const existing = await this.prisma.venue.findUnique({ where: { externalId }, select: { id: true } });
     const venue = existing
@@ -144,6 +162,78 @@ export class VenueCatalogService {
     await this.prisma.venue.update({ where: { id: venue.id }, data: { totalCapacity: capacity } });
     const { mapData: _drop, ...rest } = got;
     return { ...rest, venueId: venue.id };
+  }
+
+  /**
+   * Deja un recinto por lugar (ver `catalog-unique.ts`). Sin `apply` solo dice qué haría. No borra un
+   * recinto que tenga eventos, abonos, boletos o mapas publicados, ni los que se editaron en el panel.
+   */
+  async cleanCatalog(recintos: Palco4Recinto[], apply: boolean) {
+    const orgId = await this.catalogOrgId();
+    const { groups, excluded } = uniqueCatalog(recintos);
+    const drops = [
+      ...groups.flatMap((g) => g.drop.map((d) => ({ ...d, into: catalogName(g.keep.r) }))),
+      ...excluded.map((d) => ({ ...d, into: null })),
+    ];
+    const rows = await this.prisma.venue.findMany({
+      where: { organizationId: orgId, externalId: { startsWith: 'palco4-sala-' } },
+      select: {
+        id: true,
+        externalId: true,
+        name: true,
+        totalCapacity: true,
+        _count: { select: { events: true, seasonPasses: true, eventSeries: true } },
+      },
+    });
+    const byId = new Map(rows.map((v) => [v.externalId!, v]));
+    const removed: { sala: number; name: string; capacity: number; into: string | null; reason: string }[] = [];
+    const blocked: { sala: number; name: string; why: string }[] = [];
+    const renamed: { from: string; to: string }[] = [];
+    const ids: string[] = [];
+    for (const d of drops) {
+      const v = byId.get(palco4ExternalId(d.s));
+      if (!v) continue;
+      const used =
+        v._count.events + v._count.seasonPasses + v._count.eventSeries ||
+        (await this.prisma.eventSeatMap.count({ where: { layout: { venueId: v.id } } })) ||
+        (await this.prisma.ticket.count({ where: { seat: { section: { layout: { venueId: v.id } } } } }));
+      if (used) {
+        blocked.push({ sala: d.s.id, name: v.name, why: 'lo usa un evento' });
+        continue;
+      }
+      ids.push(v.id);
+      removed.push({ sala: d.s.id, name: v.name, capacity: v.totalCapacity, into: d.into, reason: d.reason });
+    }
+    const missing: string[] = [];
+    const updates: { id: string; name: string }[] = [];
+    for (const g of groups) {
+      const v = byId.get(palco4ExternalId(g.keep.s));
+      const name = catalogName(g.keep.r);
+      if (!v) {
+        if (!byId.has(palco4ExternalId(g.keep.s) + EDITED)) missing.push(`${name} (sala ${g.keep.s.id})`);
+      } else if (v.name !== name) {
+        updates.push({ id: v.id, name });
+        renamed.push({ from: v.name, to: name });
+      }
+    }
+    if (apply) {
+      await this.prisma.$transaction(
+        async (tx) => {
+          for (const u of updates) await tx.venue.update({ where: { id: u.id }, data: { name: u.name } });
+          if (ids.length) await tx.venue.deleteMany({ where: { id: { in: ids }, organizationId: orgId } });
+        },
+        { maxWait: 10_000, timeout: 120_000 },
+      );
+    }
+    return {
+      before: rows.length,
+      after: rows.length - ids.length,
+      removed,
+      renamed,
+      blocked,
+      missing,
+      doubts: groups.filter((g) => g.doubt).map((g) => ({ name: catalogName(g.keep.r), sala: g.keep.s.id, doubt: g.doubt! })),
+    };
   }
 
   private async freeSlug(base: string) {
@@ -182,7 +272,7 @@ export class VenueCatalogService {
       },
       select: { id: true, name: true, address: true, city: true, state: true, totalCapacity: true, latitude: true, longitude: true },
       orderBy: { name: 'asc' },
-      take: Math.max(1, Math.min(50, take)),
+      take: Math.max(1, Math.min(200, take)),
     });
   }
 
@@ -208,4 +298,178 @@ export class VenueCatalogService {
     const seats = mapData.sections.reduce((n, s) => n + (s.seats?.length ? s.seats.length : (s.capacity ?? 0)), 0);
     await this.prisma.venue.update({ where: { id: venueId }, data: { totalCapacity: seats } });
   }
+
+  // ------------------------------------------------------------------ edición en el panel
+
+  private async own(id: string) {
+    const orgId = await this.catalogOrgId();
+    const v = await this.prisma.venue.findFirst({
+      where: { id, organizationId: orgId },
+      select: {
+        id: true, name: true, address: true, city: true, state: true, totalCapacity: true, externalId: true, updatedAt: true,
+        _count: { select: { events: true } },
+      },
+    });
+    if (!v) throw new NotFoundException('Ese recinto ya no está en el catálogo.');
+    return { orgId, venue: v };
+  }
+
+  private async activeMap(id: string, orgId: string): Promise<SeatMapData> {
+    const got = await this.asCatalog(orgId, () => this.layouts.getActiveLayout(id, orgId));
+    return got.layout.mapData as SeatMapData;
+  }
+
+  private async draftRow(venueId: string) {
+    const row = await this.prisma.venueLayout.findFirst({
+      where: { venueId, name: DRAFT, isActive: false },
+      orderBy: { updatedAt: 'desc' },
+    });
+    return row && { id: row.id, map: row.mapData as unknown as SeatMapData, meta: row.metadata as unknown as DraftMeta };
+  }
+
+  private async putDraft(venueId: string, map: SeatMapData, meta: DraftMeta) {
+    const old = await this.prisma.venueLayout.findFirst({ where: { venueId, name: DRAFT, isActive: false }, select: { id: true } });
+    const data = { mapData: map as unknown as Prisma.InputJsonValue, metadata: meta as unknown as Prisma.InputJsonValue };
+    if (old) await this.prisma.venueLayout.update({ where: { id: old.id }, data });
+    else await this.prisma.venueLayout.create({ data: { venueId, name: DRAFT, isActive: false, ...data } });
+  }
+
+  /** Recinto con el plano que se ve en pantalla: el que se está editando o, si no hay, el guardado. */
+  async detail(id: string) {
+    const { orgId, venue } = await this.own(id);
+    const draft = await this.draftRow(id);
+    const mapData = draft?.map ?? (await this.activeMap(id, orgId));
+    return {
+      venue: { id: venue.id, name: venue.name, address: venue.address, city: venue.city, state: venue.state, totalCapacity: venue.totalCapacity },
+      mapData,
+      zones: listZones(mapData),
+      capacity: mapCapacity(mapData),
+      draft: draft
+        ? { source: draft.meta.source, notes: draft.meta.notes, warnings: draft.meta.warnings, canUndo: Boolean(draft.meta.previous) }
+        : null,
+    };
+  }
+
+  async update(id: string, input: { name?: string; address?: string; city?: string; state?: string; totalCapacity?: number }) {
+    const { orgId, venue } = await this.own(id);
+    const { totalCapacity, ...data } = input;
+    if (totalCapacity && totalCapacity !== venue.totalCapacity) {
+      if (await this.draftRow(id)) {
+        throw new BadRequestException('Guarda o descarta primero los cambios del plano; después cambia el aforo.');
+      }
+      const map = await this.activeMap(id, orgId);
+      if (map.sections.length) {
+        const r = applyZoneOps(map, [{ op: 'total', capacity: totalCapacity }]);
+        if (r.skipped.length) throw new BadRequestException(r.skipped[0]);
+        await this.writeMap(id, orgId, r.mapData);
+      } else await this.prisma.venue.update({ where: { id }, data: { totalCapacity } });
+    }
+    await this.prisma.venue.update({ where: { id }, data: { ...data, ...this.markEdited(venue.externalId) } });
+    return this.detail(id);
+  }
+
+  private markEdited(externalId: string | null) {
+    return externalId && !externalId.endsWith(EDITED) ? { externalId: externalId + EDITED } : {};
+  }
+
+  private async writeMap(id: string, orgId: string, map: SeatMapData) {
+    // Ids nuevos en cada guardado: los de antes pueden repetirse al cambiar el tamaño de una zona.
+    const fresh = reidMap(map, `c${id.slice(-8)}${Date.now().toString(36)}`);
+    await this.asCatalog(orgId, () => this.layouts.saveMap(id, orgId, fresh));
+    await this.prisma.venue.update({ where: { id }, data: { totalCapacity: mapCapacity(map) } });
+  }
+
+  /** Cambia el plano con palabras. No guarda: queda como borrador a la vista. */
+  async chat(id: string, message: string, history: ChatTurn[]) {
+    const { orgId, venue } = await this.own(id);
+    if (!this.llm.isConfigured()) throw new BadRequestException('La IA no está disponible en este momento. Intenta más tarde.');
+    const draft = await this.draftRow(id);
+    const map = draft?.map ?? (await this.activeMap(id, orgId));
+    if (!map.sections.length) throw new BadRequestException('Este recinto no tiene plano todavía. Sube una imagen del plano.');
+    const asked = await askMapChange(this.llm, { name: venue.name, zones: listZones(map), capacity: mapCapacity(map), message, history });
+    return this.applyOps(id, map, draft?.meta ?? null, asked.ops, asked.reply);
+  }
+
+  private async applyOps(id: string, map: SeatMapData, meta: DraftMeta | null, ops: ZoneOp[], reply: string) {
+    const r = applyZoneOps(map, ops);
+    if (r.done.length) {
+      await this.putDraft(id, r.mapData, {
+        source: meta?.source ?? 'chat',
+        notes: [...(meta?.notes ?? []), ...r.done].slice(-40),
+        warnings: [...new Set([...(meta?.warnings ?? []), ...r.warnings])].slice(-6),
+        previous: map,
+      });
+    }
+    return { reply, done: r.done, skipped: r.skipped, warnings: r.warnings, ...(await this.detail(id)) };
+  }
+
+  /** Lee el plano nuevo del mismo recinto, con las zonas de hoy como guía. No guarda: queda como borrador. */
+  async readNewPlan(id: string, imageDataUrl: string, prompt: string) {
+    const { orgId } = await this.own(id);
+    if (!this.llm.isConfigured()) throw new BadRequestException('La IA no está disponible en este momento. Intenta más tarde.');
+    const current = (await this.draftRow(id))?.map ?? (await this.activeMap(id, orgId));
+    let drawn: Awaited<ReturnType<typeof readPlanImage>>;
+    try {
+      drawn = await readPlanImage(this.llm, imageDataUrl, newPlanNotes(prompt, current), { idPrefix: `n${id.slice(-8)}` });
+    } catch (err) {
+      this.logger.warn(`Plano nuevo de ${id} no se pudo leer: ${(err as Error).message}`);
+      throw new BadRequestException('No se pudo leer el plano. Prueba con una imagen más clara o más grande.');
+    }
+    await this.putDraft(id, drawn.mapData, {
+      source: 'plano',
+      notes: ['Plano nuevo leído con IA.'],
+      warnings: drawn.warnings,
+      previous: current.sections.length ? current : null,
+    });
+    return { read: drawn.read, ...(await this.detail(id)) };
+  }
+
+  async undo(id: string) {
+    const { orgId } = await this.own(id);
+    const draft = await this.draftRow(id);
+    if (!draft?.meta.previous) throw new BadRequestException('No hay un cambio que deshacer.');
+    const saved = await this.activeMap(id, orgId);
+    // Si el paso anterior es lo guardado, ya no hay borrador.
+    if (JSON.stringify(listZones(saved)) === JSON.stringify(listZones(draft.meta.previous))) return this.discard(id);
+    await this.putDraft(id, draft.meta.previous, { ...draft.meta, notes: draft.meta.notes.slice(0, -1), previous: null });
+    return this.detail(id);
+  }
+
+  async discard(id: string) {
+    await this.own(id);
+    await this.prisma.venueLayout.deleteMany({ where: { venueId: id, name: DRAFT, isActive: false } });
+    return this.detail(id);
+  }
+
+  /** Reemplaza el plano del catálogo. Los eventos ya creados tienen su copia y no cambian. */
+  async saveDraft(id: string) {
+    const { orgId, venue } = await this.own(id);
+    const draft = await this.draftRow(id);
+    if (!draft) throw new BadRequestException('No hay cambios que guardar.');
+    await this.writeMap(id, orgId, draft.map);
+    await this.prisma.venue.update({ where: { id }, data: this.markEdited(venue.externalId) });
+    return this.discard(id);
+  }
+
+  async remove(id: string) {
+    const { venue } = await this.own(id);
+    if (venue._count.events) throw new BadRequestException('Este recinto tiene eventos y no se puede borrar.');
+    await this.prisma.venue.delete({ where: { id } });
+    return { id, name: venue.name };
+  }
+}
+
+/** Indicaciones para leer un plano nuevo: lo que escribió la persona y las zonas de hoy, solo como guía. */
+export function newPlanNotes(prompt: string, current: SeatMapData): string {
+  const zones = listZones(current);
+  const lines = prompt.trim() ? [prompt.trim(), ''] : [];
+  if (zones.length) {
+    lines.push(
+      'Es el plano actualizado de un recinto que ya existe. Estas son sus zonas de antes, solo como guía para los',
+      'nombres y el tamaño: si el plano nuevo trae otras zonas u otros números, manda el plano nuevo; si una zona ya',
+      'no aparece, no la incluyas; si una sigue igual y el plano no dice cuántos lugares tiene, usa los de antes.',
+      ...zones.slice(0, 60).map((z) => `- ${z.name}: ${z.capacity} (${z.kind === 'standing' ? 'de pie' : 'numerada'})`),
+    );
+  }
+  return lines.join('\n');
 }
