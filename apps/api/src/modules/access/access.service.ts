@@ -7,7 +7,8 @@ import {
 } from '@nestjs/common';
 import { Prisma, ScanDirection, TicketStatus, TransferStatus, UserRole } from '@prisma/client';
 import type { SalesChannel } from '@prisma/client';
-import { buildQrPayload, verifyTicketSignature } from '@boletera/crypto';
+import { buildTicketQr, verifyTicketQr, verifyTicketSignature } from '@boletera/crypto';
+import { ticketQrKey } from './ticket-qr-key';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
@@ -616,6 +617,7 @@ export class AccessService {
       where: { id: ticketId },
       select: {
         id: true,
+        code: true,
         status: true,
         currentlyInside: true,
         eventId: true,
@@ -636,7 +638,7 @@ export class AccessService {
       );
     }
 
-    const payload = buildQrPayload(ticket.id, ticket.eventId, this.qrSecret());
+    const payload = buildTicketQr(ticket.id, ticket.eventId, ticketQrKey(ticket));
     await this.audit.log({
       action: QR_ISSUED_ACTION,
       entityType: 'Ticket',
@@ -709,12 +711,10 @@ export class AccessService {
     command: ScanTicketCommand,
     direction: GateDirection,
   ): Promise<void> {
-    const signed = verifyTicketSignature(
-      envelope.ticketId,
-      envelope.eventId,
-      envelope.signature,
-      this.qrSecret(),
-    );
+    // v2: llave por boleto (atada a su código vigente); v1: firma con la maestra.
+    const signed =
+      verifyTicketQr(envelope.ticketId, envelope.eventId, envelope.signature, ticketQrKey(ticket)) ||
+      verifyTicketSignature(envelope.ticketId, envelope.eventId, envelope.signature, this.qrSecret());
     if (signed && envelope.eventId === ticket.eventId) return;
 
     this.logger.warn(`Rejected QR for ticket ${ticket.id} at ${command.station ?? 'unknown station'}`);

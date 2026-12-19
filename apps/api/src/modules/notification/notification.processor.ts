@@ -2,9 +2,9 @@ import { InjectQueue, Process, Processor } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Job, Queue } from 'bull';
-import QRCode from 'qrcode';
-import { TransferStatus } from '@prisma/client';
+import { SalesChannel, TransferStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { issueOrderCapabilityToken } from '../auth/order-capability';
 import { MailService } from './mail.service';
 import { NOTIFICATION_QUEUE, NotificationJob } from './notification.service';
 import { TicketPdfService } from './ticket-pdf.service';
@@ -21,6 +21,29 @@ export function esc(value: unknown): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+/** Enlace a los pases de la compra en la tienda del evento, con su llave de acceso. */
+export function orderPassesUrl(order: {
+  id: string;
+  publicId: string;
+  event: {
+    endsAt?: Date | null;
+    startsAt?: Date | null;
+    organization?: { tenantTheme?: { subdomain?: string | null; customDomain?: string | null } | null } | null;
+  };
+}): string {
+  const org = order.event.organization?.tenantTheme;
+  const root = process.env.EVENT_ROOT_DOMAIN?.trim();
+  let base = process.env.WEB_URL || 'http://localhost:3000';
+  if (org?.customDomain) base = `https://${org.customDomain}`;
+  else if (org?.subdomain && root) base = `https://${org.subdomain}.${root}`;
+  if (base.endsWith('/')) base = base.slice(0, -1);
+  // La llave dura hasta un día después del evento (mínimo 45 días).
+  const end = (order.event.endsAt ?? order.event.startsAt)?.getTime() ?? 0;
+  const ttl = Math.max(45 * 86_400, Math.ceil((end - Date.now()) / 1000) + 86_400);
+  const token = issueOrderCapabilityToken(order, ttl);
+  return `${base}/orders/${encodeURIComponent(order.publicId)}?token=${encodeURIComponent(token)}`;
 }
 
 @Processor(NOTIFICATION_QUEUE)
@@ -99,7 +122,7 @@ export class NotificationProcessor {
         event: {
           include: {
             venue: { select: { name: true, city: true } },
-            organization: { select: { slug: true } },
+            organization: { select: { slug: true, tenantTheme: { select: { subdomain: true, customDomain: true } } } },
           },
         },
       },
@@ -118,25 +141,26 @@ export class NotificationProcessor {
     }
 
     const tickets = order.items.flatMap((i) => i.tickets);
-    const qrBlocks = await Promise.all(
-      tickets.map(async (t) => {
-        const img = await QRCode.toDataURL(t.code, { width: 120 });
-        return `<p><strong>${esc(t.code)}</strong><br/><img src="${img}" alt="QR ${esc(t.code)}" width="120"/></p>`;
-      }),
-    );
+    // QR dinámico: el correo ya no lleva QR ni código fijo (se podían reenviar o
+    // capturar). Lleva el enlace a los pases, donde el QR cambia cada 15 s.
+    const passesUrl = orderPassesUrl(order);
 
     await this.mail.send({
       to: payload.email,
-      subject: `Confirmación · ${order.event.title}`,
+      subject: `Tus boletos · ${order.event.title}`,
       html: `
         <h1>¡Listo, ${esc(payload.buyerName)}!</h1>
-        <p>Tu orden <strong>${esc(order.publicId)}</strong> para <strong>${esc(order.event.title)}</strong> está confirmada.</p>
-        <p>Total: <strong>$${order.totalAmount}</strong></p>
-        <h2>Tus boletos (${tickets.length})</h2>
-        ${qrBlocks.join('')}
-        <p>Presenta el QR en la entrada.</p>
+        <p>Tu compra <strong>${esc(order.publicId)}</strong> para <strong>${esc(order.event.title)}</strong> está confirmada.</p>
+        <p>Total: <strong>$${esc(order.totalAmount)}</strong> · ${tickets.length} boleto(s)</p>
+        <p style="margin:24px 0">
+          <a href="${esc(passesUrl)}" style="background:#111;color:#fff;padding:14px 22px;border-radius:10px;text-decoration:none;font-weight:600">Ver mis boletos</a>
+        </p>
+        <p>En la entrada muestra el QR desde ese enlace: cambia cada pocos segundos para que nadie pueda copiarlo. Ábrelo antes de llegar; ya abierto funciona aunque no tengas señal.</p>
+        <p>No compartas este correo: el enlace da acceso a tus boletos.</p>
       `,
     });
+    // El PDF con QR fijo solo para ventas de taquilla (papel); en línea, solo QR dinámico.
+    if (order.channel !== SalesChannel.TAQUILLA) return;
 
     await this.queue.add(
       'dispatch',
@@ -158,6 +182,11 @@ export class NotificationProcessor {
       this.logger.warn(
         `Skip ticket.pdf for ${order.publicId}: emailDeliveryBlocked (ya ingresó)`,
       );
+      return;
+    }
+    // En línea solo hay QR dinámico: no se manda PDF con el código fijo.
+    if (order.channel !== SalesChannel.TAQUILLA) {
+      this.logger.log(`Skip ticket.pdf for ${order.publicId}: venta en línea (QR dinámico)`);
       return;
     }
 

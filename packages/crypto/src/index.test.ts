@@ -10,6 +10,9 @@ import {
   parseQrPayload,
   signTicketPayload,
   verifyTicketSignature,
+  deriveTicketQrKey,
+  buildTicketQr,
+  verifyTicketQr,
 } from './index.ts';
 
 const SECRET = 'a'.repeat(MIN_SECRET_LENGTH);
@@ -125,7 +128,7 @@ describe('buildQrPayload / parseQrPayload', () => {
     assert.throws(() => parseQrPayload('[]'), /Malformed QR payload/);
     assert.throws(() => parseQrPayload('{"t":1,"e":"e","s":"s"}'), /Malformed QR payload/);
     assert.throws(
-      () => parseQrPayload(JSON.stringify({ t: 't', e: 'e', s: 's', v: 2 })),
+      () => parseQrPayload(JSON.stringify({ t: 't', e: 'e', s: 's', v: 3 })),
       /Unsupported QR payload version/,
     );
     assert.throws(() => parseQrPayload(JSON.stringify({ t: '', e: 'e', s: 's' })), /Malformed/);
@@ -133,5 +136,35 @@ describe('buildQrPayload / parseQrPayload', () => {
 
   it('rejects short secrets when building QR payloads', () => {
     assert.throws(() => buildQrPayload('t', 'e', SHORT_SECRET), /TICKET_QR_SECRET/);
+  });
+});
+
+describe('QR dinámico v2 (llave por boleto)', () => {
+  const key = deriveTicketQrKey('t1', 'e1', 'BLT-AAAA', SECRET);
+
+  it('la firma vale en su ventana y caduca después', () => {
+    const now = 1_800_000_000_000;
+    const qr = JSON.parse(buildTicketQr('t1', 'e1', key, now));
+    assert.equal(qr.v, 2);
+    assert.equal(verifyTicketQr('t1', 'e1', qr.s, key, now), true);
+    assert.equal(verifyTicketQr('t1', 'e1', qr.s, key, now + 20_000), true);
+    assert.equal(verifyTicketQr('t1', 'e1', qr.s, key, now + 60_000), false);
+  });
+
+  it('cambiar el código del boleto invalida la llave anterior', () => {
+    const now = 1_800_000_000_000;
+    const qr = JSON.parse(buildTicketQr('t1', 'e1', key, now));
+    const newKey = deriveTicketQrKey('t1', 'e1', 'BLT-BBBB', SECRET);
+    assert.equal(verifyTicketQr('t1', 'e1', qr.s, newKey, now), false);
+  });
+
+  it('coincide con la receta documentada para WebCrypto', () => {
+    const now = 1_800_000_000_000;
+    const expectedKey = createHmac('sha256', SECRET).update('qr-key:v2:t1:e1:BLT-AAAA').digest('hex');
+    assert.equal(key, expectedKey);
+    const w = Math.floor(now / 15000);
+    const sig = createHmac('sha256', expectedKey).update(`t1:e1:${w}`).digest('hex').slice(0, 32);
+    assert.equal(JSON.parse(buildTicketQr('t1', 'e1', key, now)).s, sig);
+    assert.equal(parseQrPayload(buildTicketQr('t1', 'e1', key, now)).version, 2);
   });
 });

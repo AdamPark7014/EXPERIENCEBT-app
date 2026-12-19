@@ -20,7 +20,7 @@ import {
   UserRole,
 } from '@prisma/client';
 import { randomUUID } from 'crypto';
-import { generateTicketCode } from '@boletera/crypto';
+import { ROTATION_SECONDS, generateTicketCode } from '@boletera/crypto';
 import { buyerOrdersWhere, buyerOwnsOrder } from './order-ownership';
 import {
   checkoutBuyerFields,
@@ -56,6 +56,7 @@ import { NotificationService } from '../notification/notification.service';
 import { CampaignExecutionService } from '../campaign-execution/campaign-execution.service';
 import { ChannelQuotaService } from '../channel-management/channel-quota.service';
 import { TicketPdfService } from '../notification/ticket-pdf.service';
+import { ticketQrKey } from '../access/ticket-qr-key';
 import { BillingService } from '../billing/billing.service';
 import { InventoryService } from '../inventory/inventory.service';
 import { PaymentGatewayService, gatewayEnumFor } from '../payment/payment-gateway.service';
@@ -1276,6 +1277,40 @@ export class OrdersService {
       eventTitle: order.event.title,
       tickets: mapped,
       emailDeliveryBlocked: false as const,
+    };
+  }
+
+  /**
+   * Pases con QR dinámico: por boleto, una llave que la página del comprador usa
+   * para dibujar un QR que cambia cada 15 s, también sin señal. No devuelve el
+   * código fijo. Solo boletos vigentes del dueño (los transferidos no salen).
+   */
+  async getPassesForOrder(publicId: string) {
+    const order = await this.getByPublicId(publicId);
+    if (order.status !== OrderStatus.COMPLETED) {
+      throw new BadRequestException('Order not completed');
+    }
+    const passes = order.items.flatMap((item) =>
+      item.tickets
+        .filter((t) => t.status === TicketStatus.SOLD || t.status === TicketStatus.USED)
+        .map((t) => ({
+          ticketId: t.id,
+          eventId: order.eventId,
+          key: ticketQrKey({ id: t.id, eventId: order.eventId, code: t.code }),
+          status: t.status,
+          section: t.section,
+          row: t.row,
+          seatNumber: t.seatNumber,
+        })),
+    );
+    return {
+      publicId: order.publicId,
+      eventTitle: order.event.title,
+      startsAt: order.event.startsAt,
+      rotationSeconds: ROTATION_SECONDS,
+      serverTime: Date.now(),
+      algorithm: 'qr-v2',
+      passes,
     };
   }
 

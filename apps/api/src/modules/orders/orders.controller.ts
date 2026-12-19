@@ -107,6 +107,23 @@ export class OrdersController {
     return this.orders.getQrCodesForOrder(params.publicId);
   }
 
+  @Get(':publicId/passes')
+  @UseGuards(OptionalJwtAuthGuard)
+  @Header('Cache-Control', 'no-store')
+  @ApiQuery({ name: 'token', required: false, description: 'Order capability token from checkout' })
+  @ApiOperation({ summary: 'Llaves del QR dinámico de cada boleto (capability o sesión)' })
+  async passes(
+    @Param() params: PublicIdParamDto,
+    @Query() query: OrderCapabilityQueryDto,
+    @Request() req: { user?: AuthenticatedUser },
+  ) {
+    await this.orders.assertSensitiveOrderAccess(params.publicId, {
+      token: query.token,
+      user: req.user,
+    });
+    return this.orders.getPassesForOrder(params.publicId);
+  }
+
   @Get(':publicId/tickets.pdf')
   @UseGuards(OptionalJwtAuthGuard)
   @Header('Content-Type', 'application/pdf')

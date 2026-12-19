@@ -21,7 +21,7 @@ export interface TicketQrPayload {
   ticketId: string;
   eventId: string;
   signature: string;
-  version?: 1;
+  version?: 1 | 2;
 }
 
 /**
@@ -110,6 +110,66 @@ export function buildQrPayload(ticketId: string, eventId: string, secret: string
   return JSON.stringify({ t: ticketId, e: eventId, s: sig, v: 1 });
 }
 
+// ---------------------------------------------------------------------------
+// QR dinámico v2: llave por boleto.
+//
+// La página del boleto recibe una llave derivada solo para ese boleto y firma
+// la ventana de 15 s en el propio teléfono (sigue funcionando sin señal en la
+// puerta). La llave incluye el código del boleto: al transferirlo o revenderlo
+// el código cambia y la llave del dueño anterior deja de servir. La llave
+// maestra nunca sale del servidor.
+//
+// Algoritmo (para replicarlo en la web con WebCrypto):
+//   key = hex(HMAC_SHA256(master, `qr-key:v2:${ticketId}:${eventId}:${code}`))
+//   sig = hex(HMAC_SHA256(utf8(key), `${ticketId}:${eventId}:${floor(ms/15000)}`)).slice(0, 32)
+//   qr  = JSON {"t":ticketId,"e":eventId,"s":sig,"v":2}
+// ---------------------------------------------------------------------------
+
+export function deriveTicketQrKey(
+  ticketId: string,
+  eventId: string,
+  ticketCode: string,
+  secret: string,
+): string {
+  assertTicketSecret(secret);
+  return createHmac('sha256', secret)
+    .update(`qr-key:v2:${ticketId}:${eventId}:${ticketCode}`)
+    .digest('hex');
+}
+
+function signWithTicketKey(ticketId: string, eventId: string, key: string, window: number): string {
+  return createHmac('sha256', key)
+    .update(`${ticketId}:${eventId}:${window}`)
+    .digest('hex')
+    .slice(0, SIGNATURE_HEX_LENGTH);
+}
+
+/** QR v2 firmado con la llave del boleto para la ventana actual. */
+export function buildTicketQr(ticketId: string, eventId: string, key: string, nowMs = Date.now()): string {
+  const sig = signWithTicketKey(ticketId, eventId, key, currentWindow(nowMs));
+  return JSON.stringify({ t: ticketId, e: eventId, s: sig, v: 2 });
+}
+
+/**
+ * Verifica una firma v2. Acepta de dos ventanas atrás a una adelante (de -30 s
+ * a +15 s): cubre el reloj del teléfono y el tiempo entre mostrar y escanear.
+ */
+export function verifyTicketQr(
+  ticketId: string,
+  eventId: string,
+  signature: string,
+  key: string,
+  nowMs = Date.now(),
+): boolean {
+  if (typeof signature !== 'string' || signature.length !== SIGNATURE_HEX_LENGTH || !key) return false;
+  const window = currentWindow(nowMs);
+  let matched = false;
+  for (const w of [window - 2, window - 1, window, window + 1]) {
+    if (safeEqualString(signature, signWithTicketKey(ticketId, eventId, key, w))) matched = true;
+  }
+  return matched;
+}
+
 /**
  * Parses a ticket QR JSON string into a typed envelope.
  * Accepts legacy `{ t, e, s }` and current `{ t, e, s, v: 1 }` payloads.
@@ -139,7 +199,7 @@ export function parseQrPayload(raw: string): TicketQrPayload {
     throw new Error('Malformed QR payload');
   }
 
-  if (v !== undefined && v !== 1) {
+  if (v !== undefined && v !== 1 && v !== 2) {
     throw new Error('Unsupported QR payload version');
   }
 
@@ -148,8 +208,8 @@ export function parseQrPayload(raw: string): TicketQrPayload {
     eventId: e,
     signature: s,
   };
-  if (v === 1) {
-    result.version = 1;
+  if (v === 1 || v === 2) {
+    result.version = v;
   }
   return result;
 }
