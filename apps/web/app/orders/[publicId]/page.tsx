@@ -70,6 +70,9 @@ function nextStepCopy(order: OrderDetail, completed: boolean, isDemoFlow: boolea
   if (completed) {
     return 'Guarda tus QR o el PDF. Preséntalos en el acceso el día del evento.';
   }
+  if (isFailedStatus(order.status) && order.posOps?.paidUnfulfilled) {
+    return 'No tienes que hacer nada: te reembolsamos al mismo medio de pago. Si quieres ir, elige boletos de nuevo.';
+  }
   if (isFailedStatus(order.status)) {
     return 'Esta orden ya no se puede pagar. Elige boletos de nuevo.';
   }
@@ -162,6 +165,8 @@ export default async function OrderPage({
   const completed = order.status === 'COMPLETED';
   const pending = order.status === 'PENDING';
   const failed = isFailedStatus(order.status);
+  // Pagó, pero el lugar ya no existía (apartado vencido o agotado): no es «falló», es «te devolvemos tu dinero».
+  const paidNoSeat = failed && Boolean(order.posOps?.paidUnfulfilled);
   const isDemoFlow = gatewayDemo || pendingMeta?.demo === true;
   const recoverEventHref = TICKETS_HREF;
   // Pasarelas con liga de pago (Mercado Pago, CentumPay): retomar el pago es
@@ -185,13 +190,15 @@ export default async function OrderPage({
         ? 'Pago confirmado'
         : pending
           ? 'Esperando pago'
-          : orderStatusLabel(order.status),
+          : paidNoSeat
+            ? 'Pago recibido, se reembolsa'
+            : orderStatusLabel(order.status),
       done: completed,
       current: pending,
     },
     {
       id: 'tickets',
-      label: completed ? 'Boletos listos' : 'Entrega de QR',
+      label: completed ? 'Boletos listos' : paidNoSeat ? 'Sin lugares disponibles' : 'Entrega de QR',
       done: completed && tickets.length > 0,
       current: completed && tickets.length === 0,
     },
@@ -227,6 +234,8 @@ export default async function OrderPage({
               Pago pendiente
               {order.paymentMethod ? ` · ${paymentMethodLabel(order.paymentMethod)}` : ''}
             </p>
+          ) : paidNoSeat ? (
+            <p className={styles.pending}>Pago recibido · sin lugares</p>
           ) : (
             <p className={styles.failed}>{orderStatusLabel(order.status)}</p>
           )}
@@ -235,7 +244,9 @@ export default async function OrderPage({
               ? 'Tus boletos están listos'
               : pending
                 ? 'Completa tu pago'
-                : 'Revisa el estado de tu orden'}
+                : paidNoSeat
+                  ? 'Te devolvemos tu dinero'
+                  : 'Revisa el estado de tu orden'}
           </h1>
           <p className={styles.sub}>
             Orden <code>{completed ? order.publicId.slice(0, 8).toUpperCase() : order.publicId}</code>
@@ -410,10 +421,11 @@ export default async function OrderPage({
 
         {failed && (
           <section className={styles.section} aria-live="polite">
-            <h2>No se pudo completar</h2>
+            <h2>{paidNoSeat ? 'Tu pago llegó cuando ya no había lugar' : 'No se pudo completar'}</h2>
             <p className={styles.mutedBlock}>
-              Estado: {orderStatusLabel(order.status)}. No hay cargo activo. Elige boletos de
-              nuevo para generar una nueva reserva.
+              {paidNoSeat
+                ? `Recibimos ${moneyExact(order.totalAmount, order.currency)}, pero tu apartado ya había vencido y esos boletos se vendieron. No pierdes tu dinero: lo reembolsamos al mismo medio de pago. Si tienes dudas, escríbenos desde Ayuda con tu orden ${order.publicId.slice(0, 8).toUpperCase()}.`
+                : `Estado: ${orderStatusLabel(order.status)}. No hay cargo activo. Elige boletos de nuevo para generar una nueva reserva.`}
             </p>
             <div className={styles.actions}>
               <Link href={recoverEventHref} className={styles.link}>

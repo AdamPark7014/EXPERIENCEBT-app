@@ -321,6 +321,8 @@ export type OrderDetail = {
   totalAmount: string;
   currency: string;
   createdAt?: string;
+  /** Operación interna; `paidUnfulfilled` = el pago llegó pero ya no había lugar (se reembolsa). */
+  posOps?: { paidUnfulfilled?: { at?: string } | null } | null;
   buyerName?: string;
   buyerEmail?: string;
   paymentMethod?: string | null;
