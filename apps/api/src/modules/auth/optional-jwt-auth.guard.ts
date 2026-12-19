@@ -3,10 +3,23 @@ import { JwtService } from '@nestjs/jwt';
 import { ACCESS_COOKIE, assertCsrf } from './cookie-security';
 import type { AuthenticatedUser } from './auth.types';
 import type { Request } from 'express';
+import { PrismaService } from '../prisma/prisma.service';
+import { loadAuthenticatedUser } from './load-authenticated-user';
 
+/**
+ * Sesión opcional (compra, apartados, boletos). Si viene un token, se valida
+ * igual que en `JwtAuthGuard`: firma, usuario activo, sesión viva y rol y
+ * organización leídos de la base, nunca del token. Antes se confiaba en el
+ * rol escrito en el token: alguien dado de baja o que ya cerró sesión seguía
+ * contando como personal (efectivo, cortesía, taquilla) hasta que caducaba.
+ * Un token que ya no vale deja la petición como anónima.
+ */
 @Injectable()
 export class OptionalJwtAuthGuard implements CanActivate {
-  constructor(private jwt: JwtService) {}
+  constructor(
+    private readonly jwt: JwtService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<Request & { user?: AuthenticatedUser }>();
@@ -14,11 +27,12 @@ export class OptionalJwtAuthGuard implements CanActivate {
     const bearer = header?.startsWith('Bearer ') ? header.slice(7) : undefined;
     const cookie = req.cookies?.[ACCESS_COOKIE];
     const token = bearer ?? cookie;
+    req.user = undefined;
     if (!token) return true;
     try {
-      const payload = await this.jwt.verifyAsync<Omit<AuthenticatedUser, 'authSource'>>(token);
+      const payload = await this.jwt.verifyAsync<{ sub?: unknown; sid?: unknown }>(token);
       req.authSource = bearer ? 'bearer' : 'cookie';
-      req.user = { ...payload, authSource: req.authSource };
+      req.user = (await loadAuthenticatedUser(this.prisma, req, payload)) ?? undefined;
     } catch {
       req.user = undefined;
     }
@@ -32,5 +46,3 @@ export class OptionalJwtAuthGuard implements CanActivate {
     return true;
   }
 }
-
-
