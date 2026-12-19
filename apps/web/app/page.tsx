@@ -110,7 +110,12 @@ export default async function Home({
       offers.map((o) => o.id).filter((id): id is string => Boolean(id)),
     );
     const priced = offers.map((o) => (o.id && finals.has(o.id) ? { ...o, basePrice: finals.get(o.id)!.total } : o));
-    return <FeriaHome event={withLivePrices(event, priced)} salesOpen={salesOpen} />;
+    // Con pasarela lista pero la venta en línea aún sin abrir (fecha o fase), la portada no promete «Comprar».
+    const saleState = live?.id
+      ? await apiCachedSafe<{ canPurchase?: boolean }>(`/events/schedule/public/events/${live.id}/sale-state`, 60)
+      : null;
+    const open = salesOpen && saleState?.canPurchase !== false;
+    return <FeriaHome event={withLivePrices(event, priced)} salesOpen={open} />;
   }
 
   return (
