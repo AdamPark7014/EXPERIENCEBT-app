@@ -7,6 +7,12 @@
 - **Tarea:** dominios automáticos con GoDaddy/Cloudflare, panel sin estilos y migración de DNS a Cloudflare.
 
 
+## 19-12-2026 08:15–09:00 UTC (claude-code, PC de Adam): seguridad «1 de 10» desplegada
+
+- api, worker y taquilla desde 5c1a80d (clon `C:\dev\temporal\ebt-sec-1219`). Rollback
+  `experiencebt-{api,worker,taquilla}:rollback-20261219-seguridad`. Worker venía de `pumpkin-worker` del 03-09; ahora
+  `experiencebt-worker:latest`. Smoke 200 y worker sin fallas. Detalle en la bitácora del 19-12 08:15.
+
 ## 18-12-2026 19:50–23:35 UTC (claude-code, PC de Adam): compra 10/10 y CentumPay
 
 - Desplegados api + feria-web desde 63ca1a3 (rollback `experiencebt-{api,feria-web}:rollback-20261218j`; antes api

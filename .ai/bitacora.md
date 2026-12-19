@@ -10,6 +10,31 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 08:15–09:00 UTC · Seguridad «1 de 10» desplegada: api, worker y taquilla (claude-code, PC de Adam)
+
+- **Adam, tarjeta 08:07:** «Sí, despliega desde tu PC» (revisar en solo lectura y desplegar api, worker y taquilla).
+- **Revisiones previas (solo lectura, sin mostrar valores):** `INTERNAL_API_SECRET` y `JWT_SECRET` definidas, 64
+  caracteres, sin `REPLACE_ME`. Personal activo sin organización: 0 filas (nadie recibe 403 nuevo). Único SUPER_ADMIN
+  `admin@experiencebt.com.mx` con `provider=email` (entra con contraseña, no le afecta el cambio de Google).
+- **Hallazgo:** `ebt-worker` corría desde el 03-09 con `pumpkin-worker:latest` (imagen ya borrada del host; solo la
+  tenía el contenedor). El código del worker solo cambió dependencias desde entonces (940f39b) y manda el mismo
+  `X-Internal-Secret`. Respaldo hecho con `docker export | docker import` (no se pudo `docker commit`).
+- **Build:** clon limpio `C:\dev\temporal\ebt-sec-1219` en 5c1a80d (5c1a80d solo toca admin), `rebuild-and-push.ps1
+  -Preset api-worker` y `-Preset taquilla -ApiPublicBase ''` (`NEXT_PUBLIC_API_URL=/api/v1`, igual que antes).
+  Imágenes: api `097c524926de`, worker `0eafc68c8e99`, taquilla `583a63bd3b2e`.
+- **Respaldos:** `experiencebt-api:rollback-20261219-seguridad` (= c676dcb38503), `experiencebt-taquilla:…` (=
+  607961b38982), `experiencebt-worker:…` (= 96437630d923, export del contenedor viejo). Sin migraciones ni respaldo de BD.
+- **Smoke:** api y worker healthy 08:48; taquilla healthy 08:55. Health 200 (feriapuebla, admin, taquilla); tienda `/` y
+  `/boletos` 200; taquilla `/login` 200 (`taquilla.feriapuebla…` redirige 308 a `taquilla.experiencebt.com.mx`); admin
+  `/login` 200. Worker: 3 «fetch failed» solo mientras arrancaba la API; después 0 fallas en 5 min con schedule-tick,
+  reconcile-banorte-spei, release-expired-holds y process-pending-payouts en verde. API sin «internal secret» ni
+  errores nuevos (siguen los `Tenant not found` de `discovery/events/feria-puebla-2027` y avisos de webhooks de
+  CentumPay de otra plataforma, como antes). No se creó ninguna orden.
+- **Volver atrás:** `docker tag experiencebt-<api|worker|taquilla>:rollback-20261219-seguridad
+  experiencebt-<…>:latest` y `bash scripts/remote-recreate.sh api worker taquilla` en `/opt/experiencebt`.
+- Disco del servidor 93 % (5.3 GB libres). Web, API, taquilla: hecho. Android/iOS: no aplica (sin cambios en las apps).
+- Notado, no tocado: los commits de seguridad llevan `Co-Authored-By: Claude`, contra la regla 9 de Adam.
+
 ## 2026-12-19 07:35–08:45 UTC · Auditoría de seguridad «1 de 10»: 23 arreglos en API, pagos y taquilla (claude-code, nube)
 
 - Pedido de Adam: «mega penetra seguridad a full… trabájatelo toda la noche». Este hilo tiene toda `apps/api` y
@@ -1981,10 +2006,10 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-19 08:45 UTC.
+Actualizado: 2026-12-19 09:00 UTC.
 
-- **(ao) Seguridad «1 de 10» (19-12):** 23 arreglos en `main` (874b59d…4a38900) sin desplegar; falta OK de Adam para
-  desplegar api + worker + taquilla tras las revisiones de solo lectura de la entrada 07:35. Quedan abiertos: sin 2FA
+- **(ao) Seguridad «1 de 10» (19-12):** 23 arreglos **desplegados** (api, worker y taquilla desde 5c1a80d, 08:48–08:55
+  UTC; entrada 08:15). Respaldos `experiencebt-{api,worker,taquilla}:rollback-20261219-seguridad`. Quedan abiertos: sin 2FA
   para el personal; token de la orden en `?token=`; reventa sin cobro real (aceptar una oferta entrega el boleto sin
   pago); reembolso con CentumPay es manual; caché offline del escáner puede guardar códigos viejos tras transferir.
 
