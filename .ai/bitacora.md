@@ -93,6 +93,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
   Adam (su «Si» de 08:11 no venía ligado a la pregunta).
 - Web, API, admin: hecho lo descrito. Android/iOS: no aplica.
 
+## 2026-12-19 09:55–10:30 UTC · Bloqueos del capataz de escritorio y ritmo de venta (claude-code, nube)
+
+- Capataz completo del panel (PC de Adam, 9 pantallas × 11 anchos): 0/10 en todos los tamaños; informe y plan en
+  `C:\dev\datos\capataz\auditoria-20261219\AUDITORIA.md` e `investigacion-paneles-promotor.md`.
+- Arreglado en `main`: efc652b (DataTable reparte el ancho entre columnas no ajustadas, manija de 12 px; dona que se
+  encoge en tarjetas angostas; pestañas del evento bajan de renglón en tableta), 142535b (letra mínima 12 px, título de
+  Inicio = resto), 06a5d3a (portada del evento sin brinco al cargar en teléfono: CLS 0.125 → 0), 3a2964c (ritmo de
+  venta con pronóstico de agotado en el resumen del evento).
+- Medido aquí con datos locales: /orders sin desbordes a 360, 1024 y 1366; CLS ≤ 0.01 en Inicio, Reportes y Órdenes.
+- Falta: funciones P0 restantes del promotor (links rastreados, comparativo con evento anterior, accesos por puerta en
+  vivo, reportes por correo), nueva corrida del capataz tras desplegar el admin, tienda pendiente del «sí» de Adam.
+
 ## 2026-12-19 08:15–09:55 UTC · Panel al capataz de teléfono y tienda lista para subir (claude-code, nube)
 
 - **Adam:** dijo «Si» (08:11, en el chat del proyecto) a subir la tienda nueva. La sesión de su PC pide ese «sí»
@@ -2038,7 +2050,7 @@ Actualizado: 2026-12-19 09:00 UTC.
   pago); reembolso con CentumPay es manual; caché offline del escáner puede guardar códigos viejos tras transferir.
 
 - **(an) «Cromo y escenario» y ronda nocturna (19-12):** admin en producción hasta fe7ee00; en `main` faltan por
-  subir ec5b674…eead125 (arreglos del capataz de teléfono). Tienda web compilada en la PC de Adam, espera su «sí» en
+  subir ec5b674…3a2964c (arreglos del capataz y ritmo de venta). Tienda web compilada en la PC de Adam, espera su «sí» en
   el hilo. Pendiente: capataz de escritorio y del promotor, QR rotativo para invitados (API, hilo de seguridad),
   disco del servidor al 93 %.
 
