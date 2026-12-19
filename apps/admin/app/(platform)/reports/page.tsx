@@ -50,6 +50,11 @@ function dayLabel(iso: string): string {
   return d.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
+/** Cifras grandes sin centavos ni «MXN» (capataz 19-12: «$186,580.00 MXN» se salía de la tarjeta). */
+function wholeMoney(n: number): string {
+  return `$${Math.round(Number(n) || 0).toLocaleString('es-MX')}`;
+}
+
 /** Teléfono: el desglose (taquilla, método de pago) como lista de dos renglones en vez de tabla de 4 a 6 columnas. */
 function BreakdownList<T extends SalesBucket>({
   rows,
@@ -321,12 +326,12 @@ export default function ReportsPage() {
             {free ? (
               <KpiCard href="/orders" label="Ventas" value="Gratis" hint="Evento sin cobro" />
             ) : (
-              <KpiCard href="/orders" label={internal ? 'Ventas a valor nominal' : 'Ventas'} value={money(totals.gross)} unit="MXN" />
+              <KpiCard href="/orders" label={internal ? 'Ventas a valor nominal' : 'Ventas'} value={wholeMoney(totals.gross)} />
             )}
             {internal && !free && (
               <>
-                <KpiCard label="Cargo por servicio" value={money(totals.serviceFees ?? 0)} unit="MXN" />
-                <KpiCard label="Total cobrado" value={money(totals.total ?? 0)} unit="MXN" />
+                <KpiCard label="Cargo por servicio" value={wholeMoney(totals.serviceFees ?? 0)} />
+                <KpiCard label="Total cobrado" value={wholeMoney(totals.total ?? 0)} />
               </>
             )}
           </div>

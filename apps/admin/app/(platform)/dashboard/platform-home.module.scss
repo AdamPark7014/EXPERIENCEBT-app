@@ -654,3 +654,14 @@
   flex: none;
   white-space: nowrap;
 }
+
+/* «Ver todos» / «Ver todas» medían 17 px de alto: blanco de 36 px (44 en táctil) sin cambiar cómo se ve. */
+.more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}

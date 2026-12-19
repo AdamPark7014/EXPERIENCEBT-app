@@ -718,3 +718,8 @@
     white-space: nowrap;
   }
 }
+
+.refCell .code {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

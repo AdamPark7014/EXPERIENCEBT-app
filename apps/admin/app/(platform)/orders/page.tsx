@@ -122,11 +122,15 @@ function OrdersOperationsCenter() {
       key: 'publicId',
       header: 'Referencia',
       width: 150,
+      minWidth: 130,
       sortValue: (row) => row.publicId,
       render: (row) => (
         <div className={styles.refCell}>
-          <Link href={`/orders/${row.id}`} className={styles.refLink}>
-            <code className={styles.code}>{row.publicId}</code>
+          {/* Folio corto (los de la tienda son UUID de 36 caracteres y se encimaban); el completo en el título. */}
+          <Link href={`/orders/${row.id}`} className={styles.refLink} title={row.publicId}>
+            <code className={styles.code}>
+              {row.publicId.length > 14 ? row.publicId.slice(0, 8).toUpperCase() : row.publicId}
+            </code>
           </Link>
           <time dateTime={row.createdAt} className={styles.muted}>
             {formatShortDate(row.createdAt)}
