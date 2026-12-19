@@ -300,7 +300,9 @@ export class PaymentService {
       return { order: prefetched, payment, alreadyCompleted: true };
     }
 
-    const result = await this.prisma.$transaction(
+    let result;
+    try {
+      result = await this.prisma.$transaction(
       async (tx) => {
         const claimed = await tx.order.updateMany({
           where: {
@@ -401,7 +403,14 @@ export class PaymentService {
         };
       },
       { timeout: 30_000 },
-    );
+      );
+    } catch (error) {
+      // Cobrado pero sin boletos que entregar (los lugares ya se vendieron a otra persona).
+      if (error instanceof ConflictException) {
+        return this.markPaidUnfulfilled(prefetched, externalId, opts, error.message);
+      }
+      throw error;
+    }
 
     if (!result.alreadyCompleted && result.order) {
       await this.notifications.enqueueOrderConfirmation(
@@ -431,6 +440,87 @@ export class PaymentService {
     return result;
   }
 
+  /**
+   * La pasarela confirmó el cobro pero no hay boletos que entregar. No se deja la orden
+   * pendiente (la conciliación la reintentaba cada 30 s durante horas sin avisar a nadie):
+   * queda FAILED con `posOps.paidUnfulfilled`, el pago registrado y una alerta en auditoría
+   * para reembolsar desde el portal de la pasarela.
+   */
+  private async markPaidUnfulfilled(
+    order: { id: string; organizationId: string },
+    externalId: string,
+    opts: { gateway?: PaymentGateway; source?: string } | undefined,
+    reason: string,
+  ) {
+    const at = new Date();
+    const current = await this.prisma.order.findFirst({
+      where: { id: order.id, organizationId: order.organizationId },
+      select: { status: true, posOps: true, totalAmount: true, currency: true, paymentMethod: true },
+    });
+    if (!current || current.status !== OrderStatus.PENDING) {
+      return { order: current, payment: null, alreadyCompleted: true as const };
+    }
+    const intent = await this.prisma.paymentIntent.findFirst({
+      where: { orderId: order.id, status: PaymentStatus.PENDING },
+      orderBy: { createdAt: 'desc' },
+    });
+    const gateway = opts?.gateway ?? intent?.provider ?? PaymentGateway.MERCADOPAGO;
+    const posOps =
+      current.posOps && typeof current.posOps === 'object' && !Array.isArray(current.posOps)
+        ? (current.posOps as Record<string, unknown>)
+        : {};
+    await this.prisma.$transaction(async (tx) => {
+      const payment =
+        (await tx.payment.findFirst({ where: { externalId }, select: { id: true } })) ??
+        (await tx.payment.create({
+          data: {
+            gateway,
+            externalId,
+            status: PaymentStatus.COMPLETED,
+            amount: current.totalAmount,
+            currency: current.currency,
+            method: current.paymentMethod,
+            processedAt: at,
+            metadata: { source: opts?.source ?? 'gateway', unfulfilled: true },
+          },
+        }));
+      await tx.order.updateMany({
+        where: { id: order.id, status: OrderStatus.PENDING },
+        data: {
+          status: OrderStatus.FAILED,
+          paymentId: payment.id,
+          posOps: {
+            ...posOps,
+            paidUnfulfilled: { externalId, gateway, reason, at: at.toISOString() },
+          } as Prisma.InputJsonValue,
+        },
+      });
+      if (intent) {
+        await tx.paymentIntent.update({
+          where: { id: intent.id },
+          data: {
+            status: PaymentStatus.COMPLETED,
+            metadata: {
+              ...((intent.metadata as object | null) ?? {}),
+              unfulfilled: true,
+            } as Prisma.InputJsonValue,
+          },
+        });
+      }
+    });
+    this.logger.error(
+      `PAGADO SIN BOLETOS: orden ${order.id} (${externalId}) — ${reason}. Reembolsar desde la pasarela.`,
+    );
+    await this.audit.log({
+      action: 'payment.order.paid_unfulfilled',
+      entityType: 'Order',
+      entityId: order.id,
+      organizationId: order.organizationId,
+      metadata: { externalId, gateway, reason },
+    });
+    return { order: { id: order.id, status: OrderStatus.FAILED }, payment: null, alreadyCompleted: false as const, unfulfilled: true as const };
+  }
+
   private async fulfillFromHolds(
     tx: TxClient,
     opts: {
@@ -455,25 +545,25 @@ export class PaymentService {
       throw new ConflictException('Payment intent missing holdIds — cannot fulfill safely');
     }
 
+    // También los apartados que ya vencieron o se soltaron: el pago llegó tarde (CentumPay
+    // aprobó después de que venció el apartado). Antes eso tronaba y el comprador quedaba
+    // cobrado sin boletos para siempre; ahora se intenta tomar el mismo lugar (o un boleto
+    // de la misma zona en admisión general) si sigue libre.
     const holds = await tx.seatHold.findMany({
-      where: {
-        id: { in: opts.holdIds },
-        eventId: opts.order.eventId,
-        status: { in: [HoldStatus.ACTIVE, HoldStatus.CONVERTED] },
-      },
+      where: { id: { in: opts.holdIds }, eventId: opts.order.eventId },
     });
     if (holds.length !== opts.holdIds.length) {
-      throw new ConflictException('Holds missing or expired for paid order');
+      throw new ConflictException('Holds missing for paid order');
     }
 
     const offerIncrements = new Map<string, number>();
 
     for (const hold of holds) {
+      const live = hold.status === HoldStatus.ACTIVE || hold.status === HoldStatus.CONVERTED;
+      // Apartado vivo: sus boletos están HELD. Vencido: se toman de los AVAILABLE.
+      const source = live ? TicketStatus.HELD : TicketStatus.AVAILABLE;
       await tx.seatHold.updateMany({
-        where: {
-          id: hold.id,
-          status: { in: [HoldStatus.ACTIVE, HoldStatus.CONVERTED] },
-        },
+        where: { id: hold.id, status: hold.status },
         data: { status: HoldStatus.CONVERTED },
       });
 
@@ -506,7 +596,7 @@ export class PaymentService {
             where: {
               eventId: opts.order.eventId,
               seatId: hold.seatId,
-              status: TicketStatus.HELD,
+              status: source,
             },
             data: {
               status: TicketStatus.SOLD,
@@ -537,7 +627,7 @@ export class PaymentService {
             where: {
               eventId: opts.order.eventId,
               offerId,
-              status: TicketStatus.HELD,
+              status: source,
               seatId: null,
             },
             select: { id: true },
@@ -547,7 +637,7 @@ export class PaymentService {
             throw new ConflictException('Held GA ticket missing after payment');
           }
           const sold = await tx.ticket.updateMany({
-            where: { id: held.id, status: TicketStatus.HELD },
+            where: { id: held.id, status: source },
             data: {
               status: TicketStatus.SOLD,
               buyerEmail: opts.order.buyerEmail,
