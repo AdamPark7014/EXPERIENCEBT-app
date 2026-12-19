@@ -30,6 +30,12 @@ export class TenantContextInterceptor implements NestInterceptor {
     const request = context.switchToHttp().getRequest<TenantRequest>();
     const user = request.user;
     const privileged = user?.role === 'SUPER_ADMIN';
+    // Personal sin organización: varios servicios tratan «sin organización y sin privilegio»
+    // como visitante público y no filtran por cliente. Un rol del personal siempre trae la suya
+    // (solo SUPER_ADMIN va sin ella); si falta, no se le deja pasar como si fuera de todos.
+    if (user && !privileged && user.role !== 'CUSTOMER' && !user.organizationId) {
+      throw new ForbiddenException('Tu cuenta del personal no tiene organización asignada.');
+    }
     const requestedOrganizations = this.requestedOrganizations(request);
     if (
       user &&
