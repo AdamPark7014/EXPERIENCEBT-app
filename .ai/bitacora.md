@@ -2226,8 +2226,8 @@ Actualizado: 2026-12-19 21:50 UTC.
 - **(ah) Equipo y accesos del evento (16-12):** en producción desde 16-12 21:47 UTC (c6bcc73, migración aplicada).
   `ACCESS_VAULT_KEY` opcional. Capataz 10/10 local el 19-12 con «Cromo» y excepción de Adam (main hasta 6f99ec6, sin desplegar: subir manager).
 - **(ag) Conversación por evento (16-12):** en producción desde 16-12 17:10 UTC (f9085d9, migración aplicada). Falta:
-  hilo de estación en la app de taquilla y fase 2. Capataz 10/10 local el 19-12 (arreglos en main, sin desplegar:
-  subir manager).
+  hilo de estación en la app de taquilla y fase 2. Capataz 10/10 local el 19-12 con «Cromo» y excepción de Adam (main
+  hasta 6f99ec6, sin desplegar: subir manager).
 - **(af) Lanzamiento en un clic (16-12):** en producción (los despliegues del 16 al 18-12 lo incluyen). Falta: probar «Poner a la venta» de punta a punta en un cliente de prueba (emitir, comprar un boleto en
   taquilla), capataz de la ficha del cliente con el panel nuevo, y siguientes automatizaciones propuestas a Adam:
   alta exprés (un solo texto crea cliente, evento, página y mapa), y que el panel del promotor vea su propio tablero.
