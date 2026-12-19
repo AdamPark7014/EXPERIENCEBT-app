@@ -1,3 +1,4 @@
+import { internalSecretMatches } from '../../common/internal-secret';
 import {
   Controller,
   Post,
@@ -92,6 +93,7 @@ export class PaymentController {
   @Post(':orderId/refunds')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
+  @Permissions('payment:refund')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Request refund via payment gateway of the order (audited, tenant-scoped)' })
   async createRefund(
@@ -111,6 +113,7 @@ export class PaymentController {
   @Post('refunds/:refundId/complete')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
+  @Permissions('payment:refund')
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Mark pending Banorte-portal refund as completed and release inventory',
@@ -182,8 +185,7 @@ export class PaymentController {
   @Post('reconcile/spei')
   @ApiOperation({ summary: 'Reconcile pending SPEI/OXXO (requires X-Internal-Secret)' })
   async reconcileSpei(@Headers('x-internal-secret') internalSecret?: string) {
-    const expected = process.env.INTERNAL_API_SECRET || process.env.JWT_SECRET;
-    if (!expected || internalSecret !== expected) {
+    if (!internalSecretMatches(internalSecret)) {
       throw new UnauthorizedException('X-Internal-Secret required for reconcile');
     }
     return this.reconciliation.reconcilePendingSpei();

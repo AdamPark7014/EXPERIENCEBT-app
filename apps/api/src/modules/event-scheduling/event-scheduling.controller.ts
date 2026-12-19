@@ -1,3 +1,4 @@
+import { internalSecretMatches } from '../../common/internal-secret';
 import {
   Body,
   Controller,
@@ -346,8 +347,7 @@ export class EventSchedulingController {
   @Post('tick')
   @ApiOperation({ summary: 'Run time-based transitions (requires X-Internal-Secret)' })
   tick(@Headers('x-internal-secret') internalSecret?: string) {
-    const expected = process.env.INTERNAL_API_SECRET || process.env.JWT_SECRET;
-    if (!expected || internalSecret !== expected) {
+    if (!internalSecretMatches(internalSecret)) {
       throw new UnauthorizedException(
         'Se requiere X-Internal-Secret para el tick del programador',
       );

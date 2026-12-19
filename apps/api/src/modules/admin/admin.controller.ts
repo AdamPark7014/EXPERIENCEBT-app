@@ -92,7 +92,8 @@ export class AdminController {
 
   @Post('orders/:id/refund')
   @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
-  // PROMOTER lacks `payment:refund` in the auth permission map; role gate kept for contract.
+  // Permiso propio: un rol personalizado o un retiro por usuario sí lo quitan (antes bastaba el rol).
+  @Permissions('payment:refund')
   @ApiOperation({ summary: 'Request a refund for a tenant order' })
   refundOrder(
     @Request() req: AuthedRequest,
@@ -151,7 +152,7 @@ export class AdminController {
 
   @Post('orders/:id/cancel')
   @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
-  // PROMOTER lacks `order:write` in the auth permission map.
+  @Permissions('order:write')
   @ApiOperation({ summary: 'Cancel a non-completed tenant order' })
   cancelOrder(
     @Query() query: AdminScopeQueryDto,
