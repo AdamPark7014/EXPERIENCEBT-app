@@ -48,10 +48,11 @@ export type CentumPayWebhookPayload = {
   headers: Record<string, string | undefined>;
 };
 
+/** Igual que la orden en la API: CentumPay es solo tarjeta, el apartado dura minutos. */
 function pendingTtlMs(): number {
-  const fromEnv = Number(process.env.MP_PENDING_TTL_HOURS);
-  const hours = Number.isFinite(fromEnv) && fromEnv > 0 ? fromEnv : 24;
-  return hours * 60 * 60 * 1000;
+  const fromEnv = Number(process.env.CENTUMPAY_PENDING_TTL_MINUTES);
+  const minutes = Number.isFinite(fromEnv) && fromEnv >= 10 && fromEnv <= 24 * 60 ? fromEnv : 30;
+  return minutes * 60 * 1000;
 }
 
 /** ¿Esta cuenta puede cobrar hoy? Cuentas reales solo con la homologación aprobada. */

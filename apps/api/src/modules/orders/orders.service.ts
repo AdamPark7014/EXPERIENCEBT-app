@@ -74,6 +74,12 @@ const MP_PENDING_TTL_MS = (() => {
   const hours = Number.isFinite(fromEnv) && fromEnv > 0 ? fromEnv : 24;
   return hours * 60 * 60 * 1000;
 })();
+/** Hold + orden pendientes con CentumPay (tarjeta): minutos, no horas. */
+const CENTUMPAY_PENDING_TTL_MS = (() => {
+  const fromEnv = Number(process.env.CENTUMPAY_PENDING_TTL_MINUTES);
+  const minutes = Number.isFinite(fromEnv) && fromEnv >= 10 && fromEnv <= 24 * 60 ? fromEnv : 30;
+  return minutes * 60 * 1000;
+})();
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
 
@@ -123,8 +129,13 @@ export class OrdersService {
               where: {
                 order: {
                   eventId,
-                  status: 'COMPLETED',
                   buyerEmail: { equals: email, mode: 'insensitive' },
+                  // También las que esperan pago: antes el tope se brincaba abriendo
+                  // varias compras a la vez antes de pagar la primera.
+                  OR: [
+                    { status: 'COMPLETED' },
+                    { status: 'PENDING', expiresAt: { gt: new Date() } },
+                  ],
                 },
               },
             })
@@ -380,8 +391,14 @@ export class OrdersService {
       }));
 
     // MP: OXXO/SPEI no liquidan en el redirect; el hold debe vivir hasta el webhook.
+    // CentumPay solo cobra con tarjeta: no hay OXXO ni SPEI que tarden horas. Con 24 h,
+    // quien abría el pago y se iba bloqueaba esos lugares un día entero (y un bot, la venta).
     const pendingTtlMs =
-      redirectGateway ? MP_PENDING_TTL_MS : ORDER_TTL_MS;
+      providerId === 'centumpay'
+        ? CENTUMPAY_PENDING_TTL_MS
+        : redirectGateway
+          ? MP_PENDING_TTL_MS
+          : ORDER_TTL_MS;
 
     // Claim idempotency key before mutating holds so concurrent retries share one order.
     if (dto.idempotencyKey) {
