@@ -690,15 +690,19 @@ export function TeamAccessPanel({ eventId }: { eventId: string }) {
         <div>
           <dt>Estaciones</dt>
           <dd>
-            <span className={styles.big}>{counts.on}</span>
-            <span className={styles.of}> de {counts.total} encendidas</span>
+            <a href="#estaciones-titulo" className={styles.jump}>
+              <span className={styles.big}>{counts.on}</span>
+              <span className={styles.of}> de {counts.total} encendidas</span>
+            </a>
           </dd>
         </div>
         <div>
           <dt>Personas</dt>
           <dd>
-            <span className={styles.big}>{data.people.length}</span>
-            <span className={styles.of}> con acceso al evento</span>
+            <a href="#personas-titulo" className={styles.jump}>
+              <span className={styles.big}>{data.people.length}</span>
+              <span className={styles.of}> con acceso al evento</span>
+            </a>
           </dd>
         </div>
         <div>

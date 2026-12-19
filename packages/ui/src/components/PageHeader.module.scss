@@ -81,6 +81,13 @@
   text-wrap: balance;
 }
 
+/* Título de sección bajo un encabezado propio (p. ej. la portada del evento): en el teléfono no compite con él. */
+.subTitle {
+  @media (max-width: 640px) {
+    font-size: 24px;
+  }
+}
+
 .description {
   margin: $space-2 0 0;
   max-width: 60ch;

@@ -23,6 +23,8 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLElement>, 'titl
   children?: ReactNode;
   /** Anade una linea divisoria inferior. */
   bordered?: boolean;
+  /** Nivel del titulo: 2 cuando la pantalla ya tiene su `h1` (p. ej. el encabezado del evento). */
+  headingLevel?: 1 | 2;
 }
 
 /**
@@ -37,6 +39,7 @@ export function PageHeader({
   actions,
   children,
   bordered = true,
+  headingLevel = 1,
   className,
   ...rest
 }: PageHeaderProps) {
@@ -71,7 +74,7 @@ export function PageHeader({
       <div className={styles.main}>
         <div className={styles.text}>
           {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
-          <h1 className={styles.title}>{title}</h1>
+          {headingLevel === 2 ? <h2 className={cx(styles.title, styles.subTitle)}>{title}</h2> : <h1 className={styles.title}>{title}</h1>}
           {description ? <p className={styles.description}>{description}</p> : null}
         </div>
         {actions ? <div className={styles.actions}>{actions}</div> : null}
