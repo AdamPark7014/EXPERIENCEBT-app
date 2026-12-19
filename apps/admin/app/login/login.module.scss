@@ -535,3 +535,143 @@ $field: #f6f7f9;
     animation-duration: 2s;
   }
 }
+
+/* ── «Cromo y escenario» (19-12-2026): todo el login en negro de sala ─────────────────────────
+ * El formulario deja el blanco y se vuelve parte del escenario: vidrio oscuro, campos grafito,
+ * botón de cromo y titulares Inter Tight 800. Contraste ≥ 4.5 en todo el texto (gris #a3a9b3
+ * sobre #08080a = 8.1:1). */
+.page {
+  --login-accent: #e7ebf0;
+  --login-accent-hover: #ffffff;
+  --login-on-accent: #060607;
+  --login-ring: rgba(231, 235, 240, 0.22);
+  background: #050506;
+  color: #f4f5f7;
+}
+
+.page .panel {
+  position: relative;
+  background:
+    radial-gradient(60rem 40rem at 70% -10%, rgba(200, 210, 225, 0.09), transparent 60%),
+    #050506;
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.page .cardHeader h1 {
+  font-family: var(--font-display, inherit);
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+
+  @media (max-width: 959px) {
+    font-size: 1.75rem;
+  }
+}
+
+.page .cardHeader p,
+.page .panelFoot,
+.page .fieldHint {
+  color: #a3a9b3;
+}
+
+.page .field label {
+  font-family: var(--font-data, inherit);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #c4cad2;
+}
+
+.page .inputWrap input {
+  color: #f4f5f7;
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.16);
+
+  &::placeholder {
+    color: #7d8590;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+
+  &:focus {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(231, 235, 240, 0.7);
+  }
+
+  &:-webkit-autofill {
+    -webkit-text-fill-color: #f4f5f7;
+    -webkit-box-shadow: 0 0 0 40px #121316 inset;
+  }
+}
+
+.page .eyeBtn,
+.page .forgot {
+  color: #a3a9b3;
+  text-decoration-color: rgba(163, 169, 179, 0.45);
+
+  &:hover,
+  &:focus-visible {
+    color: #ffffff;
+  }
+}
+
+.page .remember {
+  color: #c4cad2;
+}
+
+.page .linkBtn {
+  color: #e7ebf0;
+}
+
+.page .fieldError {
+  color: #ff8a80;
+}
+
+.page .submit.submit,
+.page .submitLink {
+  height: calc(var(--login-control) + 8px);
+  background: linear-gradient(180deg, #ffffff 0%, #c9ced6 55%, #9aa1ac 100%);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 1px 0 #fff, 0 10px 32px rgba(200, 210, 225, 0.18);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+
+  &:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ffffff 0%, #dde1e7 55%, #aeb5bf 100%);
+    box-shadow: inset 0 1px 0 #fff, 0 14px 40px rgba(200, 210, 225, 0.28);
+  }
+}
+
+.page .artLine {
+  font-family: var(--font-display, inherit);
+  font-size: 3.25rem;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+
+.page .error {
+  color: #ffb4ab;
+  background: rgba(255, 90, 80, 0.08);
+  border-color: rgba(255, 120, 110, 0.3);
+}
+.page .success {
+  color: #8ff0b6;
+  background: rgba(61, 220, 132, 0.08);
+  border-color: rgba(61, 220, 132, 0.3);
+}
+.page .info {
+  color: #dfe4ea;
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.page .passwordRules {
+  color: #a3a9b3;
+  li[data-ok='true'] {
+    color: #8ff0b6;
+  }
+}

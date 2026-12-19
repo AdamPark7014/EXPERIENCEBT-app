@@ -321,3 +321,18 @@ html[data-theme='light'] {
   --bl-viz-7: #b3b9c2;
   --bl-viz-8: #dfe3e8;
 }
+
+/* Títulos de página con presencia de cartel: Inter Tight 800, más grandes y apretados. */
+:root {
+  --bl-density-title-size: clamp(2rem, 1.2rem + 1.6vw, 2.75rem);
+}
+main h1 {
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+@media (max-width: 640px) {
+  main h1 {
+    font-size: 1.875rem !important;
+  }
+}
