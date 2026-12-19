@@ -26,6 +26,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 00:35–06:40 UTC · Black Ticket revisado; correo apagado en las dos marcas (claude-code, nube + PC de Adam)
+
+- **Adam (00:35):** «Ve que funcione igual para blackticket». Revisión solo de lectura, nada cambiado ni desplegado.
+- Pagos: Black Ticket ya manda `item_price` y `checkout_options` en false (3611adf, en producción desde 18-12) y su
+  worker concilia CentumPay cada 30 s (`payment.controller.ts:480` → `reconcileCentumPay` en `payment.service.ts:190`;
+  tarea «reconcile-spei» sin fallas). Sus 5 órdenes del 18-12 siguen «pending» en CentumPay: nadie terminó de pagar.
+  Falta un pago real de $1 de Adam ahí.
+- Correo: Black Ticket tampoco envía (solo `MAIL_FROM` en `/opt/blackticket/.env`, sin `SMTP_HOST`; lee SMTP_HOST,
+  SMTP_PORT, SMTP_USER, SMTP_PASSWORD). ExperienceBT lee `BREVO_API_KEY` o las mismas SMTP. Propuesto a Adam: un solo
+  servicio para las dos marcas, cada una con su remitente y dominio verificado.
+- «Pendientes vivos» al día: (af), (ag) y (ah) ya estaban en producción desde el 16-12; nuevos (al) y (am).
+
 ## 2026-12-19 00:30–00:45 UTC · Primer pago real con CentumPay aprobado; el correo no sale (claude-code, PC de Adam)
 
 - Adam pagó $1 en prueba-noche (orden a7b5fd31, ~00:30): CentumPay «Correcto, Aprobada» y `token_status` = approved;
@@ -1878,7 +1890,15 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-18 20:05 UTC.
+Actualizado: 2026-12-19 06:40 UTC.
+
+- **(al) Correo apagado en ExperienceBT y Black Ticket (19-12):** ninguno tiene servicio de envío (sin `BREVO_API_KEY`
+  ni `SMTP_HOST`); los boletos y confirmaciones no salen. Falta que Adam diga qué cuenta usar (una sola de Brevo o
+  SMTP para las dos, cada marca con su remitente y dominio verificado con SPF/DKIM) y deje los datos en un archivo de
+  `C:\dev\secrets\`. Luego: cargarla en los dos servidores y mandar prueba solo a Adam.
+- **(am) Pago real de $1 en Black Ticket (19-12):** tiene los mismos arreglos de CentumPay (3611adf) y conciliación cada
+  30 s en el worker, pero aún sin ningún pago completado. Falta que Adam pague $1 ahí y que confirme en su banco el
+  cargo de $1 de la orden a7b5fd31 de ExperienceBT.
 
 - **(aj) App del comprador f091eae (18-12):** necesita versión nueva en tiendas (la web 6fb459f ya está arriba).
 - **(ak) Capataz de la compra en 0/10 (18-12):** evento, carrito, pago y orden; informe en
@@ -1888,12 +1908,11 @@ Actualizado: 2026-12-18 20:05 UTC.
   precios reales desde `C:\dev\datos\respaldos-experiencebt\precios-antes-de-1peso-20261218.csv` **antes del 15-01-2027**
   (apertura de la venta de la Feria). Recintos editables con IA, tienda sin «modo demo» y precios por zona: desplegados 18-12.
 
-- **(ah) Equipo y accesos del evento (16-12):** en main, sin desplegar. Migración aditiva
-  `20261216120000_station_credentials`; `ACCESS_VAULT_KEY` opcional. Antes de subir: capataz de la pantalla.
-- **(ag) Conversación por evento (16-12):** en main desde 7d86bb9, sin desplegar. El despliegue de api necesita
-  `prisma migrate deploy` (migración aditiva `20261216080000_event_conversations`) y respaldo previo. Antes: capataz de la pantalla en un cliente de prueba. Después: hilo de estación en la app de taquilla y fase 2.
-- **(af) Lanzamiento en un clic (16-12):** en main, falta desplegar api y admin (sin migración) con el visto bueno de
-  Adam. Después: probar «Poner a la venta» de punta a punta en un cliente de prueba (emitir, comprar un boleto en
+- **(ah) Equipo y accesos del evento (16-12):** en producción desde 16-12 21:47 UTC (c6bcc73, migración aplicada).
+  `ACCESS_VAULT_KEY` opcional. Falta: capataz de la pantalla.
+- **(ag) Conversación por evento (16-12):** en producción desde 16-12 17:10 UTC (f9085d9, migración aplicada). Falta:
+  capataz de la pantalla en un cliente de prueba, hilo de estación en la app de taquilla y fase 2.
+- **(af) Lanzamiento en un clic (16-12):** en producción (los despliegues del 16 al 18-12 lo incluyen). Falta: probar «Poner a la venta» de punta a punta en un cliente de prueba (emitir, comprar un boleto en
   taquilla), capataz de la ficha del cliente con el panel nuevo, y siguientes automatizaciones propuestas a Adam:
   alta exprés (un solo texto crea cliente, evento, página y mapa), y que el panel del promotor vea su propio tablero.
 - **(ae) Modalidad de servicio, equipo del cliente y equipo interno (14-12):** en producción desde 15-12 21:29 UTC
