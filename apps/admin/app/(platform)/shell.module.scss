@@ -1855,7 +1855,7 @@
 @media (max-width: 900px) {
   :global(html[data-theme='dark']) .bottomBar {
     border-top-color: rgba(255, 255, 255, 0.08);
-    background: color-mix(in srgb, #0a0a0c 82%, transparent);
+    background: color-mix(in srgb, #0a0a0c 95%, transparent);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     box-shadow: none;
