@@ -605,3 +605,46 @@
 :global(html[data-theme='light']) .splitBar[data-channel='WEB'] {
   background: linear-gradient(90deg, #0b0c0f, #4d535d);
 }
+
+/* Teléfono (capataz 19-12): tres mosaicos de 99 px con etiquetas de 10 px no se leían. Abajo de la cifra
+   grande, cada indicador es un renglón: etiqueta e indicación a la izquierda, cifra a la derecha. El título
+   usa el mismo tamaño que las demás páginas. */
+@media (max-width: 480px) {
+  .title {
+    font-size: 1.875rem !important;
+    letter-spacing: -0.035em;
+  }
+
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .stat {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'label value'
+      'hint value';
+    align-items: center;
+    gap: 0.125rem 1rem;
+    min-height: 0;
+    padding: 0.875rem 1.125rem;
+  }
+
+  .stat .statLabel {
+    grid-area: label;
+    font-size: 0.75rem;
+  }
+
+  .stat .statValue {
+    grid-area: value;
+    font-size: 1.75rem;
+  }
+
+  .stat .statHint {
+    grid-area: hint;
+    margin-top: 0;
+    font-size: 0.8125rem;
+  }
+}
