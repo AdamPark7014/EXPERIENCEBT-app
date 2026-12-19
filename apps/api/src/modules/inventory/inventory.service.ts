@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { HoldStatus, Prisma, SalesChannel, TicketStatus } from '@prisma/client';
+import { HoldStatus, PaymentStatus, Prisma, SalesChannel, TicketStatus } from '@prisma/client';
 import { Observable, from, interval, map, mergeMap } from 'rxjs';
 import { AuditService } from '../../common/audit.service';
 import { RedisService } from '../../common/redis.service';
@@ -518,6 +518,21 @@ export class InventoryService {
       !this.tenant.current().privileged
     ) {
       throw new ForbiddenException('Hold session mismatch');
+    }
+
+    // Un apartado que ya respalda una compra con pago en curso no se suelta desde fuera:
+    // si alguien con el id lo liberaba, el comprador pagaba y se quedaba sin boletos.
+    if (!this.tenant.current().organizationId && !this.tenant.current().privileged) {
+      const paying = await this.prisma.paymentIntent.findFirst({
+        where: {
+          status: PaymentStatus.PENDING,
+          metadata: { path: ['holdIds'], array_contains: [hold.id] },
+        },
+        select: { id: true },
+      });
+      if (paying) {
+        throw new ConflictException('Este apartado ya tiene un pago en curso');
+      }
     }
 
     const released = await this.releaseHoldInternal(hold, { reason: 'RELEASED', force: false });

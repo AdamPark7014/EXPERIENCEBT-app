@@ -48,6 +48,9 @@ export type QueueStatus =
   | { state: 'admitted'; ticket: string; turn: number; pass: string; passExpiresAt: string }
   | { state: 'expired'; turn: number };
 
+/** Apartados que permite un mismo pase de la fila (agregar y cambiar boletos en el carrito). */
+export const MAX_HOLDS_PER_PASS = 8;
+
 @Injectable()
 export class VirtualQueueService {
   private readonly logger = new Logger('VirtualQueue');
@@ -163,6 +166,19 @@ export class VirtualQueueService {
       throw new ForbiddenException({
         code: 'QUEUE_PASS_EXPIRED',
         message: 'Tu turno para comprar venció. Vuelve a formarte en la fila.',
+      });
+    }
+    // Un pase es de una persona: antes servía para apartados ilimitados mientras durara, así
+    // que un solo turno alcanzaba para muchos bots. Se cuentan los apartados de cada turno.
+    const used = await this.redis.eval(
+      `local n = redis.call('INCR', KEYS[1]); if n == 1 then redis.call('PEXPIREAT', KEYS[1], ARGV[1]) end; return n`,
+      [`${this.keys(eventId).adm}:uses:${p.s}`],
+      [String(p.x + 60_000)],
+    );
+    if (typeof used === 'number' && used > MAX_HOLDS_PER_PASS) {
+      throw new ForbiddenException({
+        code: 'QUEUE_PASS_USED',
+        message: 'Ya usaste tu turno. Vuelve a formarte en la fila para apartar más boletos.',
       });
     }
   }

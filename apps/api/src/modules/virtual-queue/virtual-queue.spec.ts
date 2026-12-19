@@ -3,7 +3,7 @@ import { SalesChannel } from '@prisma/client';
 import { createClient } from 'redis';
 import { etaSeconds, parseQueueConfig } from './queue-config';
 import { signQueueToken, verifyQueueToken, type QueuePass, type QueueTicket } from './queue-token';
-import { VirtualQueueService } from './virtual-queue.service';
+import { MAX_HOLDS_PER_PASS, VirtualQueueService } from './virtual-queue.service';
 
 process.env.QUEUE_SECRET = 'secreto-de-prueba';
 
@@ -66,6 +66,15 @@ describe('compuerta de apartados', () => {
     await expect(svc.assertCanHold('ev1', ok, SalesChannel.WEB)).resolves.toBeUndefined();
     await expect(svc.assertCanHold('ev1', old, SalesChannel.WEB)).rejects.toBeInstanceOf(ForbiddenException);
     await expect(svc.assertCanHold('ev1', other, SalesChannel.WEB)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+  it('un mismo pase no sirve para apartados sin fin (bots con un solo turno)', async () => {
+    let n = 0;
+    const svc = serviceWith({ queue: { enabled: true } }, () => ++n);
+    const pass = signQueueToken({ k: 'p', e: 'ev1', s: 7, x: Date.now() + 60_000 } satisfies QueuePass);
+    for (let i = 0; i < MAX_HOLDS_PER_PASS; i++) {
+      await expect(svc.assertCanHold('ev1', pass, SalesChannel.WEB)).resolves.toBeUndefined();
+    }
+    await expect(svc.assertCanHold('ev1', pass, SalesChannel.WEB)).rejects.toBeInstanceOf(ForbiddenException);
   });
   it('sin Redis la venta sigue abierta', async () => {
     const svc = serviceWith({ queue: { enabled: true } });
