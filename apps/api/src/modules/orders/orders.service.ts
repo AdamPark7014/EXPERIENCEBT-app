@@ -5,6 +5,7 @@ import {
   Injectable,
   NotFoundException,
   UnauthorizedException,
+  Logger,
 } from '@nestjs/common';
 import {
   HoldStatus,
@@ -80,6 +81,8 @@ const CENTUMPAY_PENDING_TTL_MS = (() => {
   const minutes = Number.isFinite(fromEnv) && fromEnv >= 10 && fromEnv <= 24 * 60 ? fromEnv : 30;
   return minutes * 60 * 1000;
 })();
+/** Tras un error de la pasarela, el apartado aguanta este tiempo para reintentar. */
+const RETRY_HOLD_MS = 10 * 60 * 1000;
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
 
@@ -87,6 +90,8 @@ type TxClient = Prisma.TransactionClient;
 
 @Injectable()
 export class OrdersService {
+  private readonly logger = new Logger(OrdersService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly pricing: PricingService,
@@ -686,6 +691,11 @@ export class OrdersService {
           account: gatewayAccount,
         });
       } catch (error) {
+        // La orden ya existe y los apartados se alargaron para el pago. Sin esto, el
+        // reintento con la misma llave devolvía esta orden sin liga de pago para siempre.
+        await this.abandonAfterGatewayError(order.id, holdIds).catch((e) =>
+          this.logger.warn(`No se pudo soltar la orden ${order.id}: ${e instanceof Error ? e.message : e}`),
+        );
         if (PaymentError.isPaymentError(error) && error.code === 'NOT_CONFIGURED') {
           throw new BadRequestException(
             error.message ||
@@ -804,6 +814,28 @@ export class OrdersService {
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
     return null;
+  }
+
+  /**
+   * La pasarela no pudo abrir el cobro: la orden queda FAILED, su llave de idempotencia
+   * se libera (el reintento crea una orden nueva) y los apartados vuelven a durar unos
+   * minutos para ese reintento, en lugar de quedar bloqueados el plazo del pago.
+   */
+  private async abandonAfterGatewayError(orderId: string, holdIds: string[]) {
+    await this.prisma.$transaction([
+      this.prisma.order.updateMany({
+        where: { id: orderId, status: OrderStatus.PENDING },
+        data: { status: OrderStatus.FAILED },
+      }),
+      this.prisma.paymentIntent.updateMany({
+        where: { orderId, status: PaymentStatus.PENDING },
+        data: { status: PaymentStatus.FAILED, idempotencyKey: null },
+      }),
+      this.prisma.seatHold.updateMany({
+        where: { id: { in: holdIds }, status: HoldStatus.ACTIVE },
+        data: { expiresAt: new Date(Date.now() + RETRY_HOLD_MS) },
+      }),
+    ]);
   }
 
   private async resolveBuyerUserId(dto: CreateOrderInput): Promise<string> {
