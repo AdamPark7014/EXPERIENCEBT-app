@@ -26,7 +26,10 @@ export type PickerTier = {
   perks: string[];
   featured: boolean;
   offerId: string;
+  /** Precio final por persona: ya incluye cargo por servicio e impuestos (PROFECO). */
   price: number;
+  /** Parte del precio que es cargo por servicio e impuestos; 0 si no hay. */
+  serviceFee?: number;
   remaining: number;
   maxPerOrder: number;
 };
@@ -254,8 +257,13 @@ export function TicketPicker({
               <div className={styles.tierBuy}>
                 <p className={styles.price}>
                   {formatPrice(tier.price)}
-                  <span>por persona</span>
+                  <span>{tier.serviceFee ? 'precio final por persona' : 'por persona'}</span>
                 </p>
+                {tier.serviceFee ? (
+                  <p className={styles.feeNote}>
+                    Incluye {formatPrice(tier.serviceFee)} de cargo por servicio
+                  </p>
+                ) : null}
 
                 {soldOut ? (
                   <p className={styles.soldOutTag}>Agotado</p>

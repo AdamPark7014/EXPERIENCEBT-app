@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { finalUnitPrices } from '@/lib/final-prices';
 import { headers } from 'next/headers';
 import { AttractionIcon } from '@/components/AttractionIcon';
 import { HeroVideo } from '@/components/HeroVideo';
@@ -98,11 +99,18 @@ export default async function Home({
   if (event.brand === 'feria') {
     const salesOpen = onlineSalesOpen(await fetchPaymentConfig());
     // El precio de la portada sale del inventario real (como en /boletos); el del código queda de respaldo.
-    const live = await apiCachedSafe<{ offers?: { zone?: string; name?: string; basePrice?: string | number }[] }>(
-      `/discovery/events/${event.slug}`,
-      60,
+    const live = await apiCachedSafe<{
+      id?: string;
+      offers?: { id?: string; zone?: string; name?: string; basePrice?: string | number }[];
+    }>(`/discovery/events/${event.slug}`, 60);
+    // Precio final (con cargo por servicio) también en la portada: el mismo número que en /boletos y en el pago.
+    const offers = live?.offers ?? [];
+    const finals = await finalUnitPrices(
+      live?.id,
+      offers.map((o) => o.id).filter((id): id is string => Boolean(id)),
     );
-    return <FeriaHome event={withLivePrices(event, live?.offers ?? [])} salesOpen={salesOpen} />;
+    const priced = offers.map((o) => (o.id && finals.has(o.id) ? { ...o, basePrice: finals.get(o.id)!.total } : o));
+    return <FeriaHome event={withLivePrices(event, priced)} salesOpen={salesOpen} />;
   }
 
   return (

@@ -5,6 +5,7 @@ import { QueueGate } from '@/components/QueueGate';
 import { TicketPicker } from '@/components/TicketPicker';
 import { resolveEventConfigForTenant } from '@/lib/tenant-page';
 import { api } from '@/lib/api';
+import { finalUnitPrices } from '@/lib/final-prices';
 import { fetchPaymentConfig, onlineSalesOpen, type PaymentConfig } from '@/lib/sales';
 import { isHauntTimedEntry } from '@/lib/slots';
 import type { EventDetail, EventListItem } from '@/lib/storefront-types';
@@ -166,6 +167,11 @@ export default async function BoletosPage({
     })
     .filter((t): t is NonNullable<typeof t> => t !== null);
 
+  // Precio final desde el primer clic (PROFECO, feb-2026): lo que se muestra por persona ya trae el
+  // cargo por servicio y los impuestos, calculado por la misma API que cobra. Si la API no contesta,
+  // se muestra el precio base y el desglose llega en el pago, como antes.
+  const finalPrices = await finalUnitPrices(event?.id, tiers.map((t) => t.offer.id));
+
   return (
     <div className={styles.root}>
       <header className={styles.head}>
@@ -273,7 +279,8 @@ export default async function BoletosPage({
               perks: [...t.perks],
               featured: Boolean(t.featured),
               offerId: t.offer.id,
-              price: Number(t.offer.basePrice),
+              price: finalPrices.get(t.offer.id)?.total ?? Number(t.offer.basePrice),
+              serviceFee: finalPrices.get(t.offer.id)?.fees ?? 0,
               remaining: t.offer.remainingQuantity,
               maxPerOrder: t.offer.maxPerOrder ?? 10,
             }))}

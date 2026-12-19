@@ -133,6 +133,17 @@
   @media (max-width: 560px) { align-items: flex-start; }
 }
 
+/* Desglose del precio final (PROFECO): cuánto del precio es cargo por servicio. */
+.feeNote {
+  margin: 0.25rem 0 0;
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  text-align: right;
+  color: var(--pz-dim);
+
+  @media (max-width: 560px) { text-align: left; }
+}
+
 .stepper {
   display: flex;
   align-items: center;
