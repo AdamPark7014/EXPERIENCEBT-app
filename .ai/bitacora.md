@@ -301,6 +301,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
   (`C:\dev\scripts\capataz\lib\recorridos.mjs`).
 - Typecheck admin y ui: 0 errores. Admin y ui no tienen pruebas ni eslint propios.
 - Listo para subir: **manager (admin)** desde main. Pendiente: el sí de Adam para desplegarlo.
+- **Con «Cromo» (19-12 20:30–21:40 UTC):** al juntar con main el capataz bajó a 4.8 (el diseño nuevo de otra sesión).
+  6f99ec6: contraste del tema activo, cinco tamaños de letra (h2 de 24 px bajo la portada, secciones de 16 px), radios
+  12/16 y rejilla de 4 px en Equipo, buscar/tema con respuesta en oscuro, menú lateral de 44 px en tableta táctil. En el
+  rebase conservé la portada de 06a5d3a (otra sesión) en lugar de la mía.
+- **Adam (tarjeta, 21:16 UTC):** «Sí, excepción de Cromo»: letra Inter/Inter Tight e íconos plata del menú no cuentan
+  para el capataz, solo en ExperienceBT. Anotado en `capataz.panel.config.json` (raíz del repo) con quién y cuándo.
+- Ronda con la excepción: 9.6/10 en las dos pantallas (`…\experiencebt-panel-team\2026-12-19_1526\`,
+  `…\experiencebt-panel-conversation\2026-12-19_1530\`); queda solo el título de la portada «Cromo» (30–60 px y peso
+  800). Preguntado a Adam: (a) incluirlo en la excepción o (b) portada compacta en las pestañas de trabajo.
 
 ## 2026-12-19 00:35–06:40 UTC · Black Ticket revisado; correo apagado en las dos marcas (claude-code, nube + PC de Adam)
 
@@ -2196,7 +2205,7 @@ Actualizado: 2026-12-19 20:00 UTC.
   (apertura de la venta de la Feria). Recintos editables con IA, tienda sin «modo demo» y precios por zona: desplegados 18-12.
 
 - **(ah) Equipo y accesos del evento (16-12):** en producción desde 16-12 21:47 UTC (c6bcc73, migración aplicada).
-  `ACCESS_VAULT_KEY` opcional. Capataz 10/10 local el 19-12 (arreglos en main, sin desplegar: subir manager).
+  `ACCESS_VAULT_KEY` opcional. Capataz 10/10 local el 19-12 (arreglos en main hasta 6f99ec6, sin desplegar: subir manager).
 - **(ag) Conversación por evento (16-12):** en producción desde 16-12 17:10 UTC (f9085d9, migración aplicada). Falta:
   hilo de estación en la app de taquilla y fase 2. Capataz 10/10 local el 19-12 (arreglos en main, sin desplegar:
   subir manager).
