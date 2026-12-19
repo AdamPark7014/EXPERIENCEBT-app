@@ -182,7 +182,7 @@ function OrganizationCockpit() {
         website: profile.website.trim() || undefined,
         email: profile.email.trim() || undefined,
         phone: profile.phone.trim() || undefined,
-        allowResale: profile.allowResale,
+        allowResale: false,
       });
       toast.success('Perfil actualizado');
     } catch (error) {
@@ -447,18 +447,7 @@ function OrganizationCockpit() {
                     setProfile((prev) => (prev ? { ...prev, phone: e.target.value } : prev))
                   }
                 />
-                <label className={styles.checkRow}>
-                  <input
-                    type="checkbox"
-                    checked={profile.allowResale}
-                    onChange={(e) =>
-                      setProfile((prev) =>
-                        prev ? { ...prev, allowResale: e.target.checked } : prev,
-                      )
-                    }
-                  />
-                  Permitir reventa oficial
-                </label>
+                {/* Sin reventa (Adam, 19-12-2026: «la reventa es ilegal»). */}
               </div>
             </form>
 

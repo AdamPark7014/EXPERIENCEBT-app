@@ -5,7 +5,7 @@ import styles from './SiteFooter.module.scss';
 
 /**
  * Footer de evento único: sin columnas de marketplace
- * (categorías / ciudades / reventa).
+ * (categorías / ciudades).
  */
 export function SiteFooter(props?: {
   cities?: readonly { name: string; count: number }[];

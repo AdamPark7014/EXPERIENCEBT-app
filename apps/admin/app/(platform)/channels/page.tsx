@@ -21,7 +21,6 @@ import {
   useExecutiveMetrics,
   useMetricsAlerts,
   useMetricsTimeseries,
-  useResaleMetrics,
 } from '@/lib/queries';
 import { useSession } from '@/lib/use-session';
 import {
@@ -98,7 +97,6 @@ export default function ChannelsPage() {
     granularity: range.granularity,
     metric: 'orders',
   });
-  const resale = useResaleMetrics(metricsParams);
   const alertsQuery = useMetricsAlerts(metricsParams);
   const configure = useConfigureChannels(eventId);
 
@@ -115,26 +113,8 @@ export default function ChannelsPage() {
     const total = breakdown?.total ?? 0;
     const slices = buildRevenueMix(rows, total);
 
-    // Incorpora reventa cuando el endpoint de métricas la reporta y el mix no la trae.
-    const resaleGmv = resale.data?.summary.grossGmv ?? 0;
-    if (resaleGmv > 0 && !slices.some((slice) => slice.id.toUpperCase() === 'RESALE')) {
-      const nextTotal = total + resaleGmv;
-      return [
-        ...slices.map((slice) => ({
-          ...slice,
-          percent: nextTotal > 0 ? Math.round((slice.value / nextTotal) * 1000) / 10 : 0,
-        })),
-        {
-          id: 'RESALE',
-          label: 'Reventa',
-          value: resaleGmv,
-          orders: resale.data?.summary.soldListings ?? 0,
-          percent: nextTotal > 0 ? Math.round((resaleGmv / nextTotal) * 1000) / 10 : 0,
-        },
-      ].sort((a, b) => b.value - a.value);
-    }
     return slices;
-  }, [executive.data?.revenueByChannel, resale.data?.summary]);
+  }, [executive.data?.revenueByChannel]);
 
   const allocationIssue = useMemo(() => validateAllocation(allocation), [allocation]);
   const totalPct = allocationTotal(allocation);
@@ -224,7 +204,7 @@ export default function ChannelsPage() {
     <div className={styles.wrap}>
       <PageHeader
         title="Canales de venta"
-        description="Cómo va cada canal (web, taquilla, integraciones y reventa), de dónde viene el dinero y cuántos boletos tiene cada uno."
+        description="Cómo va cada canal (web, taquilla e integraciones), de dónde viene el dinero y cuántos boletos tiene cada uno."
         actions={
           <div className={styles.headerControls}>
             {generatedAt ? (
@@ -381,13 +361,6 @@ export default function ChannelsPage() {
               }
             />
             <KpiCard
-              label="GMV reventa"
-              value={resale.isPending ? '—' : formatMxn(resale.data?.summary.grossGmv)}
-              hint={`${formatCount(resale.data?.summary.activeListings)} listings activos`}
-              loading={resale.isPending}
-              tone="info"
-            />
-            <KpiCard
               label="Asignación"
               value={`${totalPct} %`}
               hint={allocationIssue ? 'Ajusta a 100 %' : 'Lista para guardar'}
@@ -399,7 +372,7 @@ export default function ChannelsPage() {
             <div className={styles.panelHead} style={{ marginBottom: '0.75rem' }}>
               <div>
                 <h2 id="health-heading">Salud en tiempo real</h2>
-                <p>Web, taquilla POS, API partners y señales de reventa del evento</p>
+                <p>Web, taquilla e integraciones del evento</p>
               </div>
             </div>
 

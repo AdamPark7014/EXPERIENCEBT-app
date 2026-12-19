@@ -13,7 +13,6 @@ const ROUTES: ReadonlyArray<readonly [string, MetadataRoute.Sitemap[number]['cha
   ['/events', 'daily', 0.9],
   ['/venues', 'weekly', 0.6],
   ['/ciudades', 'weekly', 0.6],
-  ['/resale', 'weekly', 0.5],
   ['/ayuda', 'monthly', 0.4],
   ['/terminos', 'yearly', 0.3],
   ['/privacidad', 'yearly', 0.3],

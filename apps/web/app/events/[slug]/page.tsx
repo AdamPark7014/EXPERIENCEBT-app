@@ -463,14 +463,6 @@ export default async function EventPage({
                     </span>
                   </li>
                   <li>
-                    <strong>Reventa</strong>
-                    <span>
-                      {event.allowResale === false
-                        ? 'Reventa no disponible'
-                        : 'Reventa oficial permitida'}
-                    </span>
-                  </li>
-                  <li>
                     <strong>Reserva</strong>
                     <span>
                       Los asientos se reservan {holdMinutes} minutos durante el checkout
