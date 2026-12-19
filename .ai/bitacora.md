@@ -10,6 +10,25 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 07:28–08:20 UTC · Admin «Cromo» y API 6e3a1aa desplegados; capataz en solo lectura (claude-code, PC de Adam)
+
+- **Adam (07:26):** «Sí y perfecciónalo sobre la marcha» (desplegar el admin); tarjeta 07:34 «Sí, súbelo ya» (API).
+- **Admin:** build desde clon limpio `C:\dev\temporal\ebt-main-1219` en 0d1ccdc (e1035bf), `rebuild-and-push.ps1
+  -Preset manager -ApiPublicBase https://admin.experiencebt.com.mx`, imagen `51cec3cadeb1`; respaldo
+  `experiencebt-admin:rollback-20261219-cromo` (= cfaaea5f7fc1). Smoke: `/login` 200, health 200, healthy, logs limpios.
+  1a9672e y siguientes del admin **no** van en esta imagen.
+- **API:** clon limpio `C:\dev\temporal\ebt-api-1219` en 1a9672e (incluye 6e3a1aa), `-Preset api -Push`, imagen
+  `c676dcb38503`; respaldo `experiencebt-api:rollback-20261219-canal` (= ca1fb9f73fc2). Smoke: health 200, tienda `/` y
+  `/boletos` 200; `POST /api/v1/orders` sin sesión con CASH y COMP → 403 «Método de pago no disponible en línea»; WEB
+  normal llega a validación del servicio (400 «holdIds or items required»). No se creó ninguna orden ni apartado.
+  Dos `Tenant not found` en `discovery/events/feria-puebla-2027` al arrancar (ninguno después); igual que antes.
+- **Volver atrás:** `docker tag experiencebt-<admin|api>:rollback-20261219-<cromo|canal> experiencebt-<admin|api>:latest`
+  y `bash scripts/remote-recreate.sh manager|api` en `/opt/experiencebt`.
+- **Capataz** (`C:\dev\datos\capataz\auditoria-20261219\`): tienda Feria 9/10 (3 graves: dos primarios en la primera
+  pantalla; título 56/96 px fuera de canon); corporativo medido con reglas de evento (falsos bloqueos de «marca ajena»).
+  Admin en local con datos sembrados (producción no deja entrar al capataz con contraseña): ver entrada siguiente.
+- Web, API, admin: hecho lo descrito. Android/iOS: no aplica.
+
 ## 2026-12-19 07:25–08:15 UTC · Auditoría «2 de 10» y ronda nocturna de diseño y funciones (claude-code, nube)
 
 - **Adam:** «Sí y perfecciónalo sobre la marcha» (OK para desplegar el admin con «Cromo y escenario»); pidió auditar
@@ -1936,8 +1955,8 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-19 08:15 UTC.
 
-- **(an) «Cromo y escenario» y ronda nocturna (19-12):** admin aprobado por Adam; despliegue encargado a Remote Control
-  (confirmar que quedó en producción con los commits hasta bb27b68 y el capataz). La tienda web (457c065, 9e14351,
+- **(an) «Cromo y escenario» y ronda nocturna (19-12):** admin desplegado (e1035bf, 08:00 UTC) y API 6e3a1aa desplegada;
+  segundo despliegue del admin con los commits hasta bb27b68 en curso desde la PC de Adam (ver entrada 07:28). La tienda web (457c065, 9e14351,
   79f55ea) espera el OK de Adam. Siguen: tienda de la Feria, sitio corporativo, QR rotativo para invitados (requiere API,
   coordinar con el hilo de seguridad), insignia «Pendiente > 2 h» cortada en «Por resolver».
 
