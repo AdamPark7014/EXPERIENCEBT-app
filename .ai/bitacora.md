@@ -10,6 +10,29 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 21:41–21:56 UTC · API con QR dinámico en producción (claude-code, PC de Adam)
+
+- **Adam (tarjeta 21:40):** «¿Subo ya el QR dinámico a producción, con la API y la tienda?» → «Sí, súbelo».
+- **Build:** clon limpio `C:\dev\temporal\ebt-qrdin-1219` en edc47bb (trae e72e943, 6b312e3 y 21834eb; sin
+  migraciones), `rebuild-and-push.ps1 -Preset api-worker` sin `-Push`. API nueva `a8aba9476d15`. El worker salió
+  **idéntico** al que ya corría (todo de caché, mismo build de las 08:42 de 5c1a80d): no se recreó.
+- **Respaldos:** `experiencebt-api:rollback-20261219-qrdinamico` (= b6edde0cbb1c, la de la reventa apagada) y
+  `experiencebt-worker:rollback-20261219-qrdinamico` (= 0eafc68c8e99, el mismo que corre).
+- **Subida en flujo** (`docker save | ssh … docker load`, sin tar en el VPS) porque el disco estaba al 96 % (3.0 GB
+  libres) y el tar completo no cabía con margen. Disco después: 96 % (3.0 GB). No se borró nada.
+- `remote-recreate.sh --dry-run api` y luego `remote-recreate.sh api`: healthy a los ~10 s. Traefik, DNS y BD sin tocar.
+- **Smoke (solo lectura, sin órdenes):** health 200, `/` 200, `/boletos` 200, `discovery/events/feria-puebla-2027` 200,
+  `GET /api/v1/orders/ABCDEFGH/passes` sin token → 401 («requires capability token»), `/orders/X/passes` → 400 por
+  validación. Logs a 2 min: solo mis pruebas; worker con 5 `API_UNREACHABLE` mientras arrancaba el api (21:51:28–33),
+  como en la mañana.
+- **Efecto:** desde ya, en acceso, los boletos de compras en línea **solo entran con el QR dinámico** (6b312e3) y el
+  correo lleva el enlace a los pases. La tienda con los pases (21834eb) la sube el hilo de diseño; avisado al
+  coordinador que ya puede construir (sugerido subir en flujo por el disco).
+- **Volver atrás:** `docker tag experiencebt-api:rollback-20261219-qrdinamico experiencebt-api:latest` y
+  `cd /opt/experiencebt && bash scripts/remote-recreate.sh api`.
+- Web: pendiente (hilo de diseño). API: hecho. Worker: sin cambios. Android/iOS: la app del comprador no muestra pases
+  aún; pendiente revisar que consuma `/passes` (no se tocó).
+
 ## 2026-12-19 21:25–21:50 UTC · Tienda: pases con QR dinámico (claude-code, nube, hilo «Cromo y escenario»)
 
 - Pedido de Adam (citado por el hilo de seguridad): «Y que sean boletos de qr dinámico en el correo va».
@@ -2205,8 +2228,9 @@ Actualizado: 2026-12-19 21:50 UTC.
 
 - **(an) «Cromo y escenario» y ronda nocturna (19-12):** admin en producción hasta fe7ee00; en `main` faltan por
   subir ec5b674…3a2964c (arreglos del capataz y ritmo de venta). Tienda web compilada en la PC de Adam, espera su «sí» en
-  el hilo. Pendiente: capataz de escritorio y del promotor, disco del servidor al 93 %. QR dinámico en la tienda:
-  21834eb en `main`, se despliega cuando la API de producción tenga `/passes`. Falta que Adam diga precio real y
+  el hilo. Pendiente: capataz de escritorio y del promotor, disco del servidor al 96 %. QR dinámico: **API en
+  producción desde 21:52 UTC** (a8aba9476d15, ya da `/passes`; acceso en línea solo con QR dinámico); falta subir la
+  tienda 21834eb (hilo de diseño) y revisar la app del comprador. Falta que Adam diga precio real y
   cargo por servicio de la Entrada General (hoy $1 y $0) antes del 15 de enero.
 
 - **(al) Correo (19-12):** ExperienceBT **ya envía** por Brevo desde las 21:19 UTC (prueba entregada a Adam). Queda

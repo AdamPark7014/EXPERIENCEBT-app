@@ -7,6 +7,12 @@
 - **Tarea:** dominios automáticos con GoDaddy/Cloudflare, panel sin estilos y migración de DNS a Cloudflare.
 
 
+## 19-12-2026 21:41–21:56 UTC (claude-code, PC de Adam): API con QR dinámico
+
+- api `a8aba9476d15` (edc47bb, clon `C:\dev\temporal\ebt-qrdin-1219`), subida en flujo sin tar (disco 96 %). Worker sin
+  cambios (mismo build). Rollback `experiencebt-{api,worker}:rollback-20261219-qrdinamico`. Smoke 200; `/passes` sin
+  token 401. Falta la tienda 21834eb (hilo de diseño). Detalle en la bitácora del 19-12 21:41.
+
 ## 19-12-2026 19:54–20:00 UTC (claude-code, PC de Adam): reventa apagada en la API
 
 - api `b6edde0cbb1c` (e0360b6, clon `C:\dev\temporal\ebt-sinreventa-1219`): toda ruta `/api/v1/resale` → 410. Rollback
