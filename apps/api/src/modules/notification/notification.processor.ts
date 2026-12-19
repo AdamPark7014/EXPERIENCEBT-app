@@ -3,10 +3,25 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Job, Queue } from 'bull';
 import QRCode from 'qrcode';
+import { TransferStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from './mail.service';
 import { NOTIFICATION_QUEUE, NotificationJob } from './notification.service';
 import { TicketPdfService } from './ticket-pdf.service';
+
+/**
+ * Todo dato que viene de un usuario (nombre, título, mensaje de transferencia)
+ * se escapa: sin esto cualquiera podía mandar, con nuestro remitente, un correo
+ * con enlaces y HTML propios a cualquier dirección (phishing).
+ */
+export function esc(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 @Processor(NOTIFICATION_QUEUE)
 export class NotificationProcessor {
@@ -47,27 +62,27 @@ export class NotificationProcessor {
 
   private async sendGenericEmail(payload: Extract<NotificationJob, { type: 'generic.email' }>) {
     const d = payload.data;
-    let html = `<p>${payload.subject}</p>`;
+    let html = `<p>${esc(payload.subject)}</p>`;
     if (payload.template === 'waitlist-available') {
       html = `
         <h1>¡Hay boletos disponibles!</h1>
-        <p>El evento <strong>${d.eventTitle}</strong> tiene disponibilidad.</p>
-        <p><a href="${d.eventUrl}">Comprar ahora</a></p>
+        <p>El evento <strong>${esc(d.eventTitle)}</strong> tiene disponibilidad.</p>
+        <p><a href="${esc(d.eventUrl)}">Comprar ahora</a></p>
       `;
     } else if (payload.template === 'password-reset') {
       html = `
         <h1>Restablecer contraseña</h1>
-        <p>Hola ${d.firstName || ''},</p>
-        <p><a href="${d.resetUrl}">Haz clic aquí para elegir una nueva contraseña</a></p>
+        <p>Hola ${esc(d.firstName || '')},</p>
+        <p><a href="${esc(d.resetUrl)}">Haz clic aquí para elegir una nueva contraseña</a></p>
         <p>El enlace expira en 1 hora.</p>
       `;
     } else if (payload.template === 'ticket-transfer') {
       html = `
         <h1>Te transfirieron un boleto</h1>
-        <p>Evento: <strong>${d.eventTitle}</strong></p>
-        <p>Código: <strong>${d.transferCode}</strong></p>
-        <p><a href="${d.acceptUrl}">Aceptar transferencia</a></p>
-        ${d.message ? `<p>Mensaje: ${d.message}</p>` : ''}
+        <p>Evento: <strong>${esc(d.eventTitle)}</strong></p>
+        <p>Código: <strong>${esc(d.transferCode)}</strong></p>
+        <p><a href="${esc(d.acceptUrl)}">Aceptar transferencia</a></p>
+        ${d.message ? `<p>Mensaje: ${esc(d.message)}</p>` : ''}
       `;
     }
     await this.mail.send({ to: payload.to, subject: payload.subject, html });
@@ -77,7 +92,10 @@ export class NotificationProcessor {
     return this.prisma.order.findUnique({
       where: { id: orderId },
       include: {
-        items: { include: { tickets: true } },
+        // Un boleto transferido ya es de otra persona: no se reenvía al comprador.
+        items: {
+          include: { tickets: { where: { transfers: { none: { status: TransferStatus.ACCEPTED } } } } },
+        },
         event: {
           include: {
             venue: { select: { name: true, city: true } },
@@ -103,7 +121,7 @@ export class NotificationProcessor {
     const qrBlocks = await Promise.all(
       tickets.map(async (t) => {
         const img = await QRCode.toDataURL(t.code, { width: 120 });
-        return `<p><strong>${t.code}</strong><br/><img src="${img}" alt="QR ${t.code}" width="120"/></p>`;
+        return `<p><strong>${esc(t.code)}</strong><br/><img src="${img}" alt="QR ${esc(t.code)}" width="120"/></p>`;
       }),
     );
 
@@ -111,8 +129,8 @@ export class NotificationProcessor {
       to: payload.email,
       subject: `Confirmación · ${order.event.title}`,
       html: `
-        <h1>¡Listo, ${payload.buyerName}!</h1>
-        <p>Tu orden <strong>${order.publicId}</strong> para <strong>${order.event.title}</strong> está confirmada.</p>
+        <h1>¡Listo, ${esc(payload.buyerName)}!</h1>
+        <p>Tu orden <strong>${esc(order.publicId)}</strong> para <strong>${esc(order.event.title)}</strong> está confirmada.</p>
         <p>Total: <strong>$${order.totalAmount}</strong></p>
         <h2>Tus boletos (${tickets.length})</h2>
         ${qrBlocks.join('')}
@@ -166,7 +184,7 @@ export class NotificationProcessor {
     await this.mail.send({
       to: payload.email,
       subject: `Boletos PDF · ${order.event.title}`,
-      html: `<p>Adjunto: ${tickets.length} boleto(s) para ${order.event.title}.</p>`,
+      html: `<p>Adjunto: ${tickets.length} boleto(s) para ${esc(order.event.title)}.</p>`,
       attachments: [{ filename: `boletos-${order.publicId}.pdf`, content: pdf }],
     });
   }
@@ -186,7 +204,7 @@ export class NotificationProcessor {
     await this.mail.send({
       to: adminEmail,
       subject: `[FRAUDE] Orden ${order?.publicId ?? payload.orderId}`,
-      html: `<p>Score ${payload.score} · severidad ${payload.severity}</p>`,
+      html: `<p>Score ${esc(payload.score)} · severidad ${esc(payload.severity)}</p>`,
     });
   }
 
@@ -202,7 +220,7 @@ export class NotificationProcessor {
     await this.mail.send({
       to: payload.buyerEmail,
       subject: `Reventa · ${payload.eventTitle}`,
-      html: `<p>Actividad en tu publicación ${payload.listingId}.</p>`,
+      html: `<p>Actividad en tu publicación ${esc(payload.listingId)}.</p>`,
     });
   }
 
