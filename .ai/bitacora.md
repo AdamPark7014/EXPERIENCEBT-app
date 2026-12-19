@@ -10,6 +10,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 21:25–21:50 UTC · Tienda: pases con QR dinámico (claude-code, nube, hilo «Cromo y escenario»)
+
+- Pedido de Adam (citado por el hilo de seguridad): «Y que sean boletos de qr dinámico en el correo va».
+- 21834eb en `main`: `apps/web/lib/dynamic-qr.ts`, `components/OrderQrCards.tsx` reescrito. La orden pide
+  `/orders/:publicId/passes`, guarda copia en localStorage (`ebt.pases.<publicId>`) para abrir sin señal y firma la
+  ventana de 15 s con WebCrypto. Reloj en vivo, «cambia en N s», barra y estado «Usado». Firma comprobada contra
+  `verifyTicketQr` de packages/crypto con la API local.
+- Sin PDF para compras en línea (la API da 400): fuera de la orden y de Mi cuenta. Textos de ayuda y TrustRow
+  actualizados.
+- Despliegue: la tienda espera a que la API de producción tenga `/passes` (hoy 404). El hilo de seguridad sube api y
+  worker (e72e943, 6b312e3) y la PC de Adam despliega la tienda después, con respaldo `rollback-20261219-qr`.
+
 ## 2026-12-19 19:55–21:45 UTC · Admin 4ab4156 desplegado y capataz del panel ronda 3 (claude-code, PC de Adam)
 
 - **Adam (tarjeta 19:54):** «Sí, borra esos dos» (admin `…-cromo-r1` y api `…-canal`). Al ir a borrarlos ya no
@@ -2175,7 +2187,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-19 20:00 UTC.
+Actualizado: 2026-12-19 21:50 UTC.
 
 - **(ap) Reventa apagada (19-12): hecho** en api (b6edde0cbb1c, 410), tienda y admin (entradas 19:54 y 17:10). Queda:
   revisar el `Tenant not found` cada 30 s desde un host interno y decidir qué respaldos viejos borrar (disco 90 %).
@@ -2187,8 +2199,9 @@ Actualizado: 2026-12-19 20:00 UTC.
 
 - **(an) «Cromo y escenario» y ronda nocturna (19-12):** admin en producción hasta fe7ee00; en `main` faltan por
   subir ec5b674…3a2964c (arreglos del capataz y ritmo de venta). Tienda web compilada en la PC de Adam, espera su «sí» en
-  el hilo. Pendiente: capataz de escritorio y del promotor, QR rotativo para invitados (API, hilo de seguridad),
-  disco del servidor al 93 %.
+  el hilo. Pendiente: capataz de escritorio y del promotor, disco del servidor al 93 %. QR dinámico en la tienda:
+  21834eb en `main`, se despliega cuando la API de producción tenga `/passes`. Falta que Adam diga precio real y
+  cargo por servicio de la Entrada General (hoy $1 y $0) antes del 15 de enero.
 
 - **(al) Correo (19-12):** ExperienceBT **ya envía** por Brevo desde las 21:19 UTC (prueba entregada a Adam). Queda
   solo Black Ticket: `bt-api` tiene `MAIL_FROM` pero ninguna llave ni SMTP; su remitente `noreply@blackticketapp.com`
