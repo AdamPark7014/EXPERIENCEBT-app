@@ -6,17 +6,27 @@ interface AttemptState {
   lastFailure: number;
 }
 
+/** Fallos permitidos antes de esperar: por correo+IP y por cuenta en todas las IP. */
+const PER_IP_FREE_ATTEMPTS = 5;
+const PER_ACCOUNT_FREE_ATTEMPTS = 20;
+
 @Injectable()
 export class LoginProtectionService {
   private readonly attempts = new Map<string, AttemptState>();
   private readonly maximumEntries = 20_000;
 
   assertAllowed(email: string, ipAddress: string): void {
-    const state = this.attempts.get(this.key(email, ipAddress));
+    this.assertKey(this.key(email, ipAddress));
+    // La misma cuenta atacada desde muchas IP también se frena.
+    this.assertKey(this.accountKey(email));
+  }
+
+  private assertKey(key: string): void {
+    const state = this.attempts.get(key);
     if (!state) return;
     const now = Date.now();
     if (now - state.lastFailure > 24 * 60 * 60 * 1000) {
-      this.attempts.delete(this.key(email, ipAddress));
+      this.attempts.delete(key);
       return;
     }
     if (state.blockedUntil > now) {
@@ -33,11 +43,17 @@ export class LoginProtectionService {
 
   recordFailure(email: string, ipAddress: string): void {
     this.prune();
-    const key = this.key(email, ipAddress);
+    this.bump(this.key(email, ipAddress), PER_IP_FREE_ATTEMPTS);
+    this.bump(this.accountKey(email), PER_ACCOUNT_FREE_ATTEMPTS);
+  }
+
+  private bump(key: string, freeAttempts: number): void {
     const previous = this.attempts.get(key);
     const failures = (previous?.failures ?? 0) + 1;
     const penaltySeconds =
-      failures < 5 ? 0 : Math.min(15 * 60, 30 * 2 ** Math.min(failures - 5, 5));
+      failures < freeAttempts
+        ? 0
+        : Math.min(15 * 60, 30 * 2 ** Math.min(failures - freeAttempts, 5));
     this.attempts.set(key, {
       failures,
       blockedUntil: Date.now() + penaltySeconds * 1000,
@@ -47,6 +63,11 @@ export class LoginProtectionService {
 
   recordSuccess(email: string, ipAddress: string): void {
     this.attempts.delete(this.key(email, ipAddress));
+    this.attempts.delete(this.accountKey(email));
+  }
+
+  private accountKey(email: string): string {
+    return `${email.trim().toLowerCase()}:*`;
   }
 
   private key(email: string, ipAddress: string): string {
