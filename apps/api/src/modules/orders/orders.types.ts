@@ -11,6 +11,8 @@ export type CreateOrderInput = {
   /** Datos por boleto, en el orden de los boletos. */
   attendees?: { name?: string; idNumber?: string; answers?: string[] }[];
   userId?: string;
+  /** Comprador con sesión abierta que hizo la compra (no el personal). */
+  placedByUserId?: string;
   paymentMethod?: string;
   promotionCode?: string;
   channel?: SalesChannel;

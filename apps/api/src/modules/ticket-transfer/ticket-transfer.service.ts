@@ -1,3 +1,5 @@
+import { generateTicketCode } from '@boletera/crypto';
+import { buyerOwnsOrder, type OrderOwnershipFacts } from '../orders/order-ownership';
 import {
   BadRequestException,
   ConflictException,
@@ -87,7 +89,7 @@ export class TicketTransferService {
             nonTransferable: true,
           },
         },
-        orderItem: { select: { order: { select: { userId: true } } } },
+        orderItem: { select: { order: { select: { userId: true, buyerEmail: true, posOps: true } } } },
       },
     });
 
@@ -101,8 +103,7 @@ export class TicketTransferService {
       throw new BadRequestException('Este evento no permite transferencias');
     }
 
-    const holderId = await this.resolveHolder(ticket.id, ticket.orderItem?.order.userId);
-    if (holderId !== actor.userId) {
+    if (!(await this.isHolder(ticket.id, ticket.orderItem?.order, actor.userId))) {
       throw new ForbiddenException('No eres el dueño de este boleto');
     }
 
@@ -201,6 +202,8 @@ export class TicketTransferService {
         data: {
           buyerEmail: user.email,
           buyerName: `${user.firstName} ${user.lastName}`.trim(),
+          // Código nuevo: el QR o PDF que guardó el dueño anterior deja de abrir la puerta.
+          code: generateTicketCode(),
         },
       });
       if (moved.count === 0) {
@@ -362,17 +365,28 @@ export class TicketTransferService {
     return `TRF-${randomBytes(8).toString('hex').toUpperCase()}`;
   }
 
-  /** The holder is the buyer of the order unless an accepted transfer moved the ticket. */
-  private async resolveHolder(
+  /**
+   * El dueño es quien recibió la última transferencia aceptada; si no hay, el dueño de la
+   * compra con la regla única de `buyerOwnsOrder` (una cuenta sin correo verificado no es
+   * dueña de compras de invitado hechas con «su» correo).
+   */
+  private async isHolder(
     ticketId: string,
-    orderUserId: string | undefined,
-  ): Promise<string | undefined> {
+    order: OrderOwnershipFacts | undefined,
+    actorUserId: string,
+  ): Promise<boolean> {
     const accepted = await this.prisma.ticketTransfer.findFirst({
       where: { ticketId, status: TransferStatus.ACCEPTED, toUserId: { not: null } },
       orderBy: { acceptedAt: 'desc' },
       select: { toUserId: true },
     });
-    return accepted?.toUserId ?? orderUserId;
+    if (accepted?.toUserId) return accepted.toUserId === actorUserId;
+    if (!order) return false;
+    const account = await this.prisma.user.findUnique({
+      where: { id: actorUserId },
+      select: { email: true, emailVerified: true },
+    });
+    return Boolean(account) && buyerOwnsOrder(order, { id: actorUserId, ...account! });
   }
 
   private async loadTicketSummary(ticketId: string) {

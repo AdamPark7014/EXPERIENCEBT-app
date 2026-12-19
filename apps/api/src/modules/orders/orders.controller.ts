@@ -64,6 +64,7 @@ export class OrdersController {
     return this.orders.createOrder({
       ...body,
       userId: staff ? (body.userId ?? req.user?.sub) : req.user?.sub,
+      placedByUserId: staff ? undefined : req.user?.sub,
       channel,
       cashierId: staff ? cashierId : undefined,
       idempotencyKey,

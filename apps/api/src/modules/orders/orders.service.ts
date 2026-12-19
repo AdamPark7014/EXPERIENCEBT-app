@@ -15,10 +15,12 @@ import {
   Prisma,
   SalesChannel,
   TicketStatus,
+  TransferStatus,
   UserRole,
 } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { generateTicketCode } from '@boletera/crypto';
+import { buyerOrdersWhere, buyerOwnsOrder } from './order-ownership';
 import {
   checkoutBuyerFields,
   saleBlockReason,
@@ -191,15 +193,17 @@ export class OrdersService {
         userId: true,
         buyerEmail: true,
         organizationId: true,
+        posOps: true,
       },
     });
     if (!order) throw new NotFoundException('Order not found');
     this.assertTenantIfPresent(order.organizationId);
 
-    if (order.userId && order.userId === user.sub) return;
-
-    const email = (user.email || '').trim().toLowerCase();
-    if (email && order.buyerEmail.trim().toLowerCase() === email) return;
+    const account = await this.prisma.user.findUnique({
+      where: { id: user.sub },
+      select: { email: true, emailVerified: true },
+    });
+    if (account && buyerOwnsOrder(order, { id: user.sub, ...account })) return;
 
     const perms = ROLE_PERMISSIONS[user.role as UserRole];
     if (perms?.has('order:read') && user.role !== 'CUSTOMER') {
@@ -358,6 +362,8 @@ export class OrdersService {
     const posOps = {
       ...(dto.posOps ?? {}),
       ...(isComp ? { isComp: true, compReason: dto.compReason || 'house' } : {}),
+      // Quién compró con su sesión abierta: solo esa cuenta es dueña sin correo verificado.
+      ...(dto.placedByUserId ? { placedBy: dto.placedByUserId } : {}),
     };
 
     const asyncBanorte =
@@ -1058,6 +1064,8 @@ export class OrdersService {
         items: {
           include: {
             tickets: {
+              // Un boleto transferido ya es de otra persona: su código no se le enseña al comprador original.
+              where: { transfers: { none: { status: TransferStatus.ACCEPTED } } },
               select: {
                 id: true,
                 code: true,
@@ -1144,11 +1152,9 @@ export class OrdersService {
     const skip = Math.max(offset, 0);
     const user = await this.prisma.user.findFirst({
       where: { id: userId },
-      select: { id: true, email: true },
+      select: { id: true, email: true, emailVerified: true },
     });
-    const where: Prisma.OrderWhereInput = user
-      ? { OR: [{ userId }, { buyerEmail: user.email }] }
-      : { userId };
+    const where = buyerOrdersWhere(userId, user);
 
     // Keep array contract for GET /orders/mine (web cuenta).
     const rows = await this.prisma.order.findMany({
@@ -1178,6 +1184,7 @@ export class OrdersService {
           select: {
             quantity: true,
             tickets: {
+              where: { transfers: { none: { status: TransferStatus.ACCEPTED } } },
               select: {
                 id: true,
                 code: true,
@@ -1266,17 +1273,14 @@ export class OrdersService {
   ) {
     const user = await this.prisma.user.findFirst({
       where: { id: userId },
-      select: { id: true, email: true },
+      select: { id: true, email: true, emailVerified: true },
     });
     if (!user) throw new BadRequestException('User required');
     const order = await this.getByPublicId(publicId);
     if (order.status !== OrderStatus.COMPLETED) {
       throw new BadRequestException('Order not completed');
     }
-    const owns =
-      order.userId === userId ||
-      order.buyerEmail.toLowerCase() === user.email.toLowerCase();
-    if (!owns) throw new ForbiddenException('Not your order');
+    if (!buyerOwnsOrder(order, user)) throw new ForbiddenException('Not your order');
 
     return this.billing.stampOrderInvoice(order.organizationId, {
       orderId: order.id,
