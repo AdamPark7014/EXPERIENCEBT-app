@@ -224,7 +224,7 @@ export default function ChannelsPage() {
     <div className={styles.wrap}>
       <PageHeader
         title="Canales de venta"
-        description="Salud web / POS / API / reventa, mix de ingresos y asignación de inventario."
+        description="Cómo va cada canal (web, taquilla, integraciones y reventa), de dónde viene el dinero y cuántos boletos tiene cada uno."
         actions={
           <div className={styles.headerControls}>
             {generatedAt ? (
@@ -507,7 +507,7 @@ export default function ChannelsPage() {
                   tone="neutral"
                   illustration="chart"
                   title="Sin ventas por canal"
-                  description="Las órdenes completadas alimentarán el mix de web, POS, API y reventa."
+                  description="En cuanto haya compras verás aquí cuánto vende cada canal."
                 />
               ) : (
                 <>

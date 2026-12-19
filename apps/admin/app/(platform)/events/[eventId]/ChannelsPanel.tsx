@@ -128,14 +128,14 @@ export function ChannelsPanel({
         ) : healthLoading && healthEntries.length === 0 ? (
           <EmptyState
             title="Cargando salud…"
-            description="Consultando el endpoint de canales."
+            description="Revisando cada canal de venta…"
             illustration="inbox"
             size="sm"
           />
         ) : healthEntries.length === 0 ? (
           <EmptyState
             title="Sin datos de salud"
-            description="El endpoint no devolvió estado por canal para este evento."
+            description="Todavía no hay datos por canal para este evento."
             illustration="inbox"
             size="sm"
           />

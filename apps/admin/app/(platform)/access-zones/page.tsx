@@ -169,7 +169,7 @@ export default function AccessZonesPage() {
         }
       />
 
-      <Section title="Venue" description="Las zonas pertenecen a un recinto del tenant.">
+      <Section title="Recinto" description="Las zonas pertenecen a un recinto del cliente.">
         {venuesQuery.isPending ? (
           <Skeleton height={40} />
         ) : venuesQuery.error ? (

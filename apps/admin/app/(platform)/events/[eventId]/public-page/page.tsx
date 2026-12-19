@@ -63,17 +63,32 @@ export default function EventPublicPagePage() {
       ) : (
         // La tienda no se deja incrustar (X-Frame-Options): en lugar de un marco vacío, una tarjeta que la abre.
         <a href={url} target="_blank" rel="noreferrer" className={moduleStyles.storeCard}>
+          {/* Ventana de navegador: la barra con la dirección real y el cartel del evento como vista previa. */}
+          <span className={moduleStyles.storeCardBar} aria-hidden="true">
+            <span className={moduleStyles.storeCardDots}>
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className={moduleStyles.storeCardUrl}>{host}</span>
+          </span>
           {art ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={art} alt="" width={640} height={240} className={moduleStyles.storeCardArt} />
-          ) : null}
-          <span className={moduleStyles.storeCardBody}>
-            <strong>{event?.title ?? 'Página de venta'}</strong>
-            <span className={moduleStyles.storeCardHost}>
-              <EmailText value={host} />
+            <img src={art} alt="" width={1280} height={480} className={moduleStyles.storeCardArt} />
+          ) : (
+            <span className={moduleStyles.storeCardStage} aria-hidden="true">
+              <b>{event?.title ?? 'Página de venta'}</b>
             </span>
+          )}
+          <span className={moduleStyles.storeCardFoot}>
+            <span className={moduleStyles.storeCardBody}>
+              <strong>{event?.title ?? 'Página de venta'}</strong>
+              <span className={moduleStyles.storeCardHost}>
+                <EmailText value={host} />
+              </span>
+            </span>
+            <span className={moduleStyles.storeCardCta}>Abrir página ↗</span>
           </span>
-          <span className={moduleStyles.storeCardCta}>Abrir página ↗</span>
         </a>
       )}
     </div>

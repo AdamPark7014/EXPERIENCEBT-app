@@ -62,7 +62,7 @@ export default function EventBoxOfficePage() {
     <div className={styles.sectionStack}>
       <PageHeader
         title="Operación de taquilla"
-        description="Salud GET /channels/{eventId}/health y conteos del hub. El POS vive en el host taquilla.*"
+        description="Cómo va la venta en taquilla y el enlace para abrir el punto de venta."
         actions={
           <div className={styles.actionsRow}>
             {posUrl ? (
@@ -97,7 +97,7 @@ export default function EventBoxOfficePage() {
         <EmptyState
           size="sm"
           title="Sin subdomain de taquilla"
-          description="Configura el subdomain del tenant en Marca para generar el enlace al POS."
+          description="Configura la dirección del cliente en Marca para generar el enlace de taquilla."
           illustration="inbox"
           action={
             <Link href={orgId ? `/clients/${orgId}` : '/settings/branding'}>

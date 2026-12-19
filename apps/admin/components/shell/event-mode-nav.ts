@@ -115,7 +115,7 @@ export const EVENT_MODE_NAV_GROUPS: readonly EventModeNavGroup[] = [
         id: 'public-page',
         segment: 'public-page',
         aliases: ['pagina-publica'],
-        label: 'Página pública',
+        label: 'Página de venta',
         icon: 'external',
         blurb: 'Storefront / landing del evento.',
         permission: 'event:read',

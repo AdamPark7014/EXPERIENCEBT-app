@@ -147,7 +147,7 @@ export default function EventAccessPage() {
       ) : scans.length === 0 ? (
         <EmptyState
           title="Sin escaneos registrados"
-          description="No hay lecturas de puerta para este eventId todavía."
+          description="Aquí aparecerá cada lectura en cuanto el escáner registre la primera entrada."
           illustration="inbox"
           action={
             <Link href="/access">

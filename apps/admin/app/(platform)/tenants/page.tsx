@@ -107,7 +107,7 @@ export default function TenantsPage() {
           title="Clientes con subdominio"
         >
           {clientsQuery.isPending && rows.length === 0 ? (
-            <QueryLoading label="Cargando tenants…" />
+            <QueryLoading label="Cargando clientes…" />
           ) : clientsQuery.error ? (
             <QueryError
               error={clientsQuery.error}

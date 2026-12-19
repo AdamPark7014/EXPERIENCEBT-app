@@ -114,6 +114,6 @@ export const EVENT_MODULE_CMD_LABELS: Record<EventModeSectionId, string> = {
   channels: 'Canales',
   users: 'Usuarios',
   analytics: 'Analítica',
-  'public-page': 'Página pública',
+  'public-page': 'Página de venta',
   settings: 'Configuración',
 };

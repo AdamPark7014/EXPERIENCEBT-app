@@ -305,7 +305,7 @@ export default function BrandingSettingsPage() {
       {!canManage && (
         <div className={styles.permissionBanner} role="status">
           <StatusDot tone="warning" label="Solo lectura" />
-          <span>Necesitas tenant:manage para editar la marca.</span>
+          <span>Tu cuenta no puede editar la marca; pídeselo a quien administra tu cuenta.</span>
         </div>
       )}
 

@@ -60,7 +60,7 @@ export default function EventAnalyticsPage() {
     <div className={styles.sectionStack}>
       <PageHeader
         title={event ? `Métricas — ${event.title}` : 'Analítica del evento'}
-        description="Ventana de 30 días. Fuentes reales: /metrics/access, /metrics/inventory, /metrics/events/sales-pace con eventId. Sin KPIs inventados."
+        description="Últimos 30 días de entradas, inventario y ritmo de venta, con datos reales."
         actions={
           <div className={styles.actionsRow}>
             <Button
@@ -163,7 +163,7 @@ export default function EventAnalyticsPage() {
         <EmptyState
           size="sm"
           title="Sin fila de ritmo de ventas"
-          description="sales-pace no incluyó este eventId en la ventana actual."
+          description="Aún no hay ritmo de venta para este evento en los últimos 30 días."
           illustration="inbox"
         />
       ) : null}

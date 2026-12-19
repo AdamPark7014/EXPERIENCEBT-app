@@ -287,3 +287,99 @@
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* «Página de venta» como ventana de navegador (19-12-2026): barra con la dirección, cartel grande y botón de cromo. */
+.storeCard {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--bl-elevated, #fff);
+  box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.6);
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.storeCardBar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--bl-border-subtle, rgba(0, 0, 0, 0.06));
+  background: var(--bl-surface-sunken, #f3f4f6);
+}
+
+.storeCardDots {
+  display: inline-flex;
+  gap: 6px;
+
+  i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--bl-border-strong, #c7cbd1);
+  }
+}
+
+.storeCardUrl {
+  flex: 1;
+  min-width: 0;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--bl-elevated, #fff);
+  border: 1px solid var(--bl-border-subtle, rgba(0, 0, 0, 0.06));
+  font-family: var(--font-data, ui-monospace, monospace);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: var(--bl-text-secondary, #4d535d);
+}
+
+.storeCard .storeCardArt {
+  border-radius: 0;
+  aspect-ratio: 16 / 6;
+}
+
+.storeCardStage {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 6;
+  padding: 24px;
+  background:
+    conic-gradient(from 168deg at 50% -12%, transparent 0deg, rgba(235, 240, 248, 0.16) 4deg, transparent 9deg, transparent 14deg, rgba(235, 240, 248, 0.11) 18deg, transparent 23deg),
+    radial-gradient(70% 90% at 50% -20%, rgba(220, 228, 240, 0.18), transparent 60%),
+    #08080a;
+
+  b {
+    font-family: var(--font-display, inherit);
+    font-size: clamp(1.75rem, 4vw, 3.25rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    text-align: center;
+    color: #fff;
+  }
+}
+
+.storeCardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+}
+
+.storeCard .storeCardCta {
+  background: var(--ebt-chrome, #0b0c0f);
+  border: 1px solid var(--ebt-chrome-border, transparent);
+  box-shadow: var(--ebt-chrome-shadow, none);
+  color: var(--ebt-chrome-ink, #fff);
+  font-weight: 700;
+}

@@ -295,8 +295,8 @@ export default function EventSettingsPage() {
             <dt>Acción</dt>
             <dd>
               {canWrite
-                ? 'POST /events/:id/publish genera boletos desde el mapa guardado.'
-                : 'Solo lectura — necesitas event:write para publicar.'}
+                ? 'Al publicar se crean los boletos a partir del mapa guardado.'
+                : 'Solo lectura: tu cuenta no puede publicar este evento.'}
             </dd>
           </div>
         </dl>

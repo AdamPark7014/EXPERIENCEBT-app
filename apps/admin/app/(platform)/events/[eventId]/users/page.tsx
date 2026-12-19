@@ -95,7 +95,7 @@ export default function EventUsersPage() {
     <div>
       <PageHeader
         title={event ? `Equipo — ${event.title}` : 'Equipo del evento'}
-        description="GET /mobile/team?eventId=… (misma sesión JWT del admin). Lista miembros con alcance a este evento o sin limitación por evento."
+        description="Quién del equipo puede trabajar en este evento."
         actions={
           <div className={styles.actionsRow}>
             <Button
@@ -134,15 +134,14 @@ export default function EventUsersPage() {
         <ModuleTableSkeleton rows={6} />
       ) : teamQuery.error ? (
         <EmptyState
-          title="No se pudo cargar /mobile/team"
+          title="No pudimos cargar el equipo"
           description={
             teamQuery.error instanceof Error
               ? teamQuery.error.message
-              : 'El endpoint móvil no respondió con esta sesión. No inventamos miembros: usa Personal (org) o la app nativa.'
+              : 'Vuelve a intentarlo en un momento. Mientras, puedes revisar el equipo en Equipo y accesos.'
           }
           illustration="error"
           tone="danger"
-          hints={['GET /mobile/team?eventId=', 'Permisos de rol VENUE_MANAGER+']}
           action={
             <div className={styles.actionsRow}>
               <Button
@@ -164,7 +163,7 @@ export default function EventUsersPage() {
       ) : members.length === 0 ? (
         <EmptyState
           title="Nadie con alcance a este evento"
-          description="La API devolvió lista vacía para este eventId. La asignación se gestiona en la app móvil o en Personal (org)."
+          description="Aún no hay personas asignadas a este evento. Agrégalas desde Equipo y accesos."
           illustration="inbox"
           action={
             <Link href="/staff">

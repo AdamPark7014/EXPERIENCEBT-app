@@ -151,7 +151,7 @@ export default function PaymentsSettingsPage() {
       <div className={styles.page} aria-busy="true">
         <PageHeader
           title="Pagos"
-          description="Estado de la pasarela online (Mercado Pago o Banorte), webhooks y entornos."
+          description="Si la pasarela de pago está lista para cobrar en línea."
         />
         <div className={styles.skeletonKpis} aria-hidden="true">
           <Skeleton height={96} radius={12} />
@@ -180,7 +180,7 @@ export default function PaymentsSettingsPage() {
         <PageHeader title="Pagos" />
         <EmptyState
           title="Sin configuración de pagos"
-          description="El API no devolvió el estado público de la pasarela. En este despliegue se espera Mercado Pago (PAYMENTS_GATEWAY=mercadopago)."
+          description="No pudimos revisar la pasarela de pago. Vuelve a intentarlo en un momento."
           illustration="error"
           action={
             <Button variant="outline" onClick={() => void loadPublic()}>
@@ -587,7 +587,7 @@ export default function PaymentsSettingsPage() {
         <aside className={styles.stack}>
           <Section
             title="Salud de transacciones"
-            description="Órdenes recientes del admin · sin secretos ni payloads de pago"
+            description="Órdenes recientes"
           >
             {ordersQuery.isPending ? (
               <div className={styles.healthSkeleton} aria-busy="true">
@@ -646,7 +646,7 @@ export default function PaymentsSettingsPage() {
 
           <Section
             title="Health operativo"
-            description="Señales seguras · sin payloads de prueba con datos reales"
+            description="Señales de la pasarela"
           >
             <ul className={styles.healthList}>
               <li className={styles.healthItem}>

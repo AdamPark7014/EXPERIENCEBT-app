@@ -25,7 +25,7 @@ export function PlatformOpsDenied() {
     <div className={styles.page}>
       <EmptyState
         title="Solo operadores de plataforma"
-        description="ADMIN o SUPER_ADMIN con permiso tenant:manage. Este panel no es el manager del evento."
+        description="Esta sección es solo para el equipo de ExperienceBT. Si la necesitas, pide acceso a tu administrador."
         illustration="error"
       />
     </div>
