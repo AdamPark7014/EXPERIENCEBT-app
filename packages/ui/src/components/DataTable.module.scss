@@ -190,6 +190,18 @@
   @include focus-ring(-2px);
 }
 
+/* Capataz ronda 4: el tirador de la última columna salía 6 px y la tabla se movía de lado. */
+.headerCell:last-child .resizer,
+[role='columnheader']:last-child .resizer {
+  right: 0;
+  width: 7px;
+
+  &::after {
+    left: auto;
+    right: 0;
+  }
+}
+
 .checkboxCell,
 .expandCell {
   padding-inline: 0;

@@ -111,6 +111,7 @@
 .select {
   appearance: none;
   min-width: 12rem;
+  min-height: 44px;
   padding: 0.55rem 0.85rem;
   border-radius: var(--ops-radius);
   border: 1px solid var(--ops-border-strong);
@@ -126,6 +127,7 @@
 }
 
 .refreshBtn {
+  min-height: 44px;
   padding: 0.55rem 0.9rem;
   border-radius: var(--ops-radius);
   border: 1px solid var(--ops-border-strong);
@@ -158,9 +160,22 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  /* Capataz ronda 4: seis cifras en cinco columnas dejaban una sola abajo; se reparten el renglón. */
   @media (min-width: 1100px) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
   }
+}
+
+.quiet {
+  display: grid;
+  place-items: center;
+  min-height: 18rem;
+  padding: 2rem 1.5rem;
+  border: 1px solid var(--ops-border);
+  border-radius: var(--ops-radius-lg, 16px);
+  background: var(--ops-elevated);
 }
 
 .kpi {

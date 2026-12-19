@@ -114,11 +114,14 @@
 }
 
 .statStrip {
+  /* Capataz ronda 4: con 3 cifras en 4 columnas quedaba un hueco; ahora se reparten el renglón (de 2 a 5). */
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 0.75rem;
 
   @media (max-width: 900px) {
+    grid-auto-flow: row;
     grid-template-columns: 1fr 1fr;
 
     /* Número impar de cifras: la última ocupa el renglón, sin hueco al lado. */
@@ -322,7 +325,7 @@
 
 .breakdownMeta {
   grid-column: 1 / -1;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--bl-text-secondary, inherit);
 }
 

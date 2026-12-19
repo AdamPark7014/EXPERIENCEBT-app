@@ -219,3 +219,10 @@
   font-size: 0.75rem;
   color: var(--muted, var(--bl-text-tertiary, #71717a));
 }
+
+/* Capataz ronda 4: blancos de 44 px en pantallas táctiles y angostas. */
+@media (pointer: coarse), (max-width: 1024px) {
+  .focusChip {
+    min-height: 44px;
+  }
+}

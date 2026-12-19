@@ -93,8 +93,9 @@
   grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
   gap: 1.25rem;
 
+  /* Capataz ronda 4: a dos columnas la fecha se encimaba; en el teléfono va un cartel por renglón. */
   @media (max-width: 480px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
   }
 }
@@ -426,18 +427,23 @@
   min-height: min-content;
 }
 
-/* Teléfono con un solo evento: a todo lo ancho y apaisado, no media tarjeta sola. */
+/* Teléfono: cada cartel a todo lo ancho y apaisado. */
 @media (max-width: 480px) {
-  .grid > :only-child {
+  .grid > .card {
     grid-column: 1 / -1;
     aspect-ratio: 16 / 11;
   }
 
-  .grid > :only-child .title {
+  .grid > .card .title {
     font-size: 1.375rem;
   }
 
-  .grid > :only-child .artEmpty {
+  .grid > .card .body {
+    gap: 6px;
+    padding: 16px;
+  }
+
+  .grid > .card .artEmpty {
     padding-bottom: 30%;
   }
 }

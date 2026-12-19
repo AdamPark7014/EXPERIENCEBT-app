@@ -121,8 +121,8 @@ function OrdersOperationsCenter() {
     {
       key: 'publicId',
       header: 'Referencia',
-      width: 150,
-      minWidth: 130,
+      width: 176,
+      minWidth: 164,
       sortValue: (row) => row.publicId,
       render: (row) => (
         <div className={styles.refCell}>

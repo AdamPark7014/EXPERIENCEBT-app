@@ -142,10 +142,14 @@
 .linkRow {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem 1rem;
-  margin-top: 0.75rem;
+  gap: 0 1.25rem;
+  margin-top: 0.25rem;
 
   a {
+    /* Capataz ronda 4: los enlaces medían 20 px de alto; el blanco del dedo es la caja completa. */
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     font-size: 0.875rem;
     color: var(--text, #0a0a0a);
     text-decoration: underline;

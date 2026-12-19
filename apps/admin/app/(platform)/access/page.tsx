@@ -56,6 +56,14 @@ export default function AccessLivePage() {
 
   const live = useAccessLiveOps(params, { enabled: Boolean(organizationId || effectiveEventId) });
   const data = live.data;
+  const quiet = Boolean(
+    data &&
+      data.recentScans.length === 0 &&
+      data.currentlyInside === 0 &&
+      data.entriesToday === 0 &&
+      data.exitsToday === 0 &&
+      data.deniesToday === 0,
+  );
 
   const eventOptions = useMemo(() => {
     const rows = events.data ?? [];
@@ -87,8 +95,7 @@ export default function AccessLivePage() {
           <p className={styles.eyebrow}>Operación · acceso</p>
           <h1 className={styles.title}>Acceso en vivo</h1>
           <p className={styles.subtitle}>
-            Presencia en piso, flujo del día y últimos escaneos. Sin inventar datos:
-            si no hay lecturas, verás estados vacíos.
+            Quién está dentro, el flujo del día por zona y los últimos escaneos de la puerta.
           </p>
         </div>
         <div className={styles.headerMeta}>
@@ -167,13 +174,24 @@ export default function AccessLivePage() {
         />
       ) : null}
 
-      {data ? (
+      {data && quiet ? (
+        /* Capataz ronda 4: sin lecturas eran cinco ceros y dos avisos vacíos; ahora un solo estado claro. */
+        <section className={styles.quiet} aria-label="Acceso sin lecturas hoy">
+          <EmptyState
+            illustration="inbox"
+            title="La puerta todavía no registra lecturas hoy"
+            description="En cuanto el personal escanee el primer boleto verás aquí quién está dentro, las entradas y salidas por zona y cada lectura al momento. La página se actualiza sola cada 15 segundos."
+          />
+        </section>
+      ) : null}
+
+      {data && !quiet ? (
         <>
           <section className={styles.kpiGrid} aria-label="Indicadores de acceso hoy">
             <article className={`${styles.kpi} ${styles.kpiAccent}`}>
               <span className={styles.kpiLabel}>Dentro ahora</span>
               <strong className={styles.kpiValue}>{formatCount(data.currentlyInside)}</strong>
-              <span className={styles.kpiHint}>Boletos en estado USED</span>
+              <span className={styles.kpiHint}>Boletos ya escaneados</span>
             </article>
             <article className={`${styles.kpi} ${styles.kpiSuccess}`}>
               <span className={styles.kpiLabel}>Entradas hoy</span>

@@ -282,9 +282,10 @@
 
 .title {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 4.4vw, 4rem);
+  /* Capataz ronda 4: 52 px contra 38 en las demás pantallas; un punto arriba del título de página, no el doble. */
+  font-size: calc(var(--bl-density-title-size, 2.25rem) * 1.15);
   font-weight: 800;
-  line-height: 0.95;
+  line-height: 1;
   letter-spacing: -0.05em;
   text-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
 }

@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: 0.35rem;
   min-width: 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--bl-text-secondary, #4d535d);
 
@@ -48,7 +48,7 @@
 
   p {
     margin: 0;
-    font-size: 0.9375rem;
+    font-size: 1rem;
   }
 }
 
@@ -94,7 +94,7 @@
   border-left: 3px solid var(--bl-text-primary, #0b0c0f);
   border-radius: 0 12px 12px 0;
   background: var(--bl-surface-sunken, #f6f7f9);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.5;
 }
 
@@ -157,7 +157,7 @@
 
   h3 {
     margin: 0;
-    font-size: 0.9375rem;
+    font-size: 1rem;
     overflow-wrap: anywhere;
   }
 
@@ -188,7 +188,7 @@
 
 .meta {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--bl-text-secondary, #4d535d);
   overflow-wrap: anywhere;
 }
@@ -208,7 +208,7 @@
     padding: 0.2rem 0.25rem 0.2rem 0.65rem;
     border: 1px solid var(--bl-border, #e1e4e9);
     border-radius: 999px;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 
   small {
@@ -281,7 +281,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.6rem;
-  font-size: 0.9375rem;
+  font-size: 1rem;
 
   input {
     width: 18px;

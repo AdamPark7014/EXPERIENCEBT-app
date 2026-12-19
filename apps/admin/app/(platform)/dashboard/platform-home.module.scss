@@ -295,7 +295,7 @@
 .lead {
   margin: 0;
   color: var(--bl-text-secondary);
-  font-size: 0.9375rem;
+  font-size: 1rem;
 }
 
 .stats {
@@ -397,7 +397,7 @@
 
 .statHint {
   color: var(--bl-text-tertiary, var(--bl-text-secondary));
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 /* Reparto del día por canal: una barra de plata por canal, ancho según lo vendido. */
@@ -529,7 +529,7 @@
   }
 
   .cardHead h2 {
-    font-size: 1.0625rem;
+    font-size: 1rem;
     white-space: nowrap;
   }
 
@@ -542,7 +542,7 @@
     gap: 2px;
 
     strong {
-      font-size: 0.8125rem;
+      font-size: 0.875rem;
     }
 
     > span {
@@ -553,7 +553,7 @@
   }
 
   .amount {
-    font-size: 0.9375rem;
+    font-size: 1rem;
   }
 }
 
@@ -646,7 +646,7 @@
   .stat .statHint {
     grid-area: hint;
     margin-top: 0;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 }
 

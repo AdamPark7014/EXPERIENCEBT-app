@@ -130,3 +130,12 @@
   font-weight: 600;
   color: var(--bl-accent-text, #3f3f46);
 }
+
+/* Capataz ronda 4: blancos de 44 px en pantallas táctiles y angostas. */
+@media (pointer: coarse), (max-width: 1024px) {
+  .subnavLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
