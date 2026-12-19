@@ -10,6 +10,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 22:45–23:35 UTC · Panel: arreglos de la ronda 4 del capataz (claude-code, nube, hilo «Cromo y escenario»)
+
+- 2871f47 en `main`. Bloqueos: el tirador de la última columna del DataTable salía 6 px y Reportes y Órdenes se movían
+  de lado; la fecha del folio en Órdenes se partía en tres renglones; Eventos en el celular pasa a un cartel por renglón.
+- Graves: blancos de 44 px en Equipo, Acceso, Auditoría y Configuración. Ya no quedan tarjetas solas en Órdenes,
+  Reportes ni Acceso. Acceso sin lecturas muestra un solo estado en lugar de cinco ceros y dos avisos vacíos. El título
+  del evento queda al nivel de los demás. Los tamaños 13, 15 y 17 px pasan a 14 y 16.
+- No se reprodujo en local el CLS de Inicio y Evento (0.00–0.01 con CPU 4× y red lenta) ni el botón de tema en el
+  celular (al tocarlo cambia bien). Se le pidió a la PC de Adam desplegar el panel con respaldo
+  `experiencebt-admin:rollback-20261219-ronda4` y correr la ronda 5.
+- Local: se creó un operador de plataforma de prueba solo en la base local (no está en el repo).
+
 ## 2026-12-19 22:38–23:20 UTC · Capataz del panel ronda 4, sin desplegar (claude-code, PC de Adam)
 
 - Panel local desde main 635e803 (código del admin = 992cd2a, lo que está en producción), pila aparte
