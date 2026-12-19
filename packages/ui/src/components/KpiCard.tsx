@@ -39,6 +39,8 @@ export interface KpiCardProps extends Omit<HTMLAttributes<HTMLElement>, 'title'>
   hint?: string;
   /** Convierte la tarjeta en un enlace a la vista de detalle. */
   href?: string;
+  /** La cifra principal de la pantalla: tarjeta con luz y cifra en cromo (una por vista). */
+  emphasis?: boolean;
 }
 
 /**
@@ -68,6 +70,7 @@ export function KpiCard({
   loading = false,
   hint,
   href,
+  emphasis = false,
   className,
   ...rest
 }: KpiCardProps) {
@@ -125,7 +128,7 @@ export function KpiCard({
     </>
   );
 
-  const classes = cx(styles.card, styles[tone], href && styles.linked, className);
+  const classes = cx(styles.card, styles[tone], href && styles.linked, emphasis && styles.emphasis, className);
 
   if (href && !loading) {
     return (

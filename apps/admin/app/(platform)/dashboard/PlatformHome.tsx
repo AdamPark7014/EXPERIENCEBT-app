@@ -3,17 +3,13 @@
 import { initialsOf, readableOn } from '@/lib/brand-color';
 
 import Link from 'next/link';
-import { KpiCard, PageHeader } from '@boletera/ui';
 import { QueryError, QueryLoading } from '@/components/QueryStates';
-import { ShellIcon } from '@/components/shell/icons';
-import { iconColor } from '@/components/shell/icon-tones';
 import { usePlatformOverview } from '@/lib/queries/analytics';
 import { useEvents } from '@/lib/queries/events';
 import { EventArtCard } from '@/components/gallery/EventArtCard';
 import { eventArt, eventPhase } from '@/lib/event-art';
 import { EventHero } from '@/components/event-workspace/EventHero';
 import page from '@/components/gallery/page.module.scss';
-import gallery from '@/components/gallery/gallery.module.scss';
 import { usePlatformClients, type PlatformClientRow } from '@/lib/queries/platform-clients';
 import { PlatformOpsDenied, usePlatformOpsAccess } from '../_lib/platform-ops-gate';
 import { channelLabel, formatCount, formatMxn, formatRelative, orderStatusLabel } from './format';
@@ -22,6 +18,22 @@ import styles from './platform-home.module.scss';
 /** Dirección donde se venden los boletos: dominio propio si lo tiene, si no el subdominio. */
 function saleHost(row: PlatformClientRow): string {
   return row.organization.tenantTheme?.customDomain || row.hosts.storefront;
+}
+
+const DAY = new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+
+/** «SÁB 19.12.2026», como lo marca una consola. */
+function todayLabel(now = new Date()): string {
+  const parts = DAY.formatToParts(now);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+  return `${get('weekday').replace('.', '').toUpperCase()} ${get('day')}.${get('month')}.${get('year')}`;
+}
+
+function greeting(now = new Date()): string {
+  const h = now.getHours();
+  if (h < 6 || h >= 19) return 'Buenas noches.';
+  if (h < 12) return 'Buenos días.';
+  return 'Buenas tardes.';
 }
 
 /**
@@ -54,39 +66,82 @@ export function PlatformHome() {
 
   if (!allowed) return <PlatformOpsDenied />;
 
+  const channels = data?.channelBreakdown ?? [];
+  const channelTotal = channels.reduce((sum, c) => sum + (c.revenue || 0), 0);
+  const heroStat = quietDay
+    ? {
+        label: 'Próximo evento',
+        value: nextDays ? `${nextDays} ${nextDays === 1 ? 'día' : 'días'}` : '—',
+        hint: nextEvent?.title ?? 'Sin fechas por venir',
+        href: nextEvent ? `/events/${nextEvent.id}` : '/events',
+        loading: eventsQuery.isPending,
+      }
+    : {
+        label: 'Ventas de hoy',
+        value: formatMxn(data?.revenueToday),
+        hint: 'En línea y taquilla',
+        href: '/accounting',
+        loading: overview.isPending,
+      };
+  const stats = [
+    quietDay
+      ? { label: 'Eventos', value: formatCount(data?.totalEvents), hint: `${formatCount(onSaleCount)} a la venta`, href: '/events', loading: overview.isPending }
+      : { label: 'Órdenes de hoy', value: formatCount(data?.ordersToday), hint: `${formatCount(data?.activeHolds)} apartados en curso`, href: '/accounting', loading: overview.isPending },
+    quietDay
+      ? { label: 'Recintos', value: formatCount(data?.totalVenues), hint: 'Con su mapa', href: '/events', loading: overview.isPending }
+      : { label: 'Eventos a la venta', value: formatCount(onSaleCount), hint: `De ${formatCount(data?.totalEvents)} en total`, href: '/events', loading: overview.isPending },
+    { label: 'Clientes', value: formatCount(clients.length), hint: 'Con su marca', href: '/clients', loading: clientsQuery.isPending },
+  ];
+
   return (
     <div className={styles.page}>
-      <PageHeader
-        title="Inicio"
-        description="Todos los eventos de ExperienceBT en un vistazo."
-        actions={
-          <Link href="/events/alta" className={page.chromeButton}>
-            Nuevo evento
-          </Link>
-        }
-      />
+      {/* «Cromo y escenario» (Adam, 19-12-2026): saludo grande, la cifra del día en cromo y la venta en vivo. */}
+      <header className={styles.hello}>
+        <div className={styles.helloText}>
+          <span className={styles.eyebrow}>
+            <span className={styles.liveDot} aria-hidden="true" />
+            {todayLabel()}
+          </span>
+          <h1 className={styles.title}>{greeting()}</h1>
+          <p className={styles.lead}>Todos los eventos de ExperienceBT, en vivo.</p>
+        </div>
+        <Link href="/events/alta" className={page.chromeButton}>
+          Nuevo evento
+        </Link>
+      </header>
 
       {overview.error ? (
         <QueryError error={overview.error} onRetry={() => void overview.refetch()} />
       ) : (
-        <div className={styles.kpis}>
-          {quietDay ? (
-            <>
-              <KpiCard label="Próximo evento" icon={<ShellIcon name="calendar" size={15} />} iconColor={iconColor('calendar')} value={nextDays ? `${nextDays} ${nextDays === 1 ? 'día' : 'días'}` : '—'} hint={nextEvent?.title ?? 'Sin fechas por venir'} loading={eventsQuery.isPending} href={nextEvent ? `/events/${nextEvent.id}` : '/events'} />
-              <KpiCard label="Eventos" icon={<ShellIcon name="events" size={15} />} iconColor={iconColor('events')} value={formatCount(data?.totalEvents)} hint={`${formatCount(onSaleCount)} a la venta`} loading={overview.isPending} href="/events" />
-              <KpiCard label="Recintos" icon={<ShellIcon name="mapPin" size={15} />} iconColor={iconColor('mapPin')} value={formatCount(data?.totalVenues)} hint="Con su mapa" loading={overview.isPending} href="/events" />
-            </>
-          ) : (
-            <>
-          <KpiCard label="Ventas de hoy" icon={<ShellIcon name="payouts" size={15} />} iconColor={iconColor('payouts')} value={formatMxn(data?.revenueToday)} hint="En línea y taquilla" loading={overview.isPending} href="/accounting" />
-          <KpiCard label="Órdenes de hoy" icon={<ShellIcon name="orders" size={15} />} iconColor={iconColor('orders')} value={formatCount(data?.ordersToday)} hint={`${formatCount(data?.activeHolds)} apartados en curso`} loading={overview.isPending} href="/accounting" />
-          <KpiCard label="Eventos a la venta" icon={<ShellIcon name="events" size={15} />} iconColor={iconColor('events')} value={formatCount(onSaleCount)} hint={`De ${formatCount(data?.totalEvents)} en total`} loading={overview.isPending} href="/events" />
-            </>
-          )}
-          <KpiCard label="Clientes" icon={<ShellIcon name="building" size={15} />} iconColor={iconColor('building')} value={formatCount(clients.length)} hint="Con su marca" loading={clientsQuery.isPending} href="/clients" />
+        <div className={styles.stats}>
+          <Link href={heroStat.href} className={styles.heroStat} aria-busy={heroStat.loading || undefined}>
+            <span className={styles.statLabel}>{heroStat.label}</span>
+            <span className={styles.heroValue}>{heroStat.loading ? '—' : heroStat.value}</span>
+            <span className={styles.statHint}>{heroStat.hint}</span>
+            {!quietDay && channelTotal > 0 ? (
+              <span className={styles.split} aria-label="Ventas de hoy por canal">
+                {channels.map((c) => (
+                  <span key={c.channel} className={styles.splitItem} style={{ flexGrow: Math.max(c.revenue, 1) }}>
+                    <span className={styles.splitBar} data-channel={c.channel} />
+                    <span className={styles.splitText}>
+                      {channelLabel(c.channel)} · {formatMxn(c.revenue)}
+                    </span>
+                  </span>
+                ))}
+              </span>
+            ) : null}
+          </Link>
+          {stats.map((st) => (
+            <Link key={st.label} href={st.href} className={styles.stat} aria-busy={st.loading || undefined}>
+              <span className={styles.statLabel}>{st.label}</span>
+              <span className={styles.statValue}>{st.loading ? '—' : st.value}</span>
+              <span className={styles.statHint}>{st.hint}</span>
+            </Link>
+          ))}
         </div>
       )}
 
+      <div className={styles.stage}>
       {eventsQuery.isPending ? (
         // Mientras llegan los eventos, el lugar de la cartelera ya está tomado (la página no salta al cargar).
         <section className={styles.onSale} aria-busy="true" aria-label="Cargando eventos a la venta">
@@ -132,7 +187,7 @@ export function PlatformHome() {
               }
             />
           ) : (
-            <div className={gallery.grid}>
+            <div className={styles.posters}>
               {onSale.map((e, i) => (
                 <EventArtCard key={e.id} event={e} showClient priority={i < 2} />
               ))}
@@ -141,10 +196,11 @@ export function PlatformHome() {
         </section>
       ) : null}
 
-      <div className={styles.columns}>
         <section className={styles.card} aria-labelledby="recent-heading">
           <header className={styles.cardHead}>
-            <h2 id="recent-heading">Últimas compras</h2>
+            <h2 id="recent-heading">
+              Últimas compras <span className={styles.liveTag}>En vivo</span>
+            </h2>
             <Link href="/accounting" className={styles.more}>
               Ver todas
             </Link>
@@ -174,6 +230,9 @@ export function PlatformHome() {
           )}
         </section>
 
+      </div>
+
+      <div className={styles.columns}>
         <section className={styles.card} aria-labelledby="clients-heading">
           <header className={styles.cardHead}>
             <h2 id="clients-heading">Clientes</h2>

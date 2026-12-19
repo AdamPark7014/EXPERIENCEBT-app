@@ -415,3 +415,27 @@
     min-height: 44px;
   }
 }
+
+/* «Cromo y escenario» (19-12-2026): pestañas del evento con íconos de línea en el tono del texto y la
+   activa en cromo; nada de mosaicos de color. */
+.subnav {
+  border-radius: 16px;
+}
+
+:global(html[data-theme='dark']) .subnav {
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+.subnavLink svg {
+  padding: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 0;
+  background: none;
+  color: currentColor;
+}
+
+.subnavLinkActive {
+  color: #060607;
+}

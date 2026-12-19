@@ -1710,3 +1710,154 @@
     min-height: 44px;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   «Cromo y escenario» (Adam, 19-12-2026: «super premium, futurista, tech, con
+   demasiado punch»). Va al final para ganarle a lo de arriba sin tocarlo.
+   Lateral de sala con íconos de línea en un solo tono, la opción activa en
+   relieve plata, barra superior de vidrio y una luz de escenario sobre la página.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.sidebar {
+  width: 248px;
+  background:
+    radial-gradient(140% 26% at 0% 0%, rgba(199, 210, 230, 0.1), transparent 70%),
+    var(--shell-sidebar-bg, #070708);
+  border-right-color: rgba(255, 255, 255, 0.06);
+}
+
+.logoWord {
+  font-family: var(--font-heading), 'Inter Tight', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+.logoBt {
+  background: linear-gradient(100deg, #ffffff 0%, #d3d8df 22%, #7d8590 45%, #f1f4f7 62%, #9aa2ad 82%, #e7ebf0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.navLabel {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.navGroup {
+  border-bottom-color: transparent;
+}
+
+.navItem,
+.active {
+  min-height: 40px;
+  color: #a3aab4;
+}
+
+.navIcon {
+  width: 20px;
+  height: 20px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: currentColor;
+}
+
+.active {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  color: #f4f6f8;
+
+  &::before {
+    width: 3px;
+    height: 18px;
+    background: linear-gradient(180deg, #ffffff, #8f97a2);
+    box-shadow: 0 0 12px rgba(220, 230, 245, 0.6);
+  }
+
+  .navIcon {
+    color: #f4f6f8;
+  }
+}
+
+.navBadge {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+.main {
+  position: relative;
+  max-width: 1480px;
+}
+
+:global(html[data-theme='dark']) {
+  .content {
+    background:
+      radial-gradient(900px 420px at 38% -140px, rgba(190, 205, 235, 0.11), transparent 70%),
+      var(--bl-surface, #050506);
+  }
+
+  .topbar {
+    background: color-mix(in srgb, #050506 72%, transparent);
+    border-bottom-color: rgba(255, 255, 255, 0.06);
+  }
+
+  .commandBtn,
+  .iconBtn {
+    background: rgba(255, 255, 255, 0.035);
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+}
+
+.kbd {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+/* Estado de conexión como señal de consola: punto encendido y letra monoespaciada. */
+.statusPill {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.statusPill_online .pillDot {
+  box-shadow: 0 0 10px currentColor;
+}
+
+/* Barra inferior del teléfono: vidrio oscuro, íconos de línea y la opción activa en plata. */
+.bottomIcon {
+  width: 44px;
+  height: 28px;
+  border-radius: 999px;
+  background: transparent;
+  color: currentColor;
+
+  &[data-more] {
+    background: transparent;
+  }
+}
+
+.bottomItem[aria-current='page'] .bottomIcon {
+  background: var(--ebt-chrome, linear-gradient(180deg, #ffffff, #c9ced6 55%, #9aa1ac));
+  color: #060607;
+  box-shadow: 0 0 18px rgba(200, 215, 240, 0.25);
+}
+
+.bottomLabel {
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+@media (max-width: 900px) {
+  :global(html[data-theme='dark']) .bottomBar {
+    border-top-color: rgba(255, 255, 255, 0.08);
+    background: color-mix(in srgb, #0a0a0c 82%, transparent);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: none;
+  }
+}

@@ -11,11 +11,12 @@ import page from '@/components/gallery/page.module.scss';
 import styles from './overview.module.scss';
 import { RegistrationOverview } from './RegistrationOverview';
 
+// «Cromo y escenario» (19-12-2026): canales en plata y grafito, sin colores de semáforo.
 const CHANNEL_TONE: Record<string, string> = {
-  WEB: ICON_COLORS.blue,
-  TAQUILLA: ICON_COLORS.orange,
-  API: ICON_COLORS.violet,
-  ADMIN: ICON_COLORS.slate,
+  WEB: '#c9ced6',
+  TAQUILLA: '#6c737e',
+  API: '#8f97a2',
+  ADMIN: '#5d6470',
 };
 
 function pct(part: number, whole: number): number {
@@ -181,6 +182,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
           />
         ) : (
           <KpiCard
+            emphasis
             href={`/events/${eventId}/sales`}
             label={internal ? 'Cobrado' : 'Vendido'}
             value={moneyShort(internal ? (r.totals.total ?? 0) : r.totals.gross)}
@@ -330,7 +332,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
           </div>
             <div className={styles.columns} role="img" aria-label="Ventas por día">
               {days.map((d) => (
-                <div key={d.date} className={styles.column} title={`${shortDay(d.date)}: ${free ? `${count(d.tickets)} boletos` : money(d.gross)}`}>
+                <div key={d.date} className={styles.column} data-max={channelValue(d) === dayMax ? 'true' : undefined} title={`${shortDay(d.date)}: ${free ? `${count(d.tickets)} boletos` : money(d.gross)}`}>
                   <span style={{ height: `${Math.max(4, Math.round((channelValue(d) / dayMax) * 100))}%` }} />
                   <small>{new Date(`${d.date}T12:00:00`).getDate()}</small>
                 </div>

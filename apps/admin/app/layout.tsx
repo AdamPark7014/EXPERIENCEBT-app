@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Bebas_Neue, M_PLUS_Rounded_1c } from 'next/font/google';
+import { Inter, Inter_Tight, JetBrains_Mono } from 'next/font/google';
 import { headers } from 'next/headers';
 import { resolveSurfaceBrand, resolveSurfaceBrandFromHost } from '@boletera/shared';
 import { ToastProvider } from '@/components/Toast/ToastProvider';
@@ -9,13 +9,19 @@ import { Providers } from './providers';
 import '@boletera/ui/src/styles/theme.scss';
 import './globals.scss';
 
-const heading = Bebas_Neue({ subsets: ['latin'], variable: '--font-heading', weight: '400' });
-// Letra de puntas redondas en todo el panel (Adam, 12-12: «entre más redondeada, mejor»).
-// Nunito queda de respaldo en globals.scss. Bebas sólo en cifras grandes del tablero.
-const body = M_PLUS_Rounded_1c({
+// «Cromo y escenario» (Adam, 19-12-2026: «super premium, futurista, tech»): titulares en Inter Tight
+// apretada, cuerpo en Inter y datos (fechas, montos, folios) en JetBrains Mono.
+const heading = Inter_Tight({
   subsets: ['latin'],
-  weight: ['400', '500', '700', '800'],
-  variable: '--font-body',
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-heading',
+  display: 'swap',
+});
+const body = Inter({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
+const mono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  variable: '--font-mono',
   display: 'swap',
 });
 
@@ -75,9 +81,9 @@ export async function generateViewport(): Promise<Viewport> {
 /**
  * Inline boot: sets data-theme on <html> before paint to avoid FOUC.
  * Key/resolution must stay aligned with components/shell/storage.ts
- * (ebt.admin.theme + legacy pumpkin.admin.theme).
+ * (ebt.admin.tema; arranca en oscuro).
  */
-const themeBootScript = `(function(){try{var k='ebt.admin.theme';var legacy='pumpkin.admin.theme';var p=localStorage.getItem(k)||localStorage.getItem(legacy);var pref=p==='light'||p==='dark'||p==='system'?p:'light';var dark=pref==='dark'||(pref==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var t=dark?'dark':'light';var r=document.documentElement;r.setAttribute('data-theme',t);r.setAttribute('data-theme-preference',pref);}catch(e){}})();`;
+const themeBootScript = `(function(){try{var k='ebt.admin.tema';var p=localStorage.getItem(k);var pref=p==='light'||p==='dark'||p==='system'?p:'dark';var dark=pref==='dark'||(pref==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var t=dark?'dark':'light';var r=document.documentElement;r.setAttribute('data-theme',t);r.setAttribute('data-theme-preference',pref);}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const brand = await brandFromRequest();
@@ -86,7 +92,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
-      <body className={`${heading.variable} ${body.variable}`}>
+      <body className={`${heading.variable} ${body.variable} ${mono.variable}`}>
         <ServiceWorkerRegister />
         <Providers>
           <ToastProvider>

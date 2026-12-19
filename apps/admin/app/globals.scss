@@ -50,9 +50,9 @@ html {
 
 body {
   /* Los componentes de @boletera/ui leen --bl-font-sans: que hereden la misma sans redondeada. */
-  --bl-font-sans: var(--font-body), 'Nunito', 'Segoe UI', system-ui, sans-serif;
+  --bl-font-sans: var(--font-body), 'Inter', 'Segoe UI', system-ui, sans-serif;
   margin: 0;
-  font-family: var(--font-body), 'Nunito', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-body), 'Inter', 'Segoe UI', system-ui, sans-serif;
   background: var(--bg);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
@@ -222,4 +222,58 @@ html .ebt-fields :is(select, textarea):focus-visible {
 
 html[data-brand='experiencebt'] .ebt-fields label {
   font-size: 0.875rem;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   «Cromo y escenario» (Adam, 19-12-2026). Negro de sala, el cromo del logo BT
+   como único brillo, titulares en Inter Tight apretada y datos en mono.
+   Contrastes sobre #050506: texto 19.6:1, secundario #a3aab4 8.9:1,
+   terciario #8d949e 6.6:1.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root {
+  --font-display: var(--font-heading), 'Inter Tight', 'Inter', system-ui, sans-serif;
+  --font-data: var(--font-mono), 'JetBrains Mono', ui-monospace, monospace;
+  --ebt-chrome-text: linear-gradient(100deg, #ffffff 0%, #d3d8df 22%, #7d8590 45%, #f1f4f7 62%, #9aa2ad 82%, #e7ebf0 100%);
+  --ebt-live: #3ddc84;
+}
+
+html[data-theme='dark'] {
+  --bg: #050506;
+  --surface: #0c0c0e;
+  --border: rgba(255, 255, 255, 0.08);
+  --bl-surface: #050506;
+  --bl-elevated: #0c0c0e;
+  --bl-surface-raised: #0c0c0e;
+  --bl-surface-sunken: #030304;
+  --bl-surface-hover: rgba(255, 255, 255, 0.05);
+  --bl-border: rgba(255, 255, 255, 0.08);
+  --bl-border-subtle: rgba(255, 255, 255, 0.05);
+
+  /* Acción principal en cromo también de noche (antes plana gris). */
+  --ebt-chrome: linear-gradient(180deg, #ffffff 0%, #c9ced6 55%, #9aa1ac 100%);
+  --ebt-chrome-hover: linear-gradient(180deg, #ffffff 0%, #dde1e7 55%, #aeb5bf 100%);
+  --ebt-chrome-border: rgba(255, 255, 255, 0.5);
+  --ebt-chrome-ink: #060607;
+  --ebt-chrome-shadow: inset 0 1px 0 #fff, 0 8px 28px rgba(200, 210, 225, 0.18);
+  --bl-button-primary-bg: linear-gradient(180deg, #ffffff 0%, #c9ced6 55%, #9aa1ac 100%);
+  --bl-button-primary-bg-hover: linear-gradient(180deg, #ffffff 0%, #dde1e7 55%, #aeb5bf 100%);
+  --bl-button-primary-bg-active: linear-gradient(180deg, #c9ced6 0%, #e3e7ec 100%);
+  --bl-button-primary-fg: #060607;
+  --bl-button-primary-border: rgba(255, 255, 255, 0.5);
+  --bl-button-primary-shadow: inset 0 1px 0 #fff, 0 8px 28px rgba(200, 210, 225, 0.18);
+}
+
+main h1,
+main h2 {
+  font-family: var(--font-display);
+  letter-spacing: -0.035em;
+}
+
+main h1 {
+  font-weight: 700;
+}
+
+/* Cifras, montos y fechas alineados en columnas. */
+body {
+  font-feature-settings: 'cv11', 'ss01';
 }

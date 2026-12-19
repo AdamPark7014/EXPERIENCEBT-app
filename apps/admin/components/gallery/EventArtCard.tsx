@@ -19,17 +19,15 @@ export function EventArtCard({ event, showClient = false, priority = false }: Pr
   const phase = eventPhase(event);
   const orders = event._count?.orders ?? 0;
   const org = event.organization;
+  const where = [event.venue?.name, event.venue?.city].filter(Boolean).join(', ') || 'Sin recinto';
+  const when = formatEventDate(event.startsAt, event.endsAt);
   return (
     <Link href={`/events/${event.id}`} className={styles.card} data-phase={phase}>
+      {/* «Cromo y escenario» (19-12-2026): el arte a sangre y los datos encima, sobre una sombra. */}
       <div className={styles.art}>
         {art ? (
-          <>
-            {/* El arte completo, sin recortar, sobre su propio fondo desenfocado. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className={styles.artBlur} src={art} alt="" width={400} height={500} aria-hidden="true" loading={priority ? 'eager' : 'lazy'} />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className={styles.artImg} src={art} alt="" width={400} height={500} loading={priority ? 'eager' : 'lazy'} decoding="async" />
-          </>
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className={styles.artImg} src={art} alt="" width={400} height={500} loading={priority ? 'eager' : 'lazy'} decoding="async" />
         ) : (
           <div className={styles.artEmpty} aria-hidden="true">
             {org?.logoUrl ? (
@@ -40,11 +38,12 @@ export function EventArtCard({ event, showClient = false, priority = false }: Pr
             )}
           </div>
         )}
-      </div>
-      <div className={styles.body}>
+        <span className={styles.shade} aria-hidden="true" />
         <span className={styles.status} data-status={event.status.toUpperCase()}>
           {statusLabel(event.status)}
         </span>
+      </div>
+      <div className={styles.body}>
         {showClient && org ? (
           <span className={styles.client}>
             <span className={styles.clientDot} aria-hidden="true">
@@ -59,15 +58,8 @@ export function EventArtCard({ event, showClient = false, priority = false }: Pr
           </span>
         ) : null}
         <strong className={styles.title} title={event.title}>{event.title}</strong>
-        <span className={styles.meta} title={formatEventDate(event.startsAt, event.endsAt)}>
-          {formatEventDate(event.startsAt, event.endsAt)}
-        </span>
-        <span
-          className={styles.meta}
-          title={[event.venue?.name, event.venue?.city].filter(Boolean).join(', ') || 'Sin recinto'}
-        >
-          {[event.venue?.name, event.venue?.city].filter(Boolean).join(', ') || 'Sin recinto'}
-        </span>
+        <span className={styles.meta} title={when}>{when}</span>
+        <span className={styles.meta} title={where}>{where}</span>
         <span className={styles.foot}>
           <span>
             {orders.toLocaleString('es-MX')} {orders === 1 ? 'compra' : 'compras'}

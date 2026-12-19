@@ -343,3 +343,56 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* «Cromo y escenario» (19-12-2026): aro de cromo, barras de plata y la mejor barra encendida. */
+.donut {
+  background: conic-gradient(from 0deg, #ffffff 0%, #8f97a2 calc(var(--p) * 0.5%), #e9edf2 calc(var(--p) * 1%), color-mix(in srgb, var(--bl-text-primary) 10%, transparent) 0);
+  box-shadow: 0 0 40px rgba(200, 215, 240, 0.08);
+
+  b {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+}
+
+.bar {
+  height: 6px;
+  box-shadow: none;
+
+  span {
+    background: linear-gradient(90deg, #6c737e, #f4f6f8) !important;
+  }
+}
+
+:global(html[data-theme='light']) .bar span {
+  background: linear-gradient(90deg, #0b0c0f, #4d535d) !important;
+}
+
+.zoneHead span,
+.zoneFoot {
+  font-family: var(--font-data);
+  font-size: 0.75rem;
+}
+
+.column span {
+  background: color-mix(in srgb, var(--bl-text-primary) 22%, transparent);
+}
+
+.column:hover span,
+.column[data-max='true'] span {
+  background: linear-gradient(180deg, #ffffff, #b9bfc8);
+  box-shadow: 0 0 20px rgba(200, 215, 240, 0.25);
+}
+
+:global(html[data-theme='light']) {
+  .column:hover span,
+  .column[data-max='true'] span {
+    background: linear-gradient(180deg, #23262d, #0b0c0f);
+  }
+}
+
+.column small {
+  font-family: var(--font-data);
+  font-size: 0.6875rem;
+}

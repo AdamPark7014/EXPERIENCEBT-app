@@ -1,7 +1,9 @@
 /** Pref keys: ebt.* with legacy pumpkin/ticketos fallbacks (no prefs wipe). */
 const KEYS = {
-  theme: 'ebt.admin.theme',
-  themeLegacy: 'pumpkin.admin.theme',
+  // «Cromo y escenario» (19-12-2026): el panel arranca en oscuro. Llave nueva para que la
+  // preferencia clara guardada antes no lo tape; quien quiera claro lo vuelve a elegir.
+  theme: 'ebt.admin.tema',
+  themeLegacy: 'ebt.admin.tema',
   collapsed: 'ebt.admin.nav.collapsed',
   collapsedLegacy: 'ticketos.admin.nav.collapsed',
   favorites: 'ebt.admin.nav.favorites',
@@ -49,7 +51,7 @@ function writeJsonArray(primary: string, legacy: string, value: readonly string[
 export function readThemePreference(): ThemePreference {
   const raw = readRaw(KEYS.theme, KEYS.themeLegacy);
   if (raw === 'light' || raw === 'dark' || raw === 'system') return raw;
-  return 'light';
+  return 'dark';
 }
 
 export function writeThemePreference(value: ThemePreference): void {
