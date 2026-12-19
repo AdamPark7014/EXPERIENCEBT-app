@@ -94,7 +94,7 @@ export function DonutChart({
       className={cx(styles.donut, className)}
     >
       {({ width }) => {
-        const chartWidth = hideLegend ? width : Math.min(width, height);
+        const chartWidth = hideLegend ? width : Math.min(width < 380 ? Math.round(width * 0.42) : width, height);
         const cx0 = chartWidth / 2;
         const cy0 = height / 2;
         const outer = Math.max(8, Math.min(chartWidth, height) / 2 - 4);

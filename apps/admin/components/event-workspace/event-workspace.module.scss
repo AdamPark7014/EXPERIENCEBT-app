@@ -462,3 +462,12 @@
     }
   }
 }
+
+/* Tableta y laptop chica (capataz 19-12: 1002 px de pestañas en 882): las secciones bajan de renglón
+   en vez de esconderse a la derecha con desplazamiento lateral. */
+@media (min-width: 641px) and (max-width: 1280px) {
+  .subnav {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}

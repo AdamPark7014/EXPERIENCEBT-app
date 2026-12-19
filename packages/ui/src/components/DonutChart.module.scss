@@ -6,8 +6,6 @@
 
 .layout {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
   align-items: center;
   gap: $space-5;
   min-width: 0;
@@ -94,4 +92,34 @@
   font-weight: $weight-semibold;
   color: $c-text-primary;
   font-variant-numeric: tabular-nums;
+}
+
+/* Tarjeta angosta (teléfono, 19-12): la leyenda se queda a un lado pero sin ancho mínimo; la dona se encoge
+   (DonutChart.tsx) para que nada se salga de la tarjeta. */
+.donut {
+  container-type: inline-size;
+}
+
+@container (max-width: 380px) {
+  .layout {
+    gap: 1rem;
+  }
+
+  .legend {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .legendItem {
+    gap: 0.5rem;
+  }
+
+  .legendLabel {
+    font-size: 0.75rem;
+  }
+
+  .legendValue {
+    margin-left: auto;
+    padding-left: 0.375rem;
+  }
 }

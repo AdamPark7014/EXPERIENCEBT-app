@@ -265,9 +265,19 @@ export function DataTable<T extends Record<string, unknown>>({
     const parts: string[] = [];
     if (selectable) parts.push(`${SELECT_WIDTH}px`);
     if (renderExpanded) parts.push(`${EXPAND_WIDTH}px`);
-    for (const column of columns) parts.push(`${columnWidth(column)}px`);
+    // Capataz 19-12: con anchos fijos la tabla de Órdenes medía 1103 px en 1052. Las columnas que nadie
+    // ajustó a mano se reparten el ancho (mínimo ~60 % de su ancho sugerido); las ajustadas quedan fijas.
+    for (const column of columns) {
+      const width = columnWidth(column);
+      if (widths[column.key] != null) {
+        parts.push(`${width}px`);
+      } else {
+        const min = Math.max(column.minWidth ?? DEFAULT_MIN_WIDTH, Math.round(width * 0.6));
+        parts.push(`minmax(${Math.min(min, width)}px, ${width}fr)`);
+      }
+    }
     return parts.join(' ');
-  }, [columns, columnWidth, selectable, renderExpanded]);
+  }, [columns, columnWidth, selectable, renderExpanded, widths]);
 
   const resizeColumn = useCallback((column: DataTableColumn<T>, nextWidth: number) => {
     setWidths((current) => ({
@@ -644,7 +654,7 @@ export function DataTable<T extends Record<string, unknown>>({
         aria-colcount={columnCount}
         aria-busy={loading || undefined}
       >
-        <div className={styles.grid} role="presentation" style={{ minWidth: 'max-content' }}>
+        <div className={styles.grid} role="presentation" style={{ minWidth: 'min-content' }}>
           {header}
           {body}
         </div>
