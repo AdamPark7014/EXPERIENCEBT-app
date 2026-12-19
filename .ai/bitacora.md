@@ -10,6 +10,21 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 21:58–22:20 UTC · Respaldos viejos de ExperienceBT borrados en el VPS (claude-code, PC de Adam)
+
+- **Adam (tarjeta 21:55):** «¿Borro los respaldos viejos del servidor para liberar disco?» → «Sí, deja solo el último».
+- **Antes:** `/` al 94 % (4.4 GB libres). Sin `docker load` ni build en curso; ningún contenedor usaba lo borrado.
+- **Borrado (`docker rmi` de etiquetas exactas):** `experiencebt-admin:rollback-20261219-ritmo` (6eb2c3080b9d),
+  `experiencebt-admin:rollback-20261219-ronda2` (a7f731287876), `experiencebt-api:rollback-20261219-sinreventa`
+  (097c524926de). `docker image prune -f` (sin `-a`): 0 colgantes.
+- **Después:** 91 % (7.2 GB libres, +2.8 GB).
+- **Respaldo que queda por servicio:** api `rollback-20261219-qrdinamico` (b6edde0cbb1c); admin `rollback-20261219-ronda3`
+  (e18ad424334d; la etiqueta `rollback-20261219-panel` apunta a la misma imagen que `latest`, no ocupa disco);
+  worker `rollback-20261219-seguridad` (96437630d923; `rollback-…-qrdinamico` = la misma que `latest`);
+  feria-web `rollback-20261219-pases`; taquilla `rollback-20261219-seguridad`; corporate sin respaldo (solo `latest`).
+- **Intactos:** `experiencebt-api:6bd3bd6` (lo usa `ebt-api-copia`), todo `bt-*`/`blackticket`, volúmenes y bases.
+- **Verificado:** `ebt-api` healthy, `https://feriapuebla.experiencebt.com.mx/api/v1/health` 200, tienda `/` 200.
+
 ## 2026-12-19 21:41–21:56 UTC · API con QR dinámico en producción (claude-code, PC de Adam)
 
 - **Adam (tarjeta 21:40):** «¿Subo ya el QR dinámico a producción, con la API y la tienda?» → «Sí, súbelo».
@@ -2219,7 +2234,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-19 21:50 UTC.
 
 - **(ap) Reventa apagada (19-12): hecho** en api (b6edde0cbb1c, 410), tienda y admin (entradas 19:54 y 17:10). Queda:
-  revisar el `Tenant not found` cada 30 s desde un host interno y decidir qué respaldos viejos borrar (disco 90 %).
+  revisar el `Tenant not found` cada 30 s desde un host interno (respaldos viejos borrados 19-12 22:10, disco 91 %).
 
 - **(ao) Seguridad «1 de 10» (19-12):** 23 arreglos **desplegados** (api, worker y taquilla desde 5c1a80d, 08:48–08:55
   UTC; entrada 08:15). Respaldos `experiencebt-{api,worker,taquilla}:rollback-20261219-seguridad`. Quedan abiertos: sin 2FA
