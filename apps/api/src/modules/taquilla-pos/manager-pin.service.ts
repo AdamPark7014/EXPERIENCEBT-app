@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
 } from '@nestjs/common';
 import { createHash, timingSafeEqual } from 'crypto';
@@ -9,6 +11,10 @@ import { TenantContextService } from '../../common/tenant-context.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PosAccessService } from './pos-access.service';
 import { asOrgSettings } from './types';
+
+const PIN_FAILED_ACTION = 'pos.manager_pin.failed';
+const PIN_MAX_FAILURES = 5;
+const PIN_LOCK_WINDOW_MS = 15 * 60 * 1000;
 
 @Injectable()
 export class ManagerPinService {
@@ -74,9 +80,36 @@ export class ManagerPinService {
       throw new ForbiddenException('PIN de gerente requerido');
     }
 
+    // Un PIN de 4 dígitos son 10 000 combinaciones: sin tope, un cajero lo adivina en minutos
+    // probando en cualquier ruta que pida PIN (anular, reembolsar, cortesía). Cinco fallos en
+    // 15 minutos bloquean a esa persona; los fallos quedan en el registro de auditoría.
+    const userId = this.tenant.current().userId;
+    const since = new Date(Date.now() - PIN_LOCK_WINDOW_MS);
+    const failures = await this.prisma.auditEvent.count({
+      where: {
+        action: PIN_FAILED_ACTION,
+        organizationId,
+        ...(userId ? { userId } : {}),
+        createdAt: { gte: since },
+      },
+    });
+    if (failures >= PIN_MAX_FAILURES) {
+      throw new HttpException(
+        'Demasiados intentos con el PIN de gerente; espera 15 minutos.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
     const actual = Buffer.from(this.hashPin(pin), 'hex');
     const expected = Buffer.from(settings.managerPinHash, 'hex');
     if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
+      await this.audit.log({
+        action: PIN_FAILED_ACTION,
+        entityType: 'Organization',
+        entityId: organizationId,
+        organizationId,
+        userId,
+      });
       throw new ForbiddenException('PIN de gerente inválido');
     }
   }
