@@ -26,6 +26,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 00:30–00:45 UTC · Primer pago real con CentumPay aprobado; el correo no sale (claude-code, PC de Adam)
+
+- Adam pagó $1 en prueba-noche (orden a7b5fd31, ~00:30): CentumPay «Correcto, Aprobada» y `token_status` = approved;
+  la conciliación la marcó COMPLETED a las 00:32 (PaymentIntent 1.00) y emitió 1 boleto (SOLD). Primer cobro real de
+  punta a punta. Su ventana muestra «Total $0.00» en la pantalla de aprobado: `token_status` no da monto; falta que
+  Adam vea en su banco si el cargo fue $1. Órdenes 9e215166 y cca8f9fa sin cobro.
+- **Correo apagado en producción:** `BREVO_API_KEY` vacío y sin `SMTP_HOST` en `/opt/experiencebt/.env`; la
+  confirmación y el PDF quedaron como «[MAIL DEV]» en el log. Afecta a todo comprador. Pendiente: llave de Brevo o
+  SMTP propia de ExperienceBT (no las de Zynora/NEXARA, marcas separadas), cargarla y mandar prueba solo a Adam.
+
 ## 2026-12-18 22:15–23:35 UTC · CentumPay sigue fallando; api y tienda desplegadas (claude-code, PC de Adam)
 
 - Adam volvió a pagar $1 a las 23:17 (orden cca8f9fa): ya «$1.00 c/u», pero al dar **Pagar con la tarjeta puesta**
