@@ -156,4 +156,30 @@ describe('EventScopeGuard', () => {
     await expect(guard.canActivate(mockContext({}))).resolves.toBe(true);
     expect(findUnique).not.toHaveBeenCalled();
   });
+
+  it('personal de otra organización: 403 aunque no esté limitado por evento', async () => {
+    const event = { findUnique: jest.fn().mockResolvedValue({ organizationId: 'org-b' }) };
+    const g = new EventScopeGuard({ eventAssignment: { findUnique }, event } as never);
+    await expect(
+      g.canActivate(
+        mockContext({
+          user: { sub: 'u1', role: 'ADMIN', organizationId: 'org-a', eventScoped: false },
+          params: { eventId: 'evt-b' },
+        }),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('personal de la misma organización pasa', async () => {
+    const event = { findUnique: jest.fn().mockResolvedValue({ organizationId: 'org-a' }) };
+    const g = new EventScopeGuard({ eventAssignment: { findUnique }, event } as never);
+    await expect(
+      g.canActivate(
+        mockContext({
+          user: { sub: 'u1', role: 'TAQUILLA', organizationId: 'org-a' },
+          params: { eventId: 'evt-a' },
+        }),
+      ),
+    ).resolves.toBe(true);
+  });
 });

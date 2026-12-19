@@ -32,10 +32,24 @@ export class EventScopeGuard implements CanActivate {
       body?: Record<string, unknown>;
     }>();
     const user = request.user;
-    if (!user || !user.eventScoped || user.role === 'SUPER_ADMIN') return true;
+    if (!user || user.role === 'SUPER_ADMIN') return true;
 
     const eventId = resolveRequestEventId(request);
     if (!eventId) return true;
+
+    // Evento de otro cliente: 403 aquí, para todas las rutas con sesión a la vez, en lugar de
+    // depender de que cada servicio filtre por organización al cargar el evento.
+    if (user.role !== 'CUSTOMER' && user.organizationId) {
+      const event = await this.prisma.event.findUnique({
+        where: { id: eventId },
+        select: { organizationId: true },
+      });
+      if (event && event.organizationId !== user.organizationId) {
+        throw new ForbiddenException('Sin acceso a este evento');
+      }
+    }
+
+    if (!user.eventScoped) return true;
 
     const assigned = await this.prisma.eventAssignment.findUnique({
       where: { userId_eventId: { userId: user.sub, eventId } },
