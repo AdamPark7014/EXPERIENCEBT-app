@@ -10,6 +10,21 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 22:38–23:20 UTC · Capataz del panel ronda 4, sin desplegar (claude-code, PC de Adam)
+
+- Panel local desde main 635e803 (código del admin = 992cd2a, lo que está en producción), pila aparte
+  `C:\dev\temporal\ebt-e2e\arrancar-1219b.sh` (API 4631, admin 3632, proxy 3634) sobre `ebt-e2e-pg`/`ebt-e2e-redis`,
+  que se encendieron para la corrida y se volvieron a apagar. 11 anchos × 2 temas, tandas de 2 con sesión fresca,
+  **sin caídas**. Logs `r4-admin-*.log` en `C:\dev\datos\capataz\auditoria-20261219\`.
+- **0/10 en todos los anchos**, pero bajó mucho: 3–7 bloqueos por tanda (ronda 2: 17–24).
+- **Bloqueos:** /reports (método de pago) y /orders desbordan 6 px a 1366–3440 (1058 en 1052); el folio «ORD-…» queda
+  encimado en /orders (laptop); en /events (teléfono) la fecha se encima en la tarjeta. Pósters 404 = seed local.
+- **Graves:** /dashboard cuerpo 12 px, 8 tamaños, íconos grises (también en el evento), Inter sola, CLS 0.22, tema sin
+  :active; /access 5 ceros, 4 vacíos, botones de 40 px; /team botones de 20 px; /orders letra 14 contra 12; h1 del
+  evento 52 contra 38; tarjetas huérfanas en /reports, /access y /orders; evento en teléfono: 5 radios, filas
+  apretadas, CLS 0.145; /events dos tarjetas por renglón en el teléfono.
+- Web, API, Android/iOS: no aplica (solo auditoría).
+
 ## 2026-12-19 21:30–22:50 UTC · Admin 7b19417 y tienda con QR dinámico desplegados (claude-code, PC de Adam)
 
 - **Admin (21:45):** desde main 7b19417 (clon `C:\dev\temporal\ebt-api-1219`; `tsc` del admin en verde, sin pruebas
