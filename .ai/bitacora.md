@@ -10,6 +10,23 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 21:55–22:45 UTC · Panel (manager) desplegado desde main 992cd2a (claude-code, PC de Adam)
+
+- **Adam (tarjeta, 21:53 UTC):** «Sí, súbelo» (panel con Equipo, Conversación, arreglos de Reportes/Órdenes y ritmo).
+- Build desde `git archive` de main 992cd2a en `C:\dev\temporal\ebt-admin-1219c`, `rebuild-and-push.ps1 -Preset
+  manager -ApiPublicBase https://admin.experiencebt.com.mx`. Las cuatro primeras corridas fallaron al bajar Inter /
+  Inter Tight de Google Fonts (internet de la casa lento: 3–9 s por archivo); la quinta pasó. Imagen `b1a5e232d5e5`.
+- Respaldo `experiencebt-admin:rollback-20261219-panel` (= b0b69a20dbb9, lo que estaba arriba). Subida a mano
+  (`docker save | gzip` → `scp` → `docker load` → `remote-recreate.sh manager`). healthy. Disco: 93 % (5.8 GB).
+  No se borró ningún respaldo.
+- Smoke: `/login`, health, `/events/x/team` y `/events/x/conversation` 200; login en claro y oscuro a 390 y 1366 bien.
+- Notado, no tocado: con un tema guardado en el navegador, `/login` da React #418 (hidratación: el tema se lee de
+  `localStorage` en `app/layout.tsx`, desde e1035bf «Cromo»). La página se recupera sola; sin tema guardado no aparece.
+- Volver atrás: `docker tag experiencebt-admin:rollback-20261219-panel experiencebt-admin:latest` y
+  `bash scripts/remote-recreate.sh manager` en `/opt/experiencebt`.
+- Panel local de prueba apagado (contenedores `ebt-e2e-pg`/`ebt-e2e-redis` detenidos; `docker start` para volver).
+- Web, admin: hecho. API: sin cambios. Android/iOS: no aplica (pantallas del panel web).
+
 ## 2026-12-19 21:58–22:20 UTC · Respaldos viejos de ExperienceBT borrados en el VPS (claude-code, PC de Adam)
 
 - **Adam (tarjeta 21:55):** «¿Borro los respaldos viejos del servidor para liberar disco?» → «Sí, deja solo el último».
@@ -2263,10 +2280,10 @@ Actualizado: 2026-12-19 21:50 UTC.
   (apertura de la venta de la Feria). Recintos editables con IA, tienda sin «modo demo» y precios por zona: desplegados 18-12.
 
 - **(ah) Equipo y accesos del evento (16-12):** en producción desde 16-12 21:47 UTC (c6bcc73, migración aplicada).
-  `ACCESS_VAULT_KEY` opcional. Capataz 10/10 local el 19-12 con «Cromo» y excepción de Adam (main hasta 6f99ec6, sin desplegar: subir manager).
+  `ACCESS_VAULT_KEY` opcional. Capataz 10/10 el 19-12 con «Cromo» y excepción de Adam; en producción desde 19-12 22:40 UTC (admin b1a5e232d5e5).
 - **(ag) Conversación por evento (16-12):** en producción desde 16-12 17:10 UTC (f9085d9, migración aplicada). Falta:
-  hilo de estación en la app de taquilla y fase 2. Capataz 10/10 local el 19-12 con «Cromo» y excepción de Adam (main
-  hasta 6f99ec6, sin desplegar: subir manager).
+  hilo de estación en la app de taquilla y fase 2. Capataz 10/10 el 19-12 con «Cromo»; en producción desde 19-12
+  22:40 UTC (admin b1a5e232d5e5).
 - **(af) Lanzamiento en un clic (16-12):** en producción (los despliegues del 16 al 18-12 lo incluyen). Falta: probar «Poner a la venta» de punta a punta en un cliente de prueba (emitir, comprar un boleto en
   taquilla), capataz de la ficha del cliente con el panel nuevo, y siguientes automatizaciones propuestas a Adam:
   alta exprés (un solo texto crea cliente, evento, página y mapa), y que el panel del promotor vea su propio tablero.

@@ -7,6 +7,12 @@
 - **Tarea:** dominios automáticos con GoDaddy/Cloudflare, panel sin estilos y migración de DNS a Cloudflare.
 
 
+
+## 19-12-2026 21:55–22:45 UTC (claude-code, PC de Adam): panel con Equipo y Conversación 10/10 desplegado
+
+- Capataz de Equipo y Conversación 10/10 con «Cromo» y excepciones de Adam (`capataz.panel.config.json`). admin
+  `b1a5e232d5e5` desde main 992cd2a; rollback `experiencebt-admin:rollback-20261219-panel`. Smoke 200. Docker build
+  falla si el internet de la casa va lento (Google Fonts): reintentar. Detalle en la bitácora del 19-12 21:55.
 ## 19-12-2026 21:41–21:56 UTC (claude-code, PC de Adam): API con QR dinámico
 
 - api `a8aba9476d15` (edc47bb, clon `C:\dev\temporal\ebt-qrdin-1219`), subida en flujo sin tar (disco 96 %). Worker sin
