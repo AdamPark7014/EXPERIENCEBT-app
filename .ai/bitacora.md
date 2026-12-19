@@ -322,6 +322,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Ronda con la excepción: 9.6/10 en las dos pantallas (`…\experiencebt-panel-team\2026-12-19_1526\`,
   `…\experiencebt-panel-conversation\2026-12-19_1530\`); queda solo el título de la portada «Cromo» (30–60 px y peso
   800). Preguntado a Adam: (a) incluirlo en la excepción o (b) portada compacta en las pestañas de trabajo.
+- **Adam (tarjeta, 21:40 UTC):** «Sí, dejarlo grande»: título de la portada (30–60 px, peso 800) dentro de la excepción
+  de «Cromo» (`canon-titulo`, `canon-pesos` en `capataz.panel.config.json`).
+- **Ronda final sobre main 87e5794 (incluye 7b19417 y QR dinámico de otras sesiones): 10/10 automático y a ojo** en las
+  dos pantallas, 11 anchos, claro y oscuro (`…\experiencebt-panel-team\2026-12-19_1542\`,
+  `…\experiencebt-panel-conversation\2026-12-19_1546\`). Listo para subir: **manager (admin)** desde main; espera el
+  sí de Adam.
 
 ## 2026-12-19 00:35–06:40 UTC · Black Ticket revisado; correo apagado en las dos marcas (claude-code, nube + PC de Adam)
 
@@ -2218,7 +2224,7 @@ Actualizado: 2026-12-19 21:50 UTC.
   (apertura de la venta de la Feria). Recintos editables con IA, tienda sin «modo demo» y precios por zona: desplegados 18-12.
 
 - **(ah) Equipo y accesos del evento (16-12):** en producción desde 16-12 21:47 UTC (c6bcc73, migración aplicada).
-  `ACCESS_VAULT_KEY` opcional. Capataz 10/10 local el 19-12 (arreglos en main hasta 6f99ec6, sin desplegar: subir manager).
+  `ACCESS_VAULT_KEY` opcional. Capataz 10/10 local el 19-12 con «Cromo» y excepción de Adam (main hasta 6f99ec6, sin desplegar: subir manager).
 - **(ag) Conversación por evento (16-12):** en producción desde 16-12 17:10 UTC (f9085d9, migración aplicada). Falta:
   hilo de estación en la app de taquilla y fase 2. Capataz 10/10 local el 19-12 (arreglos en main, sin desplegar:
   subir manager).

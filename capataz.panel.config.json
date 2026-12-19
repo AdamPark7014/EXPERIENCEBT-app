@@ -24,6 +24,18 @@
       "motivo": "«Cromo y escenario»: menú monocromo en plata, sin color por módulo, por diseño aprobado",
       "aprobadaPor": "Adam (tarjeta de decisión, 19-12-2026 21:16 UTC)",
       "fecha": "2026-12-19"
+    },
+    {
+      "regla": "canon-titulo",
+      "motivo": "«Cromo y escenario»: título de la portada del evento grande (30–60 px), aprobado tal cual",
+      "aprobadaPor": "Adam (tarjeta de decisión, 19-12-2026 21:40 UTC)",
+      "fecha": "2026-12-19"
+    },
+    {
+      "regla": "canon-pesos",
+      "motivo": "«Cromo y escenario»: el peso 800 del título de la portada es el quinto peso de la página",
+      "aprobadaPor": "Adam (tarjeta de decisión, 19-12-2026 21:40 UTC)",
+      "fecha": "2026-12-19"
     }
   ],
   "nota": "Panel (admin) contra el stack local de C:\\dev\\temporal\\ebt-e2e (API 4611, admin compilado 3612, proxy 3614) con sesión de un promotor de prueba. Las excepciones valen solo para ExperienceBT."
