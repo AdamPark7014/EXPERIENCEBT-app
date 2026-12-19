@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -48,6 +49,8 @@ export class AiStudioController {
   }
 
   @Post('venues/:venueId/layout/generate')
+  // Cada llamada gasta IA de pago: tope por persona e IP para que nadie la queme a ráfagas.
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER')
   @Permissions('venue:manage')
   @ApiOperation({ summary: 'Mapa de asientos desde descripción o imagen del plano (previsualiza o guarda)' })
@@ -60,6 +63,8 @@ export class AiStudioController {
   }
 
   @Post('branding/analyze')
+  // Cada llamada gasta IA de pago: tope por persona e IP para que nadie la queme a ráfagas.
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Roles('ADMIN', 'SUPER_ADMIN')
   @Permissions('tenant:manage')
   @ApiOperation({ summary: 'Identidad visual desde el link o una imagen del evento (no guarda)' })
@@ -78,6 +83,8 @@ export class AiStudioController {
   }
 
   @Post('storefront/:orgId/generate')
+  // Cada llamada gasta IA de pago: tope por persona e IP para que nadie la queme a ráfagas.
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Roles('SUPER_ADMIN')
   @Permissions('tenant:manage')
   @ApiOperation({ summary: 'La IA arma la página de venta (en segundo plano; consulta GET hasta que termine)' })
@@ -90,6 +97,8 @@ export class AiStudioController {
   }
 
   @Post('storefront/:orgId/edit')
+  // Cada llamada gasta IA de pago: tope por persona e IP para que nadie la queme a ráfagas.
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Roles('SUPER_ADMIN')
   @Permissions('tenant:manage')
   @ApiOperation({ summary: 'Cambio por chat sobre el borrador (en segundo plano)' })
@@ -130,6 +139,8 @@ export class AiStudioController {
   }
 
   @Post('storefront/:orgId/photos')
+  // Cada llamada gasta IA de pago: tope por persona e IP para que nadie la queme a ráfagas.
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Roles('SUPER_ADMIN')
   @Permissions('tenant:manage')
   @ApiOperation({ summary: 'Sube una foto para la página (máximo 8)' })

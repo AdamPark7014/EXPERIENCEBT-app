@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import { Body, Controller, Get, HttpCode, Param, Patch, Post, Req, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -39,6 +40,8 @@ export class TeamExpressController {
   }
 
   @Post('plan')
+  // Arma el equipo con IA de pago: tope para que nadie la queme a ráfagas.
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @HttpCode(200)
   @ApiOperation({ summary: 'Interpreta el texto del alta exprés; no crea nada' })
   plan(@Param() p: TeamEventParamDto, @Body() body: ExpressTextDto, @Req() req: AuthedRequest) {

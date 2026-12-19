@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'crypto';
 import { Currency, Prisma } from '@prisma/client';
@@ -191,6 +192,16 @@ export class BillingService {
     const iva = toDecimalMxn(order.taxAmount);
     const total = toDecimalMxn(order.totalAmount);
     const isSandbox = profile.pacMode !== 'production';
+    // No hay PAC conectado: en «producción» se generaba un XML de prueba con UUID inventado y
+    // se guardaba como STAMPED, o sea una factura falsa que el comprador creía válida ante el SAT.
+    // Tampoco la de prueba en el servidor real: el comprador la recibe como STAMPED.
+    const sandboxAllowed =
+      process.env.NODE_ENV !== 'production' || process.env.CFDI_SANDBOX_IN_PRODUCTION === '1';
+    if (!isSandbox || !sandboxAllowed) {
+      throw new ServiceUnavailableException(
+        'La facturación con timbrado real (PAC) aún no está conectada. Pide tu factura al organizador.',
+      );
+    }
     const receptorRfc = data.receptorRfc.toUpperCase();
     const receptorUsoCfdi = data.receptorUsoCfdi ?? 'G03';
 
