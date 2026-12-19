@@ -286,3 +286,52 @@
     background: #ea580c;
   }
 }
+
+/* Desglose en el teléfono (19-12-2026): lista de dos renglones; la tabla solo en pantallas anchas. */
+.breakdownList {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem 0.75rem;
+    padding: 0.875rem 0;
+    border-bottom: 1px solid var(--bl-border, rgba(127, 127, 127, 0.2));
+  }
+
+  li:last-child {
+    border-bottom: 0;
+  }
+}
+
+.breakdownName {
+  font-weight: 600;
+  color: var(--bl-text-primary, inherit);
+}
+
+.breakdownValue {
+  font-family: var(--font-display, inherit);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.breakdownMeta {
+  grid-column: 1 / -1;
+  font-size: 0.8125rem;
+  color: var(--bl-text-secondary, inherit);
+}
+
+@media (max-width: 640px) {
+  .wideOnly {
+    display: none;
+  }
+
+  .breakdownList {
+    display: block;
+  }
+}

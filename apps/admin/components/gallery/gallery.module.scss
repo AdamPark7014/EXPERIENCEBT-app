@@ -419,3 +419,25 @@
     height: 40px;
   }
 }
+
+/* Capataz 19-12: con overflow oculto, la proporción 4:5 ya no crecía con el texto y el título se encimaba
+   en la etiqueta de estado (sobre todo sin cartel). La tarjeta crece lo que pida su contenido. */
+.card {
+  min-height: min-content;
+}
+
+/* Teléfono con un solo evento: a todo lo ancho y apaisado, no media tarjeta sola. */
+@media (max-width: 480px) {
+  .grid > :only-child {
+    grid-column: 1 / -1;
+    aspect-ratio: 16 / 11;
+  }
+
+  .grid > :only-child .title {
+    font-size: 1.375rem;
+  }
+
+  .grid > :only-child .artEmpty {
+    padding-bottom: 30%;
+  }
+}

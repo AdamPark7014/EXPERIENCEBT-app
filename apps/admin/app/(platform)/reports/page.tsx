@@ -1,5 +1,6 @@
 'use client';
 
+import { PAYMENT_LABEL } from '@/lib/payment-labels';
 import { useState, useTransition } from 'react';
 import { Button, EmptyState } from '@boletera/ui';
 import { DataTable, type DataTableColumn } from '@boletera/ui/src/components/DataTable';
@@ -39,13 +40,6 @@ import styles from './reports.module.scss';
  * La API decide la vista por rol; aquí sólo se pintan los campos que llegan.
  */
 
-const PAYMENT_LABEL: Record<string, string> = {
-  CASH: 'Efectivo',
-  CARD: 'Tarjeta',
-  SPEI: 'Transferencia',
-  OXXO: 'OXXO',
-  COMP: 'Cortesía',
-};
 
 function paymentLabel(method: string): string {
   return PAYMENT_LABEL[method] ?? method;
@@ -54,6 +48,35 @@ function paymentLabel(method: string): string {
 function dayLabel(iso: string): string {
   const d = new Date(`${iso}T12:00:00`);
   return d.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+/** Teléfono: el desglose (taquilla, método de pago) como lista de dos renglones en vez de tabla de 4 a 6 columnas. */
+function BreakdownList<T extends SalesBucket>({
+  rows,
+  name,
+  rowKey,
+  internal,
+}: {
+  rows: T[];
+  name: (r: T) => string;
+  rowKey: (r: T) => string;
+  internal: boolean;
+}) {
+  return (
+    <ul className={styles.breakdownList}>
+      {rows.map((r) => (
+        <li key={rowKey(r)}>
+          <span className={styles.breakdownName}>{name(r)}</span>
+          <strong className={styles.breakdownValue}>{money(internal ? (r.total ?? r.gross) : r.gross)}</strong>
+          <span className={styles.breakdownMeta}>
+            {formatCount(r.tickets)} {r.tickets === 1 ? 'boleto' : 'boletos'} · {formatCount(r.orders)}{' '}
+            {r.orders === 1 ? 'orden' : 'órdenes'}
+            {internal && r.serviceFees ? ` · ${money(r.serviceFees)} de cargo` : ''}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export default function ReportsPage() {
@@ -365,13 +388,19 @@ export default function ReportsPage() {
 
           {report.byTerminal.length > 0 && (
             <Section title="Por taquilla">
-              <DataTable label="Ventas por taquilla" columns={terminalColumns} data={report.byTerminal} rowKey={(r) => r.terminalId} />
+              <div className={styles.wideOnly}>
+                <DataTable label="Ventas por taquilla" columns={terminalColumns} data={report.byTerminal} rowKey={(r) => r.terminalId} />
+              </div>
+              <BreakdownList rows={report.byTerminal} name={(r) => r.terminalName} rowKey={(r) => r.terminalId} internal={internal} />
             </Section>
           )}
 
           {!free && report.byPaymentMethod.length > 0 && (
             <Section title="Por método de pago">
-              <DataTable label="Ventas por método de pago" columns={methodColumns} data={report.byPaymentMethod} rowKey={(r) => r.paymentMethod} />
+              <div className={styles.wideOnly}>
+                <DataTable label="Ventas por método de pago" columns={methodColumns} data={report.byPaymentMethod} rowKey={(r) => r.paymentMethod} />
+              </div>
+              <BreakdownList rows={report.byPaymentMethod} name={(r) => paymentLabel(r.paymentMethod)} rowKey={(r) => r.paymentMethod} internal={internal} />
             </Section>
           )}
         </>

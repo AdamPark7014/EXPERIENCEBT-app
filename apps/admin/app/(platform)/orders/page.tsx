@@ -1,5 +1,6 @@
 'use client';
 
+import { paymentLabel } from '@/lib/payment-labels';
 import { ShellIcon } from '@/components/shell/icons';
 
 import { iconColor } from '@/components/shell/icon-tones';
@@ -211,7 +212,7 @@ function OrdersOperationsCenter() {
   const methodSlices =
     metrics?.paymentMethodBreakdown?.rows?.map((row) => ({
       id: row.key,
-      label: row.label,
+      label: paymentLabel(row.key, row.label),
       value: row.value,
     })) ?? [];
 
