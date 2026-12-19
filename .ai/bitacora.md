@@ -10,6 +10,17 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 07:15–08:10 UTC · «Cromo y escenario» aplicado al panel (claude-code, nube)
+
+- **Adam:** eligió «Sí, empieza por el panel» (primero admin y promotor, luego tienda y sitio), con capturas antes de subir.
+- Commit e1035bf en `main` (solo `apps/admin` y `packages/ui`): fuentes Inter Tight / Inter / JetBrains Mono, tema
+  oscuro por defecto (clave `ebt.admin.tema`), barra lateral y barra inferior monocromas con activo en cromo, inicio
+  nuevo (saludo, ventas de hoy en cromo con reparto por canal, carteles a sangre, «Últimas compras» en vivo), tarjetas
+  de evento tipo cartel, `KpiCard` con prop `emphasis`, resumen del evento con dona y barras en plata, cabecera de
+  evento cinematográfica. Typecheck del admin limpio.
+- Capturas para el OK de Adam: `/mnt/project-files/cromo-escenario/panel-r1/` (proyecto claude.ai).
+- **No desplegado.** Nadie despliegue el admin desde `main` sin el OK de Adam a este diseño.
+
 ## 2026-12-19 06:54–07:15 UTC · Propuesta de identidad premium para ExperienceBT (claude-code, nube)
 
 - **Adam (06:54):** la identidad visual no está al nivel de Arta Producciones; quiere todo «super premium, futurista,
@@ -1902,7 +1913,10 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-19 06:40 UTC.
+Actualizado: 2026-12-19 08:10 UTC.
+
+- **(an) «Cromo y escenario» (19-12):** el admin en `main` (e1035bf) trae el rediseño sin desplegar; espera el OK de
+  Adam a las capturas. Después: desplegar admin, capataz, y seguir con tienda de la Feria y sitio corporativo.
 
 - **(al) Correo apagado en ExperienceBT y Black Ticket (19-12):** ninguno tiene servicio de envío (sin `BREVO_API_KEY`
   ni `SMTP_HOST`); los boletos y confirmaciones no salen. Falta que Adam diga qué cuenta usar (una sola de Brevo o
