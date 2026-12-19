@@ -10,6 +10,34 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 07:35–08:45 UTC · Auditoría de seguridad «1 de 10»: 23 arreglos en API, pagos y taquilla (claude-code, nube)
+
+- Pedido de Adam: «mega penetra seguridad a full… trabájatelo toda la noche». Este hilo tiene toda `apps/api` y
+  `packages/payments`; el hilo de diseño tiene web, admin, ui y sitio. Sin ataques a producción; todo con pruebas locales.
+- Arreglado en `main` (nada desplegado), de lo más grave a lo menos:
+  - Cuentas ajenas: Google/Microsoft ya no entran a una cuenta por coincidir el correo (6704fa3); la sesión opcional
+    lee rol, organización y sesión de la base (874b59d); una cuenta con el correo de otro sin verificar ya no ve,
+    transfiere, revende ni pide el QR de sus boletos (9c76f67, 947d469); personal sin organización ya no ve a todos los
+    clientes (7ff8161); evento de otro cliente → 403 en todas las rutas con sesión (2f6ea6e).
+  - Equipo: nadie se sube permisos asignándose un rol a la medida ni se edita a sí mismo (ed21d86).
+  - Pagos: pago tardío ya no deja cobrado y sin boletos (queda FAILED con `posOps.paidUnfulfilled` y alerta) (4f2fcf6);
+    reembolso o contracargo de Mercado Pago anula los boletos (62647b9); reembolsar pide `payment:refund` y la llave
+    interna se compara en tiempo constante (79a882f); promos sin tronar tras cobrar (3af7b51); CentumPay: apartado de
+    30 min y tope por correo con pendientes (1680ac2); reintento ya no se atora si la pasarela falla (e5e424f);
+    apartados con pago en curso no se liberan y pase de la fila sirve para 8 apartados (cd0452e).
+  - Taquilla: PIN de gerente con bloqueo tras 5 fallos (7a7faf0); cambiar el correo de una compra en línea pide
+    gerente o su PIN (22323af, también `apps/taquilla`); vender abonos ya no es público (f279b73).
+  - Otros: no más CFDI «timbrados» falsos en producción, tope de 10/min a la IA de pago (08a422d); CSV sin fórmulas
+    (58dfa3e); correos escapan HTML del usuario y no reenvían boletos ya transferidos (07bad1b); bloqueo de login por
+    cuenta desde muchas IP (09b9953); límite a transferencias (4a38900); reventa cambia el código del boleto al venderse
+    (947d469); aviso de apertura de venta con día y hora local (bd28a5a, pedido del hilo de diseño).
+- Avisado al hilo de diseño qué cambia para web/admin (pagado sin boletos, apartado de 30 min, «Mis compras» con correo
+  sin verificar, factura 503, `QUEUE_PASS_USED`, personal entra con contraseña).
+- Antes de desplegar (solo lectura en el VPS): `INTERNAL_API_SECRET` de `/opt/experiencebt/.env` con 32+ caracteres y
+  sin `REPLACE_ME` (o sin definir); que no haya usuarios del personal sin organización; si Adam entra con Google como
+  SUPER_ADMIN, vincularlo o usar contraseña.
+- Pendiente: (ao) en Pendientes vivos.
+
 ## 2026-12-19 07:28–08:20 UTC · Admin «Cromo» y API 6e3a1aa desplegados; capataz en solo lectura (claude-code, PC de Adam)
 
 - **Adam (07:26):** «Sí y perfecciónalo sobre la marcha» (desplegar el admin); tarjeta 07:34 «Sí, súbelo ya» (API).
@@ -1953,7 +1981,12 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-19 08:15 UTC.
+Actualizado: 2026-12-19 08:45 UTC.
+
+- **(ao) Seguridad «1 de 10» (19-12):** 23 arreglos en `main` (874b59d…4a38900) sin desplegar; falta OK de Adam para
+  desplegar api + worker + taquilla tras las revisiones de solo lectura de la entrada 07:35. Quedan abiertos: sin 2FA
+  para el personal; token de la orden en `?token=`; reventa sin cobro real (aceptar una oferta entrega el boleto sin
+  pago); reembolso con CentumPay es manual; caché offline del escáner puede guardar códigos viejos tras transferir.
 
 - **(an) «Cromo y escenario» y ronda nocturna (19-12):** admin desplegado (e1035bf, 08:00 UTC) y API 6e3a1aa desplegada;
   segundo despliegue del admin con los commits hasta bb27b68 en curso desde la PC de Adam (ver entrada 07:28). La tienda web (457c065, 9e14351,
