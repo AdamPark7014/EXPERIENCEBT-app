@@ -313,7 +313,7 @@ export default function ReportsPage() {
               <section className={styles.panel} aria-labelledby="rep-dias">
                 <div className={styles.panelHead}>
                   <h2 id="rep-dias">{free ? 'Registros por día' : 'Ventas por día'}</h2>
-                  <span className={styles.muted}>{days.length === 31 ? 'Últimos 31 días con movimiento' : `${days.length} días con movimiento`}</span>
+                  <span className={styles.muted}>{days.length === 31 ? 'Últimos 31 días con movimiento' : `${days.length} ${days.length === 1 ? 'día' : 'días'} con movimiento`}</span>
                 </div>
                 <div className={styles.columns} role="img" aria-label={free ? 'Registros por día' : 'Ventas por día'}>
                   {days.map((d, i) => {

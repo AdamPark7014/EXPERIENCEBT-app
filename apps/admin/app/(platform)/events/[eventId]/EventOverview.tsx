@@ -359,7 +359,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
             <>
           <div className={page.panelHead}>
             <h2>{free ? 'Boletos por día' : 'Ventas por día'}</h2>
-            <p>{`Últimos ${days.length} días con venta`}</p>
+            <p>{days.length === 1 ? 'Un día con venta' : `Últimos ${days.length} días con venta`}</p>
           </div>
             <div className={styles.columns} role="img" aria-label="Ventas por día">
               {days.map((d) => (

@@ -233,11 +233,29 @@
     border-radius: 18px;
   }
 
+  .card {
+    container-type: inline-size;
+  }
+
+  /* La cifra nunca se parte («$2,763,00 / 0»): se ajusta al ancho de la tarjeta. */
   .value {
-    font-size: 1.625rem;
-    white-space: normal;
+    font-size: clamp(1.25rem, 14.5cqi, 1.75rem);
+    white-space: nowrap;
     overflow: visible;
     text-overflow: clip;
+  }
+
+  .footer {
+    flex-wrap: wrap;
+
+    > * {
+      min-width: 0;
+      max-width: 100%;
+      height: auto;
+      white-space: normal;
+      flex-wrap: wrap;
+      border-radius: 10px;
+    }
   }
 
   .label,

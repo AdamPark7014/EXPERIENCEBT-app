@@ -311,6 +311,7 @@ function OrdersOperationsCenter() {
               ? formatKpiValue(metrics.kpis.grossRevenue.value, metrics.kpis.grossRevenue.unit)
               : '—'
           }
+          hint="Lo cobrado al público, con cargos"
           delta={kpiDeltaRatio(metrics?.kpis.grossRevenue.deltaPercent)}
           loading={metricsQuery.isPending}
           tone="accent"

@@ -75,3 +75,10 @@
 .cols-4 {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
 }
+
+// Teléfono: las filas de cuatro cifras van de dos en dos (como el resumen del evento), no una debajo de otra.
+@media (max-width: 480px) {
+  .cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
