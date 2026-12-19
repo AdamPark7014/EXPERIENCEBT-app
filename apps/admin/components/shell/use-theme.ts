@@ -30,8 +30,6 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-const CYCLE: ThemePreference[] = ['system', 'light', 'dark'];
-
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [preference, setPreferenceState] = useState<ThemePreference>('system');
   const [resolved, setResolved] = useState<'light' | 'dark'>('light');
@@ -58,15 +56,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setResolved(applyThemeAttribute(value));
   }, []);
 
+  // El botón de tema siempre cambia lo que se ve: de oscuro a claro y viceversa. Antes recorría
+  // sistema → claro → oscuro y, con el teléfono en oscuro, pasar de «oscuro» a «sistema» no cambiaba nada
+  // (capataz 19-12: «el botón de tema no responde»).
   const cycle = useCallback(() => {
-    setPreferenceState((current) => {
-      const index = CYCLE.indexOf(current);
-      const next = CYCLE[(index + 1) % CYCLE.length]!;
-      writeThemePreference(next);
-      setResolved(applyThemeAttribute(next));
-      return next;
-    });
-  }, []);
+    const current = readThemePreference();
+    const shown = resolveTheme(current);
+    setPreference(shown === 'dark' ? 'light' : 'dark');
+  }, [setPreference]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({

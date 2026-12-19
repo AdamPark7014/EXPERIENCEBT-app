@@ -68,8 +68,6 @@ function ShellLoading() {
   );
 }
 
-const ACCESS_OPS_NOTICE =
-  'El control de accesos (escáner, zonas, dispositivos) es solo para operaciones internas. Aquí tienes los informes.';
 
 function PlatformShellInner({ children }: PlatformShellProps) {
   const pathname = usePathname();
@@ -119,10 +117,10 @@ function PlatformShellInner({ children }: PlatformShellProps) {
     };
   }, [mobileOpen]);
 
+  // Capataz 19-12: el promotor llega a Aforo sin aviso de «operaciones internas» encima del título;
+  // la redirección basta y el aviso tapaba la página cada vez.
   const showAccessOpsNotice = useCallback(() => {
-    if (noticeShownRef.current) return;
     noticeShownRef.current = true;
-    toastRef.current.info(ACCESS_OPS_NOTICE);
   }, []);
 
   // PROMOTER (manager.terror / manager.demo): no gate ops — bounce to informes.

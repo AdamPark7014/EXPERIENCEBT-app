@@ -10,6 +10,7 @@ import { eventArt, eventPhase, formatEventDate, isFreeEvent, statusLabel } from 
 import { useEventReport } from '@/lib/queries/event-report';
 import { useEvents, withoutArchived } from '@/lib/queries/events';
 import { useSurfaceBrand } from '@/lib/surface-brand';
+import { useSaleStatusText } from '@/lib/use-sale-state';
 import type { EventRow } from '@/lib/platform-api';
 import { EventOverview } from '../events/[eventId]/EventOverview';
 import styles from './promoter-home.module.scss';
@@ -38,6 +39,7 @@ export function PromoterHome() {
   const report = useEventReport(focus?.id ?? '');
   const r = focus ? report.data : undefined;
   const others = events.filter((e) => e.id !== focus?.id);
+  const statusText = useSaleStatusText(focus?.id, focus?.status);
 
   if (query.error) return <QueryError error={query.error} onRetry={() => void query.refetch()} />;
   if (query.isPending) {
@@ -65,6 +67,7 @@ export function PromoterHome() {
       <EventHero
         title={focus.title}
         status={focus.status}
+        statusText={statusText}
         startsAt={focus.startsAt}
         endsAt={focus.endsAt ?? null}
         venue={venue}

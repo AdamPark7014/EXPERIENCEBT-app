@@ -1,14 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
 import { KpiCard, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
 import { ShellIcon } from '@/components/shell/icons';
 import { ICON_COLORS } from '@/components/shell/icon-tones';
 import { channelLabel, count, isFreeEvent, money, moneyShort, statusLabel } from '@/lib/event-art';
 import { useEventReport, type EventReport } from '@/lib/queries/event-report';
-import { getSaleState } from '@/lib/scheduling-api';
+import { useSaleState } from '@/lib/use-sale-state';
 import page from '@/components/gallery/page.module.scss';
 import styles from './overview.module.scss';
 import { RegistrationOverview } from './RegistrationOverview';
@@ -118,11 +117,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
   const query = useEventReport(eventId);
   const r = query.data;
   // La tarjeta «Venta» dice la verdad de las fechas: publicado no es lo mismo que vendiendo en línea.
-  const sale = useQuery({
-    queryKey: ['events', eventId, 'sale-state'],
-    queryFn: ({ signal }) => getSaleState(eventId, signal),
-    staleTime: 60_000,
-  }).data;
+  const sale = useSaleState(eventId);
 
   if (query.error && !r) {
     return <QueryError error={query.error} onRetry={() => void query.refetch()} />;

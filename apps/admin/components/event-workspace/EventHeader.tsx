@@ -1,8 +1,7 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import { eventArt, isFreeEvent } from '@/lib/event-art';
-import { getSaleState } from '@/lib/scheduling-api';
+import { useSaleStatusText } from '@/lib/use-sale-state';
 import { useEventReport } from '@/lib/queries/event-report';
 import { useAdminSurface } from '@/lib/admin-surface';
 import { useSurfaceBrand } from '@/lib/surface-brand';
@@ -23,21 +22,8 @@ export function EventHeader(_props: EventHeaderProps) {
   const r = report.data;
   const info = r?.event;
   const org = r?.organization;
-  // Publicado no es vendiendo: si la venta en línea abre después, la pastilla lo dice con la fecha.
-  const sale = useQuery({
-    queryKey: ['events', eventId, 'sale-state'],
-    queryFn: ({ signal }) => getSaleState(eventId, signal),
-    staleTime: 60_000,
-  }).data;
   const status = info?.status ?? event?.status ?? null;
-  const statusText =
-    status?.toUpperCase() === 'LIVE' && sale && !sale.canPurchase && sale.reason === 'NOT_YET_ON_SALE'
-      ? sale.nextChangeAt
-        ? `Venta abre ${new Date(sale.nextChangeAt)
-            .toLocaleDateString('es-MX', { day: 'numeric', month: 'short', timeZone: 'America/Mexico_City' })
-            .replace('.', '')}`
-        : 'Venta por abrir'
-      : null;
+  const statusText = useSaleStatusText(eventId, status);
   const venue = info?.venue ? [info.venue.name, info.venue.city].filter(Boolean).join(', ') : null;
   const platform = mode === 'platform';
   const brand = useSurfaceBrand();

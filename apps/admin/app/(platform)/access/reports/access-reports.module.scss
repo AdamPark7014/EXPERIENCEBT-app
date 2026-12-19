@@ -414,3 +414,12 @@
   min-width: 44px;
   min-height: 44px;
 }
+
+/* «Cromo y escenario» (19-12): cifras de aforo con filo de plata, sin azul/verde/naranja sueltos. */
+.stats div,
+.stats div[data-tone='green'],
+.stats div[data-tone='orange'],
+.stats div[data-tone='blue'] {
+  border-left: 0;
+  box-shadow: inset 0 0 0 1px var(--bl-border, rgba(127, 127, 127, 0.18));
+}
