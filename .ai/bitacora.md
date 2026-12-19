@@ -10,6 +10,27 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 21:17–21:25 UTC · Correo encendido: ExperienceBT envía por Brevo (claude-code, PC de Adam)
+
+- **Adam (21:16):** «Brevo está en el server, de hecho Black Ticket ya lo utiliza; tú conéctate a él, es el único
+  pendiente».
+- Hallazgo: `bt-api` (Black Ticket) en realidad no tiene llave de Brevo, solo `MAIL_FROM`. La cuenta de Brevo del
+  servidor (empresa «Nexara», la misma llave que usan `zynoratek-web-1`, `mailing-agentes` y `monitor`) sí tiene
+  **experiencebt.com.mx autenticado y verificado** (y blackticketapp.com, nexara.com.mx, zynoratek.com, udlagora.com).
+  Consulta solo de lectura a `/v3/senders` y `/v3/senders/domains`. Ojo: Brevo rechaza la IPv6 del Hetzner; desde el
+  host hay que usar `curl -4` (los contenedores salen por IPv4, autorizada).
+- Cambio en el Hetzner: respaldo `/opt/experiencebt/.env.bak-20261219-211913-brevo`; `BREVO_API_KEY` copiada de
+  contenedor a archivo sin mostrarla (89 caracteres, `xkeysib-`). Remitente sin cambio: `MAIL_FROM` =
+  `boletos@experiencebt.com.mx`, `MAIL_BRAND` = ExperienceBT. `scripts/remote-recreate.sh api worker` (dry-run
+  primero); los dos «healthy» con la llave cargada. Volver atrás: copiar el respaldo sobre `.env` y recrear.
+- Prueba única a Adam desde `ebt-api` (`/v3/smtp/email`): HTTP 201, messageId
+  `<202612192120.32677260790@smtp-relay.mailin.fr>`; Brevo la marca entregada (15:20:03 MX) y abierta.
+- Smoke: `/`, `/api/v1/health` y `/api/v1/discovery/events/feria-puebla-2027` dan 200; worker sin fallas después del
+  arranque (5 «API_UNREACHABLE» solo mientras el api arrancaba). Notado, no tocado: algo interno pide cada 30 s
+  `/api/v1/discovery/events/feria-puebla-2027` con un host sin tenant (404 «Tenant not found») y uno `/api/health`;
+  el público responde 200.
+- Pendiente: (al) queda solo para Black Ticket.
+
 ## 2026-12-19 19:54–20:00 UTC · Reventa apagada en producción: API b6edde0cbb1c (claude-code, PC de Adam)
 
 - **Adam, tarjeta 19:54:** «Sí, súbela ya» a «¿Cambio ya la API en producción para que la reventa quede apagada?».
@@ -2139,10 +2160,9 @@ Actualizado: 2026-12-19 20:00 UTC.
   el hilo. Pendiente: capataz de escritorio y del promotor, QR rotativo para invitados (API, hilo de seguridad),
   disco del servidor al 93 %.
 
-- **(al) Correo apagado en ExperienceBT y Black Ticket (19-12):** ninguno tiene servicio de envío (sin `BREVO_API_KEY`
-  ni `SMTP_HOST`); los boletos y confirmaciones no salen. Falta que Adam diga qué cuenta usar (una sola de Brevo o
-  SMTP para las dos, cada marca con su remitente y dominio verificado con SPF/DKIM) y deje los datos en un archivo de
-  `C:\dev\secrets\`. Luego: cargarla en los dos servidores y mandar prueba solo a Adam.
+- **(al) Correo (19-12):** ExperienceBT **ya envía** por Brevo desde las 21:19 UTC (prueba entregada a Adam). Queda
+  solo Black Ticket: `bt-api` tiene `MAIL_FROM` pero ninguna llave ni SMTP; su remitente `noreply@blackticketapp.com`
+  y su dominio ya están verificados en la misma cuenta. Falta cargarle la llave igual que a ExperienceBT.
 - **(am) Pago real de $1 en Black Ticket (19-12):** tiene los mismos arreglos de CentumPay (3611adf) y conciliación cada
   30 s en el worker, pero aún sin ningún pago completado. Falta que Adam pague $1 ahí y que confirme en su banco el
   cargo de $1 de la orden a7b5fd31 de ExperienceBT.
