@@ -167,7 +167,7 @@
   object-fit: contain;
   background: #fff;
   color: #0b0c0f;
-  font-size: 0.5625rem;
+  font-size: 0.75rem; /* 9 px era ilegible y sumaba un tamaño de letra más (capataz 19-12) */
   font-weight: 700;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
 }

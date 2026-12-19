@@ -1,0 +1,30 @@
+{
+  "proyecto": "experiencebt-panel",
+  "tipo": "erp",
+  "url": "http://localhost:3614",
+  "rutas": [
+    "/events/cmxtcsyxp000hbf20ldmh9sy9/team",
+    "/events/cmxtcsyxp000hbf20ldmh9sy9/conversation"
+  ],
+  "anchos": "todos",
+  "temas": {
+    "claro": "try{localStorage.setItem('ebt.admin.theme','light')}catch(e){};document.documentElement.setAttribute('data-theme','light');document.documentElement.setAttribute('data-theme-preference','light');",
+    "oscuro": "try{localStorage.setItem('ebt.admin.theme','dark')}catch(e){};document.documentElement.setAttribute('data-theme','dark');document.documentElement.setAttribute('data-theme-preference','dark');"
+  },
+  "inicio": "(()=>{const f=()=>{if(!document.documentElement||document.getElementById('cap-sin-portal'))return;const s=document.createElement('style');s.id='cap-sin-portal';s.textContent='nextjs-portal{display:none!important}';(document.head||document.documentElement).appendChild(s)};f();document.addEventListener('DOMContentLoaded',f)})();",
+  "excepciones": [
+    {
+      "regla": "fuente-generica",
+      "motivo": "«Cromo y escenario»: Inter Tight en títulos e Inter en texto son la identidad aprobada del panel",
+      "aprobadaPor": "Adam (tarjeta de decisión, 19-12-2026 21:16 UTC)",
+      "fecha": "2026-12-19"
+    },
+    {
+      "regla": "iconos-grises",
+      "motivo": "«Cromo y escenario»: menú monocromo en plata, sin color por módulo, por diseño aprobado",
+      "aprobadaPor": "Adam (tarjeta de decisión, 19-12-2026 21:16 UTC)",
+      "fecha": "2026-12-19"
+    }
+  ],
+  "nota": "Panel (admin) contra el stack local de C:\\dev\\temporal\\ebt-e2e (API 4611, admin compilado 3612, proxy 3614) con sesión de un promotor de prueba. Las excepciones valen solo para ExperienceBT."
+}

@@ -1688,6 +1688,7 @@
   .logoBlock {
     min-height: 48px;
   }
+
 }
 
 /* Teléfono acostado (844×390): sin barra inferior ni encabezado fijo; el menú vive en la hoja. */
@@ -1835,6 +1836,22 @@
   .iconBtn {
     background: rgba(255, 255, 255, 0.035);
     border-color: rgba(255, 255, 255, 0.08);
+
+    /* En oscuro el fondo de arriba tapaba el :hover: buscar y tema no respondían al mouse ni al dedo. */
+    &:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.2);
+      color: #f4f6f8;
+    }
+  }
+}
+
+.commandBtn,
+.iconBtn {
+  transition: background 0.15s, border-color 0.15s, transform 80ms ease;
+
+  &:active {
+    transform: scale(0.96);
   }
 }
 
@@ -1906,4 +1923,12 @@
   font-size: 0.75rem;
   line-height: 1.25;
   letter-spacing: 0;
+}
+
+/* Al final a propósito: el bloque «Cromo» de arriba fija 40 px; al dedo (tableta) los destinos miden 44 px. */
+@media (pointer: coarse) {
+  .navItem,
+  .active {
+    min-height: 44px;
+  }
 }
