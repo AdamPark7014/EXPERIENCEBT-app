@@ -5,8 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, ScanDirection, TicketStatus, TransferStatus, UserRole } from '@prisma/client';
-import type { SalesChannel } from '@prisma/client';
+import { Prisma, SalesChannel, ScanDirection, TicketStatus, TransferStatus, UserRole } from '@prisma/client';
 import { buildTicketQr, verifyTicketQr, verifyTicketSignature } from '@boletera/crypto';
 import { ticketQrKey } from './ticket-qr-key';
 import { PrismaService } from '../prisma/prisma.service';
@@ -103,7 +102,23 @@ const ticketSelection = {
   row: true,
   seatNumber: true,
   event: { select: { id: true, title: true, organizationId: true, venueId: true } },
+  orderItem: { select: { order: { select: { channel: true, posOps: true } } } },
 } satisfies Prisma.TicketSelect;
+
+/**
+ * Adam, 19-12-2026: los boletos vendidos en línea entran solo con el QR dinámico.
+ * El código fijo sigue valiendo para papel: ventas de taquilla, cortesías del
+ * panel y compras en línea que se recogieron impresas en taquilla.
+ */
+export function staticCodeAllowed(ticket: {
+  orderItem?: { order?: { channel: SalesChannel; posOps: Prisma.JsonValue } | null } | null;
+}): boolean {
+  const order = ticket.orderItem?.order;
+  if (!order) return true;
+  if (order.channel === SalesChannel.TAQUILLA || order.channel === SalesChannel.ADMIN) return true;
+  const ops = order.posOps;
+  return Boolean(ops && typeof ops === 'object' && !Array.isArray(ops) && (ops as Record<string, unknown>).pickedUpAt);
+}
 
 type ScannableTicket = Prisma.TicketGetPayload<{ select: typeof ticketSelection }>;
 
@@ -346,6 +361,13 @@ export class AccessService {
 
     if (envelope) {
       await this.verifyQrEnvelope(envelope, ticket, command, direction);
+    } else if (direction === 'ENTRY' && !staticCodeAllowed(ticket)) {
+      const reason = 'Compra en línea: solo QR dinámico';
+      await this.recordScan(ticket.id, command, undefined, false, direction, reason);
+      await this.auditDenial(command, ticket.id, ticket.event.organizationId, reason, direction);
+      throw new ForbiddenException(
+        'Este boleto se compró en línea: muestra el QR que cambia desde «Ver mis boletos», o recógelo impreso en taquilla.',
+      );
     }
     const zoneId = await this.resolveZone(ticket, command.zoneId);
     await this.assertZoneRequiredWhenCapacityExists(ticket, command, zoneId, direction, startedAt);

@@ -20,7 +20,8 @@ import {
   UserRole,
 } from '@prisma/client';
 import { randomUUID } from 'crypto';
-import { ROTATION_SECONDS, generateTicketCode } from '@boletera/crypto';
+import { ROTATION_SECONDS, buildTicketQr, generateTicketCode } from '@boletera/crypto';
+import { staticCodeAllowed } from '../access/access.service';
 import { buyerOrdersWhere, buyerOwnsOrder } from './order-ownership';
 import {
   checkoutBuyerFields,
@@ -1265,11 +1266,17 @@ export class OrdersService {
     // rotativa HMAC sigue disponible en @boletera/crypto para anti-screenshot
     // futuro; en puerta el PDA/láser escanea el mismo payload que el papel.
     const tickets = order.items.flatMap((i) => i.tickets);
+    const staticOk = staticCodeAllowed({ orderItem: { order: { channel: order.channel, posOps: order.posOps } } });
     const mapped = await Promise.all(
       tickets.map(async (t) => {
-        const qrPayload = t.code;
+        // En línea solo vale el QR dinámico: aquí va el de este momento (dura
+        // ~30 s; la app y la web deben volver a pedirlo o usar /passes). El
+        // código fijo solo se devuelve para papel (taquilla, cortesías).
+        const qrPayload = staticOk
+          ? t.code
+          : buildTicketQr(t.id, order.eventId, ticketQrKey({ id: t.id, eventId: order.eventId, code: t.code }));
         const qrDataUrl = await QRCode.toDataURL(qrPayload, { width: 180, margin: 1 });
-        return { id: t.id, code: t.code, qrPayload, qrDataUrl };
+        return { id: t.id, code: staticOk ? t.code : '', qrPayload, qrDataUrl };
       }),
     );
     return {
@@ -1322,6 +1329,11 @@ export class OrdersService {
     if (order.emailDeliveryBlocked) {
       throw new ForbiddenException(
         'Correo y descarga de boletos inhabilitados: el titular ya ingresó. La presencia física es el control de acceso.',
+      );
+    }
+    if (!staticCodeAllowed({ orderItem: { order: { channel: order.channel, posOps: order.posOps } } })) {
+      throw new BadRequestException(
+        'Los boletos comprados en línea se muestran con QR dinámico en «Ver mis boletos»; no hay PDF.',
       );
     }
     const tickets = order.items.flatMap((i) =>
