@@ -237,6 +237,29 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 06:30–14:05 UTC · Capataz 10/10 de «Equipo y accesos» y «Conversación» (claude-code, PC de Adam)
+
+- Pedido (coordinador, tras «Cómo vas» de Adam): capataz local de las dos pantallas en un cliente de prueba, sin desplegar.
+- Local: cliente `e2e-prueba` (evento «Show E2E de prueba»), API 4611, panel 3612 con `next start` y proxy de un solo
+  origen 3614 (`C:\dev\temporal\ebt-e2e\arrancar-panel.sh`, `proxy.mjs`). Contraseña local del promotor de prueba
+  en `C:\dev\temporal\ebt-e2e\promotor.pass` (solo base desechable). El `next dev` generó un log de 2.5 GB de avisos
+  de Sass y se ahogaba: para el capataz usar build de producción.
+- Rondas: 2.9 → 6.9 → 9 → 9.5 → 10/10 automático en las dos pantallas, matriz completa (11 anchos), claro y oscuro,
+  y 10/10 a ojo. Informes `C:\dev\datos\capataz\experiencebt-panel-team\2026-12-19_1354\` y
+  `…\experiencebt-panel-conversation\2026-12-19_1359\`.
+- Commits en main (sin desplegar): d41e23e (temas de la conversación separados y con respuesta, controles 36/44 px,
+  cifras que llevan a su lista, un solo h1 con `PageHeader headingLevel`), 533b174 (portada del evento sin saltos: en
+  el teléfono el arte va en miniatura; en tableta el texto conserva su ancho; migas en un renglón y en tableta solo la
+  última; pestañas del evento a su ancho; margen inferior de 108 px bajo la barra del teléfono) y 2e57460 (retoque a ojo de
+  la miga en tableta, el ejemplo del alta exprés y la barra inferior a 360).
+- Cambio visible en todas las fichas de evento del panel: en el teléfono el arte del evento ya no es una franja de
+  132 px arriba, sino una miniatura de 56 px arriba a la derecha.
+- Capataz (fuera de git): `compra-sin-boletos` compra en la propia ficha del evento cuando la página auditada ya lo es
+  (el falso «no dice Pumpkin Zone»), y el mensaje nombra todos los nombres esperados
+  (`C:\dev\scripts\capataz\lib\recorridos.mjs`).
+- Typecheck admin y ui: 0 errores. Admin y ui no tienen pruebas ni eslint propios.
+- Listo para subir: **manager (admin)** desde main. Pendiente: el sí de Adam para desplegarlo.
+
 ## 2026-12-19 00:35–06:40 UTC · Black Ticket revisado; correo apagado en las dos marcas (claude-code, nube + PC de Adam)
 
 - **Adam (00:35):** «Ve que funcione igual para blackticket». Revisión solo de lectura, nada cambiado ni desplegado.
@@ -2125,17 +2148,17 @@ Actualizado: 2026-12-19 20:00 UTC.
   cargo de $1 de la orden a7b5fd31 de ExperienceBT.
 
 - **(aj) App del comprador f091eae (18-12):** necesita versión nueva en tiendas (la web 6fb459f ya está arriba).
-- **(ak) Capataz de la compra en 0/10 (18-12):** evento, carrito, pago y orden; informe en
-  `C:\dev\datos\capataz\experiencebt-compra\2026-12-18_1349\`. Ronda de diseño pendiente; corregir también la regla
-  `compra-sin-boletos` que espera «Pumpkin Zone».
+- **(ak) Capataz de la compra (18-12):** 10/10 local con datos reales y desplegado el 18-12 (63ca1a3). Regla
+  `compra-sin-boletos` corregida el 19-12. Falta solo repetir el capataz en producción tras el próximo despliegue.
 - **(ai) Precios de prueba a $1 (18-12):** Feria, Prueba IA, Prueba Noche y Payasos a $1 por pedido de Adam. Regresar los
   precios reales desde `C:\dev\datos\respaldos-experiencebt\precios-antes-de-1peso-20261218.csv` **antes del 15-01-2027**
   (apertura de la venta de la Feria). Recintos editables con IA, tienda sin «modo demo» y precios por zona: desplegados 18-12.
 
 - **(ah) Equipo y accesos del evento (16-12):** en producción desde 16-12 21:47 UTC (c6bcc73, migración aplicada).
-  `ACCESS_VAULT_KEY` opcional. Falta: capataz de la pantalla.
+  `ACCESS_VAULT_KEY` opcional. Capataz 10/10 local el 19-12 (arreglos en main, sin desplegar: subir manager).
 - **(ag) Conversación por evento (16-12):** en producción desde 16-12 17:10 UTC (f9085d9, migración aplicada). Falta:
-  capataz de la pantalla en un cliente de prueba, hilo de estación en la app de taquilla y fase 2.
+  hilo de estación en la app de taquilla y fase 2. Capataz 10/10 local el 19-12 (arreglos en main, sin desplegar:
+  subir manager).
 - **(af) Lanzamiento en un clic (16-12):** en producción (los despliegues del 16 al 18-12 lo incluyen). Falta: probar «Poner a la venta» de punta a punta en un cliente de prueba (emitir, comprar un boleto en
   taquilla), capataz de la ficha del cliente con el panel nuevo, y siguientes automatizaciones propuestas a Adam:
   alta exprés (un solo texto crea cliente, evento, página y mapa), y que el panel del promotor vea su propio tablero.
