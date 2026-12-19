@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -22,6 +23,8 @@ export class TicketTransferController {
   constructor(private readonly transferService: TicketTransferService) {}
 
   @Post()
+  // Cada transferencia manda un correo a quien sea: sin esto sirve para spam.
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Offer a ticket to another account by email' })
   initiate(@CurrentUser() user: AuthenticatedUser, @Body() body: InitiateTransferDto) {
     return this.transferService.initiate(
@@ -31,6 +34,7 @@ export class TicketTransferController {
   }
 
   @Post('accept')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @ApiOperation({ summary: 'Claim a transfer with its code' })
   accept(@CurrentUser() user: AuthenticatedUser, @Body() body: AcceptTransferDto) {
     return this.transferService.accept(body.transferCode, {
