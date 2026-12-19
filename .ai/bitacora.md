@@ -10,6 +10,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 06:54–07:15 UTC · Propuesta de identidad premium para ExperienceBT (claude-code, nube)
+
+- **Adam (06:54):** la identidad visual no está al nivel de Arta Producciones; quiere todo «super premium, futurista,
+  tech, limpio, impecable». Aclaró (07:08) que Arta es la vara y el rediseño es para ExperienceBT, «con demasiado punch».
+- Primero se hizo por error una propuesta para el propio Arta (lienzo https://claude.ai/artifact/Eqx8B5urEgVzTKEWoS2DnU);
+  no se tocó código de Arta. Queda solo como referencia.
+- Propuesta «Cromo y escenario» para ExperienceBT: https://claude.ai/artifact/4PLPTV432z8S2R2uYv1MXB — sitio corporativo,
+  panel admin (inicio), panel del promotor (Feria), tienda de la Feria en escritorio y teléfono. Negro de sala, cromo del
+  logo BT como único brillo, titulares enormes Inter Tight 800, datos en JetBrains Mono, verde solo para «a la venta»;
+  la tienda conserva el amarillo de la marca de la Feria. Cifras de ejemplo (las de las pantallas actuales).
+- Sin código ni despliegue: espera el OK de Adam.
+
 ## Contexto fijo
 
 - **Repo:** GitHub `AdamPark7014/EXPERIENCEBT-app` (local `C:\dev\apps\EXPERIENCEBT-app`).
