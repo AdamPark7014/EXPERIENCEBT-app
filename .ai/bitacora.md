@@ -82,6 +82,19 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
   Admin en local con datos sembrados (producción no deja entrar al capataz con contraseña): ver entrada siguiente.
 - Web, API, admin: hecho lo descrito. Android/iOS: no aplica.
 
+## 2026-12-19 08:15–09:55 UTC · Panel al capataz de teléfono y tienda lista para subir (claude-code, nube)
+
+- **Adam:** dijo «Si» (08:11, en el chat del proyecto) a subir la tienda nueva. La sesión de su PC pide ese «sí»
+  en el hilo «Rediseñar ExperienceBT con nivel premium» antes de desplegar; la tienda ya está compilada.
+- Producción (sesión de su PC): admin hasta fe7ee00 (imagen 6eb2c3080b9d; respaldos `experiencebt-admin:rollback-20261219-cromo`
+  y `…-cromo-r1`); API 6e3a1aa y luego seguridad 5c1a80d (otro hilo). Disco del servidor al 93 % (5.3 GB libres).
+- Capataz del panel en teléfono: 0/10 (29 bloqueos, 54 graves). Arreglado en `main`:
+  ec5b674 (nada se sale de lado: dona con leyenda debajo, desgloses de Reportes como lista, tarjeta de evento que
+  crece con su texto, CASH → Efectivo), 69d417c (botón de tema que siempre cambia, Aforo sin aviso encima, inicio del
+  promotor con «Venta abre 15 ene», hook `lib/use-sale-state.ts`), 2526f17 (inicio en renglones, título 30 px),
+  eead125 (pestañas a 8 px). Antes: 5c1a80d, bb27b68, 642fa5e, 79f55ea, 9e14351.
+- **Sin firma Co-Authored-By de Claude** desde 642fa5e (regla 9 de Adam); e1035bf y 6e3a1aa ya la llevan y no se reescriben.
+
 ## 2026-12-19 07:25–08:15 UTC · Auditoría «2 de 10» y ronda nocturna de diseño y funciones (claude-code, nube)
 
 - **Adam:** «Sí y perfecciónalo sobre la marcha» (OK para desplegar el admin con «Cromo y escenario»); pidió auditar
@@ -2013,10 +2026,10 @@ Actualizado: 2026-12-19 09:00 UTC.
   para el personal; token de la orden en `?token=`; reventa sin cobro real (aceptar una oferta entrega el boleto sin
   pago); reembolso con CentumPay es manual; caché offline del escáner puede guardar códigos viejos tras transferir.
 
-- **(an) «Cromo y escenario» y ronda nocturna (19-12):** admin desplegado (e1035bf, 08:00 UTC) y API 6e3a1aa desplegada;
-  segundo despliegue del admin con los commits hasta bb27b68 en curso desde la PC de Adam (ver entrada 07:28). La tienda web (457c065, 9e14351,
-  79f55ea) espera el OK de Adam. Siguen: tienda de la Feria, sitio corporativo, QR rotativo para invitados (requiere API,
-  coordinar con el hilo de seguridad), insignia «Pendiente > 2 h» cortada en «Por resolver».
+- **(an) «Cromo y escenario» y ronda nocturna (19-12):** admin en producción hasta fe7ee00; en `main` faltan por
+  subir ec5b674…eead125 (arreglos del capataz de teléfono). Tienda web compilada en la PC de Adam, espera su «sí» en
+  el hilo. Pendiente: capataz de escritorio y del promotor, QR rotativo para invitados (API, hilo de seguridad),
+  disco del servidor al 93 %.
 
 - **(al) Correo apagado en ExperienceBT y Black Ticket (19-12):** ninguno tiene servicio de envío (sin `BREVO_API_KEY`
   ni `SMTP_HOST`); los boletos y confirmaciones no salen. Falta que Adam diga qué cuenta usar (una sola de Brevo o
