@@ -1,4 +1,7 @@
 import {
+  CanActivate,
+  GoneException,
+  Injectable,
   Body,
   Controller,
   Get,
@@ -27,6 +30,19 @@ import {
 import { ResaleService } from './resale.service';
 
 @ApiTags('Resale')
+/**
+ * Reventa apagada (Adam, 19-12-2026: «la reventa es ilegal»). Toda ruta
+ * responde 410 antes de cualquier otra comprobación. El código se conserva
+ * solo como referencia; no la vuelvas a encender sin que Adam lo pida.
+ */
+@Injectable()
+export class ResaleDisabledGuard implements CanActivate {
+  canActivate(): boolean {
+    throw new GoneException('La reventa de boletos no está disponible.');
+  }
+}
+
+@UseGuards(ResaleDisabledGuard)
 @Controller('resale')
 export class ResaleController {
   constructor(private readonly resaleService: ResaleService) {}
