@@ -11,13 +11,17 @@ import {
   ResaleOfferStatus,
   ResaleStatus,
   TicketStatus,
+  TransferStatus,
   UserRole,
 } from '@prisma/client';
+import { generateTicketCode } from '@boletera/crypto';
+import { randomBytes } from 'crypto';
 import { Decimal } from '@prisma/client/runtime/library';
 import { AuditService } from '../../common/audit.service';
 import { RedisService } from '../../common/redis.service';
 import { TenantContextService } from '../../common/tenant-context.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { buyerOwnsOrder } from '../orders/order-ownership';
 
 const IDEMPOTENCY_TTL_SECONDS = 86_400;
 const DEFAULT_PAGE_SIZE = 50;
@@ -37,7 +41,7 @@ type TicketForListing = {
     nonTransferable: boolean;
     organizationId: string;
   };
-  orderItem: { order: { userId: string; buyerEmail: string } } | null;
+  orderItem: { order: { userId: string; buyerEmail: string; posOps: Prisma.JsonValue } } | null;
 };
 
 @Injectable()
@@ -68,13 +72,13 @@ export class ResaleService {
     }
 
     if (data.idempotencyKey) {
-      const cached = await this.readIdempotentResult(data.idempotencyKey);
+      const cached = await this.readIdempotentResult(`listing:${data.sellerId}:${data.idempotencyKey}`);
       if (cached) return cached;
     }
 
     const ticket = await this.loadTicketForListing(data.ticketId, data.ticketCode);
     this.assertTenantIfPresent(ticket.event.organizationId);
-    this.assertTicketOwnership(ticket, data.sellerId, data.sellerEmail);
+    await this.assertTicketOwnership(ticket, data.sellerId);
 
     const listing = await this.createListingForTicket(ticket, {
       askingPrice: data.askingPrice,
@@ -97,7 +101,7 @@ export class ResaleService {
     });
 
     if (data.idempotencyKey) {
-      await this.storeIdempotentResult(data.idempotencyKey, listing);
+      await this.storeIdempotentResult(`listing:${data.sellerId}:${data.idempotencyKey}`, listing);
     }
     return listing;
   }
@@ -189,7 +193,7 @@ export class ResaleService {
     idempotencyKey?: string;
   }) {
     if (data.idempotencyKey) {
-      const cached = await this.readIdempotentResult(data.idempotencyKey);
+      const cached = await this.readIdempotentResult(`offer:${data.buyerId}:${data.idempotencyKey}`);
       if (cached) return cached;
     }
 
@@ -234,7 +238,7 @@ export class ResaleService {
     });
 
     if (data.idempotencyKey) {
-      await this.storeIdempotentResult(data.idempotencyKey, offer);
+      await this.storeIdempotentResult(`offer:${data.buyerId}:${data.idempotencyKey}`, offer);
     }
     return offer;
   }
@@ -244,6 +248,7 @@ export class ResaleService {
     actor: { userId: string; role: UserRole },
     idempotencyKey?: string,
   ) {
+    if (idempotencyKey) idempotencyKey = `accept:${actor.userId}:${idempotencyKey}`;
     if (idempotencyKey) {
       const cached = await this.readIdempotentResult(idempotencyKey);
       if (cached) return cached;
@@ -281,6 +286,11 @@ export class ResaleService {
     if (offer.status !== ResaleOfferStatus.PENDING) {
       throw new BadRequestException('La oferta no está pendiente');
     }
+    // El vendedor tiene que seguir siendo el dueño (pudo transferirlo después de anunciarlo).
+    await this.assertTicketOwnership(
+      await this.loadTicketForListing(offer.listing.ticketId),
+      offer.listing.sellerId,
+    );
 
     try {
       const result = await this.prisma.$transaction(
@@ -314,9 +324,27 @@ export class ResaleService {
             data: { status: ResaleOfferStatus.EXPIRED, respondedAt: new Date() },
           });
 
+          // El boleto cambia de dueño: código nuevo (el PDF/QR del vendedor
+          // deja de servir) y una transferencia aceptada que lo deja a nombre
+          // del comprador para «Mis boletos», el QR y futuras transferencias.
+          await tx.ticketTransfer.create({
+            data: {
+              ticketId: offer.listing.ticketId,
+              fromUserId: offer.listing.sellerId,
+              toEmail: offer.buyerEmail,
+              toUserId: offer.buyerId,
+              transferCode: `RS-${randomBytes(12).toString('hex')}`,
+              status: TransferStatus.ACCEPTED,
+              acceptedAt: new Date(),
+              expiresAt: new Date(),
+              message: 'Reventa',
+            },
+          });
+
           const transferTicket = await tx.ticket.update({
             where: { id: offer.listing.ticketId },
             data: {
+              code: generateTicketCode(),
               status: TicketStatus.SOLD,
               buyerEmail: offer.buyerEmail,
               isResale: true,
@@ -657,7 +685,7 @@ export class ResaleService {
       },
       orderItem: {
         select: {
-          order: { select: { userId: true, buyerEmail: true } },
+          order: { select: { userId: true, buyerEmail: true, posOps: true } },
         },
       },
     } as const;
@@ -673,24 +701,30 @@ export class ResaleService {
     return ticket;
   }
 
-  private assertTicketOwnership(
-    ticket: TicketForListing,
-    sellerId: string,
-    sellerEmail: string,
-  ): void {
-    const orderUserId = ticket.orderItem?.order.userId;
-    if (orderUserId && orderUserId === sellerId) return;
-
-    const normalizedSeller = sellerEmail.trim().toLowerCase();
-    const orderEmail = ticket.orderItem?.order.buyerEmail?.toLowerCase();
-    const ticketEmail = ticket.buyerEmail?.toLowerCase();
-    if (
-      normalizedSeller &&
-      (orderEmail === normalizedSeller || ticketEmail === normalizedSeller)
-    ) {
-      return;
+  /**
+   * Mismo criterio que ver, transferir o pedir el QR: si el boleto ya se
+   * transfirió (o revendió), solo su nuevo dueño; si no, el comprador según
+   * `buyerOwnsOrder`. Un correo sin verificar ya no basta para anunciar boletos
+   * ajenos.
+   */
+  private async assertTicketOwnership(ticket: TicketForListing, sellerId: string): Promise<void> {
+    const accepted = await this.prisma.ticketTransfer.findFirst({
+      where: { ticketId: ticket.id, status: TransferStatus.ACCEPTED, toUserId: { not: null } },
+      orderBy: { acceptedAt: 'desc' },
+      select: { toUserId: true },
+    });
+    if (accepted?.toUserId) {
+      if (accepted.toUserId === sellerId) return;
+      throw new ForbiddenException('No eres el propietario de este boleto');
     }
-
+    const order = ticket.orderItem?.order;
+    if (order) {
+      const account = await this.prisma.user.findUnique({
+        where: { id: sellerId },
+        select: { id: true, email: true, emailVerified: true },
+      });
+      if (account && buyerOwnsOrder(order, { ...account, emailVerified: Boolean(account.emailVerified) })) return;
+    }
     throw new ForbiddenException('No eres el propietario de este boleto');
   }
 
