@@ -1116,6 +1116,8 @@ export class PaymentService {
         gateway: gatewayEnumFor(source),
         source: `${source}_webhook`,
       });
+    } else if (result.status === 'reversed') {
+      await this.reverseCompletedOrder(order.id, order.organizationId, source, result.intentId);
     } else if (result.status === 'failed') {
       await this.prisma.order.updateMany({
         where: {
@@ -1135,6 +1137,39 @@ export class PaymentService {
     }
 
     return { received: true, status: result.status };
+  }
+
+  /**
+   * Reembolso o contracargo avisado por la pasarela sobre una orden pagada: antes se
+   * ignoraba y el comprador se quedaba con el dinero y con boletos válidos. La orden pasa a
+   * REFUNDED y sus boletos vendidos a REFUNDED (no abren la puerta); los lugares no vuelven
+   * solos a la venta, eso lo decide el personal.
+   */
+  private async reverseCompletedOrder(
+    orderId: string,
+    organizationId: string,
+    source: string,
+    externalId?: string,
+  ) {
+    const changed = await this.prisma.$transaction(async (tx) => {
+      const flipped = await tx.order.updateMany({
+        where: { id: orderId, organizationId, status: OrderStatus.COMPLETED },
+        data: { status: OrderStatus.REFUNDED, refundedAt: new Date() },
+      });
+      if (flipped.count === 0) return 0;
+      const voided = await tx.ticket.updateMany({
+        where: { orderItem: { orderId }, status: TicketStatus.SOLD },
+        data: { status: TicketStatus.REFUNDED, currentlyInside: false },
+      });
+      return voided.count;
+    });
+    await this.audit.log({
+      action: 'payment.order.reversed',
+      entityType: 'Order',
+      entityId: orderId,
+      organizationId,
+      metadata: { source: `${source}_webhook`, externalId, ticketsVoided: changed },
+    });
   }
 
   /** Config pública de la pasarela online activa (lo que consume el storefront). */

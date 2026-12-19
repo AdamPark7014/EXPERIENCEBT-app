@@ -55,7 +55,9 @@ export type WebhookStatus =
   | 'pending'
   | 'declined'
   | 'cancelled'
-  | 'expired';
+  | 'expired'
+  /** Cobro devuelto o desconocido por el banco (reembolso o contracargo) después de pagado. */
+  | 'reversed';
 
 export interface PaymentContext {
   /**

@@ -104,8 +104,8 @@ function mapStatus(status: string): WebhookStatus {
       return 'cancelled';
     case 'refunded':
     case 'charged_back':
-      // La orden ya se completó; el reembolso se gestiona aparte.
-      return 'cancelled';
+      // El dinero regresó al comprador: los boletos dejan de servir (ver applyWebhookResult).
+      return 'reversed';
     default:
       // pending, in_process, authorized, in_mediation
       return 'pending';
