@@ -201,7 +201,7 @@ export class MobileTeamService {
           provider: 'email',
           active: true,
           eventScoped: data.eventScoped ?? false,
-          ...(data.accessRoleId ? { accessRoleId: await this.requireRole(organizationId, data.accessRoleId) } : {}),
+          ...(data.accessRoleId ? { accessRoleId: await this.requireRole(organizationId, data.accessRoleId, actor) } : {}),
           ...(this.hasPolicy(data.policy)
             ? {
                 accessPolicy: {
@@ -245,6 +245,7 @@ export class MobileTeamService {
   async updateScope(userId: string, data: UpdateTeamMemberScopeDto) {
     const organizationId = this.scope.resolve(data.organizationId);
     const actor = await this.requireActor();
+    this.assertNotSelf(actor, userId);
     const target = await this.requireMember(userId, organizationId);
     this.assertCanManage(actor.role, target.role);
     this.assertPolicyWithinActor(actor, data.policy);
@@ -265,7 +266,7 @@ export class MobileTeamService {
       data: {
         ...(data.eventScoped !== undefined ? { eventScoped: data.eventScoped } : {}),
         ...(data.accessRoleId !== undefined
-          ? { accessRoleId: data.accessRoleId ? await this.requireRole(organizationId, data.accessRoleId) : null }
+          ? { accessRoleId: data.accessRoleId ? await this.requireRole(organizationId, data.accessRoleId, actor) : null }
           : {}),
         ...(data.policy
           ? {
@@ -296,6 +297,7 @@ export class MobileTeamService {
   async upsertAssignment(userId: string, eventId: string, data: UpsertAssignmentDto) {
     const organizationId = this.scope.resolve(data.organizationId);
     const actor = await this.requireActor();
+    this.assertNotSelf(actor, userId);
     const target = await this.requireMember(userId, organizationId);
     this.assertCanManage(actor.role, target.role);
     this.assertPolicyWithinActor(actor, data);
@@ -323,6 +325,7 @@ export class MobileTeamService {
   async removeAssignment(userId: string, eventId: string, requestedOrgId?: string) {
     const organizationId = this.scope.resolve(requestedOrgId);
     const actor = await this.requireActor();
+    this.assertNotSelf(actor, userId);
     const target = await this.requireMember(userId, organizationId);
     this.assertCanManage(actor.role, target.role);
 
@@ -456,13 +459,22 @@ export class MobileTeamService {
   }
 
   /** Un rol solo se asigna dentro de su propia organizacion. */
-  private async requireRole(organizationId: string, roleId: string): Promise<string> {
+  private async requireRole(organizationId: string, roleId: string, actor?: Actor): Promise<string> {
     const role = await this.prisma.accessRole.findFirst({
       where: { id: roleId, organizationId },
-      select: { id: true },
+      select: { id: true, permissions: true },
     });
     if (!role) throw new BadRequestException('El rol no pertenece a esta organización');
+    // Un rol a la medida sustituye los permisos base: asignarlo es conceder todo lo que trae.
+    if (actor) this.assertPolicyWithinActor(actor, { grants: role.permissions as Permission[] });
     return role.id;
+  }
+
+  /** Nadie se cambia a sí mismo rol, alcance ni permisos. */
+  private assertNotSelf(actor: Actor, userId: string): void {
+    if (actor.role !== UserRole.SUPER_ADMIN && actor.id === userId) {
+      throw new ForbiddenException('No puedes cambiar tus propios permisos; pídelo a otro administrador');
+    }
   }
 
   // ---------------------------------------------------------------- helpers
