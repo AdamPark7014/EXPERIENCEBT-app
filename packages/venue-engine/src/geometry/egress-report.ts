@@ -25,7 +25,9 @@ export function resolveEgressPolicy(
 
 function csvEscape(value: string | number | null | undefined): string {
   if (value == null) return '';
-  const s = String(value);
+  let s = String(value);
+  // Sin fórmulas al abrir en Excel o Sheets (inyección CSV).
+  if (typeof value === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
 }

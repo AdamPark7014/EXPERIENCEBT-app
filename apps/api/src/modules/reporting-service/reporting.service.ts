@@ -1,3 +1,4 @@
+import { csvRow } from '../../common/csv';
 import {
   BadRequestException,
   Injectable,
@@ -703,10 +704,17 @@ export class ReportingService {
 
     const header =
       'publicId,event,channel,total,currency,createdAt,buyerEmail';
-    const rows = orders.map((o) => {
-      const title = o.event.title.replace(/"/g, '""');
-      return `${o.publicId},"${title}",${o.channel},${roundMxn(o.totalAmount).toFixed(2)},${o.currency},${o.createdAt.toISOString()},${o.buyerEmail}`;
-    });
+    const rows = orders.map((o) =>
+      csvRow([
+        o.publicId,
+        o.event.title,
+        o.channel,
+        roundMxn(o.totalAmount).toFixed(2),
+        o.currency,
+        o.createdAt.toISOString(),
+        o.buyerEmail,
+      ]),
+    );
 
     await this.audit.log({
       action: 'REPORTING_SALES_CSV_EXPORT',

@@ -1,3 +1,4 @@
+import { csvCell } from '../../common/csv';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -99,10 +100,6 @@ function resolveReason(success: boolean, reason: string | null): string {
   return reason;
 }
 
-function csvCell(value: string): string {
-  if (/[",\n\r]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
-  return value;
-}
 
 function toCsv(rows: ScanReportRow[]): string {
   const lines = [

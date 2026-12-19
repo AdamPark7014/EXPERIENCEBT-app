@@ -1,3 +1,4 @@
+import { csvRow } from '../../common/csv';
 import {
   BadRequestException,
   ForbiddenException,
@@ -485,7 +486,7 @@ export class CampaignExecutionService {
     }
     const header = 'code,campaign,eventId,status';
     const rows = found.campaign.codes.map(
-      (code) => `${code},${found.campaign.name},${found.eventId},${found.campaign.status}`,
+      (code) => csvRow([code, found.campaign.name, found.eventId, found.campaign.status]),
     );
     return {
       filename: `presale-${campaignId}.csv`,
