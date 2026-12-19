@@ -176,7 +176,7 @@ export class TaquillaPosService {
   updateBuyerEmail(
     orderId: string,
     buyerEmail: string,
-    opts?: { resend?: boolean },
+    opts?: { resend?: boolean; managerPin?: string; actorRole?: string },
   ) {
     return this.willcall.updateBuyerEmail(orderId, buyerEmail, opts);
   }

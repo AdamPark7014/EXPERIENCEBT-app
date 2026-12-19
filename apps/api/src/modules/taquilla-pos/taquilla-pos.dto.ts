@@ -357,6 +357,12 @@ export class UpdateBuyerEmailDto {
   @Transform(({ value }) => value === true || value === 'true' || value === 1 || value === '1')
   @IsBoolean()
   resend?: boolean;
+
+  /** Obligatorio para cajeros cuando la compra no se hizo en taquilla. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  managerPin?: string;
 }
 
 export class ExchangeDto {

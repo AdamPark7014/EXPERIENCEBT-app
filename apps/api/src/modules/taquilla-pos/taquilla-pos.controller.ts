@@ -216,9 +216,12 @@ export class TaquillaPosController {
   updateBuyerEmail(
     @Param() params: OrderIdParamDto,
     @Body() body: UpdateBuyerEmailDto,
+    @Req() req: Request,
   ) {
     return this.posService.updateBuyerEmail(params.orderId, body.buyerEmail, {
       resend: body.resend,
+      managerPin: body.managerPin,
+      actorRole: (req.user as { role?: string } | undefined)?.role,
     });
   }
 

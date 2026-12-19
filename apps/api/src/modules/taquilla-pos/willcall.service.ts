@@ -1,13 +1,15 @@
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
-import { OrderStatus, Prisma } from '@prisma/client';
+import { OrderStatus, Prisma, SalesChannel } from '@prisma/client';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
 import { EMAIL_DELIVERY_BLOCKED_MESSAGE } from '../access/email-delivery-block';
 import { NotificationService } from '../notification/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ManagerPinService } from './manager-pin.service';
 import { PosAccessService } from './pos-access.service';
 import { asPosOps, seatLabel, WILLCALL_PAGE_SIZE } from './types';
 
+const BUYER_EMAIL_MANAGERS = new Set(['ADMIN', 'SUPER_ADMIN', 'VENUE_MANAGER']);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 @Injectable()
@@ -18,6 +20,7 @@ export class WillcallService {
     private readonly audit: AuditService,
     private readonly tenant: TenantContextService,
     private readonly notifications: NotificationService,
+    private readonly managerPin: ManagerPinService,
   ) {}
 
   async willcallLookup(
@@ -202,10 +205,15 @@ export class WillcallService {
   async updateBuyerEmail(
     orderId: string,
     buyerEmail: string,
-    opts?: { resend?: boolean },
+    opts?: { resend?: boolean; managerPin?: string; actorRole?: string },
   ) {
     const order = await this.access.requireOrder(orderId);
     const email = buyerEmail.trim().toLowerCase();
+    // Cambiar el correo de una compra en línea es entregar sus boletos a otro:
+    // solo gerencia, o un cajero con el PIN de gerente.
+    if (order.channel !== SalesChannel.TAQUILLA && !BUYER_EMAIL_MANAGERS.has(opts?.actorRole ?? '')) {
+      await this.managerPin.assertManagerPin(order.organizationId, opts?.managerPin);
+    }
     if (!EMAIL_RE.test(email)) {
       throw new BadRequestException('Correo inválido');
     }

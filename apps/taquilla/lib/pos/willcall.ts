@@ -69,10 +69,11 @@ export type UpdateBuyerEmailResult = {
 export async function updateBuyerEmail(
   orderId: string,
   buyerEmail: string,
+  managerPin?: string,
 ): Promise<UpdateBuyerEmailResult> {
   const res = await apiFetch(`/taquilla/orders/${orderId}/buyer-email`, {
     method: 'PATCH',
-    body: JSON.stringify({ buyerEmail }),
+    body: JSON.stringify(managerPin ? { buyerEmail, managerPin } : { buyerEmail }),
   });
   if (!res.ok) throw new Error(await res.text());
   return (await res.json()) as UpdateBuyerEmailResult;

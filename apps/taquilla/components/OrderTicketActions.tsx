@@ -80,7 +80,16 @@ export function OrderTicketActions({
     }
     setBusy('email');
     try {
-      const result = await updateBuyerEmail(orderId, next);
+      let result;
+      try {
+        result = await updateBuyerEmail(orderId, next);
+      } catch (err) {
+        // Compras en línea: el cambio de correo lo autoriza el gerente con su PIN.
+        if (!/PIN de gerente requerido/i.test(String(err))) throw err;
+        const pin = window.prompt('Esta compra se hizo en línea. PIN de gerente para cambiar el correo:');
+        if (!pin) return;
+        result = await updateBuyerEmail(orderId, next, pin.trim());
+      }
       onEmailChange?.(result.email);
       setDraft(result.email);
       setEditing(false);
