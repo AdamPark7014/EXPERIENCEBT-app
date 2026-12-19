@@ -285,7 +285,8 @@
 .title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2.25rem, 4.2vw, 3.5rem);
+  /* Mismo título que las demás páginas (capataz 19-12: 56 px aquí contra 41 en el resto). */
+  font-size: var(--bl-density-title-size, clamp(2rem, 1.2rem + 1.6vw, 2.75rem));
   font-weight: 800;
   line-height: 0.95;
   letter-spacing: -0.05em;
@@ -370,7 +371,7 @@
 .statLabel {
   color: var(--bl-text-secondary);
   font-family: var(--font-data);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -426,7 +427,7 @@
 .splitText {
   color: var(--bl-text-secondary);
   font-family: var(--font-data);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
@@ -458,7 +459,7 @@
   gap: 6px;
   color: var(--ebt-live, #3ddc84);
   font-family: var(--font-data);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -546,7 +547,7 @@
 
     > span {
       font-family: var(--font-data);
-      font-size: 0.6875rem;
+      font-size: 0.75rem;
       color: var(--bl-text-tertiary, var(--bl-text-secondary));
     }
   }
@@ -576,7 +577,7 @@
   }
 
   .stat .statLabel {
-    font-size: 0.625rem;
+    font-size: 0.75rem;
     letter-spacing: 0.04em;
   }
 
@@ -585,7 +586,7 @@
   }
 
   .stat .statHint {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -647,4 +648,9 @@
     margin-top: 0;
     font-size: 0.8125rem;
   }
+}
+
+.cardHead .more {
+  flex: none;
+  white-space: nowrap;
 }

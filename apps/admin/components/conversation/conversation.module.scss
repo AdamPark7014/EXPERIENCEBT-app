@@ -47,7 +47,7 @@
   &[data-size='sm'] {
     min-height: 20px;
     padding: 0 8px;
-    font-size: 11px;
+    font-size: 0.75rem;
   }
   &[data-tone='chrome'] {
     background: var(--ebt-chrome, #e5e7eb);
@@ -317,7 +317,7 @@
 }
 .stubLabel {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 10px;
+  font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #4d535d;

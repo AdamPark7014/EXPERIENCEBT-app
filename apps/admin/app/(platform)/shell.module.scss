@@ -1742,7 +1742,7 @@
 
 .navLabel {
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1819,7 +1819,7 @@
 /* Estado de conexión como señal de consola: punto encendido y letra monoespaciada. */
 .statusPill {
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -1848,7 +1848,7 @@
 }
 
 .bottomLabel {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
 }
 
@@ -1874,9 +1874,10 @@
   border-color: rgba(61, 220, 132, 0.28);
 }
 
-/* Subtítulo de la marca en una línea: «Consola de plataforma» cabe en 248 px sin cortar. */
+/* Subtítulo de la marca a 12 px (mínimo del canon): si no cabe en una línea, baja de renglón; nunca se corta. */
 .logoSub {
-  white-space: nowrap;
-  font-size: 0.6875rem;
-  letter-spacing: 0.01em;
+  white-space: normal;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  letter-spacing: 0;
 }
