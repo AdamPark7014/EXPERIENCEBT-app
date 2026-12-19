@@ -10,6 +10,27 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 19:55–21:45 UTC · Admin 4ab4156 desplegado y capataz del panel ronda 3 (claude-code, PC de Adam)
+
+- **Adam (tarjeta 19:54):** «Sí, borra esos dos» (admin `…-cromo-r1` y api `…-canal`). Al ir a borrarlos ya no
+  existían: otra sesión había limpiado antes y se llevó también `experiencebt-admin:rollback-20261219-cromo` y
+  `experiencebt-api:rollback-20261219-seguridad`, que había que conservar. Disco tras la limpieza ajena: 90 % (7.9 GB).
+- **Admin:** desde main 4ab4156 (cortes de caja como lista en el teléfono, cartel de respaldo, blancos de 44 px,
+  pasarela en español), imagen `e18ad424334d`, healthy, `/login` y health 200. Respaldo
+  `experiencebt-admin:rollback-20261219-ronda2` (= a7f731287876). Subida a mano (`docker save` → `scp` → `docker load`
+  → `remote-recreate.sh manager`). Disco después: 92 % (5.8 GB libres).
+- **Capataz ronda 3** (panel local desde 4ab4156, 11 anchos × 2 temas): sigue 0/10. La pila local se reinició dos
+  veces a mitad de corrida (465 «conexión rechazada», 500/502 en /sales y /reports): esas páginas no cuentan.
+  Bloqueos reales que quedan: tabla de /orders 1058 px en 1052 a 1366 (6 px de desborde) con el código de orden
+  encimado; montos de /reports que se salen de su caja a 360 («$186,580.00» 117 en 82 px); tabla de método de pago de
+  /reports de lado en el teléfono (840 en 310); objetivos de 15–17 px en /access y /dashboard. Graves: íconos de
+  navegación grises, letra 12/14 px entre páginas, tarjetas huérfanas, 8 tamaños de letra, ceros y vacíos apilados en
+  /access, CLS 0.11–0.17. Mejoró respecto a la ronda 2: contraste de /access y botones de 16 px de /reports ya no
+  salen. Logs `r3-admin-*.log` y `r3b-admin-*.log` en `C:\dev\datos\capataz\auditoria-20261219\`.
+- **Pendiente:** main ya trae e521fcf..ea1a525 (Equipo y accesos, Conversación, portada sin salto, retoques de
+  teléfono y tableta) sin desplegar en el admin.
+- Web: no aplica. Admin: hecho. API: no aplica. Android/iOS: no aplica (panel solo web).
+
 ## 2026-12-19 21:17–21:25 UTC · Correo encendido: ExperienceBT envía por Brevo (claude-code, PC de Adam)
 
 - **Adam (21:16):** «Brevo está en el server, de hecho Black Ticket ya lo utiliza; tú conéctate a él, es el único
