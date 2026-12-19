@@ -524,3 +524,14 @@
 .error {
   color: var(--danger);
 }
+
+/* «Boleto vivo» (19-12-2026): pasos legibles en tema oscuro y acciones pegadas a los pases. */
+.tlDone {
+  color: var(--success, #16a34a) !important;
+  border-color: color-mix(in srgb, var(--success, #16a34a) 45%, transparent) !important;
+}
+
+.passActions {
+  margin-top: var(--space-4);
+  margin-bottom: var(--space-5);
+}

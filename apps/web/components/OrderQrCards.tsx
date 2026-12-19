@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { API_BASE, errorMessage } from '@/lib/api';
 import { orderPathWithToken } from '@/lib/order-access';
+import { fullDate, timeOfDay } from '@/lib/format';
 import type { OrderQrCodes } from '@/lib/storefront-types';
 import styles from './OrderQrCards.module.scss';
 
@@ -17,7 +18,15 @@ function seatLabel(ticket: OrderQrCodes['tickets'][number]): string | null {
   return parts.length ? parts.join(' · ') : null;
 }
 
-export function OrderQrCards({ publicId }: { publicId: string }) {
+/** Datos del evento para imprimirlos en cada pase (la API de QR solo trae el título). */
+export type PassEvent = {
+  title: string;
+  startsAt?: string | null;
+  venueName?: string | null;
+  city?: string | null;
+};
+
+export function OrderQrCards({ publicId, event }: { publicId: string; event?: PassEvent }) {
   const [data, setData] = useState<OrderQrCodes | null>(null);
   const [state, setState] = useState<LoadState>('loading');
   const [error, setError] = useState('');
@@ -94,44 +103,77 @@ export function OrderQrCards({ publicId }: { publicId: string }) {
     );
   }
 
+  const title = event?.title || data.eventTitle;
+  const when = event?.startsAt ? `${fullDate(event.startsAt)} · ${timeOfDay(event.startsAt)}` : null;
+  const where = [event?.venueName, event?.city].filter(Boolean).join(' · ');
+  const total = data.tickets.length;
+
   return (
-    <section className={styles.section}>
-      <h2>Códigos QR de acceso</h2>
-      <p className={styles.event}>{data.eventTitle}</p>
-      <p className={styles.hint}>
-        Localizador <code>{data.publicId}</code>. Presenta un QR por persona (papel, PDF o
-        celular). El código <code>BLT-…</code> debajo también vale si el lector no toma el QR.
-      </p>
-      <ul className={styles.grid}>
-        {data.tickets.map((ticket) => {
+    <section className={styles.passes} aria-label="Tus pases de acceso">
+      <div className={styles.passesHead}>
+        <h2>Tus pases</h2>
+        <p className={styles.hint}>
+          Un QR por persona. En la puerta sube el brillo de tu pantalla.
+        </p>
+      </div>
+      <ol className={styles.rail}>
+        {data.tickets.map((ticket, i) => {
           const seat = seatLabel(ticket);
           const alt = seat
             ? `Código QR de acceso para boleto ${ticket.code}, ${seat}`
             : `Código QR de acceso para boleto ${ticket.code}`;
           return (
-            <li key={ticket.id}>
-              <article className={styles.card}>
-                {ticket.qrDataUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={ticket.qrDataUrl}
-                    alt={alt}
-                    width={180}
-                    height={180}
-                    decoding="async"
-                  />
-                ) : (
-                  <div className={styles.missingQr} role="img" aria-label={alt}>
-                    QR pendiente
+            <li key={ticket.id} className={styles.slot}>
+              <article className={styles.pass}>
+                <header className={styles.passTop}>
+                  <p className={styles.passKicker}>
+                    <span>Boleto {i + 1} de {total}</span>
+                    <span className={styles.passValid}>Válido</span>
+                  </p>
+                  <h3 className={styles.passTitle}>{title}</h3>
+                  {when && <p className={styles.passMeta}>{when}</p>}
+                  {where && <p className={styles.passMeta}>{where}</p>}
+                </header>
+                <div className={styles.perf} aria-hidden="true" />
+                <div className={styles.passBody}>
+                  <div className={styles.qrPlate}>
+                    {ticket.qrDataUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={ticket.qrDataUrl}
+                        alt={alt}
+                        width={232}
+                        height={232}
+                        decoding="async"
+                      />
+                    ) : (
+                      <div className={styles.missingQr} role="img" aria-label={alt}>
+                        QR pendiente
+                      </div>
+                    )}
                   </div>
-                )}
-                <code>{ticket.code}</code>
-                <span className={styles.seat}>{seat || 'Entrada general'}</span>
+                  <dl className={styles.passFacts}>
+                    <div>
+                      <dt>Acceso</dt>
+                      <dd>{seat || 'Entrada general'}</dd>
+                    </div>
+                    <div>
+                      <dt>Código</dt>
+                      <dd>
+                        <code>{ticket.code}</code>
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
               </article>
             </li>
           );
         })}
-      </ul>
+      </ol>
+      <p className={styles.footnote}>
+        Localizador <code>{data.publicId}</code>. Si el lector no toma el QR, el personal puede
+        teclear el código del boleto.
+      </p>
     </section>
   );
 }

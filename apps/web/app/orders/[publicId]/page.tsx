@@ -238,11 +238,44 @@ export default async function OrderPage({
                 : 'Revisa el estado de tu orden'}
           </h1>
           <p className={styles.sub}>
-            Orden <code>{order.publicId}</code>
+            Orden <code>{completed ? order.publicId.slice(0, 8).toUpperCase() : order.publicId}</code>
             {order.buyerEmail ? ` · ${order.buyerEmail}` : ''}
           </p>
         </header>
 
+        {/* Compra confirmada: lo primero son los pases; luego qué hacer con ellos. */}
+        {completed && (
+          <>
+            <OrderQrCards
+              publicId={order.publicId}
+              event={
+                order.event
+                  ? {
+                      title: order.event.title,
+                      startsAt: order.event.startsAt,
+                      venueName: order.event.venue?.name ?? null,
+                      city: order.event.venue?.city ?? null,
+                    }
+                  : undefined
+              }
+            />
+            <div className={`${styles.actions} ${styles.passActions}`}>
+              <a className={styles.link} href={pdfHref} download>
+                Descargar PDF
+              </a>
+              {cal && (
+                <a className={styles.secondary} href={cal} target="_blank" rel="noreferrer">
+                  Agregar al calendario
+                </a>
+              )}
+              <Link href="/cuenta?transfer=" className={styles.ghost}>
+                Transferir boleto
+              </Link>
+            </div>
+          </>
+        )}
+
+        {!completed && (
         <section className={styles.timeline} aria-label="Estado de la compra">
           <ol>
             {timeline.map((step) => (
@@ -260,6 +293,7 @@ export default async function OrderPage({
             <strong>Siguiente paso:</strong> {nextStepCopy(order, completed, isDemoFlow)}
           </p>
         </section>
+        )}
 
         <PaymentReturnWatcher
           publicId={publicId}
@@ -395,6 +429,7 @@ export default async function OrderPage({
           </section>
         )}
 
+        {!completed && (
         <section className={styles.section}>
           <div className={styles.sectionHead}>
             <h2>Tus boletos ({tickets.length})</h2>
@@ -420,8 +455,7 @@ export default async function OrderPage({
             )}
           </ul>
         </section>
-
-        {completed && <OrderQrCards publicId={order.publicId} />}
+        )}
 
         {completed && (
           <section className={styles.help} aria-label="Ayuda post-compra">
@@ -445,16 +479,6 @@ export default async function OrderPage({
         )}
 
         <div className={styles.actions}>
-          {cal && completed && (
-            <a className={styles.secondary} href={cal} target="_blank" rel="noreferrer">
-              Agregar al calendario
-            </a>
-          )}
-          {completed && (
-            <a className={styles.link} href={pdfHref} download>
-              Descargar PDF
-            </a>
-          )}
           {pending && (
             <Link href={paymentHref} className={styles.link}>
               Ir a instrucciones de pago
@@ -463,11 +487,6 @@ export default async function OrderPage({
           <Link href="/cuenta" className={styles.ghost}>
             Ir a Mis boletos
           </Link>
-          {completed && (
-            <Link href="/cuenta?transfer=" className={styles.ghost}>
-              Transferir boleto
-            </Link>
-          )}
           <Link href="/boletos" className={styles.ghost}>
             Ver más eventos
           </Link>
