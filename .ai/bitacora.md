@@ -10,6 +10,23 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 17:13–17:35 UTC · Reventa apagada: API e0360b6 lista en el servidor, sin recrear (claude-code, PC de Adam)
+
+- **Adam (17:11):** «reventa es ilegal». El código (e0360b6) hace que toda ruta `/api/v1/resale` responda 410.
+- **Imagen:** clon limpio `C:\dev\temporal\ebt-sinreventa-1219` en e0360b6, `rebuild-and-push.ps1 -Preset api`, luego
+  `push-images-to-hetzner.ps1 -Images 'experiencebt-api:latest'`. Imagen `b6edde0cbb1c` ya es `experiencebt-api:latest`
+  en el servidor, **pero `ebt-api` sigue con la anterior (097c524926de): la reventa sigue viva en producción.**
+- **Respaldo:** `experiencebt-api:rollback-20261219-sinreventa` (= 097c524926de). Simulacro
+  `remote-recreate.sh --dry-run api` correcto (solo api, sin Traefik/DNS/migraciones).
+- **Base (solo lectura):** `ResaleListing` 0 filas, `ResaleOffer` 0 filas. Nadie usó la reventa.
+- **Falta:** el sí de Adam en el hilo para `cd /opt/experiencebt && bash scripts/remote-recreate.sh api`; el sí del
+  coordinador no cuenta como suyo. Después: smoke (health 200, tienda `/` 200, `GET /api/v1/resale/listings` → 410,
+  logs 2 min). Volver atrás: `docker tag experiencebt-api:rollback-20261219-sinreventa experiencebt-api:latest` y
+  recrear api.
+- **Notado, sin tocar:** 65e783d (web y admin sin reventa) no va en esta imagen y no se ha construido; disco del
+  servidor 97 % (2.2 GB libres), `docker image prune` no liberó nada; `ebt-api-copia` (6bd3bd6) trae reventa pero no
+  tiene ruta pública; e0360b6 lleva una línea Co-Authored-By (regla 9), sin reescribir historia.
+
 ## 2026-12-19 08:15–09:00 UTC · Seguridad «1 de 10» desplegada: api, worker y taquilla (claude-code, PC de Adam)
 
 - **Adam, tarjeta 08:07:** «Sí, despliega desde tu PC» (revisar en solo lectura y desplegar api, worker y taquilla).
@@ -2042,7 +2059,11 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-19 09:00 UTC.
+Actualizado: 2026-12-19 17:35 UTC.
+
+- **(ap) Reventa apagada (19-12):** imagen api `b6edde0cbb1c` (e0360b6) cargada como latest, falta recrear `ebt-api` con
+  el sí de Adam y hacer el smoke (entrada del 19-12 17:13). Después, construir y desplegar web + admin desde 65e783d.
+  Disco del servidor 97 %: decidir qué respaldos viejos borrar antes.
 
 - **(ao) Seguridad «1 de 10» (19-12):** 23 arreglos **desplegados** (api, worker y taquilla desde 5c1a80d, 08:48–08:55
   UTC; entrada 08:15). Respaldos `experiencebt-{api,worker,taquilla}:rollback-20261219-seguridad`. Quedan abiertos: sin 2FA
