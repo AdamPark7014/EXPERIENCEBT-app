@@ -79,7 +79,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
   y `bash scripts/remote-recreate.sh manager|api` en `/opt/experiencebt`.
 - **Capataz** (`C:\dev\datos\capataz\auditoria-20261219\`): tienda Feria 9/10 (3 graves: dos primarios en la primera
   pantalla; título 56/96 px fuera de canon); corporativo medido con reglas de evento (falsos bloqueos de «marca ajena»).
-  Admin en local con datos sembrados (producción no deja entrar al capataz con contraseña): ver entrada siguiente.
+  Admin en local con datos sembrados (producción no deja entrar al capataz con contraseña), main 5c1a80d, 11 anchos ×
+  2 temas: 0/10 en todos los grupos. Bloqueos reales: /orders y /sales desbordan (434 px en 360; tabla 1103 en 1052),
+  /reports con tabla de 6 columnas en el teléfono, pestañas del evento desbordan en 1180, cartel sin respaldo encima del
+  nombre. Graves: táctiles chicos, /access en ceros, 10 tamaños de letra, CLS 0.14–0.21, íconos grises, sin hover/active.
+  Informe completo y autocalificación: `C:\dev\datos\capataz\auditoria-20261219\AUDITORIA.md`. La cuenta
+  `promotor@ocesa-demo.mx` cae al login del panel (no se midió el promotor). Stack local:
+  `C:\dev\temporal\ebt-e2e\arrancar-main-1219.sh` (API 4611, admin compilado 3612, proxy 3614; sesión del capataz se
+  vence a ~15 min: correr por tandas de 2 anchos).
+- **Segundo despliegue del admin** desde b2d6860 (hasta fe7ee00): imagen `6eb2c3080b9d`, healthy, `/login` y health 200;
+  la imagen intermedia quedó como `experiencebt-admin:rollback-20261219-cromo-r1` (51cec3cadeb1).
+- **Tienda** compilada en la PC desde 5c1a80d (`experiencebt-feria-web:latest` local), **sin subir**: espera el sí de
+  Adam (su «Si» de 08:11 no venía ligado a la pregunta).
 - Web, API, admin: hecho lo descrito. Android/iOS: no aplica.
 
 ## 2026-12-19 08:15–09:55 UTC · Panel al capataz de teléfono y tienda lista para subir (claude-code, nube)
