@@ -10,6 +10,25 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 21:30–22:50 UTC · Admin 7b19417 y tienda con QR dinámico desplegados (claude-code, PC de Adam)
+
+- **Admin (21:45):** desde main 7b19417 (clon `C:\dev\temporal\ebt-api-1219`; `tsc` del admin en verde, sin pruebas
+  propias), imagen `b0b69a20dbb9`, healthy, `/login` y health 200. Respaldo `experiencebt-admin:rollback-20261219-ronda3`
+  (= e18ad424334d). Después otra sesión subió encima `b1a5e232d5e5` desde 992cd2a (entrada de abajo).
+- **Tienda con QR dinámico (22:40):** se esperó a que la API diera 401 (no 404) en `GET /api/v1/orders/:publicId/passes`.
+  Build desde main 992cd2a (incluye 21834eb): tres corridas fallaron al bajar las 11 familias de Google Fonts dentro de
+  Docker (una petición suelta sí respondía; internet lento), la cuarta pasó. Imagen `b69d26ca74d8`. Respaldo
+  `experiencebt-feria-web:rollback-20261219-qr` (= 32eb87b1d9da). Subida en flujo (`docker save | ssh docker load`, sin
+  tar en disco) y `remote-recreate.sh web`; `ebt-web` healthy. Disco: 91 % → 94 % (4.8 GB libres).
+- **Verificado:** `/` y `/boletos` 200, `/resale` 307; `/orders/<id>` 200; `/passes` sin llave 401; los chunks de la
+  página traen «Cambia en» y ya no tienen «PDF». **Falta ver el QR girando en una orden real:** la única orden
+  COMPLETED de la Feria es la «Prueba de pago de $1» (a7b5fd31…; las otras 10,192 son de FICTI) y la página pide la
+  llave de la orden, que vive en el navegador del comprador; no se sacó de la base. Lo comprueba Adam abriendo el enlace
+  de su compra de prueba en el teléfono.
+- **Capataz ronda 4 del panel:** se cortó; otra sesión apagó la base de prueba (`ebt-e2e-pg`/`ebt-e2e-redis`) a mitad.
+  Pila aparte que dejé lista: `C:\dev\temporal\ebt-e2e\arrancar-1219b.sh` (API 4631, admin 3632, proxy 3634).
+- Web, admin: hecho. API: sin cambios míos. Android/iOS: la app del comprador no tiene QR dinámico todavía (pendiente).
+
 ## 2026-12-19 21:55–22:45 UTC · Panel (manager) desplegado desde main 992cd2a (claude-code, PC de Adam)
 
 - **Adam (tarjeta, 21:53 UTC):** «Sí, súbelo» (panel con Equipo, Conversación, arreglos de Reportes/Órdenes y ritmo).
