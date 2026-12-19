@@ -987,7 +987,10 @@
 .crumbsList {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  /* Un solo renglón: al aparecer la pastilla de conexión las migas bajaban de renglón y toda la página saltaba
+     (CLS 0.2 a 820 px, capataz 19-12-2026). Lo que no cabe se corta con «…». */
+  flex-wrap: nowrap;
+  overflow: hidden;
   gap: 0.25rem;
   margin: 0;
   padding: 0;
@@ -998,6 +1001,13 @@
   display: inline-flex;
   align-items: center;
   min-width: 0;
+  white-space: nowrap;
+
+  > a,
+  > span:not([aria-hidden='true']) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
   a {
     color: var(--bl-text-secondary, var(--bl-text-secondary, #52525b));
@@ -1526,7 +1536,8 @@
   }
 
   .main {
-    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+    /* La barra mide ~92 px a 360 (las etiquetas bajan de renglón): sin este margen el último botón queda debajo. */
+    padding-bottom: calc(108px + env(safe-area-inset-bottom));
   }
 }
 
@@ -1614,6 +1625,14 @@
 
   /* La ruta de migas no cabe al dedo: el título de la página ya dice dónde estás. */
   .crumbs {
+    display: none;
+  }
+}
+
+/* Tableta (641–1023 px): solo la última miga, completa. La ruta entera no cabía junto a los botones y se cortaba con
+   «…» (capataz 19-12-2026); el título y la portada de la página ya dicen el resto. */
+@media (min-width: 641px) and (max-width: 1023px) {
+  .crumbItem:not(:last-child) {
     display: none;
   }
 }

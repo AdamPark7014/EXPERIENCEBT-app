@@ -226,8 +226,8 @@
     border-radius: 16px;
 
     .subnavLink {
-      flex: 1 1 calc(33.333% - 8px);
-      flex-shrink: 1;
+      /* Ancho según su texto y luego repartido: «Conversación» no cabe en un tercio a 390 px (capataz 19-12). */
+      flex: 1 1 auto;
       justify-content: center;
       min-width: 0;
       min-height: 44px;
