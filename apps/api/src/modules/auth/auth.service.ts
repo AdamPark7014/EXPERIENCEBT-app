@@ -23,6 +23,35 @@ const REFRESH_GRACE_MS = 30 * 1000;
  */
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 
+type OauthProfile = { sub: string; email: string; emailVerified: boolean };
+type OauthCandidate = {
+  role: UserRole;
+  provider: string | null;
+  providerId: string | null;
+  password: string | null;
+} | null;
+
+/**
+ * ¿Puede este inicio con Google o Microsoft entrar a la cuenta que tiene ese correo?
+ * - La cuenta ya ligada a esa misma identidad (proveedor + id) entra siempre.
+ * - Una cuenta del personal (cualquier rol que no sea comprador) solo entra si ya estaba ligada:
+ *   ligarla por primera vez se hace con su contraseña, nunca con un correo que diga otro sistema.
+ * - Un comprador se liga solo con un correo verificado por el proveedor (Google). Microsoft deja
+ *   que el dueño de un inquilino escriba cualquier `mail`, así que nunca liga cuentas existentes.
+ * - Un correo nuevo crea una cuenta de comprador.
+ */
+export function oauthLinkDecision(
+  provider: 'google' | 'microsoft',
+  profile: OauthProfile,
+  user: OauthCandidate,
+): 'create' | 'login' | 'reject' {
+  if (!user) return 'create';
+  if (user.provider === provider && user.providerId && user.providerId === profile.sub) return 'login';
+  if (user.providerId && user.provider === provider && user.providerId !== profile.sub) return 'reject';
+  if (user.role !== UserRole.CUSTOMER) return 'reject';
+  return profile.emailVerified ? 'login' : 'reject';
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -112,12 +141,14 @@ export class AuthService {
     firstName: string;
     lastName: string;
   }, context: SessionContext = {}) {
-    const exists = await this.prisma.user.findUnique({ where: { email: data.email } });
+    // Mismo correo con otras mayúsculas era otra cuenta (y el login, que sí normaliza, no la encontraba).
+    const email = data.email.trim().toLowerCase();
+    const exists = await this.prisma.user.findUnique({ where: { email } });
     if (exists) throw new ConflictException('Email already registered');
     const hash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
     const user = await this.prisma.user.create({
       data: {
-        email: data.email,
+        email,
         password: hash,
         firstName: data.firstName,
         lastName: data.lastName,
@@ -126,7 +157,7 @@ export class AuthService {
         active: true,
       },
     });
-    return this.login(data.email, data.password, context);
+    return this.login(email, data.password, context);
   }
 
   async me(userId: string) {
@@ -198,6 +229,21 @@ export class AuthService {
         : await this.exchangeMicrosoft(code, redirectUri);
 
     let user = await this.prisma.user.findUnique({ where: { email: profile.email } });
+    const decision = oauthLinkDecision(provider, profile, user);
+    if (decision === 'reject') {
+      await this.audit.log({
+        action: 'AUTH_OAUTH_LINK_REJECTED',
+        entityType: 'User',
+        entityId: user?.id,
+        organizationId: user?.organizationId ?? undefined,
+        metadata: { provider, emailHash: this.hash(profile.email) },
+        ipAddress: context.ipAddress,
+        userAgent: context.userAgent,
+      });
+      throw new UnauthorizedException(
+        'Esta cuenta entra con su correo y contraseña. Inicia sesión así.',
+      );
+    }
     if (!user) {
       user = await this.prisma.user.create({
         data: {
@@ -207,18 +253,21 @@ export class AuthService {
           role: UserRole.CUSTOMER,
           provider,
           providerId: profile.sub,
-          emailVerified: true,
-          emailVerifiedAt: new Date(),
+          // Microsoft no garantiza que `mail` sea del usuario: solo Google verifica el correo.
+          emailVerified: profile.emailVerified,
+          emailVerifiedAt: profile.emailVerified ? new Date() : null,
           active: true,
         },
       });
+    } else if (!user.active) {
+      throw new UnauthorizedException('Invalid credentials');
     } else {
       await this.prisma.user.update({
         where: { id: user.id },
         data: {
           provider,
           providerId: profile.sub,
-          emailVerified: true,
+          ...(profile.emailVerified ? { emailVerified: true } : {}),
           lastLogin: new Date(),
         },
       });
@@ -294,6 +343,7 @@ export class AuthService {
       email: p.email.toLowerCase(),
       firstName: p.given_name ?? 'Google',
       lastName: p.family_name ?? 'User',
+      emailVerified: true,
     };
   }
 
@@ -335,6 +385,8 @@ export class AuthService {
       email,
       firstName: p.givenName ?? 'Microsoft',
       lastName: p.surname ?? 'User',
+      // `mail` y `userPrincipalName` los escribe el dueño del inquilino de Microsoft: no prueban el correo.
+      emailVerified: false,
     };
   }
 
