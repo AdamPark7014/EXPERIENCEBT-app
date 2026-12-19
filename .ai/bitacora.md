@@ -10,6 +10,22 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 19:54–20:00 UTC · Reventa apagada en producción: API b6edde0cbb1c (claude-code, PC de Adam)
+
+- **Adam, tarjeta 19:54:** «Sí, súbela ya» a «¿Cambio ya la API en producción para que la reventa quede apagada?».
+- `bash scripts/remote-recreate.sh api` en `/opt/experiencebt` con `experiencebt-api:latest` = `b6edde0cbb1c` (e0360b6,
+  entrada de las 17:13). Healthy a los 30 s. Sin migraciones; Traefik y DNS sin tocar.
+- **Smoke:** feriapuebla health 200, `/` 200, `/boletos` 200, `discovery/events/feria-puebla-2027` 200;
+  `GET` y `POST /api/v1/resale/listings` → 410 «La reventa de boletos no está disponible.».
+- **Logs (3 min):** sin errores nuevos. Siguen dos ruidos que ya existían: avisos de webhooks de CentumPay «no es de esta
+  plataforma» y un `Tenant not found` en `discovery/events/feria-puebla-2027` **cada 30 s** desde un host interno (por
+  el host público responde 200). Parece un chequeo de salud con host que no es de ningún cliente; sin revisar.
+- **Respaldo:** `experiencebt-api:rollback-20261219-sinreventa` (= 097c524926de). Volver atrás: `docker tag
+  experiencebt-api:rollback-20261219-sinreventa experiencebt-api:latest` y `bash scripts/remote-recreate.sh api`.
+- Disco del servidor 90 % (7.9 GB libres) tras recrear. No se borró nada. `ebt-api-copia` sin tocar.
+- Web, admin: hecho antes (entrada 17:10). API: hecho. Android/iOS: no aplica (la app no tiene reventa en uso; sin
+  revisar a fondo).
+
 ## 2026-12-19 17:10–18:20 UTC · Tienda y admin desde 65e783d (sin reventa) y capataz ronda 2 (claude-code, PC de Adam)
 
 - **Adam (17:10):** «si» a subir la tienda de la Feria.
@@ -2085,11 +2101,10 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-19 17:35 UTC.
+Actualizado: 2026-12-19 20:00 UTC.
 
-- **(ap) Reventa apagada (19-12):** imagen api `b6edde0cbb1c` (e0360b6) cargada como latest, falta recrear `ebt-api` con
-  el sí de Adam y hacer el smoke (entrada del 19-12 17:13). Después, construir y desplegar web + admin desde 65e783d.
-  Disco del servidor 97 %: decidir qué respaldos viejos borrar antes.
+- **(ap) Reventa apagada (19-12): hecho** en api (b6edde0cbb1c, 410), tienda y admin (entradas 19:54 y 17:10). Queda:
+  revisar el `Tenant not found` cada 30 s desde un host interno y decidir qué respaldos viejos borrar (disco 90 %).
 
 - **(ao) Seguridad «1 de 10» (19-12):** 23 arreglos **desplegados** (api, worker y taquilla desde 5c1a80d, 08:48–08:55
   UTC; entrada 08:15). Respaldos `experiencebt-{api,worker,taquilla}:rollback-20261219-seguridad`. Quedan abiertos: sin 2FA

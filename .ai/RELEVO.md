@@ -7,6 +7,12 @@
 - **Tarea:** dominios automáticos con GoDaddy/Cloudflare, panel sin estilos y migración de DNS a Cloudflare.
 
 
+## 19-12-2026 19:54–20:00 UTC (claude-code, PC de Adam): reventa apagada en la API
+
+- api `b6edde0cbb1c` (e0360b6, clon `C:\dev\temporal\ebt-sinreventa-1219`): toda ruta `/api/v1/resale` → 410. Rollback
+  `experiencebt-api:rollback-20261219-sinreventa`. Smoke 200 y 410; base sin anuncios ni ofertas de reventa (0 y 0).
+  Detalle en la bitácora del 19-12 19:54.
+
 ## 19-12-2026 08:15–09:00 UTC (claude-code, PC de Adam): seguridad «1 de 10» desplegada
 
 - api, worker y taquilla desde 5c1a80d (clon `C:\dev\temporal\ebt-sec-1219`). Rollback
