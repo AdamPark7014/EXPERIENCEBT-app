@@ -1,6 +1,6 @@
 'use client';
 
-import { paymentLabel } from '@/lib/payment-labels';
+import { gatewayLabel, paymentLabel, paymentStatusLabel } from '@/lib/payment-labels';
 import { ShellIcon } from '@/components/shell/icons';
 
 import { iconColor } from '@/components/shell/icon-tones';
@@ -171,8 +171,8 @@ function OrdersOperationsCenter() {
       render: (row) =>
         row.payment ? (
           <span className={styles.gateway}>
-            {row.payment.gateway}
-            <small>{row.payment.status}</small>
+            {gatewayLabel(row.payment.gateway)}
+            <small>{paymentStatusLabel(row.payment.status)}</small>
           </span>
         ) : (
           <span className={styles.muted}>—</span>

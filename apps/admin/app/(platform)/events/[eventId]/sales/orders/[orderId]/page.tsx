@@ -1,5 +1,6 @@
 'use client';
 
+import { gatewayLabel, paymentStatusLabel } from '@/lib/payment-labels';
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { useParams } from 'next/navigation';
@@ -112,7 +113,7 @@ export default function EventSalesOrderDetailPage() {
           <dt>Pago</dt>
           <dd>
             {order.payment
-              ? `${order.payment.gateway} · ${order.payment.status}`
+              ? `${gatewayLabel(order.payment.gateway)} · ${paymentStatusLabel(order.payment.status)}`
               : '—'}
           </dd>
         </div>
