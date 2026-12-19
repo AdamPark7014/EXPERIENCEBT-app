@@ -1632,7 +1632,8 @@
 /* Tableta (641–1023 px): solo la última miga, completa. La ruta entera no cabía junto a los botones y se cortaba con
    «…» (capataz 19-12-2026); el título y la portada de la página ya dicen el resto. */
 @media (min-width: 641px) and (max-width: 1023px) {
-  .crumbItem:not(:last-child) {
+  .crumbItem:not(:last-child),
+  .crumbItem:last-child .crumbSep {
     display: none;
   }
 }
@@ -1708,6 +1709,12 @@
 @media (max-width: 400px) {
   .bottomBar {
     padding-inline: 16px;
+  }
+
+  /* «Reportes» (53 px) cabe en su columna (~55 px a 360) pero se partía en «Reporte / s»: un solo renglón. */
+  .bottomLabel {
+    overflow-wrap: normal;
+    white-space: nowrap;
   }
 }
 

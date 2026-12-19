@@ -159,6 +159,8 @@
 .textarea {
   resize: vertical;
   line-height: 1.45;
+  /* El ejemplo del alta exprés se lee completo también en el teléfono (cuatro renglones). */
+  @media (max-width: 640px) { min-height: 116px; }
 }
 
 .cta,
