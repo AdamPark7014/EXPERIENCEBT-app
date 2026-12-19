@@ -10,6 +10,27 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 07:25–08:15 UTC · Auditoría «2 de 10» y ronda nocturna de diseño y funciones (claude-code, nube)
+
+- **Adam:** «Sí y perfecciónalo sobre la marcha» (OK para desplegar el admin con «Cromo y escenario»); pidió auditar
+  todo como si fuera 2 o 1 de 10 y trabajarlo toda la noche; aprobó subir ya el arreglo de boletos gratis a la API.
+  La seguridad quedó en otro hilo («Blindar la seguridad de ExperienceBT»), que es dueño de `apps/api` y `packages/payments`.
+- Auditoría en Claude Doc «ExperienceBT: auditoría hacia el 10 de 10» (3/10 global, 15 hallazgos, plan en 6 etapas).
+- Commits en `main`:
+  - 6e3a1aa (API): `POST /orders` e inventario sin rol de personal rechazan CASH/COMP/isComp (403) e ignoran
+    `userId`/cajero ajenos. Prueba `orders-controller-channel.unit.ts`.
+  - 1a9672e, 7a3a43a, 6d42511, c2b3d3e, bb27b68 (admin/ui): tema oscuro sin tarjetas blancas (alias de tokens),
+    gráficas en plata, login escenario, títulos 800, sin jerga técnica, «Página de venta» como ventana de navegador,
+    cifras de dos en dos en el teléfono, pestañas del evento como fichas, pastilla «Venta abre 15 ene» y tarjeta
+    «Venta en línea» con el estado real (`/events/schedule/public/events/:id/sale-state`).
+  - 457c065, 1ef85be (web/admin): precio final con cargo incluido en tienda y portada de la Feria (PROFECO).
+  - 9e14351, 79f55ea (web): compra confirmada abre con pases de acceso (uno por boleto, QR en placa blanca, carril en
+    celular); orden pagada sin lugar (`posOps.paidUnfulfilled`) dice «Te devolvemos tu dinero».
+- Despliegue: encargado a la sesión de Remote Control en la PC de Adam (admin, luego API con prueba de 403, luego
+  capataz en solo lectura a `C:\dev\datos\capataz\auditoria-20261219\`). Sin reporte todavía al cierre de esta entrada.
+- Capturas: `/mnt/project-files/ebt-noche/` (proyecto claude.ai).
+- **Tienda web sin desplegar:** espera el OK de Adam a las capturas.
+
 ## 2026-12-19 07:15–08:10 UTC · «Cromo y escenario» aplicado al panel (claude-code, nube)
 
 - **Adam:** eligió «Sí, empieza por el panel» (primero admin y promotor, luego tienda y sitio), con capturas antes de subir.
@@ -1913,10 +1934,12 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-19 08:10 UTC.
+Actualizado: 2026-12-19 08:15 UTC.
 
-- **(an) «Cromo y escenario» (19-12):** el admin en `main` (e1035bf) trae el rediseño sin desplegar; espera el OK de
-  Adam a las capturas. Después: desplegar admin, capataz, y seguir con tienda de la Feria y sitio corporativo.
+- **(an) «Cromo y escenario» y ronda nocturna (19-12):** admin aprobado por Adam; despliegue encargado a Remote Control
+  (confirmar que quedó en producción con los commits hasta bb27b68 y el capataz). La tienda web (457c065, 9e14351,
+  79f55ea) espera el OK de Adam. Siguen: tienda de la Feria, sitio corporativo, QR rotativo para invitados (requiere API,
+  coordinar con el hilo de seguridad), insignia «Pendiente > 2 h» cortada en «Por resolver».
 
 - **(al) Correo apagado en ExperienceBT y Black Ticket (19-12):** ninguno tiene servicio de envío (sin `BREVO_API_KEY`
   ni `SMTP_HOST`); los boletos y confirmaciones no salen. Falta que Adam diga qué cuenta usar (una sola de Brevo o
