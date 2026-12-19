@@ -443,8 +443,10 @@ export class CampaignExecutionService {
         where: { code, organizationId: event.organizationId },
       });
       if (promo) {
+        // Se llama DESPUÉS de cobrar: lanzar aquí dejaba el aviso de pago en error 500 con la
+        // orden ya pagada. El cupo se cuida al crear la orden (pricing); aquí solo se cuenta.
         if (promo.usageLimit != null && promo.usageCount >= promo.usageLimit) {
-          throw new BadRequestException('Código agotado');
+          this.logger.warn(`Código ${promo.id} usado por encima de su límite (${promo.usageLimit})`);
         }
         await tx.promotion.update({
           where: { id: promo.id },

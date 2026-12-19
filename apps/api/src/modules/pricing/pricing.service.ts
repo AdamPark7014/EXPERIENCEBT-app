@@ -179,7 +179,8 @@ export class PricingService {
       if (
         promotion &&
         this.isPromotionValid(promotion) &&
-        promotion.organizationId === event.organizationId
+        promotion.organizationId === event.organizationId &&
+        (await this.promotionHasRoom(promotion))
       ) {
         discountAmount = this.calculateDiscount(
           promotion,
@@ -996,6 +997,19 @@ export class PricingService {
     }
 
     return 0;
+  }
+
+  /**
+   * El uso se cuenta al pagar, así que varias compras abiertas a la vez pasaban todas el
+   * límite y luego el código se usaba de más. También cuentan las compras pendientes
+   * vigentes con ese código.
+   */
+  private async promotionHasRoom(promotion: PromotionRow & { id: string }): Promise<boolean> {
+    if (promotion.usageLimit == null) return true;
+    const pending = await this.prisma.order.count({
+      where: { promotionId: promotion.id, status: 'PENDING', expiresAt: { gt: new Date() } },
+    });
+    return promotion.usageCount + pending < promotion.usageLimit;
   }
 
   private isPromotionValid(promotion: PromotionRow): boolean {
