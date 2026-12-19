@@ -10,6 +10,32 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 17:10–18:20 UTC · Tienda y admin desde 65e783d (sin reventa) y capataz ronda 2 (claude-code, PC de Adam)
+
+- **Adam (17:10):** «si» a subir la tienda de la Feria.
+- **Tienda:** primero subió la imagen de 5c1a80d (traía reventa); en seguida se recompiló y subió desde 65e783d
+  (clon `C:\dev\temporal\ebt-api-1219`, `-Preset web -ApiPublicBase https://feriapuebla.experiencebt.com.mx -Push`).
+  Imagen `32eb87b1d9da`, healthy; `/` y `/boletos` 200; `/resale` y `/resale/vender` → 307 a `/`. Respaldo
+  `experiencebt-feria-web:rollback-20261219-pases` (= 48b31a21ebce, la de antes de hoy).
+- **Precio:** la Entrada General se ve a **$1** (`basePrice` 1, `fees` 0 en `/pricing/calculate-cart`): quedó de la prueba
+  de pago del 18-12. Por eso no aparece «Incluye $X de cargo por servicio» (solo sale si el cargo es mayor a 0). La venta
+  dice «muy pronto». Falta que Adam diga precio y cargo reales.
+- **Admin:** desde 65e783d (ritmo de venta, arreglos del capataz, sin interruptor de reventa), imagen `a7f731287876`,
+  healthy, `/login` y health 200. Respaldo `experiencebt-admin:rollback-20261219-ritmo` (= 6eb2c3080b9d). El `docker save`
+  de `push-images-to-hetzner.ps1` falló una vez sin dejar el tar en `%TEMP%`; se subió a mano (`docker save` a
+  `C:\dev\temporal`, `scp`, `docker load`, `remote-recreate.sh manager`).
+- **Disco del servidor:** 97 % (2.4 GB libres). No se borró nada. Ojo: `experiencebt-api:6bd3bd6` la usa `ebt-api-copia`.
+- **Capataz:** tienda en producción **9.8/10** (solo `canon-titulo`: 48 px teléfono, 72 px escritorio). Panel local
+  desde 65e783d, 11 anchos × 2 temas, por tandas de 2 anchos con sesión fresca: sigue 0/10, pero sin desborde en /orders
+  y /sales. Quedan como bloqueos reales: tabla «Taquilla · Cierre · Efectivo esperado · Turno» de /reports (450 px en
+  310) y montos que se salen de su caja en /reports; el resto de bloqueos son los pósters del seed local que no existen
+  (y el título encimado con la imagen rota, que sí pide un cartel de respaldo). Graves: contraste 3.9:1 en /access (42),
+  botones de 16 px de alto en /reports (35), íconos grises (13), tarjetas huérfanas (10), letra 12/14 px entre
+  páginas (10), filas de «Por resolver» a 4 px (9), tema sin :active (8), 5 radios, 8 tamaños, CLS 0.145 en el resumen
+  del evento. Informes `C:\dev\datos\capataz\ebt-admin-1219\2026-12-19_1139` a `_1210`, logs `r2-admin-*.log` en
+  `C:\dev\datos\capataz\auditoria-20261219\`.
+- Web, admin: hecho. API: la imagen sin reventa espera el sí de Adam (entrada de abajo). Android/iOS: no aplica.
+
 ## 2026-12-19 17:13–17:35 UTC · Reventa apagada: API e0360b6 lista en el servidor, sin recrear (claude-code, PC de Adam)
 
 - **Adam (17:11):** «reventa es ilegal». El código (e0360b6) hace que toda ruta `/api/v1/resale` responda 410.
