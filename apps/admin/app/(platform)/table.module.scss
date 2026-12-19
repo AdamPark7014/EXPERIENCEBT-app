@@ -25,7 +25,7 @@
 
   :global(article) {
     padding: 1rem;
-    background: #fff;
+    background: var(--bl-elevated, #fff);
     border: 1px solid #e8dfd3;
     border-radius: 10px;
 

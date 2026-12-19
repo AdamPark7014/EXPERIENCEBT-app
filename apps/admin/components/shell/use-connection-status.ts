@@ -30,7 +30,7 @@ function mapState(online: boolean, sse: RealtimeStatus): ConnectionState {
     case 'connected':
       return {
         tone: 'online',
-        label: 'En línea',
+        label: 'En vivo',
         detail: 'Tiempo real conectado',
         sseStatus: sse,
         online,

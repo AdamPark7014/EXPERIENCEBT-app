@@ -100,7 +100,10 @@ export function formatKpiValue(
   value: number,
   unit: 'mxn' | 'count' | 'percent' | 'ratio' | undefined,
 ): string {
-  if (unit === 'mxn') return money(value);
+  // KPI: sin centavos para que la cifra quepa en una línea ($2,763,000, no $2,763,000.00).
+  if (unit === 'mxn') {
+    return value.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
+  }
   if (unit === 'percent') {
     return `${value.toLocaleString('es-MX', { maximumFractionDigits: 1 })} %`;
   }

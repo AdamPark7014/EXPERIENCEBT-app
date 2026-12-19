@@ -16,7 +16,7 @@
   cursor: pointer;
   transition: opacity $duration-fast $ease-standard;
   stroke: $c-elevated;
-  stroke-width: 1;
+  stroke-width: 2;
 }
 
 .dimmed {
@@ -30,9 +30,10 @@
 
 .centerValue {
   fill: $c-text-primary;
-  font-family: $font-sans;
-  font-size: 1rem;
-  font-weight: 600;
+  font-family: var(--font-display, #{$font-sans});
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   text-anchor: middle;
   dominant-baseline: middle;
   font-variant-numeric: tabular-nums;
@@ -50,8 +51,8 @@
   display: flex;
   flex-direction: column;
   gap: $space-1-5;
-  flex: 1;
-  min-width: 0;
+  flex: 1 0 auto;
+  min-width: 7.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -81,7 +82,9 @@
 .legendLabel {
   flex: 1;
   min-width: 0;
-  @include truncate;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
 }
 
 .legendValue {

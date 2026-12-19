@@ -279,7 +279,7 @@
 
 .createTemplateActive {
   border-color: var(--ev-ink);
-  background: #fff;
+  background: var(--bl-elevated, #fff);
   box-shadow: inset 0 0 0 1px var(--ev-ink);
 }
 
@@ -307,7 +307,7 @@
     border-radius: 12px;
     padding: 0.55rem 0.65rem;
     font: inherit;
-    background: #fff;
+    background: var(--bl-elevated, #fff);
     color: inherit;
   }
 

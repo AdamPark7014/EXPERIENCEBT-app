@@ -277,3 +277,47 @@ main h1 {
 body {
   font-feature-settings: 'cv11', 'ss01';
 }
+
+/*
+ * Alias de la segunda familia de tokens (--surface-*, --text-*, --color-*) hacia los --bl-* del tema.
+ * Sin esto, en oscuro caían a sus respaldos claros (#fff) y había tarjetas blancas con texto blanco.
+ */
+:root {
+  --surface-raised: var(--bl-elevated);
+  --surface-sunken: var(--bl-surface-sunken);
+  --surface-muted: var(--bl-surface-hover);
+  --bl-surface-muted: var(--bl-surface-hover);
+  --border-subtle: var(--bl-border-subtle);
+  --color-border: var(--bl-border);
+  --color-surface: var(--bl-elevated);
+  --color-fg: var(--bl-text-primary);
+  --color-fg-muted: var(--bl-text-secondary);
+  --fg: var(--bl-text-primary);
+  --text-primary: var(--bl-text-primary);
+  --text-secondary: var(--bl-text-secondary);
+  --text-muted: var(--bl-text-tertiary);
+  --focus-ring: var(--bl-focus-ring, rgba(154, 161, 172, 0.6));
+  --bl-focus: var(--bl-focus-ring, rgba(154, 161, 172, 0.6));
+}
+
+/* Serie de gráficas «Cromo y escenario»: plata a grafito en oscuro, tinta a gris en claro. Sin arcoíris. */
+html[data-theme='dark'] {
+  --bl-viz-1: #e7ebf0;
+  --bl-viz-2: #9aa2ad;
+  --bl-viz-3: #636b76;
+  --bl-viz-4: #3d4249;
+  --bl-viz-5: #c4cad2;
+  --bl-viz-6: #7d8590;
+  --bl-viz-7: #50565f;
+  --bl-viz-8: #2c3036;
+}
+html[data-theme='light'] {
+  --bl-viz-1: #16181c;
+  --bl-viz-2: #5d6470;
+  --bl-viz-3: #9aa1ac;
+  --bl-viz-4: #c9ced6;
+  --bl-viz-5: #33373e;
+  --bl-viz-6: #7b828d;
+  --bl-viz-7: #b3b9c2;
+  --bl-viz-8: #dfe3e8;
+}

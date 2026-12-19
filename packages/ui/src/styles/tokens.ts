@@ -130,10 +130,15 @@ export const vizSeries = [
   '#b45309',
 ] as const;
 
-/** Devuelve el color categorico `index`, ciclando la serie si se desborda. */
+/**
+ * Devuelve el color categórico `index`, ciclando la serie si se desborda.
+ * Sale como `var(--bl-viz-N, #hex)`: cada app puede tematizar la serie (el panel la pinta en cromo
+ * y grafito en oscuro) y donde no se define queda el color de siempre.
+ */
 export function vizColor(index: number): string {
   const series = vizSeries;
-  return series[((index % series.length) + series.length) % series.length] ?? series[0];
+  const i = ((index % series.length) + series.length) % series.length;
+  return `var(--bl-viz-${i + 1}, ${series[i] ?? series[0]})`;
 }
 
 // -----------------------------------------------------------------------------

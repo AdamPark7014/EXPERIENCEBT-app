@@ -1861,3 +1861,22 @@
     box-shadow: none;
   }
 }
+
+/* Estado del tiempo real: tranquilo mientras conecta (gris), verde solo en vivo, rojo solo si falla. */
+.statusPill_connecting {
+  color: var(--bl-text-secondary, #6b7280);
+  background: transparent;
+  border-color: var(--bl-border, rgba(0, 0, 0, 0.1));
+}
+:global([data-theme='dark']) .statusPill_online {
+  color: var(--ebt-live, #3ddc84);
+  background: rgba(61, 220, 132, 0.08);
+  border-color: rgba(61, 220, 132, 0.28);
+}
+
+/* Subtítulo de la marca en una línea: «Consola de plataforma» cabe en 248 px sin cortar. */
+.logoSub {
+  white-space: nowrap;
+  font-size: 0.6875rem;
+  letter-spacing: 0.01em;
+}

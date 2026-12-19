@@ -598,7 +598,7 @@
   }
 
   &:hover {
-    background: #fff;
+    background: var(--bl-elevated, #fff);
     border-color: var(--dash-border);
   }
 
@@ -898,7 +898,7 @@
 
   &:hover {
     border-color: var(--dash-border);
-    background: #fff;
+    background: var(--bl-elevated, #fff);
   }
 
   span {

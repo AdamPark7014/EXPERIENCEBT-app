@@ -401,7 +401,7 @@
     border-radius: 10px;
     font: inherit;
     color: var(--text-primary, var(--bl-text-primary, #0a0a0a));
-    background: #fff;
+    background: var(--bl-elevated, #fff);
 
     &:focus-visible {
       outline: 2px solid var(--focus-ring, var(--bl-text-primary, #0a0a0a));
@@ -529,7 +529,7 @@
   text-decoration: none;
   border: 1px solid var(--border-subtle, #e7e7ea);
   border-radius: 10px;
-  background: #fff;
+  background: var(--bl-elevated, #fff);
   transition: background 0.12s ease, color 0.12s ease;
 
   &:hover {

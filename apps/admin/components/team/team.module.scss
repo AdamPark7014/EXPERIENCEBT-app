@@ -111,14 +111,18 @@
   gap: 10px;
 }
 
-/* Insignia de IA: el único degradado índigo→violeta→rosa de la pantalla. */
+/* Insignia de IA en cromo, como el resto del panel. */
 .aiChip {
   flex: none;
   align-self: center;
   padding: 4px 10px;
   border-radius: 999px;
-  background: linear-gradient(100deg, #4f46e5, #8b5cf6 55%, #ec4899);
-  color: #fff;
+  background: var(--ebt-chrome, #0b0c0f);
+  border: 1px solid var(--ebt-chrome-border, transparent);
+  color: var(--ebt-chrome-ink, #fff);
+  font-family: var(--font-data, inherit);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   font-size: 12px;
   font-weight: 700;
 }
@@ -177,8 +181,9 @@
   color: #fff;
 }
 :global([data-theme='dark']) .dark {
-  background: #f5f5f7;
-  color: #0b0c0f;
+  background: var(--ebt-chrome, #f5f5f7);
+  border-color: var(--ebt-chrome-border, transparent);
+  color: var(--ebt-chrome-ink, #0b0c0f);
 }
 
 .link {
@@ -198,7 +203,10 @@
   &:focus-visible { outline: 2px solid var(--bl-focus-ring, #3d8fd1); outline-offset: 2px; border-radius: 6px; }
 }
 :global([data-theme='dark']) .link {
-  color: #4ea4ff;
+  color: #e7ebf0;
+  text-decoration: underline;
+  text-decoration-color: rgba(231, 235, 240, 0.35);
+  text-underline-offset: 3px;
   &[data-danger] { color: #ff6b6b; }
 }
 

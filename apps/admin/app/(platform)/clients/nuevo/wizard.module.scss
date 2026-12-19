@@ -510,7 +510,7 @@
   border-radius: 16px;
   border: 1px solid rgba(0, 0, 0, 0.08);
   box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.35);
-  background: #fff;
+  background: var(--bl-elevated, #fff);
 }
 
 .lpArt {

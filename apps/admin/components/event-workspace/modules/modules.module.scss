@@ -179,7 +179,7 @@
   padding: 0.35rem 0.65rem;
   border-radius: 0.45rem;
   border: 1px solid var(--bl-border, #e4e4e7);
-  background: #fff;
+  background: var(--bl-elevated, #fff);
   font-size: 0.75rem;
   color: var(--bl-text-secondary, #52525b);
   overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)

@@ -11,7 +11,7 @@ function toneToStatus(tone: ConnectionTone): 'success' | 'warning' | 'danger' | 
     case 'online':
       return 'success';
     case 'connecting':
-      return 'warning';
+      return 'neutral';
     case 'error':
       return 'danger';
     case 'offline':

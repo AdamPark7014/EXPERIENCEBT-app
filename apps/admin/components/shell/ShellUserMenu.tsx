@@ -30,6 +30,8 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuPro
 
   const email = user?.email ?? '';
   const displayName = email || 'Admin';
+  /** En la barra lateral, el nombre corto («adam.park» → «Adam Park»); el correo completo vive en el menú. */
+  const shortName = friendlyName(email) || 'Admin';
 
   const handleSignOut = useCallback(async () => {
     setBusy('out');
@@ -71,7 +73,7 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuPro
         >
           <Avatar name={displayName} size="sm" decorative />
           <span className={styles.userTriggerMeta}>
-            <strong title={displayName}><EmailText value={displayName} /></strong>
+            <strong title={displayName}>{shortName}</strong>
             <span>{roleLabel(role)}</span>
           </span>
           <span className={styles.srOnly}> · Menú de cuenta</span>
@@ -169,3 +171,12 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuPro
 }
 
 export const ShellUserMenu = memo(ShellUserMenuComponent);
+
+function friendlyName(email: string): string {
+  const local = email.split('@')[0] ?? '';
+  return local
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}

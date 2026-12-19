@@ -202,14 +202,14 @@ function OrdersOperationsCenter() {
 
   const metrics = metricsQuery.data;
   const volumeSlices =
-    metrics?.volumeByStatus.rows.map((row) => ({
+    metrics?.volumeByStatus?.rows?.map((row) => ({
       id: row.key,
       // La API puede mandar la clave cruda (COMPLETED): siempre en español.
       label: STATUS_META[row.key as keyof typeof STATUS_META]?.label ?? row.label,
       value: row.value,
     })) ?? [];
   const methodSlices =
-    metrics?.paymentMethodBreakdown.rows.map((row) => ({
+    metrics?.paymentMethodBreakdown?.rows?.map((row) => ({
       id: row.key,
       label: row.label,
       value: row.value,
