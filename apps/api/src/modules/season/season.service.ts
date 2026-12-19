@@ -238,11 +238,8 @@ export class SeasonService {
           throw new NotFoundException('Season pass not found');
         }
 
-        // Public purchases are not tenant-bound; authenticated tenant actors
-        // may only buy passes for their own organization (SUPER_ADMIN exempt).
-        if (actor.organizationId || actor.privileged) {
-          this.tenant.assertOrganization(pass.organizationId);
-        }
+        // Solo el personal de la organización del abono (SUPER_ADMIN exento).
+        this.tenant.assertOrganization(pass.organizationId);
 
         const now = new Date();
         if (now > pass.endsAt) {

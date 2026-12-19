@@ -26,8 +26,15 @@ import { SeasonService } from './season.service';
 export class SeasonController {
   constructor(private season: SeasonService) {}
 
+  // No hay cobro en línea de abonos: esta venta se completa al instante, así que solo la
+  // registra el personal (taquilla o administración) de la organización del abono. Antes
+  // era pública y cualquiera se llevaba abonos «COMPLETED» sin pagar.
   @Post('purchase/:seasonPassId')
-  @ApiOperation({ summary: 'Purchase season pass (demo completes immediately)' })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('TAQUILLA', 'ADMIN', 'SUPER_ADMIN')
+  @Permissions('order:write')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Register a season pass sale (staff only; completes immediately)' })
   purchase(
     @Param('seasonPassId') seasonPassId: string,
     @Body() body: PurchaseSeasonPassDto,
