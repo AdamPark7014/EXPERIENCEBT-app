@@ -396,3 +396,59 @@
   font-family: var(--font-data);
   font-size: 0.75rem;
 }
+
+/* Ritmo de venta (19-12): una franja, no otra tarjeta; lleva a Reportes. */
+.pace {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.25rem 1.25rem;
+  padding: 1rem 1.375rem;
+  border: 1px solid var(--bl-border, rgba(127, 127, 127, 0.2));
+  border-radius: 18px;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 160ms ease;
+
+  &:hover {
+    border-color: var(--bl-border-strong, rgba(127, 127, 127, 0.4));
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.paceLabel {
+  font-family: var(--font-data, ui-monospace, monospace);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bl-text-secondary);
+}
+
+.paceValue {
+  font-family: var(--font-display, inherit);
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+
+  small {
+    font-family: var(--font-sans, inherit);
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--bl-text-secondary);
+  }
+}
+
+.paceText {
+  color: var(--bl-text-secondary);
+  font-size: 0.875rem;
+  text-align: right;
+
+  @media (max-width: 640px) {
+    text-align: left;
+  }
+}
