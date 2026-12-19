@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { api, API_PATH } from '@/lib/api';
+import { api } from '@/lib/api';
 import {
   longDateTime,
   moneyExact,
@@ -68,7 +68,7 @@ function isFailedStatus(status: string): boolean {
 
 function nextStepCopy(order: OrderDetail, completed: boolean, isDemoFlow: boolean): string {
   if (completed) {
-    return 'Guarda tus QR o el PDF. Preséntalos en el acceso el día del evento.';
+    return 'Abre tus pases antes de llegar y muéstralos en el acceso: el QR cambia cada pocos segundos.';
   }
   if (isFailedStatus(order.status) && order.posOps?.paidUnfulfilled) {
     return 'No tienes que hacer nada: te reembolsamos al mismo medio de pago. Si quieres ir, elige boletos de nuevo.';
@@ -176,7 +176,6 @@ export default async function OrderPage({
   const paymentHref = isMercadoPago && pendingMeta?.redirectUrl
     ? pendingMeta.redirectUrl
     : `/orders/${publicId}/pago${order.paymentMethod ? `?method=${order.paymentMethod}` : ''}`;
-  const pdfHref = `${API_PATH}${withOrderToken(`/orders/${publicId}/tickets.pdf`, orderToken)}`;
   const speiReference =
     pendingMeta?.concept || pendingMeta?.reference || order.pendingPayment?.reference || publicId;
   const oxxoReference =
@@ -271,11 +270,8 @@ export default async function OrderPage({
               }
             />
             <div className={`${styles.actions} ${styles.passActions}`}>
-              <a className={styles.link} href={pdfHref} download>
-                Descargar PDF
-              </a>
               {cal && (
-                <a className={styles.secondary} href={cal} target="_blank" rel="noreferrer">
+                <a className={styles.link} href={cal} target="_blank" rel="noreferrer">
                   Agregar al calendario
                 </a>
               )}
@@ -445,11 +441,6 @@ export default async function OrderPage({
         <section className={styles.section}>
           <div className={styles.sectionHead}>
             <h2>Tus boletos ({tickets.length})</h2>
-            {completed && (
-              <a className={styles.pdfLink} href={pdfHref} download>
-                Descargar PDF
-              </a>
-            )}
           </div>
           <ul className={styles.ticketList}>
             {tickets.map((ticket) => (
@@ -474,8 +465,8 @@ export default async function OrderPage({
             <h2>¿Necesitas ayuda?</h2>
             <ul>
               <li>
-                <strong>Reenviar boletos:</strong> descarga el PDF de esta página o revisa el
-                correo de confirmación. Si no llegó, consulta{' '}
+                <strong>Tus pases:</strong> viven en esta página; el botón «Ver mis boletos» del
+                correo de confirmación te trae aquí. Si no llegó, consulta{' '}
                 <Link href="/ayuda">ayuda</Link>.
               </li>
               <li>

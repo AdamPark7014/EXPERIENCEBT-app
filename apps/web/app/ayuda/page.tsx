@@ -16,8 +16,8 @@ export default function AyudaPage() {
         <h2>Comprar boletos</h2>
         <p>
           Elige tus boletos, completa el pago en la pasarela del evento
-          (los medios de pago dependen de cada evento). Al confirmar verás la orden y podrás descargar
-          el PDF con QR.
+          (los medios de pago dependen de cada evento). Al confirmar verás tus pases con QR dinámico; también te
+          llegan por correo con el botón «Ver mis boletos».
         </p>
 
         <h2>Mi cuenta</h2>
@@ -32,8 +32,8 @@ export default function AyudaPage() {
 
         <h2>Acceso al evento</h2>
         <p>
-          Presenta el QR del PDF o de la pantalla de orden. El personal escanea el código en la
-          entrada.
+          Abre tus pases en el celular y muestra el QR en la entrada. Cambia cada 15 segundos, así
+          que una captura de pantalla no sirve; la página queda guardada y funciona sin señal.
         </p>
 
         <p>

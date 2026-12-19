@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Button, EmptyState, Input } from '@boletera/ui';
 import { SiteHeader } from '@/components/SiteHeader';
 import { TrustRow, TRUST_OFFICIAL, TRUST_QR, trustTransfer } from '@/components/storefront/TrustRow';
-import { API_BASE, API_PATH, errorMessage } from '@/lib/api';
+import { API_BASE, errorMessage } from '@/lib/api';
 import { authHeaders, clearSession, getStoredUser, getToken, type AuthUser } from '@/lib/auth';
 import {
   calendarParts,
@@ -377,7 +377,7 @@ export default function CuentaPage() {
             <div className={styles.panelHead}>
               <h2>Próximos eventos</h2>
               <p className={styles.hint}>
-                Abre el detalle para ver QR, PDF y opciones del boleto.
+                Abre el detalle para ver tu QR dinámico y transferir boletos.
               </p>
             </div>
 
@@ -443,12 +443,6 @@ export default function CuentaPage() {
                       <Link href={`/orders/${order.publicId}`} className={styles.qrCta}>
                         Ver QR
                       </Link>
-                      <a
-                        href={`${API_PATH}/orders/${order.publicId}/tickets.pdf`}
-                        className={styles.actionLink}
-                      >
-                        Descargar PDF
-                      </a>
                       <Link href={`/events/${order.event.slug}`} className={styles.actionLink}>
                         Ver evento
                       </Link>
@@ -511,11 +505,6 @@ export default function CuentaPage() {
                   </p>
                   <div className={styles.orderLinks}>
                     <Link href={`/orders/${order.publicId}`}>Ver detalle</Link>
-                    {order.status === 'COMPLETED' ? (
-                      <a href={`${API_PATH}/orders/${order.publicId}/tickets.pdf`}>
-                        PDF boletos
-                      </a>
-                    ) : null}
                   </div>
                 </li>
               ))}

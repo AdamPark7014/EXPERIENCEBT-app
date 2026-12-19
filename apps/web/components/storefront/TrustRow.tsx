@@ -13,7 +13,7 @@ export const TRUST_OFFICIAL: TrustItem = {
 
 export const TRUST_QR: TrustItem = {
   title: 'Acceso con QR',
-  detail: 'En tu celular o en PDF, listo para escanear en puerta',
+  detail: 'QR dinámico en tu celular, cambia cada 15 s',
 };
 
 export function trustPayment(demo: boolean): TrustItem {
