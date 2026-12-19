@@ -182,7 +182,7 @@ export class SaleWindowService {
     }
 
     throw new ForbiddenException({
-      message: this.messageFor(status),
+      message: this.messageFor(status, event.timezone),
       saleState: status.state,
       reason: status.reason,
       nextChangeAt: status.nextChangeAt ?? null,
@@ -190,7 +190,7 @@ export class SaleWindowService {
     });
   }
 
-  private messageFor(status: SaleStatus): string {
+  private messageFor(status: SaleStatus, timezone?: string | null): string {
     switch (status.reason) {
       case 'DRAFT':
         return 'El evento aún no está publicado';
@@ -198,7 +198,7 @@ export class SaleWindowService {
         return status.gatedPhases.length
           ? 'La venta general no ha abierto: se requiere código de preventa'
           : status.nextChangeAt
-            ? `La venta abre el ${new Date(status.nextChangeAt).toISOString()}`
+            ? `La venta abre el ${formatSaleOpening(status.nextChangeAt, timezone)}`
             : 'La venta aún no ha abierto';
       case 'SALES_CLOSED':
         return 'La venta para este evento ya cerró';
@@ -209,5 +209,20 @@ export class SaleWindowService {
       default:
         return 'El evento no está disponible para venta';
     }
+  }
+}
+
+/** «viernes 15 de enero a las 10:00 h», en la zona del evento. */
+export function formatSaleOpening(at: Date | string, timezone?: string | null): string {
+  const date = new Date(at);
+  const zone = timezone || 'America/Mexico_City';
+  const opts = (timeZone: string) => ({ timeZone, weekday: 'long', day: 'numeric', month: 'long' }) as const;
+  const time = (timeZone: string) =>
+    ({ timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) as const;
+  try {
+    return `${date.toLocaleDateString('es-MX', opts(zone)).replace(',', '')} a las ${date.toLocaleTimeString('es-MX', time(zone))} h`;
+  } catch {
+    const fallback = 'America/Mexico_City';
+    return `${date.toLocaleDateString('es-MX', opts(fallback)).replace(',', '')} a las ${date.toLocaleTimeString('es-MX', time(fallback))} h`;
   }
 }
