@@ -24,6 +24,10 @@ export function EventHeader(_props: EventHeaderProps) {
   const org = r?.organization;
   const status = info?.status ?? event?.status ?? null;
   const statusText = useSaleStatusText(eventId, status);
+  // Mientras llega el reporte, el arte sale del evento que ya está en caché: así la portada no reserva
+  // un hueco de arte que luego desaparece (salto de 132 px en el teléfono, capataz 19-12).
+  const contextArt =
+    event && 'image' in event ? eventArt(event as Parameters<typeof eventArt>[0], 'banner') : null;
   const venue = info?.venue ? [info.venue.name, info.venue.city].filter(Boolean).join(', ') : null;
   const platform = mode === 'platform';
   const brand = useSurfaceBrand();
@@ -39,7 +43,8 @@ export function EventHeader(_props: EventHeaderProps) {
       startsAt={info?.startsAt ?? event?.startsAt ?? null}
       endsAt={info?.endsAt ?? null}
       venue={venue}
-      art={(info ? eventArt(info, 'banner') : null) ?? clientCover}
+      art={(info ? eventArt(info, 'banner') : contextArt) ?? clientCover}
+      artKnown={Boolean(info || (event && 'image' in event))}
       back={{
         href: platform && org ? `/clients/${org.id}` : '/events',
         label: platform && org ? org.name : 'Eventos',

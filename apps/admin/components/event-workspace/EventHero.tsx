@@ -23,6 +23,8 @@ export type EventHeroProps = {
   /** Acción a la derecha del título (por ejemplo «Ver evento»). */
   action?: ReactNode;
   headingLevel?: 'h1' | 'h2';
+  /** Ya se sabe si hay arte (aunque el resto siga en camino): no se reserva su hueco. */
+  artKnown?: boolean;
   /** Datos aún en camino: reserva el lugar del arte, la pastilla y el recinto para que la portada no salte (CLS). */
   pending?: boolean;
 };
@@ -45,6 +47,7 @@ export function EventHero({
   action,
   headingLevel = 'h1',
   pending = false,
+  artKnown = false,
 }: EventHeroProps) {
   const { info, failed } = useArtInfo(art);
   const Heading = headingLevel;
@@ -57,9 +60,9 @@ export function EventHero({
     <header
       className={styles.hero}
       style={style}
-      data-art={showArt ? kind : pending ? 'pending' : 'none'}
+      data-art={showArt ? kind : pending && !artKnown ? 'pending' : 'none'}
     >
-      {pending && !showArt ? <div className={`${styles.art} ${styles.artPending}`} aria-hidden="true" /> : null}
+      {pending && !showArt && !artKnown ? <div className={`${styles.art} ${styles.artPending}`} aria-hidden="true" /> : null}
       {showArt ? (
         // Oculto hasta saber si es logo o foto: así no se cuenta como salto cuando cambia de forma.
         <div className={styles.art} aria-hidden="true" style={info ? undefined : { visibility: 'hidden' }}>
@@ -102,7 +105,7 @@ export function EventHero({
               ) : null}
               {chips}
               {pending && !chips ? (
-                <span className={`${styles.chip} ${styles.placeholder}`} aria-hidden="true">
+                <span className={`${styles.chip} ${styles.placeholder} ${styles.chipReserve}`} aria-hidden="true">
                   Evento gratuito
                 </span>
               ) : null}

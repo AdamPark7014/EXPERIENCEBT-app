@@ -387,3 +387,11 @@
   position: relative;
   z-index: 1;
 }
+
+/* En el teléfono cada pastilla es un renglón: reservar la de «Evento gratuito» (rara) hacía brincar la página
+   cuando no llegaba. Solo se reserva en escritorio, donde va en la misma línea. */
+@media (max-width: 640px) {
+  .chipReserve {
+    display: none;
+  }
+}
