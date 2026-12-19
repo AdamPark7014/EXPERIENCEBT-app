@@ -1,12 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
 import { KpiCard, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
 import { ShellIcon } from '@/components/shell/icons';
 import { ICON_COLORS } from '@/components/shell/icon-tones';
 import { channelLabel, count, isFreeEvent, money, moneyShort, statusLabel } from '@/lib/event-art';
 import { useEventReport, type EventReport } from '@/lib/queries/event-report';
+import { getSaleState } from '@/lib/scheduling-api';
 import page from '@/components/gallery/page.module.scss';
 import styles from './overview.module.scss';
 import { RegistrationOverview } from './RegistrationOverview';
@@ -85,6 +87,28 @@ function downloadReport(r: EventReport) {
   URL.revokeObjectURL(url);
 }
 
+function saleCardCopy(
+  sale: { canPurchase: boolean; reason?: string; nextChangeAt?: string | null } | undefined,
+  fallback: string,
+  now: number,
+): { value: string; hint: string } {
+  if (!sale) return { value: fallback, hint: 'Web y taquilla' };
+  if (sale.canPurchase) return { value: 'Abierta', hint: 'Se puede comprar ya' };
+  if (sale.reason === 'NOT_YET_ON_SALE' && sale.nextChangeAt) {
+    const at = new Date(sale.nextChangeAt);
+    const days = Math.max(1, Math.ceil((at.getTime() - now) / 86_400_000));
+    return {
+      value: `Abre ${at.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', timeZone: 'America/Mexico_City' }).replace('.', '')}`,
+      hint: `En ${days} ${days === 1 ? 'día' : 'días'}, ${at.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Mexico_City' })} h`,
+    };
+  }
+  if (sale.reason === 'NOT_YET_ON_SALE') return { value: 'Por abrir', hint: 'Falta fecha de venta' };
+  if (sale.reason === 'SALES_CLOSED') return { value: 'Cerrada', hint: 'Ya no se vende en línea' };
+  if (sale.reason === 'DRAFT') return { value: 'Borrador', hint: 'Publícalo para vender' };
+  if (sale.reason === 'EVENT_CANCELLED') return { value: 'Cancelado', hint: 'Sin venta' };
+  return { value: fallback, hint: 'Web y taquilla' };
+}
+
 /**
  * Resumen del evento (13-12-2026): lo importante y nada de relleno.
  * Vendido, de qué zonas, por qué canal, aforo, entradas y salidas por día y la
@@ -93,6 +117,12 @@ function downloadReport(r: EventReport) {
 export function EventOverview({ eventId }: { eventId: string }) {
   const query = useEventReport(eventId);
   const r = query.data;
+  // La tarjeta «Venta» dice la verdad de las fechas: publicado no es lo mismo que vendiendo en línea.
+  const sale = useQuery({
+    queryKey: ['events', eventId, 'sale-state'],
+    queryFn: ({ signal }) => getSaleState(eventId, signal),
+    staleTime: 60_000,
+  }).data;
 
   if (query.error && !r) {
     return <QueryError error={query.error} onRetry={() => void query.refetch()} />;
@@ -131,6 +161,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
   // Preventa sin movimiento: en vez de cuatro ceros, lo que el promotor necesita saber antes de abrir.
   const presale = !started && noSales && cap.sold === 0;
   const minPrice = r.zones.length ? Math.min(...r.zones.map((z) => z.price)) : null;
+  const saleCard = saleCardCopy(sale, statusLabel(r.event.status), now);
 
   return (
     <div className={styles.stack}>
@@ -162,9 +193,9 @@ export function EventOverview({ eventId }: { eventId: string }) {
           />
           <KpiCard
             href={`/events/${eventId}/public-page`}
-            label="Venta"
-            value={statusLabel(r.event.status)}
-            hint="Web y taquilla"
+            label="Venta en línea"
+            value={saleCard.value}
+            hint={saleCard.hint}
             icon={<ShellIcon name="orders" size={16} />}
             iconColor={ICON_COLORS.orange}
           />

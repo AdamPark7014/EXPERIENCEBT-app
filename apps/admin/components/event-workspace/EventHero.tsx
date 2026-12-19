@@ -11,6 +11,8 @@ import styles from './event-header.module.scss';
 export type EventHeroProps = {
   title: string;
   status?: string | null;
+  /** Texto de la pastilla cuando el estado guardado no basta (p. ej. «Venta abre 15 ene»). */
+  statusText?: string | null;
   startsAt?: string | null;
   endsAt?: string | null;
   venue?: string | null;
@@ -33,6 +35,7 @@ export type EventHeroProps = {
 export function EventHero({
   title,
   status,
+  statusText,
   startsAt,
   endsAt,
   venue,
@@ -90,8 +93,11 @@ export function EventHero({
             <Heading className={styles.title}>{title}</Heading>
             <p className={styles.meta}>
               {status ? (
-                <span className={styles.status} data-status={status.toUpperCase()}>
-                  {statusLabel(status)}
+                <span
+                  className={styles.status}
+                  data-status={statusText ? 'SCHEDULED' : status.toUpperCase()}
+                >
+                  {statusText ?? statusLabel(status)}
                 </span>
               ) : null}
               {chips}

@@ -1,4 +1,10 @@
-import type { RecurrenceRule, SaleState, ScheduleConflict, ScheduleOccurrence } from '@boletera/shared';
+import type {
+  RecurrenceRule,
+  SaleState,
+  SaleStatus,
+  ScheduleConflict,
+  ScheduleOccurrence,
+} from '@boletera/shared';
 import { http } from './http';
 
 export type SalePhaseKind = 'PRESALE' | 'MEMBERS' | 'PUBLIC' | 'LAST_MINUTE' | 'DOOR';
@@ -283,6 +289,11 @@ export function extendSeries(
     method: 'POST',
     body,
   });
+}
+
+/** Estado real de la venta en línea (fechas y fases), el mismo que ve la tienda. */
+export function getSaleState(eventId: string, signal?: AbortSignal) {
+  return http<SaleStatus>(`${BASE}/public/events/${eventId}/sale-state`, { signal });
 }
 
 export function getEventSchedule(eventId: string) {
