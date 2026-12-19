@@ -409,13 +409,29 @@ export default function ReportsPage() {
       {zReports.isError && <QueryError error={zReports.error} onRetry={() => zReports.refetch()} />}
       {hasZ && zReports.data ? (
         <Section title="Cortes de caja">
-          <DataTable
-            label="Cortes de caja"
-            columns={zColumns}
-            data={zReports.data}
-            rowKey={(r) => r.sessionId}
-            defaultSort={{ key: 'endedAt', direction: 'desc' }}
-          />
+          <div className={styles.wideOnly}>
+            <DataTable
+              label="Cortes de caja"
+              columns={zColumns}
+              data={zReports.data}
+              rowKey={(r) => r.sessionId}
+              defaultSort={{ key: 'endedAt', direction: 'desc' }}
+            />
+          </div>
+          {/* Teléfono: cada corte en dos renglones (la tabla de 4 columnas medía 450 px en 310). */}
+          <ul className={styles.breakdownList}>
+            {[...zReports.data]
+              .sort((a, b) => String(b.endedAt ?? '').localeCompare(String(a.endedAt ?? '')))
+              .map((r) => (
+                <li key={r.sessionId}>
+                  <span className={styles.breakdownName}>{r.terminalName ?? 'Terminal'}</span>
+                  <strong className={styles.breakdownValue}>{money(zReportTotal(r.report))}</strong>
+                  <span className={styles.breakdownMeta}>
+                    Cierre {formatDateTime(r.endedAt)} · efectivo esperado
+                  </span>
+                </li>
+              ))}
+          </ul>
         </Section>
       ) : null}
     </div>

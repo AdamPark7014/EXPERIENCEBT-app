@@ -95,7 +95,7 @@ export function PromoterHome() {
                   <Link href={`/events/${e.id}`} className={styles.other}>
                     <span className={styles.otherArt} aria-hidden="true">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {art ? <img src={art} alt="" /> : null}
+                      {art ? <img src={art} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}
                     </span>
                     <span className={styles.otherText}>
                       <b>{e.title}</b>

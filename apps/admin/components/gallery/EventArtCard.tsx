@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import type { EventRow } from '@/lib/platform-api';
 import { initialsOf } from '@/lib/brand-color';
 import { eventArt, eventPhase, formatEventDate, statusLabel } from '@/lib/event-art';
@@ -15,7 +16,9 @@ type Props = {
 
 /** Tarjeta de evento con su arte, como la cartelera de Arta. */
 export function EventArtCard({ event, showClient = false, priority = false }: Props) {
-  const art = eventArt(event);
+  // Cartel roto o que no carga (capataz 19-12): se ve el respaldo, nunca la imagen rota bajo el título.
+  const [artFailed, setArtFailed] = useState(false);
+  const art = artFailed ? null : eventArt(event);
   const phase = eventPhase(event);
   const orders = event._count?.orders ?? 0;
   const org = event.organization;
@@ -27,7 +30,16 @@ export function EventArtCard({ event, showClient = false, priority = false }: Pr
       <div className={styles.art}>
         {art ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className={styles.artImg} src={art} alt="" width={400} height={500} loading={priority ? 'eager' : 'lazy'} decoding="async" />
+          <img
+            className={styles.artImg}
+            src={art}
+            alt=""
+            width={400}
+            height={500}
+            loading={priority ? 'eager' : 'lazy'}
+            decoding="async"
+            onError={() => setArtFailed(true)}
+          />
         ) : (
           <div className={styles.artEmpty} aria-hidden="true">
             {org?.logoUrl ? (

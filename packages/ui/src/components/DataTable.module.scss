@@ -298,3 +298,17 @@
     display: none;
   }
 }
+
+/* Capataz 19-12: el botón de ordenar medía 16 px de alto. Toda la celda de encabezado es el blanco del dedo:
+   36 px con ratón, 44 en pantallas táctiles o angostas. */
+.sortButton {
+  min-height: 36px;
+  width: 100%;
+  justify-content: inherit;
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  .sortButton {
+    min-height: 44px;
+  }
+}
