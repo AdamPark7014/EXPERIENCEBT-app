@@ -24,6 +24,7 @@ import {
 } from './inventory.dto';
 import { VirtualQueueService } from '../virtual-queue/virtual-queue.service';
 import { InventoryService } from './inventory.service';
+import { isStaffRole } from '../auth/staff-roles';
 
 @ApiTags('Inventory')
 @Controller('inventory')
@@ -63,13 +64,15 @@ export class InventoryController {
     @Headers('x-queue-pass') queuePass?: string,
   ) {
     const channel =
-      channelHeader?.toUpperCase() === 'TAQUILLA' ? SalesChannel.TAQUILLA : SalesChannel.WEB;
+      isStaffRole(user?.role) && channelHeader?.toUpperCase() === 'TAQUILLA'
+        ? SalesChannel.TAQUILLA
+        : SalesChannel.WEB;
     await this.queue.assertCanHold(body.eventId, queuePass, channel, user);
     return this.inventory.createBestAvailableHold({
       ...body,
-      userId: body.userId ?? user?.sub,
+      userId: isStaffRole(user?.role) ? (body.userId ?? user?.sub) : user?.sub,
       channel,
-      cashierId,
+      cashierId: isStaffRole(user?.role) ? cashierId : undefined,
     });
   }
 
@@ -85,13 +88,15 @@ export class InventoryController {
     @Headers('x-queue-pass') queuePass?: string,
   ) {
     const channel =
-      channelHeader?.toUpperCase() === 'TAQUILLA' ? SalesChannel.TAQUILLA : SalesChannel.WEB;
+      isStaffRole(user?.role) && channelHeader?.toUpperCase() === 'TAQUILLA'
+        ? SalesChannel.TAQUILLA
+        : SalesChannel.WEB;
     await this.queue.assertCanHold(body.eventId, queuePass, channel, user);
     return this.inventory.createHold({
       ...body,
-      userId: body.userId ?? user?.sub,
+      userId: isStaffRole(user?.role) ? (body.userId ?? user?.sub) : user?.sub,
       channel,
-      cashierId,
+      cashierId: isStaffRole(user?.role) ? cashierId : undefined,
     });
   }
 

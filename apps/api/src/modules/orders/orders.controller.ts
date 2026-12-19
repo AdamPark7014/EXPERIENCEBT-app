@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Headers,
   Header,
@@ -29,6 +30,7 @@ import {
   RequestCfdiDto,
 } from './orders.dto';
 import { OrdersService } from './orders.service';
+import { isStaffRole } from '../auth/staff-roles';
 
 @ApiTags('Orders')
 @Controller('orders')
@@ -42,19 +44,28 @@ export class OrdersController {
   })
   create(
     @Body() body: CreateOrderDto,
-    @Request() req: { user?: { sub: string } },
+    @Request() req: { user?: Pick<AuthenticatedUser, 'sub' | 'role'> },
     @Headers('x-channel') channelHeader?: string,
     @Headers('x-cashier-id') cashierId?: string,
     @Headers('idempotency-key') idempotencyKey?: string,
     @Headers('x-forwarded-for') forwardedFor?: string,
   ) {
+    // Ruta pública: solo el personal puede vender por taquilla, en efectivo o en cortesía.
+    // Sin sesión de personal, la orden es siempre WEB y se cobra con la pasarela.
+    const staff = isStaffRole(req.user?.role);
+    const method = (body.paymentMethod ?? '').toUpperCase();
+    if (!staff && (body.isComp === true || method === 'CASH' || method === 'COMP')) {
+      throw new ForbiddenException('Método de pago no disponible en línea.');
+    }
     const channel =
-      channelHeader?.toUpperCase() === 'TAQUILLA' ? SalesChannel.TAQUILLA : SalesChannel.WEB;
+      staff && channelHeader?.toUpperCase() === 'TAQUILLA'
+        ? SalesChannel.TAQUILLA
+        : SalesChannel.WEB;
     return this.orders.createOrder({
       ...body,
-      userId: body.userId ?? req.user?.sub,
+      userId: staff ? (body.userId ?? req.user?.sub) : req.user?.sub,
       channel,
-      cashierId,
+      cashierId: staff ? cashierId : undefined,
       idempotencyKey,
       ipAddress: forwardedFor?.split(',')[0]?.trim(),
     });
