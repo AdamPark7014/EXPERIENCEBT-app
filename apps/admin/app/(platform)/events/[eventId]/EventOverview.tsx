@@ -156,7 +156,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
             href={`/events/${eventId}/sales`}
             label={free ? 'Entrada' : 'Boleto desde'}
             value={free || minPrice === 0 ? 'Gratis' : minPrice !== null ? money(minPrice) : '—'}
-            hint="Precio al público"
+            hint="Sin cargo por servicio"
             icon={<ShellIcon name="payments" size={16} />}
             iconColor={ICON_COLORS.green}
           />

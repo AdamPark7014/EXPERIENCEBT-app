@@ -333,3 +333,57 @@
     background: #8fd0ff;
   }
 }
+
+/* Sin arte: un escenario dibujado (haces de luz desde arriba y piso reflejante) en vez de una losa gris. */
+.hero[data-art='none'] {
+  background:
+    radial-gradient(70% 90% at 72% -20%, rgba(220, 228, 240, 0.16), transparent 60%),
+    radial-gradient(40% 60% at 95% 110%, rgba(220, 228, 240, 0.06), transparent 70%),
+    #08080a;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: conic-gradient(
+      from 168deg at 72% -12%,
+      transparent 0deg,
+      rgba(235, 240, 248, 0.16) 4deg,
+      transparent 9deg,
+      transparent 14deg,
+      rgba(235, 240, 248, 0.11) 18deg,
+      transparent 23deg,
+      transparent 30deg,
+      rgba(235, 240, 248, 0.14) 34deg,
+      transparent 40deg
+    );
+    mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.6) 55%, transparent 100%);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 38%;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+    background-size: 48px 48px;
+    transform: perspective(420px) rotateX(58deg);
+    transform-origin: bottom;
+    mask-image: linear-gradient(0deg, rgba(0, 0, 0, 0.7), transparent);
+  }
+}
+
+:global([data-theme='light']) .hero[data-art='none'] {
+  background:
+    radial-gradient(70% 90% at 72% -20%, rgba(220, 228, 240, 0.22), transparent 60%),
+    #0b0c0f;
+}
+
+.hero[data-art='none'] .content {
+  position: relative;
+  z-index: 1;
+}
