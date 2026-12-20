@@ -10,6 +10,30 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 20-12-2026 18:45–20:05 UTC (claude.ai proyecto Experience-bt, nube): ola 3 de la app, relevo entre cuentas, recuperar en la web
+
+- **Relevo:** la otra cuenta (proyecto gemelo `chan_01FPuGHewE1MB5rNWdQq83ta`) llegó al 100 % del límite semanal (vuelve
+  jue 24-dic 10 p.m.). Este proyecto (`chan_01VZvveH4z5sXqZ6CVScDfXW`) siguió. Pedido de Adam: al llegar al límite, dejar
+  **escrito sin enviar** en el chat general y en cada hilo de la otra cuenta «continúa desde donde se quedó la otra cuenta;
+  lee .ai/bitacora.md». Ya están puestos en los 10 del gemelo.
+- **Adam eligió (tarjetas 18:51):** Ola 3 con asistente IA (tope US$2/mes por cliente) y push (Firebase + APNs); y «sube
+  todo y borra ronda 11» (hecho desde su PC, entrada de abajo).
+- **API en main, sin desplegar:** eb433b9 (baja de cuenta, ya arriba), f785f51 asistente `POST /assistant/ask`
+  (`ASSISTANT_ENABLED=false` por defecto → 503 y la app contesta con la FAQ), 22868e4 + 865a354 push (`POST/DELETE /devices`
+  con `eventIds` o `eventSlugs`, «ya está a la venta» y «Hoy es tu evento»; migración aditiva
+  `20261220190000_push_devices`), e10bbb9 (APNs usa `APP_APPLE_TEAM_ID` si falta `APNS_TEAM_ID`). Tests: auth, assistant y
+  push en verde. **Subirla espera el sí de Adam** (tarjeta en el hilo, migración nueva).
+- **App (Android e iOS):** 678b484 «Para ti» en la cartelera; ea1285b/9d744bb «Pregúntale a {evento}» desde Info (FAQ
+  local si la IA no está); 83bd27c/cd8312e avisos push (Android: Firebase Messaging iniciado a mano con `FCM_*` de la build;
+  iOS: APNs, `aps-environment` y capacidad `PUSH_NOTIFICATIONS` en `scripts/mobile/asc_perfil_boletos.py`). Android
+  compila y pasa pruebas en CI.
+- **Firebase:** proyecto `experiencebt-boletos` (sin Analytics ni Gemini) con las apps Android `mx.experiencebt.boletos` y
+  `mx.experiencebt.app`, creado en el Chrome de Adam. **Falta de Adam:** en Firebase > Configuración > Cuentas de servicio
+  «Generar nueva clave privada» → `C:\dev\secrets\experiencebt\firebase-cuenta-servicio.json`; descargar
+  `google-services.json` al mismo folder; en Apple Developer > Keys crear una llave APNs → `AuthKey_XXXXXXXXXX.p8` ahí
+  mismo; luego doble clic en `deploy\cargar-llaves-push.bat` (servidor + secretos de GitHub, sin mostrar nada).
+- **Tienda:** 34ddbb5 «Recuperar mis boletos» en `/recuperar` (Ayuda, pie y orden no encontrada). Sin desplegar.
+
 ## 20-12-2026 18:52–19:25 UTC (claude-code, PC de Adam): API y tienda eb433b9 desplegadas, respaldo ronda11 borrado
 
 - **Adam (tarjeta 18:51):** «¿Subo lo pendiente a producción y borro el respaldo viejo del panel?» → «Sube todo y borra
@@ -2681,7 +2705,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-20 19:25 UTC.
+Actualizado: 2026-12-20 20:05 UTC.
 
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
   (Ola 2 incluida). Faltan capturas de tienda, ficha y privacidad; Adam debe agregarse a un grupo interno de TestFlight. Faltan de Adam: WhatsApp y correo oficiales, razón social
@@ -2694,8 +2718,11 @@ Actualizado: 2026-12-20 19:25 UTC.
   Console. **20-12 09:36:** iOS 1.0.0 (1006) subido a TestFlight por `mobile-public-testflight.yml` (ejecución 50608066204).
 
 - **(ar) Recuperar mis boletos (20-12):** API en producción (291d4a0d7683, c47e4cc; respaldo
-  `rollback-20261220-recuperar`). **Falta construir la pantalla en la tienda web**: 66a4720 solo la trae
-  en Android e iOS (revisado 20-12 19:20).
+  `rollback-20261220-recuperar`). Pantalla web hecha en 34ddbb5 (`/recuperar`), **falta desplegar la tienda**.
+
+- **(at) Ola 3 de la app (20-12):** API (asistente + push, migración `push_devices`) en main esperando el sí de Adam para
+  producción. Llaves de push pendientes de Adam (ver entrada 18:45–20:05). Falta en la app: cuenta entre teléfonos; en el
+  panel: «Preguntas que tu FAQ no responde» (`AssistantService.unanswered`).
 
 - **(ap) Reventa apagada (19-12): hecho** en api (b6edde0cbb1c, 410), tienda y admin (entradas 19:54 y 17:10). Queda:
   revisar el `Tenant not found` cada 30 s desde un host interno (respaldos viejos borrados 19-12 22:10, disco 91 %).
