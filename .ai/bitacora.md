@@ -10,6 +10,29 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-20 06:54–07:15 UTC · API con «Recuperar mis boletos» en producción (claude-code, PC de Adam)
+
+- **Adam (tarjeta 06:43):** «¿Subo a producción la API con "Recuperar mis boletos" y el enlace vigente hasta la
+  feria?» → «Sí, súbela con respaldo». La PC se reinició a media tarea; se retomó sin repetir pasos.
+- **Build:** clon limpio `C:\dev\temporal\ebt-api-1220` en c47e4cc (trae 73cda31: `POST /api/v1/orders/recover` y token
+  de órdenes pagadas vigente hasta el fin del evento, tope 400 días). Sin migraciones ni variables nuevas.
+  `rebuild-and-push.ps1 -Preset api-worker` sin `-Push`. API nueva `291d4a0d7683`. El worker salió **idéntico** (todo de
+  caché, build de 5c1a80d del 19-12 08:42): el trabajo de correo de recuperación corre en el `NotificationProcessor`
+  del **api**, no en `apps/worker`; el worker no se recreó.
+- **Respaldos** (ya los había puesto la sesión cortada, y son las imágenes que corrían antes):
+  `experiencebt-api:rollback-20261220-recuperar` (= a8aba9476d15, QR dinámico) y
+  `experiencebt-worker:rollback-20261220-recuperar` (= 0eafc68c8e99). Sin borrar ningún respaldo.
+- **Subida en flujo** con etiqueta propia (`experiencebt-api:c47e4cc`, sin mover `latest` hasta el último paso), luego
+  `docker tag … :latest`, `remote-recreate.sh --dry-run api` y `remote-recreate.sh api`: healthy a los ~5 s. Disco:
+  91 % (7.2 GB) antes → 92 % (6.0 GB) después. Traefik, DNS y BD sin tocar.
+- **Smoke (solo lectura, sin órdenes):** health 200, `/` 200, `/orders/ABCDEFGH/passes` sin token → 401,
+  `POST /orders/recover` con correo inexistente → 202 `{"ok":true}` (log: «no orders», sin correo enviado), con `x` →
+  400. `TRUST_PROXY_HOPS=1`. Logs a 2 min: solo mis pruebas y el `Tenant not found` cada 30 s ya conocido (ap).
+- **Volver atrás:** `docker tag experiencebt-api:rollback-20261220-recuperar experiencebt-api:latest` y
+  `cd /opt/experiencebt && bash scripts/remote-recreate.sh api`.
+- Web: la tienda con «Recuperar mis boletos» (66a4720) la sube el hilo de diseño. API: hecho. Worker: sin cambios.
+  Android/iOS: la app pública (3d65d4e) consume la misma API; nada que desplegar aquí.
+
 ## 2026-12-20 04:50–06:40 UTC · Panel: rondas 8 y 9 del capataz y funciones que faltaban (claude-code, nube, hilo «Cromo y escenario»)
 
 - Adam: «Aplica todo de la forma más profesional que tú consideres»; luego «Continúa llevándolo a 10… hay muchos
@@ -2466,7 +2489,10 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-20 06:40 UTC.
+Actualizado: 2026-12-20 07:15 UTC.
+
+- **(ar) Recuperar mis boletos (20-12):** API en producción (291d4a0d7683, c47e4cc; respaldo
+  `rollback-20261220-recuperar`). Falta subir la tienda 66a4720 que muestra el formulario.
 
 - **(ap) Reventa apagada (19-12): hecho** en api (b6edde0cbb1c, 410), tienda y admin (entradas 19:54 y 17:10). Queda:
   revisar el `Tenant not found` cada 30 s desde un host interno (respaldos viejos borrados 19-12 22:10, disco 91 %).

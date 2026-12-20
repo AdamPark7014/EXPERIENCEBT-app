@@ -8,6 +8,12 @@
 
 
 
+## 20-12-2026 06:54–07:15 UTC (claude-code, PC de Adam): API con «Recuperar mis boletos»
+
+- api `291d4a0d7683` (c47e4cc, clon `C:\dev\temporal\ebt-api-1220`), subida en flujo. Worker sin cambios (la recuperación
+  corre en el api). Rollback `experiencebt-{api,worker}:rollback-20261220-recuperar`. Smoke 200/401/202/400. Disco 92 %.
+  Detalle en la bitácora del 20-12 06:54.
+
 ## 19-12-2026 21:55–22:45 UTC (claude-code, PC de Adam): panel con Equipo y Conversación 10/10 desplegado
 
 - Capataz de Equipo y Conversación 10/10 con «Cromo» y excepciones de Adam (`capataz.panel.config.json`). admin
