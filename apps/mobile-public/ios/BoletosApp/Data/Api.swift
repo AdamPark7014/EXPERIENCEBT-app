@@ -535,6 +535,12 @@ struct Api {
         ])
     }
 
+    /// `POST /assistant/ask` (ola 3). `x-device-id`: id de instalación (tope de 40 al día por teléfono).
+    /// 429/503 con `ASSISTANT_LIMIT`/`ASSISTANT_OFF`: la vista contesta con la FAQ local.
+    func preguntar(_ cuerpo: [String: Any], dispositivo: String) async throws -> AsistenteIa.Respuesta {
+        AsistenteIa.leer(try await enviar("/assistant/ask", metodo: "POST", cuerpo: cuerpo, cabeceras: ["x-device-id": dispositivo]))
+    }
+
     func estadoOrden(_ publicId: String) async throws -> EstadoOrden {
         try await pedir("/orders/\(publicId)/status")
     }

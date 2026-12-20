@@ -7,6 +7,7 @@ struct Info: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
     @AppStorage("apariencia") private var apariencia: Apariencia = .claro
+    @State private var asistente = false
 
     var body: some View {
         let pr = modelo.presentacion
@@ -40,6 +41,12 @@ struct Info: View {
 
                 // Contacto: WhatsApp y correo salen solos cuando `Contacto` (o el cliente) tenga el dato oficial.
                 Grupo(titulo: "Ayuda", pie: Contacto.horario.map { "Horario de atención: \($0)" }) {
+                    Button { asistente = true } label: {
+                        FilaGrupo(icono: "sparkles", titulo: "Pregúntale a \(pr.titulo)",
+                                  detalle: "Horarios, accesos y tu boleto, al momento", accesorio: .flecha)
+                    }
+                    .buttonStyle(PresionFila())
+                    DivisorFila()
                     FilasContacto(folio: modelo.pagadas.first?.publicId)
                     DivisorFila()
                     EnlacesCliente(presentacion: pr)
@@ -50,6 +57,9 @@ struct Info: View {
             .padding(.horizontal, Medida.margen).padding(.bottom, Medida.xl)
         }
         .background(p.fondo)
+        .sheet(isPresented: $asistente) {
+            HojaAsistente().presentationDragIndicator(.visible).environment(\.paleta, p)
+        }
     }
 }
 
