@@ -10,6 +10,33 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 20-12-2026 18:52–19:25 UTC (claude-code, PC de Adam): API y tienda eb433b9 desplegadas, respaldo ronda11 borrado
+
+- **Adam (tarjeta 18:51):** «¿Subo lo pendiente a producción y borro el respaldo viejo del panel?» → «Sube todo y borra
+  ronda 11».
+- **Build:** `git archive` de main eb433b9 en `C:\dev\temporal\ebt-1220-tarde`. Sin migraciones ni variables nuevas desde
+  c47e4cc. Docker Desktop no arrancaba (`sailor-ingest.sock`): se arregló con `docker-destrabar.ps1` desde una terminal.
+- **API** `b4a554fd490a` (d7a2e60 y eb433b9: búsqueda sin fugas, borradores con 404, `?lite=1`, `DELETE /auth/me`, logout con
+  `refreshToken`, correo verificado al restablecer). Antes corría `291d4a0d7683` = `experiencebt-api:rollback-20261220-tarde`.
+  Worker: mismas capas que producción, no se recreó.
+- **Tienda** `553bb4fb03d8`. Antes `b69d26ca74d8` = `experiencebt-feria-web:rollback-20261220-tarde`. Único cambio web:
+  la portada pasa `?preview=` al detalle del evento (d7a2e60).
+- **Corrección:** la tienda **no** tiene «Recuperar mis boletos». 66a4720 solo tocó las apps móviles; en `apps/web` nada llama
+  a `POST /orders/recover`. Falta construir la pantalla web (ver (ar)).
+- **Borrado:** solo `experiencebt-admin:rollback-20261220-ronda11` (775850d4deab, ningún contenedor la usaba). Quedan
+  `ronda12` y `ronda13`.
+- **Smoke:** health 200 (404 solo en el primer segundo tras recrear), `/`, `/boletos`, `/ayuda`, `/login`,
+  `discovery/events/feria-puebla-2027` (también `?lite=1`) y `search/trending` 200; `DELETE /auth/me` y `/orders/X/passes` sin
+  token 401. Logs: solo lo conocido (`Tenant not found` cada 30 s y «centumpay webhook without orderId»). No se probó la
+  baja con una cuenta real ni la vista previa de un borrador. Capataz no corrido: la tienda no cambia a la vista.
+- **Disco del servidor:** 93 % → 94 % (4.5 GB libres).
+- **Volver atrás** (en `/opt/experiencebt`): `docker tag experiencebt-api:rollback-20261220-tarde experiencebt-api:latest` y
+  `bash scripts/remote-recreate.sh api`; `docker tag experiencebt-feria-web:rollback-20261220-tarde
+  experiencebt-feria-web:latest` y `bash scripts/remote-recreate.sh web`.
+- **Sin desplegar:** la ola 3 (678b484…cd8312e) entró a main durante la compilación y trae la migración
+  `20261220190000_push_devices`; necesita su propio sí de Adam.
+- API: hecho. Web: hecho. Android/iOS: la app pública consume esta API; nada que desplegar aquí.
+
 ## 20-12-2026 11:59–12:40 UTC (claude-code, PC de Adam): panel 8fb38ea desplegado y capataz ronda 14
 
 - **Despliegue:** admin `5b99f0e22ca3` desde main 8fb38ea. Respaldo nuevo `rollback-20261220-ronda13` = `fb12a0c8221f`
@@ -2654,12 +2681,12 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-20 09:40 UTC.
+Actualizado: 2026-12-20 19:25 UTC.
 
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
   (Ola 2 incluida). Faltan capturas de tienda, ficha y privacidad; Adam debe agregarse a un grupo interno de TestFlight. Faltan de Adam: WhatsApp y correo oficiales, razón social
   para el aviso de privacidad, permiso de marca «Feria de Puebla» y las 8 decisiones de `.ai/drafts/app-publica-ronda-9.md`
-  §8. Siguiente: Ola 2 (mapa de zonas, asientos, apartado con tiempo, cupones, lista de espera) y desplegar la API de d7a2e60.
+  §8. API de d7a2e60 y eb433b9 en producción (20-12 19:12). Sin desplegar: ola 3 de la API (trae migración `push_devices`).
   **20-12 08:50:** llave de subida creada y AAB 1.0.0 (1) firmado en
   `C:\dev\datos\capataz\experiencebt-app-publica\play\ExperienceBT-Boletos-1.0.0.aab`; los 4 secretos
   `ANDROID_BOLETOS_*` ya están en GitHub. Adam ya subió ese AAB (09:11). Las siguientes van por
@@ -2667,7 +2694,8 @@ Actualizado: 2026-12-20 09:40 UTC.
   Console. **20-12 09:36:** iOS 1.0.0 (1006) subido a TestFlight por `mobile-public-testflight.yml` (ejecución 50608066204).
 
 - **(ar) Recuperar mis boletos (20-12):** API en producción (291d4a0d7683, c47e4cc; respaldo
-  `rollback-20261220-recuperar`). Falta subir la tienda 66a4720 que muestra el formulario.
+  `rollback-20261220-recuperar`). **Falta construir la pantalla en la tienda web**: 66a4720 solo la trae
+  en Android e iOS (revisado 20-12 19:20).
 
 - **(ap) Reventa apagada (19-12): hecho** en api (b6edde0cbb1c, 410), tienda y admin (entradas 19:54 y 17:10). Queda:
   revisar el `Tenant not found` cada 30 s desde un host interno (respaldos viejos borrados 19-12 22:10, disco 91 %).
