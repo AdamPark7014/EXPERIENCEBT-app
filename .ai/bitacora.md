@@ -10,6 +10,21 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-20 01:00–02:00 UTC · Panel «de 2 a 5»: procesos, jerarquía y limpieza; disco del VPS (claude-code, nube, hilo «Cromo y escenario»)
+
+- Pedido de Adam: «Mejora todo el entorno aún más… procesos, UI UX, jerarquía visual, limpieza… como si estaba en 2 y
+  ahora en 5». Después: «Límpialo» (disco al 99 %) y «Limpia y continúa».
+- 2ede4dc, 8db48cd y 9168413 en `main`: portada compacta del evento fuera del Resumen; pestañas con títulos de segundo
+  nivel; Órdenes del evento con folio corto, total a la derecha y tarjetas en el celular; Accesos con una acción
+  principal; trato de tú en Conversación y Equipo («Bóveda» pasa a «Contraseñas»); detalle de orden en español (antes
+  «Pago completed · CASH · cash_cmx…»), sin bloques vacíos; «Un job por paso» y «venue» fuera; fechas en hora de México;
+  ficha del cliente sin el enlace a la tienda repetido.
+- Disco del VPS: se borraron con aprobación de Adam los respaldos del panel ronda3, panel y ronda4, y el de la tienda
+  «pases». Quedó al 90 % (7.5 GB libres). Respaldos vivos: panel ronda5, API qrdinamico, worker seguridad y
+  qrdinamico, taquilla seguridad, tienda qr.
+- Capturas de antes y después en `/mnt/project-files/capturas/panel-nivel5-*.png` (archivos del proyecto, no repo).
+- Tienda revisada: precio final $52 en portada y /boletos; sin cambios.
+
 ## 2026-12-20 00:59–01:50 UTC · App pública ronda 6: jerarquía de app nativa y QR dinámico (claude-code, nube, hilo «Elevar UI/UX de la app móvil nativa»)
 
 - **Adam (00:57 y 00:59):** «La uiux de teléfonos y jerarquía visual de un móvil nativo app tiene un 2 de 10… utiliza
@@ -2347,7 +2362,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-19 21:50 UTC.
+Actualizado: 2026-12-20 02:00 UTC.
 
 - **(ap) Reventa apagada (19-12): hecho** en api (b6edde0cbb1c, 410), tienda y admin (entradas 19:54 y 17:10). Queda:
   revisar el `Tenant not found` cada 30 s desde un host interno (respaldos viejos borrados 19-12 22:10, disco 91 %).
