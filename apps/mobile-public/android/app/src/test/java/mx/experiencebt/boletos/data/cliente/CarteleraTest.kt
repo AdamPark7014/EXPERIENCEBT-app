@@ -83,4 +83,52 @@ class CarteleraTest {
         assertEquals("", Fechas.rango(null, null))
         assertEquals("sáb 24 abr 2027 · 20:30", Fechas.diaYHora(i("2027-04-25T02:30:00Z")))
     }
+
+    private fun ev(
+        slug: String,
+        categoria: String?,
+        org: String? = null,
+        host: String = "a.experiencebt.com.mx",
+        estado: String = "ON_SALE",
+        puede: Boolean = true,
+        dia: Int = 1,
+    ) = EventoResumen(
+        id = slug, slug = slug, titulo = slug, descripcion = null, imagen = null, cartel = null, proporcion = 0.8f,
+        inicia = Instant.parse("2027-05-%02dT20:00:00Z".format(dia)), termina = null, estado = "SCHEDULED",
+        venta = VentaResumen(estado, puede, null, null, null, false), categoria = categoria, moneda = "MXN",
+        precioMin = null, sede = null, ciudad = null, organizacion = org, restantes = null, host = host,
+    )
+
+    @Test fun paraTiPorCategoriaDeLoGuardado() {
+        val e = listOf(
+            ev("rock-1", "MUSIC"), ev("teatro-1", "THEATER"), ev("rock-2", "MUSIC", dia = 9),
+            ev("rock-3", "MUSIC", dia = 3), ev("rock-viejo", "MUSIC", estado = "PAST"),
+        )
+        val r = Cartelera.paraTi(e, guardados = setOf("a.experiencebt.com.mx|rock-1"), comprados = emptySet())
+        assertEquals(listOf("rock-3", "rock-2"), r.map { it.slug })
+    }
+
+    @Test fun paraTiPesaMasElOrganizadorConVariosClientes() {
+        val e = listOf(
+            ev("feria-1", "FAMILY", org = "Feria", host = "feria.mx"),
+            ev("feria-2", "OTHER", org = "Feria", host = "feria.mx", dia = 8),
+            ev("concierto", "FAMILY", org = "Otro", host = "otro.mx", dia = 2),
+            ev("nada", "SPORTS", org = "Otro", host = "otro.mx"),
+        )
+        val r = Cartelera.paraTi(e, guardados = emptySet(), comprados = setOf("feria.mx|feria-1"))
+        assertEquals(listOf("feria-2", "concierto"), r.map { it.slug })
+    }
+
+    @Test fun paraTiSinSenalesOConPocoNoSale() {
+        val e = listOf(ev("a", "MUSIC"), ev("b", "MUSIC"), ev("c", "THEATER"))
+        assertTrue(Cartelera.paraTi(e, emptySet(), emptySet()).isEmpty())
+        // Una sola coincidencia no basta para una sección.
+        assertTrue(Cartelera.paraTi(e, setOf("a.experiencebt.com.mx|c"), emptySet()).isEmpty())
+        // Lo vendible va antes que lo que aún no vende, a mismos puntos.
+        val r = Cartelera.paraTi(
+            listOf(ev("x", "MUSIC"), ev("y", "MUSIC", puede = false, dia = 1), ev("z", "MUSIC", dia = 5)),
+            setOf("a.experiencebt.com.mx|x"), emptySet(),
+        )
+        assertEquals(listOf("z", "y"), r.map { it.slug })
+    }
 }

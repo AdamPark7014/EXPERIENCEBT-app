@@ -77,6 +77,27 @@ struct Cartelera: View {
                 .contentMargins(.horizontal, Medida.margen, for: .scrollContent)
                 .scrollTargetBehavior(.viewAligned)
             }
+            let paraTi = ParaTi.ordenar(
+                modelo.cartelera.eventos, host: modelo.cliente.host, guardados: modelo.favoritos,
+                comprados: Set(modelo.ordenes.compactMap { o in
+                    o.eventoSlug.map { Favoritos.clave(host: o.host, slug: $0) }
+                })
+            ).filter { $0.id != destacado?.id }
+            if paraTi.count >= 2, modelo.categoria == "ALL", !modelo.soloGuardados {
+                TituloBloque(texto: "Para ti")
+                    .padding(.horizontal, Medida.margen).padding(.top, Medida.xl).padding(.bottom, Medida.m)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: Medida.m) {
+                        ForEach(paraTi) { e in
+                            BotonEvento(evento: e) { TarjetaSemana(evento: e) }
+                        }
+                    }
+                    .scrollTargetLayout()
+                    .padding(.vertical, Medida.s)
+                }
+                .contentMargins(.horizontal, Medida.margen, for: .scrollContent)
+                .scrollTargetBehavior(.viewAligned)
+            }
             if destacado == nil && resto.isEmpty {
                 VacioCartelera().padding(.horizontal, Medida.margen).padding(.top, Medida.xl)
             } else if !resto.isEmpty {

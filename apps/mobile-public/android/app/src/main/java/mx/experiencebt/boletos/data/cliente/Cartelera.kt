@@ -154,6 +154,53 @@ object Cartelera {
             .filter { it.second > 0 && it.first in CATEGORIAS },
     )
 
+    /**
+     * «Para ti» (ronda 9 §3.5): la cartelera cargada ordenada por lo que el comprador ya mostró que le gusta, sin
+     * IA ni red. Señales, todas de este teléfono: eventos guardados ([guardados], llaves `host|slug`) y eventos de su
+     * cartera ([comprados], mismas llaves). De cada uno se toman su categoría y su organizador; un evento suma 2 por
+     * categoría y 3 por organizador (o host) que coincidan. Fuera: lo ya guardado o comprado, lo que ya pasó o se
+     * canceló. Con menos de [minimo] eventos con señal no hay sección (mejor nada que una fila de relleno).
+     */
+    fun paraTi(
+        eventos: List<EventoResumen>,
+        guardados: Set<String>,
+        comprados: Set<String>,
+        limite: Int = 8,
+        minimo: Int = 2,
+    ): List<EventoResumen> {
+        fun llave(e: EventoResumen) = e.host.lowercase() + "|" + e.slug
+        val conocidos = guardados + comprados
+        val semillas = eventos.filter { llave(it) in conocidos }
+        if (semillas.isEmpty()) return emptyList()
+        val categorias = semillas.mapNotNull { it.categoria?.uppercase() }.toSet()
+        val organizadores = semillas.map { (it.organizacion ?: it.host).lowercase() }.toSet()
+        // Con un solo organizador en toda la cartelera (un cliente) el organizador no distingue nada.
+        val variosOrganizadores = eventos.map { (it.organizacion ?: it.host).lowercase() }.toSet().size > 1
+        val puntuados = eventos.asSequence()
+            .filter { llave(it) !in conocidos }
+            .filter { it.venta.estado.uppercase() !in setOf("PAST", "CANCELLED") && it.estado.uppercase() != "CANCELLED" }
+            .map { e ->
+                var puntos = 0
+                if (e.categoria?.uppercase() in categorias) puntos += 2
+                if (variosOrganizadores && (e.organizacion ?: e.host).lowercase() in organizadores) puntos += 3
+                e to puntos
+            }
+            .filter { it.second > 0 }
+            .toList()
+        if (puntuados.size < minimo) return emptyList()
+        // Empate: lo que se puede comprar ya, luego lo más próximo; el orden de la API decide al final.
+        return puntuados
+            .withIndex()
+            .sortedWith(
+                compareByDescending<IndexedValue<Pair<EventoResumen, Int>>> { it.value.second }
+                    .thenByDescending { it.value.first.venta.puedeComprar }
+                    .thenBy { it.value.first.inicia ?: Instant.MAX }
+                    .thenBy { it.index },
+            )
+            .map { it.value.first }
+            .take(limite)
+    }
+
     /** Página siguiente: sin `nextCursor` en la API, si llegaron [limite] filas se pide otra con `cursor = última.id`. */
     fun cursorSiguiente(pagina: List<EventoResumen>, limite: Int): String? =
         if (pagina.size >= limite) pagina.lastOrNull()?.id else null

@@ -111,6 +111,11 @@ fun PantallaCartelera(modelo: AppModelo, abrirEvento: (EventoResumen) -> Unit, a
     val eventos = if (soloGuardados) estado.eventos.filter { guardado(it) } else estado.eventos
     val destacado = if (estado.categoria == null && !soloGuardados) eventos.firstOrNull { it.venta.puedeComprar && it.imagen != null } else null
     val resto = eventos.filter { it.id != destacado?.id }
+    // «Para ti» (§3.5): orden local por lo guardado y lo comprado en este teléfono; sin IA ni red.
+    val paraTi = remember(estado.eventos, favoritos, ordenes) {
+        val comprados = ordenes.mapNotNull { o -> o.eventoSlug?.let { AppModelo.llaveFavorito(o.host, it) } }.toSet()
+        Cartelera.paraTi(estado.eventos, favoritos, comprados).filter { it.id != destacado?.id }
+    }
     val lista = rememberLazyListState()
 
     // Primera vez sin copia: se pide la cartelera.
@@ -201,6 +206,23 @@ fun PantallaCartelera(modelo: AppModelo, abrirEvento: (EventoResumen) -> Unit, a
                         horizontalArrangement = Arrangement.spacedBy(Medidas.m),
                     ) {
                         items(estado.semana, key = { "semana-" + it.id }) { e -> TarjetaSemana(e) { abrirEvento(e) } }
+                    }
+                }
+            }
+
+            if (estado.categoria == null && !soloGuardados && paraTi.size >= 2) {
+                item {
+                    TituloSeccion(
+                        "Para ti",
+                        Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xl, bottom = Medidas.m),
+                    )
+                }
+                item {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = Medidas.margen),
+                        horizontalArrangement = Arrangement.spacedBy(Medidas.m),
+                    ) {
+                        items(paraTi, key = { "parati-" + it.id }) { e -> TarjetaSemana(e) { abrirEvento(e) } }
                     }
                 }
             }
