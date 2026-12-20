@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query, Res, UseGuards, Request } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Post, Query, Res, UseGuards, Request } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request as ExpressRequest, Response } from 'express';
@@ -13,6 +13,7 @@ import {
   REFRESH_COOKIE,
 } from './cookie-security';
 import {
+  DeleteAccountDto,
   ForgotPasswordDto,
   LoginDto,
   OauthCallbackDto,
@@ -60,6 +61,30 @@ export class AuthController {
   @ApiBearerAuth()
   me(@Request() req: { user: { sub: string } }) {
     return this.auth.me(req.user.sub);
+  }
+
+  /**
+   * Baja de la cuenta desde la app o la web. Pide la contraseña si la cuenta
+   * tiene una. Con sesión de navegador exige además el CSRF.
+   */
+  @Delete('me')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Throttle({ default: { limit: 5, ttl: 15 * 60_000 } })
+  async deleteMe(
+    @Body() body: DeleteAccountDto,
+    @Request() request: ExpressRequest & { user: AuthenticatedUser },
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    if (request.user.authSource === 'cookie') assertCsrf(request);
+    const result = await this.auth.deleteAccount(
+      request.user.sub,
+      body?.password,
+      this.context(request),
+    );
+    clearAuthCookies(response);
+    return result;
   }
 
   @Get('oauth/google/start')
@@ -155,12 +180,17 @@ export class AuthController {
 
   @Post('logout')
   async logout(
+    @Body() body: RefreshDto,
     @Request() request: ExpressRequest & { user?: AuthenticatedUser },
     @Res({ passthrough: true }) response: Response,
   ) {
-    if (request.cookies?.[REFRESH_COOKIE]) assertCsrf(request);
+    // El cliente nativo no tiene cookie: manda su refresh en el cuerpo para que
+    // la sesión quede revocada en el servidor y no solo borrada en el teléfono.
+    // Como en /refresh, quien lo manda en el cuerpo ya lo conoce: sin CSRF.
+    const bodyToken = body?.refreshToken;
+    if (!bodyToken && request.cookies?.[REFRESH_COOKIE]) assertCsrf(request);
     const result = await this.auth.logout(
-      request.cookies?.[REFRESH_COOKIE],
+      bodyToken ?? request.cookies?.[REFRESH_COOKIE],
       request.user?.sub,
       this.context(request),
     );

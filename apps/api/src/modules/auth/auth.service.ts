@@ -1,4 +1,10 @@
-import { ConflictException, Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+  BadRequestException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UserRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
@@ -166,6 +172,7 @@ export class AuthService {
       select: {
         id: true,
         email: true,
+        emailVerified: true,
         firstName: true,
         lastName: true,
         role: true,
@@ -178,6 +185,7 @@ export class AuthService {
     return {
       id: user.id,
       email: user.email,
+      emailVerified: user.emailVerified,
       firstName: user.firstName,
       lastName: user.lastName,
       role: user.role,
@@ -447,6 +455,8 @@ export class AuthService {
           password,
           passwordResetToken: null,
           passwordResetAt: null,
+          // El enlace llegó a ese buzón: quien lo abrió es dueño del correo.
+          ...(user.emailVerified ? {} : { emailVerified: true, emailVerifiedAt: new Date() }),
         },
       }),
       this.prisma.session.deleteMany({ where: { userId: user.id } }),
@@ -577,6 +587,51 @@ export class AuthService {
     return { ok: true };
   }
 
+  /**
+   * Baja de la cuenta del comprador (App Store 5.1.1(v)).
+   *
+   * No se borra la fila: las órdenes son registro contable y siguen apuntando a
+   * ella. Se anonimiza (correo, nombre, teléfono, foto), se quita toda forma de
+   * entrar (contraseña, proveedor, 2FA, sesiones) y se desactiva. El correo
+   * queda libre para crear otra cuenta. El personal de un cliente no se da de
+   * baja solo: lo quita su organización desde el panel.
+   */
+  async deleteAccount(userId: string, password: string | undefined, context: SessionContext) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, role: true, organizationId: true, password: true, active: true },
+    });
+    if (!user || !user.active) throw new UnauthorizedException('Invalid credentials');
+    if (user.role !== UserRole.CUSTOMER || user.organizationId) {
+      throw new ForbiddenException(
+        'Las cuentas del personal se dan de baja desde el panel de su organización.',
+      );
+    }
+    if (user.password) {
+      const ok = password ? await bcrypt.compare(password, user.password) : false;
+      if (!ok) throw new UnauthorizedException('Invalid credentials');
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: user.id },
+        data: deletedAccountData(user.id),
+      }),
+      this.prisma.session.deleteMany({ where: { userId: user.id } }),
+      this.prisma.cart.deleteMany({ where: { userId: user.id } }),
+      this.prisma.wishlist.deleteMany({ where: { userId: user.id } }),
+    ]);
+    await this.audit.log({
+      action: 'AUTH_ACCOUNT_DELETED',
+      entityType: 'User',
+      entityId: user.id,
+      userId: user.id,
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+    });
+    return { ok: true, message: 'Tu cuenta quedó eliminada.' };
+  }
+
   async revokeAllSessions(userId: string, context: SessionContext) {
     const result = await this.prisma.session.deleteMany({ where: { userId } });
     await this.audit.log({
@@ -654,3 +709,24 @@ export class AuthService {
 }
 
 
+
+/** Datos con los que queda una cuenta dada de baja: sin datos personales ni forma de entrar. */
+export function deletedAccountData(userId: string) {
+  return {
+    email: `baja-${userId}@cuentas-eliminadas.invalid`,
+    emailVerified: false,
+    emailVerifiedAt: null,
+    firstName: 'Cuenta',
+    lastName: 'eliminada',
+    phone: null,
+    profileImage: null,
+    password: null,
+    passwordResetToken: null,
+    passwordResetAt: null,
+    provider: null,
+    providerId: null,
+    twoFactorEnabled: false,
+    twoFactorSecret: null,
+    active: false,
+  };
+}
