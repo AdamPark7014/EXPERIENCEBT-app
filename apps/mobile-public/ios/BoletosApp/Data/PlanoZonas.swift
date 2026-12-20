@@ -201,7 +201,13 @@ struct PlanoZonas: Equatable {
     static func envolvente(_ puntos: [CGPoint]) -> [CGPoint] {
         var vistos = Set<String>()
         var pts: [CGPoint] = []
-        for p in puntos where vistos.insert("\(p.x),\(p.y)").inserted { pts.append(p) }
+        for p in puntos {
+            let llave = "\(p.x),\(p.y)"
+            if !vistos.contains(llave) {
+                vistos.insert(llave)
+                pts.append(p)
+            }
+        }
         guard pts.count >= 3 else { return pts }
         pts.sort { $0.x < $1.x || ($0.x == $1.x && $0.y < $1.y) }
         func cruz(_ o: CGPoint, _ a: CGPoint, _ b: CGPoint) -> CGFloat {
