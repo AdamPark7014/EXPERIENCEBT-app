@@ -1,7 +1,9 @@
 package mx.experiencebt.boletos.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +27,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.EventBusy
+import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.Icon
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,13 +43,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -58,6 +71,10 @@ import mx.experiencebt.boletos.data.cliente.PastillaVenta
 import mx.experiencebt.boletos.data.cliente.TonoVenta
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.components.Etiqueta
+import mx.experiencebt.boletos.ui.components.Fila
+import mx.experiencebt.boletos.ui.components.Grupo
+import mx.experiencebt.boletos.ui.components.HojaSimple
+import mx.experiencebt.boletos.ui.components.TituloHoja
 import mx.experiencebt.boletos.ui.components.Franja
 import mx.experiencebt.boletos.ui.components.ImagenCliente
 import mx.experiencebt.boletos.ui.components.SelloEbt
@@ -68,6 +85,7 @@ import mx.experiencebt.boletos.ui.components.superficie
 import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
+import mx.experiencebt.boletos.ui.util.Acciones
 
 /**
  * Inicio de un cliente con varios eventos (ronda 9 §1.3): marca del cliente, «Tu acceso», el destacado, chips de
@@ -81,10 +99,17 @@ fun PantallaCartelera(modelo: AppModelo, abrirEvento: (EventoResumen) -> Unit, a
     val estado by modelo.cartelera.collectAsStateWithLifecycle()
     val refrescando by modelo.refrescandoCliente.collectAsStateWithLifecycle()
     val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
+    val favoritos by modelo.favoritos.collectAsStateWithLifecycle()
+    // «Guardados» (§2.6): filtro local de la cartelera cargada; el menú de toque largo guarda, comparte y agenda (§2.9).
+    var soloGuardados by rememberSaveable { mutableStateOf(false) }
+    var menu by remember { mutableStateOf<EventoResumen?>(null) }
+    fun guardado(e: EventoResumen) = AppModelo.llaveFavorito(e.host, e.slug) in favoritos
     val ahora = System.currentTimeMillis()
     val acceso = ordenes.filter { it.pagada && !it.pasada(ahora) }.minByOrNull { it.iniciaEn?.toEpochMilli() ?: Long.MAX_VALUE }
-    val eventos = estado.eventos
-    val destacado = if (estado.categoria == null) eventos.firstOrNull { it.venta.puedeComprar && it.imagen != null } else null
+    val hayGuardados = estado.eventos.any { guardado(it) }
+    if (soloGuardados && !hayGuardados) soloGuardados = false
+    val eventos = if (soloGuardados) estado.eventos.filter { guardado(it) } else estado.eventos
+    val destacado = if (estado.categoria == null && !soloGuardados) eventos.firstOrNull { it.venta.puedeComprar && it.imagen != null } else null
     val resto = eventos.filter { it.id != destacado?.id }
     val lista = rememberLazyListState()
 
@@ -137,22 +162,33 @@ fun PantallaCartelera(modelo: AppModelo, abrirEvento: (EventoResumen) -> Unit, a
             }
 
             val categorias = estado.facetas?.categorias.orEmpty().filter { (k, n) -> n > 0 && Cartelera.categoria(k) != null }
-            if (categorias.size >= 2) {
+            if (categorias.size >= 2 || hayGuardados) {
                 item {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = Medidas.margen),
                         horizontalArrangement = Arrangement.spacedBy(Medidas.s),
                         modifier = Modifier.padding(top = Medidas.xl, bottom = Medidas.s),
                     ) {
-                        item { ChipCategoria("Todo", estado.categoria == null) { modelo.cargarCartelera(null) } }
-                        items(categorias, key = { it.first }) { (k, _) ->
-                            ChipCategoria(Cartelera.categoria(k) ?: k, estado.categoria.equals(k, ignoreCase = true)) { modelo.cargarCartelera(k) }
+                        item {
+                            ChipCategoria("Todo", estado.categoria == null && !soloGuardados) {
+                                soloGuardados = false
+                                if (estado.categoria != null) modelo.cargarCartelera(null)
+                            }
+                        }
+                        if (hayGuardados) item { ChipCategoria("Guardados", soloGuardados) { soloGuardados = !soloGuardados } }
+                        if (categorias.size >= 2) {
+                            items(categorias, key = { it.first }) { (k, _) ->
+                                ChipCategoria(Cartelera.categoria(k) ?: k, estado.categoria.equals(k, ignoreCase = true) && !soloGuardados) {
+                                    soloGuardados = false
+                                    modelo.cargarCartelera(k)
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            if (estado.categoria == null && estado.semana.isNotEmpty()) {
+            if (estado.categoria == null && !soloGuardados && estado.semana.isNotEmpty()) {
                 item {
                     TituloSeccion(
                         "Esta semana",
@@ -171,7 +207,11 @@ fun PantallaCartelera(modelo: AppModelo, abrirEvento: (EventoResumen) -> Unit, a
 
             item {
                 TituloSeccion(
-                    if (estado.categoria == null) "Próximos" else (Cartelera.categoria(estado.categoria) ?: "Próximos"),
+                    when {
+                        soloGuardados -> "Guardados"
+                        estado.categoria == null -> "Próximos"
+                        else -> Cartelera.categoria(estado.categoria) ?: "Próximos"
+                    },
                     Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xl, bottom = Medidas.m),
                 )
             }
@@ -186,7 +226,7 @@ fun PantallaCartelera(modelo: AppModelo, abrirEvento: (EventoResumen) -> Unit, a
                         texto = if (estado.categoria == null) "Te avisamos cuando publique uno." else "Prueba con «Todo» para ver toda la cartelera.",
                     )
                 }
-                else -> items(resto, key = { it.id }) { e -> FilaEvento(e) { abrirEvento(e) } }
+                else -> items(resto, key = { it.id }) { e -> FilaEvento(e, guardado(e), menu = { menu = e }) { abrirEvento(e) } }
             }
 
             if (estado.cargandoMas) {
@@ -197,6 +237,45 @@ fun PantallaCartelera(modelo: AppModelo, abrirEvento: (EventoResumen) -> Unit, a
                 }
             }
             item { SelloEbt() }
+        }
+    }
+
+    menu?.let { e -> MenuEvento(modelo, e, guardado(e)) { menu = null } }
+}
+
+/** Toque largo en un evento (§2.6 y §2.9): guardar, compartir y agregar al calendario. */
+@Composable
+private fun MenuEvento(modelo: AppModelo, e: EventoResumen, guardado: Boolean, cerrar: () -> Unit) {
+    val ctx = LocalContext.current
+    val enlace = "https://${e.host}/events/${e.slug}"
+    HojaSimple(onCerrar = cerrar) {
+        TituloHoja(e.titulo)
+        Spacer(Modifier.height(Medidas.l))
+        Grupo {
+            Fila(
+                if (guardado) "Quitar de Guardados" else "Guardar",
+                icono = if (guardado) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
+                onClick = {
+                    modelo.alternarFavorito(e.host, e.slug)
+                    cerrar()
+                },
+            )
+            Fila(
+                "Compartir", icono = Icons.Outlined.Share, divisor = true,
+                onClick = {
+                    Acciones.compartir(ctx, e.titulo + "\n" + enlace)
+                    cerrar()
+                },
+            )
+            e.inicia?.let { cuando ->
+                Fila(
+                    "Agregar al calendario", icono = Icons.Outlined.CalendarMonth, divisor = true,
+                    onClick = {
+                        Acciones.agendar(ctx, e.titulo, cuando, enlace)
+                        cerrar()
+                    },
+                )
+            }
         }
     }
 }
@@ -292,16 +371,20 @@ private fun TarjetaSemana(e: EventoResumen, abrir: () -> Unit) {
 }
 
 /** Fila de «Próximos»: cartel 4:5, título, renglón «sáb 24 abr · Sede», pastilla y precio en mono. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FilaEvento(e: EventoResumen, abrir: () -> Unit) {
+private fun FilaEvento(e: EventoResumen, guardado: Boolean, menu: () -> Unit, abrir: () -> Unit) {
     val p = LocalPaleta.current
     Row(
         Modifier
             .padding(horizontal = Medidas.margen, vertical = Medidas.xs)
             .fillMaxWidth()
             .superficie()
-            .clickable(role = Role.Button, onClick = abrir)
-            .clearAndSetSemantics { contentDescription = descripcionEvento(e) }
+            .combinedClickable(role = Role.Button, onClick = abrir, onLongClick = menu, onLongClickLabel = "Más opciones")
+            .clearAndSetSemantics {
+                contentDescription = descripcionEvento(e) + if (guardado) ", guardado" else ""
+                customActions = listOf(CustomAccessibilityAction("Más opciones") { menu(); true })
+            }
             .padding(Medidas.m),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -315,6 +398,10 @@ private fun FilaEvento(e: EventoResumen, abrir: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Cartelera.pastilla(e.venta, e.restantes)?.let { PastillaEvento(it) }
                 Spacer(Modifier.weight(1f))
+                if (guardado) {
+                    Icon(Icons.Outlined.Favorite, null, tint = p.texto, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(Medidas.s))
+                }
                 e.precioMin?.let { Text("Desde " + pesos(it), style = Dato.chico, color = p.texto) }
             }
         }

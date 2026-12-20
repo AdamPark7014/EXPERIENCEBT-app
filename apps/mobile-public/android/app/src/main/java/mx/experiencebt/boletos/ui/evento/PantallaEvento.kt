@@ -29,7 +29,10 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.DoorFront
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.EventBusy
+import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Share
@@ -40,6 +43,8 @@ import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,6 +60,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,6 +72,8 @@ import mx.experiencebt.boletos.data.cliente.Fechas
 import mx.experiencebt.boletos.data.cliente.VentaResumen
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.Carga
+import mx.experiencebt.boletos.ui.EstadoEspera
+import mx.experiencebt.boletos.ui.components.IconoCirculo
 import mx.experiencebt.boletos.ui.components.BotonPrimario
 import mx.experiencebt.boletos.ui.components.BotonTonal
 import mx.experiencebt.boletos.ui.components.ControlAviso
@@ -102,6 +112,8 @@ fun PantallaEvento(modelo: AppModelo, cerrar: () -> Unit, comprar: () -> Unit, i
     val listo = carga as? Carga.Listo
     val ctx = LocalContext.current
     val enlace = "https://${modelo.eventoHost}/events/${modelo.eventoSlug}"
+    val favoritos by modelo.favoritos.collectAsStateWithLifecycle()
+    val guardado = mx.experiencebt.boletos.ui.AppModelo.llaveFavorito(modelo.eventoHost, modelo.eventoSlug) in favoritos
 
     Box(Modifier.fillMaxSize().background(p.fondo)) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 112.dp)) {
@@ -117,6 +129,13 @@ fun PantallaEvento(modelo: AppModelo, cerrar: () -> Unit, comprar: () -> Unit, i
                         IconButton(onClick = { Acciones.agendar(ctx, e.titulo, e.inicia, enlace) }) {
                             Icon(Icons.Outlined.CalendarMonth, "Agregar al calendario", tint = p.texto)
                         }
+                    }
+                    // Guardados (§2.6): local, por host y slug.
+                    IconButton(onClick = { modelo.alternarFavorito(modelo.eventoHost, modelo.eventoSlug) }) {
+                        Icon(
+                            if (guardado) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
+                            if (guardado) "Quitar de Guardados" else "Guardar evento", tint = p.texto,
+                        )
                     }
                     IconButton(onClick = { Acciones.compartir(ctx, listOfNotNull(e?.titulo, enlace).joinToString("\n")) }) {
                         Icon(Icons.Outlined.Share, "Compartir evento", tint = p.texto)
@@ -447,6 +466,8 @@ private fun BarraCompra(modelo: AppModelo, listo: Carga.Listo, comprar: () -> Un
     val desde = e.precioMin ?: e.ofertas.filter { it.disponible }.minOfOrNull { it.precio }
     val agotado = e.ofertas.isNotEmpty() && e.ofertas.none { it.disponible && it.restantes != 0 }
     val estado = e.venta.estado.uppercase()
+    var espera by rememberSaveable { mutableStateOf(false) }
+    if (espera) HojaEspera(modelo) { espera = false }
     Column(modifier.fillMaxWidth().background(p.superficie)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(p.linea))
         Row(
@@ -462,7 +483,12 @@ private fun BarraCompra(modelo: AppModelo, listo: Carga.Listo, comprar: () -> Un
             Spacer(Modifier.width(Medidas.m))
             when {
                 estado == "CANCELLED" || estado == "PAST" -> Unit
-                agotado -> Pastilla("Agotado", tono = Tono.Neutro)
+                // Agotado (§2.5): la lista de espera es la única acción; la pastilla dice por qué.
+                agotado -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Pastilla("Agotado", tono = Tono.Neutro)
+                    Spacer(Modifier.width(Medidas.s))
+                    BotonPrimario("Lista de espera", onClick = { espera = true }, modifier = Modifier.widthIn(min = 160.dp))
+                }
                 listo.ventaAbierta -> BotonPrimario("Comprar boletos", onClick = comprar, modifier = Modifier.widthIn(min = 180.dp))
                 e.extra.requiereCodigo -> Text("Venta con código", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
                 (estado == "ANNOUNCED" || estado == "PRESALE") && modelo.activoEsPrincipal ->
@@ -474,6 +500,59 @@ private fun BarraCompra(modelo: AppModelo, listo: Carga.Listo, comprar: () -> Un
                 )
             }
         }
+    }
+}
+
+/** «Avisarme si se liberan» (§2.5): correo y `POST /waitlist/join`. */
+@Composable
+private fun HojaEspera(modelo: AppModelo, cerrar: () -> Unit) {
+    val p = LocalPaleta.current
+    val estado by modelo.espera.collectAsStateWithLifecycle()
+    var correo by rememberSaveable { mutableStateOf("") }
+    var intento by rememberSaveable { mutableStateOf(false) }
+    val correoOk = android.util.Patterns.EMAIL_ADDRESS.matcher(correo.trim()).matches()
+    HojaSimple(onCerrar = {
+        if (estado is EstadoEspera.Lista) modelo.reiniciarEspera()
+        cerrar()
+    }) {
+        if (estado is EstadoEspera.Lista) {
+            IconoCirculo(Icons.Outlined.CheckCircle, lado = 64.dp, tinta = p.exito)
+            Spacer(Modifier.height(Medidas.l))
+            TituloHoja("Te anotamos en la lista de espera")
+            Spacer(Modifier.height(Medidas.s))
+            TextoHoja("Si se liberan boletos, te escribimos a tu correo. Apartarte en la lista no tiene costo.")
+            Spacer(Modifier.height(Medidas.xl))
+            BotonTonal("Entendido", onClick = {
+                modelo.reiniciarEspera()
+                cerrar()
+            }, modifier = Modifier.fillMaxWidth())
+            return@HojaSimple
+        }
+        TituloHoja("Avisarme si se liberan")
+        Spacer(Modifier.height(Medidas.s))
+        TextoHoja("Cuando alguien libere boletos de este evento, te escribimos. Solo eso.")
+        Spacer(Modifier.height(Medidas.l))
+        OutlinedTextField(
+            value = correo, onValueChange = { correo = it.take(255) }, label = { Text("Correo electrónico") }, singleLine = true,
+            isError = intento && !correoOk, supportingText = if (intento && !correoOk) ({ Text("Revisa tu correo") }) else null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = p.foco, unfocusedBorderColor = p.linea, focusedLabelColor = p.foco,
+                unfocusedLabelColor = p.apagado, focusedTextColor = p.texto, unfocusedTextColor = p.texto, cursorColor = p.foco,
+            ),
+            shape = RoundedCornerShape(Medidas.radioFila), modifier = Modifier.fillMaxWidth(),
+        )
+        (estado as? EstadoEspera.Error)?.let {
+            Text(it.mensaje, style = MaterialTheme.typography.bodyMedium, color = p.error, modifier = Modifier.padding(top = Medidas.xs))
+        }
+        Spacer(Modifier.height(Medidas.l))
+        BotonPrimario(
+            "Anotarme", cargando = estado is EstadoEspera.Enviando, modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                intento = true
+                if (correoOk) modelo.unirseEspera(correo)
+            },
+        )
     }
 }
 
