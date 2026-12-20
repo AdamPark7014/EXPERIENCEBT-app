@@ -218,6 +218,13 @@ private struct DiaDeLaFeria: View {
             }
             .buttonStyle(PresionFila())
             DivisorFila()
+            Button { modelo.cuentaAbierta = true } label: {
+                FilaGrupo(icono: "iphone.radiowaves.left.and.right",
+                          titulo: modelo.cuenta == nil ? "Tus boletos en cualquier teléfono" : "Tu cuenta",
+                          detalle: modelo.cuenta?.correo ?? "Entra o crea tu cuenta", accesorio: .flecha)
+            }
+            .buttonStyle(PresionFila())
+            DivisorFila()
             FilaGrupo(icono: "sun.max", titulo: "En la puerta", detalle: "Abre tu boleto: el brillo sube solo para el lector")
             DivisorFila()
             FilaGrupo(icono: "wifi.slash", titulo: "Sin señal también entra", detalle: "El QR se firma en este teléfono cada pocos segundos")
@@ -247,6 +254,11 @@ private struct Vacio: View {
             }.padding(.top, Medida.xl)
             BotonTonal(texto: "Ya compré: recuperar mis boletos", icono: "arrow.down.doc") { modelo.recuperarAbierto = true }
                 .padding(.top, Medida.m)
+            // Teléfono nuevo: con la cuenta, las compras de antes llegan solas.
+            if modelo.cuenta == nil {
+                BotonTexto(texto: "Entrar a mi cuenta", icono: "person.crop.circle") { modelo.cuentaAbierta = true }
+                    .padding(.top, Medida.s)
+            }
         }
     }
 }

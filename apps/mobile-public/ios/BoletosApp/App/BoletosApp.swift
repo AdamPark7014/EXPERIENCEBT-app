@@ -111,7 +111,19 @@ struct Raiz: View {
             Task { await modelo.registrarPush() }
         }
         .onChange(of: modelo.favoritos) { Task { await modelo.registrarPush() } }
-        .onChange(of: modelo.ordenes.map(\.publicId)) { Task { await modelo.registrarPush() } }
+        .onChange(of: modelo.ordenes.map(\.publicId)) {
+            Task {
+                await modelo.registrarPush()
+                await modelo.ligarCompras()
+            }
+        }
+        // Cuenta entre teléfonos (ola 3 §3.1): desde Info y Mis boletos.
+        .sheet(isPresented: $m.cuentaAbierta) {
+            HojaCuenta()
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .environment(\.paleta, p)
+        }
         // De vuelta a primer plano: pases frescos en segundo plano (la copia guardada sigue abriendo sin señal) y la
         // marca y la ficha del cliente si su copia tiene más de 30 min.
         .onChange(of: fase) { _, nueva in

@@ -140,6 +140,16 @@ final class Modelo {
     /// Escribir la cartera al disco (las pantallas de muestra de las capturas no la tocan).
     @ObservationIgnored var escribirCartera = true
 
+    // MARK: Cuenta entre teléfonos (ola 3 §3.1)
+
+    /// Sesión abierta (correo y nombre), o nil. Comprar no la necesita.
+    var cuenta: Sesion? = BovedaSesion.leer()
+    var cuentaAbierta = false
+    var sincronizandoCuenta = false
+    @ObservationIgnored var accesoCuenta: (token: String, vence: Date)?
+    @ObservationIgnored var ultimaSincroniaCuenta: Date?
+    @ObservationIgnored var renovandoSesion: Task<String?, Never>?
+
     /// Punto rosa de «Mis boletos»: hay un boleto pagado que el comprador aún no abre.
     var hayNuevo: Bool { ordenes.contains { $0.pagada && $0.nueva == true } }
     /// Órdenes pagadas de eventos que no han pasado, para la tarjeta «Tu acceso» del Inicio.
@@ -283,12 +293,15 @@ final class Modelo {
         await cargarCartelera()
         await cargarPrincipal()
         await sincronizarTodo()
+        await sincronizarCuenta()
     }
 
     /// De vuelta a primer plano: pases frescos y, si la copia del cliente tiene más de 30 min, su marca y ficha.
     func alVolverAPrimerPlano() async {
         if RepositorioCliente.vencida(cliente, primerPlano: true) { await refrescarCliente(forzar: false) }
         await sincronizarTodo()
+        if let u = ultimaSincroniaCuenta, Date.now.timeIntervalSince(u) < 600 { return }
+        await sincronizarCuenta()
     }
 
     /// El evento principal en `carga` (modo evento y la pestaña Comprar). No pisa una compra de otro evento.
@@ -639,14 +652,14 @@ final class Modelo {
         persistir()
     }
 
-    private func guardar(_ o: OrdenGuardada) {
+    func guardar(_ o: OrdenGuardada) {
         ordenes.removeAll { $0.publicId == o.publicId }
         ordenes.insert(o, at: 0)
         persistir()
     }
 
     /// Cambia una orden en su lugar (sin reordenar la cartera) y la escribe al disco.
-    private func actualizar(_ publicId: String, _ cambio: (inout OrdenGuardada) -> Void) {
+    func actualizar(_ publicId: String, _ cambio: (inout OrdenGuardada) -> Void) {
         guard let i = ordenes.firstIndex(where: { $0.publicId == publicId }) else { return }
         cambio(&ordenes[i])
         persistir()

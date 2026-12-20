@@ -551,6 +551,72 @@ struct Api {
         ], cabeceras: [:])
     }
 
+    // MARK: Cuenta entre teléfonos (ola 3 §3.1)
+    // Las cuentas son de toda la plataforma: cualquier host sirve. Con `X-Client-Platform: ios` la API devuelve
+    // `{ accessToken, refreshToken, expiresIn, user }` y acepta el refresh en el cuerpo.
+
+    func entrar(correo: String, contrasena: String) async throws -> [String: Any] {
+        try objeto(try await enviar("/auth/login", metodo: "POST", cuerpo: [
+            "email": correo.trimmingCharacters(in: .whitespaces).lowercased(), "password": contrasena,
+        ], cabeceras: [:]))
+    }
+
+    func registrar(nombre: String, apellido: String, correo: String, contrasena: String) async throws -> [String: Any] {
+        let ap = apellido.trimmingCharacters(in: .whitespaces)
+        return try objeto(try await enviar("/auth/register", metodo: "POST", cuerpo: [
+            "firstName": nombre.trimmingCharacters(in: .whitespaces),
+            "lastName": ap.isEmpty ? "-" : ap,
+            "email": correo.trimmingCharacters(in: .whitespaces).lowercased(),
+            "password": contrasena,
+        ], cabeceras: [:]))
+    }
+
+    /// Correo para elegir contraseña nueva. Al abrirlo, el correo queda verificado y salen todas sus compras.
+    func olvideContrasena(correo: String) async throws {
+        _ = try await enviar("/auth/forgot-password", metodo: "POST", cuerpo: [
+            "email": correo.trimmingCharacters(in: .whitespaces).lowercased(),
+        ], cabeceras: [:])
+    }
+
+    func renovarSesion(_ refresh: String) async throws -> [String: Any] {
+        try objeto(try await enviar("/auth/refresh", metodo: "POST", cuerpo: ["refreshToken": refresh], cabeceras: [:]))
+    }
+
+    func salirSesion(_ refresh: String) async throws {
+        _ = try await enviar("/auth/logout", metodo: "POST", cuerpo: ["refreshToken": refresh], cabeceras: [:])
+    }
+
+    func miCuenta(acceso: String) async throws -> [String: Any] {
+        try objeto(try await enviar("/auth/me", metodo: "GET", cuerpo: nil, cabeceras: ["Authorization": "Bearer \(acceso)"]))
+    }
+
+    func borrarCuenta(acceso: String, contrasena: String) async throws {
+        _ = try await enviar("/auth/me", metodo: "DELETE", cuerpo: ["password": contrasena], cabeceras: ["Authorization": "Bearer \(acceso)"])
+    }
+
+    /// `GET /orders/mine`: compras de la cuenta en todos los clientes, cada una con su host y su llave.
+    func comprasDeCuenta(acceso: String) async throws -> [[String: Any]] {
+        let datos = try await enviar("/orders/mine?limit=100", metodo: "GET", cuerpo: nil, cabeceras: ["Authorization": "Bearer \(acceso)"])
+        guard let arr = (try? JSONSerialization.jsonObject(with: datos)) as? [[String: Any]] else {
+            throw ApiError(status: 200, mensaje: "Respuesta inesperada del servidor.")
+        }
+        return arr
+    }
+
+    /// `POST /orders/claim`: la cuenta se queda con las compras que este teléfono ya tiene (publicId + llave).
+    func ligarCompras(acceso: String, ordenes: [(String, String)]) async throws {
+        _ = try await enviar("/orders/claim", metodo: "POST", cuerpo: [
+            "orders": ordenes.prefix(50).map { ["publicId": $0.0, "token": $0.1] },
+        ], cabeceras: ["Authorization": "Bearer \(acceso)"])
+    }
+
+    private func objeto(_ datos: Data) throws -> [String: Any] {
+        guard let o = (try? JSONSerialization.jsonObject(with: datos)) as? [String: Any] else {
+            throw ApiError(status: 200, mensaje: "Respuesta inesperada del servidor.")
+        }
+        return o
+    }
+
     func estadoOrden(_ publicId: String) async throws -> EstadoOrden {
         try await pedir("/orders/\(publicId)/status")
     }

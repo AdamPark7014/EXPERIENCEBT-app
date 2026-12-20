@@ -34,6 +34,15 @@ struct Info: View {
                     }
                 }
 
+                Grupo(titulo: "Tu cuenta") {
+                    Button { modelo.cuentaAbierta = true } label: {
+                        FilaGrupo(icono: "person.crop.circle",
+                                  titulo: modelo.cuenta.map { $0.nombre.isEmpty ? "Tu cuenta" : $0.nombre } ?? "Entra o crea tu cuenta",
+                                  detalle: modelo.cuenta?.correo ?? "Tus boletos en cualquier teléfono", accesorio: .flecha)
+                    }
+                    .buttonStyle(PresionFila())
+                }
+
                 Grupo(titulo: "Apariencia") {
                     SelectorApariencia(seleccion: $apariencia)
                         .padding(Medida.m)
