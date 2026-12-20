@@ -10,6 +10,25 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-20 08:50–09:40 UTC · Primer build en TestFlight y Play por API (claude-code, PC de Adam)
+
+- Adam (09:11): «ya cargue el aab… debes poder automatizarlo con las llaves de las apis de ios y android sin necesidad
+  de pedirme que yo suba el aab manualmente».
+- Secretos de Apple en el repo (sin imprimir): `IOS_DIST_CERT_P12` = p12 armado con `C:\dev\secrets\arta-ios\
+  arta_distribution.{cer,key}` (Apple Distribution, equipo AHNW9K8745, vence 2027-10-05), guardado en
+  `C:\dev\secrets\experiencebt\ios-distribution-AHNW9K8745.p12` con su contraseña en `…p12-password.txt` (misma carpeta);
+  `IOS_DIST_CERT_PASSWORD`; `IOS_TEAM_ID`; `ASC_KEY_ID` (H7VXTV487C); `ASC_ISSUER_ID` (`arta-ios\issuer-id.txt`);
+  `ASC_PRIVATE_KEY` = **base64** de `arta-ios\AuthKey_H7VXTV487C.p8` (el flujo lo decodifica; en texto falla).
+- `PLAY_SERVICE_ACCOUNT_JSON` desde `C:\Users\adpoz\.claves\play-publisher.json` (cuenta
+  arta-play-publisher@nexara-app.iam.gserviceaccount.com). Falta que Adam le dé acceso a la app en Play Console.
+- `mobile-public-testflight.yml`, dos arreglos: 0d84816 firma manual con perfil IOS_APP_STORE hecho por la API
+  (`scripts/mobile/asc_perfil_boletos.py`, adaptado de ARTA; la firma automática pedía perfil de desarrollo y el equipo
+  no tiene dispositivos) y e0b6713 Xcode estable con SDK de iOS 26 (Apple rechazó con 409 lo hecho con 18.5).
+- Corridas: 50604208270 (llave .p8 sin base64), 50604846659 (sin dispositivos), 50607211582 (SDK 18.5) y
+  **50608066204 verde**: 1.0.0 (1006) subida a App Store Connect, Delivery UUID cba216a1-d3bc-4b1f-90fa-ffcc1c5ab772.
+  La 50607229959 la lanzó otra sesión y se canceló sola.
+- Pendiente (as): el build aparece en TestFlight tras el procesado de Apple; agregar testers internos.
+
 ## 2026-12-20 08:22–08:52 UTC · Llave de subida de Play y primer AAB de la app pública (claude-code, PC de Adam)
 
 - Adam: «continua ya se reconecto mi lap manda todos los hilos a continuar» (08:10); encargo del coordinador: pasos G1–G2
@@ -2553,7 +2572,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-20 08:52 UTC.
+Actualizado: 2026-12-20 09:40 UTC.
 
 - **(as) App del comprador a tiendas (20-12):** App ID y app creados en App Store Connect; falta lanzar
   `mobile-public-testflight.yml` (solo TestFlight interno de Adam), capturas de tienda, ficha y privacidad. Play: crear la
@@ -2562,7 +2581,9 @@ Actualizado: 2026-12-20 08:52 UTC.
   §8. Siguiente: Ola 2 (mapa de zonas, asientos, apartado con tiempo, cupones, lista de espera) y desplegar la API de d7a2e60.
   **20-12 08:50:** llave de subida creada y AAB 1.0.0 (1) firmado en
   `C:\dev\datos\capataz\experiencebt-app-publica\play\ExperienceBT-Boletos-1.0.0.aab`; los 4 secretos
-  `ANDROID_BOLETOS_*` ya están en GitHub. Falta que Adam lo suba a mano a Prueba interna (G4) y siga G5–G9.
+  `ANDROID_BOLETOS_*` ya están en GitHub. Adam ya subió ese AAB (09:11). Las siguientes van por
+  `mobile-public-play.yml` con `PLAY_SERVICE_ACCOUNT_JSON` (cargado); falta dar acceso a la cuenta de servicio en Play
+  Console. **20-12 09:36:** iOS 1.0.0 (1006) subido a TestFlight por `mobile-public-testflight.yml` (ejecución 50608066204).
 
 - **(ar) Recuperar mis boletos (20-12):** API en producción (291d4a0d7683, c47e4cc; respaldo
   `rollback-20261220-recuperar`). Falta subir la tienda 66a4720 que muestra el formulario.
