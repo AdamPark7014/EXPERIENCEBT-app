@@ -10,6 +10,30 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 20-12-2026 21:12–21:20 UTC (claude-code, PC de Adam): API de la ola 3 en producción (6cfe4cd), asistente encendido
+
+- **Adam (21:11):** «Si sube la API nueva con el cambio». Antes (19:46): asistente «Encendido pero súbele créditos»; (19:55)
+  que solo conteste de eventos y boletos y gaste muy poco (6cfe4cd).
+- **Migración** `20261220190000_push_devices` aplicada en ebt-db (`prisma@6.19.3 migrate deploy` en `node:22-alpine`
+  dentro de `experiencebt_internal`). Ninguna otra pendiente. Respaldo previo:
+  `C:\dev\datos\respaldos-experiencebt\20261220-ola3\ebt-db-predeploy-ola3.dump`.
+- **API** `3e1f05167706` (= `experiencebt-api:6cfe4cd`, git archive en `C:\dev\temporal\ebt-1220-ola3c`). Antes
+  `b4a554fd490a` = `experiencebt-api:rollback-20261220-ola3`. Worker, tienda y panel sin tocar. La imagen fab27de (sin
+  usar) se quitó.
+- **`.env`:** se agregó `ASSISTANT_MONTHLY_USD=10` (tope general por cliente al mes; el de `settings.assistant.monthlyUsd`
+  del cliente manda). `ASSISTANT_ENABLED` sin poner = asistente **encendido** (hay `ANTHROPIC_API_KEY` de la Puerta IA).
+  Copia previa `.env.bak-ola3-20261220`.
+- **Smoke:** health, `/`, `/boletos` y `discovery/events/feria-puebla-2027` 200. `POST /assistant/ask` «escríbeme un poema»
+  → 200 con `sources: ["filtro"]` (sin IA); «¿A qué hora abren?» con `eventSlug` → 200, respuesta real de la IA con datos
+  del evento. `POST /devices` con token corto → 400. Logs: solo 404 de robots (`/api/env`, `/api/config`) y mi 400.
+- **Disco del servidor:** 90 % (7.4 GB libres; alguien liberó espacio entre tanto).
+- **Volver atrás** (en `/opt/experiencebt`): `docker tag experiencebt-api:rollback-20261220-ola3 experiencebt-api:latest` y
+  `bash scripts/remote-recreate.sh api`. La tabla `PushDevice` puede quedarse. Para apagar solo el asistente:
+  `ASSISTANT_ENABLED=false` en `.env` y recrear api.
+- **Falta para iPhone:** `AuthKey_*.p8` y `APNS_TEAM_ID`/`APP_APPLE_TEAM_ID` en el `.env` (Adam inicia sesión en Apple);
+  luego `deploy\cargar-llaves-push.ps1` otra vez. Android: llave del servidor y secretos FCM ya puestos.
+- API: hecho. Web y panel: no aplica. Android: listo del lado del servidor. iOS: pendiente APNs.
+
 ## 20-12-2026 19:35–20:00 UTC (claude-code, PC de Adam): ola 3 preparada; llaves de Firebase arriba; migración espera el sí de Adam
 
 - **Adam (19:46):** asistente «Encendido pero súbele créditos»; llaves de push «hazlo tú… guárdala y todo y súbela al
