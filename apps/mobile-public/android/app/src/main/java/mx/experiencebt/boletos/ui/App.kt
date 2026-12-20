@@ -75,6 +75,7 @@ import mx.experiencebt.boletos.ui.wallet.PantallaBoleto
 import mx.experiencebt.boletos.ui.wallet.PantallaCartera
 import mx.experiencebt.boletos.ui.wallet.PantallaDetalle
 import mx.experiencebt.boletos.ui.wallet.PantallaRecuperar
+import mx.experiencebt.boletos.ui.asistente.PantallaAsistente
 
 /**
  * Etiqueta de la barra inferior: crece con la letra del sistema hasta 1.3× (como Material e iOS) pero solo hasta
@@ -143,6 +144,8 @@ fun AppBoletos(
     // Pantallas completas sobre las pestañas (ronda 8): detalle de la compra y recuperar boletos.
     var detalleAbierto by rememberSaveable { mutableStateOf<String?>(null) }
     var recuperarAbierto by rememberSaveable { mutableStateOf(false) }
+    // «Pregúntale a {evento}» (ola 3).
+    var asistenteAbierto by rememberSaveable { mutableStateOf(false) }
     val fila by modelo.fila.collectAsStateWithLifecycle()
     val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
     val aviso by modelo.aviso.collectAsStateWithLifecycle()
@@ -237,6 +240,7 @@ fun AppBoletos(
     }
     BackHandler(enabled = comprarAbierto) { comprarAbierto = false }
     BackHandler(enabled = detalleAbierto != null) { detalleAbierto = null }
+    BackHandler(enabled = asistenteAbierto) { asistenteAbierto = false }
     BackHandler(enabled = recuperarAbierto) { recuperarAbierto = false }
     BackHandler(enabled = fila !is PasoFila.Fuera) { modelo.salirFila() }
 
@@ -330,7 +334,7 @@ fun AppBoletos(
                             abrirDetalle = { detalleAbierto = it },
                             abrirRecuperar = { recuperarAbierto = true },
                         )
-                        Pestana.Info -> PantallaInfo(modelo)
+                        Pestana.Info -> PantallaInfo(modelo, abrirAsistente = { asistenteAbierto = true })
                     }
                 }
             }
@@ -430,6 +434,27 @@ fun AppBoletos(
             if (orden != null) {
                 PantallaDetalle(modelo, orden, cerrar = { detalleAbierto = null }, recuperar = { recuperarAbierto = true })
             }
+        }
+
+        AnimatedVisibility(
+            visible = asistenteAbierto,
+            enter = slideInHorizontally(tween(220)) { it / 4 } + fadeIn(tween(180)),
+            exit = fadeOut(tween(140)),
+        ) {
+            PantallaAsistente(
+                modelo,
+                cerrar = { asistenteAbierto = false },
+                abrirBoleto = { id ->
+                    asistenteAbierto = false
+                    pestana = Pestana.Cartera
+                    boletoAbierto = id
+                },
+                comprar = {
+                    asistenteAbierto = false
+                    irAComprar()
+                },
+                recuperar = { recuperarAbierto = true },
+            )
         }
 
         AnimatedVisibility(

@@ -17,6 +17,7 @@ import mx.experiencebt.boletos.data.Apartado
 import mx.experiencebt.boletos.data.Codigo
 import mx.experiencebt.boletos.data.RelojApartado
 import mx.experiencebt.boletos.data.Asistente
+import mx.experiencebt.boletos.data.AsistenteIa
 import mx.experiencebt.boletos.data.CamposCompra
 import mx.experiencebt.boletos.data.Cartera
 import mx.experiencebt.boletos.data.Catalogo
@@ -1161,6 +1162,51 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         } else if (titulo != null && apertura != null) {
             AvisosApertura.programarGuardado(getApplication(), llave, titulo, apertura)
         }
+    }
+
+    // --- «Pregúntale a {evento}» (ola 3) -------------------------------------------------------
+
+    private val _charla = MutableStateFlow<List<AsistenteIa.Turno>>(emptyList())
+    val charla: StateFlow<List<AsistenteIa.Turno>> = _charla
+    private val _pensando = MutableStateFlow(false)
+    val pensando: StateFlow<Boolean> = _pensando
+
+    /** Id de instalación para el tope diario por teléfono de la API; no identifica a la persona. */
+    private val idInstalacion: String by lazy {
+        prefs.getString("instalacion", null) ?: Api.nuevaLlave().also { prefs.edit().putString("instalacion", it).apply() }
+    }
+
+    /** FAQ de la ficha del cliente: la respuesta sin red ni IA. */
+    val faqAsistente: List<Pair<String, String>> get() = _config.value.pagina?.info?.faq.orEmpty()
+
+    fun preguntar(texto: String) {
+        val pregunta = texto.trim().take(AsistenteIa.MAX_PREGUNTA)
+        if (pregunta.length < 2 || _pensando.value) return
+        val previos = _charla.value
+        _charla.value = previos + AsistenteIa.Turno(true, pregunta)
+        _pensando.value = true
+        viewModelScope.launch {
+            val host = eventoHost
+            val ordenes = cartera.ordenes.value.filter { it.host.equals(host, true) && it.token.isNotBlank() }
+                .sortedByDescending { it.guardadaEn }.map { it.publicId to it.token }
+            val turno = try {
+                if (BuildConfig.DEMO && Demo.sinRed) throw ApiError(0, "")
+                val r = apiDe(host).preguntar(AsistenteIa.cuerpo(pregunta, eventoSlug, previos, ordenes), idInstalacion)
+                if (r.texto.isBlank()) AsistenteIa.respuestaLocal(pregunta, faqAsistente)
+                else AsistenteIa.Turno(false, r.texto, r.botones)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Tope del mes, IA apagada, sin red o API vieja (404): la FAQ del teléfono y soporte.
+                AsistenteIa.respuestaLocal(pregunta, faqAsistente)
+            }
+            _charla.value = _charla.value + turno
+            _pensando.value = false
+        }
+    }
+
+    fun reiniciarCharla() {
+        if (!_pensando.value) _charla.value = emptyList()
     }
 
     // --- Recuperar mis boletos (ronda 8 §4.6) ---------------------------------------------------

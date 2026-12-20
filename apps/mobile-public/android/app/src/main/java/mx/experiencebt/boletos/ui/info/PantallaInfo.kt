@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Directions
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -77,7 +78,7 @@ import mx.experiencebt.boletos.ui.home.abrirSede
  * (acordeón sin bordes por fila), Apariencia (segmentado) y Ayuda.
  */
 @Composable
-fun PantallaInfo(modelo: AppModelo) {
+fun PantallaInfo(modelo: AppModelo, abrirAsistente: () -> Unit = {}) {
     val p = LocalPaleta.current
     val c = modelo.catalogo
     val ctx = LocalContext.current
@@ -144,7 +145,11 @@ fun PantallaInfo(modelo: AppModelo) {
         Segmentado(apariencia) { modelo.cambiarApariencia(it) }
 
         Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Ayuda") {
-            Fila(if (c.host == Catalogo.HOST_FERIA) "Comparte la feria" else "Comparte el evento", icono = Icons.Outlined.Share, onClick = {
+            Fila(
+                "Pregúntale a ${c.titulo}", icono = Icons.Outlined.AutoAwesome, subtitulo = "Horarios, accesos y tu boleto, al momento",
+                chevron = true, onClick = abrirAsistente,
+            )
+            Fila(if (c.host == Catalogo.HOST_FERIA) "Comparte la feria" else "Comparte el evento", icono = Icons.Outlined.Share, divisor = true, onClick = {
                 Acciones.compartir(ctx, "${c.titulo} · ${c.fechas}. Boletos oficiales: ${c.web}")
             })
             // WhatsApp y correo de soporte salen solos cuando `data/Contacto.kt` tenga los datos oficiales.

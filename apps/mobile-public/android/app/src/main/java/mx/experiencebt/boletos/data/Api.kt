@@ -403,6 +403,14 @@ class Api(val host: String) {
         Unit
     }
 
+    /**
+     * `POST /assistant/ask` (ola 3): respuesta con la ficha del cliente y, si van, las compras con su llave. `x-device-id`
+     * es el id de instalación (tope de 40 al día por teléfono). 429/503 con `ASSISTANT_LIMIT`/`ASSISTANT_OFF`: FAQ local.
+     */
+    suspend fun preguntar(cuerpo: JSONObject, dispositivo: String): AsistenteIa.Respuesta = withContext(Dispatchers.IO) {
+        AsistenteIa.leer(JSONObject(post("/assistant/ask", cuerpo, mapOf("x-device-id" to dispositivo))))
+    }
+
     suspend fun codigos(publicId: String, token: String): Pair<String, List<CodigoQr>> = withContext(Dispatchers.IO) {
         val o = JSONObject(get("/orders/$publicId/qrcodes?token=${cod(token)}"))
         val arr = o.optJSONArray("tickets") ?: JSONArray()
