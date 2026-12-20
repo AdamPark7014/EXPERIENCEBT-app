@@ -10,6 +10,31 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-20 04:50–06:40 UTC · Panel: rondas 8 y 9 del capataz y funciones que faltaban (claude-code, nube, hilo «Cromo y escenario»)
+
+- Adam: «Aplica todo de la forma más profesional que tú consideres»; luego «Continúa llevándolo a 10… hay muchos
+  detallitos de funciones que faltan… para mí es un 5 de 10». Decisión en tarjeta: «Sí, borra ronda5 y nivel5».
+- 0ddf454 (ronda 8, desplegado): Inicio con rejilla fija (cartelera siempre en la columna 1, compras en la 2, hueco
+  de cartelera de 296 px), portada del evento que no carga conserva su franja, hora de Acceso siempre en su lugar,
+  pastilla de conexión de ancho fijo, cuerpo en Geist (titulares Space Grotesk, datos JetBrains Mono), cromo con su
+  tono más oscuro en #98a0ab (5.5:1), secciones del evento a 14 px en teléfono, cifras de KPI en dos tamaños fijos,
+  iniciales de carteles sin cartel en la esquina.
+- 663cc51 (ronda 9, desplegándose con respaldo `rollback-20261220-ronda9`): cuerpo de 14 px en el evento (zonas,
+  canales y pistas de KPI), filas con aire, `border-radius: 50%` → 999px en admin y ui (4 radios), títulos con tope de
+  28 px hasta 1180, pesos 800/900 → 700, transición de 120 ms con especificidad cero en enlaces y botones, borde del
+  selector de Acceso con `--bl-field-border`, avisos vacíos de Acceso en h2, cifras de Reportes con destino.
+- Funciones (revisión de 35 pantallas del promotor y 59 de plataforma; todos los botones probados, ninguno muerto):
+  - 4938d10: «Corregir» el correo del comprador en la orden (`PATCH admin/orders/:id/buyer-email`, opcional reenviar
+    boletos). El promotor es de solo lectura (13-12): ya no ve «Reenviar», «Forzar», «Reembolso», «Cancelar» ni
+    «Corregir» (el API se los niega con 403); se le indica pedirlo en Conversación. Reembolsos en español.
+  - cb9b5a8: «Nuevo evento» (`/events/alta`) ya no pedía `events/manage/alta/hub` (404).
+  - bb77ff8: el resumen del evento se compara con la edición pasada del mismo cliente (mismo nombre sin el año) al
+    mismo punto antes de su fecha (`PreviousEventCompare.tsx`); si la pasada no vendía aún, la muestra como meta.
+  - 486d060: Órdenes → «Exportar CSV» de lo filtrado (BOM para Excel, celdas a salvo de fórmulas); el promotor ya no ve
+    selección ni acciones masivas.
+- Visto en navegador local (390, 820, 1366; promotor y plataforma). tsc del admin sin errores.
+- Pendiente: desplegar 4938d10…486d060 tras la ronda 10; seguir hasta 10 (Adam lo ve en 5–7).
+
 ## 2026-12-20 05:00–06:00 UTC · Panel 0ddf454 desplegado, disco y capataz ronda 9 (claude-code, PC de Adam)
 
 - admin desde main 0ddf454 → imagen `ba83148f5541` (subida en flujo), respaldo `experiencebt-admin:rollback-20261220-ronda8`
@@ -2441,7 +2466,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-20 02:00 UTC.
+Actualizado: 2026-12-20 06:40 UTC.
 
 - **(ap) Reventa apagada (19-12): hecho** en api (b6edde0cbb1c, 410), tienda y admin (entradas 19:54 y 17:10). Queda:
   revisar el `Tenant not found` cada 30 s desde un host interno (respaldos viejos borrados 19-12 22:10, disco 91 %).
@@ -2450,6 +2475,11 @@ Actualizado: 2026-12-20 02:00 UTC.
   UTC; entrada 08:15). Respaldos `experiencebt-{api,worker,taquilla}:rollback-20261219-seguridad`. Quedan abiertos: sin 2FA
   para el personal; token de la orden en `?token=`; reventa sin cobro real (aceptar una oferta entrega el boleto sin
   pago); reembolso con CentumPay es manual; caché offline del escáner puede guardar códigos viejos tras transferir.
+
+- **(aq) Panel a 10 (20-12):** Adam lo ve en 5–7 y pide no parar hasta 10, funciones incluidas. Producción: admin
+  0ddf454; 663cc51 desplegándose (respaldo ronda9). En main sin subir: 4938d10, cb9b5a8, bb77ff8, 486d060 (corregir
+  correo, promotor sin botones que fallan, comparación con la edición pasada, exportar órdenes). Respaldos del panel:
+  ronda7, ronda8 (+ ronda9). Ideas siguientes: reportes por correo, enlaces con seguimiento, entradas por puerta.
 
 - **(an) «Cromo y escenario» y ronda nocturna (19-12):** admin en producción hasta fe7ee00; en `main` faltan por
   subir ec5b674…3a2964c (arreglos del capataz y ritmo de venta). Tienda web compilada en la PC de Adam, espera su «sí» en
