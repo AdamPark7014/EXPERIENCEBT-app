@@ -41,7 +41,7 @@
 .headerText {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.25rem;
 }
 
 .eyebrow {
@@ -71,14 +71,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.75rem;
 }
 
 .livePill {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.35rem 0.7rem;
+  gap: 0.5rem;
+  padding: 0.25rem 0.75rem;
   border-radius: 999px;
   border: 1px solid var(--ops-border-strong);
   background: var(--ops-sunken);
@@ -105,7 +105,7 @@
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.65rem;
+  gap: 0.75rem;
   align-items: center;
 }
 
@@ -113,7 +113,7 @@
   appearance: none;
   min-width: 12rem;
   min-height: 44px;
-  padding: 0.55rem 0.85rem;
+  padding: 0.5rem 0.75rem;
   border-radius: var(--ops-radius);
   border: 1px solid var(--bl-field-border, #8d949e); /* capataz ronda 9: 1.8:1, debe ser 3:1 */
   background: var(--ops-elevated);
@@ -129,7 +129,7 @@
 
 .refreshBtn {
   min-height: 44px;
-  padding: 0.55rem 0.9rem;
+  padding: 0.5rem 1rem;
   border-radius: var(--ops-radius);
   border: 1px solid var(--ops-border-strong);
   background: transparent;
@@ -182,8 +182,8 @@
 .kpi {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  padding: 1rem 1.05rem;
+  gap: 0.25rem;
+  padding: 1rem 1rem;
   border-radius: var(--ops-radius);
   border: 1px solid var(--ops-border);
   background: linear-gradient(165deg, #151515 0%, #0f0f0f 100%);
@@ -243,7 +243,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.95rem 1.05rem 0.75rem;
+  padding: 1rem 1rem 0.75rem;
   border-bottom: 1px solid var(--ops-border);
 }
 
@@ -255,13 +255,13 @@
 }
 
 .panelDesc {
-  margin: 0.2rem 0 0;
+  margin: 0.25rem 0 0;
   font-size: 0.75rem;
   color: var(--ops-muted);
 }
 
 .panelBody {
-  padding: 0.35rem 0;
+  padding: 0.25rem 0;
 }
 
 .table {
@@ -271,7 +271,7 @@
 
   th,
   td {
-    padding: 0.65rem 1.05rem;
+    padding: 0.75rem 1rem;
     text-align: left;
     border-bottom: 1px solid var(--ops-border);
   }
@@ -312,7 +312,7 @@
   grid-template-columns: auto 1fr auto;
   gap: 0.75rem;
   align-items: start;
-  padding: 0.75rem 1.05rem;
+  padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--ops-border);
 
   &:last-child {
@@ -325,7 +325,7 @@
   align-items: center;
   justify-content: center;
   min-width: 3.6rem;
-  padding: 0.2rem 0.45rem;
+  padding: 0.25rem 0.5rem;
   border-radius: 4px;
   font-size: 0.75rem;
   font-weight: 700;
@@ -353,7 +353,7 @@
 .feedMain {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.25rem;
   min-width: 0;
 }
 
@@ -378,7 +378,7 @@
 }
 
 .emptyWrap {
-  padding: 1.5rem 1.05rem 1.75rem;
+  padding: 1.5rem 1rem 1.75rem;
 }
 
 .srOnly {

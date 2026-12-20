@@ -174,11 +174,7 @@ html[data-brand='experiencebt'][data-theme='dark'] {
 }
 
 /* Teléfono: el título de cada página a 24 px (canon de ERP móvil 18–26), igual en todas. */
-@media (max-width: 640px) {
-  main h1 {
-    font-size: 1.5rem !important;
-  }
-}
+
 
 /* Campos: el borde se tiene que ver (capataz 16-12: 1.27:1). Solo el contorno de los controles, no las tarjetas. */
 html[data-brand='experiencebt'] {
@@ -230,9 +226,14 @@ html[data-brand='experiencebt'] .ebt-fields label {
    Contrastes sobre #050506: texto 19.6:1, secundario #a3aab4 8.9:1,
    terciario #8d949e 6.6:1.
    ═══════════════════════════════════════════════════════════════════════════ */
-:root {
-  --font-display: var(--font-heading), 'Space Grotesk', 'Inter', system-ui, sans-serif;
-  --font-data: var(--font-mono), 'JetBrains Mono', ui-monospace, monospace;
+/* En `body`, no en `:root`: next/font define --font-heading y --font-mono en la clase del body; desde :root
+   el var() quedaba inválido y los titulares caían a la letra del cuerpo (por eso el capataz veía «solo Inter»). */
+:root,
+body {
+  --font-display: var(--font-heading, 'Space Grotesk'), 'Space Grotesk', system-ui, sans-serif;
+  /* --font-data se usa también en fechas, recintos y renglones de texto; en mono se leían anchos y raros.
+     Queda en la letra del cuerpo con cifras tabulares (como se veía hasta hoy); el mono vive en --bl-font-mono. */
+  --font-data: var(--font-body, 'Geist'), 'Geist', system-ui, sans-serif;
   --ebt-chrome-text: linear-gradient(100deg, #ffffff 0%, #d3d8df 22%, #98a0ab 45%, #f1f4f7 62%, #9aa2ad 82%, #e7ebf0 100%);
   --ebt-live: #3ddc84;
 }
@@ -336,17 +337,15 @@ main h1 {
 main :is(h1, h2) {
   font-family: var(--font-display);
 }
-/* Capataz ronda 9: 30–33 px en teléfono y tableta; el canon es 18–28. Tope de 28 px hasta 1180. */
-@media (max-width: 1180px) {
-  :root {
-    --bl-density-title-size: 1.75rem;
-  }
+/* Capataz ronda 12: el canon de un sistema de gestión es 18–26 px. Un solo tamaño de título de página en
+   todos los anchos (26 px); la presencia la dan la letra de marca, el peso y las cifras grandes. */
+:root {
+  --bl-density-title-size: 1.625rem;
+}
+main h1 {
+  font-size: 1.625rem !important;
 }
 @media (max-width: 640px) {
-  main h1 {
-    font-size: 1.75rem !important;
-  }
-
   /* La portada compacta del evento (pestañas fuera del Resumen) es contexto, no el título de la página. */
   main header[data-compact='true'] h1 {
     font-size: 1.125rem !important;
