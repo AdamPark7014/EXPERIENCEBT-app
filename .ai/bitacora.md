@@ -10,6 +10,19 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 20-12-2026 11:59–12:40 UTC (claude-code, PC de Adam): panel 8fb38ea desplegado y capataz ronda 14
+
+- **Despliegue:** admin `5b99f0e22ca3` desde main 8fb38ea. Respaldo nuevo `rollback-20261220-ronda13` = `fb12a0c8221f`
+  (e9a1926). Siguen `ronda12` y `ronda11`: el coordinador pidió borrar `ronda11` por la regla de 2 respaldos, pero borrar
+  un respaldo de producción espera el sí de Adam. Healthy; `/login` y health 200. Disco 92 % (5.9 GB libres).
+- **Capataz ronda 14** (informes `C:\dev\datos\capataz\ebt-admin-1219\2026-12-20_0604` … `_0634`): 9.5 en todos los
+  tamaños salvo 1366/1536 (9.4). Lo único que resta es el dominio de prueba `e2e-prueba.experiencebt.com.mx`
+  (`idioma-mezclado`, −0.5) y, a 1366/1536, el correo de Órdenes en dos renglones (−0.15), que es a propósito.
+  Sin el dominio de prueba: 10 en todo, salvo 9.85 a 1366/1536 por el correo. Saludo de Inicio a 26 px y bordes de
+  Órdenes ya no salen.
+- **Pendiente:** confirmar con datos reales (sin el dominio e2e), excepción de Adam para el correo partido, revisión a
+  ojo y el sí de Adam para borrar `ronda11`.
+
 ## 20-12-2026 11:12–11:55 UTC (claude-code, PC de Adam): panel e9a1926 desplegado y capataz ronda 13
 
 - **Despliegue:** admin `fb12a0c8221f` desde main e9a1926. Respaldos del panel (regla de Adam, 2 por parte):
