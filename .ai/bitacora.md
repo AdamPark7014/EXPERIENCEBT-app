@@ -10,6 +10,32 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 20-12-2026 21:29–21:55 UTC (claude-code, PC de Adam): apps a TestFlight y Play; tienda NO desplegada (capataz 7/10)
+
+- **Adam (21:28):** «si súbelas todo súbelo y continúa».
+- **Apps (desde main 8068883):** iOS TestFlight 1.0.0 (1008) ✓ (run 50682384743; Apple solo avisa que desde abril 2027 pide
+  SDK más nuevo); Android Play pista interna 1.0.0 ✓ (run 50682387171). Ya llevan push (FCM_* / APNs).
+- **Tienda web: no se subió.** Imagen local `experiencebt-feria-web:cd23d6d` (build args `NEXT_PUBLIC_API_URL=
+  https://feriapuebla.experiencebt.com.mx/api/v1`, `NEXT_PUBLIC_WEB_URL=https://feriapuebla.experiencebt.com.mx`, los mismos
+  que la imagen en producción `553bb4fb03d8`). Capataz local (contenedor en :3999, informes
+  `C:\dev\datos\capataz\ebt-recuperar-1220\`):
+  - Ronda 1 (/recuperar, /ayuda, 8068883): 9/10. Arreglos en main **e7c6f3c**: enlace activo del menú con :hover/:active,
+    borde de los campos `--ink-400` (≥3:1 en los tres temas; afecta también /login), h1 de la tarjeta `clamp(24–30 px)`.
+  - Ronda 2: 9.5/10 (solo «Ayuda» sin respuesta en el teléfono: el menú cerrado era opacity 0 pero tocable). Arreglo en main
+    **5782b0a**: menú cerrado con `visibility: hidden` (tampoco recibe tabulador).
+  - Ronda 3 (/recuperar, /ayuda, /, /boletos, 2026-12-20_1550): **7/10**. Lo que queda ya estaba en producción y ahora se ve
+    porque el menú es medible: menú del teléfono sin Esc, como cajita (29 % del alto, la meta es hoja de 80–100 %),
+    letra de 14 px (meta ≥16), renglones de 44–47 px (meta 48–56) y fondo que se desplaza; inicio con h1 de 48/72 px
+    (canon 22–44); /recuperar con h1 24 px y cuerpo 14 px contra 30/16 en las demás.
+  - /login (ronda 2, informe 2026-12-20_1538): 2.5/10 por defectos previos (botones tapados, 4 primarios, contraste).
+- **Tope de 3 rondas alcanzado** (regla sistemas-complejos §8): se paró y se preguntó a Adam si (a) rediseñar el menú del
+  teléfono y la escala de títulos antes de subir, o (b) subir ya /recuperar con excepción (la versión nueva mejora lo que
+  hay en producción).
+- **Para subir cuando haya sí:** respaldo `docker tag experiencebt-feria-web:latest experiencebt-feria-web:rollback-20261220-noche`,
+  cargar la imagen y `bash scripts/remote-recreate.sh web`; probar /, /boletos, /ayuda y /recuperar.
+- Sin desplegar también, de otras sesiones: 0b13a52 (api, asistente en el panel), 7fd03d0 (panel), cacb87a (app iPhone).
+- Web: pendiente (sí de Adam). Android/iOS: en prueba. API: sin cambios en esta entrada.
+
 ## 20-12-2026 21:30–21:45 UTC (claude.ai, proyecto Experience-bt): panel del asistente y cuenta entre teléfonos (en main, SIN desplegar)
 
 - **Adam (21:28):** «si súbelas todo súbelo y continúa». La PC disparó TestFlight y Play desde 8068883 (runs 50682384743 y
