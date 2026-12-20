@@ -9,8 +9,9 @@ export function QueryLoading({
   label?: string;
 }) {
   return (
-    <div role="status" aria-live="polite" style={{ padding: '2rem', color: '#737373' }}>
-      {label}
+    // Color del tema (capataz ronda 11: #737373 daba 3.96:1 en oscuro) y sin «…» al final.
+    <div role="status" aria-live="polite" style={{ padding: '2rem', color: 'var(--bl-text-secondary, #5b616b)' }}>
+      {label.replace(/(…|\.\.\.)$/, '')}
     </div>
   );
 }

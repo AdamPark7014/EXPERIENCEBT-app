@@ -299,50 +299,61 @@ function OrdersOperationsCenter() {
     });
   }
 
-  // Hasta tener las órdenes se enseña el esqueleto completo: así la página no salta al decidir
-  // si el evento es gratuito o si hay movimientos (CLS).
-  if (ordersQuery.isPending) return <OrdersPageSkeleton variant="list" />;
+  // El título y sus controles se pintan desde el primer cuadro (capataz ronda 11: sin h1 mientras cargaba);
+  // solo los datos esperan, con el esqueleto del mismo alto, así la página no salta (CLS).
+  const header = (
+    <PageHeader
+      title="Órdenes"
+      description="Todas las compras, sus cobros y lo que falta resolver."
+      actions={
+        <div className={styles.headerActions}>
+          {/* Exportar lo que se ve (filtros y búsqueda incluidos) para conciliar en Excel. */}
+          <Button
+            variant="secondary"
+            size="md"
+            disabled={filtered.length === 0}
+            onClick={() => downloadOrdersCsv(filtered)}
+          >
+            Exportar CSV
+          </Button>
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={() => {
+              void ordersQuery.refetch();
+              void metricsQuery.refetch();
+            }}
+          >
+            Actualizar
+          </Button>
+        </div>
+      }
+    >
+      <SegmentedControl<MetricsRangeKey>
+        label="Rango de métricas"
+        size="md"
+        value={url.range}
+        onValueChange={url.setRange}
+        options={RANGE_OPTIONS.map((option) => ({
+          value: option.value,
+          label: option.label,
+        }))}
+      />
+    </PageHeader>
+  );
+
+  if (ordersQuery.isPending) {
+    return (
+      <div className={styles.page}>
+        {header}
+        <OrdersPageSkeleton variant="list" withHeader={false} />
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page}>
-      <PageHeader
-        title="Órdenes"
-        description="Todas las compras, sus cobros y lo que falta resolver."
-        actions={
-          <div className={styles.headerActions}>
-            {/* Exportar lo que se ve (filtros y búsqueda incluidos) para conciliar en Excel. */}
-            <Button
-              variant="secondary"
-              size="md"
-              disabled={filtered.length === 0}
-              onClick={() => downloadOrdersCsv(filtered)}
-            >
-              Exportar CSV
-            </Button>
-            <Button
-              variant="secondary"
-              size="md"
-              onClick={() => {
-                void ordersQuery.refetch();
-                void metricsQuery.refetch();
-              }}
-            >
-              Actualizar
-            </Button>
-          </div>
-        }
-      >
-        <SegmentedControl<MetricsRangeKey>
-          label="Rango de métricas"
-          size="md"
-          value={url.range}
-          onValueChange={url.setRange}
-          options={RANGE_OPTIONS.map((option) => ({
-            value: option.value,
-            label: option.label,
-          }))}
-        />
-      </PageHeader>
+      {header}
 
       {!scoped || (!ordersQuery.isPending && !hasOrders) ? null : (
       <Section columns={allFree ? 2 : 4} gap="md" className={styles.kpiSection} aria-label="Indicadores">

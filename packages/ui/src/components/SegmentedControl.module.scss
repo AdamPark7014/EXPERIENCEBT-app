@@ -63,6 +63,12 @@
   box-shadow: $shadow-sm;
 }
 
+/* Capataz ronda 11: tocar la opción ya elegida («Todo») no se notaba en el teléfono. */
+.checked:active:not(:disabled) {
+  box-shadow: none;
+  filter: brightness(0.88);
+}
+
 .checked {
   background: $c-elevated;
   color: $c-text-primary;

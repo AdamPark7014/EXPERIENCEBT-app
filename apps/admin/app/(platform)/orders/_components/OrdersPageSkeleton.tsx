@@ -5,8 +5,11 @@ import styles from '../orders.module.scss';
 /** Premium loading shell shared by list Suspense and detail pending. */
 export function OrdersPageSkeleton({
   variant = 'list',
+  withHeader = true,
 }: {
   variant?: 'list' | 'detail';
+  /** false cuando la página ya pinta su encabezado real. */
+  withHeader?: boolean;
 }) {
   return (
     <div
@@ -16,11 +19,13 @@ export function OrdersPageSkeleton({
       aria-busy="true"
     >
       <span className={styles.visuallyHidden}>Cargando centro de órdenes…</span>
-      <div className={styles.shellHeader}>
-        <div className={styles.shellLineShort} />
-        <div className={styles.shellLineWide} />
-        <div className={styles.shellLineMed} />
-      </div>
+      {withHeader ? (
+        <div className={styles.shellHeader}>
+          <div className={styles.shellLineShort} />
+          <div className={styles.shellLineWide} />
+          <div className={styles.shellLineMed} />
+        </div>
+      ) : null}
 
       {variant === 'list' ? (
         <>

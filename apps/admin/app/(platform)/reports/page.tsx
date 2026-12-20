@@ -260,7 +260,8 @@ export default function ReportsPage() {
     <div className={styles.page}>
       <PageHeader
         title="Reportes"
-        description={internal ? 'Vista interna: incluye cargo por servicio.' : undefined}
+        // Siempre un renglón de descripción: antes aparecía al llegar el reporte y bajaba la barra 28 px.
+        description={internal ? 'Vista interna: incluye cargo por servicio.' : 'Ventas por día, canal y método de pago.'}
         actions={
           <div className={styles.actions}>
             <SegmentedControl
@@ -412,7 +413,8 @@ export default function ReportsPage() {
       )}
 
       {zReports.isError && <QueryError error={zReports.error} onRetry={() => zReports.refetch()} />}
-      {hasZ && zReports.data ? (
+      {/* Solo con el reporte ya pintado: si llegaba antes, se pintaba arriba y la empujaban fuera de la vista. */}
+      {report && hasZ && zReports.data ? (
         <Section title="Cortes de caja">
           <div className={styles.wideOnly}>
             <DataTable
