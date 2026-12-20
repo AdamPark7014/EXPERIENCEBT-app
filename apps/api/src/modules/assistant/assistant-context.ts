@@ -191,6 +191,9 @@ export function monthlyBudgetUsd(settings: unknown): number {
   const a = s.assistant && typeof s.assistant === 'object' ? (s.assistant as Record<string, unknown>) : {};
   const v = a.monthlyUsd;
   if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return Math.min(v, 500);
+  // Tope general del servidor (ASSISTANT_MONTHLY_USD en .env); sin él, US$2.
+  const env = Number((process.env.ASSISTANT_MONTHLY_USD ?? '').trim());
+  if ((process.env.ASSISTANT_MONTHLY_USD ?? '').trim() !== '' && Number.isFinite(env) && env >= 0) return Math.min(env, 500);
   return DEFAULT_MONTHLY_USD;
 }
 

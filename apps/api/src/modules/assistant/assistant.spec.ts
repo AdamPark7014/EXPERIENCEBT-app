@@ -130,4 +130,12 @@ describe('AssistantService.ask', () => {
     await expect(svc.ask('org1', { question: '¿Hay baños?' }, undefined)).rejects.toMatchObject({ status: 503 });
     delete process.env.ASSISTANT_ENABLED;
   });
+
+  it('el tope general sale de ASSISTANT_MONTHLY_USD y el del cliente manda', () => {
+    process.env.ASSISTANT_MONTHLY_USD = '10';
+    expect(monthlyBudgetUsd({})).toBe(10);
+    expect(monthlyBudgetUsd({ assistant: { monthlyUsd: 3 } })).toBe(3);
+    delete process.env.ASSISTANT_MONTHLY_USD;
+    expect(monthlyBudgetUsd({})).toBe(2);
+  });
 });
