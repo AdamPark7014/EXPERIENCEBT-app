@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Directions
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
@@ -78,7 +79,7 @@ import mx.experiencebt.boletos.ui.home.abrirSede
  * (acordeón sin bordes por fila), Apariencia (segmentado) y Ayuda.
  */
 @Composable
-fun PantallaInfo(modelo: AppModelo, abrirAsistente: () -> Unit = {}) {
+fun PantallaInfo(modelo: AppModelo, abrirAsistente: () -> Unit = {}, abrirCuenta: () -> Unit = {}) {
     val p = LocalPaleta.current
     val c = modelo.catalogo
     val ctx = LocalContext.current
@@ -139,6 +140,16 @@ fun PantallaInfo(modelo: AppModelo, abrirAsistente: () -> Unit = {}) {
                     }
                 }
             }
+        }
+
+        val sesion by modelo.cuenta.collectAsStateWithLifecycle()
+        Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Tu cuenta") {
+            Fila(
+                sesion?.nombre?.ifBlank { null } ?: if (sesion != null) "Tu cuenta" else "Entra o crea tu cuenta",
+                icono = Icons.Outlined.AccountCircle,
+                subtitulo = sesion?.correo ?: "Tus boletos en cualquier teléfono",
+                chevron = true, onClick = abrirCuenta,
+            )
         }
 
         Etiqueta("Apariencia", Modifier.padding(start = Medidas.l, top = Medidas.xl, bottom = Medidas.s))

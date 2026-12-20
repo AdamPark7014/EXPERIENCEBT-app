@@ -431,6 +431,59 @@ class Api(val host: String) {
         Unit
     }
 
+    // --- Cuenta entre teléfonos (ola 3 §3.1) -----------------------------------------------
+    // Las cuentas son de toda la plataforma: cualquier host sirve. Con `X-Client-Platform: android` la API devuelve
+    // `{ accessToken, refreshToken, expiresIn, user }` y acepta el refresh en el cuerpo (sin cookie ni CSRF).
+
+    suspend fun entrar(correo: String, contrasena: String): JSONObject = withContext(Dispatchers.IO) {
+        JSONObject(post("/auth/login", JSONObject().put("email", correo.trim().lowercase()).put("password", contrasena), emptyMap()))
+    }
+
+    suspend fun registrar(nombre: String, apellido: String, correo: String, contrasena: String): JSONObject = withContext(Dispatchers.IO) {
+        val cuerpo = JSONObject()
+            .put("firstName", nombre.trim())
+            .put("lastName", apellido.trim().ifBlank { "-" })
+            .put("email", correo.trim().lowercase())
+            .put("password", contrasena)
+        JSONObject(post("/auth/register", cuerpo, emptyMap()))
+    }
+
+    /** Correo para elegir contraseña nueva. Al abrirlo, el correo queda verificado y salen todas sus compras. */
+    suspend fun olvideContrasena(correo: String) = withContext(Dispatchers.IO) {
+        post("/auth/forgot-password", JSONObject().put("email", correo.trim().lowercase()), emptyMap())
+        Unit
+    }
+
+    suspend fun renovarSesion(refresh: String): JSONObject = withContext(Dispatchers.IO) {
+        JSONObject(post("/auth/refresh", JSONObject().put("refreshToken", refresh), emptyMap()))
+    }
+
+    suspend fun salirSesion(refresh: String) = withContext(Dispatchers.IO) {
+        post("/auth/logout", JSONObject().put("refreshToken", refresh), emptyMap())
+        Unit
+    }
+
+    suspend fun miCuenta(acceso: String): JSONObject = withContext(Dispatchers.IO) {
+        JSONObject(ejecutar(Request.Builder().url("$apiBase/auth/me").get().header("Authorization", "Bearer $acceso")))
+    }
+
+    suspend fun borrarCuenta(acceso: String, contrasena: String) = withContext(Dispatchers.IO) {
+        val cuerpo = JSONObject().put("password", contrasena).toString().toRequestBody(json)
+        ejecutar(Request.Builder().url("$apiBase/auth/me").delete(cuerpo).header("Authorization", "Bearer $acceso"))
+        Unit
+    }
+
+    /** `GET /orders/mine`: compras de la cuenta en todos los clientes, cada una con su host y su llave. */
+    suspend fun comprasDeCuenta(acceso: String): JSONArray = withContext(Dispatchers.IO) {
+        JSONArray(ejecutar(Request.Builder().url("$apiBase/orders/mine?limit=100").get().header("Authorization", "Bearer $acceso")))
+    }
+
+    /** `POST /orders/claim`: la cuenta se queda con las compras que este teléfono ya tiene (publicId + llave). */
+    suspend fun ligarCompras(acceso: String, ordenes: List<Pair<String, String>>): Int = withContext(Dispatchers.IO) {
+        val arr = JSONArray(ordenes.take(50).map { (id, t) -> JSONObject().put("publicId", id).put("token", t) })
+        JSONObject(post("/orders/claim", JSONObject().put("orders", arr), mapOf("Authorization" to "Bearer $acceso"))).optInt("claimed")
+    }
+
     suspend fun codigos(publicId: String, token: String): Pair<String, List<CodigoQr>> = withContext(Dispatchers.IO) {
         val o = JSONObject(get("/orders/$publicId/qrcodes?token=${cod(token)}"))
         val arr = o.optJSONArray("tickets") ?: JSONArray()

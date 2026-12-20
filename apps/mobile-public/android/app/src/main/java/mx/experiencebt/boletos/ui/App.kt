@@ -76,6 +76,7 @@ import mx.experiencebt.boletos.ui.wallet.PantallaCartera
 import mx.experiencebt.boletos.ui.wallet.PantallaDetalle
 import mx.experiencebt.boletos.ui.wallet.PantallaRecuperar
 import mx.experiencebt.boletos.ui.asistente.PantallaAsistente
+import mx.experiencebt.boletos.ui.cuenta.PantallaCuenta
 
 /**
  * Etiqueta de la barra inferior: crece con la letra del sistema hasta 1.3× (como Material e iOS) pero solo hasta
@@ -146,6 +147,8 @@ fun AppBoletos(
     var recuperarAbierto by rememberSaveable { mutableStateOf(false) }
     // «Pregúntale a {evento}» (ola 3).
     var asistenteAbierto by rememberSaveable { mutableStateOf(false) }
+    // Cuenta entre teléfonos (ola 3 §3.1).
+    var cuentaAbierta by rememberSaveable { mutableStateOf(false) }
     val fila by modelo.fila.collectAsStateWithLifecycle()
     val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
     val aviso by modelo.aviso.collectAsStateWithLifecycle()
@@ -242,6 +245,7 @@ fun AppBoletos(
     BackHandler(enabled = detalleAbierto != null) { detalleAbierto = null }
     BackHandler(enabled = asistenteAbierto) { asistenteAbierto = false }
     BackHandler(enabled = recuperarAbierto) { recuperarAbierto = false }
+    BackHandler(enabled = cuentaAbierta) { cuentaAbierta = false }
     BackHandler(enabled = fila !is PasoFila.Fuera) { modelo.salirFila() }
 
     Box(Modifier.fillMaxSize().background(p.fondo)) {
@@ -333,8 +337,9 @@ fun AppBoletos(
                             irAInfo = { pestana = Pestana.Info },
                             abrirDetalle = { detalleAbierto = it },
                             abrirRecuperar = { recuperarAbierto = true },
+                            abrirCuenta = { cuentaAbierta = true },
                         )
-                        Pestana.Info -> PantallaInfo(modelo, abrirAsistente = { asistenteAbierto = true })
+                        Pestana.Info -> PantallaInfo(modelo, abrirAsistente = { asistenteAbierto = true }, abrirCuenta = { cuentaAbierta = true })
                     }
                 }
             }
@@ -463,6 +468,14 @@ fun AppBoletos(
             exit = fadeOut(tween(140)),
         ) {
             PantallaRecuperar(modelo, cerrar = { recuperarAbierto = false })
+        }
+
+        AnimatedVisibility(
+            visible = cuentaAbierta,
+            enter = slideInHorizontally(tween(220)) { it / 4 } + fadeIn(tween(180)),
+            exit = fadeOut(tween(140)),
+        ) {
+            PantallaCuenta(modelo, cerrar = { cuentaAbierta = false })
         }
 
         // Fila virtual: pantalla completa, sin barra inferior, encima de todo.

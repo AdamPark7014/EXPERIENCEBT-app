@@ -46,6 +46,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.PhonelinkRing
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.CurrencyExchange
@@ -199,8 +200,9 @@ fun PantallaCartera(
     irAInfo: () -> Unit,
     abrirDetalle: (String) -> Unit,
     abrirRecuperar: () -> Unit,
+    abrirCuenta: () -> Unit = {},
 ) {
-    ConClienteApp(modelo) { PantallaCarteraContenido(modelo, abrir, irABoletos, irAInfo, abrirDetalle, abrirRecuperar) }
+    ConClienteApp(modelo) { PantallaCarteraContenido(modelo, abrir, irABoletos, irAInfo, abrirDetalle, abrirRecuperar, abrirCuenta) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -212,10 +214,12 @@ private fun PantallaCarteraContenido(
     irAInfo: () -> Unit,
     abrirDetalle: (String) -> Unit,
     abrirRecuperar: () -> Unit,
+    abrirCuenta: () -> Unit = {},
 ) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
+    val sesion by modelo.cuenta.collectAsStateWithLifecycle()
     var agregar by rememberSaveable { mutableStateOf(false) }
     var verPasados by rememberSaveable { mutableStateOf(false) }
     // Ronda 9 §1.8: «Próximos» agrupados por evento (el más cercano arriba) y «Pasados» plegado.
@@ -253,7 +257,7 @@ private fun PantallaCarteraContenido(
         }
 
         if (ordenes.isEmpty()) {
-            item { Vacio(irABoletos, agregar = { agregar = true }, recuperar = abrirRecuperar) }
+            item { Vacio(irABoletos, agregar = { agregar = true }, recuperar = abrirRecuperar, cuenta = abrirCuenta.takeIf { sesion == null }) }
         } else {
             if (pasadas.isNotEmpty() && proximasOrdenadas.isNotEmpty()) {
                 item { Etiqueta("Próximos", Modifier.padding(start = Medidas.l, bottom = Medidas.s).semantics { heading() }) }
@@ -304,6 +308,12 @@ private fun PantallaCarteraContenido(
                         chevron = true, divisor = true, onClick = abrirRecuperar,
                     )
                     Fila(
+                        if (sesion == null) "Tus boletos en cualquier teléfono" else "Tu cuenta",
+                        icono = Icons.Outlined.PhonelinkRing,
+                        subtitulo = sesion?.correo ?: "Entra o crea tu cuenta",
+                        chevron = true, divisor = true, onClick = abrirCuenta,
+                    )
+                    Fila(
                         "En la puerta", icono = Icons.Outlined.LightMode,
                         subtitulo = "Abre tu boleto: el brillo sube solo para el lector", divisor = true,
                     )
@@ -323,7 +333,7 @@ private fun PantallaCarteraContenido(
 }
 
 @Composable
-private fun Vacio(irABoletos: () -> Unit, agregar: () -> Unit, recuperar: () -> Unit) {
+private fun Vacio(irABoletos: () -> Unit, agregar: () -> Unit, recuperar: () -> Unit, cuenta: (() -> Unit)? = null) {
     val p = LocalPaleta.current
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Image(
@@ -342,6 +352,8 @@ private fun Vacio(irABoletos: () -> Unit, agregar: () -> Unit, recuperar: () -> 
         Spacer(Modifier.height(Medidas.s))
         BotonTexto("Ya compré: pegar enlace", onClick = agregar, icono = Icons.Outlined.ContentPaste, modifier = Modifier.fillMaxWidth())
         BotonTexto("Recuperar mis boletos por correo", onClick = recuperar, icono = Icons.Outlined.MarkEmailRead, modifier = Modifier.fillMaxWidth())
+        // Teléfono nuevo: con la cuenta, las compras de antes llegan solas.
+        if (cuenta != null) BotonTexto("Entrar a mi cuenta", onClick = cuenta, icono = Icons.Outlined.PhonelinkRing, modifier = Modifier.fillMaxWidth())
     }
 }
 

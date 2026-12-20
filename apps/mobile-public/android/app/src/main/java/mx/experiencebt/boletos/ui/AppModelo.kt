@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import mx.experiencebt.boletos.BuildConfig
 import mx.experiencebt.boletos.avisos.AvisosApertura
 import mx.experiencebt.boletos.avisos.AvisosPush
@@ -22,7 +24,10 @@ import mx.experiencebt.boletos.data.RelojApartado
 import mx.experiencebt.boletos.data.Asistente
 import mx.experiencebt.boletos.data.AsistenteIa
 import mx.experiencebt.boletos.data.CamposCompra
+import mx.experiencebt.boletos.data.BovedaSesion
 import mx.experiencebt.boletos.data.Cartera
+import mx.experiencebt.boletos.data.ComprasCuenta
+import mx.experiencebt.boletos.data.Sesion
 import mx.experiencebt.boletos.data.Catalogo
 import mx.experiencebt.boletos.data.ConfigPago
 import mx.experiencebt.boletos.data.Desglose
@@ -152,6 +157,15 @@ sealed interface PasoFila {
 }
 
 /** «Recuperar mis boletos» por correo (`POST /orders/recover`). */
+/** Pantalla de cuenta (ola 3 §3.1): qué está pasando con el último envío. */
+sealed interface EstadoCuenta {
+    data object Quieta : EstadoCuenta
+    data object Enviando : EstadoCuenta
+    /** Se mandó el correo para elegir contraseña. */
+    data object CorreoEnviado : EstadoCuenta
+    data class Error(val mensaje: String) : EstadoCuenta
+}
+
 sealed interface Recuperacion {
     data object Quieta : Recuperacion
     data object Enviando : Recuperacion
@@ -288,6 +302,19 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     private val _recuperacion = MutableStateFlow<Recuperacion>(Recuperacion.Quieta)
     val recuperacion: StateFlow<Recuperacion> = _recuperacion
 
+    // --- Cuenta entre teléfonos (ola 3 §3.1) ---
+    private val boveda = BovedaSesion(app)
+    private val _cuenta = MutableStateFlow(if (BuildConfig.DEMO) null else boveda.leer())
+    /** Sesión abierta (correo y nombre), o null. */
+    val cuenta: StateFlow<Sesion?> = _cuenta
+    private val _estadoCuenta = MutableStateFlow<EstadoCuenta>(EstadoCuenta.Quieta)
+    val estadoCuenta: StateFlow<EstadoCuenta> = _estadoCuenta
+    private val _sincronizando = MutableStateFlow(false)
+    val sincronizando: StateFlow<Boolean> = _sincronizando
+    private var acceso: Pair<String, Long>? = null
+    private val candadoSesion = Mutex()
+    private var ultimaSincronia = 0L
+
     private val _avisoActivo = MutableStateFlow(AvisosApertura.activo(app))
     val avisoActivo: StateFlow<Boolean> = _avisoActivo
 
@@ -298,8 +325,12 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         // Avisos push: al abrir y cada vez que cambian las compras guardadas (después del init: `yield`).
         viewModelScope.launch {
             kotlinx.coroutines.yield()
-            cartera.ordenes.map { lista -> lista.map { it.publicId } }.distinctUntilChanged().collect { registrarPush() }
+            cartera.ordenes.map { lista -> lista.map { it.publicId } }.distinctUntilChanged().collect {
+                registrarPush()
+                ligarPendientes()
+            }
         }
+        if (_cuenta.value != null) sincronizarCuenta()
         if (!(BuildConfig.DEMO && Demo.sinRed) && RepositorioCliente.vencida(_config.value, System.currentTimeMillis(), primerPlano = false)) {
             refrescarCliente()
         }
@@ -352,6 +383,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     /** Al volver a primer plano: refresca la config si tiene más de 30 min (ronda 9 §4.1). */
     fun primerPlano() {
         if (BuildConfig.DEMO && Demo.sinRed) return
+        if (_cuenta.value != null && System.currentTimeMillis() - ultimaSincronia > 10 * 60_000L) sincronizarCuenta()
         if (RepositorioCliente.vencida(_config.value, System.currentTimeMillis(), primerPlano = true)) refrescarCliente()
     }
 
@@ -1285,6 +1317,183 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     }
 
     fun reiniciarRecuperacion() { _recuperacion.value = Recuperacion.Quieta }
+
+    // --- Cuenta entre teléfonos (ola 3 §3.1) -----------------------------------------------------
+    // Las cuentas son de toda la plataforma; se habla con el host de esta build.
+
+    private val apiCuenta: Api get() = apiDe(hostCliente)
+
+    fun reiniciarCuenta() { _estadoCuenta.value = EstadoCuenta.Quieta }
+
+    fun entrar(correo: String, contrasena: String) = abrirSesion {
+        apiCuenta.entrar(correo, contrasena)
+    }
+
+    fun registrarCuenta(nombre: String, apellido: String, correo: String, contrasena: String) = abrirSesion {
+        apiCuenta.registrar(nombre, apellido, correo, contrasena)
+    }
+
+    private fun abrirSesion(pedir: suspend () -> org.json.JSONObject) {
+        if (_estadoCuenta.value is EstadoCuenta.Enviando) return
+        _estadoCuenta.value = EstadoCuenta.Enviando
+        viewModelScope.launch {
+            try {
+                val r = pedir()
+                val s = Sesion.deApi(r) ?: throw ApiError(-1, "La respuesta del servidor no se pudo leer.")
+                acceso = r.optString("accessToken").takeIf { it.isNotBlank() }?.let { it to vence(r) }
+                boveda.guardar(s)
+                _cuenta.value = s
+                _estadoCuenta.value = EstadoCuenta.Quieta
+                sincronizarCuenta()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiError) {
+                _estadoCuenta.value = EstadoCuenta.Error(mensajeCuenta(e))
+            } catch (e: org.json.JSONException) {
+                _estadoCuenta.value = EstadoCuenta.Error("La respuesta del servidor no se pudo leer.")
+            }
+        }
+    }
+
+    fun olvideContrasena(correo: String) {
+        if (_estadoCuenta.value is EstadoCuenta.Enviando) return
+        _estadoCuenta.value = EstadoCuenta.Enviando
+        viewModelScope.launch {
+            _estadoCuenta.value = try {
+                apiCuenta.olvideContrasena(correo)
+                EstadoCuenta.CorreoEnviado
+            } catch (e: ApiError) {
+                EstadoCuenta.Error(if (e.status == 429) "Ya te lo enviamos. Espera unos minutos y revisa Spam." else mensajeCuenta(e))
+            }
+        }
+    }
+
+    /** Cierra la sesión en el servidor y en el teléfono. Los boletos guardados se quedan. */
+    fun salirCuenta() {
+        val s = _cuenta.value ?: return
+        cerrarLocal()
+        viewModelScope.launch { runCatching { apiCuenta.salirSesion(s.refresh) } }
+    }
+
+    /** Baja de la cuenta (pide la contraseña). Los boletos guardados en este teléfono siguen abriendo. */
+    fun borrarCuenta(contrasena: String, alTerminar: () -> Unit) {
+        if (_estadoCuenta.value is EstadoCuenta.Enviando) return
+        _estadoCuenta.value = EstadoCuenta.Enviando
+        viewModelScope.launch {
+            try {
+                val a = accesoVigente() ?: throw ApiError(401, "")
+                apiCuenta.borrarCuenta(a, contrasena)
+                cerrarLocal()
+                avisar("Cuenta eliminada. Tus boletos siguen en este teléfono.")
+                alTerminar()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiError) {
+                _estadoCuenta.value = EstadoCuenta.Error(
+                    if (e.status == 401 || e.status == 403) "La contraseña no coincide." else mensajeCuenta(e),
+                )
+            }
+        }
+    }
+
+    private fun cerrarLocal() {
+        boveda.borrar()
+        acceso = null
+        _cuenta.value = null
+        _estadoCuenta.value = EstadoCuenta.Quieta
+    }
+
+    /**
+     * Liga a la cuenta lo que tiene el teléfono y baja lo que la cuenta tiene en otros teléfonos. Las compras nuevas
+     * se agregan a la cartera y bajan sus pases como si se abriera el enlace del correo.
+     */
+    fun sincronizarCuenta() {
+        if (_cuenta.value == null || _sincronizando.value) return
+        _sincronizando.value = true
+        viewModelScope.launch {
+            try {
+                val a = accesoVigente() ?: return@launch
+                ligarCon(a)
+                runCatching { apiCuenta.miCuenta(a) }.getOrNull()?.let { u ->
+                    val s = _cuenta.value ?: return@let
+                    val v = u.optBoolean("emailVerified", s.verificada)
+                    if (v != s.verificada) s.copy(verificada = v).also { boveda.guardar(it); _cuenta.value = it }
+                }
+                val ahora = System.currentTimeMillis()
+                val nuevas = ComprasCuenta.leer(apiCuenta.comprasDeCuenta(a), ahora) { Catalogo.permitido(it) }
+                nuevas.forEach { o ->
+                    val ya = cartera.buscar(o.publicId)
+                    if (ya == null) {
+                        cartera.guardar(o)
+                        boveda.ligadas = boveda.ligadas + o.publicId
+                        refrescarDetalle(o.publicId, forzar = true)
+                        descargarCodigos(o.publicId, forzar = true)
+                    } else if (ya.enlaceVencido || ya.token.isBlank()) {
+                        cartera.actualizar(o.publicId) { it.copy(token = o.token, enlaceVencido = false) }
+                    }
+                }
+                ultimaSincronia = ahora
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Sin red: se intenta al volver a primer plano.
+            } finally {
+                _sincronizando.value = false
+            }
+        }
+    }
+
+    /** Compras nuevas del teléfono (recién pagadas o pegadas) se ligan solas si hay sesión. */
+    private fun ligarPendientes() {
+        if (_cuenta.value == null) return
+        viewModelScope.launch {
+            runCatching { accesoVigente()?.let { ligarCon(it) } }
+        }
+    }
+
+    private suspend fun ligarCon(a: String) {
+        val ya = boveda.ligadas
+        val pendientes = cartera.ordenes.value.filter { it.token.isNotBlank() && it.publicId !in ya }
+        if (pendientes.isEmpty()) return
+        apiCuenta.ligarCompras(a, pendientes.map { it.publicId to it.token })
+        boveda.ligadas = ya + pendientes.map { it.publicId }
+    }
+
+    /** Access vigente; si venció se renueva con el refresh (que rota). Refresh inválido: se cierra la sesión. */
+    private suspend fun accesoVigente(): String? = candadoSesion.withLock {
+        val ahora = System.currentTimeMillis()
+        acceso?.takeIf { it.second - 60_000L > ahora }?.let { return@withLock it.first }
+        val s = _cuenta.value ?: return@withLock null
+        try {
+            val r = apiCuenta.renovarSesion(s.refresh)
+            val nueva = Sesion.deApi(r, s) ?: return@withLock null
+            boveda.guardar(nueva)
+            _cuenta.value = nueva
+            val a = r.optString("accessToken").takeIf { it.isNotBlank() } ?: return@withLock null
+            acceso = a to vence(r)
+            a
+        } catch (e: ApiError) {
+            if (e.status == 401 || e.status == 403) {
+                cerrarLocal()
+                avisar("Tu sesión venció. Entra otra vez para ver tus compras en otros teléfonos.")
+            }
+            null
+        }
+    }
+
+    private fun vence(r: org.json.JSONObject): Long =
+        System.currentTimeMillis() + r.optLong("expiresIn", 900L).coerceIn(60L, 3_600L) * 1000L
+
+    private fun mensajeCuenta(e: ApiError): String = when {
+        e.sinRed -> e.message ?: "Revisa tu señal e inténtalo de nuevo."
+        e.status == 401 -> "Correo o contraseña incorrectos."
+        e.status == 403 -> "Demasiados intentos. Espera unos minutos o elige una contraseña nueva."
+        e.status == 409 -> "Ya hay una cuenta con ese correo. Entra con tu contraseña."
+        e.status == 429 -> "Demasiados intentos. Espera un minuto."
+        e.status == 400 -> "Revisa tu correo y que la contraseña tenga al menos 8 caracteres."
+        else -> e.message ?: "No pudimos completar la operación."
+    }
+
 
     // --- Avisarme cuando abra (ronda 8 §4.7) ----------------------------------------------------
 
