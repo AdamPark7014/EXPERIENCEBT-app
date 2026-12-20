@@ -117,7 +117,7 @@
   place-items: center;
   width: 168px;
   height: 168px;
-  border-radius: 50%;
+  border-radius: 999px;
   position: relative;
   background: conic-gradient(#16a34a calc(var(--p) * 1%), var(--bl-surface-sunken, #eef0f3) 0);
 
@@ -129,7 +129,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    border-radius: 50%;
+    border-radius: 999px;
     background: var(--bl-elevated, #fff);
     color: var(--bl-text-secondary, #4d535d);
     font-size: 0.875rem;

@@ -242,7 +242,7 @@
     content: '';
     width: 7px;
     height: 7px;
-    border-radius: 50%;
+    border-radius: 999px;
     background: #a3aab4;
   }
 
@@ -295,7 +295,7 @@
   height: 20px;
   flex-shrink: 0;
   overflow: hidden;
-  border-radius: 50%;
+  border-radius: 999px;
   background: #0b0c0f;
   color: #e3e7ec;
   font-size: 0.5625rem;
@@ -388,7 +388,7 @@
   justify-content: center;
   width: 48px;
   height: 48px;
-  border-radius: 50%;
+  border-radius: 999px;
   /* Tinta propia: «+» blanco sobre #0b0c0f (19:1) en cualquier superficie, también la de plataforma. */
   background: #0b0c0f;
   color: #fff;

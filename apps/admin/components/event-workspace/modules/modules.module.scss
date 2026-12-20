@@ -321,7 +321,7 @@
   i {
     width: 10px;
     height: 10px;
-    border-radius: 50%;
+    border-radius: 999px;
     background: var(--bl-border-strong, #c7cbd1);
   }
 }
@@ -360,7 +360,7 @@
   b {
     font-family: var(--font-display, inherit);
     font-size: clamp(1.75rem, 4vw, 3.25rem);
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: -0.04em;
     line-height: 1;
     text-align: center;

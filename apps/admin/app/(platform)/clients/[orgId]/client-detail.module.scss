@@ -130,7 +130,7 @@
     flex-shrink: 0;
     padding: 0;
     border: 0;
-    border-radius: 50%;
+    border-radius: 999px;
     background: none;
     cursor: pointer;
     box-shadow:
@@ -142,7 +142,7 @@
     }
     &::-webkit-color-swatch {
       border: 0;
-      border-radius: 50%;
+      border-radius: 999px;
     }
   }
 

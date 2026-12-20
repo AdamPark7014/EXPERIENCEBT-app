@@ -330,8 +330,8 @@ export default function ReportsPage() {
             )}
             {internal && !free && (
               <>
-                <KpiCard label="Cargo por servicio" value={wholeMoney(totals.serviceFees ?? 0)} />
-                <KpiCard label="Total cobrado" value={wholeMoney(totals.total ?? 0)} />
+                <KpiCard href="/accounting" label="Cargo por servicio" value={wholeMoney(totals.serviceFees ?? 0)} />
+                <KpiCard href="/accounting" label="Total cobrado" value={wholeMoney(totals.total ?? 0)} />
               </>
             )}
           </div>

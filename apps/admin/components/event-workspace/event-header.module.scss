@@ -163,7 +163,7 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 50%;
+  border-radius: 999px;
   object-fit: contain;
   background: #fff;
   color: #0b0c0f;
@@ -228,7 +228,7 @@
     content: '';
     width: 8px;
     height: 8px;
-    border-radius: 50%;
+    border-radius: 999px;
     background: #868d98;
   }
 
@@ -284,7 +284,7 @@
   font-family: var(--font-display);
   /* Capataz rondas 4 y 5: el mismo tamaño que el título de las demás pantallas. */
   font-size: var(--bl-density-title-size, 2.25rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: -0.05em;
   text-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);

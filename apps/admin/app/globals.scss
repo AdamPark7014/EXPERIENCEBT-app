@@ -336,13 +336,35 @@ main h1 {
 main :is(h1, h2) {
   font-family: var(--font-display);
 }
+/* Capataz ronda 9: 30–33 px en teléfono y tableta; el canon es 18–28. Tope de 28 px hasta 1180. */
+@media (max-width: 1180px) {
+  :root {
+    --bl-density-title-size: 1.75rem;
+  }
+}
 @media (max-width: 640px) {
   main h1 {
-    font-size: 1.875rem !important;
+    font-size: 1.75rem !important;
   }
 
   /* La portada compacta del evento (pestañas fuera del Resumen) es contexto, no el título de la página. */
   main header[data-compact='true'] h1 {
     font-size: 1.125rem !important;
+  }
+}
+
+/* Capataz ronda 9: botones y enlaces cambiaban de golpe. Transición corta por defecto, con especificidad
+   cero para que cualquier transición propia de un módulo la reemplace. */
+:where(main, header, nav, aside) :where(a, button, [role='button'], summary) {
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(main, header, nav, aside) :where(a, button, [role='button'], summary) {
+    transition: none;
   }
 }

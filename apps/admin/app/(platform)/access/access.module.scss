@@ -89,7 +89,7 @@
 .liveDot {
   width: 0.45rem;
   height: 0.45rem;
-  border-radius: 50%;
+  border-radius: 999px;
   background: var(--ops-success);
   box-shadow: 0 0 0 3px rgba(134, 239, 172, 0.18);
   animation: pulse 1.8s ease-in-out infinite;
@@ -115,7 +115,7 @@
   min-height: 44px;
   padding: 0.55rem 0.85rem;
   border-radius: var(--ops-radius);
-  border: 1px solid var(--ops-border-strong);
+  border: 1px solid var(--bl-field-border, #8d949e); /* capataz ronda 9: 1.8:1, debe ser 3:1 */
   background: var(--ops-elevated);
   color: var(--ops-ink);
   font: inherit;

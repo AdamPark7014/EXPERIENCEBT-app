@@ -141,7 +141,7 @@
   height: 2.25rem;
   flex-shrink: 0;
   overflow: hidden;
-  border-radius: 50%;
+  border-radius: 999px;
   box-shadow:
     0 0 0 2px #fff,
     0 0 0 3px var(--bl-border, #e1e4e9),
@@ -262,7 +262,7 @@
 .liveDot {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: 999px;
   background: var(--ebt-live, #3ddc84);
   box-shadow: 0 0 0 0 rgba(61, 220, 132, 0.6);
   animation: ebt-live 2s ease-out infinite;
@@ -287,7 +287,7 @@
   font-family: var(--font-display);
   /* Mismo título que las demás páginas (capataz 19-12: 56 px aquí contra 41 en el resto). */
   font-size: var(--bl-density-title-size, clamp(2rem, 1.2rem + 1.6vw, 2.75rem));
-  font-weight: 800;
+  font-weight: 700;
   line-height: 0.95;
   letter-spacing: -0.05em;
 }
@@ -379,7 +379,7 @@
 .heroValue,
 .statValue {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
@@ -468,7 +468,7 @@
     content: '';
     width: 6px;
     height: 6px;
-    border-radius: 50%;
+    border-radius: 999px;
     background: currentColor;
     box-shadow: 0 0 8px currentColor;
   }

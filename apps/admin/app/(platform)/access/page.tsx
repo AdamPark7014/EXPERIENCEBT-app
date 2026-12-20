@@ -158,6 +158,7 @@ export default function AccessLivePage() {
 
       {live.isError && !data ? (
         <EmptyState
+          headingLevel="h2"
           tone="danger"
           illustration="error"
           title="No se pudo cargar el acceso en vivo"
@@ -178,6 +179,7 @@ export default function AccessLivePage() {
         <section className={styles.quiet} aria-label="Acceso sin lecturas hoy">
           <EmptyState
             illustration="inbox"
+            headingLevel="h2"
             title="La puerta todavía no registra lecturas hoy"
             description="En cuanto el personal escanee el primer boleto verás aquí quién está dentro, las entradas y salidas por zona y cada lectura al momento. La página se actualiza sola cada 15 segundos."
           />
