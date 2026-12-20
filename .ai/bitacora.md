@@ -10,6 +10,25 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 20-12-2026 21:30–21:45 UTC (claude.ai, proyecto Experience-bt): panel del asistente y cuenta entre teléfonos (en main, SIN desplegar)
+
+- **Adam (21:28):** «si súbelas todo súbelo y continúa». La PC disparó TestFlight y Play desde 8068883 (runs 50682384743 y
+  50682387171, ambos en verde: avisos push + asistente ya van en esas builds).
+- **Panel del asistente por cliente** (0b13a52 API, 7fd03d0 panel): `GET/PUT admin/platform/clients/:orgId/assistant[/budget]`
+  (solo SUPER_ADMIN): gasto del mes, tope propio del cliente (`settings.assistant.monthlyUsd`, 0 lo apaga solo para él) y
+  «Preguntas que la FAQ no responde». En el panel: cliente → pestaña Contrato → «Asistente de la app» (`#asistente`).
+- **Cuenta entre teléfonos (ola 3 §3.1):**
+  - API 349cc7b: `GET /orders/mine` trae `host` (tienda del cliente) en cada compra. API 1219ef3: `POST /orders/claim`
+    `{orders:[{publicId,token}]}` liga a la cuenta las compras que el teléfono ya tiene (la llave del enlace prueba que son
+    suyas → `posOps.placedBy`); no toca compras ya ligadas a otra cuenta. Test `orders/order-claim.unit.ts`.
+  - Android 5fb39dd: Info → «Tu cuenta», Mis boletos → fila y vacío «Entrar a mi cuenta». Entrar, crear, olvidé contraseña,
+    traer compras, cerrar sesión, eliminar cuenta (pide contraseña). Refresh cifrado con Keystore (AES-GCM), access en memoria,
+    renovación con candado (rota). Test `CuentaTest.kt`.
+  - iPhone 3146343: lo mismo; sesión en el Llavero (`AfterFirstUnlockThisDeviceOnly`).
+  - Cuentas sin correo confirmado solo ven lo comprado/ligado con su sesión. «Confirmar mi correo» manda el enlace de
+    contraseña; al abrirlo el correo queda verificado y salen todas las compras hechas con él.
+- **Pendiente:** «súbelo» de Adam para API + panel (sin migraciones). Luego builds nuevas de TestFlight/Play con la cuenta.
+
 ## 20-12-2026 21:18–21:26 UTC (claude-code, PC de Adam): llave APNs en el servidor, avisos de iPhone listos
 
 - **Adam (19:46):** «guárdala y todo y súbela al servidor, para que esté protegida»; (21:16) «Ya me lo vi en Apple».
