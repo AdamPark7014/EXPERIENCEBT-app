@@ -564,18 +564,27 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         _apartado.value = EstadoApartado.Pidiendo
         val a = api
         val codigo = codigoVenta?.takeIf { listo.evento.pideCodigo || listo.evento.extra.requiereCodigo }
+        // Zonas numeradas del mapa (§2.2): la API elige los mejores lugares juntos.
+        val numeradas = mx.experiencebt.boletos.data.LectorMapa.leer(_mapa.value, listo.evento.ofertas)?.zonas
+            ?.filter { it.tipo != mx.experiencebt.boletos.data.TipoZona.DE_PIE }?.map { it.ofertaId }?.toSet().orEmpty()
         viewModelScope.launch {
             val sesion = Api.nuevaLlave()
             val pase = paseVigente()
             val lineas = linkedMapOf<String, List<String>>()
             val vencen = mutableListOf<Instant?>()
+            val lugares = mutableListOf<mx.experiencebt.boletos.data.Lugar>()
             try {
                 for ((ofertaId, n) in limpio) {
-                    val r = a.apartar(listo.evento.id, ofertaId, n, sesion, pase, codigo)
+                    val r = if (ofertaId in numeradas) {
+                        a.apartarMejores(listo.evento.id, ofertaId, n, sesion, pase, codigo)
+                    } else {
+                        a.apartar(listo.evento.id, ofertaId, n, sesion, pase, codigo)
+                    }
                     lineas[ofertaId] = r.ids
                     vencen += r.expira
+                    lugares += r.lugares
                 }
-                val ap = Apartado(lineas, sesion, RelojApartado.vencimiento(vencen, Instant.now()), codigo)
+                val ap = Apartado(lineas, sesion, RelojApartado.vencimiento(vencen, Instant.now()), codigo, lugares)
                 codigoRechazado = false
                 _apartado.value = EstadoApartado.Listo(ap)
                 vigilar(ap)

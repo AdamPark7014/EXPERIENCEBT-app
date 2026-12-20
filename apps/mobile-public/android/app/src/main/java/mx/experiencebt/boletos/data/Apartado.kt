@@ -3,8 +3,42 @@ package mx.experiencebt.boletos.data
 import java.time.Duration
 import java.time.Instant
 
-/** Lo que devuelve `POST /inventory/holds` para una oferta: los ids del apartado y cuándo vence (`expiresAt`). */
-data class ApartadoOferta(val ids: List<String>, val expira: Instant?)
+/**
+ * Lo que devuelve `POST /inventory/holds` (o `holds/best-available`) para una oferta: los ids del apartado, cuándo
+ * vence (`expiresAt`) y, en zonas numeradas, los lugares que tocaron (`seats[]`).
+ */
+data class ApartadoOferta(val ids: List<String>, val expira: Instant?, val lugares: List<Lugar> = emptyList())
+
+/** Un asiento apartado (`seats[]` de `holds/best-available`). */
+data class Lugar(val seccion: String?, val fila: String?, val numero: String?)
+
+/** «Sección B · Fila 4 · Asientos 11–12» (ronda 9 §2.2), sin Android. */
+object Lugares {
+    fun resumen(lugares: List<Lugar>): String? {
+        if (lugares.isEmpty()) return null
+        val grupos = lugares.groupBy { (it.seccion?.trim().orEmpty()) to (it.fila?.trim().orEmpty()) }
+        return grupos.entries.joinToString("; ") { (llave, ls) ->
+            val (seccion, fila) = llave
+            val nums = ls.mapNotNull { it.numero?.trim()?.takeIf { n -> n.isNotEmpty() } }
+            buildList {
+                if (seccion.isNotEmpty()) add("Sección $seccion")
+                if (fila.isNotEmpty()) add("Fila $fila")
+                if (nums.isNotEmpty()) add((if (nums.size == 1) "Asiento " else "Asientos ") + numeros(nums))
+            }.joinToString(" · ")
+        }.takeIf { it.isNotBlank() }
+    }
+
+    /** «11–12» si son números seguidos; si no, «11, 14». */
+    private fun numeros(nums: List<String>): String {
+        val enteros = nums.map { it.toIntOrNull() }
+        if (nums.size > 1 && enteros.all { it != null }) {
+            val orden = enteros.filterNotNull().sorted()
+            if (orden.zipWithNext().all { (a, b) -> b == a + 1 }) return "${orden.first()}–${orden.last()}"
+            return orden.joinToString(", ")
+        }
+        return nums.joinToString(", ")
+    }
+}
 
 /**
  * Apartado de una compra (ronda 9 §2.3): una línea por oferta (`offerId → holdIds`), la `sessionId` UUID de esta
@@ -16,6 +50,8 @@ data class Apartado(
     val expira: Instant,
     /** Código de preventa (`saleCode`) con el que se apartó, o null. */
     val codigoVenta: String? = null,
+    /** Lugares numerados que tocaron («Mejores lugares disponibles»); vacío en acceso general. */
+    val lugares: List<Lugar> = emptyList(),
 ) {
     val ids: List<String> get() = lineas.values.flatten()
     val cantidad: Int get() = ids.size

@@ -833,6 +833,14 @@ private fun HojaDatos(
             return@Column
         }
         BarraApartado(ap.expira)
+        // Zona numerada (§2.2): los lugares que eligió la API, en mono.
+        mx.experiencebt.boletos.data.Lugares.resumen(ap.lugares)?.let { lugares ->
+            Spacer(Modifier.height(Medidas.s))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) { }) {
+                Text("Tus lugares  ", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+                Text(lugares, style = Dato.chico, color = p.texto)
+            }
+        }
         Spacer(Modifier.height(Medidas.l))
         Text("¿A nombre de quién?", style = MaterialTheme.typography.headlineSmall, color = p.texto)
         Spacer(Modifier.height(Medidas.xs))

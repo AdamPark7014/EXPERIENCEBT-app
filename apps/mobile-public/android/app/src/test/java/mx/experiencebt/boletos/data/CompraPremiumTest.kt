@@ -63,6 +63,21 @@ class CompraPremiumTest {
         assertEquals(mapOf("vip" to 2, "gen" to 1), a.carrito)
     }
 
+    @Test fun mejoresLugares() {
+        val r = Api.leerApartado(
+            JSONObject(
+                """{"holds":[{"id":"h1"},{"id":"h2"}],"expiresAt":"2027-01-15T16:15:00.000Z","mode":"RESERVED",
+                   "seats":[{"seatId":"s1","section":"B","row":"4","seatNumber":"12","label":"B · 4 · 12"},
+                            {"seatId":"s2","section":"B","row":"4","seatNumber":"11","label":"B · 4 · 11"}]}""",
+            ),
+            2,
+        )
+        assertEquals("Sección B · Fila 4 · Asientos 11–12", Lugares.resumen(r.lugares))
+        assertEquals("Sección B · Fila 4 · Asiento 7", Lugares.resumen(listOf(Lugar("B", "4", "7"))))
+        assertEquals("Fila A · Asientos 3, 9", Lugares.resumen(listOf(Lugar(null, "A", "9"), Lugar(null, "A", "3"))))
+        assertNull(Lugares.resumen(emptyList()))
+    }
+
     // --- §2.4 Códigos -------------------------------------------------------------------------
 
     @Test fun limpiaYValidaCodigos() {

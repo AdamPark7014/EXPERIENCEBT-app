@@ -291,6 +291,29 @@ class Api(val host: String) {
             leerApartado(o, cantidad)
         }
 
+    /**
+     * Mejores lugares de una zona numerada (`POST /inventory/holds/best-available`, ronda 9 §2.2): la API elige
+     * asientos juntos y los aparta; si la oferta no tiene asientos, aparta como acceso general.
+     */
+    suspend fun apartarMejores(
+        eventId: String,
+        ofertaId: String,
+        cantidad: Int,
+        sesion: String,
+        pasoFila: String? = null,
+        codigoVenta: String? = null,
+    ): ApartadoOferta = withContext(Dispatchers.IO) {
+        val body = JSONObject()
+            .put("eventId", eventId)
+            .put("offerId", ofertaId)
+            .put("quantity", cantidad)
+            .put("sessionId", sesion)
+            .put("contiguous", true)
+        if (!codigoVenta.isNullOrBlank()) body.put("saleCode", codigoVenta)
+        val o = JSONObject(post("/inventory/holds/best-available", body, encabezadoFila(pasoFila)))
+        leerApartado(o, cantidad)
+    }
+
     /** `POST /campaigns/validate-code`: valida un código de promoción antes de aplicarlo al total. */
     suspend fun validarCodigo(eventId: String, codigo: String): ValidacionCodigo = withContext(Dispatchers.IO) {
         val body = JSONObject().put("code", codigo).put("eventId", eventId).put("userId", "guest")
@@ -474,7 +497,12 @@ class Api(val host: String) {
         internal fun leerApartado(o: JSONObject, cantidad: Int): ApartadoOferta {
             val ids = o.optJSONArray("holds")?.let { arr -> (0 until arr.length()).map { arr.getJSONObject(it).getString("id") } }.orEmpty()
             if (ids.size < cantidad) throw ApiError(409, "Solo quedan ${ids.size} accesos. Ajusta la cantidad.")
-            return ApartadoOferta(ids, o.instant("expiresAt"))
+            val asientos = o.optJSONArray("seats") ?: JSONArray()
+            val lugares = (0 until asientos.length()).mapNotNull { i ->
+                val l = asientos.optJSONObject(i) ?: return@mapNotNull null
+                Lugar(l.optStringOrNull("section"), l.optStringOrNull("row"), l.optStringOrNull("seatNumber"))
+            }
+            return ApartadoOferta(ids, o.instant("expiresAt"), lugares)
         }
 
         /** `User-Agent: ExperienceBT-Boletos/{versión} (android)` (ronda 9 §4.1); la versión la pone `MainActivity`. */
