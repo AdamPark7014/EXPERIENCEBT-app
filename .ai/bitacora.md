@@ -10,6 +10,28 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-20 00:50–02:45 UTC · Panel a034872 y 9168413 desplegados, limpieza del VPS y capataz ronda 7 (claude-code, PC de Adam)
+
+- **Despliegues del panel** (subida en flujo `docker save | ssh docker load`, `remote-recreate.sh manager`, smoke
+  `/login` y `/api/v1/health` 200, healthy):
+  - a034872 → imagen `1927bcd409cb`; respaldo `experiencebt-admin:rollback-20261220-ronda5` (= 2871f47, `4699130ceef5`).
+  - 9168413 (incluye 8db48cd) → imagen `87a9976c2964`; respaldo `experiencebt-admin:rollback-20261220-nivel5` (= a034872).
+- **Limpieza del disco** (Adam: «Sí, borra esos dos» en tarjeta y «Límpialo»): borrados, sin contenedor que los usara,
+  `experiencebt-admin:rollback-20261219-{ronda3,panel,ronda4}` y `experiencebt-feria-web:rollback-20261219-pases`.
+  `docker image prune` y `builder prune` liberaron 0 B. Se dejó `experiencebt-worker:rollback-20261219-seguridad`
+  porque el otro respaldo del worker es la misma imagen que corre. Disco: 99 % → 90 % (7.5 GB) → 94 % (4.4 GB) tras
+  el despliegue y crecimiento ajeno. Respaldos vivos: panel ronda5 y nivel5; api qrdinamico; worker seguridad y
+  qrdinamico; taquilla seguridad; tienda qr.
+- **Capataz ronda 7** (local, 9168413, 11 anchos, claro y oscuro; logs `C:\dev\datos\capataz\auditoria-20261219\r7-admin-*.log`,
+  informes `C:\dev\datos\capataz\ebt-admin-1219\2026-12-19_{2014,2033,2041,2048,2055,2101}`): 0 / 0 / 1.5 / 0 / 2.2 / 2.7.
+  Arreglado frente a la ronda 5: tirador de columnas, orden huérfana en /orders a 820/844, botón de tema.
+  Quedan bloqueos: CLS en /dashboard (0.116–0.174, peor a 1366/1536) y en el evento a 360–430 (0.145); tabla de
+  /orders y /sales a 1366 (1059 en 1052 px). Graves: íconos en plata cuentan como grises (menú lateral, barra móvil y
+  pestañas del evento); fuente Inter sola en teléfono/tablet; cuerpo 12 px en el evento; 5–6 radios en evento, /orders
+  y /sales; h1 de /access 28 px contra 38–44; /reports 6 tamaños en teléfono; filas de 56 px en el evento; tarjeta
+  «Próximo evento» sin :active; evento a 360 con hueco de 661 px, sin h1 y cargando tras 8 s.
+- Pendiente: siguiente ronda de arreglos del panel con esa lista (la hace el hilo de diseño); disco del VPS al 94 %.
+
 ## 2026-12-20 01:00–02:00 UTC · Panel «de 2 a 5»: procesos, jerarquía y limpieza; disco del VPS (claude-code, nube, hilo «Cromo y escenario»)
 
 - Pedido de Adam: «Mejora todo el entorno aún más… procesos, UI UX, jerarquía visual, limpieza… como si estaba en 2 y
