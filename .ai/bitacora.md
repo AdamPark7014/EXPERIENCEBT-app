@@ -10,6 +10,20 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 20-12-2026 10:17–11:10 UTC (claude-code, PC de Adam): panel 3dd8f26 desplegado y capataz ronda 12
+
+- **Despliegue:** admin `dcf574ba954f` desde main 3dd8f26 (incluye 61af10f). Respaldo nuevo
+  `experiencebt-admin:rollback-20261220-ronda11` = `775850d4deab` (d7a2e60). `ronda10` y `ronda9b` ya no estaban al entrar
+  (no los borré yo): del panel solo queda `ronda11`. Healthy; `/login` y health 200. Disco 90 % (7.9 GB libres).
+- **Capataz ronda 12** (local, carteles por el proxy; informes `C:\dev\datos\capataz\ebt-admin-1219\2026-12-20_0430` …
+  `_0501`): 360/390 9.2 · 430/844 9.1 · 820/1180 9.5 · 1366/1536 9.2 · 1920/2560 9.4 · 3440 9.4. Sin el dominio de prueba
+  (`idioma-mezclado`, −0.5): 9.7 · 9.6 · 10 · 9.7 · 9.9 · 9.9. Sin bloqueos ni graves reales.
+  - Menores: título principal de 30 px (canon ERP 18–26 px en móvil) en todas las pantallas; bordes 250/252 y
+    320/322 px en /orders y /sales; rejilla 66 % en /access@844. Correo partido en Órdenes: a propósito.
+  - Brincos (repetidos con `diag-cls.mjs`): /reports y /orders 0.000; evento 0.009 a 360 (`.VmXzNq_subnav` y497 → y517)
+    y 0.005 a 1180 (`.YqoS7G_titleRow` 519×208 → 624×169). Esta vez la PC no fue lenta: sin cargas eternas.
+- **Pendiente:** título a 26 px o excepción de Adam, los 2 px de /orders y /sales, rejilla de /access y ronda 13.
+
 ## 2026-12-20 08:10–10:40 UTC · App pública: tiendas automáticas y Ola 2 «compra premium» (claude-code, nube, hilo «Elevar UI/UX de la app móvil nativa»)
 
 - Adam (09:11): «debes poder automatizarlo con las llaves de las apis de ios y android… como lo hacen las demás apps».
