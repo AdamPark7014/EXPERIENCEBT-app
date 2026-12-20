@@ -375,18 +375,18 @@ $body: var(--font-body), system-ui, sans-serif;
   margin: 0;
   display: flex;
   flex-direction: column;
-  // Capataz 19-12: 56/96 px salían del canon; 48 en celular y 72 en escritorio siguen mandando.
-  font-size: 48px;
-  @media (min-width: 960px) { font-size: 64px; }
-  @media (min-width: 1366px) { font-size: 72px; }
+  // Adam 20-12 (capataz): escala de tienda, hasta 34 px en el teléfono y 44 px en escritorio (antes 48/64/72).
+  font-size: 34px;
+  @media (min-width: 960px) { font-size: 40px; }
+  @media (min-width: 1366px) { font-size: 44px; }
   line-height: 0.95;
 }
 
 .heroLight {
   font-weight: 400;
-  font-size: 30px;
-  @media (min-width: 960px) { font-size: 40px; }
-  @media (min-width: 1366px) { font-size: 44px; }
+  font-size: 22px;
+  @media (min-width: 960px) { font-size: 26px; }
+  @media (min-width: 1366px) { font-size: 28px; }
   letter-spacing: -0.01em;
 }
 
@@ -485,10 +485,10 @@ $body: var(--font-body), system-ui, sans-serif;
     font-size: 14px;
   }
   .heroTitle {
-    font-size: 48px;
+    font-size: 34px;
   }
   .heroLight {
-    font-size: 28px;
+    font-size: 22px;
   }
   .heroIntro,
   .heroCountdown {

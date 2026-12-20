@@ -206,15 +206,16 @@
     letter-spacing: -0.02em;
   }
 
-  // Título principal de la página (p. ej. /recuperar): escala de tienda, 24 px en el teléfono y 30 px en escritorio.
+  // Título principal de la página (p. ej. /recuperar): la misma escala que Ayuda y Boletos (32 px en el teléfono,
+  // 44 px en escritorio) para que el sitio no cambie de tamaño entre páginas.
   h1 {
-    font-size: clamp(1.5rem, 1.25rem + 0.6vw, 1.875rem);
-    line-height: 1.2;
+    font-size: clamp(2rem, 1.4rem + 2.6vw, 2.75rem);
+    line-height: 1.1;
   }
 
   p {
     margin: 0;
-    font-size: var(--text-sm);
+    font-size: var(--text-base);
     color: var(--ink-500);
     line-height: 1.5;
   }

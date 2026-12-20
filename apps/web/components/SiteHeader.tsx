@@ -85,6 +85,26 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Menú del teléfono: se cierra al cambiar de página y con Esc, y mientras está abierto el fondo no se desplaza.
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    const before = root.style.overflow;
+    root.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      root.style.overflow = before;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
   const effectiveTheme = theme === 'dark' && !scrolled ? 'dark' : 'light';
 
   return (
@@ -104,7 +124,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
           <span className={styles.brandText}>{brand.toUpperCase()}</span>
         </Link>
 
-        <nav className={`${styles.nav} ${open ? styles.navOpen : ''}`}>
+        <nav id="menu-principal" aria-label="Menú principal" className={`${styles.nav} ${open ? styles.navOpen : ''}`}>
           {navItems.map((item) => {
             const active =
               pathname === item.href ||
@@ -147,7 +167,9 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
             type="button"
             className={styles.menuBtn}
             onClick={() => setOpen((v) => !v)}
-            aria-label="Abrir menú"
+            aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
+            aria-expanded={open}
+            aria-controls="menu-principal"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path

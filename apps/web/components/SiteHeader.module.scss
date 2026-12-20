@@ -84,9 +84,15 @@
 
   // Menú del teléfono abierto: hoja sólida, no transparente encima de la foto.
   .nav {
-    @media (max-width: 768px) {
-      background: rgba(14, 8, 36, 0.97);
-      border-bottom-color: rgba(255, 255, 255, 0.08);
+    @media (max-width: 1100px) {
+      background: rgb(14, 8, 36);
+      border-top-color: rgba(255, 255, 255, 0.08);
+
+      .navLink,
+      .navActive {
+        color: #fafafa;
+        border-bottom-color: rgba(255, 255, 255, 0.1);
+      }
     }
   }
 }
@@ -251,33 +257,53 @@
   flex-wrap: nowrap;
   overflow-x: auto;
 
+  // Teléfono y tablet: hoja que cubre la pantalla bajo el encabezado (antes una cajita de 29 % del alto, y entre 769 y
+  // 1100 px el botón no abría nada). `absolute` y no `fixed`: el blur del encabezado vuelve a `fixed` relativo a él.
   @media (max-width: 1100px) {
-    display: none;
-  }
-
-  @media (max-width: 768px) {
-    display: flex;
     position: absolute;
     top: 64px;
     left: 0;
     right: 0;
+    height: calc(100vh - 64px);
+    height: calc(100dvh - 64px);
     flex-direction: column;
     align-items: stretch;
-    overflow: visible;
-    padding: 0.5rem 1rem 1rem;
-    background: #fff;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-    transform: translateY(-10px);
+    gap: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.5rem clamp(1rem, 4vw, 2rem) calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    background: var(--paper-50, #0b0709);
+    border-top: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 10%, transparent);
+    transform: translateY(-8px);
     opacity: 0;
     pointer-events: none;
     // Cerrado = oculto de verdad: sin esto los enlaces invisibles seguían recibiendo el tabulador y el lector de pantalla.
     visibility: hidden;
     transition: opacity 0.2s, transform 0.2s, visibility 0s linear 0.2s;
+
+    .navLink,
+    .navActive {
+      justify-content: space-between;
+      min-height: 56px;
+      padding: 0 0.75rem;
+      font-size: 1.125rem;
+      color: var(--ink-950, #f5efe6);
+      border-bottom: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 10%, transparent);
+    }
+
+    .navActive {
+      box-shadow: inset 3px 0 0 var(--accent, #ff6a13);
+    }
+  }
+
+  @media (max-width: 1100px) and (prefers-reduced-motion: reduce) {
+    transform: none;
+    transition: none;
   }
 }
 
 .navOpen {
-  @media (max-width: 768px) {
+  @media (max-width: 1100px) {
     transform: translateY(0);
     opacity: 1;
     pointer-events: auto;
@@ -515,7 +541,7 @@
   // Menú del teléfono con el fondo claro del evento: la hoja azul marino del encabezado oscuro dejaba los enlaces
   // (tinta oscura) ilegibles.
   .nav {
-    @media (max-width: 768px) {
+    @media (max-width: 1100px) {
       background: var(--paper-50);
       border-bottom-color: var(--ink-200);
       box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
