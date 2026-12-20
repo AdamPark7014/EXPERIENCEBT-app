@@ -60,7 +60,7 @@ export default function EventBoxOfficePage() {
 
   return (
     <div className={styles.sectionStack}>
-      <PageHeader
+      <PageHeader headingLevel={2}
         title="Operación de taquilla"
         description="Cómo va la venta en taquilla y el enlace para abrir el punto de venta."
         actions={

@@ -10,12 +10,12 @@ import { EventHero } from './EventHero';
 import styles from './event-header.module.scss';
 
 type EventHeaderProps = {
-  /** Se conserva por compatibilidad con el selector anterior. */
+  /** Pestaña activa: fuera del Resumen la portada va compacta para que el contenido suba. */
   sectionSegment?: string;
 };
 
 /** Portada del evento con su arte: cliente, fecha, recinto y estado. */
-export function EventHeader(_props: EventHeaderProps) {
+export function EventHeader({ sectionSegment }: EventHeaderProps) {
   const { eventId, event } = useEventWorkspace();
   const { mode } = useAdminSurface();
   const report = useEventReport(eventId);
@@ -36,6 +36,7 @@ export function EventHeader(_props: EventHeaderProps) {
 
   return (
     <EventHero
+      compact={Boolean(sectionSegment) && sectionSegment !== 'hub'}
       pending={report.isPending}
       title={info?.title ?? event?.title ?? 'Evento'}
       status={status}

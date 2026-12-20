@@ -43,7 +43,7 @@ export function DuplicateEventPanel({
   async function duplicate() {
     const date = new Date(when);
     if (!when || Number.isNaN(date.getTime())) {
-      setError('Elija fecha y hora de inicio.');
+      setError('Elige fecha y hora de inicio.');
       return;
     }
     setError(undefined);

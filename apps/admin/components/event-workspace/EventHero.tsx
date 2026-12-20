@@ -25,6 +25,8 @@ export type EventHeroProps = {
   headingLevel?: 'h1' | 'h2';
   /** Ya se sabe si hay arte (aunque el resto siga en camino): no se reserva su hueco. */
   artKnown?: boolean;
+  /** Portada en una franja (pestañas que no son el Resumen): el contenido de la pestaña manda. */
+  compact?: boolean;
   /** Datos aún en camino: reserva el lugar del arte, la pastilla y el recinto para que la portada no salte (CLS). */
   pending?: boolean;
 };
@@ -48,6 +50,7 @@ export function EventHero({
   headingLevel = 'h1',
   pending = false,
   artKnown = false,
+  compact = false,
 }: EventHeroProps) {
   const { info, failed } = useArtInfo(art);
   const Heading = headingLevel;
@@ -61,6 +64,7 @@ export function EventHero({
       className={styles.hero}
       style={style}
       data-art={showArt ? kind : pending && !artKnown ? 'pending' : 'none'}
+      data-compact={compact ? 'true' : undefined}
     >
       {pending && !showArt && !artKnown ? <div className={`${styles.art} ${styles.artPending}`} aria-hidden="true" /> : null}
       {showArt ? (

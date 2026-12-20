@@ -79,7 +79,7 @@ export default function EventSettingsPage() {
 
   return (
     <div>
-      <PageHeader
+      <PageHeader headingLevel={2}
         title="Ajustes del evento"
         description="Publicación, fechas y operación del evento."
         actions={

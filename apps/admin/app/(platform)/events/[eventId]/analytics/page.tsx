@@ -58,7 +58,7 @@ export default function EventAnalyticsPage() {
 
   return (
     <div className={styles.sectionStack}>
-      <PageHeader
+      <PageHeader headingLevel={2}
         title={event ? `Métricas — ${event.title}` : 'Analítica del evento'}
         description="Últimos 30 días de entradas, inventario y ritmo de venta, con datos reales."
         actions={

@@ -130,7 +130,7 @@ export default function EventSalesPage() {
 
   return (
     <div>
-      <PageHeader
+      <PageHeader headingLevel={2}
         title="Órdenes"
         description="Cada compra de este evento, en web y taquilla."
         actions={
@@ -185,7 +185,7 @@ export default function EventSalesPage() {
             <p className={moduleStyles.toolbarMeta}>
               {filtered.length} de {eventRows.length} órdenes del evento
               {ordersQuery.data && ordersQuery.data.length >= FETCH_LIMIT
-                ? ` · ventana API ${FETCH_LIMIT} (puede haber más en globales)`
+                ? ` · se muestran las ${FETCH_LIMIT} más recientes; todas están en Ventas`
                 : null}
             </p>
           </div>
@@ -214,14 +214,14 @@ export default function EventSalesPage() {
           ) : (
             <>
               <div className={styles.tableWrap}>
-                <table className={moduleStyles.tableDense}>
+                <table className={`${moduleStyles.tableDense} ${moduleStyles.orderCards}`}>
                   <thead>
                     <tr>
-                      <th>ID público</th>
-                      <th>Estado</th>
-                      <th>Canal</th>
-                      <th>Total</th>
+                      <th>Orden</th>
                       <th>Comprador</th>
+                      <th>Canal</th>
+                      <th className={moduleStyles.num}>Total</th>
+                      <th>Estado</th>
                       <th>Fecha</th>
                     </tr>
                   </thead>
@@ -254,23 +254,30 @@ export default function EventSalesPage() {
                               className={moduleStyles.linkCell}
                               onClick={(e) => e.stopPropagation()}
                             >
-                              <span className={moduleStyles.mono}>{order.publicId}</span>
+                              {/* Folio corto como en Ventas; el completo queda en el título. */}
+                              <span className={moduleStyles.mono} title={order.publicId}>
+                                {order.publicId.length > 14 ? order.publicId.slice(0, 8).toUpperCase() : order.publicId}
+                              </span>
                             </Link>
                           </td>
+                          <td>{order.buyerName || order.buyerEmail || '—'}</td>
+                          <td>{channelLabel(order.channel)}</td>
+                          <td className={moduleStyles.num}>{money(order.totalAmount, order.currency)}</td>
                           <td>
                             <Badge tone={meta.tone} variant="soft" size="sm">
                               {meta.label}
                             </Badge>
                           </td>
-                          <td>{channelLabel(order.channel)}</td>
-                          <td>{money(order.totalAmount, order.currency)}</td>
-                          <td>{order.buyerName || order.buyerEmail || '—'}</td>
-                          <td>
-                            {new Date(order.createdAt).toLocaleString('es-MX', {
-                              dateStyle: 'short',
-                              timeStyle: 'short',
-                              timeZone: 'America/Mexico_City',
-                            })}
+                          <td className={moduleStyles.when}>
+                            {new Date(order.createdAt)
+                              .toLocaleString('es-MX', {
+                                day: 'numeric',
+                                month: 'short',
+                                hour: 'numeric',
+                                minute: '2-digit',
+                                timeZone: 'America/Mexico_City',
+                              })
+                              .replace('.', '')}
                           </td>
                         </tr>
                       );

@@ -93,7 +93,7 @@ export default function EventUsersPage() {
 
   return (
     <div>
-      <PageHeader
+      <PageHeader headingLevel={2}
         title={event ? `Equipo — ${event.title}` : 'Equipo del evento'}
         description="Quién del equipo puede trabajar en este evento."
         actions={

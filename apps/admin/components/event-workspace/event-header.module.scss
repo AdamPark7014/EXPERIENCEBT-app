@@ -401,3 +401,54 @@
     display: none;
   }
 }
+
+/* Jerarquía (Adam 20-12: «como si estuviera en 5»): fuera del Resumen, la portada baja a una franja de ~120 px
+   con el regreso, el título y los datos. El contenido de la pestaña queda arriba del pliegue. */
+.hero[data-compact='true'] {
+  min-height: 0;
+
+  .content {
+    gap: 0.75rem;
+    padding: 1rem 1.5rem 1.125rem;
+  }
+
+  .title {
+    font-size: 1.25rem;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    text-shadow: none;
+  }
+
+  .meta {
+    margin-top: 8px;
+  }
+
+  @media (min-width: 641px) {
+    .metaBreak {
+      display: none;
+    }
+  }
+
+  .art {
+    width: 38%;
+  }
+
+  @media (max-width: 640px) {
+    .art {
+      display: none;
+    }
+
+    .content {
+      padding: 0.875rem 1rem 1rem;
+    }
+
+    .title {
+      font-size: 1.125rem;
+    }
+
+    /* En el teléfono la franja lleva estado y fecha; el recinto ya está en el Resumen. */
+    .metaItem:last-child {
+      display: none;
+    }
+  }
+}

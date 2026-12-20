@@ -231,7 +231,7 @@ html[data-brand='experiencebt'] .ebt-fields label {
    terciario #8d949e 6.6:1.
    ═══════════════════════════════════════════════════════════════════════════ */
 :root {
-  --font-display: var(--font-heading), 'Inter Tight', 'Inter', system-ui, sans-serif;
+  --font-display: var(--font-heading), 'Space Grotesk', 'Inter', system-ui, sans-serif;
   --font-data: var(--font-mono), 'JetBrains Mono', ui-monospace, monospace;
   --ebt-chrome-text: linear-gradient(100deg, #ffffff 0%, #d3d8df 22%, #7d8590 45%, #f1f4f7 62%, #9aa2ad 82%, #e7ebf0 100%);
   --ebt-live: #3ddc84;
@@ -322,7 +322,7 @@ html[data-theme='light'] {
   --bl-viz-8: #dfe3e8;
 }
 
-/* Títulos de página con presencia de cartel: Inter Tight 800, más grandes y apretados. */
+/* Títulos de página con presencia de cartel: Space Grotesk, más grandes y apretados. */
 :root {
   --bl-density-title-size: clamp(2rem, 1.2rem + 1.6vw, 2.75rem);
 }
@@ -334,5 +334,10 @@ main h1 {
 @media (max-width: 640px) {
   main h1 {
     font-size: 1.875rem !important;
+  }
+
+  /* La portada compacta del evento (pestañas fuera del Resumen) es contexto, no el título de la página. */
+  main header[data-compact='true'] h1 {
+    font-size: 1.125rem !important;
   }
 }

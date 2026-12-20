@@ -67,7 +67,7 @@ export default function EventSalesOrderDetailPage() {
 
   return (
     <div className={styles.sectionStack}>
-      <PageHeader
+      <PageHeader headingLevel={2}
         title={`Orden ${order.publicId}`}
         description={`${order.event.title} · ${formatDateTime(order.createdAt)}`}
         actions={

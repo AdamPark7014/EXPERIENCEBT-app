@@ -117,7 +117,7 @@ export function SaleSettingsPanel({ eventId }: { eventId: string }) {
   async function save() {
     setTried(true);
     if (!check || check.errors.length) {
-      toast.error('Revise los campos marcados.');
+      toast.error('Revisa los campos marcados.');
       return;
     }
     setBusy(true);

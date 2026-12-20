@@ -264,7 +264,7 @@ export default function EventHubPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
+      <PageHeader headingLevel={2}
         title={event.title}
         description={`${event.venue?.name ?? 'Sin venue'} · ${formatDateTime(event.startsAt)} · ${formatPercentPoints(inventory.occupancyPercent)} ocupación`}
         actions={

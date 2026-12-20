@@ -47,7 +47,7 @@ export default function EventChannelsPage() {
 
   return (
     <div className={styles.sectionStack}>
-      <PageHeader
+      <PageHeader headingLevel={2}
         title="Canales del evento"
         description="Cuántos boletos tiene cada canal y si está vendiendo bien."
         actions={

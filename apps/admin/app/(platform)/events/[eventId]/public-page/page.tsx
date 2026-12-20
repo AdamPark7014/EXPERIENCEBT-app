@@ -35,7 +35,7 @@ export default function EventPublicPagePage() {
 
   return (
     <div>
-      <PageHeader title="Página de venta" description="Lo que ve el público para comprar." />
+      <PageHeader headingLevel={2} title="Página de venta" description="Lo que ve el público para comprar." />
 
       {brandingQuery.isPending ? (
         <Skeleton shape="rect" height={260} />

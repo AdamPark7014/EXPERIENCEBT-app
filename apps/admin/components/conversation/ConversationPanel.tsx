@@ -262,7 +262,7 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
           </div>
         ) : null}
         <p className={styles.level}>
-          <span className={styles.levelLabel}>Usted ve como</span>
+          <span className={styles.levelLabel}>Ves como</span>
           <span className={styles.levelChip} data-tone={LEVEL_TONE[overview.data.levelLabel] ?? 'chrome'}>
             {overview.data.levelLabel}
           </span>
@@ -341,7 +341,7 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
 
         <div className={styles.pane}>
           {!row ? (
-            <p className={styles.state}>Elija un hilo para leerlo.</p>
+            <p className={styles.state}>Elige un tema para leerlo.</p>
           ) : (
             <>
               <header className={styles.paneHead}>
@@ -378,7 +378,7 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
                 {detail.data && detail.data.messages.length === 0 ? (
                   <div className={styles.emptyThread}>
                     <Tile {...threadLook(lane.id, row.kind)} size={48} />
-                    <p>{canWrite ? 'Aún no hay mensajes. Escriba el primero.' : 'Aún no hay mensajes en este hilo.'}</p>
+                    <p>{canWrite ? 'Aún no hay mensajes. Escribe el primero.' : 'Aún no hay mensajes en este hilo.'}</p>
                   </div>
                 ) : null}
                 {detail.data?.messages.map((m) => (
@@ -400,7 +400,7 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
                             Nota interna
                           </span>
                         ) : null}
-                        <span className={styles.author}>{m.mine ? 'Usted' : m.authorName}</span>
+                        <span className={styles.author}>{m.mine ? 'Tú' : m.authorName}</span>
                         {!m.mine && m.authorLevel ? (
                           <span className={styles.levelChip} data-tone={LEVEL_TONE[m.authorLevel] ?? 'chrome'} data-size="sm">
                             {m.authorLevel}
@@ -436,7 +436,7 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
                     value={draft}
                     onChange={(e) => onDraft(e.target.value)}
                     onKeyDown={onKey}
-                    placeholder={note && canNote ? 'Nota que solo verá ExperienceBT' : `Escriba en ${row.title}`}
+                    placeholder={note && canNote ? 'Nota que solo verá ExperienceBT' : `Escribe en ${row.title}`}
                     aria-describedby="conv-hint"
                     aria-invalid={tooLong || post.isError || undefined}
                   />

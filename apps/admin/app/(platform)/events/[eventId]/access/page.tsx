@@ -108,14 +108,20 @@ export default function EventAccessPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Escaneos del evento"
-        description="Cada lectura en puerta, la más reciente primero."
+      <PageHeader headingLevel={2}
+        title="Escaneos"
+        description="Cada lectura en la puerta, la más reciente primero."
         actions={
           <div className={styles.actionsRow}>
+            {/* Una acción principal (abrir el escáner); el aforo y actualizar quedan como secundarias. */}
+            <Link href={eventWorkspaceHref(eventId, 'analytics')}>
+              <Button type="button" variant="ghost" size="sm">
+                Ver aforo
+              </Button>
+            </Link>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="sm"
               disabled={scansQuery.isFetching}
               onClick={() => void scansQuery.refetch()}
@@ -125,11 +131,6 @@ export default function EventAccessPage() {
             <Link href="/scanner">
               <Button type="button" variant="primary" size="sm">
                 Abrir escáner
-              </Button>
-            </Link>
-            <Link href={eventWorkspaceHref(eventId, 'analytics')}>
-              <Button type="button" variant="outline" size="sm">
-                Analítica de aforo
               </Button>
             </Link>
           </div>
@@ -146,13 +147,13 @@ export default function EventAccessPage() {
         />
       ) : scans.length === 0 ? (
         <EmptyState
-          title="Sin escaneos registrados"
-          description="Aquí aparecerá cada lectura en cuanto el escáner registre la primera entrada."
+          title="La puerta todavía no registra lecturas"
+          description="Cada boleto escaneado aparece aquí al momento, con su estación, zona y resultado."
           illustration="inbox"
           action={
-            <Link href="/access">
+            <Link href="/scanner">
               <Button type="button" variant="secondary" size="sm">
-                Hub de accesos (global)
+                Abrir escáner
               </Button>
             </Link>
           }

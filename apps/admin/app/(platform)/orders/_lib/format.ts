@@ -88,6 +88,8 @@ export function formatShortDate(value: string | Date): string {
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
+    // Hora del evento (México), igual en cualquier navegador y en todas las pantallas del panel.
+    timeZone: 'America/Mexico_City',
   });
 }
 

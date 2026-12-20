@@ -383,3 +383,84 @@
   color: var(--ebt-chrome-ink, #fff);
   font-weight: 700;
 }
+
+/* Órdenes del evento (20-12): importes alineados a la derecha y fecha en un renglón. */
+.tableDense .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tableDense .when {
+  white-space: nowrap;
+  color: var(--bl-text-secondary, #6b7280);
+}
+
+/* Teléfono: cada orden es una tarjeta (folio y total arriba, comprador, y abajo canal, estado y fecha),
+   como en Ventas; nada de tabla que se desplaza de lado. */
+@media (max-width: 640px) {
+  .orderCards {
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: grid;
+      gap: 8px;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-areas:
+        'ref total'
+        'buyer buyer'
+        'meta meta';
+      gap: 4px 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--bl-border, rgba(255, 255, 255, 0.1));
+      border-radius: 12px;
+    }
+
+    td {
+      padding: 0;
+      border: 0;
+    }
+
+    td:nth-child(1) {
+      grid-area: ref;
+    }
+
+    td:nth-child(2) {
+      grid-area: buyer;
+      font-weight: 600;
+    }
+
+    td:nth-child(4) {
+      grid-area: total;
+      font-weight: 700;
+    }
+
+    td:nth-child(3),
+    td:nth-child(5),
+    td:nth-child(6) {
+      grid-row: 3;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    td:nth-child(3) {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+
+    td:nth-child(5) {
+      grid-column: 1 / -1;
+      justify-self: center;
+    }
+
+    td:nth-child(6) {
+      grid-column: 1 / -1;
+      justify-self: end;
+    }
+  }
+}

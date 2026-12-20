@@ -193,7 +193,7 @@ function ExpressComposer({ eventId, aiReady, onCreated }: { eventId: string; aiR
         <header className={styles.cardHead}>
           <Tile color="#7c5cff" icon="spark" />
           <div>
-            <h2 id="alta-titulo" className={styles.cardTitle}>Revise antes de crear</h2>
+            <h2 id="alta-titulo" className={styles.cardTitle}>Revisa antes de crear</h2>
             <p className={styles.cardSub}>
               {draft.source === 'ia' ? 'Lo interpretó la IA.' : 'Interpretado con reglas.'} Puede cambiar nombres, tipo y correos, o quitar lo que sobre.
             </p>
@@ -312,7 +312,7 @@ function ExpressComposer({ eventId, aiReady, onCreated }: { eventId: string; aiR
         <Tile color="#7c5cff" icon="spark" />
         <div>
           <h2 id="alta-titulo" className={styles.cardTitle}>Alta exprés</h2>
-          <p className={styles.cardSub}>Escriba el equipo del evento en una frase. Nada se crea hasta que usted lo revise.</p>
+          <p className={styles.cardSub}>Escribe el equipo del evento en una frase. Nada se crea hasta que lo revises.</p>
         </div>
         {aiReady && <span className={styles.aiChip}>Con IA</span>}
       </header>
@@ -421,7 +421,7 @@ function VaultLock({
       <div className={styles.vaultOpen} role="status">
         <Tile color="#0b0c0f" icon="lock" size={28} />
         <span className={styles.vaultText}>
-          Bóveda abierta · se cierra en <strong className={styles.countdown}>{left}</strong>
+          Contraseñas visibles · se cierran en <strong className={styles.countdown}>{left}</strong>
         </span>
         <button type="button" className={styles.ghost} onClick={() => setVault(null)}>
           Cerrar
@@ -446,7 +446,7 @@ function VaultLock({
     >
       <Tile color="#0b0c0f" icon="lock" size={28} />
       <label className={styles.vaultLabel} htmlFor="vault-pass">
-        Para ver o cambiar contraseñas de estaciones, escriba la suya. Se abre 10 minutos y queda registrado.
+        Para ver o cambiar las contraseñas de las estaciones, escribe la tuya. Queda abierto 10 minutos y se registra.
       </label>
       <div className={styles.vaultControls}>
         <input
@@ -454,7 +454,7 @@ function VaultLock({
           className={styles.input}
           type="password"
           autoComplete="current-password"
-          placeholder="Su contraseña"
+          placeholder="Tu contraseña"
           value={password}
           aria-invalid={open.isError || undefined}
           aria-describedby={open.isError ? 'vault-error' : undefined}
@@ -679,7 +679,7 @@ export function TeamAccessPanel({ eventId }: { eventId: string }) {
 
   const locked = () => {
     setVault(null);
-    setVaultNotice('La bóveda se cerró. Escriba su contraseña otra vez.');
+    setVaultNotice('Las contraseñas se volvieron a cerrar. Escribe la tuya otra vez.');
   };
 
   const allOff = counts.total > 0 && counts.on === 0;
@@ -706,8 +706,8 @@ export function TeamAccessPanel({ eventId }: { eventId: string }) {
           </dd>
         </div>
         <div>
-          <dt>Bóveda</dt>
-          <dd className={styles.of}>{data.vaultReady ? 'Cifrada en el servidor' : 'Sin llave en el servidor'}</dd>
+          <dt>Contraseñas</dt>
+          <dd className={styles.of}>{data.vaultReady ? 'Guardadas con cifrado' : 'Aún sin cifrado activo'}</dd>
         </div>
       </dl>
 
@@ -779,7 +779,7 @@ export function TeamAccessPanel({ eventId }: { eventId: string }) {
         )}
 
         {data.stations.length === 0 ? (
-          <p className={styles.empty}>Aún no hay estaciones. {data.canManage ? 'Créelas con el alta exprés de arriba.' : ''}</p>
+          <p className={styles.empty}>Aún no hay estaciones. {data.canManage ? 'Créalas con el alta exprés de arriba.' : ''}</p>
         ) : (
           <ul className={styles.stations}>
             {data.stations.map((s) => (
