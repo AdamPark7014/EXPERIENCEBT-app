@@ -132,7 +132,7 @@
 .threads,
 .pane {
   border: 1px solid var(--bl-border);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--surface);
   box-shadow: 0 1px 2px rgba(11, 12, 15, 0.04);
 }
@@ -151,7 +151,7 @@
   min-height: 56px;
   padding: 8px 10px;
   border: 1px solid transparent;
-  border-radius: 14px;
+  border-radius: 12px;
   background: transparent;
   color: var(--bl-text-primary);
   font: inherit;
@@ -211,7 +211,7 @@
   margin-top: 6px;
   padding: 0 10px;
   border: 1px dashed var(--bl-border-strong);
-  border-radius: 14px;
+  border-radius: 12px;
   background: transparent;
   color: var(--bl-text-secondary);
   font: inherit;
@@ -465,7 +465,7 @@
     max-height: 180px;
     padding: 12px 14px;
     border: 1px solid var(--bl-border-strong);
-    border-radius: 14px;
+    border-radius: 12px;
     background: var(--surface);
     color: var(--bl-text-primary);
     font: inherit;
@@ -497,7 +497,7 @@
     min-height: 36px;
     padding: 0 14px;
     border: 1px solid transparent;
-    border-radius: 9px;
+    border-radius: 8px;
     background: transparent;
     color: var(--bl-text-secondary);
     font: inherit;

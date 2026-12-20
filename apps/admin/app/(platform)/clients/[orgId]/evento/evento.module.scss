@@ -20,7 +20,7 @@
   gap: 1.125rem;
   padding: 1.5rem;
   border: 1px solid var(--bl-border, #e4e4e7);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--bl-elevated, #fff);
   box-shadow:
     0 1px 2px rgba(11, 12, 15, 0.04),
@@ -117,7 +117,7 @@
   color: var(--bl-text-primary, #18181b);
   background-color: var(--bl-elevated, #fff);
   border: 1px solid var(--bl-border, #e4e4e7);
-  border-radius: 10px;
+  border-radius: 12px;
   box-shadow: 0 1px 2px rgba(11, 12, 15, 0.04);
   transition:
     border-color 120ms ease,
@@ -233,7 +233,7 @@
   align-items: center;
   min-height: 44px;
   padding: 0 1rem;
-  border-radius: 10px;
+  border-radius: 12px;
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--bl-text-primary, #18181b);
@@ -254,7 +254,7 @@
   margin: 0;
   padding: 0.5rem 0.75rem;
   border-left: 3px solid #b7791f;
-  border-radius: 6px;
+  border-radius: 8px;
   background: rgba(183, 121, 31, 0.1);
   color: var(--bl-text-primary, #18181b);
   font-size: 0.875rem;
@@ -430,7 +430,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  border-radius: 22px;
+  border-radius: 24px;
   background:
     radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.12), transparent 55%),
     linear-gradient(160deg, #20242b, #0b0c0f 72%);
@@ -564,7 +564,7 @@
   > div {
     padding: 0.75rem 0.875rem;
     border: 1px solid var(--bl-border, #e4e4e7);
-    border-radius: 14px;
+    border-radius: 12px;
     background: var(--bl-elevated, #fff);
   }
 
@@ -587,7 +587,7 @@
   margin: 0;
   padding: 0.5rem 0.75rem;
   border-left: 3px solid #b7791f;
-  border-radius: 6px;
+  border-radius: 8px;
   background: rgba(183, 121, 31, 0.1);
   font-size: 0.875rem;
 }

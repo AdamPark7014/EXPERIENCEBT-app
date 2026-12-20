@@ -272,7 +272,7 @@
 
   @media (max-width: 640px) {
     min-height: 0;
-    border-radius: 20px;
+    border-radius: 16px;
   }
 }
 
@@ -306,7 +306,7 @@
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   font-family: var(--font-data);
-  font-size: 0.75rem;
+  font-size: 0.875rem; /* capataz ronda 7: 12 px contra 14 del resto */
   font-weight: 500;
   letter-spacing: 0.02em;
 }

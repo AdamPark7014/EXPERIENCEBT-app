@@ -20,7 +20,7 @@
 .tableWrap {
   overflow-x: auto;
   border: 1px solid var(--bl-border, #d4d4d8);
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
 .table {
@@ -80,7 +80,7 @@
   height: 2.25rem;
   padding: 0 0.7rem;
   border: 1px solid var(--bl-border, #d4d4d8);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--bl-elevated, #fff);
   color: inherit;
   font: inherit;
@@ -109,7 +109,7 @@
   gap: 0.75rem;
   padding: 0.85rem 1rem;
   border: 1px solid var(--bl-border, #d4d4d8);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--bl-elevated, #fff);
 }
 
@@ -132,7 +132,7 @@
 .stubBanner {
   margin: 0;
   padding: 0.75rem 1rem;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 1px dashed var(--bl-border-strong, #a1a1aa);
   background: var(--bl-accent-subtle, #f4f4f5);
   font-size: 0.875rem;

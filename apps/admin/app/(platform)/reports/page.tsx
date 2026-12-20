@@ -381,7 +381,7 @@ export default function ReportsPage() {
                           <span style={{ width: `${Math.round((v / channelMax) * 100)}%` }} />
                         </div>
                         {free && c.orders === c.tickets ? null : (
-                          <small>{formatCount(c.orders)} {free ? 'registros' : 'compras'}</small>
+                          <small>{formatCount(c.orders)} {free ? (c.orders === 1 ? 'registro' : 'registros') : c.orders === 1 ? 'compra' : 'compras'}</small>
                         )}
                       </li>
                     );

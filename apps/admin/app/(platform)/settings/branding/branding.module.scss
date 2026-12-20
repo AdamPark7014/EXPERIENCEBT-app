@@ -520,7 +520,7 @@
 .tokenSwatch {
   display: block;
   height: 1.35rem;
-  border-radius: 0.35rem;
+  border-radius: 8px;
   border: 1px solid rgb(0 0 0 / 8%);
   margin-bottom: 0.4rem;
 }
@@ -604,7 +604,7 @@
 .ticketQr {
   width: 2.75rem;
   height: 2.75rem;
-  border-radius: 0.35rem;
+  border-radius: 8px;
   background:
     linear-gradient(var(--bl-text-primary, #0a0a0a) 0 0) 0 0 / 35% 35%,
     linear-gradient(var(--bl-text-primary, #0a0a0a) 0 0) 100% 0 / 35% 35%,
@@ -807,7 +807,7 @@
 
   li {
     padding: 0.28rem 0.4rem;
-    border-radius: 0.35rem;
+    border-radius: 8px;
     opacity: 0.65;
   }
 }

@@ -14,7 +14,7 @@
   gap: 14px;
   padding: 18px;
   border: 1px solid var(--border, rgba(127, 127, 127, 0.25));
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--surface, transparent);
 }
 
@@ -31,7 +31,7 @@
   font: inherit;
   font-size: 0.875rem;
   line-height: 1.45;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 1px solid var(--border, rgba(127, 127, 127, 0.35));
   background: transparent;
   color: inherit;
@@ -69,7 +69,7 @@
   img {
     max-width: 100%;
     max-height: 140px;
-    border-radius: 10px;
+    border-radius: 12px;
   }
 }
 
@@ -88,7 +88,7 @@
 .preview {
   width: 100%;
   aspect-ratio: 16 / 10;
-  border-radius: 14px;
+  border-radius: 12px;
   background: #0f1115;
   border: 1px solid rgba(127, 127, 127, 0.25);
 }
@@ -124,7 +124,7 @@
   margin: 0;
   padding: 10px 12px;
   font-size: 0.875rem;
-  border-radius: 10px;
+  border-radius: 12px;
   background: rgba(234, 179, 8, 0.12);
 }
 
@@ -144,14 +144,14 @@
   span:first-child {
     width: 44px;
     height: 44px;
-    border-radius: 10px;
+    border-radius: 12px;
     border: 1px solid rgba(127, 127, 127, 0.3);
   }
 }
 
 .brandPreview {
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 12px;
   border: 1px solid rgba(127, 127, 127, 0.25);
 }
 
@@ -204,7 +204,7 @@
   padding: 8px 10px;
   font: inherit;
   font-size: 0.875rem;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 1px solid var(--border, rgba(127, 127, 127, 0.35));
   background: transparent;
   color: inherit;
@@ -233,7 +233,7 @@
 .overlayFrame {
   position: relative;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 12px;
   border: 1px solid rgba(127, 127, 127, 0.25);
   background: #0f1115;
 

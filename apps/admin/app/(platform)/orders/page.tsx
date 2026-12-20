@@ -195,9 +195,15 @@ function OrdersOperationsCenter() {
     {
       key: 'status',
       header: 'Estado',
-      width: 150,
+      width: 170,
+      // Capataz ronda 7: «Reembolso parcial» no cabía en la última columna y la tabla se pasaba 7 px.
+      minWidth: 150,
       sortValue: (row) => row.status,
-      render: (row) => <OrderStatusBadge status={row.status} />,
+      render: (row) => (
+        <span className={styles.statusCell}>
+          <OrderStatusBadge status={row.status} />
+        </span>
+      ),
     },
   ];
 

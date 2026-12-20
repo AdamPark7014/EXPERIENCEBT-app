@@ -66,7 +66,7 @@
   margin-bottom: 1.25rem;
   padding: 0.9rem 1rem;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--sunken);
 }
 
@@ -88,7 +88,7 @@
     min-height: 2.4rem;
     padding: 0.5rem 0.7rem;
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--surface);
     color: var(--ink);
     font: inherit;
@@ -123,7 +123,7 @@
   align-items: center;
   padding: 0.85rem 0.95rem;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--surface);
   transition: border-color 160ms ease, background 160ms ease;
 
@@ -196,7 +196,7 @@
 
 .errorBanner {
   padding: 0.7rem 0.9rem;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 1px solid #fecaca;
   background: #fef2f2;
   color: #991b1b;

@@ -433,7 +433,7 @@
   height: 16px;
   border-radius: 0;
   background: none;
-  color: currentColor;
+  color: color-mix(in srgb, var(--icon-tone, currentColor) 70%, currentColor);
 }
 
 .subnavLinkActive {

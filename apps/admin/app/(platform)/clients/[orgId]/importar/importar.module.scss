@@ -14,7 +14,7 @@
     min-height: 40px;
     padding: 0 0.75rem;
     border: 1px solid var(--bl-border, #e1e4e9);
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--surface, #fff);
     color: var(--bl-text-primary, #0b0c0f);
     font: inherit;
@@ -107,7 +107,7 @@
   div {
     padding: 0.85rem 1rem;
     border: 1px solid var(--bl-border, #e1e4e9);
-    border-radius: 14px;
+    border-radius: 12px;
   }
 
   dt {
@@ -134,7 +134,7 @@
   margin: 0;
   padding: 0.65rem 0.85rem;
   border: 1px solid #f3d38a;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #fff8e6;
   color: #6b4a00;
   font-size: 0.875rem;

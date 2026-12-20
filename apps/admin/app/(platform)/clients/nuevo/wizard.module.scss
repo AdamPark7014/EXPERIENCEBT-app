@@ -104,7 +104,7 @@
   padding: 1.5rem;
   background: var(--bl-elevated, #fff);
   border: 1px solid var(--bl-border, #e4e4e7);
-  border-radius: 20px;
+  border-radius: 16px;
   box-shadow:
     0 1px 2px rgba(11, 12, 15, 0.04),
     0 8px 24px -16px rgba(11, 12, 15, 0.12);
@@ -198,7 +198,7 @@
   img {
     max-width: 100%;
     max-height: 9rem;
-    border-radius: 10px;
+    border-radius: 12px;
     object-fit: contain;
   }
 }
@@ -226,7 +226,7 @@
     height: 2.4rem;
     padding: 0;
     border: none;
-    border-radius: 10px;
+    border-radius: 12px;
     background: none;
     cursor: pointer;
   }
@@ -266,7 +266,7 @@
     gap: 0.75rem;
     flex-wrap: wrap;
     padding: 0.55rem 0.75rem;
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--bl-surface-hover, #fafafa);
     border: 1px solid var(--bl-border, #f0f0f0);
     font-size: 0.875rem;
@@ -312,7 +312,7 @@
 
   color: var(--bl-text-primary, #18181b);
   border: 1px solid var(--bl-border, #d4d4d8);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--bl-elevated, #fff)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2371717a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E")
     no-repeat right 0.875rem center / 16px;
@@ -332,7 +332,7 @@
 .warn {
   margin: 0;
   padding: 0.6rem 0.75rem;
-  border-radius: 10px;
+  border-radius: 12px;
   background: color-mix(in srgb, #f59e0b 18%, transparent);
   color: var(--bl-text-primary, #78350f);
   font-size: 0.875rem;
@@ -585,7 +585,7 @@
 
 .lpField {
   height: 1.6rem;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: #050506;
 }
@@ -594,7 +594,7 @@
   display: grid;
   place-items: center;
   height: 1.8rem;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--ev-accent);
   color: var(--ev-on-accent);
   font-size: 0.75rem;
@@ -681,7 +681,7 @@
   pre {
     overflow: auto;
     padding: 0.75rem;
-    border-radius: 10px;
+    border-radius: 12px;
     background: #0a0a0a;
     color: #e4e4e7;
     font-size: 0.75rem;
@@ -737,7 +737,7 @@
 .okNote {
   margin: 0;
   padding: 0.6rem 0.75rem;
-  border-radius: 10px;
+  border-radius: 12px;
   background: color-mix(in srgb, #16a34a 18%, transparent);
   color: var(--bl-text-primary, #14532d);
   font-size: 0.875rem;

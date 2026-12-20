@@ -121,7 +121,7 @@
   gap: 0.625rem;
   padding: 10px;
   border: 1px solid var(--bl-border, #e1e4e9);
-  border-radius: 14px;
+  border-radius: 12px;
   cursor: pointer;
 
   input {
@@ -164,7 +164,7 @@
   align-items: center;
   gap: 0.75rem;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: 12px;
   font-weight: 700;
 }
 
@@ -258,7 +258,7 @@
   gap: 8px;
   padding: 4px;
   border: 1px solid var(--bl-border, #e1e4e9);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--bl-surface-hover, #eef0f3);
   overflow-x: auto;
   scrollbar-width: none;
@@ -280,7 +280,7 @@
   min-height: 44px;
   padding: 0 1.125rem;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: none;
   color: var(--bl-text-secondary, #4d535d);
   font: inherit;

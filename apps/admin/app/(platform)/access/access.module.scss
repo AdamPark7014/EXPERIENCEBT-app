@@ -53,8 +53,8 @@
 
 .title {
   margin: 0;
-  font-size: 1.75rem;
-  font-weight: 600;
+  font-size: var(--bl-density-title-size, 2.25rem); /* capataz ronda 7: 28 px contra 38–44 de las demás */
+  font-weight: 700;
   letter-spacing: -0.03em;
   color: var(--ops-ink);
 }

@@ -165,7 +165,7 @@ export default function EventBoxOfficePage() {
                       </td>
                       <td>
                         {[
-                          info.orders != null ? `${info.orders} órdenes` : null,
+                          info.orders != null ? `${info.orders} ${info.orders === 1 ? 'orden' : 'órdenes'}` : null,
                           info.revenue != null ? `ingreso ${info.revenue}` : null,
                         ]
                           .filter(Boolean)

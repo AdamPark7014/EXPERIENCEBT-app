@@ -47,21 +47,25 @@ export function statusLabel(status: string): string {
 export function formatEventDate(startsAt: string, endsAt?: string | null): string {
   const start = new Date(startsAt);
   if (Number.isNaN(start.getTime())) return 'Sin fecha';
+  // Hora del evento (México), igual en cualquier navegador: antes salía «4:00 a.m.» con el reloj en UTC.
+  const tz = 'America/Mexico_City';
+  const ymd = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: tz });
   const day = (d: Date) =>
-    d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+    d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: tz });
   if (endsAt) {
     const end = new Date(endsAt);
-    if (!Number.isNaN(end.getTime()) && end.toDateString() !== start.toDateString()) {
-      const sameYear = end.getFullYear() === start.getFullYear();
+    if (!Number.isNaN(end.getTime()) && ymd(end) !== ymd(start)) {
+      const sameYear = ymd(end).slice(0, 4) === ymd(start).slice(0, 4);
       const from = start.toLocaleDateString('es-MX', {
         day: 'numeric',
         month: 'short',
+        timeZone: tz,
         ...(sameYear ? {} : { year: 'numeric' }),
       });
       return `${from} al ${day(end)}`;
     }
   }
-  return `${day(start)} · ${start.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}`;
+  return `${day(start)} · ${start.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit', timeZone: tz })}`;
 }
 
 export function money(value: number | string | null | undefined, decimals = 0): string {

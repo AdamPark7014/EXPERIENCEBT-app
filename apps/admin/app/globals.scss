@@ -327,9 +327,14 @@ html[data-theme='light'] {
   --bl-density-title-size: clamp(2rem, 1.2rem + 1.6vw, 2.75rem);
 }
 main h1 {
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1.05;
+}
+
+/* Capataz ronda 7: los títulos de página seguían en Inter; titulares y subtítulos en la letra de marca. */
+main :is(h1, h2) {
+  font-family: var(--font-display);
 }
 @media (max-width: 640px) {
   main h1 {

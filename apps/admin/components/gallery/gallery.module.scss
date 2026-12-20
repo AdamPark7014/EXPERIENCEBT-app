@@ -112,7 +112,7 @@
   aspect-ratio: 4 / 5;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 22px;
+  border-radius: 24px;
   background: #0b0c0f;
   color: #f4f6f8;
   text-decoration: none;
@@ -353,7 +353,7 @@
   min-height: 220px;
   min-width: 0;
   border: 1.5px dashed color-mix(in srgb, var(--bl-text-primary, #0b0c0f) 24%, transparent);
-  border-radius: 22px;
+  border-radius: 24px;
   background: color-mix(in srgb, var(--surface, #fff) 60%, transparent);
   color: var(--bl-text-primary, #0b0c0f);
   font-size: 1rem;

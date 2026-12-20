@@ -84,7 +84,9 @@ export function PromoterHome() {
         }
       />
       <EventOverview eventId={focus.id} />
-      {others.length > 0 ? (
+      {/* Capataz ronda 7 (CLS 0.17 en laptop): la lista salía mientras el resumen era un esqueleto más alto y luego
+          subía 124 px. Aparece cuando el resumen ya cargó; al final de la página no empuja nada. */}
+      {others.length > 0 && (report.data || report.error) ? (
         <section aria-labelledby="otros-eventos" className={styles.others}>
           <h2 id="otros-eventos">Tus otros eventos</h2>
           <ul>

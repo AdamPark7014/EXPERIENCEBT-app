@@ -497,7 +497,7 @@ export default function ChannelsPage() {
                         <span className={styles.mixName}>{slice.label}</span>
                         <span className={styles.mixOrders}>
                           {slice.orders > 0
-                            ? `${formatCount(slice.orders)} órdenes`
+                            ? `${formatCount(slice.orders)} ${slice.orders === 1 ? 'orden' : 'órdenes'}`
                             : `${formatPercentPoints(slice.percent)}`}
                         </span>
                         <strong className={styles.mixRev}>{formatMxn(slice.value)}</strong>

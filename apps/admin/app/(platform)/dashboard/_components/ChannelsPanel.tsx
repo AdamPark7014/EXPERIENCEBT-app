@@ -92,7 +92,7 @@ export function ChannelsPanel({ breakdown, loading, error, onRetry }: ChannelsPa
                 />
                 <span className={styles.channelName}>{channel.label}</span>
                 <span className={styles.channelOrders}>
-                  {channel.orders > 0 ? `${formatCount(channel.orders)} órdenes` : '—'}
+                  {channel.orders > 0 ? `${formatCount(channel.orders)} ${channel.orders === 1 ? 'orden' : 'órdenes'}` : '—'}
                 </span>
                 <strong className={styles.channelRev}>{formatMxn(channel.revenue)}</strong>
                 <span className={styles.channelPct}>{channel.percent}%</span>

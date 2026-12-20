@@ -44,7 +44,7 @@ $danger: #b91c1c;
   background: $ink;
   color: #fff;
   border: 1px solid $ink;
-  border-radius: 10px;
+  border-radius: 12px;
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
@@ -67,7 +67,7 @@ $danger: #b91c1c;
   padding: 0.5rem 0.875rem;
   border: 1px solid $border;
   background: $surface;
-  border-radius: 10px;
+  border-radius: 12px;
   font-size: 0.875rem;
   color: $ink;
   cursor: pointer;
@@ -129,7 +129,7 @@ $danger: #b91c1c;
 .panel {
   background: $surface;
   border: 1px solid $border;
-  border-radius: 14px;
+  border-radius: 12px;
   padding: 1.25rem 1.375rem 1.375rem;
   margin-bottom: 1rem;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
@@ -227,7 +227,7 @@ $danger: #b91c1c;
 .channelBar {
   display: flex;
   height: 8px;
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
   background: #f0f0f0;
   margin-top: 0.5rem;
@@ -277,7 +277,7 @@ $danger: #b91c1c;
     :global(textarea) {
       padding: 0.625rem 0.75rem;
       border: 1px solid $border;
-      border-radius: 10px;
+      border-radius: 12px;
       font-size: 0.875rem;
       color: $ink;
       background: $surface;
@@ -331,7 +331,7 @@ $danger: #b91c1c;
 .kpi {
   background: $surface;
   border: 1px solid $border;
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 0.75rem 1rem;
   min-width: 120px;
 
