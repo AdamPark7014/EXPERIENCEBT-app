@@ -10,6 +10,36 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 20-12-2026 22:42–23:20 UTC (claude-code, PC de Adam): menú del teléfono rehecho y tienda 9f73eb2 en producción (capataz 10/10)
+
+- **Adam (tarjeta 22:41):** «Arreglar menú y luego subir»; antes (21:28) «si súbelas todo súbelo y continúa».
+- **Cambios en main 9f73eb2** (sobre e7c6f3c y 5782b0a):
+  - `components/SiteHeader.tsx`: Esc cierra el menú, se cierra al cambiar de página, `overflow: hidden` en `<html>` mientras
+    está abierto, `aria-expanded`/`aria-controls`, etiqueta «Cerrar menú».
+  - `SiteHeader.module.scss`: hasta 1100 px el menú es una hoja bajo el encabezado de `100dvh - 64px` (`absolute`, no
+    `fixed`: el blur del encabezado vuelve a `fixed` relativo a él), renglones de 56 px, letra de 18 px, barra del acento
+    en la página actual, sin animación con movimiento reducido. **Antes, de 769 a 1100 px el botón no abría nada.**
+  - `feria/FeriaHome.module.scss`: título del inicio 34/40/44 px (antes 48/64/72), línea clara 22/26/28.
+  - `login/login.module.scss`: h1 de la tarjeta `clamp(32–44 px)` (igual que Ayuda y Boletos) y texto de 16 px (también en
+    /login).
+- **Capataz ronda 4** (local, /recuperar, /ayuda, /, /boletos × 11 anchos; informe
+  `C:\dev\datos\capataz\ebt-recuperar-1220\2026-12-20_1645`): **10/10 automático**, 0 hallazgos. **A ojo 10:** menú abierto a
+  375×812 en la PC y en producción (hoja de 748 px, 18 px, fondo quieto, Esc lo cierra). La captura de página completa
+  de /recuperar sale muy alta por `min-height: 100vh` del capturador; en un teléfono real la tarjeta cabe en la primera
+  pantalla.
+- **Despliegue:** solo `web`. Imagen `experiencebt-feria-web:9f73eb2` (build args de la Feria, ver entrada de abajo) =
+  `8df94c6f3467`. Respaldo: `experiencebt-feria-web:rollback-20261220-noche` = `553bb4fb03d8` (eb433b9). API (`3e1f05167706`)
+  y panel sin tocar.
+- **Smoke en producción:** /, /boletos, /ayuda, /recuperar y /login 200; ebt-web healthy sin errores en logs; en el
+  navegador /recuperar con `prueba.menu.1220@example.com` → «Si hay compras con…» (y `POST /orders/recover` 202 por curl).
+- **Disco del servidor:** 90 % (7.3 GB libres).
+- **Volver atrás** (en `/opt/experiencebt`): `docker tag experiencebt-feria-web:rollback-20261220-noche
+  experiencebt-feria-web:latest` y `bash scripts/remote-recreate.sh web`.
+- **Notado, no tocado:** /login saca 2.5/10 en el capataz por defectos previos (botones tapados por «Mostrar» y por el aviso de
+  invitado, 4 primarios en la primera pantalla, contraste de «o continúa con» y «TU CUENTA», enlaces de Términos sin
+  subrayar). Siguen sin desplegar 0b13a52 (api) y 7fd03d0 (panel): esperan otro «súbelo» de Adam.
+- Web: hecho. API y panel: no aplica (sin tocar). Android/iOS: la tienda web no les afecta.
+
 ## 20-12-2026 21:29–21:55 UTC (claude-code, PC de Adam): apps a TestFlight y Play; tienda NO desplegada (capataz 7/10)
 
 - **Adam (21:28):** «si súbelas todo súbelo y continúa».
