@@ -32,7 +32,7 @@ from pathlib import Path
 API = "https://api.appstoreconnect.apple.com/v1"
 NOMBRE_PORTAL = "ExperienceBT Boletos"
 NOMBRE_PERFIL = "ExperienceBT Boletos App Store"
-CAPACIDADES = ["ASSOCIATED_DOMAINS"]
+CAPACIDADES = ["ASSOCIATED_DOMAINS", "PUSH_NOTIFICATIONS"]
 
 
 class AscError(Exception):

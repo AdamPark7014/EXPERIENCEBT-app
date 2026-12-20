@@ -1,0 +1,81 @@
+import SwiftUI
+import UIKit
+import UserNotifications
+
+/// Avisos push (ola 3): «{evento} ya está a la venta» de lo guardado y «Hoy es {evento}» de lo comprado. Los manda la
+/// API por APNs; el teléfono registra su token y su lista completa en `POST /devices`. Sin permiso de avisos el token
+/// existe igual, pero iOS no muestra nada.
+enum AvisosPush {
+    static let tokenCambio = Notification.Name("mx.experiencebt.boletos.tokenPush")
+    private static let llaveToken = "apnsToken"
+    private static let llaveFirma = "apnsFirma"
+    private static let llaveFecha = "apnsFecha"
+
+    static var token: String? { UserDefaults.standard.string(forKey: llaveToken) }
+
+    static func guardar(token datos: Data) {
+        let hex = datos.map { String(format: "%02x", $0) }.joined()
+        guard hex.count >= 20, hex != token else { return }
+        UserDefaults.standard.set(hex, forKey: llaveToken)
+        UserDefaults.standard.removeObject(forKey: llaveFirma)
+        NotificationCenter.default.post(name: tokenCambio, object: nil)
+    }
+
+    /// Si la lista no cambió (y no pasaron 7 días) no se vuelve a mandar.
+    static func yaRegistrado(_ firma: String, ahora: Date = .now) -> Bool {
+        let d = UserDefaults.standard
+        guard d.string(forKey: llaveFirma) == firma else { return false }
+        return ahora.timeIntervalSince1970 - d.double(forKey: llaveFecha) < 7 * 24 * 3600
+    }
+
+    static func marcarRegistrado(_ firma: String, ahora: Date = .now) {
+        UserDefaults.standard.set(firma, forKey: llaveFirma)
+        UserDefaults.standard.set(ahora.timeIntervalSince1970, forKey: llaveFecha)
+    }
+}
+
+/// Recibe el token de APNs. Pedir el registro no muestra nada al usuario (el permiso de avisos va aparte).
+final class DelegadoApp: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        #if !targetEnvironment(simulator)
+        application.registerForRemoteNotifications()
+        #endif
+        return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        AvisosPush.guardar(token: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        // Sin push (perfil sin la capacidad o sin red): quedan los avisos locales.
+    }
+}
+
+extension Modelo {
+    /// Registra guardados y compras del cliente de esta build para los avisos push.
+    func registrarPush() async {
+        guard !demoCliente, let token = AvisosPush.token else { return }
+        let host = cliente.host.lowercased()
+        let slugs = favoritos.compactMap { clave -> String? in
+            let partes = clave.split(separator: "|", maxSplits: 1).map(String.init)
+            guard partes.count == 2, partes[0] == host,
+                  partes[1].range(of: #"^[a-z0-9-]{1,120}$"#, options: .regularExpression) != nil else { return nil }
+            return partes[1]
+        }.sorted()
+        let compras = ordenes
+            .filter { $0.host.lowercased() == host && (16...600).contains($0.token.count) }
+            .sorted { $0.guardadaEn > $1.guardadaEn }
+            .prefix(20)
+        let firma = ([token] + slugs + compras.map(\.publicId)).joined(separator: ",")
+        guard !AvisosPush.yaRegistrado(firma) else { return }
+        do {
+            try await apiDe(host).registrarDispositivo(token: token, slugs: Array(slugs.prefix(50)),
+                                                      ordenes: compras.map { ($0.publicId, $0.token) })
+            AvisosPush.marcarRegistrado(firma)
+        } catch {
+            // Sin red o API sin `/devices`: se intenta en la siguiente apertura.
+        }
+    }
+}

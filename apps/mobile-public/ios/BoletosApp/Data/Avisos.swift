@@ -100,12 +100,17 @@ final class DelegadoAvisos: NSObject, UNUserNotificationCenterDelegate {
         didSet { if pendiente, let alAbrir { pendiente = false; alAbrir() } }
     }
     private var pendiente = false
+    /// Aviso push «Hoy es tu evento» (`tipo: boleto`): abre Mis boletos.
+    var alAbrirBoletos: (() -> Void)?
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
-        let abreComprar = response.notification.request.identifier.hasPrefix(Avisos.prefijo)
+        let tipo = response.notification.request.content.userInfo["tipo"] as? String
+        let abreComprar = response.notification.request.identifier.hasPrefix(Avisos.prefijo) || tipo == "venta"
         DispatchQueue.main.async {
-            if abreComprar {
+            if tipo == "boleto" {
+                self.alAbrirBoletos?()
+            } else if abreComprar {
                 if let abrir = self.alAbrir { abrir() } else { self.pendiente = true }
             }
             completionHandler()

@@ -85,6 +85,8 @@ targets:
       properties:
         com.apple.developer.associated-domains:
           - applinks:feriapuebla.experiencebt.com.mx
+        # Avisos push (ola 3). El perfil de App Store trae la capacidad (scripts/mobile/asc_perfil_boletos.py).
+        aps-environment: production
 
   # App de marca blanca de la Feria. Bundle y cuenta pendientes de Adam (ver Clientes/Feria.xcconfig): solo compila.
   BoletosFeria:

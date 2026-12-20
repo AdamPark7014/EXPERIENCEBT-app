@@ -16,6 +16,7 @@ enum RenovarLlaves {
 
 @main
 struct BoletosApp: App {
+    @UIApplicationDelegateAdaptor(DelegadoApp.self) private var delegadoApp
     @State private var modelo = Modelo()
     @AppStorage("apariencia") private var apariencia: Apariencia = .claro
     @Environment(\.scenePhase) private var fase
@@ -87,6 +88,10 @@ struct Raiz: View {
             BoletoPantalla(publicId: boleto.id).environment(\.paleta, modelo.paletaOscura)
         }
         .onAppear {
+            DelegadoAvisos.compartido.alAbrirBoletos = { [modelo] in
+                modelo.boletoAbierto = nil
+                modelo.pestana = .cartera
+            }
             DelegadoAvisos.compartido.alAbrir = { [modelo] in
                 modelo.boletoAbierto = nil
                 if modelo.modoInicio == .cartelera {
@@ -97,7 +102,16 @@ struct Raiz: View {
                 }
             }
         }
-        .task { await modelo.recargar() }
+        .task {
+            await modelo.recargar()
+            await modelo.registrarPush()
+        }
+        // Avisos push: token nuevo, guardados o compras distintos.
+        .onReceive(NotificationCenter.default.publisher(for: AvisosPush.tokenCambio)) { _ in
+            Task { await modelo.registrarPush() }
+        }
+        .onChange(of: modelo.favoritos) { Task { await modelo.registrarPush() } }
+        .onChange(of: modelo.ordenes.map(\.publicId)) { Task { await modelo.registrarPush() } }
         // De vuelta a primer plano: pases frescos en segundo plano (la copia guardada sigue abriendo sin señal) y la
         // marca y la ficha del cliente si su copia tiene más de 30 min.
         .onChange(of: fase) { _, nueva in

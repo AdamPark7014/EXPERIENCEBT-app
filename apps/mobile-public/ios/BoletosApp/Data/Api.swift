@@ -541,6 +541,16 @@ struct Api {
         AsistenteIa.leer(try await enviar("/assistant/ask", metodo: "POST", cuerpo: cuerpo, cabeceras: ["x-device-id": dispositivo]))
     }
 
+    /// `POST /devices` (avisos push, ola 3): lista completa del teléfono (reemplaza la anterior).
+    func registrarDispositivo(token: String, slugs: [String], ordenes: [(String, String)]) async throws {
+        _ = try await enviar("/devices", metodo: "POST", cuerpo: [
+            "token": token,
+            "platform": "ios",
+            "eventSlugs": slugs,
+            "orders": ordenes.map { ["publicId": $0.0, "token": $0.1] },
+        ], cabeceras: [:])
+    }
+
     func estadoOrden(_ publicId: String) async throws -> EstadoOrden {
         try await pedir("/orders/\(publicId)/status")
     }
