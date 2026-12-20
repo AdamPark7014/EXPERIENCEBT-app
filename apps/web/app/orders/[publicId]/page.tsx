@@ -139,11 +139,14 @@ export default async function OrderPage({
           <div className={styles.empty}>
             <h1>Orden no encontrada</h1>
             <p>
-              Revisa el enlace, espera unos segundos si acabas de pagar, o inicia sesión para ver
-              tus boletos.
+              Revisa el enlace, espera unos segundos si acabas de pagar, o pide que te reenviemos el
+              enlace de tus boletos.
             </p>
             <div className={styles.actions}>
-              <Link href="/cuenta" className={styles.link}>
+              <Link href="/recuperar" className={styles.link}>
+                Recuperar mis boletos
+              </Link>
+              <Link href="/cuenta" className={styles.secondary}>
                 Ir a mi cuenta
               </Link>
               <Link href="/ayuda" className={styles.ghost}>

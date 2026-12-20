@@ -34,6 +34,9 @@ export function SiteFooter(props?: {
               <Link href="/ayuda">Ayuda</Link>
             </li>
             <li>
+              <Link href="/recuperar">Recuperar mis boletos</Link>
+            </li>
+            <li>
               <Link href="/cuenta">Mi cuenta</Link>
             </li>
           </ul>

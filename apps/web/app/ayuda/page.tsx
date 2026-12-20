@@ -20,6 +20,12 @@ export default function AyudaPage() {
           llegan por correo con el botón «Ver mis boletos».
         </p>
 
+        <h2>¿No encuentras tus boletos?</h2>
+        <p>
+          <Link href="/recuperar">Recuperar mis boletos</Link>: escribe el correo de la compra y te reenviamos el enlace
+          «Ver mis boletos». No necesitas cuenta.
+        </p>
+
         <h2>Mi cuenta</h2>
         <ul>
           <li>
