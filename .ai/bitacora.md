@@ -10,6 +10,30 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 20-12-2026 06:45–07:55 UTC (claude-code, PC de Adam): panel c47e4cc desplegado y capataz ronda 10
+
+- **Despliegue:** admin `99e038f87ce4` desde main c47e4cc (incluye 62df225; build en `C:\dev\temporal\ebt-api-1219`).
+  Respaldo nuevo `experiencebt-admin:rollback-20261220-ronda9b` = `545e00475821` (663cc51); `ronda9` (0ddf454) y `ronda8`
+  intactos. Healthy; `/login` y `/api/v1/health` 200. Disco del servidor 91 % → 93 % (5.4 GB libres), sin borrar nada.
+- **Trampas:** Docker Desktop de la PC se cayó a media compilación y dejó `docker/.build.lock` y el `.dockerignore` raíz
+  cambiado por el preferido; los regresé como en git y quité el candado (otra sesión compilaba api-worker en el mismo
+  clon: esperar su proceso antes de compilar).
+- **Capataz ronda 10** (local, carteles del sembrado servidos por el proxy `C:\dev\temporal\ebt-e2e\proxy-1219b.mjs`):
+  360/390 9.1 · 430/844 4.5 · 820/1180 4.3 · 1366/1536 4.5 · 1920/2560 4.7 · 3440 4.7. Informes
+  `C:\dev\datos\capataz\ebt-admin-1219\2026-12-20_0113` … `_0145`.
+  - Lo que hunde la nota (−4.5 en cada tanda ≥430): `elementos-encimados` ×12 en /events y /venues. Con los carteles ya
+    cargando, `components/gallery/EventArtCard.tsx` pone el cuerpo (cliente, título, fecha, lugar, compras/aforo) encima
+    de la imagen del cartel (`styles.art` + `styles.shade`), y el capataz lo toma como bloqueo. Antes no salía porque los
+    carteles daban 404. Arreglo: cuerpo debajo del arte, o excepción de Adam.
+  - Datos de prueba: `idioma-mezclado` del dominio `e2e-prueba.experiencebt.com.mx` (−0.5). Sin él y sin los encimados:
+    9.6 · 9.5 · 9.3 · 9.5 · 9.7 · 9.7.
+  - Menores: títulos fuera de canon, 250/252 y 320/322 px en /orders y /sales, párrafo centrado de 6 renglones en
+    /access a 360/390, rejilla 66 % en /access@844, correo partido en /orders, `$186,580` partido en /reports@1180,
+    «Próximo evento» del inicio sin hover.
+  - Brinco al cargar: /reports@1180 CLS 0.132 en la corrida; repetido con `diag-cls.mjs` da 0.001 (`._7_Dxea_actions`,
+    y 139 → 167, 587×38). Fue la primera carga en frío.
+- **Pendiente:** tarjetas de cartel sin encimar (o excepción), menores de arriba y ronda 11.
+
 ## 2026-12-20 06:54–07:15 UTC · API con «Recuperar mis boletos» en producción (claude-code, PC de Adam)
 
 - **Adam (tarjeta 06:43):** «¿Subo a producción la API con "Recuperar mis boletos" y el enlace vigente hasta la
