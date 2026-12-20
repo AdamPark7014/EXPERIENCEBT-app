@@ -86,7 +86,19 @@ object Catalogo {
             "¿Cómo recibo mis boletos?" to
                 "Al pagar quedan aquí, en Mis boletos, y te llegan por correo. Funcionan sin señal: no hace falta imprimir.",
             "¿Puedo pagar en efectivo?" to
-                "En la app se paga en línea con tarjeta, SPEI u OXXO. En las taquillas de la sede se acepta efectivo y tarjeta.",
+                "En la app pagas con tarjeta. En las taquillas de la sede se acepta efectivo y tarjeta.",
+            "¿Necesito imprimir mi boleto?" to
+                "No. Muestra el QR desde la app; cambia cada 15 s y funciona sin señal.",
+            "¿Puedo pasar mi boleto a otra persona?" to
+                "No. En la Feria los boletos no se transfieren ni se revenden: cómpralos solo aquí o en taquillas.",
+            "¿Puedo salir y volver a entrar?" to
+                "No. Cada acceso entra una sola vez.",
+            "¿Hay reembolsos?" to
+                "No, salvo cancelación del evento.",
+            "¿Cómo pido factura?" to
+                "Por ahora pide tu factura al organizador con tu folio.",
+            "Cambié de teléfono, ¿cómo recupero mis boletos?" to
+                "Abre el enlace «Ver mis boletos» de tu correo en el teléfono nuevo, o en Mis boletos toca «Recuperar mis boletos» y te lo reenviamos.",
         ),
         beneficios = listOf(
             "Teatro del Pueblo incluido",

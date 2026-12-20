@@ -58,6 +58,7 @@ import mx.experiencebt.boletos.ui.components.BotonTonal
 import mx.experiencebt.boletos.ui.components.Divisor
 import mx.experiencebt.boletos.ui.components.Etiqueta
 import mx.experiencebt.boletos.ui.components.Fila
+import mx.experiencebt.boletos.ui.components.FilasContacto
 import mx.experiencebt.boletos.ui.components.Grupo
 import mx.experiencebt.boletos.ui.components.SelloEbt
 import mx.experiencebt.boletos.ui.components.TituloGrande
@@ -78,6 +79,7 @@ fun PantallaInfo(modelo: AppModelo) {
     val c = modelo.catalogo
     val ctx = LocalContext.current
     val apariencia by modelo.apariencia.collectAsStateWithLifecycle()
+    val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
     var abierta by rememberSaveable { mutableIntStateOf(-1) }
 
     Column(
@@ -137,7 +139,8 @@ fun PantallaInfo(modelo: AppModelo) {
             Fila("Comparte la feria", icono = Icons.Outlined.Share, onClick = {
                 Acciones.compartir(ctx, "${c.nombre} ${c.edicion} · ${c.fechas}. Boletos oficiales: ${c.web}")
             })
-            Fila("Centro de ayuda", icono = Icons.AutoMirrored.Outlined.HelpOutline, divisor = true, chevron = true, onClick = { Acciones.abrirWeb(ctx, c.web + "/ayuda") })
+            // WhatsApp y correo de soporte salen solos cuando `data/Contacto.kt` tenga los datos oficiales.
+            FilasContacto(c, folio = ordenes.firstOrNull()?.publicId, divisorInicial = true)
             Fila("Términos y condiciones", icono = Icons.Outlined.Description, divisor = true, chevron = true, onClick = { Acciones.abrirWeb(ctx, c.web + "/terminos") })
             Fila("Aviso de privacidad", icono = Icons.Outlined.PrivacyTip, divisor = true, chevron = true, onClick = { Acciones.abrirWeb(ctx, c.web + "/privacidad") })
         }

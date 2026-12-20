@@ -167,6 +167,7 @@ struct HeroFeria: View {
     @Environment(\.paleta) private var p
     let conAcceso: Bool
     @State private var agendar = false
+    @State private var dejarAviso = false
     private let forma = RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous)
     /// Teléfonos bajos (iPhone SE): portada y título más compactos para que el llamado quede a la vista.
     private let compacto = UIScreen.main.bounds.height < 700
@@ -233,14 +234,48 @@ struct HeroFeria: View {
             if abierta {
                 llamado("Comprar boletos", icono: "ticket") { modelo.pestana = .comprar }
             } else {
-                llamado("Avisarme cuando abra", icono: "calendar.badge.plus") { agendar = true }
-                    .accessibilityHint("Agrega a tu calendario el día que abre la venta")
-                BotonTexto(texto: "Ver precios") { modelo.pestana = .comprar }.frame(maxWidth: .infinity)
+                if modelo.avisoActivo {
+                    // Ya activado: tonal con la campana llena; tocar de nuevo ofrece dejar de avisar.
+                    BotonTonal(texto: "Te avisaremos · \(Avisos.fechaCorta(apertura))", icono: "bell.fill") { dejarAviso = true }
+                        .accessibilityLabel("Te avisaremos cuando abra la venta, \(Avisos.fechaCorta(apertura))")
+                        .accessibilityHint("Toca para dejar de recibir el aviso")
+                } else {
+                    llamado("Avisarme cuando abra", icono: "bell") { avisar() }
+                        .accessibilityHint("Te mandamos una notificación cuando abra la venta")
+                }
+                // Secundarios en texto: el calendario (respaldo del aviso) y los precios.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Medida.s) { secundarios }
+                    VStack(spacing: 0) { secundarios }
+                }
+                .frame(maxWidth: .infinity)
             }
         }
         .sheet(isPresented: $agendar) {
             AgendarEvento(titulo: "Abre la venta: \(c.nombre) \(c.edicion)", inicio: apertura, enlace: c.web.appendingPathComponent("boletos"))
                 .ignoresSafeArea()
+        }
+        .confirmationDialog("¿Dejar de avisarte?", isPresented: $dejarAviso, titleVisibility: .visible) {
+            Button("Dejar de avisarme", role: .destructive) { modelo.desactivarAviso() }
+        } message: {
+            Text("Ya no recibirás los avisos de la apertura de la venta.")
+        }
+    }
+
+    @ViewBuilder private var secundarios: some View {
+        BotonTexto(texto: "Agregar al calendario", icono: "calendar.badge.plus") { agendar = true }
+        BotonTexto(texto: "Ver precios") { modelo.pestana = .comprar }
+    }
+
+    /// Pide permiso de notificaciones en contexto (al tocar). Si lo niega: aviso y el calendario de respaldo.
+    private func avisar() {
+        Task {
+            if await modelo.activarAviso() {
+                modelo.aviso = "Te avisaremos cuando abra la venta"
+            } else {
+                modelo.aviso = "Activa las notificaciones en Ajustes para avisarte"
+                agendar = true
+            }
         }
     }
 

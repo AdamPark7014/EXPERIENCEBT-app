@@ -1,6 +1,8 @@
 package mx.experiencebt.boletos.ui.util
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -9,7 +11,7 @@ import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
 import java.time.Instant
 
-/** Salidas al sistema: mapas, calendario, pestaña segura de pago y compartir. */
+/** Salidas al sistema: mapas, calendario, pestaña segura de pago, compartir, correo, WhatsApp y portapapeles. */
 object Acciones {
     fun abrirMapa(ctx: Context, consulta: String) {
         val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(consulta)))
@@ -50,5 +52,47 @@ object Acciones {
     fun compartir(ctx: Context, texto: String) {
         val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto)
         ctx.startActivity(Intent.createChooser(i, null))
+    }
+
+    /** WhatsApp de soporte con el mensaje inicial (wa.me abre la app o la web). */
+    fun whatsapp(ctx: Context, numero: String, texto: String) {
+        val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$numero?text=" + Uri.encode(texto)))
+        try {
+            ctx.startActivity(i)
+        } catch (_: ActivityNotFoundException) {
+            abrirWeb(ctx, "https://wa.me/$numero")
+        }
+    }
+
+    /** Correo de soporte con asunto y cuerpo ya escritos. Devuelve false si no hay app de correo. */
+    fun escribirCorreo(ctx: Context, para: String, asunto: String, cuerpo: String): Boolean {
+        val i = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+            .putExtra(Intent.EXTRA_EMAIL, arrayOf(para))
+            .putExtra(Intent.EXTRA_SUBJECT, asunto)
+            .putExtra(Intent.EXTRA_TEXT, cuerpo)
+        return try {
+            ctx.startActivity(i)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
+    }
+
+    /** «Abrir mi correo»: la bandeja de la app de correo del teléfono. Devuelve false si no hay ninguna. */
+    fun abrirCorreo(ctx: Context): Boolean {
+        val i = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_EMAIL)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            ctx.startActivity(i)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
+    }
+
+    /** Copia un dato (folio) al portapapeles. */
+    fun copiar(ctx: Context, etiqueta: String, texto: String) {
+        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText(etiqueta, texto))
     }
 }

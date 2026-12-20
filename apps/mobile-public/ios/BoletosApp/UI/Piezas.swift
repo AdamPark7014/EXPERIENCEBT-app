@@ -124,7 +124,7 @@ struct Etiqueta: View {
 
 /// Chip de estado. Verde solo para «válido / listo».
 struct Chip: View {
-    enum Tono { case exito, neutro, aviso }
+    enum Tono { case exito, neutro, aviso, error }
     @Environment(\.paleta) private var p
     let texto: String
     var icono: String?
@@ -136,6 +136,7 @@ struct Chip: View {
             case .exito: p.exito
             case .neutro: p.apagado
             case .aviso: p.aviso
+            case .error: p.error
             }
         }()
         HStack(spacing: 6) {

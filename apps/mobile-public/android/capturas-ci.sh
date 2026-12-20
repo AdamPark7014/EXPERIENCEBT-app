@@ -22,6 +22,16 @@ cinco() {
   tomar boleto -e apariencia claro --ez boleto true
   tomar info -e apariencia claro -e pestana info
 }
+# Pantallas nuevas de la ronda 8 (DEMO `-e pantalla <nombre>`, datos de muestra): fila virtual, detalle de la compra,
+# recuperar boletos, aviso de apertura activo, órdenes fallida y reembolsada, y Comprar con cargos e IVA.
+# `nuevas oscuro` toma las mismas en negro de sala con el sufijo -oscuro.
+nuevas() {
+  ap=${1:-claro}; suf=""; [ "$ap" = oscuro ] && suf="-oscuro"
+  for p in fila-espera fila-turno detalle-compra recuperar aviso-activo orden-fallida orden-reembolsada; do
+    tomar "$p$suf" -e apariencia "$ap" -e pantalla "$p"
+  done
+  tomar "comprar-desglose$suf" -e apariencia "$ap" -e pestana comprar -e pantalla comprar-desglose
+}
 serie() {
   cinco
   tomar inicio-oscuro -e apariencia oscuro
@@ -30,13 +40,14 @@ serie() {
   tomar info-oscuro -e apariencia oscuro -e pestana info
 }
 pre=""; serie
+nuevas; nuevas oscuro
 # Letra grande (1.3 y 2.0) en el teléfono normal.
 adb shell settings put system font_scale 1.3; pre="letra13-"; cinco
-adb shell settings put system font_scale 2.0; pre="letra20-"; cinco
+adb shell settings put system font_scale 2.0; pre="letra20-"; cinco; nuevas
 adb shell settings put system font_scale 1.0
 # Teléfono chico.
 adb shell wm size 720x1440; adb shell wm density 320
-pre="chico-"; serie
+pre="chico-"; serie; nuevas
 # Sin señal (modo avión) y vacío (sin boletos guardados).
 adb shell cmd connectivity airplane-mode enable || adb shell settings put global airplane_mode_on 1
 sleep 3

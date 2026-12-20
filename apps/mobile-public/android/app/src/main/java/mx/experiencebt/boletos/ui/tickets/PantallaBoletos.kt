@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,6 +54,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,8 +63,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -71,10 +85,21 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import mx.experiencebt.boletos.data.Desglose
+import mx.experiencebt.boletos.data.EstadoFila
 import mx.experiencebt.boletos.data.Oferta
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.Carga
 import mx.experiencebt.boletos.ui.Compra
+import mx.experiencebt.boletos.ui.PasoFila
+import mx.experiencebt.boletos.ui.components.BotonCalendario
+import mx.experiencebt.boletos.ui.components.BotonTexto
+import mx.experiencebt.boletos.ui.components.ControlAviso
+import mx.experiencebt.boletos.ui.components.Divisor
+import mx.experiencebt.boletos.ui.components.Fila
+import mx.experiencebt.boletos.ui.components.Grupo
+import mx.experiencebt.boletos.ui.components.Hapticos
 import mx.experiencebt.boletos.ui.components.BotonPrimario
 import mx.experiencebt.boletos.ui.components.BotonTonal
 import mx.experiencebt.boletos.ui.components.Etiqueta
@@ -86,12 +111,13 @@ import mx.experiencebt.boletos.ui.components.Tarjeta
 import mx.experiencebt.boletos.ui.components.TituloGrande
 import mx.experiencebt.boletos.ui.components.pesos
 import mx.experiencebt.boletos.ui.components.sinCortes
-import mx.experiencebt.boletos.ui.home.AperturaVenta
 import mx.experiencebt.boletos.ui.theme.Cromo
 import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
 import mx.experiencebt.boletos.ui.util.Acciones
+import java.time.Duration
+import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -123,15 +149,35 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit) {
     val listo = carga as? Carga.Listo
     val oferta: Oferta? = listo?.evento?.ofertas?.firstOrNull { it.disponible }
     val abierta = listo?.ventaAbierta == true
-    var cantidad by rememberSaveable { mutableIntStateOf(1) }
+    val cotizacion by modelo.cotizacion.collectAsStateWithLifecycle()
+    val fila by modelo.fila.collectAsStateWithLifecycle()
+    val abrirHoja by modelo.abrirHoja.collectAsStateWithLifecycle()
+    var cantidad by rememberSaveable { mutableIntStateOf(modelo.cotizacion.value.cantidad) }
     var hoja by rememberSaveable { mutableStateOf(false) }
     var pagoAbierto by rememberSaveable { mutableStateOf<String?>(null) }
-    val apertura = listo?.evento?.ventaInicia ?: AperturaVenta
-    val agendar = { Acciones.agendar(ctx, "Abre la venta: ${c.nombre} ${c.edicion}", apertura, c.web + "/boletos") }
+    // Total de la API para la cantidad actual; null mientras carga o si nunca se pudo calcular (ronda 8 §4.1).
+    val desglose = cotizacion.desglose?.takeIf { it.cantidad == cantidad }
+
+    LaunchedEffect(cantidad, oferta?.id, listo?.evento?.id) {
+        if (oferta != null) modelo.cotizar(cantidad)
+    }
+    // Turno de la fila (o evento sin fila): se abre la hoja de datos.
+    LaunchedEffect(abrirHoja) {
+        if (abrirHoja) {
+            hoja = true
+            modelo.hojaAbierta()
+        }
+    }
+    // La fila tapa la pantalla: la hoja se cierra para no quedar debajo.
+    LaunchedEffect(fila) {
+        if (fila !is PasoFila.Fuera) hoja = false
+    }
 
     // El cobro se abre en la pestaña del sistema; al volver a la app revisamos el pago.
     LaunchedEffect(compra) {
         val c2 = compra
+        // «El total cambió»: la hoja de datos se cierra para no quedar debajo de la pregunta.
+        if (c2 is Compra.TotalCambio) hoja = false
         if (c2 is Compra.EnPago && pagoAbierto != c2.publicId) {
             pagoAbierto = c2.publicId
             hoja = false
@@ -161,7 +207,8 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit) {
                     ?.let { "La venta abre el " + it.atZone(ZonaEvento).format(FormatoApertura) }
                     ?: c.ventaCerradaTitulo
                 Franja(Icons.Outlined.Schedule, tituloApertura, texto = c.ventaCerradaTexto)
-                Spacer(Modifier.height(Medidas.l))
+                BotonCalendario(modelo, Modifier.padding(top = Medidas.xs))
+                Spacer(Modifier.height(Medidas.s))
             }
 
             when {
@@ -183,13 +230,16 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit) {
                         BotonTonal("Reintentar", onClick = modelo::recargar, modifier = Modifier.fillMaxWidth())
                     }
                 }
-                oferta != null -> BoletoGeneral(oferta, cantidad, abierta, c.beneficios) { cantidad = it }
+                oferta != null -> {
+                    BoletoGeneral(oferta, cantidad, abierta, c.beneficios) { cantidad = it }
+                    if (desglose != null && desglose.conExtras) Resumen(desglose)
+                }
             }
 
             Spacer(Modifier.height(Medidas.xl))
             Nota(Icons.Outlined.VerifiedUser, c.avisoExclusividad)
             Spacer(Modifier.height(Medidas.m))
-            Nota(Icons.Outlined.Lock, "Pago seguro en la página de cobro del evento: tarjeta, SPEI u OXXO.")
+            Nota(Icons.Outlined.Lock, "Pago seguro con tarjeta en la página de cobro del evento. Nunca guardamos los datos de tu tarjeta.")
         }
 
         // Barra de compra fija: total en mono a la izquierda, el único primario a la derecha.
@@ -202,20 +252,25 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit) {
                 // Sin catálogo (sin señal o error) no hay total que mostrar: antes salía «Total $50» inventado. Queda
                 // solo el primario a todo lo ancho; mientras carga, el total es una raya para que la barra no brinque.
                 if (carga is Carga.Error && oferta == null) {
-                    BotonPrimario("Avisarme cuando abra", onClick = agendar, icono = Icons.Outlined.CalendarMonth, modifier = Modifier.fillMaxWidth())
+                    ControlAviso(modelo, primario = true, modifier = Modifier.fillMaxWidth())
                 } else {
-                    Column(Modifier.weight(1f)) {
+                    // Mientras se calcula el total, una raya (la barra no brinca); el primario sigue activo.
+                    Column(
+                        Modifier.weight(1f).semantics(mergeDescendants = true) {
+                            contentDescription = desglose?.let { "Total ${pesos(it.total)}" } ?: "Total por calcular"
+                        },
+                    ) {
                         Etiqueta("Total")
-                        Text(oferta?.let { pesos(it.precio * cantidad) } ?: "—", style = Dato.medio, color = p.texto, maxLines = 1)
+                        Text(desglose?.let { pesos(it.total) } ?: "—", style = Dato.medio, color = p.texto, maxLines = 1)
                     }
                     Spacer(Modifier.width(Medidas.m))
                     when {
                         abierta && oferta != null -> BotonPrimario(
-                            "Pagar ${pesos(oferta.precio * cantidad)}", onClick = { hoja = true },
+                            desglose?.let { "Pagar ${pesos(it.total)}" } ?: "Pagar", onClick = modelo::pedirPagar,
                             modifier = Modifier.widthIn(min = 160.dp),
                         )
                         abierta -> BotonTonal("Actualizar", onClick = modelo::recargar, modifier = Modifier.widthIn(min = 140.dp))
-                        else -> BotonPrimario("Avisarme", onClick = agendar, icono = Icons.Outlined.CalendarMonth, modifier = Modifier.widthIn(min = 140.dp))
+                        else -> ControlAviso(modelo, primario = true, compacto = true, modifier = Modifier.widthIn(min = 140.dp))
                     }
                 }
             }
@@ -228,7 +283,7 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit) {
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = p.superficie,
         ) {
-            HojaDatos(modelo, cantidad, oferta)
+            HojaDatos(modelo, cantidad, oferta, desglose)
         }
     }
 
@@ -245,10 +300,33 @@ private fun Nota(icono: ImageVector, texto: String) {
     }
 }
 
+/**
+ * «Resumen» bajo la tarjeta del boleto, solo si hay cargos, IVA o descuento: el total que se cobra, sin sorpresas.
+ */
+@Composable
+private fun Resumen(d: Desglose) {
+    val p = LocalPaleta.current
+    Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Resumen") {
+        Fila("Boletos (${d.cantidad})", dato = pesos(d.subtotal))
+        if (d.cargos > 0.004) Fila("Cargo por servicio", dato = pesos(d.cargos), divisor = true)
+        if (d.iva > 0.004) Fila("IVA", dato = pesos(d.iva), divisor = true)
+        if (d.descuento > 0.004) Fila("Descuento", dato = "−" + pesos(d.descuento), divisor = true)
+        Divisor()
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = Medidas.l, vertical = Medidas.m),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Total", style = MaterialTheme.typography.titleMedium, color = p.texto, modifier = Modifier.weight(1f))
+            Text(pesos(d.total), style = Dato.normal.copy(fontWeight = FontWeight.Bold), color = p.texto)
+        }
+    }
+}
+
 /** El producto: boleto en cromo sutil con muescas, beneficios con palomitas en tinta y la cantidad (botones de 48). */
 @Composable
 private fun BoletoGeneral(oferta: Oferta, cantidad: Int, abierta: Boolean, beneficios: List<String>, cambiar: (Int) -> Unit) {
     val p = LocalPaleta.current
+    val vista = LocalView.current
     val forma = FormaBoleto(radio = Medidas.radioTarjeta, corteY = 0.64f)
     // En oscuro el boleto es cromo grafito con tinta clara: el cromo plata era una placa blanca que deslumbraba en
     // «negro de sala». Lleva el filo de 1 px de las tarjetas oscuras.
@@ -291,15 +369,18 @@ private fun BoletoGeneral(oferta: Oferta, cantidad: Int, abierta: Boolean, benef
                 disabledContainerColor = tinta.copy(alpha = 0.12f), disabledContentColor = tinta.copy(alpha = 0.4f),
             )
             FilledIconButton(
-                onClick = { cambiar(cantidad - 1) }, enabled = cantidad > 1, colors = colores,
+                onClick = { Hapticos.seleccion(vista); cambiar(cantidad - 1) }, enabled = cantidad > 1, colors = colores,
                 modifier = Modifier.size(48.dp).semantics { contentDescription = "Quitar un acceso" },
             ) { Icon(Icons.Outlined.Remove, null) }
             Text(
                 "$cantidad", style = Dato.medio, color = tinta, textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(min = 48.dp).semantics { contentDescription = "$cantidad accesos" },
+                modifier = Modifier.widthIn(min = 48.dp).semantics {
+                    contentDescription = if (cantidad == 1) "1 acceso" else "$cantidad accesos"
+                    liveRegion = LiveRegionMode.Polite
+                },
             )
             FilledIconButton(
-                onClick = { cambiar(cantidad + 1) }, enabled = cantidad < oferta.maxPorOrden, colors = colores,
+                onClick = { Hapticos.seleccion(vista); cambiar(cantidad + 1) }, enabled = cantidad < oferta.maxPorOrden, colors = colores,
                 modifier = Modifier.size(48.dp).semantics { contentDescription = "Agregar un acceso" },
             ) { Icon(Icons.Outlined.Add, null) }
         }
@@ -311,10 +392,11 @@ private fun BoletoGeneral(oferta: Oferta, cantidad: Int, abierta: Boolean, benef
 }
 
 @Composable
-private fun HojaDatos(modelo: AppModelo, cantidad: Int, oferta: Oferta) {
+private fun HojaDatos(modelo: AppModelo, cantidad: Int, oferta: Oferta, desglose: Desglose?) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     val compra by modelo.compra.collectAsStateWithLifecycle()
+    val lugar by modelo.lugar.collectAsStateWithLifecycle()
     var nombre by rememberSaveable { mutableStateOf("") }
     var correo by rememberSaveable { mutableStateOf("") }
     var intento by rememberSaveable { mutableStateOf(false) }
@@ -330,6 +412,8 @@ private fun HojaDatos(modelo: AppModelo, cantidad: Int, oferta: Oferta) {
         Text("¿A nombre de quién?", style = MaterialTheme.typography.headlineSmall, color = p.texto)
         Spacer(Modifier.height(Medidas.xs))
         Text("Te mandamos los QR a tu correo y quedan en Mis boletos.", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+        // Con turno de la fila virtual: cuánto le queda al pase para apartar.
+        lugar?.expira?.takeIf { lugar?.pase != null }?.let { TurnoRestante(it) }
         Spacer(Modifier.height(Medidas.l))
         OutlinedTextField(
             value = nombre, onValueChange = { nombre = it }, label = { Text("Nombre completo") }, singleLine = true,
@@ -349,22 +433,17 @@ private fun HojaDatos(modelo: AppModelo, cantidad: Int, oferta: Oferta) {
             Modifier.fillMaxWidth().clip(formaCampo).background(p.superficie2).padding(Medidas.l),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("$cantidad × ${oferta.nombre}", style = MaterialTheme.typography.bodyLarge, color = p.texto, modifier = Modifier.weight(1f))
-            Text(pesos(oferta.precio * cantidad), style = Dato.normal, color = p.texto)
+            Column(Modifier.weight(1f)) {
+                Text("$cantidad × ${oferta.nombre}", style = MaterialTheme.typography.bodyLarge, color = p.texto)
+                if (desglose != null && desglose.conExtras) {
+                    Text("Incluye cargos e IVA", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+                }
+            }
+            Text(desglose?.let { pesos(it.total) } ?: "—", style = Dato.normal, color = p.texto)
         }
-        Text(
-            "Al pagar aceptas los términos y el aviso de privacidad",
-            style = MaterialTheme.typography.bodyMedium.copy(textDecoration = TextDecoration.Underline),
-            color = p.apagado,
-            modifier = Modifier
-                .padding(vertical = Medidas.xs)
-                .clip(RoundedCornerShape(Medidas.s))
-                .clickable { Acciones.abrirWeb(ctx, modelo.catalogo.web + "/terminos") }
-                .padding(vertical = Medidas.m),
-        )
-        Spacer(Modifier.height(Medidas.s))
+        Spacer(Modifier.height(Medidas.l))
         BotonPrimario(
-            "Pagar ${pesos(oferta.precio * cantidad)}",
+            desglose?.let { "Pagar ${pesos(it.total)}" } ?: "Pagar",
             onClick = {
                 intento = true
                 if (nombreOk && correoOk) modelo.comprar(cantidad, nombre, correo)
@@ -372,6 +451,45 @@ private fun HojaDatos(modelo: AppModelo, cantidad: Int, oferta: Oferta) {
             cargando = compra is Compra.Apartando,
             modifier = Modifier.fillMaxWidth(),
         )
+        // Bajo el primario, como lo piden las tiendas y PROFECO: términos y privacidad a la vista, con enlace.
+        val enlace = TextLinkStyles(SpanStyle(color = p.texto, textDecoration = TextDecoration.Underline, fontWeight = FontWeight.SemiBold))
+        val legal = buildAnnotatedString {
+            append("Al pagar aceptas los ")
+            withLink(LinkAnnotation.Clickable("terminos", enlace) { Acciones.abrirWeb(ctx, modelo.catalogo.web + "/terminos") }) {
+                append("Términos")
+            }
+            append(" y el ")
+            withLink(LinkAnnotation.Clickable("privacidad", enlace) { Acciones.abrirWeb(ctx, modelo.catalogo.web + "/privacidad") }) {
+                append("Aviso de privacidad")
+            }
+            append(".")
+        }
+        Text(
+            legal, style = MaterialTheme.typography.bodyMedium, color = p.apagado, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = Medidas.m),
+        )
+    }
+}
+
+/** «Tu turno vence en 9:41»: la cuenta regresiva del pase de la fila, en mono. */
+@Composable
+private fun TurnoRestante(expira: Instant) {
+    val p = LocalPaleta.current
+    var ahora by remember { mutableStateOf(Instant.now()) }
+    LaunchedEffect(expira) {
+        while (ahora.isBefore(expira)) {
+            delay(1_000)
+            ahora = Instant.now()
+        }
+    }
+    val quedan = Duration.between(ahora, expira).seconds
+    if (quedan <= 0) return
+    Spacer(Modifier.height(Medidas.s))
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clearAndSetSemantics { contentDescription = "Tu turno de la fila sigue vigente" }) {
+        Icon(Icons.Outlined.Timer, null, tint = p.texto, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(Medidas.s))
+        Text("Tu turno vence en ", style = MaterialTheme.typography.bodyMedium, color = p.texto)
+        Text(EstadoFila.reloj(quedan), style = Dato.chico, color = p.texto)
     }
 }
 
@@ -379,6 +497,36 @@ private fun HojaDatos(modelo: AppModelo, cantidad: Int, oferta: Oferta) {
 @Composable
 private fun EstadoCompra(compra: Compra, modelo: AppModelo, verBoleto: (String) -> Unit) {
     val p = LocalPaleta.current
+    val vista = LocalView.current
+    // Háptico de éxito al confirmar la compra.
+    LaunchedEffect(compra is Compra.Lista) {
+        if (compra is Compra.Lista) Hapticos.exito(vista)
+    }
+    if (compra is Compra.TotalCambio) {
+        ModalBottomSheet(onDismissRequest = modelo::rechazarTotal, containerColor = p.superficie) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = Medidas.margen).navigationBarsPadding().padding(bottom = Medidas.l),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                IconoCirculo(Icons.Outlined.ErrorOutline, lado = 64.dp, tinta = p.aviso)
+                Spacer(Modifier.height(Medidas.l))
+                Text(
+                    "El total cambió a ${pesos(compra.total)}", style = MaterialTheme.typography.headlineSmall, color = p.texto,
+                    textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() },
+                )
+                Spacer(Modifier.height(Medidas.s))
+                Text(
+                    "El total final de tu compra, con cargos e impuestos, es distinto al que te mostramos. Revisa antes de pagar.",
+                    style = MaterialTheme.typography.bodyLarge, color = p.apagado, textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(Medidas.xl))
+                BotonPrimario("Pagar ${pesos(compra.total)}", onClick = modelo::aceptarTotal, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(Medidas.s))
+                BotonTexto("Cancelar", onClick = modelo::rechazarTotal, modifier = Modifier.fillMaxWidth())
+            }
+        }
+        return
+    }
     val visible = compra is Compra.Revisando || compra is Compra.Pendiente || compra is Compra.Lista || compra is Compra.Fallo
     if (!visible) return
     ModalBottomSheet(onDismissRequest = { if (compra !is Compra.Revisando) modelo.terminarCompra() }, containerColor = p.superficie) {

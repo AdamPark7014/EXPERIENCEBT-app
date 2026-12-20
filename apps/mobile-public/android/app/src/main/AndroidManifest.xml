@@ -3,6 +3,10 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- «Avisarme cuando abra»: notificación local (se pide solo al tocar, con explicación previa). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Reprogramar los avisos tras reiniciar el teléfono (las alarmas no sobreviven al reinicio). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <queries>
         <intent>
@@ -15,6 +19,15 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="geo" />
+        </intent>
+        <!-- Contacto de soporte y «Abrir mi correo» al recuperar boletos. -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_EMAIL" />
         </intent>
     </queries>
 
@@ -54,5 +67,18 @@
                 <data android:scheme="experiencebt" android:host="orden" />
             </intent-filter>
         </activity>
+
+        <!-- Avisos de apertura: la alarma solo la manda esta app. -->
+        <receiver
+            android:name=".avisos.ReceptorAviso"
+            android:exported="false" />
+        <receiver
+            android:name=".avisos.ReceptorArranque"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

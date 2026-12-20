@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// Comprar: título grande → franja de venta cerrada (sin botón propio) → el boleto (el producto, en cromo sutil) →
-/// garantías en lista agrupada. La barra fija de abajo lleva el total en mono y el único primario de la pantalla:
-/// «Pagar $N» con la venta abierta, «Avisarme» (calendario) con la venta cerrada.
+/// «Resumen» con cargos e IVA si los hay → garantías en lista agrupada. La barra fija de abajo lleva el total real
+/// (`POST /pricing/calculate-cart`) en mono y el único primario de la pantalla: «Pagar $N» con la venta abierta,
+/// «Avisarme» (notificación local) con la venta cerrada.
 struct Comprar: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
@@ -10,13 +11,16 @@ struct Comprar: View {
     @State private var cantidad = 1
     @State private var hojaDatos = false
     @State private var agendar = false
+    @State private var dejarAviso = false
     @State private var pago: URL?
 
     var body: some View {
+        @Bindable var m = modelo
         let c = modelo.catalogo
         let abierta = modelo.carga.ventaAbierta
         let oferta = modelo.carga.evento?.ofertas.first(where: \.disponible)
-        let total = (oferta?.precio ?? 50) * Double(cantidad)
+        let exacto = modelo.totalExacto(oferta, cantidad)
+        let estimado = (oferta?.precio ?? 50) * Double(cantidad)
 
         ScrollView {
             VStack(alignment: .leading, spacing: Medida.l) {
@@ -37,11 +41,19 @@ struct Comprar: View {
                 case let .listo(evento, _):
                     if !abierta {
                         // La fecha real de apertura que manda la API; el texto del catálogo solo si no viene.
-                        FranjaInfo(icono: "clock", titulo: evento.salesStartAt.map(Formato.aperturaVenta) ?? c.aperturaTexto,
-                                   detalle: c.ventaCerradaTexto)
+                        VStack(alignment: .leading, spacing: 0) {
+                            FranjaInfo(icono: "clock", titulo: evento.salesStartAt.map(Formato.aperturaVenta) ?? c.aperturaTexto,
+                                       detalle: c.ventaCerradaTexto)
+                            // El calendario queda como respaldo del aviso (el primario «Avisarme» está en la barra).
+                            BotonTexto(texto: "Agregar al calendario", icono: "calendar.badge.plus") { agendar = true }
+                                .padding(.leading, -Medida.m + Medida.xs)
+                        }
                     }
                     if let oferta {
                         TarjetaBoleto(oferta: oferta, cantidad: $cantidad, abierta: abierta, beneficios: c.beneficios)
+                        if let exacto, exacto.tieneDesglose {
+                            ResumenTotal(total: exacto, cantidad: cantidad)
+                        }
                     } else {
                         FranjaInfo(icono: "ticket", titulo: "Sin accesos disponibles por ahora",
                                    detalle: "Vuelve en un rato: se liberan accesos de compras que no se pagaron.")
@@ -51,7 +63,7 @@ struct Comprar: View {
                 Grupo {
                     FilaGrupo(icono: "checkmark.shield", titulo: "Boletos oficiales", detalle: c.avisoExclusividad)
                     DivisorFila()
-                    FilaGrupo(icono: "lock", titulo: "Pago seguro", detalle: "En la página de cobro del evento: tarjeta, SPEI u OXXO.")
+                    FilaGrupo(icono: "lock", titulo: "Pago seguro", detalle: "Con tarjeta, en la página de cobro segura del evento.")
                 }
                 .padding(.top, Medida.s)
             }
@@ -60,7 +72,14 @@ struct Comprar: View {
         }
         .background(p.fondo)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            barra(abierta: abierta, oferta: oferta, total: total)
+            barra(abierta: abierta, oferta: oferta, exacto: exacto, estimado: estimado)
+        }
+        // Total real al cambiar la cantidad: freno de 300 ms; `.task(id:)` cancela el cálculo anterior.
+        .task(id: "\(oferta?.id ?? "-"):\(cantidad)") {
+            guard oferta != nil else { return }
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            await modelo.calcularTotal(cantidad: cantidad)
         }
         .sheet(isPresented: $hojaDatos) {
             if let oferta {
@@ -71,13 +90,21 @@ struct Comprar: View {
             }
         }
         .sheet(isPresented: $agendar) {
-            AgendarEvento(titulo: "Abre la venta: \(c.nombre) \(c.edicion)", inicio: modelo.carga.evento?.salesStartAt ?? c.aperturaPorOmision,
+            AgendarEvento(titulo: "Abre la venta: \(c.nombre) \(c.edicion)", inicio: modelo.aperturaVenta,
                           enlace: c.web.appendingPathComponent("boletos")).ignoresSafeArea()
         }
         .sheet(item: Binding(get: { pago.map(UrlId.init) }, set: { pago = $0?.url }), onDismiss: {
             if case let .enPago(id, _) = modelo.compra { Task { await modelo.revisar(id) } }
         }) { item in
             SafariVista(url: item.url).ignoresSafeArea()
+        }
+        .fullScreenCover(isPresented: $m.filaVisible) {
+            FilaVirtual().environment(\.paleta, p)
+        }
+        .confirmationDialog("¿Dejar de avisarte?", isPresented: $dejarAviso, titleVisibility: .visible) {
+            Button("Dejar de avisarme", role: .destructive) { modelo.desactivarAviso() }
+        } message: {
+            Text("Ya no recibirás los avisos de la apertura de la venta.")
         }
         .onChange(of: modelo.compra) { _, nueva in
             if case let .enPago(_, url) = nueva {
@@ -89,6 +116,25 @@ struct Comprar: View {
                 }
             }
         }
+        // La API pidió fila (o el pase venció) al apartar: se cierra la hoja de datos y se abre la fila.
+        .onChange(of: modelo.filaPendiente) { _, pendiente in
+            guard pendiente else { return }
+            modelo.filaPendiente = false
+            hojaDatos = false
+            Task {
+                try? await Task.sleep(for: .milliseconds(450))
+                await modelo.entrarFila()
+            }
+        }
+        // Admitido en la fila (o el evento no la tenía): vuelve con la hoja de datos abierta.
+        .onChange(of: modelo.pedirDatos) { _, pedir in
+            guard pedir else { return }
+            modelo.pedirDatos = false
+            Task {
+                try? await Task.sleep(for: .milliseconds(450))
+                hojaDatos = true
+            }
+        }
         .sheet(isPresented: Binding(get: { modelo.compra.muestraResultado }, set: { if !$0 { modelo.terminarCompraSiSePuede() } })) {
             ResultadoCompra()
                 .presentationDetents([.medium])
@@ -97,25 +143,56 @@ struct Comprar: View {
         }
     }
 
+    /// «Pagar»: con la fila encendida y sin pase, primero a la fila; si no, la hoja de datos.
+    private func pagar() {
+        if modelo.debeFormarse {
+            Task { await modelo.entrarFila() }
+        } else {
+            hojaDatos = true
+        }
+    }
+
+    /// «Avisarme»: pide permiso de notificaciones en contexto. Si lo niega, aviso y el calendario como respaldo.
+    private func avisar() {
+        Task {
+            if await modelo.activarAviso() {
+                modelo.aviso = "Te avisaremos cuando abra la venta"
+            } else {
+                modelo.aviso = "Activa las notificaciones en Ajustes para avisarte"
+                agendar = true
+            }
+        }
+    }
+
     /// Barra fija: total en mono a la izquierda, primario a la derecha.
-    private func barra(abierta: Bool, oferta: Oferta?, total: Double) -> some View {
+    private func barra(abierta: Bool, oferta: Oferta?, exacto: TotalCarrito?, estimado: Double) -> some View {
         let pila = letra.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Medida.m))
             : AnyLayout(HStackLayout(alignment: .center, spacing: Medida.l))
+        // Total exacto de la API; mientras carga, una raya; sin red y sin cálculo previo, el subtotal a precio de lista.
+        let cifra = exacto.map { Formato.pesos($0.total.valor) } ?? (modelo.totalCargando ? "—" : Formato.pesos(estimado))
+        let etiqueta = exacto != nil || modelo.totalCargando ? "Total" : "Subtotal"
+        let lecturaTotal: String = cifra == "—" ? "Calculando el total" : "\(etiqueta): \(cifra)"
         return pila {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Total").font(Tipo.nota()).foregroundStyle(p.apagado)
-                Text(Formato.pesos(total)).font(Tipo.dato(22, relativeTo: .title3)).foregroundStyle(p.texto)
+                Text(etiqueta).font(Tipo.nota()).foregroundStyle(p.apagado)
+                Text(cifra).font(Tipo.dato(22, relativeTo: .title3)).foregroundStyle(p.texto)
                     .contentTransition(.numericText())
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(lecturaTotal)
             if !letra.isAccessibilitySize { Spacer(minLength: 0) }
             if abierta, oferta != nil {
-                BotonPrimario(texto: "Pagar \(Formato.pesos(total))", completo: letra.isAccessibilitySize) { hojaDatos = true }
+                BotonPrimario(texto: exacto.map { "Pagar \(Formato.pesos($0.total.valor))" } ?? "Pagar",
+                              completo: letra.isAccessibilitySize) { pagar() }
+            } else if modelo.avisoActivo {
+                BotonTonal(texto: "Te avisaremos", icono: "bell.fill", completo: letra.isAccessibilitySize) { dejarAviso = true }
+                    .accessibilityLabel("Te avisaremos cuando abra la venta, \(Avisos.fechaCorta(modelo.aperturaVenta))")
+                    .accessibilityHint("Toca para dejar de recibir el aviso")
             } else {
-                BotonPrimario(texto: "Avisarme", icono: "calendar.badge.plus", completo: letra.isAccessibilitySize) { agendar = true }
-                    .accessibilityHint("Agrega a tu calendario el día que abre la venta")
+                BotonPrimario(texto: "Avisarme", icono: "bell", completo: letra.isAccessibilitySize) { avisar() }
+                    .accessibilityHint("Te mandamos una notificación cuando abra la venta")
             }
         }
         .padding(.horizontal, Medida.margen).padding(.vertical, Medida.m)
@@ -126,6 +203,40 @@ struct Comprar: View {
         .overlay(alignment: .top) { Rectangle().fill(p.linea).frame(height: 0.5) }
         // Es una barra: con letra 2.0 se comía un tercio de la pantalla. Crece hasta accessibility1.
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+}
+
+/// «Resumen»: boletos, cargo por servicio, IVA, descuento y el total (solo si hay algo más que el precio).
+private struct ResumenTotal: View {
+    @Environment(\.paleta) private var p
+    let total: TotalCarrito
+    let cantidad: Int
+
+    var body: some View {
+        Grupo(titulo: "Resumen") {
+            FilaGrupo(titulo: cantidad == 1 ? "Boletos (1)" : "Boletos (\(cantidad))", valor: Formato.pesos(total.subtotal.valor))
+            if total.cargos > 0.004 {
+                DivisorFila(sangria: Medida.l)
+                FilaGrupo(titulo: "Cargo por servicio", valor: Formato.pesos(total.cargos))
+            }
+            if total.iva > 0.004 {
+                DivisorFila(sangria: Medida.l)
+                FilaGrupo(titulo: "IVA", valor: Formato.pesos(total.iva))
+            }
+            if total.descuento > 0.004 {
+                DivisorFila(sangria: Medida.l)
+                FilaGrupo(titulo: "Descuento", valor: "−" + Formato.pesos(total.descuento))
+            }
+            DivisorFila(sangria: 0)
+            HStack(alignment: .firstTextBaseline) {
+                Text("Total").font(Tipo.renglon()).foregroundStyle(p.texto)
+                Spacer(minLength: Medida.s)
+                Text(Formato.pesos(total.total.valor)).font(Tipo.dato(18, relativeTo: .headline)).foregroundStyle(p.texto)
+            }
+            .padding(.horizontal, Medida.l).padding(.vertical, Medida.m)
+            .frame(minHeight: 52)
+            .accessibilityElement(children: .combine)
+        }
     }
 }
 
@@ -242,7 +353,6 @@ private struct TarjetaBoleto: View {
 private struct HojaDatos: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
-    @Environment(\.openURL) private var abrir
     let cantidad: Int
     let oferta: Oferta
     @State private var nombre = ""
@@ -252,10 +362,37 @@ private struct HojaDatos: View {
     private var nombreOk: Bool { nombre.trimmingCharacters(in: .whitespaces).count >= 3 }
     private var correoOk: Bool { correo.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) != nil }
 
+    /// Total nuevo que la API calculó al crear la orden, si cambió respecto al mostrado.
+    private var totalNuevo: Double? {
+        if case let .totalCambio(_, _, total, _, _) = modelo.compra { return total }
+        return nil
+    }
+
+    private var tituloCambio: String {
+        guard let totalNuevo else { return "El total cambió" }
+        return "El total cambió a \(Formato.pesos(totalNuevo))"
+    }
+
+    private var botonCambio: String {
+        guard let totalNuevo else { return "Pagar" }
+        return "Pagar \(Formato.pesos(totalNuevo))"
+    }
+
+    /// «Al pagar aceptas los **Términos** y el **Aviso de privacidad**.» con sus enlaces.
+    private var terminos: AttributedString {
+        let web = modelo.catalogo.web
+        let md = "Al pagar aceptas los [**Términos**](\(web.appendingPathComponent("terminos").absoluteString)) "
+            + "y el [**Aviso de privacidad**](\(web.appendingPathComponent("privacidad").absoluteString))."
+        return (try? AttributedString(markdown: md)) ?? AttributedString("Al pagar aceptas los Términos y el Aviso de privacidad.")
+    }
+
     var body: some View {
-        let total = oferta.precio * Double(cantidad)
+        let exacto = modelo.totalExacto(oferta, cantidad)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
+                if case let .turno(vence) = modelo.fila {
+                    TurnoVigente(vence: vence).padding(.bottom, Medida.l)
+                }
                 Text("¿A nombre de quién?").font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)
                     .accessibilityAddTraits(.isHeader)
                 Text("Te mandamos los QR a tu correo y quedan en Mis boletos.").font(Tipo.secundario()).foregroundStyle(p.apagado)
@@ -265,35 +402,92 @@ private struct HojaDatos: View {
                 Campo(titulo: "Correo electrónico", texto: $correo, error: intento && !correoOk ? "Revisa tu correo" : nil)
                     .textContentType(.emailAddress).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .padding(.top, Medida.m)
-                HStack {
-                    Text("\(cantidad) × \(oferta.name)").font(Tipo.cuerpo()).foregroundStyle(p.texto)
-                    Spacer()
-                    Text(Formato.pesos(total)).font(Tipo.dato(17, relativeTo: .headline)).foregroundStyle(p.texto)
+
+                VStack(spacing: Medida.s) {
+                    linea("\(cantidad) × \(oferta.name)", exacto?.subtotal.valor ?? oferta.precio * Double(cantidad))
+                    if let exacto, exacto.tieneDesglose {
+                        if exacto.cargos > 0.004 { linea("Cargo por servicio", exacto.cargos) }
+                        if exacto.iva > 0.004 { linea("IVA", exacto.iva) }
+                        if exacto.descuento > 0.004 { linea("Descuento", -exacto.descuento) }
+                        Rectangle().fill(p.linea).frame(height: 0.5).accessibilityHidden(true)
+                        linea("Total", exacto.total.valor, fuerte: true)
+                    }
                 }
                 .padding(Medida.l)
                 .background(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).fill(p.fondo))
                 .padding(.top, Medida.l)
-                Button { abrir(modelo.catalogo.web.appendingPathComponent("terminos")) } label: {
-                    Text("Al pagar aceptas los términos y el aviso de privacidad").font(Tipo.nota()).underline().foregroundStyle(p.apagado)
-                        .multilineTextAlignment(.leading)
-                        .frame(minHeight: Medida.toque)
-                }
-                .padding(.top, Medida.xs)
-                BotonPrimario(texto: "Pagar \(Formato.pesos(total))", cargando: modelo.compra == .apartando) {
+
+                BotonPrimario(texto: exacto.map { "Pagar \(Formato.pesos($0.total.valor))" } ?? "Pagar",
+                              cargando: modelo.compra == .apartando) {
                     intento = true
                     guard nombreOk && correoOk else { return }
                     Task { await modelo.comprar(cantidad: cantidad, nombre: nombre, correo: correo) }
                 }
-                .padding(.top, Medida.s)
+                .padding(.top, Medida.xl)
+                // Bajo el primario, como piden las tiendas y la PROFECO en compras.
+                Text(terminos).font(Tipo.nota()).foregroundStyle(p.apagado).tint(p.texto)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Medida.m)
             }
             .padding(.horizontal, Medida.margen).padding(.top, Medida.xxl).padding(.bottom, Medida.xl)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(p.superficie)
+        .alert(tituloCambio, isPresented: Binding(get: { totalNuevo != nil }, set: { _ in })) {
+            Button(botonCambio) {
+                Task { await modelo.aceptarTotalNuevo() }
+            }
+            Button("Cancelar", role: .cancel) {
+                Task { await modelo.cancelarTotalNuevo() }
+            }
+        } message: {
+            Text("La tienda calculó cargos o impuestos al apartar tus accesos. Si cancelas, se liberan y no se cobra nada.")
+        }
+    }
+
+    private func linea(_ titulo: String, _ monto: Double, fuerte: Bool = false) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(titulo).font(fuerte ? Tipo.renglon() : Tipo.cuerpo()).foregroundStyle(p.texto)
+            Spacer(minLength: Medida.s)
+            Text(Formato.pesos(monto)).font(Tipo.dato(fuerte ? 18 : 15, relativeTo: fuerte ? .headline : .subheadline))
+                .foregroundStyle(fuerte ? p.texto : p.apagado)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
-private struct Campo: View {
+/// «Es tu turno · Tienes 9:41 para apartar» arriba de la hoja de datos mientras dura el pase de la fila.
+private struct TurnoVigente: View {
+    @Environment(\.paleta) private var p
+    let vence: Date
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            let faltan = Int(vence.timeIntervalSince(ctx.date).rounded(.down))
+            HStack(spacing: Medida.s) {
+                Image(systemName: faltan > 0 ? "checkmark.circle.fill" : "clock.badge.xmark")
+                    .foregroundStyle(faltan > 0 ? p.exito : p.aviso)
+                    .accessibilityHidden(true)
+                Text(faltan > 0 ? "Es tu turno · Tienes" : "Tu turno venció")
+                    .font(Tipo.nota()).foregroundStyle(p.texto)
+                if faltan > 0 {
+                    Text(Formato.minutosSegundos(faltan)).font(Tipo.dato(14, relativeTo: .footnote)).foregroundStyle(p.texto)
+                        .monospacedDigit()
+                    Text("para apartar").font(Tipo.nota()).foregroundStyle(p.texto)
+                }
+            }
+            .padding(.horizontal, Medida.m).padding(.vertical, Medida.s)
+            .background(Capsule().fill(p.superficie2))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(faltan > 0
+                ? String(localized: "Es tu turno. Tienes \(faltan / 60) minutos y \(faltan % 60) segundos para apartar.")
+                : String(localized: "Tu turno venció. Al pagar te volvemos a formar."))
+        }
+    }
+}
+
+struct Campo: View {
     @Environment(\.paleta) private var p
     let titulo: String
     @Binding var texto: String

@@ -1,0 +1,157 @@
+package mx.experiencebt.boletos.avisos
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import mx.experiencebt.boletos.MainActivity
+import mx.experiencebt.boletos.R
+import mx.experiencebt.boletos.data.Apertura
+import java.time.Instant
+
+/**
+ * «Avisarme cuando abra» con notificaciones locales (no hay push en la API): T−24 h, T−10 min y T. Se programan con
+ * `AlarmManager.setWindow` (ventana de 1 min, sin pedir `SCHEDULE_EXACT_ALARM`) y se reprograman al reiniciar el
+ * teléfono y al actualizar la app ([ReceptorArranque]).
+ */
+object AvisosApertura {
+    private const val PREFS = "avisos"
+    private const val CANAL = "apertura"
+    const val EXTRA_ABRIR = "abrir"
+
+    fun activo(ctx: Context): Boolean = prefs(ctx).getBoolean("activo", false)
+
+    fun apertura(ctx: Context): Instant? =
+        prefs(ctx).getLong("apertura", 0L).takeIf { it > 0 }?.let(Instant::ofEpochMilli)
+
+    /** El teléfono deja mostrar notificaciones (permiso en Android 13+ y canal sin apagar). */
+    fun permitidas(ctx: Context): Boolean {
+        val permiso = Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        return permiso && NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+    }
+
+    fun activar(ctx: Context, apertura: Instant, evento: String) {
+        prefs(ctx).edit().putBoolean("activo", true).putLong("apertura", apertura.toEpochMilli()).putString("evento", evento).apply()
+        programar(ctx)
+    }
+
+    fun desactivar(ctx: Context) {
+        prefs(ctx).edit().putBoolean("activo", false).apply()
+        cancelar(ctx)
+    }
+
+    /**
+     * En cada carga del evento: si la hora de apertura cambió se reprograma; si la venta ya abrió se cancela todo.
+     * Devuelve si los avisos siguen activos.
+     */
+    fun sincronizar(ctx: Context, apertura: Instant?, puedeComprar: Boolean): Boolean {
+        if (!activo(ctx)) return false
+        if (puedeComprar) {
+            desactivar(ctx)
+            return false
+        }
+        if (apertura != null && apertura != apertura(ctx)) {
+            prefs(ctx).edit().putLong("apertura", apertura.toEpochMilli()).apply()
+            programar(ctx)
+        }
+        return true
+    }
+
+    /** Programa los avisos que aún no pasan (y cancela los demás). */
+    fun programar(ctx: Context) {
+        cancelar(ctx)
+        if (!activo(ctx)) return
+        val apertura = apertura(ctx) ?: return
+        val evento = prefs(ctx).getString("evento", null) ?: "Feria de Puebla 2027"
+        val alarmas = ctx.getSystemService(AlarmManager::class.java) ?: return
+        Apertura.avisos(apertura, evento, Instant.now()).forEach { a ->
+            val pi = pendiente(ctx, a.id, a.titulo, a.texto)
+            alarmas.setWindow(AlarmManager.RTC_WAKEUP, a.cuando.toEpochMilli(), 60_000L, pi)
+        }
+    }
+
+    private fun cancelar(ctx: Context) {
+        val alarmas = ctx.getSystemService(AlarmManager::class.java) ?: return
+        (1..3).forEach { id -> alarmas.cancel(pendiente(ctx, id, "", "")) }
+    }
+
+    private fun pendiente(ctx: Context, id: Int, titulo: String, texto: String): PendingIntent {
+        val i = Intent(ctx, ReceptorAviso::class.java)
+            .setAction("mx.experiencebt.boletos.AVISO_$id")
+            .putExtra("id", id)
+            .putExtra("titulo", titulo)
+            .putExtra("texto", texto)
+        return PendingIntent.getBroadcast(ctx, id, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    internal fun mostrar(ctx: Context, id: Int, titulo: String, texto: String) {
+        // Tras el último aviso ya no queda nada programado: el botón vuelve a «Avisarme».
+        if (id == 3) prefs(ctx).edit().putBoolean("activo", false).apply()
+        if (!permitidas(ctx) || titulo.isBlank()) return
+        val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+        nm.createNotificationChannel(
+            NotificationChannel(CANAL, "Apertura de la venta", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Te avisa un día antes, 10 minutos antes y cuando abre la venta."
+            },
+        )
+        // Tocar el aviso abre la pestaña Comprar.
+        val abrir = Intent(ctx, MainActivity::class.java)
+            .putExtra(EXTRA_ABRIR, "comprar")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val tocar = PendingIntent.getActivity(ctx, 100 + id, abrir, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = NotificationCompat.Builder(ctx, CANAL)
+            .setSmallIcon(R.drawable.ic_aviso)
+            .setContentTitle(titulo)
+            .setContentText(texto)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(texto))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_EVENT)
+            .setAutoCancel(true)
+            .setContentIntent(tocar)
+            .build()
+        // Revisión explícita junto a notify() (Android 13+): el permiso pudo retirarse desde Ajustes.
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        try {
+            NotificationManagerCompat.from(ctx).notify(id, n)
+        } catch (_: SecurityException) {
+            // Permiso retirado entre la revisión y el aviso: no hay nada que mostrar.
+        }
+    }
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+}
+
+/** Recibe la alarma de un aviso (solo de esta app: no exportado). */
+class ReceptorAviso : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        AvisosApertura.mostrar(
+            context,
+            intent.getIntExtra("id", 0),
+            intent.getStringExtra("titulo").orEmpty(),
+            intent.getStringExtra("texto").orEmpty(),
+        )
+    }
+}
+
+/** Al reiniciar el teléfono o actualizar la app, las alarmas se pierden: se vuelven a programar. */
+class ReceptorArranque : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> AvisosApertura.programar(context)
+        }
+    }
+}

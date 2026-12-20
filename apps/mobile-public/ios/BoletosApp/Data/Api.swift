@@ -4,8 +4,61 @@ import Foundation
 struct ApiError: LocalizedError {
     let status: Int
     let mensaje: String
+    /// `code` del cuerpo de error (`QUEUE_REQUIRED`, `QUEUE_PASS_EXPIRED`, `QUEUE_PASS_USED`…), si la API lo manda.
+    var codigo: String? = nil
     var sinRed: Bool { status == 0 }
+    /// La llave de la orden ya no sirve (vencida o sin llave): 401/403 en lecturas con `?token=`.
+    var llaveVencida: Bool { status == 401 || status == 403 }
     var errorDescription: String? { mensaje }
+}
+
+/// Monto de la API: Prisma manda los `Decimal` como cadena («63.8»); algunos campos llegan como número.
+/// Se guarda en la cartera como número.
+struct Monto: Codable, Equatable {
+    let valor: Double
+    init(_ valor: Double) { self.valor = valor }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if let d = try? c.decode(Double.self) {
+            valor = d
+        } else if let s = try? c.decode(String.self), let d = Double(s) {
+            valor = d
+        } else {
+            valor = 0
+        }
+    }
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(valor)
+    }
+}
+
+/// `POST /pricing/calculate-cart`: el total que de verdad se cobra (subtotal + cargos + IVA − descuento).
+struct TotalCarrito: Decodable, Equatable {
+    let subtotal: Monto
+    let fees: Monto
+    let taxes: Monto
+    let total: Monto
+    let discount: Monto?
+
+    var cargos: Double { fees.valor }
+    var iva: Double { taxes.valor }
+    var descuento: Double { discount?.valor ?? 0 }
+    /// El desglose solo se enseña si hay algo más que el precio de los boletos.
+    var tieneDesglose: Bool { cargos > 0.004 || iva > 0.004 || descuento > 0.004 }
+}
+
+/// Fila virtual (`POST /queue/:eventId/join` y `GET /queue/:eventId/status`).
+/// `state`: `open` (sin fila) · `waiting` · `admitted` (con `pass`) · `expired`.
+struct EstadoFila: Decodable, Equatable {
+    let state: String
+    let ticket: String?
+    let turn: Int?
+    let ahead: Int?
+    let etaSeconds: Double?
+    let admitPerMinute: Double?
+    let pass: String?
+    let passExpiresAt: Date?
 }
 
 struct Oferta: Decodable, Identifiable {
@@ -64,6 +117,81 @@ struct OrdenCreada {
     let publicId: String
     let token: String
     let urlPago: URL?
+    /// `totalAmount` que la API va a cobrar (se compara con el total mostrado antes de abrir el cobro).
+    let total: Double?
+}
+
+/// `GET /orders/:publicId?token=`: el recibo de la compra. Solo los campos que enseña la app.
+/// Nunca se leen `items[].tickets[].code` (código fijo): en ventas en línea solo entra el QR dinámico.
+struct DetalleOrden: Codable, Equatable {
+    struct OfertaItem: Codable, Equatable { let name: String?; let zone: String? }
+    struct Item: Codable, Equatable {
+        let quantity: Int?
+        let unitPrice: Monto?
+        let unitFees: Monto?
+        let subtotal: Monto?
+        let offer: OfertaItem?
+    }
+    struct Sede: Codable, Equatable { let name: String?; let city: String?; let address: String? }
+    struct EventoOrden: Codable, Equatable {
+        let title: String?
+        let startsAt: Date?
+        let endsAt: Date?
+        let venue: Sede?
+    }
+    struct PagoOrden: Codable, Equatable {
+        let status: String?
+        let method: String?
+        let gateway: String?
+        let processedAt: Date?
+    }
+    /// `posOps` es JSON libre: solo se lee `paidUnfulfilled`, y si no es booleano se ignora.
+    struct Operacion: Codable, Equatable {
+        let paidUnfulfilled: Bool?
+        enum CodingKeys: String, CodingKey { case paidUnfulfilled }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            paidUnfulfilled = try? c.decode(Bool.self, forKey: .paidUnfulfilled)
+        }
+        func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encodeIfPresent(paidUnfulfilled, forKey: .paidUnfulfilled)
+        }
+    }
+
+    let publicId: String
+    let status: String
+    let createdAt: Date?
+    let completedAt: Date?
+    let buyerName: String?
+    let buyerEmail: String?
+    let subtotal: Monto?
+    let fees: Monto?
+    let discountAmount: Monto?
+    let taxAmount: Monto?
+    let totalAmount: Monto?
+    let currency: String?
+    let paymentMethod: String?
+    let channel: String?
+    let items: [Item]?
+    let event: EventoOrden?
+    let payment: PagoOrden?
+    let posOps: Operacion?
+    /// Llave nueva de 45 días: se guarda en la orden y se borra de la copia del recibo (no se duplica el secreto).
+    var capabilityToken: String?
+
+    var pagoSinLugar: Bool { posOps?.paidUnfulfilled == true }
+    /// «Tarjeta» / «SPEI» / «OXXO» (o lo que diga la API).
+    var metodoPago: String? {
+        switch (paymentMethod ?? payment?.method)?.uppercased() {
+        case "CARD"?: "Tarjeta"
+        case "SPEI"?: "SPEI"
+        case "OXXO"?: "OXXO"
+        case "CASH"?: "Efectivo"
+        case let otro?: otro.capitalized
+        case nil: nil
+        }
+    }
 }
 
 /// `GET /orders/:publicId/passes` (mismo contrato que `OrderPasses` de la web).
@@ -106,7 +234,8 @@ struct RespuestaPases: Decodable {
 struct EstadoOrden: Decodable {
     let status: String
     var pagada: Bool { status == "COMPLETED" }
-    var cancelada: Bool { ["CANCELLED", "EXPIRED", "FAILED"].contains(status) }
+    /// `OrderStatus` de la API: PENDING, COMPLETED, FAILED, CANCELLED, REFUNDED, PARTIALLY_REFUNDED.
+    var cancelada: Bool { ["CANCELLED", "FAILED"].contains(status) }
 }
 
 /// Cliente de la tienda: mismo contrato que `apps/web` (sin sesión, token por orden).
@@ -141,11 +270,14 @@ struct Api {
         try await pedir("/payments/config")
     }
 
-    func apartar(eventId: String, ofertaId: String, cantidad: Int, sesion: String) async throws -> [String] {
+    /// `paseFila`: el pase de la fila virtual (`x-queue-pass`) cuando el evento la tiene encendida.
+    func apartar(eventId: String, ofertaId: String, cantidad: Int, sesion: String, paseFila: String? = nil) async throws -> [String] {
         struct Respuesta: Decodable { struct H: Decodable { let id: String }; let holds: [H]? }
+        var cabeceras: [String: String] = [:]
+        if let paseFila, !paseFila.isEmpty { cabeceras["x-queue-pass"] = paseFila }
         let r: Respuesta = try await pedir("/inventory/holds", metodo: "POST", cuerpo: [
             "eventId": eventId, "offerId": ofertaId, "quantity": cantidad, "sessionId": sesion,
-        ])
+        ], cabeceras: cabeceras)
         let ids = (r.holds ?? []).map(\.id)
         if ids.count < cantidad { throw ApiError(status: 409, mensaje: "Solo quedan \(ids.count) accesos. Ajusta la cantidad.") }
         return ids
@@ -153,7 +285,12 @@ struct Api {
 
     func crearOrden(eventId: String, ofertaId: String, apartados: [String], nombre: String, correo: String, llave: String) async throws -> OrdenCreada {
         struct Accion: Decodable { let redirectUrl: String? }
-        struct Respuesta: Decodable { let publicId: String; let capabilityToken: String?; let paymentAction: Accion? }
+        struct Respuesta: Decodable {
+            let publicId: String
+            let capabilityToken: String?
+            let paymentAction: Accion?
+            let totalAmount: Monto?
+        }
         let r: Respuesta = try await pedir("/orders", metodo: "POST", cuerpo: [
             "eventId": eventId,
             "items": [["offerId": ofertaId, "holdIds": apartados]],
@@ -162,7 +299,39 @@ struct Api {
             "buyerEmail": correo.trimmingCharacters(in: .whitespaces).lowercased(),
             "paymentMethod": "CARD",
         ], cabeceras: ["Idempotency-Key": llave])
-        return OrdenCreada(publicId: r.publicId, token: r.capabilityToken ?? "", urlPago: r.paymentAction?.redirectUrl.flatMap(URL.init(string:)))
+        return OrdenCreada(publicId: r.publicId, token: r.capabilityToken ?? "",
+                           urlPago: r.paymentAction?.redirectUrl.flatMap(URL.init(string:)), total: r.totalAmount?.valor)
+    }
+
+    /// Total real del carrito antes de pagar (mismo cálculo que `POST /orders`).
+    func calcularTotal(eventId: String, ofertaId: String, cantidad: Int) async throws -> TotalCarrito {
+        try await pedir("/pricing/calculate-cart", metodo: "POST", cuerpo: [
+            "eventId": eventId,
+            "items": [["offerId": ofertaId, "quantity": cantidad]],
+        ])
+    }
+
+    /// Formarse en la fila virtual. Sin fila encendida responde `open`.
+    func unirseFila(_ eventId: String) async throws -> EstadoFila {
+        try await pedir("/queue/\(Self.consulta(eventId))/join", metodo: "POST", cuerpo: [:])
+    }
+
+    /// Lugar en la fila; cuando toca, trae el pase para apartar.
+    func estadoFila(_ eventId: String, ticket: String) async throws -> EstadoFila {
+        try await pedir("/queue/\(Self.consulta(eventId))/status?ticket=\(Self.consulta(ticket))")
+    }
+
+    /// Recibo de la orden. Trae una `capabilityToken` nueva (45 días desde hoy): así la llave no caduca antes de la feria.
+    func detalleOrden(_ publicId: String, token: String) async throws -> DetalleOrden {
+        try await pedir("/orders/\(publicId)?token=\(Self.consulta(token))")
+    }
+
+    /// Reenvía al correo los enlaces de sus compras. Responde siempre `{ ok: true }` (no revela si el correo existe).
+    func recuperar(correo: String) async throws {
+        struct Ok: Decodable { let ok: Bool? }
+        let _: Ok = try await pedir("/orders/recover", metodo: "POST", cuerpo: [
+            "email": correo.trimmingCharacters(in: .whitespaces).lowercased(),
+        ])
     }
 
     func estadoOrden(_ publicId: String) async throws -> EstadoOrden {
@@ -208,7 +377,10 @@ struct Api {
             throw ApiError(status: 0, mensaje: "Sin conexión. Revisa tu señal e inténtalo de nuevo.")
         }
         let codigo = (respuesta as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(codigo) else { throw ApiError(status: codigo, mensaje: Self.mensaje(codigo, datos)) }
+        guard (200..<300).contains(codigo) else {
+            let cuerpoError = (try? JSONSerialization.jsonObject(with: datos)) as? [String: Any]
+            throw ApiError(status: codigo, mensaje: Self.mensaje(codigo, datos), codigo: cuerpoError?["code"] as? String)
+        }
         do {
             return try Self.decodificador.decode(T.self, from: datos)
         } catch {

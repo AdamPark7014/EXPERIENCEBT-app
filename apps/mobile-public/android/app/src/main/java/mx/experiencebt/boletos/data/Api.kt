@@ -13,9 +13,15 @@ import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
-/** Error con mensaje ya legible para el comprador. */
-class ApiError(val status: Int, message: String) : Exception(message) {
+/**
+ * Error con mensaje ya legible para el comprador. [codigo] es la constante que la API manda para que el cliente
+ * reaccione (`QUEUE_REQUIRED`, `QUEUE_PASS_EXPIRED`, `QUEUE_PASS_USED`…), o null.
+ */
+class ApiError(val status: Int, message: String, val codigo: String? = null) : Exception(message) {
     val sinRed: Boolean get() = status == 0
+
+    /** La llave de la orden venció o no vale: hay que reabrir el enlace del correo. */
+    val llaveVencida: Boolean get() = status == 401
 }
 
 data class Oferta(
@@ -60,9 +66,15 @@ data class ConfigPago(
 
 data class OrdenCreada(val publicId: String, val token: String, val urlPago: String?, val total: Double)
 
+/** `GET /orders/:id/status`: estado público de la orden (sin token). */
 data class EstadoOrden(val estado: String, val total: Double) {
-    val pagada: Boolean get() = estado == "COMPLETED"
-    val cancelada: Boolean get() = estado == "CANCELLED" || estado == "EXPIRED" || estado == "FAILED"
+    private val pago: EstadoPago get() = EstadoPago.deApi(estado)
+
+    /** Hay accesos válidos: pagada o con reembolso parcial. */
+    val pagada: Boolean get() = pago.conAccesos
+
+    /** El cobro no se completó (FAILED o CANCELLED): no se hizo cargo. */
+    val cancelada: Boolean get() = pago == EstadoPago.FALLIDA || pago == EstadoPago.CANCELADA
 }
 
 data class CodigoQr(val id: String, val codigo: String)
@@ -86,15 +98,39 @@ class Api(private val evento: EventoCatalogo) {
         )
     }
 
-    /** Aparta [cantidad] accesos de una oferta de admisión general. Devuelve los ids del apartado. */
-    suspend fun apartar(eventId: String, ofertaId: String, cantidad: Int, sesion: String): List<String> =
+    /**
+     * Total real del carrito (`POST /pricing/calculate-cart`): la API suma cargo por servicio e IVA. La app nunca
+     * cobra un monto que solo calculó el teléfono.
+     */
+    suspend fun cotizar(eventId: String, ofertaId: String, cantidad: Int): Desglose = withContext(Dispatchers.IO) {
+        val body = JSONObject()
+            .put("eventId", eventId)
+            .put("items", JSONArray().put(JSONObject().put("offerId", ofertaId).put("quantity", cantidad)))
+        Desglose.deApi(JSONObject(post("/pricing/calculate-cart", body, emptyMap())), cantidad)
+    }
+
+    /** Formarse en la fila virtual (`POST /queue/:eventId/join`, 10 por minuto). */
+    suspend fun unirseFila(eventId: String): EstadoFila = withContext(Dispatchers.IO) {
+        EstadoFila.deApi(JSONObject(post("/queue/$eventId/join", JSONObject(), emptyMap())))
+    }
+
+    /** Lugar en la fila (`GET /queue/:eventId/status?ticket=`, 60 por minuto). */
+    suspend fun estadoFila(eventId: String, ticket: String): EstadoFila = withContext(Dispatchers.IO) {
+        EstadoFila.deApi(JSONObject(get("/queue/$eventId/status?ticket=${cod(ticket)}")))
+    }
+
+    /**
+     * Aparta [cantidad] accesos de una oferta de admisión general. Devuelve los ids del apartado. Con la fila
+     * encendida, [pasoFila] es el pase que entregó la fila (`x-queue-pass`).
+     */
+    suspend fun apartar(eventId: String, ofertaId: String, cantidad: Int, sesion: String, pasoFila: String? = null): List<String> =
         withContext(Dispatchers.IO) {
             val body = JSONObject()
                 .put("eventId", eventId)
                 .put("offerId", ofertaId)
                 .put("quantity", cantidad)
                 .put("sessionId", sesion)
-            val o = JSONObject(post("/inventory/holds", body, emptyMap()))
+            val o = JSONObject(post("/inventory/holds", body, encabezadoFila(pasoFila)))
             val ids = o.optJSONArray("holds")?.let { arr -> (0 until arr.length()).map { arr.getJSONObject(it).getString("id") } }.orEmpty()
             if (ids.size < cantidad) throw ApiError(409, "Solo quedan ${ids.size} accesos. Ajusta la cantidad.")
             ids
@@ -107,6 +143,7 @@ class Api(private val evento: EventoCatalogo) {
         nombre: String,
         correo: String,
         llave: String,
+        pasoFila: String? = null,
     ): OrdenCreada = withContext(Dispatchers.IO) {
         val ids = JSONArray(apartados)
         val body = JSONObject()
@@ -116,7 +153,7 @@ class Api(private val evento: EventoCatalogo) {
             .put("buyerName", nombre.trim())
             .put("buyerEmail", correo.trim().lowercase())
             .put("paymentMethod", "CARD")
-        val o = JSONObject(post("/orders", body, mapOf("Idempotency-Key" to llave)))
+        val o = JSONObject(post("/orders", body, mapOf("Idempotency-Key" to llave) + encabezadoFila(pasoFila)))
         OrdenCreada(
             publicId = o.getString("publicId"),
             token = o.optString("capabilityToken"),
@@ -130,8 +167,25 @@ class Api(private val evento: EventoCatalogo) {
         EstadoOrden(o.optString("status"), o.optString("totalAmount").toDoubleOrNull() ?: 0.0)
     }
 
+    /**
+     * Detalle de la compra (`GET /orders/:publicId?token=`). Trae una `capabilityToken` nueva de 45 días: guardarla
+     * mantiene viva la llave de la orden hasta la feria.
+     */
+    suspend fun detalle(publicId: String, token: String): DetalleOrden = withContext(Dispatchers.IO) {
+        DetalleOrden.deApi(JSONObject(get("/orders/$publicId?token=${cod(token)}")))
+    }
+
+    /**
+     * Pide reenviar los enlaces de las compras de un correo (`POST /orders/recover`). La API responde 202 siempre,
+     * haya o no compras; 429 si se pidió hace poco; 404 si el servidor aún no tiene esta función.
+     */
+    suspend fun recuperar(correo: String) = withContext(Dispatchers.IO) {
+        post("/orders/recover", JSONObject().put("email", correo.trim().lowercase()), emptyMap())
+        Unit
+    }
+
     suspend fun codigos(publicId: String, token: String): Pair<String, List<CodigoQr>> = withContext(Dispatchers.IO) {
-        val o = JSONObject(get("/orders/$publicId/qrcodes?token=${java.net.URLEncoder.encode(token, "UTF-8")}"))
+        val o = JSONObject(get("/orders/$publicId/qrcodes?token=${cod(token)}"))
         val arr = o.optJSONArray("tickets") ?: JSONArray()
         o.optString("eventTitle") to (0 until arr.length()).map {
             val t = arr.getJSONObject(it)
@@ -144,7 +198,7 @@ class Api(private val evento: EventoCatalogo) {
      * el QR se firma con la hora del servidor aunque la del teléfono esté movida.
      */
     suspend fun pases(publicId: String, token: String): PasesOrden = withContext(Dispatchers.IO) {
-        val texto = get("/orders/$publicId/passes?token=${java.net.URLEncoder.encode(token, "UTF-8")}")
+        val texto = get("/orders/$publicId/passes?token=${cod(token)}")
         PasesOrden.deApi(JSONObject(texto), System.currentTimeMillis())
     }
 
@@ -159,6 +213,11 @@ class Api(private val evento: EventoCatalogo) {
     }
 
     // --- HTTP -------------------------------------------------------------------------
+
+    private fun cod(valor: String): String = java.net.URLEncoder.encode(valor, "UTF-8")
+
+    private fun encabezadoFila(pase: String?): Map<String, String> =
+        if (pase.isNullOrBlank()) emptyMap() else mapOf("x-queue-pass" to pase)
 
     private fun get(path: String): String = ejecutar(Request.Builder().url(evento.apiBase + path).get())
 
@@ -177,10 +236,13 @@ class Api(private val evento: EventoCatalogo) {
         }
         res.use {
             val text = it.body?.string().orEmpty()
-            if (!it.isSuccessful) throw ApiError(it.code, mensaje(it.code, text))
+            if (!it.isSuccessful) throw ApiError(it.code, mensaje(it.code, text), codigoDe(text))
             return text
         }
     }
+
+    private fun codigoDe(text: String): String? =
+        runCatching { JSONObject(text).optStringOrNull("code") }.getOrNull()?.takeIf { it.matches(Regex("[A-Z][A-Z0-9_]{2,47}")) }
 
     private fun mensaje(code: Int, text: String): String {
         val desdeApi = runCatching {
@@ -190,6 +252,7 @@ class Api(private val evento: EventoCatalogo) {
         return when {
             code >= 500 -> "El servicio no respondió. Inténtalo en un momento."
             code == 429 -> "Hay mucha demanda. Espera unos segundos e inténtalo otra vez."
+            code == 401 -> "Abre el enlace de tu correo para reactivar este boleto."
             !desdeApi.isNullOrBlank() && desdeApi.any { it in "áéíóúñ¿" } -> desdeApi
             code == 409 || code == 410 -> "Los accesos cambiaron mientras comprabas. Vuelve a elegir."
             else -> "No pudimos completar la operación ($code)."

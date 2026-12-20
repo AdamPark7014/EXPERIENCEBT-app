@@ -2,6 +2,8 @@ package mx.experiencebt.boletos.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
@@ -61,12 +64,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.experiencebt.boletos.ui.components.TopeLetra
+import mx.experiencebt.boletos.ui.fila.PantallaFila
 import mx.experiencebt.boletos.ui.home.PantallaInicio
 import mx.experiencebt.boletos.ui.info.PantallaInfo
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.tickets.PantallaBoletos
 import mx.experiencebt.boletos.ui.wallet.PantallaBoleto
 import mx.experiencebt.boletos.ui.wallet.PantallaCartera
+import mx.experiencebt.boletos.ui.wallet.PantallaDetalle
+import mx.experiencebt.boletos.ui.wallet.PantallaRecuperar
 
 /**
  * Etiqueta de la barra inferior: crece con la letra del sistema hasta 1.3× (como Material e iOS) pero solo hasta
@@ -108,10 +114,20 @@ enum class Pestana(val titulo: String, val icono: ImageVector, val iconoActivo: 
 }
 
 @Composable
-fun AppBoletos(modelo: AppModelo, abrirOrden: String?, abrirPestana: Pestana? = null, alAbrirOrden: () -> Unit) {
+fun AppBoletos(
+    modelo: AppModelo,
+    abrirOrden: String?,
+    abrirPestana: Pestana? = null,
+    pantallaDemo: String? = null,
+    alAbrirOrden: () -> Unit,
+) {
     val p = LocalPaleta.current
     var pestana by rememberSaveable { mutableStateOf(Pestana.Inicio) }
     var boletoAbierto by rememberSaveable { mutableStateOf<String?>(null) }
+    // Pantallas completas sobre las pestañas (ronda 8): detalle de la compra y recuperar boletos.
+    var detalleAbierto by rememberSaveable { mutableStateOf<String?>(null) }
+    var recuperarAbierto by rememberSaveable { mutableStateOf(false) }
+    val fila by modelo.fila.collectAsStateWithLifecycle()
     val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
     val aviso by modelo.aviso.collectAsStateWithLifecycle()
     val avisos = remember { SnackbarHostState() }
@@ -119,7 +135,30 @@ fun AppBoletos(modelo: AppModelo, abrirOrden: String?, abrirPestana: Pestana? = 
     val hayNuevo = ordenes.any { it.pagada && !it.vista }
 
     LaunchedEffect(abrirPestana) {
-        if (abrirPestana != null) pestana = abrirPestana
+        if (abrirPestana != null) {
+            pestana = abrirPestana
+            // Un aviso de apertura puede llegar con un boleto o el detalle abiertos: Comprar queda a la vista.
+            boletoAbierto = null
+            detalleAbierto = null
+            recuperarAbierto = false
+            // Se consume: un segundo aviso con la misma pestaña vuelve a abrirla.
+            alAbrirOrden()
+        }
+    }
+    // Capturas del capataz (DEMO): `-e pantalla <nombre>` abre la pantalla nueva que se va a fotografiar.
+    LaunchedEffect(pantallaDemo) {
+        when (pantallaDemo) {
+            "detalle-compra" -> {
+                pestana = Pestana.Cartera
+                detalleAbierto = Demo.ORDEN
+            }
+            "recuperar" -> {
+                pestana = Pestana.Cartera
+                recuperarAbierto = true
+            }
+            "comprar-desglose", "fila-espera", "fila-turno" -> pestana = Pestana.Boletos
+            "aviso-activo" -> pestana = Pestana.Inicio
+        }
     }
     LaunchedEffect(abrirOrden) {
         if (abrirOrden != null) {
@@ -141,12 +180,15 @@ fun AppBoletos(modelo: AppModelo, abrirOrden: String?, abrirPestana: Pestana? = 
 
     BackHandler(enabled = boletoAbierto != null) { boletoAbierto = null }
     BackHandler(enabled = boletoAbierto == null && pestana != Pestana.Inicio) { pestana = Pestana.Inicio }
+    // Los registrados después mandan: la pantalla de más arriba se cierra primero.
+    BackHandler(enabled = detalleAbierto != null) { detalleAbierto = null }
+    BackHandler(enabled = recuperarAbierto) { recuperarAbierto = false }
+    BackHandler(enabled = fila !is PasoFila.Fuera) { modelo.salirFila() }
 
     Box(Modifier.fillMaxSize().background(p.fondo)) {
         Scaffold(
             containerColor = p.fondo,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            snackbarHost = { SnackbarHost(avisos) },
             bottomBar = {
                 TopeLetra(1.3f) {
                     Column {
@@ -207,7 +249,14 @@ fun AppBoletos(modelo: AppModelo, abrirOrden: String?, abrirPestana: Pestana? = 
                             pestana = Pestana.Cartera
                             boletoAbierto = it
                         })
-                        Pestana.Cartera -> PantallaCartera(modelo, abrir = { boletoAbierto = it }, irABoletos = { pestana = Pestana.Boletos }, irAInfo = { pestana = Pestana.Info })
+                        Pestana.Cartera -> PantallaCartera(
+                            modelo,
+                            abrir = { boletoAbierto = it },
+                            irABoletos = { pestana = Pestana.Boletos },
+                            irAInfo = { pestana = Pestana.Info },
+                            abrirDetalle = { detalleAbierto = it },
+                            abrirRecuperar = { recuperarAbierto = true },
+                        )
                         Pestana.Info -> PantallaInfo(modelo)
                     }
                 }
@@ -227,11 +276,51 @@ fun AppBoletos(modelo: AppModelo, abrirOrden: String?, abrirPestana: Pestana? = 
             label = "boleto",
         ) { id ->
             val orden = id?.let { abierto -> ordenes.firstOrNull { it.publicId == abierto } }
-            if (orden != null) PantallaBoleto(modelo, orden, cerrar = { boletoAbierto = null }, quitar = {
-                modelo.cartera.quitar(orden.publicId)
-                boletoAbierto = null
-                modelo.avisar("Boleto quitado de este teléfono")
-            })
+            if (orden != null) {
+                PantallaBoleto(
+                    modelo, orden,
+                    cerrar = { boletoAbierto = null },
+                    quitar = {
+                        modelo.cartera.quitar(orden.publicId)
+                        boletoAbierto = null
+                        modelo.avisar("Boleto quitado de este teléfono")
+                    },
+                    detalles = { detalleAbierto = orden.publicId },
+                    comprarDeNuevo = {
+                        boletoAbierto = null
+                        pestana = Pestana.Boletos
+                    },
+                    recuperar = { recuperarAbierto = true },
+                )
+            }
         }
+
+        // Detalle de la compra: sobre el boleto o la cartera, con el tema de la app (no el negro de sala).
+        AnimatedContent(
+            targetState = detalleAbierto?.takeIf { id -> ordenes.any { it.publicId == id } },
+            transitionSpec = { (slideInHorizontally(tween(220)) { it / 4 } + fadeIn(tween(180))) togetherWith fadeOut(tween(140)) },
+            label = "detalle",
+        ) { id ->
+            val orden = id?.let { abierto -> ordenes.firstOrNull { it.publicId == abierto } }
+            if (orden != null) {
+                PantallaDetalle(modelo, orden, cerrar = { detalleAbierto = null }, recuperar = { recuperarAbierto = true })
+            }
+        }
+
+        AnimatedVisibility(
+            visible = recuperarAbierto,
+            enter = slideInHorizontally(tween(220)) { it / 4 } + fadeIn(tween(180)),
+            exit = fadeOut(tween(140)),
+        ) {
+            PantallaRecuperar(modelo, cerrar = { recuperarAbierto = false })
+        }
+
+        // Fila virtual: pantalla completa, sin barra inferior, encima de todo.
+        AnimatedVisibility(visible = fila !is PasoFila.Fuera, enter = fadeIn(tween(180)), exit = fadeOut(tween(140))) {
+            PantallaFila(modelo, fila, alUsarTurno = { pestana = Pestana.Boletos })
+        }
+
+        // Mensajes (folio copiado, aviso activo…) por encima de las pantallas completas.
+        SnackbarHost(avisos, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 84.dp))
     }
 }

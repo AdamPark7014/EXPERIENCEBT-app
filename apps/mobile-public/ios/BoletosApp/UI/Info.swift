@@ -56,14 +56,12 @@ struct Info: View {
                         .padding(Medida.m)
                 }
 
-                Grupo(titulo: "Ayuda") {
+                // Contacto: WhatsApp y correo salen solos cuando `Contacto` tenga el dato oficial.
+                Grupo(titulo: "Ayuda", pie: Contacto.horario.map { "Horario de atención: \($0)" }) {
+                    FilasContacto(folio: modelo.pagadas.first?.publicId)
+                    DivisorFila()
                     ShareLink(item: c.web, message: Text("\(c.nombre) \(c.edicion) · \(c.fechas). Boletos oficiales:")) {
                         FilaGrupo(icono: "square.and.arrow.up", titulo: "Comparte la feria")
-                    }
-                    .buttonStyle(PresionFila())
-                    DivisorFila()
-                    Link(destination: c.web.appendingPathComponent("ayuda")) {
-                        FilaGrupo(icono: "questionmark.circle", titulo: "Centro de ayuda", accesorio: .externo)
                     }
                     .buttonStyle(PresionFila())
                     DivisorFila()

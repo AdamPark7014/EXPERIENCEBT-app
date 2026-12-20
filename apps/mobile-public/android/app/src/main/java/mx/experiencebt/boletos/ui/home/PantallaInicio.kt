@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -71,6 +73,8 @@ import mx.experiencebt.boletos.ui.Carga
 import mx.experiencebt.boletos.ui.components.BotonPrimario
 import mx.experiencebt.boletos.ui.components.BotonTexto
 import mx.experiencebt.boletos.ui.components.BotonTonal
+import mx.experiencebt.boletos.ui.components.BotonCalendario
+import mx.experiencebt.boletos.ui.components.ControlAviso
 import mx.experiencebt.boletos.ui.components.EncabezadoMarca
 import mx.experiencebt.boletos.ui.components.Etiqueta
 import mx.experiencebt.boletos.ui.components.Fila
@@ -270,6 +274,7 @@ private fun PastillaALaVenta() {
 private fun HeroFeria(modelo: AppModelo, irABoletos: () -> Unit, tieneBoletos: Boolean) =
     TopeLetra(1.15f) { HeroFeriaContenido(modelo, irABoletos, tieneBoletos) }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HeroFeriaContenido(modelo: AppModelo, irABoletos: () -> Unit, tieneBoletos: Boolean) {
     val c = modelo.catalogo
@@ -343,16 +348,22 @@ private fun HeroFeriaContenido(modelo: AppModelo, irABoletos: () -> Unit, tieneB
             }
         }
         Spacer(Modifier.height(Medidas.l))
-        val agendar = { Acciones.agendar(ctx, "Abre la venta: ${c.nombre} ${c.edicion}", apertura, c.web + "/boletos") }
         // Un primario por pantalla: si ya hay boletos, el primario es «Abrir QR» (arriba) y aquí va tonal.
         when {
             abierta && !tieneBoletos -> BotonPrimario("Comprar boletos", onClick = irABoletos, modifier = Modifier.fillMaxWidth(), icono = Icons.Outlined.ConfirmationNumber)
             abierta -> BotonTonal("Comprar más boletos", onClick = irABoletos, modifier = Modifier.fillMaxWidth(), icono = Icons.Outlined.ConfirmationNumber)
-            !tieneBoletos -> BotonPrimario("Avisarme cuando abra", onClick = agendar, modifier = Modifier.fillMaxWidth(), icono = Icons.Outlined.CalendarMonth)
-            else -> BotonTonal("Avisarme cuando abra", onClick = agendar, modifier = Modifier.fillMaxWidth(), icono = Icons.Outlined.CalendarMonth)
+            // «Avisarme cuando abra» con notificación local; activo pasa a tonal «Te avisaremos · 15 ene, 10:00».
+            else -> ControlAviso(modelo, primario = !tieneBoletos, modifier = Modifier.fillMaxWidth())
         }
         if (!abierta) {
-            BotonTexto("Ver precios", onClick = irABoletos, modifier = Modifier.fillMaxWidth().padding(top = Medidas.xs))
+            // Secundarios de texto lado a lado; con letra grande bajan uno bajo otro, enteros.
+            FlowRow(
+                Modifier.fillMaxWidth().padding(top = Medidas.xs),
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                BotonTexto("Ver precios", onClick = irABoletos)
+                BotonCalendario(modelo)
+            }
         }
     }
 }

@@ -4,25 +4,30 @@ import SwiftUI
 struct MisBoletos: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
-    @State private var agregar = false
 
     var body: some View {
+        @Bindable var m = modelo
         ScrollView {
             VStack(alignment: .leading, spacing: Medida.l) {
                 TituloPantalla("Mis boletos") {
                     if !modelo.ordenes.isEmpty {
-                        BotonTexto(texto: "Agregar", icono: "plus") { agregar = true }
-                            .accessibilityHint("Pega el enlace de tu correo")
+                        BotonTexto(texto: "Agregar", icono: "plus") { modelo.recuperarAbierto = true }
+                            .accessibilityHint("Pega el enlace de tu correo o recupera tus boletos")
                     }
                 }
                 if modelo.ordenes.isEmpty {
-                    Vacio(agregar: $agregar)
+                    Vacio()
                 } else {
                     ForEach(modelo.ordenes) { o in
                         Button { modelo.boletoAbierto = o.publicId } label: { PaseOrden(orden: o) }
                             .buttonStyle(Presionable())
+                            // «…» fuera del botón del pase: detalle, copiar folio y quitar.
+                            .overlay(alignment: .bottomTrailing) {
+                                MenuOrden(orden: o).padding(.trailing, Medida.xs).padding(.bottom, Medida.s)
+                            }
+                            .accessibilityAction(named: "Detalle de la compra") { modelo.detalleAbierto = o.publicId }
                     }
-                    DiaDeLaFeria(agregar: $agregar).padding(.top, Medida.s)
+                    DiaDeLaFeria().padding(.top, Medida.s)
                 }
             }
             .padding(.horizontal, Medida.margen).padding(.bottom, Medida.xl)
@@ -32,11 +37,50 @@ struct MisBoletos: View {
         .onAppear { modelo.marcarVistas() }
         // Un boleto que se paga con la pestaña ya abierta: el punto rosa se apaga sin tener que salir y volver.
         .onChange(of: modelo.hayNuevo) { _, n in if n { modelo.marcarVistas() } }
-        .sheet(isPresented: $agregar) {
-            HojaAgregar()
+        .sheet(isPresented: $m.recuperarAbierto) {
+            HojaRecuperar()
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
                 .environment(\.paleta, p)
+        }
+        .sheet(item: Binding(get: { modelo.detalleAbierto.map(IdOrden.init) }, set: { modelo.detalleAbierto = $0?.id })) { o in
+            DetalleCompra(publicId: o.id)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .environment(\.paleta, p)
+        }
+    }
+}
+
+/// Envoltura identificable de un `publicId` para presentar hojas.
+struct IdOrden: Identifiable { let id: String }
+
+/// Menú «…» de la tarjeta de una orden.
+private struct MenuOrden: View {
+    @Environment(Modelo.self) private var modelo
+    @Environment(\.paleta) private var p
+    let orden: OrdenGuardada
+    @State private var confirmarQuitar = false
+
+    var body: some View {
+        Menu {
+            Button("Detalle de la compra", systemImage: "doc.text.magnifyingglass") { modelo.detalleAbierto = orden.publicId }
+            Button("Copiar folio", systemImage: "doc.on.doc") {
+                UIPasteboard.general.string = orden.publicId
+                modelo.aviso = "Folio copiado"
+            }
+            Divider()
+            Button("Quitar de este teléfono", systemImage: "trash", role: .destructive) { confirmarQuitar = true }
+        } label: {
+            Image(systemName: "ellipsis").font(.system(size: 16, weight: .semibold)).foregroundStyle(p.apagado)
+                .frame(width: Medida.toque, height: Medida.toque)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Más opciones de la compra \(orden.publicId)")
+        .confirmationDialog("¿Quitar de este teléfono?", isPresented: $confirmarQuitar, titleVisibility: .visible) {
+            Button("Quitar", role: .destructive) { modelo.quitar(orden.publicId) }
+        } message: {
+            Text("La compra sigue siendo tuya: puedes volver a agregarla con el enlace del correo.")
         }
     }
 }
@@ -44,7 +88,6 @@ struct MisBoletos: View {
 /// Lo que sirve tener a la mano el día del evento: llegar, agregar otro boleto y cómo entrar.
 private struct DiaDeLaFeria: View {
     @Environment(Modelo.self) private var modelo
-    @Binding var agregar: Bool
 
     var body: some View {
         let c = modelo.catalogo
@@ -54,8 +97,8 @@ private struct DiaDeLaFeria: View {
             }
             .buttonStyle(PresionFila())
             DivisorFila()
-            Button { agregar = true } label: {
-                FilaGrupo(icono: "doc.on.clipboard", titulo: "Agregar otro boleto", detalle: "Pega el enlace de tu correo", accesorio: .flecha)
+            Button { modelo.recuperarAbierto = true } label: {
+                FilaGrupo(icono: "doc.on.clipboard", titulo: "Agregar otro boleto", detalle: "Pega el enlace o recupéralo con tu correo", accesorio: .flecha)
             }
             .buttonStyle(PresionFila())
             DivisorFila()
@@ -69,7 +112,6 @@ private struct DiaDeLaFeria: View {
 private struct Vacio: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
-    @Binding var agregar: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -81,7 +123,8 @@ private struct Vacio: View {
             Text("Al comprar, tu QR queda guardado en este teléfono y entra sin señal en la puerta.")
                 .font(Tipo.cuerpo()).foregroundStyle(p.apagado).multilineTextAlignment(.center).padding(.top, Medida.s)
             BotonPrimario(texto: "Comprar boletos", icono: "ticket") { modelo.pestana = .comprar }.padding(.top, Medida.xl)
-            BotonTonal(texto: "Ya compré: pegar enlace", icono: "doc.on.clipboard") { agregar = true }.padding(.top, Medida.m)
+            BotonTonal(texto: "Ya compré: recuperar mis boletos", icono: "arrow.down.doc") { modelo.recuperarAbierto = true }
+                .padding(.top, Medida.m)
         }
     }
 }
@@ -117,9 +160,9 @@ private struct PaseOrden: View {
                     Text(orden.accesos > 0 ? String(orden.accesos) : "—").font(Tipo.dato(17, relativeTo: .headline)).foregroundStyle(p.texto)
                 }
                 Spacer(minLength: Medida.s)
-                estado
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(p.apagado.opacity(0.7))
-                    .accessibilityHidden(true)
+                ChipEstado(orden: orden, enCurso: modelo.pasesEnCurso.contains(orden.publicId))
+                // Lugar del menú «…» (va encima, fuera del botón del pase).
+                Color.clear.frame(width: Medida.toque - Medida.s, height: 1).accessibilityHidden(true)
             }
             .padding(.horizontal, Medida.l).padding(.vertical, Medida.m)
             .frame(minHeight: 64)
@@ -131,65 +174,7 @@ private struct PaseOrden: View {
         // Pase de diseño fijo (como Wallet): la letra crece hasta xLarge.
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Abre el código QR")
-    }
-
-    @ViewBuilder private var estado: some View {
-        if !orden.pagada {
-            Chip(texto: "Confirmando pago", icono: "hourglass", tono: .aviso)
-        } else if orden.qrListo {
-            Chip(texto: "QR dinámico listo", icono: "checkmark.circle.fill", tono: .exito)
-        } else if modelo.pasesEnCurso.contains(orden.publicId) {
-            Chip(texto: "Activando…", icono: "arrow.down.circle")
-        } else {
-            Chip(texto: "Sin descargar", icono: "icloud.slash")
-        }
-    }
-}
-
-private struct HojaAgregar: View {
-    @Environment(Modelo.self) private var modelo
-    @Environment(\.paleta) private var p
-    @Environment(\.dismiss) private var cerrar
-    @State private var texto = ""
-    @State private var error = false
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Agregar desde tu correo").font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)
-                    .accessibilityAddTraits(.isHeader)
-                Text("Pega el enlace «Ver mis boletos» del correo de compra.").font(Tipo.secundario()).foregroundStyle(p.apagado)
-                    .padding(.top, Medida.xs)
-                TextField("Enlace del correo", text: $texto, axis: .vertical)
-                    .font(Tipo.cuerpo()).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .padding(Medida.l)
-                    .frame(minHeight: Medida.boton)
-                    .background(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).fill(p.fondo))
-                    .overlay {
-                        if error {
-                            RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).strokeBorder(p.error, lineWidth: 1.5)
-                        }
-                    }
-                    .padding(.top, Medida.xl)
-                if error {
-                    Text("Ese enlace no es de un boleto de ExperienceBT").font(Tipo.nota()).foregroundStyle(p.error).padding(.top, Medida.xs)
-                }
-                PasteButton(payloadType: String.self) { textos in
-                    if let t = textos.first { texto = t; error = false }
-                }
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .padding(.top, Medida.m)
-                BotonPrimario(texto: "Agregar boleto", habilitado: !texto.isEmpty) {
-                    if modelo.agregarDesdeEnlace(texto) != nil { cerrar() } else { error = true }
-                }
-                .padding(.top, Medida.xl)
-            }
-            .padding(.horizontal, Medida.margen).padding(.top, Medida.xxl).padding(.bottom, Medida.xl)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(p.superficie)
+        .accessibilityHint(orden.pagada ? "Abre el código QR" : "Abre el estado de la compra")
     }
 }
 
@@ -205,6 +190,9 @@ struct BoletoPantalla: View {
     @State private var confirmarQuitar = false
     @State private var pagina: Int? = 0
     @State private var cache = CacheQr()
+    @State private var verDetalle = false
+    @State private var pago: URL?
+    @State private var mensaje: String?
 
     private let gris = Color(hex: 0xA3AAB4)
 
@@ -215,24 +203,7 @@ struct BoletoPantalla: View {
                 barraSuperior
 
                 if let orden {
-                    if !orden.pagada {
-                        Aviso(icono: "hourglass", titulo: "Confirmando tu pago",
-                              texto: "Tu QR aparece aquí en cuanto se acredite el pago. Abre la app con señal para actualizar.",
-                              boton: "Revisar ahora", cargando: modelo.pasesEnCurso.contains(publicId)) {
-                            Task { await modelo.sincronizar(publicId, forzar: true) }
-                        }
-                        .padding(Medida.margen)
-                    } else if let datos = orden.pases, !datos.pases.isEmpty {
-                        pases(orden: orden, datos: datos)
-                    } else {
-                        Aviso(icono: "antenna.radiowaves.left.and.right",
-                              titulo: "Conéctate una vez para activar tu QR",
-                              texto: textoSinPases,
-                              boton: "Reintentar", cargando: modelo.pasesEnCurso.contains(publicId)) {
-                            Task { await modelo.sincronizar(publicId, forzar: true) }
-                        }
-                        .padding(Medida.margen)
-                    }
+                    contenido(orden)
                 }
             }
             .padding(.bottom, Medida.xl)
@@ -279,6 +250,105 @@ struct BoletoPantalla: View {
         } message: {
             Text("El boleto sigue siendo tuyo: puedes volver a agregarlo con el enlace del correo.")
         }
+        .sheet(isPresented: $verDetalle) {
+            DetalleCompra(publicId: publicId)
+                .environment(\.paleta, .oscura)
+                .environment(\.colorScheme, .dark)
+                .presentationDragIndicator(.visible)
+        }
+        // «Continuar pago»: la misma página de cobro, mientras el apartado siga vivo.
+        .sheet(item: Binding(get: { pago.map(IdOrden.init(id:)) }, set: { pago = $0.flatMap { URL(string: $0.id) } }), onDismiss: {
+            Task { await modelo.sincronizar(publicId, forzar: true) }
+        }) { item in
+            if let url = URL(string: item.id) { SafariVista(url: url).ignoresSafeArea() }
+        }
+        .mensajeFlotante($mensaje)
+    }
+
+    /// Lo que va bajo la barra según el estado de la orden (`OrderStatus`). Nunca un QR que no entraría.
+    @ViewBuilder
+    private func contenido(_ orden: OrdenGuardada) -> some View {
+        let actualizando = modelo.pasesEnCurso.contains(publicId)
+        switch orden.situacion() {
+        case .pagada, .reembolsoParcial:
+            if orden.vencida {
+                BandaVencida { recuperar() }
+                    .padding(.horizontal, Medida.margen).padding(.top, Medida.m)
+            }
+            if orden.situacion() == .reembolsoParcial {
+                Label("Parte de esta compra se reembolsó: aquí solo salen los accesos que siguen vigentes.",
+                      systemImage: "arrow.uturn.backward.circle")
+                    .font(Tipo.secundario()).foregroundStyle(gris)
+                    .padding(.horizontal, Medida.margen).padding(.top, Medida.m)
+            }
+            if let datos = orden.pases, !datos.pases.isEmpty {
+                pases(orden: orden, datos: datos)
+            } else if orden.vencida {
+                EmptyView()
+            } else {
+                Aviso(icono: "antenna.radiowaves.left.and.right", titulo: "Conéctate una vez para activar tu QR", texto: textoSinPases) {
+                    BotonPrimario(texto: "Reintentar", icono: "arrow.clockwise", cargando: actualizando) { actualizar() }
+                }
+                .padding(Medida.margen)
+            }
+        case .confirmando:
+            Aviso(icono: "hourglass", titulo: "Confirmando tu pago",
+                  texto: orden.pagoVigente() != nil
+                    ? "Tu QR aparece aquí en cuanto se acredite el pago. Si cerraste la página de cobro, puedes continuar mientras tus accesos sigan apartados."
+                    : "Tu QR aparece aquí en cuanto se acredite el pago. Abre la app con señal para actualizar.") {
+                if let url = orden.pagoVigente() {
+                    BotonPrimario(texto: "Continuar pago", icono: "creditcard") { pago = url }
+                    BotonTonal(texto: "Actualizar", icono: "arrow.clockwise") { actualizar() }
+                } else {
+                    BotonPrimario(texto: "Actualizar", icono: "arrow.clockwise", cargando: actualizando) { actualizar() }
+                }
+            }
+            .padding(Medida.margen)
+        case .pendiente:
+            Aviso(icono: "clock", titulo: "Pago pendiente",
+                  texto: "Tu pago no se confirmó. Si se hizo un cargo, se refleja en minutos.") {
+                BotonPrimario(texto: "Actualizar", icono: "arrow.clockwise", cargando: actualizando) { actualizar() }
+                BotonTonal(texto: "Quitar de este teléfono", icono: "trash") { confirmarQuitar = true }
+            }
+            .padding(Medida.margen)
+        case .noCompletada:
+            Aviso(icono: "xmark.circle", titulo: "Pago no completado", texto: "No se completó el pago. No se hizo ningún cargo.") {
+                BotonPrimario(texto: "Comprar de nuevo", icono: "ticket") {
+                    modelo.pestana = .comprar
+                    cerrar()
+                }
+                BotonTonal(texto: "Quitar de este teléfono", icono: "trash") { confirmarQuitar = true }
+            }
+            .padding(Medida.margen)
+        case .atencion:
+            Aviso(icono: "exclamationmark.triangle", titulo: "Requiere atención",
+                  texto: "Tu pago llegó cuando ya no había lugar. Te contactaremos para devolverlo.") {
+                BotonTonal(texto: "Ver detalle de la compra", icono: "doc.text") { verDetalle = true }
+            }
+            .padding(Medida.margen)
+            GrupoAyudaCompra(folio: orden.publicId) { mensaje = "Folio copiado" }
+                .padding(.horizontal, Medida.margen)
+        case .reembolsada:
+            Aviso(icono: "arrow.uturn.backward.circle", titulo: "Compra reembolsada",
+                  texto: "Esta compra fue reembolsada; sus accesos ya no entran.") {
+                BotonTonal(texto: "Quitar de este teléfono", icono: "trash") { confirmarQuitar = true }
+            }
+            .padding(Medida.margen)
+        }
+    }
+
+    private func actualizar() {
+        Task { await modelo.sincronizar(publicId, forzar: true) }
+    }
+
+    /// Llave vencida: cierra el boleto y abre «Recuperar mis boletos» en la cartera.
+    private func recuperar() {
+        cerrar()
+        Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            modelo.pestana = .cartera
+            modelo.recuperarAbierto = true
+        }
     }
 
     /// Texto del aviso «Conéctate una vez»: dice «No hubo señal» solo si el último intento falló por falta de red.
@@ -301,7 +371,21 @@ struct BoletoPantalla: View {
             .buttonStyle(Presionable())
             .accessibilityLabel("Cerrar boleto")
             Spacer()
+            Button { verDetalle = true } label: {
+                Label("Detalles", systemImage: "doc.text").font(Tipo.nota()).foregroundStyle(.white)
+                    .padding(.horizontal, Medida.l)
+                    .frame(minHeight: 44)
+                    .background(.ultraThinMaterial, in: Capsule())
+            }
+            .buttonStyle(Presionable())
+            .accessibilityLabel("Detalle de la compra")
             Menu {
+                Button("Detalle de la compra", systemImage: "doc.text.magnifyingglass") { verDetalle = true }
+                Button("Copiar folio", systemImage: "doc.on.doc") {
+                    UIPasteboard.general.string = publicId
+                    mensaje = "Folio copiado"
+                }
+                Divider()
                 Button("Quitar de este teléfono", systemImage: "trash", role: .destructive) { confirmarQuitar = true }
             } label: {
                 Image(systemName: "ellipsis").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
@@ -362,14 +446,12 @@ struct BoletoPantalla: View {
     }
 }
 
-/// Aviso a pantalla del boleto (sin QR todavía): nunca se muestra un código que no entraría.
-private struct Aviso: View {
+/// Aviso a pantalla del boleto (sin QR todavía o una orden sin pagar): nunca se muestra un código que no entraría.
+private struct Aviso<Acciones: View>: View {
     let icono: String
     let titulo: String
     let texto: String
-    let boton: String
-    let cargando: Bool
-    let accion: () -> Void
+    @ViewBuilder let acciones: Acciones
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -379,7 +461,8 @@ private struct Aviso: View {
             Text(titulo).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(.white).padding(.top, Medida.l)
                 .accessibilityAddTraits(.isHeader)
             Text(texto).font(Tipo.cuerpo()).foregroundStyle(Color(hex: 0xA3AAB4)).padding(.top, Medida.s)
-            BotonPrimario(texto: boton, icono: "arrow.clockwise", cargando: cargando, accion: accion)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: Medida.m) { acciones }
                 .padding(.top, Medida.xl)
                 .environment(\.paleta, .oscura)
         }
@@ -387,6 +470,27 @@ private struct Aviso: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous).fill(Color(hex: 0x15181D)))
         .overlay(RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous).strokeBorder(.white.opacity(0.08)))
+    }
+}
+
+/// Llave de la orden vencida: el QR guardado sigue, pero pide abrir el enlace del correo para reactivarlo.
+private struct BandaVencida: View {
+    let recuperar: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Medida.s) {
+            Label("Enlace vencido", systemImage: "link").font(Tipo.renglon()).foregroundStyle(.white)
+            Text(TextoOrden.vencido).font(Tipo.secundario()).foregroundStyle(Color(hex: 0xA3AAB4))
+                .fixedSize(horizontal: false, vertical: true)
+            BotonTonal(texto: "Recuperar mis boletos", icono: "arrow.down.doc", accion: recuperar)
+                .environment(\.paleta, .oscura)
+                .padding(.top, Medida.xs)
+        }
+        .padding(Medida.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous).fill(Color(hex: 0x15181D)))
+        .overlay(RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous).strokeBorder(.white.opacity(0.08)))
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 

@@ -24,9 +24,49 @@ data class OrdenGuardada(
     val pases: PasesOrden? = null,
     /** false mientras el comprador no haya visto este boleto pagado: enciende el punto de «Mis boletos». */
     val vista: Boolean = true,
+    /** Página de cobro de la pasarela mientras la orden siga PENDING: «Continuar pago» la reabre (30 min). */
+    val urlPago: String? = null,
+    /** Cuándo se creó la orden (de la app o de `createdAt` de la API); null en órdenes viejas. */
+    val creadaEn: Long? = null,
+    /** Último detalle de la compra (recibo), para verlo sin señal. */
+    val detalle: DetalleOrden? = null,
+    /** Cuándo se bajó [detalle] (y se renovó la llave); 0 si nunca. */
+    val detalleEn: Long = 0L,
+    /** La API respondió 401: la llave venció. Los pases guardados siguen sirviendo, pero ya no se actualizan. */
+    val enlaceVencido: Boolean = false,
+    /** `posOps.paidUnfulfilled`: el pago llegó cuando ya no había lugar. */
+    val pagoSinLugar: Boolean = false,
 ) {
-    val pagada: Boolean get() = estado == "COMPLETED"
+    val pago: EstadoPago get() = EstadoPago.deApi(estado)
+
+    /** Tiene accesos que entran: pagada o con reembolso parcial. */
+    val pagada: Boolean get() = pago.conAccesos
     val evento: EventoCatalogo? get() = Catalogo.porHost(host)
+
+    fun situacion(ahoraMs: Long): Situacion = Situacion.de(estado, creadaEn ?: guardadaEn, ahoraMs, pagoSinLugar)
+
+    /** «Continuar pago» mientras la orden siga pendiente y el apartado de la pasarela viva. */
+    fun puedeContinuarPago(ahoraMs: Long): Boolean =
+        pago == EstadoPago.PENDIENTE && !urlPago.isNullOrBlank() && Situacion.pagoVigente(creadaEn, ahoraMs)
+
+    /**
+     * Fusiona el detalle recién bajado: guarda la llave nueva (dura 45 días desde hoy), el estado y el recibo, sin
+     * tocar los pases guardados (el QR sigue entrando aunque la API tarde en contestar).
+     */
+    fun conDetalle(d: DetalleOrden, ahoraMs: Long): OrdenGuardada {
+        val estadoNuevo = d.estado.ifBlank { estado }
+        return copy(
+            token = d.token?.takeIf { it.isNotBlank() } ?: token,
+            estado = estadoNuevo,
+            titulo = d.eventoTitulo?.takeIf { it.isNotBlank() } ?: titulo,
+            creadaEn = d.creadaEn?.toEpochMilli() ?: creadaEn,
+            pagoSinLugar = d.pagoSinLugar,
+            detalle = d.copy(token = null),
+            detalleEn = ahoraMs,
+            enlaceVencido = false,
+            urlPago = if (EstadoPago.deApi(estadoNuevo) == EstadoPago.PENDIENTE) urlPago else null,
+        )
+    }
 
     /** Accesos de la orden: los pases si ya se descargaron, si no los códigos viejos (solo para contarlos). */
     val accesos: Int get() = pases?.pases?.size ?: codigos.size
@@ -72,7 +112,13 @@ class Cartera(context: Context) {
                     .put("codigos", JSONArray(o.codigos))
                     .put("guardadaEn", o.guardadaEn)
                     .put("vista", o.vista)
-                    .put("pases", o.pases?.aJson() ?: JSONObject.NULL),
+                    .put("pases", o.pases?.aJson() ?: JSONObject.NULL)
+                    .put("urlPago", o.urlPago ?: JSONObject.NULL)
+                    .put("creadaEn", o.creadaEn ?: JSONObject.NULL)
+                    .put("detalle", o.detalle?.aJson() ?: JSONObject.NULL)
+                    .put("detalleEn", o.detalleEn)
+                    .put("enlaceVencido", o.enlaceVencido)
+                    .put("pagoSinLugar", o.pagoSinLugar),
             )
         }
         prefs.edit().putString("ordenes", arr.toString()).apply()
@@ -96,6 +142,12 @@ class Cartera(context: Context) {
                     guardadaEn = o.optLong("guardadaEn"),
                     pases = o.optJSONObject("pases")?.let { runCatching { PasesOrden.deGuardado(it) }.getOrNull() },
                     vista = o.optBoolean("vista", true),
+                    urlPago = o.optStringOrNull("urlPago"),
+                    creadaEn = if (o.has("creadaEn") && !o.isNull("creadaEn")) o.optLong("creadaEn") else null,
+                    detalle = o.optJSONObject("detalle")?.let { runCatching { DetalleOrden.deApi(it) }.getOrNull() },
+                    detalleEn = o.optLong("detalleEn", 0L),
+                    enlaceVencido = o.optBoolean("enlaceVencido", false),
+                    pagoSinLugar = o.optBoolean("pagoSinLugar", false),
                 )
             }
         }.getOrDefault(emptyList())

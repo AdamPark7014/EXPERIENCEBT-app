@@ -54,9 +54,58 @@ struct OrdenGuardada: Codable, Identifiable, Equatable {
     var pases: PasesGuardados? = nil
     /// Boleto pagado que el comprador aún no abre: enciende el punto rosa de «Mis boletos».
     var nueva: Bool? = nil
+    /// Página de cobro mientras la orden está pendiente: «Continuar pago» la reabre durante el apartado (30 min).
+    var urlPago: String? = nil
+    /// Último recibo (`GET /orders/:publicId`), para verlo sin señal, y cuándo se bajó.
+    var detalle: DetalleOrden? = nil
+    var detalleEn: Date? = nil
+    /// La API rechazó la llave (401/403): se conservan los pases y se pide abrir el enlace del correo.
+    var enlaceVencido: Bool? = nil
+    /// Última vez que la API entregó una llave nueva (cada lectura del recibo la renueva 45 días).
+    var llaveRenovadaEn: Date? = nil
 
     var id: String { publicId }
-    var pagada: Bool { estado == "COMPLETED" }
+    /// Con pases que entran: pagada, o con reembolso parcial (los accesos reembolsados ya no vienen en `/passes`).
+    var pagada: Bool { estado == "COMPLETED" || estado == "PARTIALLY_REFUNDED" }
+    /// Cuándo se creó la orden: la hora de la API si ya se bajó el recibo; si no, cuando llegó al teléfono.
+    var creadaEn: Date { detalle?.createdAt ?? guardadaEn }
+    var vencida: Bool { enlaceVencido == true }
+
+    /// Cómo se presenta la orden en la cartera y en el boleto (`OrderStatus` de la API).
+    enum Situacion: Equatable {
+        /// PENDING con menos de 30 min: el cobro aún puede llegar.
+        case confirmando
+        /// PENDING con más de 30 min.
+        case pendiente
+        /// FAILED / CANCELLED sin cargo.
+        case noCompletada
+        /// FAILED con `posOps.paidUnfulfilled`: pagó cuando ya no había lugar.
+        case atencion
+        case reembolsada
+        case reembolsoParcial
+        case pagada
+    }
+
+    /// Minutos que dura el apartado con la pasarela: pasado eso, una orden pendiente ya no se confirma sola.
+    static let minutosApartado: Double = 30
+
+    func situacion(_ ahora: Date = .now) -> Situacion {
+        switch estado {
+        case "COMPLETED": return .pagada
+        case "PARTIALLY_REFUNDED": return .reembolsoParcial
+        case "REFUNDED": return .reembolsada
+        case "FAILED": return detalle?.pagoSinLugar == true ? .atencion : .noCompletada
+        case "CANCELLED", "EXPIRED": return .noCompletada
+        default:
+            return ahora.timeIntervalSince(creadaEn) < Self.minutosApartado * 60 ? .confirmando : .pendiente
+        }
+    }
+
+    /// La página de cobro, solo mientras el apartado sigue vivo.
+    func pagoVigente(_ ahora: Date = .now) -> URL? {
+        guard situacion(ahora) == .confirmando, let urlPago else { return nil }
+        return URL(string: urlPago)
+    }
     var evento: EventoCatalogo? { Catalogo.porHost(host) }
     /// Accesos de la orden: los pases si ya se descargaron; si no, lo que se sabía antes.
     var accesos: Int { pases?.pases.count ?? codigos.count }

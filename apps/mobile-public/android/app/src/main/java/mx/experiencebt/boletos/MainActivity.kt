@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import mx.experiencebt.boletos.avisos.AvisosApertura
 import mx.experiencebt.boletos.data.Cartera
 import mx.experiencebt.boletos.ui.AppBoletos
 import mx.experiencebt.boletos.ui.AppModelo
@@ -31,6 +32,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         if (BuildConfig.DEMO && intent?.getBooleanExtra("vacio", false) == true) mx.experiencebt.boletos.ui.Demo.vacio = true
+        // Antes de crear el modelo: la pantalla de muestra decide qué datos de muestra se preparan.
+        if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.pantalla = intent?.getStringExtra("pantalla")
         super.onCreate(savedInstanceState)
         manejar(intent)
         setContent {
@@ -46,7 +49,10 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = barra, navigationBarStyle = barra)
             }
             TemaBoletos(apariencia) {
-                AppBoletos(modelo, ordenPorAbrir, pestanaPorAbrir) { ordenPorAbrir = null; pestanaPorAbrir = null }
+                AppBoletos(
+                    modelo, ordenPorAbrir, pestanaPorAbrir,
+                    pantallaDemo = if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.pantalla else null,
+                ) { ordenPorAbrir = null; pestanaPorAbrir = null }
             }
         }
     }
@@ -56,7 +62,7 @@ class MainActivity : ComponentActivity() {
         manejar(intent)
     }
 
-    /** Enlace del correo de compra: guarda el boleto y lo abre. */
+    /** Enlace del correo de compra: guarda el boleto y lo abre. El aviso de apertura abre Comprar. */
     private fun manejar(intent: Intent?) {
         // Capturas del capataz en CI (solo la variante DEMO): `-e pestana comprar|cartera|info`, `--ez boleto true` y `-e apariencia claro|oscuro`.
         if (BuildConfig.DEMO && intent != null) {
@@ -67,11 +73,14 @@ class MainActivity : ComponentActivity() {
                 else -> null
             }
             if (intent.getBooleanExtra("boleto", false)) ordenPorAbrir = mx.experiencebt.boletos.ui.Demo.ORDEN
+            // `-e pantalla orden-fallida|orden-reembolsada`: abre esa orden de muestra (las demás pantallas las abre la app).
+            mx.experiencebt.boletos.ui.Demo.ordenPorAbrir?.let { ordenPorAbrir = it }
             when (intent.getStringExtra("apariencia")) {
                 "oscuro" -> modelo.cambiarApariencia(Apariencia.Oscuro)
                 "claro" -> modelo.cambiarApariencia(Apariencia.Claro)
             }
         }
+        if (intent?.getStringExtra(AvisosApertura.EXTRA_ABRIR) == "comprar") pestanaPorAbrir = Pestana.Boletos
         val datos = intent?.dataString ?: return
         val leido = Cartera.leerEnlace(datos) ?: return
         if (modelo.agregarDesdeEnlace(datos)) ordenPorAbrir = leido.second
