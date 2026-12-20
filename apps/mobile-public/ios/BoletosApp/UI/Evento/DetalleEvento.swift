@@ -18,6 +18,7 @@ struct DetalleEvento: View {
     @State private var estado: Estado = .cargando
     @State private var agendar = false
     @State private var preparando = false
+    @State private var listaEspera = false
 
     private var esPrincipal: Bool {
         host.caseInsensitiveCompare(modelo.cliente.host) == .orderedSame && slug == modelo.cliente.slugPrincipal
@@ -41,6 +42,7 @@ struct DetalleEvento: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if case let .listo(e) = estado {
+                    BotonCorazon(guardado: modelo.esFavorito(host: host, slug: slug)) { modelo.alternarFavorito(e, host: host) }
                     if e.startsAt != nil {
                         Button { agendar = true } label: { Image(systemName: "calendar.badge.plus") }
                             .accessibilityLabel("Agregar al calendario")
@@ -53,6 +55,14 @@ struct DetalleEvento: View {
         .sheet(isPresented: $agendar) {
             if case let .listo(e) = estado, let inicio = e.startsAt {
                 AgendarEvento(titulo: e.title, inicio: inicio, enlace: enlace).ignoresSafeArea()
+            }
+        }
+        .sheet(isPresented: $listaEspera) {
+            if case let .listo(e) = estado {
+                HojaListaEspera(evento: e, host: host)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+                    .environment(\.paleta, p)
             }
         }
         .task { if case .cargando = estado { await cargar() } }
@@ -97,7 +107,8 @@ struct DetalleEvento: View {
             .padding(.bottom, Medida.l)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            BarraEvento(evento: e, preparando: preparando, comprar: comprador(e) ?? {}, avisar: { avisar(e) })
+            BarraEvento(evento: e, preparando: preparando, comprar: comprador(e) ?? {}, avisar: { avisar(e) },
+                        esperar: { listaEspera = true })
         }
     }
 
@@ -253,6 +264,8 @@ private struct BarraEvento: View {
     let preparando: Bool
     let comprar: () -> Void
     let avisar: () -> Void
+    /// Agotado: «Avisarme si se liberan» (lista de espera).
+    let esperar: () -> Void
 
     var body: some View {
         let pila = letra.isAccessibilitySize
@@ -285,7 +298,8 @@ private struct BarraEvento: View {
         } else if evento.puedeComprar && !evento.agotado {
             BotonPrimario(texto: "Comprar boletos", icono: "ticket", cargando: preparando, completo: completo, accion: comprar)
         } else if evento.agotado {
-            Text("Agotado").font(Tipo.fila()).foregroundStyle(p.apagado)
+            BotonPrimario(texto: "Avisarme si se liberan", icono: "bell", completo: completo, accion: esperar)
+                .accessibilityHint("Agotado. Te escribimos si se liberan boletos")
         } else if evento.pideCodigo {
             // Preventa con código: en Comprar el código es el primer paso.
             BotonPrimario(texto: "Tengo un código", icono: "key", cargando: preparando, completo: completo, accion: comprar)

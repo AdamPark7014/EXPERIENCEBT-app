@@ -111,6 +111,13 @@ final class Modelo {
     /// Error del código, bajo su campo («El código no es válido para esta preventa.»).
     var errorCodigo: String?
 
+    // MARK: Guardados (ronda 9, Ola 2 §2.6)
+
+    /// Eventos guardados en este teléfono (`host|slug`).
+    var favoritos: Set<String> = Favoritos.leer()
+    /// Cartelera filtrada a «Guardados».
+    var soloGuardados = false
+
     // MARK: Fila virtual
 
     var fila: EstadoEnFila = .fuera
@@ -500,7 +507,8 @@ final class Modelo {
         let sesion = vigente?.sesion ?? UUID().uuidString
         var apartados: [String] = vigente?.lineas.flatMap(\.apartados) ?? []
         do {
-            var lineas: [(ofertaId: String, apartados: [String])] = vigente?.lineas.map { ($0.ofertaId, $0.apartados) } ?? []
+            var lineas: [(ofertaId: String, apartados: [String])] = []
+            for l in vigente?.lineas ?? [] { lineas.append((l.ofertaId, l.apartados)) }
             if vigente == nil {
                 for (oferta, n) in elegidas {
                     let r = try await api.apartar(eventId: evento.id, ofertaId: oferta.id, cantidad: n, sesion: sesion,

@@ -8,7 +8,9 @@ struct Cartelera: View {
     @Environment(\.paleta) private var p
 
     var body: some View {
-        let eventos = modelo.cartelera.eventos
+        let host = modelo.cliente.host
+        let todos = modelo.cartelera.eventos
+        let eventos = modelo.soloGuardados ? todos.filter { modelo.esFavorito(host: host, slug: $0.slug) } : todos
         let destacado = eventos.first { $0.slug == modelo.cliente.slugPrincipal } ?? eventos.first
         let resto = eventos.filter { $0.id != destacado?.id }
         ScrollView {
@@ -56,11 +58,11 @@ struct Cartelera: View {
                 TarjetaDestacado(evento: destacado)
                     .padding(.horizontal, Medida.margen).padding(.top, Medida.l)
             }
-            if !modelo.categorias.isEmpty {
+            if !modelo.categorias.isEmpty || !modelo.favoritos.isEmpty {
                 ChipsCategoria()
                     .padding(.top, Medida.xl)
             }
-            if !modelo.semana.isEmpty, modelo.categoria == "ALL" {
+            if !modelo.semana.isEmpty, modelo.categoria == "ALL", !modelo.soloGuardados {
                 TituloBloque(texto: "Esta semana")
                     .padding(.horizontal, Medida.margen).padding(.top, Medida.xl).padding(.bottom, Medida.m)
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -100,20 +102,42 @@ private struct BotonEvento<Contenido: View>: View {
     @Environment(Modelo.self) private var modelo
     let evento: Evento
     @ViewBuilder let contenido: Contenido
+    @State private var calendario = false
 
     var body: some View {
         let host = modelo.cliente.host
+        let guardado = modelo.esFavorito(host: host, slug: evento.slug)
+        let textoGuardar: String = guardado ? "Quitar de Guardados" : "Guardar"
+        let iconoGuardar: String = guardado ? "heart.slash" : "heart"
+        let lectura: String = LecturaEvento.texto(evento) + (guardado ? ", guardado" : "")
         Button { modelo.rutas.append(.evento(host: host, slug: evento.slug)) } label: { contenido }
             .buttonStyle(Presionable())
             .contextMenu {
                 if let url = URL(string: "https://\(host)/events/\(evento.slug)") {
                     ShareLink(item: url, message: Text(evento.title)) { Label("Compartir", systemImage: "square.and.arrow.up") }
                 }
+                Button { modelo.alternarFavorito(evento, host: host) } label: {
+                    Label(textoGuardar, systemImage: iconoGuardar)
+                }
+                if evento.startsAt != nil {
+                    Button { calendario = true } label: { Label("Agregar al calendario", systemImage: "calendar.badge.plus") }
+                }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(LecturaEvento.texto(evento))
+            .accessibilityLabel(lectura)
             .accessibilityAddTraits(.isButton)
             .accessibilityHint("Abre el detalle del evento")
+            .accessibilityAction(named: textoGuardar) { modelo.alternarFavorito(evento, host: host) }
+            .overlay(alignment: .topTrailing) {
+                BotonCorazon(guardado: guardado, sobreImagen: true) { modelo.alternarFavorito(evento, host: host) }
+                    .padding(Medida.xs)
+                    .accessibilityHidden(true)
+            }
+            .sheet(isPresented: $calendario) {
+                if let inicio = evento.startsAt, let url = URL(string: "https://\(host)/events/\(evento.slug)") {
+                    AgendarEvento(titulo: evento.title, inicio: inicio, enlace: url).ignoresSafeArea()
+                }
+            }
     }
 }
 
@@ -271,6 +295,7 @@ private struct TarjetaEvento: View {
             }
             VStack(alignment: .leading, spacing: Medida.xs) {
                 Text(evento.title).font(Tipo.renglon()).foregroundStyle(p.texto).lineLimit(2).multilineTextAlignment(.leading)
+                    .padding(.trailing, Medida.toque - Medida.s)
                 Text(linea).font(Tipo.dato(13, relativeTo: .footnote)).foregroundStyle(p.apagado).lineLimit(2)
                 HStack(spacing: Medida.s) {
                     if let m = evento.precioMin {
@@ -302,6 +327,20 @@ private struct ChipsCategoria: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Medida.s) {
                 chip("ALL", "Todo")
+                if !modelo.favoritos.isEmpty {
+                    let activa = modelo.soloGuardados
+                    Button { modelo.soloGuardados.toggle() } label: {
+                        Label("Guardados", systemImage: Self.iconoGuardados(activa))
+                            .font(activa ? Tipo.renglon() : Tipo.fila())
+                            .foregroundStyle(activa ? p.superficie : p.texto)
+                            .padding(.horizontal, Medida.l)
+                            .frame(minHeight: 44)
+                            .background(Capsule().fill(activa ? p.texto : p.superficie2))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(Presionable())
+                    .accessibilityAddTraits(activa ? [.isSelected, .isButton] : .isButton)
+                }
                 ForEach(modelo.categorias, id: \.key) { c in chip(c.key, Self.nombre(c.key)) }
             }
         }
@@ -310,8 +349,11 @@ private struct ChipsCategoria: View {
     }
 
     private func chip(_ clave: String, _ texto: String) -> some View {
-        let activa = modelo.categoria == clave
-        return Button { Task { await modelo.filtrar(clave) } } label: {
+        let activa = modelo.categoria == clave && !modelo.soloGuardados
+        return Button {
+            modelo.soloGuardados = false
+            Task { await modelo.filtrar(clave) }
+        } label: {
             Text(texto).font(activa ? Tipo.renglon() : Tipo.fila())
                 .foregroundStyle(activa ? p.superficie : p.texto)
                 .padding(.horizontal, Medida.l)
@@ -322,6 +364,8 @@ private struct ChipsCategoria: View {
         .buttonStyle(Presionable())
         .accessibilityAddTraits(activa ? [.isSelected, .isButton] : .isButton)
     }
+
+    static func iconoGuardados(_ activa: Bool) -> String { activa ? "heart.fill" : "heart" }
 
     /// Categorías en español de México.
     static func nombre(_ clave: String) -> String {
@@ -371,4 +415,31 @@ private struct VacioCartelera: View {
         }
         .frame(maxWidth: .infinity)
     }
+}
+
+/// Corazón de «Guardar» (ronda 9, Ola 2 §2.6): sobre el cartel, en un círculo claro para leerse en cualquier foto.
+/// El corazón lleno va en tinta, no en el acento (el acento es solo del primario).
+struct BotonCorazon: View {
+    @Environment(\.paleta) private var p
+    let guardado: Bool
+    var sobreImagen = false
+    let accion: () -> Void
+
+    var body: some View {
+        Button(action: accion) {
+            Image(systemName: guardado ? "heart.fill" : "heart")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(p.texto)
+                .frame(width: 34, height: 34)
+                .background(Circle().fill(sobreImagen ? p.superficie.opacity(0.92) : p.superficie2))
+                .frame(width: Medida.toque, height: Medida.toque)
+                .contentShape(Circle())
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .buttonStyle(Presionable())
+        .sensoryFeedback(.selection, trigger: guardado)
+        .accessibilityLabel(lectura)
+    }
+
+    private var lectura: String { guardado ? "Quitar de Guardados" : "Guardar evento" }
 }

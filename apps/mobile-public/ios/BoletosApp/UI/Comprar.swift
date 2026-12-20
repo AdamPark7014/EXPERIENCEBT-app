@@ -643,7 +643,7 @@ private struct HojaDatos: View {
                 try? await Task.sleep(for: .seconds(antesDelAviso))
                 guard !Task.isCancelled else { return }
                 avisoDosMinutos += 1
-                AccessibilityNotification.Announcement("Te quedan 2 minutos").post()
+                UIAccessibility.post(notification: .announcement, argument: "Te quedan 2 minutos")
             }
             let resto = vence.timeIntervalSinceNow
             if resto > 0 { try? await Task.sleep(for: .seconds(resto)) }
