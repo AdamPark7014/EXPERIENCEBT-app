@@ -11,6 +11,7 @@ import { useSaleState } from '@/lib/use-sale-state';
 import page from '@/components/gallery/page.module.scss';
 import styles from './overview.module.scss';
 import { RegistrationOverview } from './RegistrationOverview';
+import { PreviousEventCompare } from './PreviousEventCompare';
 
 // «Cromo y escenario» (19-12-2026): canales en plata y grafito, sin colores de semáforo.
 const CHANNEL_TONE: Record<string, string> = {
@@ -311,6 +312,8 @@ export function EventOverview({ eventId }: { eventId: string }) {
           <span className={styles.paceText}>{pace.text}</span>
         </Link>
       ) : null}
+
+      {!free ? <PreviousEventCompare current={r} /> : null}
 
       <div className={styles.twoCol}>
         <section className={page.panel} aria-labelledby="zonas">
