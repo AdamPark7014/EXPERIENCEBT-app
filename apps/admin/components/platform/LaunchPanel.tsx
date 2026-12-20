@@ -404,12 +404,7 @@ export function LaunchPanel({ orgId, saleHost }: { orgId: string; saleHost: stri
               </Link>
             )
           ) : null}
-          {report.state === 'live' ? (
-            <a className={styles.go} href={`https://${saleHost}`} target="_blank" rel="noreferrer">
-              Ver la tienda
-              <ShellIcon name="external" size={16} />
-            </a>
-          ) : null}
+          {/* «Ver la tienda» ya está arriba como «Ver su página» (misma dirección): no se repite. */}
         </div>
       </div>
 
@@ -485,7 +480,7 @@ export function LaunchPanel({ orgId, saleHost }: { orgId: string; saleHost: stri
           {done.length && pending.length ? (
             <details className={styles.doneBox}>
               <summary>
-                {done.length} {done.length === 1 ? 'paso listo' : 'pasos listos'}
+                Ver {done.length} {done.length === 1 ? 'paso listo' : 'pasos listos'}
               </summary>
               <ul className={styles.steps}>
                 {done.map((s) => (
