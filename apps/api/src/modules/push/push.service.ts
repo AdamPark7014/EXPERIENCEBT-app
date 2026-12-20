@@ -39,8 +39,13 @@ export class PushService {
 
   async register(orgId: string, body: RegisterDeviceDto): Promise<{ ok: true; eventIds: number; orders: number }> {
     const claimedEvents = [...new Set(body.eventIds ?? [])];
-    const events = claimedEvents.length
-      ? await this.prisma.event.findMany({ where: { id: { in: claimedEvents }, organizationId: orgId }, select: { id: true } })
+    const claimedSlugs = [...new Set(body.eventSlugs ?? [])];
+    const or = [
+      ...(claimedEvents.length ? [{ id: { in: claimedEvents } }] : []),
+      ...(claimedSlugs.length ? [{ slug: { in: claimedSlugs } }] : []),
+    ];
+    const events = or.length
+      ? (await this.prisma.event.findMany({ where: { organizationId: orgId, OR: or }, select: { id: true } })).slice(0, 50)
       : [];
     const verified = (body.orders ?? []).filter((o) => verifyOrderCapabilityToken(o.token, o.publicId)).map((o) => o.publicId);
     const orders = verified.length

@@ -66,6 +66,16 @@ describe('PushService', () => {
     expect(prisma.pushDevice.upsert.mock.calls[0][0].update).toMatchObject({ eventIds: ['e1'], publicIds: ['MIO12345'] });
   });
 
+  it('acepta los guardados por slug dentro del cliente', async () => {
+    const { svc, prisma } = setup();
+    prisma.event.findMany.mockResolvedValue([{ id: 'e2' }]);
+    const r = await svc.register('org1', { token: 'g'.repeat(40), platform: 'ios', eventSlugs: ['noche-de-rock'] });
+    expect(r).toEqual({ ok: true, eventIds: 1, orders: 0 });
+    expect(prisma.event.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { organizationId: 'org1', OR: [{ slug: { in: ['noche-de-rock'] } }] } }),
+    );
+  });
+
   it('avisa la apertura y borra tokens muertos', async () => {
     const { svc, prisma, send } = setup();
     prisma.event.findMany.mockResolvedValue([{ id: 'e1', slug: 'noche', title: 'Noche de Rock', organizationId: 'org1' }]);

@@ -21,6 +21,14 @@ export class RegisterDeviceDto {
   @Matches(/^[A-Za-z0-9_-]{1,64}$/, { each: true })
   eventIds?: string[];
 
+  /** Lo mismo por slug: los guardados del teléfono son `host|slug` (el host ya dice el cliente). */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @Matches(/^[a-z0-9-]{1,120}$/, { each: true })
+  eventSlugs?: string[];
+
   /** Compras de la cartera, con su llave: avisan «Hoy es tu evento». */
   @IsOptional()
   @IsArray()
