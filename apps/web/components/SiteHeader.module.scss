@@ -308,6 +308,16 @@
   border-bottom-color: var(--accent, #ff6a13);
 }
 
+// El enlace de la página actual también responde al mouse y al dedo (capataz: sin-hover / sin-respuesta-al-presionar).
+.navActive:hover {
+  background: color-mix(in srgb, var(--ink-950, #f5efe6) 8%, transparent);
+}
+
+.navLink:active,
+.navActive:active {
+  background: color-mix(in srgb, var(--ink-950, #f5efe6) 14%, transparent);
+}
+
 :global(html[data-brand='terror']) .navActive,
 .header[data-brand='terror'] .navActive {
   border-bottom-color: #c0c0c0;
