@@ -10,6 +10,27 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 20-12-2026 08:10–09:40 UTC (claude-code, PC de Adam): panel d7a2e60 desplegado y capataz ronda 11
+
+- **Despliegue:** admin `775850d4deab` desde main d7a2e60 (el panel no cambió desde b0bf299). Respaldo nuevo
+  `experiencebt-admin:rollback-20261220-ronda10` = `99e038f87ce4` (c47e4cc); `ronda9b` intacto. `ronda9` y `ronda8` ya no
+  estaban al entrar (no los borré yo). Healthy; `/login` y health 200. Disco del servidor 91 % (7.2 GB libres).
+- El reinicio de la PC volvió a cortar la compilación a media marcha: mismo arreglo (`.dockerignore` como en git y quitar
+  `docker/.build.lock` propio).
+- **Capataz ronda 11** (local, carteles por el proxy). Informes `C:\dev\datos\capataz\ebt-admin-1219\2026-12-20_0218` …
+  `_0356`: 360/390 6.9 · 430/844 2.4 · 820/1180 6.9 · 1366/1536 6.6 · 1920/2560 8.9 · 3440 9.4.
+  - Ya no hay `elementos-encimados` (tarjetas con el cartel arriba).
+  - Real: /reports brinca al cargar porque «Cortes de caja» (`.J6bdKW_section`) se pinta y luego desaparece (x23 y382
+    314×186 → 0×0 a 360; x272 y322 884×158 → 0×0 a 1180) y la barra `._7_Dxea_actions` baja 28 px (y147 → y175).
+    Repetido con `diag-cls.mjs`: CLS 0.333 a 360 y 0.122 a 1180.
+  - Real: `$186,580` y `$238,886` se salen de su caja en /reports@1180 (124 px en 121 px) desde que no bajan de renglón.
+  - Real: «Calculando ventas…» con «…» y contraste 3.96:1 (#737373 sobre #101214) en /reports; `sin-h1` en /sales@1920
+    y en /orders y el evento mientras cargan; texto de 12 px en /orders@430; botón «Todo» sin respuesta al tocarlo.
+  - Por mi PC lenta (20 min por tanda): «carga eterna» en /orders, el evento y /access, y el hueco de 813 px en
+    /orders@430. Al repetirlo todo carga (CLS ≤ 0.01).
+  - Correo partido en Órdenes: a propósito (Adam pidió que nada se corte con «…»).
+- **Pendiente:** «Cortes de caja» sin desaparecer, cifras sin salirse, «Calculando ventas…» y h1, ronda 12.
+
 ## 2026-12-20 08:50–09:40 UTC · Primer build en TestFlight y Play por API (claude-code, PC de Adam)
 
 - Adam (09:11): «ya cargue el aab… debes poder automatizarlo con las llaves de las apis de ios y android sin necesidad
