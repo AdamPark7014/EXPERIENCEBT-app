@@ -10,6 +10,28 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-20 03:15–04:30 UTC · Panel 032cc7c desplegado, capataz ronda 8 y diagnóstico de los brincos (claude-code, PC de Adam)
+
+- admin desde main 032cc7c → imagen `6e649dbfced8` (subida en flujo), respaldo `experiencebt-admin:rollback-20261220-ronda7`
+  (= 9168413, `87a9976c2964`). Smoke `/login` y health 200, healthy. Disco 95 % → 96 % (3.3 GB libres).
+- **Capataz ronda 8** (local, 11 anchos, claro y oscuro; logs `C:\dev\datos\capataz\auditoria-20261219\r8-admin-*.log`):
+  360/390 2.1 · 430/844 0.9 · 820/1180 3.8 · 1366/1536 3.5 · 1920/2560 2.9 · 3440 5.2 (ronda 7: 0–2.7).
+  Ya no salen: íconos grises, tabla de /orders y /sales a 1366, h1 de /access, «Próximo evento» sin :active, hueco de
+  661 px. Siguen: CLS en Inicio y en el evento; Inter sola en teléfono/tablet; cuerpo 12 px y filas de 56 px en el
+  evento a 360–430; 5 radios en el evento; /reports con 6 tamaños en teléfono; contraste 3.9:1 de «$3.1 M» en el evento
+  a 360; carga eterna suelta en /events@844 y /orders@2560 (sin h1), sin repetirse.
+- **Diagnóstico de los brincos** (script `diag-cls.mjs` del scratchpad, PerformanceObserver layout-shift):
+  - Evento 360–430 (0.13–0.15): `.YqoS7G_art` (portada, 132 px) se muestra oculta y se quita cuando el cartel falla
+    (`EventHero.tsx`, `showArt = art && !failed`); `.YqoS7G_content` y=230→98 y `nav.VmXzNq_subnav` y=501→369. Pasa con
+    carteles que no cargan (los del sembrado local); con carteles buenos no. Segundo brinco 0.013: bloque en y=348 de 39
+    a 49 px (cambio de letra) empuja la subnav 20 px.
+  - Inicio 1366/1920 (0.17–0.18): `section._3LyJ3W_card` «Últimas compras» nace en la columna derecha (x1029 305×158)
+    y se vuelve ancha (x280 733×396) cuando desaparece `div._3LyJ3W_columns` «Clientes» (1054×83 → nada). A 820 la
+    tarjeta aparece de la nada (→ 772×286 en y=514). La rejilla depende de qué datos llegan primero.
+  - /access 844 (0.106): `div._9jkGvW_headerMeta` «Actualización cada 15 s» pasa de x646 y150 174×31 a x24 y196 303×31 y
+    empuja `div._9jkGvW_filters` y=205→252. Además `.th5iMq_topRight` cambia de ancho al pasar de «CONECTANDO» a «EN VIVO».
+- Sin desplegar nada más. Stack local y contenedores e2e detenidos.
+
 ## 2026-12-20 00:50–02:45 UTC · Panel a034872 y 9168413 desplegados, limpieza del VPS y capataz ronda 7 (claude-code, PC de Adam)
 
 - **Despliegues del panel** (subida en flujo `docker save | ssh docker load`, `remote-recreate.sh manager`, smoke
