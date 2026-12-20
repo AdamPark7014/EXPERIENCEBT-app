@@ -830,3 +830,18 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+/* Capataz ronda 13: importe y etiqueta de estado alineados a la derecha pero de distinto ancho dejaban dos
+   bordes a 2 px. Misma columna de 80 px para los dos en las tarjetas del teléfono. */
+.mobileTop > :last-child,
+.mobileFoot b {
+  min-width: 80px;
+}
+
+.mobileTop > :last-child {
+  justify-content: center;
+}
+
+.mobileFoot b {
+  text-align: right;
+}
