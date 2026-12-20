@@ -69,7 +69,10 @@ function setup(opts: { spent?: string; device?: number; settings?: unknown; cach
     eval: jest.fn(async (script: string) => (script.includes("'INCR'") ? opts.device ?? 1 : 1)),
   };
   const prisma = {
-    organization: { findUnique: jest.fn().mockResolvedValue({ id: 'org1', name: 'Feria', settings: opts.settings ?? {} }) },
+    organization: {
+      findUnique: jest.fn().mockResolvedValue({ id: 'org1', name: 'Feria', settings: opts.settings ?? {} }),
+      update: jest.fn().mockResolvedValue({}),
+    },
     event: { findFirst: jest.fn().mockResolvedValue(null) },
     order: {
       findMany: jest.fn().mockResolvedValue([
@@ -137,5 +140,16 @@ describe('AssistantService.ask', () => {
     expect(monthlyBudgetUsd({ assistant: { monthlyUsd: 3 } })).toBe(3);
     delete process.env.ASSISTANT_MONTHLY_USD;
     expect(monthlyBudgetUsd({})).toBe(2);
+  });
+
+  it('el panel ve gasto, tope y guarda un tope propio del cliente', async () => {
+    const { svc, prisma } = setup({ spent: '1.23456', settings: { theme: 'x' } });
+    const o = await svc.overview('org1', new Date('2026-12-20T12:00:00Z'));
+    expect(o).toMatchObject({ month: '2026-12', spentUsd: 1.2346, monthlyUsd: 2, unanswered: [] });
+    await svc.setBudget('org1', 15);
+    expect(prisma.organization.update).toHaveBeenCalledWith({
+      where: { id: 'org1' },
+      data: { settings: { theme: 'x', assistant: { monthlyUsd: 15 } } },
+    });
   });
 });

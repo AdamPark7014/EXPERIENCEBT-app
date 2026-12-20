@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { publicSaleSettings } from '@boletera/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../../common/redis.service';
@@ -140,6 +140,37 @@ export class AssistantService {
       await this.redis.eval(PUSH_CAPPED, [`asistente:sinrespuesta:${org.id}`], [entry, String(UNANSWERED_KEEP - 1), String(90 * 86400)]);
     }
     return { ...answer, cached: false };
+  }
+
+  /** Resumen para el panel: gasto del mes, tope y lo que la ficha no supo contestar. */
+  async overview(orgId: string, now = new Date()) {
+    const org = await this.prisma.organization.findUnique({ where: { id: orgId }, select: { id: true, settings: true } });
+    if (!org) throw new NotFoundException('Cliente no encontrado');
+    const month = now.toISOString().slice(0, 7);
+    const spentUsd = Number((await this.redis.get(`asistente:usd:${org.id}:${month}`)) ?? 0);
+    return {
+      enabled: (process.env.ASSISTANT_ENABLED ?? '').trim().toLowerCase() !== 'false' && this.llm.isConfigured(),
+      month,
+      spentUsd: Math.round(spentUsd * 10000) / 10000,
+      monthlyUsd: monthlyBudgetUsd(org.settings),
+      unanswered: await this.unanswered(org.id),
+    };
+  }
+
+  /** Tope mensual propio del cliente (`settings.assistant.monthlyUsd`); 0 lo apaga solo para él. */
+  async setBudget(orgId: string, monthlyUsd: number) {
+    const org = await this.prisma.organization.findUnique({ where: { id: orgId }, select: { settings: true } });
+    if (!org) throw new NotFoundException('Cliente no encontrado');
+    const settings =
+      org.settings && typeof org.settings === 'object' && !Array.isArray(org.settings)
+        ? (org.settings as Record<string, unknown>)
+        : {};
+    const prev = settings.assistant && typeof settings.assistant === 'object' ? (settings.assistant as Record<string, unknown>) : {};
+    await this.prisma.organization.update({
+      where: { id: orgId },
+      data: { settings: { ...settings, assistant: { ...prev, monthlyUsd } } as never },
+    });
+    return this.overview(orgId);
   }
 
   /** Preguntas recientes que la ficha no pudo contestar (las más nuevas primero). */
