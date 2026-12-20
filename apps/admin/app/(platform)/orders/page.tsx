@@ -54,6 +54,45 @@ import { useOrdersUrlState } from './_lib/use-orders-url-state';
 import { readableLabel } from '@/lib/readable-label';
 import styles from './orders.module.scss';
 
+function csvCell(value: string | number): string {
+  const text = String(value ?? '');
+  // Evita que Excel interprete una celda como fórmula (=, +, -, @).
+  const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
+  return /[",\n;]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+function downloadOrdersCsv(rows: readonly OrderRow[]) {
+  const when = new Intl.DateTimeFormat('es-MX', {
+    timeZone: 'America/Mexico_City',
+    dateStyle: 'short',
+    timeStyle: 'short',
+  });
+  const head = ['Orden', 'Fecha (hora de México)', 'Evento', 'Comprador', 'Correo', 'Canal', 'Estado', 'Pago', 'Total'];
+  const lines = rows.map((o) =>
+    [
+      o.publicId,
+      when.format(new Date(o.createdAt)),
+      o.event.title,
+      o.buyerName,
+      o.buyerEmail,
+      CHANNEL_LABELS[o.channel as keyof typeof CHANNEL_LABELS] ?? o.channel,
+      STATUS_META[o.status as keyof typeof STATUS_META]?.label ?? o.status,
+      o.payment ? `${gatewayLabel(o.payment.gateway)} · ${paymentStatusLabel(o.payment.status)}` : '',
+      Number(o.totalAmount).toFixed(2),
+    ]
+      .map(csvCell)
+      .join(','),
+  );
+  // BOM para que Excel abra los acentos bien.
+  const blob = new Blob(['\ufeff' + [head.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = `ordenes-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(href);
+}
+
 type BulkIntent = 'resend' | 'cancel' | null;
 
 function OrdersOperationsCenter() {
@@ -64,7 +103,9 @@ function OrdersOperationsCenter() {
 
   const metricsRange = metricsRangeIso(url.range);
   const ordersQuery = useOrders({});
-  const { organizationId: sessionOrgId } = useSession();
+  const { organizationId: sessionOrgId, role } = useSession();
+  // Promotor de solo lectura: sin selección ni acciones masivas que el servidor le negaría.
+  const readOnly = role === 'PROMOTER';
   // Sin cliente en la sesión (consola de ExperienceBT) las métricas no tienen a quién medir: solo la lista.
   const scoped = Boolean(sessionOrgId);
   const metricsQuery = useOrdersMetrics(metricsRange, { enabled: scoped });
@@ -268,16 +309,27 @@ function OrdersOperationsCenter() {
         title="Órdenes"
         description="Todas las compras, sus cobros y lo que falta resolver."
         actions={
-          <Button
-            variant="secondary"
-            size="md"
-            onClick={() => {
-              void ordersQuery.refetch();
-              void metricsQuery.refetch();
-            }}
-          >
-            Actualizar
-          </Button>
+          <div className={styles.headerActions}>
+            {/* Exportar lo que se ve (filtros y búsqueda incluidos) para conciliar en Excel. */}
+            <Button
+              variant="secondary"
+              size="md"
+              disabled={filtered.length === 0}
+              onClick={() => downloadOrdersCsv(filtered)}
+            >
+              Exportar CSV
+            </Button>
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => {
+                void ordersQuery.refetch();
+                void metricsQuery.refetch();
+              }}
+            >
+              Actualizar
+            </Button>
+          </div>
         }
       >
         <SegmentedControl<MetricsRangeKey>
@@ -498,7 +550,7 @@ function OrdersOperationsCenter() {
           columns={visibleColumns}
           data={filtered}
           rowKey={(row) => row.id}
-          selectable
+          selectable={!readOnly}
           selectedKeys={selectedKeys}
           onSelectionChange={setSelectedKeys}
           loading={ordersQuery.isPending}

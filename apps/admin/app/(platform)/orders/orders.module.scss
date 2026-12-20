@@ -824,3 +824,9 @@
     font-weight: 600;
   }
 }
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
