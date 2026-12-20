@@ -10,6 +10,24 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-20 05:00–06:00 UTC · Panel 0ddf454 desplegado, disco y capataz ronda 9 (claude-code, PC de Adam)
+
+- admin desde main 0ddf454 → imagen `ba83148f5541` (subida en flujo), respaldo `experiencebt-admin:rollback-20261220-ronda8`
+  (= 032cc7c, `6e649dbfced8`). Smoke `/login` y health 200, healthy.
+- Disco tras subir: 97 % (2.8 GB). Colgantes y caché: 0 B. Adam en tarjeta: «Sí, borra ronda5 y nivel5» → borrados
+  `experiencebt-admin:rollback-20261220-{ronda5,nivel5}` (sin contenedor). Disco 94 % (4.8 GB). Quedan ronda8 y ronda7.
+- **Capataz ronda 9** (local, 11 anchos, claro y oscuro; logs `r9-admin-*.log`, informes
+  `C:\dev\datos\capataz\ebt-admin-1219\2026-12-19_{2316,2321,2328,2333,2339,2344}`): 360/390 3.9 · 430/844 3.2 ·
+  820/1180 5.1 · 1366/1536 5.6 · 1920/2560 5.7 · 3440 5.7. Sin bloqueos del panel: los 3 bloqueos son carteles del
+  sembrado local que dan 404 (`/posters/*.svg`) y el «idioma» es el dominio de prueba; juntos restan 2.75 en cada
+  tanda. Sin eso: ~6.7 · 6.0 · 7.9 · 8.4 · 8.5 · 8.5.
+- Graves reales: evento a 360–430 con cuerpo 12 px y filas de 56 px; evento con 5 radios (8/12/16/24/50) en todo
+  ancho. Menores: títulos 30–33 px en teléfono/tablet (canon 18–28), 5 pesos de letra, borde del select de /access
+  1.8:1, enlaces sin transición, h1→h3 en /access, cifras de /reports sin enlace, 320 vs 322 px en /orders.
+- CLS medido directo (`diag-cls.mjs`): todo < 0.01 en /dashboard, /reports y evento a 390 y 1180 (antes 0.13–0.18).
+  El 0.132 de /reports@1180 oscuro salió una vez y no se reproduce.
+- Stack local y contenedores e2e detenidos.
+
 ## 2026-12-20 03:15–04:30 UTC · Panel 032cc7c desplegado, capataz ronda 8 y diagnóstico de los brincos (claude-code, PC de Adam)
 
 - admin desde main 032cc7c → imagen `6e649dbfced8` (subida en flujo), respaldo `experiencebt-admin:rollback-20261220-ronda7`
