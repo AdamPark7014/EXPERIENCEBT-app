@@ -131,7 +131,15 @@ fun PantallaEvento(modelo: AppModelo, cerrar: () -> Unit, comprar: () -> Unit, i
                         }
                     }
                     // Guardados (§2.6): local, por host y slug.
-                    IconButton(onClick = { modelo.alternarFavorito(modelo.eventoHost, modelo.eventoSlug) }) {
+                    IconButton(onClick = {
+                        val estado = e?.venta?.estado?.uppercase()
+                        val apertura = if (e != null && !e.venta.puedeComprar && (estado == "ANNOUNCED" || estado == "PRESALE")) {
+                            e.ventaInicia ?: e.venta.siguienteCambio
+                        } else {
+                            null
+                        }
+                        modelo.alternarFavorito(modelo.eventoHost, modelo.eventoSlug, e?.titulo, apertura)
+                    }) {
                         Icon(
                             if (guardado) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
                             if (guardado) "Quitar de Guardados" else "Guardar evento", tint = p.texto,

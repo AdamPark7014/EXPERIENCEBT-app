@@ -80,6 +80,25 @@ object AvisosApertura {
         }
     }
 
+    /**
+     * Ronda 9 §2.6: un evento guardado que aún no vende avisa una vez, al abrir la venta: «{evento} ya está a la
+     * venta». Sin permiso de notificaciones no se muestra nada (el corazón igual guarda).
+     */
+    fun programarGuardado(ctx: Context, llave: String, evento: String, cuando: Instant) {
+        if (!cuando.isAfter(Instant.now())) return
+        val alarmas = ctx.getSystemService(AlarmManager::class.java) ?: return
+        val pi = pendiente(ctx, idGuardado(llave), "$evento ya está a la venta", "Abre la app para elegir tus boletos.")
+        alarmas.setWindow(AlarmManager.RTC_WAKEUP, cuando.toEpochMilli(), 60_000L, pi)
+    }
+
+    fun cancelarGuardado(ctx: Context, llave: String) {
+        val alarmas = ctx.getSystemService(AlarmManager::class.java) ?: return
+        alarmas.cancel(pendiente(ctx, idGuardado(llave), "", ""))
+    }
+
+    /** Ids lejos de los de la apertura (1–3): uno por evento guardado. */
+    private fun idGuardado(llave: String): Int = 10_000 + (llave.hashCode() and 0x3FFFFFFF) % 1_000_000
+
     private fun cancelar(ctx: Context) {
         val alarmas = ctx.getSystemService(AlarmManager::class.java) ?: return
         (1..3).forEach { id -> alarmas.cancel(pendiente(ctx, id, "", "")) }

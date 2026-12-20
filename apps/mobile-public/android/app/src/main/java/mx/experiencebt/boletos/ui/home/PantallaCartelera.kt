@@ -256,7 +256,9 @@ private fun MenuEvento(modelo: AppModelo, e: EventoResumen, guardado: Boolean, c
                 if (guardado) "Quitar de Guardados" else "Guardar",
                 icono = if (guardado) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
                 onClick = {
-                    modelo.alternarFavorito(e.host, e.slug)
+                    val estado = e.venta.estado.uppercase()
+                    val apertura = if (!e.venta.puedeComprar && (estado == "ANNOUNCED" || estado == "PRESALE")) e.venta.siguienteCambio else null
+                    modelo.alternarFavorito(e.host, e.slug, e.titulo, apertura)
                     cerrar()
                 },
             )

@@ -1146,12 +1146,21 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     fun esFavorito(host: String, slug: String): Boolean = llaveFavorito(host, slug) in _favoritos.value
 
-    /** Guarda o quita el evento de «Guardados» (solo en este teléfono). */
-    fun alternarFavorito(host: String, slug: String) {
+    /**
+     * Guarda o quita el evento de «Guardados» (solo en este teléfono). Si aún no vende ([apertura] = `salesStartAt` o
+     * `nextChangeAt` de un evento ANNOUNCED o PRESALE), programa el aviso local «{evento} ya está a la venta».
+     */
+    fun alternarFavorito(host: String, slug: String, titulo: String? = null, apertura: Instant? = null) {
         val llave = llaveFavorito(host, slug)
-        val nuevos = if (llave in _favoritos.value) _favoritos.value - llave else _favoritos.value + llave
+        val quitar = llave in _favoritos.value
+        val nuevos = if (quitar) _favoritos.value - llave else _favoritos.value + llave
         _favoritos.value = nuevos
         prefs.edit().putStringSet("favoritos", nuevos).apply()
+        if (quitar) {
+            AvisosApertura.cancelarGuardado(getApplication(), llave)
+        } else if (titulo != null && apertura != null) {
+            AvisosApertura.programarGuardado(getApplication(), llave, titulo, apertura)
+        }
     }
 
     // --- Recuperar mis boletos (ronda 8 §4.6) ---------------------------------------------------
