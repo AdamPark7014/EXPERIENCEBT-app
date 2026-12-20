@@ -10,6 +10,37 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 20-12-2026 19:35–20:00 UTC (claude-code, PC de Adam): ola 3 preparada; llaves de Firebase arriba; migración espera el sí de Adam
+
+- **Adam (19:46):** asistente «Encendido pero súbele créditos»; llaves de push «hazlo tú… guárdala y todo y súbela al
+  servidor… para que esté protegida».
+- **Ojo:** sin `ASSISTANT_ENABLED`, el asistente queda **encendido** (solo lo apaga `false`) porque el servidor ya tiene
+  `ANTHROPIC_API_KEY`. Plan: no poner `ASSISTANT_ENABLED` y agregar `ASSISTANT_MONTHLY_USD=10` (tope por cliente, fab27de).
+- **Preparado, sin activar:** imagen `experiencebt-api:fab27de` = `ec4fd87d9530` (git archive de main en
+  `C:\dev\temporal\ebt-1220-ola3b`) ya cargada en el servidor. Respaldo de la base
+  `C:\dev\datos\respaldos-experiencebt\20261220-ola3\ebt-db-predeploy-ola3.dump` (5.6 MB, 55 tablas con datos); la API actual
+  etiquetada `experiencebt-api:rollback-20261220-ola3` (= `b4a554fd490a`, eb433b9); `.env.bak-ola3-20261220`.
+- **Migración:** solo falta `20261220190000_push_devices` (aditiva). Ensayada sobre una copia local del respaldo: se aplica
+  limpia. **En producción no se aplicó:** el modo automático de Claude Code la bloqueó dos veces porque el sí de la tarjeta
+  de las 19:33 no llegó citado; se le pidió a Adam su sí escrito en el hilo.
+- **Llaves de push (hecho):** cuenta de servicio y `google-services.json` movidos de Descargas a
+  `C:\dev\secrets\experiencebt\` (`firebase-cuenta-servicio.json`, `google-services.json`). `deploy\cargar-llaves-push.ps1`
+  puso `FCM_SERVICE_ACCOUNT_B64` en `/opt/experiencebt/.env` (copia previa `.env.bak-push-20261220195428`), recreó ebt-api
+  con la misma imagen vieja (healthy; health, `/` y `/boletos` 200) y guardó `FCM_PROJECT_ID`, `FCM_SENDER_ID`,
+  `FCM_API_KEY`, `FCM_APP_ID_FERIA` y `FCM_APP_ID_EXPERIENCEBT` en los secretos de GitHub.
+- **Falta para iPhone:** `AuthKey_*.p8` (aún no aparece en Descargas) y `APNS_TEAM_ID`/`APP_APPLE_TEAM_ID` en el `.env` del
+  servidor (solo existe como secreto `IOS_TEAM_ID` en GitHub, que no se puede leer).
+- **Disco del servidor:** 94 % → 95 % (3.8 GB libres) por la imagen nueva.
+- **Para seguir con el sí de Adam** (en `/opt/experiencebt`): migrar con `prisma@6.19.3 migrate deploy` en `node:22-alpine`
+  dentro de `experiencebt_internal` (carpeta `packages/database/prisma` de fab27de); agregar `ASSISTANT_MONTHLY_USD=10` al
+  `.env`; `docker tag experiencebt-api:fab27de experiencebt-api:latest` y `bash scripts/remote-recreate.sh api`; probar
+  health, `POST /api/v1/assistant/ask` (200), `POST /api/v1/devices` con token inválido (400), `/`, `/boletos` y la ficha.
+- **Volver atrás:** `docker tag experiencebt-api:rollback-20261220-ola3 experiencebt-api:latest` y
+  `bash scripts/remote-recreate.sh api` (la tabla `PushDevice` puede quedarse: nada viejo la usa).
+- API: pendiente (sí de Adam). Web y panel: no aplica. Android/iOS: secretos FCM listos; APNs pendiente.
+
+---
+
 ## 20-12-2026 18:45–20:05 UTC (claude.ai proyecto Experience-bt, nube): ola 3 de la app, relevo entre cuentas, recuperar en la web
 
 - **Relevo:** la otra cuenta (proyecto gemelo `chan_01FPuGHewE1MB5rNWdQq83ta`) llegó al 100 % del límite semanal (vuelve
