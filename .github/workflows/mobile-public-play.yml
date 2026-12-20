@@ -22,6 +22,8 @@ name: Android · Google Play · app pública (boletos)
 #   ANDROID_BOLETOS_KEY_PASSWORD       contrasena de la llave (puede ser la misma)
 #   PLAY_SERVICE_ACCOUNT_JSON          JSON de la cuenta de servicio con permiso de
 #                                      publicar en ExperienceBT Boletos (solo para `subir`)
+#   FCM_PROJECT_ID, FCM_SENDER_ID,     avisos push (ola 3): datos de la app Android de
+#   FCM_API_KEY, FCM_APP_ID_FERIA      Firebase. Sin ellos el bundle sale sin push.
 #
 # Lanzar:  gh workflow run mobile-public-play.yml -f version_name=1.0.1
 
@@ -119,6 +121,10 @@ jobs:
           BOLETOS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_BOLETOS_KEYSTORE_PASSWORD }}
           BOLETOS_KEY_ALIAS: ${{ secrets.ANDROID_BOLETOS_KEY_ALIAS }}
           BOLETOS_KEY_PASSWORD: ${{ secrets.ANDROID_BOLETOS_KEY_PASSWORD }}
+          FCM_PROJECT_ID: ${{ secrets.FCM_PROJECT_ID }}
+          FCM_SENDER_ID: ${{ secrets.FCM_SENDER_ID }}
+          FCM_API_KEY: ${{ secrets.FCM_API_KEY }}
+          FCM_APP_ID_FERIA: ${{ secrets.FCM_APP_ID_FERIA }}
         run: |
           ./gradlew testFeriaDebugUnitTest bundleFeriaRelease --no-daemon --no-configuration-cache \
             -PVERSION_CODE=$VERSION_CODE \

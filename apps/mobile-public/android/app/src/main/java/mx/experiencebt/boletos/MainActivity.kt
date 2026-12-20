@@ -91,7 +91,11 @@ class MainActivity : ComponentActivity() {
                 "claro" -> modelo.cambiarApariencia(Apariencia.Claro)
             }
         }
-        if (intent?.getStringExtra(AvisosApertura.EXTRA_ABRIR) == "comprar") pestanaPorAbrir = Pestana.Boletos
+        // Avisos: los locales traen `abrir`; los push tocados en segundo plano traen los datos de FCM (`tipo`).
+        when (intent?.getStringExtra(AvisosApertura.EXTRA_ABRIR) ?: intent?.getStringExtra("tipo")) {
+            "comprar", "venta" -> pestanaPorAbrir = Pestana.Boletos
+            "cartera", "boleto" -> pestanaPorAbrir = Pestana.Cartera
+        }
         val datos = intent?.dataString ?: return
         // `https://{host}/events/{slug}`: abre el detalle del evento (ronda 9 §1.9).
         Cartera.leerEnlaceEvento(datos)?.let {

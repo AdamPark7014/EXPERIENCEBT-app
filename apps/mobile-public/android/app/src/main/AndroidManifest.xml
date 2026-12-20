@@ -80,6 +80,21 @@
             </intent-filter>
         </activity>
 
+        <!-- Avisos push (ola 3): Firebase se arranca a mano con los datos de la build; sin ellos no corre. -->
+        <service
+            android:name=".avisos.ServicioAvisos"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="avisos" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_aviso" />
+
         <!-- Avisos de apertura: la alarma solo la manda esta app. -->
         <receiver
             android:name=".avisos.ReceptorAviso"

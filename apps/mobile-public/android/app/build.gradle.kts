@@ -31,6 +31,14 @@ val firmaKeyPassword: String? = firma("BOLETOS_KEY_PASSWORD", "keyPassword") ?: 
 val hayFirmaRelease: Boolean =
     firmaStoreFile != null && firmaStorePassword != null && firmaKeyAlias != null && firmaKeyPassword != null
 
+/**
+ * Firebase (avisos push, ola 3): datos de la app de Firebase por variable de entorno (secretos de GitHub Actions) o
+ * propiedad de Gradle (`~/.gradle/gradle.properties`), nunca en el repo. Vacíos: la build sale sin push.
+ */
+fun datoFirebase(nombre: String): String =
+    (System.getenv(nombre)?.takeIf { it.isNotBlank() } ?: (project.findProperty(nombre) as String?)?.takeIf { it.isNotBlank() })
+        .orEmpty().replace("\"", "")
+
 val declaredVersionCode: Int? = (project.findProperty("VERSION_CODE") as String?)?.toIntOrNull()
 val declaredVersionName: String? = project.findProperty("VERSION_NAME") as String?
 
@@ -51,6 +59,9 @@ android {
 
     defaultConfig {
         applicationId = "mx.experiencebt.boletos"
+        buildConfigField("String", "FCM_PROJECT_ID", "\"${datoFirebase("FCM_PROJECT_ID")}\"")
+        buildConfigField("String", "FCM_SENDER_ID", "\"${datoFirebase("FCM_SENDER_ID")}\"")
+        buildConfigField("String", "FCM_API_KEY", "\"${datoFirebase("FCM_API_KEY")}\"")
         minSdk = 26
         targetSdk = 36
         versionCode = declaredVersionCode ?: 1
@@ -80,6 +91,7 @@ android {
             buildConfigField("String", "HOST_FIJO", "\"feriapuebla.experiencebt.com.mx\"")
             buildConfigField("String", "HOSTS_EXTRA", "\"\"")
             buildConfigField("boolean", "MARCA_FIJA", "true")
+            buildConfigField("String", "FCM_APP_ID", "\"${datoFirebase("FCM_APP_ID_FERIA")}\"")
             manifestPlaceholders["hostEnlaces"] = "feriapuebla.experiencebt.com.mx"
         }
         create("experiencebt") {
@@ -90,6 +102,7 @@ android {
             buildConfigField("String", "HOST_FIJO", "\"feriapuebla.experiencebt.com.mx\"")
             buildConfigField("String", "HOSTS_EXTRA", "\"\"")
             buildConfigField("boolean", "MARCA_FIJA", "false")
+            buildConfigField("String", "FCM_APP_ID", "\"${datoFirebase("FCM_APP_ID_EXPERIENCEBT")}\"")
             manifestPlaceholders["hostEnlaces"] = "*.experiencebt.com.mx"
         }
     }
@@ -157,6 +170,9 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // Avisos push (ola 3): solo mensajería, sin Analytics ni el plugin de google-services.
+    implementation(platform("com.google.firebase:firebase-bom:34.0.0"))
+    implementation("com.google.firebase:firebase-messaging")
     // Cobro de la pasarela en pestaña del sistema (Custom Tabs), nunca WebView.
     implementation("androidx.browser:browser:1.8.0")
     // QR del boleto generado en el telefono: funciona sin señal.

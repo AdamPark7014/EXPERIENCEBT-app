@@ -411,6 +411,26 @@ class Api(val host: String) {
         AsistenteIa.leer(JSONObject(post("/assistant/ask", cuerpo, mapOf("x-device-id" to dispositivo))))
     }
 
+    /**
+     * `POST /devices` (avisos push, ola 3): el teléfono manda su lista completa (reemplaza la anterior): guardados por
+     * slug y compras con su llave. 404 en una API vieja: se ignora.
+     */
+    suspend fun registrarDispositivo(token: String, slugs: List<String>, ordenes: List<Pair<String, String>>) = withContext(Dispatchers.IO) {
+        val cuerpo = JSONObject()
+            .put("token", token)
+            .put("platform", "android")
+            .put("eventSlugs", JSONArray(slugs.filter { it.matches(Regex("[a-z0-9-]{1,120}")) }.distinct().take(50)))
+            .put(
+                "orders",
+                JSONArray(
+                    ordenes.filter { (id, t) -> id.matches(Regex("[A-Za-z0-9_-]{4,40}")) && t.length in 16..600 }.take(20)
+                        .map { (id, t) -> JSONObject().put("publicId", id).put("token", t) },
+                ),
+            )
+        post("/devices", cuerpo, emptyMap())
+        Unit
+    }
+
     suspend fun codigos(publicId: String, token: String): Pair<String, List<CodigoQr>> = withContext(Dispatchers.IO) {
         val o = JSONObject(get("/orders/$publicId/qrcodes?token=${cod(token)}"))
         val arr = o.optJSONArray("tickets") ?: JSONArray()

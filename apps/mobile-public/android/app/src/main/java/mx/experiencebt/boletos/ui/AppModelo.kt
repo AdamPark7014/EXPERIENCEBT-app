@@ -8,9 +8,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import mx.experiencebt.boletos.BuildConfig
 import mx.experiencebt.boletos.avisos.AvisosApertura
+import mx.experiencebt.boletos.avisos.AvisosPush
 import mx.experiencebt.boletos.data.Api
 import mx.experiencebt.boletos.data.ApiError
 import mx.experiencebt.boletos.data.Apartado
@@ -292,6 +295,11 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         if (BuildConfig.DEMO) Demo.preparar(this) else cargarLugar()
         // Los clientes de muestra traen su evento armado: no se pregunta a la red.
         if (!(BuildConfig.DEMO && Demo.cliente != null)) recargar()
+        // Avisos push: al abrir y cada vez que cambian las compras guardadas (después del init: `yield`).
+        viewModelScope.launch {
+            kotlinx.coroutines.yield()
+            cartera.ordenes.map { lista -> lista.map { it.publicId } }.distinctUntilChanged().collect { registrarPush() }
+        }
         if (!(BuildConfig.DEMO && Demo.sinRed) && RepositorioCliente.vencida(_config.value, System.currentTimeMillis(), primerPlano = false)) {
             refrescarCliente()
         }
@@ -1157,10 +1165,47 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         val nuevos = if (quitar) _favoritos.value - llave else _favoritos.value + llave
         _favoritos.value = nuevos
         prefs.edit().putStringSet("favoritos", nuevos).apply()
+        registrarPush()
         if (quitar) {
             AvisosApertura.cancelarGuardado(getApplication(), llave)
         } else if (titulo != null && apertura != null) {
             AvisosApertura.programarGuardado(getApplication(), llave, titulo, apertura)
+        }
+    }
+
+    // --- Avisos push (ola 3) -------------------------------------------------------------------
+
+    private var trabajoPush: Job? = null
+
+    /**
+     * Registra el teléfono para «ya está a la venta» (guardados) y «Hoy es tu evento» (compras) del cliente de esta
+     * build. Solo si la build trae Firebase; no se repite si la lista no cambió.
+     */
+    fun registrarPush() {
+        if (BuildConfig.DEMO || !AvisosPush.configurado) return
+        trabajoPush?.cancel()
+        trabajoPush = viewModelScope.launch {
+            delay(1_500)
+            val ctx = getApplication<Application>()
+            val host = hostCliente.lowercase()
+            val slugs = _favoritos.value.mapNotNull { llave ->
+                val (h, slug) = llave.split('|', limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
+                slug.takeIf { h.equals(host, true) }
+            }.sorted()
+            val ordenes = cartera.ordenes.value.filter { it.host.equals(host, true) && it.token.isNotBlank() }
+                .sortedByDescending { it.guardadaEn }.map { it.publicId to it.token }
+            val token = runCatching { AvisosPush.token(ctx) }.getOrNull() ?: return@launch
+            val firma = (listOf(token) + slugs + ordenes.map { it.first }).joinToString(",").hashCode().toString()
+            val ahora = System.currentTimeMillis()
+            if (AvisosPush.yaRegistrado(ctx, firma, ahora)) return@launch
+            try {
+                apiDe(host).registrarDispositivo(token, slugs, ordenes)
+                AvisosPush.marcarRegistrado(ctx, firma, ahora)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Sin red o API sin `/devices`: se intenta en la siguiente apertura.
+            }
         }
     }
 
