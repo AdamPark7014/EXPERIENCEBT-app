@@ -202,11 +202,16 @@
     border-radius: 12px;
   }
 
+  /* Iniciales como marca en la esquina (capataz ronda 8): al centro quedaban encimadas al cliente y al título. */
   span {
-    color: #e3e7ec;
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    color: rgba(227, 231, 236, 0.4);
     font-family: var(--font-display);
     font-size: 2rem;
     font-weight: 700;
+    line-height: 1;
     letter-spacing: -0.02em;
   }
 }

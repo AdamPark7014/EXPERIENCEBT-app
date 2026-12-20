@@ -58,15 +58,18 @@ export function EventHero({
   const style = tint ? ({ ['--hero-tint' as string]: tint } as CSSProperties) : undefined;
   const showArt = Boolean(art) && !failed;
   const kind = info?.kind ?? 'photo';
+  // Portada que no cargó: se queda su caja con un degradado (quitarla hacía brincar toda la página en el teléfono).
+  const artBroken = Boolean(art) && failed;
 
   return (
     <header
       className={styles.hero}
       style={style}
-      data-art={showArt ? kind : pending && !artKnown ? 'pending' : 'none'}
+      data-art={showArt || artBroken ? kind : pending && !artKnown ? 'pending' : 'none'}
       data-compact={compact ? 'true' : undefined}
     >
       {pending && !showArt && !artKnown ? <div className={`${styles.art} ${styles.artPending}`} aria-hidden="true" /> : null}
+      {artBroken ? <div className={`${styles.art} ${styles.artPending}`} aria-hidden="true" /> : null}
       {showArt ? (
         // Oculto hasta saber si es logo o foto: así no se cuenta como salto cuando cambia de forma.
         <div className={styles.art} aria-hidden="true" style={info ? undefined : { visibility: 'hidden' }}>

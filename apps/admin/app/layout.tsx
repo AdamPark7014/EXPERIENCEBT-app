@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
+import { Geist, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 import { headers } from 'next/headers';
 import { resolveSurfaceBrand, resolveSurfaceBrandFromHost } from '@boletera/shared';
 import { ToastProvider } from '@/components/Toast/ToastProvider';
@@ -10,7 +10,8 @@ import '@boletera/ui/src/styles/theme.scss';
 import './globals.scss';
 
 // «Cromo y escenario» (Adam, 19-12-2026: «super premium, futurista, tech»): titulares en Space Grotesk (la
-// misma letra de la tienda, con carácter propio; capataz ronda 5: «solo Inter»), cuerpo en Inter y datos
+// misma letra de la tienda, con carácter propio; capataz ronda 5: «solo Inter»), cuerpo en Geist (capataz
+// ronda 8: Inter se leía a plantilla) y datos
 // (fechas, montos, folios) en JetBrains Mono.
 const heading = Space_Grotesk({
   subsets: ['latin'],
@@ -18,7 +19,7 @@ const heading = Space_Grotesk({
   variable: '--font-heading',
   display: 'swap',
 });
-const body = Inter({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
+const body = Geist({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
 const mono = JetBrains_Mono({
   subsets: ['latin'],
   weight: ['400', '500'],

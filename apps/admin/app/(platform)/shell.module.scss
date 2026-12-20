@@ -1761,7 +1761,7 @@
 }
 
 .logoBt {
-  background: linear-gradient(100deg, #ffffff 0%, #d3d8df 22%, #7d8590 45%, #f1f4f7 62%, #9aa2ad 82%, #e7ebf0 100%);
+  background: linear-gradient(100deg, #ffffff 0%, #d3d8df 22%, #98a0ab 45%, #f1f4f7 62%, #9aa2ad 82%, #e7ebf0 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1877,6 +1877,9 @@
 
 /* Estado de conexión como señal de consola: punto encendido y letra monoespaciada. */
 .statusPill {
+  /* Ancho fijo (capataz ronda 8): «Conectando» → «En vivo» ya no mueve la barra de arriba. */
+  min-width: 9.75rem;
+  justify-content: flex-start;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.75rem;
   letter-spacing: 0.08em;

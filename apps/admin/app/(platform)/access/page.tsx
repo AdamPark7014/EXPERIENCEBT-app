@@ -103,11 +103,10 @@ export default function AccessLivePage() {
             <span className={styles.liveDot} aria-hidden />
             Actualización cada 15 s
           </span>
-          {data?.generatedAt ? (
-            <span className={styles.stamp}>
-              {formatHourShort(data.generatedAt)} · {formatRelative(data.generatedAt)}
-            </span>
-          ) : null}
+          {/* Siempre en su lugar (capataz ronda 8): al llegar la hora ya no salta el renglón ni los filtros. */}
+          <span className={styles.stamp} aria-hidden={data?.generatedAt ? undefined : true}>
+            {data?.generatedAt ? `${formatHourShort(data.generatedAt)} · ${formatRelative(data.generatedAt)}` : '—'}
+          </span>
         </div>
       </header>
 

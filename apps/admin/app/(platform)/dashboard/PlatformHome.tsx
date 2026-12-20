@@ -194,9 +194,22 @@ export function PlatformHome() {
             </div>
           )}
         </section>
-      ) : null}
+      ) : (
+        // Sin eventos a la venta: el lugar se queda (la columna de compras no brinca a la izquierda).
+        <section className={styles.onSale} aria-labelledby="on-sale-heading">
+          <header className={styles.cardHead}>
+            <h2 id="on-sale-heading">A la venta ahora</h2>
+          </header>
+          <div className={styles.onSaleEmpty}>
+            <p>Ningún evento está a la venta en este momento.</p>
+            <Link href="/events" className={styles.more}>
+              Ver eventos
+            </Link>
+          </div>
+        </section>
+      )}
 
-        <section className={styles.card} aria-labelledby="recent-heading">
+        <section className={`${styles.card} ${styles.recent}`} aria-labelledby="recent-heading">
           <header className={styles.cardHead}>
             <h2 id="recent-heading">
               Últimas compras <span className={styles.liveTag}>En vivo</span>

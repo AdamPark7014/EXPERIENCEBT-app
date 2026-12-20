@@ -216,12 +216,12 @@
 
 /* Lugar de la portada mientras carga: el alto de EventHero (228 px; 360 en el teléfono, con la franja del arte). */
 .heroPlaceholder {
-  min-height: 228px;
+  min-height: 296px; /* alto de un renglón de carteles (292–322 px medidos de 820 a 2560) */
   border-radius: 24px;
   background: var(--bl-surface-sunken, #eef0f3);
 
   @media (max-width: 640px) {
-    min-height: 360px;
+    min-height: 296px;
     border-radius: 16px;
   }
 }
@@ -675,5 +675,47 @@
     transform: scale(0.985);
     border-color: color-mix(in srgb, currentColor 35%, transparent);
     background-color: color-mix(in srgb, currentColor 6%, transparent);
+  }
+}
+
+// Rejilla fija desde el primer cuadro (capataz ronda 8): la cartelera siempre en la columna 1 y las
+// compras siempre en la 2, lleguen los datos en el orden que lleguen. Nada cambia de lugar al cargar.
+@media (min-width: 1101px) {
+  .stage > .onSale {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .stage > .recent {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 228px;
+  }
+}
+
+.columns > .card {
+  min-height: 200px;
+}
+
+.onSaleEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 228px;
+  padding: 1.5rem;
+  border: 1px dashed var(--bl-border-subtle, rgba(255, 255, 255, 0.12));
+  border-radius: 24px;
+  color: var(--bl-text-secondary);
+
+  p {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  @media (max-width: 640px) {
+    min-height: 160px;
+    border-radius: 16px;
   }
 }
