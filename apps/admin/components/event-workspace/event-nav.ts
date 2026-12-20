@@ -112,6 +112,7 @@ export const EVENT_SEGMENT_ALIASES: Readonly<Record<string, string>> = {
 
 const RESERVED_EVENT_SEGMENTS = new Set([
   'nuevo',
+  'alta',
   'new',
   'series',
   'calendar',
