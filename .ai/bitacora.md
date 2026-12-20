@@ -10,6 +10,19 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-20 00:10–01:10 UTC · Panel: arreglos de la ronda 5 del capataz (claude-code, nube, hilo «Cromo y escenario»)
+
+- Ronda 4 en producción (2871f47, respaldo `experiencebt-admin:rollback-20261219-ronda4`); la ronda 5 dio 0/10
+  con menos bloqueos.
+- a034872 en `main`: el estado del evento va en su propio renglón (el brinco al cargar se reprodujo en local con
+  0.094 y queda en 0). El tirador de columnas solo aparece al pasar por el encabezado. Las filas sin virtualizar
+  crecen con datos largos. El botón de tema se ve presionado al tocarlo. Íconos del menú en plata brillante.
+  Titulares en Space Grotesk. Radios de Evento a 8/12/16/24. Las cifras de cuatro van en cuatro columnas o en dos y
+  dos.
+- Bug corregido: la gráfica de métodos de pago en Órdenes decía «208 Pagos» con $208 cobrados.
+- Se le pidió a la PC de Adam desplegar con respaldo `experiencebt-admin:rollback-20261220-ronda5` y correr la ronda 6.
+  packages/ui cambió: la tienda no se redespliega en esta vuelta.
+
 ## 2026-12-19 23:30–00:30 UTC · Panel 2871f47 desplegado y capataz ronda 5 (claude-code, PC de Adam)
 
 - **Despliegue:** admin desde main 2871f47 (`tsc` en verde), compiló al primer intento; imagen `4699130ceef5`. Respaldo
