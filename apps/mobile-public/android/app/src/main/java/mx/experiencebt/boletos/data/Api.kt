@@ -73,6 +73,8 @@ data class DetalleEvento(
     val mensajeVenta: String? = null,
     val requiereCodigo: Boolean = false,
     val cuentaRegresiva: Instant? = null,
+    /** `saleMode == "map"`: además de la lista, el evento vende por zonas en su mapa (ronda 9 §2.1). */
+    val modoMapa: Boolean = false,
 )
 
 data class SedeEvento(
@@ -241,10 +243,11 @@ class Api(val host: String) {
     suspend fun cotizar(eventId: String, ofertaId: String, cantidad: Int): Desglose = cotizar(eventId, mapOf(ofertaId to cantidad))
 
     /** Varias ofertas en un carrito (`items[]`, ronda 9 §1.6). Las de cantidad 0 no se mandan. */
-    suspend fun cotizar(eventId: String, carrito: Map<String, Int>): Desglose = withContext(Dispatchers.IO) {
+    suspend fun cotizar(eventId: String, carrito: Map<String, Int>, promo: String? = null): Desglose = withContext(Dispatchers.IO) {
         val items = JSONArray()
         carrito.filterValues { it > 0 }.forEach { (oferta, n) -> items.put(JSONObject().put("offerId", oferta).put("quantity", n)) }
         val body = JSONObject().put("eventId", eventId).put("items", items)
+        if (!promo.isNullOrBlank()) body.put("promotionCode", promo)
         Desglose.deApi(JSONObject(post("/pricing/calculate-cart", body, emptyMap())), carrito.values.sum())
     }
 
@@ -259,21 +262,49 @@ class Api(val host: String) {
     }
 
     /**
-     * Aparta [cantidad] accesos de una oferta de admisión general. Devuelve los ids del apartado. Con la fila
-     * encendida, [pasoFila] es el pase que entregó la fila (`x-queue-pass`).
+     * Aparta [cantidad] accesos de una oferta de admisión general. Devuelve los ids del apartado y su vencimiento
+     * (`expiresAt`). Con la fila encendida, [pasoFila] es el pase que entregó la fila (`x-queue-pass`); en una
+     * preventa con código, [codigoVenta] va como `saleCode` (403 si no vale).
      */
-    suspend fun apartar(eventId: String, ofertaId: String, cantidad: Int, sesion: String, pasoFila: String? = null): List<String> =
+    suspend fun apartar(
+        eventId: String,
+        ofertaId: String,
+        cantidad: Int,
+        sesion: String,
+        pasoFila: String? = null,
+        codigoVenta: String? = null,
+    ): ApartadoOferta =
         withContext(Dispatchers.IO) {
             val body = JSONObject()
                 .put("eventId", eventId)
                 .put("offerId", ofertaId)
                 .put("quantity", cantidad)
                 .put("sessionId", sesion)
+            if (!codigoVenta.isNullOrBlank()) body.put("saleCode", codigoVenta)
             val o = JSONObject(post("/inventory/holds", body, encabezadoFila(pasoFila)))
-            val ids = o.optJSONArray("holds")?.let { arr -> (0 until arr.length()).map { arr.getJSONObject(it).getString("id") } }.orEmpty()
-            if (ids.size < cantidad) throw ApiError(409, "Solo quedan ${ids.size} accesos. Ajusta la cantidad.")
-            ids
+            leerApartado(o, cantidad)
         }
+
+    /** `POST /campaigns/validate-code`: valida un código de promoción antes de aplicarlo al total. */
+    suspend fun validarCodigo(eventId: String, codigo: String): ValidacionCodigo = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("code", codigo).put("eventId", eventId).put("userId", "guest")
+        ValidacionCodigo.deApi(JSONObject(post("/campaigns/validate-code", body, emptyMap())))
+    }
+
+    /** `GET /inventory/:eventId/map`: el mapa publicado (`snapshotData`). 404 si el evento no tiene mapa. */
+    suspend fun mapa(eventId: String): JSONObject = withContext(Dispatchers.IO) {
+        JSONObject(get("/inventory/${cod(eventId)}/map"))
+    }
+
+    /**
+     * `POST /waitlist/join` (ronda 9 §2.5): lista de espera de un evento agotado. La misma llave de idempotencia
+     * devuelve la misma inscripción si se toca dos veces.
+     */
+    suspend fun listaEspera(eventId: String, correo: String, cantidad: Int, llave: String) = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("eventId", eventId).put("email", correo.trim().lowercase()).put("quantity", cantidad.coerceIn(1, 20))
+        post("/waitlist/join", body, mapOf("Idempotency-Key" to llave))
+        Unit
+    }
 
     suspend fun crearOrden(
         eventId: String,
@@ -297,6 +328,7 @@ class Api(val host: String) {
         llave: String,
         pasoFila: String? = null,
         asistentes: JSONArray? = null,
+        promo: String? = null,
     ): OrdenCreada = withContext(Dispatchers.IO) {
         val todos = JSONArray(lineas.values.flatten())
         val items = JSONArray()
@@ -309,6 +341,7 @@ class Api(val host: String) {
             .put("buyerEmail", correo.trim().lowercase())
             .put("paymentMethod", "CARD")
         if (asistentes != null && asistentes.length() > 0) body.put("attendees", asistentes)
+        if (!promo.isNullOrBlank()) body.put("promotionCode", promo)
         val o = JSONObject(post("/orders", body, mapOf("Idempotency-Key" to llave) + encabezadoFila(pasoFila)))
         OrdenCreada(
             publicId = o.getString("publicId"),
@@ -431,6 +464,13 @@ class Api(val host: String) {
 
         fun nuevaLlave(): String = UUID.randomUUID().toString()
 
+        /** Respuesta de `POST /inventory/holds` (`{ holds: [{ id }], expiresAt }`). Menos ids que [cantidad] = 409. */
+        internal fun leerApartado(o: JSONObject, cantidad: Int): ApartadoOferta {
+            val ids = o.optJSONArray("holds")?.let { arr -> (0 until arr.length()).map { arr.getJSONObject(it).getString("id") } }.orEmpty()
+            if (ids.size < cantidad) throw ApiError(409, "Solo quedan ${ids.size} accesos. Ajusta la cantidad.")
+            return ApartadoOferta(ids, o.instant("expiresAt"))
+        }
+
         /** `User-Agent: ExperienceBT-Boletos/{versión} (android)` (ronda 9 §4.1); la versión la pone `MainActivity`. */
         @Volatile var version: String = "1"
         private val AGENTE: String get() = "ExperienceBT-Boletos/$version (android)"
@@ -494,6 +534,7 @@ class Api(val host: String) {
                     mensajeVenta = venta.optStringOrNull("message"),
                     requiereCodigo = venta.optBoolean("requiresCode", false),
                     cuentaRegresiva = venta.instant("countdownTo"),
+                    modoMapa = o.optString("saleMode") == "map",
                 ),
             )
         }
