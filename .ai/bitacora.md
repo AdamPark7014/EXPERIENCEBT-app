@@ -10,6 +10,28 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-20 05:56–08:30 UTC · App pública rondas 8 y 9, alta en App Store Connect y Play Console (claude-code, nube, hilo «Elevar UI/UX de la app móvil nativa»)
+
+- Adam: «Continúa llevándolo a 10» (05:56), «la app de plano… es como un 4 de 10… boletera premium» (07:19), «contemplando
+  el sistema de personalización customizable para clientes múltiples… y automatización con IA» (07:21), «métete a App
+  Connect y crea todo… súbela solo a mi TestFlight» (07:31) y «Play Console igual configúralo… déjala para testers» (07:33).
+- Ronda 8 (66a4720, arreglos c47e4cc): precio real con `/pricing/calculate-cart`, fila virtual, todos los estados de
+  orden, recibo, «Recuperar mis boletos», aviso local de apertura de venta, términos y preguntas frecuentes.
+  API `POST /orders/recover` (73cda31) **en producción** (ver entrada 06:54).
+- Tiendas (3d65d4e): `.github/workflows/mobile-public-testflight.yml` (solo `workflow_dispatch`, mismos 6 secretos de
+  la app de operación), `mobile-public-play.yml` (AAB firmado), `mobile-public-capturas-tienda.yml`,
+  `scripts/mobile/build-play-aab-boletos.ps1` (llave de subida en `C:\dev\secrets\experiencebt\boletos-upload.jks`, fuera
+  del repo), `PrivacyInfo.xcprivacy` y `apps/mobile-public/TIENDAS.md` (pasos, respuestas de privacidad, textos).
+- Ronda 9 Ola 1 (d7a2e60): app guiada por datos y multi-cliente (configuración por host, marca del cliente con
+  contraste automático, página armada por IA en nativo, cartelera de varios eventos, compra genérica, cartera
+  multi-host). Flavors Android `feria` (mx.experiencebt.boletos) y `experiencebt`; targets iOS por xcconfig. Cambios de
+  API en búsqueda y detalle ligero **sin desplegar**. Plan completo: `.ai/drafts/app-publica-ronda-9.md`.
+- Apple: App ID `mx.experiencebt.boletos` registrado con Associated Domains y app «ExperienceBT Boletos» creada en App
+  Store Connect (es-MX, SKU experiencebt-boletos-ios).
+- Play Console: formulario de «ExperienceBT Boletos» (mx.experiencebt.boletos) lleno; espera que Adam acepte las
+  declaraciones de Google.
+- Pendiente: (as) en Pendientes vivos.
+
 ## 20-12-2026 06:45–07:55 UTC (claude-code, PC de Adam): panel c47e4cc desplegado y capataz ronda 10
 
 - **Despliegue:** admin `99e038f87ce4` desde main c47e4cc (incluye 62df225; build en `C:\dev\temporal\ebt-api-1219`).
@@ -2513,7 +2535,13 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-20 07:15 UTC.
+Actualizado: 2026-12-20 08:30 UTC.
+
+- **(as) App del comprador a tiendas (20-12):** App ID y app creados en App Store Connect; falta lanzar
+  `mobile-public-testflight.yml` (solo TestFlight interno de Adam), capturas de tienda, ficha y privacidad. Play: crear la
+  app, llave de subida en la PC, primer AAB a prueba interna. Faltan de Adam: WhatsApp y correo oficiales, razón social
+  para el aviso de privacidad, permiso de marca «Feria de Puebla» y las 8 decisiones de `.ai/drafts/app-publica-ronda-9.md`
+  §8. Siguiente: Ola 2 (mapa de zonas, asientos, apartado con tiempo, cupones, lista de espera) y desplegar la API de d7a2e60.
 
 - **(ar) Recuperar mis boletos (20-12):** API en producción (291d4a0d7683, c47e4cc; respaldo
   `rollback-20261220-recuperar`). Falta subir la tienda 66a4720 que muestra el formulario.
