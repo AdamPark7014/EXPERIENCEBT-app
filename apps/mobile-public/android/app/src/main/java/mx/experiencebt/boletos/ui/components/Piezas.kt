@@ -11,6 +11,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -192,10 +194,14 @@ fun TituloGrande(
     val p = LocalPaleta.current
     Column(modifier.fillMaxWidth().padding(top = Medidas.l, bottom = Medidas.xl)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                texto, style = MaterialTheme.typography.displaySmall, color = p.texto,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
+            // Como el título grande de iOS: crece con la letra del sistema hasta 1.3× y no más; a 2.0 un título de
+            // 68 sp partía «Mis boletos» en dos renglones. El subtítulo y el resto de la pantalla siguen la letra completa.
+            TopeLetra(1.3f) {
+                Text(
+                    texto, style = MaterialTheme.typography.displaySmall, color = p.texto,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+            }
             if (accion != null) accion(this)
         }
         if (subtitulo != null) {
@@ -297,6 +303,7 @@ fun IconoCirculo(icono: ImageVector, modifier: Modifier = Modifier, lado: Dp = 3
  * Fila de lista agrupada: ícono en círculo neutro, título, texto secundario, dato en mono a la derecha y chevrón si
  * abre algo. Mínimo 56 de alto. [divisor] dibuja la línea de arriba con sangría hasta el texto.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Fila(
     titulo: String,
@@ -323,16 +330,28 @@ fun Fila(
                 IconoCirculo(icono)
                 Spacer(Modifier.width(Medidas.m))
             }
-            Column(Modifier.weight(1f)) {
-                Text(titulo, style = MaterialTheme.typography.titleMedium, color = p.texto)
-                if (subtitulo != null) Text(subtitulo, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
-            }
-            if (dato != null) {
-                Spacer(Modifier.width(Medidas.m))
-                Text(
-                    dato, style = mx.experiencebt.boletos.ui.theme.Dato.chico, color = p.texto, textAlign = TextAlign.End,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
+            if (dato != null && subtitulo == null) {
+                // Dato a la derecha en un renglón (como Ajustes); si no cabe, baja completo bajo el título en vez de
+                // partirse en dos renglones alineados a la derecha («22 abr – 9 may, / 2027»).
+                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(
+                        titulo, style = MaterialTheme.typography.titleMedium, color = p.texto,
+                        modifier = Modifier.padding(end = Medidas.m).align(Alignment.CenterVertically),
+                    )
+                    Text(
+                        datoSinCortes(dato), style = mx.experiencebt.boletos.ui.theme.Dato.chico, color = p.texto,
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                    )
+                }
+            } else {
+                Column(Modifier.weight(1f)) {
+                    Text(titulo, style = MaterialTheme.typography.titleMedium, color = p.texto)
+                    if (subtitulo != null) Text(subtitulo, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+                }
+                if (dato != null) {
+                    Spacer(Modifier.width(Medidas.m))
+                    Text(datoSinCortes(dato), style = mx.experiencebt.boletos.ui.theme.Dato.chico, color = p.texto, textAlign = TextAlign.End)
+                }
             }
             if (chevron) {
                 Spacer(Modifier.width(Medidas.xs))
@@ -384,7 +403,8 @@ fun Franja(icono: ImageVector, titulo: String, modifier: Modifier = Modifier, te
     val p = LocalPaleta.current
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.radioFila)).background(p.superficie2).padding(Medidas.l),
-        verticalAlignment = Alignment.CenterVertically,
+        // Ícono arriba, a la altura del título: centrado contra tres o cuatro renglones (letra grande) quedaba flotando.
+        verticalAlignment = Alignment.Top,
     ) {
         Icon(icono, null, tint = p.texto, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(Medidas.m))
@@ -467,6 +487,19 @@ fun Perforacion(color: Color, modifier: Modifier = Modifier) {
         )
     }
 }
+
+/**
+ * Un dato («22 abr – 9 may, 2027», «10:00 a. m. a 2:00 a. m.») con espacios duros dentro de cada pedazo: si no cabe,
+ * solo se parte en « – » o en « a », nunca entre «9 may,» y «2027» ni entre «a.» y «m.».
+ */
+fun datoSinCortes(dato: String): String =
+    dato.replace(' ', '\u00A0').replace("\u00A0–\u00A0", " – ").replace("\u00A0a\u00A0", " a ")
+
+/** El dato entero como una sola pieza (subtítulos): baja completo al siguiente renglón en vez de dejar «2027» huérfano. */
+fun sinCortes(texto: String): String = texto.replace(' ', '\u00A0')
+
+/** Fecha corta en mayúsculas para la cabecera de un pase o del héroe: «22 ABR – 9 MAY 2027» (sin la coma de prosa). */
+fun fechaPase(fechas: String): String = fechas.replace(",", "").uppercase()
 
 fun pesos(monto: Double): String {
     val entero = monto % 1.0 == 0.0

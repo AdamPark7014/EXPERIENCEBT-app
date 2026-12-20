@@ -10,6 +10,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -52,7 +53,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -64,6 +67,37 @@ import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.tickets.PantallaBoletos
 import mx.experiencebt.boletos.ui.wallet.PantallaBoleto
 import mx.experiencebt.boletos.ui.wallet.PantallaCartera
+
+/**
+ * Etiqueta de la barra inferior: crece con la letra del sistema hasta 1.3× (como Material e iOS) pero solo hasta
+ * donde quepa entera en su casilla. Con 1.3× fijo, «Mis boletos» se cortaba en «Mis boleto:» en un Pixel 6 (411 dp)
+ * y en teléfonos de 360 dp; aquí se mide y, si no cabe, baja la escala en pasos de 0.05 (piso 0.85).
+ */
+@Composable
+private fun EtiquetaBarra(texto: String) {
+    val d = LocalDensity.current
+    val estilo = MaterialTheme.typography.labelMedium
+    val medidor = rememberTextMeasurer()
+    BoxWithConstraints {
+        val ancho = constraints.maxWidth
+        val escala = remember(texto, ancho, d.density, d.fontScale, estilo) {
+            var e = minOf(d.fontScale, 1.3f)
+            if (ancho != Constraints.Infinity) {
+                while (e > 0.85f) {
+                    val medido = medidor.measure(
+                        texto, estilo, maxLines = 1, softWrap = false, density = Density(d.density, e),
+                    ).size.width
+                    if (medido <= ancho) break
+                    e -= 0.05f
+                }
+            }
+            e.coerceAtLeast(0.85f)
+        }
+        CompositionLocalProvider(LocalDensity provides Density(d.density, escala)) {
+            Text(texto, style = estilo, maxLines = 1, softWrap = false)
+        }
+    }
+}
 
 /** Pestañas de la barra inferior: monocromas (ya no un color por sección). */
 enum class Pestana(val titulo: String, val icono: ImageVector, val iconoActivo: ImageVector) {
@@ -136,13 +170,7 @@ fun AppBoletos(modelo: AppModelo, abrirOrden: String?, abrirPestana: Pestana? = 
                                             Icon(if (activa) t.iconoActivo else t.icono, contentDescription = null)
                                         }
                                     },
-                                    label = {
-                                        // Como Material e iOS: la etiqueta de la barra crece hasta 1.3×; más allá, «Mis boletos» se cortaba.
-                                        val d = LocalDensity.current
-                                        CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, 1.3f))) {
-                                            Text(t.titulo, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
-                                        }
-                                    },
+                                    label = { EtiquetaBarra(t.titulo) },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = p.texto,
                                         selectedTextColor = p.texto,

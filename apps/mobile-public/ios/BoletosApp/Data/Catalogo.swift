@@ -93,7 +93,7 @@ enum Catalogo {
         avisoExclusividad: "Compra solo aquí o en taquillas autorizadas. Cada QR entra una sola vez.",
         ventaCerradaTitulo: "La venta abre el 15 de enero",
         ventaCerradaTexto: "Ese día podrás comprar aquí y recibir tu QR al instante.",
-        aperturaTexto: "La venta abre el 15 de enero, 10:00",
+        aperturaTexto: "La venta abre el 15\u{00A0}de\u{00A0}enero,\u{00A0}10:00",
         aperturaPorOmision: ISO8601DateFormatter().date(from: "2027-01-15T16:00:00Z")!
     )
 

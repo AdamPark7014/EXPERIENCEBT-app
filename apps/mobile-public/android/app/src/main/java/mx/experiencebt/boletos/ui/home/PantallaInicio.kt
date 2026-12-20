@@ -82,6 +82,7 @@ import mx.experiencebt.boletos.ui.components.Tarjeta
 import mx.experiencebt.boletos.ui.components.TituloSeccion
 import mx.experiencebt.boletos.ui.components.TopeLetra
 import mx.experiencebt.boletos.ui.components.bordeCromo
+import mx.experiencebt.boletos.ui.components.fechaPase
 import mx.experiencebt.boletos.ui.components.pesos
 import mx.experiencebt.boletos.ui.components.superficie
 import mx.experiencebt.boletos.ui.theme.Dato
@@ -295,7 +296,15 @@ private fun HeroFeriaContenido(modelo: AppModelo, irABoletos: () -> Unit, tieneB
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(if (compacto) 400.dp else 480.dp)
+                // Con «Tu acceso» arriba la portada cede altura: si no, el botón de debajo quedaba tapado por la barra.
+                .height(
+                    when {
+                        compacto && tieneBoletos -> 340.dp
+                        compacto -> 400.dp
+                        tieneBoletos -> 420.dp
+                        else -> 480.dp
+                    },
+                )
                 .superficie(Medidas.radioPase, Color.Black)
                 .clip(forma),
         ) {
@@ -312,7 +321,7 @@ private fun HeroFeriaContenido(modelo: AppModelo, irABoletos: () -> Unit, tieneB
             )
             Column(Modifier.matchParentSize().padding(Medidas.l)) {
                 Spacer(Modifier.weight(1f))
-                Text(c.fechas.uppercase(), style = Dato.etiqueta, color = Color.White.copy(alpha = 0.85f))
+                Text(fechaPase(c.fechas), style = Dato.etiqueta, color = Color.White.copy(alpha = 0.85f))
                 Spacer(Modifier.height(Medidas.s))
                 Text(
                     "${c.nombre} ${c.edicion}",

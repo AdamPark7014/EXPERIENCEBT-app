@@ -132,8 +132,14 @@ private struct TuAcceso: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Etiqueta(texto: "Tu acceso")
                     Text(orden.titulo).font(Tipo.renglon()).foregroundStyle(p.texto).lineLimit(2)
-                    Text(detalle(accesos)).font(Tipo.dato(13, relativeTo: .footnote)).foregroundStyle(p.apagado)
-                        .lineLimit(2).minimumScaleFactor(0.8).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    // En un renglón con «·» si cabe; si no, un dato por renglón (antes quedaba «2027 ·» colgando).
+                    let partes = detalle(accesos)
+                    ViewThatFits(in: .horizontal) {
+                        Text(partes.joined(separator: " · ")).lineLimit(1).fixedSize()
+                        Text(partes.joined(separator: "\n"))
+                    }
+                    .font(Tipo.dato(13, relativeTo: .footnote)).foregroundStyle(p.apagado)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 }
                 Spacer(minLength: 0)
             }
@@ -145,12 +151,12 @@ private struct TuAcceso: View {
         .tarjeta()
     }
 
-    private func detalle(_ accesos: Int) -> String {
+    private func detalle(_ accesos: Int) -> [String] {
         var partes: [String] = []
         if let f = orden.evento?.fechas { partes.append(f) }
         if accesos > 0 { partes.append(accesos == 1 ? "1 acceso" : "\(accesos) accesos") }
         if otras > 0 { partes.append("+\(otras) orden\(otras == 1 ? "" : "es")") }
-        return partes.joined(separator: " · ")
+        return partes
     }
 }
 
@@ -208,7 +214,13 @@ struct HeroFeria: View {
                         .environment(\.colorScheme, .dark)
                         .padding(.top, Medida.l)
                     } else {
-                        CuentaRegresiva(apertura: apertura).padding(.top, Medida.l)
+                        // La cuenta dice a qué cuenta: la fecha de apertura va justo encima, dentro del cartel
+                        // (antes era una nota gris suelta bajo el botón, lejos de los números).
+                        Text(Formato.aperturaVenta(apertura))
+                            .font(Tipo.nota()).foregroundStyle(.white.opacity(0.85))
+                            .lineLimit(2)
+                            .padding(.top, Medida.l)
+                        CuentaRegresiva(apertura: apertura).padding(.top, Medida.s)
                     }
                 }
                 .padding(Medida.margen)
@@ -222,7 +234,7 @@ struct HeroFeria: View {
                 llamado("Comprar boletos", icono: "ticket") { modelo.pestana = .comprar }
             } else {
                 llamado("Avisarme cuando abra", icono: "calendar.badge.plus") { agendar = true }
-                Text(c.aperturaTexto).font(Tipo.nota()).foregroundStyle(p.apagado).frame(maxWidth: .infinity)
+                    .accessibilityHint("Agrega a tu calendario el día que abre la venta")
                 BotonTexto(texto: "Ver precios") { modelo.pestana = .comprar }.frame(maxWidth: .infinity)
             }
         }

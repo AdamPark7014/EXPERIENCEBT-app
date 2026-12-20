@@ -120,8 +120,12 @@ struct Comprar: View {
         }
         .padding(.horizontal, Medida.margen).padding(.vertical, Medida.m)
         .frame(maxWidth: .infinity)
-        .background(.bar)
+        // Barra fija del mismo fondo que la pantalla y la franja de la barra de pestañas: una sola pieza de abajo,
+        // separada del contenido por un filo (antes material gris + fondo negro: dos bandas encimadas en oscuro).
+        .background(p.fondo)
         .overlay(alignment: .top) { Rectangle().fill(p.linea).frame(height: 0.5) }
+        // Es una barra: con letra 2.0 se comía un tercio de la pantalla. Crece hasta accessibility1.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 
@@ -152,9 +156,11 @@ private struct TarjetaBoleto: View {
     @Binding var cantidad: Int
     let abierta: Bool
     let beneficios: [String]
-    private let tinta = Color(hex: 0x07080A)
-    private let tinta2 = Color(hex: 0x3A4048)
     private let relleno: CGFloat = 20
+    /// En claro, cromo sutil con tinta; en oscuro, grafito con texto claro: una losa plateada en «negro de sala»
+    /// deslumbraba y se veía como de otra app.
+    private var tinta: Color { p.oscuro ? Color(hex: 0xF4F6F8) : Color(hex: 0x07080A) }
+    private var tinta2: Color { p.oscuro ? Color(hex: 0xA3AAB4) : Color(hex: 0x3A4048) }
     private let forma = RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous)
 
     var body: some View {
@@ -210,8 +216,8 @@ private struct TarjetaBoleto: View {
         .padding(relleno)
         .background {
             ZStack {
-                forma.fill(Cromo.sutil)
-                forma.strokeBorder(Color(hex: 0x8F97A2, alpha: 0.35), lineWidth: 1)
+                forma.fill(p.oscuro ? Cromo.grafito : Cromo.sutil)
+                forma.strokeBorder(p.oscuro ? Color.white.opacity(0.12) : Color(hex: 0x8F97A2, alpha: 0.35), lineWidth: 1)
             }
         }
         .sensoryFeedback(.selection, trigger: cantidad)
@@ -222,7 +228,7 @@ private struct TarjetaBoleto: View {
             withAnimation(Movimiento.corto(quieto)) { accion() }
         } label: {
             Image(systemName: sistema).font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(activo ? Color.white : tinta.opacity(0.35))
+                .foregroundStyle(activo ? (p.oscuro ? Color(hex: 0x07080A) : Color.white) : tinta.opacity(0.35))
                 .frame(width: Medida.toque, height: Medida.toque)
                 .background(Circle().fill(activo ? tinta : tinta.opacity(0.1)))
                 .contentShape(Circle())

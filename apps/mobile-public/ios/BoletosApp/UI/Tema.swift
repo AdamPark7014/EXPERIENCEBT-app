@@ -71,6 +71,16 @@ enum Cromo {
     ], startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
+extension Cromo {
+    /// Grafito: la tarjeta del boleto en Comprar con la app en oscuro (mismo brillo diagonal, sin deslumbrar).
+    static let grafito = LinearGradient(stops: [
+        .init(color: Color(hex: 0x2B2F36), location: 0),
+        .init(color: Color(hex: 0x1A1D22), location: 0.45),
+        .init(color: Color(hex: 0x262A31), location: 0.7),
+        .init(color: Color(hex: 0x16181C), location: 1),
+    ], startPoint: .topLeading, endPoint: .bottomTrailing)
+}
+
 enum Apariencia: String, CaseIterable, Identifiable {
     case claro, oscuro, sistema
     var id: String { rawValue }

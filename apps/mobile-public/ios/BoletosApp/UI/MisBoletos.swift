@@ -355,7 +355,10 @@ struct BoletoPantalla: View {
         }
         .font(Tipo.secundario())
         .foregroundStyle(gris)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Medida.margen).padding(.top, Medida.xl)
+        // Ayuda, no el boleto: con letra 2.0 ocupaba media pantalla bajo el pase.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 
@@ -402,11 +405,15 @@ private struct PaseQr: View {
     private let tinta2 = Color(hex: 0x4A515B)
     private let verde = Color(hex: 0x0B7A4B)
     private let forma = RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous)
+    /// Teléfonos bajos (iPhone SE): cabecera y QR más justos para que el paginador y la ayuda queden a la vista.
+    /// El QR nunca baja de 240.
+    private let compacto = UIScreen.main.bounds.height < 700
+    private var altoCabecera: CGFloat { compacto ? 88 : 112 }
 
     var body: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .bottomLeading) {
-                FotoConVelo(foto: "foto_llegar", alto: 112)
+                FotoConVelo(foto: "foto_llegar", alto: altoCabecera)
                 HStack(alignment: .bottom, spacing: Medida.m) {
                     VStack(alignment: .leading, spacing: Medida.xs) {
                         Text((orden.evento?.fechas ?? "").uppercased())
@@ -419,7 +426,7 @@ private struct PaseQr: View {
                 }
                 .padding(Medida.l)
             }
-            .frame(height: 112)
+            .frame(height: altoCabecera)
 
             VStack(spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
@@ -485,7 +492,7 @@ private struct PaseQr: View {
                 }
             }
             .padding(Medida.m)
-            .frame(minWidth: 240, maxWidth: 300, minHeight: 240)
+            .frame(minWidth: 240, maxWidth: compacto ? 264 : 300, minHeight: 240)
             .background(Color.white)
 
             if pase.usado {

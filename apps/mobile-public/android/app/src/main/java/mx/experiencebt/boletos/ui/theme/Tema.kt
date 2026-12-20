@@ -131,6 +131,18 @@ object Cromo {
         start = Offset.Zero,
         end = Offset(1100f, 700f),
     )
+
+    /** El mismo producto en «negro de sala»: cromo grafito, apenas más claro que la superficie, con tinta clara. */
+    val grafito: Brush = Brush.linearGradient(
+        colorStops = arrayOf(
+            0f to Color(0xFF2A2E34),
+            0.45f to Color(0xFF181B1F),
+            0.7f to Color(0xFF24282D),
+            1f to Color(0xFF15171A),
+        ),
+        start = Offset.Zero,
+        end = Offset(1100f, 700f),
+    )
 }
 
 /** Inter Tight 800: titulares. */

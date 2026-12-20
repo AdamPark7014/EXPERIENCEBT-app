@@ -3,6 +3,7 @@ package mx.experiencebt.boletos.ui.tickets
 import android.util.Patterns
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,6 +85,7 @@ import mx.experiencebt.boletos.ui.components.Perforacion
 import mx.experiencebt.boletos.ui.components.Tarjeta
 import mx.experiencebt.boletos.ui.components.TituloGrande
 import mx.experiencebt.boletos.ui.components.pesos
+import mx.experiencebt.boletos.ui.components.sinCortes
 import mx.experiencebt.boletos.ui.home.AperturaVenta
 import mx.experiencebt.boletos.ui.theme.Cromo
 import mx.experiencebt.boletos.ui.theme.Dato
@@ -98,9 +100,13 @@ import java.util.Locale
 private val ZonaEvento: ZoneId = ZoneId.of("America/Mexico_City")
 private val FormatoApertura: DateTimeFormatter = DateTimeFormatter.ofPattern("d 'de' MMMM, HH:mm", Locale.forLanguageTag("es-MX"))
 
-/** Tinta del boleto sobre cromo (igual en claro y oscuro: el cromo no cambia con el tema). */
+/** Tinta del boleto sobre el cromo plata (tema claro; también el ícono de los botones de cantidad en oscuro). */
 private val TintaBoleto = Color(0xFF07080A)
 private val TintaBoletoSuave = Color(0xFF2A2F36)
+
+/** Tinta del boleto sobre cromo grafito (tema oscuro). */
+private val TintaGrafito = Color(0xFFF4F6F8)
+private val TintaGrafitoSuave = Color(0xFFB9C0C9)
 
 /**
  * Comprar: título grande, franja informativa si la venta está cerrada (sin botón propio), la tarjeta del boleto con
@@ -146,7 +152,8 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit) {
                 .padding(horizontal = Medidas.margen)
                 .padding(bottom = 112.dp),
         ) {
-            TituloGrande("Comprar", subtitulo = "${c.nombre} ${c.edicion} · ${c.fechas}")
+            // Las fechas van como una sola pieza: si no caben, bajan enteras (antes quedaba «2027» huérfano a letra 1.3).
+            TituloGrande("Comprar", subtitulo = "${c.nombre} ${c.edicion} · ${sinCortes(c.fechas)}")
 
             // Solo con la carga lista: mientras carga no sabemos si la venta está abierta ni cuándo abre.
             if (listo != null && !abierta) {
@@ -192,18 +199,24 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit) {
                 Modifier.fillMaxWidth().padding(horizontal = Medidas.margen, vertical = Medidas.m),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(Modifier.weight(1f)) {
-                    Etiqueta("Total")
-                    Text(pesos((oferta?.precio ?: 50.0) * cantidad), style = Dato.medio, color = p.texto, maxLines = 1)
-                }
-                Spacer(Modifier.width(Medidas.m))
-                when {
-                    abierta && oferta != null -> BotonPrimario(
-                        "Pagar ${pesos(oferta.precio * cantidad)}", onClick = { hoja = true },
-                        modifier = Modifier.widthIn(min = 160.dp),
-                    )
-                    abierta -> BotonTonal("Actualizar", onClick = modelo::recargar, modifier = Modifier.widthIn(min = 140.dp))
-                    else -> BotonPrimario("Avisarme", onClick = agendar, icono = Icons.Outlined.CalendarMonth, modifier = Modifier.widthIn(min = 140.dp))
+                // Sin catálogo (sin señal o error) no hay total que mostrar: antes salía «Total $50» inventado. Queda
+                // solo el primario a todo lo ancho; mientras carga, el total es una raya para que la barra no brinque.
+                if (carga is Carga.Error && oferta == null) {
+                    BotonPrimario("Avisarme cuando abra", onClick = agendar, icono = Icons.Outlined.CalendarMonth, modifier = Modifier.fillMaxWidth())
+                } else {
+                    Column(Modifier.weight(1f)) {
+                        Etiqueta("Total")
+                        Text(oferta?.let { pesos(it.precio * cantidad) } ?: "—", style = Dato.medio, color = p.texto, maxLines = 1)
+                    }
+                    Spacer(Modifier.width(Medidas.m))
+                    when {
+                        abierta && oferta != null -> BotonPrimario(
+                            "Pagar ${pesos(oferta.precio * cantidad)}", onClick = { hoja = true },
+                            modifier = Modifier.widthIn(min = 160.dp),
+                        )
+                        abierta -> BotonTonal("Actualizar", onClick = modelo::recargar, modifier = Modifier.widthIn(min = 140.dp))
+                        else -> BotonPrimario("Avisarme", onClick = agendar, icono = Icons.Outlined.CalendarMonth, modifier = Modifier.widthIn(min = 140.dp))
+                    }
                 }
             }
         }
@@ -235,47 +248,54 @@ private fun Nota(icono: ImageVector, texto: String) {
 /** El producto: boleto en cromo sutil con muescas, beneficios con palomitas en tinta y la cantidad (botones de 48). */
 @Composable
 private fun BoletoGeneral(oferta: Oferta, cantidad: Int, abierta: Boolean, beneficios: List<String>, cambiar: (Int) -> Unit) {
+    val p = LocalPaleta.current
     val forma = FormaBoleto(radio = Medidas.radioTarjeta, corteY = 0.64f)
+    // En oscuro el boleto es cromo grafito con tinta clara: el cromo plata era una placa blanca que deslumbraba en
+    // «negro de sala». Lleva el filo de 1 px de las tarjetas oscuras.
+    val tinta = if (p.oscuro) TintaGrafito else TintaBoleto
+    val tintaSuave = if (p.oscuro) TintaGrafitoSuave else TintaBoletoSuave
     Column(
         Modifier
             .fillMaxWidth()
+            .then(if (p.oscuro) Modifier.border(1.dp, p.linea, forma) else Modifier)
             .clip(forma)
-            .background(Cromo.suave)
+            .background(if (p.oscuro) Cromo.grafito else Cromo.suave)
             .padding(Medidas.xl),
     ) {
-        Etiqueta("Acceso general", color = TintaBoletoSuave)
+        Etiqueta("Acceso general", color = tintaSuave)
         Spacer(Modifier.height(Medidas.s))
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(oferta.nombre, style = MaterialTheme.typography.headlineSmall, color = TintaBoleto, modifier = Modifier.weight(1f))
+            Text(oferta.nombre, style = MaterialTheme.typography.headlineSmall, color = tinta, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(Medidas.m))
-            Text(pesos(oferta.precio), style = Dato.medio, color = TintaBoleto)
+            Text(pesos(oferta.precio), style = Dato.medio, color = tinta)
         }
         Spacer(Modifier.height(Medidas.l))
         beneficios.forEach {
-            Row(Modifier.padding(vertical = Medidas.xs), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Check, null, tint = TintaBoleto, modifier = Modifier.size(20.dp))
+            // Palomita arriba, a la altura del primer renglón (centrada contra dos renglones se veía suelta).
+            Row(Modifier.padding(vertical = Medidas.xs), verticalAlignment = Alignment.Top) {
+                Icon(Icons.Outlined.Check, null, tint = tinta, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(Medidas.s))
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = TintaBoleto)
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = tinta)
             }
         }
         Spacer(Modifier.height(Medidas.xl))
-        Perforacion(TintaBoleto.copy(alpha = 0.35f))
+        Perforacion(tinta.copy(alpha = 0.35f))
         Spacer(Modifier.height(Medidas.l))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Cantidad", style = MaterialTheme.typography.titleMedium, color = TintaBoleto)
-                Text("Máximo ${oferta.maxPorOrden} por compra", style = MaterialTheme.typography.bodyMedium, color = TintaBoletoSuave)
+                Text("Cantidad", style = MaterialTheme.typography.titleMedium, color = tinta)
+                Text("Máximo ${oferta.maxPorOrden} por compra", style = MaterialTheme.typography.bodyMedium, color = tintaSuave)
             }
             val colores = IconButtonDefaults.filledIconButtonColors(
-                containerColor = TintaBoleto, contentColor = Color.White,
-                disabledContainerColor = TintaBoleto.copy(alpha = 0.12f), disabledContentColor = TintaBoleto.copy(alpha = 0.4f),
+                containerColor = tinta, contentColor = if (p.oscuro) TintaBoleto else Color.White,
+                disabledContainerColor = tinta.copy(alpha = 0.12f), disabledContentColor = tinta.copy(alpha = 0.4f),
             )
             FilledIconButton(
                 onClick = { cambiar(cantidad - 1) }, enabled = cantidad > 1, colors = colores,
                 modifier = Modifier.size(48.dp).semantics { contentDescription = "Quitar un acceso" },
             ) { Icon(Icons.Outlined.Remove, null) }
             Text(
-                "$cantidad", style = Dato.medio, color = TintaBoleto, textAlign = TextAlign.Center,
+                "$cantidad", style = Dato.medio, color = tinta, textAlign = TextAlign.Center,
                 modifier = Modifier.widthIn(min = 48.dp).semantics { contentDescription = "$cantidad accesos" },
             )
             FilledIconButton(
@@ -285,7 +305,7 @@ private fun BoletoGeneral(oferta: Oferta, cantidad: Int, abierta: Boolean, benef
         }
         if (!abierta) {
             Spacer(Modifier.height(Medidas.m))
-            Text("Arma tu compra desde hoy; el pago se habilita al abrir la venta.", style = MaterialTheme.typography.bodyMedium, color = TintaBoletoSuave)
+            Text("Arma tu compra desde hoy; el pago se habilita al abrir la venta.", style = MaterialTheme.typography.bodyMedium, color = tintaSuave)
         }
     }
 }

@@ -30,6 +30,8 @@ struct BotonPrimario: View {
             .font(Tipo.boton())
             .foregroundStyle(habilitado ? p.sobreAcento : p.apagado)
             .padding(.horizontal, Medida.xl)
+            // Con letra grande el texto ya no cabe en 52: la cápsula crece y el texto no toca el borde.
+            .padding(.vertical, Medida.s)
             .frame(maxWidth: completo ? .infinity : nil, minHeight: Medida.boton)
             .background(Capsule().fill(habilitado ? p.acento : p.superficie2))
             .contentShape(Capsule())
@@ -57,6 +59,7 @@ struct BotonTonal: View {
             .font(Tipo.boton())
             .foregroundStyle(p.texto)
             .padding(.horizontal, Medida.xl)
+            .padding(.vertical, Medida.s)
             .frame(maxWidth: completo ? .infinity : nil, minHeight: Medida.boton)
             .background(Capsule().fill(p.superficie2))
             .contentShape(Capsule())
@@ -217,22 +220,32 @@ struct Grupo<Contenido: View>: View {
 /// Divisor de lista agrupada, con sangría para alinear con el texto de la fila.
 struct DivisorFila: View {
     @Environment(\.paleta) private var p
-    var sangria: CGFloat = 60
+    @ScaledMetric(relativeTo: .body) private var escala: CGFloat = 1
+    /// Sin valor: alinea con el texto de una fila con ícono (margen + ícono + separación), aunque crezca la letra.
+    let sangria: CGFloat?
+    init(sangria: CGFloat? = nil) { self.sangria = sangria }
     var body: some View {
-        Rectangle().fill(p.linea).frame(height: 0.5).padding(.leading, sangria).accessibilityHidden(true)
+        let s = sangria ?? (Medida.l + IconoFila.ladoEscalado(32, escala: escala) + Medida.m)
+        Rectangle().fill(p.linea).frame(height: 0.5).padding(.leading, s).accessibilityHidden(true)
     }
 }
 
 /// Ícono de fila: tinta sobre círculo neutro (nunca a color).
 struct IconoFila: View {
     @Environment(\.paleta) private var p
+    @ScaledMetric(relativeTo: .body) private var escala: CGFloat = 1
     let sistema: String
     var lado: CGFloat = 32
+
+    /// Crece con la letra (como los íconos de Ajustes), con tope de 1.6× para no comerse el ancho del texto.
+    static func ladoEscalado(_ base: CGFloat, escala: CGFloat) -> CGFloat { (base * min(max(escala, 1), 1.6)).rounded() }
+
     var body: some View {
+        let l = Self.ladoEscalado(lado, escala: escala)
         Image(systemName: sistema)
-            .font(.system(size: lado * 0.45, weight: .semibold))
+            .font(.system(size: l * 0.45, weight: .semibold))
             .foregroundStyle(p.texto)
-            .frame(width: lado, height: lado)
+            .frame(width: l, height: l)
             .background(Circle().fill(p.superficie2))
             .accessibilityHidden(true)
     }
@@ -252,23 +265,38 @@ struct FilaGrupo: View {
     var body: some View {
         HStack(spacing: Medida.m) {
             if let icono { IconoFila(sistema: icono) }
-            // Con letra de accesibilidad el dato baja bajo el título: nada se parte a media palabra.
-            let pila = letra.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: Medida.s))
-            pila {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(titulo).font(Tipo.fila()).foregroundStyle(p.texto).multilineTextAlignment(.leading)
-                    if let detalle {
-                        Text(detalle).font(Tipo.secundario()).foregroundStyle(p.apagado).multilineTextAlignment(.leading)
+            if let valor, detalle == nil, !letra.isAccessibilitySize {
+                // Título y dato en una línea solo si caben enteros; si no, el dato baja bajo el título.
+                // Así una fecha nunca se parte a media frase («22 abr – 9 / may, 2027»).
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Medida.s) {
+                        tituloTexto.fixedSize()
+                        Spacer(minLength: Medida.s)
+                        valorTexto(valor).fixedSize()
                     }
+                    VStack(alignment: .leading, spacing: 2) {
+                        tituloTexto
+                        valorTexto(valor).multilineTextAlignment(.leading)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                if !letra.isAccessibilitySize { Spacer(minLength: Medida.s) }
-                if let valor {
-                    Text(valor).font(Tipo.dato()).foregroundStyle(p.apagado).multilineTextAlignment(.trailing)
+            } else {
+                // Con letra de accesibilidad el dato baja bajo el título: nada se parte a media palabra.
+                let pila = letra.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                    : AnyLayout(HStackLayout(alignment: .center, spacing: Medida.s))
+                pila {
+                    VStack(alignment: .leading, spacing: 2) {
+                        tituloTexto
+                        if let detalle {
+                            Text(detalle).font(Tipo.secundario()).foregroundStyle(p.apagado).multilineTextAlignment(.leading)
+                        }
+                    }
+                    if !letra.isAccessibilitySize { Spacer(minLength: Medida.s) }
+                    if let valor { valorTexto(valor).multilineTextAlignment(letra.isAccessibilitySize ? .leading : .trailing) }
                 }
+                if letra.isAccessibilitySize { Spacer(minLength: 0) }
             }
-            if letra.isAccessibilitySize { Spacer(minLength: 0) }
             switch accesorio {
             case .ninguno:
                 EmptyView()
@@ -284,6 +312,14 @@ struct FilaGrupo: View {
         .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    private var tituloTexto: some View {
+        Text(titulo).font(Tipo.fila()).foregroundStyle(p.texto).multilineTextAlignment(.leading)
+    }
+
+    private func valorTexto(_ v: String) -> some View {
+        Text(v).font(Tipo.dato()).foregroundStyle(p.apagado)
     }
 }
 
@@ -375,6 +411,8 @@ struct EncabezadoMarca: View {
             Spacer(minLength: 0)
         }
         .frame(minHeight: 44)
+        // Es la marca, como el título de una barra de navegación: crece hasta xxxLarge, no más.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
@@ -503,7 +541,10 @@ enum Formato {
     }()
 
     /// «La venta abre el 15 de enero, 10:00» desde la fecha real de apertura que manda la API.
-    static func aperturaVenta(_ fecha: Date) -> String { "La venta abre el \(diaYHora.string(from: fecha))" }
+    static func aperturaVenta(_ fecha: Date) -> String { "La venta abre el \(sinCorte(diaYHora.string(from: fecha)))" }
+
+    /// Une con espacios duros: «15 de enero, 10:00» baja entero de renglón y no deja «10:00» huérfano.
+    static func sinCorte(_ texto: String) -> String { texto.replacingOccurrences(of: " ", with: "\u{00A0}") }
 }
 
 // MARK: - Barra de pestañas
@@ -522,6 +563,8 @@ struct BarraFlotante: View {
     @Binding var pestana: Pestana
     let punto: Bool
     @Namespace private var espacio
+    /// iPhone con botón de inicio (SE): sin franja del indicador, la barra necesita su propio aire abajo.
+    let sinIndicador = UIScreen.main.bounds.height < 700
 
     var body: some View {
         HStack(spacing: Medida.xs) {
@@ -565,7 +608,20 @@ struct BarraFlotante: View {
         .overlay(Capsule().strokeBorder(p.linea, lineWidth: 0.5))
         .shadow(color: .black.opacity(p.oscuro ? 0.5 : 0.10), radius: 20, y: 8)
         .padding(.horizontal, Medida.margen)
-        .padding(.bottom, Medida.xs)
+        .padding(.top, Medida.s)
+        .padding(.bottom, sinIndicador ? Medida.s : Medida.xs)
+        // Borde inferior de desplazamiento: el contenido se desvanece al llegar a la barra y nunca asoma por debajo
+        // (antes «Ver precios» o una pregunta quedaban a la vista entre la barra y el indicador de inicio).
+        .background {
+            LinearGradient(stops: [
+                .init(color: p.fondo.opacity(0), location: 0),
+                .init(color: p.fondo.opacity(0.92), location: 0.42),
+                .init(color: p.fondo, location: 0.62),
+            ], startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea(edges: .bottom)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
         .sensoryFeedback(.selection, trigger: pestana)
     }
 }
