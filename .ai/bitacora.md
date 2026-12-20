@@ -10,6 +10,21 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-20 08:10–10:40 UTC · App pública: tiendas automáticas y Ola 2 «compra premium» (claude-code, nube, hilo «Elevar UI/UX de la app móvil nativa»)
+
+- Adam (09:11): «debes poder automatizarlo con las llaves de las apis de ios y android… como lo hacen las demás apps».
+- Play: app «ExperienceBT Boletos» (mx.experiencebt.boletos) creada; 1.0.0 en prueba interna (lista «Equipo Black
+  Ticket»). `mobile-public-play.yml` publica por la API (secreto PLAY_SERVICE_ACCOUNT_JSON; la cuenta de servicio es
+  administradora de toda la cuenta). Probado: versión 101 subida sola. Llave de subida en `C:\dev\secrets\experiencebt\`.
+- TestFlight: 6 secretos de Apple cargados (certificado y llave ASC de arta-ios); el flujo crea por la API un perfil de
+  App Store y firma manual (0d84816), SDK iOS 26 (e0b6713). Construcción 1006 subida. Falta que Adam se agregue a un
+  grupo interno de TestFlight.
+- Ola 2 (Android 35e2b7e…b4105fd, iOS 97c6ae9…7236f40, CI 50611953737 en verde): apartado con temporizador y
+  liberación, códigos de preventa (`saleCode`) y de promoción, mapa de zonas (`/inventory/:id/map`), mejores lugares
+  (`holds/best-available`), favoritos con aviso local, compartir/calendario en tarjetas, lista de espera
+  (`/waitlist/join`). Sin hacer: selector de asiento por asiento, SSE de disponibilidad (sondeo 10–15 s).
+- Relanzadas TestFlight y Play con Ola 2 para testers.
+
 ## 20-12-2026 08:10–09:40 UTC (claude-code, PC de Adam): panel d7a2e60 desplegado y capataz ronda 11
 
 - **Despliegue:** admin `775850d4deab` desde main d7a2e60 (el panel no cambió desde b0bf299). Respaldo nuevo
@@ -2595,9 +2610,8 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-20 09:40 UTC.
 
-- **(as) App del comprador a tiendas (20-12):** App ID y app creados en App Store Connect; falta lanzar
-  `mobile-public-testflight.yml` (solo TestFlight interno de Adam), capturas de tienda, ficha y privacidad. Play: crear la
-  app, llave de subida en la PC, primer AAB a prueba interna. Faltan de Adam: WhatsApp y correo oficiales, razón social
+- **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
+  (Ola 2 incluida). Faltan capturas de tienda, ficha y privacidad; Adam debe agregarse a un grupo interno de TestFlight. Faltan de Adam: WhatsApp y correo oficiales, razón social
   para el aviso de privacidad, permiso de marca «Feria de Puebla» y las 8 decisiones de `.ai/drafts/app-publica-ronda-9.md`
   §8. Siguiente: Ola 2 (mapa de zonas, asientos, apartado con tiempo, cupones, lista de espera) y desplegar la API de d7a2e60.
   **20-12 08:50:** llave de subida creada y AAB 1.0.0 (1) firmado en
