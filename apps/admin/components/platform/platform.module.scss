@@ -104,3 +104,28 @@
     }
   }
 }
+
+.meter {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bl-surface-muted, rgba(0, 0, 0, 0.06));
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--bl-accent, #6d28d9);
+    transition: width 0.3s ease;
+  }
+}
+
+.subhead {
+  margin: 0.5rem 0 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.accounts li.question {
+  grid-template-columns: minmax(0, 1fr);
+}

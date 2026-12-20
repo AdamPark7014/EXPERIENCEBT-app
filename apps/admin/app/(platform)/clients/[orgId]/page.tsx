@@ -13,6 +13,7 @@ import { StorefrontPagePanel } from '@/components/storefront/StorefrontPagePanel
 import { AccountsPanel } from '@/components/platform/AccountsPanel';
 import { LaunchPanel } from '@/components/platform/LaunchPanel';
 import { ServicePlanPanel } from '@/components/platform/ServicePlanPanel';
+import { AssistantPanel } from '@/components/platform/AssistantPanel';
 import { eventArt, eventPhase } from '@/lib/event-art';
 import { useEvents } from '@/lib/queries/events';
 import { usePlatformClient, useSetStorefrontOnline, useUpdatePlatformClient } from '@/lib/queries/platform-clients';
@@ -46,7 +47,7 @@ function tabFromHash(hash: string): TabId | null {
   if (!h) return null;
   if (h.startsWith('pagina')) return 'pagina';
   if (h === 'marca' || h === 'dominios') return 'marca';
-  if (h === 'modalidad' || h === 'contrato') return 'contrato';
+  if (h === 'modalidad' || h === 'contrato' || h === 'asistente') return 'contrato';
   if (h === 'equipo') return 'equipo';
   if (h === 'eventos' || h === 'resumen') return 'resumen';
   return null;
@@ -391,6 +392,9 @@ export default function ClientDetailPage() {
       <div id="panel-contrato" role="tabpanel" aria-labelledby="tab-contrato" hidden={tab !== 'contrato'} className={styles.tabPanel}>
         <div id="modalidad" className={`${page.panel} ${styles.anchor}`}>
           <ServicePlanPanel orgId={orgId} />
+        </div>
+        <div id="asistente" className={`${page.panel} ${styles.anchor}`}>
+          <AssistantPanel orgId={orgId} />
         </div>
       </div>
 
