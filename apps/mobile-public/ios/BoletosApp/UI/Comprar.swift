@@ -28,7 +28,13 @@ struct Comprar: View {
     @State private var plano: PlanoZonas?
 
     var body: some View {
-        @Bindable var m = modelo
+        let sel = seleccionVigente
+        let boletos: Int = sel.values.reduce(0, +)
+        // Partido en tres: con todo en una sola cadena el compilador no alcanzaba a revisar los tipos.
+        return conHojas(conCambios(conTareas(pantalla, sel: sel, boletos: boletos)), sel: sel)
+    }
+
+    @ViewBuilder private var pantalla: some View {
         let pr = modelo.presentacionCompra
         let conCodigo = modelo.carga.ventaConCodigo
         let abierta = modelo.carga.ventaAbierta || conCodigo
@@ -110,8 +116,18 @@ struct Comprar: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             barra(abierta: abierta, boletos: boletos, exacto: exacto, estimado: estimado)
         }
+    }
+
+    /// Cupo de cada oferta: al cambiar (sondeo de 15 s) se repintan las zonas.
+    private var cupos: [Int] { (modelo.carga.evento?.ofertas ?? []).compactMap(\.remainingQuantity) }
+
+    private func conTareas<V: View>(_ vista: V, sel: Seleccion, boletos: Int) -> some View {
+        let evento = modelo.carga.evento
+        let claveTotal: String = Modelo.claveTotal(sel) + modelo.sufijoPromo
+        let idSondeo: String = zonas.isEmpty ? "" : (evento?.id ?? "")
+        return vista
         // Total real al cambiar la selección: freno de 300 ms; `.task(id:)` cancela el cálculo anterior.
-        .task(id: Modelo.claveTotal(sel) + modelo.sufijoPromo) {
+        .task(id: claveTotal) {
             guard boletos > 0 else { return }
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
@@ -121,7 +137,7 @@ struct Comprar: View {
         // Mapa de zonas (`saleMode = map`): sin zonas ligadas a boletos, la lista de ofertas de siempre.
         .task(id: evento?.id) { await cargarPlano(evento) }
         // Disponibilidad del mapa: las ofertas del evento cada 15 s mientras se ve el plano.
-        .task(id: zonas.isEmpty ? "" : (evento?.id ?? "")) {
+        .task(id: idSondeo) {
             guard !zonas.isEmpty else { return }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(15))
@@ -129,37 +145,14 @@ struct Comprar: View {
                 await modelo.refrescarOfertas()
             }
         }
-        .onChange(of: modelo.carga.evento?.ofertas.compactMap(\.remainingQuantity) ?? []) { _, _ in
+        .onChange(of: cupos) { _, _ in
             if let plano, let e = modelo.carga.evento { zonas = plano.zonas(ofertas: e.ofertas) }
         }
-        .sheet(isPresented: $hojaDatos, onDismiss: {
-            // Salió de la compra sin pagar: los boletos apartados se liberan.
-            Task { await modelo.soltarApartado() }
-        }) {
-            if let evento {
-                HojaDatos(seleccion: sel, evento: evento)
-                    .presentationDetents([.medium, .large])
-                    .presentationDragIndicator(.visible)
-                    .environment(\.paleta, p)
-            }
-        }
-        .sheet(isPresented: $agendar) {
-            AgendarEvento(titulo: "Abre la venta: \(pr.titulo)", inicio: modelo.aperturaVenta,
-                          enlace: Api(host: modelo.hostCompra).web.appendingPathComponent("boletos")).ignoresSafeArea()
-        }
-        .sheet(item: Binding(get: { pago.map(UrlId.init) }, set: { pago = $0?.url }), onDismiss: {
-            if case let .enPago(id, _) = modelo.compra { Task { await modelo.revisar(id) } }
-        }) { item in
-            SafariVista(url: item.url).ignoresSafeArea()
-        }
-        .fullScreenCover(isPresented: $m.filaVisible) {
-            FilaVirtual().environment(\.paleta, p)
-        }
-        .confirmationDialog("¿Dejar de avisarte?", isPresented: $dejarAviso, titleVisibility: .visible) {
-            Button("Dejar de avisarme", role: .destructive) { modelo.desactivarAviso() }
-        } message: {
-            Text("Ya no recibirás los avisos de la apertura de la venta.")
-        }
+    }
+
+    private func conCambios<V: View>(_ vista: V) -> some View {
+        let evento = modelo.carga.evento
+        return vista
         .onChange(of: modelo.compra) { _, nueva in
             if case let .enPago(_, url) = nueva {
                 hojaDatos = false
@@ -195,6 +188,41 @@ struct Comprar: View {
                 try? await Task.sleep(for: .milliseconds(450))
                 abrirDatos()
             }
+        }
+    }
+
+    private func conHojas<V: View>(_ vista: V, sel: Seleccion) -> some View {
+        @Bindable var m = modelo
+        let pr = modelo.presentacionCompra
+        let evento = modelo.carga.evento
+        return vista
+        .sheet(isPresented: $hojaDatos, onDismiss: {
+            // Salió de la compra sin pagar: los boletos apartados se liberan.
+            Task { await modelo.soltarApartado() }
+        }) {
+            if let evento {
+                HojaDatos(seleccion: sel, evento: evento)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+                    .environment(\.paleta, p)
+            }
+        }
+        .sheet(isPresented: $agendar) {
+            AgendarEvento(titulo: "Abre la venta: \(pr.titulo)", inicio: modelo.aperturaVenta,
+                          enlace: Api(host: modelo.hostCompra).web.appendingPathComponent("boletos")).ignoresSafeArea()
+        }
+        .sheet(item: Binding(get: { pago.map(UrlId.init) }, set: { pago = $0?.url }), onDismiss: {
+            if case let .enPago(id, _) = modelo.compra { Task { await modelo.revisar(id) } }
+        }) { item in
+            SafariVista(url: item.url).ignoresSafeArea()
+        }
+        .fullScreenCover(isPresented: $m.filaVisible) {
+            FilaVirtual().environment(\.paleta, p)
+        }
+        .confirmationDialog("¿Dejar de avisarte?", isPresented: $dejarAviso, titleVisibility: .visible) {
+            Button("Dejar de avisarme", role: .destructive) { modelo.desactivarAviso() }
+        } message: {
+            Text("Ya no recibirás los avisos de la apertura de la venta.")
         }
         .sheet(isPresented: Binding(get: { modelo.compra.muestraResultado }, set: { if !$0 { modelo.terminarCompraSiSePuede() } })) {
             ResultadoCompra()
