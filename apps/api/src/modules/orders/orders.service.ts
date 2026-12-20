@@ -1249,6 +1249,8 @@ export class OrdersService {
             startsAt: true,
             endsAt: true,
             venue: { select: { name: true, city: true } },
+            // La app abre cada compra en la tienda de su cliente (la API resuelve el cliente por Host).
+            organization: { select: { slug: true, tenantTheme: { select: { subdomain: true } } } },
           },
         },
         items: {
@@ -1269,7 +1271,11 @@ export class OrdersService {
         },
       },
     });
-    return rows.map((row) => this.withCapabilityToken(row));
+    const root = (process.env.EVENT_ROOT_DOMAIN || 'experiencebt.com.mx').trim();
+    return rows.map(({ event: { organization, ...event }, ...row }) => {
+      const sub = organization?.tenantTheme?.subdomain || organization?.slug;
+      return { ...this.withCapabilityToken({ ...row, event }), host: sub ? `${sub}.${root}` : null };
+    });
   }
 
   async getQrCodesForOrder(publicId: string) {
