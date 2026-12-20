@@ -1,6 +1,6 @@
 'use client';
 
-import { gatewayLabel, paymentStatusLabel } from '@/lib/payment-labels';
+import { gatewayLabel, paymentLabel, paymentStatusLabel } from '@/lib/payment-labels';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -221,7 +221,7 @@ export default function OrderDetailPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        title={`Orden ${order.publicId}`}
+        title={`Orden ${order.publicId.length > 14 ? order.publicId.slice(0, 8).toUpperCase() : order.publicId}`}
         description={`${order.event.title} · ${formatDateTime(order.createdAt)}`}
         actions={
           <div className={styles.detailActions}>
@@ -232,7 +232,7 @@ export default function OrderDetailPage() {
                 disabled={busy}
                 onClick={() => setIntent('resend')}
               >
-                Reenviar email
+                Reenviar correo
               </Button>
             )}
             {canForceResendEmail(order, session.role) && (
@@ -291,7 +291,7 @@ export default function OrderDetailPage() {
         <p className={styles.alertBanner} role="status">
           Tras el primer ingreso, el reenvío y la descarga por enlace de correo quedan
           bloqueados (también después de una salida). El escaneo de salida/reingreso sigue
-          activo. Un ADMIN/SUPER_ADMIN puede usar Forzar reenvío con auditoría.
+          activo. Un administrador puede usar «Forzar reenvío»; queda registrado.
           {order.emailDeliveryBlockedAt
             ? ` Bloqueado desde ${formatDateTime(order.emailDeliveryBlockedAt)}.`
             : ''}
@@ -300,8 +300,8 @@ export default function OrderDetailPage() {
 
       {pendingRefunds.length > 0 && (
         <p className={styles.alertBanner} role="status">
-          Hay reembolsos pendientes: procesa en el portal Banorte y márcalos como completados
-          abajo para liberar inventario.
+          Hay reembolsos pendientes: procésalos en la pasarela de pago y márcalos como completados
+          abajo para liberar los boletos.
         </p>
       )}
 
@@ -327,7 +327,7 @@ export default function OrderDetailPage() {
                       <th scope="col">Código</th>
                       <th scope="col">Asiento</th>
                       <th scope="col">Estado</th>
-                      <th scope="col">Correo</th>
+                      <th scope="col">Envío por correo</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -355,9 +355,9 @@ export default function OrderDetailPage() {
                         </td>
                         <td>
                           {ticket.emailDeliveryBlocked ? (
-                            <span className={styles.muted}>Inhabilitado</span>
+                            <span className={styles.muted}>Bloqueado (ya entró)</span>
                           ) : (
-                            <span className={styles.muted}>Activo</span>
+                            <span className={styles.muted}>Disponible</span>
                           )}
                         </td>
                       </tr>
@@ -417,21 +417,24 @@ export default function OrderDetailPage() {
             )}
           </Section>
 
-          <Section title="Auditoría" description="Eventos del registro vinculados a esta orden">
+          {/* Sin movimientos registrados no se muestra un bloque vacío (jerarquía, 20-12). */}
+          {auditItems.length > 0 || (Boolean(auditOrgId) && auditQuery.isPending) ? (
+          <Section title="Historial" description="Cambios y acciones registradas sobre esta orden">
             <ActivityFeed
               items={auditItems}
               loading={Boolean(auditOrgId) && auditQuery.isPending}
               label="Auditoría de la orden"
               empty={
                 <EmptyState
-                  title="Sin entradas de auditoría"
-                  description="Cuando haya acciones registradas aparecerán aquí."
+                  title="Sin cambios registrados"
+                  description="Cuando alguien reenvíe, reembolse o cancele, aparecerá aquí."
                   illustration="inbox"
                   size="sm"
                 />
               }
             />
           </Section>
+          ) : null}
         </div>
 
         <aside className={styles.detailSide} aria-label="Contexto de la orden">
@@ -442,7 +445,7 @@ export default function OrderDetailPage() {
                 <dd>{order.buyerName || '—'}</dd>
               </div>
               <div>
-                <dt>Email</dt>
+                <dt>Correo</dt>
                 <dd>
                   <a href={`mailto:${order.buyerEmail}`}>{order.buyerEmail}</a>
                 </dd>
@@ -482,7 +485,7 @@ export default function OrderDetailPage() {
                 <dd>{money(order.subtotal ?? order.totalAmount, order.currency)}</dd>
               </div>
               <div>
-                <dt>Comisión / fees</dt>
+                <dt>Cargo por servicio</dt>
                 <dd>{money(order.fees ?? 0, order.currency)}</dd>
               </div>
               <div>
@@ -495,7 +498,7 @@ export default function OrderDetailPage() {
               </div>
               <div>
                 <dt>Método</dt>
-                <dd>{order.paymentMethod || order.payment?.method || '—'}</dd>
+                <dd>{paymentLabel(order.paymentMethod || order.payment?.method || '', '—') || '—'}</dd>
               </div>
               <div>
                 <dt>Pasarela</dt>
@@ -507,7 +510,7 @@ export default function OrderDetailPage() {
               </div>
               {order.payment?.externalId && (
                 <div>
-                  <dt>ID externo</dt>
+                  <dt>Referencia de pago</dt>
                   <dd>
                     <code className={styles.code}>{order.payment.externalId}</code>
                   </dd>
@@ -517,7 +520,7 @@ export default function OrderDetailPage() {
                 <div>
                   <dt>Tarjeta</dt>
                   <dd>
-                    {order.payment.brand ?? 'Card'}
+                    {order.payment.brand ?? 'Tarjeta'}
                     {order.payment.lastFourDigits
                       ? ` · •••• ${order.payment.lastFourDigits}`
                       : ''}
@@ -541,9 +544,17 @@ export default function OrderDetailPage() {
                   <ChannelBadge channel={order.channel} />
                 </dd>
               </div>
+              {order.cashierId ? (
+                <div>
+                  <dt>Cajero</dt>
+                  <dd>{order.cashierId}</dd>
+                </div>
+              ) : null}
               <div>
-                <dt>Cajero</dt>
-                <dd>{order.cashierId || '—'}</dd>
+                <dt>Folio completo</dt>
+                <dd>
+                  <code className={styles.code}>{order.publicId}</code>
+                </dd>
               </div>
               <div>
                 <dt>Evento</dt>
@@ -561,16 +572,12 @@ export default function OrderDetailPage() {
           </Section>
 
           <Section
-            title="Fraude"
-            description="Banderas asociadas a esta orden"
+            title="Alertas de fraude"
             headingLevel="h2"
           >
-            {fraudQuery.isPending && !(order.fraudFlags?.length) ? (
-              <p className={styles.muted} role="status">
-                Cargando señales…
-              </p>
-            ) : flags.length === 0 ? (
-              <p className={styles.muted}>Sin banderas de fraude.</p>
+            {/* Mientras se consulta (o si el rol no puede verlas) no se queda en «Cargando…» para siempre. */}
+            {flags.length === 0 ? (
+              <p className={styles.muted}>Sin alertas.</p>
             ) : (
               <ul className={styles.fraudList}>
                 {flags.map((flag) => (
@@ -615,7 +622,7 @@ export default function OrderDetailPage() {
                 ? 'Marcar reembolso completado'
                 : intent === 'force-resend'
                   ? 'Forzar reenvío'
-                  : 'Reenviar email'
+                  : 'Reenviar correo'
         }
         description={
           intent === 'cancel'

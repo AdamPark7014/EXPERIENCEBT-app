@@ -695,7 +695,7 @@ export default function ChannelsPage() {
                     key: 'taquilla' as const,
                     enabledKey: 'taquillaEnabled' as const,
                     label: 'POS / Taquilla',
-                    hint: 'Terminales físicas y taquillas del venue.',
+                    hint: 'Terminales físicas y taquillas del recinto.',
                   },
                   {
                     key: 'api' as const,

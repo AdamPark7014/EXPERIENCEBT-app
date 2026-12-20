@@ -131,7 +131,7 @@ export default function EgressReportsPage() {
     <div className={styles.page}>
       <PageHeader
         title="Egress y cumplimiento"
-        description="Salud de circulación y vaciado por venue. Complementa el reporte de entradas/salidas del público."
+        description="Cómo circula y se vacía cada recinto. Complementa el reporte de entradas y salidas del público."
         actions={
           <div className={styles.actions}>
             <Button variant="secondary" size="sm" onClick={exportCsv} loading={exporting} disabled={!venues.length}>
@@ -171,7 +171,7 @@ export default function EgressReportsPage() {
       <Section title="Venues" description="Estado de egress por recinto de la organización.">
         {venues.length > 0 ? (
           <DataTable
-            label="Egress por venue"
+            label="Salidas por recinto"
             columns={columns}
             data={venues}
             rowKey={(r) => r.venueId}

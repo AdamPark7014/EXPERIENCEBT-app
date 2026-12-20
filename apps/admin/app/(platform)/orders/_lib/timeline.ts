@@ -2,6 +2,7 @@ import type { TimelineItem, TimelineTone } from '@boletera/ui/src/components/Tim
 import type { ActivityItem } from '@boletera/ui/src/components/ActivityFeed';
 import type { AuditEntry } from '@/lib/queries/audit';
 import { channelLabel, formatDateTime, money, statusMeta } from './format';
+import { gatewayLabel, paymentStatusLabel } from '@/lib/payment-labels';
 import type { OrderDetailView, OrderFraudFlag } from './types';
 
 function toneForStatus(status: string): TimelineTone {
@@ -20,7 +21,7 @@ export function buildOrderTimeline(order: OrderDetailView): TimelineItem[] {
     {
       id: 'created',
       title: 'Orden creada',
-      description: `${order.publicId} · ${channelLabel(order.channel)}`,
+      description: channelLabel(order.channel),
       timestamp: order.createdAt,
       tone: 'accent',
     },
@@ -29,10 +30,9 @@ export function buildOrderTimeline(order: OrderDetailView): TimelineItem[] {
   if (order.payment) {
     items.push({
       id: `payment-${order.payment.status}`,
-      title: `Pago ${order.payment.status.toLowerCase()}`,
-      description: `${order.payment.gateway}${
-        order.payment.externalId ? ` · ${order.payment.externalId}` : ''
-      }`,
+      // En español y sin claves internas (antes: «Pago completed · CASH · cash_cmx…»).
+      title: `Pago: ${paymentStatusLabel(order.payment.status).toLowerCase()}`,
+      description: gatewayLabel(order.payment.gateway),
       timestamp: order.payment.processedAt ?? order.payment.createdAt ?? order.createdAt,
       tone: toneForStatus(
         order.payment.status === 'COMPLETED'

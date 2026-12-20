@@ -68,18 +68,18 @@ export default function EventSalesOrderDetailPage() {
   return (
     <div className={styles.sectionStack}>
       <PageHeader headingLevel={2}
-        title={`Orden ${order.publicId}`}
+        title={`Orden ${order.publicId.length > 14 ? order.publicId.slice(0, 8).toUpperCase() : order.publicId}`}
         description={`${order.event.title} · ${formatDateTime(order.createdAt)}`}
         actions={
           <div className={styles.actionsRow}>
             <Link href={salesHref}>
               <Button type="button" variant="outline" size="sm">
-                Volver a ventas del evento
+                Volver a Órdenes
               </Button>
             </Link>
             <Link href={`/orders/${order.id}`}>
               <Button type="button" variant="secondary" size="sm">
-                Vista operativa completa
+                Ver detalle completo
               </Button>
             </Link>
           </div>

@@ -250,15 +250,15 @@ export function InventoryPanel({
         />
         {!venueId ? (
           <EmptyState
-            title="Evento sin venue"
-            description="Asocia un venue para visualizar el mapa 3D."
+            title="Evento sin recinto"
+            description="Asigna un recinto para ver el mapa 3D."
             illustration="seats"
             size="sm"
           />
         ) : layoutQuery.isPending ? (
           <EmptyState
             title="Cargando layout…"
-            description="Obteniendo el mapa del venue."
+            description="Cargando el mapa del recinto."
             illustration="inbox"
             size="sm"
           />
@@ -268,7 +268,7 @@ export function InventoryPanel({
             description={
               layoutQuery.error instanceof Error
                 ? layoutQuery.error.message
-                : 'Error al consultar el mapa del venue.'
+                : 'No se pudo cargar el mapa del recinto.'
             }
             illustration="error"
             tone="danger"
@@ -277,7 +277,7 @@ export function InventoryPanel({
         ) : seatsFor3d.length === 0 ? (
           <EmptyState
             title="Sin asientos en el layout"
-            description="El venue todavía no tiene asientos en su mapa. Publica inventario cuando el layout esté listo."
+            description="El recinto todavía no tiene asientos en su mapa. Publica el inventario cuando el plano esté listo."
             illustration="seats"
             size="sm"
           />

@@ -15,7 +15,7 @@ import { useToast } from '@/components/Toast/ToastProvider';
 import styles from './nuevo.module.scss';
 
 const STEPS = [
-  { id: 'datos', label: 'Datos', description: 'Nombre y venue' },
+  { id: 'datos', label: 'Datos', description: 'Nombre y recinto' },
   { id: 'horario', label: 'Horario', description: 'Fecha y cupo' },
   { id: 'revisar', label: 'Revisar', description: 'Confirmar y crear' },
 ] as const;
@@ -116,8 +116,8 @@ export default function NuevoEventoPage() {
           description="Define datos, horario y cupo en tres pasos."
         />
         <EmptyState
-          title="No se pudieron cargar los venues"
-          description="Sin venues no se puede programar una función. Revisa la conexión o crea un venue primero."
+          title="No se pudieron cargar los recintos"
+          description="Sin recintos no se puede programar una función. Revisa la conexión o da de alta un recinto primero."
           illustration="error"
           tone="danger"
           action={
@@ -143,7 +143,7 @@ export default function NuevoEventoPage() {
           description="Define datos, horario y cupo en tres pasos."
         />
         <EmptyState
-          title="Primero necesitas un venue"
+          title="Primero necesitas un recinto"
           description="El evento se ancla a un espacio con capacidad. Crea o importa un venue y vuelve aquí."
           illustration="seats"
           action={
@@ -160,7 +160,7 @@ export default function NuevoEventoPage() {
     <div className={styles.page}>
       <PageHeader
         title="Crear evento"
-        description="Un job por paso: datos → horario → confirmar."
+        description="Tres pasos: los datos, el horario y la revisión. Nada se publica hasta que lo confirmes."
         actions={
           <Button type="button" variant="ghost" size="sm" onClick={() => router.push('/events')}>
             Cancelar
@@ -181,12 +181,12 @@ export default function NuevoEventoPage() {
                 requiredMark
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Casa del Terror — temporada"
+                placeholder="Por ejemplo: Feria de Puebla 2027"
                 autoFocus
               />
               <label className={styles.field}>
                 <span className={styles.label}>
-                  Venue <span className={styles.req}>*</span>
+                  Recinto <span className={styles.req}>*</span>
                 </span>
                 <select
                   className={styles.select}
@@ -196,7 +196,7 @@ export default function NuevoEventoPage() {
                   disabled={venuesQuery.isLoading}
                 >
                   <option value="">
-                    {venuesQuery.isLoading ? 'Cargando venues…' : 'Selecciona un venue'}
+                    {venuesQuery.isLoading ? 'Cargando recintos…' : 'Elige un recinto'}
                   </option>
                   {venues.map((v) => (
                     <option key={v.id} value={v.id}>
@@ -224,7 +224,7 @@ export default function NuevoEventoPage() {
           <section className={styles.panel} aria-labelledby="step-horario">
             <h2 id="step-horario">2 · Horario y cupo</h2>
             <p className={styles.lead}>
-              Función en {selectedVenue?.name ?? 'el venue'}. Luego puedes afinar fases en Programación.
+              Función en {selectedVenue?.name ?? 'el recinto'}. Después puedes ajustar las fases de venta en Programación.
             </p>
             <div className={styles.fields}>
               <Input
@@ -278,7 +278,7 @@ export default function NuevoEventoPage() {
                 <dd>{title.trim()}</dd>
               </div>
               <div>
-                <dt>Venue</dt>
+                <dt>Recinto</dt>
                 <dd>{selectedVenue?.name ?? '—'}</dd>
               </div>
               <div>

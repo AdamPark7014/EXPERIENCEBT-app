@@ -136,7 +136,7 @@ export default function EventSettingsPage() {
             <dd>{formatDateTime(event.startsAt)}</dd>
           </div>
           <div className={styles.detailRow}>
-            <dt>Venue</dt>
+            <dt>Recinto</dt>
             <dd>{event.venue?.name ?? event.venueId ?? '—'}</dd>
           </div>
           <div className={styles.detailRow}>

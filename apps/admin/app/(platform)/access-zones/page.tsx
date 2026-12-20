@@ -176,8 +176,8 @@ export default function AccessZonesPage() {
           <QueryError error={venuesQuery.error} onRetry={() => void venuesQuery.refetch()} />
         ) : venues.length === 0 ? (
           <EmptyState
-            title="Sin venues"
-            description="Crea un venue antes de configurar zonas de acceso."
+            title="Sin recintos"
+            description="Da de alta un recinto antes de configurar las zonas de acceso."
             illustration="inbox"
             size="sm"
           />
