@@ -1,130 +1,123 @@
 import SwiftUI
 
+/// Info: lista agrupada tipo «Ajustes». Cómo llegar (foto + «Abrir en Mapas» tonal) → Fechas y horario (dato en mono)
+/// → Preguntas (acordeón) → Apariencia → Ayuda.
 struct Info: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
     @Environment(\.openURL) private var abrir
+    @Environment(\.accessibilityReduceMotion) private var quieto
     @AppStorage("apariencia") private var apariencia: Apariencia = .claro
     @State private var abierta: String?
 
     var body: some View {
         let c = modelo.catalogo
-        NavigationStack {
-            ScrollView {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Medida.xl) {
+                TituloPantalla("Info", subtitulo: "\(c.nombre) \(c.edicion)")
+
+                // Cómo llegar
                 VStack(alignment: .leading, spacing: 0) {
-                    TituloSeccion(texto: "Cómo llegar", color: Pestana.info.color, subtitulo: c.direccion)
-                        .padding(.top, 18).padding(.bottom, 18)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Image("foto_llegar").resizable().scaledToFill()
-                            .frame(maxWidth: .infinity).frame(height: 190).clipped()
-                            .accessibilityLabel("Acceso a \(c.sede)")
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(c.sede).font(Tipo.seccion()).foregroundStyle(p.texto)
-                            BotonCromo(texto: "Abrir en Mapas", icono: "arrow.triangle.turn.up.right.diamond") {
-                                let q = c.mapsQuery.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-                                if let url = URL(string: "maps://?q=\(q)") { abrir(url) }
-                            }
-                            .padding(.top, 12)
+                    Color.clear.frame(maxWidth: .infinity).frame(height: 168)
+                        .overlay { Image("foto_llegar").resizable().scaledToFill() }
+                        .clipped()
+                        .accessibilityLabel("Acceso a \(c.sede)")
+                    VStack(alignment: .leading, spacing: Medida.xs) {
+                        Etiqueta(texto: "Cómo llegar")
+                        Text(c.sede).font(Tipo.renglon()).foregroundStyle(p.texto)
+                        Text(c.direccion).font(Tipo.secundario()).foregroundStyle(p.apagado)
+                        BotonTonal(texto: "Abrir en Mapas", icono: "arrow.triangle.turn.up.right.diamond") {
+                            let q = c.mapsQuery.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+                            if let url = URL(string: "maps://?q=\(q)") { abrir(url) }
                         }
-                        .padding(18)
+                        .padding(.top, Medida.m)
                     }
-                    .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(p.superficie))
-                    .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(p.linea))
+                    .padding(Medida.l)
+                }
+                .tarjeta()
 
-                    Dato(icono: "calendar", color: c.acentos[2], titulo: "Fechas", valor: c.fechas).padding(.top, 14)
-                    Dato(icono: "clock", color: c.acentos[3], titulo: "Horario", valor: c.horario)
+                Grupo(titulo: "Fechas y horario") {
+                    FilaGrupo(icono: "calendar", titulo: "Fechas", valor: c.fechas)
+                    DivisorFila()
+                    FilaGrupo(icono: "clock", titulo: "Horario", valor: c.horarioCorto)
+                    DivisorFila()
+                    FilaGrupo(icono: "music.mic", titulo: "Teatro del Pueblo", valor: "21:00")
+                }
 
-                    Text("Preguntas frecuentes").font(Tipo.seccion()).foregroundStyle(p.texto).padding(.top, 28).padding(.bottom, 10)
-                    Tarjeta(relleno: 0) {
-                        VStack(spacing: 0) {
-                            ForEach(Array(c.preguntas.enumerated()), id: \.element.id) { i, pr in
-                                if i > 0 { Divider().overlay(p.linea).padding(.horizontal, 18) }
-                                Button {
-                                    withAnimation(.snappy) { abierta = abierta == pr.id ? nil : pr.id }
-                                } label: {
-                                    VStack(alignment: .leading, spacing: 8) {
-                                        HStack {
-                                            Text(pr.q).font(Tipo.renglon()).foregroundStyle(p.texto).multilineTextAlignment(.leading)
-                                            Spacer()
-                                            Image(systemName: "chevron.down").foregroundStyle(p.apagado)
-                                                .rotationEffect(.degrees(abierta == pr.id ? 180 : 0))
-                                        }
-                                        if abierta == pr.id {
-                                            Text(pr.a).font(Tipo.cuerpo()).foregroundStyle(p.apagado).multilineTextAlignment(.leading)
-                                        }
-                                    }
-                                    .padding(.horizontal, 18).padding(.vertical, 16)
-                                    .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
+                Grupo(titulo: "Preguntas frecuentes") {
+                    ForEach(Array(c.preguntas.enumerated()), id: \.element.id) { i, pr in
+                        if i > 0 { DivisorFila(sangria: Medida.l) }
+                        pregunta(pr)
                     }
+                }
 
-                    Text("Apariencia").font(Tipo.seccion()).foregroundStyle(p.texto).padding(.top, 28).padding(.bottom, 10)
+                Grupo(titulo: "Apariencia") {
                     Picker("Apariencia", selection: $apariencia) {
                         ForEach(Apariencia.allCases) { Text($0.titulo).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                    .padding(Medida.m)
+                }
 
-                    Tarjeta(relleno: 0) {
-                        VStack(spacing: 0) {
-                            ShareLink(item: c.web, message: Text("\(c.nombre) \(c.edicion) · \(c.fechas). Boletos oficiales:")) {
-                                Fila(texto: "Comparte la feria", icono: "square.and.arrow.up")
-                            }
-                            Divider().overlay(p.linea).padding(.horizontal, 18)
-                            Link(destination: c.web.appendingPathComponent("terminos")) { Fila(texto: "Términos y condiciones", icono: "arrow.up.right.square") }
-                            Divider().overlay(p.linea).padding(.horizontal, 18)
-                            Link(destination: c.web.appendingPathComponent("privacidad")) { Fila(texto: "Aviso de privacidad", icono: "arrow.up.right.square") }
-                            Divider().overlay(p.linea).padding(.horizontal, 18)
-                            Link(destination: c.web.appendingPathComponent("ayuda")) { Fila(texto: "Ayuda", icono: "arrow.up.right.square") }
-                        }
+                Grupo(titulo: "Ayuda") {
+                    ShareLink(item: c.web, message: Text("\(c.nombre) \(c.edicion) · \(c.fechas). Boletos oficiales:")) {
+                        FilaGrupo(icono: "square.and.arrow.up", titulo: "Comparte la feria")
                     }
-                    .padding(.top, 24)
+                    .buttonStyle(PresionFila())
+                    DivisorFila()
+                    Link(destination: c.web.appendingPathComponent("ayuda")) {
+                        FilaGrupo(icono: "questionmark.circle", titulo: "Centro de ayuda", accesorio: .externo)
+                    }
+                    .buttonStyle(PresionFila())
+                    DivisorFila()
+                    Link(destination: c.web.appendingPathComponent("terminos")) {
+                        FilaGrupo(icono: "doc.text", titulo: "Términos y condiciones", accesorio: .externo)
+                    }
+                    .buttonStyle(PresionFila())
+                    DivisorFila()
+                    Link(destination: c.web.appendingPathComponent("privacidad")) {
+                        FilaGrupo(icono: "hand.raised", titulo: "Aviso de privacidad", accesorio: .externo)
+                    }
+                    .buttonStyle(PresionFila())
+                }
 
+                VStack(spacing: 0) {
                     SelloEbt()
                     Text("Versión \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
-                        .font(Tipo.nota()).foregroundStyle(p.apagado).frame(maxWidth: .infinity)
+                        .font(Tipo.dato(13, relativeTo: .footnote)).foregroundStyle(p.apagado)
                 }
-                .padding(.horizontal, 20).padding(.bottom, 24)
+                .frame(maxWidth: .infinity)
             }
-            .background(p.fondo)
-            .toolbar(.hidden, for: .navigationBar)
+            .padding(.horizontal, Medida.margen).padding(.bottom, Medida.xl)
         }
+        .background(p.fondo)
     }
-}
 
-private struct Dato: View {
-    @Environment(\.paleta) private var p
-    let icono: String
-    let color: Color
-    let titulo: String
-    let valor: String
-    var body: some View {
-        HStack(spacing: 14) {
-            IconoTinta(sistema: icono, color: color)
-            VStack(alignment: .leading, spacing: 2) {
-                Etiqueta(texto: titulo)
-                Text(valor).font(Tipo.renglon()).foregroundStyle(p.texto)
+    /// Acordeón sin bordes por fila: la respuesta se despliega dentro de la misma superficie.
+    private func pregunta(_ pr: EventoCatalogo.Pregunta) -> some View {
+        let abiertaEsta = abierta == pr.id
+        return Button {
+            withAnimation(Movimiento.corto(quieto)) { abierta = abiertaEsta ? nil : pr.id }
+        } label: {
+            VStack(alignment: .leading, spacing: Medida.s) {
+                HStack(alignment: .firstTextBaseline, spacing: Medida.m) {
+                    Text(pr.q).font(Tipo.fila()).foregroundStyle(p.texto).multilineTextAlignment(.leading)
+                    Spacer(minLength: Medida.s)
+                    Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(p.apagado)
+                        .rotationEffect(.degrees(abiertaEsta ? 180 : 0))
+                        .accessibilityHidden(true)
+                }
+                if abiertaEsta {
+                    Text(pr.a).font(Tipo.secundario()).foregroundStyle(p.apagado).multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
+            .padding(.horizontal, Medida.l).padding(.vertical, Medida.m)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .padding(.vertical, 8)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-private struct Fila: View {
-    @Environment(\.paleta) private var p
-    let texto: String
-    let icono: String
-    var body: some View {
-        HStack {
-            Text(texto).font(Tipo.cuerpo()).foregroundStyle(p.texto)
-            Spacer()
-            Image(systemName: icono).foregroundStyle(p.apagado)
-        }
-        .padding(.horizontal, 18).frame(minHeight: 56)
-        .contentShape(Rectangle())
+        .buttonStyle(PresionFila())
+        .accessibilityAddTraits(abiertaEsta ? .isSelected : [])
+        .accessibilityHint(abiertaEsta ? "Ocultar respuesta" : "Mostrar respuesta")
     }
 }

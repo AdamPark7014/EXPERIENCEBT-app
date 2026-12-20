@@ -66,6 +66,42 @@ struct OrdenCreada {
     let urlPago: URL?
 }
 
+/// `GET /orders/:publicId/passes` (mismo contrato que `OrderPasses` de la web).
+struct RespuestaPases: Decodable {
+    struct P: Decodable {
+        let ticketId: String
+        let eventId: String
+        let key: String
+        let status: String
+        let section: String?
+        let row: String?
+        let seatNumber: String?
+    }
+    let publicId: String
+    let eventTitle: String?
+    let startsAt: String?
+    let rotationSeconds: Int?
+    /// Milisegundos desde 1970 en el reloj del servidor.
+    let serverTime: Double
+    let algorithm: String?
+    let passes: [P]
+
+    /// Copia para la cartera, con el desfase contra el reloj de este teléfono en el momento de recibirla.
+    func guardable(recibidaEn ahora: Date = .now) -> PasesGuardados {
+        PasesGuardados(
+            rotationSeconds: max(1, rotationSeconds ?? 15),
+            offsetMs: serverTime - ahora.timeIntervalSince1970 * 1000,
+            algorithm: algorithm ?? "qr-v2",
+            startsAt: startsAt,
+            descargadosEn: ahora,
+            pases: passes.map {
+                Pase(ticketId: $0.ticketId, eventId: $0.eventId, key: $0.key, status: $0.status,
+                     section: $0.section, row: $0.row, seatNumber: $0.seatNumber)
+            }
+        )
+    }
+}
+
 struct EstadoOrden: Decodable {
     let status: String
     var pagada: Bool { status == "COMPLETED" }
@@ -132,12 +168,9 @@ struct Api {
         try await pedir("/orders/\(publicId)/status")
     }
 
-    func codigos(_ publicId: String, token: String) async throws -> (String, [String]) {
-        struct T: Decodable { let code: String; let qrPayload: String? }
-        struct Respuesta: Decodable { let eventTitle: String?; let tickets: [T]? }
-        let q = token.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? token
-        let r: Respuesta = try await pedir("/orders/\(publicId)/qrcodes?token=\(q)")
-        return (r.eventTitle ?? "", (r.tickets ?? []).map { $0.qrPayload ?? $0.code })
+    /// Pases del QR dinámico: una llave por acceso, el periodo de rotación y la hora del servidor.
+    func pases(_ publicId: String, token: String) async throws -> RespuestaPases {
+        try await pedir("/orders/\(publicId)/passes?token=\(Self.consulta(token))")
     }
 
     func liberar(_ apartados: [String], sesion: String) async {
@@ -180,6 +213,11 @@ struct Api {
         } catch {
             throw ApiError(status: codigo, mensaje: "Respuesta inesperada del servidor.")
         }
+    }
+
+    /// Escapa un valor de consulta (el token puede traer `+`, `/` o `=`).
+    private static func consulta(_ valor: String) -> String {
+        valor.addingPercentEncoding(withAllowedCharacters: CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")) ?? valor
     }
 
     private static func mensaje(_ codigo: Int, _ datos: Data) -> String {

@@ -1,19 +1,18 @@
 package mx.experiencebt.boletos.ui.wallet
 
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
-import mx.experiencebt.boletos.ui.components.TituloSeccion
-import mx.experiencebt.boletos.ui.components.bordeCromo
 import android.app.Activity
 import android.content.ClipboardManager
 import android.content.Context
-import android.graphics.Bitmap
 import android.view.WindowManager
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,11 +24,13 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
@@ -41,17 +42,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.Place
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.HourglassTop
-import androidx.compose.material.icons.outlined.OfflinePin
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,43 +61,76 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
+import com.google.zxing.common.BitMatrix
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import kotlinx.coroutines.delay
 import mx.experiencebt.boletos.R
 import mx.experiencebt.boletos.data.OrdenGuardada
+import mx.experiencebt.boletos.data.Pase
+import mx.experiencebt.boletos.data.PasesOrden
+import mx.experiencebt.boletos.data.QrDinamico
 import mx.experiencebt.boletos.ui.AppModelo
-import mx.experiencebt.boletos.ui.components.BotonCromo
-import mx.experiencebt.boletos.ui.components.BotonVidrio
+import mx.experiencebt.boletos.ui.components.BotonPrimario
+import mx.experiencebt.boletos.ui.components.BotonTexto
+import mx.experiencebt.boletos.ui.components.BotonTonal
 import mx.experiencebt.boletos.ui.components.Etiqueta
-import mx.experiencebt.boletos.ui.components.FormaBoleto
+import mx.experiencebt.boletos.ui.components.Fila
+import mx.experiencebt.boletos.ui.components.Grupo
+import mx.experiencebt.boletos.ui.components.IconoCirculo
+import mx.experiencebt.boletos.ui.components.MarcaEbt
 import mx.experiencebt.boletos.ui.components.Pastilla
-import mx.experiencebt.boletos.ui.components.IconoTinta
-import mx.experiencebt.boletos.ui.components.Tarjeta
 import mx.experiencebt.boletos.ui.components.Perforacion
+import mx.experiencebt.boletos.ui.components.TituloGrande
+import mx.experiencebt.boletos.ui.components.Tono
+import mx.experiencebt.boletos.ui.components.TopeLetra
+import mx.experiencebt.boletos.ui.components.bordeCromo
+import mx.experiencebt.boletos.ui.components.movimientoReducido
+import mx.experiencebt.boletos.ui.theme.Cromo
+import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
+import mx.experiencebt.boletos.ui.theme.Medidas
+import mx.experiencebt.boletos.ui.theme.PaletaOscura
+import mx.experiencebt.boletos.ui.theme.TemaPaleta
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
+/**
+ * Mis boletos: título grande con «Agregar» como botón de texto, un pase tipo Wallet por orden (foto, nombre en cromo,
+ * fecha en mono, accesos y estado del QR) y, debajo, la lista agrupada «Para el día de la feria».
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaCartera(modelo: AppModelo, abrir: (String) -> Unit, irABoletos: () -> Unit, irAInfo: () -> Unit) {
@@ -106,32 +138,44 @@ fun PantallaCartera(modelo: AppModelo, abrir: (String) -> Unit, irABoletos: () -
     val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
     var agregar by rememberSaveable { mutableStateOf(false) }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = Medidas.margen, end = Medidas.margen, bottom = Medidas.xl),
+    ) {
         item {
-            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 18.dp, bottom = 16.dp), verticalAlignment = Alignment.Bottom) {
-                TituloSeccion("Mis boletos", mx.experiencebt.boletos.ui.Pestana.Cartera.color, Modifier.weight(1f))
-                if (ordenes.isNotEmpty()) {
-                    Pastilla("Agregar", icono = Icons.Outlined.Add, tinta = mx.experiencebt.boletos.ui.Pestana.Cartera.color, modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(onClickLabel = "Agregar un boleto del correo") { agregar = true }
-                        .heightIn(min = 48.dp)
-                        .wrapContentHeight())
-                }
-            }
+            TituloGrande(
+                "Mis boletos",
+                Modifier.statusBarsPadding(),
+                accion = {
+                    if (ordenes.isNotEmpty()) BotonTexto("Agregar", onClick = { agregar = true }, icono = Icons.Outlined.Add)
+                },
+            )
         }
 
         if (ordenes.isEmpty()) {
             item { Vacio(irABoletos) { agregar = true } }
         } else {
-            items(ordenes, key = { it.publicId }) { o -> TarjetaOrden(o) { abrir(o.publicId) } }
+            items(ordenes, key = { it.publicId }) { o ->
+                Box(Modifier.padding(bottom = Medidas.l)) { PaseOrden(o) { abrir(o.publicId) } }
+            }
             item {
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.OfflinePin, null, tint = p.exito, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Tus QR se abren sin señal.", style = MaterialTheme.typography.labelMedium, color = p.apagado)
+                Grupo(
+                    Modifier.padding(top = Medidas.l),
+                    encabezado = "Para el día de la feria",
+                    pie = "Tus QR quedan guardados en este teléfono y se abren sin señal.",
+                ) {
+                    val c = modelo.catalogo
+                    Fila("Cómo llegar", icono = Icons.Outlined.Place, subtitulo = c.sede, chevron = true, onClick = irAInfo)
+                    Fila(
+                        "Agregar otro boleto", icono = Icons.Outlined.ContentPaste, subtitulo = "Pega el enlace de tu correo",
+                        chevron = true, divisor = true, onClick = { agregar = true },
+                    )
+                    Fila(
+                        "En la puerta", icono = Icons.Outlined.LightMode,
+                        subtitulo = "Abre tu boleto: el brillo sube solo para el lector", divisor = true,
+                    )
                 }
             }
-            item { DiaDeLaFeria(modelo, irAInfo = irAInfo, agregar = { agregar = true }) }
         }
     }
 
@@ -142,102 +186,74 @@ fun PantallaCartera(modelo: AppModelo, abrir: (String) -> Unit, irABoletos: () -
     }
 }
 
-/** Lo que sirve tener a la mano el día del evento: llegar, agregar otro boleto y cómo entrar. */
-@Composable
-private fun DiaDeLaFeria(modelo: AppModelo, irAInfo: () -> Unit, agregar: () -> Unit) {
-    val p = LocalPaleta.current
-    val c = modelo.catalogo
-    Text("Para el día de la feria", style = MaterialTheme.typography.titleLarge, color = p.texto,
-        modifier = Modifier.padding(top = 28.dp, bottom = 10.dp))
-    Tarjeta(Modifier.fillMaxWidth(), relleno = PaddingValues(0.dp)) {
-        Column {
-            FilaAyuda(Icons.Outlined.Place, c.acentos[2], "Cómo llegar", c.sede, onClick = irAInfo)
-            Box(Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(1.dp).background(p.linea))
-            FilaAyuda(Icons.Outlined.ContentPaste, c.acentos[3], "Agregar otro boleto", "Pega el enlace de tu correo", onClick = agregar)
-            Box(Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(1.dp).background(p.linea))
-            FilaAyuda(Icons.Outlined.LightMode, c.acentos[1], "En la puerta", "Abre tu boleto: el brillo sube solo para el lector", onClick = null)
-        }
-    }
-}
-
-@Composable
-private fun FilaAyuda(icono: ImageVector, color: Color, titulo: String, texto: String, onClick: (() -> Unit)?) {
-    val p = LocalPaleta.current
-    Row(
-        Modifier.fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconoTinta(icono, color, lado = 44.dp)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(titulo, style = MaterialTheme.typography.titleSmall, color = p.texto)
-            Text(texto, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
-        }
-        if (onClick != null) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = p.apagado)
-    }
-}
-
 @Composable
 private fun Vacio(irABoletos: () -> Unit, agregar: () -> Unit) {
     val p = LocalPaleta.current
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Image(
             painterResource(R.drawable.arte_boletos), contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(RoundedCornerShape(26.dp)).border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(26.dp)),
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(RoundedCornerShape(Medidas.radioPase)),
         )
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(Medidas.xl))
         Text("Aquí vivirán tus boletos", style = MaterialTheme.typography.headlineSmall, color = p.texto, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(Medidas.s))
         Text(
             "Al comprar, tu QR queda guardado en este teléfono y entra sin señal en la puerta.",
             style = MaterialTheme.typography.bodyLarge, color = p.apagado, textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(22.dp))
-        BotonCromo("Ver boletos", onClick = irABoletos, modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.height(10.dp))
-        BotonVidrio("Ya compré: pegar el enlace del correo", onClick = agregar, icono = Icons.Outlined.ContentPaste, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(Medidas.xl))
+        BotonPrimario("Comprar boletos", onClick = irABoletos, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(Medidas.s))
+        BotonTexto("Ya compré: pegar el enlace del correo", onClick = agregar, icono = Icons.Outlined.ContentPaste, modifier = Modifier.fillMaxWidth())
     }
 }
 
 @Composable
-private fun TarjetaOrden(o: OrdenGuardada, abrir: () -> Unit) =
-    mx.experiencebt.boletos.ui.components.TopeLetra(1.15f) { TarjetaOrdenContenido(o, abrir) }
+private fun PaseOrden(o: OrdenGuardada, abrir: () -> Unit) = TopeLetra(1.15f) { PaseOrdenContenido(o, abrir) }
 
+/** El pase de la orden, tipo Wallet: foto, nombre en cromo, fecha en mono, accesos y el estado del QR. */
 @Composable
-private fun TarjetaOrdenContenido(o: OrdenGuardada, abrir: () -> Unit) {
+private fun PaseOrdenContenido(o: OrdenGuardada, abrir: () -> Unit) {
     val p = LocalPaleta.current
-    val forma = RoundedCornerShape(26.dp)
-    val turquesa = mx.experiencebt.boletos.ui.Pestana.Cartera.color
+    val forma = RoundedCornerShape(Medidas.radioPase)
+    val usados = o.pases?.pases?.count { it.usado } ?: 0
     Column(
         Modifier
-            .padding(vertical = 8.dp)
             .fillMaxWidth()
-            .shadow(16.dp, forma, spotColor = Color.Black.copy(alpha = if (p.oscuro) 0.5f else 0.2f))
+            .shadow(if (p.oscuro) 0.dp else 12.dp, forma, spotColor = Color.Black.copy(alpha = 0.18f))
             .clip(forma)
             .background(p.superficie)
-            .bordeCromo(26.dp, 1.2.dp)
+            .bordeCromo(Medidas.radioPase, 1.2.dp)
             .clickable(onClickLabel = "Abrir el código QR", onClick = abrir),
     ) {
-        Box(Modifier.fillMaxWidth().height(170.dp)) {
-            Image(painterResource(mx.experiencebt.boletos.R.drawable.foto_llegar), null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+        Box(Modifier.fillMaxWidth().height(156.dp)) {
+            Image(painterResource(R.drawable.foto_llegar), null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
             Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)))))
-            Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
-                Etiqueta(o.evento?.fechas ?: "Boleto", color = Color(0xFFD9DDE3))
-                Spacer(Modifier.height(4.dp))
-                Text(o.titulo, style = MaterialTheme.typography.headlineSmall.copy(brush = mx.experiencebt.boletos.ui.theme.Cromo.brocha(600f, 120f)))
+            Column(Modifier.align(Alignment.BottomStart).padding(Medidas.l)) {
+                Text((o.evento?.fechas ?: "Boleto").uppercase(), style = Dato.etiqueta, color = Color.White.copy(alpha = 0.85f))
+                Spacer(Modifier.height(Medidas.xs))
+                Text(o.titulo, style = MaterialTheme.typography.headlineSmall.copy(brush = Cromo.brocha(600f, 120f)))
             }
         }
-        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = Medidas.l, vertical = Medidas.m),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             if (o.pagada) {
-                Pastilla(if (o.codigos.size == 1) "1 acceso" else "${o.codigos.size} accesos", icono = Icons.Outlined.QrCode2, tinta = turquesa)
-                Spacer(Modifier.weight(1f))
-                Text("Ver QR", style = MaterialTheme.typography.labelLarge, color = p.texto)
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = p.apagado)
-            } else {
-                Pastilla("Confirmando pago", icono = Icons.Outlined.HourglassTop, tinta = p.aviso)
+                Text(
+                    if (o.accesos == 1) "1 acceso" else "${o.accesos} accesos",
+                    style = MaterialTheme.typography.titleMedium, color = p.texto,
+                )
+                Spacer(Modifier.width(Medidas.s))
             }
+            when {
+                !o.pagada -> Pastilla("Confirmando pago", icono = Icons.Outlined.HourglassTop, tono = Tono.Aviso)
+                o.qrListo && usados == o.accesos -> Pastilla("Usado", tono = Tono.Neutro)
+                o.qrListo -> Pastilla("QR dinámico listo", icono = Icons.Outlined.QrCode2, tono = Tono.Exito)
+                else -> Pastilla("Sin descargar", icono = Icons.Outlined.CloudOff, tono = Tono.Neutro)
+            }
+            Spacer(Modifier.weight(1f))
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = p.apagado)
         }
     }
 }
@@ -248,24 +264,27 @@ private fun HojaAgregar(modelo: AppModelo, cerrar: () -> Unit) {
     val ctx = LocalContext.current
     var texto by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Medidas.margen).navigationBarsPadding().padding(bottom = Medidas.l)) {
         Text("Agregar desde tu correo", style = MaterialTheme.typography.headlineSmall, color = p.texto)
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(Medidas.xs))
         Text("Pega el enlace «Ver mis boletos» del correo de compra.", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Medidas.l))
         OutlinedTextField(
             value = texto, onValueChange = { texto = it; error = false }, label = { Text("Enlace del correo") },
             isError = error, supportingText = if (error) ({ Text("Ese enlace no es de un boleto de ExperienceBT") }) else null,
-            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = p.foco, unfocusedBorderColor = p.linea, focusedTextColor = p.texto, unfocusedTextColor = p.texto),
-            shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(), maxLines = 3,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = p.foco, unfocusedBorderColor = p.linea, focusedLabelColor = p.foco,
+                focusedTextColor = p.texto, unfocusedTextColor = p.texto, cursorColor = p.foco,
+            ),
+            shape = RoundedCornerShape(Medidas.radioFila), modifier = Modifier.fillMaxWidth(), maxLines = 3,
         )
-        Spacer(Modifier.height(10.dp))
-        BotonVidrio("Pegar del portapapeles", onClick = {
+        Spacer(Modifier.height(Medidas.s))
+        BotonTonal("Pegar del portapapeles", onClick = {
             val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             texto = cm.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString().orEmpty()
         }, icono = Icons.Outlined.ContentPaste, modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.height(10.dp))
-        BotonCromo("Agregar boleto", onClick = {
+        Spacer(Modifier.height(Medidas.s))
+        BotonPrimario("Agregar boleto", onClick = {
             if (modelo.agregarDesdeEnlace(texto)) {
                 cerrar()
                 modelo.avisar("Boleto agregado")
@@ -276,9 +295,21 @@ private fun HojaAgregar(modelo: AppModelo, cerrar: () -> Unit) {
     }
 }
 
-/** El boleto en pantalla completa: blanco, QR grande y brillo al máximo para el lector. */
+// --- Boleto abierto: QR dinámico ------------------------------------------------------------
+
+/**
+ * El boleto en pantalla completa, siempre en negro de sala: brillo al máximo, un pase por acceso con el QR dinámico
+ * (cambia cada 15 s), reloj en vivo con segundos y la barra «Cambia en N s». Al abrir y al volver a primer plano
+ * refresca los pases en segundo plano; sin señal usa la copia guardada.
+ */
 @Composable
-fun PantallaBoleto(o: OrdenGuardada, cerrar: () -> Unit, quitar: () -> Unit) {
+fun PantallaBoleto(modelo: AppModelo, o: OrdenGuardada, cerrar: () -> Unit, quitar: () -> Unit) {
+    TemaPaleta(PaletaOscura) { PantallaBoletoContenido(modelo, o, cerrar, quitar) }
+}
+
+@Composable
+private fun PantallaBoletoContenido(modelo: AppModelo, o: OrdenGuardada, cerrar: () -> Unit, quitar: () -> Unit) {
+    val p = LocalPaleta.current
     val ctx = LocalContext.current
     DisposableEffect(Unit) {
         val w = (ctx as? Activity)?.window
@@ -290,7 +321,7 @@ fun PantallaBoleto(o: OrdenGuardada, cerrar: () -> Unit, quitar: () -> Unit) {
         barras?.isAppearanceLightStatusBars = false
         barras?.isAppearanceLightNavigationBars = false
         onDispose {
-            if (claras != null) {
+            if (barras != null && claras != null) {
                 barras.isAppearanceLightStatusBars = claras
                 barras.isAppearanceLightNavigationBars = claras
             }
@@ -298,137 +329,330 @@ fun PantallaBoleto(o: OrdenGuardada, cerrar: () -> Unit, quitar: () -> Unit) {
             w?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }
-    val ev = o.evento
+    // Al abrir (el observador recibe ON_START al registrarse) y cada vez que la app vuelve a primer plano.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { modelo.refrescarPases(o.publicId) }
+
+    val descargando by modelo.descargando.collectAsStateWithLifecycle()
+    val fallos by modelo.falloPases.collectAsStateWithLifecycle()
+    val trabajando = o.publicId in descargando
+    val fallo = fallos[o.publicId]
+    val datos = o.pases
     var confirmarQuitar by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().background(Color(0xFF060708))) {
+
+    Box(Modifier.fillMaxSize().background(p.fondo)) {
         Image(
-            painterResource(mx.experiencebt.boletos.R.drawable.foto_llegar), null, contentScale = ContentScale.Crop,
-            modifier = Modifier.matchParentSize().blur(40.dp).graphicsLayer { alpha = 0.45f },
+            painterResource(R.drawable.foto_llegar), null, contentScale = ContentScale.Crop,
+            modifier = Modifier.matchParentSize().blur(40.dp).graphicsLayer { alpha = 0.4f },
         )
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.2f), Color.Black.copy(alpha = 0.85f)))))
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.3f), Color.Black.copy(alpha = 0.9f)))))
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState())) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = Medidas.xs, vertical = Medidas.xs), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = cerrar, modifier = Modifier.semantics { contentDescription = "Cerrar boleto" }) {
-                    Icon(Icons.Outlined.Close, null, tint = Color.White)
+                    Icon(Icons.Outlined.Close, null, tint = p.texto)
                 }
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = { confirmarQuitar = true }, modifier = Modifier.semantics { contentDescription = "Quitar de este teléfono" }) {
-                    Icon(Icons.Outlined.DeleteOutline, null, tint = Color(0xFFA3AAB4))
+                    Icon(Icons.Outlined.DeleteOutline, null, tint = p.apagado)
                 }
             }
-            if (!o.pagada || o.codigos.isEmpty()) {
-                Column(Modifier.padding(20.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF14171C)).padding(22.dp)) {
-                    Text("Confirmando tu pago", style = MaterialTheme.typography.titleMedium, color = Color.White)
-                    Spacer(Modifier.height(4.dp))
-                    Text("El QR aparece aquí en cuanto se acredite el pago. Abre la app con señal para actualizar.", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFA3AAB4))
-                }
-            } else {
-                val pager = rememberPagerState { o.codigos.size }
-                HorizontalPager(pager, contentPadding = PaddingValues(horizontal = 20.dp), pageSpacing = 12.dp) { i ->
-                    BoletoQr(o, o.codigos[i], i + 1, o.codigos.size)
-                }
-                if (o.codigos.size > 1) {
-                    Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.Center) {
-                        repeat(o.codigos.size) { i ->
-                            Box(
-                                Modifier.padding(4.dp).size(if (i == pager.currentPage) 22.dp else 8.dp, 8.dp).clip(CircleShape)
-                                    .background(if (i == pager.currentPage) Color(0xFFE3E7EC) else Color(0xFF3A3F47)),
-                            )
-                        }
-                    }
+
+            when {
+                !o.pagada -> EstadoBoleto(
+                    Icons.Outlined.HourglassTop, "Confirmando tu pago",
+                    "Tu QR aparece aquí en cuanto se acredite el pago. Abre la app con señal para actualizar.",
+                    trabajando = trabajando, reintentar = { modelo.refrescarPases(o.publicId) },
+                )
+                datos == null -> EstadoBoleto(
+                    Icons.Outlined.CloudOff, "Conéctate una vez para activar tu QR",
+                    "Tu QR es dinámico: cambia cada 15 s y lo firma este teléfono. Lo descargamos una sola vez con señal; " +
+                        "después funciona sin señal en la puerta.",
+                    detalle = fallo?.message,
+                    trabajando = trabajando, reintentar = { modelo.refrescarPases(o.publicId) },
+                )
+                datos.pases.isEmpty() -> EstadoBoleto(
+                    Icons.Outlined.QrCode2, "Aún no hay accesos en esta orden",
+                    "Si acabas de pagar, espera unos segundos e inténtalo de nuevo.",
+                    trabajando = trabajando, reintentar = { modelo.refrescarPases(o.publicId) },
+                )
+                else -> Pases(o, datos, sinSenal = fallo?.sinRed == true)
+            }
+        }
+
+        if (confirmarQuitar) {
+            Box(
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).clickable { confirmarQuitar = false },
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(topStart = Medidas.radioPase, topEnd = Medidas.radioPase))
+                        .background(p.superficie)
+                        .clickable(enabled = false) {}
+                        .navigationBarsPadding()
+                        .padding(Medidas.margen),
+                ) {
+                    Text("¿Quitar de este teléfono?", style = MaterialTheme.typography.headlineSmall, color = p.texto)
+                    Spacer(Modifier.height(Medidas.s))
+                    Text(
+                        "El boleto sigue siendo tuyo: puedes volver a agregarlo con el enlace del correo.",
+                        style = MaterialTheme.typography.bodyMedium, color = p.apagado,
+                    )
+                    Spacer(Modifier.height(Medidas.xl))
+                    BotonTonal("Quitar de este teléfono", onClick = quitar, colorTexto = p.error, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(Medidas.s))
+                    BotonTexto("Cancelar", onClick = { confirmarQuitar = false }, modifier = Modifier.fillMaxWidth())
                 }
             }
-            Row(Modifier.padding(20.dp), verticalAlignment = Alignment.Top) {
-                Icon(Icons.Outlined.OfflinePin, null, tint = Color(0xFF3DDC97), modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    "Guardado en este teléfono: funciona sin señal. Cada QR entra una sola vez; no compartas capturas.",
-                    style = MaterialTheme.typography.bodyMedium, color = Color(0xFFA3AAB4),
+        }
+    }
+}
+
+/** Estado sin QR (pago por confirmar, pases nunca descargados): explica y ofrece reintentar. Nunca un QR viejo. */
+@Composable
+private fun EstadoBoleto(
+    icono: ImageVector,
+    titulo: String,
+    texto: String,
+    trabajando: Boolean,
+    reintentar: () -> Unit,
+    detalle: String? = null,
+) {
+    val p = LocalPaleta.current
+    Column(
+        Modifier
+            .padding(Medidas.margen)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Medidas.radioPase))
+            .background(p.superficie)
+            .padding(Medidas.xl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        IconoCirculo(icono, lado = 64.dp)
+        Spacer(Modifier.height(Medidas.l))
+        Text(titulo, style = MaterialTheme.typography.headlineSmall, color = p.texto, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(Medidas.s))
+        Text(texto, style = MaterialTheme.typography.bodyMedium, color = p.apagado, textAlign = TextAlign.Center)
+        if (detalle != null) {
+            Spacer(Modifier.height(Medidas.s))
+            Text(detalle, style = MaterialTheme.typography.bodyMedium, color = p.aviso, textAlign = TextAlign.Center)
+        }
+        Spacer(Modifier.height(Medidas.xl))
+        BotonPrimario("Reintentar", onClick = reintentar, cargando = trabajando, icono = Icons.Outlined.Refresh, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/** Paginador de accesos con el reloj compartido: todos los pases cambian en el mismo instante. */
+@Composable
+private fun Pases(o: OrdenGuardada, datos: PasesOrden, sinSenal: Boolean) {
+    val p = LocalPaleta.current
+    var ahora by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            ahora = System.currentTimeMillis()
+            delay(200)
+        }
+    }
+    val total = datos.pases.size
+    val pager = rememberPagerState { total }
+    HorizontalPager(pager, contentPadding = PaddingValues(horizontal = Medidas.margen), pageSpacing = Medidas.m) { i ->
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            PaseQr(o, datos, datos.pases[i], i + 1, total, ahora, Modifier.widthIn(max = 440.dp))
+        }
+    }
+    if (total > 1) {
+        Row(Modifier.fillMaxWidth().padding(top = Medidas.l), horizontalArrangement = Arrangement.Center) {
+            repeat(total) { i ->
+                val activa = i == pager.currentPage
+                Box(
+                    Modifier.padding(Medidas.xs).size(if (activa) 20.dp else 8.dp, 8.dp).clip(CircleShape)
+                        .background(if (activa) p.texto else p.superficie2),
                 )
             }
-            Spacer(Modifier.height(20.dp))
-        }
-        if (confirmarQuitar) {
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).clickable { confirmarQuitar = false }, contentAlignment = Alignment.BottomCenter) {
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(Color(0xFF14171C))
-                        .clickable(enabled = false) {}.navigationBarsPadding().padding(22.dp),
-                ) {
-                    Text("¿Quitar de este teléfono?", style = MaterialTheme.typography.headlineSmall, color = Color.White)
-                    Spacer(Modifier.height(6.dp))
-                    Text("El boleto sigue siendo tuyo: puedes volver a agregarlo con el enlace del correo.", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFA3AAB4))
-                    Spacer(Modifier.height(18.dp))
-                    BotonCromo("Quitar", onClick = quitar, modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(10.dp))
-                    Box(Modifier.fillMaxWidth().height(52.dp).clip(CircleShape).border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape).clickable { confirmarQuitar = false }, contentAlignment = Alignment.Center) {
-                        Text("Cancelar", style = MaterialTheme.typography.labelLarge, color = Color.White)
-                    }
-                }
-            }
         }
     }
-}
-
-/** Pase de acceso: cabecera con la foto del evento, QR en blanco y filo de cromo que brilla. */
-@Composable
-private fun BoletoQr(o: OrdenGuardada, codigo: String, n: Int, total: Int) =
-    mx.experiencebt.boletos.ui.components.TopeLetra(1.15f) { BoletoQrContenido(o, codigo, n, total) }
-
-@Composable
-private fun BoletoQrContenido(o: OrdenGuardada, codigo: String, n: Int, total: Int) {
-    val qr = remember(codigo) { generarQr(codigo, 720) }
-    val forma = RoundedCornerShape(30.dp)
-    Column(
-        Modifier.fillMaxWidth().shadow(30.dp, forma).clip(forma).background(Color.White).bordeCromo(30.dp, 2.dp),
-    ) {
-        Box(Modifier.fillMaxWidth().height(150.dp)) {
-            Image(painterResource(mx.experiencebt.boletos.R.drawable.foto_llegar), null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
-            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.1f), Color.Black.copy(alpha = 0.85f)))))
-            Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f)) {
-                    Etiqueta(o.evento?.fechas ?: "", color = Color(0xFFD9DDE3))
-                    Spacer(Modifier.height(4.dp))
-                    Text(o.titulo, style = MaterialTheme.typography.headlineSmall.copy(brush = mx.experiencebt.boletos.ui.theme.Cromo.brocha(600f, 120f)))
-                }
-                mx.experiencebt.boletos.ui.components.MarcaEbt(lado = 26.dp)
-            }
-        }
-        Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Etiqueta("Entrada general", color = Color(0xFF2A2F36), modifier = Modifier.weight(1f))
-                Text("Acceso $n de $total", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36))
-            }
-            Spacer(Modifier.height(12.dp))
-            Image(
-                qr.asImageBitmap(), contentDescription = "Código QR del acceso $n", filterQuality = FilterQuality.None,
-                modifier = Modifier.fillMaxWidth(0.84f).aspectRatio(1f),
+    Column(Modifier.padding(horizontal = Medidas.margen, vertical = Medidas.xl)) {
+        if (sinSenal) {
+            Text(
+                "Sin señal: usando la copia guardada en este teléfono.",
+                style = MaterialTheme.typography.bodyMedium, color = p.aviso,
             )
-            Spacer(Modifier.height(10.dp))
-            Text(codigo, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium, color = Color(0xFF07080A))
-            Spacer(Modifier.height(16.dp))
-            Perforacion(Color(0xFF07080A).copy(alpha = 0.25f))
-            Spacer(Modifier.height(12.dp))
-            // En teléfonos de 360 dp las dos notas no caben en un renglón: van una sobre otra.
-            if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380 ||
-                androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.05f
-            ) {
-                Text("Un acceso, cualquier día", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36))
-                Text("Orden ${o.publicId}", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36))
-            } else {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.height(Medidas.s))
+        }
+        Text(
+            "Funciona sin señal. No sirven capturas: el código cambia cada ${datos.rotacion} s.",
+            style = MaterialTheme.typography.bodyMedium, color = p.apagado,
+        )
+    }
+}
+
+private val TintaPase = Color(0xFF07080A)
+private val TintaPaseSuave = Color(0xFF4F5661)
+private val VerdePase = Color(0xFF0B7A4B)
+private val RojoPase = Color(0xFFB3261E)
+
+@Composable
+private fun PaseQr(o: OrdenGuardada, datos: PasesOrden, pase: Pase, n: Int, total: Int, ahora: Long, modifier: Modifier = Modifier) =
+    TopeLetra(1.15f) { PaseQrContenido(o, datos, pase, n, total, ahora, modifier) }
+
+/** El pase: cabecera con foto y nombre en cromo, QR grande en placa blanca, reloj en vivo, folio y orden en mono. */
+@Composable
+private fun PaseQrContenido(o: OrdenGuardada, datos: PasesOrden, pase: Pase, n: Int, total: Int, ahora: Long, modifier: Modifier) {
+    val servidor = datos.horaServidor(ahora)
+    val rotacion = datos.rotacion
+    val ventana = QrDinamico.ventana(servidor, rotacion)
+    val matriz = remember(pase.ticketId, pase.eventId, pase.key, ventana) {
+        QrDinamico.payload(pase, ventana)?.let { runCatching { matrizQr(it) }.getOrNull() }
+    }
+    val forma = RoundedCornerShape(Medidas.radioPase)
+    val lugar = pase.lugar ?: "Entrada general"
+    Column(modifier.fillMaxWidth().shadow(24.dp, forma).clip(forma).background(Color.White).bordeCromo(Medidas.radioPase, 1.5.dp)) {
+        Box(Modifier.fillMaxWidth().height(112.dp)) {
+            Image(painterResource(R.drawable.foto_llegar), null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.85f)))))
+            Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(Medidas.l), verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    Text((o.evento?.fechas ?: "").uppercase(), style = Dato.etiqueta, color = Color.White.copy(alpha = 0.85f))
+                    Spacer(Modifier.height(Medidas.xs))
                     Text(
-                        "Un acceso, cualquier día", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36),
-                        maxLines = 1, modifier = Modifier.weight(1f).padding(end = 8.dp),
+                        datos.eventTitle ?: o.titulo, maxLines = 2,
+                        style = MaterialTheme.typography.headlineSmall.copy(brush = Cromo.brocha(600f, 120f)),
                     )
-                    Text("Orden ${o.publicId}", style = MaterialTheme.typography.labelMedium, color = Color(0xFF2A2F36), maxLines = 1)
+                }
+                MarcaEbt(lado = 24.dp)
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(Medidas.margen), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    lugar.uppercase(), maxLines = 1,
+                    style = MaterialTheme.typography.labelSmall.copy(textDecoration = if (pase.usado) TextDecoration.LineThrough else null),
+                    color = TintaPaseSuave, modifier = Modifier.weight(1f),
+                )
+                Text("Acceso $n de $total", style = Dato.chico, color = TintaPase)
+            }
+            Spacer(Modifier.height(Medidas.s))
+            Row(Modifier.fillMaxWidth()) {
+                EstadoPase(pase.usado)
+            }
+            Spacer(Modifier.height(Medidas.l))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .semantics {
+                        contentDescription = if (pase.usado) "Acceso $n de $total, ya usado" else "Código QR dinámico del acceso $n de $total"
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (matriz != null) {
+                    CodigoQr(matriz, Modifier.fillMaxSize().graphicsLayer { alpha = if (pase.usado) 0.12f else 1f })
+                } else {
+                    Text("No pudimos dibujar este QR. Reintenta con señal.", style = MaterialTheme.typography.bodyMedium, color = RojoPase, textAlign = TextAlign.Center)
+                }
+                if (pase.usado) {
+                    Text(
+                        "USADO",
+                        style = MaterialTheme.typography.displaySmall.copy(textDecoration = TextDecoration.LineThrough),
+                        color = RojoPase,
+                        modifier = Modifier.graphicsLayer { rotationZ = -12f },
+                    )
+                }
+            }
+            Spacer(Modifier.height(Medidas.l))
+            if (!pase.usado) {
+                RelojVivo(servidor, rotacion)
+                Spacer(Modifier.height(Medidas.l))
+            }
+            Perforacion(TintaPase.copy(alpha = 0.25f))
+            Spacer(Modifier.height(Medidas.l))
+            Row(Modifier.fillMaxWidth()) {
+                DatoPase("Folio", pase.ticketId.take(8).uppercase(), Modifier.weight(1f))
+                DatoPase("Orden", o.publicId, Modifier.weight(1f), alFinal = true)
+            }
+        }
+    }
+}
+
+/** «Válido» en verde o «Usado» en rojo, sobre la placa blanca del pase. */
+@Composable
+private fun EstadoPase(usado: Boolean) {
+    val color = if (usado) RojoPase else VerdePase
+    Text(
+        if (usado) "Usado" else "Válido",
+        style = MaterialTheme.typography.labelMedium.copy(textDecoration = if (usado) TextDecoration.LineThrough else null),
+        color = color,
+        modifier = Modifier.clip(CircleShape).background(color.copy(alpha = 0.10f)).padding(horizontal = 10.dp, vertical = 4.dp),
+    )
+}
+
+@Composable
+private fun DatoPase(etiqueta: String, valor: String, modifier: Modifier = Modifier, alFinal: Boolean = false) {
+    Column(modifier, horizontalAlignment = if (alFinal) Alignment.End else Alignment.Start) {
+        Etiqueta(etiqueta, color = TintaPaseSuave)
+        Text(valor, style = Dato.chico, color = TintaPase, maxLines = 1)
+    }
+}
+
+private val formatoHora: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
+
+/**
+ * Reloj con segundos (hora del servidor) y la barra que se vacía hasta el próximo cambio: muestra que el QR está
+ * vivo y que una captura no sirve.
+ */
+@Composable
+private fun RelojVivo(servidor: Long, rotacion: Int) {
+    val rotMs = rotacion * 1000L
+    val dentro = QrDinamico.dentroDeVentana(servidor, rotacion)
+    val faltan = ((rotMs - dentro + 999) / 1000).coerceAtLeast(1)
+    val avance = dentro.toFloat() / rotMs.toFloat()
+    val hora = Instant.ofEpochMilli(servidor).atZone(ZoneId.systemDefault()).format(formatoHora)
+    val quieto = movimientoReducido()
+    val pulso = rememberInfiniteTransition(label = "vivo")
+    val alfa by pulso.animateFloat(1f, 0.25f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse), label = "punto")
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(8.dp).graphicsLayer { alpha = if (quieto) 1f else alfa }.clip(CircleShape).background(VerdePase))
+            Spacer(Modifier.width(Medidas.s))
+            Text(hora, style = Dato.medio, color = TintaPase, modifier = Modifier.weight(1f))
+            Text("Cambia en $faltan s", style = Dato.chico, color = TintaPaseSuave)
+        }
+        Spacer(Modifier.height(Medidas.s))
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(TintaPase.copy(alpha = 0.10f))) {
+            Box(Modifier.fillMaxWidth(1f - avance).height(4.dp).clip(CircleShape).background(TintaPase))
+        }
+    }
+}
+
+/** QR dibujado módulo por módulo, con celdas de píxeles enteros (nítido a cualquier tamaño), negro sobre blanco. */
+@Composable
+private fun CodigoQr(m: BitMatrix, modifier: Modifier = Modifier) {
+    Canvas(modifier.background(Color.White)) {
+        val n = m.width
+        if (n <= 0) return@Canvas
+        val celda = kotlin.math.floor(minOf(size.width, size.height) / n)
+        if (celda <= 0f) return@Canvas
+        val lado = celda * n
+        val x0 = kotlin.math.floor((size.width - lado) / 2f)
+        val y0 = kotlin.math.floor((size.height - lado) / 2f)
+        for (y in 0 until m.height) {
+            var x = 0
+            while (x < n) {
+                if (m.get(x, y)) {
+                    val inicio = x
+                    while (x < n && m.get(x, y)) x++
+                    drawRect(Color.Black, topLeft = Offset(x0 + inicio * celda, y0 + y * celda), size = Size((x - inicio) * celda, celda))
+                } else {
+                    x++
                 }
             }
         }
     }
 }
 
-private fun generarQr(texto: String, lado: Int): Bitmap {
-    val m = QRCodeWriter().encode(texto, BarcodeFormat.QR_CODE, lado, lado, mapOf(EncodeHintType.MARGIN to 1, EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M))
-    val px = IntArray(lado * lado) { i -> if (m.get(i % lado, i / lado)) 0xFF000000.toInt() else 0xFFFFFFFF.toInt() }
-    return Bitmap.createBitmap(px, lado, lado, Bitmap.Config.ARGB_8888)
-}
+/** Matriz del QR con 2 módulos de margen; la placa blanca del pase completa la zona de silencio, también en oscuro. */
+private fun matrizQr(texto: String): BitMatrix =
+    QRCodeWriter().encode(
+        texto, BarcodeFormat.QR_CODE, 0, 0,
+        mapOf(EncodeHintType.MARGIN to 2, EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M),
+    )

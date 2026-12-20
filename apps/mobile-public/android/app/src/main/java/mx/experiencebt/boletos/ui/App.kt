@@ -10,26 +10,25 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.outlined.Map
-import mx.experiencebt.boletos.ui.components.oscurecer
-import androidx.compose.material.icons.outlined.ConfirmationNumber
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.outlined.ConfirmationNumber
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -48,10 +47,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import mx.experiencebt.boletos.ui.components.TopeLetra
 import mx.experiencebt.boletos.ui.home.PantallaInicio
 import mx.experiencebt.boletos.ui.info.PantallaInfo
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
@@ -59,12 +62,12 @@ import mx.experiencebt.boletos.ui.tickets.PantallaBoletos
 import mx.experiencebt.boletos.ui.wallet.PantallaBoleto
 import mx.experiencebt.boletos.ui.wallet.PantallaCartera
 
-/** Cada sección tiene su color: su pestaña, la raya de su título y sus acentos (canon ARTA/NEXARA). */
-enum class Pestana(val titulo: String, val icono: ImageVector, val iconoActivo: ImageVector, val color: androidx.compose.ui.graphics.Color) {
-    Inicio("Inicio", Icons.Outlined.Explore, Icons.Filled.Explore, androidx.compose.ui.graphics.Color(0xFFFF3EA5)),
-    Boletos("Comprar", Icons.Outlined.ConfirmationNumber, Icons.Filled.ConfirmationNumber, androidx.compose.ui.graphics.Color(0xFFFFB000)),
-    Cartera("Mis boletos", Icons.Outlined.QrCode2, Icons.Filled.QrCode2, androidx.compose.ui.graphics.Color(0xFF2ED3B7)),
-    Info("Info", Icons.Outlined.Map, Icons.Filled.Map, androidx.compose.ui.graphics.Color(0xFF7F8CFF)),
+/** Pestañas de la barra inferior: monocromas (ya no un color por sección). */
+enum class Pestana(val titulo: String, val icono: ImageVector, val iconoActivo: ImageVector) {
+    Inicio("Inicio", Icons.Outlined.Explore, Icons.Filled.Explore),
+    Boletos("Comprar", Icons.Outlined.ConfirmationNumber, Icons.Filled.ConfirmationNumber),
+    Cartera("Mis boletos", Icons.Outlined.QrCode2, Icons.Filled.QrCode2),
+    Info("Info", Icons.Outlined.Map, Icons.Filled.Map),
 }
 
 @Composable
@@ -75,6 +78,8 @@ fun AppBoletos(modelo: AppModelo, abrirOrden: String?, abrirPestana: Pestana? = 
     val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
     val aviso by modelo.aviso.collectAsStateWithLifecycle()
     val avisos = remember { SnackbarHostState() }
+    // Punto rosa solo con un boleto pagado que el comprador aún no ha visto; nada de insignia numérica.
+    val hayNuevo = ordenes.any { it.pagada && !it.vista }
 
     LaunchedEffect(abrirPestana) {
         if (abrirPestana != null) pestana = abrirPestana
@@ -85,6 +90,10 @@ fun AppBoletos(modelo: AppModelo, abrirOrden: String?, abrirPestana: Pestana? = 
             boletoAbierto = abrirOrden
             alAbrirOrden()
         }
+    }
+    // Abrir «Mis boletos» apaga el punto.
+    LaunchedEffect(pestana, hayNuevo) {
+        if (pestana == Pestana.Cartera && hayNuevo) modelo.marcarVistas()
     }
     LaunchedEffect(aviso) {
         aviso?.let {
@@ -102,32 +111,38 @@ fun AppBoletos(modelo: AppModelo, abrirOrden: String?, abrirPestana: Pestana? = 
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             snackbarHost = { SnackbarHost(avisos) },
             bottomBar = {
-                mx.experiencebt.boletos.ui.components.TopeLetra(1.3f) {
-                    NavigationBar(containerColor = p.superficie, tonalElevation = 0.dp) {
-                        Pestana.entries.forEach { t ->
-                            val activa = t == pestana
-                            val listos = ordenes.count { it.pagada }
-                            NavigationBarItem(
-                                selected = activa,
-                                onClick = { pestana = t },
-                                icon = {
-                                    if (t == Pestana.Cartera && listos > 0) {
-                                        BadgedBox(badge = { Badge(containerColor = androidx.compose.ui.graphics.Color(0xFFE5383B), contentColor = androidx.compose.ui.graphics.Color.White) { Text("$listos") } }) {
+                TopeLetra(1.3f) {
+                    Column {
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(p.linea))
+                        NavigationBar(containerColor = p.superficie, tonalElevation = 0.dp) {
+                            Pestana.entries.forEach { t ->
+                                val activa = t == pestana
+                                val punto = t == Pestana.Cartera && hayNuevo && !activa
+                                NavigationBarItem(
+                                    selected = activa,
+                                    onClick = { pestana = t },
+                                    icon = {
+                                        if (punto) {
+                                            BadgedBox(badge = { Badge(containerColor = p.acento) }) {
+                                                Icon(
+                                                    if (activa) t.iconoActivo else t.icono, null,
+                                                    modifier = Modifier.semantics { contentDescription = "Boleto nuevo" },
+                                                )
+                                            }
+                                        } else {
                                             Icon(if (activa) t.iconoActivo else t.icono, contentDescription = null)
                                         }
-                                    } else {
-                                        Icon(if (activa) t.iconoActivo else t.icono, contentDescription = null)
-                                    }
-                                },
-                                label = { Text(t.titulo, style = MaterialTheme.typography.labelMedium) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = if (p.oscuro) t.color else oscurecer(t.color, 0.55f),
-                                    selectedTextColor = if (p.oscuro) t.color else oscurecer(t.color, 0.55f),
-                                    indicatorColor = t.color.copy(alpha = if (p.oscuro) 0.2f else 0.16f),
-                                    unselectedIconColor = p.apagado,
-                                    unselectedTextColor = p.apagado,
-                                ),
-                            )
+                                    },
+                                    label = { Text(t.titulo, style = MaterialTheme.typography.labelMedium, maxLines = 1) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = p.texto,
+                                        selectedTextColor = p.texto,
+                                        indicatorColor = p.superficie2,
+                                        unselectedIconColor = p.apagado,
+                                        unselectedTextColor = p.apagado,
+                                    ),
+                                )
+                            }
                         }
                     }
                 }
@@ -136,13 +151,21 @@ fun AppBoletos(modelo: AppModelo, abrirOrden: String?, abrirPestana: Pestana? = 
             Box(Modifier.fillMaxSize().padding(relleno).consumeWindowInsets(relleno)) {
                 // En tableta el contenido va centrado con ancho de lectura, no estirado a toda la pantalla.
                 AnimatedContent(
-                    modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).widthIn(max = 640.dp).fillMaxSize(),
+                    modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp).fillMaxSize(),
                     targetState = pestana,
                     transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
                     label = "pestanas",
                 ) { actual ->
                     when (actual) {
-                        Pestana.Inicio -> PantallaInicio(modelo, irABoletos = { pestana = Pestana.Boletos }, irAInfo = { pestana = Pestana.Info })
+                        Pestana.Inicio -> PantallaInicio(
+                            modelo,
+                            irABoletos = { pestana = Pestana.Boletos },
+                            irAInfo = { pestana = Pestana.Info },
+                            abrirBoleto = {
+                                pestana = Pestana.Cartera
+                                boletoAbierto = it
+                            },
+                        )
                         Pestana.Boletos -> PantallaBoletos(modelo, verBoleto = {
                             pestana = Pestana.Cartera
                             boletoAbierto = it
@@ -157,15 +180,17 @@ fun AppBoletos(modelo: AppModelo, abrirOrden: String?, abrirPestana: Pestana? = 
         // Velo bajo la barra de estado: el contenido que sube no choca con los íconos del sistema.
         Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(p.fondo))
 
+        // El estado animado es solo el id: la orden se lee en vivo, así refrescar los pases no reinicia la pantalla.
         AnimatedContent(
-            targetState = boletoAbierto?.let { id -> ordenes.firstOrNull { it.publicId == id } },
+            targetState = boletoAbierto?.takeIf { id -> ordenes.any { it.publicId == id } },
             transitionSpec = {
-                (slideInVertically(tween(260)) { it / 6 } + fadeIn(tween(200))) togetherWith
+                (slideInVertically(tween(240)) { it / 6 } + fadeIn(tween(200))) togetherWith
                     (slideOutVertically(tween(200)) { it / 6 } + fadeOut(tween(160)))
             },
             label = "boleto",
-        ) { orden ->
-            if (orden != null) PantallaBoleto(orden, cerrar = { boletoAbierto = null }, quitar = {
+        ) { id ->
+            val orden = id?.let { abierto -> ordenes.firstOrNull { it.publicId == abierto } }
+            if (orden != null) PantallaBoleto(modelo, orden, cerrar = { boletoAbierto = null }, quitar = {
                 modelo.cartera.quitar(orden.publicId)
                 boletoAbierto = null
                 modelo.avisar("Boleto quitado de este teléfono")

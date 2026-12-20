@@ -1,9 +1,10 @@
 package mx.experiencebt.boletos.ui.info
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,21 +17,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Directions
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -52,15 +54,24 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.experiencebt.boletos.BuildConfig
 import mx.experiencebt.boletos.ui.AppModelo
-import mx.experiencebt.boletos.ui.components.BotonCromo
+import mx.experiencebt.boletos.ui.components.BotonTonal
+import mx.experiencebt.boletos.ui.components.Divisor
 import mx.experiencebt.boletos.ui.components.Etiqueta
-import mx.experiencebt.boletos.ui.components.IconoTinta
+import mx.experiencebt.boletos.ui.components.Fila
+import mx.experiencebt.boletos.ui.components.Grupo
 import mx.experiencebt.boletos.ui.components.SelloEbt
-import mx.experiencebt.boletos.ui.components.Tarjeta
+import mx.experiencebt.boletos.ui.components.TituloGrande
+import mx.experiencebt.boletos.ui.components.superficie
 import mx.experiencebt.boletos.ui.theme.Apariencia
+import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
+import mx.experiencebt.boletos.ui.theme.Medidas
 import mx.experiencebt.boletos.ui.util.Acciones
 
+/**
+ * Info como lista agrupada: Cómo llegar (foto + «Abrir en Mapas» tonal), Fechas y horario (dato en mono), Preguntas
+ * (acordeón sin bordes por fila), Apariencia (segmentado) y Ayuda.
+ */
 @Composable
 fun PantallaInfo(modelo: AppModelo) {
     val p = LocalPaleta.current
@@ -70,110 +81,105 @@ fun PantallaInfo(modelo: AppModelo) {
     var abierta by rememberSaveable { mutableIntStateOf(-1) }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = Medidas.margen),
     ) {
-        Spacer(Modifier.height(18.dp))
-        Spacer(Modifier.height(0.dp))
-        mx.experiencebt.boletos.ui.components.TituloSeccion("Cómo llegar", mx.experiencebt.boletos.ui.Pestana.Info.color, subtitulo = c.direccion)
-        Spacer(Modifier.height(16.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(p.superficie).border(1.dp, p.linea, RoundedCornerShape(26.dp))) {
-            Image(painterResource(c.vivencias.last().foto), contentDescription = "Acceso a ${c.sede}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f))
-            Column(Modifier.padding(18.dp)) {
-                Text(c.sede, style = MaterialTheme.typography.headlineSmall, color = p.texto)
-                Spacer(Modifier.height(16.dp))
-                BotonCromo("Abrir en Mapas", onClick = { Acciones.abrirMapa(ctx, c.mapsQuery) }, icono = Icons.Outlined.Directions, modifier = Modifier.fillMaxWidth())
+        TituloGrande("Info", subtitulo = "${c.nombre} ${c.edicion}")
+
+        // Cómo llegar: una tarjeta con la foto de la sede y un tonal (el primario de la app es comprar, no aquí).
+        Etiqueta("Cómo llegar", Modifier.padding(start = Medidas.l, bottom = Medidas.s))
+        Column(Modifier.fillMaxWidth().superficie()) {
+            Image(
+                painterResource(c.vivencias.last().foto), contentDescription = "Acceso a ${c.sede}", contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+            )
+            Column(Modifier.padding(Medidas.l)) {
+                Text(c.sede, style = MaterialTheme.typography.titleMedium, color = p.texto)
+                Text(c.direccion, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+                Spacer(Modifier.height(Medidas.l))
+                BotonTonal("Abrir en Mapas", onClick = { Acciones.abrirMapa(ctx, c.mapsQuery) }, icono = Icons.Outlined.Directions, modifier = Modifier.fillMaxWidth())
             }
         }
 
-        Spacer(Modifier.height(14.dp))
-        Dato(Icons.Outlined.CalendarMonth, c.acentos[2], "Fechas", c.fechas)
-        Dato(Icons.Outlined.AccessTime, c.acentos[3], "Horario", c.horario)
+        Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Fechas y horario") {
+            Fila("Fechas", icono = Icons.Outlined.CalendarMonth, dato = c.fechas)
+            Fila("Horario", icono = Icons.Outlined.AccessTime, dato = c.horario, divisor = true)
+        }
 
-        Text("Preguntas frecuentes", style = MaterialTheme.typography.headlineSmall, color = p.texto, modifier = Modifier.padding(top = 28.dp, bottom = 10.dp))
-        Tarjeta(Modifier.fillMaxWidth(), relleno = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 4.dp)) {
-            Column {
-                c.preguntas.forEachIndexed { i, (q, a) ->
-                    if (i > 0) HorizontalDivider(color = p.linea)
-                    Column(
-                        Modifier.fillMaxWidth().animateContentSize().clickable(role = Role.Button) { abierta = if (abierta == i) -1 else i }
-                            .heightIn(min = 56.dp).padding(vertical = 14.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(q, style = MaterialTheme.typography.titleMedium, color = p.texto, modifier = Modifier.weight(1f))
-                            Icon(Icons.Outlined.ExpandMore, null, tint = p.apagado, modifier = Modifier.rotate(if (abierta == i) 180f else 0f))
-                        }
-                        if (abierta == i) {
-                            Spacer(Modifier.height(8.dp))
-                            Text(a, style = MaterialTheme.typography.bodyLarge, color = p.apagado)
-                        }
+        Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Preguntas frecuentes") {
+            c.preguntas.forEachIndexed { i, (q, a) ->
+                if (i > 0) Divisor()
+                val girada by animateFloatAsState(if (abierta == i) 180f else 0f, tween(200), label = "flecha")
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .animateContentSize(tween(200))
+                        .clickable(role = Role.Button, onClickLabel = if (abierta == i) "Cerrar" else "Abrir") { abierta = if (abierta == i) -1 else i }
+                        .heightIn(min = 56.dp)
+                        .padding(horizontal = Medidas.l, vertical = Medidas.m),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(q, style = MaterialTheme.typography.titleMedium, color = p.texto, modifier = Modifier.weight(1f))
+                        Spacer(Modifier.padding(start = Medidas.s))
+                        Icon(Icons.Outlined.ExpandMore, null, tint = p.apagado, modifier = Modifier.rotate(girada))
+                    }
+                    if (abierta == i) {
+                        Spacer(Modifier.height(Medidas.s))
+                        Text(a, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
                     }
                 }
             }
         }
 
-        Text("Apariencia", style = MaterialTheme.typography.headlineSmall, color = p.texto, modifier = Modifier.padding(top = 28.dp, bottom = 10.dp))
-        Row(
-            Modifier.fillMaxWidth().clip(CircleShape).background(p.superficie2).padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Apariencia.entries.forEach { a ->
-                val activa = a == apariencia
-                Box(
-                    Modifier.weight(1f).height(44.dp).clip(CircleShape)
-                        .background(if (activa) p.superficie else Color.Transparent)
-                        .then(if (activa) Modifier.border(1.dp, p.linea, CircleShape) else Modifier)
-                        .clickable(role = Role.RadioButton) { modelo.cambiarApariencia(a) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        when (a) { Apariencia.Claro -> "Claro"; Apariencia.Oscuro -> "Oscuro"; Apariencia.Sistema -> "Sistema" },
-                        style = MaterialTheme.typography.labelLarge, color = if (activa) p.texto else p.apagado,
-                    )
-                }
-            }
+        Etiqueta("Apariencia", Modifier.padding(start = Medidas.l, top = Medidas.xl, bottom = Medidas.s))
+        Segmentado(apariencia) { modelo.cambiarApariencia(it) }
+
+        Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Ayuda") {
+            Fila("Comparte la feria", icono = Icons.Outlined.Share, onClick = {
+                Acciones.compartir(ctx, "${c.nombre} ${c.edicion} · ${c.fechas}. Boletos oficiales: ${c.web}")
+            })
+            Fila("Centro de ayuda", icono = Icons.AutoMirrored.Outlined.HelpOutline, divisor = true, chevron = true, onClick = { Acciones.abrirWeb(ctx, c.web + "/ayuda") })
+            Fila("Términos y condiciones", icono = Icons.Outlined.Description, divisor = true, chevron = true, onClick = { Acciones.abrirWeb(ctx, c.web + "/terminos") })
+            Fila("Aviso de privacidad", icono = Icons.Outlined.PrivacyTip, divisor = true, chevron = true, onClick = { Acciones.abrirWeb(ctx, c.web + "/privacidad") })
         }
 
-        Spacer(Modifier.height(24.dp))
-        Tarjeta(Modifier.fillMaxWidth(), relleno = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 4.dp)) {
-            Column {
-                Enlace("Comparte la feria", Icons.Outlined.Share) {
-                    Acciones.compartir(ctx, "${c.nombre} ${c.edicion} · ${c.fechas}. Boletos oficiales: ${c.web}")
-                }
-                HorizontalDivider(color = p.linea)
-                Enlace("Términos y condiciones", Icons.AutoMirrored.Outlined.OpenInNew) { Acciones.abrirWeb(ctx, c.web + "/terminos") }
-                HorizontalDivider(color = p.linea)
-                Enlace("Aviso de privacidad", Icons.AutoMirrored.Outlined.OpenInNew) { Acciones.abrirWeb(ctx, c.web + "/privacidad") }
-                HorizontalDivider(color = p.linea)
-                Enlace("Ayuda", Icons.AutoMirrored.Outlined.OpenInNew) { Acciones.abrirWeb(ctx, c.web + "/ayuda") }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
         SelloEbt()
-        Text("Versión ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelMedium, color = p.apagado, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 24.dp))
+        Text(
+            "Versión ${BuildConfig.VERSION_NAME}", style = Dato.etiqueta, color = p.apagado,
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = Medidas.xl),
+        )
     }
 }
 
+/** Segmentado Claro / Oscuro / Sistema: pista neutra y la opción activa en superficie (sin color de acento). */
 @Composable
-private fun Dato(icono: androidx.compose.ui.graphics.vector.ImageVector, color: Color, titulo: String, valor: String) {
-    val p = LocalPaleta.current
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconoTinta(icono, color)
-        Spacer(Modifier.width(14.dp))
-        Column {
-            Etiqueta(titulo)
-            Text(valor, style = MaterialTheme.typography.titleMedium, color = p.texto)
-        }
-    }
-}
-
-@Composable
-private fun Enlace(texto: String, icono: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+private fun Segmentado(actual: Apariencia, elegir: (Apariencia) -> Unit) {
     val p = LocalPaleta.current
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        Modifier.fillMaxWidth().clip(CircleShape).background(p.superficie2).padding(Medidas.xs).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(Medidas.xs),
     ) {
-        Text(texto, style = MaterialTheme.typography.bodyLarge, color = p.texto, modifier = Modifier.weight(1f))
-        Icon(icono, null, tint = p.apagado, modifier = Modifier.size(20.dp))
+        Apariencia.entries.forEach { a ->
+            val activa = a == actual
+            Box(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 44.dp)
+                    .then(if (activa) Modifier.shadow(1.dp, CircleShape) else Modifier)
+                    .clip(CircleShape)
+                    .background(if (activa) p.superficie else Color.Transparent)
+                    .selectable(selected = activa, role = Role.RadioButton) { elegir(a) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    when (a) {
+                        Apariencia.Claro -> "Claro"
+                        Apariencia.Oscuro -> "Oscuro"
+                        Apariencia.Sistema -> "Sistema"
+                    },
+                    style = MaterialTheme.typography.labelLarge, color = if (activa) p.texto else p.apagado,
+                    modifier = Modifier.padding(vertical = Medidas.s),
+                )
+            }
+        }
     }
 }

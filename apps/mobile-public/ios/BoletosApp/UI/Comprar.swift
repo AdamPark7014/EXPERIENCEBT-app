@@ -1,8 +1,12 @@
 import SwiftUI
 
+/// Comprar: título grande → franja de venta cerrada (sin botón propio) → el boleto (el producto, en cromo sutil) →
+/// garantías en lista agrupada. La barra fija de abajo lleva el total en mono y el único primario de la pantalla:
+/// «Pagar $N» con la venta abierta, «Avisarme» (calendario) con la venta cerrada.
 struct Comprar: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
+    @Environment(\.dynamicTypeSize) private var letra
     @State private var cantidad = 1
     @State private var hojaDatos = false
     @State private var agendar = false
@@ -12,72 +16,57 @@ struct Comprar: View {
         let c = modelo.catalogo
         let abierta = modelo.carga.ventaAbierta
         let oferta = modelo.carga.evento?.ofertas.first(where: \.disponible)
+        let total = (oferta?.precio ?? 50) * Double(cantidad)
 
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                TituloSeccion(texto: "Boletos oficiales", color: Pestana.comprar.color, subtitulo: "\(c.nombre) \(c.edicion) · \(c.fechas)")
-                    .padding(.top, 18)
+            VStack(alignment: .leading, spacing: Medida.l) {
+                TituloPantalla("Boletos", subtitulo: "\(c.nombre) \(c.edicion) · \(c.fechas)")
 
-                if !abierta {
-                    Tarjeta {
-                        VStack(alignment: .leading, spacing: 14) {
-                            HStack(spacing: 12) {
-                                IconoTinta(sistema: "clock", color: Pestana.comprar.color, lado: 44)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(c.ventaCerradaTitulo).font(Tipo.renglon()).foregroundStyle(p.texto)
-                                    Text(c.ventaCerradaTexto).font(Tipo.cuerpo()).foregroundStyle(p.apagado)
-                                }
-                            }
-                            BotonVidrio(texto: "Recordármelo en mi calendario", icono: "calendar.badge.plus") { agendar = true }
-                        }
+                switch modelo.carga {
+                case .cargando:
+                    RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous).fill(p.superficie2)
+                        .frame(height: 320)
+                        .accessibilityLabel("Cargando boletos")
+                case let .error(mensaje, sinRed):
+                    VStack(alignment: .leading, spacing: Medida.m) {
+                        FranjaInfo(icono: sinRed ? "wifi.slash" : "exclamationmark.triangle",
+                                   titulo: sinRed ? "Sin conexión" : "No pudimos cargar los boletos",
+                                   detalle: mensaje)
+                        BotonTonal(texto: "Reintentar", icono: "arrow.clockwise") { Task { await modelo.recargar() } }
                     }
-                    .padding(.top, 20)
-                }
-
-                Group {
-                    switch modelo.carga {
-                    case .cargando:
-                        RoundedRectangle(cornerRadius: 22).fill(p.superficie2).frame(height: 300).redacted(reason: .placeholder)
-                    case let .error(mensaje, sinRed):
-                        Tarjeta {
-                            VStack(alignment: .leading, spacing: 12) {
-                                Label(sinRed ? "Sin conexión" : "No pudimos cargar los boletos", systemImage: sinRed ? "wifi.slash" : "exclamationmark.triangle")
-                                    .font(Tipo.renglon()).foregroundStyle(p.texto)
-                                Text(mensaje).font(Tipo.cuerpo()).foregroundStyle(p.apagado)
-                                BotonCromo(texto: "Reintentar") { Task { await modelo.recargar() } }
-                            }
-                        }
-                    case .listo:
-                        if let oferta { BoletoGeneral(oferta: oferta, cantidad: $cantidad, abierta: abierta, beneficios: c.beneficios) }
+                case .listo:
+                    if !abierta {
+                        FranjaInfo(icono: "clock", titulo: c.aperturaTexto, detalle: c.ventaCerradaTexto)
+                    }
+                    if let oferta {
+                        TarjetaBoleto(oferta: oferta, cantidad: $cantidad, abierta: abierta, beneficios: c.beneficios)
+                    } else {
+                        FranjaInfo(icono: "ticket", titulo: "Sin accesos disponibles por ahora",
+                                   detalle: "Vuelve en un rato: se liberan accesos de compras que no se pagaron.")
                     }
                 }
-                .padding(.top, 16)
 
-                Label(c.avisoExclusividad, systemImage: "checkmark.shield")
-                    .font(Tipo.cuerpo()).foregroundStyle(p.apagado).padding(.top, 18)
-                Label("Pago seguro en la página de cobro del evento: tarjeta, SPEI u OXXO.", systemImage: "lock")
-                    .font(Tipo.cuerpo()).foregroundStyle(p.apagado).padding(.top, 10)
+                Grupo {
+                    FilaGrupo(icono: "checkmark.shield", titulo: "Boletos oficiales", detalle: c.avisoExclusividad)
+                    DivisorFila()
+                    FilaGrupo(icono: "lock", titulo: "Pago seguro", detalle: "En la página de cobro del evento: tarjeta, SPEI u OXXO.")
+                }
+                .padding(.top, Medida.s)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 24)
+            .padding(.horizontal, Medida.margen)
+            .padding(.bottom, Medida.xl)
         }
         .background(p.fondo)
-        .safeAreaInset(edge: .bottom) {
-            HStack {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Total").font(Tipo.nota()).foregroundStyle(p.apagado)
-                    Text(Formato.pesos((oferta?.precio ?? 50) * Double(cantidad))).font(Tipo.seccion()).monospacedDigit().foregroundStyle(p.texto)
-                }
-                Spacer()
-                BotonCromo(texto: abierta ? "Continuar" : "Abre el 15 ene", habilitado: abierta && oferta != nil) { hojaDatos = true }
-                    .frame(width: 190)
-            }
-            .padding(.horizontal, 20).padding(.vertical, 12)
-            .background(p.superficie)
-            .overlay(alignment: .top) { Rectangle().fill(p.linea).frame(height: 1) }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            barra(abierta: abierta, oferta: oferta, total: total)
         }
         .sheet(isPresented: $hojaDatos) {
-            if let oferta { HojaDatos(cantidad: cantidad, oferta: oferta).presentationDetents([.medium, .large]).environment(\.paleta, p) }
+            if let oferta {
+                HojaDatos(cantidad: cantidad, oferta: oferta)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+                    .environment(\.paleta, p)
+            }
         }
         .sheet(isPresented: $agendar) {
             AgendarEvento(titulo: "Abre la venta: \(c.nombre) \(c.edicion)", inicio: modelo.carga.evento?.salesStartAt ?? c.aperturaPorOmision,
@@ -99,8 +88,38 @@ struct Comprar: View {
             }
         }
         .sheet(isPresented: Binding(get: { modelo.compra.muestraResultado }, set: { if !$0 { modelo.terminarCompraSiSePuede() } })) {
-            ResultadoCompra().presentationDetents([.medium]).environment(\.paleta, p)
+            ResultadoCompra()
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
+                .environment(\.paleta, p)
         }
+    }
+
+    /// Barra fija: total en mono a la izquierda, primario a la derecha.
+    private func barra(abierta: Bool, oferta: Oferta?, total: Double) -> some View {
+        let pila = letra.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Medida.m))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: Medida.l))
+        return pila {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Total").font(Tipo.nota()).foregroundStyle(p.apagado)
+                Text(Formato.pesos(total)).font(Tipo.dato(22, relativeTo: .title3)).foregroundStyle(p.texto)
+                    .contentTransition(.numericText())
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .accessibilityElement(children: .combine)
+            if !letra.isAccessibilitySize { Spacer(minLength: 0) }
+            if abierta, oferta != nil {
+                BotonPrimario(texto: "Pagar \(Formato.pesos(total))", completo: letra.isAccessibilitySize) { hojaDatos = true }
+            } else {
+                BotonPrimario(texto: "Avisarme", icono: "calendar.badge.plus", completo: letra.isAccessibilitySize) { agendar = true }
+                    .accessibilityHint("Agrega a tu calendario el día que abre la venta")
+            }
+        }
+        .padding(.horizontal, Medida.margen).padding(.vertical, Medida.m)
+        .frame(maxWidth: .infinity)
+        .background(.bar)
+        .overlay(alignment: .top) { Rectangle().fill(p.linea).frame(height: 0.5) }
     }
 }
 
@@ -122,60 +141,91 @@ extension Modelo {
     }
 }
 
-private struct BoletoGeneral: View {
+/// El producto: boleto en cromo sutil con texto en tinta, beneficios con palomitas y el selector de cantidad.
+/// Las muescas van en la misma fila que la perforación, así siempre coinciden aunque crezca la letra.
+private struct TarjetaBoleto: View {
     @Environment(\.paleta) private var p
+    @Environment(\.accessibilityReduceMotion) private var quieto
     let oferta: Oferta
     @Binding var cantidad: Int
     let abierta: Bool
     let beneficios: [String]
     private let tinta = Color(hex: 0x07080A)
-    private let tinta2 = Color(hex: 0x2A2F36)
+    private let tinta2 = Color(hex: 0x3A4048)
+    private let relleno: CGFloat = 20
+    private let forma = RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Etiqueta(texto: "Acceso general", color: tinta2)
-            HStack(alignment: .lastTextBaseline) {
-                Text(oferta.name).font(Tipo.seccion()).foregroundStyle(tinta)
-                Spacer()
-                Text(Formato.pesos(oferta.precio)).font(Tipo.titulo()).monospacedDigit().foregroundStyle(tinta)
+            HStack(alignment: .firstTextBaseline, spacing: Medida.s) {
+                Text(oferta.name).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(tinta)
+                Spacer(minLength: Medida.s)
+                Text(Formato.pesos(oferta.precio)).font(Tipo.dato(22, relativeTo: .title2)).foregroundStyle(tinta)
             }
-            .padding(.top, 6)
-            VStack(alignment: .leading, spacing: 6) {
+            .padding(.top, Medida.xs)
+            VStack(alignment: .leading, spacing: Medida.s) {
                 ForEach(beneficios, id: \.self) { b in
-                    Label(b, systemImage: "checkmark.circle").font(Tipo.cuerpo()).foregroundStyle(Color(hex: 0x1E2329))
+                    HStack(alignment: .firstTextBaseline, spacing: Medida.m) {
+                        Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(tinta)
+                            .accessibilityHidden(true)
+                        Text(b).font(Tipo.cuerpo()).foregroundStyle(tinta)
+                    }
                 }
             }
-            .padding(.top, 12)
-            Perforacion(color: tinta.opacity(0.4)).padding(.top, 22)
-            HStack {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Cantidad").font(Tipo.nota()).foregroundStyle(tinta2)
+            .padding(.top, Medida.l)
+
+            ZStack {
+                Perforacion(color: tinta.opacity(0.3))
+                HStack {
+                    Circle().fill(p.fondo).frame(width: 24, height: 24)
+                    Spacer()
+                    Circle().fill(p.fondo).frame(width: 24, height: 24)
+                }
+                .padding(.horizontal, -(relleno + 12))
+                .accessibilityHidden(true)
+            }
+            .padding(.vertical, Medida.l)
+
+            HStack(spacing: Medida.m) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Cantidad").font(Tipo.fila()).foregroundStyle(tinta)
                     Text("Máximo \(oferta.maximo) por compra").font(Tipo.nota()).foregroundStyle(tinta2)
                 }
-                Spacer()
-                Boton(sistema: "minus", activo: cantidad > 1, etiqueta: "Quitar un acceso") { cantidad -= 1 }
-                Text("\(cantidad)").font(Tipo.seccion()).monospacedDigit().foregroundStyle(tinta).frame(minWidth: 40)
+                Spacer(minLength: 0)
+                paso("minus", activo: cantidad > 1, etiqueta: "Quitar un acceso") { cantidad -= 1 }
+                Text("\(cantidad)").font(Tipo.dato(22, relativeTo: .title2)).foregroundStyle(tinta)
+                    .frame(minWidth: 32)
                     .contentTransition(.numericText())
-                Boton(sistema: "plus", activo: cantidad < oferta.maximo, etiqueta: "Agregar un acceso") { cantidad += 1 }
+                    .accessibilityLabel("\(cantidad) accesos")
+                paso("plus", activo: cantidad < oferta.maximo, etiqueta: "Agregar un acceso") { cantidad += 1 }
             }
-            .padding(.top, 16)
             if !abierta {
-                Text("Arma tu compra desde hoy; el pago se habilita al abrir la venta.").font(Tipo.nota()).foregroundStyle(tinta2).padding(.top, 10)
+                Text("Arma tu compra desde hoy; el pago se habilita al abrir la venta.")
+                    .font(Tipo.nota()).foregroundStyle(tinta2).padding(.top, Medida.m)
             }
         }
-        .padding(22)
-        .background(FormaBoleto(corteY: 0.66).fill(Cromo.degradado))
-        .overlay(FormaBoleto(corteY: 0.66).stroke(Color(hex: 0x8F97A2, alpha: 0.6)))
+        .padding(relleno)
+        .background {
+            ZStack {
+                forma.fill(Cromo.sutil)
+                forma.strokeBorder(Color(hex: 0x8F97A2, alpha: 0.35), lineWidth: 1)
+            }
+        }
         .sensoryFeedback(.selection, trigger: cantidad)
     }
 
-    private func Boton(sistema: String, activo: Bool, etiqueta: String, accion: @escaping () -> Void) -> some View {
-        Button { withAnimation(.snappy) { accion() } } label: {
+    private func paso(_ sistema: String, activo: Bool, etiqueta: String, accion: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(Movimiento.corto(quieto)) { accion() }
+        } label: {
             Image(systemName: sistema).font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(activo ? .white : tinta.opacity(0.4))
-                .frame(width: 48, height: 48)
-                .background(Circle().fill(activo ? tinta : tinta.opacity(0.15)))
+                .foregroundStyle(activo ? Color.white : tinta.opacity(0.35))
+                .frame(width: Medida.toque, height: Medida.toque)
+                .background(Circle().fill(activo ? tinta : tinta.opacity(0.1)))
+                .contentShape(Circle())
         }
+        .buttonStyle(Presionable())
         .disabled(!activo)
         .accessibilityLabel(etiqueta)
     }
@@ -195,35 +245,42 @@ private struct HojaDatos: View {
     private var correoOk: Bool { correo.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) != nil }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("¿A nombre de quién?").font(Tipo.seccion()).foregroundStyle(p.texto)
-            Text("Te mandamos los QR a tu correo y quedan en Mis boletos.").font(Tipo.cuerpo()).foregroundStyle(p.apagado).padding(.top, 4)
-            Campo(titulo: "Nombre completo", texto: $nombre, error: intento && !nombreOk ? "Escribe tu nombre" : nil)
-                .textContentType(.name).textInputAutocapitalization(.words).padding(.top, 18)
-            Campo(titulo: "Correo electrónico", texto: $correo, error: intento && !correoOk ? "Revisa tu correo" : nil)
-                .textContentType(.emailAddress).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
-                .padding(.top, 10)
-            HStack {
-                Text("\(cantidad) × \(oferta.name)").font(Tipo.cuerpo()).foregroundStyle(p.texto)
-                Spacer()
-                Text(Formato.pesos(oferta.precio * Double(cantidad))).font(Tipo.renglon()).foregroundStyle(p.texto)
+        let total = oferta.precio * Double(cantidad)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("¿A nombre de quién?").font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Te mandamos los QR a tu correo y quedan en Mis boletos.").font(Tipo.secundario()).foregroundStyle(p.apagado)
+                    .padding(.top, Medida.xs)
+                Campo(titulo: "Nombre completo", texto: $nombre, error: intento && !nombreOk ? "Escribe tu nombre" : nil)
+                    .textContentType(.name).textInputAutocapitalization(.words).padding(.top, Medida.xl)
+                Campo(titulo: "Correo electrónico", texto: $correo, error: intento && !correoOk ? "Revisa tu correo" : nil)
+                    .textContentType(.emailAddress).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .padding(.top, Medida.m)
+                HStack {
+                    Text("\(cantidad) × \(oferta.name)").font(Tipo.cuerpo()).foregroundStyle(p.texto)
+                    Spacer()
+                    Text(Formato.pesos(total)).font(Tipo.dato(17, relativeTo: .headline)).foregroundStyle(p.texto)
+                }
+                .padding(Medida.l)
+                .background(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).fill(p.fondo))
+                .padding(.top, Medida.l)
+                Button { abrir(modelo.catalogo.web.appendingPathComponent("terminos")) } label: {
+                    Text("Al pagar aceptas los términos y el aviso de privacidad").font(Tipo.nota()).underline().foregroundStyle(p.apagado)
+                        .multilineTextAlignment(.leading)
+                        .frame(minHeight: Medida.toque)
+                }
+                .padding(.top, Medida.xs)
+                BotonPrimario(texto: "Pagar \(Formato.pesos(total))", cargando: modelo.compra == .apartando) {
+                    intento = true
+                    guard nombreOk && correoOk else { return }
+                    Task { await modelo.comprar(cantidad: cantidad, nombre: nombre, correo: correo) }
+                }
+                .padding(.top, Medida.s)
             }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(p.superficie2))
-            .padding(.top, 14)
-            Button { abrir(modelo.catalogo.web.appendingPathComponent("terminos")) } label: {
-                Text("Al pagar aceptas los términos y el aviso de privacidad").font(Tipo.nota()).underline().foregroundStyle(p.apagado)
-                    .padding(.vertical, 12)
-            }
-            BotonCromo(texto: "Pagar \(Formato.pesos(oferta.precio * Double(cantidad)))", cargando: modelo.compra == .apartando) {
-                intento = true
-                guard nombreOk && correoOk else { return }
-                Task { await modelo.comprar(cantidad: cantidad, nombre: nombre, correo: correo) }
-            }
-            .padding(.top, 4)
+            .padding(.horizontal, Medida.margen).padding(.top, Medida.xxl).padding(.bottom, Medida.xl)
         }
-        .padding(22)
-        .frame(maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(p.superficie)
     }
 }
@@ -234,12 +291,16 @@ private struct Campo: View {
     @Binding var texto: String
     let error: String?
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Medida.xs) {
             TextField(titulo, text: $texto)
                 .font(Tipo.cuerpo()).foregroundStyle(p.texto)
-                .padding(.horizontal, 16).frame(minHeight: 54)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(p.fondo))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(error == nil ? p.linea : p.error))
+                .padding(.horizontal, Medida.l).frame(minHeight: Medida.boton)
+                .background(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).fill(p.fondo))
+                .overlay {
+                    if error != nil {
+                        RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).strokeBorder(p.error, lineWidth: 1.5)
+                    }
+                }
             if let error { Text(error).font(Tipo.nota()).foregroundStyle(p.error) }
         }
     }
@@ -251,23 +312,28 @@ private struct ResultadoCompra: View {
 
     private var datos: (icono: String, color: Color, titulo: String, texto: String) {
         switch modelo.compra {
-        case .revisando: return ("hourglass", p.foco, "Confirmando tu pago", "Esto toma unos segundos. No cierres la app.")
+        case .revisando: return ("hourglass", p.texto, "Confirmando tu pago", "Esto toma unos segundos. No cierres la app.")
         case .pendiente: return ("clock", p.aviso, "Pago en revisión", "El banco aún no confirma. Tu boleto aparecerá en Mis boletos en cuanto se acredite.")
-        case .lista: return ("checkmark.circle", p.exito, "¡Listo, ya tienes tus boletos!", "Tus QR están guardados y funcionan sin señal.")
+        case .lista: return ("checkmark.circle.fill", p.exito, "¡Listo, ya tienes tus boletos!", "Tu QR dinámico quedó guardado y funciona sin señal.")
         case let .fallo(m): return ("exclamationmark.circle", p.error, "No se completó la compra", m)
         default: return ("ticket", p.texto, "", "")
         }
     }
 
+    private var lista: Bool { if case .lista = modelo.compra { return true }; return false }
+
     var body: some View {
         VStack(spacing: 0) {
-            IconoTinta(sistema: datos.icono, color: datos.color, lado: 64)
-            Text(datos.titulo).font(Tipo.seccion()).foregroundStyle(p.texto).multilineTextAlignment(.center).padding(.top, 14)
-            Text(datos.texto).font(Tipo.cuerpo()).foregroundStyle(p.apagado).multilineTextAlignment(.center).padding(.top, 6)
+            Image(systemName: datos.icono).font(.system(size: 30, weight: .semibold)).foregroundStyle(datos.color)
+                .frame(width: 64, height: 64).background(Circle().fill(p.superficie2))
+                .accessibilityHidden(true)
+            Text(datos.titulo).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)
+                .multilineTextAlignment(.center).padding(.top, Medida.l)
+            Text(datos.texto).font(Tipo.cuerpo()).foregroundStyle(p.apagado).multilineTextAlignment(.center).padding(.top, Medida.s)
             if case .revisando = modelo.compra {
-                ProgressView().padding(.top, 20)
+                ProgressView().padding(.top, Medida.xl)
             } else {
-                BotonCromo(texto: {
+                BotonPrimario(texto: {
                     switch modelo.compra {
                     case .lista: "Ver mis boletos"
                     case .pendiente: "Revisar de nuevo"
@@ -285,11 +351,12 @@ private struct ResultadoCompra: View {
                         modelo.compra = .quieta
                     }
                 }
-                .padding(.top, 20)
+                .padding(.top, Medida.xl)
             }
         }
-        .padding(22)
+        .padding(.horizontal, Medida.margen).padding(.vertical, Medida.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(p.superficie)
+        .sensoryFeedback(.success, trigger: lista)
     }
 }

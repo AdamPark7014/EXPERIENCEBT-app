@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
                 "info" -> Pestana.Info
                 else -> null
             }
-            if (intent.getBooleanExtra("boleto", false)) ordenPorAbrir = "EBT-7Q2K9M"
+            if (intent.getBooleanExtra("boleto", false)) ordenPorAbrir = mx.experiencebt.boletos.ui.Demo.ORDEN
             when (intent.getStringExtra("apariencia")) {
                 "oscuro" -> modelo.cambiarApariencia(Apariencia.Oscuro)
                 "claro" -> modelo.cambiarApariencia(Apariencia.Claro)

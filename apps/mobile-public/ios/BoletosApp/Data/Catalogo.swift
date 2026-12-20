@@ -1,4 +1,4 @@
-import SwiftUI
+import Foundation
 
 /// Eventos que publica la app. Cada evento vive en su host (tenant) y la API lo
 /// resuelve por ese Host. Hoy hay uno: la Feria de Puebla 2027.
@@ -20,7 +20,7 @@ struct EventoCatalogo {
         }
     }
 
-    struct Atraccion: Identifiable { let nombre: String; let texto: String; let icono: Icono; let color: Color; var id: String { nombre } }
+    struct Atraccion: Identifiable { let nombre: String; let texto: String; let icono: Icono; var id: String { nombre } }
     struct Vivencia: Identifiable { let titulo: String; let texto: String; let foto: String; let etiqueta: String; var id: String { titulo } }
     struct Pregunta: Identifiable { let q: String; let a: String; var id: String { q } }
 
@@ -31,12 +31,13 @@ struct EventoCatalogo {
     let lema: String
     let fechas: String
     let horario: String
+    /// Horario en 24 h para el dato en mono.
+    let horarioCorto: String
     let sede: String
     let direccion: String
     let mapsQuery: String
     let portada: String
     let arte: String
-    let acentos: [Color]
     let atracciones: [Atraccion]
     let vivencias: [Vivencia]
     let cifras: [(String, String)]
@@ -45,6 +46,8 @@ struct EventoCatalogo {
     let avisoExclusividad: String
     let ventaCerradaTitulo: String
     let ventaCerradaTexto: String
+    /// «La venta abre el 15 de enero, 10:00»: franja de Comprar y nota del Inicio.
+    let aperturaTexto: String
     let aperturaPorOmision: Date
 
     var apiBase: URL { URL(string: "https://\(host)/api/v1")! }
@@ -52,11 +55,6 @@ struct EventoCatalogo {
 }
 
 enum Catalogo {
-    static let rosa = Color(red: 1.0, green: 0.243, blue: 0.647)
-    static let ambar = Color(red: 1.0, green: 0.69, blue: 0.0)
-    static let turquesa = Color(red: 0.18, green: 0.827, blue: 0.718)
-    static let lavanda = Color(red: 0.498, green: 0.549, blue: 1.0)
-
     static let feria = EventoCatalogo(
         host: "feriapuebla.experiencebt.com.mx",
         slug: "feria-puebla-2027",
@@ -65,19 +63,19 @@ enum Catalogo {
         lema: "La fiesta más grande de Puebla",
         fechas: "22 abr – 9 may, 2027",
         horario: "10:00 a. m. a 2:00 a. m.",
+        horarioCorto: "10:00 – 02:00",
         sede: "Centro Expositor de Puebla",
         direccion: "Zona histórica de Los Fuertes, Puebla, Pue.",
         mapsQuery: "Centro Expositor Los Fuertes Puebla",
         portada: "feria_portada",
         arte: "feria_rueda",
-        acentos: [rosa, ambar, turquesa, lavanda],
         atracciones: [
-            .init(nombre: "Teatro del Pueblo", texto: "Conciertos cada noche desde las 21:00. Incluido.", icono: .microfono, color: rosa),
-            .init(nombre: "Palenque", texto: "Regional y pop en formato íntimo. Boleto aparte.", icono: .llama, color: ambar),
-            .init(nombre: "Juegos mecánicos", texto: "Rueda de la fortuna, montañas y zona infantil.", icono: .rueda, color: turquesa),
-            .init(nombre: "Pabellones", texto: "Tecnología, fútbol, artesanos y el país invitado.", icono: .pabellon, color: lavanda),
-            .init(nombre: "Cocineras tradicionales", texto: "Mole poblano, chalupas, cemitas y camotes.", icono: .cocina, color: rosa),
-            .init(nombre: "Expo ganadera", texto: "La tradición agropecuaria del estado.", icono: .ganado, color: turquesa),
+            .init(nombre: "Teatro del Pueblo", texto: "Conciertos cada noche desde las 21:00. Incluido.", icono: .microfono),
+            .init(nombre: "Palenque", texto: "Regional y pop en formato íntimo. Boleto aparte.", icono: .llama),
+            .init(nombre: "Juegos mecánicos", texto: "Rueda de la fortuna, montañas y zona infantil.", icono: .rueda),
+            .init(nombre: "Pabellones", texto: "Tecnología, fútbol, artesanos y el país invitado.", icono: .pabellon),
+            .init(nombre: "Cocineras tradicionales", texto: "Mole poblano, chalupas, cemitas y camotes.", icono: .cocina),
+            .init(nombre: "Expo ganadera", texto: "La tradición agropecuaria del estado.", icono: .ganado),
         ],
         vivencias: [
             .init(titulo: "Teatro del Pueblo", texto: "Un concierto cada noche, incluido con tu entrada.", foto: "foto_teatro", etiqueta: "Incluido"),
@@ -95,6 +93,7 @@ enum Catalogo {
         avisoExclusividad: "Compra solo aquí o en taquillas autorizadas. Cada QR entra una sola vez.",
         ventaCerradaTitulo: "La venta abre el 15 de enero",
         ventaCerradaTexto: "Ese día podrás comprar aquí y recibir tu QR al instante.",
+        aperturaTexto: "La venta abre el 15 de enero, 10:00",
         aperturaPorOmision: ISO8601DateFormatter().date(from: "2027-01-15T16:00:00Z")!
     )
 

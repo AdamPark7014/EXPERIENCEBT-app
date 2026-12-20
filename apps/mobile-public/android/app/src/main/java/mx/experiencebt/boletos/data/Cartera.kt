@@ -20,9 +20,17 @@ data class OrdenGuardada(
     val estado: String,
     val codigos: List<String>,
     val guardadaEn: Long,
+    /** Llaves del QR dinámico (`/passes`), con su desfase de reloj: lo único que entra en la puerta. */
+    val pases: PasesOrden? = null,
+    /** false mientras el comprador no haya visto este boleto pagado: enciende el punto de «Mis boletos». */
+    val vista: Boolean = true,
 ) {
     val pagada: Boolean get() = estado == "COMPLETED"
     val evento: EventoCatalogo? get() = Catalogo.porHost(host)
+
+    /** Accesos de la orden: los pases si ya se descargaron, si no los códigos viejos (solo para contarlos). */
+    val accesos: Int get() = pases?.pases?.size ?: codigos.size
+    val qrListo: Boolean get() = pagada && !pases?.pases.isNullOrEmpty()
 }
 
 class Cartera(context: Context) {
@@ -39,6 +47,18 @@ class Cartera(context: Context) {
 
     fun buscar(publicId: String): OrdenGuardada? = _ordenes.value.firstOrNull { it.publicId == publicId }
 
+    /** Cambia una orden sin moverla de lugar en la lista. */
+    fun actualizar(publicId: String, cambio: (OrdenGuardada) -> OrdenGuardada) {
+        if (_ordenes.value.none { it.publicId == publicId }) return
+        escribir(_ordenes.value.map { if (it.publicId == publicId) cambio(it) else it })
+    }
+
+    /** Al abrir «Mis boletos» se apaga el punto de boleto nuevo. */
+    fun marcarVistas() {
+        if (_ordenes.value.all { it.vista }) return
+        escribir(_ordenes.value.map { it.copy(vista = true) })
+    }
+
     private fun escribir(lista: List<OrdenGuardada>) {
         val arr = JSONArray()
         lista.forEach { o ->
@@ -50,7 +70,9 @@ class Cartera(context: Context) {
                     .put("titulo", o.titulo)
                     .put("estado", o.estado)
                     .put("codigos", JSONArray(o.codigos))
-                    .put("guardadaEn", o.guardadaEn),
+                    .put("guardadaEn", o.guardadaEn)
+                    .put("vista", o.vista)
+                    .put("pases", o.pases?.aJson() ?: JSONObject.NULL),
             )
         }
         prefs.edit().putString("ordenes", arr.toString()).apply()
@@ -72,6 +94,8 @@ class Cartera(context: Context) {
                     estado = o.optString("estado"),
                     codigos = (0 until cods.length()).map { cods.getString(it) },
                     guardadaEn = o.optLong("guardadaEn"),
+                    pases = o.optJSONObject("pases")?.let { runCatching { PasesOrden.deGuardado(it) }.getOrNull() },
+                    vista = o.optBoolean("vista", true),
                 )
             }
         }.getOrDefault(emptyList())

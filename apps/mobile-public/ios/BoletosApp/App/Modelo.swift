@@ -40,16 +40,27 @@ final class Modelo {
     var pestana: Pestana = .inicio
     var boletoAbierto: String?
     var aviso: String?
+    /// Órdenes cuyos pases se están pidiendo ahora mismo (el pase muestra «Activando…»).
+    var pasesEnCurso: Set<String> = []
+    /// Órdenes cuyo último intento de bajar pases falló (sin señal o error del servidor).
+    var pasesFallaron: Set<String> = []
+    /// Última sincronización por orden: evita pedir dos veces al abrir y volver a primer plano a la vez.
+    @ObservationIgnored private var ultimaSincronizacion: [String: Date] = [:]
+
+    /// Punto rosa de «Mis boletos»: hay un boleto pagado que el comprador aún no abre.
+    var hayNuevo: Bool { ordenes.contains { $0.pagada && $0.nueva == true } }
+    /// Órdenes pagadas, para la tarjeta «Tu acceso» del Inicio.
+    var pagadas: [OrdenGuardada] { ordenes.filter(\.pagada) }
 
     init() {
         ordenes = cartera.leer()
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-demo"), !UserDefaults.standard.bool(forKey: "vacio"), ordenes.isEmpty {
-            guardar(OrdenGuardada(host: catalogo.host, publicId: "EBT-7Q2K9M", token: "", titulo: "Feria de Puebla 2027",
-                                  estado: "COMPLETED", codigos: ["BLT-FP27-8H3KQ2", "BLT-FP27-4N7XW1"], guardadaEn: .now))
-        }
-        // Capturas en CI: `-pestana comprar|cartera|info` y `-boleto 1` (argumentos de lanzamiento = UserDefaults).
+        assert(QrDinamico.autoprueba(), "La receta del QR dinámico no coincide con la del servidor")
         let d = UserDefaults.standard
+        if ProcessInfo.processInfo.arguments.contains("-demo"), !d.bool(forKey: "vacio") {
+            sembrarDemo()
+        }
+        // Capturas en CI: `-pestana comprar|cartera|info` y `-boleto YES` (argumentos de lanzamiento = UserDefaults).
         switch d.string(forKey: "pestana") {
         case "comprar": pestana = .comprar
         case "cartera": pestana = .cartera
@@ -59,6 +70,28 @@ final class Modelo {
         if d.bool(forKey: "boleto"), let id = ordenes.first?.publicId { pestana = .cartera; boletoAbierto = id }
         #endif
     }
+
+    #if DEBUG
+    /// Orden de muestra con pases de llave falsa: las capturas enseñan el QR dinámico vivo. No entra a ningún torniquete.
+    private func sembrarDemo() {
+        let id = "EBT-7Q2K9M"
+        let pases = PasesGuardados(
+            rotationSeconds: 15, offsetMs: 0, algorithm: "qr-v2", startsAt: "2027-04-22T16:00:00.000Z", descargadosEn: .now,
+            pases: [
+                Pase(ticketId: "demo-tk-8h3kq2", eventId: "demo-feria-2027", key: QrDinamico.vectorPrueba.key, status: "SOLD",
+                     section: nil, row: nil, seatNumber: nil),
+                Pase(ticketId: "demo-tk-4n7xw1", eventId: "demo-feria-2027", key: QrDinamico.vectorPrueba.key, status: "SOLD",
+                     section: nil, row: nil, seatNumber: nil),
+            ]
+        )
+        if var o = ordenes.first(where: { $0.publicId == id }) {
+            if o.pases == nil { o.pases = pases; guardar(o) }
+        } else if ordenes.isEmpty {
+            guardar(OrdenGuardada(host: catalogo.host, publicId: id, token: "", titulo: "Feria de Puebla 2027",
+                                  estado: "COMPLETED", codigos: [], guardadaEn: .now, pases: pases))
+        }
+    }
+    #endif
 
     func recargar() async {
         if carga.evento == nil { carga = .cargando }
@@ -73,7 +106,53 @@ final class Modelo {
         } catch {
             if carga.evento == nil { carga = .error("Intenta de nuevo en un momento.", sinRed: false) }
         }
-        for o in ordenes where o.codigos.isEmpty && !o.token.isEmpty { await descargarCodigos(o.publicId) }
+        await sincronizarTodo()
+    }
+
+    /// Al abrir la app y al volver a primer plano: estado de cada orden y pases frescos, en segundo plano.
+    func sincronizarTodo() async {
+        for o in ordenes where !o.token.isEmpty { await sincronizar(o.publicId) }
+    }
+
+    /// Estado de la orden y, si está pagada, sus pases del QR dinámico. Sin señal no pasa nada: la copia guardada sigue.
+    /// `forzar` salta el freno de 20 s (botón «Reintentar»).
+    func sincronizar(_ publicId: String, forzar: Bool = false) async {
+        guard let o = ordenes.first(where: { $0.publicId == publicId }), !o.token.isEmpty,
+              !pasesEnCurso.contains(publicId) else { return }
+        if !forzar, let ultima = ultimaSincronizacion[publicId], Date.now.timeIntervalSince(ultima) < 20 { return }
+        ultimaSincronizacion[publicId] = .now
+        pasesEnCurso.insert(publicId)
+        defer { pasesEnCurso.remove(publicId) }
+
+        var pagada = o.pagada
+        if !pagada {
+            guard let estado = try? await api.estadoOrden(publicId) else {
+                pasesFallaron.insert(publicId)
+                return
+            }
+            actualizar(publicId) { $0.estado = estado.status }
+            pagada = estado.pagada
+            if pagada { actualizar(publicId) { $0.nueva = true } }
+        }
+        guard pagada else { return }
+        do {
+            let r = try await api.pases(publicId, token: o.token)
+            let guardable = r.guardable()
+            actualizar(publicId) { orden in
+                orden.pases = guardable
+                if let t = r.eventTitle, !t.isEmpty { orden.titulo = t }
+            }
+            pasesFallaron.remove(publicId)
+        } catch {
+            pasesFallaron.insert(publicId)
+        }
+    }
+
+    /// Al entrar a «Mis boletos» o abrir un boleto se apaga el punto rosa.
+    func marcarVistas() {
+        guard ordenes.contains(where: { $0.nueva == true }) else { return }
+        for i in ordenes.indices where ordenes[i].nueva == true { ordenes[i].nueva = false }
+        cartera.escribir(ordenes)
     }
 
     func comprar(cantidad: Int, nombre: String, correo: String) async {
@@ -102,7 +181,8 @@ final class Modelo {
         for intento in 0..<6 {
             if let estado = try? await api.estadoOrden(publicId) {
                 if estado.pagada {
-                    await descargarCodigos(publicId)
+                    actualizar(publicId) { $0.estado = estado.status; $0.nueva = true }
+                    await sincronizar(publicId, forzar: true)
                     compra = .lista(publicId)
                     return
                 }
@@ -124,7 +204,7 @@ final class Modelo {
         if !ordenes.contains(where: { $0.publicId == id }) {
             guardar(OrdenGuardada(host: enlace.host, publicId: id, token: enlace.token, titulo: "\(catalogo.nombre) \(catalogo.edicion)", estado: "PENDING", codigos: [], guardadaEn: .now))
         }
-        Task { await descargarCodigos(id) }
+        Task { await sincronizar(id, forzar: true) }
         return id
     }
 
@@ -139,14 +219,10 @@ final class Modelo {
         cartera.escribir(ordenes)
     }
 
-    private func descargarCodigos(_ publicId: String) async {
-        guard var o = ordenes.first(where: { $0.publicId == publicId }), !o.token.isEmpty,
-              let estado = try? await api.estadoOrden(publicId) else { return }
-        o.estado = estado.status
-        if estado.pagada, let descarga = try? await api.codigos(publicId, token: o.token) {
-            if !descarga.0.isEmpty { o.titulo = descarga.0 }
-            o.codigos = descarga.1
-        }
-        guardar(o)
+    /// Cambia una orden en su lugar (sin reordenar la cartera) y la escribe al disco.
+    private func actualizar(_ publicId: String, _ cambio: (inout OrdenGuardada) -> Void) {
+        guard let i = ordenes.firstIndex(where: { $0.publicId == publicId }) else { return }
+        cambio(&ordenes[i])
+        cartera.escribir(ordenes)
     }
 }

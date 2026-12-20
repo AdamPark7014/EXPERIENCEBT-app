@@ -8,14 +8,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,22 +31,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import mx.experiencebt.boletos.ui.theme.LocalPaleta
 
 private val paradasCromo = arrayOf(
     0f to Color(0xFF8E96A1), 0.12f to Color.White, 0.3f to Color(0xFFB4BBC4), 0.5f to Color(0xFF6E7681),
     0.68f to Color(0xFFF1F4F7), 0.85f to Color(0xFF9AA2AD), 1f to Color(0xFF8E96A1),
 )
 
-/** Filo de cromo con un destello que recorre el borde; quieto si el sistema tiene las animaciones apagadas. */
+/** true si el sistema tiene las animaciones apagadas (Accesibilidad › Quitar animaciones). */
+@Composable
+fun movimientoReducido(): Boolean {
+    val ctx = LocalContext.current
+    return remember { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+}
+
+/** Filo de cromo del pase con un destello que recorre el borde; quieto con movimiento reducido. */
 @Composable
 fun Modifier.bordeCromo(radio: Dp, grosor: Dp = 1.5.dp): Modifier {
-    val ctx = LocalContext.current
-    val quieto = remember { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val quieto = movimientoReducido()
     val t = rememberInfiniteTransition(label = "cromo")
     val giro by t.animateFloat(0f, 360f, infiniteRepeatable(tween(6000, easing = LinearEasing), RepeatMode.Restart), label = "giro")
     return this.drawWithContent {
@@ -73,32 +70,20 @@ fun Modifier.bordeCromo(radio: Dp, grosor: Dp = 1.5.dp): Modifier {
     }
 }
 
-/** Píldora de vidrio oscuro para ir sobre fotos. */
+/** Píldora de vidrio oscuro para ir sobre fotos (sin borde: el vidrio basta). */
 @Composable
-fun PastillaVidrio(texto: String, icono: ImageVector? = null) {
+fun PastillaVidrio(texto: String, modifier: Modifier = Modifier, icono: ImageVector? = null) {
     Row(
-        Modifier
+        modifier
             .clip(RoundedCornerShape(50))
-            .background(Color.Black.copy(alpha = 0.42f))
-            .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .background(Color.Black.copy(alpha = 0.5f))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icono != null) {
-            Icon(icono, null, tint = Color.White, modifier = Modifier.size(15.dp))
+            Icon(icono, null, tint = Color.White, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
         }
-        Text(texto, style = MaterialTheme.typography.labelMedium, color = Color.White)
-    }
-}
-
-/** Título grande de sección con la raya de su color encima (canon ARTA/NEXARA). */
-@Composable
-fun TituloSeccion(texto: String, color: Color, modifier: Modifier = Modifier, subtitulo: String? = null) {
-    val p = LocalPaleta.current
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.width(30.dp).height(4.dp).clip(RoundedCornerShape(50)).background(color))
-        Text(texto, style = MaterialTheme.typography.displaySmall, color = p.texto, modifier = Modifier.semantics { heading() })
-        if (subtitulo != null) Text(subtitulo, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+        Text(texto, style = MaterialTheme.typography.labelSmall, color = Color.White, maxLines = 1)
     }
 }

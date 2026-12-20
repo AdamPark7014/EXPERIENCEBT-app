@@ -1,7 +1,7 @@
 package mx.experiencebt.boletos.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,8 +10,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,13 +34,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
@@ -45,109 +46,353 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import mx.experiencebt.boletos.R
-import mx.experiencebt.boletos.ui.theme.Cromo
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
+import mx.experiencebt.boletos.ui.theme.Medidas
 
-/** Píldora metálica: el botón principal de ExperienceBT (texto grafito sobre cromo). */
+// --- Botones ----------------------------------------------------------------------------
+// Uno primario por pantalla (rosa, 52 de alto, ancho completo), secundario tonal neutro y terciario de texto.
+// Todos con estado presionado visible (escala 0.98) y objetivo táctil de 48 o más.
+
 @Composable
-fun BotonCromo(
+private fun escalaPresion(fuente: MutableInteractionSource): Float {
+    val presionado by fuente.collectIsPressedAsState()
+    val escala by animateFloatAsState(if (presionado) 0.98f else 1f, tween(120), label = "presion")
+    return escala
+}
+
+/** El botón primario de la pantalla: relleno rosa mexicano, texto blanco, háptico ligero. */
+@Composable
+fun BotonPrimario(
     texto: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    habilitado: Boolean = true,
     cargando: Boolean = false,
+    habilitado: Boolean = true,
     icono: ImageVector? = null,
 ) {
     val p = LocalPaleta.current
     val haptica = LocalHapticFeedback.current
     val fuente = remember { MutableInteractionSource() }
-    val presionado by fuente.collectIsPressedAsState()
-    val escala by animateFloatAsState(if (presionado) 0.97f else 1f, label = "presion")
+    val escala = escalaPresion(fuente)
     val activo = habilitado && !cargando
     Box(
         modifier = modifier
             .heightIn(min = 52.dp)
-            .scale(escala)
+            .graphicsLayer { scaleX = escala; scaleY = escala }
             .clip(CircleShape)
-            .background(if (habilitado) Cromo.boton else androidx.compose.ui.graphics.SolidColor(p.superficie2))
-            .border(1.dp, if (habilitado) Color(0xFF9AA2AD).copy(alpha = if (p.oscuro) 0.35f else 0.6f) else p.linea, CircleShape)
-            .clickable(
-                interactionSource = fuente,
-                indication = null,
-                enabled = activo,
-                role = Role.Button,
-            ) {
+            .background(if (habilitado) p.acento else p.superficie2)
+            .clickable(interactionSource = fuente, indication = null, enabled = activo, role = Role.Button) {
                 haptica.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
-            .padding(horizontal = 22.dp, vertical = 14.dp),
+            .padding(horizontal = 20.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
         if (cargando) {
-            CircularProgressIndicator(Modifier.size(22.dp), color = p.sobreCromo, strokeWidth = 2.5.dp)
+            CircularProgressIndicator(Modifier.size(22.dp), color = p.sobreAcento, strokeWidth = 2.5.dp)
         } else {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                if (icono != null) {
-                    Icon(icono, null, tint = if (habilitado) p.sobreCromo else p.apagado, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                }
-                Text(
-                    texto,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (habilitado) p.sobreCromo else p.apagado,
-                    textAlign = TextAlign.Center,
-                )
-            }
+            ContenidoBoton(texto, icono, if (habilitado) p.sobreAcento else p.apagado)
         }
     }
 }
 
-/** Botón secundario: vidrio con filo, mismo alto que el principal. */
+/** Secundario: tonal neutro (superficie elevada, texto en tinta). */
 @Composable
-fun BotonVidrio(
+fun BotonTonal(
     texto: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icono: ImageVector? = null,
+    cargando: Boolean = false,
+    colorTexto: Color = LocalPaleta.current.texto,
 ) {
     val p = LocalPaleta.current
-    Row(
+    val fuente = remember { MutableInteractionSource() }
+    val escala = escalaPresion(fuente)
+    Box(
         modifier = modifier
             .heightIn(min = 52.dp)
+            .graphicsLayer { scaleX = escala; scaleY = escala }
             .clip(CircleShape)
-            .background(p.superficie)
-            .border(1.dp, p.linea, CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .background(p.superficie2)
+            .clickable(interactionSource = fuente, indication = null, enabled = !cargando, role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (cargando) {
+            CircularProgressIndicator(Modifier.size(22.dp), color = colorTexto, strokeWidth = 2.5.dp)
+        } else {
+            ContenidoBoton(texto, icono, colorTexto)
+        }
+    }
+}
+
+/** Terciario: solo texto (objetivo de 48), con capa al presionar. */
+@Composable
+fun BotonTexto(
+    texto: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icono: ImageVector? = null,
+    color: Color = LocalPaleta.current.texto,
+) {
+    Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         if (icono != null) {
-            Icon(icono, null, tint = p.texto, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
+            Icon(icono, null, tint = color, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(6.dp))
         }
-        Text(texto, style = MaterialTheme.typography.labelLarge, color = p.texto)
+        Text(texto, style = MaterialTheme.typography.labelLarge, color = color, textAlign = TextAlign.Center)
     }
 }
 
-/** Etiqueta en mayúsculas espaciadas (la «Geist Mono» del corporativo, aquí en Geist). */
+@Composable
+private fun ContenidoBoton(texto: String, icono: ImageVector?, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+        if (icono != null) {
+            Icon(icono, null, tint = color, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(texto, style = MaterialTheme.typography.labelLarge, color = color, textAlign = TextAlign.Center)
+    }
+}
+
+// --- Texto ------------------------------------------------------------------------------
+
+/** Título grande de pantalla (Inter Tight 800, 34), con una acción opcional a la derecha (p. ej. «Agregar»). */
+@Composable
+fun TituloGrande(
+    texto: String,
+    modifier: Modifier = Modifier,
+    subtitulo: String? = null,
+    accion: (@Composable RowScope.() -> Unit)? = null,
+) {
+    val p = LocalPaleta.current
+    Column(modifier.fillMaxWidth().padding(top = Medidas.l, bottom = Medidas.xl)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                texto, style = MaterialTheme.typography.displaySmall, color = p.texto,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            if (accion != null) accion(this)
+        }
+        if (subtitulo != null) {
+            Spacer(Modifier.height(Medidas.xs))
+            Text(subtitulo, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+        }
+    }
+}
+
+/** Etiqueta en mayúsculas espaciadas (13, +6 %). */
 @Composable
 fun Etiqueta(texto: String, modifier: Modifier = Modifier, color: Color = LocalPaleta.current.apagado) {
     Text(
         texto.uppercase(), style = MaterialTheme.typography.labelSmall, color = color, modifier = modifier,
-        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        maxLines = 1, overflow = TextOverflow.Ellipsis,
     )
+}
+
+/** Encabezado de sección de contenido (Inter Tight 800, 22). */
+@Composable
+fun TituloSeccion(texto: String, modifier: Modifier = Modifier) {
+    Text(
+        texto, style = MaterialTheme.typography.headlineSmall, color = LocalPaleta.current.texto,
+        modifier = modifier.semantics { heading() },
+    )
+}
+
+// --- Superficies --------------------------------------------------------------------------
+
+/**
+ * Superficie de tarjeta sobre el fondo: sin borde en claro (sombra suave), y en oscuro superficie más clara con
+ * un filo de 1 px al 8 %.
+ */
+@Composable
+fun Modifier.superficie(radio: Dp = Medidas.radioTarjeta, color: Color? = null): Modifier {
+    val p = LocalPaleta.current
+    val forma = RoundedCornerShape(radio)
+    val base = if (p.oscuro) {
+        this.border(1.dp, p.linea, forma)
+    } else {
+        this.shadow(2.dp, forma, clip = false, ambientColor = Color.Black.copy(alpha = 0.06f), spotColor = Color.Black.copy(alpha = 0.10f))
+    }
+    return base.clip(forma).background(color ?: p.superficie)
+}
+
+/** Tarjeta lisa: superficie con radio 16, sin tarjetas dentro de tarjetas. */
+@Composable
+fun Tarjeta(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    relleno: PaddingValues = PaddingValues(Medidas.l),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier
+            .superficie()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(relleno),
+        content = content,
+    )
+}
+
+/**
+ * Lista agrupada tipo Ajustes: un encabezado en mayúsculas y una sola superficie con las filas; los divisores los
+ * pone [Fila] con sangría (nunca filas con borde propio).
+ */
+@Composable
+fun Grupo(
+    modifier: Modifier = Modifier,
+    encabezado: String? = null,
+    pie: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val p = LocalPaleta.current
+    Column(modifier.fillMaxWidth()) {
+        if (encabezado != null) {
+            Etiqueta(encabezado, Modifier.padding(start = Medidas.l, end = Medidas.l, bottom = Medidas.s).semantics { heading() })
+        }
+        Column(Modifier.fillMaxWidth().superficie(), content = content)
+        if (pie != null) {
+            Text(
+                pie, style = MaterialTheme.typography.bodyMedium, color = p.apagado,
+                modifier = Modifier.padding(start = Medidas.l, end = Medidas.l, top = Medidas.s),
+            )
+        }
+    }
+}
+
+/** Ícono en tinta sobre círculo neutro (ya no círculos de color pastel). */
+@Composable
+fun IconoCirculo(icono: ImageVector, modifier: Modifier = Modifier, lado: Dp = 36.dp, tinta: Color = LocalPaleta.current.texto) {
+    val p = LocalPaleta.current
+    Box(modifier.size(lado).clip(CircleShape).background(p.superficie2), contentAlignment = Alignment.Center) {
+        Icon(icono, null, tint = tinta, modifier = Modifier.size(lado * 0.55f))
+    }
+}
+
+/**
+ * Fila de lista agrupada: ícono en círculo neutro, título, texto secundario, dato en mono a la derecha y chevrón si
+ * abre algo. Mínimo 56 de alto. [divisor] dibuja la línea de arriba con sangría hasta el texto.
+ */
+@Composable
+fun Fila(
+    titulo: String,
+    modifier: Modifier = Modifier,
+    icono: ImageVector? = null,
+    subtitulo: String? = null,
+    dato: String? = null,
+    divisor: Boolean = false,
+    chevron: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
+    val p = LocalPaleta.current
+    Column(modifier.fillMaxWidth()) {
+        if (divisor) Divisor(sangria = if (icono != null) Medidas.l + 36.dp + Medidas.m else Medidas.l)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+                .heightIn(min = 56.dp)
+                .padding(horizontal = Medidas.l, vertical = Medidas.m),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icono != null) {
+                IconoCirculo(icono)
+                Spacer(Modifier.width(Medidas.m))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(titulo, style = MaterialTheme.typography.titleMedium, color = p.texto)
+                if (subtitulo != null) Text(subtitulo, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+            }
+            if (dato != null) {
+                Spacer(Modifier.width(Medidas.m))
+                Text(
+                    dato, style = mx.experiencebt.boletos.ui.theme.Dato.chico, color = p.texto, textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            }
+            if (chevron) {
+                Spacer(Modifier.width(Medidas.xs))
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = p.apagado)
+            }
+        }
+    }
+}
+
+/** Divisor de 1 px con sangría, dentro de una lista agrupada. */
+@Composable
+fun Divisor(modifier: Modifier = Modifier, sangria: Dp = Medidas.l) {
+    Box(modifier.padding(start = sangria).fillMaxWidth().height(1.dp).background(LocalPaleta.current.linea))
+}
+
+/** Tono de una pastilla de estado: neutro casi siempre; verde solo para «válido / listo / a la venta». */
+enum class Tono { Neutro, Exito, Aviso, Error }
+
+@Composable
+fun Pastilla(texto: String, modifier: Modifier = Modifier, icono: ImageVector? = null, tono: Tono = Tono.Neutro) {
+    val p = LocalPaleta.current
+    val color = when (tono) {
+        Tono.Neutro -> p.texto
+        Tono.Exito -> p.exito
+        Tono.Aviso -> p.aviso
+        Tono.Error -> p.error
+    }
+    val fondo = when (tono) {
+        Tono.Neutro -> p.superficie2
+        else -> color.copy(alpha = if (p.oscuro) 0.16f else 0.10f)
+    }
+    Row(
+        modifier.clip(CircleShape).background(fondo).padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icono != null) {
+            Icon(icono, null, tint = color, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(texto, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
+    }
+}
+
+/**
+ * Franja informativa (sin botón propio): ícono en tinta, título y texto, sobre superficie elevada con radio 12.
+ */
+@Composable
+fun Franja(icono: ImageVector, titulo: String, modifier: Modifier = Modifier, texto: String? = null) {
+    val p = LocalPaleta.current
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.radioFila)).background(p.superficie2).padding(Medidas.l),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icono, null, tint = p.texto, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(Medidas.m))
+        Column(Modifier.weight(1f)) {
+            Text(titulo, style = MaterialTheme.typography.titleMedium, color = p.texto)
+            if (texto != null) Text(texto, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+        }
+    }
 }
 
 /**
@@ -158,68 +403,27 @@ fun Etiqueta(texto: String, modifier: Modifier = Modifier, color: Color = LocalP
 fun TopeLetra(maximo: Float, contenido: @Composable () -> Unit) {
     val d = androidx.compose.ui.platform.LocalDensity.current
     androidx.compose.runtime.CompositionLocalProvider(
-        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale.coerceAtMost(maximo)),
+        androidx.compose.ui.platform.LocalDensity provides Density(d.density, d.fontScale.coerceAtMost(maximo)),
         content = contenido,
     )
 }
-
-@Composable
-fun Pastilla(texto: String, modifier: Modifier = Modifier, icono: ImageVector? = null, tinta: Color? = null) {
-    val p = LocalPaleta.current
-    val color = when {
-        tinta == null -> p.texto
-        p.oscuro || tinta == Color.White -> tinta
-        else -> oscurecer(tinta, 0.55f)
-    }
-    Row(
-        modifier
-            .clip(CircleShape)
-            .background(if (tinta != null) tinta.copy(alpha = if (p.oscuro) 0.16f else 0.12f) else p.superficie2)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icono != null) {
-            Icon(icono, null, tint = color, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-        }
-        Text(texto, style = MaterialTheme.typography.labelMedium, color = color)
-    }
-}
-
-/** Cuadro de ícono a color sobre su tinta (identidad por módulo, nunca gris). */
-@Composable
-fun IconoTinta(icono: ImageVector, color: Color, modifier: Modifier = Modifier, lado: Dp = 48.dp) {
-    val p = LocalPaleta.current
-    Box(
-        modifier
-            .size(lado)
-            .clip(RoundedCornerShape(lado * 0.3f))
-            .background(color.copy(alpha = if (p.oscuro) 0.18f else 0.14f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icono, null, tint = if (p.oscuro) color else oscurecer(color), modifier = Modifier.size(lado * 0.5f))
-    }
-}
-
-/** Oscurece un acento vivo para que pase 3:1 sobre fondo claro. */
-fun oscurecer(c: Color, f: Float = 0.62f): Color = Color(c.red * f, c.green * f, c.blue * f, c.alpha)
 
 @Composable
 fun MarcaEbt(modifier: Modifier = Modifier, lado: Dp = 28.dp) {
     Image(painterResource(R.drawable.ebt_marca), contentDescription = null, modifier = modifier.size(lado))
 }
 
-/** Encabezado de la app: el boleto de ExperienceBT y su nombre, arriba del Inicio. */
+/** Encabezado compacto de la app: el boleto de ExperienceBT (28) y su nombre. */
 @Composable
 fun EncabezadoMarca(modifier: Modifier = Modifier) {
     val p = LocalPaleta.current
-    Row(modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.CenterVertically) {
-        MarcaEbt(lado = 36.dp)
-        Spacer(Modifier.width(10.dp))
-        Column {
-            Text("ExperienceBT", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = p.texto)
-            Text("Boletos oficiales", style = MaterialTheme.typography.labelMedium, color = p.apagado)
-        }
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 56.dp).semantics(mergeDescendants = true) { heading() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MarcaEbt(lado = 28.dp)
+        Spacer(Modifier.width(Medidas.s))
+        Text("ExperienceBT", style = MaterialTheme.typography.titleMedium, color = p.texto)
     }
 }
 
@@ -227,35 +431,15 @@ fun EncabezadoMarca(modifier: Modifier = Modifier) {
 @Composable
 fun SelloEbt(modifier: Modifier = Modifier) {
     val p = LocalPaleta.current
-    Row(modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().padding(vertical = Medidas.xl), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         MarcaEbt(lado = 18.dp)
-        Spacer(Modifier.width(8.dp))
-        Text("Tecnología desarrollada por ExperienceBT", style = MaterialTheme.typography.labelMedium, color = p.apagado)
+        Spacer(Modifier.width(Medidas.s))
+        Text("Tecnología desarrollada por ExperienceBT", style = MaterialTheme.typography.bodySmall, color = p.apagado)
     }
 }
 
-/** Tarjeta lisa: superficie con filo, sin sombra pesada. */
-@Composable
-fun Tarjeta(
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    relleno: PaddingValues = PaddingValues(18.dp),
-    content: @Composable () -> Unit,
-) {
-    val p = LocalPaleta.current
-    val forma = RoundedCornerShape(22.dp)
-    Box(
-        modifier
-            .clip(forma)
-            .background(p.superficie)
-            .border(BorderStroke(1.dp, p.linea), forma)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(relleno),
-    ) { content() }
-}
-
 /** Forma de boleto: esquinas redondas y dos muescas a la altura de la perforación. */
-class FormaBoleto(private val radio: Dp = 22.dp, private val muesca: Dp = 12.dp, private val corteY: Float = 0.62f) : Shape {
+class FormaBoleto(private val radio: Dp = 16.dp, private val muesca: Dp = 12.dp, private val corteY: Float = 0.62f) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val r = with(density) { radio.toPx() }
         val m = with(density) { muesca.toPx() }

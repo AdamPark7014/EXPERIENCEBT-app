@@ -1,38 +1,72 @@
 import SwiftUI
 
-/// Píldora metálica: botón principal de ExperienceBT.
-struct BotonCromo: View {
+// MARK: - Botones (un primario por pantalla, tonal, texto)
+
+/// Primario: relleno rosa mexicano, texto blanco, 52 de alto. Uno por pantalla, con golpe háptico ligero.
+struct BotonPrimario: View {
     @Environment(\.paleta) private var p
     let texto: String
     var icono: String?
     var habilitado = true
     var cargando = false
+    /// `false` en barras: el botón toma su ancho natural.
+    var completo = true
+    let accion: () -> Void
+    @State private var toques = 0
+
+    var body: some View {
+        Button {
+            toques += 1
+            accion()
+        } label: {
+            HStack(spacing: Medida.s) {
+                if cargando {
+                    ProgressView().tint(p.sobreAcento)
+                } else {
+                    if let icono { Image(systemName: icono).accessibilityHidden(true) }
+                    Text(texto).lineLimit(1).minimumScaleFactor(0.7)
+                }
+            }
+            .font(Tipo.boton())
+            .foregroundStyle(habilitado ? p.sobreAcento : p.apagado)
+            .padding(.horizontal, Medida.xl)
+            .frame(maxWidth: completo ? .infinity : nil, minHeight: Medida.boton)
+            .background(Capsule().fill(habilitado ? p.acento : p.superficie2))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(Presionable())
+        .disabled(!habilitado || cargando)
+        .sensoryFeedback(.impact(weight: .light), trigger: toques)
+    }
+}
+
+/// Secundario tonal: superficie elevada y texto en tinta.
+struct BotonTonal: View {
+    @Environment(\.paleta) private var p
+    let texto: String
+    var icono: String?
+    var completo = true
     let accion: () -> Void
 
     var body: some View {
         Button(action: accion) {
-            HStack(spacing: 8) {
-                if cargando {
-                    ProgressView().tint(p.sobreCromo)
-                } else {
-                    if let icono { Image(systemName: icono) }
-                    Text(texto).font(Tipo.boton()).lineLimit(1).minimumScaleFactor(0.75)
-                }
+            HStack(spacing: Medida.s) {
+                if let icono { Image(systemName: icono).accessibilityHidden(true) }
+                Text(texto).lineLimit(1).minimumScaleFactor(0.7)
             }
-            .foregroundStyle(habilitado ? p.sobreCromo : p.apagado)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background {
-                Capsule().fill(habilitado ? AnyShapeStyle(Cromo.boton) : AnyShapeStyle(p.superficie2))
-            }
-            .overlay { Capsule().strokeBorder(habilitado ? Color(hex: 0x9AA2AD, alpha: p.oscuro ? 0.35 : 0.6) : p.linea) }
+            .font(Tipo.boton())
+            .foregroundStyle(p.texto)
+            .padding(.horizontal, Medida.xl)
+            .frame(maxWidth: completo ? .infinity : nil, minHeight: Medida.boton)
+            .background(Capsule().fill(p.superficie2))
+            .contentShape(Capsule())
         }
         .buttonStyle(Presionable())
-        .disabled(!habilitado || cargando)
-        .sensoryFeedback(.impact(weight: .light), trigger: cargando)
     }
 }
 
-struct BotonVidrio: View {
+/// Terciario: solo texto en tinta, con objetivo táctil de 48.
+struct BotonTexto: View {
     @Environment(\.paleta) private var p
     let texto: String
     var icono: String?
@@ -40,98 +74,305 @@ struct BotonVidrio: View {
 
     var body: some View {
         Button(action: accion) {
-            HStack(spacing: 8) {
-                if let icono { Image(systemName: icono) }
-                Text(texto).font(Tipo.boton()).lineLimit(1).minimumScaleFactor(0.75)
+            HStack(spacing: 6) {
+                if let icono { Image(systemName: icono).accessibilityHidden(true) }
+                Text(texto).lineLimit(1).minimumScaleFactor(0.8)
             }
+            .font(Tipo.boton())
             .foregroundStyle(p.texto)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(Capsule().fill(p.superficie))
-            .overlay(Capsule().strokeBorder(p.linea))
+            .padding(.horizontal, Medida.m)
+            .frame(minHeight: Medida.toque)
+            .contentShape(Rectangle())
         }
         .buttonStyle(Presionable())
     }
 }
 
-/// Respuesta al tocar: se hunde un poco, como un botón físico.
+/// Estado presionado: se hunde un poco y baja la opacidad, como un botón físico.
 struct Presionable: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
             .animation(.snappy(duration: 0.18), value: configuration.isPressed)
     }
 }
 
+/// Fila presionable dentro de una lista agrupada: capa de presión en vez de escala.
+struct PresionFila: ButtonStyle {
+    @Environment(\.paleta) private var p
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed ? p.texto.opacity(0.06) : .clear)
+    }
+}
+
+// MARK: - Texto pequeño
+
+/// Etiqueta en mayúsculas, 13 con +6 % de tracking.
 struct Etiqueta: View {
     @Environment(\.paleta) private var p
     let texto: String
     var color: Color?
     var body: some View {
-        Text(texto.uppercased()).font(Tipo.etiqueta()).tracking(1.3).foregroundStyle(color ?? p.apagado)
+        Text(texto.uppercased()).font(Tipo.etiqueta()).tracking(0.78).foregroundStyle(color ?? p.apagado)
     }
 }
 
-struct Pastilla: View {
+/// Chip de estado. Verde solo para «válido / listo».
+struct Chip: View {
+    enum Tono { case exito, neutro, aviso }
     @Environment(\.paleta) private var p
     let texto: String
     var icono: String?
-    var tinta: Color?
+    var tono: Tono = .neutro
 
     var body: some View {
         let color: Color = {
-            guard let tinta else { return p.texto }
-            return p.oscuro ? tinta : tinta.oscurecido(0.55)
+            switch tono {
+            case .exito: p.exito
+            case .neutro: p.apagado
+            case .aviso: p.aviso
+            }
         }()
         HStack(spacing: 6) {
-            if let icono { Image(systemName: icono).font(.system(size: 13, weight: .semibold)) }
-            Text(texto).font(Tipo.nota()).lineLimit(1)
+            if let icono { Image(systemName: icono).accessibilityHidden(true) }
+            Text(texto).lineLimit(1)
         }
-        .fixedSize()
+        .font(Tipo.nota())
         .foregroundStyle(color)
-        .padding(.horizontal, 12).padding(.vertical, 7)
-        .background(Capsule().fill(tinta.map { $0.opacity(p.oscuro ? 0.16 : 0.12) } ?? p.superficie2))
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .background(Capsule().fill(tono == .neutro ? p.superficie2 : color.opacity(p.oscuro ? 0.16 : 0.12)))
+        .fixedSize()
     }
 }
 
-/// Ícono a color sobre su tinta: identidad por módulo, nunca gris.
-struct IconoTinta: View {
+/// Píldora de vidrio oscuro para ir sobre fotos.
+struct PastillaVidrio: View {
+    let texto: String
+    var icono: String?
+    var body: some View {
+        HStack(spacing: 6) {
+            if let icono { Image(systemName: icono).accessibilityHidden(true) }
+            Text(texto)
+        }
+        .font(Tipo.nota())
+        .foregroundStyle(.white)
+        .padding(.horizontal, 12).padding(.vertical, 7)
+        .background(.ultraThinMaterial, in: Capsule())
+        .environment(\.colorScheme, .dark)
+    }
+}
+
+// MARK: - Superficies y listas agrupadas
+
+/// Tarjeta sin borde: en claro se separa del fondo por superficie y sombra suave; en oscuro, superficie más clara y
+/// línea de 1 px al 8 %.
+struct Superficie: ViewModifier {
     @Environment(\.paleta) private var p
-    let sistema: String
-    let color: Color
-    var lado: CGFloat = 48
+    var radio: CGFloat
+    var color: Color?
+
+    func body(content: Content) -> some View {
+        let forma = RoundedRectangle(cornerRadius: radio, style: .continuous)
+        content
+            .background(forma.fill(color ?? p.superficie))
+            .clipShape(forma)
+            .overlay {
+                if p.oscuro { forma.strokeBorder(p.linea, lineWidth: 1) }
+            }
+            .shadow(color: p.sombra, radius: 12, x: 0, y: 4)
+    }
+}
+
+extension View {
+    func tarjeta(radio: CGFloat = Medida.radioTarjeta, color: Color? = nil) -> some View {
+        modifier(Superficie(radio: radio, color: color))
+    }
+}
+
+/// Lista agrupada tipo «Ajustes»: una superficie, encabezado en etiqueta y divisores con sangría (`DivisorFila`).
+struct Grupo<Contenido: View>: View {
+    @Environment(\.paleta) private var p
+    var titulo: String?
+    var pie: String?
+    @ViewBuilder let contenido: Contenido
 
     var body: some View {
+        VStack(alignment: .leading, spacing: Medida.s) {
+            if let titulo {
+                Etiqueta(texto: titulo).padding(.horizontal, Medida.l).accessibilityAddTraits(.isHeader)
+            }
+            VStack(alignment: .leading, spacing: 0) { contenido }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .tarjeta()
+            if let pie {
+                Text(pie).font(Tipo.nota()).foregroundStyle(p.apagado).padding(.horizontal, Medida.l)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// Divisor de lista agrupada, con sangría para alinear con el texto de la fila.
+struct DivisorFila: View {
+    @Environment(\.paleta) private var p
+    var sangria: CGFloat = 60
+    var body: some View {
+        Rectangle().fill(p.linea).frame(height: 0.5).padding(.leading, sangria).accessibilityHidden(true)
+    }
+}
+
+/// Ícono de fila: tinta sobre círculo neutro (nunca a color).
+struct IconoFila: View {
+    @Environment(\.paleta) private var p
+    let sistema: String
+    var lado: CGFloat = 32
+    var body: some View {
         Image(systemName: sistema)
-            .font(.system(size: lado * 0.42, weight: .medium))
-            .foregroundStyle(p.oscuro ? color : color.oscurecido(0.62))
+            .font(.system(size: lado * 0.45, weight: .semibold))
+            .foregroundStyle(p.texto)
             .frame(width: lado, height: lado)
-            .background(RoundedRectangle(cornerRadius: lado * 0.3, style: .continuous).fill(color.opacity(p.oscuro ? 0.18 : 0.14)))
+            .background(Circle().fill(p.superficie2))
             .accessibilityHidden(true)
     }
 }
 
-extension Color {
-    /// Oscurece un acento vivo para que pase el contraste sobre claro.
-    func oscurecido(_ f: Double) -> Color {
-        let ui = UIColor(self)
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        ui.getRed(&r, green: &g, blue: &b, alpha: &a)
-        return Color(.sRGB, red: r * f, green: g * f, blue: b * f, opacity: a)
+/// Fila de lista agrupada: ícono, título, detalle y, a la derecha, un dato en mono y/o un accesorio.
+struct FilaGrupo: View {
+    enum Accesorio { case ninguno, flecha, externo }
+    @Environment(\.paleta) private var p
+    @Environment(\.dynamicTypeSize) private var letra
+    var icono: String?
+    let titulo: String
+    var detalle: String?
+    var valor: String?
+    var accesorio: Accesorio = .ninguno
+
+    var body: some View {
+        HStack(spacing: Medida.m) {
+            if let icono { IconoFila(sistema: icono) }
+            // Con letra de accesibilidad el dato baja bajo el título: nada se parte a media palabra.
+            let pila = letra.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: Medida.s))
+            pila {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(titulo).font(Tipo.fila()).foregroundStyle(p.texto).multilineTextAlignment(.leading)
+                    if let detalle {
+                        Text(detalle).font(Tipo.secundario()).foregroundStyle(p.apagado).multilineTextAlignment(.leading)
+                    }
+                }
+                if !letra.isAccessibilitySize { Spacer(minLength: Medida.s) }
+                if let valor {
+                    Text(valor).font(Tipo.dato()).foregroundStyle(p.apagado).multilineTextAlignment(.trailing)
+                }
+            }
+            if letra.isAccessibilitySize { Spacer(minLength: 0) }
+            switch accesorio {
+            case .ninguno:
+                EmptyView()
+            case .flecha:
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(p.apagado.opacity(0.7))
+                    .accessibilityHidden(true)
+            case .externo:
+                Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(p.apagado.opacity(0.7))
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, Medida.l).padding(.vertical, Medida.m)
+        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 
-/// Encabezado de la app: el boleto de ExperienceBT y su nombre, arriba del Inicio.
-struct EncabezadoMarca: View {
+/// Franja informativa (sin botón propio): ícono en tinta y un texto.
+struct FranjaInfo: View {
     @Environment(\.paleta) private var p
+    let icono: String
+    let titulo: String
+    var detalle: String?
+
     var body: some View {
-        HStack(spacing: 10) {
-            Image("ebt_marca").resizable().scaledToFit().frame(width: 36, height: 36)
-            VStack(alignment: .leading, spacing: 1) {
-                Text("ExperienceBT").font(.custom("Geist", size: 19, relativeTo: .headline).weight(.bold)).foregroundStyle(p.texto)
-                Text("Boletos oficiales").font(Tipo.nota()).foregroundStyle(p.apagado)
+        HStack(alignment: .top, spacing: Medida.m) {
+            Image(systemName: icono).font(Tipo.renglon()).foregroundStyle(p.texto).frame(width: 24).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(titulo).font(Tipo.renglon()).foregroundStyle(p.texto)
+                if let detalle { Text(detalle).font(Tipo.secundario()).foregroundStyle(p.apagado) }
             }
             Spacer(minLength: 0)
         }
+        .padding(Medida.l)
+        .tarjeta(radio: Medida.radioFila)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Títulos y marca
+
+/// Título grande de pantalla (34, Inter Tight 800), con un accesorio opcional a la derecha (como la barra de iOS).
+struct TituloPantalla<Accesorio: View>: View {
+    @Environment(\.paleta) private var p
+    @Environment(\.dynamicTypeSize) private var letra
+    let texto: String
+    let subtitulo: String?
+    let accesorio: Accesorio
+
+    init(_ texto: String, subtitulo: String? = nil, @ViewBuilder accesorio: () -> Accesorio) {
+        self.texto = texto
+        self.subtitulo = subtitulo
+        self.accesorio = accesorio()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Medida.xs) {
+            let pila = letra.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Medida.s))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Medida.s))
+            pila {
+                Text(texto).font(Tipo.titulo()).tracking(Tipo.apretado(34)).foregroundStyle(p.texto)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .accessibilityAddTraits(.isHeader)
+                if !letra.isAccessibilitySize { Spacer(minLength: 0) }
+                accesorio
+            }
+            if let subtitulo {
+                Text(subtitulo).font(Tipo.secundario()).foregroundStyle(p.apagado)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, Medida.m)
+    }
+}
+
+extension TituloPantalla where Accesorio == EmptyView {
+    init(_ texto: String, subtitulo: String? = nil) {
+        self.init(texto, subtitulo: subtitulo) { EmptyView() }
+    }
+}
+
+/// Título de sección dentro de una pantalla (22, Inter Tight 800).
+struct TituloBloque: View {
+    @Environment(\.paleta) private var p
+    let texto: String
+    var body: some View {
+        Text(texto).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Encabezado compacto de marca: el boleto 3D (28) y el nombre.
+struct EncabezadoMarca: View {
+    @Environment(\.paleta) private var p
+    var body: some View {
+        HStack(spacing: Medida.s) {
+            Image("ebt_marca").resizable().scaledToFit().frame(width: 28, height: 28).accessibilityHidden(true)
+            Text("ExperienceBT").font(Tipo.renglon()).foregroundStyle(p.texto)
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: 44)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
@@ -140,31 +381,21 @@ struct EncabezadoMarca: View {
 struct SelloEbt: View {
     @Environment(\.paleta) private var p
     var body: some View {
-        HStack(spacing: 8) {
-            Image("ebt_marca").resizable().scaledToFit().frame(width: 18, height: 18)
+        HStack(spacing: Medida.s) {
+            Image("ebt_marca").resizable().scaledToFit().frame(width: 18, height: 18).accessibilityHidden(true)
             Text("Tecnología desarrollada por ExperienceBT").font(Tipo.nota()).foregroundStyle(p.apagado)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 20)
+        .padding(.vertical, Medida.xl)
+        .accessibilityElement(children: .combine)
     }
 }
 
-struct Tarjeta<Contenido: View>: View {
-    @Environment(\.paleta) private var p
-    var relleno: CGFloat = 18
-    @ViewBuilder let contenido: Contenido
-    var body: some View {
-        contenido
-            .padding(relleno)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(p.superficie))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(p.linea))
-    }
-}
+// MARK: - Boleto
 
 /// Forma de boleto: esquinas redondas y dos muescas a la altura de la perforación.
 struct FormaBoleto: Shape {
-    var radio: CGFloat = 22
+    var radio: CGFloat = Medida.radioPase
     var muesca: CGFloat = 12
     var corteY: CGFloat = 0.62
 
@@ -188,16 +419,6 @@ struct Perforacion: View {
         }
         .frame(height: 2)
         .accessibilityHidden(true)
-    }
-}
-
-enum Formato {
-    static func pesos(_ monto: Double) -> String {
-        let f = NumberFormatter()
-        f.numberStyle = .currency
-        f.locale = Locale(identifier: "es_MX")
-        f.maximumFractionDigits = monto.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2
-        return f.string(from: NSNumber(value: monto)) ?? "$\(Int(monto))"
     }
 }
 
@@ -228,101 +449,109 @@ struct BordeCromo<S: InsettableShape>: View {
     }
 }
 
-/// Píldora de vidrio oscuro para ir sobre fotos.
-struct PastillaVidrio: View {
-    let texto: String
-    var icono: String?
+/// Foto con degradado inferior para poner texto blanco encima (cabeceras de pase y tarjetas).
+struct FotoConVelo: View {
+    let foto: String
+    var alto: CGFloat
     var body: some View {
-        HStack(spacing: 6) {
-            if let icono { Image(systemName: icono).font(.system(size: 13, weight: .semibold)) }
-            Text(texto).font(Tipo.nota())
-        }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 12).padding(.vertical, 7)
-        .background(.ultraThinMaterial, in: Capsule())
-        .environment(\.colorScheme, .dark)
-        .overlay(Capsule().strokeBorder(.white.opacity(0.18)))
+        Color.clear.frame(maxWidth: .infinity).frame(height: alto)
+            .overlay { Image(foto).resizable().scaledToFill() }
+            .clipped()
+            .overlay {
+                LinearGradient(stops: [
+                    .init(color: .black.opacity(0.05), location: 0),
+                    .init(color: .black.opacity(0.25), location: 0.4),
+                    .init(color: .black.opacity(0.85), location: 1),
+                ], startPoint: .top, endPoint: .bottom)
+            }
+            .accessibilityHidden(true)
     }
 }
+
+enum Formato {
+    private static let moneda: NumberFormatter = {
+        let f = NumberFormatter()
+        f.numberStyle = .currency
+        f.locale = Locale(identifier: "es_MX")
+        return f
+    }()
+
+    static func pesos(_ monto: Double) -> String {
+        moneda.maximumFractionDigits = monto.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2
+        return moneda.string(from: NSNumber(value: monto)) ?? "$\(Int(monto))"
+    }
+
+    private static let reloj: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "es_MX")
+        f.dateFormat = "HH:mm:ss"
+        return f
+    }()
+
+    /// Hora con segundos (24 h) para el reloj en vivo del pase.
+    static func hora(_ fecha: Date) -> String { reloj.string(from: fecha) }
+}
+
+// MARK: - Barra de pestañas
 
 extension Pestana {
     var titulo: String { switch self { case .inicio: "Inicio"; case .comprar: "Comprar"; case .cartera: "Mis boletos"; case .info: "Info" } }
-    var icono: String { switch self { case .inicio: "sparkles"; case .comprar: "ticket"; case .cartera: "qrcode"; case .info: "map" } }
-    /// Color de la sección: marca su título, su pestaña y sus acentos.
-    var color: Color {
-        switch self {
-        case .inicio: Catalogo.rosa
-        case .comprar: Catalogo.ambar
-        case .cartera: Catalogo.turquesa
-        case .info: Catalogo.lavanda
-        }
-    }
+    var icono: String { switch self { case .inicio: "house"; case .comprar: "ticket"; case .cartera: "wallet.pass"; case .info: "info.circle" } }
+    var iconoActivo: String { icono + ".fill" }
 }
 
+/// Barra flotante monocroma: el activo en tinta sobre una píldora neutra, los demás apagados. Sin insignia numérica:
+/// un punto rosa solo cuando hay un boleto nuevo sin abrir.
 struct BarraFlotante: View {
     @Environment(\.paleta) private var p
+    @Environment(\.accessibilityReduceMotion) private var quieto
     @Binding var pestana: Pestana
-    let insignia: Int
+    let punto: Bool
+    @Namespace private var espacio
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: Medida.xs) {
             ForEach([Pestana.inicio, .comprar, .cartera, .info], id: \.self) { t in
                 let activa = t == pestana
-                let tinta = p.oscuro ? t.color : t.color.oscurecido(0.6)
                 Button {
-                    withAnimation(.snappy(duration: 0.25)) { pestana = t }
+                    withAnimation(Movimiento.corto(quieto)) { pestana = t }
                 } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: activa ? t.icono + (t == .comprar || t == .info ? ".fill" : "") : t.icono)
+                    VStack(spacing: 2) {
+                        Image(systemName: activa ? t.iconoActivo : t.icono)
                             .font(.system(size: 19, weight: activa ? .semibold : .regular))
-                            .frame(height: 24)
+                            .frame(height: 26)
                             .overlay(alignment: .topTrailing) {
-                                if t == .cartera && insignia > 0 {
-                                    Text("\(insignia)").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
-                                        .frame(minWidth: 17, minHeight: 17).background(Circle().fill(Color(hex: 0xE5383B)))
-                                        .offset(x: 10, y: -6)
+                                if t == .cartera && punto {
+                                    Circle().fill(p.acento).frame(width: 9, height: 9).offset(x: 6, y: 0)
+                                        .accessibilityHidden(true)
                                 }
                             }
-                        Text(t.titulo).font(.custom("Geist", size: 11, relativeTo: .caption2).weight(activa ? .semibold : .medium))
-                            .lineLimit(1).minimumScaleFactor(0.8)
+                        Text(t.titulo).font(Tipo.pestana(activa)).lineLimit(1).minimumScaleFactor(0.8)
                     }
-                    .foregroundStyle(activa ? tinta : p.apagado)
-                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .foregroundStyle(activa ? p.texto : p.apagado)
+                    .frame(maxWidth: .infinity, minHeight: 52)
                     .background {
-                        if activa { RoundedRectangle(cornerRadius: 18, style: .continuous).fill(t.color.opacity(p.oscuro ? 0.18 : 0.14)) }
+                        if activa {
+                            Capsule().fill(p.texto.opacity(p.oscuro ? 0.12 : 0.07))
+                                .matchedGeometryEffect(id: "activa", in: espacio)
+                        }
                     }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(t.titulo)
-                // Como la barra de pestañas de iOS: no crece con la letra; con letra grande se mantiene presionado para verla en grande.
+                .accessibilityLabel(t == .cartera && punto ? "\(t.titulo), boleto nuevo" : t.titulo)
+                // Como la barra del sistema: no crece con la letra; con letra grande se mantiene presionado para verla.
                 .accessibilityShowsLargeContentViewer { Label(t.titulo, systemImage: t.icono) }
                 .accessibilityAddTraits(activa ? [.isSelected, .isButton] : .isButton)
-                .sensoryFeedback(.selection, trigger: pestana)
             }
         }
         .padding(6)
         .dynamicTypeSize(...DynamicTypeSize.large)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(p.linea.opacity(0.8)))
-        .shadow(color: .black.opacity(p.oscuro ? 0.4 : 0.10), radius: 18, y: 6)
-        .padding(.horizontal, 14)
-        .padding(.bottom, 4)
-    }
-}
-
-/// Título grande de sección con la raya de su color encima (canon ARTA/NEXARA).
-struct TituloSeccion: View {
-    @Environment(\.paleta) private var p
-    let texto: String
-    let color: Color
-    var subtitulo: String?
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Capsule().fill(color).frame(width: 30, height: 4)
-            Text(texto).font(Tipo.titulo()).foregroundStyle(p.texto).accessibilityAddTraits(.isHeader)
-            if let subtitulo { Text(subtitulo).font(Tipo.cuerpo()).foregroundStyle(p.apagado) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.regularMaterial, in: Capsule())
+        .overlay(Capsule().strokeBorder(p.linea, lineWidth: 0.5))
+        .shadow(color: .black.opacity(p.oscuro ? 0.5 : 0.10), radius: 20, y: 8)
+        .padding(.horizontal, Medida.margen)
+        .padding(.bottom, Medida.xs)
+        .sensoryFeedback(.selection, trigger: pestana)
     }
 }

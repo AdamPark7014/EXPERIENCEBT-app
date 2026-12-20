@@ -39,7 +39,11 @@
 	<string>Para agregar a tu calendario el día que abre la venta de boletos.</string>
 	<key>UIAppFonts</key>
 	<array>
-		<string>Geist.ttf</string>
+		<string>InterTight-ExtraBold.ttf</string>
+		<string>Inter-Regular.ttf</string>
+		<string>Inter-Medium.ttf</string>
+		<string>Inter-SemiBold.ttf</string>
+		<string>JetBrainsMono-Medium.ttf</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict>

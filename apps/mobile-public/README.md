@@ -15,7 +15,7 @@ operación (`apps/mobile-native`, taquilla y acceso): distinto público, distint
   estado y códigos. La app no recalcula precios ni la apertura de venta.
 - Pantallas: Inicio (cuenta regresiva, qué vivir, en la feria), Comprar (boleto, total fijo, hoja de datos), Mis
   boletos (cartera local sin cuenta, QR a pantalla completa con brillo al máximo), Info (cómo llegar, FAQ, apariencia).
-- Claro por omisión; oscuro o sistema desde Info. Tipografía Geist (OFL), plata cromada, nunca dorado.
+- Claro por omisión; oscuro o sistema desde Info. Tipografía Inter Tight (titulares), Inter (texto) y JetBrains Mono (datos), OFL; neutros con un solo acento rosa mexicano de la Feria, cromo solo en el pase y la marca, nunca dorado. Boleto con QR dinámico (`/orders/:id/passes`, cambia cada 15 s, sirve sin señal). Canon: `.ai/drafts/app-publica-ronda-6.md`.
 - Enlaces: `https://feriapuebla.experiencebt.com.mx/orders/<id>?token=…` y `experiencebt://orden?...` agregan la
   orden a Mis boletos.
 

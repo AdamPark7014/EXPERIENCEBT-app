@@ -21,14 +21,17 @@ struct BoletosApp: App {
     }
 }
 
+/// Envoltura identificable para presentar un boleto por su `publicId`.
+private struct BoletoId: Identifiable { let id: String }
+
 struct Raiz: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.colorScheme) private var esquema
+    @Environment(\.scenePhase) private var fase
 
     var body: some View {
         @Bindable var m = modelo
         let p = esquema == .dark ? Paleta.oscura : Paleta.clara
-        // Barra flotante con píldora del color de cada sección (mismo canon que ARTA y NEXARA).
         Group {
             switch m.pestana {
             case .inicio: Inicio()
@@ -40,15 +43,20 @@ struct Raiz: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(p.fondo.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            BarraFlotante(pestana: $m.pestana, insignia: modelo.ordenes.filter(\.pagada).count)
+            BarraFlotante(pestana: $m.pestana, punto: modelo.hayNuevo && modelo.pestana != .cartera)
         }
         .environment(\.paleta, p)
+        .tint(p.texto)
         .fullScreenCover(item: Binding(
-            get: { modelo.boletoAbierto.flatMap { id in modelo.ordenes.first { $0.publicId == id } } },
-            set: { modelo.boletoAbierto = $0?.publicId }
-        )) { orden in
-            BoletoPantalla(orden: orden).environment(\.paleta, p)
+            get: { modelo.boletoAbierto.map(BoletoId.init) },
+            set: { modelo.boletoAbierto = $0?.id }
+        )) { boleto in
+            BoletoPantalla(publicId: boleto.id).environment(\.paleta, p)
         }
         .task { await modelo.recargar() }
+        // De vuelta a primer plano: pases frescos en segundo plano (la copia guardada sigue abriendo sin señal).
+        .onChange(of: fase) { _, nueva in
+            if nueva == .active { Task { await modelo.sincronizarTodo() } }
+        }
     }
 }

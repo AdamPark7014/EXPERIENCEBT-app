@@ -139,6 +139,15 @@ class Api(private val evento: EventoCatalogo) {
         }
     }
 
+    /**
+     * Llaves del QR dinámico de cada boleto (`/orders/:publicId/passes`). El desfase de reloj se mide al recibir:
+     * el QR se firma con la hora del servidor aunque la del teléfono esté movida.
+     */
+    suspend fun pases(publicId: String, token: String): PasesOrden = withContext(Dispatchers.IO) {
+        val texto = get("/orders/$publicId/passes?token=${java.net.URLEncoder.encode(token, "UTF-8")}")
+        PasesOrden.deApi(JSONObject(texto), System.currentTimeMillis())
+    }
+
     suspend fun liberar(apartados: List<String>, sesion: String) = withContext(Dispatchers.IO) {
         apartados.forEach { id ->
             runCatching {

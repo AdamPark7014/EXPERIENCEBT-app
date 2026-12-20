@@ -17,6 +17,8 @@ import mx.experiencebt.boletos.data.ConfigPago
 import mx.experiencebt.boletos.data.Evento
 import mx.experiencebt.boletos.data.EventoCatalogo
 import mx.experiencebt.boletos.data.OrdenGuardada
+import mx.experiencebt.boletos.data.Pase
+import mx.experiencebt.boletos.data.PasesOrden
 import mx.experiencebt.boletos.ui.theme.Apariencia
 
 sealed interface Carga {
@@ -60,14 +62,17 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     private var trabajo: Job? = null
 
+    /** Órdenes cuyos pases se están descargando ahora (el botón «Reintentar» del boleto muestra que trabaja). */
+    private val _descargando = MutableStateFlow<Set<String>>(emptySet())
+    val descargando: StateFlow<Set<String>> = _descargando
+
+    /** Órdenes cuya última descarga de pases falló, con el motivo (sin señal o error de la API). */
+    private val _falloPases = MutableStateFlow<Map<String, ApiError>>(emptyMap())
+    val falloPases: StateFlow<Map<String, ApiError>> = _falloPases
+
     init {
-        if (BuildConfig.DEMO && !Demo.vacio && cartera.ordenes.value.isEmpty()) {
-            cartera.guardar(
-                OrdenGuardada(
-                    host = catalogo.host, publicId = "EBT-7Q2K9M", token = "", titulo = "Feria de Puebla 2027",
-                    estado = "COMPLETED", codigos = listOf("BLT-FP27-8H3KQ2", "BLT-FP27-4N7XW1"), guardadaEn = System.currentTimeMillis(),
-                ),
-            )
+        if (BuildConfig.DEMO && !Demo.vacio && cartera.buscar(Demo.ORDEN)?.pases == null) {
+            cartera.guardar(Demo.orden(catalogo.host))
         }
         recargar()
     }
@@ -95,6 +100,9 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     fun avisar(texto: String?) { _aviso.value = texto }
 
+    /** Al abrir «Mis boletos» se apaga el punto de boleto nuevo de la barra. */
+    fun marcarVistas() = cartera.marcarVistas()
+
     /** Aparta, crea la orden y entrega la URL de cobro de la pasarela del evento (hoy CentumPay). */
     fun comprar(cantidad: Int, nombre: String, correo: String) {
         val listo = _carga.value as? Carga.Listo ?: return
@@ -108,7 +116,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                 apartados = api.apartar(listo.evento.id, oferta.id, cantidad, sesion)
                 val orden = api.crearOrden(listo.evento.id, oferta.id, apartados, nombre, correo, Api.nuevaLlave())
                 cartera.guardar(
-                    OrdenGuardada(catalogo.host, orden.publicId, orden.token, listo.evento.titulo, "PENDING_PAYMENT", emptyList(), System.currentTimeMillis()),
+                    OrdenGuardada(catalogo.host, orden.publicId, orden.token, listo.evento.titulo, "PENDING_PAYMENT", emptyList(), System.currentTimeMillis(), vista = false),
                 )
                 _compra.value = if (orden.urlPago != null) {
                     Compra.EnPago(orden.publicId, orden.token, orden.urlPago)
@@ -150,34 +158,94 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     fun agregarDesdeEnlace(texto: String): Boolean {
         val (host, id, token) = Cartera.leerEnlace(texto) ?: return false
         if (cartera.buscar(id) == null) {
-            cartera.guardar(OrdenGuardada(host, id, token, catalogo.nombre + " " + catalogo.edicion, "PENDING", emptyList(), System.currentTimeMillis()))
+            cartera.guardar(OrdenGuardada(host, id, token, catalogo.nombre + " " + catalogo.edicion, "PENDING", emptyList(), System.currentTimeMillis(), vista = false))
         }
         viewModelScope.launch { descargarCodigos(id) }
         return true
     }
 
+    /** Confirma el pago y baja las llaves del QR dinámico; el QR fijo viejo ya no entra en la puerta. */
     private suspend fun descargarCodigos(publicId: String) {
         val guardada = cartera.buscar(publicId) ?: return
         if (guardada.token.isBlank()) return
-        val estado = runCatching { api.estadoOrden(publicId) }.getOrNull() ?: return
-        if (!estado.pagada) {
-            cartera.guardar(guardada.copy(estado = estado.estado))
-            return
-        }
-        runCatching { api.codigos(publicId, guardada.token) }
-            .onSuccess { (titulo, cods) ->
-                cartera.guardar(guardada.copy(estado = "COMPLETED", titulo = titulo.ifBlank { guardada.titulo }, codigos = cods.map { it.codigo }))
+        if (!guardada.pagada) {
+            val estado = runCatching { api.estadoOrden(publicId) }.getOrNull() ?: return
+            if (!estado.pagada) {
+                cartera.actualizar(publicId) { it.copy(estado = estado.estado) }
+                return
             }
-            .onFailure { cartera.guardar(guardada.copy(estado = "COMPLETED")) }
+            cartera.actualizar(publicId) { it.copy(estado = "COMPLETED") }
+        }
+        bajarPases(publicId)
     }
 
-    /** Refresca los boletos sin QR todavía (pagos que se confirmaron después). */
+    /**
+     * Refresca en segundo plano los pases de una orden pagada (al abrir el boleto y al volver a primer plano).
+     * Si no hay señal se queda la copia guardada; si nunca se bajaron, el boleto pide conectarse una vez.
+     */
+    fun refrescarPases(publicId: String) {
+        val o = cartera.buscar(publicId) ?: return
+        if (o.token.isBlank()) return
+        viewModelScope.launch { if (o.pagada) bajarPases(publicId) else descargarCodigos(publicId) }
+    }
+
+    private suspend fun bajarPases(publicId: String) {
+        val guardada = cartera.buscar(publicId) ?: return
+        if (guardada.token.isBlank() || publicId in _descargando.value) return
+        _descargando.value = _descargando.value + publicId
+        try {
+            val pases = api.pases(publicId, guardada.token)
+            cartera.actualizar(publicId) {
+                it.copy(
+                    estado = "COMPLETED",
+                    titulo = pases.eventTitle?.takeIf { t -> t.isNotBlank() } ?: it.titulo,
+                    pases = pases,
+                )
+            }
+            _falloPases.value = _falloPases.value - publicId
+        } catch (e: ApiError) {
+            _falloPases.value = _falloPases.value + (publicId to e)
+        } catch (e: org.json.JSONException) {
+            _falloPases.value = _falloPases.value + (publicId to ApiError(-1, "La respuesta del servidor no se pudo leer."))
+        } finally {
+            _descargando.value = _descargando.value - publicId
+        }
+    }
+
+    /** Refresca los boletos sin pases todavía (pagos que se confirmaron después) y los que ya tienen, en silencio. */
     private suspend fun refrescarBoletos() {
-        cartera.ordenes.value.filter { it.codigos.isEmpty() && it.token.isNotBlank() }.forEach { descargarCodigos(it.publicId) }
+        cartera.ordenes.value.filter { it.token.isNotBlank() }.forEach { descargarCodigos(it.publicId) }
     }
 }
 
 /** Capturas del capataz (solo DEMO): `--ez vacio true` arranca sin el boleto de muestra. */
 object Demo {
     @Volatile var vacio = false
+
+    const val ORDEN = "EBT-7Q2K9M"
+
+    /**
+     * Boleto de muestra con dos pases de QR dinámico. La llave es falsa (no entra en ninguna puerta): solo sirve
+     * para que las capturas muestren el QR que cambia, el reloj y la barra.
+     */
+    fun orden(host: String): OrdenGuardada {
+        val ahora = System.currentTimeMillis()
+        val pases = PasesOrden(
+            publicId = ORDEN,
+            eventTitle = "Feria de Puebla 2027",
+            startsAt = "2027-04-22T16:00:00.000Z",
+            rotationSeconds = 15,
+            algorithm = "qr-v2",
+            pases = listOf(
+                Pase("demo-0001-feria", "demo-evento-feria", "demo-llave-solo-capturas-1", "SOLD"),
+                Pase("demo-0002-feria", "demo-evento-feria", "demo-llave-solo-capturas-2", "SOLD"),
+            ),
+            offsetMs = 0L,
+            descargadoEn = ahora,
+        )
+        return OrdenGuardada(
+            host = host, publicId = ORDEN, token = "", titulo = "Feria de Puebla 2027",
+            estado = "COMPLETED", codigos = emptyList(), guardadaEn = ahora, pases = pases, vista = false,
+        )
+    }
 }

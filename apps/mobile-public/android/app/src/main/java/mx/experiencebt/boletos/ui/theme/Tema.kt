@@ -15,45 +15,53 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import mx.experiencebt.boletos.R
 
 /**
- * Tokens de ExperienceBT (docs/IDENTIDAD-MARCA.md): negro profundo y plata cromada,
- * nunca dorado; acento frío solo para foco. Claro por omisión (regla de Adam para
- * todas sus apps): perla y grafito con el mismo cromo.
+ * Canon de la ronda 6 (`.ai/drafts/app-publica-ronda-6.md`): neutros y un solo acento de la Feria, el rosa mexicano,
+ * que solo pinta el botón primario de cada pantalla y el foco. Verde solo para «válido / a la venta». El cromo del
+ * logo solo va en el pase (nombre y filo) y en la marca. Claro por omisión (regla de Adam); el oscuro es negro de sala.
  */
 @Immutable
 data class Paleta(
     val oscuro: Boolean,
+    /** Fondo de pantalla. */
     val fondo: Color,
+    /** Tarjetas y listas agrupadas sobre el fondo. */
     val superficie: Color,
+    /** Superficie elevada: botón tonal, pista del segmentado, círculo de ícono, indicador de la barra. */
     val superficie2: Color,
+    /** Divisores (con sangría) y el filo de 1 px de las tarjetas en oscuro. */
     val linea: Color,
     val texto: Color,
     val apagado: Color,
-    val plata: Color,
-    val foco: Color,
+    /** Rosa mexicano: el primario de cada pantalla y el foco. Nada más. */
+    val acento: Color,
+    val sobreAcento: Color,
     val exito: Color,
     val aviso: Color,
     val error: Color,
     val sobreCromo: Color,
-)
+) {
+    /** Foco de campos y controles: el mismo acento. */
+    val foco: Color get() = acento
+}
 
 val PaletaClara = Paleta(
     oscuro = false,
-    fondo = Color(0xFFF3F4F6),
+    fondo = Color(0xFFF2F3F5),
     superficie = Color(0xFFFFFFFF),
-    superficie2 = Color(0xFFE8EBEF),
-    linea = Color(0xFFD3D8DF),
+    superficie2 = Color(0xFFE9EBEE),
+    linea = Color(0xFFE0E3E7),
     texto = Color(0xFF0B0D10),
-    apagado = Color(0xFF4A515B),
-    plata = Color(0xFF6B737E),
-    foco = Color(0xFF1F6FB2),
+    apagado = Color(0xFF4F5661),
+    acento = Color(0xFFE6007E),
+    sobreAcento = Color(0xFFFFFFFF),
     exito = Color(0xFF0B7A4B),
     aviso = Color(0xFF8A5A00),
     error = Color(0xFFB3261E),
@@ -62,19 +70,41 @@ val PaletaClara = Paleta(
 
 val PaletaOscura = Paleta(
     oscuro = true,
-    fondo = Color(0xFF060708),
-    superficie = Color(0xFF0D0F13),
-    superficie2 = Color(0xFF14171C),
-    linea = Color(0xFF262A31),
+    fondo = Color(0xFF000000),
+    superficie = Color(0xFF111316),
+    superficie2 = Color(0xFF1D2025),
+    linea = Color(0x14FFFFFF),
     texto = Color(0xFFF4F6F8),
     apagado = Color(0xFFA3AAB4),
-    plata = Color(0xFFC7CCD4),
-    foco = Color(0xFF8FD0FF),
+    acento = Color(0xFFFF3FA4),
+    sobreAcento = Color(0xFFFFFFFF),
     exito = Color(0xFF3DDC97),
     aviso = Color(0xFFFFC46B),
     error = Color(0xFFFF8A80),
     sobreCromo = Color(0xFF07080A),
 )
+
+/** Escala de espacio (4/8/12/16/24/32), margen lateral y radios del canon. */
+object Medidas {
+    val xs = 4.dp
+    val s = 8.dp
+    val m = 12.dp
+    val l = 16.dp
+    val xl = 24.dp
+    val xxl = 32.dp
+
+    /** Margen lateral de todas las pantallas. */
+    val margen = 20.dp
+
+    /** Filas y campos. */
+    val radioFila = 12.dp
+
+    /** Tarjetas y listas agrupadas. */
+    val radioTarjeta = 16.dp
+
+    /** Pase y héroe. */
+    val radioPase = 24.dp
+}
 
 /** Cromo del logo (ebt-mark.svg): blanco, plata, acero y vuelta al brillo. */
 object Cromo {
@@ -90,47 +120,98 @@ object Cromo {
     fun brocha(ancho: Float = 900f, alto: Float = 300f): Brush =
         Brush.linearGradient(colorStops = paradas, start = Offset.Zero, end = Offset(ancho, alto))
 
-    /** Versión suave para píldoras: menos contraste para que el texto oscuro mande. */
-    val boton: Brush = Brush.linearGradient(
+    /** Cromo suave para el producto (tarjeta del boleto en Comprar): el texto oscuro manda. */
+    val suave: Brush = Brush.linearGradient(
         colorStops = arrayOf(
             0f to Color(0xFFF7F8FA),
-            0.45f to Color(0xFFD9DDE3),
-            0.7f to Color(0xFFEEF1F4),
-            1f to Color(0xFFC9CED6),
+            0.45f to Color(0xFFDDE1E6),
+            0.7f to Color(0xFFF1F3F6),
+            1f to Color(0xFFCDD2D9),
         ),
         start = Offset.Zero,
-        end = Offset(600f, 160f),
+        end = Offset(1100f, 700f),
     )
 }
 
-@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-val Geist = FontFamily(
-    listOf(400, 500, 600, 700).map { w ->
-        Font(
-            R.font.geist,
-            weight = FontWeight(w),
-            variationSettings = FontVariation.Settings(FontVariation.weight(w)),
-        )
-    },
+/** Inter Tight 800: titulares. */
+val InterTight = FontFamily(Font(R.font.inter_tight_extrabold, FontWeight.ExtraBold))
+
+/** Inter 400/500/600: todo el texto. */
+val Inter = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
 )
 
-private val sinRelleno = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+/** JetBrains Mono 500: datos (fechas cortas, folio, orden, cuenta regresiva, «cambia en 12 s», totales). */
+val Mono = FontFamily(Font(R.font.jetbrains_mono_medium, FontWeight.Medium))
 
-/** Cinco tamaños en toda la app: 34 · 24 · 17 · 15 · 13. */
+private val centrado = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+
+private fun titular(tam: Int, alto: Int) = TextStyle(
+    fontFamily = InterTight, fontWeight = FontWeight.ExtraBold, fontSize = tam.sp, lineHeight = alto.sp,
+    letterSpacing = (-0.02).em, lineHeightStyle = centrado,
+)
+
+private fun texto(tam: Int, alto: Int, peso: FontWeight, tracking: Float = 0f) = TextStyle(
+    fontFamily = Inter, fontWeight = peso, fontSize = tam.sp, lineHeight = alto.sp, letterSpacing = tracking.em,
+)
+
+/**
+ * Escala: héroe 42 · título de pantalla 34 · sección 22 · cuerpo 16 · secundario 14 · etiqueta 13 (mayúsculas +6 %).
+ * Nada bajo 13. Cada pantalla usa a lo más cuatro de estos tamaños.
+ */
 val Tipos = Typography(
-    displaySmall = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 34.sp, lineHeight = 38.sp, letterSpacing = (-0.028).em, lineHeightStyle = sinRelleno),
-    headlineSmall = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 29.sp, letterSpacing = (-0.02).em),
-    titleMedium = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = (-0.01).em),
-    bodyLarge = TextStyle(fontFamily = Geist, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 21.sp),
-    bodyMedium = TextStyle(fontFamily = Geist, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 21.sp),
-    labelLarge = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp),
-    labelMedium = TextStyle(fontFamily = Geist, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 17.sp, letterSpacing = 0.02.em),
-    labelSmall = TextStyle(fontFamily = Geist, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 16.sp, letterSpacing = 0.1.em),
+    displayLarge = titular(42, 46),
+    displayMedium = titular(42, 46),
+    displaySmall = titular(34, 40),
+    headlineLarge = titular(34, 40),
+    headlineMedium = titular(22, 28),
+    headlineSmall = titular(22, 28),
+    titleLarge = texto(16, 22, FontWeight.SemiBold),
+    titleMedium = texto(16, 22, FontWeight.SemiBold),
+    titleSmall = texto(14, 20, FontWeight.SemiBold),
+    bodyLarge = texto(16, 24, FontWeight.Normal),
+    bodyMedium = texto(14, 20, FontWeight.Normal),
+    bodySmall = texto(13, 18, FontWeight.Normal),
+    labelLarge = texto(16, 20, FontWeight.SemiBold),
+    labelMedium = texto(14, 18, FontWeight.Medium),
+    labelSmall = texto(13, 16, FontWeight.SemiBold, 0.06f),
 )
+
+/** Estilos de dato en JetBrains Mono. */
+object Dato {
+    val grande = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 28.sp, lineHeight = 32.sp, letterSpacing = (-0.01).em)
+    val medio = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 22.sp, lineHeight = 28.sp)
+    val normal = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp)
+    val chico = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 18.sp)
+    val etiqueta = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 16.sp, letterSpacing = 0.04.em)
+}
 
 val LocalPaleta = staticCompositionLocalOf { PaletaClara }
 
 enum class Apariencia { Claro, Oscuro, Sistema }
+
+/** Esquema de Material para una paleta (los componentes de M3 que no pintamos a mano toman de aquí). */
+fun esquemaDe(p: Paleta) = if (p.oscuro) {
+    darkColorScheme(
+        primary = p.acento, onPrimary = p.sobreAcento, background = p.fondo, onBackground = p.texto,
+        surface = p.superficie, onSurface = p.texto, surfaceVariant = p.superficie2, onSurfaceVariant = p.apagado,
+        outline = p.linea, outlineVariant = p.linea, error = p.error, surfaceContainerLowest = p.fondo,
+        surfaceContainerLow = p.superficie, surfaceContainer = p.superficie, surfaceContainerHigh = p.superficie2,
+        surfaceContainerHighest = p.superficie2, secondaryContainer = p.superficie2, onSecondaryContainer = p.texto,
+        inverseSurface = p.texto, inverseOnSurface = p.fondo, inversePrimary = p.acento,
+    )
+} else {
+    lightColorScheme(
+        primary = p.acento, onPrimary = p.sobreAcento, background = p.fondo, onBackground = p.texto,
+        surface = p.superficie, onSurface = p.texto, surfaceVariant = p.superficie2, onSurfaceVariant = p.apagado,
+        outline = p.linea, outlineVariant = p.linea, error = p.error, surfaceContainerLowest = p.superficie,
+        surfaceContainerLow = p.superficie, surfaceContainer = p.superficie, surfaceContainerHigh = p.superficie,
+        surfaceContainerHighest = p.superficie2, secondaryContainer = p.superficie2, onSecondaryContainer = p.texto,
+        inverseSurface = p.texto, inverseOnSurface = p.superficie, inversePrimary = p.acento,
+    )
+}
 
 @Composable
 fun TemaBoletos(apariencia: Apariencia, content: @Composable () -> Unit) {
@@ -139,23 +220,13 @@ fun TemaBoletos(apariencia: Apariencia, content: @Composable () -> Unit) {
         Apariencia.Oscuro -> true
         Apariencia.Sistema -> isSystemInDarkTheme()
     }
-    val p = if (oscuro) PaletaOscura else PaletaClara
-    val esquema = if (oscuro) {
-        darkColorScheme(
-            primary = p.plata, onPrimary = p.sobreCromo, background = p.fondo, onBackground = p.texto,
-            surface = p.superficie, onSurface = p.texto, surfaceVariant = p.superficie2, onSurfaceVariant = p.apagado,
-            outline = p.linea, error = p.error, surfaceContainerLow = p.superficie, surfaceContainer = p.superficie,
-            surfaceContainerHigh = p.superficie2,
-        )
-    } else {
-        lightColorScheme(
-            primary = Color(0xFF2A2F36), onPrimary = Color.White, background = p.fondo, onBackground = p.texto,
-            surface = p.superficie, onSurface = p.texto, surfaceVariant = p.superficie2, onSurfaceVariant = p.apagado,
-            outline = p.linea, error = p.error, surfaceContainerLow = p.superficie, surfaceContainer = p.superficie,
-            surfaceContainerHigh = p.superficie,
-        )
-    }
+    TemaPaleta(if (oscuro) PaletaOscura else PaletaClara, content)
+}
+
+/** Aplica una paleta concreta (el boleto abierto va siempre en negro de sala, sea cual sea el tema). */
+@Composable
+fun TemaPaleta(p: Paleta, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalPaleta provides p) {
-        MaterialTheme(colorScheme = esquema, typography = Tipos, content = content)
+        MaterialTheme(colorScheme = esquemaDe(p), typography = Tipos, content = content)
     }
 }

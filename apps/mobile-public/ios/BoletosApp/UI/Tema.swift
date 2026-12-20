@@ -1,28 +1,48 @@
 import SwiftUI
 
-/// Tokens de ExperienceBT (docs/IDENTIDAD-MARCA.md): negro profundo y plata cromada,
-/// nunca dorado. Claro por omisión (regla de Adam para sus apps): perla y grafito.
+/// Tokens de la app del comprador (ronda 6, `.ai/drafts/app-publica-ronda-6.md`).
+///
+/// Neutros para todo y un solo acento de la Feria, el rosa mexicano, que solo pinta el botón primario de cada
+/// pantalla y el foco. Verde solo para «válido / a la venta». El cromo del logo solo va en el nombre del evento del
+/// pase, su filo y la marca. Claro por omisión (regla de Adam para sus apps); el oscuro es «negro de sala».
 struct Paleta {
     let oscuro: Bool
+    /// Fondo de pantalla (agrupado, como Ajustes).
     let fondo: Color
+    /// Tarjetas y listas agrupadas.
     let superficie: Color
+    /// Botón tonal, campos, píldora activa.
     let superficie2: Color
+    /// Divisores y filo de tarjetas en oscuro.
     let linea: Color
     let texto: Color
     let apagado: Color
-    let plata: Color
-    let foco: Color
+    /// Rosa mexicano: solo el primario y el foco.
+    let acento: Color
+    let sobreAcento: Color
     let exito: Color
     let aviso: Color
     let error: Color
+    let sombra: Color
+    /// Tinta para ir encima del cromo (tarjeta del boleto en Comprar).
     let sobreCromo = Color(hex: 0x07080A)
 
-    static let clara = Paleta(oscuro: false, fondo: Color(hex: 0xF3F4F6), superficie: .white, superficie2: Color(hex: 0xE8EBEF),
-                              linea: Color(hex: 0xD3D8DF), texto: Color(hex: 0x0B0D10), apagado: Color(hex: 0x4A515B), plata: Color(hex: 0x6B737E),
-                              foco: Color(hex: 0x1F6FB2), exito: Color(hex: 0x0B7A4B), aviso: Color(hex: 0x8A5A00), error: Color(hex: 0xB3261E))
-    static let oscura = Paleta(oscuro: true, fondo: Color(hex: 0x060708), superficie: Color(hex: 0x0D0F13), superficie2: Color(hex: 0x14171C),
-                               linea: Color(hex: 0x262A31), texto: Color(hex: 0xF4F6F8), apagado: Color(hex: 0xA3AAB4), plata: Color(hex: 0xC7CCD4),
-                               foco: Color(hex: 0x8FD0FF), exito: Color(hex: 0x3DDC97), aviso: Color(hex: 0xFFC46B), error: Color(hex: 0xFF8A80))
+    static let clara = Paleta(
+        oscuro: false,
+        fondo: Color(hex: 0xF2F3F5), superficie: .white, superficie2: Color(hex: 0xE8EAED),
+        linea: Color(hex: 0x0B0D10, alpha: 0.10), texto: Color(hex: 0x0B0D10), apagado: Color(hex: 0x5A616B),
+        acento: Color(hex: 0xE6007E), sobreAcento: .white,
+        exito: Color(hex: 0x0B7A4B), aviso: Color(hex: 0x8A5A00), error: Color(hex: 0xB3261E),
+        sombra: Color(hex: 0x0B0D10, alpha: 0.06)
+    )
+    static let oscura = Paleta(
+        oscuro: true,
+        fondo: Color(hex: 0x050506), superficie: Color(hex: 0x121418), superficie2: Color(hex: 0x1D2026),
+        linea: Color(hex: 0xFFFFFF, alpha: 0.08), texto: Color(hex: 0xF4F6F8), apagado: Color(hex: 0x9EA5AF),
+        acento: Color(hex: 0xFF3FA4), sobreAcento: .white,
+        exito: Color(hex: 0x3DDC97), aviso: Color(hex: 0xFFC46B), error: Color(hex: 0xFF8A80),
+        sombra: .clear
+    )
 }
 
 extension Color {
@@ -31,7 +51,7 @@ extension Color {
     }
 }
 
-/// Cromo del logo (ebt-mark.svg).
+/// Cromo del logo (ebt-mark.svg): nombre del evento en el pase, filo del pase y tarjeta del producto.
 enum Cromo {
     static let degradado = LinearGradient(stops: [
         .init(color: .white, location: 0),
@@ -42,12 +62,12 @@ enum Cromo {
         .init(color: Color(hex: 0xE7EBF0), location: 1),
     ], startPoint: .topLeading, endPoint: .bottomTrailing)
 
-    /// Suave para píldoras: el texto grafito manda.
-    static let boton = LinearGradient(stops: [
-        .init(color: Color(hex: 0xF7F8FA), location: 0),
-        .init(color: Color(hex: 0xD9DDE3), location: 0.45),
-        .init(color: Color(hex: 0xEEF1F4), location: 0.7),
-        .init(color: Color(hex: 0xC9CED6), location: 1),
+    /// Cromo apenas insinuado: la tarjeta del boleto en Comprar, donde manda el texto en tinta.
+    static let sutil = LinearGradient(stops: [
+        .init(color: Color(hex: 0xFAFBFC), location: 0),
+        .init(color: Color(hex: 0xE4E7EB), location: 0.45),
+        .init(color: Color(hex: 0xF3F5F7), location: 0.7),
+        .init(color: Color(hex: 0xD9DDE3), location: 1),
     ], startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
@@ -66,13 +86,72 @@ extension EnvironmentValues {
     }
 }
 
-/// Geist con Dynamic Type: cinco tamaños en toda la app (34 · 24 · 17 · 15 · 13).
+/// Escala de espacio (4/8/12/16/24/32), margen lateral y radios (continuos).
+enum Medida {
+    static let xs: CGFloat = 4
+    static let s: CGFloat = 8
+    static let m: CGFloat = 12
+    static let l: CGFloat = 16
+    static let xl: CGFloat = 24
+    static let xxl: CGFloat = 32
+    /// Margen lateral de todas las pantallas.
+    static let margen: CGFloat = 20
+    /// Filas, campos y franjas.
+    static let radioFila: CGFloat = 12
+    /// Tarjetas y listas agrupadas.
+    static let radioTarjeta: CGFloat = 16
+    /// Pase y héroe.
+    static let radioPase: CGFloat = 24
+    /// Alto del botón primario y tonal.
+    static let boton: CGFloat = 52
+    /// Objetivo táctil mínimo de la app (Apple pide 44).
+    static let toque: CGFloat = 48
+}
+
+/// Tipografía (OFL, google/fonts), con Dynamic Type por `relativeTo:`.
+/// - Inter Tight 800: titulares.
+/// - Inter 400/500/600: todo el texto.
+/// - JetBrains Mono 500: datos (fechas cortas, folio, orden, cuenta regresiva, total, «cambia en 12 s»).
+/// Son instancias estáticas (no variables): el nombre PostScript elige el peso, sin depender de `.weight`.
 enum Tipo {
-    static func titulo() -> Font { .custom("Geist", size: 34, relativeTo: .largeTitle).weight(.semibold) }
-    static func seccion() -> Font { .custom("Geist", size: 24, relativeTo: .title2).weight(.semibold) }
-    static func renglon() -> Font { .custom("Geist", size: 17, relativeTo: .headline).weight(.semibold) }
-    static func cuerpo() -> Font { .custom("Geist", size: 15, relativeTo: .body) }
-    static func boton() -> Font { .custom("Geist", size: 15, relativeTo: .body).weight(.semibold) }
-    static func nota() -> Font { .custom("Geist", size: 13, relativeTo: .footnote).weight(.medium) }
-    static func etiqueta() -> Font { .custom("Geist", size: 13, relativeTo: .caption).weight(.semibold) }
+    private static let titular = "InterTight-ExtraBold"
+    private static let regular = "Inter-Regular"
+    private static let medio = "Inter-Medium"
+    private static let semi = "Inter-SemiBold"
+    private static let mono = "JetBrainsMono-Medium"
+
+    /// Título grande de pantalla (34).
+    static func titulo() -> Font { .custom(titular, size: 34, relativeTo: .largeTitle) }
+    /// Héroe del Inicio (40–44).
+    static func heroe(_ tam: CGFloat) -> Font { .custom(titular, size: tam, relativeTo: .largeTitle) }
+    /// Encabezado de sección y título de hoja (22).
+    static func seccion() -> Font { .custom(titular, size: 22, relativeTo: .title2) }
+    /// Título de fila y de tarjeta (17).
+    static func renglon() -> Font { .custom(semi, size: 17, relativeTo: .headline) }
+    /// Título de fila en lista agrupada (16).
+    static func fila() -> Font { .custom(medio, size: 16, relativeTo: .body) }
+    /// Cuerpo (16).
+    static func cuerpo() -> Font { .custom(regular, size: 16, relativeTo: .body) }
+    /// Secundario (14): subtítulos de fila y notas largas.
+    static func secundario() -> Font { .custom(regular, size: 14, relativeTo: .subheadline) }
+    /// Texto de botón (17).
+    static func boton() -> Font { .custom(semi, size: 17, relativeTo: .body) }
+    /// Nota corta (13), el mínimo de la app.
+    static func nota() -> Font { .custom(medio, size: 13, relativeTo: .footnote) }
+    /// Etiqueta en mayúsculas (13, +6 %).
+    static func etiqueta() -> Font { .custom(semi, size: 13, relativeTo: .caption) }
+    /// Dato en mono: tamaño libre y su estilo de referencia para Dynamic Type.
+    static func dato(_ tam: CGFloat = 15, relativeTo estilo: Font.TextStyle = .subheadline) -> Font {
+        .custom(mono, size: tam, relativeTo: estilo)
+    }
+    /// Barra de pestañas (no crece: igual que la del sistema).
+    static func pestana(_ activa: Bool) -> Font { .custom(activa ? semi : medio, size: 11, relativeTo: .caption2) }
+
+    /// Tracking de los titulares: −2 % del tamaño.
+    static func apretado(_ tam: CGFloat) -> CGFloat { -0.02 * tam }
+}
+
+/// Animación corta del canon (≈200 ms); nula si el usuario pidió menos movimiento.
+enum Movimiento {
+    static func corto(_ quieto: Bool) -> Animation? { quieto ? nil : .snappy(duration: 0.2) }
 }
