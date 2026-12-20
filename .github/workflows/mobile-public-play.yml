@@ -2,9 +2,10 @@ name: Android · Google Play · app pública (boletos)
 
 # Compila el Android App Bundle (.aab) FIRMADO de la app del comprador
 # (apps/mobile-public/android, paquete mx.experiencebt.boletos) y lo deja como
-# artefacto, junto con el mapping.txt de R8. NO lo sube a Play: la primera
-# version de una app nueva en Play Console se sube a mano (prueba interna), y
-# despues sigue siendo una decision de Adam promoverla.
+# artefacto, junto con el mapping.txt de R8, y (con `subir`) lo publica por la
+# API de Google Play en la pista elegida (prueba interna por defecto). La
+# version 1 ya se subio a mano el 20-12-2026, asi que la API ya puede publicar.
+# Promover a produccion sigue siendo decision de Adam: este flujo no lo hace.
 #
 # Alternativa local sin GitHub: scripts/mobile/build-play-aab-boletos.ps1
 # (mismo keystore, misma salida).
@@ -19,8 +20,10 @@ name: Android · Google Play · app pública (boletos)
 #   ANDROID_BOLETOS_KEYSTORE_PASSWORD  contrasena del keystore
 #   ANDROID_BOLETOS_KEY_ALIAS          alias de la llave (boletos)
 #   ANDROID_BOLETOS_KEY_PASSWORD       contrasena de la llave (puede ser la misma)
+#   PLAY_SERVICE_ACCOUNT_JSON          JSON de la cuenta de servicio con permiso de
+#                                      publicar en ExperienceBT Boletos (solo para `subir`)
 #
-# Lanzar:  gh workflow run mobile-public-play.yml -f version_name=1.0.0 -f version_code=1
+# Lanzar:  gh workflow run mobile-public-play.yml -f version_name=1.0.1
 
 on:
   workflow_dispatch:
@@ -30,8 +33,19 @@ on:
         required: true
         default: '1.0.0'
       version_code:
-        description: 'versionCode entero. Play NUNCA acepta uno ya subido, ni de un bundle descartado.'
+        description: 'versionCode entero. Vacio = 100 + numero de ejecucion. Play NUNCA acepta uno ya subido.'
+        required: false
+        default: ''
+      subir:
+        description: 'Publicar en Google Play por la API. Desmarcalo para solo compilar.'
+        type: boolean
         required: true
+        default: true
+      pista:
+        description: 'Pista de Play (nunca produccion desde aqui)'
+        type: choice
+        options: [internal, alpha, beta]
+        default: internal
 
 concurrency:
   group: mobile-public-play
@@ -51,6 +65,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Numero de construccion
+        run: |
+          VC="${{ inputs.version_code }}"
+          [ -n "$VC" ] || VC=$((100 + ${{ github.run_number }}))
+          echo "VERSION_CODE=$VC" >> "$GITHUB_ENV"
+
       - name: Comprobar secretos y versiones
         env:
           KS: ${{ secrets.ANDROID_BOLETOS_KEYSTORE_B64 }}
@@ -65,7 +85,7 @@ jobs:
             echo "::error::Faltan secretos:$faltan (ver apps/mobile-public/TIENDAS.md)"
             exit 1
           fi
-          echo "${{ inputs.version_code }}" | grep -Eq '^[1-9][0-9]{0,8}$' \
+          echo "$VERSION_CODE" | grep -Eq '^[1-9][0-9]{0,8}$' \
             || { echo "::error::version_code debe ser un entero positivo"; exit 1; }
           echo "${{ inputs.version_name }}" | grep -Eq '^[0-9]+\.[0-9]+(\.[0-9]+)?$' \
             || { echo "::error::version_name debe ser x.y.z"; exit 1; }
@@ -101,7 +121,7 @@ jobs:
           BOLETOS_KEY_PASSWORD: ${{ secrets.ANDROID_BOLETOS_KEY_PASSWORD }}
         run: |
           ./gradlew testFeriaDebugUnitTest bundleFeriaRelease --no-daemon --no-configuration-cache \
-            -PVERSION_CODE=${{ inputs.version_code }} \
+            -PVERSION_CODE=$VERSION_CODE \
             -PVERSION_NAME=${{ inputs.version_name }}
 
       # Lo que llega a Play no puede llevar la orden de muestra de las capturas.
@@ -128,7 +148,7 @@ jobs:
                 | awk -F': ' '/SHA256:/{print $2; exit}')
           {
             echo "### AAB firmado · ExperienceBT (boletos)"
-            echo "- versionName \`${{ inputs.version_name }}\` · versionCode \`${{ inputs.version_code }}\`"
+            echo "- versionName \`${{ inputs.version_name }}\` · versionCode \`$VERSION_CODE\`"
             echo "- Tamano: $(du -h "$AAB" | cut -f1)"
             echo "- SHA-256 de la llave de SUBIDA: \`$SHA\`"
             echo "- Para \`APP_ANDROID_SHA256\` usa la de la llave de FIRMA DE APPS de Play (Play Console > Integridad de la app); puedes poner ambas separadas por coma."
@@ -136,12 +156,31 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: boletos-play-${{ inputs.version_name }}-${{ inputs.version_code }}
+          name: boletos-play-${{ inputs.version_name }}-${{ env.VERSION_CODE }}
           path: |
             ${{ env.ANDROID_DIR }}/app/build/outputs/bundle/feriaRelease/app-feria-release.aab
             ${{ env.ANDROID_DIR }}/app/build/outputs/mapping/feriaRelease/mapping.txt
           if-no-files-found: error
           retention-days: 90
+
+      - name: Comprobar cuenta de servicio de Play
+        if: ${{ inputs.subir }}
+        env:
+          SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          [ -n "$SA" ] || { echo "::error::Falta el secreto PLAY_SERVICE_ACCOUNT_JSON (ver apps/mobile-public/TIENDAS.md)"; exit 1; }
+
+      - name: Publicar en Google Play (${{ inputs.pista }})
+        if: ${{ inputs.subir }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: mx.experiencebt.boletos
+          releaseFiles: ${{ env.ANDROID_DIR }}/app/build/outputs/bundle/feriaRelease/app-feria-release.aab
+          mappingFile: ${{ env.ANDROID_DIR }}/app/build/outputs/mapping/feriaRelease/mapping.txt
+          track: ${{ inputs.pista }}
+          status: completed
+          releaseName: ${{ inputs.version_name }} (${{ env.VERSION_CODE }})
 
       - name: Borrar el keystore
         if: always()
