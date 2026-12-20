@@ -26,6 +26,7 @@ import { Roles } from '../auth/roles.decorator';
 import { Permissions } from '../auth/permissions.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import {
+  ClaimOrdersDto,
   CreateOrderDto,
   ListMineQueryDto,
   OrderCapabilityQueryDto,
@@ -101,6 +102,18 @@ export class OrdersController {
     const tenant = await this.tenants.resolveByHost(requestPublicHost(headers));
     this.recovery.request(tenant.id, body.email);
     return { ok: true as const };
+  }
+
+  @Post('claim')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('CUSTOMER', 'TAQUILLA', 'PROMOTER', 'ADMIN', 'SUPER_ADMIN')
+  @Permissions('order:read')
+  @ApiBearerAuth()
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Liga a la cuenta las compras que el teléfono ya tiene (publicId + llave del enlace)' })
+  claim(@Request() req: { user: { sub: string } }, @Body() body: ClaimOrdersDto) {
+    return this.orders.claimForUser(req.user.sub, body.orders);
   }
 
   @Get('mine')

@@ -22,7 +22,7 @@ import {
 import { randomUUID } from 'crypto';
 import { ROTATION_SECONDS, buildTicketQr, generateTicketCode } from '@boletera/crypto';
 import { staticCodeAllowed } from '../access/access.service';
-import { buyerOrdersWhere, buyerOwnsOrder } from './order-ownership';
+import { buyerOrdersWhere, buyerOwnsOrder, orderPlacedBy } from './order-ownership';
 import {
   checkoutBuyerFields,
   saleBlockReason,
@@ -1215,6 +1215,39 @@ export class OrdersService {
     this.assertTenantIfPresent(order.organizationId);
     const { organizationId: _org, ...publicFields } = order;
     return publicFields;
+  }
+
+  /**
+   * Liga a la cuenta las compras que el comprador ya tiene en su teléfono. La llave
+   * del enlace prueba que la compra es suya (es lo mismo que abrirla), así que queda
+   * como hecha con su sesión (`posOps.placedBy`) y sale en `/orders/mine` en cualquier
+   * teléfono. Una compra ya ligada a otra cuenta no se toca.
+   */
+  async claimForUser(userId: string, orders: Array<{ publicId: string; token: string }>) {
+    let claimed = 0;
+    const seen = new Set<string>();
+    for (const { publicId, token } of orders.slice(0, 50)) {
+      if (seen.has(publicId) || !verifyOrderCapabilityToken(token, publicId)) continue;
+      seen.add(publicId);
+      const order = await this.prisma.order.findFirst({ where: { publicId }, select: { id: true, posOps: true } });
+      if (!order) continue;
+      const owner = orderPlacedBy(order.posOps);
+      if (owner === userId) {
+        claimed += 1;
+        continue;
+      }
+      if (owner) continue;
+      const posOps =
+        order.posOps && typeof order.posOps === 'object' && !Array.isArray(order.posOps)
+          ? (order.posOps as Record<string, unknown>)
+          : {};
+      await this.prisma.order.update({
+        where: { id: order.id },
+        data: { posOps: { ...posOps, placedBy: userId } as Prisma.InputJsonValue },
+      });
+      claimed += 1;
+    }
+    return { claimed };
   }
 
   async listForUser(userId: string, limit = DEFAULT_PAGE_SIZE, offset = 0) {

@@ -175,3 +175,26 @@ export class RecoverOrdersDto {
   @MaxLength(255)
   email!: string;
 }
+
+/** Una compra que el teléfono ya tiene, con la llave de su enlace. */
+export class ClaimOrderDto {
+  @IsString()
+  @MinLength(3)
+  @MaxLength(64)
+  publicId!: string;
+
+  @IsString()
+  @MinLength(20)
+  @MaxLength(2048)
+  token!: string;
+}
+
+/** «Guardar mis boletos en mi cuenta»: liga a la cuenta las compras cuyo enlace tiene el teléfono. */
+export class ClaimOrdersDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => ClaimOrderDto)
+  orders!: ClaimOrderDto[];
+}
