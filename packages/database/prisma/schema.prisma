@@ -2042,3 +2042,22 @@ model StationCredential {
   @@index([eventId])
   @@index([organizationId])
 }
+
+/// Teléfono de la app del comprador que acepta avisos push (ronda 9 §3.3). Sin cuenta: lo registra el teléfono
+/// con su token de FCM (Android) o de APNs (iOS). `eventIds`: eventos guardados que avisan al abrir la venta.
+/// `publicIds`: compras (verificadas con su llave al registrar) que avisan «Hoy es tu evento».
+model PushDevice {
+  id               String   @id @default(cuid())
+  token            String   @unique @db.VarChar(512)
+  platform         String   @db.VarChar(16) // android | ios
+  organizationId   String
+  eventIds         String[] @default([])
+  publicIds        String[] @default([])
+  lastSeenAt       DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([organizationId])
+  @@index([eventIds], type: Gin)
+  @@index([publicIds], type: Gin)
+}

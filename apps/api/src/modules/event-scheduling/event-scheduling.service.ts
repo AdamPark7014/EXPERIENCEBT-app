@@ -1,9 +1,11 @@
+import { PushService } from '../push/push.service';
 import {
   BadRequestException,
   ConflictException,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   EventSeriesKind,
@@ -93,6 +95,7 @@ export class EventSchedulingService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly tenant: TenantContextService,
+    @Optional() private readonly push?: PushService,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -1788,6 +1791,15 @@ export class EventSchedulingService {
       result.completed +
       result.seriesCompleted;
     if (changes) this.logger.log(`Schedule tick: ${JSON.stringify(result)}`);
+
+    // Avisos push de la app del comprador: sin esperar, para que el tick no dependa de FCM ni de APNs.
+    if (this.push) {
+      const push = this.push;
+      void push
+        .notifyEventOnSale(liveCandidates.map((event) => event.id))
+        .then(() => push.notifyEventDay(now))
+        .catch((error: unknown) => this.logger.warn(`Avisos push: ${(error as Error).message}`));
+    }
 
     return result;
   }
