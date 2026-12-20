@@ -103,7 +103,7 @@ struct DetalleEvento: View {
 
     /// Acción de «Comprar boletos»: pone el evento en compra (su host, su pasarela) y abre Comprar en la pila.
     private func comprador(_ e: Evento) -> (() -> Void)? {
-        guard e.puedeComprar, !e.agotado, !e.cancelado else { return nil }
+        guard e.puedeComprar || e.pideCodigo, !e.agotado, !e.cancelado else { return nil }
         return {
             guard !preparando else { return }
             preparando = true
@@ -286,8 +286,10 @@ private struct BarraEvento: View {
             BotonPrimario(texto: "Comprar boletos", icono: "ticket", cargando: preparando, completo: completo, accion: comprar)
         } else if evento.agotado {
             Text("Agotado").font(Tipo.fila()).foregroundStyle(p.apagado)
-        } else if evento.sale?.requiresCode == true {
-            Text("Esta preventa necesita un código").font(Tipo.fila()).foregroundStyle(p.apagado).multilineTextAlignment(.trailing)
+        } else if evento.pideCodigo {
+            // Preventa con código: en Comprar el código es el primer paso.
+            BotonPrimario(texto: "Tengo un código", icono: "key", cargando: preparando, completo: completo, accion: comprar)
+                .accessibilityHint("Esta preventa necesita un código")
         } else if ["ANNOUNCED", "PRESALE", "DRAFT"].contains(estado), Self.apertura(evento) != nil {
             BotonPrimario(texto: "Avisarme", icono: "bell", completo: completo, accion: avisar)
                 .accessibilityHint("Te mandamos una notificación cuando abra la venta")

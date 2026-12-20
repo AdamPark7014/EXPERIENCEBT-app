@@ -21,14 +21,20 @@ struct Comprar: View {
     @State private var agendar = false
     @State private var dejarAviso = false
     @State private var pago: URL?
+    /// Apartando la selección antes de abrir la hoja de datos.
+    @State private var apartando = false
+    /// Zonas del mapa del evento (`saleMode = map`); vacío = lista de ofertas.
+    @State private var zonas: [ZonaVenta] = []
+    @State private var plano: PlanoZonas?
 
     var body: some View {
         @Bindable var m = modelo
         let pr = modelo.presentacionCompra
-        let abierta = modelo.carga.ventaAbierta
+        let conCodigo = modelo.carga.ventaConCodigo
+        let abierta = modelo.carga.ventaAbierta || conCodigo
         let evento = modelo.carga.evento
         let disponibles = evento?.ofertas.filter(\.disponible) ?? []
-        let unica = disponibles.count == 1 ? disponibles.first : nil
+        let unica = disponibles.count == 1 && zonas.isEmpty ? disponibles.first : nil
         let sel = seleccionActual(unica)
         let exacto = modelo.totalExacto(sel)
         let estimado = (evento?.ofertas ?? []).reduce(0.0) { $0 + $1.precio * Double(sel[$1.id] ?? 0) }
@@ -51,6 +57,10 @@ struct Comprar: View {
                         BotonTonal(texto: "Reintentar", icono: "arrow.clockwise") { Task { await modelo.recargar() } }
                     }
                 case let .listo(evento, _):
+                    if conCodigo {
+                        // Preventa con código: el código es el primer paso.
+                        SeccionCodigo(evento: evento, seleccion: sel, preventa: true)
+                    }
                     if !abierta {
                         // La fecha real de apertura que manda la API; el texto de la build solo si no viene.
                         VStack(alignment: .leading, spacing: 0) {
@@ -62,7 +72,13 @@ struct Comprar: View {
                                 .padding(.leading, -Medida.m + Medida.xs)
                         }
                     }
-                    if let unica {
+                    if !zonas.isEmpty, let plano {
+                        ElegirZona(plano: plano, zonas: zonas, abierta: abierta, maximo: evento.maximoPorCompra,
+                                   seleccion: $seleccion, continuar: { elegida in
+                                       seleccion = elegida
+                                       pagar(elegida)
+                                   })
+                    } else if let unica {
                         TarjetaBoleto(oferta: unica, cantidad: $cantidad, abierta: abierta, beneficios: pr.beneficios,
                                       etiqueta: pr.etiquetaOferta, maximo: min(unica.maximo, evento.maximoPorCompra))
                     } else if !evento.ofertas.isEmpty, !disponibles.isEmpty {
@@ -70,6 +86,9 @@ struct Comprar: View {
                     } else {
                         FranjaInfo(icono: "ticket", titulo: "Sin accesos disponibles por ahora",
                                    detalle: "Vuelve en un rato: se liberan accesos de compras que no se pagaron.")
+                    }
+                    if abierta, !conCodigo, boletos > 0 {
+                        SeccionCodigo(evento: evento, seleccion: sel, preventa: false)
                     }
                     if let exacto, exacto.tieneDesglose {
                         ResumenTotal(total: exacto, cantidad: boletos)
@@ -92,14 +111,31 @@ struct Comprar: View {
             barra(abierta: abierta, boletos: boletos, exacto: exacto, estimado: estimado)
         }
         // Total real al cambiar la selección: freno de 300 ms; `.task(id:)` cancela el cálculo anterior.
-        .task(id: Modelo.claveTotal(sel)) {
+        .task(id: Modelo.claveTotal(sel) + modelo.sufijoPromo) {
             guard boletos > 0 else { return }
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
             await modelo.calcularTotal(sel)
         }
         .task(id: evento?.id) { await modelo.cargarCampos() }
-        .sheet(isPresented: $hojaDatos) {
+        // Mapa de zonas (`saleMode = map`): sin zonas ligadas a boletos, la lista de ofertas de siempre.
+        .task(id: evento?.id) { await cargarPlano(evento) }
+        // Disponibilidad del mapa: las ofertas del evento cada 15 s mientras se ve el plano.
+        .task(id: zonas.isEmpty ? "" : (evento?.id ?? "")) {
+            guard !zonas.isEmpty else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15))
+                guard !Task.isCancelled else { return }
+                await modelo.refrescarOfertas()
+            }
+        }
+        .onChange(of: modelo.carga.evento?.ofertas.compactMap(\.remainingQuantity) ?? []) { _, _ in
+            if let plano, let e = modelo.carga.evento { zonas = plano.zonas(ofertas: e.ofertas) }
+        }
+        .sheet(isPresented: $hojaDatos, onDismiss: {
+            // Salió de la compra sin pagar: los boletos apartados se liberan.
+            Task { await modelo.soltarApartado() }
+        }) {
             if let evento {
                 HojaDatos(seleccion: sel, evento: evento)
                     .presentationDetents([.medium, .large])
@@ -138,6 +174,8 @@ struct Comprar: View {
         .onChange(of: evento?.id) { _, _ in
             seleccion = [:]
             cantidad = 1
+            modelo.reiniciarCodigos()
+            Task { await modelo.soltarApartado() }
         }
         // La API pidió fila (o el pase venció) al apartar: se cierra la hoja de datos y se abre la fila.
         .onChange(of: modelo.filaPendiente) { _, pendiente in
@@ -155,7 +193,7 @@ struct Comprar: View {
             modelo.pedirDatos = false
             Task {
                 try? await Task.sleep(for: .milliseconds(450))
-                hojaDatos = true
+                abrirDatos()
             }
         }
         .sheet(isPresented: Binding(get: { modelo.compra.muestraResultado }, set: { if !$0 { modelo.terminarCompraSiSePuede() } })) {
@@ -172,13 +210,49 @@ struct Comprar: View {
         return seleccion.filter { $0.value > 0 }
     }
 
-    /// «Pagar»: con la fila encendida y sin pase, primero a la fila; si no, la hoja de datos.
-    private func pagar() {
+    /// La selección de ahora, fuera de `body` (al pagar y al volver de la fila).
+    private var seleccionVigente: Seleccion {
+        let disponibles = modelo.carga.evento?.ofertas.filter(\.disponible) ?? []
+        return seleccionActual(disponibles.count == 1 && zonas.isEmpty ? disponibles.first : nil)
+    }
+
+    /// «Pagar»: con la fila encendida y sin pase, primero a la fila; si no, aparta y abre la hoja de datos.
+    private func pagar(_ elegida: Seleccion? = nil) {
         if modelo.debeFormarse {
             Task { await modelo.entrarFila() }
         } else {
-            hojaDatos = true
+            abrirDatos(elegida)
         }
+    }
+
+    /// Aparta la selección (el reloj de 15 min empieza aquí) y abre la hoja de datos.
+    private func abrirDatos(_ elegida: Seleccion? = nil) {
+        guard !apartando else { return }
+        let sel = elegida ?? seleccionVigente
+        guard !sel.isEmpty else { return }
+        apartando = true
+        Task {
+            let resultado = await modelo.apartarSeleccion(sel)
+            apartando = false
+            switch resultado {
+            case .listo: hojaDatos = true
+            case .fila, .codigo: break
+            case let .error(mensaje): modelo.compra = .fallo(mensaje)
+            }
+        }
+    }
+
+    /// Lee el mapa del evento si vende por zonas. Cualquier falla deja la lista de ofertas.
+    private func cargarPlano(_ evento: Evento?) async {
+        guard let evento, evento.porMapa else {
+            plano = nil
+            zonas = []
+            return
+        }
+        guard let leido = await modelo.planoZonas(evento) else { return }
+        let orientado = leido.orientado()
+        plano = orientado
+        zonas = orientado.zonas(ofertas: evento.ofertas)
     }
 
     /// «Avisarme»: pide permiso de notificaciones en contexto. Si lo niega, aviso y el calendario como respaldo.
@@ -212,9 +286,11 @@ struct Comprar: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(lecturaTotal)
             if !letra.isAccessibilitySize { Spacer(minLength: 0) }
-            if abierta, boletos > 0 {
+            if abierta, boletos > 0, modelo.carga.ventaConCodigo, modelo.codigoPreventa.trimmingCharacters(in: .whitespaces).isEmpty {
+                BotonPrimario(texto: "Escribe tu código", habilitado: false, completo: letra.isAccessibilitySize) {}
+            } else if abierta, boletos > 0 {
                 BotonPrimario(texto: exacto.map { "Pagar \(Formato.pesos($0.total.valor))" } ?? "Pagar",
-                              completo: letra.isAccessibilitySize) { pagar() }
+                              cargando: apartando, completo: letra.isAccessibilitySize) { pagar() }
             } else if abierta {
                 BotonPrimario(texto: "Elige tus boletos", habilitado: false, completo: letra.isAccessibilitySize) {}
             } else if modelo.avisoActivo {
@@ -495,6 +571,10 @@ private struct HojaDatos: View {
     @State private var correo = ""
     @State private var asistentes: [Asistente] = []
     @State private var intento = false
+    /// Golpe háptico a los 2 minutos del vencimiento del apartado.
+    @State private var avisoDosMinutos = 0
+    @State private var reapartando = false
+    @State private var errorReapartar: String?
 
     private var nombreOk: Bool { nombre.trimmingCharacters(in: .whitespaces).count >= 3 }
     private var correoOk: Bool { correo.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) != nil }
@@ -548,10 +628,53 @@ private struct HojaDatos: View {
     }
 
     var body: some View {
+        Group {
+            if modelo.apartadoVencido {
+                ApartadoLiberado(cargando: reapartando, error: errorReapartar, reintentar: reapartar)
+            } else {
+                formulario
+            }
+        }
+        // Reloj del apartado: aviso a 2 min (háptico y lector de pantalla) y, al vencer, «Se liberaron tus boletos».
+        .task(id: modelo.apartado?.vence) {
+            guard let vence = modelo.apartado?.vence else { return }
+            let antesDelAviso = vence.timeIntervalSinceNow - 120
+            if antesDelAviso > 0 {
+                try? await Task.sleep(for: .seconds(antesDelAviso))
+                guard !Task.isCancelled else { return }
+                avisoDosMinutos += 1
+                AccessibilityNotification.Announcement("Te quedan 2 minutos").post()
+            }
+            let resto = vence.timeIntervalSinceNow
+            if resto > 0 { try? await Task.sleep(for: .seconds(resto)) }
+            guard !Task.isCancelled, modelo.apartado?.vence == vence, modelo.compra != .apartando else { return }
+            modelo.vencerApartado()
+        }
+        .sensoryFeedback(.warning, trigger: avisoDosMinutos)
+    }
+
+    /// «Volver a intentarlo»: aparta otra vez la misma selección (los datos escritos se conservan).
+    private func reapartar() {
+        guard !reapartando else { return }
+        reapartando = true
+        errorReapartar = nil
+        Task {
+            let r = await modelo.apartarSeleccion(seleccion)
+            reapartando = false
+            switch r {
+            case .listo, .fila: break
+            case let .codigo(m), let .error(m): errorReapartar = m
+            }
+        }
+    }
+
+    private var formulario: some View {
         let exacto = modelo.totalExacto(seleccion)
-        ScrollView {
+        return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if case let .turno(vence) = modelo.fila {
+                if let apartado = modelo.apartado {
+                    BarraApartado(vence: apartado.vence).padding(.bottom, Medida.l)
+                } else if case let .turno(vence) = modelo.fila {
                     TurnoVigente(vence: vence).padding(.bottom, Medida.l)
                 }
                 Text("¿A nombre de quién?").font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)

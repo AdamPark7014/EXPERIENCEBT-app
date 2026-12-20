@@ -98,6 +98,19 @@ final class Modelo {
     var totales: [String: TotalCarrito] = [:]
     var totalCargando = false
 
+    // MARK: Apartado y códigos (ronda 9, Ola 2 §2.3 y §2.4)
+
+    /// Boletos apartados de la compra en curso, con su vencimiento (`expiresAt`). Se sueltan al salir de la compra.
+    var apartado: Apartado?
+    /// El apartado venció con la hoja de datos abierta: «Se liberaron tus boletos».
+    var apartadoVencido = false
+    /// Código de preventa (`saleCode` al apartar) cuando la venta lo pide.
+    var codigoPreventa = ""
+    /// Código de promoción aplicado (`promotionCode` en el total y en la orden).
+    var codigoPromo = ""
+    /// Error del código, bajo su campo («El código no es válido para esta preventa.»).
+    var errorCodigo: String?
+
     // MARK: Fila virtual
 
     var fila: EstadoEnFila = .fuera
@@ -434,7 +447,7 @@ final class Modelo {
     /// El total exacto de la API para esa selección, si ya se calculó alguna vez.
     func totalExacto(_ seleccion: Seleccion) -> TotalCarrito? {
         let clave = Self.claveTotal(seleccion)
-        return clave.isEmpty ? nil : totales[clave]
+        return clave.isEmpty ? nil : totales[clave + sufijoPromo]
     }
 
     /// Pide el total real. Lo llama Comprar con un freno de 300 ms (`.task(id:)` cancela el anterior).
@@ -445,7 +458,7 @@ final class Modelo {
             return (o.id, n)
         }
         guard !lineas.isEmpty else { return }
-        let clave = Self.claveTotal(seleccion)
+        let clave = Self.claveTotal(seleccion) + sufijoPromo
         if totalDemo || demoCliente {
             let subtotal = evento.ofertas.reduce(0.0) { $0 + $1.precio * Double(seleccion[$1.id] ?? 0) }
             totales[clave] = Self.totalMuestra(subtotal: subtotal)
@@ -453,7 +466,8 @@ final class Modelo {
         }
         totalCargando = true
         defer { totalCargando = false }
-        guard let t = try? await api.calcularTotal(eventId: evento.id, lineas: lineas), !Task.isCancelled else { return }
+        let promo = codigoPromo.isEmpty ? nil : codigoPromo
+        guard let t = try? await api.calcularTotal(eventId: evento.id, lineas: lineas, promo: promo), !Task.isCancelled else { return }
         totales[clave] = t
     }
 
@@ -480,18 +494,24 @@ final class Modelo {
         let host = hostCompra
         let api = self.apiDe(host)
         let mostrado = totalExacto(seleccion)?.total.valor ?? elegidas.reduce(0.0) { $0 + $1.0.precio * Double($1.1) }
-        let sesion = UUID().uuidString
-        var apartados: [String] = []
+        // El apartado de la hoja de datos (con su reloj) si sigue vigente para esta selección; si no, se aparta aquí.
+        let vigente = apartadoVigente(evento: evento, seleccion: seleccion)
+        apartado = nil
+        let sesion = vigente?.sesion ?? UUID().uuidString
+        var apartados: [String] = vigente?.lineas.flatMap(\.apartados) ?? []
         do {
-            var lineas: [(ofertaId: String, apartados: [String])] = []
-            for (oferta, n) in elegidas {
-                let ids = try await api.apartar(eventId: evento.id, ofertaId: oferta.id, cantidad: n, sesion: sesion,
-                                                paseFila: paseFila(evento.id))
-                apartados += ids
-                lineas.append((oferta.id, ids))
+            var lineas: [(ofertaId: String, apartados: [String])] = vigente?.lineas.map { ($0.ofertaId, $0.apartados) } ?? []
+            if vigente == nil {
+                for (oferta, n) in elegidas {
+                    let r = try await api.apartar(eventId: evento.id, ofertaId: oferta.id, cantidad: n, sesion: sesion,
+                                                  paseFila: paseFila(evento.id), codigo: codigoParaApartar(evento))
+                    apartados += r.ids
+                    lineas.append((oferta.id, r.ids))
+                }
             }
+            let promo = codigoPromo.isEmpty ? nil : codigoPromo
             let orden = try await api.crearOrden(eventId: evento.id, lineas: lineas, nombre: nombre, correo: correo,
-                                                 asistentes: asistentes, llave: UUID().uuidString)
+                                                 asistentes: asistentes, promo: promo, llave: UUID().uuidString)
             guardar(nuevaOrden(orden, evento: evento, host: host))
             if let cobrado = orden.total, abs(cobrado - mostrado) > 0.01 {
                 compra = .totalCambio(publicId: orden.publicId, url: orden.urlPago, total: cobrado, apartados: apartados, sesion: sesion)
@@ -515,7 +535,7 @@ final class Modelo {
             filaPendiente = true
         } catch {
             if !apartados.isEmpty { await api.liberar(apartados, sesion: sesion) }
-            compra = .fallo((error as? ApiError)?.mensaje ?? "No pudimos apartar tus accesos.")
+            compra = .fallo(mensajeApartado(error, evento: evento))
         }
     }
 

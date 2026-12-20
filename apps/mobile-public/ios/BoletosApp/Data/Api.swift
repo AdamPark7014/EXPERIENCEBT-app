@@ -131,6 +131,9 @@ struct Evento: Decodable, Identifiable {
     @Suave var maxTicketsPerOrder: Int?
     @Suave var refundable: Bool?
     @Suave var transferAllowed: Bool?
+    /// `map`: el evento vende por zonas de un mapa publicado (`GET /inventory/:eventId/map`); si no, `general`.
+    @Suave var saleMode: String?
+    @Suave var hasSeatMap: Bool?
 
     var ofertas: [Oferta] { offers ?? [] }
     var puedeComprar: Bool { sale?.canPurchase ?? false }
@@ -141,6 +144,9 @@ struct Evento: Decodable, Identifiable {
     }
     /// Tope de boletos por compra: tienda → evento → 10.
     var maximoPorCompra: Int { max(1, storefront?.maxPerOrder ?? maxTicketsPerOrder ?? 10) }
+    var porMapa: Bool { saleMode == "map" }
+    /// Preventa con código: no se puede comprar sin él, pero con el código correcto sí.
+    var pideCodigo: Bool { !puedeComprar && sale?.requiresCode == true && !cancelado && !agotado }
     var cancelado: Bool { status == "CANCELLED" || sale?.state == "CANCELLED" }
     var reprogramado: Bool { status == "RESCHEDULED" }
     /// Agotado: hay ofertas y ninguna disponible.
@@ -213,6 +219,12 @@ struct ConfigPago: Decodable {
         if let onlineSales { return onlineSales }
         return gateway == "MERCADOPAGO" && !(validation?.missing ?? []).contains("MP_ACCESS_TOKEN")
     }
+}
+
+/// Apartado de `POST /inventory/holds`: los ids y cuándo vencen (`expiresAt`).
+struct ApartadoApi {
+    let ids: [String]
+    let vence: Date?
 }
 
 struct OrdenCreada {
@@ -396,21 +408,45 @@ struct Api {
     }
 
     /// `paseFila`: el pase de la fila virtual (`x-queue-pass`) cuando el evento la tiene encendida.
-    func apartar(eventId: String, ofertaId: String, cantidad: Int, sesion: String, paseFila: String? = nil) async throws -> [String] {
-        struct Respuesta: Decodable { struct H: Decodable { let id: String }; let holds: [H]? }
+    /// `codigo`: el código de preventa (`saleCode`) si la venta lo pide. Devuelve los apartados y su `expiresAt`.
+    func apartar(eventId: String, ofertaId: String, cantidad: Int, sesion: String, paseFila: String? = nil,
+                 codigo: String? = nil) async throws -> ApartadoApi {
+        struct Respuesta: Decodable { struct H: Decodable { let id: String }; let holds: [H]?; let expiresAt: Date? }
         var cabeceras: [String: String] = [:]
         if let paseFila, !paseFila.isEmpty { cabeceras["x-queue-pass"] = paseFila }
-        let r: Respuesta = try await pedir("/inventory/holds", metodo: "POST", cuerpo: [
-            "eventId": eventId, "offerId": ofertaId, "quantity": cantidad, "sessionId": sesion,
-        ], cabeceras: cabeceras)
+        var cuerpo: [String: Any] = ["eventId": eventId, "offerId": ofertaId, "quantity": cantidad, "sessionId": sesion]
+        if let codigo, !codigo.isEmpty { cuerpo["saleCode"] = codigo }
+        let r: Respuesta = try await pedir("/inventory/holds", metodo: "POST", cuerpo: cuerpo, cabeceras: cabeceras)
         let ids = (r.holds ?? []).map(\.id)
-        if ids.count < cantidad { throw ApiError(status: 409, mensaje: "Solo quedan \(ids.count) accesos. Ajusta la cantidad.") }
-        return ids
+        if ids.count < cantidad {
+            // Lo que sí se apartó no se queda colgado.
+            await liberar(ids, sesion: sesion)
+            throw ApiError(status: 409, mensaje: "Solo quedan \(ids.count) accesos. Ajusta la cantidad.")
+        }
+        return ApartadoApi(ids: ids, vence: r.expiresAt)
+    }
+
+    /// Mapa publicado del evento (`EventSeatMap.snapshotData`), crudo: lo lee `PlanoZonas.leer`.
+    func mapa(eventId: String) async throws -> Data {
+        try await enviar("/inventory/\(Self.consulta(eventId))/map", metodo: "GET", cuerpo: nil, cabeceras: [:])
+    }
+
+    /// Lista de espera de un evento agotado (`POST /waitlist/join`). Sin sesión: solo correo y cantidad.
+    func unirseListaEspera(eventId: String, correo: String, cantidad: Int, ofertaId: String? = nil) async throws {
+        struct Ok: Decodable {}
+        var cuerpo: [String: Any] = [
+            "eventId": eventId,
+            "email": correo.trimmingCharacters(in: .whitespaces).lowercased(),
+            "quantity": cantidad,
+        ]
+        if let ofertaId { cuerpo["offerId"] = ofertaId }
+        let _: Ok = try await pedir("/waitlist/join", metodo: "POST", cuerpo: cuerpo,
+                                    cabeceras: ["Idempotency-Key": UUID().uuidString])
     }
 
     /// `lineas`: los apartados de cada oferta, en el orden de los boletos (el mismo de `asistentes`).
     func crearOrden(eventId: String, lineas: [(ofertaId: String, apartados: [String])], nombre: String, correo: String,
-                    asistentes: [Asistente] = [], llave: String) async throws -> OrdenCreada {
+                    asistentes: [Asistente] = [], promo: String? = nil, llave: String) async throws -> OrdenCreada {
         struct Accion: Decodable { let redirectUrl: String? }
         struct Respuesta: Decodable {
             let publicId: String
@@ -427,17 +463,20 @@ struct Api {
             "paymentMethod": "CARD",
         ]
         if !asistentes.isEmpty { cuerpo["attendees"] = asistentes.map(\.cuerpo) }
+        if let promo, !promo.isEmpty { cuerpo["promotionCode"] = promo }
         let r: Respuesta = try await pedir("/orders", metodo: "POST", cuerpo: cuerpo, cabeceras: ["Idempotency-Key": llave])
         return OrdenCreada(publicId: r.publicId, token: r.capabilityToken ?? "",
                            urlPago: r.paymentAction?.redirectUrl.flatMap(URL.init(string:)), total: r.totalAmount?.valor)
     }
 
     /// Total real del carrito antes de pagar (mismo cálculo que `POST /orders`), con una línea por oferta.
-    func calcularTotal(eventId: String, lineas: [(ofertaId: String, cantidad: Int)]) async throws -> TotalCarrito {
-        try await pedir("/pricing/calculate-cart", metodo: "POST", cuerpo: [
+    func calcularTotal(eventId: String, lineas: [(ofertaId: String, cantidad: Int)], promo: String? = nil) async throws -> TotalCarrito {
+        var cuerpo: [String: Any] = [
             "eventId": eventId,
             "items": lineas.map { ["offerId": $0.ofertaId, "quantity": $0.cantidad] as [String: Any] },
-        ])
+        ]
+        if let promo, !promo.isEmpty { cuerpo["promotionCode"] = promo }
+        return try await pedir("/pricing/calculate-cart", metodo: "POST", cuerpo: cuerpo)
     }
 
     /// Formarse en la fila virtual. Sin fila encendida responde `open`.
