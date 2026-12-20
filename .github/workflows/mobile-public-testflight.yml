@@ -1,0 +1,300 @@
+name: iOS · TestFlight · app pública (boletos)
+
+# Compila, firma y sube a TestFlight la app del COMPRADOR (apps/mobile-public/ios,
+# bundle mx.experiencebt.boletos). Es copia deliberada de mobile-ios-testflight.yml
+# (app de operación): misma cuenta de Apple Developer, mismos seis secretos y la
+# misma firma automática con la clave de App Store Connect. Solo cambian la
+# carpeta, el proyecto/esquema y el bundle.
+#
+# +-- POR QUE SOLO `workflow_dispatch` -------------------------------------+
+# | Un disparador `push` o `pull_request` deja que cualquiera que pueda      |
+# | abrir un PR ejecute pasos con el certificado de distribucion cargado en  |
+# | el llavero del runner. Con `workflow_dispatch` el flujo solo lo lanza    |
+# | quien tiene permiso de escritura, desde la pestana Actions.              |
+# | NO anadir `push:` ni `pull_request:` aqui.                               |
+# +-------------------------------------------------------------------------+
+#
+# Requisito que solo Adam puede cumplir: el registro de la app en App Store
+# Connect con el bundle mx.experiencebt.boletos (ver apps/mobile-public/TIENDAS.md).
+# Sin el, la subida falla con "No suitable application records were found".
+#
+# Lanzar:  gh workflow run mobile-public-testflight.yml -f version=1.0.0 -f subir=true
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version visible en la tienda (CFBundleShortVersionString), ej. 1.0.0'
+        required: true
+        default: '1.0.0'
+      build:
+        description: 'Numero de construccion. Vacio = 1000 + numero de ejecucion. Apple EXIGE que suba en cada envio.'
+        required: false
+        default: ''
+      subir:
+        description: 'Subir a TestFlight. Desmarcalo para solo compilar, firmar y validar.'
+        type: boolean
+        required: true
+        default: true
+
+# Sin `cancel-in-progress`: cancelar a media subida deja un numero de
+# construccion consumido en App Store Connect y un .ipa a medio procesar.
+concurrency:
+  group: mobile-public-testflight
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    name: Compilar, firmar y subir (boletos)
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    env:
+      IOS_DIR: apps/mobile-public/ios
+      BUNDLE_ID: mx.experiencebt.boletos
+      PROYECTO: BoletosApp.xcodeproj
+      ESQUEMA: BoletosApp
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Comprobar que estan los seis secretos
+        env:
+          P12: ${{ secrets.IOS_DIST_CERT_P12 }}
+          P12_PASS: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          TEAM: ${{ secrets.IOS_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          faltan=""
+          [ -n "$P12" ]      || faltan="$faltan IOS_DIST_CERT_P12"
+          [ -n "$P12_PASS" ] || faltan="$faltan IOS_DIST_CERT_PASSWORD"
+          [ -n "$TEAM" ]     || faltan="$faltan IOS_TEAM_ID"
+          [ -n "$KEY_ID" ]   || faltan="$faltan ASC_KEY_ID"
+          [ -n "$ISSUER" ]   || faltan="$faltan ASC_ISSUER_ID"
+          [ -n "$KEY" ]      || faltan="$faltan ASC_PRIVATE_KEY"
+          if [ -n "$faltan" ]; then
+            echo "::error::Faltan secretos:$faltan"
+            echo "Son los mismos de mobile-ios-testflight.yml. Cargalos con: scripts/mobile/subir-secretos.ps1 -Repo <owner/repo>"
+            exit 1
+          fi
+          echo "Los seis secretos estan presentes."
+
+      # Que la version sea x.y.z: App Store Connect rechaza otra forma, pero
+      # solo despues de compilar, firmar y subir (veinte minutos tarde).
+      - name: Comprobar version y proyecto
+        run: |
+          set -euo pipefail
+          echo "${{ inputs.version }}" | grep -Eq '^[0-9]+\.[0-9]+(\.[0-9]+)?$' \
+            || { echo "::error::version debe ser x.y.z (llego '${{ inputs.version }}')"; exit 1; }
+          for f in project.yml Resources/Info.plist Resources/PrivacyInfo.xcprivacy; do
+            [ -f "$IOS_DIR/$f" ] || { echo "::error::Falta $IOS_DIR/$f"; exit 1; }
+          done
+          plutil -lint "$IOS_DIR/Resources/Info.plist" "$IOS_DIR/Resources/PrivacyInfo.xcprivacy"
+
+      - name: Version de Xcode del runner
+        run: xcodebuild -version && swift --version
+
+      - name: Instalar XcodeGen
+        run: brew install xcodegen
+
+      - name: Generar BoletosApp.xcodeproj
+        working-directory: ${{ env.IOS_DIR }}
+        run: |
+          set -euo pipefail
+          xcodegen generate
+          ls -1 "$PROYECTO/xcshareddata/xcschemes/"
+
+      # El llavero temporal muere con el runner. `set-key-partition-list` es
+      # imprescindible: sin el, `codesign` se queda esperando una autorizacion
+      # grafica que en un runner sin sesion no llega nunca.
+      - name: Importar el certificado de distribucion
+        env:
+          P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          LLAVERO="$RUNNER_TEMP/firma.keychain-db"
+          CLAVE="$(uuidgen)"
+          echo "LLAVERO=$LLAVERO" >> "$GITHUB_ENV"
+
+          security create-keychain -p "$CLAVE" "$LLAVERO"
+          security set-keychain-settings -lut 21600 "$LLAVERO"
+          security unlock-keychain -p "$CLAVE" "$LLAVERO"
+
+          echo "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          security import "$RUNNER_TEMP/dist.p12" \
+            -k "$LLAVERO" -P "$P12_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security -f pkcs12
+          rm -f "$RUNNER_TEMP/dist.p12"
+
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$CLAVE" "$LLAVERO" >/dev/null
+          security list-keychains -d user -s "$LLAVERO" login.keychain-db
+          security find-identity -v -p codesigning "$LLAVERO"
+
+      - name: Colocar la clave de App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          RUTA="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          echo "$ASC_PRIVATE_KEY" | base64 --decode > "$RUTA"
+          chmod 600 "$RUTA"
+          echo "ASC_KEY_PATH=$RUTA" >> "$GITHUB_ENV"
+          head -1 "$RUTA" | grep -q "BEGIN PRIVATE KEY" \
+            || { echo "::error::ASC_PRIVATE_KEY no es un .p8 valido en base64"; exit 1; }
+
+      # 1000 + run_number: este flujo y el de la app de operación comparten la
+      # numeración de GitHub pero no el registro de App Store Connect, así que no
+      # chocan; el desfase solo deja margen si alguna vez se sube a mano un build.
+      - name: Fijar numero de construccion
+        run: |
+          BUILD="${{ inputs.build }}"
+          [ -n "$BUILD" ] || BUILD="$((1000 + ${{ github.run_number }}))"
+          echo "BUILD_NUMBER=$BUILD" >> "$GITHUB_ENV"
+          echo "Version ${{ inputs.version }} - construccion $BUILD"
+
+      # `-allowProvisioningUpdates` con la clave de App Store Connect registra el
+      # App ID (con Associated Domains) y descarga el perfil de App Store solo.
+      - name: Archivar (Release)
+        working-directory: ${{ env.IOS_DIR }}
+        env:
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          xcodebuild archive \
+            -project "$PROYECTO" \
+            -scheme "$ESQUEMA" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/BoletosApp.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            MARKETING_VERSION="${{ inputs.version }}" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CODE_SIGN_STYLE=Automatic
+
+      # Lo que llega a la tienda no puede llevar la orden de muestra ni los
+      # interruptores de capturas (`-demo`, `-pantalla`, `-sinRed`): viven bajo
+      # `#if DEBUG` y Release no define DEBUG. Esto lo comprueba en el binario,
+      # no en la configuración, por si alguien mueve código fuera del `#if`.
+      - name: Comprobar que no va codigo DEMO ni el manifiesto falta
+        run: |
+          set -euo pipefail
+          APP="$(find "$RUNNER_TEMP/BoletosApp.xcarchive/Products/Applications" -maxdepth 1 -name '*.app' | head -1)"
+          BIN="$APP/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
+          # Marcas de mas de 15 bytes a proposito: Swift guarda las cadenas cortas
+          # dentro de las instrucciones y `strings` no las veria. Solo existen en
+          # sembrarDemo() y prepararPantalla() de App/Modelo.swift (bajo #if DEBUG).
+          for marca in 2027-04-22T16:00:00.000Z orden-reembolsada; do
+            if strings "$BIN" | grep -F -- "$marca" >/dev/null; then
+              echo "::error::El binario Release contiene '$marca' (codigo DEMO). Revisa los #if DEBUG."
+              exit 1
+            fi
+          done
+          [ -f "$APP/PrivacyInfo.xcprivacy" ] || { echo "::error::Falta PrivacyInfo.xcprivacy dentro de la app"; exit 1; }
+          echo "Bundle:  $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
+          echo "Version: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist"))"
+          echo "Entitlements firmados:"
+          codesign -d --entitlements - "$APP" 2>/dev/null | sed 's/^/  /' || true
+
+      - name: Exportar el .ipa
+        working-directory: ${{ env.IOS_DIR }}
+        env:
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          # Se genera aqui y no se versiona: lleva el identificador de equipo.
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>method</key>
+              <string>app-store-connect</string>
+              <key>teamID</key>
+              <string>${TEAM_ID}</string>
+              <key>signingStyle</key>
+              <string>automatic</string>
+              <key>uploadSymbols</key>
+              <true/>
+              <key>destination</key>
+              <string>export</string>
+          </dict>
+          </plist>
+          PLIST
+
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/BoletosApp.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+          IPA="$(ls "$RUNNER_TEMP/export"/*.ipa | head -1)"
+          echo "IPA=$IPA" >> "$GITHUB_ENV"
+          ls -lh "$IPA"
+
+      # Validar antes de subir: icono con alfa, permisos sin descripcion,
+      # entitlements que el perfil no cubre o un registro de app inexistente
+      # salen aqui sin consumir el numero de construccion.
+      - name: Validar contra App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          xcrun altool --validate-app \
+            --type ios \
+            --file "$IPA" \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID"
+
+      - name: Subir a TestFlight
+        if: ${{ inputs.subir }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          xcrun altool --upload-app \
+            --type ios \
+            --file "$IPA" \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID"
+          {
+            echo "### TestFlight · ExperienceBT (boletos)"
+            echo "- Bundle: \`$BUNDLE_ID\`"
+            echo "- Version: \`${{ inputs.version }}\` · construccion \`$BUILD_NUMBER\`"
+            echo "- El procesado en App Store Connect tarda de 5 a 30 min. Siguiente paso: apps/mobile-public/TIENDAS.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar el .ipa y los dSYM como artefacto
+        if: always() && env.IPA != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: Boletos-ios-${{ inputs.version }}-${{ env.BUILD_NUMBER }}
+          path: |
+            ${{ env.IPA }}
+            ${{ runner.temp }}/BoletosApp.xcarchive/dSYMs
+          retention-days: 30
+
+      - name: Limpiar material de firma
+        if: always()
+        run: |
+          security delete-keychain "$LLAVERO" 2>/dev/null || true
+          rm -rf "$HOME/.appstoreconnect/private_keys" || true

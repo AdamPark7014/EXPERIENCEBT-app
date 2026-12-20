@@ -7,11 +7,29 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+/*
+ * Firma de subida a Google Play. Dos fuentes, la primera que exista gana; ninguna entra a Git:
+ *  1. Variables de entorno (GitHub Actions, `.github/workflows/mobile-public-play.yml`):
+ *     BOLETOS_KEYSTORE_FILE, BOLETOS_KEYSTORE_PASSWORD, BOLETOS_KEY_ALIAS, BOLETOS_KEY_PASSWORD.
+ *  2. `android/key.properties` (ignorado en .gitignore), que escribe `scripts/mobile/build-play-aab-boletos.ps1`
+ *     con `storeFile` ABSOLUTO fuera del repo (C:\dev\secrets\experiencebt\boletos-upload.jks).
+ * Sin ninguna, `bundleRelease`/`assembleRelease` abortan (ver el final del archivo): nunca un release firmado en debug.
+ */
 val keystorePropertiesFile = rootProject.file("key.properties")
 val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
 }
+
+fun firma(env: String, prop: String): String? =
+    System.getenv(env)?.takeIf { it.isNotBlank() } ?: (keystoreProperties[prop] as String?)?.takeIf { it.isNotBlank() }
+
+val firmaStoreFile: String? = firma("BOLETOS_KEYSTORE_FILE", "storeFile")
+val firmaStorePassword: String? = firma("BOLETOS_KEYSTORE_PASSWORD", "storePassword")
+val firmaKeyAlias: String? = firma("BOLETOS_KEY_ALIAS", "keyAlias")
+val firmaKeyPassword: String? = firma("BOLETOS_KEY_PASSWORD", "keyPassword") ?: firmaStorePassword
+val hayFirmaRelease: Boolean =
+    firmaStoreFile != null && firmaStorePassword != null && firmaKeyAlias != null && firmaKeyPassword != null
 
 val declaredVersionCode: Int? = (project.findProperty("VERSION_CODE") as String?)?.toIntOrNull()
 val declaredVersionName: String? = project.findProperty("VERSION_NAME") as String?
@@ -36,11 +54,12 @@ android {
 
     signingConfigs {
         create("release") {
-            if (keystorePropertiesFile.exists()) {
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = rootProject.file(keystoreProperties["storeFile"] as String)
-                storePassword = keystoreProperties["storePassword"] as String
+            if (hayFirmaRelease) {
+                keyAlias = firmaKeyAlias
+                keyPassword = firmaKeyPassword
+                // rootProject.file acepta ruta absoluta (la recomendada) o relativa a android/.
+                storeFile = rootProject.file(firmaStoreFile!!)
+                storePassword = firmaStorePassword
             }
         }
     }
@@ -59,8 +78,10 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            // DEMO siempre false en release, aunque se pase -PDEMO=1: R8 elimina el código de muestra.
             buildConfigField("boolean", "DEMO", "false")
-            signingConfig = if (keystorePropertiesFile.exists()) {
+            isDebuggable = false
+            signingConfig = if (hayFirmaRelease) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")
@@ -120,7 +141,11 @@ gradle.taskGraph.whenReady {
         it.name.contains("Release") && (it.name.startsWith("bundle") || it.name.startsWith("assemble"))
     }
     if (releaseTask) {
-        check(keystorePropertiesFile.exists()) { "Falta key.properties: el release quedaria firmado en debug." }
+        check(hayFirmaRelease) {
+            "Falta la firma de subida (key.properties o BOLETOS_KEYSTORE_*): el release quedaria firmado en debug."
+        }
+        check(rootProject.file(firmaStoreFile!!).exists()) { "No existe el keystore: $firmaStoreFile" }
+        check(project.findProperty("DEMO") != "1") { "-PDEMO=1 es solo para capturas de depuracion, nunca para release." }
         check(declaredVersionCode != null) { "Falta VERSION_CODE en gradle.properties." }
         check(declaredVersionName != null) { "Falta VERSION_NAME en gradle.properties." }
     }

@@ -1,0 +1,147 @@
+name: Android · Google Play · app pública (boletos)
+
+# Compila el Android App Bundle (.aab) FIRMADO de la app del comprador
+# (apps/mobile-public/android, paquete mx.experiencebt.boletos) y lo deja como
+# artefacto, junto con el mapping.txt de R8. NO lo sube a Play: la primera
+# version de una app nueva en Play Console se sube a mano (prueba interna), y
+# despues sigue siendo una decision de Adam promoverla.
+#
+# Alternativa local sin GitHub: scripts/mobile/build-play-aab-boletos.ps1
+# (mismo keystore, misma salida).
+#
+# +-- POR QUE SOLO `workflow_dispatch` -------------------------------------+
+# | Con `push`/`pull_request` cualquier PR podria ejecutar pasos con la llave |
+# | de subida descifrada en el runner. NO anadir esos disparadores.          |
+# +-------------------------------------------------------------------------+
+#
+# Secretos del repositorio (los carga Adam una vez, ver apps/mobile-public/TIENDAS.md):
+#   ANDROID_BOLETOS_KEYSTORE_B64       boletos-upload.jks en base64
+#   ANDROID_BOLETOS_KEYSTORE_PASSWORD  contrasena del keystore
+#   ANDROID_BOLETOS_KEY_ALIAS          alias de la llave (boletos)
+#   ANDROID_BOLETOS_KEY_PASSWORD       contrasena de la llave (puede ser la misma)
+#
+# Lanzar:  gh workflow run mobile-public-play.yml -f version_name=1.0.0 -f version_code=1
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'versionName visible en Play, ej. 1.0.0'
+        required: true
+        default: '1.0.0'
+      version_code:
+        description: 'versionCode entero. Play NUNCA acepta uno ya subido, ni de un bundle descartado.'
+        required: true
+
+concurrency:
+  group: mobile-public-play
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  aab:
+    name: bundleRelease firmado (boletos)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANDROID_DIR: apps/mobile-public/android
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Comprobar secretos y versiones
+        env:
+          KS: ${{ secrets.ANDROID_BOLETOS_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_BOLETOS_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_BOLETOS_KEY_ALIAS }}
+        run: |
+          faltan=""
+          [ -n "$KS" ]      || faltan="$faltan ANDROID_BOLETOS_KEYSTORE_B64"
+          [ -n "$KS_PASS" ] || faltan="$faltan ANDROID_BOLETOS_KEYSTORE_PASSWORD"
+          [ -n "$ALIAS" ]   || faltan="$faltan ANDROID_BOLETOS_KEY_ALIAS"
+          if [ -n "$faltan" ]; then
+            echo "::error::Faltan secretos:$faltan (ver apps/mobile-public/TIENDAS.md)"
+            exit 1
+          fi
+          echo "${{ inputs.version_code }}" | grep -Eq '^[1-9][0-9]{0,8}$' \
+            || { echo "::error::version_code debe ser un entero positivo"; exit 1; }
+          echo "${{ inputs.version_name }}" | grep -Eq '^[0-9]+\.[0-9]+(\.[0-9]+)?$' \
+            || { echo "::error::version_name debe ser x.y.z"; exit 1; }
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      # El runner ya trae el SDK de Android (ANDROID_HOME), igual que mobile-public.yml.
+      - run: chmod +x ./gradlew
+        working-directory: ${{ env.ANDROID_DIR }}
+
+      - name: Colocar el keystore de subida
+        env:
+          KS: ${{ secrets.ANDROID_BOLETOS_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          RUTA="$RUNNER_TEMP/boletos-upload.jks"
+          echo "$KS" | base64 --decode > "$RUTA"
+          chmod 600 "$RUTA"
+          echo "BOLETOS_KEYSTORE_FILE=$RUTA" >> "$GITHUB_ENV"
+
+      # Las contrasenas viajan como variables de entorno del paso, nunca como
+      # -P (quedarian en el log de Gradle y en el cache de configuracion).
+      - name: Pruebas y bundleRelease
+        working-directory: ${{ env.ANDROID_DIR }}
+        env:
+          BOLETOS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_BOLETOS_KEYSTORE_PASSWORD }}
+          BOLETOS_KEY_ALIAS: ${{ secrets.ANDROID_BOLETOS_KEY_ALIAS }}
+          BOLETOS_KEY_PASSWORD: ${{ secrets.ANDROID_BOLETOS_KEY_PASSWORD }}
+        run: |
+          ./gradlew testDebugUnitTest bundleRelease --no-daemon --no-configuration-cache \
+            -PVERSION_CODE=${{ inputs.version_code }} \
+            -PVERSION_NAME=${{ inputs.version_name }}
+
+      # Lo que llega a Play no puede llevar la orden de muestra de las capturas.
+      # BuildConfig.DEMO es false en release y R8 borra Demo.preparar(); esto lo
+      # comprueba en el dex real por si alguien saca codigo de muestra del `if`.
+      - name: Comprobar firma y que no va codigo DEMO
+        working-directory: ${{ env.ANDROID_DIR }}
+        env:
+          KS_PASS: ${{ secrets.ANDROID_BOLETOS_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_BOLETOS_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          [ -f "$AAB" ] || { echo "::error::No se genero $AAB"; exit 1; }
+          rm -rf "$RUNNER_TEMP/aab" && mkdir -p "$RUNNER_TEMP/aab"
+          unzip -q "$AAB" 'base/dex/*' -d "$RUNNER_TEMP/aab"
+          if grep -aq "demo-llave-solo-capturas" "$RUNNER_TEMP"/aab/base/dex/*.dex; then
+            echo "::error::El AAB contiene datos DEMO (demo-llave-solo-capturas). Revisa los BuildConfig.DEMO."
+            exit 1
+          fi
+          # jarsigner sale con 0 tambien para un jar SIN firmar: hay que leer el texto.
+          jarsigner -verify "$AAB" | grep "jar verified" >/dev/null || { echo "::error::El AAB no esta firmado"; exit 1; }
+          SHA=$(keytool -list -v -keystore "$BOLETOS_KEYSTORE_FILE" -storepass "$KS_PASS" -alias "$ALIAS" \
+                | awk -F': ' '/SHA256:/{print $2; exit}')
+          {
+            echo "### AAB firmado · ExperienceBT (boletos)"
+            echo "- versionName \`${{ inputs.version_name }}\` · versionCode \`${{ inputs.version_code }}\`"
+            echo "- Tamano: $(du -h "$AAB" | cut -f1)"
+            echo "- SHA-256 de la llave de SUBIDA: \`$SHA\`"
+            echo "- Para \`APP_ANDROID_SHA256\` usa la de la llave de FIRMA DE APPS de Play (Play Console > Integridad de la app); puedes poner ambas separadas por coma."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boletos-play-${{ inputs.version_name }}-${{ inputs.version_code }}
+          path: |
+            ${{ env.ANDROID_DIR }}/app/build/outputs/bundle/release/app-release.aab
+            ${{ env.ANDROID_DIR }}/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Borrar el keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/boletos-upload.jks"
