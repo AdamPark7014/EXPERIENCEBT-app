@@ -35,6 +35,11 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.LocalOffer
+import androidx.compose.material.icons.outlined.TimerOff
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.Lock
@@ -43,6 +48,7 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.WifiOff
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -55,6 +61,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -75,6 +82,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -94,6 +102,10 @@ import kotlinx.coroutines.delay
 import mx.experiencebt.boletos.BuildConfig
 import mx.experiencebt.boletos.data.Asistente
 import mx.experiencebt.boletos.data.CamposCompra
+import mx.experiencebt.boletos.data.Codigo
+import mx.experiencebt.boletos.data.FaseApartado
+import mx.experiencebt.boletos.data.LectorMapa
+import mx.experiencebt.boletos.data.RelojApartado
 import mx.experiencebt.boletos.data.Desglose
 import mx.experiencebt.boletos.data.cliente.Cartelera
 import mx.experiencebt.boletos.data.cliente.Fechas
@@ -103,6 +115,8 @@ import mx.experiencebt.boletos.data.Oferta
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.Carga
 import mx.experiencebt.boletos.ui.Compra
+import mx.experiencebt.boletos.ui.EstadoApartado
+import mx.experiencebt.boletos.ui.EstadoPromo
 import mx.experiencebt.boletos.ui.PasoFila
 import mx.experiencebt.boletos.ui.components.BotonCalendario
 import mx.experiencebt.boletos.ui.components.BotonTexto
@@ -110,6 +124,9 @@ import mx.experiencebt.boletos.ui.components.ControlAviso
 import mx.experiencebt.boletos.ui.components.Divisor
 import mx.experiencebt.boletos.ui.components.Fila
 import mx.experiencebt.boletos.ui.components.Grupo
+import mx.experiencebt.boletos.ui.components.HojaSimple
+import mx.experiencebt.boletos.ui.components.TextoHoja
+import mx.experiencebt.boletos.ui.components.TituloHoja
 import mx.experiencebt.boletos.ui.components.Hapticos
 import mx.experiencebt.boletos.ui.components.BotonPrimario
 import mx.experiencebt.boletos.ui.components.BotonTonal
@@ -164,6 +181,9 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
     val cotizacion by modelo.cotizacion.collectAsStateWithLifecycle()
     val fila by modelo.fila.collectAsStateWithLifecycle()
     val abrirHoja by modelo.abrirHoja.collectAsStateWithLifecycle()
+    val apartado by modelo.apartado.collectAsStateWithLifecycle()
+    val promo by modelo.promo.collectAsStateWithLifecycle()
+    val mapaCrudo by modelo.mapa.collectAsStateWithLifecycle()
     var cantidad by rememberSaveable { mutableIntStateOf(modelo.cotizacion.value.cantidad.coerceAtLeast(1)) }
     var hoja by rememberSaveable { mutableStateOf(BuildConfig.DEMO && Demo.pantalla == "datos-asistentes") }
     var pagoAbierto by rememberSaveable { mutableStateOf<String?>(null) }
@@ -173,13 +193,25 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
     // Compra genérica (ronda 9 §1.6): varias ofertas, datos por boleto u otro evento que no es el principal. La
     // Feria (una oferta, sin datos por boleto) sigue con su tarjeta de boleto de siempre.
     val principal = modelo.activoEsPrincipal
-    val generico = listo != null && (listo.evento.ofertas.count { it.disponible } > 1 || campos.pideAsistentes || !principal)
+    val generico = listo != null &&
+        (listo.evento.ofertas.count { it.disponible } > 1 || campos.pideAsistentes || !principal || listo.evento.extra.modoMapa)
+    // Mapa de zonas (§2.1): solo si el evento vende por mapa y alguna zona está ligada a un boleto; si no, la lista.
+    val mapa = remember(mapaCrudo, listo?.evento?.ofertas) {
+        if (listo?.evento?.extra?.modoMapa == true) LectorMapa.leer(mapaCrudo, listo.evento.ofertas) else null
+    }
+    var zonaHoja by rememberSaveable { mutableStateOf<String?>(null) }
+    // Preventa con código (§2.4): el código es el primer paso; sin él no se paga.
+    val pideCodigo = listo?.evento?.pideCodigo == true
+    val codigoListo = !pideCodigo || modelo.codigoVenta != null
     val tope = modelo.topePorCompra()
     var carrito by remember(listo?.evento?.id) { mutableStateOf(carritoInicial(listo, modelo.cotizacion.value.carrito)) }
     val enCarrito = carrito.values.sum()
     val desgloseCarrito = cotizacion.desglose?.takeIf { cotizacion.carrito == carrito.filterValues { it > 0 } && it.cantidad == enCarrito }
     val total = if (generico) desgloseCarrito else desglose
     val webEvento = if (principal) c.web else "https://${modelo.eventoHost}"
+    val hojaLista = if (generico) enCarrito > 0 && listo != null else oferta != null
+    // Lo que se aparta al abrir la hoja de datos.
+    val carritoCompra = if (generico) carrito.filterValues { it > 0 } else oferta?.let { mapOf(it.id to cantidad) }.orEmpty()
 
     LaunchedEffect(cantidad, oferta?.id, listo?.evento?.id, generico) {
         if (oferta != null && !generico) modelo.cotizar(cantidad)
@@ -192,6 +224,34 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
         if (abrirHoja) {
             hoja = true
             modelo.hojaAbierta()
+        }
+    }
+    // Apartado con reloj (§2.3): se aparta al abrir la hoja de datos.
+    LaunchedEffect(hoja, hojaLista) {
+        if (hoja && hojaLista) modelo.apartar(carritoCompra)
+    }
+    // El apartado se perdió (venció, se pagó o falló): la hoja de datos se cierra.
+    var huboApartado by remember { mutableStateOf(false) }
+    LaunchedEffect(apartado) {
+        when (apartado) {
+            EstadoApartado.Pidiendo, is EstadoApartado.Listo -> huboApartado = true
+            else -> if (huboApartado) {
+                huboApartado = false
+                hoja = false
+            }
+        }
+    }
+    // Salir de la compra (otra pestaña, volver) suelta el apartado; girar o cambiar de tema no.
+    DisposableEffect(Unit) {
+        onDispose { if (actividad(ctx)?.isChangingConfigurations != true) modelo.soltarApartado() }
+    }
+    // Disponibilidad de las zonas mientras se ve el mapa: sondeo de 10 s (respaldo del SSE de la web).
+    LaunchedEffect(mapa != null, listo?.evento?.id) {
+        if (mapa != null) {
+            while (true) {
+                delay(10_000)
+                modelo.refrescarDisponibilidad()
+            }
         }
     }
     // La fila tapa la pantalla: la hoja se cierra para no quedar debajo.
@@ -255,6 +315,11 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
                 Spacer(Modifier.height(Medidas.s))
             }
 
+            if (listo != null && abierta && pideCodigo) {
+                PasoCodigo(modelo)
+                Spacer(Modifier.height(Medidas.xl))
+            }
+
             when {
                 carga is Carga.Cargando && listo == null -> Esqueleto()
                 carga is Carga.Error -> {
@@ -276,8 +341,17 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
                 }
                 generico && listo != null -> {
                     if (principal && c.beneficios.isNotEmpty()) Beneficios(c.beneficios)
-                    OfertasEvento(listo.evento.ofertas, carrito, tope, abierta) { carrito = it }
+                    if (mapa != null) {
+                        val elegida = carrito.filterValues { it > 0 }.keys.singleOrNull()
+                        ElegirZona(mapa, elegida) { z ->
+                            carrito = mapOf(z.ofertaId to (carrito[z.ofertaId] ?: 0).coerceAtLeast(1))
+                            zonaHoja = z.ofertaId
+                        }
+                    } else {
+                        OfertasEvento(listo.evento.ofertas, carrito, tope, abierta) { carrito = it }
+                    }
                     if (desgloseCarrito != null && desgloseCarrito.conExtras) Resumen(desgloseCarrito)
+                    if (abierta) CodigoPromo(modelo, promo)
                     if (campos.pideAsistentes) {
                         Spacer(Modifier.height(Medidas.l))
                         Nota(Icons.Outlined.Badge, "Te pediremos los datos de cada asistente antes de pagar.")
@@ -286,6 +360,7 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
                 oferta != null -> {
                     BoletoGeneral(oferta, cantidad, abierta, c.beneficios) { cantidad = it }
                     if (desglose != null && desglose.conExtras) Resumen(desglose)
+                    if (abierta) CodigoPromo(modelo, promo)
                 }
                 listo != null -> Franja(Icons.Outlined.Info, "Boletos agotados", texto = "Ya no quedan boletos a la venta para este evento.")
             }
@@ -328,7 +403,7 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
                     when {
                         generico && abierta -> BotonPrimario(
                             total?.let { "Pagar ${pesos(it.total)}" } ?: "Pagar", onClick = modelo::pedirPagar,
-                            habilitado = enCarrito > 0, modifier = Modifier.widthIn(min = 160.dp),
+                            habilitado = enCarrito > 0 && codigoListo, modifier = Modifier.widthIn(min = 160.dp),
                         )
                         generico && !principal -> Text(
                             if (listo?.evento?.venta?.puedeComprar == true) "Venta en línea no disponible" else "Venta no disponible",
@@ -337,7 +412,7 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
                         )
                         abierta && oferta != null -> BotonPrimario(
                             desglose?.let { "Pagar ${pesos(it.total)}" } ?: "Pagar", onClick = modelo::pedirPagar,
-                            modifier = Modifier.widthIn(min = 160.dp),
+                            habilitado = codigoListo, modifier = Modifier.widthIn(min = 160.dp),
                         )
                         abierta -> BotonTonal("Actualizar", onClick = modelo::recargar, modifier = Modifier.widthIn(min = 140.dp))
                         else -> ControlAviso(modelo, primario = true, compacto = true, modifier = Modifier.widthIn(min = 140.dp))
@@ -347,28 +422,272 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
         }
     }
 
-    val hojaLista = if (generico) enCarrito > 0 && listo != null else oferta != null
+    // Hoja de la zona del mapa: precio final, cantidad y «Continuar».
+    val zonaSel = mapa?.zonas?.firstOrNull { it.ofertaId == zonaHoja && !it.agotada }
+    val ofertaZona = listo?.evento?.ofertas?.firstOrNull { it.id == zonaSel?.ofertaId }
+    if (zonaSel != null && ofertaZona != null && !hoja) {
+        val n = (carrito[zonaSel.ofertaId] ?: 1).coerceAtLeast(1)
+        val maximo = minOf(tope, ofertaZona.maxPorOrden.coerceAtLeast(1), if (ofertaZona.restantes > 0) ofertaZona.restantes else Int.MAX_VALUE)
+        HojaZona(
+            zona = zonaSel, cantidad = n, maximo = maximo, desglose = desgloseCarrito, cargando = cotizacion.cargando,
+            cambiar = { carrito = mapOf(zonaSel.ofertaId to it.coerceIn(1, maximo)) },
+            continuar = {
+                zonaHoja = null
+                if (abierta && codigoListo) modelo.pedirPagar()
+            },
+            cerrar = { zonaHoja = null },
+        )
+    }
+
     if (hoja && hojaLista) {
         ModalBottomSheet(
-            onDismissRequest = { if (compra !is Compra.Apartando) hoja = false },
+            onDismissRequest = {
+                if (compra !is Compra.Apartando) {
+                    hoja = false
+                    modelo.soltarApartado()
+                }
+            },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = p.superficie,
         ) {
+            val reapartar = { modelo.apartar(carritoCompra) }
             if (generico && listo != null) {
                 val porId = listo.evento.ofertas.associateBy { it.id }
                 val lineas = carrito.filterValues { it > 0 }.mapNotNull { (id, n) -> porId[id]?.let { it to n } }
-                HojaDatos(modelo, lineas, desgloseCarrito, campos, webEvento) { nombre, correo, asistentes ->
-                    modelo.comprar(carrito, nombre, correo, asistentes)
+                HojaDatos(modelo, lineas, desgloseCarrito, campos, webEvento, apartado, reapartar) { nombre, correo, asistentes ->
+                    modelo.pagar(nombre, correo, asistentes)
                 }
             } else if (oferta != null) {
-                HojaDatos(modelo, listOf(oferta to cantidad), desglose, CamposCompra(), webEvento) { nombre, correo, _ ->
-                    modelo.comprar(cantidad, nombre, correo)
+                HojaDatos(modelo, listOf(oferta to cantidad), desglose, CamposCompra(), webEvento, apartado, reapartar) { nombre, correo, _ ->
+                    modelo.pagar(nombre, correo, emptyList())
                 }
             }
         }
     }
 
+    if (apartado is EstadoApartado.Vencido) ApartadoVencido(modelo)
+
     EstadoCompra(compra, modelo, verBoleto)
+}
+
+/** La actividad detrás del contexto de Compose (para no soltar el apartado al girar o cambiar de tema). */
+private fun actividad(ctx: android.content.Context): android.app.Activity? {
+    var c: android.content.Context? = ctx
+    while (c is android.content.ContextWrapper) {
+        if (c is android.app.Activity) return c
+        c = c.baseContext
+    }
+    return null
+}
+
+/** «Se liberaron tus boletos» (§2.3): el apartado venció sin pagar. */
+@Composable
+private fun ApartadoVencido(modelo: AppModelo) {
+    HojaSimple(onCerrar = modelo::cerrarVencido) {
+        IconoCirculo(Icons.Outlined.TimerOff, lado = 64.dp)
+        Spacer(Modifier.height(Medidas.l))
+        TituloHoja("Se liberaron tus boletos")
+        Spacer(Modifier.height(Medidas.s))
+        TextoHoja("Pasó el tiempo del apartado y los boletos volvieron a la venta. Puedes intentarlo de nuevo; no se hizo ningún cargo.")
+        Spacer(Modifier.height(Medidas.xl))
+        BotonPrimario("Volver a intentarlo", onClick = modelo::reintentarApartado, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(Medidas.s))
+        BotonTexto("Cerrar", onClick = modelo::cerrarVencido, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/**
+ * Barra superior del apartado (§2.3): «Tus boletos están apartados · 14:32» con el reloj en mono. A los 2 minutos,
+ * háptico y «Te quedan 2 minutos» (el lector de pantalla lo anuncia una vez, no cada segundo).
+ */
+@Composable
+private fun BarraApartado(expira: Instant) {
+    val p = LocalPaleta.current
+    val vista = LocalView.current
+    var ahora by remember { mutableStateOf(Instant.now()) }
+    LaunchedEffect(expira) {
+        while (true) {
+            ahora = Instant.now()
+            if (!ahora.isBefore(expira)) break
+            delay(1_000)
+        }
+    }
+    val quedan = RelojApartado.restantes(expira, ahora)
+    val fase = RelojApartado.fase(quedan)
+    LaunchedEffect(fase) {
+        if (fase == FaseApartado.ULTIMOS) Hapticos.aviso(vista)
+    }
+    val ultimos = fase != FaseApartado.VIGENTE
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Medidas.radioFila))
+            .background(if (ultimos) p.aviso.copy(alpha = 0.12f) else p.superficie2)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = Medidas.l, vertical = Medidas.m)
+            .clearAndSetSemantics {
+                contentDescription = RelojApartado.titulo(quedan)
+                liveRegion = LiveRegionMode.Polite
+            },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Timer, null, tint = if (ultimos) p.aviso else p.texto, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(Medidas.s))
+        Text(
+            RelojApartado.titulo(quedan) + " · ", style = MaterialTheme.typography.bodyMedium,
+            color = if (ultimos) p.aviso else p.texto, modifier = Modifier.weight(1f, fill = false),
+        )
+        Text(RelojApartado.reloj(quedan), style = Dato.chico, color = if (ultimos) p.aviso else p.texto)
+    }
+}
+
+/** Mientras llega el apartado (o si no se pudo pedir): la hoja no enseña el formulario sin boletos apartados. */
+@Composable
+private fun EsperaApartado(pidiendo: Boolean, reintentar: () -> Unit) {
+    val p = LocalPaleta.current
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = Medidas.xl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (pidiendo) {
+            CircularProgressIndicator(Modifier.size(32.dp), color = p.texto, strokeWidth = 3.dp)
+            Spacer(Modifier.height(Medidas.l))
+            Text(
+                "Apartando tus boletos…", style = MaterialTheme.typography.bodyLarge, color = p.texto,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        } else {
+            Text("Aún no apartamos tus boletos.", style = MaterialTheme.typography.bodyLarge, color = p.texto)
+            Spacer(Modifier.height(Medidas.l))
+            BotonTonal("Apartar mis boletos", onClick = reintentar, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/**
+ * Primer paso de una preventa con código (§2.4): «Esta preventa necesita un código». El código se manda como
+ * `saleCode` al apartar; si la API lo rechaza, el campo lo dice.
+ */
+@Composable
+private fun PasoCodigo(modelo: AppModelo) {
+    val p = LocalPaleta.current
+    var texto by rememberSaveable { mutableStateOf(modelo.codigoVenta.orEmpty()) }
+    var intento by rememberSaveable { mutableStateOf(false) }
+    val listo = modelo.codigoVenta
+    val invalido = intento && !Codigo.valido(texto)
+    Tarjeta(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconoCirculo(Icons.Outlined.Key)
+            Spacer(Modifier.width(Medidas.m))
+            Text(
+                "Esta preventa necesita un código", style = MaterialTheme.typography.titleMedium, color = p.texto,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
+        Spacer(Modifier.height(Medidas.s))
+        Text(
+            "Escríbelo tal como te llegó. Lo revisamos al apartar tus boletos.",
+            style = MaterialTheme.typography.bodyMedium, color = p.apagado,
+        )
+        Spacer(Modifier.height(Medidas.m))
+        OutlinedTextField(
+            value = texto,
+            onValueChange = {
+                texto = it.take(Codigo.MAX)
+                if (listo != null || modelo.codigoRechazado) modelo.usarCodigoVenta(null)
+            },
+            label = { Text("Código de preventa") }, singleLine = true,
+            isError = invalido || modelo.codigoRechazado,
+            supportingText = when {
+                modelo.codigoRechazado -> ({ Text(Codigo.PREVENTA_INVALIDO) })
+                invalido -> ({ Text("Revisa el código: de 3 a 64 letras o números.") })
+                listo != null -> ({ Text("Código listo. Ya puedes elegir tus boletos.") })
+                else -> null
+            },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Done),
+            colors = coloresCampo(), shape = RoundedCornerShape(Medidas.radioFila), modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(Medidas.s))
+        BotonTonal(
+            if (listo != null) "Código listo" else "Usar código",
+            icono = if (listo != null) Icons.Outlined.Check else null,
+            onClick = {
+                intento = true
+                if (Codigo.valido(texto)) modelo.usarCodigoVenta(texto)
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** «¿Tienes un código?» (§2.4): plegable; el código de promoción se valida con la API y baja el total. */
+@Composable
+private fun CodigoPromo(modelo: AppModelo, promo: EstadoPromo) {
+    val p = LocalPaleta.current
+    var abierto by rememberSaveable { mutableStateOf(promo.aplicado != null) }
+    var texto by rememberSaveable { mutableStateOf(promo.aplicado.orEmpty()) }
+    Column(Modifier.fillMaxWidth().padding(top = Medidas.l)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(Medidas.radioFila))
+                .clickable(role = androidx.compose.ui.semantics.Role.Button) { abierto = !abierto }
+                .padding(horizontal = Medidas.l, vertical = Medidas.m)
+                .semantics { stateDescription = if (abierto) "Abierto" else "Cerrado" },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.LocalOffer, null, tint = p.texto, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(Medidas.m))
+            Text(
+                promo.aplicado?.let { "Código aplicado · $it" } ?: "¿Tienes un código?",
+                style = MaterialTheme.typography.titleMedium, color = p.texto, modifier = Modifier.weight(1f),
+            )
+            Icon(if (abierto) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = p.apagado)
+        }
+        AnimatedVisibility(abierto) {
+            Column(Modifier.padding(horizontal = Medidas.l)) {
+                if (promo.aplicado != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            promo.mensaje ?: "Código aplicado.", style = MaterialTheme.typography.bodyMedium, color = p.exito,
+                            modifier = Modifier.weight(1f),
+                        )
+                        BotonTexto("Quitar", onClick = {
+                            texto = ""
+                            modelo.quitarPromo()
+                        })
+                    }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = texto, onValueChange = { texto = it.take(Codigo.MAX) },
+                            label = { Text("Código") }, singleLine = true, isError = promo.error,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Done),
+                            colors = coloresCampo(), shape = RoundedCornerShape(Medidas.radioFila), modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.width(Medidas.s))
+                        BotonTonal("Aplicar", onClick = { modelo.aplicarPromo(texto) }, cargando = promo.validando)
+                    }
+                    if (promo.mensaje != null) {
+                        Text(
+                            promo.mensaje, style = MaterialTheme.typography.bodyMedium,
+                            color = if (promo.error) p.error else p.apagado,
+                            modifier = Modifier.padding(top = Medidas.xs).semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun coloresCampo() = LocalPaleta.current.let { p ->
+    OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = p.foco, unfocusedBorderColor = p.linea, focusedLabelColor = p.foco,
+        unfocusedLabelColor = p.apagado, focusedTextColor = p.texto, unfocusedTextColor = p.texto, cursorColor = p.foco,
+    )
 }
 
 @Composable
@@ -479,6 +798,8 @@ private fun HojaDatos(
     desglose: Desglose?,
     datos: CamposCompra,
     web: String,
+    apartado: EstadoApartado,
+    reapartar: () -> Unit,
     pagar: (nombre: String, correo: String, asistentes: List<Asistente>) -> Unit,
 ) {
     val p = LocalPaleta.current
@@ -505,6 +826,14 @@ private fun HojaDatos(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
             .padding(horizontal = Medidas.margen).navigationBarsPadding().imePadding().padding(bottom = Medidas.l),
     ) {
+        // Sin apartado vivo no se piden datos: primero los boletos (§2.3).
+        val ap = (apartado as? EstadoApartado.Listo)?.a
+        if (ap == null) {
+            EsperaApartado(apartado is EstadoApartado.Pidiendo, reapartar)
+            return@Column
+        }
+        BarraApartado(ap.expira)
+        Spacer(Modifier.height(Medidas.l))
         Text("¿A nombre de quién?", style = MaterialTheme.typography.headlineSmall, color = p.texto)
         Spacer(Modifier.height(Medidas.xs))
         Text("Te mandamos los QR a tu correo y quedan en Mis boletos.", style = MaterialTheme.typography.bodyMedium, color = p.apagado)

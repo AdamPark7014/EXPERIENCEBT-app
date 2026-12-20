@@ -13,6 +13,9 @@ import mx.experiencebt.boletos.BuildConfig
 import mx.experiencebt.boletos.avisos.AvisosApertura
 import mx.experiencebt.boletos.data.Api
 import mx.experiencebt.boletos.data.ApiError
+import mx.experiencebt.boletos.data.Apartado
+import mx.experiencebt.boletos.data.Codigo
+import mx.experiencebt.boletos.data.RelojApartado
 import mx.experiencebt.boletos.data.Asistente
 import mx.experiencebt.boletos.data.CamposCompra
 import mx.experiencebt.boletos.data.Cartera
@@ -48,7 +51,8 @@ import kotlin.random.Random
 sealed interface Carga {
     data object Cargando : Carga
     data class Listo(val evento: Evento, val pago: ConfigPago?) : Carga {
-        val ventaAbierta: Boolean get() = (pago?.ventaEnLinea == true) && evento.venta.puedeComprar
+        /** Se puede pagar en la app: venta abierta, o preventa con código (el código es el primer paso, §2.4). */
+        val ventaAbierta: Boolean get() = (pago?.ventaEnLinea == true) && (evento.venta.puedeComprar || evento.pideCodigo)
     }
     data class Error(val mensaje: String, val sinRed: Boolean, val noEncontrado: Boolean = false) : Carga
 }
@@ -76,6 +80,34 @@ sealed interface Compra {
     data class Pendiente(val publicId: String) : Compra
     data class Lista(val publicId: String) : Compra
     data class Fallo(val mensaje: String) : Compra
+}
+
+/**
+ * Apartado de la compra en curso (ronda 9 §2.3): se pide al abrir la hoja de datos, vive con su reloj mientras se
+ * llenan los datos y se suelta (`DELETE /inventory/holds/:id?sessionId=`) al salir de la compra.
+ */
+sealed interface EstadoApartado {
+    data object Ninguno : EstadoApartado
+    data object Pidiendo : EstadoApartado
+    data class Listo(val a: Apartado) : EstadoApartado
+    /** Venció antes de pagar: hoja «Se liberaron tus boletos» con «Volver a intentarlo». */
+    data class Vencido(val carrito: Map<String, Int>) : EstadoApartado
+}
+
+/** Código de promoción de la compra (ronda 9 §2.4): [aplicado] va en el total y en la orden. */
+data class EstadoPromo(
+    val aplicado: String? = null,
+    val validando: Boolean = false,
+    val mensaje: String? = null,
+    val error: Boolean = false,
+)
+
+/** Lista de espera de un evento agotado (ronda 9 §2.5). */
+sealed interface EstadoEspera {
+    data object Quieta : EstadoEspera
+    data object Enviando : EstadoEspera
+    data object Lista : EstadoEspera
+    data class Error(val mensaje: String) : EstadoEspera
 }
 
 /** Total que se enseña en Comprar para el carrito actual (ronda 8 §4.1, varias ofertas en ronda 9 §1.6). */
@@ -222,6 +254,33 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     private val _abrirHoja = MutableStateFlow(false)
     val abrirHoja: StateFlow<Boolean> = _abrirHoja
 
+    private val _apartado = MutableStateFlow<EstadoApartado>(EstadoApartado.Ninguno)
+    val apartado: StateFlow<EstadoApartado> = _apartado
+    private var relojApartado: Job? = null
+
+    /** Código de preventa que escribió el comprador (primer paso si `pideCodigo`); null si no hay. */
+    var codigoVenta: String? by mutableStateOf(null)
+        private set
+
+    /** El último apartado se rechazó por el código de preventa: el paso del código lo dice. */
+    var codigoRechazado: Boolean by mutableStateOf(false)
+        private set
+
+    private val _promo = MutableStateFlow(EstadoPromo())
+    val promo: StateFlow<EstadoPromo> = _promo
+
+    /** `snapshotData` del mapa del evento activo si vende por zonas (§2.1); null sin mapa o mientras carga. */
+    private val _mapa = MutableStateFlow<JSONObject?>(null)
+    val mapa: StateFlow<JSONObject?> = _mapa
+
+    private val _espera = MutableStateFlow<EstadoEspera>(EstadoEspera.Quieta)
+    val espera: StateFlow<EstadoEspera> = _espera
+    private var llaveEspera: String? = null
+
+    /** Favoritos locales por `host|slug` (ronda 9 §2.6). */
+    private val _favoritos = MutableStateFlow(prefs.getStringSet("favoritos", emptySet())?.toSet().orEmpty())
+    val favoritos: StateFlow<Set<String>> = _favoritos
+
     private val _recuperacion = MutableStateFlow<Recuperacion>(Recuperacion.Quieta)
     val recuperacion: StateFlow<Recuperacion> = _recuperacion
 
@@ -301,6 +360,13 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         totales.clear()
         sondeo?.cancel()
         _fila.value = PasoFila.Fuera
+        soltarApartado()
+        codigoVenta = null
+        codigoRechazado = false
+        _promo.value = EstadoPromo()
+        _mapa.value = null
+        _espera.value = EstadoEspera.Quieta
+        llaveEspera = null
         if (!(BuildConfig.DEMO && Demo.pantalla != null)) cargarLugar()
         recargar()
     }
@@ -379,6 +445,8 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                 _campos.value = runCatching { a.camposCompra(evento.slug) }.getOrNull() ?: CamposCompra(maxPorOrden = evento.extra.maxPorOrden)
                 // Los precios pudieron cambiar: el total se vuelve a pedir.
                 totales.clear()
+                // Mapa de zonas (§2.1): sin mapa (404) o sin red, la compra cae a la lista de ofertas.
+                _mapa.value = if (evento.extra.modoMapa) runCatching { a.mapa(evento.id) }.getOrNull() else null
                 Carga.Listo(evento, pago).also { if (activoEsPrincipal) sincronizarAviso(it) }
             } catch (e: ApiError) {
                 if (_carga.value is Carga.Listo) return@launch
@@ -444,7 +512,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         trabajoTotal = viewModelScope.launch {
             delay(300)
             val d = try {
-                api.cotizar(listo.evento.id, limpio)
+                api.cotizar(listo.evento.id, limpio, _promo.value.aplicado)
             } catch (e: ApiError) {
                 null
             } catch (e: org.json.JSONException) {
@@ -467,45 +535,199 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     fun hojaAbierta() { _abrirHoja.value = false }
 
-    /** Aparta, crea la orden y entrega la URL de cobro de la pasarela del evento (hoy CentumPay). */
-    fun comprar(cantidad: Int, nombre: String, correo: String) {
-        val listo = _carga.value as? Carga.Listo ?: return
-        val oferta = listo.evento.ofertas.firstOrNull { it.disponible } ?: return
-        comprar(mapOf(oferta.id to cantidad), nombre, correo, emptyList(), unaOferta = true)
-    }
+    // --- Apartado con reloj (ronda 9 §2.3) y códigos (§2.4) -------------------------------------
 
     /**
-     * Compra genérica (ronda 9 §1.6): aparta cada oferta del carrito, crea una orden con una línea por oferta y, si el
-     * evento los pide, los datos de cada boleto ([asistentes], en el orden de los apartados). Todo va al host del
-     * evento: pago, apartados, orden y fila.
+     * Aparta el [carrito] al abrir la hoja de datos: una `sessionId` UUID por compra, el pase de la fila si lo hay y
+     * el código de preventa como `saleCode`. Si ya hay un apartado vivo del mismo carrito se reusa (girar la pantalla
+     * o reabrir la hoja no aparta dos veces); si es de otro carrito, se suelta primero.
      */
-    fun comprar(carrito: Map<String, Int>, nombre: String, correo: String, asistentes: List<Asistente>, unaOferta: Boolean = false) {
+    fun apartar(carrito: Map<String, Int>) {
         val listo = _carga.value as? Carga.Listo ?: return
         val limpio = carrito.filterValues { it > 0 }
         if (limpio.isEmpty()) return
+        // Capturas: apartado de muestra con su reloj, sin ir a la red.
+        if (BuildConfig.DEMO && (Demo.cliente != null || Demo.pantalla != null)) {
+            val ids = limpio.mapValues { (k, n) -> List(n) { "demo-$k-$it" } }
+            _apartado.value = EstadoApartado.Listo(Apartado(ids, "demo", Instant.now().plusSeconds(14 * 60 + 32)))
+            return
+        }
+        when (val actual = _apartado.value) {
+            EstadoApartado.Pidiendo -> return
+            is EstadoApartado.Listo -> {
+                val vivo = RelojApartado.restantes(actual.a.expira, Instant.now()) > MARGEN_APARTADO_S
+                if (vivo && actual.a.carrito == limpio && actual.a.codigoVenta == codigoVenta) return
+                soltarApartado()
+            }
+            else -> Unit
+        }
+        _apartado.value = EstadoApartado.Pidiendo
+        val a = api
+        val codigo = codigoVenta?.takeIf { listo.evento.pideCodigo || listo.evento.extra.requiereCodigo }
+        viewModelScope.launch {
+            val sesion = Api.nuevaLlave()
+            val pase = paseVigente()
+            val lineas = linkedMapOf<String, List<String>>()
+            val vencen = mutableListOf<Instant?>()
+            try {
+                for ((ofertaId, n) in limpio) {
+                    val r = a.apartar(listo.evento.id, ofertaId, n, sesion, pase, codigo)
+                    lineas[ofertaId] = r.ids
+                    vencen += r.expira
+                }
+                val ap = Apartado(lineas, sesion, RelojApartado.vencimiento(vencen, Instant.now()), codigo)
+                codigoRechazado = false
+                _apartado.value = EstadoApartado.Listo(ap)
+                vigilar(ap)
+            } catch (e: ApiError) {
+                val ids = lineas.values.flatten()
+                if (ids.isNotEmpty()) a.liberar(ids, sesion)
+                _apartado.value = EstadoApartado.Ninguno
+                when {
+                    // La fila se encendió después de cargar el evento: se forma sin enseñar error.
+                    e.codigo == EstadoFila.REQUERIDA -> entrarFila()
+                    e.codigo in EstadoFila.PASE_GASTADO -> {
+                        guardarLugar(null)
+                        _fila.value = PasoFila.Vencida
+                    }
+                    // Preventa: el código no abre ninguna fase (403 «Código de preventa inválido o expirado»).
+                    codigo != null && e.status == 403 -> {
+                        codigoRechazado = true
+                        _compra.value = Compra.Fallo(Codigo.PREVENTA_INVALIDO)
+                    }
+                    else -> _compra.value = Compra.Fallo(e.message ?: "No pudimos apartar tus accesos.")
+                }
+            } catch (e: org.json.JSONException) {
+                val ids = lineas.values.flatten()
+                if (ids.isNotEmpty()) a.liberar(ids, sesion)
+                _apartado.value = EstadoApartado.Ninguno
+                _compra.value = Compra.Fallo("La respuesta del servidor no se pudo leer.")
+            }
+        }
+    }
+
+    /** Al vencer el apartado sin pagar: se libera (por si la API aún no lo expira) y se pregunta si reintentar. */
+    private fun vigilar(ap: Apartado) {
+        relojApartado?.cancel()
+        val host = eventoHost
+        relojApartado = viewModelScope.launch {
+            val ms = java.time.Duration.between(Instant.now(), ap.expira).toMillis()
+            if (ms > 0) delay(ms)
+            val actual = _apartado.value as? EstadoApartado.Listo ?: return@launch
+            if (actual.a != ap || _compra.value is Compra.Apartando) return@launch
+            _apartado.value = EstadoApartado.Vencido(ap.carrito)
+            apiDe(host).liberar(ap.ids, ap.sesion)
+        }
+    }
+
+    /**
+     * Salir de la compra (cerrar la hoja, cambiar de pestaña, volver): suelta el apartado con
+     * `DELETE /inventory/holds/:id?sessionId=`. Un apartado que ya respalda una orden no se toca.
+     */
+    fun soltarApartado() {
+        relojApartado?.cancel()
+        val actual = _apartado.value
+        _apartado.value = EstadoApartado.Ninguno
+        if (actual is EstadoApartado.Listo && _compra.value !is Compra.Apartando) {
+            val host = eventoHost
+            // Fuera del alcance del modelo: si la pantalla se cierra junto con él, el DELETE igual sale.
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                apiDe(host).liberar(actual.a.ids, actual.a.sesion)
+            }
+        }
+    }
+
+    override fun onCleared() {
+        soltarApartado()
+        super.onCleared()
+    }
+
+    /** «Volver a intentarlo» en «Se liberaron tus boletos»: reabre la hoja, que aparta de nuevo. */
+    fun reintentarApartado() {
+        _apartado.value = EstadoApartado.Ninguno
+        pedirPagar()
+    }
+
+    /** Cerrar «Se liberaron tus boletos» sin reintentar. */
+    fun cerrarVencido() {
+        if (_apartado.value is EstadoApartado.Vencido) _apartado.value = EstadoApartado.Ninguno
+    }
+
+    /** Paso «Esta preventa necesita un código»: guarda el código limpio (aún no aparta). */
+    fun usarCodigoVenta(texto: String?) {
+        codigoVenta = texto?.let { Codigo.limpio(it) }?.takeIf { it.isNotEmpty() }
+        codigoRechazado = false
+    }
+
+    /** «¿Tienes un código?» de promoción: lo valida con la API y, si vale, el total se vuelve a pedir con él. */
+    fun aplicarPromo(texto: String) {
+        val listo = _carga.value as? Carga.Listo ?: return
+        val codigo = Codigo.limpio(texto)
+        if (!Codigo.valido(codigo)) {
+            _promo.value = EstadoPromo(mensaje = Codigo.PROMO_INVALIDO, error = true)
+            return
+        }
+        if (_promo.value.validando) return
+        _promo.value = _promo.value.copy(validando = true, mensaje = null, error = false)
+        val a = api
+        viewModelScope.launch {
+            val v = try {
+                a.validarCodigo(listo.evento.id, codigo)
+            } catch (e: ApiError) {
+                _promo.value = EstadoPromo(mensaje = if (e.sinRed) Codigo.PROMO_SIN_RED else Codigo.PROMO_INVALIDO, error = true)
+                return@launch
+            } catch (e: org.json.JSONException) {
+                _promo.value = EstadoPromo(mensaje = Codigo.PROMO_INVALIDO, error = true)
+                return@launch
+            }
+            _promo.value = if (v.valido) EstadoPromo(aplicado = codigo, mensaje = v.mensaje) else EstadoPromo(mensaje = v.mensaje, error = true)
+            recotizar()
+        }
+    }
+
+    fun quitarPromo() {
+        _promo.value = EstadoPromo()
+        recotizar()
+    }
+
+    /** El código cambió: los totales guardados ya no valen y se pide de nuevo el del carrito actual. */
+    private fun recotizar() {
+        totales.clear()
+        val c = _cotizacion.value
+        if (c.carrito.isNotEmpty()) {
+            cotizarCarrito(c.carrito)
+        } else if (c.cantidad > 0) {
+            cotizar(c.cantidad)
+        }
+    }
+
+    /**
+     * «Pagar» en la hoja de datos: crea la orden con el apartado vivo (una línea por oferta), los datos de cada
+     * boleto si el evento los pide ([asistentes], en el orden de los apartados) y el código de promoción aplicado.
+     * Todo va al host del evento: pago, apartados, orden y fila.
+     */
+    fun pagar(nombre: String, correo: String, asistentes: List<Asistente>) {
+        val listo = _carga.value as? Carga.Listo ?: return
+        val ap = (_apartado.value as? EstadoApartado.Listo)?.a ?: return
         if (_compra.value is Compra.Apartando) return
         _compra.value = Compra.Apartando
-        val cantidad = limpio.values.sum()
+        val cantidad = ap.cantidad
         val mostrado = _cotizacion.value.desglose?.takeIf {
-            it.cantidad == cantidad && (unaOferta || _cotizacion.value.carrito == limpio)
+            it.cantidad == cantidad && (_cotizacion.value.carrito.isEmpty() || _cotizacion.value.carrito == ap.carrito)
         }
         val campos = _campos.value
         val host = eventoHost
         val a = api
         val marca = if (host == hostCliente) _config.value.marca else null
+        val promo = _promo.value.aplicado
         viewModelScope.launch {
-            val sesion = Api.nuevaLlave()
             val pase = paseVigente()
-            var apartados: List<String> = emptyList()
             try {
-                val lineas = linkedMapOf<String, List<String>>()
-                for ((ofertaId, n) in limpio) {
-                    val ids = a.apartar(listo.evento.id, ofertaId, n, sesion, pase)
-                    lineas[ofertaId] = ids
-                    apartados = apartados + ids
-                }
-                val datos = if (campos.pideAsistentes) JSONArray(asistentes.take(apartados.size).map { it.aJson(campos) }) else null
-                val orden = a.crearOrden(listo.evento.id, lineas, nombre, correo, Api.nuevaLlave(), pase, datos)
+                val datos = if (campos.pideAsistentes) JSONArray(asistentes.take(cantidad).map { it.aJson(campos) }) else null
+                val orden = a.crearOrden(listo.evento.id, ap.lineas, nombre, correo, Api.nuevaLlave(), pase, datos, promo)
+                // Los apartados ya respaldan la orden: el reloj se apaga y salir de la compra ya no los suelta.
+                relojApartado?.cancel()
+                _apartado.value = EstadoApartado.Ninguno
                 val ahora = System.currentTimeMillis()
                 cartera.guardar(
                     OrdenGuardada(
@@ -520,27 +742,31 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                     // pregunta antes de cobrar.
                     orden.total > 0 && (mostrado == null || mostrado.difiereDe(orden.total)) ->
                         Compra.TotalCambio(
-                            orden.publicId, orden.token, orden.urlPago, orden.total, apartados, sesion,
+                            orden.publicId, orden.token, orden.urlPago, orden.total, ap.ids, ap.sesion,
                             habiaTotal = mostrado != null,
                         )
                     orden.urlPago != null -> Compra.EnPago(orden.publicId, orden.token, orden.urlPago)
                     else -> Compra.Revisando(orden.publicId).also { revisar(orden.publicId) }
                 }
             } catch (e: ApiError) {
-                if (apartados.isNotEmpty()) a.liberar(apartados, sesion)
+                _compra.value = Compra.Quieta
+                // 409/410: los apartados ya no valen (vencieron o se tomaron). Se sueltan y se vuelve a elegir.
+                val perdido = e.status == 409 || e.status == 410
+                if (perdido) soltarApartado()
                 when {
-                    // La fila se encendió después de cargar el evento: se forma sin enseñar error.
                     e.codigo == EstadoFila.REQUERIDA -> {
-                        _compra.value = Compra.Quieta
+                        soltarApartado()
                         entrarFila()
                     }
                     e.codigo in EstadoFila.PASE_GASTADO -> {
-                        _compra.value = Compra.Quieta
+                        soltarApartado()
                         guardarLugar(null)
                         _fila.value = PasoFila.Vencida
                     }
-                    else -> _compra.value = Compra.Fallo(e.message ?: "No pudimos apartar tus accesos.")
+                    else -> _compra.value = Compra.Fallo(e.message ?: "No pudimos crear tu orden.")
                 }
+            } catch (e: org.json.JSONException) {
+                _compra.value = Compra.Fallo("La respuesta del servidor no se pudo leer.")
             }
         }
     }
@@ -872,6 +1098,53 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         _fila.value = PasoFila.Fuera
     }
 
+    // --- Disponibilidad del mapa (§2.1), lista de espera (§2.5) y favoritos (§2.6) ----------------
+
+    /**
+     * Respaldo de la disponibilidad en vivo mientras se ve el mapa (sondeo de 10 s): vuelve a pedir el detalle del
+     * evento y actualiza cupos y agotados de las zonas sin tocar el resto de la pantalla. Sin red se queda como está.
+     */
+    suspend fun refrescarDisponibilidad() {
+        val listo = _carga.value as? Carga.Listo ?: return
+        if (BuildConfig.DEMO && Demo.cliente != null) return
+        val nuevo = runCatching { apiDe(eventoHost).evento(listo.evento.slug) }.getOrNull() ?: return
+        val ahora = _carga.value as? Carga.Listo ?: return
+        if (ahora.evento.id == nuevo.id) _carga.value = ahora.copy(evento = nuevo)
+    }
+
+    /** «Avisarme si se liberan» en un evento agotado: `POST /waitlist/join` con una llave por evento. */
+    fun unirseEspera(correo: String, cantidad: Int = 1) {
+        val listo = _carga.value as? Carga.Listo ?: return
+        if (_espera.value is EstadoEspera.Enviando) return
+        _espera.value = EstadoEspera.Enviando
+        val llave = llaveEspera ?: Api.nuevaLlave().also { llaveEspera = it }
+        val a = api
+        viewModelScope.launch {
+            _espera.value = try {
+                a.listaEspera(listo.evento.id, correo, cantidad, llave)
+                EstadoEspera.Lista
+            } catch (e: ApiError) {
+                when (e.status) {
+                    // Ya estaba en la lista con ese correo: para el comprador es lo mismo.
+                    409 -> EstadoEspera.Lista
+                    else -> EstadoEspera.Error(if (e.sinRed) e.message ?: "Revisa tu señal." else "No pudimos anotarte. Inténtalo en un momento.")
+                }
+            }
+        }
+    }
+
+    fun reiniciarEspera() { _espera.value = EstadoEspera.Quieta }
+
+    fun esFavorito(host: String, slug: String): Boolean = llaveFavorito(host, slug) in _favoritos.value
+
+    /** Guarda o quita el evento de «Guardados» (solo en este teléfono). */
+    fun alternarFavorito(host: String, slug: String) {
+        val llave = llaveFavorito(host, slug)
+        val nuevos = if (llave in _favoritos.value) _favoritos.value - llave else _favoritos.value + llave
+        _favoritos.value = nuevos
+        prefs.edit().putStringSet("favoritos", nuevos).apply()
+    }
+
     // --- Recuperar mis boletos (ronda 8 §4.6) ---------------------------------------------------
 
     /** `/orders/recover` es por host: con varios clientes en la cartera se pregunta «¿De qué evento?». */
@@ -963,10 +1236,15 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         private const val UN_DIA = 24 * UNA_HORA
         /** Un pase de la fila que vence en menos de esto ya no se manda. */
         private const val MARGEN_PASE_S = 5L
+        /** Un apartado al que le queda menos de esto no se reusa: se pide uno nuevo. */
+        private const val MARGEN_APARTADO_S = 30L
         private const val LIMITE_CARTELERA = 40
 
         /** Apertura de la venta si la API aún no la manda: 15 ene 2027, 10:00 en Puebla. */
         val AperturaPorOmision: Instant = Instant.parse("2027-01-15T16:00:00Z")
+
+        /** Llave local de un favorito: `host|slug` (el mismo slug puede existir en dos clientes). */
+        fun llaveFavorito(host: String, slug: String): String = host.lowercase() + "|" + slug
     }
 }
 

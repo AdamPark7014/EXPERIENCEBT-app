@@ -54,6 +54,12 @@ data class Evento(
 ) {
     /** Tope por compra: `storefront.maxPerOrder ?? maxTicketsPerOrder ?? 10` (ronda 9 §1.6). */
     val maxPorOrden: Int get() = (extra.maxPorOrden ?: 10).coerceIn(1, 40)
+
+    /**
+     * Preventa con código abierta y sin venta general (ronda 9 §2.4): el código es el primer paso de la compra y va
+     * como `saleCode` en el apartado. Con venta general abierta, `requiresCode` no obliga a nada.
+     */
+    val pideCodigo: Boolean get() = extra.requiereCodigo && !venta.puedeComprar
 }
 
 /** Lo genérico de `/discovery/events/:slug` que la Feria no usaba. */

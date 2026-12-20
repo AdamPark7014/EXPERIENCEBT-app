@@ -57,4 +57,9 @@ object Hapticos {
     fun seleccion(v: View) {
         v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
+
+    /** Aviso que pide atención (quedan 2 minutos del apartado). */
+    fun aviso(v: View) {
+        v.performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS)
+    }
 }
