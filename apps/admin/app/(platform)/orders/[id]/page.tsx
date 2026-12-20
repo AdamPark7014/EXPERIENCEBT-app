@@ -21,6 +21,7 @@ import {
   useForceResendOrderEmail,
   useOrder,
   useResendOrderEmail,
+  useUpdateBuyerEmail,
 } from '@/lib/queries/orders';
 import { useSession } from '@/lib/use-session';
 import { ChannelBadge, OrderStatusBadge } from '../_components/OrderBadges';
@@ -45,7 +46,7 @@ import {
 } from '../_lib/timeline';
 import styles from '../orders.module.scss';
 
-type ConfirmIntent = 'cancel' | 'refund' | 'resend' | 'force-resend' | 'complete-refund' | null;
+type ConfirmIntent = 'cancel' | 'refund' | 'resend' | 'force-resend' | 'complete-refund' | 'email' | null;
 
 type RefundResult = {
   refund: { status: string };
@@ -53,6 +54,15 @@ type RefundResult = {
 };
 
 /** Estados del boleto en español (la API los manda en inglés). */
+const REFUND_STATUS_ES: Record<string, string> = {
+  PENDING: 'Pendiente',
+  PROCESSING: 'En proceso',
+  COMPLETED: 'Completado',
+  FAILED: 'Falló',
+  REJECTED: 'Rechazado',
+  CANCELLED: 'Cancelado',
+};
+
 const TICKET_STATUS_ES: Record<string, string> = {
   VALID: 'Válido',
   SOLD: 'Vendido',
@@ -91,6 +101,12 @@ export default function OrderDetailPage() {
   const cancelMutation = useCancelOrder();
   const resendMutation = useResendOrderEmail();
   const forceResendMutation = useForceResendOrderEmail();
+  const emailMutation = useUpdateBuyerEmail();
+  // El promotor es de solo lectura (Adam, 13-12-2026): el servidor le niega reenviar, corregir, reembolsar o
+  // cancelar. No se le muestran botones que fallarían; el cambio se pide a ExperienceBT en la Conversación.
+  const readOnly = session.role === 'PROMOTER';
+  const [newEmail, setNewEmail] = useState('');
+  const [resendToNew, setResendToNew] = useState(true);
 
   const refundMutation = useMutation({
     mutationFn: (id: string) =>
@@ -153,6 +169,7 @@ export default function OrderDetailPage() {
     cancelMutation.isPending ||
     resendMutation.isPending ||
     forceResendMutation.isPending ||
+    emailMutation.isPending ||
     refundMutation.isPending ||
     completeRefundMutation.isPending;
 
@@ -164,10 +181,15 @@ export default function OrderDetailPage() {
         toast.success('Orden cancelada');
       } else if (intent === 'resend') {
         await resendMutation.mutateAsync(order.id);
-        toast.success(`Email reenviado a ${order.buyerEmail}`);
+        toast.success(`Correo reenviado a ${order.buyerEmail}`);
+      } else if (intent === 'email') {
+        const email = newEmail.trim().toLowerCase();
+        const resend = resendToNew && canResendEmail(order);
+        await emailMutation.mutateAsync({ orderId: order.id, email, resend });
+        toast.success(resend ? `Correo corregido; los boletos se enviaron a ${email}` : `Correo corregido a ${email}`);
       } else if (intent === 'force-resend') {
         await forceResendMutation.mutateAsync(order.id);
-        toast.success(`Forzar reenvío en cola hacia ${order.buyerEmail}`);
+        toast.success(`Reenvío forzado en camino a ${order.buyerEmail}`);
       } else if (intent === 'refund') {
         const res = await refundMutation.mutateAsync(order.id);
         if (res.refund?.status === 'PENDING') {
@@ -225,7 +247,7 @@ export default function OrderDetailPage() {
         description={`${order.event.title} · ${formatDateTime(order.createdAt)}`}
         actions={
           <div className={styles.detailActions}>
-            {canResendEmail(order) && (
+            {!readOnly && canResendEmail(order) && (
               <Button
                 variant="secondary"
                 size="sm"
@@ -235,7 +257,7 @@ export default function OrderDetailPage() {
                 Reenviar correo
               </Button>
             )}
-            {canForceResendEmail(order, session.role) && (
+            {!readOnly && canForceResendEmail(order, session.role) && (
               <Button
                 variant="outline"
                 size="sm"
@@ -245,7 +267,7 @@ export default function OrderDetailPage() {
                 Forzar reenvío
               </Button>
             )}
-            {canRequestRefund(order) && (
+            {!readOnly && canRequestRefund(order) && (
               <Button
                 variant="outline"
                 size="sm"
@@ -255,7 +277,7 @@ export default function OrderDetailPage() {
                 Solicitar reembolso
               </Button>
             )}
-            {canCancel(order) && (
+            {!readOnly && canCancel(order) && (
               <Button
                 variant="danger"
                 size="sm"
@@ -389,7 +411,7 @@ export default function OrderDetailPage() {
                           size="sm"
                           dot
                         >
-                          {refund.status}
+                          {REFUND_STATUS_ES[refund.status] ?? refund.status}
                         </Badge>
                       </p>
                       <small>
@@ -397,7 +419,7 @@ export default function OrderDetailPage() {
                         {refund.notes ? ` — ${refund.notes}` : ''}
                       </small>
                     </div>
-                    {refund.status === 'PENDING' && (
+                    {!readOnly && refund.status === 'PENDING' && (
                       <Button
                         variant="primary"
                         size="sm"
@@ -446,8 +468,22 @@ export default function OrderDetailPage() {
               </div>
               <div>
                 <dt>Correo</dt>
-                <dd>
+                <dd className={styles.emailRow}>
                   <a href={`mailto:${order.buyerEmail}`}>{order.buyerEmail}</a>
+                  {readOnly ? null : (
+                  <button
+                    type="button"
+                    className={styles.inlineAction}
+                    disabled={busy}
+                    onClick={() => {
+                      setNewEmail(order.buyerEmail);
+                      setResendToNew(canResendEmail(order));
+                      setIntent('email');
+                    }}
+                  >
+                    Corregir
+                  </button>
+                  )}
                 </dd>
               </div>
               <div>
@@ -459,6 +495,12 @@ export default function OrderDetailPage() {
                 <dd>{order.billingAddress || '—'}</dd>
               </div>
             </dl>
+            {readOnly && order.event.id ? (
+              <p className={styles.readOnlyNote}>
+                ¿Algún dato del comprador está mal o necesita reembolso?{' '}
+                <Link href={`/events/${order.event.id}/conversation`}>Pídelo en Conversación</Link> y lo resolvemos.
+              </p>
+            ) : null}
           </Section>
 
           {order.registration.length > 0 ? (
@@ -622,7 +664,9 @@ export default function OrderDetailPage() {
                 ? 'Marcar reembolso completado'
                 : intent === 'force-resend'
                   ? 'Forzar reenvío'
-                  : 'Reenviar correo'
+                  : intent === 'email'
+                    ? 'Corregir correo del comprador'
+                    : 'Reenviar correo'
         }
         description={
           intent === 'cancel'
@@ -633,7 +677,9 @@ export default function OrderDetailPage() {
                 ? 'Confirma que el reembolso ya se procesó en Banorte. Se liberará inventario.'
                 : intent === 'force-resend'
                   ? `El correo está inhabilitado porque el titular ya ingresó. ¿Forzar reenvío a ${order.buyerEmail}? Quedará auditado.`
-                  : `Se reenviará la confirmación a ${order.buyerEmail}.`
+                  : intent === 'email'
+                    ? `Hoy los boletos están a nombre de ${order.buyerEmail}. El cambio queda en la bitácora.`
+                    : `Se reenviará la confirmación a ${order.buyerEmail}.`
         }
         confirmLabel={
           intent === 'cancel'
@@ -644,7 +690,9 @@ export default function OrderDetailPage() {
                 ? 'Marcar completado'
                 : intent === 'force-resend'
                   ? 'Forzar reenvío'
-                  : 'Reenviar'
+                  : intent === 'email'
+                    ? 'Guardar correo'
+                    : 'Reenviar'
         }
         tone={
           intent === 'cancel' || intent === 'refund' || intent === 'force-resend'
@@ -659,6 +707,29 @@ export default function OrderDetailPage() {
         }}
         onConfirm={() => void runConfirmedAction()}
       >
+        {intent === 'email' && (
+          <>
+            <label className={styles.field}>
+              <span>Correo correcto</span>
+              <input
+                type="email"
+                required
+                maxLength={254}
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                placeholder="nombre@correo.com"
+                autoComplete="off"
+                autoFocus
+              />
+            </label>
+            {canResendEmail(order) ? (
+              <label className={styles.checkField}>
+                <input type="checkbox" checked={resendToNew} onChange={(e) => setResendToNew(e.target.checked)} />
+                <span>Enviar los boletos al correo nuevo</span>
+              </label>
+            ) : null}
+          </>
+        )}
         {intent === 'complete-refund' && (
           <label className={styles.field}>
             <span>Referencia Banorte (opcional)</span>

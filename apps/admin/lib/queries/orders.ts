@@ -107,3 +107,16 @@ export function useForceResendOrderEmail() {
     }),
   );
 }
+
+/** Corregir el correo del comprador (el error más común en soporte: un dedo de más al comprar). */
+export function useUpdateBuyerEmail() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ orderId, email, resend }: { orderId: string; email: string; resend: boolean }) =>
+      http(`/admin/orders/${orderId}/buyer-email`, { method: 'PATCH', body: { email, resend } }),
+    onSettled: (_data, _error, { orderId }) => {
+      void client.invalidateQueries({ queryKey: queryKeys.orders.all });
+      void client.invalidateQueries({ queryKey: queryKeys.orders.detail(orderId) });
+    },
+  });
+}

@@ -757,3 +757,70 @@
     padding-block: 2px;
   }
 }
+
+/* Corregir el correo del comprador desde la orden (capataz/Adam ronda 9: «detallitos de funciones»). */
+.emailRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+
+  a {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.inlineAction {
+  min-height: 32px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--bl-border-subtle, rgba(255, 255, 255, 0.14));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bl-text-primary);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--bl-surface-hover, rgba(255, 255, 255, 0.06));
+  }
+
+  &:active:not(:disabled) {
+    background: var(--bl-surface-sunken, rgba(255, 255, 255, 0.1));
+  }
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}
+
+.checkField {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 44px;
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--bl-text-primary);
+  cursor: pointer;
+
+  input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--bl-accent, #e3e7ec);
+  }
+}
+
+.readOnlyNote {
+  margin: 0.25rem 0 0.75rem;
+  color: var(--bl-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.45;
+
+  a {
+    color: var(--bl-text-primary);
+    font-weight: 600;
+  }
+}
