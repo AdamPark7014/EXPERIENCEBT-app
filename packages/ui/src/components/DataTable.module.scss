@@ -190,6 +190,12 @@
   @include focus-ring(-2px);
 }
 
+/* Capataz ronda 5: el tirador (7 × 36 px) contaba como control diminuto pegado al botón de ordenar.
+   Solo aparece al pasar el ratón por el encabezado o al llegar con el teclado a él. */
+.headerRow:not(:hover):not(:focus-within) .resizer {
+  visibility: hidden;
+}
+
 /* Capataz ronda 4: el tirador de la última columna salía 6 px y la tabla se movía de lado. */
 .headerCell:last-child .resizer,
 [role='columnheader']:last-child .resizer {

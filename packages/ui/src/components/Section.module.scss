@@ -73,7 +73,12 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
 }
 .cols-4 {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  /* Capataz ronda 5: a tres columnas la cuarta cifra quedaba sola. Cuatro si caben (13rem cada una);
+     si no, dos y dos. Sin media query: depende del ancho real del contenedor, con o sin barra lateral. */
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(clamp(calc(25% - 1.25rem), calc((52rem + 3.75rem - 100%) * 999), calc(50% - 1rem)), 1fr)
+  );
 }
 
 // Teléfono: las filas de cuatro cifras van de dos en dos (como el resumen del evento), no una debajo de otra.

@@ -83,6 +83,7 @@
 
 .panelHead {
   display: flex;
+  flex-wrap: wrap; /* capataz ronda 5: «Descargar reporte» salía de la tarjeta a 360 px */
   align-items: baseline;
   justify-content: space-between;
   gap: 0.75rem;

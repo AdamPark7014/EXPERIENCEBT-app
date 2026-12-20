@@ -594,7 +594,12 @@
 
 .buyerCell strong,
 .buyerCell span {
+  white-space: normal;
   overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
+}
+
+.buyerCell {
+  padding-block: 0.5rem;
 }
 
 .eventTitle {

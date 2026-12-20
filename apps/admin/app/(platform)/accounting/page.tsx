@@ -126,7 +126,7 @@ export default function AccountingPage() {
             <KpiCard
               label="Cobrado"
               value={moneyShort(t.collected)}
-              hint={`${count(t.orders)} compras`}
+              hint={`${count(t.orders)} ${t.orders === 1 ? 'compra' : 'compras'}`}
               icon={<ShellIcon name="payments" size={16} />}
               iconColor={ICON_COLORS.green}
             />

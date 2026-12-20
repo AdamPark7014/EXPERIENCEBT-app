@@ -322,12 +322,8 @@
 .meta {
   color: #b4b9c2;
   font-family: var(--font-data);
-  font-size: 0.75rem;
+  font-size: 0.875rem; /* capataz ronda 5: 12 px contra 14 en las demás pantallas */
   overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
-
-  @media (max-width: 480px) {
-    font-size: 0.75rem;
-  }
 }
 
 .foot {

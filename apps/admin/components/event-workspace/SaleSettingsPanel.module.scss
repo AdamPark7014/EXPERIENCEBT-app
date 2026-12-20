@@ -10,7 +10,7 @@
   margin: 0;
   padding: 1rem;
   border: 1px solid var(--bl-border, #d4d4d8);
-  border-radius: 0.75rem;
+  border-radius: 12px;
   min-width: 0;
 
   legend {
@@ -45,7 +45,7 @@
   min-height: 2.75rem;
   padding: 0 0.75rem;
   border: 1px solid var(--bl-border, #d4d4d8);
-  border-radius: 0.5rem;
+  border-radius: 8px;
   font-size: 0.875rem;
   cursor: pointer;
 
@@ -99,7 +99,7 @@
     width: 100%;
     padding: 0.625rem 0.75rem;
     border: 1px solid var(--bl-border, #d4d4d8);
-    border-radius: 0.5rem;
+    border-radius: 8px;
     background: var(--bl-surface, #fff);
     color: inherit;
     font: inherit;

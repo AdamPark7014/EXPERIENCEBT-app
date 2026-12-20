@@ -552,7 +552,9 @@ export function DataTable<T extends Record<string, unknown>>({
                   )}
                   role="row"
                   aria-rowindex={index + 2}
-                  style={{ gridTemplateColumns: gridTemplate, height: rowPx }}
+                  /* Sin virtualizar, la fila crece si un dato largo (correo, nombre) necesita otro renglón:
+                     nada encimado ni cortado (capataz ronda 5). Virtualizada, la altura fija hace cuadrar el scroll. */
+                  style={{ gridTemplateColumns: gridTemplate, ...(virtualize ? { height: rowPx } : { minHeight: rowPx }) }}
                   tabIndex={onRowClick ? 0 : undefined}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                   onKeyDown={

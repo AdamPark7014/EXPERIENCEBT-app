@@ -62,7 +62,7 @@
   padding: 22px;
   transform: translateY(-50%);
   border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 28px;
+  border-radius: 24px;
   background: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(6px);
   mask-image: none;
@@ -266,7 +266,7 @@
    fecha y recinto en mono sobre vidrio, estado con punto encendido. */
 .hero {
   min-height: 300px;
-  border-radius: 28px;
+  border-radius: 24px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 40px 80px -40px rgba(0, 0, 0, 0.8);
 
@@ -282,8 +282,8 @@
 
 .title {
   font-family: var(--font-display);
-  /* Capataz ronda 4: 52 px contra 38 en las demás pantallas; un punto arriba del título de página, no el doble. */
-  font-size: calc(var(--bl-density-title-size, 2.25rem) * 1.15);
+  /* Capataz rondas 4 y 5: el mismo tamaño que el título de las demás pantallas. */
+  font-size: var(--bl-density-title-size, 2.25rem);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.05em;
@@ -293,6 +293,11 @@
 .meta {
   margin-top: 18px;
   gap: 8px 10px;
+}
+
+.metaBreak {
+  flex-basis: 100%;
+  height: 0;
 }
 
 .metaItem {

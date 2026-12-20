@@ -103,6 +103,9 @@ export function EventHero({
                   {statusText ?? statusLabel(status)}
                 </span>
               ) : null}
+              {/* Capataz ronda 5: el estado cambia de texto al llegar la venta y empujaba la fecha a otro renglón
+                  (CLS 0.09–0.14). El estado va en su propio renglón; lo de abajo ya no depende de su ancho. */}
+              {status ? <span className={styles.metaBreak} aria-hidden="true" /> : null}
               {chips}
               {pending && !chips ? (
                 <span className={`${styles.chip} ${styles.placeholder} ${styles.chipReserve}`} aria-hidden="true">

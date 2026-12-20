@@ -442,7 +442,9 @@ function OrdersOperationsCenter() {
               label="Desglose por método de pago"
               slices={methodSlices}
               height={200}
-              centerLabel="Pagos"
+              /* Los valores son importes, no conteos: el centro decía «208 Pagos» con $208 cobrados. */
+              formatValue={(value) => money(value, 'MXN').replace(/\.00$/, '').replace(/\s?MXN$/, '')}
+              centerLabel="Cobrado"
             />
           )}
         </section>

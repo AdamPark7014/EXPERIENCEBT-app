@@ -388,7 +388,9 @@ export function EventOverview({ eventId }: { eventId: string }) {
                     </div>
                     <div className={styles.zoneFoot}>
                       <span>
-                        {free ? `${count(c.orders)} registros` : `${count(c.tickets)} boletos · ${count(c.orders)} compras`}
+                        {free
+                          ? `${count(c.orders)} ${c.orders === 1 ? 'registro' : 'registros'}`
+                          : `${count(c.tickets)} ${c.tickets === 1 ? 'boleto' : 'boletos'} · ${count(c.orders)} ${c.orders === 1 ? 'compra' : 'compras'}`}
                       </span>
                       {internal ? <span>Margen {money(c.margin ?? 0)}</span> : null}
                     </div>

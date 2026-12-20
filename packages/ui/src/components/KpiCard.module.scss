@@ -239,7 +239,7 @@
 
   /* La cifra nunca se parte («$2,763,00 / 0»): se ajusta al ancho de la tarjeta. */
   .value {
-    font-size: clamp(1.25rem, 14.5cqi, 1.75rem);
+    font-size: clamp(1.25rem, 14.5cqi, 1.5rem); /* tope 24 px: la tarjeta ancha no estrena otro tamaño */
     white-space: nowrap;
     overflow: visible;
     text-overflow: clip;
