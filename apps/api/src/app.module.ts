@@ -46,6 +46,7 @@ import { TeamExpressModule } from './modules/team-express/team-express.module';
 import { DataImportModule } from './modules/data-import/data-import.module';
 import { VirtualQueueModule } from './modules/virtual-queue/virtual-queue.module';
 import { MobileModule } from './modules/mobile/mobile.module';
+import { AssistantModule } from './modules/assistant/assistant.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -117,6 +118,7 @@ import { AppService } from './app.service';
     TeamExpressModule,
     DataImportModule,
     MobileModule,
+    AssistantModule,
     CompsModule,
   ],
   controllers: [AppController],
