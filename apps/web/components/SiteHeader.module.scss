@@ -270,7 +270,9 @@
     transform: translateY(-10px);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.2s, transform 0.2s;
+    // Cerrado = oculto de verdad: sin esto los enlaces invisibles seguían recibiendo el tabulador y el lector de pantalla.
+    visibility: hidden;
+    transition: opacity 0.2s, transform 0.2s, visibility 0s linear 0.2s;
   }
 }
 
@@ -279,6 +281,8 @@
     transform: translateY(0);
     opacity: 1;
     pointer-events: auto;
+    visibility: visible;
+    transition: opacity 0.2s, transform 0.2s, visibility 0s;
   }
 }
 
