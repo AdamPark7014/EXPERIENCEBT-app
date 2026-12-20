@@ -10,6 +10,24 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 20-12-2026 21:18–21:26 UTC (claude-code, PC de Adam): llave APNs en el servidor, avisos de iPhone listos
+
+- **Adam (19:46):** «guárdala y todo y súbela al servidor, para que esté protegida»; (21:16) «Ya me lo vi en Apple».
+  Apple no deja crear otra llave APNs (máximo 2 por equipo); se reusa la existente.
+- **Llave:** `AuthKey_8JBG8G5JT3.p8` («Agora UDLAP APNs», Sandbox & Production, equipo `AHNW9K8745`), **copiada** (no movida:
+  la usa Ágora) de `OneDrive\Documentos\SOFTWARE\SECRETOS\agora-ios\` a `C:\dev\secrets\experiencebt\`. La otra
+  (`3U672539N2`, NEXARA) no se tocó. No se revocó nada.
+- **Servidor:** `APNS_TEAM_ID=AHNW9K8745` agregado al `.env` (copia previa `.env.bak-apns-20261220`);
+  `deploy\cargar-llaves-push.ps1` puso `APNS_KEY_B64`, `APNS_KEY_ID` (y repuso `FCM_SERVICE_ACCOUNT_B64`; copia previa
+  `.env.bak-push-20261220212333`) y recreó ebt-api con la misma imagen `3e1f05167706` (6cfe4cd). Secretos `FCM_*` de GitHub
+  reescritos con los mismos valores.
+- **Verificado:** ebt-api healthy, health 200, `PushSender.configured()` → `{"android":true,"ios":true}`. Logs: solo el aviso
+  conocido de CentumPay. No se mandó ningún push real (falta un teléfono registrado con la app nueva).
+- **Ojo:** APNs va a producción (`api.push.apple.com`, tema `mx.experiencebt.boletos`): sirve para TestFlight y App Store;
+  una build de Xcode en depuración necesitaría `APNS_SANDBOX=true`.
+- **Volver atrás:** restaurar `.env.bak-apns-20261220` en `/opt/experiencebt/.env` y `bash scripts/remote-recreate.sh api`.
+- API: hecho. Android/iOS: servidor listo; falta probar con la app de TestFlight/Play.
+
 ## 20-12-2026 21:12–21:20 UTC (claude-code, PC de Adam): API de la ola 3 en producción (6cfe4cd), asistente encendido
 
 - **Adam (21:11):** «Si sube la API nueva con el cambio». Antes (19:46): asistente «Encendido pero súbele créditos»; (19:55)
