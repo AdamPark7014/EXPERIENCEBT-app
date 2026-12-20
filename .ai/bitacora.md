@@ -10,6 +10,27 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-20 00:59–01:50 UTC · App pública ronda 6: jerarquía de app nativa y QR dinámico (claude-code, nube, hilo «Elevar UI/UX de la app móvil nativa»)
+
+- **Adam (00:57 y 00:59):** «La uiux de teléfonos y jerarquía visual de un móvil nativo app tiene un 2 de 10… utiliza
+  múltiples capataces… igual que la web» y «como si estaba en 2 y ahora en 5».
+- Diagnóstico y canon en `.ai/drafts/app-publica-ronda-6.md` (arcoíris por pestaña, todo pesaba igual, tres llamados en
+  Comprar, insignia «1» fija, 6–7 tamaños de letra y QR fijo que ya no entra en el torniquete).
+- Capataces: Android y iOS en paralelo (rediseño + QR dinámico), revisor independiente (0 errores de compilación, 13
+  hallazgos, todos corregidos), y revisión a ojo de 42 capturas de CI.
+- Commits en `main`: 76a1925 (ronda 6), ce9ed01 (hallazgos del revisor), bd21799 (letra 2.0).
+- **Qué cambió:** neutros con un solo primario rosa mexicano por pantalla, cromo solo en pase y marca, barra inferior
+  monocroma con punto (sin número), listas agrupadas, Inter Tight / Inter / JetBrains Mono (adiós Geist), «Tu acceso»
+  arriba del héroe, Comprar con un solo llamado en la barra fija («Pagar $N» o «Avisarme»), fecha de apertura real.
+- **QR dinámico** en Android (`data/Pases.kt`, prueba `QrDinamicoTest.kt`) e iOS (`Data/QrDinamico.swift`): `/orders/:id/passes`,
+  desfase con `serverTime`, HMAC por ventana de 15 s, payload idéntico a la web, reloj en vivo, «Cambia en N s»,
+  «Usado», copia sin señal en la cartera; si nunca bajó: «Conéctate una vez para activar tu QR». Ya no se usa `/qrcodes`.
+- CI 50564385420 (76a1925) en verde: Android pruebas + emulador, iOS simulador. Capturas en
+  `C:\dev\datos\capataz\experiencebt-app-publica\r6\` y antes/ahora en `/mnt/project-files/app-ronda-6/`.
+- Calificación a ojo: de 2/10 a ~8/10. Falta para 10: probar `/passes` con una orden real en el teléfono y el
+  torniquete, letra 2.0 de bd21799 sin capturas aún, Comprar oscuro con la tarjeta plateada muy clara.
+- Web, admin, API: no aplica. Nada se desplegó (las apps no van al servidor).
+
 ## 2026-12-20 00:10–01:10 UTC · Panel: arreglos de la ronda 5 del capataz (claude-code, nube, hilo «Cromo y escenario»)
 
 - Ronda 4 en producción (2871f47, respaldo `experiencebt-admin:rollback-20261219-ronda4`); la ronda 5 dio 0/10
@@ -2400,6 +2421,8 @@ Actualizado: 2026-12-19 21:50 UTC.
   Rediseño del 13-12 08:10 (canon NEXARA/ARTA) en `ios-r2\`; marca en Inicio y arreglos de SE en `ios-r3\`. Ícono 3D de fondo oscuro (elegido por Adam) instalado el 13-12; capataz con la matriz completa en `r4\` (13-12 14:40). Falta:
   token de Mercado Pago para probar la compra de punta a punta, llenar `APP_ANDROID_SHA256` y `APP_APPLE_TEAM_ID` en el `.env` (la web ya
   sirve los archivos desde 6e2bb46, falta desplegar), capturas de tienda y flujos de publicación. Nada se sube a tiendas antes del 10.
+  **20-12 ronda 6** (76a1925, ce9ed01, bd21799): jerarquía nueva y QR dinámico en las dos apps; falta probar `/passes`
+  con una orden real en un teléfono y en el torniquete.
 - **(a) Cartelera:** hoy 18 tarjetas «Por anunciar». Recomendado: un solo aviso «Cartelera 2027 próximamente».
   Espera decisión de Adam.
 - **(b) `/boletos`:** ¿agregar logo y menú arriba? Espera decisión de Adam.
