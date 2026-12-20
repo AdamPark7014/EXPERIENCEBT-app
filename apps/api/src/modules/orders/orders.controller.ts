@@ -84,14 +84,16 @@ export class OrdersController {
   }
 
   /**
-   * «Recuperar mis boletos»: reenvía al correo del comprador el correo de cada compra
-   * completada (máx. 10, en la organización del host) con su enlace y una llave nueva.
+   * «Recuperar mis boletos»: manda al comprador un solo correo con el enlace (y una
+   * llave nueva) de cada compra completada (máx. 10, en la organización del host).
    * Siempre 202 `{ ok: true }`: no revela si el correo tiene compras.
-   * Límites: 3 cada 15 min por IP (429) y un envío por correo cada 15 min (silencioso).
+   * Límites: 10 cada 15 min por IP (429); por correo, un envío cada 15 min y 3 al día
+   * (silenciosos). Las compras van todas en un solo correo.
    */
   @Post('recover')
   @HttpCode(HttpStatus.ACCEPTED)
-  @Throttle({ default: { limit: 3, ttl: 15 * 60_000 } })
+  // Laxo por IP (NAT de operador: muchos teléfonos comparten una); manda el tope por correo.
+  @Throttle({ default: { limit: 10, ttl: 15 * 60_000 } })
   @ApiOperation({ summary: 'Reenvía los enlaces de las compras de un correo (sin revelar si existen)' })
   @ApiResponse({ status: 202, description: '{ ok: true } siempre, haya o no compras' })
   @ApiResponse({ status: 429, description: 'Demasiadas peticiones desde esta IP' })

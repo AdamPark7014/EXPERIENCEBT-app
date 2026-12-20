@@ -230,8 +230,9 @@ final class Modelo {
         for o in ordenes where !o.token.isEmpty { await sincronizar(o.publicId, forzar: true) }
     }
 
-    /// Recibo de la orden (estado real, `posOps` y llave nueva de 45 días) y, si está pagada, sus pases del QR
-    /// dinámico. Sin señal no pasa nada: la copia guardada sigue. `forzar` salta el freno de 20 s («Reintentar»).
+    /// Recibo de la orden (estado real, `posOps` y llave nueva: pagada, hasta el fin del evento) y, si está pagada,
+    /// sus pases del QR dinámico. Sin señal no pasa nada: la copia guardada sigue. `forzar` salta el freno de 20 s
+    /// («Reintentar»).
     func sincronizar(_ publicId: String, forzar: Bool = false) async {
         guard let o = ordenes.first(where: { $0.publicId == publicId }), !o.token.isEmpty,
               !pasesEnCurso.contains(publicId) else { return }

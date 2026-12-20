@@ -2,7 +2,7 @@ import BackgroundTasks
 import SwiftUI
 import UserNotifications
 
-/// Tarea semanal que renueva la llave de cada orden (`GET /orders/:publicId` entrega una de 45 días).
+/// Tarea semanal que renueva la llave de cada orden (`GET /orders/:publicId` entrega una nueva: mínimo 45 días).
 enum RenovarLlaves {
     static let id = "mx.experiencebt.boletos.llaves"
 

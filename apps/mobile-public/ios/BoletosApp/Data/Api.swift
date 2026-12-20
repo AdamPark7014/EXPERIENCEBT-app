@@ -177,7 +177,8 @@ struct DetalleOrden: Codable, Equatable {
     let event: EventoOrden?
     let payment: PagoOrden?
     let posOps: Operacion?
-    /// Llave nueva de 45 días: se guarda en la orden y se borra de la copia del recibo (no se duplica el secreto).
+    /// Llave nueva (pagada: hasta el fin del evento; si no, 45 días): se guarda en la orden y se borra de la copia
+    /// del recibo (no se duplica el secreto).
     var capabilityToken: String?
 
     var pagoSinLugar: Bool { posOps?.paidUnfulfilled == true }
@@ -233,8 +234,9 @@ struct RespuestaPases: Decodable {
 
 struct EstadoOrden: Decodable {
     let status: String
-    var pagada: Bool { status == "COMPLETED" }
     /// `OrderStatus` de la API: PENDING, COMPLETED, FAILED, CANCELLED, REFUNDED, PARTIALLY_REFUNDED.
+    /// Hay accesos válidos: pagada o con reembolso parcial (los boletos que quedan siguen entrando).
+    var pagada: Bool { ["COMPLETED", "PARTIALLY_REFUNDED"].contains(status) }
     var cancelada: Bool { ["CANCELLED", "FAILED"].contains(status) }
 }
 
@@ -321,7 +323,8 @@ struct Api {
         try await pedir("/queue/\(Self.consulta(eventId))/status?ticket=\(Self.consulta(ticket))")
     }
 
-    /// Recibo de la orden. Trae una `capabilityToken` nueva (45 días desde hoy): así la llave no caduca antes de la feria.
+    /// Recibo de la orden. Trae una `capabilityToken` nueva (pagada: hasta un día después del evento, entre 45 y 400
+    /// días; si no, 45 días): así la llave no caduca antes de la feria.
     func detalleOrden(_ publicId: String, token: String) async throws -> DetalleOrden {
         try await pedir("/orders/\(publicId)?token=\(Self.consulta(token))")
     }

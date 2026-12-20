@@ -35,6 +35,12 @@ describe('orderCapabilityTtlSec', () => {
     expect(orderCapabilityTtlSec(undefined, now)).toBe(45 * DAY);
     expect(orderCapabilityTtlSec({ endsAt: 'no-fecha' }, now)).toBe(45 * DAY);
   });
+
+  it('nunca más de 400 días (fecha mal capturada)', () => {
+    expect(orderCapabilityTtlSec({ endsAt: '2099-01-01T00:00:00.000Z' }, now)).toBe(400 * DAY);
+    const justUnder = new Date(now + 398 * DAY * 1000);
+    expect(orderCapabilityTtlSec({ endsAt: justUnder }, now)).toBe(399 * DAY);
+  });
 });
 
 describe('llave de POST /orders y lecturas de la orden', () => {
@@ -48,11 +54,12 @@ describe('llave de POST /orders y lecturas de la orden', () => {
 
   const service = Object.create(OrdersService.prototype) as OrdersService;
 
-  it('la llave vive hasta el fin del evento + 1 día, como la del correo', () => {
+  it.each(['COMPLETED', 'PARTIALLY_REFUNDED'])('orden %s: la llave vive hasta el fin del evento + 1 día, como la del correo', (status) => {
     const endsAt = new Date(Date.now() + 140 * DAY * 1000);
     const out = service.withCapabilityToken({
       id: 'o1',
       publicId: 'p1',
+      status,
       event: { startsAt: new Date(Date.now() + 120 * DAY * 1000), endsAt },
     });
     const c = claims(out.capabilityToken);
@@ -60,6 +67,21 @@ describe('llave de POST /orders y lecturas de la orden', () => {
     expect(c.exp - c.iat).toBeLessThanOrEqual(140 * DAY + DAY + 2);
     expect(verifyOrderCapabilityToken(out.capabilityToken, 'p1')).toBe(true);
   });
+
+  it.each(['PENDING', 'FAILED', 'CANCELLED', 'REFUNDED', undefined])(
+    'orden %s (no pagada o sin estado): 45 días aunque el evento sea lejano',
+    (status) => {
+      const c = claims(
+        service.issueCapabilityToken({
+          id: 'o1',
+          publicId: 'p1',
+          status,
+          event: { endsAt: new Date(Date.now() + 140 * DAY * 1000) },
+        }),
+      );
+      expect(c.exp - c.iat).toBe(45 * DAY);
+    },
+  );
 
   it('sin evento conocido sigue en 45 días', () => {
     const c = claims(service.issueCapabilityToken({ id: 'o1', publicId: 'p1' }));

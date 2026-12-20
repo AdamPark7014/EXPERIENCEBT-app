@@ -511,12 +511,17 @@ private fun EstadoCompra(compra: Compra, modelo: AppModelo, verBoleto: (String) 
                 IconoCirculo(Icons.Outlined.ErrorOutline, lado = 64.dp, tinta = p.aviso)
                 Spacer(Modifier.height(Medidas.l))
                 Text(
-                    "El total cambió a ${pesos(compra.total)}", style = MaterialTheme.typography.headlineSmall, color = p.texto,
+                    if (compra.habiaTotal) "El total cambió a ${pesos(compra.total)}" else "Tu total es ${pesos(compra.total)}",
+                    style = MaterialTheme.typography.headlineSmall, color = p.texto,
                     textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() },
                 )
                 Spacer(Modifier.height(Medidas.s))
                 Text(
-                    "El total final de tu compra, con cargos e impuestos, es distinto al que te mostramos. Revisa antes de pagar.",
+                    if (compra.habiaTotal) {
+                        "El total final de tu compra, con cargos e impuestos, es distinto al que te mostramos. Revisa antes de pagar."
+                    } else {
+                        "Es el total final de tu compra, con cargos e impuestos. Revísalo antes de pagar."
+                    },
                     style = MaterialTheme.typography.bodyLarge, color = p.apagado, textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(Medidas.xl))

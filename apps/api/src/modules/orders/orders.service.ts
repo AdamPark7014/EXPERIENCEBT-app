@@ -71,10 +71,15 @@ import type {
 
 initDefaultProviders();
 
-/** Lo mínimo para emitir la llave de una orden; `event` alarga su vida hasta el fin del evento. */
+/**
+ * Lo mínimo para emitir la llave de una orden. `event` alarga su vida hasta el fin del
+ * evento, pero solo si `status` dice que está pagada; una orden pendiente o fallida no
+ * necesita llegar a la feria y se queda en 45 días.
+ */
 type CapabilityOrder = {
   id: string;
   publicId: string;
+  status?: OrderStatus | string | null;
   event?: { startsAt?: Date | string | null; endsAt?: Date | string | null } | null;
 };
 
@@ -186,11 +191,13 @@ export class OrdersService {
   }
 
   /**
-   * Llave del comprador. Dura lo mismo que la del correo: hasta un día después del
-   * evento (mínimo 45 días), si la orden trae las fechas de su evento.
+   * Llave del comprador. Si la orden está pagada (COMPLETED o PARTIALLY_REFUNDED) dura
+   * lo mismo que la del correo: hasta un día después del evento (mínimo 45 días, máximo
+   * 400). Cualquier otro estado, o sin estado conocido, 45 días.
    */
   issueCapabilityToken(order: CapabilityOrder): string {
-    return issueOrderCapabilityToken(order, orderCapabilityTtlSec(order.event));
+    const paid = order.status === OrderStatus.COMPLETED || order.status === OrderStatus.PARTIALLY_REFUNDED;
+    return issueOrderCapabilityToken(order, orderCapabilityTtlSec(paid ? order.event : null));
   }
 
   withCapabilityToken<T extends CapabilityOrder>(

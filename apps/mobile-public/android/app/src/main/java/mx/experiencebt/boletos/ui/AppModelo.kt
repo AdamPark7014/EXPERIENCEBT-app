@@ -47,7 +47,8 @@ sealed interface Compra {
     data class EnPago(val publicId: String, val token: String, val url: String) : Compra
     /**
      * La orden se creó con un total distinto al que se enseñó (ronda 8 §4.1): antes de abrir el cobro se pregunta
-     * «El total cambió a $X». Cancelar libera los apartados y quita la orden del teléfono.
+     * «El total cambió a $X». Si nunca se enseñó un total ([habiaTotal] falso) se pide confirmar el total. Cancelar
+     * libera los apartados y quita la orden del teléfono.
      */
     data class TotalCambio(
         val publicId: String,
@@ -56,6 +57,7 @@ sealed interface Compra {
         val total: Double,
         val apartados: List<String>,
         val sesion: String,
+        val habiaTotal: Boolean = true,
     ) : Compra
     data class Revisando(val publicId: String) : Compra
     data class Pendiente(val publicId: String) : Compra
@@ -249,9 +251,13 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                     ),
                 )
                 _compra.value = when {
-                    // El total de la orden manda: si no es el que se enseñó, se pregunta antes de cobrar.
-                    mostrado != null && orden.total > 0 && mostrado.difiereDe(orden.total) ->
-                        Compra.TotalCambio(orden.publicId, orden.token, orden.urlPago, orden.total, apartados, sesion)
+                    // El total de la orden manda: si no es el que se enseñó (o nunca se enseñó uno), se
+                    // pregunta antes de cobrar.
+                    orden.total > 0 && (mostrado == null || mostrado.difiereDe(orden.total)) ->
+                        Compra.TotalCambio(
+                            orden.publicId, orden.token, orden.urlPago, orden.total, apartados, sesion,
+                            habiaTotal = mostrado != null,
+                        )
                     orden.urlPago != null -> Compra.EnPago(orden.publicId, orden.token, orden.urlPago)
                     else -> Compra.Revisando(orden.publicId).also { revisar(orden.publicId) }
                 }
@@ -304,8 +310,16 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                     return@launch
                 }
                 if (estado?.cancelada == true) {
-                    cartera.quitar(publicId)
-                    _compra.value = Compra.Fallo("El pago no se completó. No se hizo ningún cargo; puedes intentarlo de nuevo.")
+                    val nuevo = estado.estado
+                    cartera.actualizar(publicId) { it.copy(estado = nuevo.ifBlank { it.estado }, urlPago = null) }
+                    // El recibo dice si el pago llegó sin lugar (`posOps.paidUnfulfilled`): esa orden no se quita.
+                    refrescarDetalle(publicId, forzar = true)
+                    _compra.value = if (cartera.buscar(publicId)?.pagoSinLugar == true) {
+                        Compra.Fallo("Tu pago llegó cuando ya no había lugar. Te contactaremos para devolverlo; la compra queda en Mis boletos.")
+                    } else {
+                        cartera.quitar(publicId)
+                        Compra.Fallo("El pago no se completó. No se hizo ningún cargo; puedes intentarlo de nuevo.")
+                    }
                     return@launch
                 }
                 delay(1500L + intento * 1000L)
@@ -416,9 +430,9 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     /**
      * Detalle de la compra y renovación de la llave (ronda 8 §4.4–4.5): `GET /orders/:id?token=` devuelve una
-     * `capabilityToken` nueva de 45 días; guardarla evita que la llave de la compra caduque antes de la feria. Sin
-     * [forzar], solo si el último detalle tiene más de [vigencia]. Con 401 conserva los pases y marca el enlace
-     * vencido.
+     * `capabilityToken` nueva (pagada: hasta un día después del evento, entre 45 y 400 días; si no, 45 días); guardarla
+     * evita que la llave de la compra caduque antes de la feria. Sin [forzar], solo si el último detalle tiene más de
+     * [vigencia]. Con 401 conserva los pases y marca el enlace vencido.
      */
     private suspend fun refrescarDetalle(publicId: String, forzar: Boolean, vigencia: Long = UN_DIA) {
         val o = cartera.buscar(publicId) ?: return
@@ -466,11 +480,14 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         prefs.edit().apply { if (l == null) remove("fila") else putString("fila", l.aJson().toString()) }.apply()
     }
 
-    /** El pase de la fila si sigue vigente. */
+    /**
+     * El pase de la fila si sigue vigente, con 5 s de margen: un pase que vence mientras viaja la petición
+     * hace fallar el apartado en vez de pedir uno nuevo.
+     */
     private fun paseVigente(): String? {
         val l = _lugar.value ?: return null
         val pase = l.pase ?: return null
-        return if (l.expira == null || l.expira.isAfter(Instant.now())) pase else null
+        return if (l.expira == null || l.expira.isAfter(Instant.now().plusSeconds(MARGEN_PASE_S))) pase else null
     }
 
     /** Formarse (o retomar el lugar guardado) y esperar el turno. */
@@ -645,6 +662,8 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     companion object {
         private const val UNA_HORA = 60 * 60_000L
         private const val UN_DIA = 24 * UNA_HORA
+        /** Un pase de la fila que vence en menos de esto ya no se manda. */
+        private const val MARGEN_PASE_S = 5L
 
         /** Apertura de la venta si la API aún no la manda: 15 ene 2027, 10:00 en Puebla. */
         val AperturaPorOmision: Instant = Instant.parse("2027-01-15T16:00:00Z")

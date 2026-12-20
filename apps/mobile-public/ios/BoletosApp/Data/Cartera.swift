@@ -61,7 +61,7 @@ struct OrdenGuardada: Codable, Identifiable, Equatable {
     var detalleEn: Date? = nil
     /// La API rechazó la llave (401/403): se conservan los pases y se pide abrir el enlace del correo.
     var enlaceVencido: Bool? = nil
-    /// Última vez que la API entregó una llave nueva (cada lectura del recibo la renueva 45 días).
+    /// Última vez que la API entregó una llave nueva (cada lectura del recibo la renueva; pagada, hasta el fin del evento).
     var llaveRenovadaEn: Date? = nil
 
     var id: String { publicId }

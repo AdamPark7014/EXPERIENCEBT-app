@@ -50,8 +50,8 @@ data class OrdenGuardada(
         pago == EstadoPago.PENDIENTE && !urlPago.isNullOrBlank() && Situacion.pagoVigente(creadaEn, ahoraMs)
 
     /**
-     * Fusiona el detalle recién bajado: guarda la llave nueva (dura 45 días desde hoy), el estado y el recibo, sin
-     * tocar los pases guardados (el QR sigue entrando aunque la API tarde en contestar).
+     * Fusiona el detalle recién bajado: guarda la llave nueva (pagada: hasta el fin del evento, entre 45 y 400 días),
+     * el estado y el recibo, sin tocar los pases guardados (el QR sigue entrando aunque la API tarde en contestar).
      */
     fun conDetalle(d: DetalleOrden, ahoraMs: Long): OrdenGuardada {
         val estadoNuevo = d.estado.ifBlank { estado }

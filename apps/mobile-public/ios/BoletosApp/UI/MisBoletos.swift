@@ -257,7 +257,7 @@ struct BoletoPantalla: View {
                 .presentationDragIndicator(.visible)
         }
         // «Continuar pago»: la misma página de cobro, mientras el apartado siga vivo.
-        .sheet(item: Binding(get: { pago.map(IdOrden.init(id:)) }, set: { pago = $0.flatMap { URL(string: $0.id) } }), onDismiss: {
+        .sheet(item: Binding(get: { pago.map { IdOrden(id: $0.absoluteString) } }, set: { pago = $0.flatMap { URL(string: $0.id) } }), onDismiss: {
             Task { await modelo.sincronizar(publicId, forzar: true) }
         }) { item in
             if let url = URL(string: item.id) { SafariVista(url: url).ignoresSafeArea() }

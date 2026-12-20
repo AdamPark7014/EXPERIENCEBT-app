@@ -6,13 +6,16 @@ import { RecoverOrdersDto } from './orders.dto';
 import {
   OrderRecoveryService,
   RECOVER_EMAIL_COOLDOWN_SEC,
+  RECOVER_EMAIL_DAILY_MAX,
   RECOVER_MAX_ORDERS,
 } from './order-recovery.service';
 
 function setup(opts: { redisReady?: boolean; orders?: Array<{ id: string; buyerEmail: string; buyerName: string }> } = {}) {
   const findMany = jest.fn(async () => opts.orders ?? []);
+  const enqueueOrderRecovery = jest.fn(async () => undefined);
   const enqueueOrderConfirmation = jest.fn(async () => undefined);
   const taken = new Set<string>();
+  const counts = new Map<string, number>();
   const redis = {
     isReady: opts.redisReady ?? false,
     setHold: jest.fn(async (key: string) => {
@@ -20,18 +23,28 @@ function setup(opts: { redisReady?: boolean; orders?: Array<{ id: string; buyerE
       taken.add(key);
       return true;
     }),
+    eval: jest.fn(async (_script: string, keys: string[]) => {
+      const n = (counts.get(keys[0]) ?? 0) + 1;
+      counts.set(keys[0], n);
+      return n;
+    }),
   };
   const service = new OrderRecoveryService(
     { order: { findMany } } as never,
-    { enqueueOrderConfirmation } as never,
+    { enqueueOrderRecovery, enqueueOrderConfirmation } as never,
     redis as never,
   );
-  return { service, findMany, enqueueOrderConfirmation, redis };
+  return { service, findMany, enqueueOrderRecovery, enqueueOrderConfirmation, redis, taken };
+}
+
+/** Deja pasar la espera de 15 min sin esperar (la memoria guarda «hasta cuándo»). */
+function skipCooldown(service: OrderRecoveryService) {
+  (service as unknown as { memory: Map<string, number> }).memory.clear();
 }
 
 describe('OrderRecoveryService', () => {
-  it('reenvía el correo de compra de cada orden completada del correo en la organización', async () => {
-    const { service, findMany, enqueueOrderConfirmation } = setup({
+  it('manda un solo correo con todas las compras completadas del correo en la organización', async () => {
+    const { service, findMany, enqueueOrderRecovery, enqueueOrderConfirmation } = setup({
       orders: [
         { id: 'o1', buyerEmail: 'Ana@Mail.mx ', buyerName: 'Ana' },
         { id: 'o2', buyerEmail: 'ana@mail.mx', buyerName: '' },
@@ -51,18 +64,27 @@ describe('OrderRecoveryService', () => {
         take: RECOVER_MAX_ORDERS,
       }),
     );
-    expect(enqueueOrderConfirmation).toHaveBeenNthCalledWith(1, 'o1', 'Ana@Mail.mx', 'Ana');
-    expect(enqueueOrderConfirmation).toHaveBeenNthCalledWith(2, 'o2', 'ana@mail.mx', 'Cliente');
+    expect(enqueueOrderRecovery).toHaveBeenCalledTimes(1);
+    expect(enqueueOrderRecovery).toHaveBeenCalledWith(['o1', 'o2'], 'Ana@Mail.mx', 'Ana');
+    expect(enqueueOrderConfirmation).not.toHaveBeenCalled();
+  });
+
+  it('sin nombre en ninguna compra saluda a «Cliente»', async () => {
+    const { service, enqueueOrderRecovery } = setup({
+      orders: [{ id: 'o1', buyerEmail: 'a@b.mx', buyerName: '  ' }],
+    });
+    await service.recover('org1', 'a@b.mx');
+    expect(enqueueOrderRecovery).toHaveBeenCalledWith(['o1'], 'a@b.mx', 'Cliente');
   });
 
   it('un mismo correo solo recibe sus enlaces una vez por espera (memoria sin Redis)', async () => {
-    const { service, findMany, enqueueOrderConfirmation } = setup({
+    const { service, findMany, enqueueOrderRecovery } = setup({
       orders: [{ id: 'o1', buyerEmail: 'a@b.mx', buyerName: 'A' }],
     });
     await service.recover('org1', 'a@b.mx');
     await expect(service.recover('org1', 'A@B.MX')).resolves.toBe(0);
     expect(findMany).toHaveBeenCalledTimes(1);
-    expect(enqueueOrderConfirmation).toHaveBeenCalledTimes(1);
+    expect(enqueueOrderRecovery).toHaveBeenCalledTimes(1);
     // Otra organización es otra espera.
     await service.recover('org2', 'a@b.mx');
     expect(findMany).toHaveBeenCalledTimes(2);
@@ -82,10 +104,69 @@ describe('OrderRecoveryService', () => {
     expect(findMany).toHaveBeenCalledTimes(1);
   });
 
+  it('con Redis cuenta los envíos del día con INCR + EXPIRE de 24 h y corta en el tope', async () => {
+    const { service, redis, findMany, taken } = setup({
+      redisReady: true,
+      orders: [{ id: 'o1', buyerEmail: 'a@b.mx', buyerName: 'A' }],
+    });
+    for (let i = 0; i < RECOVER_EMAIL_DAILY_MAX; i++) {
+      taken.clear(); // pasó la espera de 15 min
+      await expect(service.recover('org1', 'a@b.mx')).resolves.toBe(1);
+    }
+    taken.clear();
+    await expect(service.recover('org1', 'a@b.mx')).resolves.toBe(0);
+    expect(findMany).toHaveBeenCalledTimes(RECOVER_EMAIL_DAILY_MAX);
+    const [script, keys, args] = redis.eval.mock.calls[0] as unknown as [string, string[], string[]];
+    expect(script).toMatch(/INCR/);
+    expect(script).toMatch(/EXPIRE/);
+    expect(keys[0]).toMatch(/^orders:recover:day:[0-9a-f]{64}$/);
+    expect(keys[0]).not.toContain('a@b.mx');
+    // Mismo hash que la llave de la espera.
+    expect(keys[0].slice('orders:recover:day:'.length)).toBe(
+      String(redis.setHold.mock.calls[0][0]).slice('orders:recover:'.length),
+    );
+    expect(args).toEqual(['86400']);
+  });
+
+  it('sin Redis el tope diario se lleva en memoria', async () => {
+    const { service, findMany } = setup({ orders: [{ id: 'o1', buyerEmail: 'a@b.mx', buyerName: 'A' }] });
+    for (let i = 0; i < RECOVER_EMAIL_DAILY_MAX; i++) {
+      skipCooldown(service);
+      await expect(service.recover('org1', 'a@b.mx')).resolves.toBe(1);
+    }
+    skipCooldown(service);
+    await expect(service.recover('org1', 'a@b.mx')).resolves.toBe(0);
+    expect(findMany).toHaveBeenCalledTimes(RECOVER_EMAIL_DAILY_MAX);
+    // Otra organización tiene su propio tope.
+    await expect(service.recover('org2', 'a@b.mx')).resolves.toBe(1);
+  });
+
+  it('si Redis se cae a media espera, decide la memoria (no bloquea a todos)', async () => {
+    const { service, redis, findMany } = setup({
+      redisReady: true,
+      orders: [{ id: 'o1', buyerEmail: 'a@b.mx', buyerName: 'A' }],
+    });
+    redis.setHold.mockImplementationOnce(async () => {
+      redis.isReady = false; // se desconectó entre la comprobación y la llamada
+      return false;
+    });
+    await expect(service.recover('org1', 'a@b.mx')).resolves.toBe(1);
+    expect(findMany).toHaveBeenCalledTimes(1);
+    // Y la memoria ya lleva la espera.
+    await expect(service.recover('org1', 'a@b.mx')).resolves.toBe(0);
+  });
+
+  it('con Redis arriba, setHold=false es «ya hay espera»', async () => {
+    const { service, redis, findMany } = setup({ redisReady: true });
+    redis.setHold.mockResolvedValueOnce(false);
+    await expect(service.recover('org1', 'a@b.mx')).resolves.toBe(0);
+    expect(findMany).not.toHaveBeenCalled();
+  });
+
   it('sin compras no encola nada', async () => {
-    const { service, enqueueOrderConfirmation } = setup();
+    const { service, enqueueOrderRecovery } = setup();
     await expect(service.recover('org1', 'nadie@b.mx')).resolves.toBe(0);
-    expect(enqueueOrderConfirmation).not.toHaveBeenCalled();
+    expect(enqueueOrderRecovery).not.toHaveBeenCalled();
   });
 
   it('ignora los correos de relleno de taquilla', async () => {
@@ -94,11 +175,20 @@ describe('OrderRecoveryService', () => {
     expect(findMany).not.toHaveBeenCalled();
   });
 
-  it('request() no deja escapar errores', async () => {
+  it('request() no deja escapar errores ni registra su mensaje (puede llevar el correo)', async () => {
     const { service, findMany } = setup();
-    findMany.mockRejectedValueOnce(new Error('db down'));
+    const logError = jest
+      .spyOn((service as unknown as { logger: { error: (m: string) => void } }).logger, 'error')
+      .mockImplementation(() => undefined);
+    const err = Object.assign(new Error('Unique constraint failed on buyerEmail a@b.mx'), { code: 'P2002' });
+    findMany.mockRejectedValueOnce(err);
     expect(() => service.request('org1', 'a@b.mx')).not.toThrow();
     await new Promise((r) => setImmediate(r));
+    expect(logError).toHaveBeenCalledTimes(1);
+    const line = String(logError.mock.calls[0][0]);
+    expect(line).toContain('Error P2002');
+    expect(line).not.toContain('a@b.mx');
+    expect(line).not.toContain('Unique constraint');
   });
 });
 
@@ -127,13 +217,13 @@ describe('POST /orders/recover', () => {
     expect(a).toEqual(b);
   });
 
-  it('declara 202 y un límite de 3 cada 15 min por IP', () => {
+  it('declara 202 y un límite de 10 cada 15 min por IP (NAT de operador)', () => {
     const handler = OrdersController.prototype.recover;
     expect(Reflect.getMetadata('__httpCode__', handler)).toBe(202);
     const keys = Reflect.getMetadataKeys(handler) as string[];
     const limitKey = keys.find((k) => /THROTTLER:LIMIT/.test(String(k)));
     const ttlKey = keys.find((k) => /THROTTLER:TTL/.test(String(k)));
-    expect(limitKey && Reflect.getMetadata(limitKey, handler)).toBe(3);
+    expect(limitKey && Reflect.getMetadata(limitKey, handler)).toBe(10);
     expect(ttlKey && Reflect.getMetadata(ttlKey, handler)).toBe(15 * 60_000);
   });
 

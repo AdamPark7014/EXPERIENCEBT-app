@@ -168,8 +168,9 @@ class Api(private val evento: EventoCatalogo) {
     }
 
     /**
-     * Detalle de la compra (`GET /orders/:publicId?token=`). Trae una `capabilityToken` nueva de 45 días: guardarla
-     * mantiene viva la llave de la orden hasta la feria.
+     * Detalle de la compra (`GET /orders/:publicId?token=`). Trae una `capabilityToken` nueva: si la orden está pagada
+     * dura hasta un día después del evento (entre 45 y 400 días); si no, 45 días. Guardarla mantiene viva la llave de
+     * la orden hasta la feria.
      */
     suspend fun detalle(publicId: String, token: String): DetalleOrden = withContext(Dispatchers.IO) {
         DetalleOrden.deApi(JSONObject(get("/orders/$publicId?token=${cod(token)}")))

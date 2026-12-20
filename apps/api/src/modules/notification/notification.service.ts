@@ -16,6 +16,13 @@ export type NotificationJob =
       forceOverride?: boolean;
     }
   | {
+      /** «Recuperar mis boletos»: un solo correo con el enlace de cada compra. */
+      type: 'order.recovery';
+      orderIds: string[];
+      email: string;
+      buyerName: string;
+    }
+  | {
       type: 'ticket.pdf';
       orderId: string;
       email: string;
@@ -66,6 +73,20 @@ export class NotificationService {
     this.logger.log(
       `Queued order confirmation for ${orderId}${opts?.forceOverride ? ' (force)' : ''}`,
     );
+  }
+
+  /**
+   * Un solo correo con el enlace «Ver mis boletos» de cada compra (en vez de un correo
+   * por compra). Las llaves se emiten al enviar, no viajan en la cola.
+   */
+  async enqueueOrderRecovery(orderIds: string[], email: string, buyerName: string) {
+    if (orderIds.length === 0) return;
+    await this.queue.add(
+      'dispatch',
+      { type: 'order.recovery', orderIds, email, buyerName } satisfies NotificationJob,
+      { attempts: 3, backoff: { type: 'exponential', delay: 2000 }, removeOnComplete: true },
+    );
+    this.logger.log(`Queued order recovery email (${orderIds.length} order(s))`);
   }
 
   async enqueueTicketPDF(

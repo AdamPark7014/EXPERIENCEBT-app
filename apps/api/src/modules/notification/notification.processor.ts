@@ -2,7 +2,7 @@ import { InjectQueue, Process, Processor } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Job, Queue } from 'bull';
-import { SalesChannel, TransferStatus } from '@prisma/client';
+import { OrderStatus, SalesChannel, TransferStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { issueOrderCapabilityToken, orderCapabilityTtlSec } from '../auth/order-capability';
 import { MailService } from './mail.service';
@@ -62,6 +62,8 @@ export class NotificationProcessor {
     switch (payload.type) {
       case 'order.confirmation':
         return this.sendOrderConfirmation(payload);
+      case 'order.recovery':
+        return this.sendOrderRecovery(payload);
       case 'ticket.pdf':
         return this.sendTicketPdf(payload);
       case 'fraud.alert':
@@ -170,6 +172,56 @@ export class NotificationProcessor {
       } satisfies NotificationJob,
       { delay: 3000, attempts: 3, removeOnComplete: true },
     );
+  }
+
+  /**
+   * «Recuperar mis boletos»: un correo con el enlace de cada compra todavía válida.
+   * Se vuelve a filtrar al enviar: entre la petición y el envío una compra pudo
+   * reembolsarse o su titular pudo entrar (correo cerrado).
+   */
+  private async sendOrderRecovery(payload: Extract<NotificationJob, { type: 'order.recovery' }>) {
+    const orders = await this.prisma.order.findMany({
+      where: {
+        id: { in: payload.orderIds },
+        status: { in: [OrderStatus.COMPLETED, OrderStatus.PARTIALLY_REFUNDED] },
+        emailDeliveryBlocked: false,
+      },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        publicId: true,
+        event: {
+          select: {
+            title: true,
+            startsAt: true,
+            endsAt: true,
+            organization: { select: { tenantTheme: { select: { subdomain: true, customDomain: true } } } },
+          },
+        },
+      },
+    });
+    if (orders.length === 0) return;
+
+    const rows = orders
+      .map(
+        (order) => `
+          <li style="margin:0 0 16px">
+            <strong>${esc(order.event.title)}</strong> · compra ${esc(order.publicId)}<br>
+            <a href="${esc(orderPassesUrl(order))}" style="font-weight:600">Ver mis boletos</a>
+          </li>`,
+      )
+      .join('');
+    await this.mail.send({
+      to: payload.email,
+      subject: orders.length === 1 ? `Tus boletos · ${orders[0].event.title}` : `Tus boletos · ${orders.length} compras`,
+      html: `
+        <h1>Hola, ${esc(payload.buyerName)}</h1>
+        <p>Pediste recuperar tus boletos. Estas son tus compras con este correo:</p>
+        <ul style="padding-left:18px">${rows}</ul>
+        <p>En la entrada muestra el QR desde el enlace de cada compra: cambia cada pocos segundos para que nadie pueda copiarlo. Ábrelo antes de llegar; ya abierto funciona aunque no tengas señal.</p>
+        <p>Si no lo pediste tú, ignora este correo: nadie más lo recibió. No lo compartas: cada enlace da acceso a tus boletos.</p>
+      `,
+    });
   }
 
   private async sendTicketPdf(payload: Extract<NotificationJob, { type: 'ticket.pdf' }>) {
