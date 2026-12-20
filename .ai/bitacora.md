@@ -10,6 +10,24 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-20 08:22–08:52 UTC · Llave de subida de Play y primer AAB de la app pública (claude-code, PC de Adam)
+
+- Adam: «continua ya se reconecto mi lap manda todos los hilos a continuar» (08:10); encargo del coordinador: pasos G1–G2
+  de `apps/mobile-public/TIENDAS.md` y secretos de Actions.
+- El clon `C:\dev\apps\EXPERIENCEBT-app` sigue en ed3c01a (12-12) con 68 archivos sin commitear de otro agente: **no lo
+  toqué**. Compilé desde una exportación limpia de main 8885172 (`git archive`) en `C:\dev\temporal\experiencebt-aab-20261220`
+  (log en `C:\dev\temporal\experiencebt-aab-20261220.log`).
+- G1: `scripts\mobile\build-play-aab-boletos.ps1 -CreateKeystore` → `C:\dev\secrets\experiencebt\boletos-upload.jks` y sus
+  contraseñas en `boletos-upload.properties` (misma carpeta, fuera del repo). Respaldo fuera de la PC: pendiente de Adam.
+  Huellas de la llave de SUBIDA (no secretas): SHA-1 `26:32:59:D9:F7:C9:FE:E4:21:81:AD:05:61:4F:12:EA:FA:F0:E7:67`,
+  SHA-256 `E9:B5:2D:6C:CA:F3:BC:B3:E5:83:53:0C:EE:4F:50:7E:1A:CA:7E:34:D3:F4:3C:7D:08:5C:F9:1E:2B:3E:61:87`.
+- G2: flavor `feria` (mx.experiencebt.boletos), versionCode 1 / 1.0.0, pruebas unitarias + `bundleFeriaRelease` en verde
+  (21 min), sin datos DEMO, `jarsigner -verify` OK. 6,522,173 bytes, SHA-256 del archivo `839DBFB4…F4080427`. Copia en
+  `C:\dev\datos\capataz\experiencebt-app-publica\play\ExperienceBT-Boletos-1.0.0.aab`.
+- Secretos de GitHub Actions cargados sin imprimirlos: `ANDROID_BOLETOS_KEYSTORE_B64`, `_KEYSTORE_PASSWORD`, `_KEY_ALIAS`,
+  `_KEY_PASSWORD` (no existían antes). `mobile-public-play.yml` ya puede compilar.
+- Pendiente: (as) — Adam sube el AAB a Prueba interna (G4, la primera subida es a mano) y respalda el .jks.
+
 ## 2026-12-20 05:56–08:30 UTC · App pública rondas 8 y 9, alta en App Store Connect y Play Console (claude-code, nube, hilo «Elevar UI/UX de la app móvil nativa»)
 
 - Adam: «Continúa llevándolo a 10» (05:56), «la app de plano… es como un 4 de 10… boletera premium» (07:19), «contemplando
@@ -2535,13 +2553,16 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-20 08:30 UTC.
+Actualizado: 2026-12-20 08:52 UTC.
 
 - **(as) App del comprador a tiendas (20-12):** App ID y app creados en App Store Connect; falta lanzar
   `mobile-public-testflight.yml` (solo TestFlight interno de Adam), capturas de tienda, ficha y privacidad. Play: crear la
   app, llave de subida en la PC, primer AAB a prueba interna. Faltan de Adam: WhatsApp y correo oficiales, razón social
   para el aviso de privacidad, permiso de marca «Feria de Puebla» y las 8 decisiones de `.ai/drafts/app-publica-ronda-9.md`
   §8. Siguiente: Ola 2 (mapa de zonas, asientos, apartado con tiempo, cupones, lista de espera) y desplegar la API de d7a2e60.
+  **20-12 08:50:** llave de subida creada y AAB 1.0.0 (1) firmado en
+  `C:\dev\datos\capataz\experiencebt-app-publica\play\ExperienceBT-Boletos-1.0.0.aab`; los 4 secretos
+  `ANDROID_BOLETOS_*` ya están en GitHub. Falta que Adam lo suba a mano a Prueba interna (G4) y siga G5–G9.
 
 - **(ar) Recuperar mis boletos (20-12):** API en producción (291d4a0d7683, c47e4cc; respaldo
   `rollback-20261220-recuperar`). Falta subir la tienda 66a4720 que muestra el formulario.
