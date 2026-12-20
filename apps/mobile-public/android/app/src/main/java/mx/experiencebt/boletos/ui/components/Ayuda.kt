@@ -11,12 +11,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import mx.experiencebt.boletos.BuildConfig
 import mx.experiencebt.boletos.data.Contacto
-import mx.experiencebt.boletos.data.EventoCatalogo
+import mx.experiencebt.boletos.data.cliente.EventoCatalogo
 import mx.experiencebt.boletos.ui.util.Acciones
 
 /**
- * Filas de ayuda dentro de un [Grupo] (ronda 8 §4.8): WhatsApp y correo de soporte solo si [Contacto] ya tiene los
- * datos oficiales (hoy null: no salen), y siempre «Centro de ayuda». [folio] va en el mensaje; nunca el token.
+ * Filas de ayuda dentro de un [Grupo] (ronda 8 §4.8): WhatsApp y correo de soporte solo si el cliente o [Contacto]
+ * tienen los datos oficiales (hoy null: no salen), y siempre «Centro de ayuda». [folio] va en el mensaje; nunca el token.
  * [divisorInicial] dibuja la línea de arriba de la primera fila (cuando el grupo ya tiene filas antes).
  */
 @Composable
@@ -31,7 +31,8 @@ fun FilasContacto(catalogo: EventoCatalogo, folio: String?, divisorInicial: Bool
         )
         divisor = true
     }
-    Contacto.correo?.let { correo ->
+    // El correo de soporte del cliente (`theme.supportEmail`, ronda 9 §1.7) manda; si no, el de ExperienceBT.
+    (catalogo.correoSoporte ?: Contacto.correo)?.let { correo ->
         Fila(
             "Correo de soporte", icono = Icons.Outlined.MailOutline, subtitulo = correo, chevron = true, divisor = divisor,
             onClick = {

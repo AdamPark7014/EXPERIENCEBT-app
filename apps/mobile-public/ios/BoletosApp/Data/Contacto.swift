@@ -16,8 +16,10 @@ enum Contacto {
 
     static var hayDirecto: Bool { whatsapp != nil || correo != nil }
 
-    /// Centro de ayuda de la tienda (web `/ayuda`), siempre disponible.
-    static func centroAyuda(_ evento: EventoCatalogo) -> URL { evento.web.appendingPathComponent("ayuda") }
+    /// Centro de ayuda de la tienda del cliente (web `/ayuda` en su host), siempre disponible.
+    static func centroAyuda(host: String) -> URL {
+        URL(string: "https://\(host)/ayuda") ?? URL(string: "https://\(Catalogo.hostFeria)/ayuda")!
+    }
 
     /// `https://wa.me/<número>?text=Hola, tengo una duda con mi compra <folio>`.
     static func urlWhatsApp(folio: String?) -> URL? {
@@ -29,9 +31,10 @@ enum Contacto {
     }
 
     /// `mailto:` con asunto «Ayuda · <folio>» y, en el cuerpo, versión de la app, sistema y folio. Nunca el token.
+    /// `delCliente`: el `theme.supportEmail` del cliente (ronda 9 §1.7); manda sobre el correo de ExperienceBT.
     @MainActor
-    static func urlCorreo(folio: String?) -> URL? {
-        guard let correo, !correo.isEmpty else { return nil }
+    static func urlCorreo(folio: String?, delCliente: String? = nil) -> URL? {
+        guard let correo = delCliente ?? Self.correo, !correo.isEmpty else { return nil }
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let sistema = "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)"
         var cuerpo = "\n\n—\nApp ExperienceBT \(version) · \(sistema)"

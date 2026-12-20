@@ -47,10 +47,13 @@ data class Paleta(
     val aviso: Color,
     val error: Color,
     val sobreCromo: Color,
-) {
-    /** Foco de campos y controles: el mismo acento. */
-    val foco: Color get() = acento
-}
+    /** Foco de campos y controles: el acento si se ve (≥ 3:1) contra el fondo; si no, la tinta (ronda 9 §4.2). */
+    val foco: Color = acento,
+    /** Enlaces y cifras resaltadas: el acento con ≥ 4.5:1 contra la superficie. */
+    val acentoTexto: Color = acento,
+    /** Superficie plana del evento (héroe sin foto, cabecera del pase de otro cliente); texto blanco ≥ 9:1. */
+    val profundo: Color = Color(0xFF8F0251),
+)
 
 val PaletaClara = Paleta(
     oscuro = false,
@@ -202,6 +205,55 @@ object Dato {
 
 val LocalPaleta = staticCompositionLocalOf { PaletaClara }
 
+/**
+ * Quién pinta el acento (ronda 9 §4.2). El cliente solo cambia **un papel**: el acento y lo que se deriva de él;
+ * neutros, semánticos, tipografía de interfaz y QR nunca cambian.
+ */
+sealed interface AcentoApp {
+    /** Rosa mexicano del canon de la ronda 6: la build de la Feria (`MARCA_FIJA`), idéntica a la ronda 8. */
+    data object Feria : AcentoApp
+
+    /** Casco ExperienceBT: un solo acento neutro en tinta. */
+    data object Neutro : AcentoApp
+
+    /** Marca del cliente con contraste automático. */
+    data class Cliente(val tokens: TokensMarca) : AcentoApp
+}
+
+private fun color(hex: String): Color = Color(0xFF000000 or hex.removePrefix("#").toLong(16))
+
+private fun hex(c: Color): String {
+    val argb = (c.value shr 32).toLong() and 0xFFFFFFFFL
+    return "#" + (argb and 0xFFFFFF).toString(16).padStart(6, '0')
+}
+
+/** Paleta del canon con el acento de [acento]. */
+fun paletaPara(oscuro: Boolean, acento: AcentoApp): Paleta {
+    val base = if (oscuro) PaletaOscura else PaletaClara
+    return when (acento) {
+        AcentoApp.Feria -> base
+        AcentoApp.Neutro -> base.copy(
+            acento = base.texto, sobreAcento = base.fondo, foco = base.texto, acentoTexto = base.texto,
+            profundo = Color(0xFF14171C),
+        )
+        is AcentoApp.Cliente -> {
+            val t = acento.tokens
+            val a = color(if (oscuro) t.acentoOscuro else t.acento)
+            base.copy(
+                acento = a,
+                sobreAcento = color(if (oscuro) t.sobreAcentoOscuro else t.sobreAcento),
+                foco = color(TemaCliente.foco(hex(a), hex(base.fondo), hex(base.texto))),
+                acentoTexto = color(if (oscuro) t.acentoTextoOscuro else t.acentoTexto),
+                profundo = color(t.profundo),
+            )
+        }
+    }
+}
+
+/** Acento de la marca guardada de un cliente (para pintar un pase o un evento de otro cliente). */
+fun acentoDe(marca: Marca?, fallback: AcentoApp): AcentoApp =
+    marca?.let { TemaCliente.tokens(it) }?.let { AcentoApp.Cliente(it) } ?: fallback
+
 enum class Apariencia { Claro, Oscuro, Sistema }
 
 /** Esquema de Material para una paleta (los componentes de M3 que no pintamos a mano toman de aquí). */
@@ -226,13 +278,20 @@ fun esquemaDe(p: Paleta) = if (p.oscuro) {
 }
 
 @Composable
-fun TemaBoletos(apariencia: Apariencia, content: @Composable () -> Unit) {
+fun TemaBoletos(apariencia: Apariencia, acento: AcentoApp = AcentoApp.Feria, content: @Composable () -> Unit) {
     val oscuro = when (apariencia) {
         Apariencia.Claro -> false
         Apariencia.Oscuro -> true
         Apariencia.Sistema -> isSystemInDarkTheme()
     }
-    TemaPaleta(if (oscuro) PaletaOscura else PaletaClara, content)
+    TemaPaleta(paletaPara(oscuro, acento), content)
+}
+
+/** Pinta un bloque con el acento de otro cliente (evento de la cartelera, pase de otra marca) sobre el tema actual. */
+@Composable
+fun TemaAcento(acento: AcentoApp, content: @Composable () -> Unit) {
+    val actual = LocalPaleta.current
+    TemaPaleta(paletaPara(actual.oscuro, acento), content)
 }
 
 /** Aplica una paleta concreta (el boleto abierto va siempre en negro de sala, sea cual sea el tema). */

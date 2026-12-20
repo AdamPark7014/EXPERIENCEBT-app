@@ -1,0 +1,495 @@
+{
+ "fuente": "packages/shared/src/storefront-page.ts autoThemeTokens/ensureContrast",
+ "marcas": [
+  {
+   "nombre": "feria",
+   "primary": "#E6007E",
+   "secondary": "#FF3FA4",
+   "accent": null,
+   "surface": "claro",
+   "action": "#FF3FA4",
+   "onAction": "#111111",
+   "accentInk": "#bf2f7b",
+   "deep": "#8f0251"
+  },
+  {
+   "nombre": "feria",
+   "primary": "#E6007E",
+   "secondary": "#FF3FA4",
+   "accent": null,
+   "surface": "oscuro",
+   "action": "#FF3FA4",
+   "onAction": "#111111",
+   "accentInk": "#ff3fa4",
+   "deep": "#6a033e"
+  },
+  {
+   "nombre": "omision",
+   "primary": "#1f2a5c",
+   "secondary": "#1f2a5c",
+   "accent": null,
+   "surface": "claro",
+   "action": "#1f2a5c",
+   "onAction": "#ffffff",
+   "accentInk": "#1f2a5c",
+   "deep": "#161d3f"
+  },
+  {
+   "nombre": "omision",
+   "primary": "#1f2a5c",
+   "secondary": "#1f2a5c",
+   "accent": null,
+   "surface": "oscuro",
+   "action": "#1f2a5c",
+   "onAction": "#ffffff",
+   "accentInk": "#797f9d",
+   "deep": "#11162f"
+  },
+  {
+   "nombre": "amarilla",
+   "primary": "#FFD400",
+   "secondary": "#FFD400",
+   "accent": null,
+   "surface": "claro",
+   "action": "#FFD400",
+   "onAction": "#111111",
+   "accentInk": "#806a00",
+   "deep": "#544602"
+  },
+  {
+   "nombre": "amarilla",
+   "primary": "#FFD400",
+   "secondary": "#FFD400",
+   "accent": null,
+   "surface": "oscuro",
+   "action": "#FFD400",
+   "onAction": "#111111",
+   "accentInk": "#ffd400",
+   "deep": "#534504"
+  },
+  {
+   "nombre": "negra-gris",
+   "primary": "#000000",
+   "secondary": "#808080",
+   "accent": null,
+   "surface": "claro",
+   "action": "#e8473b",
+   "onAction": "#111111",
+   "accentInk": "#ba392f",
+   "deep": "#020204"
+  },
+  {
+   "nombre": "negra-gris",
+   "primary": "#000000",
+   "secondary": "#808080",
+   "accent": null,
+   "surface": "oscuro",
+   "action": "#e8473b",
+   "onAction": "#111111",
+   "accentInk": "#e8473b",
+   "deep": "#030306"
+  },
+  {
+   "nombre": "roja",
+   "primary": "#D0021B",
+   "secondary": "#D0021B",
+   "accent": null,
+   "surface": "claro",
+   "action": "#D0021B",
+   "onAction": "#ffffff",
+   "accentInk": "#d0021b",
+   "deep": "#890315"
+  },
+  {
+   "nombre": "roja",
+   "primary": "#D0021B",
+   "secondary": "#D0021B",
+   "accent": null,
+   "surface": "oscuro",
+   "action": "#D0021B",
+   "onAction": "#ffffff",
+   "accentInk": "#de4e5f",
+   "deep": "#600412"
+  },
+  {
+   "nombre": "cian",
+   "primary": "#00BCD4",
+   "secondary": "#006064",
+   "accent": null,
+   "surface": "claro",
+   "action": "#006064",
+   "onAction": "#ffffff",
+   "accentInk": "#006064",
+   "deep": "#01515c"
+  },
+  {
+   "nombre": "cian",
+   "primary": "#00BCD4",
+   "secondary": "#006064",
+   "accent": null,
+   "surface": "oscuro",
+   "action": "#006064",
+   "onAction": "#ffffff",
+   "accentInk": "#4d9093",
+   "deep": "#034f5b"
+  },
+  {
+   "nombre": "grises",
+   "primary": "#555555",
+   "secondary": "#AAAAAA",
+   "accent": null,
+   "surface": "claro",
+   "action": "#e8473b",
+   "onAction": "#111111",
+   "accentInk": "#c53c32",
+   "deep": "#39393b"
+  },
+  {
+   "nombre": "grises",
+   "primary": "#555555",
+   "secondary": "#AAAAAA",
+   "accent": null,
+   "surface": "oscuro",
+   "action": "#e8473b",
+   "onAction": "#111111",
+   "accentInk": "#e8473b",
+   "deep": "#292a2c"
+  },
+  {
+   "nombre": "blanca",
+   "primary": "#FFFFFF",
+   "secondary": "#F2F2F2",
+   "accent": null,
+   "surface": "claro",
+   "action": "#e8473b",
+   "onAction": "#111111",
+   "accentInk": "#d14035",
+   "deep": "#434344"
+  },
+  {
+   "nombre": "blanca",
+   "primary": "#FFFFFF",
+   "secondary": "#F2F2F2",
+   "accent": null,
+   "surface": "oscuro",
+   "action": "#e8473b",
+   "onAction": "#111111",
+   "accentInk": "#ed6c62",
+   "deep": "#474748"
+  },
+  {
+   "nombre": "negra",
+   "primary": "#000000",
+   "secondary": "#000000",
+   "accent": null,
+   "surface": "claro",
+   "action": "#e8473b",
+   "onAction": "#111111",
+   "accentInk": "#ba392f",
+   "deep": "#020204"
+  },
+  {
+   "nombre": "negra",
+   "primary": "#000000",
+   "secondary": "#000000",
+   "accent": null,
+   "surface": "oscuro",
+   "action": "#e8473b",
+   "onAction": "#111111",
+   "accentInk": "#e8473b",
+   "deep": "#030306"
+  },
+  {
+   "nombre": "verde-lima",
+   "primary": "#B4FF00",
+   "secondary": "#2E7D32",
+   "accent": null,
+   "surface": "claro",
+   "action": "#2E7D32",
+   "onAction": "#ffffff",
+   "accentInk": "#2e7d32",
+   "deep": "#364c02"
+  },
+  {
+   "nombre": "verde-lima",
+   "primary": "#B4FF00",
+   "secondary": "#2E7D32",
+   "accent": null,
+   "surface": "oscuro",
+   "action": "#2E7D32",
+   "onAction": "#ffffff",
+   "accentInk": "#629e65",
+   "deep": "#374d04"
+  },
+  {
+   "nombre": "morada",
+   "primary": "#5B2A86",
+   "secondary": "#9B59B6",
+   "accent": "#F1C40F",
+   "surface": "claro",
+   "action": "#F1C40F",
+   "onAction": "#111111",
+   "accentInk": "#796208",
+   "deep": "#3d1d5b"
+  },
+  {
+   "nombre": "morada",
+   "primary": "#5B2A86",
+   "secondary": "#9B59B6",
+   "accent": "#F1C40F",
+   "surface": "oscuro",
+   "action": "#F1C40F",
+   "onAction": "#111111",
+   "accentInk": "#f1c40f",
+   "deep": "#2c1642"
+  },
+  {
+   "nombre": "naranja",
+   "primary": "#FF6A00",
+   "secondary": "#FFB300",
+   "accent": null,
+   "surface": "claro",
+   "action": "#FFB300",
+   "onAction": "#111111",
+   "accentInk": "#8c6200",
+   "deep": "#763203"
+  },
+  {
+   "nombre": "naranja",
+   "primary": "#FF6A00",
+   "secondary": "#FFB300",
+   "accent": null,
+   "surface": "oscuro",
+   "action": "#FFB300",
+   "onAction": "#111111",
+   "accentInk": "#ffb300",
+   "deep": "#763306"
+  },
+  {
+   "nombre": "azul-marino",
+   "primary": "#0A1F44",
+   "secondary": "#1E88E5",
+   "accent": null,
+   "surface": "claro",
+   "action": "#1E88E5",
+   "onAction": "#111111",
+   "accentInk": "#186db7",
+   "deep": "#081630"
+  },
+  {
+   "nombre": "azul-marino",
+   "primary": "#0A1F44",
+   "secondary": "#1E88E5",
+   "accent": null,
+   "surface": "oscuro",
+   "action": "#1E88E5",
+   "onAction": "#111111",
+   "accentInk": "#1e88e5",
+   "deep": "#071124"
+  },
+  {
+   "nombre": "acento-gris",
+   "primary": "#123456",
+   "secondary": "#654321",
+   "accent": "#888888",
+   "surface": "claro",
+   "action": "#654321",
+   "onAction": "#ffffff",
+   "accentInk": "#654321",
+   "deep": "#0d243b"
+  },
+  {
+   "nombre": "acento-gris",
+   "primary": "#123456",
+   "secondary": "#654321",
+   "accent": "#888888",
+   "surface": "oscuro",
+   "action": "#654321",
+   "onAction": "#ffffff",
+   "accentInk": "#937b64",
+   "deep": "#0b1b2c"
+  },
+  {
+   "nombre": "rosa-pastel",
+   "primary": "#FFC0CB",
+   "secondary": "#FFE4E1",
+   "accent": null,
+   "surface": "claro",
+   "action": "#FFE4E1",
+   "onAction": "#111111",
+   "accentInk": "#736765",
+   "deep": "#544044"
+  },
+  {
+   "nombre": "rosa-pastel",
+   "primary": "#FFC0CB",
+   "secondary": "#FFE4E1",
+   "accent": null,
+   "surface": "oscuro",
+   "action": "#FFE4E1",
+   "onAction": "#111111",
+   "accentInk": "#ffe4e1",
+   "deep": "#533f44"
+  },
+  {
+   "nombre": "turquesa",
+   "primary": "#1ABC9C",
+   "secondary": "#16A085",
+   "accent": "#E74C3C",
+   "surface": "claro",
+   "action": "#E74C3C",
+   "onAction": "#111111",
+   "accentInk": "#c44133",
+   "deep": "#0c5144"
+  },
+  {
+   "nombre": "turquesa",
+   "primary": "#1ABC9C",
+   "secondary": "#16A085",
+   "accent": "#E74C3C",
+   "surface": "oscuro",
+   "action": "#E74C3C",
+   "onAction": "#111111",
+   "accentInk": "#e85546",
+   "deep": "#0d4f44"
+  },
+  {
+   "nombre": "cafe",
+   "primary": "#6D4C41",
+   "secondary": "#A1887F",
+   "accent": null,
+   "surface": "claro",
+   "action": "#e8473b",
+   "onAction": "#111111",
+   "accentInk": "#c53c32",
+   "deep": "#49342e"
+  },
+  {
+   "nombre": "cafe",
+   "primary": "#6D4C41",
+   "secondary": "#A1887F",
+   "accent": null,
+   "surface": "oscuro",
+   "action": "#e8473b",
+   "onAction": "#111111",
+   "accentInk": "#e8473b",
+   "deep": "#342623"
+  },
+  {
+   "nombre": "invalida",
+   "primary": "rojo",
+   "secondary": "xyz",
+   "accent": null,
+   "surface": "claro",
+   "action": "#1f2a5c",
+   "onAction": "#ffffff",
+   "accentInk": "#1f2a5c",
+   "deep": "#161d3f"
+  },
+  {
+   "nombre": "invalida",
+   "primary": "rojo",
+   "secondary": "xyz",
+   "accent": null,
+   "surface": "oscuro",
+   "action": "#1f2a5c",
+   "onAction": "#ffffff",
+   "accentInk": "#797f9d",
+   "deep": "#11162f"
+  },
+  {
+   "nombre": "corta",
+   "primary": "#fff",
+   "secondary": "#000",
+   "accent": null,
+   "surface": "claro",
+   "action": "#1f2a5c",
+   "onAction": "#ffffff",
+   "accentInk": "#1f2a5c",
+   "deep": "#161d3f"
+  },
+  {
+   "nombre": "corta",
+   "primary": "#fff",
+   "secondary": "#000",
+   "accent": null,
+   "surface": "oscuro",
+   "action": "#1f2a5c",
+   "onAction": "#ffffff",
+   "accentInk": "#797f9d",
+   "deep": "#11162f"
+  },
+  {
+   "nombre": "dorada",
+   "primary": "#C9A227",
+   "secondary": "#1B1B1B",
+   "accent": null,
+   "surface": "claro",
+   "action": "#C9A227",
+   "onAction": "#111111",
+   "accentInk": "#836919",
+   "deep": "#564613"
+  },
+  {
+   "nombre": "dorada",
+   "primary": "#C9A227",
+   "secondary": "#1B1B1B",
+   "accent": null,
+   "surface": "oscuro",
+   "action": "#C9A227",
+   "onAction": "#111111",
+   "accentInk": "#c9a227",
+   "deep": "#544415"
+  }
+ ],
+ "ensureContrast": [
+  {
+   "color": "#E6007E",
+   "bg": "#111316",
+   "min": 4.5,
+   "out": "#ea2691"
+  },
+  {
+   "color": "#FFD400",
+   "bg": "#FFFFFF",
+   "min": 4.6,
+   "out": "#806a00"
+  },
+  {
+   "color": "#000000",
+   "bg": "#111316",
+   "min": 4.5,
+   "out": "#7f7f7f"
+  },
+  {
+   "color": "#D0021B",
+   "bg": "#F2F3F5",
+   "min": 4.6,
+   "out": "#d0021b"
+  },
+  {
+   "color": "#808080",
+   "bg": "#000000",
+   "min": 3,
+   "out": "#808080"
+  },
+  {
+   "color": "zz",
+   "bg": "#ffffff",
+   "min": 4.5,
+   "out": "#111111"
+  },
+  {
+   "color": "zz",
+   "bg": "#000000",
+   "min": 4.5,
+   "out": "#ffffff"
+  },
+  {
+   "color": "#1ABC9C",
+   "bg": "#FFFFFF",
+   "min": 7,
+   "out": "#0d5e4e"
+  }
+ ]
+}

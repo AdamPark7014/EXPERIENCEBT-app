@@ -63,6 +63,17 @@ struct OrdenGuardada: Codable, Identifiable, Equatable {
     var enlaceVencido: Bool? = nil
     /// Última vez que la API entregó una llave nueva (cada lectura del recibo la renueva; pagada, hasta el fin del evento).
     var llaveRenovadaEn: Date? = nil
+    // Ronda 9: la cartera junta eventos de varios clientes (hosts). Lo que hace falta para agrupar y pintar sin red.
+    /// Slug del evento en su host (`/events/{slug}`).
+    var eventoSlug: String? = nil
+    var inicia: Date? = nil
+    var termina: Date? = nil
+    /// Sede corta para la tarjeta («Auditorio Metropolitano»).
+    var sede: String? = nil
+    /// Cartel del evento: nombre del catálogo de la app (Feria) o URL https.
+    var imagen: String? = nil
+    /// Copia de la marca del cliente para pintar el pase sin red (cabecera `deep`, nunca el QR).
+    var marca: MarcaGuardada? = nil
 
     var id: String { publicId }
     /// Con pases que entran: pagada, o con reembolso parcial (los accesos reembolsados ya no vienen en `/passes`).
@@ -106,10 +117,28 @@ struct OrdenGuardada: Codable, Identifiable, Equatable {
         guard situacion(ahora) == .confirmando, let urlPago else { return nil }
         return URL(string: urlPago)
     }
-    var evento: EventoCatalogo? { Catalogo.porHost(host) }
+    /// Inicio del evento: el guardado al comprar, el del recibo o el de los pases.
+    var iniciaEvento: Date? { inicia ?? detalle?.event?.startsAt ?? JsonApi.fecha(pases?.startsAt) }
+    var terminaEvento: Date? { termina ?? detalle?.event?.endsAt }
+    /// El evento ya pasó (un día de gracia tras el fin, o tras el inicio si no hay fin). Sin fecha: próximo.
+    func pasada(_ ahora: Date = .now) -> Bool {
+        guard let fin = terminaEvento ?? iniciaEvento.map({ $0.addingTimeInterval(6 * 3600) }) else { return false }
+        return ahora.timeIntervalSince(fin) > 24 * 3600
+    }
+    /// Llave para agrupar la cartera por evento (mismo host y mismo evento).
+    var claveEvento: String { "\(host.lowercased())|\(eventoSlug ?? titulo.lowercased())" }
     /// Accesos de la orden: los pases si ya se descargaron; si no, lo que se sabía antes.
     var accesos: Int { pases?.pases.count ?? codigos.count }
     var qrListo: Bool { !(pases?.pases.isEmpty ?? true) }
+}
+
+/// Colores de la marca guardados con la orden (`ConfigCliente.Marca` + el acento fijo de la build, si lo hay).
+struct MarcaGuardada: Codable, Equatable {
+    var primario: String
+    var secundario: String
+    var acento: String?
+    /// Cabecera del pase de marca blanca: `deep` plano con texto blanco.
+    var profundo: String { MarcaCliente.tokens(primario: primario, secundario: secundario, acento: acento, oscuro: false).profundo }
 }
 
 /// Persistencia en un archivo protegido del contenedor de la app (no viaja a iCloud).
@@ -126,7 +155,17 @@ struct Cartera {
 
     func leer() -> [OrdenGuardada] {
         guard let datos = try? Data(contentsOf: archivo) else { return [] }
-        return (try? JSONDecoder().decode([OrdenGuardada].self, from: datos)) ?? []
+        if let lista = try? JSONDecoder().decode([OrdenGuardada].self, from: datos) { return lista }
+        // Migración: una entrada sin `host` (cartera de antes de la ronda 9) es de la Feria.
+        guard var crudas = (try? JSONSerialization.jsonObject(with: datos)) as? [[String: Any]] else { return [] }
+        for i in crudas.indices where (crudas[i]["host"] as? String ?? "").isEmpty { crudas[i]["host"] = Catalogo.hostFeria }
+        // Una por una: una orden rota no se lleva a las demás.
+        let lista = crudas.compactMap { o -> OrdenGuardada? in
+            guard let d = try? JSONSerialization.data(withJSONObject: o) else { return nil }
+            return try? JSONDecoder().decode(OrdenGuardada.self, from: d)
+        }
+        if !lista.isEmpty { escribir(lista) }
+        return lista
     }
 
     func escribir(_ lista: [OrdenGuardada]) {
@@ -134,25 +173,60 @@ struct Cartera {
         try? datos.write(to: archivo, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
-    /// Lee `https://{host}/orders/{id}?token=…` o `experiencebt://orden/{id}?token=…&host=…`.
+    /// Lee `https://{host}/orders/{id}?token=…` o `{esquema}://orden/{id}?token=…&host=…`. El host tiene que estar en
+    /// la lista blanca de la build (nunca se sigue un host desconocido).
     static func leerEnlace(_ texto: String) -> (host: String, id: String, token: String)? {
-        let inicios = ["https://", "http://", "experiencebt://"].compactMap { texto.range(of: $0)?.lowerBound }
-        guard let inicio = inicios.min() else { return nil }
-        let limpio = String(texto[inicio...]).split(whereSeparator: \.isWhitespace).first.map(String.init) ?? ""
-        guard let comp = URLComponents(string: limpio),
+        guard let comp = componentes(texto),
               let token = comp.queryItems?.first(where: { $0.name == "token" })?.value, !token.isEmpty else { return nil }
         let segmentos = comp.path.split(separator: "/").map(String.init)
-        switch comp.scheme {
+        switch comp.scheme?.lowercased() {
         case "https", "http":
-            guard let host = comp.host, Catalogo.porHost(host) != nil,
+            guard let host = comp.host, Build.permitido(host),
                   let i = segmentos.firstIndex(of: "orders"), i + 1 < segmentos.count else { return nil }
-            return (host, segmentos[i + 1], token)
-        case "experiencebt":
-            guard let id = segmentos.first else { return nil }
-            let host = comp.queryItems?.first(where: { $0.name == "host" })?.value ?? Catalogo.feria.host
-            return (host, id, token)
+            return (host.lowercased(), segmentos[i + 1], token)
+        case let esquema? where Self.esquemasPropios.contains(esquema):
+            // `experiencebt://orden/{id}`: `orden` es el host de la URL y el id el primer segmento.
+            guard comp.host == "orden" || segmentos.first == "orden" else { return nil }
+            let resto = comp.host == "orden" ? segmentos : Array(segmentos.dropFirst())
+            guard let id = resto.first else { return nil }
+            let host = comp.queryItems?.first(where: { $0.name == "host" })?.value ?? Build.hostFijo
+            guard Build.permitido(host) else { return nil }
+            return (host.lowercased(), id, token)
         default:
             return nil
         }
+    }
+
+    /// Enlace de un evento: `https://{host}/events/{slug}` (App Links / Universal Links) o
+    /// `{esquema}://evento/{slug}?host=…`.
+    static func leerEnlaceEvento(_ texto: String) -> (host: String, slug: String)? {
+        guard let comp = componentes(texto) else { return nil }
+        let segmentos = comp.path.split(separator: "/").map(String.init)
+        switch comp.scheme?.lowercased() {
+        case "https", "http":
+            guard let host = comp.host, Build.permitido(host),
+                  let i = segmentos.firstIndex(of: "events"), i + 1 < segmentos.count else { return nil }
+            return (host.lowercased(), segmentos[i + 1])
+        case let esquema? where Self.esquemasPropios.contains(esquema):
+            guard comp.host == "evento", let slug = segmentos.first else { return nil }
+            let host = comp.queryItems?.first(where: { $0.name == "host" })?.value ?? Build.hostFijo
+            return Build.permitido(host) ? (host.lowercased(), slug) : nil
+        default:
+            return nil
+        }
+    }
+
+    /// `experiencebt` siempre (enlaces de antes) y el identificador de la app (esquema propio por cliente).
+    static var esquemasPropios: [String] {
+        ["experiencebt", (Bundle.main.bundleIdentifier ?? "").lowercased()].filter { !$0.isEmpty }
+    }
+
+    /// Primer enlace dentro de un texto pegado («Ver mis boletos: https://…»).
+    private static func componentes(_ texto: String) -> URLComponents? {
+        let marcas = ["https://", "http://"] + esquemasPropios.map { "\($0)://" }
+        let inicios = marcas.compactMap { texto.range(of: $0, options: .caseInsensitive)?.lowerBound }
+        guard let inicio = inicios.min() else { return nil }
+        let limpio = String(texto[inicio...]).split(whereSeparator: \.isWhitespace).first.map(String.init) ?? ""
+        return URLComponents(string: limpio)
     }
 }

@@ -9,7 +9,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>es-MX</string>
 	<key>CFBundleDisplayName</key>
-	<string>ExperienceBT</string>
+	<string>$(EBT_NOMBRE_APP)</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -28,13 +28,20 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>mx.experiencebt.boletos</string>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>experiencebt</string>
+				<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 			</array>
 		</dict>
 	</array>
+	<key>EBTHostFijo</key>
+	<string>$(EBT_HOST_FIJO)</string>
+	<key>EBTHosts</key>
+	<string>$(EBT_HOSTS)</string>
+	<key>EBTModo</key>
+	<string>$(EBT_MODO)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

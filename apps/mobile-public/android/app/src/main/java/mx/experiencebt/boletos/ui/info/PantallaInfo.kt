@@ -68,6 +68,9 @@ import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
 import mx.experiencebt.boletos.ui.util.Acciones
+import mx.experiencebt.boletos.data.Catalogo
+import mx.experiencebt.boletos.ui.components.ImagenCliente
+import mx.experiencebt.boletos.ui.home.abrirSede
 
 /**
  * Info como lista agrupada: Cómo llegar (foto + «Abrir en Mapas» tonal), Fechas y horario (dato en mono), Preguntas
@@ -79,35 +82,40 @@ fun PantallaInfo(modelo: AppModelo) {
     val c = modelo.catalogo
     val ctx = LocalContext.current
     val apariencia by modelo.apariencia.collectAsStateWithLifecycle()
+    val config by modelo.config.collectAsStateWithLifecycle()
     val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
     var abierta by rememberSaveable { mutableIntStateOf(-1) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = Medidas.margen),
     ) {
-        TituloGrande("Info", subtitulo = "${c.nombre} ${c.edicion}")
+        TituloGrande("Info", subtitulo = c.titulo)
+        val transporte = config.pagina?.info?.transporte.orEmpty()
 
         // Cómo llegar: una tarjeta con la foto de la sede y un tonal (el primario de la app es comprar, no aquí).
         Etiqueta("Cómo llegar", Modifier.padding(start = Medidas.l, bottom = Medidas.s))
         Column(Modifier.fillMaxWidth().superficie()) {
-            Image(
-                painterResource(c.vivencias.last().foto), contentDescription = "Acceso a ${c.sede}", contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
-            )
+            ImagenCliente(c.fotoLlegar, "Acceso a ${c.sede}", Modifier.fillMaxWidth().aspectRatio(16f / 9f))
             Column(Modifier.padding(Medidas.l)) {
                 Text(c.sede, style = MaterialTheme.typography.titleMedium, color = p.texto)
                 Text(c.direccion, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
                 Spacer(Modifier.height(Medidas.l))
-                BotonTonal("Abrir en Mapas", onClick = { Acciones.abrirMapa(ctx, c.mapsQuery) }, icono = Icons.Outlined.Directions, modifier = Modifier.fillMaxWidth())
+                BotonTonal("Abrir en Mapas", onClick = { abrirSede(ctx, c) }, icono = Icons.Outlined.Directions, modifier = Modifier.fillMaxWidth())
+            }
+        }
+        // Cómo llegar de la ficha (`info.transport`): auto, transporte público, estacionamiento.
+        if (transporte.isNotEmpty()) {
+            Grupo(Modifier.padding(top = Medidas.m)) {
+                transporte.forEachIndexed { i, (t, d) -> Fila(t, icono = Icons.Outlined.Directions, subtitulo = d.ifBlank { null }, divisor = i > 0) }
             }
         }
 
         Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Fechas y horario") {
             Fila("Fechas", icono = Icons.Outlined.CalendarMonth, dato = c.fechas)
-            Fila("Horario", icono = Icons.Outlined.AccessTime, dato = c.horario, divisor = true)
+            if (c.horario.isNotBlank()) Fila("Horario", icono = Icons.Outlined.AccessTime, dato = c.horario, divisor = true)
         }
 
-        Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Preguntas frecuentes") {
+        if (c.preguntas.isNotEmpty()) Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Preguntas frecuentes") {
             c.preguntas.forEachIndexed { i, (q, a) ->
                 if (i > 0) Divisor()
                 val girada by animateFloatAsState(if (abierta == i) 180f else 0f, tween(200), label = "flecha")
@@ -136,8 +144,8 @@ fun PantallaInfo(modelo: AppModelo) {
         Segmentado(apariencia) { modelo.cambiarApariencia(it) }
 
         Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Ayuda") {
-            Fila("Comparte la feria", icono = Icons.Outlined.Share, onClick = {
-                Acciones.compartir(ctx, "${c.nombre} ${c.edicion} · ${c.fechas}. Boletos oficiales: ${c.web}")
+            Fila(if (c.host == Catalogo.HOST_FERIA) "Comparte la feria" else "Comparte el evento", icono = Icons.Outlined.Share, onClick = {
+                Acciones.compartir(ctx, "${c.titulo} · ${c.fechas}. Boletos oficiales: ${c.web}")
             })
             // WhatsApp y correo de soporte salen solos cuando `data/Contacto.kt` tenga los datos oficiales.
             FilasContacto(c, folio = ordenes.firstOrNull()?.publicId, divisorInicial = true)
@@ -146,9 +154,15 @@ fun PantallaInfo(modelo: AppModelo) {
         }
 
         SelloEbt()
+        // «Acerca de esta app» (ronda 9 §1.7): de quién son los boletos y quién los opera.
+        Text(
+            "${c.cliente} · Boletos con ExperienceBT", style = MaterialTheme.typography.bodySmall, color = p.apagado,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = Medidas.l),
+        )
         Text(
             "Versión ${BuildConfig.VERSION_NAME}", style = Dato.etiqueta, color = p.apagado,
-            modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = Medidas.xl),
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = Medidas.xs, bottom = Medidas.xl),
         )
     }
 }

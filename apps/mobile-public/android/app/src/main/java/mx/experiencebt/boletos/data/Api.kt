@@ -49,7 +49,95 @@ data class Evento(
     val ofertas: List<Oferta>,
     val venta: EstadoVenta,
     val filaVirtual: Boolean,
+    /** Ronda 9 §1.4: lo que pinta el detalle genérico. Todo opcional: una API vieja no lo manda. */
+    val extra: DetalleEvento = DetalleEvento(),
+) {
+    /** Tope por compra: `storefront.maxPerOrder ?? maxTicketsPerOrder ?? 10` (ronda 9 §1.6). */
+    val maxPorOrden: Int get() = (extra.maxPorOrden ?: 10).coerceIn(1, 40)
+}
+
+/** Lo genérico de `/discovery/events/:slug` que la Feria no usaba. */
+data class DetalleEvento(
+    val estado: String = "",
+    val imagen: String? = null,
+    val banner: String? = null,
+    val puertas: Instant? = null,
+    val categoria: String? = null,
+    val sede: SedeEvento? = null,
+    val organizacion: String? = null,
+    val verificado: Boolean = false,
+    val reembolsable: Boolean? = null,
+    val transferible: Boolean? = null,
+    val legal: String? = null,
+    val maxPorOrden: Int? = null,
+    val mensajeVenta: String? = null,
+    val requiereCodigo: Boolean = false,
+    val cuentaRegresiva: Instant? = null,
 )
+
+data class SedeEvento(
+    val nombre: String,
+    val ciudad: String?,
+    val direccion: String?,
+    val latitud: Double?,
+    val longitud: Double?,
+) {
+    /** Para «Cómo llegar»: coordenadas si las hay; si no, nombre, dirección y ciudad. */
+    val consultaMapa: String
+        get() = if (latitud != null && longitud != null) "$latitud,$longitud($nombre)"
+        else listOfNotNull(nombre, direccion, ciudad).filter { it.isNotBlank() }.joinToString(", ")
+}
+
+/** `GET /discovery/checkout-fields/:slug`: datos por boleto y tope por compra (ronda 9 §1.6). */
+data class CamposCompra(
+    val nombreTitular: Boolean = false,
+    val identificacion: Boolean = false,
+    val preguntas: List<Pregunta> = emptyList(),
+    val maxPorOrden: Int? = null,
+) {
+    data class Pregunta(val etiqueta: String, val requerida: Boolean)
+
+    /** Hay que pedir un bloque por boleto («Datos de los asistentes»). */
+    val pideAsistentes: Boolean get() = nombreTitular || identificacion || preguntas.isNotEmpty()
+
+    companion object {
+        /** `ATTENDEE_LIMITS` de la API: nombre 120, identificación 30, respuesta 200. */
+        const val MAX_NOMBRE = 120
+        const val MAX_ID = 30
+        const val MAX_RESPUESTA = 200
+
+        fun deApi(o: JSONObject): CamposCompra {
+            val qs = o.optJSONArray("questions") ?: JSONArray()
+            return CamposCompra(
+                nombreTitular = o.optBoolean("holderName", false),
+                identificacion = o.optBoolean("holderId", false),
+                preguntas = (0 until qs.length()).mapNotNull { i ->
+                    val q = qs.optJSONObject(i) ?: return@mapNotNull null
+                    val etiqueta = q.optString("label").trim()
+                    if (etiqueta.isEmpty()) null else Pregunta(etiqueta.take(120), q.optBoolean("required", false))
+                }.take(2),
+                maxPorOrden = if (o.has("maxPerOrder") && !o.isNull("maxPerOrder")) o.optInt("maxPerOrder").takeIf { it > 0 } else null,
+            )
+        }
+    }
+}
+
+/** Datos de un boleto para `attendees[]` de `POST /orders` (mismo orden que los boletos). */
+data class Asistente(val nombre: String = "", val identificacion: String = "", val respuestas: List<String> = emptyList()) {
+    fun aJson(c: CamposCompra): JSONObject = JSONObject().apply {
+        if (c.nombreTitular) put("name", nombre.trim().take(CamposCompra.MAX_NOMBRE))
+        if (c.identificacion) put("idNumber", identificacion.trim().take(CamposCompra.MAX_ID))
+        if (c.preguntas.isNotEmpty()) {
+            put("answers", JSONArray(c.preguntas.indices.map { respuestas.getOrNull(it).orEmpty().trim().take(CamposCompra.MAX_RESPUESTA) }))
+        }
+    }
+
+    /** Lo requerido está lleno. */
+    fun completo(c: CamposCompra): Boolean =
+        (!c.nombreTitular || nombre.trim().length >= 3) &&
+            (!c.identificacion || identificacion.isNotBlank()) &&
+            c.preguntas.withIndex().all { (i, q) -> !q.requerida || respuestas.getOrNull(i).orEmpty().isNotBlank() }
+}
 
 data class ConfigPago(
     val pasarela: String?,
@@ -79,13 +167,61 @@ data class EstadoOrden(val estado: String, val total: Double) {
 
 data class CodigoQr(val id: String, val codigo: String)
 
-/** Cliente HTTP de la tienda: mismo contrato que `apps/web` (sin sesión, token por orden). */
-class Api(private val evento: EventoCatalogo) {
+/** Ronda 9 §4.1: el cliente HTTP es por host. */
+typealias ApiCliente = Api
+
+/**
+ * Cliente HTTP de un cliente (tenant) de ExperienceBT: mismo contrato que `apps/web` (sin sesión, token por orden).
+ * La API resuelve el cliente por el Host, así que hay un [Api] por host: cada evento, orden y apartado lleva el suyo.
+ */
+class Api(val host: String) {
 
     private val json = "application/json; charset=utf-8".toMediaType()
+    private val apiBase: String get() = "https://$host/api/v1"
 
-    suspend fun evento(): Evento = withContext(Dispatchers.IO) {
-        parseEvento(JSONObject(get("/discovery/events/${evento.slug}")))
+    suspend fun evento(slug: String): Evento = withContext(Dispatchers.IO) {
+        parseEvento(JSONObject(get("/discovery/events/${cod(slug)}")), host)
+    }
+
+    // --- Cliente (ronda 9 §4.1) ---------------------------------------------------------------
+
+    /** `GET /tenant/current`: marca del cliente del host. 404 «Tenant not found» si el host no es de un cliente. */
+    suspend fun tenant(): JSONObject = withContext(Dispatchers.IO) { JSONObject(get("/tenant/current")) }
+
+    /** `GET /tenant/storefront-page?slug=`: la ficha armada por IA y los datos reales (`facts`). */
+    suspend fun paginaTienda(slug: String, vistaPrevia: String? = null): JSONObject = withContext(Dispatchers.IO) {
+        val extra = vistaPrevia?.let { "&preview=${cod(it)}" }.orEmpty()
+        JSONObject(get("/tenant/storefront-page?slug=${cod(slug)}$extra"))
+    }
+
+    /**
+     * `GET /discovery/events` (arreglo, sin `nextCursor`): [cursor] es el `id` de la última fila de la página anterior.
+     */
+    suspend fun cartelera(
+        limite: Int = 40,
+        cursor: String? = null,
+        categoria: String? = null,
+        cuando: String? = null,
+        q: String? = null,
+        ciudad: String? = null,
+    ): JSONArray = withContext(Dispatchers.IO) {
+        val qs = buildList {
+            add("limit=${limite.coerceIn(1, 100)}")
+            cursor?.let { add("cursor=${cod(it)}") }
+            categoria?.takeIf { it != "ALL" }?.let { add("category=${cod(it)}") }
+            cuando?.let { add("when=${cod(it)}") }
+            q?.trim()?.takeIf { it.isNotEmpty() }?.let { add("q=${cod(it.take(120))}") }
+            ciudad?.let { add("city=${cod(it)}") }
+        }.joinToString("&")
+        JSONArray(get("/discovery/events?$qs"))
+    }
+
+    /** `GET /discovery/facets`: ciudades y categorías con eventos. */
+    suspend fun facetas(): JSONObject = withContext(Dispatchers.IO) { JSONObject(get("/discovery/facets")) }
+
+    /** `GET /discovery/checkout-fields/:slug`: datos por boleto y tope por compra. */
+    suspend fun camposCompra(slug: String): CamposCompra = withContext(Dispatchers.IO) {
+        CamposCompra.deApi(JSONObject(get("/discovery/checkout-fields/${cod(slug)}")))
     }
 
     suspend fun configPago(): ConfigPago = withContext(Dispatchers.IO) {
@@ -102,11 +238,14 @@ class Api(private val evento: EventoCatalogo) {
      * Total real del carrito (`POST /pricing/calculate-cart`): la API suma cargo por servicio e IVA. La app nunca
      * cobra un monto que solo calculó el teléfono.
      */
-    suspend fun cotizar(eventId: String, ofertaId: String, cantidad: Int): Desglose = withContext(Dispatchers.IO) {
-        val body = JSONObject()
-            .put("eventId", eventId)
-            .put("items", JSONArray().put(JSONObject().put("offerId", ofertaId).put("quantity", cantidad)))
-        Desglose.deApi(JSONObject(post("/pricing/calculate-cart", body, emptyMap())), cantidad)
+    suspend fun cotizar(eventId: String, ofertaId: String, cantidad: Int): Desglose = cotizar(eventId, mapOf(ofertaId to cantidad))
+
+    /** Varias ofertas en un carrito (`items[]`, ronda 9 §1.6). Las de cantidad 0 no se mandan. */
+    suspend fun cotizar(eventId: String, carrito: Map<String, Int>): Desglose = withContext(Dispatchers.IO) {
+        val items = JSONArray()
+        carrito.filterValues { it > 0 }.forEach { (oferta, n) -> items.put(JSONObject().put("offerId", oferta).put("quantity", n)) }
+        val body = JSONObject().put("eventId", eventId).put("items", items)
+        Desglose.deApi(JSONObject(post("/pricing/calculate-cart", body, emptyMap())), carrito.values.sum())
     }
 
     /** Formarse en la fila virtual (`POST /queue/:eventId/join`, 10 por minuto). */
@@ -144,15 +283,32 @@ class Api(private val evento: EventoCatalogo) {
         correo: String,
         llave: String,
         pasoFila: String? = null,
+    ): OrdenCreada = crearOrden(eventId, linkedMapOf(ofertaId to apartados), nombre, correo, llave, pasoFila)
+
+    /**
+     * Orden con una línea por oferta (`items[] { offerId, holdIds }`) y, si el evento los pide, los datos de cada
+     * boleto (`attendees[]`, mismo orden que los apartados).
+     */
+    suspend fun crearOrden(
+        eventId: String,
+        lineas: Map<String, List<String>>,
+        nombre: String,
+        correo: String,
+        llave: String,
+        pasoFila: String? = null,
+        asistentes: JSONArray? = null,
     ): OrdenCreada = withContext(Dispatchers.IO) {
-        val ids = JSONArray(apartados)
+        val todos = JSONArray(lineas.values.flatten())
+        val items = JSONArray()
+        lineas.filterValues { it.isNotEmpty() }.forEach { (oferta, ids) -> items.put(JSONObject().put("offerId", oferta).put("holdIds", JSONArray(ids))) }
         val body = JSONObject()
             .put("eventId", eventId)
-            .put("items", JSONArray().put(JSONObject().put("offerId", ofertaId).put("holdIds", ids)))
-            .put("holdIds", ids)
+            .put("items", items)
+            .put("holdIds", todos)
             .put("buyerName", nombre.trim())
             .put("buyerEmail", correo.trim().lowercase())
             .put("paymentMethod", "CARD")
+        if (asistentes != null && asistentes.length() > 0) body.put("attendees", asistentes)
         val o = JSONObject(post("/orders", body, mapOf("Idempotency-Key" to llave) + encabezadoFila(pasoFila)))
         OrdenCreada(
             publicId = o.getString("publicId"),
@@ -207,7 +363,8 @@ class Api(private val evento: EventoCatalogo) {
         apartados.forEach { id ->
             runCatching {
                 client.newCall(
-                    Request.Builder().url("${evento.apiBase}/inventory/holds/$id?sessionId=$sesion").delete().build(),
+                    Request.Builder().url("$apiBase/inventory/holds/$id?sessionId=$sesion").delete()
+                        .header("X-Client-Platform", "android").header("User-Agent", AGENTE).build(),
                 ).execute().close()
             }
         }
@@ -220,16 +377,21 @@ class Api(private val evento: EventoCatalogo) {
     private fun encabezadoFila(pase: String?): Map<String, String> =
         if (pase.isNullOrBlank()) emptyMap() else mapOf("x-queue-pass" to pase)
 
-    private fun get(path: String): String = ejecutar(Request.Builder().url(evento.apiBase + path).get())
+    private fun get(path: String): String = ejecutar(Request.Builder().url(apiBase + path).get())
 
     private fun post(path: String, body: JSONObject, headers: Map<String, String>): String {
-        val b = Request.Builder().url(evento.apiBase + path).post(body.toString().toRequestBody(json))
+        val b = Request.Builder().url(apiBase + path).post(body.toString().toRequestBody(json))
         headers.forEach { (k, v) -> b.header(k, v) }
         return ejecutar(b)
     }
 
     private fun ejecutar(builder: Request.Builder): String {
-        val req = builder.header("Accept", "application/json").header("X-Client-Platform", "android").build()
+        val req = builder
+            .header("Accept", "application/json")
+            .header("Accept-Language", "es-MX")
+            .header("X-Client-Platform", "android")
+            .header("User-Agent", AGENTE)
+            .build()
         val res = try {
             client.newCall(req).execute()
         } catch (e: IOException) {
@@ -269,9 +431,17 @@ class Api(private val evento: EventoCatalogo) {
 
         fun nuevaLlave(): String = UUID.randomUUID().toString()
 
-        internal fun parseEvento(o: JSONObject): Evento {
+        /** `User-Agent: ExperienceBT-Boletos/{versión} (android)` (ronda 9 §4.1); la versión la pone `MainActivity`. */
+        @Volatile var version: String = "1"
+        private val AGENTE: String get() = "ExperienceBT-Boletos/$version (android)"
+
+        internal fun parseEvento(o: JSONObject, host: String = ""): Evento {
             val ofertas = o.optJSONArray("offers") ?: JSONArray()
             val venta = o.optJSONObject("sale") ?: JSONObject()
+            val tienda = o.optJSONObject("storefront")
+            val sede = o.optJSONObject("venue")
+            val org = o.optJSONObject("organization")
+            fun abs(u: String?) = if (host.isBlank()) u?.takeIf { it.isNotBlank() } else mx.experiencebt.boletos.data.cliente.Cartelera.absoluta(u, host)
             return Evento(
                 id = o.getString("id"),
                 slug = o.getString("slug"),
@@ -300,6 +470,31 @@ class Api(private val evento: EventoCatalogo) {
                     siguienteCambio = venta.instant("nextChangeAt"),
                 ),
                 filaVirtual = o.optBoolean("queueEnabled", false),
+                extra = DetalleEvento(
+                    estado = o.optString("status"),
+                    imagen = abs(o.optStringOrNull("image")),
+                    banner = abs(o.optStringOrNull("bannerImage")),
+                    puertas = o.instant("doorsAt"),
+                    categoria = o.optStringOrNull("category"),
+                    sede = sede?.optStringOrNull("name")?.let { n ->
+                        SedeEvento(
+                            nombre = n,
+                            ciudad = sede.optStringOrNull("city"),
+                            direccion = sede.optStringOrNull("address"),
+                            latitud = sede.optDoubleOrNull("latitude") ?: sede.optDoubleOrNull("lat"),
+                            longitud = sede.optDoubleOrNull("longitude") ?: sede.optDoubleOrNull("lng"),
+                        )
+                    },
+                    organizacion = org?.optStringOrNull("name"),
+                    verificado = org?.optBoolean("verified", false) == true,
+                    reembolsable = if (o.has("refundable") && !o.isNull("refundable")) o.optBoolean("refundable") else null,
+                    transferible = if (o.has("transferAllowed") && !o.isNull("transferAllowed")) o.optBoolean("transferAllowed") else null,
+                    legal = tienda?.optStringOrNull("legalText"),
+                    maxPorOrden = tienda?.optPositiveInt("maxPerOrder") ?: o.optPositiveInt("maxTicketsPerOrder"),
+                    mensajeVenta = venta.optStringOrNull("message"),
+                    requiereCodigo = venta.optBoolean("requiresCode", false),
+                    cuentaRegresiva = venta.instant("countdownTo"),
+                ),
             )
         }
     }
@@ -311,3 +506,9 @@ internal fun JSONObject.optStringOrNull(key: String): String? =
     if (isNull(key) || !has(key)) null else optString(key).takeIf { it.isNotBlank() }
 
 private fun JSONObject.instant(key: String): Instant? = optStringOrNull(key)?.let { runCatching { Instant.parse(it) }.getOrNull() }
+
+private fun JSONObject.optDoubleOrNull(key: String): Double? =
+    if (!has(key) || isNull(key)) null else optString(key).toDoubleOrNull()
+
+private fun JSONObject.optPositiveInt(key: String): Int? =
+    if (!has(key) || isNull(key)) null else optString(key).toDoubleOrNull()?.toInt()?.takeIf { it > 0 }

@@ -29,12 +29,47 @@ enum Compra: Equatable {
 
 enum Pestana: Hashable { case inicio, comprar, cartera, info }
 
+/// Inicio de un evento (la Feria) o cartelera de varios (ronda 9 §1.3).
+enum ModoInicio: String { case evento, cartelera }
+
+/// Pantallas que se apilan sobre el Inicio (`NavigationStack`).
+enum Ruta: Hashable {
+    case evento(host: String, slug: String)
+    /// Comprar del evento que está en `carga` (modo cartelera: no hay pestaña Comprar).
+    case comprar
+}
+
+/// Selección de la compra: cantidad por oferta (`ofertaId → n`).
+typealias Seleccion = [String: Int]
+
 @MainActor
 @Observable
 final class Modelo {
-    let catalogo = Catalogo.feria
-    var api: Api { Api(evento: catalogo) }
     private let cartera = Cartera()
+
+    // MARK: Cliente (ronda 9)
+
+    /// Marca, ficha IA y datos del cliente de esta build. Arranca con la cache o la copia empaquetada.
+    var cliente: ConfigCliente
+    var modoInicio: ModoInicio = .evento
+    var cartelera: EstadoCartelera = .cargando
+    /// Host del evento que está en `carga` (la compra, el apartado, la orden y la fila van por ese host).
+    var hostCompra: String
+    var rutas: [Ruta] = []
+    /// Cartelera: «Esta semana», chips de categoría (solo las que tienen eventos) y paginación por `cursor`.
+    var semana: [Evento] = []
+    var categorias: [Facetas.Categoria] = []
+    var categoria = "ALL"
+    var hayMasEventos = false
+    var cargandoMas = false
+    /// Campos por boleto de cada evento (`GET /discovery/checkout-fields/:slug`), por `eventId`.
+    var campos: [String: CamposCompra] = [:]
+    @ObservationIgnored var refrescandoCliente = false
+    /// Capturas: cliente de muestra sin red (`-cliente demo`, `-inicio cartelera`).
+    @ObservationIgnored var demoCliente = false
+
+    var api: Api { Api(host: hostCompra) }
+    func apiDe(_ host: String) -> Api { Api(host: host) }
 
     var carga: Carga = .cargando
     var compra: Compra = .quieta
@@ -59,7 +94,7 @@ final class Modelo {
 
     // MARK: Total real (`POST /pricing/calculate-cart`)
 
-    /// Totales ya calculados por «oferta:cantidad»: el último válido se reusa sin señal.
+    /// Totales ya calculados por selección («oferta:cantidad,…»): el último válido se reusa sin señal.
     var totales: [String: TotalCarrito] = [:]
     var totalCargando = false
 
@@ -81,28 +116,44 @@ final class Modelo {
     var avisoActivo = false
 
     /// Escribir la cartera al disco (las pantallas de muestra de las capturas no la tocan).
-    @ObservationIgnored private var escribirCartera = true
+    @ObservationIgnored var escribirCartera = true
 
     /// Punto rosa de «Mis boletos»: hay un boleto pagado que el comprador aún no abre.
     var hayNuevo: Bool { ordenes.contains { $0.pagada && $0.nueva == true } }
-    /// Órdenes pagadas, para la tarjeta «Tu acceso» del Inicio.
-    var pagadas: [OrdenGuardada] { ordenes.filter(\.pagada) }
-    /// Fecha de apertura de la venta: la de la API, o la del catálogo si aún no carga.
-    var aperturaVenta: Date { carga.evento?.salesStartAt ?? catalogo.aperturaPorOmision }
-    var nombreEvento: String { "\(catalogo.nombre) \(catalogo.edicion)" }
+    /// Órdenes pagadas de eventos que no han pasado, para la tarjeta «Tu acceso» del Inicio.
+    var pagadas: [OrdenGuardada] { ordenes.filter { $0.pagada && !$0.pasada() } }
+    /// Fecha de apertura de la venta del evento en compra: la de la API, o la de la build si aún no carga.
+    var aperturaVenta: Date {
+        if let e = carga.evento {
+            if let d = e.salesStartAt ?? e.sale?.nextChangeAt ?? e.sale?.countdownTo { return d }
+        }
+        return presentacion.apertura ?? .now.addingTimeInterval(24 * 3600)
+    }
+    var nombreEvento: String { presentacion.titulo }
 
     init() {
+        let host = Build.hostFijo
+        cliente = RepositorioCliente.local(host)
+        hostCompra = host
         ordenes = cartera.leer()
         avisoActivo = UserDefaults.standard.double(forKey: "avisoApertura") > 0
+        if let guardado = UserDefaults.standard.string(forKey: "inicio.\(host)"), let modo = ModoInicio(rawValue: guardado) {
+            modoInicio = modo
+        }
+        if let forzado = cliente.inicioForzado { modoInicio = ModoInicio(rawValue: forzado) ?? .evento }
         #if DEBUG
         assert(QrDinamico.autoprueba(), "La receta del QR dinámico no coincide con la del servidor")
+        assert(MarcaCliente.autoprueba(), "El contraste automático de la marca no coincide con el de la web")
         let d = UserDefaults.standard
+        // Cliente de muestra (marca y eventos falsos, sin red): `-cliente demo [-marca amarilla|negra|roja]`,
+        // `-inicio cartelera` (varios eventos) y `-evento <slug>` (detalle abierto).
+        prepararClienteDemo(d)
         if ProcessInfo.processInfo.arguments.contains("-demo"), !d.bool(forKey: "vacio") {
             sembrarDemo()
         }
         // Capturas en CI: `-pestana comprar|cartera|info` y `-boleto YES` (argumentos de lanzamiento = UserDefaults).
         switch d.string(forKey: "pestana") {
-        case "comprar": pestana = .comprar
+        case "comprar": pestana = modoInicio == .cartelera ? .inicio : .comprar
         case "cartera": pestana = .cartera
         case "info": pestana = .info
         default: break
@@ -130,7 +181,7 @@ final class Modelo {
         if var o = ordenes.first(where: { $0.publicId == id }) {
             if o.pases == nil { o.pases = pases; guardar(o) }
         } else if ordenes.isEmpty {
-            guardar(OrdenGuardada(host: catalogo.host, publicId: id, token: "", titulo: "Feria de Puebla 2027",
+            guardar(OrdenGuardada(host: Catalogo.hostFeria, publicId: id, token: "", titulo: "Feria de Puebla 2027",
                                   estado: "COMPLETED", codigos: [], guardadaEn: .now, pases: pases))
         }
     }
@@ -181,13 +232,13 @@ final class Modelo {
             avisoActivo = true
         case "orden-fallida":
             let id = "EBT-F4L1D0"
-            ordenes.insert(OrdenGuardada(host: catalogo.host, publicId: id, token: "", titulo: "Feria de Puebla 2027",
+            ordenes.insert(OrdenGuardada(host: Catalogo.hostFeria, publicId: id, token: "", titulo: "Feria de Puebla 2027",
                                          estado: "FAILED", codigos: [], guardadaEn: .now.addingTimeInterval(-3600)), at: 0)
             pestana = .cartera
             boletoAbierto = id
         case "orden-reembolsada":
             let id = "EBT-R3MB0L"
-            ordenes.insert(OrdenGuardada(host: catalogo.host, publicId: id, token: "", titulo: "Feria de Puebla 2027",
+            ordenes.insert(OrdenGuardada(host: Catalogo.hostFeria, publicId: id, token: "", titulo: "Feria de Puebla 2027",
                                          estado: "REFUNDED", codigos: [], guardadaEn: .now.addingTimeInterval(-86_400)), at: 0)
             pestana = .cartera
             boletoAbierto = id
@@ -195,7 +246,8 @@ final class Modelo {
             pestana = .comprar
             totalDemo = true
         default:
-            escribirCartera = true
+            // `comprar-evento` y demás pantallas del cliente de muestra: tampoco escriben (lo decide `demoCliente`).
+            escribirCartera = !demoCliente
         }
     }
     #endif
@@ -203,21 +255,70 @@ final class Modelo {
     /// Capturas: el desglose de muestra (cargo e IVA) en lugar del total de la API, que hoy no tiene cargos.
     @ObservationIgnored var totalDemo = false
 
+    /// Al abrir y al jalar para actualizar: marca y ficha del cliente, cartelera, el evento principal y la cartera.
     func recargar() async {
+        await refrescarCliente(forzar: true)
+        await cargarCartelera()
+        await cargarPrincipal()
+        await sincronizarTodo()
+    }
+
+    /// De vuelta a primer plano: pases frescos y, si la copia del cliente tiene más de 30 min, su marca y ficha.
+    func alVolverAPrimerPlano() async {
+        if RepositorioCliente.vencida(cliente, primerPlano: true) { await refrescarCliente(forzar: false) }
+        await sincronizarTodo()
+    }
+
+    /// El evento principal en `carga` (modo evento y la pestaña Comprar). No pisa una compra de otro evento.
+    func cargarPrincipal() async {
+        if demoCliente { return }
+        let slug = cliente.slugPrincipal ?? cartelera.eventos.first?.slug
+        // Una compra de otro evento (desde su detalle) no se pisa.
+        if let actual = carga.evento, actual.slug != slug { return }
+        guard let slug else {
+            if carga.evento == nil { carga = .error("Aún no hay eventos a la venta.", sinRed: false) }
+            return
+        }
         if carga.evento == nil { carga = .cargando }
+        let api = self.apiDe(cliente.host)
         do {
-            let evento = try await api.cargarEvento()
-            let pago = try? await api.configPago()
+            let evento = try await api.cargarEvento(slug)
+            let pago = try? await api.configPago(eventId: evento.id)
+            hostCompra = cliente.host
             carga = .listo(evento, pago)
             await revisarAvisos(evento)
         } catch let e as ApiError {
-            if carga.evento == nil { carga = .error(e.mensaje, sinRed: e.sinRed) }
-        } catch let e as URLError where [.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotFindHost, .cannotConnectToHost, .dataNotAllowed].contains(e.code) {
-            if carga.evento == nil { carga = .error("Revisa tu señal e inténtalo de nuevo. Tus boletos guardados siguen abriendo.", sinRed: true) }
+            if carga.evento == nil { carga = .error(e.sinRed ? "Revisa tu señal e inténtalo de nuevo. Tus boletos guardados siguen abriendo." : e.mensaje, sinRed: e.sinRed) }
         } catch {
             if carga.evento == nil { carga = .error("Intenta de nuevo en un momento.", sinRed: false) }
         }
-        await sincronizarTodo()
+    }
+
+    /// Pone un evento (del detalle) en `carga` para comprarlo: su host, su pasarela y su total.
+    func prepararCompra(_ evento: Evento, host: String) async {
+        let mismo = carga.evento?.id == evento.id && hostCompra == host
+        hostCompra = host
+        if !mismo {
+            totales = [:]
+            fila = .fuera
+        }
+        carga = .listo(evento, mismo ? pagoActual : nil)
+        #if DEBUG
+        if demoCliente {
+            carga = .listo(evento, Self.pagoDemo)
+            return
+        }
+        #endif
+        let pago = try? await apiDe(host).configPago(eventId: evento.id)
+        if carga.evento?.id == evento.id { carga = .listo(evento, pago ?? pagoActual) }
+    }
+
+    private var pagoActual: ConfigPago? { if case let .listo(_, p) = carga { return p }; return nil }
+
+    /// Campos por boleto del evento en compra (una vez por evento; sin red, la compra sigue sin ellos).
+    func cargarCampos() async {
+        guard let e = carga.evento, campos[e.id] == nil, !demoCliente else { return }
+        if let c = try? await api.camposCompra(e.slug) { campos[e.id] = c }
     }
 
     /// Al abrir la app y al volver a primer plano: recibo (estado y llave nueva) y pases frescos, en segundo plano.
@@ -232,7 +333,7 @@ final class Modelo {
 
     /// Recibo de la orden (estado real, `posOps` y llave nueva: pagada, hasta el fin del evento) y, si está pagada,
     /// sus pases del QR dinámico. Sin señal no pasa nada: la copia guardada sigue. `forzar` salta el freno de 20 s
-    /// («Reintentar»).
+    /// («Reintentar»). Cada orden se pide a **su** host.
     func sincronizar(_ publicId: String, forzar: Bool = false) async {
         guard let o = ordenes.first(where: { $0.publicId == publicId }), !o.token.isEmpty,
               !pasesEnCurso.contains(publicId) else { return }
@@ -241,6 +342,7 @@ final class Modelo {
         pasesEnCurso.insert(publicId)
         defer { pasesEnCurso.remove(publicId) }
 
+        let api = self.apiDe(o.host)
         let antesPagada = o.pagada
         do {
             let d = try await api.detalleOrden(publicId, token: o.token)
@@ -257,6 +359,9 @@ final class Modelo {
                     orden.llaveRenovadaEn = .now
                 }
                 if let t = d.event?.title, !t.isEmpty { orden.titulo = t }
+                if let i = d.event?.startsAt { orden.inicia = i }
+                if let f = d.event?.endsAt { orden.termina = f }
+                if orden.sede == nil, let s = d.event?.venue?.name, !s.isEmpty { orden.sede = s }
                 if d.status != "PENDING" { orden.urlPago = nil }
                 if orden.pagada && !antesPagada { orden.nueva = true }
             }
@@ -321,31 +426,39 @@ final class Modelo {
 
     // MARK: Total
 
-    static func claveTotal(_ ofertaId: String, _ cantidad: Int) -> String { "\(ofertaId):\(cantidad)" }
+    /// «oferta:cantidad» ordenado, sin las ofertas en cero.
+    static func claveTotal(_ seleccion: Seleccion) -> String {
+        seleccion.filter { $0.value > 0 }.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ",")
+    }
 
-    /// El total exacto de la API para esa cantidad, si ya se calculó alguna vez.
-    func totalExacto(_ oferta: Oferta?, _ cantidad: Int) -> TotalCarrito? {
-        guard let oferta else { return nil }
-        return totales[Self.claveTotal(oferta.id, cantidad)]
+    /// El total exacto de la API para esa selección, si ya se calculó alguna vez.
+    func totalExacto(_ seleccion: Seleccion) -> TotalCarrito? {
+        let clave = Self.claveTotal(seleccion)
+        return clave.isEmpty ? nil : totales[clave]
     }
 
     /// Pide el total real. Lo llama Comprar con un freno de 300 ms (`.task(id:)` cancela el anterior).
-    func calcularTotal(cantidad: Int) async {
-        guard let evento = carga.evento, let oferta = evento.ofertas.first(where: \.disponible) else { return }
-        if totalDemo {
-            totales[Self.claveTotal(oferta.id, cantidad)] = Self.totalMuestra(precio: oferta.precio, cantidad: cantidad)
+    func calcularTotal(_ seleccion: Seleccion) async {
+        guard let evento = carga.evento else { return }
+        let lineas = evento.ofertas.compactMap { o -> (ofertaId: String, cantidad: Int)? in
+            guard let n = seleccion[o.id], n > 0 else { return nil }
+            return (o.id, n)
+        }
+        guard !lineas.isEmpty else { return }
+        let clave = Self.claveTotal(seleccion)
+        if totalDemo || demoCliente {
+            let subtotal = evento.ofertas.reduce(0.0) { $0 + $1.precio * Double(seleccion[$1.id] ?? 0) }
+            totales[clave] = Self.totalMuestra(subtotal: subtotal)
             return
         }
         totalCargando = true
         defer { totalCargando = false }
-        guard let t = try? await api.calcularTotal(eventId: evento.id, ofertaId: oferta.id, cantidad: cantidad),
-              !Task.isCancelled else { return }
-        totales[Self.claveTotal(oferta.id, cantidad)] = t
+        guard let t = try? await api.calcularTotal(eventId: evento.id, lineas: lineas), !Task.isCancelled else { return }
+        totales[clave] = t
     }
 
-    /// Cargo por servicio de 10 % e IVA del 16 % sobre el cargo: solo para la captura `comprar-desglose`.
-    private static func totalMuestra(precio: Double, cantidad: Int) -> TotalCarrito {
-        let subtotal = precio * Double(cantidad)
+    /// Cargo por servicio de 10 % e IVA del 16 % sobre el cargo: solo para capturas (`comprar-desglose`, cliente demo).
+    private static func totalMuestra(subtotal: Double) -> TotalCarrito {
         let cargos = (subtotal * 0.10 * 100).rounded() / 100
         let iva = (cargos * 0.16 * 100).rounded() / 100
         return TotalCarrito(subtotal: Monto(subtotal), fees: Monto(cargos), taxes: Monto(iva),
@@ -354,18 +467,32 @@ final class Modelo {
 
     // MARK: Compra
 
-    func comprar(cantidad: Int, nombre: String, correo: String) async {
-        guard let evento = carga.evento, let oferta = evento.ofertas.first(where: \.disponible), compra != .apartando else { return }
+    /// Aparta cada oferta elegida (todas por el host del evento), crea la orden con `items[]` y, si el evento lo pide,
+    /// `attendees[]` en el orden de los boletos. Si algo falla, libera lo apartado.
+    func comprar(seleccion: Seleccion, nombre: String, correo: String, asistentes: [Asistente] = []) async {
+        guard let evento = carga.evento, compra != .apartando else { return }
+        let elegidas = evento.ofertas.compactMap { o -> (Oferta, Int)? in
+            guard let n = seleccion[o.id], n > 0 else { return nil }
+            return (o, n)
+        }
+        guard !elegidas.isEmpty else { return }
         compra = .apartando
-        let mostrado = totalExacto(oferta, cantidad)?.total.valor ?? oferta.precio * Double(cantidad)
+        let host = hostCompra
+        let api = self.apiDe(host)
+        let mostrado = totalExacto(seleccion)?.total.valor ?? elegidas.reduce(0.0) { $0 + $1.0.precio * Double($1.1) }
         let sesion = UUID().uuidString
         var apartados: [String] = []
         do {
-            apartados = try await api.apartar(eventId: evento.id, ofertaId: oferta.id, cantidad: cantidad, sesion: sesion,
-                                              paseFila: paseFila(evento.id))
-            let orden = try await api.crearOrden(eventId: evento.id, ofertaId: oferta.id, apartados: apartados, nombre: nombre, correo: correo, llave: UUID().uuidString)
-            guardar(OrdenGuardada(host: catalogo.host, publicId: orden.publicId, token: orden.token, titulo: evento.title,
-                                  estado: "PENDING", codigos: [], guardadaEn: .now, urlPago: orden.urlPago?.absoluteString))
+            var lineas: [(ofertaId: String, apartados: [String])] = []
+            for (oferta, n) in elegidas {
+                let ids = try await api.apartar(eventId: evento.id, ofertaId: oferta.id, cantidad: n, sesion: sesion,
+                                                paseFila: paseFila(evento.id))
+                apartados += ids
+                lineas.append((oferta.id, ids))
+            }
+            let orden = try await api.crearOrden(eventId: evento.id, lineas: lineas, nombre: nombre, correo: correo,
+                                                 asistentes: asistentes, llave: UUID().uuidString)
+            guardar(nuevaOrden(orden, evento: evento, host: host))
             if let cobrado = orden.total, abs(cobrado - mostrado) > 0.01 {
                 compra = .totalCambio(publicId: orden.publicId, url: orden.urlPago, total: cobrado, apartados: apartados, sesion: sesion)
                 return
@@ -377,6 +504,7 @@ final class Modelo {
             }
         } catch let e as ApiError where ["QUEUE_REQUIRED", "QUEUE_PASS_EXPIRED", "QUEUE_PASS_USED"].contains(e.codigo ?? "") {
             // Fila encendida (aunque `queueEnabled` viniera falso en caché) o turno vencido: a la fila, sin error.
+            if !apartados.isEmpty { await api.liberar(apartados, sesion: sesion) }
             if e.codigo == "QUEUE_REQUIRED" {
                 fila = .fuera
             } else {
@@ -389,6 +517,19 @@ final class Modelo {
             if !apartados.isEmpty { await api.liberar(apartados, sesion: sesion) }
             compra = .fallo((error as? ApiError)?.mensaje ?? "No pudimos apartar tus accesos.")
         }
+    }
+
+    /// La orden recién creada, con lo necesario para agruparla y pintarla sin red en la cartera.
+    private func nuevaOrden(_ orden: OrdenCreada, evento: Evento, host: String) -> OrdenGuardada {
+        var o = OrdenGuardada(host: host, publicId: orden.publicId, token: orden.token, titulo: evento.title,
+                              estado: "PENDING", codigos: [], guardadaEn: .now, urlPago: orden.urlPago?.absoluteString)
+        o.eventoSlug = evento.slug
+        o.inicia = evento.startsAt
+        o.termina = evento.endsAt
+        o.sede = evento.venue?.name
+        o.imagen = imagenEvento(evento, host: host)
+        o.marca = marcaGuardada(host)
+        return o
     }
 
     /// «Pagar $X» en la hoja «El total cambió».
@@ -412,6 +553,7 @@ final class Modelo {
     /// Al volver del cobro: consulta el estado unas veces antes de darlo por pendiente.
     func revisar(_ publicId: String) async {
         compra = .revisando(publicId)
+        let api = self.apiDe(ordenes.first { $0.publicId == publicId }?.host ?? hostCompra)
         for intento in 0..<6 {
             if let estado = try? await api.estadoOrden(publicId) {
                 if estado.pagada {
@@ -448,7 +590,15 @@ final class Modelo {
             ordenes[i].enlaceVencido = nil
             persistir()
         } else {
-            guardar(OrdenGuardada(host: enlace.host, publicId: id, token: enlace.token, titulo: nombreEvento, estado: "PENDING", codigos: [], guardadaEn: .now))
+            let propio = enlace.host.caseInsensitiveCompare(cliente.host) == .orderedSame
+            var o = OrdenGuardada(host: enlace.host, publicId: id, token: enlace.token,
+                                  titulo: propio ? nombreEvento : "Tu boleto", estado: "PENDING", codigos: [], guardadaEn: .now)
+            if propio {
+                o.eventoSlug = cliente.slugPrincipal
+                o.imagen = presentacion.portada
+                o.marca = marcaGuardada(enlace.host)
+            }
+            guardar(o)
         }
         Task { await sincronizar(id, forzar: true) }
         return id
@@ -479,10 +629,11 @@ final class Modelo {
 
     // MARK: Aviso de apertura
 
-    /// Programa los tres avisos. `false` si el comprador negó el permiso (la vista abre el calendario de respaldo).
+    /// Programa los tres avisos del evento en compra. `false` si el comprador negó el permiso (la vista abre el
+    /// calendario de respaldo).
     func activarAviso() async -> Bool {
         let apertura = aperturaVenta
-        guard await Avisos.activar(apertura: apertura, evento: nombreEvento) else { return false }
+        guard await Avisos.activar(apertura: apertura, evento: nombreEventoEnCompra) else { return false }
         UserDefaults.standard.set(apertura.timeIntervalSince1970, forKey: "avisoApertura")
         avisoActivo = true
         return true

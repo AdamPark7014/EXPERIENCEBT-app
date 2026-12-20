@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Mis boletos: título grande con «Agregar» → un pase tipo Wallet por orden → «Para el día de la feria».
+/// Mis boletos: título grande con «Agregar» → un pase tipo Wallet por orden, agrupados por evento (próximos primero,
+/// los pasados plegados al final) → «Para el día de…». Con un solo evento no hay encabezados: la Feria se ve igual.
 struct MisBoletos: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
@@ -18,15 +19,7 @@ struct MisBoletos: View {
                 if modelo.ordenes.isEmpty {
                     Vacio()
                 } else {
-                    ForEach(modelo.ordenes) { o in
-                        Button { modelo.boletoAbierto = o.publicId } label: { PaseOrden(orden: o) }
-                            .buttonStyle(Presionable())
-                            // «…» fuera del botón del pase: detalle, copiar folio y quitar.
-                            .overlay(alignment: .bottomTrailing) {
-                                MenuOrden(orden: o).padding(.trailing, Medida.xs).padding(.bottom, Medida.s)
-                            }
-                            .accessibilityAction(named: "Detalle de la compra") { modelo.detalleAbierto = o.publicId }
-                    }
+                    ListaOrdenes()
                     DiaDeLaFeria().padding(.top, Medida.s)
                 }
             }
@@ -54,6 +47,114 @@ struct MisBoletos: View {
 
 /// Envoltura identificable de un `publicId` para presentar hojas.
 struct IdOrden: Identifiable { let id: String }
+
+/// Órdenes de todos los eventos y hosts, agrupadas por evento.
+private struct ListaOrdenes: View {
+    @Environment(Modelo.self) private var modelo
+    @Environment(\.paleta) private var p
+    @State private var verPasados = false
+
+    private struct GrupoOrdenes: Identifiable {
+        let id: String
+        let titulo: String
+        let fechas: String?
+        let inicio: Date?
+        var ordenes: [OrdenGuardada]
+    }
+
+    /// Un grupo por evento, del más próximo al más lejano (sin fecha al final), conservando el orden de la cartera.
+    private func agrupar(_ ordenes: [OrdenGuardada]) -> [GrupoOrdenes] {
+        var grupos: [GrupoOrdenes] = []
+        for o in ordenes {
+            let k = clave(o)
+            if let i = grupos.firstIndex(where: { $0.id == k }) {
+                grupos[i].ordenes.append(o)
+            } else {
+                grupos.append(GrupoOrdenes(id: k, titulo: o.titulo, fechas: modelo.fechas(de: o),
+                                    inicio: o.iniciaEvento, ordenes: [o]))
+            }
+        }
+        return grupos.enumerated().sorted { a, b in
+            switch (a.element.inicio, b.element.inicio) {
+            case let (x?, y?) where x != y: return x < y
+            case (.some, nil): return true
+            case (nil, .some): return false
+            default: return a.offset < b.offset
+            }
+        }.map { $0.element }
+    }
+
+    /// Mismo host y mismo evento. Las órdenes de antes de la ronda 9 (sin slug) del host de la app son de su evento
+    /// principal (la Feria), así no se parten en dos grupos.
+    private func clave(_ o: OrdenGuardada) -> String {
+        guard o.eventoSlug == nil, o.host.caseInsensitiveCompare(modelo.cliente.host) == .orderedSame,
+              let principal = modelo.cliente.slugPrincipal else { return o.claveEvento }
+        return "\(o.host.lowercased())|\(principal)"
+    }
+
+    var body: some View {
+        let ahora = Date.now
+        let proximos = agrupar(modelo.ordenes.filter { !$0.pasada(ahora) })
+        let pasados = modelo.ordenes.filter { $0.pasada(ahora) }
+        let encabezados = proximos.count > 1 || !pasados.isEmpty
+        ForEach(proximos) { g in
+            VStack(alignment: .leading, spacing: Medida.l) {
+                if encabezados { encabezado(g.titulo, g.fechas) }
+                ForEach(g.ordenes) { o in TarjetaOrden(orden: o) }
+            }
+        }
+        if !pasados.isEmpty {
+            VStack(alignment: .leading, spacing: Medida.m) {
+                Button {
+                    withAnimation(.snappy) { verPasados.toggle() }
+                } label: {
+                    HStack {
+                        Text("Pasados (\(pasados.count))").font(Tipo.renglon()).foregroundStyle(p.texto)
+                        Spacer(minLength: Medida.s)
+                        Image(systemName: "chevron.down").font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(p.apagado)
+                            .rotationEffect(.degrees(verPasados ? 180 : 0))
+                    }
+                    .frame(minHeight: Medida.toque)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(verPasados ? "Abierto" : "Cerrado")
+                .accessibilityHint("Boletos de eventos que ya terminaron")
+                if verPasados {
+                    ForEach(pasados) { o in TarjetaOrden(orden: o).opacity(0.85) }
+                }
+            }
+            .padding(.top, Medida.s)
+        }
+    }
+
+    private func encabezado(_ titulo: String, _ fechas: String?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(titulo).font(Tipo.renglon()).foregroundStyle(p.texto).lineLimit(2)
+            if let fechas { Text(fechas).font(Tipo.nota()).foregroundStyle(p.apagado) }
+        }
+        .padding(.top, Medida.s)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Un pase de la cartera con su menú «…».
+private struct TarjetaOrden: View {
+    @Environment(Modelo.self) private var modelo
+    let orden: OrdenGuardada
+
+    var body: some View {
+        Button { modelo.boletoAbierto = orden.publicId } label: { PaseOrden(orden: orden) }
+            .buttonStyle(Presionable())
+            // «…» fuera del botón del pase: detalle, copiar folio y quitar.
+            .overlay(alignment: .bottomTrailing) {
+                MenuOrden(orden: orden).padding(.trailing, Medida.xs).padding(.bottom, Medida.s)
+            }
+            .accessibilityAction(named: "Detalle de la compra") { modelo.detalleAbierto = orden.publicId }
+    }
+}
 
 /// Menú «…» de la tarjeta de una orden.
 private struct MenuOrden: View {
@@ -88,15 +189,30 @@ private struct MenuOrden: View {
 /// Lo que sirve tener a la mano el día del evento: llegar, agregar otro boleto y cómo entrar.
 private struct DiaDeLaFeria: View {
     @Environment(Modelo.self) private var modelo
+    @Environment(\.openURL) private var abrir
 
     var body: some View {
-        let c = modelo.catalogo
-        Grupo(titulo: "Para el día de la feria") {
-            Button { modelo.pestana = .info } label: {
-                FilaGrupo(icono: "mappin.and.ellipse", titulo: "Cómo llegar", detalle: c.sede, accesorio: .flecha)
+        let pr = modelo.presentacion
+        // En modo cartelera, «Cómo llegar» abre el mapa de la sede del próximo evento con boletos.
+        let proxima = modelo.ordenes.filter { !$0.pasada() }.compactMap { o -> (Date, String)? in
+            guard let d = o.iniciaEvento, let s = o.sede, !s.isEmpty else { return nil }
+            return (d, s)
+        }.min { $0.0 < $1.0 }
+        let titulo = modelo.modoInicio == .evento ? pr.diaTitulo : "Para el día del evento"
+        Grupo(titulo: titulo) {
+            if modelo.modoInicio == .evento {
+                Button { modelo.pestana = .info } label: {
+                    FilaGrupo(icono: "mappin.and.ellipse", titulo: "Cómo llegar", detalle: pr.sede ?? pr.lugarCorto, accesorio: .flecha)
+                }
+                .buttonStyle(PresionFila())
+                DivisorFila()
+            } else if let proxima, let destino = mapa(proxima.1) {
+                Button { abrir(destino) } label: {
+                    FilaGrupo(icono: "mappin.and.ellipse", titulo: "Cómo llegar", detalle: proxima.1, accesorio: .flecha)
+                }
+                .buttonStyle(PresionFila())
+                DivisorFila()
             }
-            .buttonStyle(PresionFila())
-            DivisorFila()
             Button { modelo.recuperarAbierto = true } label: {
                 FilaGrupo(icono: "doc.on.clipboard", titulo: "Agregar otro boleto", detalle: "Pega el enlace o recupéralo con tu correo", accesorio: .flecha)
             }
@@ -106,6 +222,10 @@ private struct DiaDeLaFeria: View {
             DivisorFila()
             FilaGrupo(icono: "wifi.slash", titulo: "Sin señal también entra", detalle: "El QR se firma en este teléfono cada pocos segundos")
         }
+    }
+
+    private func mapa(_ sede: String) -> URL? {
+        sede.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed).flatMap { URL(string: "maps://?q=\($0)") }
     }
 }
 
@@ -122,7 +242,9 @@ private struct Vacio: View {
                 .multilineTextAlignment(.center).padding(.top, Medida.xl)
             Text("Al comprar, tu QR queda guardado en este teléfono y entra sin señal en la puerta.")
                 .font(Tipo.cuerpo()).foregroundStyle(p.apagado).multilineTextAlignment(.center).padding(.top, Medida.s)
-            BotonPrimario(texto: "Comprar boletos", icono: "ticket") { modelo.pestana = .comprar }.padding(.top, Medida.xl)
+            BotonPrimario(texto: modelo.modoInicio == .cartelera ? "Ver eventos" : "Comprar boletos", icono: "ticket") {
+                modelo.pestana = modelo.modoInicio == .cartelera ? .inicio : .comprar
+            }.padding(.top, Medida.xl)
             BotonTonal(texto: "Ya compré: recuperar mis boletos", icono: "arrow.down.doc") { modelo.recuperarAbierto = true }
                 .padding(.top, Medida.m)
         }
@@ -139,10 +261,10 @@ private struct PaseOrden: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .bottomLeading) {
-                FotoConVelo(foto: "foto_llegar", alto: 156)
+                CabeceraPase(orden: orden, alto: 156)
                 HStack(alignment: .bottom, spacing: Medida.m) {
                     VStack(alignment: .leading, spacing: Medida.xs) {
-                        Text((orden.evento?.fechas ?? "Boleto").uppercased())
+                        Text((modelo.fechas(de: orden) ?? "Boleto").uppercased())
                             .font(Tipo.dato(13, relativeTo: .caption)).foregroundStyle(.white.opacity(0.85))
                         Text(orden.titulo).font(Tipo.seccion()).tracking(Tipo.apretado(22))
                             .foregroundStyle(Cromo.degradado).multilineTextAlignment(.leading).lineLimit(2)
@@ -175,6 +297,27 @@ private struct PaseOrden: View {
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityElement(children: .combine)
         .accessibilityHint(orden.pagada ? "Abre el código QR" : "Abre el estado de la compra")
+    }
+}
+
+/// Cabecera de un pase: el cartel del evento con velo; sin cartel, el `deep` de la marca de la orden (o del cliente).
+private struct CabeceraPase: View {
+    @Environment(Modelo.self) private var modelo
+    @Environment(\.paleta) private var p
+    let orden: OrdenGuardada
+    let alto: CGFloat
+
+    var body: some View {
+        if let ref = modelo.imagenPase(orden) {
+            PortadaCliente(ref: ref, alto: alto)
+        } else {
+            (orden.marca.map { Color(hexTexto: $0.profundo) } ?? modelo.profundo)
+                .frame(maxWidth: .infinity).frame(height: alto)
+                .overlay {
+                    LinearGradient(colors: [.clear, .black.opacity(0.35)], startPoint: .top, endPoint: .bottom)
+                }
+                .accessibilityHidden(true)
+        }
     }
 }
 
@@ -212,7 +355,9 @@ struct BoletoPantalla: View {
         .background {
             ZStack {
                 Color(hex: 0x050506)
-                Image("foto_llegar").resizable().scaledToFill().blur(radius: 40).opacity(0.4)
+                if let ref = orden.flatMap({ modelo.imagenPase($0) }) {
+                    ImagenCliente(ref: ref).blur(radius: 40).opacity(0.4)
+                }
                 LinearGradient(colors: [.black.opacity(0.2), .black.opacity(0.9)], startPoint: .top, endPoint: .bottom)
             }
             .ignoresSafeArea()
@@ -221,7 +366,7 @@ struct BoletoPantalla: View {
         // Solo este boleto va en oscuro: `.preferredColorScheme` aquí volteaba toda la ventana (la app de abajo
         // incluida). La paleta se fija en oscura aquí mismo: la que llega de `Raiz` depende del esquema de la app.
         .environment(\.colorScheme, .dark)
-        .environment(\.paleta, .oscura)
+        .environment(\.paleta, modelo.paletaOscura)
         // Sin barra de estado: con la app en claro sus letras negras quedaban sobre el boleto oscuro.
         .statusBarHidden(true)
         .onAppear {
@@ -252,7 +397,7 @@ struct BoletoPantalla: View {
         }
         .sheet(isPresented: $verDetalle) {
             DetalleCompra(publicId: publicId)
-                .environment(\.paleta, .oscura)
+                .environment(\.paleta, modelo.paletaOscura)
                 .environment(\.colorScheme, .dark)
                 .presentationDragIndicator(.visible)
         }
@@ -464,7 +609,6 @@ private struct Aviso<Acciones: View>: View {
                 .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: Medida.m) { acciones }
                 .padding(.top, Medida.xl)
-                .environment(\.paleta, .oscura)
         }
         .padding(Medida.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -483,7 +627,6 @@ private struct BandaVencida: View {
             Text(TextoOrden.vencido).font(Tipo.secundario()).foregroundStyle(Color(hex: 0xA3AAB4))
                 .fixedSize(horizontal: false, vertical: true)
             BotonTonal(texto: "Recuperar mis boletos", icono: "arrow.down.doc", accion: recuperar)
-                .environment(\.paleta, .oscura)
                 .padding(.top, Medida.xs)
         }
         .padding(Medida.l)
@@ -497,6 +640,7 @@ private struct BandaVencida: View {
 /// Un acceso: cabecera con foto y nombre en cromo, QR dinámico sobre blanco (zona de silencio siempre blanca),
 /// reloj en vivo con segundos, «Cambia en N s» con su barra, folio y orden en mono. «Usado» si la API lo dice.
 private struct PaseQr: View {
+    @Environment(Modelo.self) private var modelo
     @Environment(\.accessibilityReduceMotion) private var quieto
     let orden: OrdenGuardada
     let pase: Pase
@@ -517,10 +661,10 @@ private struct PaseQr: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .bottomLeading) {
-                FotoConVelo(foto: "foto_llegar", alto: altoCabecera)
+                CabeceraPase(orden: orden, alto: altoCabecera)
                 HStack(alignment: .bottom, spacing: Medida.m) {
                     VStack(alignment: .leading, spacing: Medida.xs) {
-                        Text((orden.evento?.fechas ?? "").uppercased())
+                        Text((modelo.fechas(de: orden) ?? "").uppercased())
                             .font(Tipo.dato(13, relativeTo: .caption)).foregroundStyle(.white.opacity(0.85))
                         Text(orden.titulo).font(Tipo.seccion()).tracking(Tipo.apretado(22))
                             .foregroundStyle(Cromo.degradado).lineLimit(1).minimumScaleFactor(0.7)

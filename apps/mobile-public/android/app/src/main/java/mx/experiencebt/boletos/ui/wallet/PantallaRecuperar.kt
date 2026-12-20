@@ -58,6 +58,13 @@ import mx.experiencebt.boletos.ui.components.BotonPrimario
 import mx.experiencebt.boletos.ui.components.BotonTonal
 import mx.experiencebt.boletos.ui.components.FilasContacto
 import mx.experiencebt.boletos.ui.components.Franja
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.Role
+import mx.experiencebt.boletos.ui.components.Divisor
 import mx.experiencebt.boletos.ui.components.Grupo
 import mx.experiencebt.boletos.ui.components.TituloGrande
 import mx.experiencebt.boletos.ui.components.TituloSeccion
@@ -78,7 +85,12 @@ fun PantallaRecuperar(modelo: AppModelo, cerrar: () -> Unit) {
     var correo by rememberSaveable { mutableStateOf("") }
     var intento by rememberSaveable { mutableStateOf(false) }
     val correoOk = Patterns.EMAIL_ADDRESS.matcher(correo.trim()).matches()
-    DisposableEffect(Unit) { onDispose { modelo.reiniciarRecuperacion() } }
+    DisposableEffect(Unit) {
+        onDispose {
+            modelo.reiniciarRecuperacion()
+            modelo.hostRecuperar = null
+        }
+    }
     val enviar: () -> Unit = {
         intento = true
         if (correoOk) modelo.recuperar(correo)
@@ -101,6 +113,31 @@ fun PantallaRecuperar(modelo: AppModelo, cerrar: () -> Unit) {
                     "Recuperar mis boletos",
                     subtitulo = "Te mandamos de nuevo el enlace «Ver mis boletos» de cada compra. Ábrelo en este teléfono y tus boletos aparecerán aquí.",
                 )
+                // `/orders/recover` es por host: con compras de varios clientes se pregunta de cuál (ronda 9 §1.8).
+                val clientes = remember { modelo.clientesConCompras() }
+                if (clientes.size > 1) {
+                    val elegido = modelo.hostRecuperar ?: modelo.hostCliente
+                    Grupo(Modifier.padding(bottom = Medidas.l), encabezado = "¿De qué evento?") {
+                        clientes.forEachIndexed { i, (host, nombre) ->
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                                    .selectable(selected = host == elegido, role = Role.RadioButton) {
+                                        modelo.hostRecuperar = host
+                                        modelo.reiniciarRecuperacion()
+                                    }
+                                    .padding(horizontal = Medidas.l, vertical = Medidas.m),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(nombre, style = MaterialTheme.typography.titleMedium, color = p.texto, modifier = Modifier.weight(1f))
+                                RadioButton(
+                                    selected = host == elegido, onClick = null,
+                                    colors = RadioButtonDefaults.colors(selectedColor = p.texto, unselectedColor = p.apagado),
+                                )
+                            }
+                            if (i < clientes.lastIndex) Divisor()
+                        }
+                    }
+                }
                 OutlinedTextField(
                     value = correo, onValueChange = { correo = it; if (estado !is Recuperacion.Enviando) modelo.reiniciarRecuperacion() },
                     label = { Text("Correo con el que compraste") }, singleLine = true,

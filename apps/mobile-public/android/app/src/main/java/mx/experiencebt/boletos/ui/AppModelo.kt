@@ -13,6 +13,8 @@ import mx.experiencebt.boletos.BuildConfig
 import mx.experiencebt.boletos.avisos.AvisosApertura
 import mx.experiencebt.boletos.data.Api
 import mx.experiencebt.boletos.data.ApiError
+import mx.experiencebt.boletos.data.Asistente
+import mx.experiencebt.boletos.data.CamposCompra
 import mx.experiencebt.boletos.data.Cartera
 import mx.experiencebt.boletos.data.Catalogo
 import mx.experiencebt.boletos.data.ConfigPago
@@ -21,13 +23,24 @@ import mx.experiencebt.boletos.data.DetalleOrden
 import mx.experiencebt.boletos.data.EstadoFila
 import mx.experiencebt.boletos.data.EstadoPago
 import mx.experiencebt.boletos.data.Evento
-import mx.experiencebt.boletos.data.EventoCatalogo
+import mx.experiencebt.boletos.data.cliente.Cartelera
+import mx.experiencebt.boletos.data.cliente.ConfigCliente
+import mx.experiencebt.boletos.data.cliente.EventoCatalogo
+import mx.experiencebt.boletos.data.cliente.EventoResumen
+import mx.experiencebt.boletos.data.cliente.Facetas
+import mx.experiencebt.boletos.data.cliente.RepositorioCliente
 import mx.experiencebt.boletos.data.LineaOrden
 import mx.experiencebt.boletos.data.LugarFila
 import mx.experiencebt.boletos.data.OrdenGuardada
 import mx.experiencebt.boletos.data.Pase
 import mx.experiencebt.boletos.data.PasesOrden
+import mx.experiencebt.boletos.ui.theme.AcentoApp
 import mx.experiencebt.boletos.ui.theme.Apariencia
+import mx.experiencebt.boletos.ui.theme.TemaCliente
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 import kotlin.random.Random
@@ -37,7 +50,7 @@ sealed interface Carga {
     data class Listo(val evento: Evento, val pago: ConfigPago?) : Carga {
         val ventaAbierta: Boolean get() = (pago?.ventaEnLinea == true) && evento.venta.puedeComprar
     }
-    data class Error(val mensaje: String, val sinRed: Boolean) : Carga
+    data class Error(val mensaje: String, val sinRed: Boolean, val noEncontrado: Boolean = false) : Carga
 }
 
 sealed interface Compra {
@@ -65,12 +78,30 @@ sealed interface Compra {
     data class Fallo(val mensaje: String) : Compra
 }
 
-/** Total que se enseña en Comprar para la cantidad actual (ronda 8 §4.1). */
+/** Total que se enseña en Comprar para el carrito actual (ronda 8 §4.1, varias ofertas en ronda 9 §1.6). */
 data class Cotizacion(
     val cantidad: Int = 1,
-    /** Desglose de la API para [cantidad]; null mientras carga o si no se pudo calcular. */
+    /** Desglose de la API para [carrito]; null mientras carga o si no se pudo calcular. */
     val desglose: Desglose? = null,
     val cargando: Boolean = false,
+    /** Oferta → cantidad. Vacío = una sola oferta (la de la Feria) con [cantidad]. */
+    val carrito: Map<String, Int> = emptyMap(),
+)
+
+/** Cartelera del cliente (ronda 9 §1.3). */
+data class EstadoCartelera(
+    val eventos: List<EventoResumen> = emptyList(),
+    val facetas: Facetas? = null,
+    val semana: List<EventoResumen> = emptyList(),
+    /** Categoría del chip activo (null = «Todo»). */
+    val categoria: String? = null,
+    val cargando: Boolean = false,
+    val cargandoMas: Boolean = false,
+    /** `id` del último evento si puede haber otra página. */
+    val cursor: String? = null,
+    /** Sin conexión con copia: se pinta la copia con la franja «Sin conexión · Actualizado hace…». */
+    val sinRed: Boolean = false,
+    val actualizadaEn: Long = 0L,
 )
 
 /** Pantalla completa de la fila virtual (ronda 8 §4.2). */
@@ -97,10 +128,54 @@ sealed interface Recuperacion {
 }
 
 class AppModelo(app: Application) : AndroidViewModel(app) {
-    val catalogo: EventoCatalogo = Catalogo.feria
-    private val api = Api(catalogo)
+    private val repo = RepositorioCliente(app)
+
+    /** Host del cliente de esta build (ronda 9 §4.1). */
+    val hostCliente: String = if (BuildConfig.DEMO) Demo.hostCliente() ?: Catalogo.hostFijo else Catalogo.hostFijo
+
+    private val _config = MutableStateFlow(repo.inicial(hostCliente))
+
+    /** Marca, ficha IA y cartelera del cliente, con copia (stale-while-revalidate). */
+    val config: StateFlow<ConfigCliente> = _config
+
+    /**
+     * Textos del evento principal (antes `Catalogo.feria`). Estado de Compose: las pantallas que lo leen se repintan
+     * cuando llega la config nueva del cliente.
+     */
+    var catalogo: EventoCatalogo by mutableStateOf(_config.value.vista)
+        private set
+
+    /** Acento de la app: la Feria fija su rosa; las demás builds toman la marca del cliente (o el neutro). */
+    var acento: AcentoApp by mutableStateOf(acentoDe(_config.value))
+        private set
+
+    /** Evento que compra «Comprar» (el principal o el que se abrió desde la cartelera) y su host. */
+    var eventoHost: String = hostCliente
+        private set
+    var eventoSlug: String = _config.value.eventoPrincipal ?: Catalogo.SLUG_FERIA
+        private set
+
+    /** El evento activo es el principal del cliente (el que usan Inicio, Comprar y los avisos de apertura). */
+    val activoEsPrincipal: Boolean get() = eventoHost == hostCliente && eventoSlug == (_config.value.eventoPrincipal ?: eventoSlug)
+
+    private val apis = mutableMapOf<String, Api>()
+    private fun apiDe(host: String): Api = synchronized(apis) { apis.getOrPut(host.lowercase()) { Api(host.lowercase()) } }
+    private val api: Api get() = apiDe(eventoHost)
+
     val cartera = Cartera(app)
     private val prefs = app.getSharedPreferences("ajustes", 0)
+
+    private val _cartelera = MutableStateFlow(EstadoCartelera(eventos = _config.value.eventos.orEmpty()))
+    val cartelera: StateFlow<EstadoCartelera> = _cartelera
+    private var trabajoCartelera: Job? = null
+
+    /** `checkout-fields` del evento activo: datos por boleto y tope por compra (ronda 9 §1.6). */
+    private val _campos = MutableStateFlow(CamposCompra())
+    val campos: StateFlow<CamposCompra> = _campos
+
+    /** Se refresca la config del cliente (jalar para actualizar o primer plano). */
+    private val _refrescandoCliente = MutableStateFlow(false)
+    val refrescandoCliente: StateFlow<Boolean> = _refrescandoCliente
 
     private val _carga = MutableStateFlow<Carga>(Carga.Cargando)
     val carga: StateFlow<Carga> = _carga
@@ -132,7 +207,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     private val _cotizacion = MutableStateFlow(Cotizacion())
     val cotizacion: StateFlow<Cotizacion> = _cotizacion
-    private val totales = mutableMapOf<Int, Desglose>()
+    private val totales = mutableMapOf<Map<String, Int>, Desglose>()
     private var trabajoTotal: Job? = null
 
     private val _fila = MutableStateFlow<PasoFila>(PasoFila.Fuera)
@@ -155,25 +230,171 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     init {
         if (BuildConfig.DEMO) Demo.preparar(this) else cargarLugar()
+        // Los clientes de muestra traen su evento armado: no se pregunta a la red.
+        if (!(BuildConfig.DEMO && Demo.cliente != null)) recargar()
+        if (!(BuildConfig.DEMO && Demo.sinRed) && RepositorioCliente.vencida(_config.value, System.currentTimeMillis(), primerPlano = false)) {
+            refrescarCliente()
+        }
+    }
+
+    // --- Cliente (ronda 9 §4.1) -----------------------------------------------------------------
+
+    private fun acentoDe(c: ConfigCliente): AcentoApp = when {
+        // Las capturas de clientes de muestra pintan su marca aunque la build sea la de la Feria.
+        BuildConfig.MARCA_FIJA && !(BuildConfig.DEMO && Demo.cliente != null) -> AcentoApp.Feria
+        else -> c.marca?.let { TemaCliente.tokens(it) }?.let { AcentoApp.Cliente(it) } ?: AcentoApp.Neutro
+    }
+
+    private fun aplicarConfig(c: ConfigCliente) {
+        val principalAntes = _config.value.eventoPrincipal
+        _config.value = c
+        catalogo = c.vista
+        acento = acentoDe(c)
+        if (c.eventos != null) {
+            _cartelera.value = _cartelera.value.copy(
+                eventos = if (_cartelera.value.categoria == null) c.eventos else _cartelera.value.eventos,
+                cursor = if (_cartelera.value.categoria == null) Cartelera.cursorSiguiente(c.eventos, 40) else _cartelera.value.cursor,
+                actualizadaEn = c.obtenidaEn,
+                sinRed = false,
+            )
+        }
+        // El evento principal cambió (o la copia no lo sabía): Comprar sigue al principal si no se eligió otro.
+        val nuevo = c.eventoPrincipal
+        if (BuildConfig.DEMO && Demo.cliente != null) return
+        if (nuevo != null && eventoHost == hostCliente && eventoSlug == (principalAntes ?: eventoSlug) && nuevo != eventoSlug) {
+            eventoSlug = nuevo
+            recargar()
+        }
+    }
+
+    /** Baja marca, ficha y cartelera del cliente en segundo plano; sin red se queda la copia. */
+    fun refrescarCliente() {
+        if (_refrescandoCliente.value) return
+        _refrescandoCliente.value = true
+        viewModelScope.launch {
+            try {
+                val nueva = repo.refrescar(hostCliente)
+                if (nueva != null) aplicarConfig(nueva) else _cartelera.value = _cartelera.value.copy(sinRed = true)
+            } finally {
+                _refrescandoCliente.value = false
+            }
+        }
+    }
+
+    /** Al volver a primer plano: refresca la config si tiene más de 30 min (ronda 9 §4.1). */
+    fun primerPlano() {
+        if (BuildConfig.DEMO && Demo.sinRed) return
+        if (RepositorioCliente.vencida(_config.value, System.currentTimeMillis(), primerPlano = true)) refrescarCliente()
+    }
+
+    /**
+     * Abre un evento del cliente (tarjeta de la cartelera, enlace `/events/{slug}`): pasa a ser el que compra
+     * «Comprar» y su host manda en pago, apartados, orden y fila (ronda 9 §1.6).
+     */
+    fun abrirEvento(host: String, slug: String) {
+        if (host.equals(eventoHost, ignoreCase = true) && slug == eventoSlug && _carga.value is Carga.Listo) return
+        eventoHost = host.lowercase()
+        eventoSlug = slug
+        _carga.value = Carga.Cargando
+        _campos.value = CamposCompra()
+        _cotizacion.value = Cotizacion()
+        totales.clear()
+        sondeo?.cancel()
+        _fila.value = PasoFila.Fuera
+        if (!(BuildConfig.DEMO && Demo.pantalla != null)) cargarLugar()
         recargar()
+    }
+
+    /** Al cerrar el detalle en modo evento único, Comprar vuelve al evento principal. */
+    fun volverAPrincipal() {
+        val principal = _config.value.eventoPrincipal ?: return
+        abrirEvento(hostCliente, principal)
+    }
+
+    // --- Cartelera (ronda 9 §1.3) ---------------------------------------------------------------
+
+    /** Chip de categoría (null = «Todo») o jalar para actualizar. */
+    fun cargarCartelera(categoria: String? = _cartelera.value.categoria) {
+        if (BuildConfig.DEMO && Demo.cartelera) return
+        trabajoCartelera?.cancel()
+        _cartelera.value = _cartelera.value.copy(categoria = categoria, cargando = true)
+        trabajoCartelera = viewModelScope.launch {
+            val a = apiDe(hostCliente)
+            val lista = try {
+                a.cartelera(limite = LIMITE_CARTELERA, categoria = categoria)
+            } catch (e: ApiError) {
+                _cartelera.value = _cartelera.value.copy(cargando = false, sinRed = true)
+                return@launch
+            } catch (e: org.json.JSONException) {
+                _cartelera.value = _cartelera.value.copy(cargando = false, sinRed = true)
+                return@launch
+            }
+            val eventos = Cartelera.leerEventos(lista, hostCliente)
+            if (categoria == null) repo.guardarCartelera(hostCliente, lista)
+            val facetas = _cartelera.value.facetas ?: runCatching { Cartelera.leerFacetas(a.facetas()) }.getOrNull()
+            val semana = if (categoria == null) {
+                runCatching { Cartelera.leerEventos(a.cartelera(limite = 12, cuando = "WEEK"), hostCliente) }.getOrDefault(emptyList())
+            } else {
+                _cartelera.value.semana
+            }
+            _cartelera.value = _cartelera.value.copy(
+                eventos = eventos, facetas = facetas, semana = semana, cargando = false, sinRed = false,
+                cursor = Cartelera.cursorSiguiente(eventos, LIMITE_CARTELERA), actualizadaEn = System.currentTimeMillis(),
+            )
+        }
+    }
+
+    /** Siguiente página de «Próximos» (`cursor` = `id` del último). */
+    fun masCartelera() {
+        val actual = _cartelera.value
+        val cursor = actual.cursor ?: return
+        if (actual.cargandoMas || actual.cargando) return
+        _cartelera.value = actual.copy(cargandoMas = true)
+        viewModelScope.launch {
+            val mas = runCatching {
+                Cartelera.leerEventos(apiDe(hostCliente).cartelera(limite = LIMITE_CARTELERA, cursor = cursor, categoria = actual.categoria), hostCliente)
+            }.getOrNull()
+            val ahora = _cartelera.value
+            _cartelera.value = if (mas == null) {
+                ahora.copy(cargandoMas = false)
+            } else {
+                ahora.copy(
+                    eventos = (ahora.eventos + mas).distinctBy { it.id }, cargandoMas = false,
+                    cursor = Cartelera.cursorSiguiente(mas, LIMITE_CARTELERA),
+                )
+            }
+        }
     }
 
     fun recargar() {
         trabajo?.cancel()
+        val host = eventoHost
+        val slug = eventoSlug
         trabajo = viewModelScope.launch {
             if (_carga.value !is Carga.Listo) _carga.value = Carga.Cargando
             _carga.value = try {
-                val evento = api.evento()
-                val pago = runCatching { api.configPago() }.getOrNull()
+                val a = apiDe(host)
+                val evento = a.evento(slug)
+                val pago = runCatching { a.configPago() }.getOrNull()
+                _campos.value = runCatching { a.camposCompra(evento.slug) }.getOrNull() ?: CamposCompra(maxPorOrden = evento.extra.maxPorOrden)
                 // Los precios pudieron cambiar: el total se vuelve a pedir.
                 totales.clear()
-                Carga.Listo(evento, pago).also { sincronizarAviso(it) }
+                Carga.Listo(evento, pago).also { if (activoEsPrincipal) sincronizarAviso(it) }
             } catch (e: ApiError) {
                 if (_carga.value is Carga.Listo) return@launch
-                Carga.Error(e.message ?: "No pudimos cargar el evento.", e.sinRed)
+                Carga.Error(e.message ?: "No pudimos cargar el evento.", e.sinRed, noEncontrado = e.status == 404)
+            } catch (e: org.json.JSONException) {
+                if (_carga.value is Carga.Listo) return@launch
+                Carga.Error("La respuesta del servidor no se pudo leer.", false)
             }
             refrescarBoletos()
         }
+    }
+
+    /** Tope de boletos por compra del evento activo (ronda 9 §1.6): `checkout-fields` > evento > 10. */
+    fun topePorCompra(): Int {
+        val e = (_carga.value as? Carga.Listo)?.evento
+        return (_campos.value.maxPorOrden ?: e?.extra?.maxPorOrden ?: 10).coerceIn(1, 40)
     }
 
     fun cambiarApariencia(a: Apariencia) {
@@ -195,25 +416,42 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     fun cotizar(cantidad: Int) {
         val listo = _carga.value as? Carga.Listo ?: return
         val oferta = listo.evento.ofertas.firstOrNull { it.disponible } ?: return
-        totales[cantidad]?.let {
+        cotizarCarrito(mapOf(oferta.id to cantidad), unaOferta = true)
+    }
+
+    /**
+     * Total de un carrito de varias ofertas (`items[]`, ronda 9 §1.6), con la misma espera y caché que [cotizar].
+     * [unaOferta] deja el carrito vacío en [Cotizacion] (la pantalla de una oferta compara por cantidad).
+     */
+    fun cotizarCarrito(carrito: Map<String, Int>, unaOferta: Boolean = false) {
+        val listo = _carga.value as? Carga.Listo ?: return
+        val limpio = carrito.filterValues { it > 0 }
+        val cantidad = limpio.values.sum()
+        val clave = if (unaOferta) emptyMap() else limpio
+        if (cantidad == 0) {
             trabajoTotal?.cancel()
-            _cotizacion.value = Cotizacion(cantidad, it, cargando = false)
+            _cotizacion.value = Cotizacion(0, null, cargando = false, carrito = clave)
             return
         }
-        if (BuildConfig.DEMO && Demo.pantalla == "comprar-desglose") return
-        _cotizacion.value = Cotizacion(cantidad, null, cargando = true)
+        totales[limpio]?.let {
+            trabajoTotal?.cancel()
+            _cotizacion.value = Cotizacion(cantidad, it, cargando = false, carrito = clave)
+            return
+        }
+        if (BuildConfig.DEMO && (Demo.pantalla == "comprar-desglose" || Demo.cliente != null)) return
+        _cotizacion.value = Cotizacion(cantidad, null, cargando = true, carrito = clave)
         trabajoTotal?.cancel()
         trabajoTotal = viewModelScope.launch {
             delay(300)
             val d = try {
-                api.cotizar(listo.evento.id, oferta.id, cantidad)
+                api.cotizar(listo.evento.id, limpio)
             } catch (e: ApiError) {
                 null
             } catch (e: org.json.JSONException) {
                 null
             }
-            if (d != null) totales[cantidad] = d
-            _cotizacion.value = Cotizacion(cantidad, d, cargando = false)
+            if (d != null) totales[limpio] = d
+            _cotizacion.value = Cotizacion(cantidad, d, cargando = false, carrito = clave)
         }
     }
 
@@ -233,21 +471,48 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     fun comprar(cantidad: Int, nombre: String, correo: String) {
         val listo = _carga.value as? Carga.Listo ?: return
         val oferta = listo.evento.ofertas.firstOrNull { it.disponible } ?: return
+        comprar(mapOf(oferta.id to cantidad), nombre, correo, emptyList(), unaOferta = true)
+    }
+
+    /**
+     * Compra genérica (ronda 9 §1.6): aparta cada oferta del carrito, crea una orden con una línea por oferta y, si el
+     * evento los pide, los datos de cada boleto ([asistentes], en el orden de los apartados). Todo va al host del
+     * evento: pago, apartados, orden y fila.
+     */
+    fun comprar(carrito: Map<String, Int>, nombre: String, correo: String, asistentes: List<Asistente>, unaOferta: Boolean = false) {
+        val listo = _carga.value as? Carga.Listo ?: return
+        val limpio = carrito.filterValues { it > 0 }
+        if (limpio.isEmpty()) return
         if (_compra.value is Compra.Apartando) return
         _compra.value = Compra.Apartando
-        val mostrado = _cotizacion.value.desglose?.takeIf { it.cantidad == cantidad }
+        val cantidad = limpio.values.sum()
+        val mostrado = _cotizacion.value.desglose?.takeIf {
+            it.cantidad == cantidad && (unaOferta || _cotizacion.value.carrito == limpio)
+        }
+        val campos = _campos.value
+        val host = eventoHost
+        val a = api
+        val marca = if (host == hostCliente) _config.value.marca else null
         viewModelScope.launch {
             val sesion = Api.nuevaLlave()
             val pase = paseVigente()
             var apartados: List<String> = emptyList()
             try {
-                apartados = api.apartar(listo.evento.id, oferta.id, cantidad, sesion, pase)
-                val orden = api.crearOrden(listo.evento.id, oferta.id, apartados, nombre, correo, Api.nuevaLlave(), pase)
+                val lineas = linkedMapOf<String, List<String>>()
+                for ((ofertaId, n) in limpio) {
+                    val ids = a.apartar(listo.evento.id, ofertaId, n, sesion, pase)
+                    lineas[ofertaId] = ids
+                    apartados = apartados + ids
+                }
+                val datos = if (campos.pideAsistentes) JSONArray(asistentes.take(apartados.size).map { it.aJson(campos) }) else null
+                val orden = a.crearOrden(listo.evento.id, lineas, nombre, correo, Api.nuevaLlave(), pase, datos)
                 val ahora = System.currentTimeMillis()
                 cartera.guardar(
                     OrdenGuardada(
-                        catalogo.host, orden.publicId, orden.token, listo.evento.titulo, EstadoPago.PENDIENTE.api,
+                        host, orden.publicId, orden.token, listo.evento.titulo, EstadoPago.PENDIENTE.api,
                         emptyList(), ahora, vista = false, urlPago = orden.urlPago, creadaEn = ahora,
+                        eventoSlug = listo.evento.slug, inicia = listo.evento.inicia?.toEpochMilli(),
+                        termina = listo.evento.termina?.toEpochMilli(), marca = marca,
                     ),
                 )
                 _compra.value = when {
@@ -262,7 +527,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                     else -> Compra.Revisando(orden.publicId).also { revisar(orden.publicId) }
                 }
             } catch (e: ApiError) {
-                if (apartados.isNotEmpty()) api.liberar(apartados, sesion)
+                if (apartados.isNotEmpty()) a.liberar(apartados, sesion)
                 when {
                     // La fila se encendió después de cargar el evento: se forma sin enseñar error.
                     e.codigo == EstadoFila.REQUERIDA -> {
@@ -294,16 +559,18 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     fun rechazarTotal() {
         val c = _compra.value as? Compra.TotalCambio ?: return
         _compra.value = Compra.Quieta
+        val host = cartera.buscar(c.publicId)?.host ?: eventoHost
         cartera.quitar(c.publicId)
-        viewModelScope.launch { api.liberar(c.apartados, c.sesion) }
+        viewModelScope.launch { apiDe(host).liberar(c.apartados, c.sesion) }
     }
 
     /** Al volver del cobro: consulta el estado unas veces antes de darlo por pendiente. */
     fun revisar(publicId: String) {
         _compra.value = Compra.Revisando(publicId)
         viewModelScope.launch {
+            val a = apiDe(cartera.buscar(publicId)?.host ?: eventoHost)
             repeat(6) { intento ->
-                val estado = runCatching { api.estadoOrden(publicId) }.getOrNull()
+                val estado = runCatching { a.estadoOrden(publicId) }.getOrNull()
                 if (estado?.pagada == true) {
                     descargarCodigos(publicId)
                     _compra.value = Compra.Lista(publicId)
@@ -334,7 +601,9 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     fun agregarDesdeEnlace(texto: String): Boolean {
         val (host, id, token) = Cartera.leerEnlace(texto) ?: return false
         if (cartera.buscar(id) == null) {
-            cartera.guardar(OrdenGuardada(host, id, token, catalogo.nombre + " " + catalogo.edicion, EstadoPago.PENDIENTE.api, emptyList(), System.currentTimeMillis(), vista = false))
+            // El título real llega con el detalle; mientras, el del evento principal si el enlace es de este cliente.
+            val titulo = if (host == hostCliente) catalogo.titulo else "Tu compra"
+            cartera.guardar(OrdenGuardada(host, id, token, titulo, EstadoPago.PENDIENTE.api, emptyList(), System.currentTimeMillis(), vista = false))
         } else {
             // Reabrir el enlace del correo reactiva un boleto con la llave vencida (la del correo dura hasta la feria).
             cartera.actualizar(id) { it.copy(token = token, enlaceVencido = false) }
@@ -359,7 +628,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
             if (publicId in _descargando.value) return
             _descargando.value = _descargando.value + publicId
             val estado = try {
-                api.estadoOrden(publicId).also { _falloPases.value = _falloPases.value - publicId }
+                apiDe(guardada.host).estadoOrden(publicId).also { _falloPases.value = _falloPases.value - publicId }
             } catch (e: ApiError) {
                 _falloPases.value = _falloPases.value + (publicId to e)
                 null
@@ -406,7 +675,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         if (guardada.token.isBlank() || publicId in _descargando.value) return
         _descargando.value = _descargando.value + publicId
         try {
-            val pases = api.pases(publicId, guardada.token)
+            val pases = apiDe(guardada.host).pases(publicId, guardada.token)
             // Reemplazar la copia entera concilia: un pase reembolsado o transferido ya no viene y deja de salir.
             cartera.actualizar(publicId) {
                 it.copy(
@@ -439,7 +708,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         if (o.token.isBlank()) return
         if (!forzar && System.currentTimeMillis() - o.detalleEn < vigencia) return
         try {
-            val d = api.detalle(publicId, o.token)
+            val d = apiDe(o.host).detalle(publicId, o.token)
             cartera.actualizar(publicId) { it.conDetalle(d, System.currentTimeMillis()) }
             _falloDetalle.value = _falloDetalle.value - publicId
         } catch (e: ApiError) {
@@ -468,16 +737,19 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     // --- Fila virtual (ronda 8 §4.2) ------------------------------------------------------------
 
+    /** El lugar en la fila es por evento (ronda 9: un evento por host y slug); el de la Feria conserva su llave. */
+    private fun llaveFila(): String = if (activoEsPrincipal && eventoHost == Catalogo.HOST_FERIA) "fila" else "fila:$eventoHost:$eventoSlug"
+
     private fun cargarLugar() {
-        // El id del evento aún no se conoce: se guarda uno solo (la app vende un evento a la vez).
-        val raw = prefs.getString("fila", null) ?: return
-        _lugar.value = runCatching { LugarFila.deJson(JSONObject(raw)) }.getOrNull()
+        val raw = prefs.getString(llaveFila(), null)
+        _lugar.value = raw?.let { runCatching { LugarFila.deJson(JSONObject(it)) }.getOrNull() }
     }
 
     private fun guardarLugar(l: LugarFila?) {
         _lugar.value = l
         if (BuildConfig.DEMO && Demo.pantalla != null) return
-        prefs.edit().apply { if (l == null) remove("fila") else putString("fila", l.aJson().toString()) }.apply()
+        val llave = llaveFila()
+        prefs.edit().apply { if (l == null) remove(llave) else putString(llave, l.aJson().toString()) }.apply()
     }
 
     /**
@@ -602,12 +874,23 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     // --- Recuperar mis boletos (ronda 8 §4.6) ---------------------------------------------------
 
+    /** `/orders/recover` es por host: con varios clientes en la cartera se pregunta «¿De qué evento?». */
+    var hostRecuperar: String? by mutableStateOf(null)
+
+    /** Clientes (host → nombre) de los que hay compras en este teléfono, más el de esta build. */
+    fun clientesConCompras(): List<Pair<String, String>> {
+        val hosts = (listOf(hostCliente) + cartera.ordenes.value.map { it.host }).distinct()
+        return hosts.map { h ->
+            h to (if (h == hostCliente) _config.value.nombre else cartera.ordenes.value.firstOrNull { it.host == h }?.titulo ?: h)
+        }
+    }
+
     fun recuperar(correo: String) {
         if (_recuperacion.value is Recuperacion.Enviando) return
         _recuperacion.value = Recuperacion.Enviando
         viewModelScope.launch {
             _recuperacion.value = try {
-                api.recuperar(correo)
+                apiDe(hostRecuperar ?: hostCliente).recuperar(correo)
                 Recuperacion.Enviada
             } catch (e: ApiError) {
                 when (e.status) {
@@ -628,7 +911,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     /** Activa los avisos locales (el permiso ya se pidió en la pantalla). */
     fun activarAviso() {
-        AvisosApertura.activar(getApplication(), aperturaActual(), "${catalogo.nombre} ${catalogo.edicion}")
+        AvisosApertura.activar(getApplication(), aperturaActual(), catalogo.titulo)
         _avisoActivo.value = true
     }
 
@@ -649,10 +932,26 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     // --- Capturas (DEMO) -------------------------------------------------------------------------
 
     internal fun demoFila(f: PasoFila) { _fila.value = f }
-    internal fun demoCotizacion(c: Cotizacion) { _cotizacion.value = c; totales[c.cantidad] = c.desglose ?: return }
+    internal fun demoCotizacion(c: Cotizacion) {
+        _cotizacion.value = c
+        val clave = c.carrito.ifEmpty {
+            val oferta = (_carga.value as? Carga.Listo)?.evento?.ofertas?.firstOrNull { it.disponible }?.id ?: return
+            mapOf(oferta to c.cantidad)
+        }
+        totales[clave] = c.desglose ?: return
+    }
+    internal fun demoConfig(c: ConfigCliente) = aplicarConfig(c)
+    internal fun demoCartelera(e: EstadoCartelera) { _cartelera.value = e }
+    internal fun demoCarga(c: Carga) { _carga.value = c }
+    internal fun demoEvento(host: String, slug: String, c: Carga.Listo, campos: CamposCompra) {
+        eventoHost = host
+        eventoSlug = slug
+        _campos.value = campos
+        _carga.value = c
+    }
     internal fun demoAviso(activo: Boolean) {
         if (activo) {
-            AvisosApertura.activar(getApplication(), AperturaPorOmision, "${catalogo.nombre} ${catalogo.edicion}")
+            AvisosApertura.activar(getApplication(), AperturaPorOmision, catalogo.titulo)
         } else {
             AvisosApertura.desactivar(getApplication())
         }
@@ -664,6 +963,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         private const val UN_DIA = 24 * UNA_HORA
         /** Un pase de la fila que vence en menos de esto ya no se manda. */
         private const val MARGEN_PASE_S = 5L
+        private const val LIMITE_CARTELERA = 40
 
         /** Apertura de la venta si la API aún no la manda: 15 ene 2027, 10:00 en Puebla. */
         val AperturaPorOmision: Instant = Instant.parse("2027-01-15T16:00:00Z")
@@ -677,6 +977,25 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
  */
 object Demo {
     @Volatile var vacio = false
+
+    /** Las capturas nunca van a la red por la config del cliente: se quedan con la copia empaquetada. */
+    const val sinRed = true
+
+    /**
+     * Cliente de muestra pedido con `-e cliente <cartelera|marca>` (ronda 9 §7): «cartelera» es un cliente con varios
+     * eventos y marca azul; «marca» uno de un evento con marca amarilla y ficha IA completa. Null = la Feria.
+     */
+    @Volatile var cliente: String? = null
+
+    /** La cartelera de muestra ya está puesta: no se pide a la red. */
+    val cartelera: Boolean get() = cliente != null
+
+    /** Host del cliente de muestra (null = el de la build). */
+    fun hostCliente(): String? = when (cliente) {
+        "cartelera" -> DemoClientes.HOST_CARTELERA
+        "marca" -> DemoClientes.HOST_MARCA
+        else -> null
+    }
 
     /** Pantalla pedida con `-e pantalla`; null en las capturas de siempre. */
     @Volatile var pantalla: String? = null
@@ -698,7 +1017,29 @@ object Demo {
      * cierre), así que cada arranque quita lo que dejó la anterior: órdenes de muestra extra y el aviso activo.
      */
     internal fun preparar(m: AppModelo) {
-        val host = m.catalogo.host
+        when (cliente) {
+            "cartelera" -> {
+                val c = DemoClientes.cartelera()
+                m.demoConfig(c)
+                m.demoCartelera(DemoClientes.estadoCartelera(c))
+                m.demoEvento(
+                    DemoClientes.HOST_CARTELERA, "demo-evento-0",
+                    Carga.Listo(DemoClientes.evento(DemoClientes.HOST_CARTELERA, "demo-evento-0", "Gala de Primavera"), DemoClientes.pago),
+                    DemoClientes.campos,
+                )
+            }
+            "marca" -> {
+                val c = DemoClientes.marca()
+                m.demoConfig(c)
+                m.demoEvento(
+                    DemoClientes.HOST_MARCA, "demo-circo",
+                    Carga.Listo(DemoClientes.evento(DemoClientes.HOST_MARCA, "demo-circo", "Circo Demo"), DemoClientes.pago),
+                    DemoClientes.campos,
+                )
+            }
+        }
+        // El boleto de muestra es de la Feria aunque la captura sea de otro cliente (Mis boletos junta clientes).
+        val host = Catalogo.HOST_FERIA
         if (!vacio && m.cartera.buscar(ORDEN)?.pases == null) m.cartera.guardar(orden(host))
         if (!vacio && m.cartera.buscar(ORDEN)?.detalle == null) {
             m.cartera.actualizar(ORDEN) { it.copy(detalle = detalle(ORDEN, "COMPLETED", 2), detalleEn = System.currentTimeMillis()) }
@@ -724,6 +1065,12 @@ object Demo {
             )
             "fila-turno" -> m.demoFila(
                 PasoFila.Turno(EstadoFila.Admitida("demo-fila", 1_520, "demo-pase", Instant.now().plusSeconds(9 * 60 + 41))),
+            )
+            "comprar-varias", "datos-asistentes" -> if (cliente != null) m.demoCotizacion(
+                Cotizacion(
+                    3, Desglose(cantidad = 3, subtotal = 2_250.0, cargos = 180.0, iva = 28.8, descuento = 0.0, total = 2_458.8),
+                    carrito = mapOf("o-vip" to 2, "o-gen" to 1),
+                ),
             )
             "comprar-desglose" -> m.demoCotizacion(
                 Cotizacion(2, Desglose(cantidad = 2, subtotal = 100.0, cargos = 12.0, iva = 1.92, descuento = 0.0, total = 113.92)),

@@ -1,53 +1,35 @@
 import SwiftUI
 
 /// Info: lista agrupada tipo «Ajustes». Cómo llegar (foto + «Abrir en Mapas» tonal) → Fechas y horario (dato en mono)
-/// → Preguntas (acordeón) → Apariencia → Ayuda.
+/// → Preguntas (acordeón) → Apariencia → Ayuda. Todo sale de la presentación del cliente (editorial de la build o
+/// sus datos reales y su ficha IA); lo que no tiene, no sale.
 struct Info: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
-    @Environment(\.openURL) private var abrir
-    @Environment(\.accessibilityReduceMotion) private var quieto
     @AppStorage("apariencia") private var apariencia: Apariencia = .claro
-    @State private var abierta: String?
 
     var body: some View {
-        let c = modelo.catalogo
+        let pr = modelo.presentacion
         ScrollView {
             VStack(alignment: .leading, spacing: Medida.xl) {
-                TituloPantalla("Info", subtitulo: "\(c.nombre) \(c.edicion)")
+                TituloPantalla("Info", subtitulo: pr.titulo)
 
-                // Cómo llegar
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(maxWidth: .infinity).frame(height: 168)
-                        .overlay { Image("foto_llegar").resizable().scaledToFill() }
-                        .clipped()
-                        .accessibilityLabel("Acceso a \(c.sede)")
-                    VStack(alignment: .leading, spacing: Medida.xs) {
-                        Etiqueta(texto: "Cómo llegar")
-                        Text(c.sede).font(Tipo.renglon()).foregroundStyle(p.texto)
-                        Text(c.direccion).font(Tipo.secundario()).foregroundStyle(p.apagado)
-                        BotonTonal(texto: "Abrir en Mapas", icono: "arrow.triangle.turn.up.right.diamond") {
-                            let q = c.mapsQuery.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-                            if let url = URL(string: "maps://?q=\(q)") { abrir(url) }
+                if let sede = pr.sede, !sede.isEmpty {
+                    ComoLlegar(sede: sede, direccion: pr.direccion, portada: pr.portada, mapa: pr.mapa)
+                }
+
+                if !pr.filasHorario.isEmpty {
+                    Grupo(titulo: "Fechas y horario") {
+                        ForEach(Array(pr.filasHorario.enumerated()), id: \.element.id) { i, f in
+                            if i > 0 { DivisorFila() }
+                            FilaGrupo(icono: IconoAuto.sistema(f.icono), titulo: f.titulo, valor: f.valor)
                         }
-                        .padding(.top, Medida.m)
                     }
-                    .padding(Medida.l)
-                }
-                .tarjeta()
-
-                Grupo(titulo: "Fechas y horario") {
-                    FilaGrupo(icono: "calendar", titulo: "Fechas", valor: c.fechas)
-                    DivisorFila()
-                    FilaGrupo(icono: "clock", titulo: "Horario", valor: c.horarioCorto)
-                    DivisorFila()
-                    FilaGrupo(icono: "music.mic", titulo: "Teatro del Pueblo", valor: "21:00")
                 }
 
-                Grupo(titulo: "Preguntas frecuentes") {
-                    ForEach(Array(c.preguntas.enumerated()), id: \.element.id) { i, pr in
-                        if i > 0 { DivisorFila(sangria: Medida.l) }
-                        pregunta(pr)
+                if !pr.preguntas.isEmpty {
+                    Grupo(titulo: "Preguntas frecuentes") {
+                        ListaPreguntas(preguntas: pr.preguntas)
                     }
                 }
 
@@ -56,64 +38,96 @@ struct Info: View {
                         .padding(Medida.m)
                 }
 
-                // Contacto: WhatsApp y correo salen solos cuando `Contacto` tenga el dato oficial.
+                // Contacto: WhatsApp y correo salen solos cuando `Contacto` (o el cliente) tenga el dato oficial.
                 Grupo(titulo: "Ayuda", pie: Contacto.horario.map { "Horario de atención: \($0)" }) {
                     FilasContacto(folio: modelo.pagadas.first?.publicId)
                     DivisorFila()
-                    ShareLink(item: c.web, message: Text("\(c.nombre) \(c.edicion) · \(c.fechas). Boletos oficiales:")) {
-                        FilaGrupo(icono: "square.and.arrow.up", titulo: "Comparte la feria")
-                    }
-                    .buttonStyle(PresionFila())
-                    DivisorFila()
-                    Link(destination: c.web.appendingPathComponent("terminos")) {
-                        FilaGrupo(icono: "doc.text", titulo: "Términos y condiciones", accesorio: .externo)
-                    }
-                    .buttonStyle(PresionFila())
-                    DivisorFila()
-                    Link(destination: c.web.appendingPathComponent("privacidad")) {
-                        FilaGrupo(icono: "hand.raised", titulo: "Aviso de privacidad", accesorio: .externo)
-                    }
-                    .buttonStyle(PresionFila())
+                    EnlacesCliente(presentacion: pr)
                 }
 
-                VStack(spacing: 0) {
-                    SelloEbt()
-                    Text("Versión \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
-                        .font(Tipo.dato(13, relativeTo: .footnote)).foregroundStyle(p.apagado)
-                }
-                .frame(maxWidth: .infinity)
+                PieVersion()
             }
             .padding(.horizontal, Medida.margen).padding(.bottom, Medida.xl)
         }
         .background(p.fondo)
     }
+}
 
-    /// Acordeón sin bordes por fila: la respuesta se despliega dentro de la misma superficie.
-    private func pregunta(_ pr: EventoCatalogo.Pregunta) -> some View {
-        let abiertaEsta = abierta == pr.id
-        return Button {
-            withAnimation(Movimiento.corto(quieto)) { abierta = abiertaEsta ? nil : pr.id }
-        } label: {
-            VStack(alignment: .leading, spacing: Medida.s) {
-                HStack(alignment: .firstTextBaseline, spacing: Medida.m) {
-                    Text(pr.q).font(Tipo.fila()).foregroundStyle(p.texto).multilineTextAlignment(.leading)
-                    Spacer(minLength: Medida.s)
-                    Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(p.apagado)
-                        .rotationEffect(.degrees(abiertaEsta ? 180 : 0))
-                        .accessibilityHidden(true)
+/// Tarjeta «Cómo llegar»: foto del lugar, sede, dirección y «Abrir en Mapas».
+private struct ComoLlegar: View {
+    @Environment(\.paleta) private var p
+    @Environment(\.openURL) private var abrir
+    let sede: String
+    let direccion: String?
+    let portada: String?
+    let mapa: URL?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if portada != nil {
+                PortadaCliente(ref: portada, alto: 168, velo: false)
+            }
+            VStack(alignment: .leading, spacing: Medida.xs) {
+                Etiqueta(texto: "Cómo llegar")
+                Text(sede).font(Tipo.renglon()).foregroundStyle(p.texto)
+                if let direccion, !direccion.isEmpty {
+                    Text(direccion).font(Tipo.secundario()).foregroundStyle(p.apagado)
                 }
-                if abiertaEsta {
-                    Text(pr.a).font(Tipo.secundario()).foregroundStyle(p.apagado).multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                if let mapa {
+                    BotonTonal(texto: "Abrir en Mapas", icono: "arrow.triangle.turn.up.right.diamond") { abrir(mapa) }
+                        .padding(.top, Medida.m)
                 }
             }
-            .padding(.horizontal, Medida.l).padding(.vertical, Medida.m)
-            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-            .contentShape(Rectangle())
+            .padding(Medida.l)
+        }
+        .tarjeta()
+    }
+}
+
+/// Compartir la tienda, términos y privacidad del cliente (su host).
+private struct EnlacesCliente: View {
+    @Environment(Modelo.self) private var modelo
+    let presentacion: Presentacion
+
+    var body: some View {
+        let web = modelo.cliente.web
+        let compartir = modelo.cliente.editorial?.compartir ?? "Comparte \(modelo.cliente.nombre)"
+        let mensaje = [presentacion.titulo, presentacion.fechas].compactMap { $0 }.joined(separator: " · ") + ". Boletos oficiales:"
+        ShareLink(item: web, message: Text(mensaje)) {
+            FilaGrupo(icono: "square.and.arrow.up", titulo: compartir)
         }
         .buttonStyle(PresionFila())
-        .accessibilityAddTraits(abiertaEsta ? .isSelected : [])
-        .accessibilityHint(abiertaEsta ? "Ocultar respuesta" : "Mostrar respuesta")
+        DivisorFila()
+        Link(destination: web.appendingPathComponent("terminos")) {
+            FilaGrupo(icono: "doc.text", titulo: "Términos y condiciones", accesorio: .externo)
+        }
+        .buttonStyle(PresionFila())
+        DivisorFila()
+        Link(destination: web.appendingPathComponent("privacidad")) {
+            FilaGrupo(icono: "hand.raised", titulo: "Aviso de privacidad", accesorio: .externo)
+        }
+        .buttonStyle(PresionFila())
+    }
+}
+
+/// Sello, «{Cliente} · Boletos con ExperienceBT» (marca blanca) y versión.
+private struct PieVersion: View {
+    @Environment(Modelo.self) private var modelo
+    @Environment(\.paleta) private var p
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SelloEbt()
+            if modelo.cliente.editorial == nil {
+                Text("\(modelo.cliente.nombre) · Boletos con ExperienceBT")
+                    .font(Tipo.nota()).foregroundStyle(p.apagado)
+                    .multilineTextAlignment(.center)
+                    .padding(.bottom, Medida.xs)
+            }
+            Text("Versión \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                .font(Tipo.dato(13, relativeTo: .footnote)).foregroundStyle(p.apagado)
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 

@@ -35,9 +35,15 @@ val declaredVersionCode: Int? = (project.findProperty("VERSION_CODE") as String?
 val declaredVersionName: String? = project.findProperty("VERSION_NAME") as String?
 
 /**
- * App publica (comprador). La API vive en el host de cada evento
+ * App publica (comprador). La API vive en el host de cada cliente
  * (`https://{slug}.experiencebt.com.mx/api/v1/`): Traefik resuelve el tenant por el Host.
- * Los hosts estan en `data/Catalogo.kt`; aqui solo se decide si el debug pega a local.
+ *
+ * Ronda 9 §4.5: un flavor por cliente (dimension "cliente"). Alta de un cliente nuevo = un flavor aqui +
+ * `src/<cliente>/res` (icono, nombre, splash) + su copia `assets/clientes/<host>.json`, sin tocar Kotlin.
+ *  - feria (por omision): la app que ya existe, `mx.experiencebt.boletos`, host fijo de la Feria y su rosa fijo
+ *    (MARCA_FIJA): se ve y se porta igual que en la ronda 8.
+ *  - experiencebt: casco neutro ExperienceBT con la marca del cliente en tiempo de ejecucion (contraste automatico).
+ *    Modo "cliente" apuntando a la Feria hasta que exista la API de marketplace (ronda 9 §4.5-a).
  */
 android {
     namespace = "mx.experiencebt.boletos"
@@ -64,11 +70,35 @@ android {
         }
     }
 
+    flavorDimensions += "cliente"
+    productFlavors {
+        create("feria") {
+            dimension = "cliente"
+            isDefault = true
+            applicationId = "mx.experiencebt.boletos"
+            buildConfigField("String", "MODO", "\"cliente\"")
+            buildConfigField("String", "HOST_FIJO", "\"feriapuebla.experiencebt.com.mx\"")
+            buildConfigField("String", "HOSTS_EXTRA", "\"\"")
+            buildConfigField("boolean", "MARCA_FIJA", "true")
+            manifestPlaceholders["hostEnlaces"] = "feriapuebla.experiencebt.com.mx"
+        }
+        create("experiencebt") {
+            dimension = "cliente"
+            // Decision de Adam (ronda 9 §8-1): id de la app ExperienceBT (marketplace) en las tiendas.
+            applicationId = "mx.experiencebt.app"
+            buildConfigField("String", "MODO", "\"cliente\"")
+            buildConfigField("String", "HOST_FIJO", "\"feriapuebla.experiencebt.com.mx\"")
+            buildConfigField("String", "HOSTS_EXTRA", "\"\"")
+            buildConfigField("boolean", "MARCA_FIJA", "false")
+            manifestPlaceholders["hostEnlaces"] = "*.experiencebt.com.mx"
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             isMinifyEnabled = false
-            // -PDEMO=1 llena "Mis boletos" con un boleto de muestra (solo capturas del capataz).
+            // -PDEMO=1 llena "Mis boletos" con un boleto de muestra y abre pantallas de muestra (solo capturas del capataz).
             buildConfigField("boolean", "DEMO", if (project.findProperty("DEMO") == "1") "true" else "false")
         }
         release {

@@ -1,0 +1,235 @@
+package mx.experiencebt.boletos.data.cliente
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.util.Locale
+
+/** Fila de la cartelera (`GET /discovery/events`, por Host): lo que pinta la tarjeta de un evento. */
+data class EventoResumen(
+    val id: String,
+    val slug: String,
+    val titulo: String,
+    val descripcion: String?,
+    /** `bannerImage` > `image`; ya absoluta contra el host. */
+    val imagen: String?,
+    /** `image` (cartel vertical) si existe; si no, la del banner. */
+    val cartel: String?,
+    /** `posterAspect` («4:5», «2:3», «1:1»…) → ancho/alto; 0.8 por omisión. */
+    val proporcion: Float,
+    val inicia: Instant?,
+    val termina: Instant?,
+    val estado: String,
+    val venta: VentaResumen,
+    val categoria: String?,
+    val moneda: String,
+    val precioMin: Double?,
+    val sede: String?,
+    val ciudad: String?,
+    val organizacion: String?,
+    /** Suma de `remainingQuantity` de las ofertas; null si no vienen ofertas. */
+    val restantes: Int?,
+    val host: String,
+) {
+    /** «sáb 25 abr · Auditorio Metropolitano». */
+    val renglon: String get() = listOfNotNull(inicia?.let { Fechas.diaCorto(it) }, sede?.takeIf { it.isNotBlank() }).joinToString(" · ")
+}
+
+data class VentaResumen(
+    val estado: String,
+    val puedeComprar: Boolean,
+    /** `sale.message`: el aviso del promotor manda sobre el texto de la pastilla. */
+    val mensaje: String?,
+    val siguienteCambio: Instant?,
+    val cuentaRegresiva: Instant?,
+    val requiereCodigo: Boolean,
+)
+
+data class Facetas(val ciudades: List<Pair<String, Int>>, val categorias: List<Pair<String, Int>>)
+
+enum class TonoVenta { Exito, Acento, Neutro, Error }
+
+/** Pastilla de venta de una tarjeta o detalle (ronda 9 §1.3). Null = no se enseña (PAST). */
+data class PastillaVenta(val texto: String, val tono: TonoVenta)
+
+object Cartelera {
+    /** Categorías de la API en es-MX, en el orden de los chips. */
+    val CATEGORIAS: Map<String, String> = linkedMapOf(
+        "MUSIC" to "Conciertos",
+        "SPORTS" to "Deportes",
+        "THEATER" to "Teatro",
+        "COMEDY" to "Comedia",
+        "STANDUP" to "Stand-up",
+        "CONFERENCE" to "Conferencias",
+        "WORKSHOP" to "Talleres",
+        "FESTIVAL" to "Festivales",
+        "FAMILY" to "Familiar",
+        "CINEMA" to "Cine",
+        "OTHER" to "Más",
+    )
+
+    /** Boletos que quedan por debajo de esto → «Últimos boletos» (la API no da el aforo; ver ronda 9 §1.3). */
+    const val ULTIMOS = 20
+
+    fun categoria(clave: String?): String? = clave?.uppercase()?.let { CATEGORIAS[it] }
+
+    /**
+     * Inicio del cliente (ronda 9 §1.3): la bandera `app.inicio` manda (`evento` | `cartelera`); si no, por conteo
+     * de la cartelera: 1 evento → el héroe de ese evento (como la Feria hoy), 2 o más → cartelera. Sin cartelera
+     * conocida (primer arranque sin red), el evento de la ficha.
+     */
+    fun esCartelera(bandera: String?, eventos: List<EventoResumen>?): Boolean = when (bandera) {
+        "cartelera" -> true
+        "evento" -> false
+        else -> (eventos?.size ?: 0) >= 2
+    }
+
+    fun pastilla(v: VentaResumen, restantes: Int?): PastillaVenta? {
+        val estado = v.estado.uppercase()
+        if (estado == "PAST") return null
+        val base = when (estado) {
+            "ON_SALE" -> PastillaVenta("A la venta", TonoVenta.Exito)
+            "PRESALE" -> PastillaVenta("Preventa", TonoVenta.Acento)
+            "ANNOUNCED", "DRAFT" -> PastillaVenta("Muy pronto", TonoVenta.Neutro)
+            "PAUSED" -> PastillaVenta("Venta en pausa", TonoVenta.Neutro)
+            "CLOSED" -> PastillaVenta("Venta cerrada", TonoVenta.Neutro)
+            "CANCELLED" -> PastillaVenta("Cancelado", TonoVenta.Error)
+            else -> if (v.puedeComprar) PastillaVenta("A la venta", TonoVenta.Exito) else PastillaVenta("Muy pronto", TonoVenta.Neutro)
+        }
+        val mensaje = v.mensaje?.trim()?.takeIf { it.isNotEmpty() }
+        if (mensaje != null) return base.copy(texto = PaginaTienda.palabras(mensaje, 5))
+        if (v.puedeComprar && restantes != null && restantes in 1..ULTIMOS) return PastillaVenta("Últimos boletos", TonoVenta.Acento)
+        if (v.puedeComprar && restantes == 0) return PastillaVenta("Agotado", TonoVenta.Neutro)
+        return base
+    }
+
+    fun leerEventos(arr: JSONArray, host: String): List<EventoResumen> =
+        (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { o -> runCatching { leerEvento(o, host) }.getOrNull() } }
+
+    fun leerEvento(o: JSONObject, host: String): EventoResumen {
+        val venta = o.optJSONObject("sale") ?: JSONObject()
+        val ofertas = o.optJSONArray("offers")
+        val restantes = ofertas?.let { a -> (0 until a.length()).sumOf { a.optJSONObject(it)?.optInt("remainingQuantity", 0) ?: 0 } }
+        val banner = absoluta(o.texto("bannerImage"), host)
+        val imagen = absoluta(o.texto("image"), host)
+        val sede = o.optJSONObject("venue")
+        return EventoResumen(
+            id = o.getString("id"),
+            slug = o.getString("slug"),
+            titulo = o.getString("title"),
+            descripcion = o.texto("description").takeIf { it.isNotBlank() },
+            imagen = banner ?: imagen,
+            cartel = imagen ?: banner,
+            proporcion = proporcion(o.texto("posterAspect")),
+            inicia = instante(o, "startsAt"),
+            termina = instante(o, "endsAt"),
+            estado = o.texto("status"),
+            venta = leerVenta(venta),
+            categoria = o.texto("category").takeIf { it.isNotBlank() },
+            moneda = o.texto("currency").ifBlank { "MXN" },
+            precioMin = o.texto("minPrice").toDoubleOrNull(),
+            sede = sede?.texto("name")?.takeIf { it.isNotBlank() },
+            ciudad = sede?.texto("city")?.takeIf { it.isNotBlank() },
+            organizacion = o.optJSONObject("organization")?.texto("name")?.takeIf { it.isNotBlank() },
+            restantes = restantes,
+            host = host,
+        )
+    }
+
+    fun leerVenta(v: JSONObject): VentaResumen = VentaResumen(
+        estado = v.texto("state"),
+        puedeComprar = v.optBoolean("canPurchase", false),
+        mensaje = v.texto("message").takeIf { it.isNotBlank() },
+        siguienteCambio = instante(v, "nextChangeAt"),
+        cuentaRegresiva = instante(v, "countdownTo"),
+        requiereCodigo = v.optBoolean("requiresCode", false),
+    )
+
+    fun leerFacetas(o: JSONObject): Facetas = Facetas(
+        ciudades = o.lista("cities").map { it.texto("name") to it.optInt("count") }.filter { it.first.isNotBlank() && it.second > 0 },
+        categorias = o.lista("categories").map { it.texto("key").uppercase() to it.optInt("count") }
+            .filter { it.second > 0 && it.first in CATEGORIAS },
+    )
+
+    /** Página siguiente: sin `nextCursor` en la API, si llegaron [limite] filas se pide otra con `cursor = última.id`. */
+    fun cursorSiguiente(pagina: List<EventoResumen>, limite: Int): String? =
+        if (pagina.size >= limite) pagina.lastOrNull()?.id else null
+
+    /** «4:5» → 0.8. */
+    fun proporcion(texto: String): Float {
+        val p = texto.split(':', '/', 'x')
+        val a = p.getOrNull(0)?.trim()?.toFloatOrNull()
+        val b = p.getOrNull(1)?.trim()?.toFloatOrNull()
+        return if (a != null && b != null && a > 0 && b > 0) (a / b).coerceIn(0.5f, 1.8f) else 0.8f
+    }
+
+    /** URL relativa (`/api/v1/tenant/assets/…`) → absoluta contra el host. `res:` (copia empaquetada) se queda. */
+    fun absoluta(url: String?, host: String): String? {
+        val u = url?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return when {
+            u.startsWith("https://") || u.startsWith("res:") -> u
+            u.startsWith("http://") -> "https://" + u.removePrefix("http://")
+            u.startsWith("//") -> "https:$u"
+            u.startsWith("/") -> "https://$host$u"
+            else -> "https://$host/$u"
+        }
+    }
+
+    private fun instante(o: JSONObject, key: String): Instant? =
+        o.texto(key).takeIf { it.isNotBlank() }?.let { runCatching { Instant.parse(it) }.getOrNull() }
+}
+
+/** Fechas de eventos en la hora de México, con meses cortos fijos (no dependen del idioma del teléfono). */
+object Fechas {
+    val ZONA: ZoneId = ZoneId.of("America/Mexico_City")
+    private val MESES = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+    private val DIAS = listOf("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
+
+    /**
+     * Día en que «cuenta» un instante: lo que termina de madrugada (antes de las 6:00) es de la noche anterior.
+     * La Feria cierra el 10 may a las 2:00 y su último día es el 9.
+     */
+    fun diaDe(i: Instant, esFin: Boolean = false): LocalDate {
+        val z = i.atZone(ZONA)
+        return if (esFin && z.hour < 6) z.toLocalDate().minusDays(1) else z.toLocalDate()
+    }
+
+    /** «22 abr – 9 may, 2027» · «25 abr, 2027» · «28 dic, 2026 – 2 ene, 2027». */
+    fun rango(inicia: Instant?, termina: Instant?): String {
+        val a = inicia?.let { diaDe(it) } ?: return ""
+        val b = termina?.let { diaDe(it, esFin = true) }?.takeIf { !it.isBefore(a) } ?: a
+        fun dm(d: LocalDate) = "${d.dayOfMonth} ${MESES[d.monthValue - 1]}"
+        return when {
+            a == b -> "${dm(a)}, ${a.year}"
+            a.year == b.year -> "${dm(a)} – ${dm(b)}, ${b.year}"
+            else -> "${dm(a)}, ${a.year} – ${dm(b)}, ${b.year}"
+        }
+    }
+
+    /** «sáb 25 abr». */
+    fun diaCorto(i: Instant): String {
+        val d = i.atZone(ZONA)
+        return "${DIAS[d.dayOfWeek.value - 1]} ${d.dayOfMonth} ${MESES[d.monthValue - 1]}"
+    }
+
+    /** «sáb 25 abr 2027 · 20:30». */
+    fun diaYHora(i: Instant): String {
+        val d: ZonedDateTime = i.atZone(ZONA)
+        return "${diaCorto(i)} ${d.year} · " + String.format(Locale.ROOT, "%02d:%02d", d.hour, d.minute)
+    }
+
+    /** «19:00». */
+    fun hora(i: Instant): String {
+        val d = i.atZone(ZONA)
+        return String.format(Locale.ROOT, "%02d:%02d", d.hour, d.minute)
+    }
+
+    /** «2027-04-25» de la ficha (`lineup.entries[].date`) → «sáb 25 abr»; otro texto se deja igual. */
+    fun deFicha(fecha: String): String {
+        val d = runCatching { LocalDate.parse(fecha.trim()) }.getOrNull() ?: return fecha
+        return "${DIAS[d.dayOfWeek.value - 1]} ${d.dayOfMonth} ${MESES[d.monthValue - 1]}"
+    }
+}

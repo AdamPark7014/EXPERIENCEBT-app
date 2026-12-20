@@ -1,0 +1,11 @@
+// App de marca blanca de la Feria de Puebla. Ronda 9 §1.10 / §4.5.
+// PENDIENTE de Adam (§8): bundle definitivo, cuenta de desarrollador (App Store 4.2.6: la app de marca blanca se
+// sube desde la cuenta del cliente) e ícono propio (AppIcon-Feria). Hasta entonces solo compila en CI, no se sube.
+
+PRODUCT_BUNDLE_IDENTIFIER = mx.experiencebt.boletos.feria
+EBT_NOMBRE_APP = Feria de Puebla
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+
+EBT_MODO = cliente
+EBT_HOST_FIJO = feriapuebla.experiencebt.com.mx
+EBT_HOSTS = feriapuebla.experiencebt.com.mx

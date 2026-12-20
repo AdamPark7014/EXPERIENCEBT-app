@@ -66,7 +66,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import mx.experiencebt.boletos.R
-import mx.experiencebt.boletos.data.IconoAtraccion
+import mx.experiencebt.boletos.data.Catalogo
+import mx.experiencebt.boletos.data.cliente.EventoCatalogo
+import mx.experiencebt.boletos.ui.components.ImagenCliente
+import mx.experiencebt.boletos.ui.components.colorProfundo
+import mx.experiencebt.boletos.ui.evento.ContextoSecciones
+import mx.experiencebt.boletos.ui.evento.seccionesPagina
 import mx.experiencebt.boletos.data.OrdenGuardada
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.Carga
@@ -97,33 +102,40 @@ import mx.experiencebt.boletos.ui.util.Acciones
 import java.time.Duration
 import java.time.Instant
 
-fun IconoAtraccion.vector(): ImageVector = when (this) {
-    IconoAtraccion.Microfono -> Icons.Outlined.Mic
-    IconoAtraccion.Llama -> Icons.Outlined.LocalFireDepartment
-    IconoAtraccion.Rueda -> Icons.Outlined.Attractions
-    IconoAtraccion.Pabellon -> Icons.Outlined.Storefront
-    IconoAtraccion.Cocina -> Icons.Outlined.SoupKitchen
-    IconoAtraccion.Ganado -> Icons.Outlined.Agriculture
-}
-
-/** Apertura de la venta si la API aún no la manda: 15 ene 2027, 10:00 en Puebla. */
+/** Apertura de la venta de la Feria si la API aún no la manda: 15 ene 2027, 10:00 en Puebla. */
 internal val AperturaVenta: Instant = Instant.parse("2027-01-15T16:00:00Z")
 
 /**
- * Inicio: marca compacta; si ya hay boletos, primero «Tu acceso»; luego el héroe con un solo primario debajo
- * («Comprar boletos» o «Avisarme cuando abra»), y después «Qué vivir» y «En la feria» como listas limpias.
+ * Inicio de evento único (ronda 9 §1.3: el cliente tiene un evento): marca compacta; si ya hay boletos, primero
+ * «Tu acceso»; luego el héroe con un solo primario debajo («Comprar boletos» o «Avisarme cuando abra»), y después las
+ * secciones de la ficha IA del cliente en nativo (en la Feria: «Qué vivir», cifras, «En la feria» y la sede).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaInicio(modelo: AppModelo, irABoletos: () -> Unit, irAInfo: () -> Unit, abrirBoleto: (String) -> Unit) {
-    val p = LocalPaleta.current
     val c = modelo.catalogo
     val carga by modelo.carga.collectAsStateWithLifecycle()
+    val config by modelo.config.collectAsStateWithLifecycle()
     val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
-    val acceso = ordenes.firstOrNull { it.pagada }
+    val ahora = System.currentTimeMillis()
+    // «Tu acceso»: el boleto vigente más próximo (de cualquier evento), no uno ya pasado.
+    val acceso = ordenes.filter { it.pagada && !it.pasada(ahora) }.minByOrNull { it.iniciaEn?.toEpochMilli() ?: Long.MAX_VALUE }
+    val pagina = config.pagina?.takeIf { !it.versionNueva }
+    val abrirMapa = { abrirSede(ctx, c) }
+    val contexto = ContextoSecciones(
+        sede = c.sede, sedeDetalle = c.direccion, abrirMapa = abrirMapa, irAInfo = irAInfo, comprar = irABoletos,
+        ofertas = (carga as? Carga.Listo)?.evento?.ofertas.orEmpty(), enInicio = true,
+    )
 
-    PullToRefreshBox(isRefreshing = carga is Carga.Cargando, onRefresh = modelo::recargar, modifier = Modifier.fillMaxSize()) {
+    PullToRefreshBox(
+        isRefreshing = carga is Carga.Cargando,
+        onRefresh = {
+            modelo.recargar()
+            modelo.refrescarCliente()
+        },
+        modifier = Modifier.fillMaxSize(),
+    ) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Medidas.s)) {
             item {
                 EncabezadoMarca(Modifier.statusBarsPadding().padding(horizontal = Medidas.margen))
@@ -142,76 +154,23 @@ fun PantallaInicio(modelo: AppModelo, irABoletos: () -> Unit, irAInfo: () -> Uni
             }
 
             if (acceso != null) {
-                item { TuAcceso(acceso, abrir = { abrirBoleto(acceso.publicId) }) }
+                item { TuAcceso(acceso, foto = if (acceso.host == modelo.hostCliente) c.portada else null, abrir = { abrirBoleto(acceso.publicId) }) }
             }
 
             item { HeroFeria(modelo, irABoletos, tieneBoletos = acceso != null) }
 
-            item {
-                TituloSeccion("Qué vivir", Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xxl, bottom = Medidas.m))
-            }
-            item {
-                LazyRow(contentPadding = PaddingValues(horizontal = Medidas.margen), horizontalArrangement = Arrangement.spacedBy(Medidas.m)) {
-                    items(c.vivencias) { v ->
-                        Column(
-                            Modifier
-                                .width(264.dp)
-                                .padding(vertical = Medidas.xs)
-                                .superficie()
-                                .clickable {
-                                    if (v.titulo == "Cómo llegar") Acciones.abrirMapa(ctx, c.mapsQuery) else irAInfo()
-                                },
-                        ) {
-                            Box {
-                                Image(
-                                    painterResource(v.foto), contentDescription = v.titulo, contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f),
-                                )
-                                PastillaVidrio(v.etiqueta, Modifier.padding(Medidas.m).align(Alignment.TopStart))
-                            }
-                            Column(Modifier.padding(Medidas.l)) {
-                                Text(v.titulo, style = MaterialTheme.typography.titleMedium, color = p.texto)
-                                Spacer(Modifier.height(Medidas.xs))
-                                Text(v.texto, style = MaterialTheme.typography.bodyMedium, color = p.apagado, minLines = 2)
-                            }
-                        }
+            if (pagina != null) {
+                seccionesPagina(pagina.secciones, contexto)
+            } else if (c.sede.isNotBlank()) {
+                // Página básica (el cliente aún no publica su ficha o es de una versión más nueva): la sede.
+                item {
+                    Grupo(Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xl), encabezado = "Sede") {
+                        Fila(
+                            c.sede, icono = Icons.Outlined.Place,
+                            subtitulo = listOf(c.horario, "Abrir en Mapas").filter { it.isNotBlank() }.joinToString(" · "),
+                            chevron = true, onClick = abrirMapa,
+                        )
                     }
-                }
-            }
-
-            item {
-                // Cifras en una cuadrícula 2×2: a letra 2.0 las palabras no se parten.
-                Tarjeta(Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.l).fillMaxWidth()) {
-                    c.cifras.chunked(2).forEachIndexed { i, par ->
-                        if (i > 0) Spacer(Modifier.height(Medidas.l))
-                        Row(Modifier.fillMaxWidth()) {
-                            par.forEach { (valor, etiqueta) ->
-                                Column(Modifier.weight(1f)) {
-                                    Text(valor, style = Dato.medio, color = p.texto)
-                                    Text(etiqueta, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            item {
-                TituloSeccion("En la feria", Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xxl, bottom = Medidas.m))
-            }
-            item {
-                Grupo(Modifier.padding(horizontal = Medidas.margen)) {
-                    c.atracciones.forEachIndexed { i, a ->
-                        Fila(a.nombre, icono = a.icono.vector(), subtitulo = a.texto, divisor = i > 0)
-                    }
-                }
-            }
-            item {
-                Grupo(Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xl), encabezado = "Sede") {
-                    Fila(
-                        c.sede, icono = Icons.Outlined.Place, subtitulo = "${c.horario} · Abrir en Mapas", chevron = true,
-                        onClick = { Acciones.abrirMapa(ctx, c.mapsQuery) },
-                    )
                 }
             }
             item { SelloEbt() }
@@ -219,16 +178,26 @@ fun PantallaInicio(modelo: AppModelo, irABoletos: () -> Unit, irAInfo: () -> Uni
     }
 }
 
+/** Abre la sede del evento principal en Mapas: `mapsUrl` de la ficha si existe; si no, la consulta por nombre. */
+internal fun abrirSede(ctx: android.content.Context, c: EventoCatalogo) {
+    val url = c.mapsUrl
+    if (url != null) Acciones.abrirWeb(ctx, url) else Acciones.abrirMapa(ctx, c.mapsQuery)
+}
+
+
+
 /** «Tu acceso»: el pase en miniatura y un solo primario para abrir el QR en la puerta. */
 @Composable
-private fun TuAcceso(o: OrdenGuardada, abrir: () -> Unit) {
+internal fun TuAcceso(o: OrdenGuardada, foto: String?, abrir: () -> Unit) {
     val p = LocalPaleta.current
     Tarjeta(Modifier.padding(start = Medidas.margen, end = Medidas.margen, bottom = Medidas.l).fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(56.dp).clip(RoundedCornerShape(Medidas.radioFila)).bordeCromo(Medidas.radioFila, 1.dp),
             ) {
-                Image(painterResource(R.drawable.foto_llegar), null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+                // La foto del evento si es de este cliente; si no, la superficie de su marca.
+                Box(Modifier.matchParentSize().background(colorProfundo(o)))
+                if (foto != null) ImagenCliente(foto, null, Modifier.matchParentSize())
                 Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.25f)))
             }
             Spacer(Modifier.width(Medidas.m))
@@ -278,8 +247,8 @@ private fun HeroFeria(modelo: AppModelo, irABoletos: () -> Unit, tieneBoletos: B
 @Composable
 private fun HeroFeriaContenido(modelo: AppModelo, irABoletos: () -> Unit, tieneBoletos: Boolean) {
     val c = modelo.catalogo
-    val ctx = LocalContext.current
     val carga by modelo.carga.collectAsStateWithLifecycle()
+    val config by modelo.config.collectAsStateWithLifecycle()
     val listo = carga as? Carga.Listo
     var ahora by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -288,8 +257,9 @@ private fun HeroFeriaContenido(modelo: AppModelo, irABoletos: () -> Unit, tieneB
             ahora = System.currentTimeMillis()
         }
     }
-    val apertura = listo?.evento?.ventaInicia ?: AperturaVenta
-    val falta = Duration.between(Instant.ofEpochMilli(ahora), apertura)
+    val esFeria = modelo.hostCliente == Catalogo.HOST_FERIA
+    val apertura = listo?.evento?.ventaInicia ?: listo?.evento?.venta?.siguienteCambio ?: if (esFeria) AperturaVenta else null
+    val falta = apertura?.let { Duration.between(Instant.ofEpochMilli(ahora), it) }
     val abierta = listo?.ventaAbierta == true
     val forma = RoundedCornerShape(Medidas.radioPase)
     // Teléfonos chicos (360 dp de ancho o poca altura): portada y título más compactos.
@@ -311,9 +281,11 @@ private fun HeroFeriaContenido(modelo: AppModelo, irABoletos: () -> Unit, tieneB
                     },
                 )
                 .superficie(Medidas.radioPase, Color.Black)
-                .clip(forma),
+                .clip(forma)
+                .background(LocalPaleta.current.profundo),
         ) {
-            Image(painterResource(R.drawable.foto_llegar), null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            // Foto de la ficha (`hero.image` > portada); sin foto, la superficie plana de la marca (`deep`).
+            ImagenCliente(c.portada, null, Modifier.matchParentSize(), respaldo = {})
             Box(
                 Modifier.matchParentSize().background(
                     Brush.verticalGradient(
@@ -329,21 +301,24 @@ private fun HeroFeriaContenido(modelo: AppModelo, irABoletos: () -> Unit, tieneB
                 Text(fechaPase(c.fechas), style = Dato.etiqueta, color = Color.White.copy(alpha = 0.85f))
                 Spacer(Modifier.height(Medidas.s))
                 Text(
-                    "${c.nombre} ${c.edicion}",
+                    c.titulo,
                     style = MaterialTheme.typography.displayLarge.copy(fontSize = tamTitulo, lineHeight = tamTitulo * 1.08f),
                     color = Color.White,
                     modifier = Modifier.semantics { heading() },
                 )
                 Spacer(Modifier.height(Medidas.s))
-                Text(
-                    "Desde ${pesos(listo?.evento?.precioMin ?: 50.0)} · Teatro del Pueblo incluido",
-                    style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f),
-                )
+                // «Desde $50 · Teatro del Pueblo incluido»: el precio real y el primer beneficio de la ficha.
+                val desde = (listo?.evento?.precioMin ?: config.hechos?.ofertas?.filter { it.disponible }?.minOfOrNull { it.precio })
+                    ?.let { "Desde ${pesos(it)}" }
+                val linea = listOfNotNull(desde, c.beneficios.firstOrNull()).joinToString(" · ")
+                if (linea.isNotBlank()) {
+                    Text(linea, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
+                }
                 Spacer(Modifier.height(Medidas.l))
-                if (abierta) {
-                    PastillaALaVenta()
-                } else {
-                    CuentaRegresiva(falta)
+                when {
+                    abierta -> PastillaALaVenta()
+                    falta != null -> CuentaRegresiva(falta)
+                    else -> PastillaVidrio(listo?.evento?.extra?.mensajeVenta ?: "Muy pronto")
                 }
             }
         }

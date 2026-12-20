@@ -28,12 +28,16 @@ class MainActivity : ComponentActivity() {
     private val modelo: AppModelo by viewModels()
     private var ordenPorAbrir by mutableStateOf<String?>(null)
     private var pestanaPorAbrir by mutableStateOf<Pestana?>(null)
+    private var eventoPorAbrir by mutableStateOf<Pair<String, String>?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         if (BuildConfig.DEMO && intent?.getBooleanExtra("vacio", false) == true) mx.experiencebt.boletos.ui.Demo.vacio = true
         // Antes de crear el modelo: la pantalla de muestra decide qué datos de muestra se preparan.
         if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.pantalla = intent?.getStringExtra("pantalla")
+        // `-e cliente cartelera|marca`: cliente de muestra de la ronda 9 (cartelera de varios eventos o marca propia).
+        if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.cliente = intent?.getStringExtra("cliente")
+        mx.experiencebt.boletos.data.Api.version = BuildConfig.VERSION_NAME
         super.onCreate(savedInstanceState)
         manejar(intent)
         setContent {
@@ -48,13 +52,20 @@ class MainActivity : ComponentActivity() {
                 }
                 enableEdgeToEdge(statusBarStyle = barra, navigationBarStyle = barra)
             }
-            TemaBoletos(apariencia) {
+            TemaBoletos(apariencia, modelo.acento) {
                 AppBoletos(
                     modelo, ordenPorAbrir, pestanaPorAbrir,
                     pantallaDemo = if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.pantalla else null,
-                ) { ordenPorAbrir = null; pestanaPorAbrir = null }
+                    abrirEventoEnlace = eventoPorAbrir,
+                ) { ordenPorAbrir = null; pestanaPorAbrir = null; eventoPorAbrir = null }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Marca, ficha y cartelera del cliente: se refrescan si la copia tiene más de 30 min (ronda 9 §4.1).
+        modelo.primerPlano()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -82,6 +93,11 @@ class MainActivity : ComponentActivity() {
         }
         if (intent?.getStringExtra(AvisosApertura.EXTRA_ABRIR) == "comprar") pestanaPorAbrir = Pestana.Boletos
         val datos = intent?.dataString ?: return
+        // `https://{host}/events/{slug}`: abre el detalle del evento (ronda 9 §1.9).
+        Cartera.leerEnlaceEvento(datos)?.let {
+            eventoPorAbrir = it
+            return
+        }
         val leido = Cartera.leerEnlace(datos) ?: return
         if (modelo.agregarDesdeEnlace(datos)) ordenPorAbrir = leido.second
     }

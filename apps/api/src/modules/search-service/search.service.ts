@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventCategory, EventStatus, OrderStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { DiscoveryService } from '../discovery/discovery.service';
 
 interface SearchFilters {
   organizationId: string;
@@ -32,14 +33,23 @@ type RankableEvent = {
   _count: { orders: number };
 };
 
-const PUBLIC_STATUSES: EventStatus[] = [EventStatus.SCHEDULED, EventStatus.LIVE];
+/** Mismos estados que la cartelera (`/discovery/events`). */
+const PUBLIC_STATUSES: EventStatus[] = [EventStatus.SCHEDULED, EventStatus.LIVE, EventStatus.RESCHEDULED];
+
+/** Eventos con anuncio programado no existen para el comprador hasta su hora (igual que discovery). */
+function announcedFilter(now = new Date()): Prisma.EventWhereInput {
+  return { OR: [{ announceAt: null }, { announceAt: { lte: now } }] };
+}
 const CATEGORIES = new Set<string>(Object.values(EventCategory));
 
 @Injectable()
 export class SearchService {
   private readonly logger = new Logger(SearchService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly discovery: DiscoveryService,
+  ) {}
 
   private clampLimit(limit: number | undefined, fallback: number, max: number): number {
     if (limit == null || Number.isNaN(limit)) return fallback;
@@ -58,6 +68,7 @@ export class SearchService {
     return {
       organizationId: filters.organizationId,
       status: { in: PUBLIC_STATUSES },
+      AND: [announcedFilter()],
       ...(filters.dateRange && {
         startsAt: { gte: filters.dateRange.start, lte: filters.dateRange.end },
       }),
@@ -225,6 +236,7 @@ export class SearchService {
       where: {
         organizationId,
         status: { in: PUBLIC_STATUSES },
+        AND: [announcedFilter()],
         title: { contains: q, mode: 'insensitive' },
       },
       take: 8,
@@ -233,18 +245,24 @@ export class SearchService {
     });
   }
 
+  /**
+   * Eventos públicos ordenados por compras de los últimos 7 días. Cada `event` es la fila pública de la
+   * cartelera (`/discovery/events`), nunca el registro completo (antes salían `metadata` con ajustes del
+   * promotor, la sede entera y eventos con anuncio programado).
+   */
   async getTrendingEvents(organizationId: string, limit = 10) {
     const take = this.clampLimit(limit, 10, 50);
-    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
     const now = new Date();
-    const events = await this.prisma.event.findMany({
+    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const candidates = await this.prisma.event.findMany({
       where: {
         organizationId,
         status: { in: PUBLIC_STATUSES },
         startsAt: { gte: now },
+        AND: [announcedFilter(now)],
       },
-      include: {
-        venue: true,
+      select: {
+        id: true,
         _count: {
           select: {
             orders: {
@@ -257,18 +275,29 @@ export class SearchService {
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
     });
 
-    return events
+    const ranked = candidates
       .sort((a, b) => b._count.orders - a._count.orders || a.id.localeCompare(b.id))
-      .slice(0, take)
-      .map((event) => ({
-        eventId: event.id,
-        title: event.title,
-        slug: event.slug,
-        score: event._count.orders,
-        event,
-      }));
+      .slice(0, take);
+    const score = new Map(ranked.map((c) => [c.id, c._count.orders]));
+    const rows = await this.discovery.publicRowsByIds(
+      organizationId,
+      ranked.map((c) => c.id),
+      now,
+    );
+    return rows.map((event) => ({
+      eventId: event.id,
+      title: event.title,
+      slug: event.slug,
+      score: score.get(event.id) ?? 0,
+      event,
+    }));
   }
 
+  /**
+   * Con sesión: eventos de la categoría de su última compra (orden de `searchEvents`); sin sesión o sin
+   * compras: tendencias. Siempre la misma forma que `trending`: `{ eventId, title, slug, score, event }`
+   * con `event` = fila pública de la cartelera.
+   */
   async getSmartRecommendations(organizationId: string, userId?: string) {
     if (userId) {
       const lastOrder = await this.prisma.order.findFirst({
@@ -281,7 +310,7 @@ export class SearchService {
         select: { event: { select: { category: true } } },
       });
       if (lastOrder?.event) {
-        return this.searchEvents(
+        const ranked = await this.searchEvents(
           {
             organizationId,
             categories: [lastOrder.event.category],
@@ -289,6 +318,20 @@ export class SearchService {
           },
           userId,
         );
+        const score = new Map(ranked.map((r) => [r.eventId, r.score]));
+        const rows = await this.discovery.publicRowsByIds(
+          organizationId,
+          ranked.map((r) => r.eventId),
+        );
+        if (rows.length) {
+          return rows.map((event) => ({
+            eventId: event.id,
+            title: event.title,
+            slug: event.slug,
+            score: score.get(event.id) ?? 0,
+            event,
+          }));
+        }
       }
     }
     return this.getTrendingEvents(organizationId, 8);

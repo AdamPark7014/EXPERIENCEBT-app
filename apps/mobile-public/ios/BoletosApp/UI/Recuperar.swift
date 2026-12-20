@@ -19,6 +19,19 @@ struct HojaRecuperar: View {
     @State private var correo = ""
     @State private var intento = false
     @State private var envio: Envio = .nada
+    /// Tienda a la que se pide el reenvío (cada cliente tiene sus compras): la de la app o una de la cartera.
+    @State private var tienda: String?
+
+    /// Tiendas posibles: la del cliente de la app primero y luego las de las órdenes guardadas.
+    private var tiendas: [String] {
+        var vistas: [String] = [modelo.cliente.host.lowercased()]
+        for o in modelo.ordenes where !vistas.contains(o.host.lowercased()) { vistas.append(o.host.lowercased()) }
+        return vistas
+    }
+
+    private func nombreTienda(_ host: String) -> String {
+        host.caseInsensitiveCompare(modelo.cliente.host) == .orderedSame ? modelo.cliente.nombre : host
+    }
 
     private var correoOk: Bool { correo.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) != nil }
 
@@ -154,6 +167,12 @@ struct HojaRecuperar: View {
             .submitLabel(.send)
             .onSubmit(enviar)
             .padding(.top, Medida.xl)
+        if tiendas.count > 1 {
+            SelectorTienda(tiendas: tiendas, nombres: Dictionary(uniqueKeysWithValues: tiendas.map { ($0, nombreTienda($0)) }),
+                           seleccion: Binding(
+                get: { tienda ?? tiendas[0] }, set: { tienda = $0 }))
+                .padding(.top, Medida.m)
+        }
         switch envio {
         case .espera:
             Label("Ya enviamos los enlaces. Espera unos minutos para pedirlos otra vez.", systemImage: "clock")
@@ -196,7 +215,7 @@ struct HojaRecuperar: View {
         envio = .enviando
         Task {
             do {
-                try await modelo.api.recuperar(correo: correo)
+                try await modelo.apiDe(tienda ?? modelo.cliente.host).recuperar(correo: correo)
                 envio = .enviado
                 UIAccessibility.post(notification: .announcement, argument: "Si hay compras con ese correo, te enviamos los enlaces.")
             } catch let e as ApiError where e.status == 429 {
@@ -207,5 +226,34 @@ struct HojaRecuperar: View {
                 envio = .error((error as? ApiError)?.mensaje ?? "No pudimos enviar los enlaces. Inténtalo en un momento.")
             }
         }
+    }
+}
+
+/// «Compraste en: Foro Luna ▾» cuando la cartera tiene compras de más de una tienda.
+private struct SelectorTienda: View {
+    @Environment(\.paleta) private var p
+    let tiendas: [String]
+    let nombres: [String: String]
+    @Binding var seleccion: String
+
+    private func nombre(_ host: String) -> String { nombres[host] ?? host }
+
+    var body: some View {
+        Menu {
+            Picker("Tienda", selection: $seleccion) {
+                ForEach(tiendas, id: \.self) { t in Text(nombre(t)).tag(t) }
+            }
+        } label: {
+            HStack(spacing: Medida.s) {
+                Text("Compraste en").font(Tipo.secundario()).foregroundStyle(p.apagado)
+                Text(nombre(seleccion)).font(Tipo.fila()).foregroundStyle(p.texto).lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(p.apagado)
+                    .accessibilityHidden(true)
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: Medida.toque)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Tienda de la compra: \(nombre(seleccion))")
     }
 }

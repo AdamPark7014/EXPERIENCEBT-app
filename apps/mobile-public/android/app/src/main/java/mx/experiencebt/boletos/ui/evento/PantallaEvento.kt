@@ -1,0 +1,488 @@
+package mx.experiencebt.boletos.ui.evento
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.DoorFront
+import androidx.compose.material.icons.outlined.EventBusy
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material.icons.outlined.WifiOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import mx.experiencebt.boletos.data.Evento
+import mx.experiencebt.boletos.data.cliente.Cartelera
+import mx.experiencebt.boletos.data.cliente.Fechas
+import mx.experiencebt.boletos.data.cliente.VentaResumen
+import mx.experiencebt.boletos.ui.AppModelo
+import mx.experiencebt.boletos.ui.Carga
+import mx.experiencebt.boletos.ui.components.BotonPrimario
+import mx.experiencebt.boletos.ui.components.BotonTonal
+import mx.experiencebt.boletos.ui.components.ControlAviso
+import mx.experiencebt.boletos.ui.components.Etiqueta
+import mx.experiencebt.boletos.ui.components.Fila
+import mx.experiencebt.boletos.ui.components.Franja
+import mx.experiencebt.boletos.ui.components.Grupo
+import mx.experiencebt.boletos.ui.components.HojaSimple
+import mx.experiencebt.boletos.ui.components.ImagenCliente
+import mx.experiencebt.boletos.ui.components.Pastilla
+import mx.experiencebt.boletos.ui.components.TextoHoja
+import mx.experiencebt.boletos.ui.components.Tono
+import mx.experiencebt.boletos.ui.components.TituloHoja
+import mx.experiencebt.boletos.ui.components.Divisor
+import mx.experiencebt.boletos.ui.components.pesos
+import mx.experiencebt.boletos.ui.components.sinCortes
+import mx.experiencebt.boletos.ui.home.PastillaEvento
+import mx.experiencebt.boletos.ui.theme.Dato
+import mx.experiencebt.boletos.ui.theme.LocalPaleta
+import mx.experiencebt.boletos.ui.theme.Medidas
+import mx.experiencebt.boletos.ui.util.Acciones
+
+/** Pestañas internas del detalle del evento principal (ronda 9 §1.5); las tres últimas solo si `info` trae algo. */
+private enum class PestanaEvento(val titulo: String) { Resumen("Resumen"), ElEvento("El evento"), ComoLlegar("Cómo llegar"), Preguntas("Preguntas") }
+
+/**
+ * Detalle de un evento cualquiera del cliente (ronda 9 §1.4): cartel, fecha en mono, puertas, sede con «Cómo llegar»,
+ * organizador, descripción, boletos, políticas y, si es el evento principal, las secciones de la ficha IA. Barra fija
+ * con «Desde $X» y un solo primario según el estado de la venta.
+ */
+@Composable
+fun PantallaEvento(modelo: AppModelo, cerrar: () -> Unit, comprar: () -> Unit, irAInfo: () -> Unit = {}) {
+    val p = LocalPaleta.current
+    val carga by modelo.carga.collectAsStateWithLifecycle()
+    val config by modelo.config.collectAsStateWithLifecycle()
+    val listo = carga as? Carga.Listo
+    val ctx = LocalContext.current
+    val enlace = "https://${modelo.eventoHost}/events/${modelo.eventoSlug}"
+
+    Box(Modifier.fillMaxSize().background(p.fondo)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 112.dp)) {
+            item {
+                Row(
+                    Modifier.statusBarsPadding().fillMaxWidth().padding(horizontal = Medidas.s, vertical = Medidas.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = cerrar) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Volver", tint = p.texto) }
+                    Spacer(Modifier.weight(1f))
+                    val e = listo?.evento
+                    if (e?.inicia != null) {
+                        IconButton(onClick = { Acciones.agendar(ctx, e.titulo, e.inicia, enlace) }) {
+                            Icon(Icons.Outlined.CalendarMonth, "Agregar al calendario", tint = p.texto)
+                        }
+                    }
+                    IconButton(onClick = { Acciones.compartir(ctx, listOfNotNull(e?.titulo, enlace).joinToString("\n")) }) {
+                        Icon(Icons.Outlined.Share, "Compartir evento", tint = p.texto)
+                    }
+                }
+            }
+            when {
+                listo != null -> {
+                    val sede = listo.evento.extra.sede
+                    val abrirMapa = {
+                        if (sede != null) Acciones.abrirMapa(ctx, sede.consultaMapa) else mx.experiencebt.boletos.ui.home.abrirSede(ctx, modelo.catalogo)
+                    }
+                    contenidoEvento(
+                        modelo, listo, config.pagina?.takeIf { modelo.activoEsPrincipal && !it.versionNueva }, comprar, abrirMapa, irAInfo,
+                    )
+                }
+                carga is Carga.Error -> item {
+                    val e = carga as Carga.Error
+                    Column(Modifier.padding(horizontal = Medidas.margen, vertical = Medidas.xl)) {
+                        Franja(
+                            if (e.noEncontrado) Icons.Outlined.EventBusy else Icons.Outlined.WifiOff,
+                            when {
+                                e.noEncontrado -> "Este evento ya no está disponible"
+                                e.sinRed -> "Sin conexión"
+                                else -> "No pudimos cargar el evento"
+                            },
+                            texto = if (e.noEncontrado) "Puede que ya haya pasado o que el organizador lo haya retirado." else e.mensaje,
+                        )
+                        Spacer(Modifier.height(Medidas.l))
+                        if (e.noEncontrado) {
+                            BotonTonal("Ver otros eventos", onClick = cerrar, modifier = Modifier.fillMaxWidth())
+                        } else {
+                            BotonTonal("Reintentar", onClick = modelo::recargar, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+                else -> item { EsqueletoDetalle() }
+            }
+        }
+
+        if (listo != null) BarraCompra(modelo, listo, comprar, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.contenidoEvento(
+    modelo: AppModelo,
+    listo: Carga.Listo,
+    pagina: mx.experiencebt.boletos.data.cliente.PaginaTienda?,
+    comprar: () -> Unit,
+    abrirMapa: () -> Unit,
+    irAInfo: () -> Unit,
+) {
+    val e = listo.evento
+    val x = e.extra
+    item(key = "estado") {
+        when (x.estado.uppercase()) {
+            "CANCELLED" -> Franja(
+                Icons.Outlined.EventBusy, "Este evento fue cancelado",
+                Modifier.padding(start = Medidas.margen, end = Medidas.margen, bottom = Medidas.l),
+                texto = "Si compraste, te escribiremos al correo de tu compra.",
+            )
+            "RESCHEDULED", "POSTPONED" -> Franja(
+                Icons.Outlined.CalendarMonth, "Cambió de fecha",
+                Modifier.padding(start = Medidas.margen, end = Medidas.margen, bottom = Medidas.l),
+                texto = "Tus boletos siguen siendo válidos.",
+            )
+        }
+    }
+    item(key = "cartel") { Cartel(e) }
+    item(key = "cabecera") { Cabecera(modelo, e, pagina) }
+
+    val info = pagina?.info
+    val pestanas = buildList {
+        add(PestanaEvento.Resumen)
+        if (info?.elEvento == true) add(PestanaEvento.ElEvento)
+        if (info?.comoLlegar == true) add(PestanaEvento.ComoLlegar)
+        if (info != null && info.faq.isNotEmpty()) add(PestanaEvento.Preguntas)
+    }
+    item(key = "contenido") {
+        var activa by rememberSaveable { mutableStateOf(PestanaEvento.Resumen) }
+        Column {
+            if (pestanas.size > 1) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = Medidas.margen),
+                    horizontalArrangement = Arrangement.spacedBy(Medidas.s),
+                    modifier = Modifier.padding(top = Medidas.l),
+                ) {
+                    items(pestanas) { t -> ChipPestana(t.titulo, t == activa) { activa = t } }
+                }
+            }
+            when (activa) {
+                PestanaEvento.Resumen -> Resumen(modelo, e)
+                PestanaEvento.ElEvento -> info?.let { ElEvento(it) }
+                PestanaEvento.ComoLlegar -> info?.let { ComoLlegar(modelo, e, it) }
+                PestanaEvento.Preguntas -> info?.let { Acordeon(it.faq, Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xl)) }
+            }
+        }
+    }
+    if (pagina != null) {
+        val ctxSecciones = ContextoSecciones(
+            sede = x.sede?.nombre ?: modelo.catalogo.sede,
+            sedeDetalle = x.sede?.direccion ?: modelo.catalogo.direccion,
+            abrirMapa = abrirMapa,
+            irAInfo = irAInfo,
+            comprar = comprar,
+            ofertas = e.ofertas,
+            // Las ofertas ya van arriba; el cierre no: la barra fija tiene el primario.
+            enInicio = true,
+            cierre = false,
+        )
+        seccionesPagina(pagina.secciones, ctxSecciones)
+    }
+}
+
+/** Cartel 4:5 (`bannerImage` > `image`); sin imagen, la superficie `deep` con el título. */
+@Composable
+private fun Cartel(e: Evento) {
+    val p = LocalPaleta.current
+    val url = e.extra.banner ?: e.extra.imagen
+    Box(Modifier.fillMaxWidth().padding(horizontal = Medidas.margen), contentAlignment = Alignment.Center) {
+        val forma = RoundedCornerShape(Medidas.radioPase)
+        Box(Modifier.widthIn(max = 400.dp).fillMaxWidth().aspectRatio(if (url != null) 0.8f else 1.6f).clip(forma).background(p.profundo)) {
+            if (url != null) {
+                ImagenCliente(url, e.titulo, Modifier.matchParentSize())
+            } else {
+                Text(
+                    e.titulo, style = MaterialTheme.typography.headlineMedium, color = Color.White,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(Medidas.xl),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Cabecera(modelo: AppModelo, e: Evento, pagina: mx.experiencebt.boletos.data.cliente.PaginaTienda?) {
+    val p = LocalPaleta.current
+    val x = e.extra
+    Column(Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xl)) {
+        val kicker = pagina?.heroe?.kicker?.takeIf { it.isNotBlank() } ?: Cartelera.categoria(x.categoria)
+        if (kicker != null) Etiqueta(kicker)
+        Text(
+            e.titulo, style = MaterialTheme.typography.headlineMedium, color = p.texto,
+            modifier = Modifier.padding(top = Medidas.xs).semantics { heading() },
+        )
+        val fecha = e.inicia?.let { i ->
+            val t = e.termina
+            if (t != null && Fechas.diaDe(t, esFin = true) != Fechas.diaDe(i)) Fechas.rango(i, t) else Fechas.diaYHora(i)
+        }
+        if (fecha != null) Text(sinCortes(fecha), style = Dato.normal, color = p.texto, modifier = Modifier.padding(top = Medidas.s))
+        x.puertas?.let { Text("Puertas " + Fechas.hora(it), style = MaterialTheme.typography.bodyMedium, color = p.apagado) }
+        val venta = ventaDe(e)
+        val restantes = e.ofertas.sumOf { it.restantes.coerceAtLeast(0) }.takeIf { e.ofertas.isNotEmpty() }
+        Cartelera.pastilla(venta, restantes)?.let {
+            Spacer(Modifier.height(Medidas.m))
+            PastillaEvento(it)
+        }
+    }
+}
+
+internal fun ventaDe(e: Evento): VentaResumen = VentaResumen(
+    estado = e.venta.estado, puedeComprar = e.venta.puedeComprar, mensaje = e.extra.mensajeVenta,
+    siguienteCambio = e.venta.siguienteCambio, cuentaRegresiva = e.extra.cuentaRegresiva, requiereCodigo = e.extra.requiereCodigo,
+)
+
+@Composable
+private fun Resumen(modelo: AppModelo, e: Evento) {
+    val p = LocalPaleta.current
+    val ctx = LocalContext.current
+    val x = e.extra
+    var verMas by rememberSaveable { mutableStateOf(false) }
+    var terminos by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.padding(horizontal = Medidas.margen)) {
+        val descripcion = e.descripcion?.trim()?.takeIf { it.isNotEmpty() }
+        if (descripcion != null) {
+            Text(
+                descripcion, style = MaterialTheme.typography.bodyLarge, color = p.texto,
+                maxLines = if (verMas) Int.MAX_VALUE else 5, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = Medidas.xl),
+            )
+            if (!verMas && descripcion.length > 240) {
+                Text(
+                    "Ver más", style = MaterialTheme.typography.labelLarge, color = p.acentoTexto,
+                    modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) { verMas = true }.padding(vertical = Medidas.m),
+                )
+            }
+        }
+
+        val sede = x.sede
+        Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Detalles") {
+            var primera = true
+            if (sede != null) {
+                Fila(
+                    sede.nombre, icono = Icons.Outlined.Place,
+                    subtitulo = listOfNotNull(sede.direccion?.takeIf { it.isNotBlank() } ?: sede.ciudad, "Cómo llegar").joinToString(" · "),
+                    chevron = true, onClick = { Acciones.abrirMapa(ctx, sede.consultaMapa) },
+                )
+                primera = false
+            }
+            x.puertas?.let {
+                Fila("Puertas", icono = Icons.Outlined.DoorFront, dato = Fechas.hora(it), divisor = !primera)
+                primera = false
+            }
+            x.organizacion?.let { org ->
+                Fila(
+                    org, icono = if (x.verificado) Icons.Outlined.Verified else Icons.Outlined.Info,
+                    subtitulo = if (x.verificado) "Organizador verificado" else "Organizador", divisor = !primera,
+                )
+            }
+        }
+
+        if (e.ofertas.isNotEmpty()) {
+            val ordenadas = e.ofertas.sortedBy { if (it.disponible && it.restantes != 0) 0 else 1 }
+            Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Boletos") {
+                ordenadas.forEachIndexed { i, o ->
+                    val agotada = !o.disponible || o.restantes == 0
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = Medidas.l, vertical = Medidas.m),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(o.nombre, style = MaterialTheme.typography.titleMedium, color = if (agotada) p.apagado else p.texto, modifier = Modifier.weight(1f))
+                        if (agotada) {
+                            Pastilla("Agotado")
+                        } else {
+                            Text(pesos(o.precio), style = Dato.chico, color = p.texto)
+                        }
+                    }
+                    if (i < ordenadas.lastIndex) Divisor()
+                }
+            }
+        }
+
+        val politicas = x.reembolsable != null || x.transferible != null || !x.legal.isNullOrBlank()
+        if (politicas) {
+            Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Políticas") {
+                var primera = true
+                x.reembolsable?.let {
+                    Fila("Reembolsos", icono = Icons.AutoMirrored.Outlined.Undo, dato = if (it) "Sí" else "No")
+                    primera = false
+                }
+                x.transferible?.let {
+                    Fila("Transferible", icono = Icons.Outlined.SwapHoriz, dato = if (it) "Sí" else "No", divisor = !primera)
+                    primera = false
+                }
+                if (!x.legal.isNullOrBlank()) {
+                    Fila("Términos del evento", icono = Icons.Outlined.Description, chevron = true, divisor = !primera, onClick = { terminos = true })
+                }
+            }
+        }
+    }
+    if (terminos) {
+        HojaSimple(onCerrar = { terminos = false }) {
+            TituloHoja("Términos del evento")
+            Spacer(Modifier.height(Medidas.m))
+            TextoHoja(x.legal.orEmpty())
+            Spacer(Modifier.height(Medidas.l))
+            BotonTonal("Entendido", onClick = { terminos = false }, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun ElEvento(info: mx.experiencebt.boletos.data.cliente.InfoPagina) {
+    val p = LocalPaleta.current
+    Column(Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xl), verticalArrangement = Arrangement.spacedBy(Medidas.m)) {
+        info.acerca.forEach { Text(it, style = MaterialTheme.typography.bodyLarge, color = p.texto) }
+        if (info.publico.isNotBlank()) Fila("Para quién", subtitulo = info.publico, modifier = Modifier.clip(RoundedCornerShape(Medidas.radioFila)).background(p.superficie2))
+        if (info.programa.isNotEmpty()) {
+            Grupo(encabezado = "Programa") {
+                info.programa.forEachIndexed { i, m ->
+                    Fila(m.titulo, subtitulo = m.detalle.takeIf { it.isNotBlank() }, dato = m.hora.takeIf { it.isNotBlank() }, divisor = i > 0)
+                }
+            }
+        }
+        if (info.anfitrion.isNotBlank()) Text(info.anfitrion, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+    }
+}
+
+@Composable
+private fun ComoLlegar(modelo: AppModelo, e: Evento, info: mx.experiencebt.boletos.data.cliente.InfoPagina) {
+    val ctx = LocalContext.current
+    Column(Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xl), verticalArrangement = Arrangement.spacedBy(Medidas.xl)) {
+        e.extra.sede?.let { s ->
+            Grupo(encabezado = "Sede") {
+                Fila(s.nombre, icono = Icons.Outlined.Place, subtitulo = "Abrir en Mapas", chevron = true, onClick = { Acciones.abrirMapa(ctx, s.consultaMapa) })
+            }
+        }
+        if (info.transporte.isNotEmpty()) {
+            Grupo(encabezado = "Transporte") {
+                info.transporte.forEachIndexed { i, (t, d) -> Fila(t, subtitulo = d.takeIf { it.isNotBlank() }, divisor = i > 0) }
+            }
+        }
+        if (info.servicios.isNotEmpty()) {
+            Grupo(encabezado = "Servicios") {
+                info.servicios.forEachIndexed { i, (t, d) -> Fila(t, subtitulo = d.takeIf { it.isNotBlank() }, divisor = i > 0) }
+            }
+        }
+        if (info.reglas.isNotEmpty()) {
+            Grupo(encabezado = "Reglas") {
+                info.reglas.forEachIndexed { i, r -> Fila(r, divisor = i > 0) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChipPestana(texto: String, activa: Boolean, alTocar: () -> Unit) {
+    val p = LocalPaleta.current
+    Box(
+        Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Tab, onClick = alTocar).semantics { selected = activa },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            texto, style = MaterialTheme.typography.labelLarge, color = if (activa) p.fondo else p.texto,
+            modifier = Modifier.clip(CircleShape).background(if (activa) p.texto else p.superficie2).padding(horizontal = 16.dp, vertical = 10.dp),
+        )
+    }
+}
+
+/**
+ * Barra fija: «Desde $450» en mono y el primario según `sale` (ronda 9 §1.4): se puede comprar → «Comprar boletos»;
+ * anunciado o preventa del evento principal → «Avisarme»; cerrado, en pausa o agotado → el mensaje, sin primario.
+ */
+@Composable
+private fun BarraCompra(modelo: AppModelo, listo: Carga.Listo, comprar: () -> Unit, modifier: Modifier) {
+    val p = LocalPaleta.current
+    val e = listo.evento
+    val desde = e.precioMin ?: e.ofertas.filter { it.disponible }.minOfOrNull { it.precio }
+    val agotado = e.ofertas.isNotEmpty() && e.ofertas.none { it.disponible && it.restantes != 0 }
+    val estado = e.venta.estado.uppercase()
+    Column(modifier.fillMaxWidth().background(p.superficie)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(p.linea))
+        Row(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Medidas.margen, vertical = Medidas.m),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                if (desde != null) {
+                    Etiqueta("Desde")
+                    Text(pesos(desde), style = Dato.medio, color = p.texto, maxLines = 1)
+                }
+            }
+            Spacer(Modifier.width(Medidas.m))
+            when {
+                estado == "CANCELLED" || estado == "PAST" -> Unit
+                agotado -> Pastilla("Agotado", tono = Tono.Neutro)
+                listo.ventaAbierta -> BotonPrimario("Comprar boletos", onClick = comprar, modifier = Modifier.widthIn(min = 180.dp))
+                e.extra.requiereCodigo -> Text("Venta con código", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+                (estado == "ANNOUNCED" || estado == "PRESALE") && modelo.activoEsPrincipal ->
+                    ControlAviso(modelo, primario = true, compacto = true, modifier = Modifier.widthIn(min = 160.dp))
+                else -> Text(
+                    e.extra.mensajeVenta ?: Cartelera.pastilla(ventaDe(e), null)?.texto ?: "Venta no disponible",
+                    style = MaterialTheme.typography.bodyMedium, color = p.apagado, maxLines = 2,
+                    modifier = Modifier.widthIn(max = 200.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EsqueletoDetalle() {
+    val p = LocalPaleta.current
+    Column(Modifier.padding(horizontal = Medidas.margen), verticalArrangement = Arrangement.spacedBy(Medidas.m)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(Medidas.radioPase)).background(p.superficie2))
+        Box(Modifier.fillMaxWidth(0.7f).height(24.dp).clip(CircleShape).background(p.superficie2))
+        Box(Modifier.fillMaxWidth(0.4f).height(16.dp).clip(CircleShape).background(p.superficie2))
+    }
+}

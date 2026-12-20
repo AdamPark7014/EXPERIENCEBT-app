@@ -92,14 +92,15 @@ jobs:
 
       # Las contrasenas viajan como variables de entorno del paso, nunca como
       # -P (quedarian en el log de Gradle y en el cache de configuracion).
-      - name: Pruebas y bundleRelease
+      # Ronda 9: la app de Play es el flavor `feria` (mx.experiencebt.boletos); el flavor experiencebt no se firma aqui.
+      - name: Pruebas y bundleFeriaRelease
         working-directory: ${{ env.ANDROID_DIR }}
         env:
           BOLETOS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_BOLETOS_KEYSTORE_PASSWORD }}
           BOLETOS_KEY_ALIAS: ${{ secrets.ANDROID_BOLETOS_KEY_ALIAS }}
           BOLETOS_KEY_PASSWORD: ${{ secrets.ANDROID_BOLETOS_KEY_PASSWORD }}
         run: |
-          ./gradlew testDebugUnitTest bundleRelease --no-daemon --no-configuration-cache \
+          ./gradlew testFeriaDebugUnitTest bundleFeriaRelease --no-daemon --no-configuration-cache \
             -PVERSION_CODE=${{ inputs.version_code }} \
             -PVERSION_NAME=${{ inputs.version_name }}
 
@@ -113,7 +114,7 @@ jobs:
           ALIAS: ${{ secrets.ANDROID_BOLETOS_KEY_ALIAS }}
         run: |
           set -euo pipefail
-          AAB=app/build/outputs/bundle/release/app-release.aab
+          AAB=app/build/outputs/bundle/feriaRelease/app-feria-release.aab
           [ -f "$AAB" ] || { echo "::error::No se genero $AAB"; exit 1; }
           rm -rf "$RUNNER_TEMP/aab" && mkdir -p "$RUNNER_TEMP/aab"
           unzip -q "$AAB" 'base/dex/*' -d "$RUNNER_TEMP/aab"
@@ -137,8 +138,8 @@ jobs:
         with:
           name: boletos-play-${{ inputs.version_name }}-${{ inputs.version_code }}
           path: |
-            ${{ env.ANDROID_DIR }}/app/build/outputs/bundle/release/app-release.aab
-            ${{ env.ANDROID_DIR }}/app/build/outputs/mapping/release/mapping.txt
+            ${{ env.ANDROID_DIR }}/app/build/outputs/bundle/feriaRelease/app-feria-release.aab
+            ${{ env.ANDROID_DIR }}/app/build/outputs/mapping/feriaRelease/mapping.txt
           if-no-files-found: error
           retention-days: 90
 

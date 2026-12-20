@@ -546,6 +546,42 @@ enum Formato {
 
     /// Une con espacios duros: «15 de enero, 10:00» baja entero de renglón y no deja «10:00» huérfano.
     static func sinCorte(_ texto: String) -> String { texto.replacingOccurrences(of: " ", with: "\u{00A0}") }
+
+    // MARK: Fechas de eventos (ronda 9), siempre en la hora de la sede
+
+    static let zonaSede = TimeZone(identifier: "America/Mexico_City")!
+
+    private static func formateador(_ patron: String) -> DateFormatter {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "es_MX")
+        f.timeZone = zonaSede
+        f.dateFormat = patron
+        return f
+    }
+    private static let fDiaCorto = formateador("EEE d MMM")
+    private static let fDiaAnio = formateador("EEE d MMM yyyy")
+    private static let fDiaMes = formateador("d MMM")
+    private static let fAnio = formateador("yyyy")
+    private static let fHora = formateador("HH:mm")
+
+    private static func limpio(_ s: String) -> String { s.replacingOccurrences(of: ".", with: "") }
+
+    /// «20:30» en la hora de la sede.
+    static func horaSede(_ fecha: Date) -> String { fHora.string(from: fecha) }
+
+    /// «vie 16 may» (tarjetas de la cartelera).
+    static func diaCorto(_ fecha: Date) -> String { limpio(fDiaCorto.string(from: fecha)) }
+
+    /// «sáb 25 abr 2027 · 20:30»; si el evento dura varios días, «22 abr – 9 may, 2027».
+    static func rangoFechas(_ inicio: Date, _ fin: Date?) -> String {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = zonaSede
+        // Un evento que termina de madrugada (antes de las 6) sigue siendo «del mismo día».
+        if let fin, !cal.isDate(inicio, inSameDayAs: fin.addingTimeInterval(-6 * 3600)), fin > inicio {
+            return "\(limpio(fDiaMes.string(from: inicio))) – \(limpio(fDiaMes.string(from: fin))), \(fAnio.string(from: fin))"
+        }
+        return "\(limpio(fDiaAnio.string(from: inicio))) · \(horaSede(inicio))"
+    }
 }
 
 // MARK: - Barra de pestañas
@@ -562,6 +598,8 @@ struct BarraFlotante: View {
     @Environment(\.paleta) private var p
     @Environment(\.accessibilityReduceMotion) private var quieto
     @Binding var pestana: Pestana
+    /// En modo cartelera no hay Comprar (se compra desde el detalle de cada evento).
+    var pestanas: [Pestana] = [.inicio, .comprar, .cartera, .info]
     let punto: Bool
     @Namespace private var espacio
     /// iPhone con botón de inicio (SE): sin franja del indicador, la barra necesita su propio aire abajo.
@@ -569,7 +607,7 @@ struct BarraFlotante: View {
 
     var body: some View {
         HStack(spacing: Medida.xs) {
-            ForEach([Pestana.inicio, .comprar, .cartera, .info], id: \.self) { t in
+            ForEach(pestanas, id: \.self) { t in
                 let activa = t == pestana
                 Button {
                     withAnimation(Movimiento.corto(quieto)) { pestana = t }

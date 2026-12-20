@@ -35,7 +35,7 @@ jobs:
         working-directory: ${{ env.ANDROID_DIR }}
       - name: APK de capturas (DEMO)
         working-directory: ${{ env.ANDROID_DIR }}
-        run: ./gradlew assembleDebug -PDEMO=1 --no-daemon
+        run: ./gradlew assembleFeriaDebug -PDEMO=1 --no-daemon
       - name: Habilitar KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -48,7 +48,7 @@ jobs:
           set -uo pipefail
           DIR="$1"; PKG=mx.experiencebt.boletos.debug; ACT="$PKG/mx.experiencebt.boletos.MainActivity"
           OUT="$DIR/capturas-tienda"; mkdir -p "$OUT"
-          adb install -r "$DIR"/app/build/outputs/apk/debug/*.apk
+          adb install -r "$DIR"/app/build/outputs/apk/feria/debug/*.apk
           adb shell settings put global hide_error_dialogs 1 || true
           adb shell settings put global sysui_demo_allowed 1
           demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" > /dev/null; }

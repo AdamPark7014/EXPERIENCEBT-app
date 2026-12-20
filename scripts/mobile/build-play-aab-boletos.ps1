@@ -19,7 +19,7 @@
         pwsh -File scripts\mobile\build-play-aab-boletos.ps1 -VersionCode 3 -VersionName 1.0.2
 
     Resultado:
-        apps\mobile-public\android\app\build\outputs\bundle\release\app-release.aab
+        apps\mobile-public\android\app\build\outputs\bundle\feriaRelease\app-feria-release.aab
 
     Play NUNCA reutiliza un versionCode, ni de un bundle descartado. Y la llave de
     subida NO es la que firma lo que instala la gente: con Play App Signing, Google
@@ -49,8 +49,9 @@ $keystorePath = Join-Path $SecretsDir $StoreFileName
 $backupProps = Join-Path $SecretsDir "boletos-upload.properties"
 $keyPropsPath = Join-Path $androidDir "key.properties"
 $gradlePropsPath = Join-Path $androidDir "gradle.properties"
-$aabPath = Join-Path $androidDir "app\build\outputs\bundle\release\app-release.aab"
-$mappingPath = Join-Path $androidDir "app\build\outputs\mapping\release\mapping.txt"
+# Ronda 9: flavor `feria` (mx.experiencebt.boletos), el unico que se publica hoy.
+$aabPath = Join-Path $androidDir "app\build\outputs\bundle\feriaRelease\app-feria-release.aab"
+$mappingPath = Join-Path $androidDir "app\build\outputs\mapping\feriaRelease\mapping.txt"
 $releaseArchive = Join-Path $repoRoot "apps\mobile-public\play-releases"
 
 function New-ClaveFuerte([int]$Longitud = 28) {
@@ -166,10 +167,10 @@ if (Test-Path $aabPath) { Remove-Item $aabPath -Force }
 
 Push-Location $androidDir
 try {
-  $tareas = @("testDebugUnitTest", "bundleRelease")
+  $tareas = @("testFeriaDebugUnitTest", "bundleFeriaRelease")
   if ($Clean) { $tareas = @("clean") + $tareas }
   & .\gradlew.bat --no-daemon --no-configuration-cache @tareas
-  if ($LASTEXITCODE -ne 0) { throw "bundleRelease fallo (codigo $LASTEXITCODE)" }
+  if ($LASTEXITCODE -ne 0) { throw "bundleFeriaRelease fallo (codigo $LASTEXITCODE)" }
 }
 finally { Pop-Location }
 

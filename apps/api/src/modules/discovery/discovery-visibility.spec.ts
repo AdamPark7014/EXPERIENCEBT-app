@@ -1,0 +1,196 @@
+import { NotFoundException } from '@nestjs/common';
+import { DiscoveryService, PUBLIC_EVENT_SELECT } from './discovery.service';
+
+const PAST = new Date('2020-01-01T00:00:00Z');
+const FUTURE = new Date('2099-01-01T00:00:00Z');
+const SEAT_MAP = { snapshotData: { version: 1, sections: [] } };
+
+function eventRow(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'ev-1',
+    slug: 'feria',
+    organizationId: 'org-a',
+    title: 'Feria',
+    status: 'SCHEDULED',
+    startsAt: FUTURE,
+    endsAt: null,
+    announceAt: null,
+    publishAt: null,
+    salesStartAt: null,
+    salesEndAt: null,
+    metadata: null,
+    venue: { id: 'v1', name: 'Recinto', city: 'Puebla' },
+    organization: { id: 'org-a', name: 'Org', slug: 'org' },
+    offers: [],
+    seatMap: SEAT_MAP,
+    salePhases: [],
+    series: null,
+    ...overrides,
+  };
+}
+
+function setup(event: Record<string, unknown> | null, orgSettings: unknown = {}) {
+  const prisma = {
+    event: {
+      findFirst: jest.fn().mockResolvedValue(event),
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    organization: { findUnique: jest.fn().mockResolvedValue({ settings: orgSettings }) },
+  };
+  return { service: new DiscoveryService(prisma as never), prisma };
+}
+
+describe('DiscoveryService.getBySlug: visibilidad', () => {
+  it('evento publicado: lo devuelve con seatMap por omisión', async () => {
+    const { service, prisma } = setup(eventRow());
+    const out = await service.getBySlug('feria', ['org-a']);
+    expect(out.id).toBe('ev-1');
+    expect(out).toHaveProperty('seatMap', SEAT_MAP);
+    expect(out.hasSeatMap).toBe(false); // el snapshot de prueba no es un mapa legible
+    // Sede con columnas públicas, nunca el registro completo.
+    const include = prisma.event.findFirst.mock.calls[0][0].include;
+    expect(include.venue.select.email).toBeUndefined();
+    expect(include.venue.select.externalId).toBeUndefined();
+    expect(include.venue.select.organizationId).toBeUndefined();
+    expect(include.venue.select.latitude).toBe(true);
+  });
+
+  it('borrador: 404 para el público', async () => {
+    const { service } = setup(eventRow({ status: 'DRAFT' }));
+    await expect(service.getBySlug('feria', ['org-a'])).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('anuncio programado a futuro: 404 para el público', async () => {
+    const { service } = setup(eventRow({ announceAt: FUTURE }));
+    await expect(service.getBySlug('feria', ['org-a'])).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('anuncio ya pasado: visible', async () => {
+    const { service } = setup(eventRow({ announceAt: PAST }));
+    await expect(service.getBySlug('feria', ['org-a'])).resolves.toMatchObject({ id: 'ev-1' });
+  });
+
+  it('cancelado sigue visible (la app muestra la franja «cancelado»)', async () => {
+    const { service } = setup(eventRow({ status: 'CANCELLED' }));
+    await expect(service.getBySlug('feria', ['org-a'])).resolves.toMatchObject({ status: 'CANCELLED' });
+  });
+
+  it('borrador: visible para personal de la misma organización', async () => {
+    const { service } = setup(eventRow({ status: 'DRAFT' }));
+    const out = await service.getBySlug('feria', ['org-a'], {
+      viewer: { user: { role: 'PROMOTER', organizationId: 'org-a' } as never },
+    });
+    expect(out.id).toBe('ev-1');
+  });
+
+  it('borrador: 404 para personal de otra organización, comprador o personal limitado a eventos', async () => {
+    for (const user of [
+      { role: 'PROMOTER', organizationId: 'org-b' },
+      { role: 'CUSTOMER', organizationId: 'org-a' },
+      { role: 'PROMOTER', organizationId: 'org-a', eventScoped: true },
+    ]) {
+      const { service } = setup(eventRow({ status: 'DRAFT' }));
+      await expect(
+        service.getBySlug('feria', ['org-a'], { viewer: { user: user as never } }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    }
+  });
+
+  it('borrador: visible para superadmin', async () => {
+    const { service } = setup(eventRow({ status: 'DRAFT' }));
+    await expect(
+      service.getBySlug('feria', ['org-a'], { viewer: { user: { role: 'SUPER_ADMIN' } as never } }),
+    ).resolves.toMatchObject({ id: 'ev-1' });
+  });
+
+  it('borrador: visible con la liga de vista previa de la ficha, no con otra', async () => {
+    const token = 'tok_0123456789abcdefXYZ';
+    const settings = { storefrontPage: { previewToken: token } };
+    const ok = setup(eventRow({ status: 'DRAFT' }), settings);
+    await expect(
+      ok.service.getBySlug('feria', ['org-a'], { viewer: { previewToken: token } }),
+    ).resolves.toMatchObject({ id: 'ev-1' });
+    expect(ok.prisma.organization.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'org-a' } }),
+    );
+
+    const bad = setup(eventRow({ status: 'DRAFT' }), settings);
+    await expect(
+      bad.service.getBySlug('feria', ['org-a'], { viewer: { previewToken: 'tok_0123456789abcdefXYW' } }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    const none = setup(eventRow({ status: 'DRAFT' }), {});
+    await expect(
+      none.service.getBySlug('feria', ['org-a'], { viewer: { previewToken: token } }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('slug inexistente: 404', async () => {
+    const { service } = setup(null);
+    await expect(service.getBySlug('nada', ['org-a'])).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe('DiscoveryService.getBySlug: ?lite=1', () => {
+  it('omite seatMap pero conserva saleMode y hasSeatMap', async () => {
+    const full = await setup(eventRow()).service.getBySlug('feria', ['org-a']);
+    const lite = await setup(eventRow()).service.getBySlug('feria', ['org-a'], { includeSeatMap: false });
+    expect(lite).not.toHaveProperty('seatMap');
+    expect(lite.saleMode).toBe(full.saleMode);
+    expect(lite.hasSeatMap).toBe(full.hasSeatMap);
+    expect(lite.sale).toEqual(full.sale);
+  });
+
+  it('con mapa usable: lite conserva saleMode «map» y hasSeatMap true', async () => {
+    const usable = {
+      snapshotData: { sections: [{ slug: 'vip', name: 'VIP', seats: [{ id: 's1', x: 1, y: 1 }] }] },
+    };
+    const lite = await setup(eventRow({ seatMap: usable })).service.getBySlug('feria', ['org-a'], {
+      includeSeatMap: false,
+    });
+    expect(lite).not.toHaveProperty('seatMap');
+    expect(lite.saleMode).toBe('map');
+    expect(lite.hasSeatMap).toBe(true);
+  });
+});
+
+describe('DiscoveryService.publicRowsByIds', () => {
+  it('filtra por estados públicos y anuncio, proyecta la fila de cartelera y respeta el orden', async () => {
+    const { service, prisma } = setup(null);
+    const base = {
+      description: null,
+      image: null,
+      bannerImage: null,
+      metadata: { secret: 'x', posterAspect: '4:5' },
+      doorsAt: null,
+      category: 'MUSIC',
+      genre: null,
+      currency: 'MXN',
+      maxPrice: 100,
+      venue: { name: 'R', city: 'Puebla', slug: 'r' },
+      organization: { name: 'Org', slug: 'org' },
+      offers: [{ id: 'o1', name: 'Gral', zone: 'gral', basePrice: '50', remainingQuantity: 3, isAvailable: true }],
+      salePhases: [],
+    };
+    prisma.event.findMany.mockResolvedValue([
+      { ...eventRow(), ...base, id: 'a', slug: 'a' },
+      { ...eventRow(), ...base, id: 'b', slug: 'b' },
+    ]);
+    const rows = await service.publicRowsByIds('org-a', ['b', 'missing', 'a']);
+    expect(rows.map((r) => r.id)).toEqual(['b', 'a']);
+    expect(rows[0]).not.toHaveProperty('metadata');
+    expect(rows[0].posterAspect).toBe('4:5');
+    expect(rows[0].minPrice).toBe(50);
+    const args = prisma.event.findMany.mock.calls[0][0];
+    expect(args.select).toBe(PUBLIC_EVENT_SELECT);
+    expect(args.where.status).toEqual({ in: ['SCHEDULED', 'LIVE', 'RESCHEDULED'] });
+    expect(args.where.organizationId).toBe('org-a');
+    expect(JSON.stringify(args.where.AND)).toContain('announceAt');
+  });
+
+  it('sin ids no consulta', async () => {
+    const { service, prisma } = setup(null);
+    await expect(service.publicRowsByIds('org-a', [])).resolves.toEqual([]);
+    expect(prisma.event.findMany).not.toHaveBeenCalled();
+  });
+});

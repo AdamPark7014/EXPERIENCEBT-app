@@ -4,7 +4,7 @@ name: BoletosApp
 # no se versiona: lo genera XcodeGen en el runner de macOS (.github/workflows/mobile-public.yml).
 
 options:
-  bundleIdPrefix: mx.experiencebt
+  # Sin bundleIdPrefix: el bundle de cada app vive en su Clientes/<cliente>.xcconfig.
   deploymentTarget:
     # iOS 17: @Observable, ContentUnavailableView y EventKitUI sin pedir permiso de calendario.
     iOS: "17.0"
@@ -26,8 +26,11 @@ settings:
 # Fuentes (OFL, google/fonts, instancias estáticas): Inter Tight 800, Inter 400/500/600 y JetBrains Mono 500 en Resources/Fonts,
 # registradas en UIAppFonts de Info.plist.
 
-targets:
-  BoletosApp:
+# Una app por cliente (ronda 9 §1.10): misma base (`targetTemplates.Boletos`) y un xcconfig por cliente en Clientes/
+# con bundle, nombre, ícono, modo y host. Alta de un cliente = xcconfig + target + scheme + su copia en
+# Resources/Clientes/<host>.json, sin tocar código.
+targetTemplates:
+  Boletos:
     type: application
     platform: iOS
     sources:
@@ -35,15 +38,16 @@ targets:
       - path: Resources/Assets.xcassets
       - path: Resources/Fonts
         buildPhase: resources
+      # Copia empaquetada de cada cliente (`{host}.json`, en la raíz del bundle): primer arranque y sin red se ven
+      # como siempre.
+      - path: Resources/Clientes
+        buildPhase: resources
       # Manifiesto de privacidad (App Store lo exige desde 2024): UserDefaults CA92.1 y los datos del comprador.
       - path: Resources/PrivacyInfo.xcprivacy
         buildPhase: resources
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: mx.experiencebt.boletos
-        PRODUCT_NAME: ExperienceBT
         TARGETED_DEVICE_FAMILY: "1"
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         INFOPLIST_FILE: Resources/Info.plist
         GENERATE_INFOPLIST_FILE: false
@@ -52,12 +56,27 @@ targets:
         SWIFT_EMIT_LOC_STRINGS: false
         ENABLE_USER_SCRIPT_SANDBOXING: true
       # Release (TestFlight/App Store, .github/workflows/mobile-public-testflight.yml): sin la bandera DEBUG, así que
-      # `-demo`, `-pantalla`, `-sinRed` y la orden de muestra no se compilan. El flujo además lo comprueba en el binario.
+      # `-demo`, `-pantalla`, `-sinRed`, `-cliente demo` y la orden de muestra no se compilan. El flujo además lo
+      # comprueba en el binario.
       configs:
         Release:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: ""
           DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
           VALIDATE_PRODUCT: true
+
+targets:
+  # App ExperienceBT (bundle mx.experiencebt.boletos): el nombre del target y del scheme no cambian, los usan
+  # mobile-public.yml (capturas) y mobile-public-testflight.yml.
+  BoletosApp:
+    templates: [Boletos]
+    configFiles:
+      Debug: Clientes/ExperienceBT.xcconfig
+      Release: Clientes/ExperienceBT.xcconfig
+    # Aquí y no en el xcconfig: XcodeGen pone `PRODUCT_NAME = $(TARGET_NAME)` a nivel target y le ganaría.
+    # Las capturas de CI buscan ExperienceBT.app.
+    settings:
+      base:
+        PRODUCT_NAME: ExperienceBT
     # Enlace del correo de compra (universal link). iOS lo confirma contra
     # https://feriapuebla.experiencebt.com.mx/.well-known/apple-app-site-association (APP_APPLE_TEAM_ID en el servidor).
     # En CI se compila sin firmar, así que no pide el Team ID.
@@ -67,11 +86,34 @@ targets:
         com.apple.developer.associated-domains:
           - applinks:feriapuebla.experiencebt.com.mx
 
+  # App de marca blanca de la Feria. Bundle y cuenta pendientes de Adam (ver Clientes/Feria.xcconfig): solo compila.
+  BoletosFeria:
+    templates: [Boletos]
+    configFiles:
+      Debug: Clientes/Feria.xcconfig
+      Release: Clientes/Feria.xcconfig
+    settings:
+      base:
+        PRODUCT_NAME: FeriaPuebla
+    entitlements:
+      path: Resources/BoletosFeria.entitlements
+      properties:
+        com.apple.developer.associated-domains:
+          - applinks:feriapuebla.experiencebt.com.mx
+
 schemes:
   BoletosApp:
     build:
       targets:
         BoletosApp: all
+    run:
+      config: Debug
+    archive:
+      config: Release
+  BoletosFeria:
+    build:
+      targets:
+        BoletosFeria: all
     run:
       config: Debug
     archive:

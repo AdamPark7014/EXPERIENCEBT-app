@@ -89,8 +89,11 @@ export default async function Home({
     if (sf) {
       const salesOpen = onlineSalesOpen(await fetchPaymentConfig());
       // El mapa del recinto (si el evento vende por zonas); sin mapa o si falla, la portada sigue igual.
+      // En vista previa el evento puede seguir en borrador: la API solo lo enseña con la misma liga (?preview=).
       const seatEvent = sf.facts.eventSlug
-        ? await api<SeatMapSectionEvent>(`/discovery/events/${sf.facts.eventSlug}`).catch(() => null)
+        ? await api<SeatMapSectionEvent>(
+            `/discovery/events/${sf.facts.eventSlug}${sf.preview && preview ? `?preview=${encodeURIComponent(preview)}` : ''}`,
+          ).catch(() => null)
         : null;
       return <AutoHome sf={sf} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} seatEvent={seatEvent} preview={preview} />;
     }

@@ -1,0 +1,345 @@
+import Foundation
+import SwiftUI
+
+/// Cartelera del cliente (`GET /discovery/events`), con copia sin red.
+enum EstadoCartelera {
+    case cargando
+    /// `sinRed`: es la copia guardada (franja «Sin conexión · Actualizado hace 2 h»).
+    case lista([Evento], sinRed: Bool, actualizada: Date?)
+    case error(String, sinRed: Bool)
+
+    var eventos: [Evento] { if case let .lista(e, _, _) = self { return e }; return [] }
+}
+
+/// Cómo se presenta un evento en Inicio, Comprar, Info y la cartera: el editorial de la build (la Feria) o, para
+/// cualquier otro cliente, sus datos reales (discovery + `facts`) y su ficha IA.
+struct Presentacion {
+    var nombre: String
+    var edicion: String?
+    var lema: String?
+    var fechas: String?
+    var lugarCorto: String?
+    var sede: String?
+    var direccion: String?
+    var mapsQuery: String?
+    /// Imagen del héroe y del pase: nombre del catálogo de la app o URL.
+    var portada: String?
+    var apertura: Date?
+    var aperturaTexto: String?
+    var ventaCerradaTexto: String
+    var avisoExclusividad: String
+    var beneficios: [String]
+    var etiquetaOferta: String
+    var preguntas: [PaginaIA.Pregunta]
+    var filasHorario: [Editorial.FilaDato]
+    var diaTitulo: String
+    var vivenciasTitulo: String?
+    var vivencias: [Editorial.Vivencia]
+    var atraccionesTitulo: String?
+    var atracciones: [Editorial.Atraccion]
+
+    /// «Feria de Puebla 2027»: nombre y edición en un solo bloque.
+    var titulo: String { [nombre, edicion].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ") }
+
+    /// Apple Mapas con la búsqueda de la sede.
+    var mapa: URL? {
+        let q = mapsQuery ?? [sede, direccion].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+        guard !q.isEmpty, let c = q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else { return nil }
+        return URL(string: "maps://?q=\(c)")
+    }
+}
+
+extension Modelo {
+    // MARK: Marca
+
+    /// Tokens de la marca para la paleta (`nil` = canon tal cual: la Feria con su rosa mexicano).
+    func tokens(oscuro: Bool) -> MarcaCliente.Tokens? {
+        let build = cliente.build
+        if build?.acento == "canon" { return nil }
+        if let f = build?.marcaFija { return MarcaCliente.fijo(oscuro ? f.oscuro : f.claro, oscuro: oscuro) }
+        if let m = cliente.marca {
+            return MarcaCliente.tokens(primario: m.primario, secundario: m.secundario, acento: m.acento, oscuro: oscuro)
+        }
+        return MarcaCliente.neutro(oscuro: oscuro)
+    }
+
+    func paleta(oscuro: Bool) -> Paleta { (oscuro ? Paleta.oscura : Paleta.clara).conMarca(tokens(oscuro: oscuro)) }
+
+    /// La paleta de «negro de sala» del boleto, con el acento del cliente.
+    var paletaOscura: Paleta { paleta(oscuro: true) }
+
+    /// Colores que viajan con una orden para pintar su pase sin red (solo clientes con marca propia).
+    func marcaGuardada(_ host: String) -> MarcaGuardada? {
+        guard host.caseInsensitiveCompare(cliente.host) == .orderedSame, cliente.build?.acento != "canon",
+              let m = cliente.marca else { return nil }
+        return MarcaGuardada(primario: m.primario, secundario: m.secundario, acento: m.acento)
+    }
+
+    /// Superficie fuerte del cliente (héroe sin foto, cabecera del pase sin imagen).
+    var profundo: Color {
+        if let m = cliente.marca, cliente.build?.acento != "canon" {
+            return Color(hexTexto: MarcaCliente.tokens(primario: m.primario, secundario: m.secundario, acento: m.acento, oscuro: false).profundo)
+        }
+        return Color(hex: 0x15181D)
+    }
+
+    // MARK: Presentación
+
+    /// El evento principal del cliente (Inicio en modo evento, Info, cartera).
+    var presentacion: Presentacion {
+        let principal = carga.evento.flatMap { $0.slug == cliente.slugPrincipal && hostCompra == cliente.host ? $0 : nil }
+        return presentar(principal, esPrincipal: true)
+    }
+
+    /// El evento que está en compra (puede ser otro que el principal, desde la cartelera).
+    var presentacionCompra: Presentacion {
+        guard let e = carga.evento else { return presentacion }
+        let esPrincipal = e.slug == cliente.slugPrincipal && hostCompra == cliente.host
+        return presentar(e, esPrincipal: esPrincipal)
+    }
+
+    var nombreEventoEnCompra: String { presentacionCompra.titulo }
+
+    func presentar(_ evento: Evento?, esPrincipal: Bool) -> Presentacion {
+        let pagina = esPrincipal ? cliente.pagina : nil
+        let hechos = esPrincipal ? cliente.hechos : nil
+        let preguntasPagina = pagina?.preguntas ?? []
+        let beneficiosPagina = pagina?.beneficios ?? []
+        let sale = evento?.sale
+
+        if esPrincipal, let ed = cliente.editorial {
+            return Presentacion(
+                nombre: ed.nombre, edicion: ed.edicion, lema: ed.lema, fechas: ed.fechas, lugarCorto: ed.lugarCorto,
+                sede: ed.sede, direccion: ed.direccion, mapsQuery: ed.mapsQuery, portada: ed.portada,
+                apertura: JsonApi.fecha(ed.aperturaPorOmision), aperturaTexto: ed.aperturaTexto,
+                ventaCerradaTexto: sale?.message ?? ed.ventaCerradaTexto ?? Self.textoVentaCerrada,
+                avisoExclusividad: ed.avisoExclusividad ?? avisoExclusividad,
+                beneficios: beneficiosPagina.isEmpty ? (ed.beneficios ?? []) : beneficiosPagina,
+                etiquetaOferta: ed.etiquetaOferta ?? "Acceso general",
+                preguntas: preguntasPagina.isEmpty ? (ed.preguntas ?? []) : preguntasPagina,
+                filasHorario: ed.filasHorario ?? [], diaTitulo: ed.diaTitulo ?? "Para el día del evento",
+                vivenciasTitulo: ed.vivenciasTitulo, vivencias: ed.vivencias ?? [],
+                atraccionesTitulo: ed.atraccionesTitulo, atracciones: ed.atracciones ?? []
+            )
+        }
+
+        let inicia = evento?.startsAt ?? hechos?.inicia
+        let termina = evento?.endsAt ?? hechos?.termina
+        let sedeNombre = evento?.venue?.name ?? hechos?.venue?.name
+        let ciudad = evento?.venue?.city ?? hechos?.venue?.city
+        let direccion = evento?.venue?.address ?? hechos?.venue?.address
+        let fechas = inicia.map { Formato.rangoFechas($0, termina) }
+        var filas: [Editorial.FilaDato] = []
+        if let inicia {
+            filas.append(.init(icono: "calendar", titulo: "Fecha", valor: Formato.rangoFechas(inicia, termina)))
+            filas.append(.init(icono: "clock", titulo: "Hora", valor: Formato.horaSede(inicia)))
+        }
+        if let puertas = evento?.doorsAt { filas.append(.init(icono: "clock", titulo: "Puertas", valor: Formato.horaSede(puertas))) }
+        return Presentacion(
+            nombre: evento?.title ?? hechos?.eventName ?? cliente.nombre, edicion: nil,
+            lema: pagina?.hero?.intro, fechas: fechas, lugarCorto: ciudad ?? sedeNombre,
+            sede: sedeNombre, direccion: [direccion, ciudad].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "),
+            mapsQuery: nil,
+            portada: evento?.imagenRef(host: hostCompra) ?? (esPrincipal ? cliente.portadaUrl : nil),
+            apertura: evento?.salesStartAt ?? sale?.nextChangeAt ?? sale?.countdownTo,
+            aperturaTexto: nil,
+            ventaCerradaTexto: sale?.message ?? Self.textoVentaCerrada,
+            avisoExclusividad: avisoExclusividad,
+            beneficios: beneficiosPagina, etiquetaOferta: "Boleto",
+            preguntas: preguntasPagina, filasHorario: filas, diaTitulo: "Para el día del evento",
+            vivenciasTitulo: nil, vivencias: [], atraccionesTitulo: nil, atracciones: []
+        )
+    }
+
+    static let textoVentaCerrada = "Te avisamos en cuanto abra la venta; tu QR llega al instante."
+    private var avisoExclusividad: String {
+        "Compra solo aquí o en los canales oficiales de \(cliente.nombre). Cada QR entra una sola vez."
+    }
+
+    /// Cartel para guardar con la orden: el editorial de la build (catálogo de la app) o la imagen del evento.
+    func imagenEvento(_ evento: Evento, host: String) -> String? {
+        if host.caseInsensitiveCompare(cliente.host) == .orderedSame, let ed = cliente.editorial, ed.slug == evento.slug {
+            return ed.portada
+        }
+        return evento.imagenRef(host: host)
+    }
+
+    /// Cartel del pase de una orden (las órdenes de antes de la ronda 9 no lo guardaban: el del editorial de su host).
+    func imagenPase(_ orden: OrdenGuardada) -> String? {
+        if let i = orden.imagen { return i }
+        if orden.host.caseInsensitiveCompare(cliente.host) == .orderedSame, orden.marca == nil {
+            return cliente.editorial?.portada ?? cliente.portadaUrl
+        }
+        return nil
+    }
+
+    /// «22 abr – 9 may, 2027»: el editorial de la Feria o las fechas reales de la orden.
+    func fechas(de orden: OrdenGuardada) -> String? {
+        if orden.host.caseInsensitiveCompare(cliente.host) == .orderedSame, let ed = cliente.editorial,
+           orden.eventoSlug == nil || orden.eventoSlug == ed.slug {
+            return ed.fechas
+        }
+        return orden.iniciaEvento.map { Formato.rangoFechas($0, orden.terminaEvento) }
+    }
+
+    // MARK: Cliente
+
+    /// Marca y ficha del host (cache → API). `forzar`: aunque la copia esté vigente (jalar para actualizar).
+    func refrescarCliente(forzar: Bool) async {
+        if demoCliente || refrescandoCliente { return }
+        guard forzar || RepositorioCliente.vencida(cliente) else { return }
+        refrescandoCliente = true
+        defer { refrescandoCliente = false }
+        guard let nueva = try? await RepositorioCliente.refrescar(cliente) else { return }
+        cliente = nueva
+        if let forzado = nueva.inicioForzado, let modo = ModoInicio(rawValue: forzado) { cambiarModo(modo) }
+    }
+
+    private func cambiarModo(_ modo: ModoInicio) {
+        guard modo != modoInicio else { return }
+        modoInicio = modo
+        UserDefaults.standard.set(modo.rawValue, forKey: "inicio.\(cliente.host)")
+        if modo == .cartelera, pestana == .comprar { pestana = .inicio }
+    }
+
+    // MARK: Cartelera
+
+    private static let pagina = 40
+
+    private func rutaEventos(cursor: String? = nil) -> String {
+        var q = ["limit=\(Self.pagina)"]
+        if let cursor { q.append("cursor=\(Api.consulta(cursor))") }
+        if categoria != "ALL" { q.append("category=\(Api.consulta(categoria))") }
+        return "/discovery/events?" + q.joined(separator: "&")
+    }
+
+    /// Filas sueltas: una fila rota no se lleva la cartelera.
+    private static func decodificarEventos(_ datos: Data) throws -> [Evento] {
+        try JsonApi.decodificador.decode([Suave<Evento>].self, from: datos).compactMap(\.wrappedValue)
+    }
+
+    private var archivoCartelera: URL {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("clientes", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("\(cliente.host.lowercased()).eventos.json")
+    }
+
+    /// Primera página de la cartelera. Decide «evento único o cartelera»: la bandera `app.inicio` (o la build) manda;
+    /// sin bandera, 1 evento → Inicio del evento; 2 o más → cartelera.
+    func cargarCartelera() async {
+        if demoCliente { return }
+        let forzado = cliente.inicioForzado.flatMap(ModoInicio.init(rawValue:))
+        if forzado == .evento {
+            cambiarModo(.evento)
+            return
+        }
+        let api = self.apiDe(cliente.host)
+        do {
+            let datos = try await api.crudo(rutaEventos())
+            let lista = try Self.decodificarEventos(datos)
+            if categoria == "ALL" {
+                try? datos.write(to: archivoCartelera, options: [.atomic])
+                cambiarModo(forzado ?? (lista.count >= 2 ? .cartelera : .evento))
+            }
+            cartelera = .lista(lista, sinRed: false, actualizada: .now)
+            hayMasEventos = lista.count >= Self.pagina
+            if modoInicio == .cartelera, categoria == "ALL" {
+                async let f = api.facetas()
+                async let w = api.eventos(limite: 12, cuando: "WEEK")
+                categorias = ((try? await f)?.categories ?? []).filter { ($0.count ?? 1) > 0 && $0.key != "ALL" }
+                semana = (try? await w) ?? []
+            }
+        } catch {
+            if categoria == "ALL", let datos = try? Data(contentsOf: archivoCartelera), let copia = try? Self.decodificarEventos(datos) {
+                let fecha = (try? archivoCartelera.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+                cartelera = .lista(copia, sinRed: true, actualizada: fecha)
+            } else if cartelera.eventos.isEmpty {
+                cartelera = .error("No pudimos cargar los eventos de \(cliente.nombre). Revisa tu conexión.", sinRed: Self.esSinRed(error))
+            }
+        }
+    }
+
+    /// «Próximos» paginada: `cursor = última.id` mientras lleguen páginas llenas.
+    func cargarMasEventos() async {
+        guard hayMasEventos, !cargandoMas, !demoCliente, let ultimo = cartelera.eventos.last else { return }
+        cargandoMas = true
+        defer { cargandoMas = false }
+        guard let datos = try? await apiDe(cliente.host).crudo(rutaEventos(cursor: ultimo.id)),
+              let mas = try? Self.decodificarEventos(datos) else { return }
+        let vistos = Set(cartelera.eventos.map(\.id))
+        cartelera = .lista(cartelera.eventos + mas.filter { !vistos.contains($0.id) }, sinRed: false, actualizada: .now)
+        hayMasEventos = mas.count >= Self.pagina
+    }
+
+    /// Chip de categoría: vuelve a pedir la cartelera con ese filtro (sin cambiar el modo del Inicio).
+    func filtrar(_ categoria: String) async {
+        guard categoria != self.categoria else { return }
+        self.categoria = categoria
+        #if DEBUG
+        if demoCliente {
+            cartelera = .lista(ClienteDemo.eventos(host: cliente.host).filter { categoria == "ALL" || $0.category == categoria },
+                               sinRed: false, actualizada: .now)
+            return
+        }
+        #endif
+        cartelera = .cargando
+        await cargarCartelera()
+    }
+
+    /// Detalle de un evento por su host (o el de muestra en capturas).
+    func detalleEvento(host: String, slug: String) async throws -> Evento {
+        #if DEBUG
+        if demoCliente, let e = ClienteDemo.eventos(host: host).first(where: { $0.slug == slug }) { return e }
+        #endif
+        if let e = carga.evento, e.slug == slug, hostCompra == host { return e }
+        return try await apiDe(host).cargarEvento(slug)
+    }
+
+    /// Abre un enlace de evento (`/events/{slug}`): el principal en modo evento va al Inicio; otro, a su detalle.
+    func abrirEvento(host: String, slug: String) {
+        boletoAbierto = nil
+        pestana = .inicio
+        if modoInicio == .evento, host.caseInsensitiveCompare(cliente.host) == .orderedSame, slug == cliente.slugPrincipal {
+            rutas = []
+            return
+        }
+        rutas = [.evento(host: host, slug: slug)]
+    }
+
+    #if DEBUG
+    static var pagoDemo: ConfigPago? {
+        try? JsonApi.decodificador.decode(ConfigPago.self, from: Data(#"{"gateway":"CENTUMPAY","onlineSales":true}"#.utf8))
+    }
+
+    /// `-cliente demo [-marca amarilla|negra|roja]`, `-inicio cartelera` y `-evento <slug>`: marca, ficha IA y
+    /// eventos de muestra, sin red y sin escribir nada al disco.
+    func prepararClienteDemo(_ d: UserDefaults) {
+        let conCliente = d.string(forKey: "cliente") == "demo"
+        let conCartelera = d.string(forKey: "inicio") == "cartelera"
+        guard conCliente || conCartelera else { return }
+        demoCliente = true
+        escribirCartera = false
+        if conCliente {
+            cliente = ClienteDemo.config(marca: d.string(forKey: "marca"))
+            hostCompra = cliente.host
+        }
+        let eventos = ClienteDemo.eventos(host: cliente.host)
+        if conCartelera {
+            modoInicio = .cartelera
+            cartelera = .lista(eventos, sinRed: false, actualizada: .now)
+            semana = Array(eventos.prefix(3))
+            categorias = ClienteDemo.categorias
+        } else {
+            modoInicio = .evento
+            cartelera = .lista(Array(eventos.prefix(1)), sinRed: false, actualizada: .now)
+        }
+        if let principal = eventos.first(where: { $0.slug == cliente.slugPrincipal }) ?? eventos.first {
+            carga = .listo(principal, Self.pagoDemo)
+        }
+        if conCliente { ordenes.insert(ClienteDemo.orden(host: cliente.host, marca: marcaGuardada(cliente.host)), at: 0) }
+        if let slug = d.string(forKey: "evento") { rutas = [.evento(host: cliente.host, slug: slug)] }
+        if d.string(forKey: "pantalla") == "comprar-evento" { rutas.append(.comprar) }
+    }
+    #endif
+}

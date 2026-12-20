@@ -64,38 +64,140 @@ struct EstadoFila: Decodable, Equatable {
 struct Oferta: Decodable, Identifiable {
     let id: String
     let name: String
-    let zone: String?
-    let basePrice: String
-    let remainingQuantity: Int?
-    let maxPerOrder: Int?
-    let isAvailable: Bool?
+    @Suave var zone: String?
+    @Suave var description: String?
+    /// Precio de lista: `Decimal` que llega como texto («450.00») o número.
+    @Suave var basePrice: Monto?
+    @Suave var remainingQuantity: Int?
+    @Suave var maxPerOrder: Int?
+    @Suave var isAvailable: Bool?
 
-    var precio: Double { Double(basePrice) ?? 0 }
+    var precio: Double { basePrice?.valor ?? 0 }
     var maximo: Int { max(1, maxPerOrder ?? 10) }
-    var disponible: Bool { isAvailable ?? true }
+    var disponible: Bool { (isAvailable ?? true) && (remainingQuantity.map { $0 > 0 } ?? true) }
 }
 
+/// `sale` de discovery: el estado de venta que manda (con el aviso del promotor en `message`).
 struct EstadoVenta: Decodable {
-    let state: String?
-    let canPurchase: Bool?
-    let nextChangeAt: Date?
+    @Suave var state: String?
+    @Suave var canPurchase: Bool?
+    @Suave var message: String?
+    @Suave var countdownTo: Date?
+    @Suave var requiresCode: Bool?
+    @Suave var nextChangeAt: Date?
 }
 
-struct Evento: Decodable {
+/// Evento de discovery: fila de `GET /discovery/events` o detalle de `GET /discovery/events/:slug` (más campos).
+/// Solo `id`, `slug` y `title` son obligatorios; el resto no tumba la carga si cambia de forma.
+struct Evento: Decodable, Identifiable {
+    struct Sede: Decodable {
+        @Suave var name: String?
+        @Suave var city: String?
+        @Suave var slug: String?
+        @Suave var address: String?
+        @Suave var latitude: Monto?
+        @Suave var longitude: Monto?
+    }
+    struct Organizador: Decodable {
+        @Suave var name: String?
+        @Suave var slug: String?
+        @Suave var logoUrl: String?
+        @Suave var verified: Bool?
+    }
+    struct Tienda: Decodable {
+        @Suave var maxPerOrder: Int?
+        @Suave var legalText: String?
+    }
+
     let id: String
     let slug: String
     let title: String
-    let startsAt: Date?
-    let endsAt: Date?
-    let salesStartAt: Date?
-    let minPrice: String?
-    let offers: [Oferta]?
-    let sale: EstadoVenta?
-    let queueEnabled: Bool?
+    @Suave var description: String?
+    @Suave var image: String?
+    @Suave var bannerImage: String?
+    @Suave var startsAt: Date?
+    @Suave var endsAt: Date?
+    @Suave var doorsAt: Date?
+    @Suave var salesStartAt: Date?
+    @Suave var status: String?
+    @Suave var category: String?
+    @Suave var minPrice: Monto?
+    @Suave var offers: [Oferta]?
+    @Suave var sale: EstadoVenta?
+    @Suave var queueEnabled: Bool?
+    @Suave var venue: Sede?
+    @Suave var organization: Organizador?
+    @Suave var storefront: Tienda?
+    @Suave var maxTicketsPerOrder: Int?
+    @Suave var refundable: Bool?
+    @Suave var transferAllowed: Bool?
 
     var ofertas: [Oferta] { offers ?? [] }
     var puedeComprar: Bool { sale?.canPurchase ?? false }
-    var precioMin: Double? { minPrice.flatMap(Double.init) }
+    /// «Desde»: el mínimo de la API o, si no viene, el de las ofertas disponibles.
+    var precioMin: Double? {
+        if let m = minPrice?.valor, m > 0 { return m }
+        return ofertas.filter(\.disponible).map(\.precio).filter { $0 > 0 }.min()
+    }
+    /// Tope de boletos por compra: tienda → evento → 10.
+    var maximoPorCompra: Int { max(1, storefront?.maxPerOrder ?? maxTicketsPerOrder ?? 10) }
+    var cancelado: Bool { status == "CANCELLED" || sale?.state == "CANCELLED" }
+    var reprogramado: Bool { status == "RESCHEDULED" }
+    /// Agotado: hay ofertas y ninguna disponible.
+    var agotado: Bool { !ofertas.isEmpty && !ofertas.contains(where: \.disponible) }
+    /// Quedan menos del 10 % (con cupo conocido): «Últimos boletos».
+    var ultimos: Bool {
+        let quedan = ofertas.compactMap(\.remainingQuantity)
+        guard !quedan.isEmpty else { return false }
+        let total = quedan.reduce(0, +)
+        return total > 0 && total < 10
+    }
+
+    /// Cartel o portada (`bannerImage` > `image`): URL https (las relativas, contra el host) o `asset:` del catálogo
+    /// de la app (solo datos de muestra).
+    func imagenRef(host: String) -> String? {
+        for ruta in [bannerImage, image].compactMap({ $0 }) where !ruta.isEmpty {
+            if ruta.hasPrefix("https://") || ruta.hasPrefix("asset:") { return ruta }
+            if ruta.hasPrefix("/") { return "https://\(host)\(ruta)" }
+        }
+        return nil
+    }
+}
+
+/// `GET /discovery/checkout-fields/:slug`: lo que el evento pide por boleto.
+struct CamposCompra: Decodable, Equatable {
+    struct Pregunta: Decodable, Equatable { let label: String; @Suave var required: Bool? }
+    @Suave var holderName: Bool?
+    @Suave var holderId: Bool?
+    @Suave var questions: [Pregunta]?
+    @Suave var maxPerOrder: Int?
+
+    var pideDatos: Bool { holderName == true || holderId == true || !(questions ?? []).isEmpty }
+}
+
+/// `GET /discovery/facets`: ciudades y categorías con eventos.
+struct Facetas: Decodable {
+    struct Ciudad: Decodable { let name: String; @Suave var count: Int? }
+    struct Categoria: Decodable { let key: String; @Suave var count: Int? }
+    @Suave var cities: [Ciudad]?
+    @Suave var categories: [Categoria]?
+}
+
+/// Datos de un asistente (`attendees[]` de `POST /orders`), en el mismo orden que los boletos.
+struct Asistente: Equatable {
+    var nombre = ""
+    var identificacion = ""
+    var respuestas: [String] = []
+
+    var cuerpo: [String: Any] {
+        var o: [String: Any] = [:]
+        let n = nombre.trimmingCharacters(in: .whitespaces)
+        let i = identificacion.trimmingCharacters(in: .whitespaces).uppercased()
+        if !n.isEmpty { o["name"] = String(n.prefix(120)) }
+        if !i.isEmpty { o["idNumber"] = String(i.prefix(30)) }
+        if !respuestas.isEmpty { o["answers"] = respuestas.map { String($0.trimmingCharacters(in: .whitespaces).prefix(200)) } }
+        return o
+    }
 }
 
 struct ConfigPago: Decodable {
@@ -240,9 +342,14 @@ struct EstadoOrden: Decodable {
     var cancelada: Bool { ["CANCELLED", "FAILED"].contains(status) }
 }
 
-/// Cliente de la tienda: mismo contrato que `apps/web` (sin sesión, token por orden).
+/// Cliente HTTP **por host**: cada cliente (tenant) se habla en su propio `https://{host}/api/v1` porque la API
+/// resuelve la organización por el Host. Cada evento, orden y apartado lleva su host. Sin sesión: token por orden.
 struct Api {
-    let evento: EventoCatalogo
+    let host: String
+
+    var apiBase: URL { URL(string: "https://\(host)/api/v1")! }
+    /// La tienda web del cliente (términos, privacidad, enlaces para compartir).
+    var web: URL { URL(string: "https://\(host)")! }
 
     private static let sesion: URLSession = {
         let c = URLSessionConfiguration.default
@@ -251,25 +358,41 @@ struct Api {
         return URLSession(configuration: c)
     }()
 
-    private static let decodificador: JSONDecoder = {
-        let d = JSONDecoder()
-        let iso = ISO8601DateFormatter()
-        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let simple = ISO8601DateFormatter()
-        d.dateDecodingStrategy = .custom { dec in
-            let s = try dec.singleValueContainer().decode(String.self)
-            if let f = iso.date(from: s) ?? simple.date(from: s) { return f }
-            throw DecodingError.dataCorrupted(.init(codingPath: dec.codingPath, debugDescription: "fecha"))
-        }
-        return d
+    private static let agente: String = {
+        let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1"
+        return "ExperienceBT-Boletos/\(v) (ios)"
     }()
 
-    func cargarEvento() async throws -> Evento {
-        try await pedir("/discovery/events/\(evento.slug)")
+    /// Respuesta sin decodificar (la cache del cliente guarda el JSON tal cual llegó).
+    func crudo(_ ruta: String) async throws -> Data {
+        try await enviar(ruta, metodo: "GET", cuerpo: nil, cabeceras: [:])
     }
 
-    func configPago() async throws -> ConfigPago {
-        try await pedir("/payments/config")
+    /// Detalle del evento, sin el mapa de asientos (`?lite=1`; una API vieja lo ignora).
+    func cargarEvento(_ slug: String) async throws -> Evento {
+        try await pedir("/discovery/events/\(Self.consulta(slug))?lite=1")
+    }
+
+    /// Cartelera del host. Sin `nextCursor`: si llegan `limite` filas, se pide otra página con `cursor = última.id`.
+    func eventos(limite: Int = 40, cursor: String? = nil, cuando: String? = nil, categoria: String? = nil) async throws -> [Evento] {
+        var q = ["limit=\(limite)"]
+        if let cursor { q.append("cursor=\(Self.consulta(cursor))") }
+        if let cuando { q.append("when=\(Self.consulta(cuando))") }
+        if let categoria, categoria != "ALL" { q.append("category=\(Self.consulta(categoria))") }
+        return try await pedir("/discovery/events?" + q.joined(separator: "&"))
+    }
+
+    func facetas() async throws -> Facetas {
+        try await pedir("/discovery/facets")
+    }
+
+    func camposCompra(_ slug: String) async throws -> CamposCompra {
+        try await pedir("/discovery/checkout-fields/\(Self.consulta(slug))")
+    }
+
+    /// Pasarela de cobro de la organización del evento (por Host).
+    func configPago(eventId: String) async throws -> ConfigPago {
+        try await pedir("/payments/config?eventId=\(Self.consulta(eventId))")
     }
 
     /// `paseFila`: el pase de la fila virtual (`x-queue-pass`) cuando el evento la tiene encendida.
@@ -285,7 +408,9 @@ struct Api {
         return ids
     }
 
-    func crearOrden(eventId: String, ofertaId: String, apartados: [String], nombre: String, correo: String, llave: String) async throws -> OrdenCreada {
+    /// `lineas`: los apartados de cada oferta, en el orden de los boletos (el mismo de `asistentes`).
+    func crearOrden(eventId: String, lineas: [(ofertaId: String, apartados: [String])], nombre: String, correo: String,
+                    asistentes: [Asistente] = [], llave: String) async throws -> OrdenCreada {
         struct Accion: Decodable { let redirectUrl: String? }
         struct Respuesta: Decodable {
             let publicId: String
@@ -293,23 +418,25 @@ struct Api {
             let paymentAction: Accion?
             let totalAmount: Monto?
         }
-        let r: Respuesta = try await pedir("/orders", metodo: "POST", cuerpo: [
+        var cuerpo: [String: Any] = [
             "eventId": eventId,
-            "items": [["offerId": ofertaId, "holdIds": apartados]],
-            "holdIds": apartados,
+            "items": lineas.map { ["offerId": $0.ofertaId, "holdIds": $0.apartados] as [String: Any] },
+            "holdIds": lineas.flatMap { $0.apartados },
             "buyerName": nombre.trimmingCharacters(in: .whitespaces),
             "buyerEmail": correo.trimmingCharacters(in: .whitespaces).lowercased(),
             "paymentMethod": "CARD",
-        ], cabeceras: ["Idempotency-Key": llave])
+        ]
+        if !asistentes.isEmpty { cuerpo["attendees"] = asistentes.map(\.cuerpo) }
+        let r: Respuesta = try await pedir("/orders", metodo: "POST", cuerpo: cuerpo, cabeceras: ["Idempotency-Key": llave])
         return OrdenCreada(publicId: r.publicId, token: r.capabilityToken ?? "",
                            urlPago: r.paymentAction?.redirectUrl.flatMap(URL.init(string:)), total: r.totalAmount?.valor)
     }
 
-    /// Total real del carrito antes de pagar (mismo cálculo que `POST /orders`).
-    func calcularTotal(eventId: String, ofertaId: String, cantidad: Int) async throws -> TotalCarrito {
+    /// Total real del carrito antes de pagar (mismo cálculo que `POST /orders`), con una línea por oferta.
+    func calcularTotal(eventId: String, lineas: [(ofertaId: String, cantidad: Int)]) async throws -> TotalCarrito {
         try await pedir("/pricing/calculate-cart", metodo: "POST", cuerpo: [
             "eventId": eventId,
-            "items": [["offerId": ofertaId, "quantity": cantidad]],
+            "items": lineas.map { ["offerId": $0.ofertaId, "quantity": $0.cantidad] as [String: Any] },
         ])
     }
 
@@ -348,7 +475,7 @@ struct Api {
 
     func liberar(_ apartados: [String], sesion: String) async {
         for id in apartados {
-            guard let url = URL(string: evento.apiBase.absoluteString + "/inventory/holds/\(id)?sessionId=\(sesion)") else { continue }
+            guard let url = URL(string: apiBase.absoluteString + "/inventory/holds/\(Self.consulta(id))?sessionId=\(Self.consulta(sesion))") else { continue }
             var r = URLRequest(url: url)
             r.httpMethod = "DELETE"
             _ = try? await Self.sesion.data(for: r)
@@ -358,15 +485,26 @@ struct Api {
     // MARK: HTTP
 
     private func pedir<T: Decodable>(_ ruta: String, metodo: String = "GET", cuerpo: [String: Any]? = nil, cabeceras: [String: String] = [:]) async throws -> T {
+        let datos = try await enviar(ruta, metodo: metodo, cuerpo: cuerpo, cabeceras: cabeceras)
+        do {
+            return try JsonApi.decodificador.decode(T.self, from: datos)
+        } catch {
+            throw ApiError(status: 200, mensaje: "Respuesta inesperada del servidor.")
+        }
+    }
+
+    private func enviar(_ ruta: String, metodo: String, cuerpo: [String: Any]?, cabeceras: [String: String]) async throws -> Data {
         #if DEBUG
         // Capturas del capataz: `-sinRed YES` simula el teléfono sin señal.
-        if UserDefaults.standard.bool(forKey: "sinRed") { throw URLError(.notConnectedToInternet) }
+        if UserDefaults.standard.bool(forKey: "sinRed") { throw ApiError(status: 0, mensaje: "Sin conexión. Revisa tu señal e inténtalo de nuevo.") }
         #endif
-        guard let url = URL(string: evento.apiBase.absoluteString + ruta) else { throw ApiError(status: -1, mensaje: "Dirección inválida.") }
+        guard let url = URL(string: apiBase.absoluteString + ruta) else { throw ApiError(status: -1, mensaje: "Dirección inválida.") }
         var r = URLRequest(url: url)
         r.httpMethod = metodo
         r.setValue("application/json", forHTTPHeaderField: "Accept")
         r.setValue("ios", forHTTPHeaderField: "X-Client-Platform")
+        r.setValue("es-MX", forHTTPHeaderField: "Accept-Language")
+        r.setValue(Self.agente, forHTTPHeaderField: "User-Agent")
         cabeceras.forEach { r.setValue($0.value, forHTTPHeaderField: $0.key) }
         if let cuerpo {
             r.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -384,15 +522,11 @@ struct Api {
             let cuerpoError = (try? JSONSerialization.jsonObject(with: datos)) as? [String: Any]
             throw ApiError(status: codigo, mensaje: Self.mensaje(codigo, datos), codigo: cuerpoError?["code"] as? String)
         }
-        do {
-            return try Self.decodificador.decode(T.self, from: datos)
-        } catch {
-            throw ApiError(status: codigo, mensaje: "Respuesta inesperada del servidor.")
-        }
+        return datos
     }
 
     /// Escapa un valor de consulta (el token puede traer `+`, `/` o `=`).
-    private static func consulta(_ valor: String) -> String {
+    static func consulta(_ valor: String) -> String {
         valor.addingPercentEncoding(withAllowedCharacters: CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")) ?? valor
     }
 

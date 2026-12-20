@@ -1,4 +1,4 @@
-import { Controller, Get, Headers, NotFoundException, Param, Query } from '@nestjs/common';
+import { Controller, Get, Headers, NotFoundException, Param, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
   DiscoveryEventsQueryDto,
@@ -7,6 +7,8 @@ import {
   DiscoveryVenuesQueryDto,
 } from './discovery.dto';
 import { DiscoveryService } from './discovery.service';
+import type { AuthenticatedUser } from '../auth/auth.types';
+import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { requestPublicHost } from '../tenant/request-host';
 import { TenantService } from '../tenant/tenant.service';
 
@@ -93,13 +95,38 @@ export class DiscoveryController {
     return this.discovery.checkoutFields(params.slug, orgIds);
   }
 
+  /**
+   * Detalle de un evento. Opcionales:
+   * - `?lite=1` (o `?seatMap=0`): sin `seatMap` (la app móvil pide el mapa aparte). Por omisión va completo.
+   * - `?preview=<token>`: la liga de vista previa de la ficha deja ver el evento aunque siga en borrador.
+   * Con sesión de personal de la organización también se ven los borradores.
+   */
   @Get('events/:slug')
+  @UseGuards(OptionalJwtAuthGuard)
   async getEvent(
     @Headers() headers: { host?: string; 'x-forwarded-host'?: string | string[] },
     @Param() params: DiscoverySlugParamDto,
+    @Req() req: { user?: AuthenticatedUser },
+    @Query('lite') lite?: string,
+    @Query('seatMap') seatMap?: string,
+    @Query('preview') preview?: string,
   ) {
     const orgIds = await this.tenant.discoveryOrgIds(requestPublicHost(headers));
     if (!orgIds.length) throw new NotFoundException('Tenant not found');
-    return this.discovery.getBySlug(params.slug, orgIds);
+    return this.discovery.getBySlug(params.slug, orgIds, {
+      includeSeatMap: !(isTruthyFlag(lite) || isFalseyFlag(seatMap)),
+      viewer: {
+        user: req.user,
+        previewToken: typeof preview === 'string' ? preview.slice(0, 128) : undefined,
+      },
+    });
   }
+}
+
+function isTruthyFlag(value: unknown): boolean {
+  return typeof value === 'string' && ['1', 'true', 'yes'].includes(value.trim().toLowerCase());
+}
+
+function isFalseyFlag(value: unknown): boolean {
+  return typeof value === 'string' && ['0', 'false', 'no'].includes(value.trim().toLowerCase());
 }

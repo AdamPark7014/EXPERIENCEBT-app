@@ -1,0 +1,14 @@
+// App ExperienceBT (bundle de siempre, la que ya está en TestFlight). Ronda 9 §1.10 / §4.5.
+// Mientras no exista la API de marketplace (Ola 3) va en modo cliente apuntando a la Feria: se ve y funciona igual
+// que antes de la ronda 9. Sin credenciales aquí: el Team ID y la firma llegan por los secretos de GitHub Actions.
+
+PRODUCT_BUNDLE_IDENTIFIER = mx.experiencebt.boletos
+EBT_NOMBRE_APP = ExperienceBT
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+
+// `cliente` (un host fijo) o `marketplace` (Ola 3).
+EBT_MODO = cliente
+// Host de la tienda del cliente (`https://{host}/api/v1`).
+EBT_HOST_FIJO = feriapuebla.experiencebt.com.mx
+// Hosts cuyos enlaces abre la app, separados por espacio. Admite `*.experiencebt.com.mx` (un solo nivel).
+EBT_HOSTS = feriapuebla.experiencebt.com.mx

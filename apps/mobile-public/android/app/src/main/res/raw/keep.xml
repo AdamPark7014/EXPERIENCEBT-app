@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Las copias empaquetadas de los clientes (assets/clientes/*.json) nombran fotos como «res:foto_teatro» y la app las
+     busca por nombre: sin esta lista, shrinkResources las quitaría del release. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/foto_*,@drawable/feria_*,@drawable/arte_boletos" />

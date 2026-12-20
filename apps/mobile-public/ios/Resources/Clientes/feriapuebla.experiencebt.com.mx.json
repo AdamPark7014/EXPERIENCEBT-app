@@ -1,0 +1,102 @@
+{
+  "host": "feriapuebla.experiencebt.com.mx",
+  "version": 1,
+  "obtenidaEn": 0,
+  "current": {
+    "id": null,
+    "name": "Feria de Puebla",
+    "slug": "feriapuebla",
+    "coverUrl": null,
+    "theme": {
+      "primaryColor": "#1a0b3b",
+      "secondaryColor": "#fff6e5",
+      "accentColor": null,
+      "displayName": "Feria de Puebla",
+      "wordmark": "FERIA DE PUEBLA",
+      "supportEmail": null,
+      "subdomain": "feriapuebla",
+      "customDomain": null,
+      "featureFlags": {}
+    }
+  },
+  "storefront": {
+    "page": null,
+    "preview": false,
+    "facts": {
+      "orgName": "Feria de Puebla",
+      "eventName": "Feria de Puebla 2027",
+      "eventSlug": "feria-puebla-2027",
+      "startsAt": "2027-04-22T16:00:00Z",
+      "endsAt": "2027-05-10T08:00:00Z",
+      "timezone": "America/Mexico_City",
+      "showtimes": [],
+      "venue": {
+        "name": "Centro Expositor de Puebla",
+        "city": "Puebla",
+        "state": "Puebla",
+        "address": "Zona histórica de Los Fuertes, Puebla, Pue.",
+        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Centro+Expositor+Los+Fuertes+Puebla"
+      },
+      "offers": []
+    },
+    "brand": { "name": "Feria de Puebla", "wordmark": "FERIA DE PUEBLA", "logoUrl": null, "primary": "#1a0b3b", "secondary": "#fff6e5", "accent": null },
+    "assets": {}
+  },
+  "app": {
+    "acento": "canon",
+    "inicio": "evento",
+    "evento": {
+      "slug": "feria-puebla-2027",
+      "nombre": "Feria de Puebla",
+      "edicion": "2027",
+      "lema": "La fiesta más grande de Puebla",
+      "fechas": "22 abr – 9 may, 2027",
+      "lugarCorto": "Los Fuertes",
+      "horarioCorto": "10:00 – 02:00",
+      "sede": "Centro Expositor de Puebla",
+      "direccion": "Zona histórica de Los Fuertes, Puebla, Pue.",
+      "mapsQuery": "Centro Expositor Los Fuertes Puebla",
+      "portada": "foto_llegar",
+      "aperturaPorOmision": "2027-01-15T16:00:00Z",
+      "aperturaTexto": "La venta abre el 15\u00a0de\u00a0enero,\u00a010:00",
+      "ventaCerradaTexto": "Ese día podrás comprar aquí y recibir tu QR al instante.",
+      "avisoExclusividad": "Compra solo aquí o en taquillas autorizadas. Cada QR entra una sola vez.",
+      "beneficios": ["Teatro del Pueblo incluido", "Pabellones, expo y zona gastronómica", "Acceso rápido con QR en torniquete"],
+      "etiquetaOferta": "Acceso general",
+      "vivenciasTitulo": "Qué vivir",
+      "vivencias": [
+        { "titulo": "Teatro del Pueblo", "texto": "Un concierto cada noche, incluido con tu entrada.", "foto": "foto_teatro", "etiqueta": "Incluido", "accion": "info" },
+        { "titulo": "Palenque", "texto": "Boletos por fecha cuando salga la cartelera.", "foto": "foto_palenque", "etiqueta": "Próximamente", "accion": "info" },
+        { "titulo": "Cómo llegar", "texto": "Los Fuertes, en el corazón histórico de Puebla.", "foto": "foto_llegar", "etiqueta": "Mapa", "accion": "mapa" }
+      ],
+      "atraccionesTitulo": "En la feria",
+      "atracciones": [
+        { "nombre": "Teatro del Pueblo", "texto": "Conciertos cada noche desde las 21:00. Incluido.", "icono": "mic" },
+        { "nombre": "Palenque", "texto": "Regional y pop en formato íntimo. Boleto aparte.", "icono": "flame" },
+        { "nombre": "Juegos mecánicos", "texto": "Rueda de la fortuna, montañas y zona infantil.", "icono": "ferris" },
+        { "nombre": "Pabellones", "texto": "Tecnología, fútbol, artesanos y el país invitado.", "icono": "store" },
+        { "nombre": "Cocineras tradicionales", "texto": "Mole poblano, chalupas, cemitas y camotes.", "icono": "food" },
+        { "nombre": "Expo ganadera", "texto": "La tradición agropecuaria del estado.", "icono": "leaf" }
+      ],
+      "filasHorario": [
+        { "icono": "calendar", "titulo": "Fechas", "valor": "22 abr – 9 may, 2027" },
+        { "icono": "clock", "titulo": "Horario", "valor": "10:00 – 02:00" },
+        { "icono": "mic", "titulo": "Teatro del Pueblo", "valor": "21:00" }
+      ],
+      "diaTitulo": "Para el día de la feria",
+      "compartir": "Comparte la feria",
+      "preguntas": [
+        { "q": "¿Mi entrada sirve para cualquier día?", "a": "Sí. Vale para un acceso en cualquier día de la feria; el QR se marca como usado al pasar el torniquete." },
+        { "q": "¿El Teatro del Pueblo cuesta aparte?", "a": "No. Los conciertos del Teatro del Pueblo están incluidos con tu entrada, hasta llenar el aforo." },
+        { "q": "¿Cómo recibo mis boletos?", "a": "Al pagar quedan aquí, en Mis boletos, y te llegan por correo. Funcionan sin señal: no hace falta imprimir." },
+        { "q": "¿Puedo pagar en efectivo?", "a": "En la app pagas con tarjeta. En las taquillas de la sede se acepta efectivo y tarjeta." },
+        { "q": "¿Necesito imprimir?", "a": "No. Muestra el QR desde la app; cambia cada 15 s y funciona sin señal." },
+        { "q": "¿Puedo pasar mi boleto a otra persona?", "a": "No. En la Feria los boletos no se transfieren ni se revenden: cómpralos solo aquí o en taquillas." },
+        { "q": "¿Puedo salir y volver a entrar?", "a": "No. Cada acceso entra una sola vez." },
+        { "q": "¿Hay reembolsos?", "a": "No, salvo cancelación del evento." },
+        { "q": "¿Me dan factura?", "a": "Por ahora pide tu factura al organizador con tu folio." },
+        { "q": "Cambié de teléfono, ¿cómo recupero mis boletos?", "a": "En Mis boletos toca «Agregar» y pega el enlace «Ver mis boletos» de tu correo, o pide que te lo reenviemos con el correo con el que compraste." }
+      ]
+    }
+  }
+}

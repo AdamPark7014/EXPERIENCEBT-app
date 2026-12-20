@@ -3,8 +3,8 @@ import UIKit
 
 // MARK: - Contacto y ayuda (§4.8)
 
-/// Filas de ayuda para un grupo «Ayuda»: WhatsApp y correo solo si `Contacto` ya tiene el dato oficial;
-/// «Centro de ayuda» siempre. Con `folio`, el mensaje y el asunto lo llevan (nunca el token).
+/// Filas de ayuda para un grupo «Ayuda»: WhatsApp y correo solo si `Contacto` (o el `supportEmail` del cliente) ya
+/// tiene el dato oficial; «Centro de ayuda» de la tienda del cliente siempre. Con `folio`, el mensaje y el asunto lo llevan (nunca el token).
 struct FilasContacto: View {
     @Environment(Modelo.self) private var modelo
     var folio: String?
@@ -17,14 +17,14 @@ struct FilasContacto: View {
             .buttonStyle(PresionFila())
             DivisorFila()
         }
-        if let url = Contacto.urlCorreo(folio: folio) {
+        if let url = Contacto.urlCorreo(folio: folio, delCliente: modelo.cliente.soporteCorreo) {
             Link(destination: url) {
                 FilaGrupo(icono: "envelope", titulo: "Correo de soporte", accesorio: .externo)
             }
             .buttonStyle(PresionFila())
             DivisorFila()
         }
-        Link(destination: Contacto.centroAyuda(modelo.catalogo)) {
+        Link(destination: Contacto.centroAyuda(host: modelo.cliente.host)) {
             FilaGrupo(icono: "questionmark.circle", titulo: "Centro de ayuda", accesorio: .externo)
         }
         .buttonStyle(PresionFila())

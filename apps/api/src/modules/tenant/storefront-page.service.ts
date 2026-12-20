@@ -114,6 +114,17 @@ function sameToken(a: string, b: string): boolean {
   return ba.length === bb.length && timingSafeEqual(ba, bb);
 }
 
+/**
+ * ¿`token` es la liga de vista previa guardada de esta organización? Sirve para que la vista previa de la
+ * ficha (`/?preview=`) pueda leer su evento aunque siga en borrador. Sin token guardado nunca coincide.
+ */
+export function matchesPreviewToken(settings: unknown, token: string | undefined | null): boolean {
+  if (!token || token.length < 16 || token.length > 128) return false;
+  const raw = settingsObject(settings).storefrontPage as { previewToken?: unknown } | undefined;
+  const stored = raw && typeof raw === 'object' ? raw.previewToken : undefined;
+  return typeof stored === 'string' && stored.length >= 16 && sameToken(token, stored);
+}
+
 export type PublicStorefrontPage = {
   /** Ficha publicada, o el borrador si se pidió con la liga de vista previa. Null: aún no hay página. */
   page: StorefrontPage | null;

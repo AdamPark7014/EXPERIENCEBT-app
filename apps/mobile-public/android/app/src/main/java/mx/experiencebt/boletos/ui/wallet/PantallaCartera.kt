@@ -124,6 +124,12 @@ import mx.experiencebt.boletos.data.Pase
 import mx.experiencebt.boletos.data.PasesOrden
 import mx.experiencebt.boletos.data.QrDinamico
 import mx.experiencebt.boletos.ui.AppModelo
+import mx.experiencebt.boletos.data.Catalogo
+import mx.experiencebt.boletos.ui.components.ImagenCliente
+import mx.experiencebt.boletos.ui.components.colorProfundo
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.material.icons.outlined.History
 import mx.experiencebt.boletos.ui.components.BotonPrimario
 import mx.experiencebt.boletos.ui.components.BotonTexto
 import mx.experiencebt.boletos.ui.components.BotonTonal
@@ -152,6 +158,34 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+/** Lo del cliente de esta app que pinta un pase sin red: su host, la foto de su evento principal y sus fechas. */
+data class ClienteApp(val host: String = "", val portada: String? = null, val fechas: String = "")
+
+val LocalClienteApp = staticCompositionLocalOf { ClienteApp() }
+
+/** «22 ABR – 9 MAY 2027»: las fechas guardadas con la orden o, si es del cliente de la app, las de su evento. */
+@Composable
+internal fun fechasPase(o: OrdenGuardada): String {
+    val cli = LocalClienteApp.current
+    val f = o.fechas.ifBlank { if (o.host == cli.host) cli.fechas else "" }
+    return fechaPase(f)
+}
+
+/** Cabecera del pase: la foto del evento si es del cliente de la app; si no, la superficie plana de su marca. */
+@Composable
+internal fun FondoEvento(o: OrdenGuardada, modifier: Modifier = Modifier) {
+    val cli = LocalClienteApp.current
+    Box(modifier.background(colorProfundo(o))) {
+        if (o.host == cli.host && cli.portada != null) ImagenCliente(cli.portada, null, Modifier.matchParentSize(), respaldo = {})
+    }
+}
+
+@Composable
+internal fun ConClienteApp(modelo: AppModelo, content: @Composable () -> Unit) {
+    val c = modelo.catalogo
+    CompositionLocalProvider(LocalClienteApp provides ClienteApp(modelo.hostCliente, c.portada, c.fechas), content = content)
+}
+
 /**
  * Mis boletos: título grande con «Agregar» como botón de texto, un pase tipo Wallet por orden (foto, nombre en cromo,
  * fecha en mono, accesos y estado del QR) y, debajo, la lista agrupada «Para el día de la feria».
@@ -166,10 +200,32 @@ fun PantallaCartera(
     abrirDetalle: (String) -> Unit,
     abrirRecuperar: () -> Unit,
 ) {
+    ConClienteApp(modelo) { PantallaCarteraContenido(modelo, abrir, irABoletos, irAInfo, abrirDetalle, abrirRecuperar) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PantallaCarteraContenido(
+    modelo: AppModelo,
+    abrir: (String) -> Unit,
+    irABoletos: () -> Unit,
+    irAInfo: () -> Unit,
+    abrirDetalle: (String) -> Unit,
+    abrirRecuperar: () -> Unit,
+) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
     var agregar by rememberSaveable { mutableStateOf(false) }
+    var verPasados by rememberSaveable { mutableStateOf(false) }
+    // Ronda 9 §1.8: «Próximos» agrupados por evento (el más cercano arriba) y «Pasados» plegado.
+    val ahora = remember(ordenes) { System.currentTimeMillis() }
+    val (pasadas, proximas) = remember(ordenes, ahora) { ordenes.partition { it.pasada(ahora) } }
+    val proximasOrdenadas = remember(proximas) {
+        proximas.groupBy { it.host + "|" + (it.eventoSlug ?: it.titulo) }.values
+            .sortedBy { g -> g.minOf { it.iniciaEn?.toEpochMilli() ?: Long.MAX_VALUE } }
+            .flatten()
+    }
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -199,7 +255,10 @@ fun PantallaCartera(
         if (ordenes.isEmpty()) {
             item { Vacio(irABoletos, agregar = { agregar = true }, recuperar = abrirRecuperar) }
         } else {
-            items(ordenes, key = { it.publicId }) { o ->
+            if (pasadas.isNotEmpty() && proximasOrdenadas.isNotEmpty()) {
+                item { Etiqueta("Próximos", Modifier.padding(start = Medidas.l, bottom = Medidas.s).semantics { heading() }) }
+            }
+            items(proximasOrdenadas, key = { it.publicId }) { o ->
                 Box(Modifier.padding(bottom = Medidas.l)) {
                     PaseOrden(o, abrir = { abrir(o.publicId) }, detalles = { abrirDetalle(o.publicId) }, copiarFolio = {
                         Acciones.copiar(ctx, "Folio", o.publicId)
@@ -207,10 +266,31 @@ fun PantallaCartera(
                     })
                 }
             }
+            if (pasadas.isNotEmpty()) {
+                item {
+                    Grupo(Modifier.padding(bottom = Medidas.l)) {
+                        Fila(
+                            "Pasados", icono = Icons.Outlined.History,
+                            subtitulo = if (pasadas.size == 1) "1 compra de un evento que ya pasó" else "${pasadas.size} compras de eventos que ya pasaron",
+                            chevron = true, onClick = { verPasados = !verPasados },
+                        )
+                    }
+                }
+                if (verPasados) {
+                    items(pasadas.sortedByDescending { it.iniciaEn?.toEpochMilli() ?: 0L }, key = { it.publicId }) { o ->
+                        Box(Modifier.padding(bottom = Medidas.l)) {
+                            PaseOrden(o, abrir = { abrir(o.publicId) }, detalles = { abrirDetalle(o.publicId) }, copiarFolio = {
+                                Acciones.copiar(ctx, "Folio", o.publicId)
+                                modelo.avisar("Folio copiado")
+                            })
+                        }
+                    }
+                }
+            }
             item {
                 Grupo(
                     Modifier.padding(top = Medidas.l),
-                    encabezado = "Para el día de la feria",
+                    encabezado = if (modelo.hostCliente == Catalogo.HOST_FERIA) "Para el día de la feria" else "Para el día del evento",
                     pie = "Tus QR quedan guardados en este teléfono y se abren sin señal.",
                 ) {
                     val c = modelo.catalogo
@@ -286,10 +366,10 @@ private fun PaseOrdenContenido(o: OrdenGuardada, abrir: () -> Unit, detalles: ()
             .clickable(onClickLabel = "Abrir el código QR", onClick = abrir),
     ) {
         Box(Modifier.fillMaxWidth().height(156.dp)) {
-            Image(painterResource(R.drawable.foto_llegar), null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            FondoEvento(o, Modifier.matchParentSize())
             Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)))))
             Column(Modifier.align(Alignment.BottomStart).padding(Medidas.l)) {
-                Text(o.evento?.fechas?.let(::fechaPase) ?: "BOLETO", style = Dato.etiqueta, color = Color.White.copy(alpha = 0.85f))
+                Text(fechasPase(o).ifBlank { "BOLETO" }, style = Dato.etiqueta, color = Color.White.copy(alpha = 0.85f))
                 Spacer(Modifier.height(Medidas.xs))
                 Text(o.titulo, style = MaterialTheme.typography.headlineSmall.copy(brush = Cromo.brocha(600f, 120f)))
             }
@@ -371,7 +451,10 @@ fun PantallaBoleto(
     comprarDeNuevo: () -> Unit,
     recuperar: () -> Unit,
 ) {
-    TemaPaleta(PaletaOscura) { PantallaBoletoContenido(modelo, o, cerrar, quitar, detalles, comprarDeNuevo, recuperar) }
+    // Negro de sala siempre; el acento es el del cliente de la orden (el QR y los neutros no cambian).
+    TemaPaleta(PaletaOscura) {
+        ConClienteApp(modelo) { PantallaBoletoContenido(modelo, o, cerrar, quitar, detalles, comprarDeNuevo, recuperar) }
+    }
 }
 
 @Composable
@@ -415,10 +498,7 @@ private fun PantallaBoletoContenido(
     var confirmarQuitar by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().background(p.fondo)) {
-        Image(
-            painterResource(R.drawable.foto_llegar), null, contentScale = ContentScale.Crop,
-            modifier = Modifier.matchParentSize().blur(40.dp).graphicsLayer { alpha = 0.4f },
-        )
+        FondoEvento(o, Modifier.matchParentSize().blur(40.dp).graphicsLayer { alpha = 0.4f })
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.3f), Color.Black.copy(alpha = 0.9f)))))
         BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             // Alto útil (sin barras del sistema): el QR se dimensiona para que el pase entero quepa sin desplazar.
@@ -725,11 +805,11 @@ private fun PaseQrContenido(
     val lugar = pase.lugar ?: "Entrada general"
     Column(modifier.fillMaxWidth().shadow(24.dp, forma).clip(forma).background(Color.White).bordeCromo(Medidas.radioPase, 1.5.dp)) {
         Box(Modifier.fillMaxWidth().height(cabecera)) {
-            Image(painterResource(R.drawable.foto_llegar), null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            FondoEvento(o, Modifier.matchParentSize())
             Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.85f)))))
             Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(Medidas.l), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
-                    Text(fechaPase(o.evento?.fechas ?: ""), style = Dato.etiqueta, color = Color.White.copy(alpha = 0.85f))
+                    Text(fechasPase(o), style = Dato.etiqueta, color = Color.White.copy(alpha = 0.85f))
                     Spacer(Modifier.height(Medidas.xs))
                     Text(
                         datos.eventTitle ?: o.titulo, maxLines = 2,

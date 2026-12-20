@@ -1,0 +1,278 @@
+{
+ "_nota": "Copia empaquetada de la Feria de Puebla (ronda 9 §4.1): mismo sobre que guarda la app de /tenant/current y /tenant/storefront-page. Sin red y en el primer arranque la app se pinta con esto, igual que en la ronda 8. Las fotos res:* son drawables de la app.",
+ "version": 1,
+ "host": "feriapuebla.experiencebt.com.mx",
+ "obtenidaEn": 0,
+ "tenant": {
+  "id": null,
+  "name": "Feria de Puebla",
+  "slug": "feriapuebla",
+  "coverUrl": null,
+  "theme": {
+   "primaryColor": "#E6007E",
+   "secondaryColor": "#FF3FA4",
+   "accentColor": null,
+   "displayName": "Feria de Puebla",
+   "subdomain": "feriapuebla",
+   "supportEmail": null,
+   "featureFlags": {}
+  }
+ },
+ "pagina": {
+  "page": {
+   "version": 1,
+   "theme": {
+    "fontPair": "festiva",
+    "surface": "oscuro",
+    "hero": "foto",
+    "motif": "ninguno",
+    "scene": "feria"
+   },
+   "hero": {
+    "kicker": "Edición 2027",
+    "titleLight": "Feria de Puebla",
+    "titleBold": "2027",
+    "intro": "La fiesta más grande de Puebla",
+    "secondaryLabel": "Ver precios",
+    "secondaryTarget": "boletos",
+    "image": {
+     "asset": "cover",
+     "alt": "Entrada de la Feria de Puebla de noche"
+    }
+   },
+   "sections": [
+    {
+     "type": "highlights",
+     "id": "vivir",
+     "variant": "a",
+     "image": null,
+     "navLabel": "Qué vivir",
+     "title": "Qué vivir",
+     "lead": "",
+     "items": [
+      {
+       "icon": "mic",
+       "name": "Teatro del Pueblo",
+       "blurb": "Un concierto cada noche, incluido con tu entrada.",
+       "image": {
+        "asset": "photo:0",
+        "alt": "Concierto en el Teatro del Pueblo"
+       },
+       "tag": "Incluido"
+      },
+      {
+       "icon": "flame",
+       "name": "Palenque",
+       "blurb": "Boletos por fecha cuando salga la cartelera.",
+       "image": {
+        "asset": "photo:1",
+        "alt": "Palenque de la feria"
+       },
+       "tag": "Próximamente"
+      },
+      {
+       "icon": "pin",
+       "name": "Cómo llegar",
+       "blurb": "Los Fuertes, en el corazón histórico de Puebla.",
+       "image": {
+        "asset": "photo:2",
+        "alt": "Acceso al Centro Expositor"
+       },
+       "tag": "Mapa"
+      }
+     ]
+    },
+    {
+     "type": "stats",
+     "id": "cifras",
+     "items": [
+      {
+       "value": "+2 M",
+       "label": "visitantes"
+      },
+      {
+       "value": "18",
+       "label": "días de fiesta"
+      },
+      {
+       "value": "+300",
+       "label": "artistas"
+      },
+      {
+       "value": "10",
+       "label": "pabellones"
+      }
+     ],
+     "note": ""
+    },
+    {
+     "type": "highlights",
+     "id": "feria",
+     "variant": "b",
+     "image": null,
+     "navLabel": "En la feria",
+     "title": "En la feria",
+     "lead": "",
+     "items": [
+      {
+       "icon": "mic",
+       "name": "Teatro del Pueblo",
+       "blurb": "Conciertos cada noche desde las 21:00. Incluido."
+      },
+      {
+       "icon": "flame",
+       "name": "Palenque",
+       "blurb": "Regional y pop en formato íntimo. Boleto aparte."
+      },
+      {
+       "icon": "ferris",
+       "name": "Juegos mecánicos",
+       "blurb": "Rueda de la fortuna, montañas y zona infantil."
+      },
+      {
+       "icon": "store",
+       "name": "Pabellones",
+       "blurb": "Tecnología, fútbol, artesanos y el país invitado."
+      },
+      {
+       "icon": "food",
+       "name": "Cocineras tradicionales",
+       "blurb": "Mole poblano, chalupas, cemitas y camotes."
+      },
+      {
+       "icon": "leaf",
+       "name": "Expo ganadera",
+       "blurb": "La tradición agropecuaria del estado."
+      }
+     ]
+    },
+    {
+     "type": "tickets",
+     "id": "boletos",
+     "navLabel": "Boletos",
+     "title": "Boletos",
+     "perks": [
+      "Teatro del Pueblo incluido",
+      "Pabellones, expo y zona gastronómica",
+      "Acceso rápido con QR en torniquete"
+     ],
+     "upcoming": []
+    },
+    {
+     "type": "arrive",
+     "id": "sede",
+     "navLabel": "Cómo llegar",
+     "title": "Sede",
+     "image": {
+      "asset": "photo:2",
+      "alt": "Acceso al Centro Expositor de Puebla"
+     },
+     "hours": "10:00 a. m. a 2:00 a. m.",
+     "transport": "",
+     "faq": [],
+     "notice": ""
+    }
+   ],
+   "info": {
+    "about": [],
+    "audience": "",
+    "program": [],
+    "transport": [],
+    "rules": [],
+    "faq": [
+     {
+      "q": "¿Mi entrada sirve para cualquier día?",
+      "a": "Sí. Vale para un acceso en cualquier día de la feria; el QR se marca como usado al pasar el torniquete."
+     },
+     {
+      "q": "¿El Teatro del Pueblo cuesta aparte?",
+      "a": "No. Los conciertos del Teatro del Pueblo están incluidos con tu entrada, hasta llenar el aforo."
+     },
+     {
+      "q": "¿Cómo recibo mis boletos?",
+      "a": "Al pagar quedan aquí, en Mis boletos, y te llegan por correo. Funcionan sin señal: no hace falta imprimir."
+     },
+     {
+      "q": "¿Puedo pagar en efectivo?",
+      "a": "En la app pagas con tarjeta. En las taquillas de la sede se acepta efectivo y tarjeta."
+     },
+     {
+      "q": "¿Necesito imprimir mi boleto?",
+      "a": "No. Muestra el QR desde la app; cambia cada 15 s y funciona sin señal."
+     },
+     {
+      "q": "¿Puedo pasar mi boleto a otra persona?",
+      "a": "No. En la Feria los boletos no se transfieren ni se revenden: cómpralos solo aquí o en taquillas."
+     },
+     {
+      "q": "¿Puedo salir y volver a entrar?",
+      "a": "No. Cada acceso entra una sola vez."
+     },
+     {
+      "q": "¿Hay reembolsos?",
+      "a": "No, salvo cancelación del evento."
+     },
+     {
+      "q": "¿Cómo pido factura?",
+      "a": "Por ahora pide tu factura al organizador con tu folio."
+     },
+     {
+      "q": "Cambié de teléfono, ¿cómo recupero mis boletos?",
+      "a": "Abre el enlace «Ver mis boletos» de tu correo en el teléfono nuevo, o en Mis boletos toca «Recuperar mis boletos» y te lo reenviamos."
+     }
+    ],
+    "stats": [],
+    "host": "",
+    "services": []
+   },
+   "seo": {
+    "title": "Feria de Puebla 2027",
+    "description": "Boletos oficiales de la Feria de Puebla 2027."
+   },
+   "sources": [],
+   "pending": []
+  },
+  "preview": false,
+  "facts": {
+   "orgName": "Feria de Puebla",
+   "eventName": "Feria de Puebla 2027",
+   "eventSlug": "feria-puebla-2027",
+   "startsAt": "2027-04-22T16:00:00.000Z",
+   "endsAt": "2027-05-10T08:00:00.000Z",
+   "timezone": "America/Mexico_City",
+   "showtimes": [],
+   "venue": {
+    "name": "Centro Expositor de Puebla",
+    "city": "Puebla",
+    "state": "Puebla",
+    "address": "Zona histórica de Los Fuertes, Puebla, Pue.",
+    "mapsUrl": ""
+   },
+   "offers": [
+    {
+     "zone": "General",
+     "name": "Entrada General",
+     "price": 50,
+     "description": null,
+     "available": true
+    }
+   ]
+  },
+  "brand": {
+   "name": "Feria de Puebla",
+   "wordmark": "",
+   "logoUrl": null,
+   "primary": "#E6007E",
+   "secondary": "#FF3FA4",
+   "accent": null
+  },
+  "assets": {
+   "cover": "res:foto_llegar",
+   "photo:0": "res:foto_teatro",
+   "photo:1": "res:foto_palenque",
+   "photo:2": "res:foto_llegar"
+  },
+  "tracking": {}
+ },
+ "eventos": null
+}

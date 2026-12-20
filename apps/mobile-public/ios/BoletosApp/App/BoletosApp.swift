@@ -35,6 +35,9 @@ struct BoletosApp: App {
                     if let id = modelo.agregarDesdeEnlace(url.absoluteString) {
                         modelo.pestana = .cartera
                         modelo.boletoAbierto = id
+                    } else if let evento = Cartera.leerEnlaceEvento(url.absoluteString) {
+                        // `https://{host}/events/{slug}` de un host de la lista blanca: su detalle.
+                        modelo.abrirEvento(host: evento.host, slug: evento.slug)
                     }
                 }
         }
@@ -58,10 +61,10 @@ struct Raiz: View {
 
     var body: some View {
         @Bindable var m = modelo
-        let p = esquema == .dark ? Paleta.oscura : Paleta.clara
+        let p = modelo.paleta(oscuro: esquema == .dark)
         Group {
             switch m.pestana {
-            case .inicio: Inicio()
+            case .inicio: InicioPila()
             case .comprar: Comprar()
             case .cartera: MisBoletos()
             case .info: Info()
@@ -70,7 +73,7 @@ struct Raiz: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(p.fondo.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            BarraFlotante(pestana: $m.pestana, punto: modelo.hayNuevo && modelo.pestana != .cartera)
+            BarraFlotante(pestana: $m.pestana, pestanas: pestanas, punto: modelo.hayNuevo && modelo.pestana != .cartera)
         }
         // «Folio copiado», «Te avisaremos…»: sobre la pantalla y la barra (bajo la paleta de la app).
         .mensajeFlotante($m.aviso)
@@ -80,19 +83,60 @@ struct Raiz: View {
             get: { modelo.boletoAbierto.map(BoletoId.init) },
             set: { modelo.boletoAbierto = $0?.id }
         )) { boleto in
-            // El boleto siempre es «negro de sala», sea cual sea la apariencia de la app.
-            BoletoPantalla(publicId: boleto.id).environment(\.paleta, .oscura)
+            // El boleto siempre es «negro de sala» (con el acento del cliente), sea cual sea la apariencia de la app.
+            BoletoPantalla(publicId: boleto.id).environment(\.paleta, modelo.paletaOscura)
         }
         .onAppear {
             DelegadoAvisos.compartido.alAbrir = { [modelo] in
                 modelo.boletoAbierto = nil
-                modelo.pestana = .comprar
+                if modelo.modoInicio == .cartelera {
+                    modelo.pestana = .inicio
+                    if modelo.carga.evento != nil { modelo.rutas = [.comprar] }
+                } else {
+                    modelo.pestana = .comprar
+                }
             }
         }
         .task { await modelo.recargar() }
-        // De vuelta a primer plano: pases frescos en segundo plano (la copia guardada sigue abriendo sin señal).
+        // De vuelta a primer plano: pases frescos en segundo plano (la copia guardada sigue abriendo sin señal) y la
+        // marca y la ficha del cliente si su copia tiene más de 30 min.
         .onChange(of: fase) { _, nueva in
-            if nueva == .active { Task { await modelo.sincronizarTodo() } }
+            if nueva == .active { Task { await modelo.alVolverAPrimerPlano() } }
+        }
+        // En modo cartelera no hay pestaña Comprar: se compra desde el detalle de cada evento.
+        .onChange(of: modelo.modoInicio) { _, modo in
+            if modo == .cartelera, modelo.pestana == .comprar { modelo.pestana = .inicio }
+        }
+    }
+
+    private var pestanas: [Pestana] {
+        modelo.modoInicio == .cartelera ? [.inicio, .cartera, .info] : [.inicio, .comprar, .cartera, .info]
+    }
+}
+
+/// Inicio con su pila: detalle de evento y Comprar de un evento de la cartelera.
+struct InicioPila: View {
+    @Environment(Modelo.self) private var modelo
+
+    var body: some View {
+        @Bindable var m = modelo
+        NavigationStack(path: $m.rutas) {
+            Group {
+                if modelo.modoInicio == .cartelera {
+                    Cartelera()
+                } else {
+                    Inicio()
+                }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: Ruta.self) { ruta in
+                switch ruta {
+                case let .evento(host, slug):
+                    DetalleEvento(host: host, slug: slug)
+                case .comprar:
+                    Comprar(apilado: true)
+                }
+            }
         }
     }
 }

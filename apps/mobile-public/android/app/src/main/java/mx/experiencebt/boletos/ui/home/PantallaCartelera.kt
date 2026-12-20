@@ -1,0 +1,390 @@
+package mx.experiencebt.boletos.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.EventBusy
+import androidx.compose.material.icons.outlined.WifiOff
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import mx.experiencebt.boletos.data.cliente.Cartelera
+import mx.experiencebt.boletos.data.cliente.ConfigCliente
+import mx.experiencebt.boletos.data.cliente.EventoResumen
+import mx.experiencebt.boletos.data.cliente.PastillaVenta
+import mx.experiencebt.boletos.data.cliente.TonoVenta
+import mx.experiencebt.boletos.ui.AppModelo
+import mx.experiencebt.boletos.ui.components.Etiqueta
+import mx.experiencebt.boletos.ui.components.Franja
+import mx.experiencebt.boletos.ui.components.ImagenCliente
+import mx.experiencebt.boletos.ui.components.SelloEbt
+import mx.experiencebt.boletos.ui.components.TituloSeccion
+import mx.experiencebt.boletos.ui.components.TopeLetra
+import mx.experiencebt.boletos.ui.components.pesos
+import mx.experiencebt.boletos.ui.components.superficie
+import mx.experiencebt.boletos.ui.theme.Dato
+import mx.experiencebt.boletos.ui.theme.LocalPaleta
+import mx.experiencebt.boletos.ui.theme.Medidas
+
+/**
+ * Inicio de un cliente con varios eventos (ronda 9 §1.3): marca del cliente, «Tu acceso», el destacado, chips de
+ * categoría, «Esta semana» y «Próximos» con páginas de 40. Toda la pantalla es monocroma salvo el primario.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PantallaCartelera(modelo: AppModelo, abrirEvento: (EventoResumen) -> Unit, abrirBoleto: (String) -> Unit) {
+    val p = LocalPaleta.current
+    val config by modelo.config.collectAsStateWithLifecycle()
+    val estado by modelo.cartelera.collectAsStateWithLifecycle()
+    val refrescando by modelo.refrescandoCliente.collectAsStateWithLifecycle()
+    val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
+    val ahora = System.currentTimeMillis()
+    val acceso = ordenes.filter { it.pagada && !it.pasada(ahora) }.minByOrNull { it.iniciaEn?.toEpochMilli() ?: Long.MAX_VALUE }
+    val eventos = estado.eventos
+    val destacado = if (estado.categoria == null) eventos.firstOrNull { it.venta.puedeComprar && it.imagen != null } else null
+    val resto = eventos.filter { it.id != destacado?.id }
+    val lista = rememberLazyListState()
+
+    // Primera vez sin copia: se pide la cartelera.
+    LaunchedEffect(Unit) {
+        if (estado.eventos.isEmpty() && !estado.cargando) modelo.cargarCartelera()
+    }
+    // Siguiente página al acercarse al final de «Próximos».
+    val cercaDelFinal by remember {
+        derivedStateOf {
+            val info = lista.layoutInfo
+            val ultimo = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+            info.totalItemsCount > 0 && ultimo >= info.totalItemsCount - 3
+        }
+    }
+    LaunchedEffect(cercaDelFinal, estado.cursor) {
+        if (cercaDelFinal && estado.cursor != null) modelo.masCartelera()
+    }
+
+    PullToRefreshBox(
+        isRefreshing = estado.cargando || refrescando,
+        onRefresh = {
+            modelo.cargarCartelera()
+            modelo.refrescarCliente()
+        },
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        LazyColumn(Modifier.fillMaxSize(), state = lista, contentPadding = PaddingValues(bottom = Medidas.s)) {
+            item { EncabezadoCliente(config, Modifier.statusBarsPadding().padding(horizontal = Medidas.margen)) }
+
+            if (estado.sinRed) {
+                item {
+                    Franja(
+                        Icons.Outlined.WifiOff,
+                        "Sin conexión" + (if (estado.actualizadaEn > 0) " · Actualizado " + hace(ahora - estado.actualizadaEn) else ""),
+                        Modifier.padding(start = Medidas.margen, end = Medidas.margen, bottom = Medidas.l),
+                        texto = "Desliza hacia abajo para reintentar. Tus boletos siguen disponibles.",
+                    )
+                }
+            }
+
+            if (acceso != null) {
+                item {
+                    TuAcceso(acceso, foto = null, abrir = { abrirBoleto(acceso.publicId) })
+                }
+            }
+
+            if (destacado != null) {
+                item { Destacado(destacado) { abrirEvento(destacado) } }
+            }
+
+            val categorias = estado.facetas?.categorias.orEmpty().filter { (k, n) -> n > 0 && Cartelera.categoria(k) != null }
+            if (categorias.size >= 2) {
+                item {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = Medidas.margen),
+                        horizontalArrangement = Arrangement.spacedBy(Medidas.s),
+                        modifier = Modifier.padding(top = Medidas.xl, bottom = Medidas.s),
+                    ) {
+                        item { ChipCategoria("Todo", estado.categoria == null) { modelo.cargarCartelera(null) } }
+                        items(categorias, key = { it.first }) { (k, _) ->
+                            ChipCategoria(Cartelera.categoria(k) ?: k, estado.categoria.equals(k, ignoreCase = true)) { modelo.cargarCartelera(k) }
+                        }
+                    }
+                }
+            }
+
+            if (estado.categoria == null && estado.semana.isNotEmpty()) {
+                item {
+                    TituloSeccion(
+                        "Esta semana",
+                        Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xl, bottom = Medidas.m),
+                    )
+                }
+                item {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = Medidas.margen),
+                        horizontalArrangement = Arrangement.spacedBy(Medidas.m),
+                    ) {
+                        items(estado.semana, key = { "semana-" + it.id }) { e -> TarjetaSemana(e) { abrirEvento(e) } }
+                    }
+                }
+            }
+
+            item {
+                TituloSeccion(
+                    if (estado.categoria == null) "Próximos" else (Cartelera.categoria(estado.categoria) ?: "Próximos"),
+                    Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xl, bottom = Medidas.m),
+                )
+            }
+
+            when {
+                eventos.isEmpty() && (estado.cargando || refrescando) -> items(3) { EsqueletoEvento() }
+                eventos.isEmpty() -> item {
+                    Franja(
+                        Icons.Outlined.EventBusy,
+                        if (estado.categoria == null) "${config.nombre} aún no tiene eventos a la venta" else "Sin eventos en esta categoría",
+                        Modifier.padding(horizontal = Medidas.margen),
+                        texto = if (estado.categoria == null) "Te avisamos cuando publique uno." else "Prueba con «Todo» para ver toda la cartelera.",
+                    )
+                }
+                else -> items(resto, key = { it.id }) { e -> FilaEvento(e) { abrirEvento(e) } }
+            }
+
+            if (estado.cargandoMas) {
+                item {
+                    Box(Modifier.fillMaxWidth().padding(Medidas.l), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(Modifier.size(24.dp), color = p.texto, strokeWidth = 2.dp)
+                    }
+                }
+            }
+            item { SelloEbt() }
+        }
+    }
+}
+
+/** Logo del cliente (`logoUrl`), o su nombre en Inter Tight 800; la marca nunca tiñe el resto del encabezado. */
+@Composable
+internal fun EncabezadoCliente(c: ConfigCliente, modifier: Modifier = Modifier) {
+    val p = LocalPaleta.current
+    Row(modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = Medidas.m), verticalAlignment = Alignment.CenterVertically) {
+        val logo = c.logoUrl
+        if (logo != null) {
+            ImagenCliente(
+                logo, c.nombre, Modifier.height(36.dp).widthIn(max = 180.dp), escala = ContentScale.Fit,
+                respaldo = { NombreCliente(c.wordmark ?: c.nombre) },
+            )
+        } else {
+            NombreCliente(c.wordmark ?: c.nombre)
+        }
+        Spacer(Modifier.weight(1f))
+        Text("Boletos", style = MaterialTheme.typography.labelLarge, color = p.apagado)
+    }
+}
+
+@Composable
+private fun NombreCliente(texto: String) {
+    TopeLetra(1.3f) {
+        Text(
+            texto, style = MaterialTheme.typography.headlineSmall, color = LocalPaleta.current.texto, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() },
+        )
+    }
+}
+
+/** Lo que dice el lector de pantalla de una tarjeta: «{título}, {fecha}, {sede}, desde {precio}, {estado}». */
+internal fun descripcionEvento(e: EventoResumen): String = listOfNotNull(
+    e.titulo,
+    e.inicia?.let { mx.experiencebt.boletos.data.cliente.Fechas.diaYHora(it) },
+    e.sede,
+    e.precioMin?.let { "desde " + pesos(it) },
+    Cartelera.pastilla(e.venta, e.restantes)?.texto,
+).joinToString(", ")
+
+/** El destacado: foto grande con velo, título y fecha en blanco, pastilla de venta y «Desde $X». */
+@Composable
+private fun Destacado(e: EventoResumen, abrir: () -> Unit) {
+    val forma = RoundedCornerShape(Medidas.radioPase)
+    Box(
+        Modifier
+            .padding(horizontal = Medidas.margen)
+            .fillMaxWidth()
+            .aspectRatio(4f / 3f)
+            .clip(forma)
+            .background(LocalPaleta.current.profundo)
+            .clickable(role = Role.Button, onClick = abrir)
+            .clearAndSetSemantics { contentDescription = "Destacado: " + descripcionEvento(e) },
+    ) {
+        ImagenCliente(e.imagen, null, Modifier.matchParentSize())
+        Box(
+            Modifier.matchParentSize().background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to Color.Transparent, 0.45f to Color.Black.copy(alpha = 0.15f), 1f to Color.Black.copy(alpha = 0.78f),
+                ),
+            ),
+        )
+        Column(Modifier.align(Alignment.BottomStart).padding(Medidas.l)) {
+            Cartelera.pastilla(e.venta, e.restantes)?.let { PastillaEvento(it, sobreFoto = true) }
+            Spacer(Modifier.height(Medidas.s))
+            Text(e.titulo, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(e.renglon, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.86f), maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                e.precioMin?.let {
+                    Spacer(Modifier.width(Medidas.s))
+                    Text("Desde " + pesos(it), style = Dato.chico, color = Color.White)
+                }
+            }
+        }
+    }
+}
+
+/** Tarjeta chica de «Esta semana» (cartel 4:5 de 148 de ancho). */
+@Composable
+private fun TarjetaSemana(e: EventoResumen, abrir: () -> Unit) {
+    val p = LocalPaleta.current
+    Column(
+        Modifier.width(148.dp).clip(RoundedCornerShape(Medidas.radioTarjeta)).clickable(role = Role.Button, onClick = abrir)
+            .clearAndSetSemantics { contentDescription = descripcionEvento(e) },
+    ) {
+        ImagenCliente(e.cartel ?: e.imagen, null, Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(Medidas.radioTarjeta)))
+        Spacer(Modifier.height(Medidas.s))
+        Text(e.titulo, style = MaterialTheme.typography.titleSmall, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        e.inicia?.let { Text(mx.experiencebt.boletos.data.cliente.Fechas.diaCorto(it), style = Dato.etiqueta, color = p.apagado) }
+    }
+}
+
+/** Fila de «Próximos»: cartel 4:5, título, renglón «sáb 24 abr · Sede», pastilla y precio en mono. */
+@Composable
+private fun FilaEvento(e: EventoResumen, abrir: () -> Unit) {
+    val p = LocalPaleta.current
+    Row(
+        Modifier
+            .padding(horizontal = Medidas.margen, vertical = Medidas.xs)
+            .fillMaxWidth()
+            .superficie()
+            .clickable(role = Role.Button, onClick = abrir)
+            .clearAndSetSemantics { contentDescription = descripcionEvento(e) }
+            .padding(Medidas.m),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ImagenCliente(e.cartel ?: e.imagen, null, Modifier.width(80.dp).aspectRatio(0.8f).clip(RoundedCornerShape(Medidas.radioFila)))
+        Spacer(Modifier.width(Medidas.m))
+        Column(Modifier.weight(1f)) {
+            Cartelera.categoria(e.categoria)?.let { Etiqueta(it) }
+            Text(e.titulo, style = MaterialTheme.typography.titleMedium, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(e.renglon, style = MaterialTheme.typography.bodyMedium, color = p.apagado, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(Medidas.xs))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Cartelera.pastilla(e.venta, e.restantes)?.let { PastillaEvento(it) }
+                Spacer(Modifier.weight(1f))
+                e.precioMin?.let { Text("Desde " + pesos(it), style = Dato.chico, color = p.texto) }
+            }
+        }
+    }
+}
+
+/** Pastilla de venta: verde solo para «A la venta»; preventa y últimos en el texto de acento; el resto neutro. */
+@Composable
+internal fun PastillaEvento(v: PastillaVenta, sobreFoto: Boolean = false) {
+    val p = LocalPaleta.current
+    val color = when {
+        sobreFoto -> Color.White
+        v.tono == TonoVenta.Exito -> p.exito
+        v.tono == TonoVenta.Acento -> p.acentoTexto
+        v.tono == TonoVenta.Error -> p.error
+        else -> p.texto
+    }
+    val fondo = when {
+        sobreFoto -> Color.Black.copy(alpha = 0.55f)
+        v.tono == TonoVenta.Neutro -> p.superficie2
+        else -> color.copy(alpha = if (p.oscuro) 0.16f else 0.10f)
+    }
+    Row(Modifier.clip(CircleShape).background(fondo).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (v.tono == TonoVenta.Exito) {
+            Box(Modifier.size(6.dp).clip(CircleShape).background(if (sobreFoto) p.exito else color))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(v.texto, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
+    }
+}
+
+/** Chip de categoría: el activo en tinta (nunca en color de marca), objetivo de 48. */
+@Composable
+private fun ChipCategoria(texto: String, activo: Boolean, alTocar: () -> Unit) {
+    val p = LocalPaleta.current
+    Box(
+        Modifier
+            .heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Tab, onClick = alTocar)
+            .semantics { selected = activo },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            texto, style = MaterialTheme.typography.labelLarge, color = if (activo) p.fondo else p.texto,
+            modifier = Modifier.clip(CircleShape).background(if (activo) p.texto else p.superficie2).padding(horizontal = 16.dp, vertical = 10.dp),
+        )
+    }
+}
+
+@Composable
+private fun EsqueletoEvento() {
+    val p = LocalPaleta.current
+    Row(Modifier.padding(horizontal = Medidas.margen, vertical = Medidas.xs).fillMaxWidth().superficie().padding(Medidas.m)) {
+        Box(Modifier.width(80.dp).aspectRatio(0.8f).clip(RoundedCornerShape(Medidas.radioFila)).background(p.superficie2))
+        Spacer(Modifier.width(Medidas.m))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Medidas.s)) {
+            Box(Modifier.fillMaxWidth(0.8f).height(16.dp).clip(CircleShape).background(p.superficie2))
+            Box(Modifier.fillMaxWidth(0.5f).height(12.dp).clip(CircleShape).background(p.superficie2))
+        }
+    }
+}
+
+/** «hace 5 min», «hace 2 h», «hace 3 días». */
+internal fun hace(ms: Long): String {
+    val min = (ms / 60_000L).coerceAtLeast(0)
+    return when {
+        min < 1 -> "hace un momento"
+        min < 60 -> "hace $min min"
+        min < 60 * 24 -> "hace ${min / 60} h"
+        else -> "hace ${min / (60 * 24)} días"
+    }
+}

@@ -64,7 +64,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.experiencebt.boletos.ui.components.TopeLetra
+import mx.experiencebt.boletos.ui.evento.PantallaEvento
 import mx.experiencebt.boletos.ui.fila.PantallaFila
+import mx.experiencebt.boletos.ui.home.PantallaCartelera
 import mx.experiencebt.boletos.ui.home.PantallaInicio
 import mx.experiencebt.boletos.ui.info.PantallaInfo
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
@@ -119,10 +121,24 @@ fun AppBoletos(
     abrirOrden: String?,
     abrirPestana: Pestana? = null,
     pantallaDemo: String? = null,
+    /** Enlace `https://{host}/events/{slug}` (App Links): host y slug del evento por abrir. */
+    abrirEventoEnlace: Pair<String, String>? = null,
     alAbrirOrden: () -> Unit,
 ) {
     val p = LocalPaleta.current
+    val config by modelo.config.collectAsStateWithLifecycle()
+    // Cliente con varios eventos (ronda 9 §1.3): Inicio es la cartelera y «Comprar» sale de la barra (se compra
+    // desde el detalle). Con un evento, todo queda como en la ronda 8.
+    val modoCartelera = config.esCartelera
+    val pestanas = if (modoCartelera) Pestana.entries.filter { it != Pestana.Boletos } else Pestana.entries
     var pestana by rememberSaveable { mutableStateOf(Pestana.Inicio) }
+    // Detalle de un evento (cartelera o enlace) y su «Comprar», como pantallas completas sobre las pestañas.
+    var eventoAbierto by rememberSaveable { mutableStateOf(false) }
+    var comprarAbierto by rememberSaveable { mutableStateOf(false) }
+    // Ir a comprar: en modo cartelera (o con otro evento abierto) es la pantalla completa; si no, la pestaña.
+    val irAComprar: () -> Unit = {
+        if (modoCartelera || eventoAbierto) comprarAbierto = true else pestana = Pestana.Boletos
+    }
     var boletoAbierto by rememberSaveable { mutableStateOf<String?>(null) }
     // Pantallas completas sobre las pestañas (ronda 8): detalle de la compra y recuperar boletos.
     var detalleAbierto by rememberSaveable { mutableStateOf<String?>(null) }
@@ -136,7 +152,13 @@ fun AppBoletos(
 
     LaunchedEffect(abrirPestana) {
         if (abrirPestana != null) {
-            pestana = abrirPestana
+            if (abrirPestana == Pestana.Boletos && modoCartelera) {
+                // El aviso de apertura es del evento principal: se abre su compra.
+                modelo.volverAPrincipal()
+                comprarAbierto = true
+            } else {
+                pestana = abrirPestana
+            }
             // Un aviso de apertura puede llegar con un boleto o el detalle abiertos: Comprar queda a la vista.
             boletoAbierto = null
             detalleAbierto = null
@@ -158,7 +180,35 @@ fun AppBoletos(
             }
             "comprar-desglose", "fila-espera", "fila-turno" -> pestana = Pestana.Boletos
             "aviso-activo" -> pestana = Pestana.Inicio
+            // Ronda 9 (clientes de muestra, `-e cliente cartelera|marca`).
+            "evento" -> eventoAbierto = true
+            "comprar-varias", "datos-asistentes" -> if (modoCartelera) {
+                eventoAbierto = true
+                comprarAbierto = true
+            } else {
+                pestana = Pestana.Boletos
+            }
         }
+    }
+    LaunchedEffect(abrirEventoEnlace) {
+        val (host, slug) = abrirEventoEnlace ?: return@LaunchedEffect
+        modelo.abrirEvento(host, slug)
+        boletoAbierto = null
+        detalleAbierto = null
+        recuperarAbierto = false
+        comprarAbierto = false
+        if (!modoCartelera && modelo.activoEsPrincipal) {
+            // El evento principal ya es Inicio.
+            eventoAbierto = false
+            pestana = Pestana.Inicio
+        } else {
+            eventoAbierto = true
+        }
+        alAbrirOrden()
+    }
+    // Una pestaña escondida (Comprar en modo cartelera) nunca queda activa.
+    LaunchedEffect(modoCartelera) {
+        if (modoCartelera && pestana == Pestana.Boletos) pestana = Pestana.Inicio
     }
     LaunchedEffect(abrirOrden) {
         if (abrirOrden != null) {
@@ -181,6 +231,11 @@ fun AppBoletos(
     BackHandler(enabled = boletoAbierto != null) { boletoAbierto = null }
     BackHandler(enabled = boletoAbierto == null && pestana != Pestana.Inicio) { pestana = Pestana.Inicio }
     // Los registrados después mandan: la pantalla de más arriba se cierra primero.
+    BackHandler(enabled = eventoAbierto) {
+        eventoAbierto = false
+        if (!modoCartelera) modelo.volverAPrincipal()
+    }
+    BackHandler(enabled = comprarAbierto) { comprarAbierto = false }
     BackHandler(enabled = detalleAbierto != null) { detalleAbierto = null }
     BackHandler(enabled = recuperarAbierto) { recuperarAbierto = false }
     BackHandler(enabled = fila !is PasoFila.Fuera) { modelo.salirFila() }
@@ -194,7 +249,7 @@ fun AppBoletos(
                     Column {
                         Box(Modifier.fillMaxWidth().height(1.dp).background(p.linea))
                         NavigationBar(containerColor = p.superficie, tonalElevation = 0.dp) {
-                            Pestana.entries.forEach { t ->
+                            pestanas.forEach { t ->
                                 val activa = t == pestana
                                 val punto = t == Pestana.Cartera && hayNuevo && !activa
                                 NavigationBarItem(
@@ -236,7 +291,19 @@ fun AppBoletos(
                     label = "pestanas",
                 ) { actual ->
                     when (actual) {
-                        Pestana.Inicio -> PantallaInicio(
+                        Pestana.Inicio -> if (modoCartelera) {
+                            PantallaCartelera(
+                                modelo,
+                                abrirEvento = {
+                                    modelo.abrirEvento(it.host, it.slug)
+                                    eventoAbierto = true
+                                },
+                                abrirBoleto = {
+                                    pestana = Pestana.Cartera
+                                    boletoAbierto = it
+                                },
+                            )
+                        } else PantallaInicio(
                             modelo,
                             irABoletos = { pestana = Pestana.Boletos },
                             irAInfo = { pestana = Pestana.Info },
@@ -252,7 +319,13 @@ fun AppBoletos(
                         Pestana.Cartera -> PantallaCartera(
                             modelo,
                             abrir = { boletoAbierto = it },
-                            irABoletos = { pestana = Pestana.Boletos },
+                            irABoletos = {
+                                if (modoCartelera) {
+                                    pestana = Pestana.Inicio
+                                } else {
+                                    pestana = Pestana.Boletos
+                                }
+                            },
                             irAInfo = { pestana = Pestana.Info },
                             abrirDetalle = { detalleAbierto = it },
                             abrirRecuperar = { recuperarAbierto = true },
@@ -265,6 +338,50 @@ fun AppBoletos(
 
         // Velo bajo la barra de estado: el contenido que sube no choca con los íconos del sistema.
         Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(p.fondo))
+
+        // Detalle de un evento (ronda 9 §1.4) y su compra, encima de las pestañas (sin barra inferior).
+        AnimatedVisibility(
+            visible = eventoAbierto,
+            enter = slideInHorizontally(tween(220)) { it / 4 } + fadeIn(tween(180)),
+            exit = fadeOut(tween(140)),
+        ) {
+            Box(Modifier.fillMaxSize().background(p.fondo), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
+                    PantallaEvento(
+                        modelo,
+                        cerrar = {
+                            eventoAbierto = false
+                            if (!modoCartelera) modelo.volverAPrincipal()
+                        },
+                        comprar = { comprarAbierto = true },
+                        irAInfo = {
+                            eventoAbierto = false
+                            pestana = Pestana.Info
+                        },
+                    )
+                }
+            }
+        }
+        AnimatedVisibility(
+            visible = comprarAbierto,
+            enter = slideInVertically(tween(240)) { it / 6 } + fadeIn(tween(200)),
+            exit = fadeOut(tween(140)),
+        ) {
+            Box(Modifier.fillMaxSize().background(p.fondo).navigationBarsPadding(), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
+                    PantallaBoletos(
+                        modelo,
+                        verBoleto = {
+                            comprarAbierto = false
+                            eventoAbierto = false
+                            pestana = Pestana.Cartera
+                            boletoAbierto = it
+                        },
+                        cerrar = { comprarAbierto = false },
+                    )
+                }
+            }
+        }
 
         // El estado animado es solo el id: la orden se lee en vivo, así refrescar los pases no reinicia la pantalla.
         AnimatedContent(
@@ -288,7 +405,15 @@ fun AppBoletos(
                     detalles = { detalleAbierto = orden.publicId },
                     comprarDeNuevo = {
                         boletoAbierto = null
-                        pestana = Pestana.Boletos
+                        // El evento de esa orden, si se sabe; si no, el principal.
+                        val slug = orden.eventoSlug
+                        if (slug != null) modelo.abrirEvento(orden.host, slug) else modelo.volverAPrincipal()
+                        if (modoCartelera || !modelo.activoEsPrincipal) {
+                            eventoAbierto = true
+                            comprarAbierto = true
+                        } else {
+                            pestana = Pestana.Boletos
+                        }
                     },
                     recuperar = { recuperarAbierto = true },
                 )
@@ -317,7 +442,7 @@ fun AppBoletos(
 
         // Fila virtual: pantalla completa, sin barra inferior, encima de todo.
         AnimatedVisibility(visible = fila !is PasoFila.Fuera, enter = fadeIn(tween(180)), exit = fadeOut(tween(140))) {
-            PantallaFila(modelo, fila, alUsarTurno = { pestana = Pestana.Boletos })
+            PantallaFila(modelo, fila, alUsarTurno = irAComprar)
         }
 
         // Mensajes (folio copiado, aviso activo…) por encima de las pantallas completas.

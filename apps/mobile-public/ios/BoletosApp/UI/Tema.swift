@@ -17,15 +17,35 @@ struct Paleta {
     let linea: Color
     let texto: Color
     let apagado: Color
-    /// Rosa mexicano: solo el primario y el foco.
-    let acento: Color
-    let sobreAcento: Color
+    /// Rosa mexicano (o el color del cliente, ronda 9): solo el primario y el foco.
+    var acento: Color
+    var sobreAcento: Color
     let exito: Color
     let aviso: Color
     let error: Color
     let sombra: Color
     /// Tinta para ir encima del cromo (tarjeta del boleto en Comprar).
     let sobreCromo = Color(hex: 0x07080A)
+    /// Enlaces y cifras resaltadas con el color del cliente (≥ 4.5:1). Sin marca, la tinta.
+    var acentoTexto: Color?
+    /// Superficie fuerte del cliente (héroe sin foto). Texto blanco encima.
+    var profundo = Color(hex: 0x15181D)
+    /// Tokens con los que se tiñó (nil = canon).
+    var marca: MarcaCliente.Tokens?
+
+    var tintaAcento: Color { acentoTexto ?? texto }
+
+    /// Misma paleta con el acento del cliente (ronda 9 §4.2): neutros, semánticos y QR no cambian.
+    func conMarca(_ t: MarcaCliente.Tokens?) -> Paleta {
+        guard let t else { return self }
+        var p = self
+        p.acento = Color(hexTexto: t.acento)
+        p.sobreAcento = Color(hexTexto: t.sobreAcento)
+        p.acentoTexto = Color(hexTexto: t.acentoTexto)
+        p.profundo = Color(hexTexto: t.profundo)
+        p.marca = t
+        return p
+    }
 
     static let clara = Paleta(
         oscuro: false,

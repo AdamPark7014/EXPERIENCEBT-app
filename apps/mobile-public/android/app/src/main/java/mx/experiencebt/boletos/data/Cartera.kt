@@ -4,8 +4,12 @@ import android.content.Context
 import android.net.Uri
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import mx.experiencebt.boletos.BuildConfig
+import mx.experiencebt.boletos.data.cliente.Fechas
+import mx.experiencebt.boletos.ui.theme.Marca
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.Instant
 
 /**
  * Boletos del comprador guardados en el teléfono. Cada orden guarda su enlace con
@@ -36,12 +40,32 @@ data class OrdenGuardada(
     val enlaceVencido: Boolean = false,
     /** `posOps.paidUnfulfilled`: el pago llegó cuando ya no había lugar. */
     val pagoSinLugar: Boolean = false,
+    /** Ronda 9 §1.8: el evento de la orden, para agrupar y pintar el pase sin red. */
+    val eventoSlug: String? = null,
+    val inicia: Long? = null,
+    val termina: Long? = null,
+    /** Colores del cliente al comprar (`#rrggbb`), para la cabecera del pase sin red; null = canon de la app. */
+    val marca: Marca? = null,
 ) {
     val pago: EstadoPago get() = EstadoPago.deApi(estado)
 
     /** Tiene accesos que entran: pagada o con reembolso parcial. */
     val pagada: Boolean get() = pago.conAccesos
-    val evento: EventoCatalogo? get() = Catalogo.porHost(host)
+
+    /** Inicio del evento: el guardado o el del recibo. */
+    val iniciaEn: Instant? get() = inicia?.let { Instant.ofEpochMilli(it) } ?: detalle?.eventoInicia
+
+    /** «22 abr – 9 may, 2027» o vacío si no se sabe. */
+    val fechas: String get() = Fechas.rango(iniciaEn, termina?.let { Instant.ofEpochMilli(it) })
+
+    /**
+     * El evento ya pasó (un día después de su fin, o de su inicio si no se sabe el fin): la orden va a «Pasados».
+     * Sin fechas nunca es pasada.
+     */
+    fun pasada(ahoraMs: Long): Boolean {
+        val fin = termina ?: iniciaEn?.toEpochMilli() ?: return false
+        return ahoraMs > fin + 24 * 60 * 60_000L
+    }
 
     fun situacion(ahoraMs: Long): Situacion = Situacion.de(estado, creadaEn ?: guardadaEn, ahoraMs, pagoSinLugar)
 
@@ -59,6 +83,7 @@ data class OrdenGuardada(
             token = d.token?.takeIf { it.isNotBlank() } ?: token,
             estado = estadoNuevo,
             titulo = d.eventoTitulo?.takeIf { it.isNotBlank() } ?: titulo,
+            inicia = inicia ?: d.eventoInicia?.toEpochMilli(),
             creadaEn = d.creadaEn?.toEpochMilli() ?: creadaEn,
             pagoSinLugar = d.pagoSinLugar,
             detalle = d.copy(token = null),
@@ -118,68 +143,109 @@ class Cartera(context: Context) {
                     .put("detalle", o.detalle?.aJson() ?: JSONObject.NULL)
                     .put("detalleEn", o.detalleEn)
                     .put("enlaceVencido", o.enlaceVencido)
-                    .put("pagoSinLugar", o.pagoSinLugar),
+                    .put("pagoSinLugar", o.pagoSinLugar)
+                    .put("eventoSlug", o.eventoSlug ?: JSONObject.NULL)
+                    .put("inicia", o.inicia ?: JSONObject.NULL)
+                    .put("termina", o.termina ?: JSONObject.NULL)
+                    .put(
+                        "marca",
+                        o.marca?.let { m -> JSONObject().put("primario", m.primario).put("secundario", m.secundario).put("acento", m.acento ?: JSONObject.NULL) }
+                            ?: JSONObject.NULL,
+                    ),
             )
         }
         prefs.edit().putString("ordenes", arr.toString()).apply()
         _ordenes.value = lista
     }
 
-    private fun leer(): List<OrdenGuardada> {
-        val raw = prefs.getString("ordenes", null) ?: return emptyList()
-        return runCatching {
-            val arr = JSONArray(raw)
-            (0 until arr.length()).map { i ->
-                val o = arr.getJSONObject(i)
-                val cods = o.optJSONArray("codigos") ?: JSONArray()
-                OrdenGuardada(
-                    host = o.getString("host"),
-                    publicId = o.getString("publicId"),
-                    token = o.optString("token"),
-                    titulo = o.optString("titulo"),
-                    estado = o.optString("estado"),
-                    codigos = (0 until cods.length()).map { cods.getString(it) },
-                    guardadaEn = o.optLong("guardadaEn"),
-                    pases = o.optJSONObject("pases")?.let { runCatching { PasesOrden.deGuardado(it) }.getOrNull() },
-                    vista = o.optBoolean("vista", true),
-                    urlPago = o.optStringOrNull("urlPago"),
-                    creadaEn = if (o.has("creadaEn") && !o.isNull("creadaEn")) o.optLong("creadaEn") else null,
-                    detalle = o.optJSONObject("detalle")?.let { runCatching { DetalleOrden.deApi(it) }.getOrNull() },
-                    detalleEn = o.optLong("detalleEn", 0L),
-                    enlaceVencido = o.optBoolean("enlaceVencido", false),
-                    pagoSinLugar = o.optBoolean("pagoSinLugar", false),
-                )
-            }
-        }.getOrDefault(emptyList())
-    }
+    private fun leer(): List<OrdenGuardada> = leerLista(prefs.getString("ordenes", null))
 
     companion object {
-        /**
-         * Lee el enlace del correo de compra: `https://{host}/orders/{publicId}?token=…`
-         * o `experiencebt://orden/{publicId}?token=…&host=…`. Devuelve host, id y token.
-         */
-        fun leerEnlace(texto: String): Triple<String, String, String>? {
-            val inicio = listOf("https://", "http://", "experiencebt://")
+        /** Lee la cartera guardada; las órdenes de antes de la ronda 9 (sin host) pasan a la Feria. */
+        fun leerLista(raw: String?): List<OrdenGuardada> {
+            if (raw == null) return emptyList()
+            return runCatching {
+                val arr = JSONArray(raw)
+                (0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i)
+                    val cods = o.optJSONArray("codigos") ?: JSONArray()
+                    OrdenGuardada(
+                        // Migración ronda 9: las órdenes de antes eran todas de la Feria.
+                        host = o.optString("host").trim().lowercase().ifBlank { Catalogo.HOST_FERIA },
+                        publicId = o.getString("publicId"),
+                        token = o.optString("token"),
+                        titulo = o.optString("titulo"),
+                        estado = o.optString("estado"),
+                        codigos = (0 until cods.length()).map { cods.getString(it) },
+                        guardadaEn = o.optLong("guardadaEn"),
+                        pases = o.optJSONObject("pases")?.let { runCatching { PasesOrden.deGuardado(it) }.getOrNull() },
+                        vista = o.optBoolean("vista", true),
+                        urlPago = o.optStringOrNull("urlPago"),
+                        creadaEn = if (o.has("creadaEn") && !o.isNull("creadaEn")) o.optLong("creadaEn") else null,
+                        detalle = o.optJSONObject("detalle")?.let { runCatching { DetalleOrden.deApi(it) }.getOrNull() },
+                        detalleEn = o.optLong("detalleEn", 0L),
+                        enlaceVencido = o.optBoolean("enlaceVencido", false),
+                        pagoSinLugar = o.optBoolean("pagoSinLugar", false),
+                        eventoSlug = o.optStringOrNull("eventoSlug"),
+                        inicia = o.optLongOrNull("inicia"),
+                        termina = o.optLongOrNull("termina"),
+                        marca = o.optJSONObject("marca")?.let { m ->
+                            m.optStringOrNull("primario")?.let { p -> Marca(p, m.optStringOrNull("secundario") ?: p, m.optStringOrNull("acento")) }
+                        },
+                    )
+                }
+            }.getOrDefault(emptyList())
+        }
+
+        /** Esquemas propios: `experiencebt://` (builds de antes) y el `applicationId` de esta app (ronda 9 §4.5). */
+        private val ESQUEMAS: Set<String> get() = setOf("experiencebt", BuildConfig.APPLICATION_ID.lowercase())
+
+        private fun uriDe(texto: String): Uri? {
+            val inicio = (listOf("https://", "http://") + ESQUEMAS.map { "$it://" })
                 .map { texto.indexOf(it) }.filter { it >= 0 }.minOrNull() ?: return null
             val limpio = texto.substring(inicio).split(Regex("\\s")).first()
-            val uri = runCatching { Uri.parse(limpio) }.getOrNull() ?: return null
+            return runCatching { Uri.parse(limpio) }.getOrNull()
+        }
+
+        /**
+         * Lee el enlace del correo de compra: `https://{host}/orders/{publicId}?token=…`
+         * o `{esquema}://orden/{publicId}?token=…&host=…`. Devuelve host, id y token. Un host fuera de la lista
+         * blanca de la build se ignora (ronda 9 §1.9).
+         */
+        fun leerEnlace(texto: String): Triple<String, String, String>? {
+            val uri = uriDe(texto) ?: return null
             val token = uri.getQueryParameter("token")?.takeIf { it.isNotBlank() } ?: return null
-            return when (uri.scheme) {
+            return when (uri.scheme?.lowercase()) {
                 "https", "http" -> {
                     val seg = uri.pathSegments
                     val i = seg.indexOf("orders")
                     if (i < 0 || i + 1 >= seg.size) return null
-                    val host = uri.host ?: return null
-                    if (Catalogo.porHost(host) == null) return null
+                    val host = uri.host?.lowercase() ?: return null
+                    if (!Catalogo.permitido(host)) return null
                     Triple(host, seg[i + 1], token)
                 }
-                "experiencebt" -> {
+                in ESQUEMAS -> {
                     val id = uri.pathSegments.firstOrNull() ?: return null
-                    val host = uri.getQueryParameter("host") ?: Catalogo.feria.host
+                    val host = uri.getQueryParameter("host")?.lowercase() ?: Catalogo.hostFijo
+                    if (!Catalogo.permitido(host)) return null
                     Triple(host, id, token)
                 }
                 else -> null
             }
         }
+
+        /** `https://{host}/events/{slug}` (App Links, ronda 9 §1.4/§1.9) → host y slug. */
+        fun leerEnlaceEvento(texto: String): Pair<String, String>? {
+            val uri = uriDe(texto) ?: return null
+            if (uri.scheme?.lowercase() != "https" && uri.scheme?.lowercase() != "http") return null
+            val seg = uri.pathSegments
+            val i = seg.indexOf("events")
+            if (i < 0 || i + 1 >= seg.size) return null
+            val host = uri.host?.lowercase() ?: return null
+            if (!Catalogo.permitido(host)) return null
+            return host to seg[i + 1]
+        }
     }
 }
+
+private fun JSONObject.optLongOrNull(key: String): Long? = if (!has(key) || isNull(key)) null else optLong(key)

@@ -5,7 +5,10 @@
 set -uo pipefail
 DIR="$1"; PKG=mx.experiencebt.boletos.debug; ACT="$PKG/mx.experiencebt.boletos.MainActivity"
 mkdir -p "$DIR/capturas"
-adb install -r "$DIR"/app/build/outputs/apk/debug/*.apk
+# Ronda 9: flavors por cliente. `feria` es la app de siempre; `experiencebt` (casco neutro) se instala aparte.
+adb install -r "$DIR"/app/build/outputs/apk/feria/debug/*.apk
+NEUTRO=$(ls "$DIR"/app/build/outputs/apk/experiencebt/debug/*.apk 2>/dev/null | head -n1)
+[ -n "$NEUTRO" ] && adb install -r "$NEUTRO"
 adb shell settings put global hide_error_dialogs 1 || true
 adb shell cmd statusbar collapse || true
 tomar() {
@@ -32,6 +35,29 @@ nuevas() {
   done
   tomar "comprar-desglose$suf" -e apariencia "$ap" -e pestana comprar -e pantalla comprar-desglose
 }
+# Ronda 9 (DEMO `-e cliente <cartelera|marca>`, clientes ficticios): Inicio de un cliente con varios eventos, detalle
+# genérico, compra de varias ofertas con datos por boleto, y un cliente de un evento con su marca y ficha IA.
+ronda9() {
+  ap=${1:-claro}; suf=""; [ "$ap" = oscuro ] && suf="-oscuro"
+  tomar "cartelera$suf" -e apariencia "$ap" -e cliente cartelera
+  tomar "evento$suf" -e apariencia "$ap" -e cliente cartelera -e pantalla evento
+  tomar "comprar-varias$suf" -e apariencia "$ap" -e cliente cartelera -e pantalla comprar-varias
+  tomar "datos-asistentes$suf" -e apariencia "$ap" -e cliente cartelera -e pantalla datos-asistentes
+  tomar "marca-inicio$suf" -e apariencia "$ap" -e cliente marca
+  tomar "marca-comprar$suf" -e apariencia "$ap" -e cliente marca -e pestana comprar
+  tomar "marca-cartera$suf" -e apariencia "$ap" -e cliente marca -e pestana cartera
+}
+# App ExperienceBT (flavor experiencebt, casco neutro con la marca del cliente en tiempo de ejecución).
+neutro() {
+  [ -n "$NEUTRO" ] || return 0
+  local pkg0=$PKG act0=$ACT
+  PKG=mx.experiencebt.app.debug; ACT="$PKG/mx.experiencebt.boletos.MainActivity"
+  tomar neutro-inicio -e apariencia claro
+  tomar neutro-comprar -e apariencia claro -e pestana comprar
+  tomar neutro-boleto -e apariencia claro --ez boleto true
+  tomar neutro-inicio-oscuro -e apariencia oscuro
+  PKG=$pkg0; ACT=$act0
+}
 serie() {
   cinco
   tomar inicio-oscuro -e apariencia oscuro
@@ -41,13 +67,15 @@ serie() {
 }
 pre=""; serie
 nuevas; nuevas oscuro
+ronda9; ronda9 oscuro
+neutro
 # Letra grande (1.3 y 2.0) en el teléfono normal.
 adb shell settings put system font_scale 1.3; pre="letra13-"; cinco
-adb shell settings put system font_scale 2.0; pre="letra20-"; cinco; nuevas
+adb shell settings put system font_scale 2.0; pre="letra20-"; cinco; nuevas; ronda9
 adb shell settings put system font_scale 1.0
 # Teléfono chico.
 adb shell wm size 720x1440; adb shell wm density 320
-pre="chico-"; serie; nuevas
+pre="chico-"; serie; nuevas; ronda9
 # Sin señal (modo avión) y vacío (sin boletos guardados).
 adb shell cmd connectivity airplane-mode enable || adb shell settings put global airplane_mode_on 1
 sleep 3
