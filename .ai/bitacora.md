@@ -47,6 +47,23 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Capturas de antes y después en `/mnt/project-files/capturas/panel-nivel5-*.png` (archivos del proyecto, no repo).
 - Tienda revisada: precio final $52 en portada y /boletos; sin cambios.
 
+## 2026-12-20 03:45–04:40 UTC · App pública ronda 7: capataces visuales y QR validado contra la API (claude-code, nube, hilo «Elevar UI/UX de la app móvil nativa»)
+
+- **Adam (03:45):** «Aplica todo de la forma más profesional que tú consideres».
+- **QR dinámico validado:** el texto que arma la app (vectores de `QrDinamicoTest.kt` y `QrDinamico.swift`) es idéntico
+  byte a byte al de `buildTicketQr` de `packages/crypto`, y `verifyTicketQr` lo acepta en su ventana y lo rechaza a
+  los 60 s. Falta solo la prueba física en el torniquete con una orden real.
+- **Capataces visuales** (uno por plataforma, con las 70 capturas de bd21799 en `C:\dev\datos\capataz\experiencebt-app-publica\r7\`):
+  12 hallazgos en Android y 14 en iOS, corregidos en 62705d0. Boleto que cabe entero en teléfono chico y SE (QR ≥ 232),
+  nada visible bajo la barra flotante de iOS, Comprar oscuro en grafito (adiós bloque plateado), fechas sin cortes,
+  pestaña «Mis boletos» entera a 1.3/2.0, fecha de apertura dentro del héroe, tableta centrada, sin «$50» inventado
+  sin red.
+- CI 50578018518 (62705d0) en verde: Android pruebas + emulador, iOS simulador. Capturas en `...\r8\`.
+- Calificación a ojo de los capataces: 8.5–9 por pantalla. Quedan: riel lateral en tableta Android, 5–6 tamaños de
+  letra en Inicio/Comprar (el canon pide 4), texto «venta cerrada» repetido en Comprar.
+- Disco C de la PC con ~103 GB libres (debajo de los 150 de la regla): limpiar antes de más builds locales.
+- Web, admin, API: no aplica. Nada se desplegó.
+
 ## 2026-12-20 00:59–01:50 UTC · App pública ronda 6: jerarquía de app nativa y QR dinámico (claude-code, nube, hilo «Elevar UI/UX de la app móvil nativa»)
 
 - **Adam (00:57 y 00:59):** «La uiux de teléfonos y jerarquía visual de un móvil nativo app tiene un 2 de 10… utiliza
@@ -2459,7 +2476,8 @@ Actualizado: 2026-12-20 02:00 UTC.
   token de Mercado Pago para probar la compra de punta a punta, llenar `APP_ANDROID_SHA256` y `APP_APPLE_TEAM_ID` en el `.env` (la web ya
   sirve los archivos desde 6e2bb46, falta desplegar), capturas de tienda y flujos de publicación. Nada se sube a tiendas antes del 10.
   **20-12 ronda 6** (76a1925, ce9ed01, bd21799): jerarquía nueva y QR dinámico en las dos apps; falta probar `/passes`
-  con una orden real en un teléfono y en el torniquete.
+  con una orden real en un teléfono y en el torniquete. Ronda 7 (62705d0): QR validado contra `verifyTicketQr`; pendientes riel
+  lateral en tableta y escala de 4 tamaños.
 - **(a) Cartelera:** hoy 18 tarjetas «Por anunciar». Recomendado: un solo aviso «Cartelera 2027 próximamente».
   Espera decisión de Adam.
 - **(b) `/boletos`:** ¿agregar logo y menú arriba? Espera decisión de Adam.
