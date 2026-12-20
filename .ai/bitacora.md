@@ -10,6 +10,25 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 20-12-2026 11:12–11:55 UTC (claude-code, PC de Adam): panel e9a1926 desplegado y capataz ronda 13
+
+- **Despliegue:** admin `fb12a0c8221f` desde main e9a1926. Respaldos del panel (regla de Adam, 2 por parte):
+  `rollback-20261220-ronda12` = `dcf574ba954f` (3dd8f26) y `ronda11` = `775850d4deab`; no había más, no borré nada.
+  Healthy; `/login` y health 200. Disco 91 % (6.9 GB libres).
+- **Capataz ronda 13** (informes `C:\dev\datos\capataz\ebt-admin-1219\2026-12-20_0519` … `_0552`): 360/390 9.2 ·
+  430/844 9.2 · 820/1180 9.5 · 1366/1536 9.4 · 1920/2560 9.5 · 3440 9.5. Sin el dominio de prueba: 9.7 · 9.7 · 10 ·
+  9.9 · 10 · 10.
+  - Menor: el saludo del inicio (`.title` de `app/(platform)/dashboard/platform-home.module.scss`) sigue a 30 px en el
+    teléfono por `font-size: 1.875rem !important` (≤480 px) y 2.375rem (≤640 px); las demás páginas ya van a 26 px.
+  - Menor: «desalineado» en /orders y /sales a 360/390 y 430: no es descuido, son dos cosas alineadas a la derecha
+    (terminan en x319 a 360) con anchos distintos: el importe `b` en `.HtzTVG_mobileFoot` (69×20, x250) y la etiqueta
+    «Fallida» `.x_jJDq_badge` en `.HtzTVG_mobileTop` (67×20, x252). Script: `scratchpad\diag-bordes.mjs`.
+  - Correo partido en Órdenes: a propósito.
+  - Brincos (`diag-cls.mjs`): inicio, Reportes y Órdenes 0.000; evento 0.009 a 360 (`.VmXzNq_subnav` y493 → y513) y
+    0.005 a 1180 (`.YqoS7G_titleRow` 519×206 → 624×167). La PC fue a velocidad normal.
+- **Pendiente:** saludo del inicio a 26 px en el teléfono, decidir los bordes de importe y etiqueta (igualar ancho o
+  excepción) y ronda 14.
+
 ## 20-12-2026 10:17–11:10 UTC (claude-code, PC de Adam): panel 3dd8f26 desplegado y capataz ronda 12
 
 - **Despliegue:** admin `dcf574ba954f` desde main 3dd8f26 (incluye 61af10f). Respaldo nuevo
