@@ -10,6 +10,25 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-19 23:30–00:30 UTC · Panel 2871f47 desplegado y capataz ronda 5 (claude-code, PC de Adam)
+
+- **Despliegue:** admin desde main 2871f47 (`tsc` en verde), compiló al primer intento; imagen `4699130ceef5`. Respaldo
+  `experiencebt-admin:rollback-20261219-ronda4` (= b1a5e232d5e5). Subida en flujo (`docker save | ssh docker load`) y
+  `remote-recreate.sh manager`; healthy, `/login` y health 200. Disco 94 % → 95 % (3.8 GB). Ningún respaldo borrado.
+- **Capataz ronda 5** (local con el mismo código, cuenta sembrada `admin@demo.boletera.com`, evento
+  `evt_clasiconacionalazteca_ft45j9`, 11 anchos × 2 temas, sin caídas; logs `r5-admin-*.log`): 0–1/10. Bloqueos que
+  quedan: /orders y /reports con un asa de 7×36 px pegada (1366, 1920, 3440); /orders a 1366: tabla 1059 en 1052,
+  «Taquilla» encimado y un texto de 205 en 162 px; CLS de /dashboard 0.116–0.129 (430, 820, 1366, 1920) y del evento
+  0.145 (360). Graves: íconos grises (dashboard y evento), /events con cuerpo 12 px contra 14 en las demás, 5 radios
+  y filas apretadas en el evento, h1 del evento 44 contra 38, botón de tema sin :active (360, 430, 820), Inter sola,
+  /reports 6 tamaños en el teléfono, tarjeta huérfana en /orders a 820/844. Ya no salen: ceros y vacíos de /access,
+  botones de /team y /access, folio, fecha encimada en /events, tarjetas huérfanas de /reports y /access.
+- **Cómo mide el capataz** (`C:\dev\scripts\capataz\capataz.mjs`): CLS con `PerformanceObserver('layout-shift',
+  buffered)` desde `addInitScript`, sin cambios con input reciente, en carga en frío de Chromium con la sesión
+  guardada y el tema oscuro/claro forzado (l. 811). Presión: mueve el mouse al centro del control, `mouse.down`, espera
+  140 ms y compara la firma de estilos con reposo y hover; en táctil (≤ 1180) es grave (l. 240–260).
+- Web, API, Android/iOS: no aplica.
+
 ## 2026-12-19 22:45–23:35 UTC · Panel: arreglos de la ronda 4 del capataz (claude-code, nube, hilo «Cromo y escenario»)
 
 - 2871f47 en `main`. Bloqueos: el tirador de la última columna del DataTable salía 6 px y Reportes y Órdenes se movían
