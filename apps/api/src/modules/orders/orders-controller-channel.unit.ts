@@ -4,7 +4,7 @@ import { OrdersController } from './orders.controller';
 
 describe('POST /orders: canal y método solo para personal', () => {
   const createOrder = jest.fn(async (x: unknown) => x);
-  const ctrl = new OrdersController({ createOrder } as never);
+  const ctrl = new OrdersController({ createOrder } as never, {} as never, {} as never);
   const body = { eventId: 'e1', buyerEmail: 'a@b.mx' } as never;
 
   beforeEach(() => createOrder.mockClear());

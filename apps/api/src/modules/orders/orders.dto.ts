@@ -168,3 +168,10 @@ export class RequestCfdiDto {
   @MaxLength(10)
   receptorUsoCfdi?: string;
 }
+
+/** «Recuperar mis boletos»: el correo con el que se compró. */
+export class RecoverOrdersDto {
+  @IsEmail()
+  @MaxLength(255)
+  email!: string;
+}

@@ -5,6 +5,8 @@ import {
   Get,
   Headers,
   Header,
+  HttpCode,
+  HttpStatus,
   Param,
   Post,
   Query,
@@ -13,7 +15,8 @@ import {
   StreamableFile,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { SalesChannel } from '@prisma/client';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -27,15 +30,23 @@ import {
   ListMineQueryDto,
   OrderCapabilityQueryDto,
   PublicIdParamDto,
+  RecoverOrdersDto,
   RequestCfdiDto,
 } from './orders.dto';
 import { OrdersService } from './orders.service';
+import { OrderRecoveryService } from './order-recovery.service';
+import { requestPublicHost, type PublicHostHeaders } from '../tenant/request-host';
+import { TenantService } from '../tenant/tenant.service';
 import { isStaffRole } from '../auth/staff-roles';
 
 @ApiTags('Orders')
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly orders: OrdersService) {}
+  constructor(
+    private readonly orders: OrdersService,
+    private readonly recovery: OrderRecoveryService,
+    private readonly tenants: TenantService,
+  ) {}
 
   @Post()
   @UseGuards(OptionalJwtAuthGuard)
@@ -70,6 +81,24 @@ export class OrdersController {
       idempotencyKey,
       ipAddress: forwardedFor?.split(',')[0]?.trim(),
     });
+  }
+
+  /**
+   * «Recuperar mis boletos»: reenvía al correo del comprador el correo de cada compra
+   * completada (máx. 10, en la organización del host) con su enlace y una llave nueva.
+   * Siempre 202 `{ ok: true }`: no revela si el correo tiene compras.
+   * Límites: 3 cada 15 min por IP (429) y un envío por correo cada 15 min (silencioso).
+   */
+  @Post('recover')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Throttle({ default: { limit: 3, ttl: 15 * 60_000 } })
+  @ApiOperation({ summary: 'Reenvía los enlaces de las compras de un correo (sin revelar si existen)' })
+  @ApiResponse({ status: 202, description: '{ ok: true } siempre, haya o no compras' })
+  @ApiResponse({ status: 429, description: 'Demasiadas peticiones desde esta IP' })
+  async recover(@Body() body: RecoverOrdersDto, @Headers() headers: PublicHostHeaders) {
+    const tenant = await this.tenants.resolveByHost(requestPublicHost(headers));
+    this.recovery.request(tenant.id, body.email);
+    return { ok: true as const };
   }
 
   @Get('mine')

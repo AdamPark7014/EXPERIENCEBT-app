@@ -47,6 +47,7 @@ import { TenantContextService } from '../../common/tenant-context.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import {
   issueOrderCapabilityToken,
+  orderCapabilityTtlSec,
   verifyOrderCapabilityToken,
 } from '../auth/order-capability';
 import { ROLE_PERMISSIONS } from '../auth/role-permissions';
@@ -69,6 +70,13 @@ import type {
 } from './orders.types';
 
 initDefaultProviders();
+
+/** Lo mínimo para emitir la llave de una orden; `event` alarga su vida hasta el fin del evento. */
+type CapabilityOrder = {
+  id: string;
+  publicId: string;
+  event?: { startsAt?: Date | string | null; endsAt?: Date | string | null } | null;
+};
 
 const ORDER_TTL_MS = 30 * 60 * 1000;
 /** Hold + orden pendientes con Mercado Pago (OXXO/SPEI pueden tardar horas). */
@@ -177,11 +185,15 @@ export class OrdersService {
     return randomUUID();
   }
 
-  issueCapabilityToken(order: { id: string; publicId: string }): string {
-    return issueOrderCapabilityToken(order);
+  /**
+   * Llave del comprador. Dura lo mismo que la del correo: hasta un día después del
+   * evento (mínimo 45 días), si la orden trae las fechas de su evento.
+   */
+  issueCapabilityToken(order: CapabilityOrder): string {
+    return issueOrderCapabilityToken(order, orderCapabilityTtlSec(order.event));
   }
 
-  withCapabilityToken<T extends { id: string; publicId: string }>(
+  withCapabilityToken<T extends CapabilityOrder>(
     order: T,
   ): T & { capabilityToken: string } {
     return { ...order, capabilityToken: this.issueCapabilityToken(order) };
@@ -1228,6 +1240,7 @@ export class OrdersService {
             title: true,
             slug: true,
             startsAt: true,
+            endsAt: true,
             venue: { select: { name: true, city: true } },
           },
         },

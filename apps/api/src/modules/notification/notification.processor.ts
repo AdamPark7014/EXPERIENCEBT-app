@@ -4,7 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Job, Queue } from 'bull';
 import { SalesChannel, TransferStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { issueOrderCapabilityToken } from '../auth/order-capability';
+import { issueOrderCapabilityToken, orderCapabilityTtlSec } from '../auth/order-capability';
 import { MailService } from './mail.service';
 import { NOTIFICATION_QUEUE, NotificationJob } from './notification.service';
 import { TicketPdfService } from './ticket-pdf.service';
@@ -40,9 +40,7 @@ export function orderPassesUrl(order: {
   else if (org?.subdomain && root) base = `https://${org.subdomain}.${root}`;
   if (base.endsWith('/')) base = base.slice(0, -1);
   // La llave dura hasta un día después del evento (mínimo 45 días).
-  const end = (order.event.endsAt ?? order.event.startsAt)?.getTime() ?? 0;
-  const ttl = Math.max(45 * 86_400, Math.ceil((end - Date.now()) / 1000) + 86_400);
-  const token = issueOrderCapabilityToken(order, ttl);
+  const token = issueOrderCapabilityToken(order, orderCapabilityTtlSec(order.event));
   return `${base}/orders/${encodeURIComponent(order.publicId)}?token=${encodeURIComponent(token)}`;
 }
 

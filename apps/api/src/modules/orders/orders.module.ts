@@ -8,6 +8,8 @@ import { InventoryModule } from '../inventory/inventory.module';
 import { NotificationModule } from '../notification/notification.module';
 import { PaymentGatewayModule } from '../payment/payment-gateway.module';
 import { PricingModule } from '../pricing/pricing.module';
+import { TenantModule } from '../tenant/tenant.module';
+import { OrderRecoveryService } from './order-recovery.service';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
 
@@ -18,13 +20,14 @@ import { OrdersService } from './orders.service';
     CampaignExecutionModule,
     ChannelManagementModule,
     PricingModule,
+    TenantModule,
     FraudModule,
     NotificationModule,
     PaymentGatewayModule,
     forwardRef(() => InventoryModule),
   ],
   controllers: [OrdersController],
-  providers: [OrdersService],
+  providers: [OrdersService, OrderRecoveryService],
   exports: [OrdersService],
 })
 export class OrdersModule {}

@@ -17,6 +17,24 @@ export type OrderCapabilityClaims = {
 };
 
 const DEFAULT_TTL_SEC = 60 * 60 * 24 * 45; // 45 days (covers long event lead times)
+const DAY_SEC = 86_400;
+
+/**
+ * Vida de la llave de una orden: hasta un día después de que termina el evento,
+ * nunca menos de 45 días. Sin fechas del evento, 45 días. La usan el enlace del
+ * correo (`orderPassesUrl`) y la llave que devuelven `POST /orders` y las lecturas
+ * de la orden, para que quien compra meses antes no llegue a la feria con la llave
+ * vencida.
+ */
+export function orderCapabilityTtlSec(
+  event?: { endsAt?: Date | string | null; startsAt?: Date | string | null } | null,
+  now = Date.now(),
+): number {
+  const raw = event?.endsAt ?? event?.startsAt;
+  const end = raw ? new Date(raw).getTime() : NaN;
+  if (!Number.isFinite(end)) return DEFAULT_TTL_SEC;
+  return Math.max(DEFAULT_TTL_SEC, Math.ceil((end - now) / 1000) + DAY_SEC);
+}
 
 function b64url(buf: Buffer): string {
   return buf
