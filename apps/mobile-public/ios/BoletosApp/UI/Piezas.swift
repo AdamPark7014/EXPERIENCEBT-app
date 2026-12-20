@@ -305,6 +305,8 @@ struct FranjaInfo: View {
         }
         .padding(Medida.l)
         .tarjeta(radio: Medida.radioFila)
+        // Es un aviso, no el contenido: con letra 2.0 llenaba la pantalla y escondía el boleto.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityElement(children: .combine)
     }
 }

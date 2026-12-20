@@ -53,6 +53,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.experiencebt.boletos.ui.components.TopeLetra
 import mx.experiencebt.boletos.ui.home.PantallaInicio
@@ -133,7 +136,13 @@ fun AppBoletos(modelo: AppModelo, abrirOrden: String?, abrirPestana: Pestana? = 
                                             Icon(if (activa) t.iconoActivo else t.icono, contentDescription = null)
                                         }
                                     },
-                                    label = { Text(t.titulo, style = MaterialTheme.typography.labelMedium, maxLines = 1) },
+                                    label = {
+                                        // Como Material e iOS: la etiqueta de la barra crece hasta 1.3×; más allá, «Mis boletos» se cortaba.
+                                        val d = LocalDensity.current
+                                        CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, 1.3f))) {
+                                            Text(t.titulo, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
+                                        }
+                                    },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = p.texto,
                                         selectedTextColor = p.texto,

@@ -107,6 +107,7 @@ private struct TarjetaVivencia: View {
 private struct TuAcceso: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
+    @Environment(\.dynamicTypeSize) private var letra
     let orden: OrdenGuardada
     let otras: Int
 
@@ -124,11 +125,15 @@ private struct TuAcceso: View {
                 .clipShape(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous))
                 .overlay(BordeCromo(forma: RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous), grosor: 1))
                 .accessibilityHidden(true)
+                // Con letra de accesibilidad la miniatura le robaba el ancho al texto (fechas partidas en 4 renglones).
+                .opacity(letra.isAccessibilitySize ? 0 : 1)
+                .frame(width: letra.isAccessibilitySize ? 0 : 56)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Etiqueta(texto: "Tu acceso")
                     Text(orden.titulo).font(Tipo.renglon()).foregroundStyle(p.texto).lineLimit(2)
                     Text(detalle(accesos)).font(Tipo.dato(13, relativeTo: .footnote)).foregroundStyle(p.apagado)
+                        .lineLimit(2).minimumScaleFactor(0.8).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 }
                 Spacer(minLength: 0)
             }
