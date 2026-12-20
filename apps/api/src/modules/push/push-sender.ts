@@ -7,7 +7,7 @@ import { connect, constants as h2 } from 'http2';
  * Variables (llegan al servidor por .env, nunca al repo):
  *   FCM_SERVICE_ACCOUNT_B64  JSON de la cuenta de servicio de Firebase, en base64
  *   APNS_KEY_B64             llave .p8 de Apple (Keys → Apple Push Notifications service), en base64
- *   APNS_KEY_ID, APNS_TEAM_ID
+ *   APNS_KEY_ID, APNS_TEAM_ID (o APP_APPLE_TEAM_ID, el mismo de los enlaces universales)
  *   APNS_BUNDLE_ID           por omisión mx.experiencebt.boletos
  *   APNS_SANDBOX=true        solo para builds de Xcode; TestFlight y App Store usan producción
  * Sin variables, esa plataforma no envía (y se registra en el log).
@@ -87,7 +87,7 @@ export class PushSender {
   configured(): { android: boolean; ios: boolean } {
     return {
       android: readServiceAccount(this.env) !== null,
-      ios: Boolean(this.env.APNS_KEY_B64 && this.env.APNS_KEY_ID && this.env.APNS_TEAM_ID),
+      ios: Boolean(this.env.APNS_KEY_B64 && this.env.APNS_KEY_ID && (this.env.APNS_TEAM_ID || this.env.APP_APPLE_TEAM_ID)),
     };
   }
 
@@ -132,7 +132,8 @@ export class PushSender {
   }
 
   private apnsAuth(): string | null {
-    const { APNS_KEY_B64, APNS_KEY_ID, APNS_TEAM_ID } = this.env;
+    const { APNS_KEY_B64, APNS_KEY_ID } = this.env;
+    const APNS_TEAM_ID = this.env.APNS_TEAM_ID || this.env.APP_APPLE_TEAM_ID;
     if (!APNS_KEY_B64 || !APNS_KEY_ID || !APNS_TEAM_ID) return null;
     const now = Math.floor(Date.now() / 1000);
     if (!this.apnsJwt || now - this.apnsJwt.issuedAt > 45 * 60) {
