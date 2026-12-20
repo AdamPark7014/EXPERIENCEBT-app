@@ -13,7 +13,8 @@ import UIKit
 /// Se firma en el teléfono, sin red: el torniquete valida la ventana vigente y una captura deja de servir en segundos.
 enum QrDinamico {
     static func ventana(ahoraMs: Double, rotacion: Int) -> Int64 {
-        let paso = Double(max(1, rotacion) * 1000)
+        // 0 o negativo = 15 s, como la web (`rotationSeconds || 15`).
+        let paso = Double((rotacion > 0 ? rotacion : 15) * 1000)
         return Int64((ahoraMs / paso).rounded(.down))
     }
 
@@ -45,6 +46,8 @@ enum QrDinamico {
             case "\n": salida += "\\n"
             case "\r": salida += "\\r"
             case "\t": salida += "\\t"
+            case "\u{08}": salida += "\\b"
+            case "\u{0C}": salida += "\\f"
             default:
                 if u.value < 0x20 {
                     salida += String(format: "\\u%04x", u.value)

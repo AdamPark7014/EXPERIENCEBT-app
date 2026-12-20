@@ -52,11 +52,8 @@ struct Info: View {
                 }
 
                 Grupo(titulo: "Apariencia") {
-                    Picker("Apariencia", selection: $apariencia) {
-                        ForEach(Apariencia.allCases) { Text($0.titulo).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(Medida.m)
+                    SelectorApariencia(seleccion: $apariencia)
+                        .padding(Medida.m)
                 }
 
                 Grupo(titulo: "Ayuda") {
@@ -119,5 +116,50 @@ struct Info: View {
         .buttonStyle(PresionFila())
         .accessibilityAddTraits(abiertaEsta ? .isSelected : [])
         .accessibilityHint(abiertaEsta ? "Ocultar respuesta" : "Mostrar respuesta")
+    }
+}
+
+/// Control segmentado propio: cada segmento mide ≥ 44 pt (el `Picker` segmentado del sistema se queda en ~32 pt).
+/// Neutro, sin rosa: el activo es tinta sobre superficie, encima de un riel `superficie2`.
+private struct SelectorApariencia: View {
+    @Environment(\.paleta) private var p
+    @Environment(\.accessibilityReduceMotion) private var quieto
+    @Binding var seleccion: Apariencia
+    @Namespace private var espacio
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(Apariencia.allCases) { opcion in
+                let activa = opcion == seleccion
+                Button {
+                    withAnimation(Movimiento.corto(quieto)) { seleccion = opcion }
+                } label: {
+                    Text(opcion.titulo)
+                        .font(activa ? Tipo.renglon() : Tipo.fila())
+                        .foregroundStyle(activa ? p.texto : p.apagado)
+                        .lineLimit(1).minimumScaleFactor(0.85)
+                        .padding(.horizontal, Medida.s)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background {
+                            if activa {
+                                RoundedRectangle(cornerRadius: Medida.radioFila - 3, style: .continuous)
+                                    .fill(p.superficie)
+                                    .shadow(color: .black.opacity(p.oscuro ? 0 : 0.08), radius: 3, y: 1)
+                                    .overlay(RoundedRectangle(cornerRadius: Medida.radioFila - 3, style: .continuous)
+                                        .strokeBorder(p.linea, lineWidth: p.oscuro ? 1 : 0))
+                                    .matchedGeometryEffect(id: "activa", in: espacio)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(activa ? [.isSelected, .isButton] : .isButton)
+            }
+        }
+        .padding(3)
+        .background(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).fill(p.superficie2))
+        .sensoryFeedback(.selection, trigger: seleccion)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Apariencia")
     }
 }

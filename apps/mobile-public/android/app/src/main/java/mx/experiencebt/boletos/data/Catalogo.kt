@@ -1,7 +1,6 @@
 package mx.experiencebt.boletos.data
 
 import androidx.annotation.DrawableRes
-import androidx.compose.ui.graphics.Color
 import mx.experiencebt.boletos.R
 
 /**
@@ -26,9 +25,6 @@ data class EventoCatalogo(
     @DrawableRes val portada: Int,
     @DrawableRes val arte: Int,
     @DrawableRes val logo: Int,
-    val tinta: Color,
-    val tintaClara: Color,
-    val acentos: List<Color>,
     val atracciones: List<Atraccion>,
     val vivencias: List<Vivencia>,
     val cifras: List<Pair<String, String>>,
@@ -44,16 +40,11 @@ data class EventoCatalogo(
 
 enum class IconoAtraccion { Microfono, Llama, Rueda, Pabellon, Cocina, Ganado }
 
-data class Atraccion(val nombre: String, val texto: String, val icono: IconoAtraccion, val color: Color)
+data class Atraccion(val nombre: String, val texto: String, val icono: IconoAtraccion)
 
 data class Vivencia(val titulo: String, val texto: String, @DrawableRes val foto: Int, val etiqueta: String)
 
 object Catalogo {
-    private val Rosa = Color(0xFFFF3EA5)
-    private val Ambar = Color(0xFFFFB000)
-    private val Turquesa = Color(0xFF2ED3B7)
-    private val Lavanda = Color(0xFF7F8CFF)
-
     val feria = EventoCatalogo(
         host = "feriapuebla.experiencebt.com.mx",
         slug = "feria-puebla-2027",
@@ -68,16 +59,13 @@ object Catalogo {
         portada = R.drawable.feria_portada,
         arte = R.drawable.feria_rueda,
         logo = R.drawable.feria_logo,
-        tinta = Color(0xFF1B0B3A),
-        tintaClara = Color(0xFFFFB000),
-        acentos = listOf(Rosa, Ambar, Turquesa, Lavanda),
         atracciones = listOf(
-            Atraccion("Teatro del Pueblo", "Conciertos cada noche desde las 21:00. Incluido.", IconoAtraccion.Microfono, Rosa),
-            Atraccion("Palenque", "Regional y pop en formato íntimo. Boleto aparte.", IconoAtraccion.Llama, Ambar),
-            Atraccion("Juegos mecánicos", "Rueda de la fortuna, montañas y zona infantil.", IconoAtraccion.Rueda, Turquesa),
-            Atraccion("Pabellones", "Tecnología, fútbol, artesanos y el país invitado.", IconoAtraccion.Pabellon, Lavanda),
-            Atraccion("Cocineras tradicionales", "Mole poblano, chalupas, cemitas y camotes.", IconoAtraccion.Cocina, Rosa),
-            Atraccion("Expo ganadera", "La tradición agropecuaria del estado.", IconoAtraccion.Ganado, Turquesa),
+            Atraccion("Teatro del Pueblo", "Conciertos cada noche desde las 21:00. Incluido.", IconoAtraccion.Microfono),
+            Atraccion("Palenque", "Regional y pop en formato íntimo. Boleto aparte.", IconoAtraccion.Llama),
+            Atraccion("Juegos mecánicos", "Rueda de la fortuna, montañas y zona infantil.", IconoAtraccion.Rueda),
+            Atraccion("Pabellones", "Tecnología, fútbol, artesanos y el país invitado.", IconoAtraccion.Pabellon),
+            Atraccion("Cocineras tradicionales", "Mole poblano, chalupas, cemitas y camotes.", IconoAtraccion.Cocina),
+            Atraccion("Expo ganadera", "La tradición agropecuaria del estado.", IconoAtraccion.Ganado),
         ),
         vivencias = listOf(
             Vivencia("Teatro del Pueblo", "Un concierto cada noche, incluido con tu entrada.", R.drawable.foto_teatro, "Incluido"),

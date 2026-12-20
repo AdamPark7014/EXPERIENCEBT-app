@@ -239,7 +239,8 @@ private fun PaseOrdenContenido(o: OrdenGuardada, abrir: () -> Unit) {
             Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = Medidas.l, vertical = Medidas.m),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (o.pagada) {
+            // Pagada pero sin pases descargados: accesos es 0; no se muestra la cuenta.
+            if (o.pagada && o.accesos > 0) {
                 Text(
                     if (o.accesos == 1) "1 acceso" else "${o.accesos} accesos",
                     style = MaterialTheme.typography.titleMedium, color = p.texto,
@@ -360,6 +361,7 @@ private fun PantallaBoletoContenido(modelo: AppModelo, o: OrdenGuardada, cerrar:
                 !o.pagada -> EstadoBoleto(
                     Icons.Outlined.HourglassTop, "Confirmando tu pago",
                     "Tu QR aparece aquí en cuanto se acredite el pago. Abre la app con señal para actualizar.",
+                    detalle = fallo?.message,
                     trabajando = trabajando, reintentar = { modelo.refrescarPases(o.publicId) },
                 )
                 datos == null -> EstadoBoleto(
@@ -567,7 +569,7 @@ private fun PaseQrContenido(o: OrdenGuardada, datos: PasesOrden, pase: Pase, n: 
             Perforacion(TintaPase.copy(alpha = 0.25f))
             Spacer(Modifier.height(Medidas.l))
             Row(Modifier.fillMaxWidth()) {
-                DatoPase("Folio", pase.ticketId.take(8).uppercase(), Modifier.weight(1f))
+                DatoPase("Folio", pase.ticketId.takeLast(8).uppercase(), Modifier.weight(1f))
                 DatoPase("Orden", o.publicId, Modifier.weight(1f), alFinal = true)
             }
         }

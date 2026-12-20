@@ -51,7 +51,8 @@ struct Raiz: View {
             get: { modelo.boletoAbierto.map(BoletoId.init) },
             set: { modelo.boletoAbierto = $0?.id }
         )) { boleto in
-            BoletoPantalla(publicId: boleto.id).environment(\.paleta, p)
+            // El boleto siempre es «negro de sala», sea cual sea la apariencia de la app.
+            BoletoPantalla(publicId: boleto.id).environment(\.paleta, .oscura)
         }
         .task { await modelo.recargar() }
         // De vuelta a primer plano: pases frescos en segundo plano (la copia guardada sigue abriendo sin señal).

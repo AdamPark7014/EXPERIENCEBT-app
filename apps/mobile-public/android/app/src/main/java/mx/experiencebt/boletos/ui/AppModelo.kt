@@ -169,7 +169,20 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         val guardada = cartera.buscar(publicId) ?: return
         if (guardada.token.isBlank()) return
         if (!guardada.pagada) {
-            val estado = runCatching { api.estadoOrden(publicId) }.getOrNull() ?: return
+            // «Reintentar» en «Confirmando tu pago»: el spinner y el error salen de los mismos flujos que los pases.
+            if (publicId in _descargando.value) return
+            _descargando.value = _descargando.value + publicId
+            val estado = try {
+                api.estadoOrden(publicId).also { _falloPases.value = _falloPases.value - publicId }
+            } catch (e: ApiError) {
+                _falloPases.value = _falloPases.value + (publicId to e)
+                null
+            } catch (e: org.json.JSONException) {
+                _falloPases.value = _falloPases.value + (publicId to ApiError(-1, "La respuesta del servidor no se pudo leer."))
+                null
+            } finally {
+                _descargando.value = _descargando.value - publicId
+            } ?: return
             if (!estado.pagada) {
                 cartera.actualizar(publicId) { it.copy(estado = estado.estado) }
                 return

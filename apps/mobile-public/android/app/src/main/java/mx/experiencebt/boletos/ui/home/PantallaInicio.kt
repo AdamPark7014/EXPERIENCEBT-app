@@ -2,6 +2,7 @@ package mx.experiencebt.boletos.ui.home
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Agriculture
@@ -74,11 +76,9 @@ import mx.experiencebt.boletos.ui.components.Etiqueta
 import mx.experiencebt.boletos.ui.components.Fila
 import mx.experiencebt.boletos.ui.components.Franja
 import mx.experiencebt.boletos.ui.components.Grupo
-import mx.experiencebt.boletos.ui.components.Pastilla
 import mx.experiencebt.boletos.ui.components.PastillaVidrio
 import mx.experiencebt.boletos.ui.components.SelloEbt
 import mx.experiencebt.boletos.ui.components.Tarjeta
-import mx.experiencebt.boletos.ui.components.Tono
 import mx.experiencebt.boletos.ui.components.TituloSeccion
 import mx.experiencebt.boletos.ui.components.TopeLetra
 import mx.experiencebt.boletos.ui.components.bordeCromo
@@ -86,6 +86,7 @@ import mx.experiencebt.boletos.ui.components.pesos
 import mx.experiencebt.boletos.ui.components.superficie
 import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
+import mx.experiencebt.boletos.ui.theme.PaletaOscura
 import mx.experiencebt.boletos.ui.theme.Medidas
 import mx.experiencebt.boletos.ui.util.Acciones
 import java.time.Duration
@@ -229,14 +230,37 @@ private fun TuAcceso(o: OrdenGuardada, abrir: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Etiqueta("Tu acceso")
                 Text(o.titulo, style = MaterialTheme.typography.titleMedium, color = p.texto, maxLines = 2)
-                Text(
-                    if (o.accesos == 1) "1 acceso" else "${o.accesos} accesos",
-                    style = MaterialTheme.typography.bodyMedium, color = p.apagado,
-                )
+                // Sin pases descargados todavía accesos es 0: mejor no mostrar «0 accesos».
+                if (o.accesos > 0) {
+                    Text(
+                        if (o.accesos == 1) "1 acceso" else "${o.accesos} accesos",
+                        style = MaterialTheme.typography.bodyMedium, color = p.apagado,
+                    )
+                }
             }
         }
         Spacer(Modifier.height(Medidas.l))
         BotonPrimario("Abrir QR", onClick = abrir, icono = Icons.Outlined.QrCode2, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/**
+ * «A la venta» sobre la foto oscura: vidrio negro, punto en el verde de la paleta oscura y texto blanco
+ * (blanco sobre negro al 60 % sobre el degradado ≥ 4.5:1; el verde claro de la paleta clara no se leía).
+ */
+@Composable
+private fun PastillaALaVenta() {
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color.Black.copy(alpha = 0.6f))
+            .border(1.dp, PaletaOscura.exito.copy(alpha = 0.6f), RoundedCornerShape(50))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(PaletaOscura.exito))
+        Spacer(Modifier.width(8.dp))
+        Text("A la venta", style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1)
     }
 }
 
@@ -303,7 +327,7 @@ private fun HeroFeriaContenido(modelo: AppModelo, irABoletos: () -> Unit, tieneB
                 )
                 Spacer(Modifier.height(Medidas.l))
                 if (abierta) {
-                    Pastilla("A la venta", tono = Tono.Exito, modifier = Modifier.background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(50)))
+                    PastillaALaVenta()
                 } else {
                     CuentaRegresiva(falta)
                 }

@@ -89,7 +89,8 @@ struct RespuestaPases: Decodable {
     /// Copia para la cartera, con el desfase contra el reloj de este teléfono en el momento de recibirla.
     func guardable(recibidaEn ahora: Date = .now) -> PasesGuardados {
         PasesGuardados(
-            rotationSeconds: max(1, rotationSeconds ?? 15),
+            // 0 o ausente = 15 s, como la web (`rotationSeconds || 15`).
+            rotationSeconds: rotationSeconds.flatMap { $0 > 0 ? $0 : nil } ?? 15,
             offsetMs: serverTime - ahora.timeIntervalSince1970 * 1000,
             algorithm: algorithm ?? "qr-v2",
             startsAt: startsAt,

@@ -20,7 +20,7 @@ struct Comprar: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: Medida.l) {
-                TituloPantalla("Boletos", subtitulo: "\(c.nombre) \(c.edicion) · \(c.fechas)")
+                TituloPantalla("Comprar", subtitulo: "\(c.nombre) \(c.edicion) · \(c.fechas)")
 
                 switch modelo.carga {
                 case .cargando:
@@ -34,9 +34,11 @@ struct Comprar: View {
                                    detalle: mensaje)
                         BotonTonal(texto: "Reintentar", icono: "arrow.clockwise") { Task { await modelo.recargar() } }
                     }
-                case .listo:
+                case let .listo(evento, _):
                     if !abierta {
-                        FranjaInfo(icono: "clock", titulo: c.aperturaTexto, detalle: c.ventaCerradaTexto)
+                        // La fecha real de apertura que manda la API; el texto del catálogo solo si no viene.
+                        FranjaInfo(icono: "clock", titulo: evento.salesStartAt.map(Formato.aperturaVenta) ?? c.aperturaTexto,
+                                   detalle: c.ventaCerradaTexto)
                     }
                     if let oferta {
                         TarjetaBoleto(oferta: oferta, cantidad: $cantidad, abierta: abierta, beneficios: c.beneficios)

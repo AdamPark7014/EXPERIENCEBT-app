@@ -163,7 +163,7 @@ private fun Segmentado(actual: Apariencia, elegir: (Apariencia) -> Unit) {
             Box(
                 Modifier
                     .weight(1f)
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = 48.dp)
                     .then(if (activa) Modifier.shadow(1.dp, CircleShape) else Modifier)
                     .clip(CircleShape)
                     .background(if (activa) p.superficie else Color.Transparent)

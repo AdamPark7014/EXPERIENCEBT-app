@@ -490,6 +490,18 @@ enum Formato {
 
     /// Hora con segundos (24 h) para el reloj en vivo del pase.
     static func hora(_ fecha: Date) -> String { reloj.string(from: fecha) }
+
+    /// «15 de enero, 10:00» en la hora de la sede (Puebla), no la del teléfono.
+    private static let diaYHora: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "es_MX")
+        f.timeZone = TimeZone(identifier: "America/Mexico_City")
+        f.dateFormat = "d 'de' MMMM, HH:mm"
+        return f
+    }()
+
+    /// «La venta abre el 15 de enero, 10:00» desde la fecha real de apertura que manda la API.
+    static func aperturaVenta(_ fecha: Date) -> String { "La venta abre el \(diaYHora.string(from: fecha))" }
 }
 
 // MARK: - Barra de pestañas
@@ -526,7 +538,7 @@ struct BarraFlotante: View {
                                         .accessibilityHidden(true)
                                 }
                             }
-                        Text(t.titulo).font(Tipo.pestana(activa)).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(t.titulo).font(Tipo.pestana(activa)).lineLimit(1).minimumScaleFactor(0.85)
                     }
                     .foregroundStyle(activa ? p.texto : p.apagado)
                     .frame(maxWidth: .infinity, minHeight: 52)

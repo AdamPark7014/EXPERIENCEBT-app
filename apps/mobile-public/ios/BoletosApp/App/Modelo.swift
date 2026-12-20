@@ -42,8 +42,9 @@ final class Modelo {
     var aviso: String?
     /// Órdenes cuyos pases se están pidiendo ahora mismo (el pase muestra «Activando…»).
     var pasesEnCurso: Set<String> = []
-    /// Órdenes cuyo último intento de bajar pases falló (sin señal o error del servidor).
-    var pasesFallaron: Set<String> = []
+    /// Órdenes cuyo último intento de bajar pases falló, y si fue por falta de red (`true`) u otro error (`false`):
+    /// «Sin conexión» solo se dice cuando de verdad no hubo red.
+    var pasesFallaron: [String: Bool] = [:]
     /// Última sincronización por orden: evita pedir dos veces al abrir y volver a primer plano a la vez.
     @ObservationIgnored private var ultimaSincronizacion: [String: Date] = [:]
 
@@ -126,8 +127,11 @@ final class Modelo {
 
         var pagada = o.pagada
         if !pagada {
-            guard let estado = try? await api.estadoOrden(publicId) else {
-                pasesFallaron.insert(publicId)
+            let estado: EstadoOrden
+            do {
+                estado = try await api.estadoOrden(publicId)
+            } catch {
+                pasesFallaron[publicId] = Self.esSinRed(error)
                 return
             }
             actualizar(publicId) { $0.estado = estado.status }
@@ -142,10 +146,16 @@ final class Modelo {
                 orden.pases = guardable
                 if let t = r.eventTitle, !t.isEmpty { orden.titulo = t }
             }
-            pasesFallaron.remove(publicId)
+            pasesFallaron[publicId] = nil
         } catch {
-            pasesFallaron.insert(publicId)
+            pasesFallaron[publicId] = Self.esSinRed(error)
         }
+    }
+
+    /// `true` si el error fue por falta de red (no por el servidor ni por una respuesta rara).
+    private static func esSinRed(_ error: Error) -> Bool {
+        if let e = error as? ApiError { return e.sinRed }
+        return error is URLError
     }
 
     /// Al entrar a «Mis boletos» o abrir un boleto se apaga el punto rosa.

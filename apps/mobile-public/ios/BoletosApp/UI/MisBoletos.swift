@@ -30,6 +30,8 @@ struct MisBoletos: View {
         .background(p.fondo)
         .refreshable { await modelo.sincronizarTodo() }
         .onAppear { modelo.marcarVistas() }
+        // Un boleto que se paga con la pestaña ya abierta: el punto rosa se apaga sin tener que salir y volver.
+        .onChange(of: modelo.hayNuevo) { _, n in if n { modelo.marcarVistas() } }
         .sheet(isPresented: $agregar) {
             HojaAgregar()
                 .presentationDetents([.medium, .large])
@@ -177,6 +179,7 @@ private struct HojaAgregar: View {
                     if let t = textos.first { texto = t; error = false }
                 }
                 .buttonBorderShape(.capsule)
+                .controlSize(.large)
                 .padding(.top, Medida.m)
                 BotonPrimario(texto: "Agregar boleto", habilitado: !texto.isEmpty) {
                     if modelo.agregarDesdeEnlace(texto) != nil { cerrar() } else { error = true }
@@ -224,9 +227,7 @@ struct BoletoPantalla: View {
                     } else {
                         Aviso(icono: "antenna.radiowaves.left.and.right",
                               titulo: "Conéctate una vez para activar tu QR",
-                              texto: modelo.pasesFallaron.contains(publicId)
-                                ? "No hubo señal. Con internet una sola vez, tu QR queda guardado y entra sin señal en la puerta."
-                                : "Con internet una sola vez, tu QR queda guardado y entra sin señal en la puerta.",
+                              texto: textoSinPases,
                               boton: "Reintentar", cargando: modelo.pasesEnCurso.contains(publicId)) {
                             Task { await modelo.sincronizar(publicId, forzar: true) }
                         }
@@ -246,8 +247,12 @@ struct BoletoPantalla: View {
             .ignoresSafeArea()
             .accessibilityHidden(true)
         }
+        // Solo este boleto va en oscuro: `.preferredColorScheme` aquí volteaba toda la ventana (la app de abajo
+        // incluida). La paleta se fija en oscura aquí mismo: la que llega de `Raiz` depende del esquema de la app.
         .environment(\.colorScheme, .dark)
-        .preferredColorScheme(.dark)
+        .environment(\.paleta, .oscura)
+        // Sin barra de estado: con la app en claro sus letras negras quedaban sobre el boleto oscuro.
+        .statusBarHidden(true)
         .onAppear {
             brilloPrevio = UIScreen.main.brightness
             UIScreen.main.brightness = 1
@@ -273,6 +278,16 @@ struct BoletoPantalla: View {
             }
         } message: {
             Text("El boleto sigue siendo tuyo: puedes volver a agregarlo con el enlace del correo.")
+        }
+    }
+
+    /// Texto del aviso «Conéctate una vez»: dice «No hubo señal» solo si el último intento falló por falta de red.
+    private var textoSinPases: String {
+        let base = "Con internet una sola vez, tu QR queda guardado y entra sin señal en la puerta."
+        switch modelo.pasesFallaron[publicId] {
+        case true?: return "No hubo señal. " + base
+        case false?: return "No pudimos descargar tu QR; inténtalo de nuevo en un momento. " + base
+        case nil: return base
         }
     }
 
@@ -328,8 +343,12 @@ struct BoletoPantalla: View {
         }
 
         VStack(alignment: .leading, spacing: Medida.s) {
-            if modelo.pasesFallaron.contains(publicId) {
-                Label("Sin conexión: usando tu copia guardada.", systemImage: "wifi.slash")
+            if let sinRed = modelo.pasesFallaron[publicId] {
+                if sinRed {
+                    Label("Sin conexión: usando tu copia guardada.", systemImage: "wifi.slash")
+                } else {
+                    Label("No pudimos actualizar tus pases. Usando tu copia guardada.", systemImage: "exclamationmark.triangle")
+                }
             }
             Label("Funciona sin señal. No sirven capturas: el código cambia cada \(datos.rotationSeconds) s.",
                   systemImage: "checkmark.shield")

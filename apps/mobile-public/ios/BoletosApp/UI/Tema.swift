@@ -145,7 +145,7 @@ enum Tipo {
         .custom(mono, size: tam, relativeTo: estilo)
     }
     /// Barra de pestañas (no crece: igual que la del sistema).
-    static func pestana(_ activa: Bool) -> Font { .custom(activa ? semi : medio, size: 11, relativeTo: .caption2) }
+    static func pestana(_ activa: Bool) -> Font { .custom(activa ? semi : medio, size: 13, relativeTo: .caption2) }
 
     /// Tracking de los titulares: −2 % del tamaño.
     static func apretado(_ tam: CGFloat) -> CGFloat { -0.02 * tam }

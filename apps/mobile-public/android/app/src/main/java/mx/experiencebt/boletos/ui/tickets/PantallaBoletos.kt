@@ -90,6 +90,13 @@ import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
 import mx.experiencebt.boletos.ui.util.Acciones
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/** La fecha de apertura se dice en la hora de Puebla, sin importar la zona del teléfono: «15 de enero, 10:00». */
+private val ZonaEvento: ZoneId = ZoneId.of("America/Mexico_City")
+private val FormatoApertura: DateTimeFormatter = DateTimeFormatter.ofPattern("d 'de' MMMM, HH:mm", Locale.forLanguageTag("es-MX"))
 
 /** Tinta del boleto sobre cromo (igual en claro y oscuro: el cromo no cambia con el tema). */
 private val TintaBoleto = Color(0xFF07080A)
@@ -141,8 +148,12 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit) {
         ) {
             TituloGrande("Comprar", subtitulo = "${c.nombre} ${c.edicion} · ${c.fechas}")
 
-            if (!abierta && carga !is Carga.Error) {
-                Franja(Icons.Outlined.Schedule, "La venta abre el 15 de enero, 10:00", texto = c.ventaCerradaTexto)
+            // Solo con la carga lista: mientras carga no sabemos si la venta está abierta ni cuándo abre.
+            if (listo != null && !abierta) {
+                val tituloApertura = listo.evento.ventaInicia
+                    ?.let { "La venta abre el " + it.atZone(ZonaEvento).format(FormatoApertura) }
+                    ?: c.ventaCerradaTitulo
+                Franja(Icons.Outlined.Schedule, tituloApertura, texto = c.ventaCerradaTexto)
                 Spacer(Modifier.height(Medidas.l))
             }
 
