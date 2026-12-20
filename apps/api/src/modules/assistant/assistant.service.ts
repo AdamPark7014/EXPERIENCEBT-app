@@ -6,6 +6,7 @@ import { LlmClientService, usageCostUsd } from '../ai-studio/llm/llm-client.serv
 import { readPageState } from '../tenant/storefront-page.service';
 import { verifyOrderCapabilityToken } from '../auth/order-capability';
 import type { AskAssistantDto } from './assistant.dto';
+import { RESPUESTA_FUERA_DE_TEMA, faqShortcut, isOffTopic } from './assistant-guard';
 import {
   ANSWER_SCHEMA,
   ASSISTANT_MODEL,
@@ -66,6 +67,17 @@ export class AssistantService {
     });
     if (!org) throw off('El asistente no está disponible por ahora.');
 
+    // Gratis, sin modelo: fuera de tema → frase fija; la FAQ ya lo responde → la FAQ (aunque el mes llegue al tope).
+    if (isOffTopic(body.question, 'publico')) {
+      return { answer: RESPUESTA_FUERA_DE_TEMA.publico, actions: [], sources: ['filtro'], confidence: 'alta', cached: false };
+    }
+    const page = this.loadPage(org.settings);
+    if (!(body.orders ?? []).length && !(body.history ?? []).length && page) {
+      const faq = (page.faq ?? []).concat(...(page.arrive ?? []).map((a) => a.faq ?? []));
+      const hit = faqShortcut(body.question, faq);
+      if (hit) return { answer: hit.a, actions: [], sources: [`faq:${hit.index + 1}`], confidence: 'alta', cached: true };
+    }
+
     const budget = monthlyBudgetUsd(org.settings);
     const month = now.toISOString().slice(0, 7);
     const spentKey = `asistente:usd:${org.id}:${month}`;
@@ -98,7 +110,6 @@ export class AssistantService {
       }
     }
 
-    const page = this.loadPage(org.settings);
     const context = buildContext({ orgName: org.name, event: event?.facts ?? null, page, orders, now });
     let raw: AssistantAnswer;
     try {
@@ -107,7 +118,7 @@ export class AssistantService {
         model: ASSISTANT_MODEL,
         effort: 'low',
         cacheSystem: true,
-        maxTokens: 900,
+        maxTokens: 400,
         system: systemPrompt(context),
         user: userPrompt(body.question, history),
         schema: ANSWER_SCHEMA,
