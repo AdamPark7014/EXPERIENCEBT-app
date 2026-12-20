@@ -191,3 +191,38 @@ struct SeccionCodigo: View {
             .accessibilityLabel("Código")
     }
 }
+
+/// Los lugares numerados que tocaron con «Mejores lugares disponibles» (ronda 9, Ola 2 §2.2):
+/// «Sección B · Fila 4 · Asientos 11–12» con «Buscar otros». Aceptar es seguir con la compra.
+struct TusLugares: View {
+    @Environment(\.paleta) private var p
+    let resumen: String
+    let buscando: Bool
+    let error: String?
+    let buscarOtros: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Medida.xs) {
+            HStack(alignment: .center, spacing: Medida.m) {
+                IconoFila(sistema: "chair")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Tus lugares").font(Tipo.nota()).foregroundStyle(p.apagado)
+                    Text(resumen).font(Tipo.dato(15)).foregroundStyle(p.texto)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: Medida.s)
+                if buscando {
+                    ProgressView().frame(width: Medida.toque, height: Medida.toque)
+                } else {
+                    BotonTexto(texto: "Buscar otros", accion: buscarOtros)
+                }
+            }
+            if let error {
+                Text(error).font(Tipo.nota()).foregroundStyle(p.aviso)
+            }
+        }
+        .padding(.leading, Medida.m).padding(.vertical, Medida.s)
+        .background(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).fill(p.fondo))
+        .accessibilityElement(children: .combine)
+    }
+}

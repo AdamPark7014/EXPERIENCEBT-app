@@ -247,12 +247,14 @@ struct Comprar: View {
         guard let evento, evento.porMapa else {
             plano = nil
             zonas = []
+            modelo.ofertasSentadas = []
             return
         }
         guard let leido = await modelo.planoZonas(evento) else { return }
         let orientado = leido.orientado()
         plano = orientado
         zonas = orientado.zonas(ofertas: evento.ofertas)
+        modelo.ofertasSentadas = Set(zonas.filter(\.sentada).map(\.ofertaId))
     }
 
     /// «Avisarme»: pide permiso de notificaciones en contexto. Si lo niega, aviso y el calendario como respaldo.
@@ -575,6 +577,8 @@ private struct HojaDatos: View {
     @State private var avisoDosMinutos = 0
     @State private var reapartando = false
     @State private var errorReapartar: String?
+    @State private var buscandoOtros = false
+    @State private var errorOtros: String?
 
     private var nombreOk: Bool { nombre.trimmingCharacters(in: .whitespaces).count >= 3 }
     private var correoOk: Bool { correo.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) != nil }
@@ -653,6 +657,17 @@ private struct HojaDatos: View {
         .sensoryFeedback(.warning, trigger: avisoDosMinutos)
     }
 
+    /// «Buscar otros» lugares numerados.
+    private func buscarOtros() {
+        guard !buscandoOtros else { return }
+        buscandoOtros = true
+        errorOtros = nil
+        Task {
+            errorOtros = await modelo.buscarOtrosLugares(seleccion)
+            buscandoOtros = false
+        }
+    }
+
     /// «Volver a intentarlo»: aparta otra vez la misma selección (los datos escritos se conservan).
     private func reapartar() {
         guard !reapartando else { return }
@@ -674,6 +689,10 @@ private struct HojaDatos: View {
             VStack(alignment: .leading, spacing: 0) {
                 if let apartado = modelo.apartado {
                     BarraApartado(vence: apartado.vence).padding(.bottom, Medida.l)
+                    if let lugares = apartado.resumenLugares {
+                        TusLugares(resumen: lugares, buscando: buscandoOtros, error: errorOtros, buscarOtros: buscarOtros)
+                            .padding(.bottom, Medida.l)
+                    }
                 } else if case let .turno(vence) = modelo.fila {
                     TurnoVigente(vence: vence).padding(.bottom, Medida.l)
                 }

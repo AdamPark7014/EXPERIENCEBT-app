@@ -225,6 +225,14 @@ struct ConfigPago: Decodable {
 struct ApartadoApi {
     let ids: [String]
     let vence: Date?
+    /// Lugares numerados que tocaron («Mejores lugares disponibles»), si la zona es de butacas.
+    var lugares: [Lugar] = []
+
+    struct Lugar: Decodable, Equatable {
+        @Suave var section: String?
+        @Suave var row: String?
+        @Suave var seatNumber: String?
+    }
 }
 
 struct OrdenCreada {
@@ -424,6 +432,30 @@ struct Api {
             throw ApiError(status: 409, mensaje: "Solo quedan \(ids.count) accesos. Ajusta la cantidad.")
         }
         return ApartadoApi(ids: ids, vence: r.expiresAt)
+    }
+
+    /// «Mejores lugares disponibles» de una zona de butacas (`POST /inventory/holds/best-available`, juntos si se
+    /// puede). En una zona sin butacas la API aparta por cantidad, igual que `apartar`.
+    func apartarMejores(eventId: String, ofertaId: String, cantidad: Int, sesion: String, paseFila: String? = nil,
+                        codigo: String? = nil) async throws -> ApartadoApi {
+        struct Respuesta: Decodable {
+            struct H: Decodable { let id: String }
+            let holds: [H]?
+            let expiresAt: Date?
+            let seats: [ApartadoApi.Lugar]?
+        }
+        var cabeceras: [String: String] = [:]
+        if let paseFila, !paseFila.isEmpty { cabeceras["x-queue-pass"] = paseFila }
+        var cuerpo: [String: Any] = ["eventId": eventId, "offerId": ofertaId, "quantity": cantidad, "sessionId": sesion,
+                                     "contiguous": true]
+        if let codigo, !codigo.isEmpty { cuerpo["saleCode"] = codigo }
+        let r: Respuesta = try await pedir("/inventory/holds/best-available", metodo: "POST", cuerpo: cuerpo, cabeceras: cabeceras)
+        let ids = (r.holds ?? []).map(\.id)
+        if ids.count < cantidad {
+            await liberar(ids, sesion: sesion)
+            throw ApiError(status: 409, mensaje: "Solo quedan \(ids.count) lugares. Ajusta la cantidad.")
+        }
+        return ApartadoApi(ids: ids, vence: r.expiresAt, lugares: r.seats ?? [])
     }
 
     /// Mapa publicado del evento (`EventSeatMap.snapshotData`), crudo: lo lee `PlanoZonas.leer`.

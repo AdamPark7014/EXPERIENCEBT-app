@@ -16,6 +16,39 @@ struct Apartado: Equatable {
     let lineas: [Linea]
     /// `expiresAt` del apartado (el más próximo si hubo varias ofertas).
     let vence: Date
+    /// Butacas que tocaron en zonas numeradas (vacío en acceso general).
+    var lugares: [ApartadoApi.Lugar] = []
+
+    /// «Sección B · Fila 4 · Asientos 11–12»; con varias filas, una por fila separadas por «; ».
+    var resumenLugares: String? {
+        guard !lugares.isEmpty else { return nil }
+        var grupos: [(clave: String, seccion: String?, fila: String?, numeros: [String])] = []
+        for l in lugares {
+            let clave = "\(l.section ?? "")|\(l.row ?? "")"
+            if let i = grupos.firstIndex(where: { $0.clave == clave }) {
+                if let n = l.seatNumber { grupos[i].numeros.append(n) }
+            } else {
+                grupos.append((clave, l.section, l.row, l.seatNumber.map { [$0] } ?? []))
+            }
+        }
+        let partes: [String] = grupos.map { g in
+            var p: [String] = []
+            if let s = g.seccion, !s.isEmpty { p.append("Sección \(s)") }
+            if let f = g.fila, !f.isEmpty { p.append("Fila \(f)") }
+            if !g.numeros.isEmpty { p.append((g.numeros.count == 1 ? "Asiento " : "Asientos ") + Self.rango(g.numeros)) }
+            return p.joined(separator: " · ")
+        }
+        return partes.joined(separator: "; ")
+    }
+
+    /// «11–12» si son consecutivos; si no, «3, 7».
+    static func rango(_ numeros: [String]) -> String {
+        let enteros = numeros.compactMap { Int($0) }.sorted()
+        if enteros.count == numeros.count, let a = enteros.first, let b = enteros.last, b - a == enteros.count - 1, enteros.count > 1 {
+            return "\(a)–\(b)"
+        }
+        return numeros.joined(separator: ", ")
+    }
 }
 
 /// Cómo terminó el intento de apartar.
@@ -85,12 +118,21 @@ extension Modelo {
 
         let api = self.apiDe(host)
         var lineas: [Apartado.Linea] = []
+        var lugares: [ApartadoApi.Lugar] = []
         var vence: Date?
         do {
             for (oferta, n) in elegidas {
-                let r = try await api.apartar(eventId: evento.id, ofertaId: oferta.id, cantidad: n, sesion: sesion,
+                let r: ApartadoApi
+                if ofertasSentadas.contains(oferta.id) {
+                    // Zona de butacas: los mejores lugares juntos.
+                    r = try await api.apartarMejores(eventId: evento.id, ofertaId: oferta.id, cantidad: n, sesion: sesion,
+                                                     paseFila: paseFila(evento.id), codigo: codigoParaApartar(evento))
+                } else {
+                    r = try await api.apartar(eventId: evento.id, ofertaId: oferta.id, cantidad: n, sesion: sesion,
                                               paseFila: paseFila(evento.id), codigo: codigoParaApartar(evento))
+                }
                 lineas.append(Apartado.Linea(ofertaId: oferta.id, apartados: r.ids))
+                lugares.append(contentsOf: r.lugares)
                 // 15 min (el tope web de la API) si una API vieja no manda `expiresAt`.
                 let esta: Date = r.vence ?? Date.now.addingTimeInterval(15 * 60)
                 if let actual = vence { vence = min(actual, esta) } else { vence = esta }
@@ -115,9 +157,28 @@ extension Modelo {
             return .error(mensaje)
         }
         apartado = Apartado(eventId: evento.id, host: host, sesion: sesion, clave: clave, lineas: lineas,
-                            vence: vence ?? Date.now.addingTimeInterval(15 * 60))
+                            vence: vence ?? Date.now.addingTimeInterval(15 * 60), lugares: lugares)
         apartadoVencido = false
         return .listo
+    }
+
+    /// «Buscar otros»: aparta lugares nuevos mientras los de ahora siguen apartados (así no vuelven a tocar los
+    /// mismos) y luego suelta los anteriores. Si no hay otros, se quedan los de ahora. Devuelve un mensaje si falló.
+    func buscarOtrosLugares(_ seleccion: Seleccion) async -> String? {
+        guard let viejo = apartado else { return nil }
+        apartado = nil
+        let r = await apartarSeleccion(seleccion)
+        switch r {
+        case .listo:
+            await apiDe(viejo.host).liberar(viejo.lineas.flatMap(\.apartados), sesion: viejo.sesion)
+            return nil
+        case .fila:
+            await apiDe(viejo.host).liberar(viejo.lineas.flatMap(\.apartados), sesion: viejo.sesion)
+            return nil
+        case .codigo, .error:
+            apartado = viejo
+            return "No hay otros lugares juntos disponibles. Te quedan los que ya tienes."
+        }
     }
 
     /// Al salir de la compra sin pagar: libera los boletos para que otros los compren.

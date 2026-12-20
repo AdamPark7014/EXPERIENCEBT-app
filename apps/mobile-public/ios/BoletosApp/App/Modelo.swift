@@ -110,6 +110,8 @@ final class Modelo {
     var codigoPromo = ""
     /// Error del código, bajo su campo («El código no es válido para esta preventa.»).
     var errorCodigo: String?
+    /// Ofertas de zonas con butacas numeradas (mapa del evento): se apartan con «Mejores lugares disponibles».
+    var ofertasSentadas: Set<String> = []
 
     // MARK: Guardados (ronda 9, Ola 2 §2.6)
 
