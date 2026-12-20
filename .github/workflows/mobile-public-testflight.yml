@@ -97,8 +97,42 @@ jobs:
           done
           plutil -lint "$IOS_DIR/Resources/Info.plist" "$IOS_DIR/Resources/PrivacyInfo.xcprivacy"
 
-      - name: Version de Xcode del runner
-        run: xcodebuild -version && swift --version
+      # App Store Connect rechaza lo compilado con un SDK anterior a iOS 26
+      # (409 "SDK version issue", 20-12-2026; desde abril de 2027 pedirá iOS 27).
+      # Se corta aquí y no tras archivar. Nunca una beta. Igual que ARTA.
+      - name: Xcode más reciente (App Store exige el SDK de iOS 26)
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Exigir SDK de iOS 26 o mayor
+        run: |
+          set -euo pipefail
+          sdk_ok() {
+            case "${1:-}" in ''|*[!0-9.]*) return 1 ;; esac
+            [ "${1%%.*}" -ge 26 ]
+          }
+          SDK="$(xcrun --sdk iphoneos --show-sdk-version 2>/dev/null || true)"
+          echo "Xcode elegida: $(xcode-select -p) · SDK iPhoneOS ${SDK:-<ninguno>}"
+          if ! sdk_ok "$SDK"; then
+            for X in /Applications/Xcode*.app; do
+              case "$X" in *[Bb]eta*) continue ;; esac
+              [ -d "$X/Contents/Developer" ] || continue
+              V="$(DEVELOPER_DIR="$X/Contents/Developer" xcrun --sdk iphoneos --show-sdk-version 2>/dev/null || true)"
+              echo "  $X: SDK ${V:-<ninguno>}"
+              if sdk_ok "$V"; then
+                sudo xcode-select -s "$X/Contents/Developer"
+                SDK="$V"
+                break
+              fi
+            done
+          fi
+          if ! sdk_ok "$SDK"; then
+            echo "::error::No hay Xcode estable con SDK de iOS 26 o mayor en el runner (hay ${SDK:-ninguno})."
+            exit 1
+          fi
+          echo "OK: SDK iPhoneOS $SDK con $(xcode-select -p)"
+          xcodebuild -version && swift --version
 
       - name: Instalar XcodeGen
         run: brew install xcodegen
