@@ -100,16 +100,15 @@
   }
 }
 
-/* «Cromo y escenario» (Adam, 19-12-2026): tarjeta de cartel a sangre, como la cartelera de Arta pero con
-   los datos encima del arte sobre una sombra, cifras en mono y un filo de luz al pasar el ratón. */
+/* «Cromo y escenario» (Adam, 19-12-2026): tarjeta de cartelera con cifras en mono y un filo de luz al pasar
+   el ratón. Capataz ronda 10: el cartel trae su propio dibujo y texto; con los datos encima se leía revuelto.
+   Ahora el cartel va arriba, completo, y los datos debajo en su propio espacio (como los catálogos líderes). */
 .card {
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
   min-width: 0;
-  aspect-ratio: 4 / 5;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 24px;
@@ -159,11 +158,12 @@
 }
 
 .art {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
+  position: relative;
+  flex: none;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   background: #0b0c0f;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .artImg {
@@ -181,7 +181,9 @@
 .shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(5, 5, 6, 0) 22%, rgba(5, 5, 6, 0.82) 52%, rgba(5, 5, 6, 0.98) 78%);
+  /* Solo un velo arriba para la etiqueta de estado; el cartel se ve limpio. */
+  background: linear-gradient(180deg, rgba(5, 5, 6, 0.45) 0%, rgba(5, 5, 6, 0) 32%);
+  pointer-events: none;
 }
 
 .artEmpty {
@@ -190,7 +192,6 @@
   justify-content: center;
   width: 100%;
   height: 100%;
-  padding-bottom: 40%;
   background:
     radial-gradient(120% 90% at 30% 10%, rgba(255, 255, 255, 0.18), transparent 60%),
     linear-gradient(160deg, #2a2e35, #0b0c0f 70%);
@@ -202,14 +203,11 @@
     border-radius: 12px;
   }
 
-  /* Iniciales como marca en la esquina (capataz ronda 8): al centro quedaban encimadas al cliente y al título. */
+  /* Sin cartel: las iniciales del evento al centro del espacio del cartel (ya no hay texto encima). */
   span {
-    position: absolute;
-    top: 14px;
-    right: 16px;
-    color: rgba(227, 231, 236, 0.4);
+    color: rgba(227, 231, 236, 0.55);
     font-family: var(--font-display);
-    font-size: 2rem;
+    font-size: 3rem;
     font-weight: 700;
     line-height: 1;
     letter-spacing: -0.02em;
@@ -264,10 +262,9 @@
 .body {
   display: flex;
   flex-direction: column;
+  flex: 1;
   gap: 6px;
-  /* Lugar para la etiqueta de estado: si el texto crece, la tarjeta crece y no se le encima. */
-  margin-top: 52px;
-  padding: 18px;
+  padding: 16px 18px 18px;
   min-width: 0;
 
   @media (max-width: 480px) {
@@ -336,7 +333,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.25rem 0.5rem;
-  margin-top: 8px;
+  margin-top: auto;
   padding-top: 10px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   color: #dfe3e8;
@@ -428,11 +425,14 @@
   min-height: min-content;
 }
 
-/* Teléfono: cada cartel a todo lo ancho y apaisado. */
+/* Teléfono: cada tarjeta a todo lo ancho, cartel apaisado arriba. */
 @media (max-width: 480px) {
   .grid > .card {
     grid-column: 1 / -1;
-    aspect-ratio: 16 / 11;
+  }
+
+  .grid > .card .art {
+    aspect-ratio: 16 / 9;
   }
 
   .grid > .card .title {
@@ -444,7 +444,4 @@
     padding: 16px;
   }
 
-  .grid > .card .artEmpty {
-    padding-bottom: 30%;
-  }
 }

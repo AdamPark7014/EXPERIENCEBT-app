@@ -216,7 +216,7 @@
 
 /* Lugar de la portada mientras carga: el alto de EventHero (228 px; 360 en el teléfono, con la franja del arte). */
 .heroPlaceholder {
-  min-height: 296px; /* alto de un renglón de carteles (292–322 px medidos de 820 a 2560) */
+  min-height: 396px; /* alto de un renglón de tarjetas con cartel arriba (393–411 px medidos de 820 a 2560) */
   border-radius: 24px;
   background: var(--bl-surface-sunken, #eef0f3);
 
@@ -718,4 +718,18 @@
     min-height: 160px;
     border-radius: 16px;
   }
+}
+
+/* Capataz ronda 10: la tarjeta grande no cambiaba al pasar el ratón (el borde del tema oscuro le ganaba). */
+:global(html[data-theme='dark']) .heroStat:hover,
+.heroStat:hover {
+  border-color: rgba(255, 255, 255, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 32px rgba(200, 215, 240, 0.1);
+}
+
+:global(html[data-theme='light']) .heroStat:hover {
+  border-color: color-mix(in srgb, var(--bl-text-primary) 35%, transparent);
+  box-shadow: 0 12px 32px -16px rgba(11, 12, 15, 0.35);
 }

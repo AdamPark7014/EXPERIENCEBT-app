@@ -110,7 +110,18 @@
   @include type('3xl', $weight-semibold);
   color: $c-text-primary;
   font-variant-numeric: tabular-nums;
-  @include truncate;
+  min-width: 0;
+  /* Una cifra nunca se parte en dos renglones (capataz ronda 10: «$186,58 / 0» a 1180 px). En tarjetas
+     angostas baja un escalón en vez de partirse. */
+  white-space: nowrap;
+
+  @container (max-width: 190px) {
+    font-size: 1.5rem;
+  }
+}
+
+.card {
+  container-type: inline-size;
 }
 
 .unit {

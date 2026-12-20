@@ -181,7 +181,7 @@ export default function AccessLivePage() {
             illustration="inbox"
             headingLevel="h2"
             title="La puerta todavía no registra lecturas hoy"
-            description="En cuanto el personal escanee el primer boleto verás aquí quién está dentro, las entradas y salidas por zona y cada lectura al momento. La página se actualiza sola cada 15 segundos."
+            description="Al escanear el primer boleto verás aquí quién entra y cada lectura. Se actualiza cada 15 s."
           />
         </section>
       ) : null}
