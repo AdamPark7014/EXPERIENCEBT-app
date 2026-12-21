@@ -4,19 +4,19 @@ import { azar } from './piezas';
 
 /** Texturas dibujadas al momento con los colores del evento: nada se baja y siempre salen nítidas. */
 
-function tex(c: HTMLCanvasElement) {
+export function tex(c: HTMLCanvasElement) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 16;
   return t;
 }
-function lienzo(w: number, h: number) {
+export function lienzo(w: number, h: number) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   return { c, g: c.getContext('2d')! };
 }
-const LETRA = '"Barlow Semi Condensed", "Segoe UI", Roboto, system-ui, sans-serif';
+export const LETRA = '"Barlow Semi Condensed", "Segoe UI", Roboto, system-ui, sans-serif';
 
 /** Tamaño de la cancha con su orilla, en metros. */
 export const PISO: [number, number] = [34, 21];

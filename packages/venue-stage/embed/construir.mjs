@@ -88,12 +88,12 @@ header{top:0;padding-top:max(12px,env(safe-area-inset-top))}footer{bottom:0;padd
 .fila{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;pointer-events:auto;max-width:720px;margin:auto;width:100%}
 button{flex:none;min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.16);border-radius:22px;background:rgba(16,18,24,.82);color:#fff;font:inherit;touch-action:manipulation}
 button[aria-pressed=true]{background:#fff;color:#0b0c10;border-color:#fff}button:focus-visible{outline:3px solid #7cc4ff;outline-offset:2px}
-#casos button{flex:1}#mando{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:5;display:grid;gap:8px}#mando button{width:48px;height:48px;padding:0;font-size:20px;border-radius:24px}
+#mando{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:5;display:grid;gap:8px}#mando button{width:48px;height:48px;padding:0;font-size:20px;border-radius:24px}
 #aviso{margin:0;text-align:center;font-weight:500;font-size:14px;color:#d5dae3}#espera{position:fixed;inset:0;z-index:4;display:grid;place-items:center;background:#07080b;color:#d5dae3;font:600 16px system-ui,sans-serif;padding:24px;text-align:center}#espera[hidden]{display:none}`;
-  const cuerpo = `<header><div class="fila" id="casos"></div></header><div id="espera" role="status">Armando el coliseo…</div>
+  const cuerpo = `<header><div class="fila" id="casos"></div></header><div id="espera" role="status">Armando el recinto…</div>
 <div id="mando"><button id="izq" aria-label="Girar a la izquierda">⟲</button><button id="der" aria-label="Girar a la derecha">⟳</button><button id="mas" aria-label="Acercar">+</button><button id="menos" aria-label="Alejar">−</button></div>
 <footer><p id="aviso"></p><div class="fila" id="zonas"></div></footer>
 <script>${d.outputFiles[0].text.replaceAll('</script', '<\\/script')}</script><div id="raiz">`;
-  writeFileSync(demo, html.replace('</style>', () => `${estilo}</style>`).replace(/<meta http-equiv[^>]+>/, '').replace('<title>Recinto</title>', '<title>Coliseo en 3D</title><meta name="claude:search" content="Coliseo en 3D que se mueve con el dedo: arena de básquet, box o concierto con gradas llenas. Se gira, se acerca y se prueba la vista desde cada zona. Escena oscura a pantalla completa.">').replace('<div id="raiz">', () => cuerpo));
+  writeFileSync(demo, html.replace('</style>', () => `${estilo}</style>`).replace(/<meta http-equiv[^>]+>/, '').replace('<title>Recinto</title>', '<title>Recintos en 3D</title><meta name="claude:search" content="Seis recintos en 3D que se mueven con el dedo: feria, explanada, teatro, estadio, salón con mesas y coliseo, llenos de gente. Se giran, se acercan y se prueba la vista desde cada zona.">').replace('<div id="raiz">', () => cuerpo));
   console.log('demo', demo);
 }

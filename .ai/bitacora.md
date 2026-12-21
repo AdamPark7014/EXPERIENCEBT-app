@@ -10,6 +10,21 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 21-12-2026 07:45–08:15 UTC (claude-code, PC de Adam): seis recintos 3D y la IA que los elige
+
+- Adam: 07:42 «Va pues continúa implementando ya en código las cosas». Lo no visto (Info, Cuenta, tienda web, estudio
+  de arte) se enseña antes. Nada sube al servidor sin su «súbelo».
+- Recintos: feria, explanada, auditorio, estadio, salón con mesas y coliseo. La geometría que se vende vive en
+  `packages/venue-engine/src/plantillas/{comun,coliseo,recintos}.ts`; la escena, en `packages/venue-stage/src/recintos/`.
+  Diez centros: feria, concierto, futbol, básquet, box, obra, orquesta, conferencia, infantil y banquete.
+- IA (`ebt-mapa-evento`, Haiku): elige `shape`, `centro` y `colores`; la luz de tarde o noche sale de la hora del evento
+  en México. Un centro que el recinto no admite se cambia solo. 11 eventos inventados: recinto bien en los 11, unos
+  1,650 tokens cada uno (el circo va a palenque, que sigue con el visor de antes).
+- Panel: opciones «Feria con juegos y puestos» y «Salón con mesas»; se quitó «Arena» de la lista (los mapas ya hechos siguen).
+- Pruebas: humos del motor (nuevo `smoke-recintos.cjs`), tsc de motor, escena, panel y tienda, y jest del mapa (15/15).
+  Falta: teléfono real, fluidez del estadio dentro de la app y el capataz.
+- Comprar y Mis boletos de las apps van en paralelo, todavía sin commit (`apps/mobile-public/android` e `ios`).
+
 ## 21-12-2026 06:56–07:45 UTC (claude-code, PC de Adam): íconos puestos y coliseo 3D en vivo
 
 - Adam: 06:56 «Exactamente, ahora comienza.» (íconos y coliseo). 07:36 «Si» a hacer los otros cinco recintos con ese

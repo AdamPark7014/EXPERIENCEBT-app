@@ -33,11 +33,12 @@ const SHAPES = [
   { value: '', label: 'Que decida la IA' },
   { value: 'teatro', label: 'Teatro o auditorio' },
   { value: 'coliseo', label: 'Coliseo (básquet, box o concierto)' },
-  { value: 'arena', label: 'Arena (pista y gradas)' },
   { value: 'palenque', label: 'Palenque (al centro)' },
-  { value: 'estadio', label: 'Estadio (cancha)' },
+  { value: 'estadio', label: 'Estadio (futbol o concierto)' },
   { value: 'foro', label: 'Foro (casi todo de pie)' },
   { value: 'explanada', label: 'Explanada o festival al aire libre' },
+  { value: 'feria', label: 'Feria con juegos y puestos' },
+  { value: 'salon', label: 'Salón con mesas' },
 ];
 const SHAPE_NAME: Record<string, string> = {
   teatro: 'teatro',
@@ -47,6 +48,8 @@ const SHAPE_NAME: Record<string, string> = {
   estadio: 'estadio',
   foro: 'foro',
   explanada: 'explanada al aire libre',
+  feria: 'feria',
+  salon: 'salón con mesas',
 };
 const POSITION: Record<string, string> = {
   front: 'al frente',

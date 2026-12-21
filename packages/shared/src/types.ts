@@ -19,14 +19,23 @@ export interface SeatMapData {
  * motor y en la escena; por eso la IA solo escribe esto y el evento queda con su propio recinto en 3D.
  */
 export interface FichaRecinto {
-  id: 'coliseo';
-  /** Qué hay al centro. */
-  centro: 'basquet' | 'box' | 'concierto';
-  /** Color principal (cancha, cinta de luz) y segundo color (barda, equipo visitante). Hex. */
+  id: PlantillaRecinto;
+  centro: CentroRecinto;
+  /** Color principal (cancha, cinta de luz, luces) y segundo color (barda, visitante, lonas). Hex. */
   colores: [string, string];
   /** Qué tan lleno se dibuja el público (0 a 1). Es ambiente, no inventario. */
   lleno: number;
+  /** Solo al aire libre: luz de tarde o de noche. Sale de la hora del evento. */
+  momento?: 'tarde' | 'noche';
+  /**
+   * Solo en recintos enormes (estadio): qué filas son de cada zona. El mapa lleva una muestra de butacas y la escena
+   * dibuja todas con la plantilla, para que el plano no pese.
+   */
+  reparto?: Array<{ zona: string; filas: [number, number]; lado: -1 | 0 | 1 }>;
 }
+export type PlantillaRecinto = 'coliseo' | 'estadio' | 'auditorio' | 'explanada' | 'feria' | 'salon';
+/** Qué hay al centro o en el escenario. Cada plantilla admite solo algunos. */
+export type CentroRecinto = 'basquet' | 'box' | 'concierto' | 'futbol' | 'obra' | 'orquesta' | 'conferencia' | 'infantil' | 'feria' | 'banquete';
 
 export interface SeatMapVenueMeta {
   /** Recinto hecho con una plantilla interna: la escena 3D usa la plantilla en vez del plano genérico. */

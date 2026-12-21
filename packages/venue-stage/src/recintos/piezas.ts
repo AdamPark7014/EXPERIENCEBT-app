@@ -118,13 +118,21 @@ export function persona(p: Postura, fino: boolean, vestido: Vestido = 'calle'): 
   G.push(pieza(hueso([cx, cy + 0.46, kz + 0.01], [cx, cy + 0.6, kz - 0.005], 0.052, 0.048, n), PIEL, () => 0.72));
   const cabeza: V3 = [cx, cy + 0.675, kz - 0.015];
   G.push(pieza(bola(cabeza, [0.08, 0.115, 0.097], fino ? 20 : 7, fino ? 14 : 5), PIEL, (y) => (y < cabeza[1] - 0.06 ? 0.8 : 1)));
-  const pelo = bola([0, 0, 0], [0.088, 0.119, 0.105], fino ? 22 : 7, fino ? 12 : 4, 0, Math.PI * 0.6);
-  if (!fino) pelo.scale(1.08, 1.06, 1.08);
-  pelo.rotateX(0.78);
-  pelo.translate(cabeza[0], cabeza[1] + 0.012, cabeza[2] + 0.012);
+  const pelo = bola([0, 0, 0], [1, 1, 1], fino ? 22 : 7, fino ? 12 : 4, 0, Math.PI * 0.58);
+  pelo.rotateX(0.74);
+  // Un poco más grande que la cabeza por todos lados.
+  const crece = fino ? 1 : 1.07;
+  pelo.scale(0.089 * crece, 0.127 * crece, 0.108 * crece);
+  pelo.translate(cabeza[0], cabeza[1] + 0.004, cabeza[2] + 0.004);
   G.push(pieza(pelo, PELO, () => 1));
   if (fino) {
     G.push(pieza(bola([cx, cabeza[1] - 0.012, cabeza[2] - 0.1], [0.013, 0.02, 0.016], 6, 4), PIEL, () => 0.95));
+    // Ojos y cejas: sin ellos, de frente parecen maniquíes.
+    for (const s of [-1, 1]) {
+      G.push(pieza(bola([cx + s * 0.031, cabeza[1] + 0.014, cabeza[2] - 0.0885], [0.0095, 0.0115, 0.006], 7, 5), ZAPATO, () => 0.7));
+      G.push(pieza(hueso([cx + s * 0.018, cabeza[1] + 0.036, cabeza[2] - 0.0885], [cx + s * 0.047, cabeza[1] + 0.037, cabeza[2] - 0.079], 0.0045, 0.0035, 4), PELO, () => 0.9));
+    }
+    G.push(pieza(bola([cx, cabeza[1] - 0.052, cabeza[2] - 0.0835], [0.02, 0.0045, 0.006], 7, 4), PIEL, () => 0.55));
     for (const s of [-1, 1]) G.push(pieza(bola([cx + s * 0.084, cabeza[1] - 0.005, cabeza[2] + 0.005], [0.012, 0.028, 0.02], 6, 4), PIEL, () => 0.85));
   }
   for (const i of [0, 1] as const) {
@@ -173,8 +181,44 @@ export function bulto(p: Postura): THREE.BufferGeometry {
   return mergeGeometries(G.map((x) => (x.index ? x.toNonIndexed() : x)))!;
 }
 
+/** Persona al otro lado de un estadio: unos 20 triángulos, solo mancha de ropa, cara y pelo. */
+export function mota(p: Postura): THREE.BufferGeometry {
+  const [cx, cy, cz] = p.cadera;
+  const sentado = cy < 0.7;
+  const torso = new THREE.CylinderGeometry(0.17, 0.17, 0.56, 4, 1, true).translate(cx, cy + 0.24, cz + p.echa / 2);
+  const cara = new THREE.OctahedronGeometry(0.125).translate(cx, cy + 0.67, cz + p.echa - 0.02);
+  const pelo = new THREE.ConeGeometry(0.125, 0.13, 4, 1, true).translate(cx, cy + 0.75, cz + p.echa + 0.03);
+  const largo = sentado ? 0.4 : cy;
+  const pierna = new THREE.PlaneGeometry(0.3, largo).rotateY(Math.PI).translate(cx, cy - largo / 2, sentado ? p.rodillas[0][2] : cz - 0.1);
+  const G = [pieza(torso, ROPA, (y) => (y < cy ? 0.6 : 1)), pieza(cara, PIEL, () => 0.95), pieza(pelo, PELO, () => 1), pieza(pierna, PANT, () => 0.6)];
+  return mergeGeometries(G.map((x) => (x.index ? x.toNonIndexed() : x)))!;
+}
+
+/** Silla suelta para salón o explanada: asiento, respaldo de marco y cuatro patas. */
+export function sillaSuelta(nivel: 0 | 1 | 2 | 3): THREE.BufferGeometry {
+  if (nivel > 1) return butaca(nivel as 2 | 3);
+  const G: THREE.BufferGeometry[] = [];
+  const pon = (g: THREE.BufferGeometry, l: number) => {
+    const q = g.index ? g.toNonIndexed() : g;
+    q.deleteAttribute('uv');
+    q.setAttribute('color', new THREE.BufferAttribute(new Float32Array(q.getAttribute('position').count * 3).fill(l), 3));
+    G.push(q);
+  };
+  const n = nivel === 0 ? 8 : 4;
+  for (const x of [-0.19, 0.19]) {
+    pon(hueso([x, 0, -0.2], [x * 0.96, 0.44, -0.17], 0.014, 0.016, n), 0.55);
+    pon(hueso([x, 0, 0.23], [x * 0.96, 0.45, 0.18], 0.014, 0.016, n), 0.5);
+    pon(hueso([x * 0.96, 0.45, 0.18], [x * 0.94, 0.93, 0.25], 0.016, 0.014, n), 0.95);
+  }
+  pon(new THREE.BoxGeometry(0.42, 0.05, 0.41).translate(0, 0.455, 0), 1);
+  pon(new THREE.BoxGeometry(0.38, 0.055, 0.03).translate(0, 0.91, 0.248), 1);
+  if (nivel === 0) for (const x of [-0.11, -0.037, 0.037, 0.11]) pon(hueso([x, 0.47, 0.185], [x, 0.89, 0.246], 0.009, 0.009, 6), 0.9);
+  else pon(new THREE.BoxGeometry(0.28, 0.3, 0.015).translate(0, 0.7, 0.215), 0.75);
+  return mergeGeometries(G)!;
+}
+
 /** Butaca de concha: asiento y respaldo de una pieza, con canto redondeado, sobre su pata. */
-export function butaca(nivel: 0 | 1 | 2): THREE.BufferGeometry {
+export function butaca(nivel: 0 | 1 | 2 | 3): THREE.BufferGeometry {
   const fino = nivel === 0;
   // Perfil de lado: horizontal = hacia atrás, vertical = arriba.
   const f = new THREE.Shape();
@@ -210,6 +254,15 @@ export function butaca(nivel: 0 | 1 | 2): THREE.BufferGeometry {
     q.setAttribute('color', new THREE.BufferAttribute(c, 3));
     return q;
   };
+  if (nivel === 3) {
+    // Al otro lado del estadio: tres caras.
+    const a = new THREE.PlaneGeometry(0.46, 0.44).rotateX(-Math.PI / 2).translate(0, 0.48, -0.02);
+    const b = new THREE.PlaneGeometry(0.46, 0.44).rotateY(Math.PI).translate(0, 0.68, 0.22);
+    const d = new THREE.PlaneGeometry(0.46, 0.44).translate(0, 0.68, 0.27);
+    const t = mergeGeometries([a, b, d])!.toNonIndexed();
+    t.deleteAttribute('uv');
+    return pinta(t, luz);
+  }
   if (nivel === 2) {
     // De lejos bastan asiento y respaldo.
     const a = new THREE.BoxGeometry(0.46, 0.09, 0.42).translate(0, 0.44, -0.02);

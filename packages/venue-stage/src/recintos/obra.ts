@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ANILLOS, ESCENARIO, medidasColiseo, pasillosColiseo, rutaColiseo } from '@boletera/venue-engine';
+import { ANILLOS, ESCENARIO, medidasColiseo, pasillosColiseo, rutaColiseo, type AnilloColiseo, type MedidasColiseo } from '@boletera/venue-engine';
 import type { FichaRecinto } from '@boletera/shared';
 import { cinta, halo } from './lienzos';
 import { barra, cajas, type Caja, type V3 } from './piezas';
@@ -9,7 +9,7 @@ import { barra, cajas, type Caja, type V3 } from './piezas';
 /** Cuánta luz de la cancha llega a cada altura de la grada. */
 export const luzEn = (alto: number) => 1.02 - Math.min(0.42, Math.max(0, alto - 1) * 0.034);
 
-function banda(ruta: Array<{ x: number; y: number }>, y0: number, y1: number): THREE.BufferGeometry {
+export function banda(ruta: Array<{ x: number; y: number }>, y0: number, y1: number): THREE.BufferGeometry {
   const p: number[] = [];
   const u: number[] = [];
   let total = 0;
@@ -33,17 +33,16 @@ function banda(ruta: Array<{ x: number; y: number }>, y0: number, y1: number): T
   return g;
 }
 
-function gradas(ficha: FichaRecinto): THREE.Mesh {
-  const m = medidasColiseo(ficha.centro);
+export function gradas(m: MedidasColiseo, anillos: readonly AnilloColiseo[], luz: (y: number) => number): THREE.Mesh {
   const p: number[] = [];
   const c: number[] = [];
   const col = new THREE.Color('#8b909a');
   const canto = new THREE.Color('#c3c8d0');
-  for (const a of ANILLOS)
+  for (const a of anillos)
     for (let i = 0; i < a.filas; i++) {
       const z = a.z0 + i * a.alza;
       const d = a.d0 + i * a.fondo;
-      const l = luzEn(z);
+      const l = luz(z);
       const r0 = rutaColiseo(m, d);
       const r1 = rutaColiseo(m, d + 0.06);
       const r2 = rutaColiseo(m, d + a.fondo);
@@ -66,6 +65,27 @@ function gradas(ficha: FichaRecinto): THREE.Mesh {
   return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
 }
 
+/** Medio escalón y tira de luz en cada fila de los pasillos. `quita` los que no existen, por su y de planta. */
+export function pasillos(m: MedidasColiseo, anillos: readonly AnilloColiseo[], luz: (y: number) => number, quita: (y: number) => boolean) {
+  const escalon: Caja[] = [];
+  const tira: Caja[] = [];
+  for (const a of anillos)
+    for (const q of pasillosColiseo(m, a)) {
+      const cx = Math.cos(q.g);
+      const sz = Math.sin(q.g);
+      const giro = Math.PI / 2 - q.g;
+      if (quita(q.by + sz * (m.r + a.d0))) continue;
+      for (let i = 0; i < a.filas; i++) {
+        const z = a.z0 + i * a.alza;
+        const rad = m.r + a.d0 + i * a.fondo;
+        const en = (d: number, y: number): V3 => [q.bx + cx * (rad + d), y, q.by + sz * (rad + d)];
+        if (i + 1 < a.filas) escalon.push({ p: en(a.fondo - 0.21, z + a.alza / 4), s: [1.12, a.alza / 2, 0.42], giro, color: new THREE.Color('#a9aeb8').multiplyScalar(luz(z)) });
+        tira.push({ p: en(0.03, z + 0.012), s: [1.12, 0.02, 0.05], giro });
+      }
+    }
+  return [cajas(new THREE.MeshLambertMaterial(), escalon), cajas(new THREE.MeshBasicMaterial({ color: '#ffe2a6' }), tira)];
+}
+
 export interface Obra {
   grupo: THREE.Group;
   cinta: THREE.Texture;
@@ -78,7 +98,7 @@ export function obra(ficha: FichaRecinto, nombre: string, arte: THREE.Texture | 
   const m = medidasColiseo(ficha.centro);
   const [uno, dos] = ficha.colores;
   const [bajo, alto] = ANILLOS;
-  out.add(gradas(ficha));
+  out.add(gradas(m, ANILLOS, luzEn));
 
   const suelo = new THREE.Mesh(new THREE.PlaneGeometry(120, 120).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#2b2e37' }));
   suelo.position.y = -0.02;
@@ -105,25 +125,7 @@ export function obra(ficha: FichaRecinto, nombre: string, arte: THREE.Texture | 
   techo.position.y = 21;
   out.add(techo);
 
-  // Pasillos: medio escalón y tira de luz en cada fila; barandal arriba del pasillo.
-  const escalon: Caja[] = [];
-  const tira: Caja[] = [];
-  for (const a of ANILLOS)
-    for (const q of pasillosColiseo(m, a)) {
-      const cx = Math.cos(q.g);
-      const sz = Math.sin(q.g);
-      const giro = Math.PI / 2 - q.g;
-      if (ficha.centro === 'concierto' && q.by + sz * (m.r + a.d0) < ESCENARIO.y + ESCENARIO.fondo - 1) continue;
-      for (let i = 0; i < a.filas; i++) {
-        const z = a.z0 + i * a.alza;
-        const rad = m.r + a.d0 + i * a.fondo;
-        const en = (d: number, y: number): V3 => [q.bx + cx * (rad + d), y, q.by + sz * (rad + d)];
-        if (i + 1 < a.filas) escalon.push({ p: en(a.fondo - 0.21, z + a.alza / 4), s: [1.12, a.alza / 2, 0.42], giro, color: new THREE.Color('#a9aeb8').multiplyScalar(luzEn(z)) });
-        tira.push({ p: en(0.03, z + 0.012), s: [1.12, 0.02, 0.05], giro });
-      }
-    }
-  out.add(cajas(new THREE.MeshLambertMaterial(), escalon));
-  out.add(cajas(new THREE.MeshBasicMaterial({ color: '#ffe2a6' }), tira));
+  out.add(...pasillos(m, ANILLOS, luzEn, (z) => ficha.centro === 'concierto' && z < ESCENARIO.y + ESCENARIO.fondo - 1));
 
   // Marcador de cuatro caras.
   let marcador: THREE.MeshBasicMaterial | null = null;

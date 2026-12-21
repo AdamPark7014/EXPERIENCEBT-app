@@ -1,5 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
-import { EventMapStudioService, heuristicPlacement, mergeChoice } from './event-map-studio.service';
+import { EventMapStudioService, heuristicPlacement, mergeChoice, momentoDe } from './event-map-studio.service';
 
 const dec = (n: number) => ({ toString: () => String(n), valueOf: () => n }) as never;
 
@@ -121,6 +121,34 @@ describe('mapa del evento', () => {
     const { svc } = makeService(null);
     const r = await svc.generate('ev1', { role: 'SUPER_ADMIN' }, { shape: 'coliseo' });
     expect(r.map.venue?.plantilla).toMatchObject({ centro: 'concierto', colores: ['#e4572e', '#123456'] });
+  });
+
+  it.each([
+    ['Feria de Puebla con juegos mecánicos', 'feria', 'feria'],
+    ['Cena de gala en salón con mesas', 'salon', 'banquete'],
+    ['Payasos en el teatro', 'teatro', 'infantil'],
+    ['Orquesta sinfónica en el auditorio', 'teatro', 'orquesta'],
+    ['Clásico de futbol en el estadio', 'estadio', 'futbol'],
+    ['Festival en la explanada', 'explanada', 'concierto'],
+  ])('sin IA: «%s» usa %s con %s y se puede vender', async (texto, shape, centro) => {
+    const c = heuristicPlacement(offers(), texto);
+    expect([c.shape, c.ficha?.centro]).toEqual([shape, centro]);
+    const { svc } = makeService(null);
+    const r = await svc.generate('ev1', { role: 'SUPER_ADMIN' }, { shape, note: texto });
+    expect(r.map.venue?.plantilla).toMatchObject({ centro });
+    expect(r.check.ok).toBe(true);
+    expect(r.zones.map((z) => z.zone).sort()).toEqual(['gradas', 'pista', 'vip']);
+  });
+
+  it('un centro que el recinto no admite se cambia por uno que sí', () => {
+    expect(mergeChoice({ shape: 'salon', centro: 'box', colores: [], zones: [] } as never, offers() as never, '').ficha?.centro).toBe('banquete');
+    expect(mergeChoice({ shape: 'palenque', centro: 'concierto', colores: [], zones: [] } as never, offers() as never, '').ficha).toBeUndefined();
+  });
+
+  it('la luz al aire libre sale de la hora de México', () => {
+    expect(momentoDe(new Date('2027-01-16T22:00:00Z'))).toBe('tarde');
+    expect(momentoDe(new Date('2027-01-17T02:30:00Z'))).toBe('noche');
+    expect(momentoDe(null)).toBe('noche');
   });
 
   it('otro cliente no puede tocar el mapa', async () => {

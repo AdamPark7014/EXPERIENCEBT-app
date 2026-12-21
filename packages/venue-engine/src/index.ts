@@ -16,3 +16,5 @@ export * from './plan-venue';
 export * from './zone-ops';
 export * from './section-transform';
 export * from './plantillas/coliseo';
+export * from './plantillas/comun';
+export * from './plantillas/recintos';

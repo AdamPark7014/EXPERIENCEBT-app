@@ -5,7 +5,7 @@ import { sectionZoneKey, type SaleZone, type SeatMapData } from '@boletera/share
 import { Venue3DViewer, type Seat3D, type Venue3DCameraHandle } from './Venue3DViewer';
 import type { GaZone3D } from './StandingCrowd';
 import { applyStageTheme } from './theme';
-import { Coliseo3D } from './coliseo/Coliseo3D';
+import { Recinto3D } from './recintos/Recinto3D';
 
 export interface EventZoneStageProps {
   map: SeatMapData;
@@ -43,10 +43,10 @@ export interface EventZoneStageProps {
 export function EventZoneStage(props: EventZoneStageProps) {
   // Recinto de plantilla: escena propia. Los demás mapas siguen con el visor de siempre.
   const ficha = props.map.venue?.plantilla;
-  return ficha?.id === 'coliseo' ? <EscenaColiseo {...props} /> : <EscenaPlano {...props} />;
+  return ficha ? <EscenaRecinto {...props} /> : <EscenaPlano {...props} />;
 }
 
-function EscenaColiseo({ map, zones, accent, sign, cartel, height, className, onPickZone, cameraRef, onUserInteract, viewFrom, viewSeat }: EventZoneStageProps) {
+function EscenaRecinto({ map, zones, accent, sign, cartel, height, className, onPickZone, cameraRef, onUserInteract, viewFrom, viewSeat }: EventZoneStageProps) {
   const themeKey = applyStageTheme({ accent, sign });
   const zoneOf = useMemo(() => {
     const por = new Map(zones.map((z) => [z.zone.toLowerCase(), z]));
@@ -54,7 +54,7 @@ function EscenaColiseo({ map, zones, accent, sign, cartel, height, className, on
   }, [zones]);
   return (
     <div className={className} style={{ height: height ?? '100%' }}>
-      <Coliseo3D
+      <Recinto3D
         key={themeKey}
         map={map}
         ficha={map.venue!.plantilla!}
