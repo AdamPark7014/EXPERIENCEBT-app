@@ -1,0 +1,206 @@
+// API de mentira para tomar capturas de la app del equipo en CI. Solo datos inventados: ninguna cuenta, llave ni cliente
+// real. Responde con las mismas formas que la API de verdad para que la app recorra su código de siempre.
+//   node api-falsa.mjs [puerto]      (el emulador la ve en http://10.0.2.2:4000/api/v1/)
+import { createServer } from 'node:http';
+
+const PUERTO = Number(process.argv[2] || 4000);
+const DIA = 86_400_000;
+const ahora = Date.now();
+const fecha = (dias, hora = 20) => { const d = new Date(ahora + dias * DIA); d.setUTCHours(hora, 0, 0, 0); return d.toISOString(); };
+const hace = (min) => new Date(ahora - min * 60_000).toISOString();
+
+const PERMISOS = [
+  ['event:read', 'Ver eventos', 'Eventos', 'Consultar datos, fechas e inventario'],
+  ['event:write', 'Editar eventos', 'Eventos', 'Cambiar datos y precios'],
+  ['order:read', 'Ver órdenes', 'Ventas', 'Consultar compras y compradores'],
+  ['order:write', 'Vender en taquilla', 'Ventas', 'Cobrar y emitir boletos'],
+  ['order:refund', 'Reembolsar', 'Ventas', 'Devolver el dinero de una orden'],
+  ['ticket:scan', 'Escanear boletos', 'Accesos', 'Validar en la puerta'],
+  ['access:manage', 'Configurar accesos', 'Accesos', 'Crear zonas y puertas'],
+  ['analytics:read', 'Ver reportes', 'Reportes', 'Ingresos y ritmo de venta'],
+  ['role:write', 'Administrar equipo', 'Equipo', 'Crear cuentas y permisos'],
+  ['audit:read', 'Ver auditoría', 'Equipo', 'Historial de acciones'],
+  ['tenant:manage', 'Administrar dominio', 'Marca', 'Subdominio y marca'],
+];
+const TODOS = PERMISOS.map((p) => p[0]);
+
+const org = (id, name, slug) => ({ id, name, slug });
+const ORGS = [org('org-feria', 'Feria de Puebla', 'feriapuebla'), org('org-noche', 'Prueba Noche', 'prueba-noche'), org('org-risas', 'Prueba Payasos', 'pruebapayasos')];
+const hosts = (slug) => ({
+  storefront: `${slug}.ejemplo.test`, boxoffice: `taquilla-${slug}.ejemplo.test`, manager: `panel-${slug}.ejemplo.test`,
+  admin: 'admin.ejemplo.test', access: `acceso-${slug}.ejemplo.test`, publicUrl: `https://${slug}.ejemplo.test`,
+});
+const EVENTOS = [
+  { id: 'ev-feria', slug: 'feria-puebla-2027', title: 'Feria de Puebla 2027', status: 'LIVE', dias: 122, venue: { id: 've-expo', name: 'Centro Expositor de Puebla', city: 'Puebla' }, org: ORGS[0], total: 12000, sold: 7430, held: 86, min: 60, max: 450 },
+  { id: 'ev-noche', slug: 'noche-de-bandas', title: 'Noche de bandas en la explanada', status: 'LIVE', dias: 18, venue: { id: 've-expl', name: 'Explanada', city: 'Puebla' }, org: ORGS[1], total: 3200, sold: 2964, held: 24, min: 350, max: 900 },
+  { id: 'ev-risas', slug: 'gran-circo-de-risas', title: 'Gran circo de risas', status: 'DRAFT', dias: 47, venue: { id: 've-carpa', name: 'Carpa principal', city: 'Cholula' }, org: ORGS[2], total: 900, sold: 0, held: 0, min: 120, max: 280 },
+];
+const evento = (id) => EVENTOS.find((e) => e.id === id) || EVENTOS[0];
+const tarjeta = (e) => ({ id: e.id, slug: e.slug, title: e.title, status: e.status, startsAt: fecha(e.dias), endsAt: fecha(e.dias + 1, 6), image: null, venue: e.venue, organization: e.org, station: null, permissions: TODOS, hosts: hosts(e.org.slug) });
+
+const USUARIO = { id: 'us-prueba', email: 'equipo@ejemplo.test', firstName: 'Mariana', lastName: 'Torres', role: 'SUPER_ADMIN', organizationId: null };
+const bootstrap = () => ({
+  user: { ...USUARIO, eventScoped: false }, permissions: TODOS, isPlatformOperator: true, organization: null,
+  events: EVENTOS.map(tarjeta), app: { apiVersion: 'prueba', minSupportedVersion: '1.0.0' },
+});
+
+const NOMBRES = ['Lucía Hernández', 'Jorge Méndez', 'Ana Sofía Ruiz', 'Carlos Ibarra', 'Fernanda Vega', 'Raúl Castillo', 'Paola Jiménez', 'Diego Luna'];
+const CANALES = ['WEB', 'TAQUILLA', 'WEB', 'WEB', 'ADMIN', 'TAQUILLA', 'WEB', 'WEB'];
+const ESTADOS = ['COMPLETED', 'COMPLETED', 'PENDING', 'COMPLETED', 'REFUNDED', 'COMPLETED', 'FAILED', 'COMPLETED'];
+const ORDENES = NOMBRES.map((n, i) => {
+  const e = EVENTOS[i % 2]; const cantidad = 1 + (i % 4); const precio = i % 2 ? 550 : 120; const subtotal = cantidad * precio; const fees = Math.round(subtotal * 0.1); const tax = +(fees * 0.16).toFixed(2);
+  return {
+    id: `or-${i + 1}`, publicId: `EBT-${(48213 + i * 317).toString(36).toUpperCase()}`, status: ESTADOS[i], channel: CANALES[i], currency: 'MXN',
+    buyerName: n, buyerEmail: `comprador${i + 1}@ejemplo.test`, buyerPhone: null, subtotal, fees, discountAmount: 0, taxAmount: tax, totalAmount: subtotal + fees + tax,
+    commissionAmount: Math.round(subtotal * 0.05), paymentMethod: i % 2 ? 'CASH' : 'CARD', ticketsCount: cantidad, createdAt: hace(7 + i * 43), completedAt: ESTADOS[i] === 'COMPLETED' ? hace(6 + i * 43) : null,
+    refundedAt: ESTADOS[i] === 'REFUNDED' ? hace(20) : null, event: { id: e.id, slug: e.slug, title: e.title },
+    payment: { status: ESTADOS[i] === 'FAILED' ? 'FAILED' : 'SUCCEEDED', gateway: 'Prueba', method: 'CARD', brand: 'Visa', lastFourDigits: '0000', amount: subtotal + fees + tax, processedAt: hace(6 + i * 43), errorMessage: ESTADOS[i] === 'FAILED' ? 'El banco rechazó el cargo' : null },
+    items: [{ id: `it-${i}`, quantity: cantidad, unitPrice: precio, subtotal, tickets: Array.from({ length: cantidad }, (_, k) => ({ code: `BOL-${i + 1}${k + 1}`, status: 'ACTIVE', section: 'VIP', row: 'C', seatNumber: String(7 + k) })) }],
+    refunds: ESTADOS[i] === 'REFUNDED' ? [{ id: `re-${i}`, amount: subtotal, status: 'COMPLETED', reason: 'No puede asistir', requestedBy: 'Mariana Torres', requestedAt: hace(40), processedAt: hace(20) }] : [],
+    fraudFlags: [],
+  };
+});
+
+const hub = (e) => ({
+  event: {
+    ...tarjeta(e), venueId: e.venue.id, currency: 'MXN', timezone: 'America/Mexico_City', description: 'Evento de muestra para revisar la app.', category: 'FESTIVAL', genre: 'Familiar', rating: null,
+    doorsAt: fecha(e.dias, 18), durationMinutes: 300, publishedAt: fecha(-20), salesStartAt: fecha(-15), salesEndAt: fecha(e.dias), announceAt: fecha(-25), publishAt: fecha(-20),
+    totalCapacity: e.total, holdableCapacity: 400, minPrice: e.min, maxPrice: e.max, allowResale: false, transferAllowed: true, refundable: true, nonTransferable: false, holdExpiration: 900, enableDynamic: false,
+    offers: [
+      { id: 'of-gral', name: 'Entrada general', zone: 'General', basePrice: e.min, fees: Math.round(e.min * 0.1), currency: 'MXN', remainingQuantity: 1840, minPerOrder: 1, maxPerOrder: 10, isAvailable: true },
+      { id: 'of-vip', name: 'VIP', zone: 'Frente al escenario', basePrice: e.max, fees: Math.round(e.max * 0.1), currency: 'MXN', remainingQuantity: 36, minPerOrder: 1, maxPerOrder: 6, isAvailable: true },
+      { id: 'of-nino', name: 'Niñas y niños', zone: 'General', basePrice: Math.round(e.min / 2), fees: 0, currency: 'MXN', remainingQuantity: 0, minPerOrder: 1, maxPerOrder: 6, isAvailable: false },
+    ],
+  },
+  inventory: { total: e.total, sold: e.sold, held: e.held, available: e.total - e.sold - e.held, occupancyPercent: +((e.sold / e.total) * 100).toFixed(1) },
+  channels: [{ channel: 'WEB', _count: 1912, _sum: { totalAmount: 684200 } }, { channel: 'TAQUILLA', _count: 611, _sum: { totalAmount: 173850 } }, { channel: 'ADMIN', _count: 24, _sum: { totalAmount: 0 } }],
+  config: {},
+});
+
+const horario = (e) => ({
+  eventId: e.id, startsAt: fecha(e.dias), endsAt: fecha(e.dias + 1, 6), status: e.status, windows: {},
+  phases: [
+    { id: 'fa-1', name: 'Preventa', kind: 'PRESALE', status: 'ENDED', startsAt: fecha(-15), endsAt: fecha(-8), channels: ['WEB'], maxPerOrder: 4, allocationPercent: 20, discountPercent: 15 },
+    { id: 'fa-2', name: 'Venta general', kind: 'PUBLIC', status: 'ACTIVE', startsAt: fecha(-8), endsAt: fecha(e.dias), channels: ['WEB', 'TAQUILLA'], maxPerOrder: 10 },
+    { id: 'fa-3', name: 'El día del evento', kind: 'DOOR', status: 'SCHEDULED', startsAt: fecha(e.dias, 16), endsAt: fecha(e.dias), channels: ['TAQUILLA'], maxPerOrder: 6 },
+  ],
+  conflicts: [],
+});
+
+const kpi = (value, previous) => ({ value, previous });
+const ejecutivo = (e) => {
+  const f = e ? 1 : 1.35;
+  return { kpis: { grossRevenue: kpi(858050 * f, 731000), netRevenue: kpi(772245 * f, 660000), ticketsSold: kpi(Math.round((e?.sold ?? 10394)), 9100), ordersCompleted: kpi(Math.round(2547 * f), 2210), averageTicketPrice: kpi(337, 329), capacity: kpi(e?.total ?? 16100), occupancyRate: kpi(e ? e.sold / e.total : 0.645), refunds: kpi(12400, 9800) } };
+};
+const ritmo = () => ({
+  events: EVENTOS.map((e, i) => ({
+    eventId: e.id, title: e.title, status: e.status, startsAt: fecha(e.dias), daysUntilEvent: e.dias, totalCapacity: e.total, ticketsSold: e.sold, occupancyPercent: +((e.sold / e.total) * 100).toFixed(1),
+    remainingCapacity: e.total - e.sold, grossRevenue: [684200, 1630200, 0][i], actualPace: [0.62, 0.93, 0][i], expectedPace: [0.48, 0.81, 0.12][i], paceDelta: [0.14, 0.12, -0.12][i], riskLevel: ['healthy', 'healthy', 'watch'][i],
+  })),
+});
+const serie = (metrica) => {
+  const dinero = /revenue/i.test(metrica);
+  return { series: [{ label: dinero ? 'Ingresos' : 'Boletos', unit: dinero ? 'currency' : 'count', points: Array.from({ length: 14 }, (_, i) => ({ bucket: fecha(i - 13, 6), value: Math.round((dinero ? 41000 : 130) * (1 + Math.sin(i / 2) * 0.4 + i / 20)) })) }] };
+};
+
+const enVivo = () => ({
+  currentlyInside: 2184, entriesToday: 2460, exitsToday: 276, reEntriesToday: 41, deniesToday: 19, denyRate: 0.8,
+  byZone: [
+    { zoneId: 'zo-norte', zoneName: 'Puerta norte', currentlyInside: 1240, capacity: 1500, entries: 1390, exits: 150, denies: 8 },
+    { zoneId: 'zo-sur', zoneName: 'Puerta sur', currentlyInside: 812, capacity: 1200, entries: 918, exits: 106, denies: 9 },
+    { zoneId: 'zo-vip', zoneName: 'Zona VIP', currentlyInside: 132, capacity: 140, entries: 152, exits: 20, denies: 2 },
+  ],
+  recentScans: ['Puerta norte', 'Zona VIP', 'Puerta sur', 'Puerta norte', 'Puerta sur'].map((z, i) => ({ id: `es-${i}`, scannedAt: hace(i + 1), success: i !== 2, direction: i === 3 ? 'EXIT' : 'ENTRY', reason: i === 2 ? 'ALREADY_INSIDE' : null, ticketCode: `BOL-${410 + i}`, zoneName: z })),
+  latency: { avgMsToday: 212, p95MsToday: 480, sampleCountToday: 2460 },
+});
+
+const politica = (grants = [], revokes = []) => ({ grants, revokes, note: null });
+const EQUIPO = [
+  ['us-prueba', 'Mariana', 'Torres', 'ADMIN', 'Administración', TODOS, true],
+  ['us-2', 'Luis', 'Ortega', 'MANAGER', 'Gerencia', ['event:read', 'event:write', 'order:read', 'analytics:read'], true],
+  ['us-3', 'Karla', 'Peña', 'TAQUILLA', 'Taquilla', ['order:read', 'order:write'], true],
+  ['us-4', 'Iván', 'Rosas', 'SCANNER', 'Accesos', ['ticket:scan'], true],
+  ['us-5', 'Sergio', 'Nava', 'SCANNER', 'Accesos', ['ticket:scan'], false],
+].map(([id, firstName, lastName, role, roleLabel, permissions, active], i) => ({
+  id, email: `equipo${i + 1}@ejemplo.test`, firstName, lastName, role, roleLabel, active, eventScoped: i > 1, lastLogin: i === 4 ? null : hace(30 + i * 400), createdAt: fecha(-60 + i),
+  basePermissions: permissions, policy: politica(), permissions,
+  events: i > 1 ? [{ eventId: 'ev-feria', title: 'Feria de Puebla 2027', slug: 'feria-puebla-2027', startsAt: fecha(122), station: i === 2 ? 'Taquilla 1' : 'Puerta norte', grants: [], revokes: [], permissions }] : [],
+}));
+const catalogo = () => ({
+  permissions: PERMISOS.map(([key, label, group, hint]) => ({ key, label, group, hint })),
+  roles: [['ADMIN', 'Administración', TODOS], ['MANAGER', 'Gerencia', EQUIPO[1].permissions], ['TAQUILLA', 'Taquilla', EQUIPO[2].permissions], ['SCANNER', 'Accesos', ['ticket:scan']]].map(([role, label, basePermissions]) => ({ role, label, basePermissions })),
+});
+const ROLES = [
+  { id: 'ro-1', name: 'Jefatura de puerta', description: 'Escanea y ve el aforo', permissions: ['ticket:scan', 'access:manage', 'analytics:read'], usersCount: 2 },
+  { id: 'ro-2', name: 'Caja con reembolsos', description: 'Vende y devuelve', permissions: ['order:read', 'order:write', 'order:refund'], usersCount: 1 },
+];
+
+const AUDITORIA = [['order.refund', 'Order', 'or-5'], ['event.update', 'Event', 'ev-feria'], ['user.login', 'User', 'us-2'], ['event.publish', 'Event', 'ev-feria'], ['role.create', 'Role', 'ro-1'], ['event.update', 'Event', 'ev-noche']]
+  .map(([action, entityType, entityId], i) => ({ id: `au-${i}`, action, entityType, entityId, userId: EQUIPO[i % 3].id, ipAddress: `192.0.2.${10 + i}`, createdAt: hace(12 + i * 95), metadata: {} }));
+
+const turno = () => ({
+  sessionId: 'tu-1', startTime: hace(190), totalTransactions: 38, totalRevenue: 18640, cashSales: 11240, cardSales: 7400, compCount: 2, openingCash: 2000, dropsTotal: 5000, expectedCash: 8240, byMethod: { CASH: 11240, CARD: 7400 },
+  cashDrops: [{ amount: 5000, note: 'Retiro a caja fuerte', at: hace(60) }],
+  recentSales: ORDENES.slice(0, 4).map((o) => ({ orderId: o.id, publicId: o.publicId, eventTitle: o.event.title, total: o.totalAmount, paymentMethod: o.paymentMethod, quantity: o.ticketsCount, createdAt: o.createdAt })),
+});
+const CORTES = [['Taquilla 1', 'Karla Peña', 0], ['Taquilla 2', 'Iván Rosas', -50], ['Taquilla 1', 'Karla Peña', 20]].map(([terminalName, cashierId, variance], i) => ({ sessionId: `tu-${i + 2}`, terminalName, cashierId, endedAt: fecha(-1 - i, 23), report: { totalRevenue: 24310 - i * 3100, totalTransactions: 52 - i * 6, closingCashCounted: 9800 - i * 700, variance } }));
+
+const RUTAS = [
+  ['POST', /^auth\/(login|refresh)$/, () => ({ accessToken: 'prueba', refreshToken: 'prueba', expiresIn: 86400, user: { ...USUARIO, permissions: TODOS } })],
+  ['GET', /^mobile\/bootstrap$/, bootstrap],
+  ['GET', /^mobile\/permissions\/catalog$/, catalogo],
+  ['GET', /^mobile\/team$/, () => EQUIPO],
+  ['GET', /^mobile\/roles$/, () => ROLES],
+  ['GET', /^events\/manage\/search$/, () => ({ items: EVENTOS.map((e) => ({ ...tarjeta(e), totalCapacity: e.total, ticketsSold: e.sold })) })],
+  ['GET', /^events\/manage\/([^/]+)\/hub$/, (m) => hub(evento(m[1]))],
+  ['GET', /^events\/schedule\/events\/([^/]+)$/, (m) => horario(evento(m[1]))],
+  ['GET', /^events\/schedule\/calendar$/, () => ({ events: EVENTOS.map(tarjeta) })],
+  ['GET', /^channels\/[^/]+\/health$/, () => [['WEB', 9000, 5610], ['TAQUILLA', 2400, 1620], ['ADMIN', 600, 200]].map(([channel, allocated, sold]) => ({ channel, name: channel, allocated, sold, remaining: allocated - sold, status: 'OK' }))],
+  ['GET', /^metrics\/executive$/, (_, q) => ejecutivo(q.get('eventId') && evento(q.get('eventId')))],
+  ['GET', /^metrics\/orders$/, () => ({ orders: ORDENES })],
+  ['GET', /^metrics\/events\/sales-pace$/, ritmo],
+  ['GET', /^metrics\/timeseries$/, (_, q) => serie(q.get('metric') || '')],
+  ['GET', /^metrics\/alerts$/, () => ({ alerts: [{ id: 'al-1', severity: 'warning', title: 'Quedan 236 lugares en Noche de bandas', explanation: 'Al ritmo actual se agota en 3 días.', suggestedAction: 'Revisa si abres más lugares', entityLabel: 'Noche de bandas' }] })],
+  ['GET', /^metrics\/access\/live$/, enVivo],
+  ['GET', /^access\/events\/[^/]+\/zones$/, () => enVivo().byZone.map((z) => ({ id: z.zoneId, name: z.zoneName, capacity: z.capacity, occupancy: z.currentlyInside }))],
+  ['GET', /^venues\/[^/]+\/access-zones$/, () => enVivo().byZone.map((z, i) => ({ id: z.zoneId, name: z.zoneName, slug: z.zoneName.toLowerCase().replace(/\s+/g, '-'), capacity: z.capacity, gateLabels: [['A1', 'A2'], ['B1'], ['VIP']][i], _count: { scans: z.entries } }))],
+  ['GET', /^admin\/orders$/, (_, q) => (q.get('cursor') ? [] : ORDENES)],
+  ['GET', /^admin\/orders\/([^/]+)$/, (m) => ORDENES.find((o) => o.id === m[1] || o.publicId === m[1]) || ORDENES[0]],
+  ['GET', /^admin\/platform\/overview$/, () => ({
+    ordersToday: 184, revenueToday: 96420, activeEvents: 2, totalEvents: 3, totalVenues: 3, totalUsers: 5, activeHolds: 27, fraudFlags: 1, taquillaTerminals: 4,
+    channelBreakdown: [{ channel: 'WEB', orders: 131, revenue: 71300 }, { channel: 'TAQUILLA', orders: 49, revenue: 25120 }, { channel: 'ADMIN', orders: 4, revenue: 0 }],
+    recentOrders: ORDENES.slice(0, 5).map((o) => ({ ...o, eventTitle: o.event.title })),
+  })],
+  ['GET', /^admin\/platform\/clients$/, () => ORGS.map((o, i) => ({ organization: { ...o, email: `contacto${i + 1}@ejemplo.test`, country: 'MX', verified: i < 2, createdAt: fecha(-90 + i * 20) }, hosts: hosts(o.slug) }))],
+  ['GET', /^admin\/payouts$/, () => ({
+    byChannel: [{ channel: 'WEB', currency: 'MXN', _sum: { totalAmount: 684200, commissionAmount: 34210 }, _count: 1912 }, { channel: 'TAQUILLA', currency: 'MXN', _sum: { totalAmount: 173850, commissionAmount: 5215 }, _count: 611 }],
+    payouts: [['PENDING', 412300, null], ['PAID', 298640, fecha(-6)], ['PAID', 187900, fecha(-13)]].map(([status, gross, processedAt], i) => ({ id: `pa-${i}`, periodStart: fecha(-7 * (i + 1)), periodEnd: fecha(-7 * i), grossRevenue: gross, commission: Math.round(gross * 0.05), netAmount: Math.round(gross * 0.95), status, method: 'SPEI', referenceId: processedAt ? `PRUEBA-${i}` : null, processedAt, createdAt: fecha(-7 * i) })),
+  })],
+  ['GET', /^organization\/[^/]+\/audit$/, (_, q) => (q.get('cursor') ? [] : AUDITORIA)],
+  ['POST', /^taquilla\/terminal\/init$/, () => ({ id: 'te-1', name: 'Taquilla 1', locationName: 'Entrada norte', status: 'ACTIVE' })],
+  ['POST', /^taquilla\/session\/start$/, () => ({ id: 'tu-1', terminalId: 'te-1', cashierId: 'us-prueba', openingCash: 2000, startedAt: hace(190) })],
+  ['GET', /^taquilla\/session\/summary$/, turno],
+  ['GET', /^taquilla\/z-reports$/, (_, q) => (Number(q.get('skip')) ? [] : CORTES)],
+  ['POST', /^taquilla\/holds$/, () => ({ holdId: 'ap-1', expiresAt: new Date(ahora + 15 * 60_000).toISOString(), seats: [] })],
+  ['POST', /^taquilla\/checkout$/, () => ({ orderId: 'or-1', publicId: ORDENES[0].publicId, receiptNumber: 'R-0001', total: ORDENES[0].totalAmount, change: 0, ticketCodes: ['BOL-11'] })],
+  ['GET', /^taquilla\/receipt\//, () => ({ receiptNumber: 'R-0001', localizador: ORDENES[0].publicId, eventTitle: 'Feria de Puebla 2027', eventDate: fecha(122), venueName: 'Centro Expositor de Puebla', total: ORDENES[0].totalAmount, issuedAt: hace(1), ticketCodes: [{ barcode: 'BOL-11', seatInfo: 'General', price: 120 }] })],
+  ['POST', /^taquilla\/willcall\/lookup$/, () => ORDENES.slice(0, 2).map((o, i) => ({ orderId: o.id, publicId: o.publicId, buyerName: o.buyerName, buyerEmail: o.buyerEmail, total: o.totalAmount, eventTitle: o.event.title, eventStartsAt: fecha(122), channel: 'WEB', pickedUpAt: i ? hace(30) : null, tickets: o.items[0].tickets.map((t) => ({ code: t.code, status: t.status, seatInfo: `Fila ${t.row} · ${t.seatNumber}` })) }))],
+  ['POST', /^taquilla\/scan$/, () => ({ valid: true, status: 'ACTIVE', orderId: 'or-1', publicId: ORDENES[0].publicId, eventTitle: 'Feria de Puebla 2027', seatInfo: 'General' })],
+  ['POST', /^access\/scan$/, () => ({ success: true, direction: 'ENTRY', scanId: 'es-1', ticket: { code: 'BOL-410', section: 'General', eventTitle: 'Feria de Puebla 2027' }, serverMs: 88 })],
+];
+
+createServer((req, res) => {
+  const url = new URL(req.url, 'http://x');
+  const ruta = url.pathname.replace(/^\/api\/v1\//, '');
+  req.resume();
+  for (const [metodo, patron, responder] of RUTAS) {
+    const m = metodo === req.method && ruta.match(patron);
+    if (!m) continue;
+    res.writeHead(200, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify(responder(m, url.searchParams)));
+  }
+  // Una ruta sin respuesta deja una pantalla de error en la captura: aquí se ve cuál fue.
+  console.log(`SIN RESPUESTA ${req.method} ${ruta}`);
+  res.writeHead(req.method === 'GET' ? 404 : 200, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(req.method === 'GET' ? { message: 'Sin datos de prueba para esta ruta' } : { ok: true }));
+}).listen(PUERTO, '0.0.0.0', () => console.log(`API de prueba en ${PUERTO}`));

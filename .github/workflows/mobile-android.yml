@@ -13,10 +13,12 @@ on:
   push:
     paths:
       - 'apps/mobile-native/android/**'
+      - 'apps/mobile-native/capturas/**'
       - '.github/workflows/mobile-android.yml'
   pull_request:
     paths:
       - 'apps/mobile-native/android/**'
+      - 'apps/mobile-native/capturas/**'
       - '.github/workflows/mobile-android.yml'
 
 # Un empujon nuevo cancela la ejecucion anterior de la misma rama.
@@ -76,5 +78,49 @@ jobs:
         with:
           name: experiencebt-android-debug-${{ github.run_number }}
           path: ${{ env.ANDROID_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  # Cada pantalla de la app del equipo, con datos inventados (apps/mobile-native/capturas/api-falsa.mjs).
+  capturas:
+    name: Capturas en el emulador (${{ matrix.parte }})
+    needs: compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [normal, chico, letra]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: experiencebt-android-debug-${{ github.run_number }}
+          path: apk
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: API de prueba
+        run: nohup node apps/mobile-native/capturas/api-falsa.mjs 4000 > api-falsa.log 2>&1 &
+      - name: Capturas
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          script: python3 apps/mobile-native/capturas/android.py "$(ls apk/*.apk | head -n1)" capturas ${{ matrix.parte }}
+      - name: Rutas sin datos de prueba
+        if: always()
+        run: cat api-falsa.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: equipo-android-capturas-${{ matrix.parte }}-${{ github.run_number }}
+          path: capturas/*.png
           if-no-files-found: error
           retention-days: 14
