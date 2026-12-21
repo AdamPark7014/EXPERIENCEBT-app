@@ -283,7 +283,9 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
             }
             // Las fechas van como una sola pieza: si no caben, bajan enteras (antes quedaba «2027» huérfano a letra 1.3).
             val subtitulo = if (principal || listo == null) {
-                "${c.nombre} ${c.edicion}".trim() + " · " + sinCortes(c.fechas)
+                "${c.nombre} ${c.edicion}".trim() + " · " +
+                    // Evento de un solo día: con día de la semana y hora, como en el iPhone.
+                    sinCortes(listo?.evento?.inicia?.takeIf { c.fechas == Fechas.rango(it, it) }?.let(Fechas::diaYHora) ?: c.fechas)
             } else {
                 listOfNotNull(listo.evento.titulo, listo.evento.inicia?.let { sinCortes(Fechas.diaYHora(it)) }).joinToString(" · ")
             }

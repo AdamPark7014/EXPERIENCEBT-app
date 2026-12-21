@@ -172,8 +172,10 @@ val LocalClienteApp = staticCompositionLocalOf { ClienteApp() }
 @Composable
 internal fun fechasPase(o: OrdenGuardada): String {
     val cli = LocalClienteApp.current
-    val f = o.fechas.ifBlank { if (o.host == cli.host) cli.fechas else "" }
-    return f
+    val propias = o.fechas
+    if (o.host != cli.host) return propias
+    // Una orden vieja sin fecha de cierre diría «22 abr, 2027» en un evento de 18 días: mandan las del evento.
+    return if (propias.isBlank() || (o.termina == null && cli.fechas.startsWith(propias.substringBefore(",") + " –"))) cli.fechas else propias
 }
 
 /** Cabecera del pase: la foto del evento si es del cliente de la app; si no, la superficie plana de su marca. */

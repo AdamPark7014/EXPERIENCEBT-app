@@ -96,16 +96,22 @@ struct ElegirZona: View {
         }
     }
 
+    /// En teléfonos chicos la escena se queda en 40 % del alto: abajo deben verse las zonas y su precio sin deslizar.
+    private var altoEscena: CGFloat {
+        let t = UIScreen.main.bounds.size
+        return min(t.width / 1.05, t.height * 0.40)
+    }
+
     @ViewBuilder private var escena: some View {
         if enPlano {
             LienzoZonas(plano: plano, zonas: zonas, resaltada: elegida) { elegir($0) }
-                .aspectRatio(0.96, contentMode: .fit)
+                .frame(height: altoEscena)
                 .tarjeta()
         } else if let crudo {
             Recinto3D(mapa: crudo, ofertas: ofertas, acento: p.marca?.acento ?? "#E6007E", nombre: nombre, control: recinto) { id in
                 if let z = zonas.first(where: { $0.ofertaId == id && !$0.agotada }) { elegir(z) }
             }
-            .aspectRatio(0.96, contentMode: .fit)
+            .frame(height: altoEscena)
             .background(Color(hex: 0x0B0B0C))
             .overlay {
                 if recinto.estado == .cargando {

@@ -263,13 +263,9 @@ struct EncabezadoCliente: View {
         let c = modelo.cliente
         HStack(spacing: Medida.s) {
             if let logo = c.logoUrl {
-                ImagenCliente(ref: logo, alt: c.nombre, ajuste: .fit)
-                    .frame(height: 28).frame(maxWidth: 140, alignment: .leading)
-                    // Un logo oscuro en modo oscuro va sobre una placa para no perderse.
-                    .padding(p.oscuro ? Medida.xs : 0)
-                    .background {
-                        if p.oscuro { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(p.superficie2) }
-                    }
+                // Un logo oscuro en modo oscuro va sobre una placa a su medida para no perderse.
+                ImagenCliente(ref: logo, alt: c.nombre, ajuste: .fit, logo: true)
+                    .frame(height: p.oscuro ? 36 : 28)
             } else {
                 Text(c.wordmark ?? c.nombre).font(Tipo.renglon()).foregroundStyle(p.texto).lineLimit(1)
             }

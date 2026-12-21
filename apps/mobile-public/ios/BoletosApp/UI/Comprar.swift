@@ -305,14 +305,15 @@ struct Comprar: View {
         let etiqueta = exacto != nil || modelo.totalCargando ? "Total" : "Subtotal"
         let lecturaTotal: String = cifra == "—" ? "Calculando el total" : "\(etiqueta): \(cifra)"
         return pila {
-            VStack(alignment: .leading, spacing: 0) {
+            // Sin precios cargados (sin señal) no se enseña un «$0» que no dice nada: solo el botón.
+            if abierta || exacto != nil || modelo.totalCargando || estimado > 0 { VStack(alignment: .leading, spacing: 0) {
                 Text(etiqueta).font(Tipo.nota()).foregroundStyle(p.apagado)
                 Text(cifra).font(Tipo.dato(22, relativeTo: .title3)).foregroundStyle(p.texto)
                     .contentTransition(.numericText())
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(lecturaTotal)
+            .accessibilityLabel(lecturaTotal) }
             if !letra.isAccessibilitySize { Spacer(minLength: 0) }
             if abierta, boletos > 0, modelo.carga.ventaConCodigo, modelo.codigoPreventa.trimmingCharacters(in: .whitespaces).isEmpty {
                 BotonPrimario(texto: "Escribe tu código", habilitado: false, completo: letra.isAccessibilitySize) {}

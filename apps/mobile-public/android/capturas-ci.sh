@@ -11,11 +11,20 @@ NEUTRO=$(ls "$DIR"/app/build/outputs/apk/experiencebt/debug/*.apk 2>/dev/null | 
 [ -n "$NEUTRO" ] && adb install -r "$NEUTRO"
 adb shell settings put global hide_error_dialogs 1 || true
 adb shell cmd statusbar collapse || true
+# El lanzador del emulador de CI se cuelga y su aviso «isn't responding» tapaba todas las capturas: se le mata y se cierra.
+sin_avisos() {
+  if adb shell dumpsys window 2>/dev/null | grep -q "Application Not Responding\|isn't responding"; then
+    adb shell am force-stop com.google.android.apps.nexuslauncher || true
+    adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
+    sleep 1
+  fi
+}
 tomar() {
   nombre=$1; shift
   adb shell am force-stop "$PKG"
   adb shell am start -W -n "$ACT" "$@" > /dev/null
   sleep "${ESPERA:-8}"
+  sin_avisos
   adb exec-out screencap -p > "$DIR/capturas/$pre$nombre.png"
 }
 cinco() {

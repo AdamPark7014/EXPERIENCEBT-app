@@ -4,7 +4,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,6 +64,7 @@ import mx.experiencebt.boletos.ui.util.Acciones
  * IVA, y ayuda. Se lee de la copia guardada (funciona sin señal: «Actualizado hace 3 h») y se refresca al abrir.
  * Nunca enseña los códigos fijos de los boletos ni la llave de la orden.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PantallaDetalle(modelo: AppModelo, o: OrdenGuardada, cerrar: () -> Unit, recuperar: () -> Unit) {
     val p = LocalPaleta.current
@@ -89,12 +93,13 @@ fun PantallaDetalle(modelo: AppModelo, o: OrdenGuardada, cerrar: () -> Unit, rec
             ) {
                 TituloGrande("Detalle de la compra", subtitulo = d?.eventoTitulo ?: o.titulo)
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Medidas.s), verticalArrangement = Arrangement.spacedBy(Medidas.xs),
+                ) {
                     PastillaSituacion(o)
-                    Spacer(Modifier.width(Medidas.s))
                     val fecha = (d?.creadaEn ?: o.creadaEn?.let(java.time.Instant::ofEpochMilli))
                     if (fecha != null) {
-                        Text("Comprada el ${fechaRecibo(fecha)}", style = Dato.chico, color = p.apagado, modifier = Modifier.weight(1f))
+                        Text("Comprada el ${fechaRecibo(fecha)}", style = Dato.chico, color = p.apagado)
                     }
                 }
                 if (d != null && fallo != null && o.detalleEn > 0) {

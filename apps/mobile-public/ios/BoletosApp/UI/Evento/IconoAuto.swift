@@ -47,16 +47,18 @@ struct ImagenCliente: View {
     var alt: String?
     /// `.fill` (portadas, tarjetas) o `.fit` (visor de fotos).
     var ajuste: ContentMode = .fill
+    /// Logo: mide lo que mide el dibujo, en oscuro lleva placa a su medida y mientras carga no pinta un bloque.
+    var logo = false
 
     var body: some View {
         Group {
             if let nombre = local {
-                Image(nombre).resizable().aspectRatio(contentMode: ajuste)
+                pintar(Image(nombre))
             } else if let url = remota {
                 AsyncImage(url: url, transaction: Transaction(animation: nil)) { fase in
                     switch fase {
-                    case let .success(imagen): imagen.resizable().aspectRatio(contentMode: ajuste)
-                    default: p.profundo
+                    case let .success(imagen): pintar(imagen)
+                    default: if logo { Color.clear } else { p.profundo }
                     }
                 }
             } else {
@@ -65,6 +67,16 @@ struct ImagenCliente: View {
         }
         .accessibilityLabel(alt ?? "")
         .accessibilityHidden(alt?.isEmpty ?? true)
+    }
+
+    @ViewBuilder private func pintar(_ imagen: Image) -> some View {
+        let base = imagen.resizable().aspectRatio(contentMode: ajuste)
+        if logo, p.oscuro {
+            base.padding(Medida.xs)
+                .background { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(p.superficie2) }
+        } else {
+            base
+        }
     }
 
     private var local: String? {

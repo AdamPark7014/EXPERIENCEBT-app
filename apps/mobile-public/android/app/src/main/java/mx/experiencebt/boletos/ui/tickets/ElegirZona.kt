@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -50,6 +49,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -151,7 +151,10 @@ fun ElegirZona(
             )
             if (!sin3d) Selector3D(plano) { plano = it }
         }
-        val marco = Modifier.fillMaxWidth().aspectRatio(0.96f).clip(RoundedCornerShape(Medidas.radioTarjeta))
+        // En teléfonos chicos la escena se queda en 40 % del alto: abajo deben verse las zonas y su precio sin deslizar.
+        val pantalla = LocalConfiguration.current
+        val alto = minOf(pantalla.screenWidthDp / 1.05f, pantalla.screenHeightDp * 0.40f).dp
+        val marco = Modifier.fillMaxWidth().height(alto).clip(RoundedCornerShape(Medidas.radioTarjeta))
         if (enPlano) {
             PlanoZonas(mapa, elegida, elegir, marco.background(p.superficie))
         } else {

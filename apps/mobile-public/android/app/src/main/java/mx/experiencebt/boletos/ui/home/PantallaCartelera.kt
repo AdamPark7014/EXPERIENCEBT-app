@@ -7,6 +7,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -405,6 +407,7 @@ internal fun descripcionEvento(e: EventoResumen): String = listOfNotNull(
 ).joinToString(", ")
 
 /** El destacado: foto grande y, debajo, título, fecha y lugar, precio y estado de venta. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Destacado(e: EventoResumen, abrir: () -> Unit) {
     val p = LocalPaleta.current
@@ -420,9 +423,11 @@ private fun Destacado(e: EventoResumen, abrir: () -> Unit) {
         Column(Modifier.fillMaxWidth().padding(Medidas.l), verticalArrangement = Arrangement.spacedBy(Medidas.xs)) {
             Text(e.titulo, style = MaterialTheme.typography.headlineSmall, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(e.renglon, style = MaterialTheme.typography.bodyMedium, color = p.apagado, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Row(Modifier.fillMaxWidth().padding(top = Medidas.xs), verticalAlignment = Alignment.CenterVertically) {
-                e.precioMin?.let { Text("Desde " + pesos(it), style = Dato.normal, color = p.texto) }
-                Spacer(Modifier.weight(1f))
+            FlowRow(
+                Modifier.fillMaxWidth().padding(top = Medidas.xs),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(Medidas.xs),
+            ) {
+                e.precioMin?.let { Text("Desde " + pesos(it), style = Dato.normal, color = p.texto, maxLines = 1) }
                 Cartelera.pastilla(e.venta, e.restantes)?.let { PastillaEvento(it) }
             }
         }
@@ -445,7 +450,7 @@ private fun TarjetaSemana(e: EventoResumen, abrir: () -> Unit) {
 }
 
 /** Fila de «Próximos»: cartel 4:5, título, renglón «sáb 24 abr · Sede», pastilla y precio en mono. */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun FilaEvento(e: EventoResumen, guardado: Boolean, menu: () -> Unit, abrir: () -> Unit) {
     val p = LocalPaleta.current
@@ -469,14 +474,19 @@ private fun FilaEvento(e: EventoResumen, guardado: Boolean, menu: () -> Unit, ab
             Text(e.titulo, style = MaterialTheme.typography.titleMedium, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(e.renglon, style = MaterialTheme.typography.bodyMedium, color = p.apagado, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(Medidas.xs))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // Si pastilla y precio no caben juntos (letra grande, teléfono angosto), el precio baja entero, sin partirse.
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(Medidas.xs),
+            ) {
                 Cartelera.pastilla(e.venta, e.restantes)?.let { PastillaEvento(it) }
-                Spacer(Modifier.weight(1f))
-                if (guardado) {
-                    Icon(Icons.Outlined.Favorite, null, tint = p.texto, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(Medidas.s))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (guardado) {
+                        Icon(Icons.Outlined.Favorite, null, tint = p.texto, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(Medidas.s))
+                    }
+                    e.precioMin?.let { Text("Desde " + pesos(it), style = Dato.chico, color = p.texto, maxLines = 1) }
                 }
-                e.precioMin?.let { Text("Desde " + pesos(it), style = Dato.chico, color = p.texto) }
             }
         }
     }
