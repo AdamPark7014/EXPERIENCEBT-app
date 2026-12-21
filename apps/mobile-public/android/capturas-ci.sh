@@ -76,7 +76,7 @@ neutro() {
 mapas() {
   ap=${1:-claro}; suf=""; [ "$ap" = oscuro ] && suf="-oscuro"
   ESPERA=30
-  for p in comprar-mapa comprar-zona comprar-lugares; do tomar "$p$suf" -e apariencia "$ap" -e cliente cartelera -e pantalla "$p"; done
+  for p in comprar-mapa comprar-zona comprar-lugares comprar-pagar; do tomar "$p$suf" -e apariencia "$ap" -e cliente cartelera -e pantalla "$p"; done
   ESPERA=8
 }
 pre=""

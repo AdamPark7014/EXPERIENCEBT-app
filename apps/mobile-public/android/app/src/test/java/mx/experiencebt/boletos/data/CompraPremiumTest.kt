@@ -202,6 +202,8 @@ class CompraPremiumTest {
         val l = Limites(0.0, 0.0, 100.0, 50.0)
         // En 200×400 cabe a 2×; abre más cerca, hasta que el lugar mide 30.
         assertEquals(3.0, Encuadre.zoomInicial(l, 5.0, 200.0, 400.0, 30.0), 1e-6)
+        // Una zona muy alta ya llena el alto a 1×: también abre al tamaño del dedo, no con lugares de un punto.
+        assertEquals(6.0, Encuadre.zoomInicial(Limites(0.0, 0.0, 200.0, 400.0), 5.0, 200.0, 400.0, 30.0), 1e-6)
         val lejos = Encuadre.ajustar(l, 200.0, 400.0).con(3.0, 5000.0, -5000.0)
         val (dx, dy) = lejos.sujetar(l, 200.0, 400.0)
         val a = lejos.aPantalla(Punto(0.0, 0.0))

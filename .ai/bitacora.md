@@ -17,7 +17,8 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
   al 200 %). iPhone: solo revisado de sintaxis en la PC; falta que GitHub lo compile y ver sus capturas.
 - El recinto 3D pasa al plano si no abre en 25 s. Las capturas de iPhone le dan 40 s y guardan un registro `recinto3d.txt`.
 - No está en las apps porque la API no lo trae o no existe: puerta de entrada, hora de puertas, quién envió el boleto, Apple Pay.
-- Pendiente: miniatura oscura en «Tu compra», «Mis boletos» cortado en 360 dp, foto en el boleto y acercar las butacas al abrir.
+- Corregido después de verlo: las butacas abren al tamaño del dedo y sobre los lugares libres; «Mis boletos» ya no se corta en 360 dp.
+  Visto en el emulador. La foto que faltaba en el boleto y en «Tu compra» era la captura, tomada antes de que cargara.
 
 ## 21-12-2026 08:15–08:35 UTC (claude-code, PC de Adam): recintos en la tienda y maquetas por aprobar
 

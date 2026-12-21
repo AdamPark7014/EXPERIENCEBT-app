@@ -91,19 +91,20 @@ import mx.experiencebt.boletos.ui.cuenta.PantallaCuenta
 /**
  * Etiqueta de la barra inferior: crece con la letra del sistema hasta 1.3× (como Material e iOS) pero solo hasta
  * donde quepa entera en su casilla. Con 1.3× fijo, «Mis boletos» se cortaba en «Mis boleto:» en un Pixel 6 (411 dp)
- * y en teléfonos de 360 dp; aquí se mide y, si no cabe, baja la escala en pasos de 0.05 (piso 0.85).
+ * y en teléfonos de 360 dp; aquí se mide y, si no cabe, baja la escala en pasos de 0.05 (piso 0.8).
  */
 @Composable
 private fun EtiquetaBarra(texto: String) {
     val d = LocalDensity.current
     val estilo = MaterialTheme.typography.labelMedium
     val medidor = rememberTextMeasurer()
-    BoxWithConstraints {
+    // 5 dp por lado: la casilla tiene esquinas redondas y le comían la primera y la última letra en 360 dp.
+    BoxWithConstraints(Modifier.padding(horizontal = 5.dp)) {
         val ancho = constraints.maxWidth
         val escala = remember(texto, ancho, d.density, d.fontScale, estilo) {
             var e = minOf(d.fontScale, 1.3f)
             if (ancho != Constraints.Infinity) {
-                while (e > 0.85f) {
+                while (e > 0.8f) {
                     val medido = medidor.measure(
                         texto, estilo, maxLines = 1, softWrap = false, density = Density(d.density, e),
                     ).size.width
@@ -111,7 +112,7 @@ private fun EtiquetaBarra(texto: String) {
                     e -= 0.05f
                 }
             }
-            e.coerceAtLeast(0.85f)
+            e.coerceAtLeast(0.8f)
         }
         CompositionLocalProvider(LocalDensity provides Density(d.density, escala)) {
             Text(texto, style = estilo, maxLines = 1, softWrap = false)

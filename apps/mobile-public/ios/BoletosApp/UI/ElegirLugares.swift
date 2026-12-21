@@ -267,12 +267,12 @@ private struct LienzoButacas: View {
                     }
                     .onEnded { _ in withAnimation(Movimiento.corto(quieto)) { poner(zoom, corrido, geo.size) } })
                 // Abre ya cerca: con toda la zona a la vista los lugares salían del tamaño de un punto.
-                .task(id: geo.size) { poner(cerca, .zero, geo.size) }
+                .task(id: geo.size) { poner(cerca, haciaFoco(cerca, geo.size), geo.size) }
                 .overlay(alignment: .bottom) {
                     if cerca > 1.15 {
                         let lejos = zoom < cerca * 0.98
                         Button {
-                            withAnimation(Movimiento.corto(quieto)) { poner(lejos ? cerca : 1, .zero, geo.size) }
+                            withAnimation(Movimiento.corto(quieto)) { poner(lejos ? cerca : 1, lejos ? haciaFoco(cerca, geo.size) : .zero, geo.size) }
                         } label: {
                             Text(lejos ? "Acercar" : "Ver toda la zona").font(Tipo.fila()).foregroundStyle(p.texto)
                                 .padding(.horizontal, Medida.l).frame(minHeight: Medida.toque)
@@ -291,7 +291,19 @@ private struct LienzoButacas: View {
     private static func cerca(_ l: CGRect, _ paso: CGFloat, _ t: CGSize) -> CGFloat {
         guard t.width > 0, t.height > 0, l.width > 0, l.height > 0, paso > 0 else { return 1 }
         let base = min(t.width / l.width, t.height / l.height)
-        return max(1, min(8, 30 / (paso * base), t.height / (l.height * base)))
+        return max(1, min(8, 30 / (paso * base)))
+    }
+
+    /// Desplazamiento que deja al centro lo que se puede comprar: lo ya elegido o, si no hay, donde están los libres.
+    private func haciaFoco(_ z: CGFloat, _ tam: CGSize) -> CGSize {
+        let mias = butacas.filter { elegidas.contains($0.id) }
+        let libres = butacas.filter(\.libre)
+        let a = !mias.isEmpty ? mias : (!libres.isEmpty ? libres : butacas)
+        guard !a.isEmpty else { return .zero }
+        let n = CGFloat(a.count)
+        let foco = CGPoint(x: a.map(\.punto.x).reduce(0, +) / n, y: a.map(\.punto.y).reduce(0, +) / n)
+        let v = Encuadre(limites: limites, tamano: tam, zoom: z, desplazamiento: .zero).aVista(foco)
+        return CGSize(width: tam.width / 2 - v.x, height: tam.height / 2 - v.y)
     }
 
     private func poner(_ z: CGFloat, _ d: CGSize, _ tam: CGSize) {

@@ -342,7 +342,16 @@ private fun LienzoButacas(
     fun centrar(z: Double) = poner(z, -(z - 1) * tam.width / 2, -(z - 1) * tam.height / 2)
     val cerca = if (tam == IntSize.Zero) 1.0 else Encuadre.zoomInicial(limites, paso, tam.width.toDouble(), tam.height.toDouble(), dedo)
     // Abre ya cerca: con toda la zona a la vista los lugares salían del tamaño de un punto.
-    LaunchedEffect(limites, tam) { if (tam != IntSize.Zero) centrar(cerca) }
+    // Y sobre lo que se puede comprar: lo ya elegido o, si no hay, donde están los libres.
+    val foco = remember(puntos) {
+        val a = puntos.filter { it.id in elegidas }.ifEmpty { puntos.filter { it.libre } }.ifEmpty { puntos }
+        Punto(a.sumOf { it.punto.x } / a.size, a.sumOf { it.punto.y } / a.size)
+    }
+    fun acercar() {
+        val v = Encuadre.ajustar(limites, tam.width.toDouble(), tam.height.toDouble()).con(cerca, 0.0, 0.0).aPantalla(foco)
+        poner(cerca, tam.width / 2 - v.x, tam.height / 2 - v.y)
+    }
+    LaunchedEffect(limites, tam) { if (tam != IntSize.Zero) acercar() }
 
     Box(modifier) {
     Canvas(
@@ -420,7 +429,7 @@ private fun LienzoButacas(
             val lejos = zoom < cerca * 0.98
             BotonTonal(
                 if (lejos) "Acercar" else "Ver toda la zona",
-                onClick = { centrar(if (lejos) cerca else 1.0) },
+                onClick = { if (lejos) acercar() else centrar(1.0) },
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Medidas.m),
             )
         }

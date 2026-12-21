@@ -143,10 +143,10 @@ data class Encuadre(val escala: Double, val dx: Double, val dy: Double) {
     companion object {
         const val ZOOM_MIN = 1.0
 
-        /** Con cuánto zoom abre un plano de lugares: que quepan en el dedo ([minimo]) sin dejar de llenar el alto. */
+        /** Con cuánto zoom abre un plano de lugares: que cada uno quepa en el dedo ([minimo]). */
         fun zoomInicial(l: Limites, paso: Double, ancho: Double, alto: Double, minimo: Double): Double {
             val e = ajustar(l, ancho, alto).escala
-            return minOf(minimo / (paso * e), alto / (l.alto * e), ZOOM_MAX).coerceAtLeast(ZOOM_MIN)
+            return minOf(minimo / (paso * e), ZOOM_MAX).coerceAtLeast(ZOOM_MIN)
         }
         const val ZOOM_MAX = 6.0
 
