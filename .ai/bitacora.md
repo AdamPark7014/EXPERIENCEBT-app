@@ -24,6 +24,8 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Ubicación:** «Centro Expositor de Puebla» quedó en 19.0572829, -98.1797602 (predio en OpenStreetMap). Valor anterior
   en `C:\dev\datos\respaldos-ebt\venue-centro-expositor-20261221.json`.
 - **Apps del público:** TestFlight 1.0.0 (1009) y Play pista interna, ambas desde GitHub.
+  A Adam no le aparecía: el build estaba válido pero la app no tenía grupos. A las 17:50 UTC se creó por la API el grupo
+  interno «Equipo interno» (todas las versiones) con el Apple ID de la cuenta; quedó invitado y el build «en prueba».
 - **Taquilla:** cortes, recibos y boletos impresos salían como «Casa del Terror» (valor por omisión de la imagen). Ahora la
   marca sale del dominio (`marcaImpresa` en `apps/taquilla/lib/surface-brand.ts`).
 - **App del equipo (Android e iPhone), en main, sin subir a tiendas:** cifras completas, hora y batería legibles, estados,
