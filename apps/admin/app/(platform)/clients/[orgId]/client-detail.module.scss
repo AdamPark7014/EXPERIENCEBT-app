@@ -82,6 +82,11 @@
     padding-top: 0;
     width: 100%;
 
+    // En el teléfono solo van en Resumen: en los demás apartados quitan sitio a lo que se vino a hacer.
+    &:not([data-tab='resumen']) {
+      display: none;
+    }
+
     // Dos botones parejos que caben: antes el segundo se cortaba en celular.
     > * {
       flex: 1 1 0;

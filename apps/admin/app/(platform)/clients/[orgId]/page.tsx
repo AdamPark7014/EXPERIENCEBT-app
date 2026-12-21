@@ -182,7 +182,7 @@ export default function ClientDetailPage() {
             <h1>{row.organization.name}</h1>
             <p><EmailText value={row.organization.email} /></p>
           </div>
-          <div className={styles.heroActions}>
+          <div className={styles.heroActions} data-tab={tab}>
             <a className={page.chromeButton} href={`https://${saleHost}`} target="_blank" rel="noreferrer">
               <ShellIcon name="external" size={16} />
               Ver su página

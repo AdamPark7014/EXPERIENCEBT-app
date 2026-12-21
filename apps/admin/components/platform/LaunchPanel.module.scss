@@ -533,8 +533,8 @@
 
   &[data-on='true'] {
     border-color: transparent;
-    background: rgba(95, 211, 154, 0.16);
-    color: var(--lp-ok);
+    background: rgba(95, 211, 154, 0.1);
+    color: color-mix(in srgb, var(--lp-ok) 80%, #fff);
   }
 }
 
