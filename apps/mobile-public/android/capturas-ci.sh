@@ -29,6 +29,8 @@ tomar() {
 }
 cinco() {
   tomar inicio -e apariencia claro
+  # Lo que queda abajo del Inicio (mosaico y «Lo que sigue»).
+  adb shell input swipe 300 1100 300 300 600; sleep 2; adb exec-out screencap -p > "$DIR/capturas/${pre}inicio-abajo.png"
   tomar comprar -e apariencia claro -e pestana comprar
   tomar cartera -e apariencia claro -e pestana cartera
   tomar boleto -e apariencia claro --ez boleto true

@@ -610,51 +610,58 @@ extension Pestana {
     var iconoActivo: String { icono + ".fill" }
 }
 
-/// Barra de pestañas pegada abajo, opaca y de lado a lado, como la del sistema: nada del contenido pasa por detrás.
-/// Un punto con el color del cliente avisa que hay un boleto nuevo sin abrir.
+/// Barra flotante en cápsula: la pestaña activa va llena con el color del cliente y los pendientes llevan un globo rojo.
 struct BarraPestanas: View {
     @Environment(\.paleta) private var p
     @Environment(\.accessibilityReduceMotion) private var quieto
     @Binding var pestana: Pestana
     /// En modo cartelera no hay Comprar (se compra desde el detalle de cada evento).
     var pestanas: [Pestana] = [.inicio, .comprar, .cartera, .info]
-    let punto: Bool
+    /// Boletos sin abrir y boletos enviados que esperan respuesta: el globo de «Mis boletos».
+    let pendientes: Int
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(pestanas, id: \.self) { t in
                 let activa = t == pestana
+                let n = t == .cartera && !activa ? pendientes : 0
                 Button {
                     withAnimation(Movimiento.corto(quieto)) { pestana = t }
                 } label: {
                     VStack(spacing: 2) {
                         Image(systemName: activa ? t.iconoActivo : t.icono)
-                            .font(.system(size: 20, weight: activa ? .semibold : .regular))
-                            .frame(height: 28)
-                            .overlay(alignment: .topTrailing) {
-                                if t == .cartera && punto {
-                                    Circle().fill(p.acento).frame(width: 9, height: 9).offset(x: 6, y: 0)
-                                        .accessibilityHidden(true)
-                                }
-                            }
-                        Text(t.titulo).font(Tipo.pestana(activa)).lineLimit(1).minimumScaleFactor(0.85)
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(activa ? p.sobreAcento : p.apagado)
+                            .frame(width: 56, height: 30)
+                            .background(Capsule().fill(activa ? p.acento : .clear))
+                            .overlay(alignment: .topTrailing) { if n > 0 { Globo(n: n).offset(x: 0, y: -4) } }
+                        Text(t.titulo).font(Tipo.pestana(activa)).foregroundStyle(activa ? p.texto : p.apagado)
+                            .lineLimit(1).minimumScaleFactor(0.85)
                     }
-                    .foregroundStyle(activa ? p.tintaAcento : p.apagado)
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(t == .cartera && punto ? "\(t.titulo), boleto nuevo" : t.titulo)
+                .accessibilityLabel(n > 0 ? "\(t.titulo), \(n) por ver" : t.titulo)
                 // Como la barra del sistema: no crece con la letra; con letra grande se mantiene presionado para verla.
                 .accessibilityShowsLargeContentViewer { Label(t.titulo, systemImage: t.icono) }
                 .accessibilityAddTraits(activa ? [.isSelected, .isButton] : .isButton)
             }
         }
-        .padding(.horizontal, Medida.s).padding(.top, 6).padding(.bottom, 2)
+        .padding(6)
         .dynamicTypeSize(...DynamicTypeSize.large)
-        .frame(maxWidth: .infinity)
-        .background(p.superficie.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(p.linea).frame(height: 0.5) }
+        .background {
+            Capsule().fill(p.superficie)
+                .shadow(color: .black.opacity(p.oscuro ? 0 : 0.12), radius: 16, y: 6)
+                .overlay { if p.oscuro { Capsule().strokeBorder(p.linea, lineWidth: 1) } }
+        }
+        .padding(.horizontal, Medida.l).padding(.top, Medida.l).padding(.bottom, Medida.xs)
+        // El contenido se desvanece antes de la barra, en vez de cortarse en seco.
+        .background {
+            LinearGradient(stops: [.init(color: p.fondo.opacity(0), location: 0), .init(color: p.fondo, location: 0.35)],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea(edges: .bottom)
+        }
         .sensoryFeedback(.selection, trigger: pestana)
     }
 }

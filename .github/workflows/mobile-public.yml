@@ -158,6 +158,7 @@ jobs:
               xcrun simctl io "$UDID" screenshot "capturas/$pre$nombre.png"
             }
             tomar inicio
+            tomar inicio-abajo -bajar YES
             tomar comprar -pestana comprar
             tomar cartera -pestana cartera
             tomar boleto -boleto YES

@@ -76,7 +76,7 @@ struct Raiz: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // En el detalle de un evento y en su compra manda la barra de «Comprar»: la de pestañas la tapaba.
             if !enDetalle {
-                BarraPestanas(pestana: $m.pestana, pestanas: pestanas, punto: modelo.hayNuevo && modelo.pestana != .cartera)
+                BarraPestanas(pestana: $m.pestana, pestanas: pestanas, pendientes: pendientes)
             }
         }
         // «Folio copiado», «Te avisaremos…»: sobre la pantalla y la barra (bajo la paleta de la app).
@@ -140,6 +140,10 @@ struct Raiz: View {
 
     /// Hay una pantalla apilada sobre Inicio (evento o compra): se vuelve con «Atrás».
     private var enDetalle: Bool { modelo.pestana == .inicio && !modelo.rutas.isEmpty }
+
+    private var pendientes: Int {
+        modelo.ordenes.filter { $0.pagada && $0.nueva == true }.count + modelo.buzon.recibidas.filter(\.pendiente).count
+    }
 
     private var pestanas: [Pestana] {
         modelo.modoInicio == .cartelera ? [.inicio, .cartera, .info] : [.inicio, .comprar, .cartera, .info]

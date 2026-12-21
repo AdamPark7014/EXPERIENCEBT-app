@@ -33,13 +33,8 @@ import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.QrCode2
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -58,6 +53,21 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import mx.experiencebt.boletos.ui.home.Globo
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
@@ -117,6 +127,51 @@ enum class Pestana(val titulo: String, val icono: ImageVector, val iconoActivo: 
     Info("Info", Icons.Outlined.Map, Icons.Filled.Map),
 }
 
+/** Barra flotante en cápsula: la pestaña activa va llena con el color del cliente; los pendientes, con un globo rojo. */
+@Composable
+private fun BarraCapsula(pestanas: List<Pestana>, activa: Pestana, elegir: (Pestana) -> Unit, globo: (Pestana) -> Int) {
+    val p = LocalPaleta.current
+    val forma = RoundedCornerShape(30.dp)
+    Box(
+        Modifier.fillMaxWidth().background(p.fondo).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier.widthIn(max = 520.dp).fillMaxWidth()
+                .shadow(
+                    if (p.oscuro) 0.dp else 14.dp, forma, clip = false,
+                    ambientColor = Color.Black.copy(alpha = 0.10f), spotColor = Color.Black.copy(alpha = 0.18f),
+                )
+                .clip(forma).background(p.superficie)
+                .then(if (p.oscuro) Modifier.border(1.dp, p.linea, forma) else Modifier)
+                .selectableGroup().padding(horizontal = 6.dp, vertical = 6.dp),
+        ) {
+            pestanas.forEach { t ->
+                val si = t == activa
+                val n = globo(t)
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(24.dp))
+                        .selectable(selected = si, role = Role.Tab, onClick = { elegir(t) })
+                        .padding(vertical = 4.dp)
+                        .semantics { if (n > 0) contentDescription = "$n por ver" },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box {
+                        Box(
+                            Modifier.width(56.dp).height(30.dp).clip(CircleShape).background(if (si) p.acento else Color.Transparent),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(if (si) t.iconoActivo else t.icono, null, Modifier.size(22.dp), tint = if (si) p.sobreAcento else p.apagado)
+                        }
+                        if (n > 0) Globo(n, Modifier.align(Alignment.TopEnd))
+                    }
+                    CompositionLocalProvider(LocalContentColor provides if (si) p.texto else p.apagado) { EtiquetaBarra(t.titulo) }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun AppBoletos(
     modelo: AppModelo,
@@ -157,6 +212,9 @@ fun AppBoletos(
     val avisos = remember { SnackbarHostState() }
     // Punto rosa solo con un boleto pagado que el comprador aún no ha visto; nada de insignia numérica.
     val hayNuevo = ordenes.any { it.pagada && !it.vista }
+    // Globo de «Mis boletos»: boletos sin abrir y boletos que otra persona envió y esperan respuesta.
+    val buzon by modelo.buzon.collectAsStateWithLifecycle()
+    val pendientes = ordenes.count { it.pagada && !it.vista } + buzon.recibidas.count { it.pendiente(System.currentTimeMillis()) }
 
     LaunchedEffect(abrirPestana) {
         if (abrirPestana != null) {
@@ -269,41 +327,7 @@ fun AppBoletos(
             containerColor = p.fondo,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
-                TopeLetra(1.3f) {
-                    Column {
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(p.linea))
-                        NavigationBar(containerColor = p.superficie, tonalElevation = 0.dp) {
-                            pestanas.forEach { t ->
-                                val activa = t == pestana
-                                val punto = t == Pestana.Cartera && hayNuevo && !activa
-                                NavigationBarItem(
-                                    selected = activa,
-                                    onClick = { pestana = t },
-                                    icon = {
-                                        if (punto) {
-                                            BadgedBox(badge = { Badge(containerColor = p.acento) }) {
-                                                Icon(
-                                                    if (activa) t.iconoActivo else t.icono, null,
-                                                    modifier = Modifier.semantics { contentDescription = "Boleto nuevo" },
-                                                )
-                                            }
-                                        } else {
-                                            Icon(if (activa) t.iconoActivo else t.icono, contentDescription = null)
-                                        }
-                                    },
-                                    label = { EtiquetaBarra(t.titulo) },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = p.texto,
-                                        selectedTextColor = p.texto,
-                                        indicatorColor = p.superficie2,
-                                        unselectedIconColor = p.apagado,
-                                        unselectedTextColor = p.apagado,
-                                    ),
-                                )
-                            }
-                        }
-                    }
-                }
+                BarraCapsula(pestanas, pestana, { pestana = it }) { t -> if (t == Pestana.Cartera && t != pestana) pendientes else 0 }
             },
         ) { relleno ->
             Box(Modifier.fillMaxSize().padding(relleno).consumeWindowInsets(relleno)) {
@@ -335,6 +359,10 @@ fun AppBoletos(
                                 pestana = Pestana.Cartera
                                 boletoAbierto = it
                             },
+                            irACartera = { pestana = Pestana.Cartera },
+                            abrirCuenta = { cuentaAbierta = true },
+                            abrirAsistente = { asistenteAbierto = true },
+                            abrirRecuperar = { recuperarAbierto = true },
                         )
                         Pestana.Boletos -> PantallaBoletos(modelo, verBoleto = {
                             pestana = Pestana.Cartera
@@ -358,6 +386,11 @@ fun AppBoletos(
                         Pestana.Info -> PantallaInfo(modelo, abrirAsistente = { asistenteAbierto = true }, abrirCuenta = { cuentaAbierta = true })
                     }
                 }
+                // El contenido se desvanece antes de la barra flotante, en vez de cortarse en seco.
+                Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(20.dp)
+                        .background(Brush.verticalGradient(listOf(p.fondo.copy(alpha = 0f), p.fondo))),
+                )
             }
         }
 
