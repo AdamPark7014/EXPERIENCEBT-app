@@ -43,8 +43,8 @@
 .hero h1 {
   margin: 0 0 var(--space-2);
   font-family: var(--font-heading), 'Bebas Neue', sans-serif;
-  // Mismo token de título que evento, carrito y pago.
-  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  // Mismo tamaño de título que Boletos y las páginas del evento.
+  font-size: clamp(1.875rem, 1.4rem + 2.2vw, 2.75rem);
   letter-spacing: 0.03em;
   line-height: 0.95;
 }

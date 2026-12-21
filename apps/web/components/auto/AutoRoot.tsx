@@ -137,7 +137,7 @@ export function AutoRoot({
               </li>
             ))}
           </ul>
-          <Link href="/boletos" className={styles.navCta}>
+          <Link href="/boletos" className={styles.navCta} data-quiet={active === 'inicio' ? '' : undefined}>
             {salesOpen ? 'Comprar boletos' : 'Boletos'}
           </Link>
         </nav>

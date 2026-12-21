@@ -40,15 +40,10 @@
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1;
-  font-size: 40px;
+  // Mismo tamaño de título que Boletos y la orden: al cambiar de página no salta la escala.
+  font-size: clamp(1.875rem, 1.4rem + 2.2vw, 2.75rem);
   text-wrap: balance;
   overflow-wrap: anywhere;
-  @media (min-width: 720px) {
-    font-size: 56px;
-  }
-  @media (min-width: 1366px) {
-    font-size: 72px;
-  }
 }
 
 .headLead {

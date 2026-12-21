@@ -840,16 +840,10 @@ export default function CortePage() {
             </section>
 
           {!closed && (
-            <section className={styles.panel} aria-labelledby="handoff-title">
-              <header className={styles.panelHead}>
-                <div>
-                  <p className={styles.eyebrow}>Relevo (opcional)</p>
-                  <h2 id="handoff-title">Entrega de turno</h2>
-                </div>
-              </header>
+            <details className={`${styles.panel} ${styles.handoff}`}>
+              <summary>Entregar el turno a otro cajero</summary>
               <p className={styles.handoffHint}>
-                Usa esta sección solo para relevo de cajero. Cierra el turno actual y abre uno nuevo con el
-                contado como fondo. El cierre definitivo está en la sección inferior.
+                Cierra tu turno y abre uno nuevo a su nombre, con lo contado como fondo.
               </p>
               <div className={styles.formStack}>
                 <label className={styles.field} htmlFor={handoffInputId}>
@@ -875,7 +869,7 @@ export default function CortePage() {
                   Entregar turno
                 </button>
               </div>
-            </section>
+            </details>
           )}
 
           <section

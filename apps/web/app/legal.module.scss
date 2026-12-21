@@ -27,3 +27,8 @@
 .page a {
   color: var(--accent, #ff6a13);
 }
+
+// El color de la marca puede ser claro: como texto va su versión legible (4.5:1).
+:global(html[data-brand='auto']) .page a {
+  color: var(--bl-accent-text);
+}

@@ -90,7 +90,7 @@ export default function WillcallPage() {
 
       <form onSubmit={(e) => void search(e)} className={styles.search}>
         <label htmlFor="willcall-q" className="ebt-sr-only">
-          Nombre, correo o folio de la orden
+          Nombre o folio de la orden
         </label>
         <input
           id="willcall-q"

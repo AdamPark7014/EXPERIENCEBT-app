@@ -199,7 +199,7 @@ export default function BuscarPage() {
 
       <form onSubmit={(e) => void submit(e)} className={styles.search}>
         <label htmlFor="lookup-input" className="ebt-sr-only">
-          Código, nombre, correo o folio
+          Código, nombre o folio
         </label>
         <input
           id="lookup-input"

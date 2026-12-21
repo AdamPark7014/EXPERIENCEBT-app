@@ -480,7 +480,7 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
               ) : null}
             </ul>
             {mapHref ? (
-              <a className={base.ctaPrimary} href={mapHref} target="_blank" rel="noreferrer noopener">
+              <a className={base.ctaGhost} href={mapHref} target="_blank" rel="noreferrer noopener">
                 Abrir en el mapa <span aria-hidden="true">→</span>
               </a>
             ) : null}

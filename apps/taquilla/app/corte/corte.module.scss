@@ -482,6 +482,30 @@
   }
 }
 
+// Se usa solo en relevos: cerrado de inicio para que el arqueo y el cierre manden en la pantalla.
+.handoff {
+  summary {
+    min-height: var(--tap, 44px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 1rem;
+    font-weight: 650;
+    color: var(--text);
+    cursor: pointer;
+
+    &::after {
+      content: '+';
+      font-size: 1.25rem;
+      color: var(--muted);
+    }
+  }
+
+  &[open] summary::after {
+    content: '–';
+  }
+}
+
 .handoffHint {
   max-width: 28rem;
   margin: 0 0 0.75rem;

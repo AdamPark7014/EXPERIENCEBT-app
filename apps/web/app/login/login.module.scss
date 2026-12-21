@@ -461,3 +461,10 @@
     color: var(--ink-800);
   }
 }
+
+// Evento con marca propia: botón plano con la letra que garantiza contraste (`autoThemeTokens`), no siempre blanca.
+:global(html[data-brand='auto']) .submit {
+  color: var(--pz-on-accent);
+  background: var(--accent);
+  box-shadow: none;
+}
