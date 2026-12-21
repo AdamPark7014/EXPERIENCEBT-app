@@ -10,6 +10,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 21-12-2026 08:15–08:35 UTC (claude-code, PC de Adam): recintos en la tienda y maquetas por aprobar
+
+- Tienda (en main, sin desplegar): los recintos abren con la foto del evento en la pantalla del escenario. Al sentarse, la
+  vista ocupa todo el cuadro; en el plano los nombres se leen siempre, la cancha es verde y las mesas dicen «Lugar en mesa».
+  Visto en 390 y 1366 con los eventos de ejemplo, usando recintos de prueba.
+- **Por aprobar, sin programar:** tienda web, Info («Tu día»), Cuenta y estudio de arte con IA. Imagen
+  `.ai/maquetas/maqueta-7-tienda-info-arte.jpg`, fuente en `.ai/maquetas/fuente/`, y página privada
+  https://claude.ai/artifact/6wbatW8yBCmMi3z1Y6ssvc.
+- iPhone con íconos (corrida 50748416315) revisado: Inicio, Info y Cuenta se ven bien armados. Pendiente: en el
+  simulador el recinto 3D se queda en «Preparando el recinto»; hay que confirmarlo en un iPhone real. Cuenta repite el
+  ícono de información en todas sus filas; se corrige con la maqueta nueva.
+
 ## 21-12-2026 07:45–08:15 UTC (claude-code, PC de Adam): seis recintos 3D y la IA que los elige
 
 - Adam: 07:42 «Va pues continúa implementando ya en código las cosas». Lo no visto (Info, Cuenta, tienda web, estudio
