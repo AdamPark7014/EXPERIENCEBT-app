@@ -10,6 +10,31 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 21-12-2026 16:43–18:05 UTC (claude-code, PC de Adam): todo desplegado, TestFlight y Play interno
+
+- **Adam:** «Si todo si» (16:43: el revisor no cuenta fotos tapadas por la barra de compra, ubicación exacta del Centro
+  Expositor, y TestFlight aunque falte para el 10) y «Ya ve desplegando todo porfa» (16:51).
+- **En producción:** API, tienda y panel `fd93fde`; taquilla `2d054f7`. Worker sin cambios. Sin migraciones nuevas.
+  Regreso: `experiencebt-{api,feria-web,admin,taquilla}:rollback-20261221-todo`. Respaldo de la base:
+  `/opt/experiencebt/backups/ebt-db-20261221-1655-predeploy-todo.dump`. Disco del servidor al 95 % (4 GB libres).
+- **Probado en vivo:** Feria (portada, boletos, cuenta, entrar), compra del evento de $1 hasta la pantalla de CentumPay
+  sin pagar, pantallas de entrada de panel y taquilla, contraseña falsa rechazada (401). **No probado:** entrar con
+  cuenta real, Google, panel y taquilla por dentro en producción.
+- El «Tenant not found» cada 30 s en la API es la revisión de salud del contenedor de la tienda, que entra por 127.0.0.1.
+- **Ubicación:** «Centro Expositor de Puebla» quedó en 19.0572829, -98.1797602 (predio en OpenStreetMap). Valor anterior
+  en `C:\dev\datos\respaldos-ebt\venue-centro-expositor-20261221.json`.
+- **Apps del público:** TestFlight 1.0.0 (1009) y Play pista interna, ambas desde GitHub.
+- **Taquilla:** cortes, recibos y boletos impresos salían como «Casa del Terror» (valor por omisión de la imagen). Ahora la
+  marca sale del dominio (`marcaImpresa` en `apps/taquilla/lib/surface-brand.ts`).
+- **App del equipo (Android e iPhone), en main, sin subir a tiendas:** cifras completas, hora y batería legibles, estados,
+  auditoría, pagos y zona horaria en español, y un enlace a otro módulo con el evento abierto ya lo abre. Las capturas de
+  cada pantalla se hacen solas en GitHub (`apps/mobile-native/capturas/`) con una API de datos inventados.
+- **Tienda, en main, sin desplegar (19e88bb):** un evento en borrador ya no ofrece «Comprar» ni da error en `/boletos`
+  (`storeSalesOpen` en `apps/web/lib/sales.ts`) y el contador del pago ya no empalma los números. La tienda no tiene
+  pruebas automáticas; se comprobó compilada en local con un evento en borrador y uno publicado.
+- **Pendiente:** Adam prueba Google y el 3D en su iPhone y decide sobre el disco; calificar de nuevo los eventos de
+  prueba; capturas de la app del equipo en iPhone; venta de taquilla y transferencia en pantalla.
+
 ## 21-12-2026 14:50–15:05 UTC (claude-code, PC de Adam): app del equipo con íconos 3D y transferencias probadas
 
 - App del equipo (`apps/mobile-native`): módulos, pestañas y accesos rápidos con la familia 3D del panel, en Android e

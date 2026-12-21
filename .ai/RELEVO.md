@@ -6,9 +6,15 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 21-12-2026 16:43–18:05 UTC (claude-code, PC de Adam): todo desplegado
+
+- Producción: api, tienda y panel `fd93fde`; taquilla `2d054f7`; regreso `rollback-20261221-todo`. TestFlight 1009 y Play
+  interno arriba. En main sin desplegar: tienda 19e88bb (borradores sin «Comprar»). Disco del servidor al 95 %.
+- Falta que Adam pruebe Google y el 3D en su iPhone, y que decida la limpieza del disco. Detalle en la bitácora.
+
 ## 21-12-2026 05:00–15:05 UTC (claude-code, PC de Adam): tienda, apps, arte con IA e íconos 3D
 
-- En main, **sin desplegar**: tienda nueva, Tu día, Cuenta, Arte con IA, recintos 3D e íconos en las cuatro
+- (Desplegado a las 17:30 UTC, ver arriba.) En main: tienda nueva, Tu día, Cuenta, Arte con IA, recintos 3D e íconos en las cuatro
   superficies y en las dos apps. Producción sigue igual: api 963bd96, tienda 9f73eb2, panel 623a051, taquilla 5b00dd4.
 - Esperan a Adam: si el calificador puede ignorar las fotos que tapa la barra de compra (tienda Feria 10; eventos de
   prueba 8.4–8.6), poner coordenadas al Centro Expositor en producción, y TestFlight antes del 10.
