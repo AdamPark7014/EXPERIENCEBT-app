@@ -10,6 +10,22 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 21-12-2026 03:10–03:50 UTC (claude-code, PC de Adam): llaves de Google y Apple, API nueva
+
+- Adam: «Crea las llaves y súbelas al servidor» (03:18) y «Si has ambas porfa a mi nombre y lo de la API» (03:41, política de
+  datos de Google y subir la API). Llaves fuera de git; notas en `C:\dev\secrets\experiencebt\google-apple-login.md`.
+- Apple: capacidad activa en el App ID `mx.experiencebt.boletos`; permiso agregado en `project.yml`. Google: app en modo
+  Prueba, solo entra el correo de Adam.
+- Producción: API `experiencebt-api:963bd96` (`414a2ed44303`); vuelta atrás `experiencebt-api:rollback-20261221b` (63cb243).
+  Respaldo de la base en `C:\dev\datos\respaldos-experiencebt\20261221-google`. Sin cambios de base. El compose del servidor no
+  pasaba las variables nuevas: agregadas. La API pública dio 404 unos segundos al reiniciar; después 200.
+- Verificado: `/auth/oauth/providers` da google y apple; el inicio lleva a «Selecciona una cuenta» de Google sin error.
+  Falta de punta a punta: la tienda publicada (9f73eb2) usa el camino viejo; se arregla al publicar la tienda nueva.
+- Taquilla (local): total tapado por la barra, letra del corte y textos; 10 automático en 360–1366 y tableta. Tienda en curso.
+- iPhone (39a3793): capturas revisadas, nada encimado. Mapa 3D sin ver: la muestra abría el evento sin zonas; corregido en
+  963bd96. Inicio y «Tu acceso» sin foto ya no dejan bloques vacíos.
+- Pendiente: ver el 3D en iPhone, tienda a 10 y publicarla, publicar la app de Google para todos, TestFlight y Play.
+
 ## 21-12-2026 00:11–03:00 UTC (claude-code, PC de Adam): API y panel en producción; apps rehechas (3D, lugares, búsqueda, transferir); Google/Apple en código
 
 **Adam:** «Si todo» (00:11, desplegar API y panel y arreglar Entrar) · «vamos en un 5, busca llegar a 10 en las 3 y en todas sus
