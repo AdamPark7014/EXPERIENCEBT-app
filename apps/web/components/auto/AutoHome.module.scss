@@ -958,6 +958,26 @@ $shell-wide: 1440px;
   margin: 0;
   padding: 0;
   list-style: none;
+  // Dos o tres funciones: piezas grandes, con el horario como lo principal.
+  &[data-pocas] {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 16px;
+    .day {
+      justify-content: flex-start;
+      padding: 24px;
+      border-radius: 20px;
+    }
+    .dayName {
+      font-size: 16px;
+    }
+    .dayNum {
+      font-size: 32px;
+    }
+    .dayLabel {
+      font-size: 20px;
+      text-align: start;
+    }
+  }
 }
 
 .day {

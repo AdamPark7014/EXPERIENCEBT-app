@@ -339,8 +339,9 @@ export function SeatMapSection({
                 </button>
               </div>
             ) : null}
-            {!amplia ? (
+            {!amplia && show3d && Stage ? (
               // Teléfono: la tarjeta es un solo botón; así el dedo que baja la página no se atora en la escena.
+              // Con el plano no hace falta: ahí cada zona ya se toca, y el botón las tapaba.
               <button type="button" className={styles.abrirTarjeta} onClick={() => elegir(pickedZone?.zone ?? ordered[0].zone)}>
                 <span>Siéntate y mira</span>
               </button>

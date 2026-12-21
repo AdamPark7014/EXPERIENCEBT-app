@@ -401,6 +401,13 @@
     justify-self: start;
     background: var(--auto-bg);
     color: var(--auto-ink);
+    // Del alto de la foto, con la frase abajo y grande: chica y arriba dejaba un hueco a la izquierda.
+    align-self: stretch;
+    display: grid;
+    align-content: end;
+    h2 {
+      font-size: clamp(32px, 4.2vw, 60px);
+    }
   }
 }
 

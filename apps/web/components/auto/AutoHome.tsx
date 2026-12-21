@@ -121,7 +121,7 @@ export function AutoHome({
   // Con tarjetas, la página cierra como abrió: con el evento a sangre. Primero una foto que aún no sale.
   const cierre =
     tarjetas && finalShots.length < 2
-      ? ((hasMap ? free[0] : null) ?? spare[0] ?? (heroPhoto ? { src: heroPhoto.src, alt: '' } : null))
+      ? ((hasMap ? free[0] : null) ?? spare[0] ?? (heroPhoto ? { src: heroPhoto.src, alt: '' } : bankShot(scene, 3)))
       : null;
   const secondaryOk =
     page.hero.secondaryLabel &&
@@ -425,7 +425,7 @@ function Explore({ preview, tone, scene }: { preview: string | null; tone: strin
           {items.map((it) => (
             <li key={it.href}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img {...foto(it.foto.src)} sizes={SIZES.tile} alt={it.foto.alt} width={1600} height={1067} loading="lazy" decoding="async" />
+              <img {...foto(it.foto.src)} sizes={SIZES.full} alt={it.foto.alt} width={1600} height={1067} loading="lazy" decoding="async" />
               <div>
                 <h3>
                   <Link href={it.href}>{it.title}</Link>
@@ -589,7 +589,7 @@ export function Schedule({ s, facts: sf, tone }: { s: ScheduleSection; facts: Pu
             {s.note}
           </p>
         ) : null}
-        <ol className={styles.stripDays} aria-label={s.title}>
+        <ol className={styles.stripDays} data-pocas={piezas.length <= 4 && piezas.every((x) => x.label) ? '' : undefined} aria-label={s.title}>
           {piezas.map(({ iso, label }) => {
             const d = new Date(`${iso}T12:00:00Z`);
             return (
