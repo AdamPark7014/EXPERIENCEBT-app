@@ -54,3 +54,45 @@ export function AutoIcon({ name }: { name: AutoIconName }) {
     </svg>
   );
 }
+
+/** Archivo del ícono 3D de cada nombre (`public/iconos`); si `AUTO_ICONS` crece, el compilador lo pide aquí. */
+const MODULO: Record<AutoIconName, string> = {
+  mic: 'eventos',
+  music: 'musica',
+  ticket: 'comprar',
+  seat: 'asiento',
+  qr: 'boletos',
+  clock: 'reloj',
+  calendar: 'calendario',
+  pin: 'llegar',
+  bus: 'camion',
+  car: 'carro',
+  parking: 'estaciona',
+  shield: 'escudo',
+  star: 'estrella',
+  food: 'comida',
+  drink: 'bebida',
+  family: 'equipo',
+  kids: 'ninos',
+  ferris: 'rueda',
+  flame: 'fuego',
+  camera: 'camara',
+  gift: 'regalo',
+  heart: 'corazon',
+  sparkle: 'asistente',
+  trophy: 'trofeo',
+  mask: 'mascara',
+  accessible: 'accesible',
+  info: 'info',
+  pet: 'mascota',
+  leaf: 'hoja',
+  store: 'taquilla',
+};
+
+/** Ícono 3D para tarjetas y datos; el de línea queda para botones. */
+export function AutoIcon3D({ name }: { name: AutoIconName }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- archivo local de 6 KB, sin optimizador
+    <img src={`/iconos/${MODULO[name] ?? 'estrella'}-claro.webp`} width={52} height={52} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+  );
+}

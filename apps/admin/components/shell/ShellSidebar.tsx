@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { memo, useMemo, type CSSProperties } from 'react';
+import { memo, useMemo } from 'react';
 import { Tooltip } from '@boletera/ui';
 import { EventSwitcher } from '@/components/event-workspace/EventSwitcher';
 import { useAdminSurface } from '@/lib/admin-surface';
@@ -21,7 +21,7 @@ import {
 } from './event-mode-nav';
 import { LogoWordmark } from '@/components/brand/EbtLogo';
 import { LogoMark, ShellIcon } from './icons';
-import { iconColor } from './icon-tones';
+import { Icono3D } from './Icono3D';
 import {
   flattenNavItems,
   getNavGroups,
@@ -78,9 +78,7 @@ function NavLink({
       title={compact ? item.label : undefined}
       {...linkProps(item.href)}
     >
-      <span className={styles.navIcon} style={{ '--icon-tone': iconColor(item.icon) } as CSSProperties}>
-        <ShellIcon name={item.icon} size={15} />
-      </span>
+      <Icono3D name={item.icon} size={26} />
       {!compact ? <span className={styles.navText}>{item.label}</span> : null}
     </Link>
   );
@@ -135,9 +133,7 @@ function EventModeLink({
       title={compact ? item.label : item.blurb}
       {...linkProps(href)}
     >
-      <span className={styles.navIcon} style={{ '--icon-tone': iconColor(item.icon) } as CSSProperties}>
-        <ShellIcon name={item.icon} size={15} />
-      </span>
+      <Icono3D name={item.icon} size={26} />
       {!compact ? <span className={styles.navText}>{item.label}</span> : null}
     </Link>
   );
@@ -425,9 +421,7 @@ function ShellSidebarComponent({
                                     aria-label={`${venue.name} — Estudio 3D`}
                                     {...linkProps(`${base}/3d?studio=1`)}
                                   >
-                                    <span className={styles.navIcon}>
-                                      <ShellIcon name="mapPin" size={18} />
-                                    </span>
+                                    <Icono3D name="mapPin" size={26} />
                                   </Link>
                                 </Tooltip>
                               );

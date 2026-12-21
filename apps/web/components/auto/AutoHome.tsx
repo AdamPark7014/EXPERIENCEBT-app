@@ -16,7 +16,7 @@ import { eventSaleMode, readSeatMap, type AutoScene } from '@boletera/shared';
 import { EventCountdown } from '@/components/EventCountdown';
 import { formatPrice } from '@/lib/event-config';
 import { scheduleLabel, type PublicStorefront } from '@/lib/tenant-page';
-import { AutoIcon } from './AutoIcon';
+import { AutoIcon, AutoIcon3D } from './AutoIcon';
 import { Band, FeatureWide, Gallery, HighlightsList, Lineup, Marquee, MotifLayer, PapelPicado, Rays, Scatter, Wave } from './AutoExtras';
 import styles from './AutoHome.module.scss';
 import { AutoRoot, autoScene, autoWordmark } from './AutoRoot';
@@ -343,7 +343,7 @@ function Explore({ preview, tone }: { preview: string | null; tone: string }) {
             <li key={it.href}>
               <Link href={it.href}>
                 <span className={styles.factIcon}>
-                  <AutoIcon name={it.icon} />
+                  <AutoIcon3D name={it.icon} />
                 </span>
                 <span>
                   <strong>{it.title}</strong>
@@ -373,7 +373,7 @@ export function Highlights({ s, tone }: { s: HighlightsSection; tone: string }) 
           {s.items.map((it, i) => (
             <li key={it.name} className={`${styles.tile} ${i === 0 ? styles.tileLead : ''}`}>
               <span className={styles.tileIcon}>
-                <AutoIcon name={it.icon} />
+                <AutoIcon3D name={it.icon} />
               </span>
               <h3>{it.name}</h3>
               {it.blurb ? <p>{it.blurb}</p> : null}
@@ -434,7 +434,7 @@ export function Feature({
             {s.facts.map((f) => (
               <li key={f.text}>
                 <span className={styles.factIcon}>
-                  <AutoIcon name={f.icon} />
+                  <AutoIcon3D name={f.icon} />
                 </span>
                 {f.text}
               </li>
@@ -500,7 +500,7 @@ export function Schedule({ s, facts: sf, tone }: { s: ScheduleSection; facts: Pu
         {s.note ? (
           <p className={styles.stripNote}>
             <span className={styles.factIcon}>
-              <AutoIcon name="calendar" />
+              <AutoIcon3D name="calendar" />
             </span>
             {s.note}
           </p>
@@ -592,7 +592,7 @@ function Tickets({
               {others.map((o) => (
                 <li key={o.zone}>
                   <span className={styles.factIcon}>
-                    <AutoIcon name="ticket" />
+                    <AutoIcon3D name="ticket" />
                   </span>
                   <div>
                     <h3>{o.name}</h3>
@@ -604,7 +604,7 @@ function Tickets({
               {s.upcoming.map((u) => (
                 <li key={u.name}>
                   <span className={styles.factIcon}>
-                    <AutoIcon name="calendar" />
+                    <AutoIcon3D name="calendar" />
                   </span>
                   <div>
                     <h3>{u.name}</h3>
@@ -648,7 +648,7 @@ function Arrive({
           <ul className={styles.arriveList}>
             <li>
               <span className={styles.factIcon}>
-                <AutoIcon name="pin" />
+                <AutoIcon3D name="pin" />
               </span>
               <span>
                 <strong>{v?.name ?? 'Sede por anunciar'}</strong>
@@ -658,7 +658,7 @@ function Arrive({
             {s.hours ? (
               <li>
                 <span className={styles.factIcon}>
-                  <AutoIcon name="clock" />
+                  <AutoIcon3D name="clock" />
                 </span>
                 <span>
                   <strong>{s.hours}</strong>
@@ -668,7 +668,7 @@ function Arrive({
             {s.transport ? (
               <li>
                 <span className={styles.factIcon}>
-                  <AutoIcon name="bus" />
+                  <AutoIcon3D name="bus" />
                 </span>
                 <span>
                   <strong>{s.transport}</strong>
@@ -724,7 +724,7 @@ function Arrive({
             {s.notice ? (
               <p className={styles.notice}>
                 <span className={styles.factIcon}>
-                  <AutoIcon name="shield" />
+                  <AutoIcon3D name="shield" />
                 </span>
                 <span>{s.notice}</span>
               </p>

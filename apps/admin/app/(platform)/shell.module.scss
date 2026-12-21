@@ -1903,10 +1903,8 @@
   }
 }
 
-.bottomItem[aria-current='page'] .bottomIcon {
-  background: var(--ebt-chrome, linear-gradient(180deg, #ffffff, #c9ced6 55%, #9aa1ac));
-  color: #060607;
-  box-shadow: 0 0 18px rgba(200, 215, 240, 0.25);
+.bottomItem[aria-current='page'] {
+  background: color-mix(in srgb, currentColor 9%, transparent);
 }
 
 .bottomLabel {

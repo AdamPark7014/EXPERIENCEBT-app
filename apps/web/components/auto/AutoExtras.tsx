@@ -10,7 +10,7 @@ import type {
   MarqueeSection,
   PageImageRef,
 } from '@boletera/shared';
-import { AutoIcon } from './AutoIcon';
+import { AutoIcon3D } from './AutoIcon';
 import { SceneArt } from './AutoScenes';
 import base from './AutoHome.module.scss';
 import styles from './AutoExtras.module.scss';
@@ -268,7 +268,7 @@ export function HighlightsList({ s, image, tone }: { s: HighlightsSection; image
             <li key={it.name}>
               <span className={styles.num}>{String(i + 1).padStart(2, '0')}</span>
               <span className={styles.numIcon}>
-                <AutoIcon name={it.icon} />
+                <AutoIcon3D name={it.icon} />
               </span>
               <span>
                 <h3>{it.name}</h3>
@@ -295,7 +295,7 @@ export function FeatureWide({ s, image, title }: { s: FeatureSection; image: Img
           {s.facts.map((f) => (
             <li key={f.text}>
               <span className={styles.numIcon}>
-                <AutoIcon name={f.icon} />
+                <AutoIcon3D name={f.icon} />
               </span>
               {f.text}
             </li>

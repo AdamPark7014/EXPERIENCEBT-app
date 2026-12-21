@@ -22,6 +22,7 @@ import {
   parseEventWorkspacePath,
   resolveShellNavMode,
 } from './event-mode-nav';
+import { Icono3D } from './Icono3D';
 import { ShellIcon } from './icons';
 import { flattenNavItems } from './nav-config';
 import { useTheme } from './use-theme';
@@ -143,7 +144,7 @@ function ShellCommandPaletteComponent({
                 'eventos',
                 'salir',
               ],
-              icon: <ShellIcon name="events" size={16} />,
+              icon: <Icono3D name="events" size={22} />,
               onSelect: go('/events'),
             },
             ...filterEventModeGroups(EVENT_MODE_NAV_GROUPS, can).flatMap(
@@ -171,7 +172,7 @@ function ShellCommandPaletteComponent({
                       ...(item.blurb ? [item.blurb] : []),
                       ...(resolvedEventTitle ? [resolvedEventTitle] : []),
                     ],
-                    icon: <ShellIcon name={item.icon} size={16} />,
+                    icon: <Icono3D name={item.icon} size={22} />,
                     onSelect: go(href),
                   } satisfies CommandAction;
                 }),
@@ -188,7 +189,7 @@ function ShellCommandPaletteComponent({
             description: item.href,
             group: 'Navegación',
             keywords: item.keywords,
-            icon: <ShellIcon name={item.icon} size={16} />,
+            icon: <Icono3D name={item.icon} size={22} />,
             onSelect: go(item.href),
           }));
 
@@ -198,7 +199,7 @@ function ShellCommandPaletteComponent({
         label: 'Revisar órdenes',
         group: 'Acciones',
         keywords: ['pedidos', 'sales', 'ventas', 'orders'],
-        icon: <ShellIcon name="orders" size={16} />,
+        icon: <Icono3D name="orders" size={22} />,
         onSelect: go(
           eventWorkspace
             ? eventModeHref(eventWorkspace.eventId, 'sales')
@@ -218,7 +219,7 @@ function ShellCommandPaletteComponent({
                 'accesos',
                 'scanner',
               ],
-              icon: <ShellIcon name="scanner" size={16} />,
+              icon: <Icono3D name="scanner" size={22} />,
               onSelect: go(
                 eventWorkspace
                   ? eventModeHref(eventWorkspace.eventId, 'access')
@@ -232,7 +233,7 @@ function ShellCommandPaletteComponent({
               label: 'Informes de acceso',
               group: 'Acciones',
               keywords: ['csv', 'entradas', 'acceso', 'access', 'accesos'],
-              icon: <ShellIcon name="reports" size={16} />,
+              icon: <Icono3D name="reports" size={22} />,
               onSelect: go('/access/reports'),
             } satisfies CommandAction,
           ]),
@@ -241,7 +242,7 @@ function ShellCommandPaletteComponent({
         label: 'Ver reportes',
         group: 'Acciones',
         keywords: ['analytics', 'analítica', 'métricas', 'reportes'],
-        icon: <ShellIcon name="analytics" size={16} />,
+        icon: <Icono3D name="analytics" size={22} />,
         onSelect: go(
           eventWorkspace
             ? eventModeHref(eventWorkspace.eventId, 'analytics')
@@ -314,7 +315,7 @@ function ShellCommandPaletteComponent({
               description: 'Abrir estudio 3D',
               group: 'Venues',
               keywords: [venue.name, venue.slug, '3d', 'estudio'],
-              icon: <ShellIcon name="mapPin" size={16} />,
+              icon: <Icono3D name="mapPin" size={22} />,
               onSelect: go(`/venues/${venue.id}/3d?studio=1`),
             },
             {
@@ -323,7 +324,7 @@ function ShellCommandPaletteComponent({
               description: 'Abrir mapa en planta',
               group: 'Venues',
               keywords: [venue.name, venue.slug, 'planta', 'mapa'],
-              icon: <ShellIcon name="mapPin" size={16} />,
+              icon: <Icono3D name="mapPin" size={22} />,
               onSelect: go(`/venues/${venue.id}/map`),
             },
           ]);
@@ -335,7 +336,7 @@ function ShellCommandPaletteComponent({
         label: 'Cargando eventos…',
         description: 'Sin datos inventados mientras llega la lista',
         group: 'Eventos',
-        icon: <ShellIcon name="events" size={16} />,
+        icon: <Icono3D name="events" size={22} />,
         onSelect: () => undefined,
       });
     } else if (eventsQuery.isError) {
@@ -345,7 +346,7 @@ function ShellCommandPaletteComponent({
         description: 'Elige para reintentar',
         group: 'Eventos',
         keywords: ['error', 'reintentar', 'retry'],
-        icon: <ShellIcon name="events" size={16} />,
+        icon: <Icono3D name="events" size={22} />,
         onSelect: () => {
           void eventsQuery.refetch();
         },
@@ -356,7 +357,7 @@ function ShellCommandPaletteComponent({
         label: 'No hay eventos',
         description: 'La organización aún no tiene eventos',
         group: 'Eventos',
-        icon: <ShellIcon name="events" size={16} />,
+        icon: <Icono3D name="events" size={22} />,
         onSelect: () => undefined,
       });
     }
@@ -387,7 +388,7 @@ function ShellCommandPaletteComponent({
             ...(isCurrent && resolvedEventTitle ? [resolvedEventTitle] : []),
             ...(isCurrent ? ['actual', 'current', 'este evento'] : []),
           ],
-          icon: <ShellIcon name="events" size={16} />,
+          icon: <Icono3D name="events" size={22} />,
           onSelect: go(`/events/${event.id}`),
         } satisfies CommandAction;
       });
@@ -399,7 +400,7 @@ function ShellCommandPaletteComponent({
           id: 'orders-loading',
           label: 'Cargando órdenes…',
           group: 'Órdenes',
-          icon: <ShellIcon name="orders" size={16} />,
+          icon: <Icono3D name="orders" size={22} />,
           onSelect: () => undefined,
         });
       } else if (ordersQuery.isError) {
@@ -409,7 +410,7 @@ function ShellCommandPaletteComponent({
           description: 'Elige para reintentar',
           group: 'Órdenes',
           keywords: ['error', 'reintentar', 'retry'],
-          icon: <ShellIcon name="orders" size={16} />,
+          icon: <Icono3D name="orders" size={22} />,
           onSelect: () => {
             void ordersQuery.refetch();
           },
@@ -419,7 +420,7 @@ function ShellCommandPaletteComponent({
           id: 'orders-empty',
           label: 'No hay órdenes recientes',
           group: 'Órdenes',
-          icon: <ShellIcon name="orders" size={16} />,
+          icon: <Icono3D name="orders" size={22} />,
           onSelect: () => undefined,
         });
       }
@@ -439,7 +440,7 @@ function ShellCommandPaletteComponent({
               order.status,
               order.publicId,
             ],
-            icon: <ShellIcon name="orders" size={16} />,
+            icon: <Icono3D name="orders" size={22} />,
             onSelect: go(`/orders/${order.id}`),
           }));
 

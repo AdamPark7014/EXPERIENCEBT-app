@@ -29,47 +29,9 @@
   text-decoration: none;
   border-radius: 12px;
 
-  &[data-mod='inicio'] {
-    --mod: #6366f1;
-  }
-  &[data-mod='venta'] {
-    --mod: #10b981;
-  }
-  &[data-mod='buscar'] {
-    --mod: #3b82f6;
-  }
-  &[data-mod='corte'] {
-    --mod: #f59e0b;
-  }
-  &[data-mod='ajustes'] {
-    --mod: #8b5cf6;
-  }
-
-  .icon {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 28px;
-    border-radius: 999px;
-    color: var(--mod);
-  }
-
-  svg {
-    width: 22px;
-    height: 22px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.75;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
   &[aria-current='page'] {
     color: var(--text);
-
-    .icon {
-      background: color-mix(in srgb, var(--mod) 16%, transparent);
-    }
+    background: color-mix(in srgb, var(--text) 8%, transparent);
   }
 
   &:focus-visible {

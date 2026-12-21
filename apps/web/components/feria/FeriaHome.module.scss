@@ -1029,28 +1029,12 @@ $body: var(--font-body), system-ui, sans-serif;
 
 .factIcon {
   flex: 0 0 auto;
-  display: grid;
-  place-items: center;
   width: 52px;
   height: 52px;
-  border-radius: 14px;
-  background: rgba($white, 0.16);
-  color: $yellow;
-  // El SVG llena el cuadro (con aire adentro): el ícono es una pieza visual de 48 px, no un glifo de 26.
-  svg {
-    box-sizing: border-box;
+  img {
+    display: block;
     width: 100%;
     height: 100%;
-    padding: 12px;
-  }
-  .palenque & {
-    background: $navy;
-    color: $yellow;
-  }
-  .arrive &,
-  .tickets & {
-    background: rgba($yellow, 0.22);
-    color: $purple;
   }
 }
 

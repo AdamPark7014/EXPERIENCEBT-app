@@ -1,11 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { memo, useMemo, type CSSProperties } from 'react';
+import { memo, useMemo } from 'react';
 import { useAdminSurface } from '@/lib/admin-surface';
 import { useSession } from '@/lib/use-session';
 import { ShellIcon } from './icons';
-import { iconColor } from './icon-tones';
+import { Icono3D } from './Icono3D';
 import { flattenNavItems, isNavItemActive, type NavItemDef } from './nav-config';
 import styles from '@/app/(platform)/shell.module.scss';
 
@@ -45,11 +45,8 @@ function ShellBottomBarComponent({ pathname, menuOpen, onOpenMenu }: Props) {
             href={item.href}
             className={styles.bottomItem}
             aria-current={active ? 'page' : undefined}
-            style={{ '--icon-tone': iconColor(item.icon) } as CSSProperties}
           >
-            <span className={styles.bottomIcon}>
-              <ShellIcon name={item.icon} size={18} />
-            </span>
+            <Icono3D name={item.icon} size={32} />
             <span className={styles.bottomLabel} title={item.label}>{item.shortLabel ?? item.label}</span>
           </Link>
         );

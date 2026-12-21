@@ -4,8 +4,7 @@ import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import { type ReactNode, useMemo } from 'react';
 import { Button, EmptyState, Skeleton } from '@boletera/ui';
-import { ShellIcon } from '@/components/shell/icons';
-import { iconColor } from '@/components/shell/icon-tones';
+import { Icono3D } from '@/components/shell/Icono3D';
 import { useSession } from '@/lib/use-session';
 import {
   EVENT_WORKSPACE_NAV,
@@ -78,9 +77,8 @@ function WorkspaceChrome({ children }: { children: ReactNode }) {
               }
               aria-current={isActive ? 'page' : undefined}
               title={item.blurb}
-              style={{ ['--icon-tone' as string]: iconColor(item.icon) }}
             >
-              <ShellIcon name={item.icon} size={14} />
+              <Icono3D name={item.icon} size={26} />
               {item.label}
             </Link>
           );

@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import type { AutoIcon as AutoIconName } from '@boletera/shared';
 import { AttractionIcon } from '@/components/AttractionIcon';
+import { AutoIcon3D } from '@/components/auto/AutoIcon';
 import { EventCountdown } from '@/components/EventCountdown';
 import { formatPrice, type EventConfig } from '@/lib/event-config';
 import {
@@ -261,7 +263,7 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
                   Boleto por noche, con QR
                 </li>
                 <li>
-                  <FactIcon name="bell" />
+                  <FactIcon name="calendar" />
                   A la venta con cada artista
                 </li>
               </ul>
@@ -470,26 +472,11 @@ function NightStrip({
   );
 }
 
-const FACT_PATHS: Record<string, string> = {
-  mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z M19 11a7 7 0 0 1-14 0 M12 18v3',
-  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M12 7v5l3 2',
-  ticket: 'M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4Z M14 6v12',
-  seat: 'M6 4h12v8H6Z M4 12h16v4H4Z M6 16v4 M18 16v4',
-  qr: 'M4 4h6v6H4Z M14 4h6v6h-6Z M4 14h6v6H4Z M14 14h2v2h-2Z M18 18h2v2h-2Z M14 18h2 M18 14h2',
-  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4Z M10 21h4',
-  pin: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
-  bus: 'M5 4h14v12H5Z M5 11h14 M7 16v3 M17 16v3 M8 13.5h.01 M16 13.5h.01',
-  shield: 'M12 3 5 6v5c0 4.4 3 8.3 7 10 4-1.7 7-5.6 7-10V6Z M9 12l2 2 4-4',
-  calendar: 'M4 6h16v14H4Z M4 10h16 M8 3v4 M16 3v4',
-};
-
-function FactIcon({ name }: { name: keyof typeof FACT_PATHS }) {
+/** Los mismos íconos 3D de la app y de las tiendas automáticas. */
+function FactIcon({ name }: { name: AutoIconName }) {
   return (
     <span className={styles.factIcon} aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
-        strokeLinecap="round" strokeLinejoin="round" focusable="false">
-        <path d={FACT_PATHS[name]} />
-      </svg>
+      <AutoIcon3D name={name} />
     </span>
   );
 }

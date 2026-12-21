@@ -4,7 +4,7 @@ import { EMPTY_PAGE_INFO, type AutoIcon as IconName, type PageImageRef, type Pag
 import { formatPrice } from '@/lib/event-config';
 import { isoDateAttr } from '@/lib/format';
 import { scheduleLabel, showtimesLabel, type PublicStorefront } from '@/lib/tenant-page';
-import { AutoIcon } from './AutoIcon';
+import { AutoIcon3D } from './AutoIcon';
 import { Gallery, Lineup, MotifLayer } from './AutoExtras';
 import { Highlights, Schedule, Stats } from './AutoHome';
 import { AutoRoot, autoScene, type AutoRouteKey } from './AutoRoot';
@@ -238,7 +238,7 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
               {quick.map((q) => (
                 <li key={q.label}>
                   <span className={base.factIcon}>
-                    <AutoIcon name={q.icon} />
+                    <AutoIcon3D name={q.icon} />
                   </span>
                   <span>
                     <small>{q.label}</small>
@@ -331,7 +331,7 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
               {offers.map((o) => (
                 <li key={`${o.zone}-${o.name}`} data-off={o.available ? undefined : ''}>
                   <span className={base.factIcon}>
-                    <AutoIcon name={/ni[ñn]|infant/i.test(o.name) ? 'kids' : /vip|prefer|oro/i.test(o.name) ? 'star' : 'ticket'} />
+                    <AutoIcon3D name={/ni[ñn]|infant/i.test(o.name) ? 'kids' : /vip|prefer|oro/i.test(o.name) ? 'star' : 'ticket'} />
                   </span>
                   <h3>{o.name}</h3>
                   <p className={styles.offerPrice}>{formatPrice(o.price)}</p>
@@ -454,7 +454,7 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
             <ul className={base.arriveList}>
               <li>
                 <span className={base.factIcon}>
-                  <AutoIcon name="pin" />
+                  <AutoIcon3D name="pin" />
                 </span>
                 <span>
                   <strong>{v?.name ?? 'Sede por anunciar'}</strong>
@@ -463,7 +463,7 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
               </li>
               <li>
                 <span className={base.factIcon}>
-                  <AutoIcon name="calendar" />
+                  <AutoIcon3D name="calendar" />
                 </span>
                 <span>
                   <strong>{scheduleLabel(facts.startsAt, facts.endsAt)}</strong>
@@ -473,7 +473,7 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
               {a?.hours ? (
                 <li>
                   <span className={base.factIcon}>
-                    <AutoIcon name="clock" />
+                    <AutoIcon3D name="clock" />
                   </span>
                   <span>
                     <strong>{a.hours}</strong>
@@ -501,7 +501,7 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
               <li key={st.title}>
                 <span className={styles.stepNum}>{String(i + 1).padStart(2, '0')}</span>
                 <span className={base.factIcon}>
-                  <AutoIcon name={st.icon} />
+                  <AutoIcon3D name={st.icon} />
                 </span>
                 <h3>{st.title}</h3>
                 <p>{st.detail}</p>
@@ -521,7 +521,7 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
             {transport.map((t) => (
               <li key={t.title}>
                 <span className={base.factIcon}>
-                  <AutoIcon name={TRANSPORT_ICON.find(([re]) => re.test(t.title))?.[1] ?? 'pin'} />
+                  <AutoIcon3D name={TRANSPORT_ICON.find(([re]) => re.test(t.title))?.[1] ?? 'pin'} />
                 </span>
                 <h3>{t.title}</h3>
                 <p>{t.detail}</p>
@@ -542,7 +542,7 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
               {info.services.map((sv) => (
                 <li key={sv.title}>
                   <span className={base.factIcon}>
-                    <AutoIcon name={SERVICE_ICON.find(([re]) => re.test(`${sv.title} ${sv.detail}`))?.[1] ?? 'sparkle'} />
+                    <AutoIcon3D name={SERVICE_ICON.find(([re]) => re.test(`${sv.title} ${sv.detail}`))?.[1] ?? 'sparkle'} />
                   </span>
                   <h3>{sv.title}</h3>
                   <p>{sv.detail}</p>
@@ -570,7 +570,7 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
             {rules.map((r) => (
               <li key={r}>
                 <span className={base.factIcon} aria-hidden="true">
-                  <AutoIcon name={RULE_ICON.find(([re]) => re.test(r))?.[1] ?? 'shield'} />
+                  <AutoIcon3D name={RULE_ICON.find(([re]) => re.test(r))?.[1] ?? 'shield'} />
                 </span>
                 {r}
               </li>
@@ -652,7 +652,7 @@ export function AutoFaqPage({ sf, page, salesOpen, preview = null }: Props) {
         <div className={`${base.shell} ${styles.faqGrid}`}>
           <div>
             <span className={`${base.factIcon} ${styles.faqMark}`} aria-hidden="true">
-              <AutoIcon name={icon} />
+              <AutoIcon3D name={icon} />
             </span>
             <h2 id={`${id}-h`} className={base.h2}>
               {title}
@@ -684,7 +684,7 @@ export function AutoFaqPage({ sf, page, salesOpen, preview = null }: Props) {
               <li key={h.href}>
                 <Link href={h.href === '/como-llegar' ? withPreview(h.href, preview) : h.href}>
                   <span className={base.factIcon}>
-                    <AutoIcon name={h.icon} />
+                    <AutoIcon3D name={h.icon} />
                   </span>
                   <span>
                     <strong>{h.title}</strong>
@@ -712,7 +712,7 @@ export function AutoFaqPage({ sf, page, salesOpen, preview = null }: Props) {
         <div className={`${base.shell} ${styles.safe}`}>
           <p className={base.notice}>
             <span className={base.factIcon}>
-              <AutoIcon name="shield" />
+              <AutoIcon3D name="shield" />
             </span>
             <span>{a?.notice || 'Compra solo en este sitio o en taquillas autorizadas. Cada código QR entra una sola vez.'}</span>
           </p>

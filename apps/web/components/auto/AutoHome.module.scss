@@ -757,14 +757,10 @@ $shell-wide: 1440px;
   place-items: center;
   width: 52px;
   height: 52px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--auto-action) 14%, transparent);
-  color: var(--auto-accent-ink);
-  svg {
-    box-sizing: border-box;
+  img {
+    display: block;
     width: 100%;
     height: 100%;
-    padding: 12px;
   }
 }
 
@@ -786,10 +782,6 @@ $shell-wide: 1440px;
   }
   p {
     color: color-mix(in srgb, var(--auto-deep-ink) 90%, transparent);
-  }
-  .tileIcon {
-    color: var(--auto-deep-ink);
-    background: color-mix(in srgb, var(--auto-deep-ink) 16%, transparent);
   }
 }
 
@@ -920,18 +912,10 @@ $shell-wide: 1440px;
   place-items: center;
   width: 52px;
   height: 52px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--auto-action) 14%, transparent);
-  color: var(--auto-accent-ink);
-  svg {
-    box-sizing: border-box;
+  img {
+    display: block;
     width: 100%;
     height: 100%;
-    padding: 12px;
-  }
-  .feature:not(.featureAlt) & {
-    background: color-mix(in srgb, var(--auto-deep-ink) 16%, transparent);
-    color: var(--auto-deep-ink);
   }
 }
 
