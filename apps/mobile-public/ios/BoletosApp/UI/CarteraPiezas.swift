@@ -230,7 +230,7 @@ struct CarteraAvisoRecibido: View {
             Icono3D(modulo: modulo, lado: lado)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Te enviaron 1 boleto").font(Tipo.fila()).foregroundStyle(p.texto).multilineTextAlignment(.leading)
-                Text(detalle).font(Tipo.nota()).foregroundStyle(p.apagado).lineLimit(3).multilineTextAlignment(.leading)
+                Text(detalle).font(Tipo.nota()).foregroundStyle(p.apagado).lineLimit(6).multilineTextAlignment(.leading)
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: Medida.s)
