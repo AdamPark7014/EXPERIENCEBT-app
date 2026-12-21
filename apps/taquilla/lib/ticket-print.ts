@@ -12,7 +12,7 @@
 
 import { escpos, padBetween, padCenter } from './escpos';
 import type { PosReceipt } from './pos/types';
-import { resolveSurfaceBrand } from '@boletera/shared';
+import { marcaImpresa } from './surface-brand';
 
 export {
   TICKET_FACE_HEIGHT_IN,
@@ -173,7 +173,7 @@ export function buildTicketsJob(
     }
 
     // —— Cabecera (arte: marca + tagline) ——
-    const brand = resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
+    const brand = marcaImpresa();
     b.align('center')
       .bold(true)
       .size(2, 2)

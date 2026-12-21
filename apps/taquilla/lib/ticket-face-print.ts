@@ -7,7 +7,7 @@
  * Print chrome is negro / plata from surface-brand `printHeader` — never Pumpkin orange.
  */
 
-import { resolveSurfaceBrand } from '@boletera/shared';
+import { marcaImpresa } from './surface-brand';
 import type { PosReceipt } from './pos/types';
 
 export const TICKET_FACE_WIDTH_IN = 5;
@@ -280,7 +280,7 @@ export async function facesFromReceipt(
   receipt: PosReceipt,
   opts: { reprint?: boolean; withQr?: boolean } = {},
 ): Promise<TicketFaceInput[]> {
-  const brand = resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
+  const brand = marcaImpresa();
   const fecha = formatFecha(receipt.eventStartsAt, receipt.eventEndsAt);
   const horario = formatHorario(receipt.eventStartsAt, receipt.eventEndsAt, receipt.hoursLabel);
   const slotLabel = `${fecha} · ${horario}`;

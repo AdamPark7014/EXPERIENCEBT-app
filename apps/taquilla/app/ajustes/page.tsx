@@ -20,7 +20,7 @@ import {
 } from '@/lib/thermal';
 import { buildTicketsJob } from '@/lib/ticket-print';
 import { buildPreviewSrcDoc, printTicketFacesChrome } from '@/lib/ticket-face-print';
-import { resolveSurfaceBrand } from '@boletera/shared';
+import { marcaImpresa } from '@/lib/surface-brand';
 import type { PosReceipt } from '@/lib/pos/types';
 import styles from './ajustes.module.scss';
 import { apiErrorMessage } from '@/lib/api-error';
@@ -77,7 +77,7 @@ export default function AjustesPage() {
   const [msg, setMsg] = useState('');
   const [previewSrc, setPreviewSrc] = useState('');
   const brand = useMemo(
-    () => resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null),
+    () => marcaImpresa(),
     [],
   );
 

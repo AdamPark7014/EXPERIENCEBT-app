@@ -1,4 +1,4 @@
-import { resolveSurfaceBrand } from '@boletera/shared';
+import { marcaImpresa } from './surface-brand';
 
 /** ESC/POS + Web Serial thermal printer adapter */
 
@@ -40,7 +40,7 @@ export function buildEscPosReceipt(lines: string[]): string {
   const boldOff = `${ESC}E\x00`;
   const cut = `${GS}V\x00`;
   const body = lines.join('\n');
-  const brand = resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
+  const brand = marcaImpresa();
   return `${init}${center}${boldOn}${brand.printHeader}${boldOff}\n${left}${body}\n\n${cut}`;
 }
 

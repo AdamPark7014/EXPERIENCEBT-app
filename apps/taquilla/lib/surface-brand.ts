@@ -1,6 +1,6 @@
 'use client';
 
-import { formatBrandFooter, resolveSurfaceBrandWithTheme, type ThemeDrivenBrand } from '@boletera/shared';
+import { formatBrandFooter, resolveSurfaceBrandFromHost, resolveSurfaceBrandWithTheme, type SurfaceBrand, type ThemeDrivenBrand } from '@boletera/shared';
 
 export type { ThemeDrivenBrand as SurfaceBrand };
 
@@ -20,4 +20,9 @@ export function useSurfaceBrand(): ThemeDrivenBrand {
 
 export function brandFooter(brand: { footer: string }): string {
   return formatBrandFooter(brand);
+}
+
+/** Marca que sale impresa (boletos, cortes, recibos): la del dominio donde se abrió la taquilla; en la general, ExperienceBT. */
+export function marcaImpresa(): SurfaceBrand {
+  return resolveSurfaceBrandFromHost(typeof window === 'undefined' ? null : window.location.host);
 }
