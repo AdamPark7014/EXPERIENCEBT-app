@@ -76,7 +76,7 @@ extension Modelo {
     /// Liga a la cuenta lo que tiene el teléfono y baja lo que la cuenta tiene en otros teléfonos; las compras nuevas
     /// bajan sus pases como si se abriera el enlace del correo.
     func sincronizarCuenta() async {
-        guard !demoCliente, cuenta != nil, !sincronizandoCuenta else { return }
+        guard !demoCliente, !cuentaDemo, cuenta != nil, !sincronizandoCuenta else { return }
         sincronizandoCuenta = true
         defer { sincronizandoCuenta = false }
         guard let a = await accesoVigente() else { return }

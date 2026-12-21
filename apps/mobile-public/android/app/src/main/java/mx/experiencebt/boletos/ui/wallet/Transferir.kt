@@ -193,7 +193,7 @@ internal fun BoletosRecibidos(modelo: AppModelo) {
     val porAceptar = buzon.recibidas.filter { it.pendiente(System.currentTimeMillis()) && it.codigo != null }
 
     if (porAceptar.isNotEmpty()) {
-        Grupo(Modifier.padding(top = Medidas.l), encabezado = "Te enviaron") {
+        Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Te enviaron") {
             porAceptar.forEachIndexed { i, t ->
                 Fila(t.evento, icono = Icons.Outlined.ConfirmationNumber, subtitulo = (t.lugar ?: "Entrada general") + " · Toca para aceptarlo", chevron = true, divisor = i > 0, onClick = { aceptar(t.codigo) })
             }

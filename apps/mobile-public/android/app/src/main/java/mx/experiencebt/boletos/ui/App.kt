@@ -192,7 +192,7 @@ fun AppBoletos(
                 pestana = Pestana.Info
                 asistenteAbierto = true
             }
-            "cuenta" -> {
+            "cuenta", "cuenta-sesion" -> {
                 pestana = Pestana.Cartera
                 cuentaAbierta = true
             }

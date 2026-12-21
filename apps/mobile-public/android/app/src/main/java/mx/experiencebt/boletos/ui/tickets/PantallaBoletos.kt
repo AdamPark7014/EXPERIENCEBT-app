@@ -1074,7 +1074,7 @@ private fun EstadoCompra(compra: Compra, modelo: AppModelo, verBoleto: (String) 
         if (compra is Compra.Lista) Hapticos.exito(vista)
     }
     if (compra is Compra.TotalCambio) {
-        ModalBottomSheet(onDismissRequest = modelo::rechazarTotal, containerColor = p.superficie) {
+        ModalBottomSheet(onDismissRequest = modelo::rechazarTotal, containerColor = p.superficie, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = Medidas.margen).navigationBarsPadding().padding(bottom = Medidas.l),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -1105,7 +1105,7 @@ private fun EstadoCompra(compra: Compra, modelo: AppModelo, verBoleto: (String) 
     }
     val visible = compra is Compra.Revisando || compra is Compra.Pendiente || compra is Compra.Lista || compra is Compra.Fallo
     if (!visible) return
-    ModalBottomSheet(onDismissRequest = { if (compra !is Compra.Revisando) modelo.terminarCompra() }, containerColor = p.superficie) {
+    ModalBottomSheet(onDismissRequest = { if (compra !is Compra.Revisando) modelo.terminarCompra() }, containerColor = p.superficie, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = Medidas.margen).navigationBarsPadding().padding(bottom = Medidas.l),
             horizontalAlignment = Alignment.CenterHorizontally,

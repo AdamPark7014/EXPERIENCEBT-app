@@ -75,6 +75,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -326,7 +327,7 @@ private fun PantallaCarteraContenido(
     }
 
     if (agregar) {
-        ModalBottomSheet(onDismissRequest = { agregar = false }, containerColor = p.superficie) {
+        ModalBottomSheet(onDismissRequest = { agregar = false }, containerColor = p.superficie, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             HojaAgregar(modelo, cerrar = { agregar = false }, recuperar = {
                 agregar = false
                 abrirRecuperar()
@@ -508,7 +509,7 @@ private fun PantallaBoletoContenido(
     val fallo = fallos[o.publicId]
     val datos = o.pases
     var confirmarQuitar by remember { mutableStateOf(false) }
-    var transferir by rememberSaveable { mutableStateOf(BuildConfig.DEMO && Demo.pantalla == "transferir") }
+    var transferir by rememberSaveable { mutableStateOf(BuildConfig.DEMO && Demo.pantalla?.startsWith("transferir") == true) }
     if (transferir) HojaTransferir(modelo, o, cerrar = { transferir = false }, abrirCuenta = abrirCuenta)
 
     Box(Modifier.fillMaxSize().background(p.fondo)) {

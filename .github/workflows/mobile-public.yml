@@ -178,7 +178,8 @@ jobs:
             tomar cartelera -inicio cartelera
             tomar cartelera-oscuro -inicio cartelera -apariencia oscuro
             tomar cliente-demo -cliente demo
-            tomar transferir -boleto YES -transferir YES
+            tomar transferir -boleto YES -transferir YES -pantalla transferir-sesion
+            tomar cuenta-sesion -pantalla cuenta-sesion
             tomar buscar -cliente demo -inicio cartelera -busca foro
             tomar cliente-demo-cartelera -cliente demo -inicio cartelera
             tomar evento-demo -cliente demo -inicio cartelera -evento noche-de-jazz-2027

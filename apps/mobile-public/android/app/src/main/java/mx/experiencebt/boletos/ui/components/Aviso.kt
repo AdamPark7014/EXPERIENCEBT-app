@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -148,7 +149,11 @@ private fun agendarApertura(ctx: android.content.Context, modelo: AppModelo) {
 @Composable
 fun HojaSimple(onCerrar: () -> Unit, contenido: @Composable () -> Unit) {
     val p = LocalPaleta.current
-    ModalBottomSheet(onDismissRequest = onCerrar, containerColor = p.superficie) {
+    // Abre completa: a la mitad cortaba el botón del final.
+    ModalBottomSheet(
+        onDismissRequest = onCerrar, containerColor = p.superficie,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = Medidas.margen).navigationBarsPadding().padding(bottom = Medidas.l),
             horizontalAlignment = Alignment.CenterHorizontally,

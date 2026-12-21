@@ -24,7 +24,7 @@ extension Modelo {
 
     func cargarBuzon() async {
         guard cuenta != nil else { buzon = BuzonTransferencias(); return }
-        guard !demoCliente, let a = await accesoVigente(), let r = try? await apiTransferir.transferencias(acceso: a) else { return }
+        guard !demoCliente, !cuentaDemo, let a = await accesoVigente(), let r = try? await apiTransferir.transferencias(acceso: a) else { return }
         buzon = Transferencias.leer(r)
     }
 

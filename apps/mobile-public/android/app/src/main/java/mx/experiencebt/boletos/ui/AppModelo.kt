@@ -17,6 +17,7 @@ import mx.experiencebt.boletos.BuildConfig
 import mx.experiencebt.boletos.avisos.AvisosApertura
 import mx.experiencebt.boletos.avisos.AvisosPush
 import mx.experiencebt.boletos.data.BuzonTransferencias
+import mx.experiencebt.boletos.data.Transferencia
 import mx.experiencebt.boletos.data.Transferencias
 import mx.experiencebt.boletos.data.Oferta
 import mx.experiencebt.boletos.data.LectorButacas
@@ -332,7 +333,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     // --- Cuenta entre teléfonos (ola 3 §3.1) ---
     private val boveda = BovedaSesion(app)
-    private val _cuenta = MutableStateFlow(if (BuildConfig.DEMO) null else boveda.leer())
+    private val _cuenta = MutableStateFlow(if (BuildConfig.DEMO) Demo.sesion else boveda.leer())
     /** Sesión abierta (correo y nombre), o null. */
     val cuenta: StateFlow<Sesion?> = _cuenta
     private val _estadoCuenta = MutableStateFlow<EstadoCuenta>(EstadoCuenta.Quieta)
@@ -1503,7 +1504,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
      * se agregan a la cartera y bajan sus pases como si se abriera el enlace del correo.
      */
     fun sincronizarCuenta() {
-        if (_cuenta.value == null || _sincronizando.value) return
+        if (_cuenta.value == null || _sincronizando.value || (BuildConfig.DEMO && Demo.sesion != null)) return
         _sincronizando.value = true
         viewModelScope.launch {
             try {
@@ -1542,7 +1543,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     // --- Transferir boletos ---------------------------------------------------------------------
 
-    private val _buzon = MutableStateFlow(BuzonTransferencias())
+    private val _buzon = MutableStateFlow(if (BuildConfig.DEMO && Demo.sesion != null) Demo.buzon else BuzonTransferencias())
     val buzon: StateFlow<BuzonTransferencias> = _buzon
 
     /**
@@ -1566,6 +1567,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     }
 
     fun cargarBuzon() {
+        if (BuildConfig.DEMO && Demo.sesion != null) return
         if (_cuenta.value == null) { _buzon.value = BuzonTransferencias(); return }
         viewModelScope.launch {
             runCatching { accesoVigente()?.let { apiCuenta.transferencias(it) } }.getOrNull()?.let { _buzon.value = Transferencias.leer(it) }
@@ -1748,6 +1750,13 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
  */
 object Demo {
     @Volatile var vacio = false
+
+    /** Cuenta de muestra, sin red, para las capturas `cuenta-sesion` y `transferir-sesion`. */
+    val sesion: Sesion? get() = Sesion("prueba@ejemplo.com", "Persona de Prueba", "demo", verificada = true).takeIf { pantalla?.endsWith("-sesion") == true }
+    val buzon get() = BuzonTransferencias(
+        enviadas = listOf(Transferencia("d1", "demo-0002-feria", "ana@ejemplo.com", null, "PENDING", "Feria de Puebla 2027", null, null)),
+        recibidas = listOf(Transferencia("d2", "demo-recibido", "prueba@ejemplo.com", "TRF-0000000000000000", "PENDING", "Gala de Primavera", "VIP · Fila A · Asiento 4", null)),
+    )
 
     /** Texto ya escrito en la búsqueda de la cartelera (`-e busca foro`). */
     @Volatile var busca = ""

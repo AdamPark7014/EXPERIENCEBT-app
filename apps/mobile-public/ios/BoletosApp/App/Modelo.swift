@@ -150,6 +150,8 @@ final class Modelo {
     var cuenta: Sesion? = BovedaSesion.leer()
     var cuentaAbierta = false
     var sincronizandoCuenta = false
+    /// Capturas con sesión de muestra: no se toca la red ni el llavero.
+    @ObservationIgnored var cuentaDemo = false
     /// Boletos enviados y recibidos por esta cuenta.
     var buzon = BuzonTransferencias()
     @ObservationIgnored var accesoCuenta: (token: String, vence: Date)?
@@ -270,6 +272,17 @@ final class Modelo {
         case "cuenta":
             pestana = .cartera
             cuentaAbierta = true
+        case "cuenta-sesion", "transferir-sesion":
+            // Cuenta de muestra, sin red ni llavero.
+            cuentaDemo = true
+            cuenta = Sesion(correo: "prueba@ejemplo.com", nombre: "Persona de Prueba", refresh: "demo", verificada: true, conClave: true)
+            buzon = BuzonTransferencias(
+                enviadas: [Transferencia(id: "d1", ticketId: "demo-tk-4n7xw1", correo: "ana@ejemplo.com", codigo: nil, estado: "PENDING",
+                                         evento: "Feria de Puebla 2027", lugar: nil, vence: nil)],
+                recibidas: [Transferencia(id: "d2", ticketId: "demo-recibido", correo: "prueba@ejemplo.com", codigo: "TRF-0000000000000000",
+                                          estado: "PENDING", evento: "Gala de Primavera", lugar: "VIP · Fila A · Asiento 4", vence: nil)])
+            pestana = .cartera
+            if pantalla == "cuenta-sesion" { cuentaAbierta = true }
         case "aviso-activo":
             pestana = .inicio
             avisoActivo = true
