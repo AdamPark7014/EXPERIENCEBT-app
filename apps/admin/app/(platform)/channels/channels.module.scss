@@ -525,3 +525,65 @@
     animation: none;
   }
 }
+
+@media (pointer: coarse), (max-width: 1024px) {
+  .eventSelect,
+  .input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .toggle {
+    min-height: 44px;
+  }
+}
+
+/* Teléfono: cada canal es una ficha, no una tabla que se desplaza de lado. */
+@media (max-width: 640px) {
+  .kpiGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .tableWrap {
+    overflow: visible;
+  }
+
+  .latencyTable {
+    &,
+    tbody,
+    tr,
+    td {
+      display: block;
+    }
+
+    thead {
+      display: none;
+    }
+
+    tr {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr:last-child {
+      border-bottom: 0;
+    }
+
+    td {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 4px 0;
+      border: 0;
+
+      &::before {
+        content: attr(data-label);
+        color: var(--muted);
+      }
+
+      &:first-child {
+        font-weight: 600;
+      }
+    }
+  }
+}

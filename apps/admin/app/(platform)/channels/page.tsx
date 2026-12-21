@@ -330,7 +330,7 @@ export default function ChannelsPage() {
               tone="accent"
             />
             <KpiCard
-              label="Peor latencia"
+              label="Respuesta más lenta"
               value={
                 healthQuery.isPending
                   ? '—'
@@ -345,7 +345,7 @@ export default function ChannelsPage() {
               }
             />
             <KpiCard
-              label="Peor error rate"
+              label="Más errores"
               value={
                 healthQuery.isPending
                   ? '—'
@@ -388,7 +388,7 @@ export default function ChannelsPage() {
                   size="sm"
                   tone="neutral"
                   illustration="chart"
-                  title="Sin telemetría todavía"
+                  title="Sin mediciones todavía"
                   description="Cuando haya órdenes o terminales activas, aquí verás latencia, errores y volumen por canal."
                 />
               </section>
@@ -434,7 +434,7 @@ export default function ChannelsPage() {
                         ) : null}
                         {card.syncLagSec !== null ? (
                           <div>
-                            <dt>Sync lag</dt>
+                            <dt>Atraso</dt>
                             <dd>{formatSeconds(card.syncLagSec)}</dd>
                           </div>
                         ) : null}
@@ -446,13 +446,13 @@ export default function ChannelsPage() {
                         ) : null}
                         {card.activePartners !== null ? (
                           <div>
-                            <dt>Partners</dt>
+                            <dt>Aliados</dt>
                             <dd>{formatCount(card.activePartners)}</dd>
                           </div>
                         ) : null}
                         {card.rateLimitUsage !== null ? (
                           <div>
-                            <dt>Rate limit</dt>
+                            <dt>Uso del límite</dt>
                             <dd>{formatPercentPoints(card.rateLimitUsage)}</dd>
                           </div>
                         ) : null}
@@ -468,7 +468,7 @@ export default function ChannelsPage() {
             <section className={styles.panel} aria-labelledby="mix-heading">
               <div className={styles.panelHead}>
                 <div>
-                  <h2 id="mix-heading">Mix de ingresos</h2>
+                  <h2 id="mix-heading">Ingresos por canal</h2>
                   <p>Distribución del periodo {range.label.toLowerCase()}</p>
                 </div>
               </div>
@@ -485,7 +485,7 @@ export default function ChannelsPage() {
               ) : (
                 <>
                   <DonutChart
-                    label="Mix de ingresos por canal"
+                    label="Ingresos por canal por canal"
                     slices={donutSlices}
                     centerLabel="MXN"
                     formatValue={(value) => formatCurrency(value, 0)}
@@ -543,8 +543,8 @@ export default function ChannelsPage() {
             <section className={styles.panel} aria-labelledby="latency-heading">
               <div className={styles.panelHead}>
                 <div>
-                  <h2 id="latency-heading">Latencia y errores</h2>
-                  <p>Señales operativas por canal para decidir reasignaciones</p>
+                  <h2 id="latency-heading">Rapidez y errores</h2>
+                  <p>Cómo responde cada canal</p>
                 </div>
               </div>
               {healthQuery.isPending ? (
@@ -558,11 +558,11 @@ export default function ChannelsPage() {
                   size="sm"
                   tone="neutral"
                   illustration="inbox"
-                  title="Sin métricas de latencia"
-                  description="Aparecerán cuando el backend reporte responseTimeMs o errorRate."
+                  title="Sin mediciones todavía"
+                  description="Aparecerán con las primeras ventas."
                 />
               ) : (
-                <div className={styles.tableWrap}>
+                <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Rapidez y errores por canal">
                   <table className={styles.latencyTable}>
                     <thead>
                       <tr>
@@ -578,29 +578,29 @@ export default function ChannelsPage() {
                         const meta = healthStatusMeta(card.status);
                         const extra =
                           card.syncLagSec !== null
-                            ? `Sync ${formatSeconds(card.syncLagSec)}`
+                            ? `Atraso ${formatSeconds(card.syncLagSec)}`
                             : card.rateLimitUsage !== null
-                              ? `Rate ${formatPercentPoints(card.rateLimitUsage)}`
+                              ? `Límite ${formatPercentPoints(card.rateLimitUsage)}`
                               : card.activeTerminals !== null
                                 ? `${formatCount(card.activeTerminals)} terminales`
                                 : card.activePartners !== null
-                                  ? `${formatCount(card.activePartners)} partners`
+                                  ? `${formatCount(card.activePartners)} aliados`
                                   : '—';
                         return (
                           <tr key={card.key}>
-                            <td>{card.label}</td>
-                            <td>
+                            <td data-label="">{card.label}</td>
+                            <td data-label="Estado">
                               <Badge tone={meta.tone} size="sm" variant="soft" dot>
                                 {meta.label}
                               </Badge>
                             </td>
-                            <td>{formatMs(card.latencyMs)}</td>
-                            <td>
+                            <td data-label="Latencia">{formatMs(card.latencyMs)}</td>
+                            <td data-label="Errores">
                               {card.errorRate === null
                                 ? '—'
                                 : formatPercentPoints(card.errorRate * 100)}
                             </td>
-                            <td>{extra}</td>
+                            <td data-label="Señal extra">{extra}</td>
                           </tr>
                         );
                       })}
@@ -689,7 +689,7 @@ export default function ChannelsPage() {
                     key: 'web' as const,
                     enabledKey: 'webEnabled' as const,
                     label: 'Web',
-                    hint: 'Checkout online y mapa de asientos.',
+                    hint: 'Tienda en línea y mapa de asientos.',
                   },
                   {
                     key: 'taquilla' as const,
@@ -700,8 +700,8 @@ export default function ChannelsPage() {
                   {
                     key: 'api' as const,
                     enabledKey: 'apiEnabled' as const,
-                    label: 'API partners',
-                    hint: 'Integraciones B2B con rate limits propios.',
+                    label: 'Aliados por API',
+                    hint: 'Otras tiendas que venden tus boletos.',
                   },
                   {
                     key: 'phone' as const,
@@ -782,8 +782,7 @@ export default function ChannelsPage() {
 
             <div className={styles.callout}>
               Guardar solo actualiza la configuración del evento. No reasigna inventario ya vendido
-              ni apaga un canal con órdenes en curso; para eso usa el hub del evento o el flujo de
-              reasignación dinámica.
+              ni apaga un canal con órdenes en curso.
             </div>
           </section>
         </>

@@ -224,8 +224,9 @@
   }
 
   @media (max-width: 640px) {
-    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
 
+    .thumb,
     .moveTags {
       display: none;
     }

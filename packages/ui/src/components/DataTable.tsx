@@ -108,6 +108,9 @@ const DEFAULT_WIDTH = 160;
 const DEFAULT_MIN_WIDTH = 72;
 const SELECT_WIDTH = 40;
 const EXPAND_WIDTH = 36;
+/** En el teléfono cada fila es una ficha; se enseñan de 20 en 20 y la página se desplaza entera. */
+const PHONE_QUERY = '(max-width: 640px)';
+const PHONE_PAGE = 20;
 
 function compareValues(a: string | number, b: string | number): number {
   if (typeof a === 'number' && typeof b === 'number') return a - b;
@@ -168,6 +171,16 @@ export function DataTable<T extends Record<string, unknown>>({
   const lastClickedIndex = useRef<number | null>(null);
   // Shift+click selecciona un rango; el evento `change` no expone el modificador.
   const shiftHeld = useRef(false);
+
+  const [phone, setPhone] = useState(false);
+  const [phoneLimit, setPhoneLimit] = useState(PHONE_PAGE);
+  useEffect(() => {
+    const media = window.matchMedia(PHONE_QUERY);
+    const sync = () => setPhone(media.matches);
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
 
   const rowPx = density === 'compact' ? Math.max(28, rowHeight - 8) : rowHeight;
 
@@ -327,7 +340,7 @@ export function DataTable<T extends Record<string, unknown>>({
 
   // --------------------------------------------------------- virtualizacion
 
-  const virtualize = sortedData.length >= virtualizeFrom;
+  const virtualize = !phone && sortedData.length >= virtualizeFrom;
 
   /**
    * Desplazamiento acumulado por fila. Con filas expandidas la altura deja de
@@ -364,6 +377,7 @@ export function DataTable<T extends Record<string, unknown>>({
   );
 
   const range = useMemo(() => {
+    if (phone) return { start: 0, end: Math.min(phoneLimit, sortedData.length), padTop: 0 };
     if (!virtualize) return { start: 0, end: sortedData.length, padTop: 0 };
     const start = clamp(findIndexAt(scrollTop) - overscan, 0, Math.max(0, sortedData.length - 1));
     const end = clamp(
@@ -374,6 +388,8 @@ export function DataTable<T extends Record<string, unknown>>({
     const padTop = offsets ? (offsets[start] ?? 0) : start * rowPx;
     return { start, end, padTop };
   }, [
+    phone,
+    phoneLimit,
     virtualize,
     findIndexAt,
     scrollTop,
@@ -549,6 +565,8 @@ export function DataTable<T extends Record<string, unknown>>({
                     styles.bodyRow,
                     isSelected && styles.selected,
                     onRowClick && styles.clickable,
+                    renderExpanded && styles.withExpand,
+                    selectable && styles.withSelect,
                   )}
                   role="row"
                   aria-rowindex={index + 2}
@@ -610,6 +628,7 @@ export function DataTable<T extends Record<string, unknown>>({
                       key={column.key}
                       className={cx(styles.cell, styles[column.align ?? 'left'])}
                       role="cell"
+                      data-label={column.headerLabel ?? (typeof column.header === 'string' ? column.header : '')}
                     >
                       <span className={styles.cellContent}>
                         {column.render
@@ -643,8 +662,33 @@ export function DataTable<T extends Record<string, unknown>>({
     return <div className={cx(styles.wrap, styles[density], className)}>{body}</div>;
   }
 
+  const sortableColumns = columns.filter((column) => column.sortValue);
+
   return (
     <div className={cx(styles.wrap, styles[density], className)}>
+      {phone && sortableColumns.length > 0 && sortedData.length > 5 ? (
+        <label className={styles.phoneSort}>
+          Ordenar por
+          <select
+            value={sort ? `${sort.key}:${sort.direction}` : ''}
+            onChange={(event) => {
+              const [key, direction] = event.target.value.split(':');
+              const next = key ? { key, direction: direction as SortDirection } : null;
+              if (controlledSort === undefined) setInternalSort(next);
+              onSortChange?.(next);
+            }}
+          >
+            <option value="">Orden original</option>
+            {sortableColumns.flatMap((column) => {
+              const name = column.headerLabel ?? String(column.header);
+              return [
+                <option key={`${column.key}:asc`} value={`${column.key}:asc`}>{`${name}: ascendente`}</option>,
+                <option key={`${column.key}:desc`} value={`${column.key}:desc`}>{`${name}: descendente`}</option>,
+              ];
+            })}
+          </select>
+        </label>
+      ) : null}
       <div
         ref={scrollRef}
         className={styles.scroller}
@@ -661,6 +705,16 @@ export function DataTable<T extends Record<string, unknown>>({
           {body}
         </div>
       </div>
+
+      {phone && !loading && sortedData.length > phoneLimit ? (
+        <button
+          type="button"
+          className={styles.phoneMore}
+          onClick={() => setPhoneLimit((current) => current + PHONE_PAGE)}
+        >
+          Ver {Math.min(PHONE_PAGE, sortedData.length - phoneLimit)} más de {sortedData.length}
+        </button>
+      ) : null}
 
       {selectable && selection.length > 0 ? (
         <div className={styles.selectionBar} role="status">

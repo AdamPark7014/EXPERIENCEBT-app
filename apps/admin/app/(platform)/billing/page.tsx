@@ -20,18 +20,19 @@ export default function PlatformBillingPage() {
     <div className={styles.page}>
       <PageHeader
         title="Facturación"
-        description="Planes, cargos a organizadores y liquidación de plataforma ExperienceBT."
+        description="Lo que ExperienceBT cobra a cada organizador."
       />
 
       <div className={styles.layout}>
         <Section
-          title="Catálogo de plataforma"
-          description="Planes SaaS e invoices de plataforma en preparación."
+          title="Planes y cargos"
+          description="Los planes y cargos por cliente llegan aquí más adelante."
         >
           <EmptyState
             title="Próximamente"
-            description="La facturación SaaS de plataforma aún no está disponible. Mientras tanto, el perfil fiscal y CFDI por organización siguen en Ajustes."
+            description="Mientras tanto, los datos fiscales y las facturas de cada organización están en su configuración."
             illustration="inbox"
+            action={<Link href="/settings/organization">Abrir datos fiscales</Link>}
           />
         </Section>
 
@@ -45,7 +46,7 @@ export default function PlatformBillingPage() {
           <ul className={styles.hintList}>
             <li>Perfil fiscal (RFC) por organización</li>
             <li>Emisión / consulta de CFDI</li>
-            <li>Liquidaciones de promoter en Liquidaciones</li>
+            <li>Pagos a promotores en Liquidaciones</li>
           </ul>
           <div className={styles.linkRow}>
             <Link href="/payouts">Liquidaciones</Link>

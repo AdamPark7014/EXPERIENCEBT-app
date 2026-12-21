@@ -273,7 +273,7 @@ function PayoutsCockpit() {
       },
       {
         key: 'fees',
-        header: 'Fees',
+        header: 'Comisión',
         width: 120,
         align: 'right',
         sortValue: (row) => row.commissionCents,
@@ -289,7 +289,7 @@ function PayoutsCockpit() {
       },
       {
         key: 'take',
-        header: 'Take rate',
+        header: '% de comisión',
         width: 110,
         align: 'right',
         sortValue: (row) =>
@@ -311,9 +311,9 @@ function PayoutsCockpit() {
         render: (row) => (
           <div className={styles.cellStack}>
             <strong>
-              {row.periodStart?.slice(0, 10) ?? '—'} → {row.periodEnd?.slice(0, 10) ?? '—'}
+              {shortDay(row.periodStart)} a {shortDay(row.periodEnd)}
             </strong>
-            <small>Cierre {row.periodEnd?.slice(0, 10) ?? '—'}</small>
+            <small>{row.periodEnd?.slice(0, 4) ?? ''}</small>
           </div>
         ),
       },
@@ -332,7 +332,7 @@ function PayoutsCockpit() {
       },
       {
         key: 'fees',
-        header: 'Fees',
+        header: 'Comisión',
         width: 110,
         align: 'right',
         sortValue: (row) => row.commissionCents,
@@ -411,8 +411,8 @@ function PayoutsCockpit() {
   return (
     <main className={styles.page}>
       <PageHeader
-        title="Control de liquidaciones"
-        description={`Posición de caja, aging, conciliación y confirmación SPEI · ${range.label}`}
+        title="Liquidaciones"
+        description={`Lo que se le debe a cada promotor y lo ya pagado · ${range.label}`}
         actions={
           <div className={styles.headerActions}>
             {!canManage ? (
@@ -449,8 +449,8 @@ function PayoutsCockpit() {
 
       {!canManage ? (
         <p className={styles.permissionBanner} role="status">
-          Puedes consultar liquidaciones y conciliación. Confirmar pagos SPEI requiere rol
-          ADMIN o SUPER_ADMIN.
+          Puedes consultar liquidaciones y conciliación. Solo un administrador
+          puede confirmar pagos.
         </p>
       ) : null}
 
@@ -469,10 +469,10 @@ function PayoutsCockpit() {
           loading={loading}
         />
         <KpiCard
-          label="Fees de plataforma"
+          label="Comisión de la plataforma"
           value={formatMoney(toCents(summary?.commission ?? 0))}
           hint={
-            openFeeRate === null ? 'Sin take rate' : `${formatRatio(openFeeRate)} take rate`
+            openFeeRate === null ? 'Aún sin ventas' : `${formatRatio(openFeeRate)} de la venta`
           }
           loading={loading}
         />
@@ -488,7 +488,7 @@ function PayoutsCockpit() {
           loading={loading}
         />
         <KpiCard
-          label="Aging > 7 días"
+          label="Más de 7 días sin pagar"
           value={formatCount(overdueAging.count)}
           hint={
             overdueAging.count
@@ -581,7 +581,7 @@ function PayoutsCockpit() {
             <header className={styles.cardHead}>
               <div>
                 <h2>Conciliación por canal</h2>
-                <p className={styles.muted}>Órdenes COMPLETED acumuladas</p>
+                <p className={styles.muted}>Órdenes pagadas, acumuladas</p>
               </div>
             </header>
             <DataTable
@@ -626,7 +626,7 @@ function PayoutsCockpit() {
           <article className={styles.card}>
             <header className={styles.cardHead}>
               <div>
-                <h2>Timeline de tesorería</h2>
+                <h2>Movimientos de dinero</h2>
                 <p className={styles.muted}>Últimos movimientos</p>
               </div>
             </header>
@@ -668,19 +668,28 @@ function PayoutsCockpit() {
   );
 }
 
+/** «1 jun» a partir de la fecha sola: sin zona horaria, para que el día no se recorra. */
+function shortDay(value?: string | null): string {
+  if (!value) return '—';
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+  return new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+    Date.UTC(year!, month! - 1, day!),
+  );
+}
+
 function PayoutsFallback() {
   return (
     <main className={styles.page}>
       <PageHeader
-        title="Control de liquidaciones"
+        title="Liquidaciones"
         description="Cargando…"
       />
       <section className={styles.kpiGrid} aria-busy="true">
         <KpiCard label="Neto por liquidar" value="—" loading />
         <KpiCard label="Venta bruta" value="—" loading />
-        <KpiCard label="Fees de plataforma" value="—" loading />
+        <KpiCard label="Comisión de la plataforma" value="—" loading />
         <KpiCard label="Saldo pendiente" value="—" loading />
-        <KpiCard label="Aging > 7 días" value="—" loading />
+        <KpiCard label="Más de 7 días sin pagar" value="—" loading />
       </section>
     </main>
   );

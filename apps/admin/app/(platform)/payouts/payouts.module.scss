@@ -465,3 +465,66 @@
     transition: none;
   }
 }
+
+.calendarNav {
+  gap: 8px;
+
+  button {
+    min-width: 44px;
+  }
+}
+
+.calendarPhone {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .calendar {
+    display: none;
+  }
+
+  .calendarPhone {
+    display: block;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li + li {
+      border-top: 1px solid var(--border-subtle, var(--bl-surface-hover, #f4f4f5));
+    }
+
+    button {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 52px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text, var(--bl-text-primary, #0a0a0a));
+      font: inherit;
+      font-size: 0.875rem;
+      text-align: left;
+
+      &:active {
+        background: var(--bg, var(--bl-surface-hover, #f4f4f5));
+      }
+    }
+
+    strong {
+      margin-left: auto;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .muted,
+  .tableMeta,
+  .agingCount {
+    font-size: 0.875rem;
+  }
+
+  .cellStack {
+    align-items: flex-end;
+  }
+}

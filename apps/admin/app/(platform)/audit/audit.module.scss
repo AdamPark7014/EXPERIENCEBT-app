@@ -226,3 +226,41 @@
     min-height: 44px;
   }
 }
+
+@media (pointer: coarse), (max-width: 1024px) {
+  .limitSelect select,
+  .dateField input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .toggle {
+    min-height: 44px;
+  }
+
+  .focusRow {
+    gap: 8px;
+  }
+}
+
+.focusChip:active {
+  background: var(--border, #d4d4d8);
+  color: var(--text, #171717);
+}
+
+@media (max-width: 640px) {
+  .metaCell {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .limitSelect,
+  .dateField {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  .dateField input {
+    width: 60%;
+  }
+}

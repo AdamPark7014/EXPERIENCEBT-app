@@ -262,7 +262,7 @@ export default function AuditPage() {
             dot={isSensitiveAction(row.action) || isOverrideResend(row.action, row.metadata)}
           >
             {isOverrideResend(row.action, row.metadata)
-              ? 'Reenvío forzado (override)'
+              ? 'Reenvío forzado'
               : actionLabel(row.action)}
           </Badge>
           <code className={styles.code}>{row.action}</code>
@@ -421,18 +421,18 @@ export default function AuditPage() {
               tone="neutral"
             />
             <KpiCard
-              label="Ops de acceso"
+              label="Control de acceso"
               value={accessOpsCount}
               loading={auditQuery.isPending}
               tone="info"
               hint="Escaneos, reenvíos y zonas"
             />
             <KpiCard
-              label="Overrides"
+              label="Reenvíos forzados"
               value={overrideCount}
               loading={auditQuery.isPending}
               tone="warning"
-              hint="Reenvíos forzados post-entrada"
+              hint="Después de haber entrado"
             />
             <KpiCard
               label="Anomalías"
@@ -448,7 +448,7 @@ export default function AuditPage() {
           </Section>
 
           {auditQuery.isPending ? (
-            <QueryLoading label="Cargando trail de auditoría…" />
+            <QueryLoading label="Cargando el registro…" />
           ) : auditQuery.error ? (
             <QueryError error={auditQuery.error} onRetry={() => void auditQuery.refetch()} />
           ) : !entries.length ? (
@@ -472,7 +472,7 @@ export default function AuditPage() {
               <div className={styles.layout}>
                 <section className={styles.panel} aria-labelledby="trail-title">
                   <div className={styles.panelHead}>
-                    <h2 id="trail-title">Trail filtrado</h2>
+                    <h2 id="trail-title">Registro</h2>
                     <span className={styles.muted}>
                       {filtered.length} de {entries.length}
                     </span>
@@ -494,7 +494,7 @@ export default function AuditPage() {
                         <pre className={styles.code} style={{ whiteSpace: 'pre-wrap', margin: 0 }}>
                           {row.metadata
                             ? JSON.stringify(row.metadata, null, 2)
-                            : 'Sin metadata adicional'}
+                            : 'Sin más datos'}
                         </pre>
                       )}
                     />
@@ -504,10 +504,10 @@ export default function AuditPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   <section className={styles.panel} aria-labelledby="timeline-title">
                     <div className={styles.panelHead}>
-                      <h2 id="timeline-title">Timeline sensible</h2>
+                      <h2 id="timeline-title">Actividad sensible</h2>
                     </div>
                     {!timelineItems.length ? (
-                      <p className={styles.muted}>No hay actividad sensible en la vista actual.</p>
+                      <p className={styles.muted}>Sin actividad sensible con estos filtros.</p>
                     ) : (
                       <Timeline items={timelineItems} density="sm" label="Actividad sensible" />
                     )}
@@ -522,8 +522,7 @@ export default function AuditPage() {
                     </div>
                     {!anomalies.length ? (
                       <p className={styles.muted}>
-                        Sin patrones anómalos en el trail cargado (ráfagas, reuso de token o
-                        volumen sensible).
+                        Nada fuera de lo normal en lo cargado.
                       </p>
                     ) : (
                       <ul className={styles.anomalyList}>
@@ -549,10 +548,7 @@ export default function AuditPage() {
                 </div>
               </div>
 
-              <p className={styles.footerNote}>
-                Exportación CSV generada en cliente a partir del trail cargado (la API no expone
-                endpoint de export dedicado).
-              </p>
+              <p className={styles.footerNote}>El CSV incluye solo los eventos cargados con estos filtros.</p>
             </>
           )}
         </>

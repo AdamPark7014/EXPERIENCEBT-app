@@ -330,3 +330,146 @@
     min-height: 44px;
   }
 }
+
+.phoneSort,
+.phoneMore {
+  display: none;
+}
+
+/* Teléfono: cada fila es una ficha (título y «dato: valor»), no una tabla apretada con scroll de lado. */
+@media (max-width: 640px) {
+  .scroller {
+    max-height: none !important; // el alto llega en línea; aquí se desplaza la página entera
+    overflow: visible;
+  }
+
+  .grid {
+    min-width: 0 !important;
+  }
+
+  .headerRow {
+    @include visually-hidden;
+  }
+
+  .bodyRow {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 6px;
+    height: auto !important;
+    padding: 12px 16px;
+
+    .cell {
+      height: auto;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      padding-inline: 0;
+      text-align: right;
+
+      &::before {
+        content: attr(data-label);
+        flex: none;
+        color: $c-text-tertiary;
+        font-weight: $weight-regular;
+      }
+
+      &[data-label='']::before {
+        content: none;
+      }
+    }
+
+    // La primera columna es el título de la ficha.
+    .cell[data-label]:not(.cell[data-label] ~ .cell) {
+      justify-content: flex-start;
+      text-align: left;
+      color: $c-text-primary;
+      font-weight: $weight-semibold;
+
+      &::before {
+        content: none;
+      }
+    }
+
+    .cellContent {
+      overflow: visible;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .withExpand .cell[data-label]:not(.cell[data-label] ~ .cell) {
+    padding-right: 48px;
+  }
+
+  .withSelect .cell[data-label]:not(.cell[data-label] ~ .cell) {
+    padding-left: 36px;
+  }
+
+  .bodyRow .checkboxCell,
+  .bodyRow .expandCell {
+    position: absolute;
+    top: 0;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+
+    &::before {
+      content: none;
+    }
+  }
+
+  .bodyRow .checkboxCell {
+    left: 4px;
+  }
+
+  .bodyRow .expandCell {
+    right: 4px;
+  }
+
+  .expandButton {
+    width: 44px;
+    height: 44px;
+  }
+
+  .phoneSort {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 16px;
+    border-bottom: 1px solid $c-border-subtle;
+    @include type('md');
+    color: $c-text-secondary;
+
+    select {
+      min-width: 0;
+      min-height: 44px;
+      padding: 0 8px;
+      border: 1px solid $c-text-tertiary;
+      border-radius: $radius-sm;
+      background: $c-elevated;
+      color: $c-text-primary;
+      font: inherit;
+      font-size: 16px;
+    }
+  }
+
+  .phoneMore {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    border: 0;
+    background: transparent;
+    color: $c-text-primary;
+    font: inherit;
+    font-weight: $weight-semibold;
+    cursor: pointer;
+
+    &:active {
+      background: $c-surface-active;
+    }
+
+    @include focus-ring(-2px);
+  }
+}

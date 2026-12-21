@@ -57,6 +57,29 @@ export function PayoutCalendar({
         </div>
       </header>
 
+      {/* Teléfono: los pagos del mes en lista; una cuadrícula de 7 columnas de 44 px no se lee. */}
+      <ul className={styles.calendarPhone}>
+        {month.weeks
+          .flat()
+          .filter((day) => day.inCurrentMonth && day.payouts.length > 0)
+          .flatMap((day) =>
+            day.payouts.map((payout) => (
+              <li key={payout.id}>
+                <button type="button" onClick={() => onSelect(payout)}>
+                  <StatusDot tone={PAYOUT_STATUS_META[payout.status].tone} size="sm" />
+                  <span>
+                    Día {day.dayOfMonth} · {PAYOUT_STATUS_META[payout.status].label}
+                  </span>
+                  <strong>{formatMoney(payout.netCents)}</strong>
+                </button>
+              </li>
+            )),
+          )}
+        {month.weeks.flat().every((day) => !day.inCurrentMonth || day.payouts.length === 0) ? (
+          <li className={styles.muted}>Sin pagos este mes.</li>
+        ) : null}
+      </ul>
+
       <table className={styles.calendar}>
         <caption className={styles.srOnly}>
           Liquidaciones de {month.label} agrupadas por fecha de cierre de periodo

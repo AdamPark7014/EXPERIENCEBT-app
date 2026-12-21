@@ -68,17 +68,17 @@ export default function DomainsPage() {
       },
       {
         key: 'hosts',
-        header: 'Hosts de evento',
+        header: 'Direcciones',
         width: 300,
         render: (row) => (
           <div className={styles.hostsCell}>
-            <span className={styles.hostLine} title={row.storefront}>
+            <span className={styles.hostLine} lang="und" title={row.storefront}>
               {row.storefront}
             </span>
-            <span className={styles.hostLine} title={row.boxoffice}>
+            <span className={styles.hostLine} lang="und" title={row.boxoffice}>
               {row.boxoffice}
             </span>
-            <span className={styles.hostLine} title={row.manager}>
+            <span className={styles.hostLine} lang="und" title={row.manager}>
               {row.manager}
             </span>
           </div>
@@ -86,7 +86,7 @@ export default function DomainsPage() {
       },
       {
         key: 'custom',
-        header: 'customDomain',
+        header: 'Dominio propio',
         width: 180,
         sortValue: (row) => row.customDomain ?? '',
         render: (row) =>
@@ -179,22 +179,17 @@ export default function DomainsPage() {
           </div>
           {studio.data?.domains.registrar ? <DomainPurchase /> : (
             <p className={styles.muted}>
-              Para comprar dominios desde aquí falta CLOUDFLARE_ACCOUNT_ID en el servidor.
+              La compra de dominios desde aquí todavía no está encendida.
             </p>
           )}
           <div className={styles.cardHead}>
             <div>
-              <h2>Cutover</h2>
-              <p>
-                `admin.`, apex, `demo.` y `panel.` siguen en DigitalOcean hasta
-                que Adam pida fase 9. Preview: `admin-preview.` (compose profile).
-              </p>
+              <h2>Cómo se conecta un dominio</h2>
             </div>
           </div>
           <ul className={styles.hintList}>
-            <li>Rutas nuevas en archivos de Traefik (file provider), no en labels.</li>
-            <li>La ruta se escribe hasta que el DNS ya apunta al servidor.</li>
-            <li>Al vencer, se quita primero la ruta y luego el DNS.</li>
+            <li>Primero el dominio apunta al servidor; después se activa su dirección de venta.</li>
+            <li>Al vencer, se apaga la dirección y luego se quita el dominio.</li>
           </ul>
           <div className={styles.linkRow}>
             <Link href="/clients">Clientes</Link>
