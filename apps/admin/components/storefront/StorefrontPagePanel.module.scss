@@ -199,6 +199,14 @@
   }
 }
 
+// En oscuro el fondo del botón es la tinta clara del tema: las letras van oscuras (antes blanco sobre casi blanco).
+:global(html[data-theme='dark']) .primary {
+  color: #0b0c0f;
+  &:hover {
+    background: #d9dde3;
+  }
+}
+
 .status {
   display: inline-flex;
   padding: 0.2rem 0.6rem;

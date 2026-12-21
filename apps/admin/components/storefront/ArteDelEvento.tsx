@@ -49,7 +49,14 @@ export function ArteDelEvento({ orgId }: { orgId: string }) {
 
   useEffect(() => () => void (espera.current && clearTimeout(espera.current)), []);
 
-  if (!data) return null;
+  // El hueco ya mide lo que va a medir: sin esto la página daba un salto al llegar los datos.
+  if (!data) {
+    return (
+      <section className={`${page.panel} ${styles.panel} ${styles.cargando}`} aria-busy="true">
+        <p>Cargando el arte…</p>
+      </section>
+    );
+  }
   const portada = data.cover ? leerEncuadre(data.cover).src : null;
   const fotos = data.photos.map((p, i) => ({ url: p.url, nombre: `Foto ${i + 1}`, indice: i }));
   const imagenes = [...(portada && !fotos.some((f) => f.url === portada) ? [{ url: portada, nombre: 'Portada', indice: -1 }] : []), ...fotos];
@@ -176,6 +183,18 @@ export function ArteDelEvento({ orgId }: { orgId: string }) {
                 ref={lienzo}
                 className={styles.lienzo}
                 data-activo={arte?.tipo === 'foto' ? true : undefined}
+                {...(arte?.tipo === 'foto'
+                  ? {
+                      role: 'slider',
+                      tabIndex: 0,
+                      'aria-label': 'Punto que nunca se corta. Tócalo o muévelo con las flechas.',
+                      'aria-valuemin': 0,
+                      'aria-valuemax': 100,
+                      'aria-valuenow': Math.round(arte.x),
+                      'aria-valuetext': `${Math.round(arte.x)} % a lo ancho, ${Math.round(arte.y)} % a lo alto`,
+                      onKeyDown: teclas,
+                    }
+                  : {})}
                 onPointerDown={(e) => {
                   if (arte?.tipo !== 'foto' || e.button !== 0) return;
                   e.currentTarget.setPointerCapture(e.pointerId);
@@ -190,7 +209,7 @@ export function ArteDelEvento({ orgId }: { orgId: string }) {
                 onPointerCancel={() => setMov(null)}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={actual.url} alt={`${actual.nombre} completa`} draggable={false} />
+                <img src={actual.url} alt={`${actual.nombre} completa`} width={leido?.ancho ?? 1200} height={leido?.alto ?? 800} draggable={false} />
                 {arte?.tipo === 'foto' ? arte.caras.map((c, i) => (
                   <span
                     key={`${c.x}-${c.y}-${i}`}
@@ -203,13 +222,7 @@ export function ArteDelEvento({ orgId }: { orgId: string }) {
                   </span>
                 )) : null}
                 {arte?.tipo === 'foto' ? (
-                  <button
-                    type="button"
-                    className={styles.punto}
-                    style={{ left: `${arte.x}%`, top: `${arte.y}%` }}
-                    aria-label="Punto que nunca se corta. Muévelo con las flechas."
-                    onKeyDown={teclas}
-                  />
+                  <span className={styles.punto} style={{ left: `${arte.x}%`, top: `${arte.y}%` }} aria-hidden="true" />
                 ) : null}
               </div>
             </div>
@@ -217,7 +230,17 @@ export function ArteDelEvento({ orgId }: { orgId: string }) {
               <>
                 <div className={styles.dicho}>
                   <b>{hallazgo(arte)}</b>
-                  <p>{arte.tipo === 'cartel' ? 'Se enseña completo, sobre su propio color.' : 'El punto rojo nunca se corta. Arrástralo si quieres otro centro.'}</p>
+                  <p>{arte.tipo === 'cartel' ? 'Se enseña completo, sobre su propio color.' : 'El punto rojo nunca se corta. Toca otra parte para moverlo.'}</p>
+                  {arte.caras[0] && PANTALLAS_ARTE.some((p) => avisoDeArte(arte, p) === 'Corta la cara principal') ? (
+                    <button
+                      type="button"
+                      className={page.chromeButton}
+                      disabled={act.ajustarArte.isPending}
+                      onClick={() => void guardar(actual.url, { x: arte.caras[0].x + arte.caras[0].w / 2, y: arte.caras[0].y + arte.caras[0].h / 2 }, 'foto')}
+                    >
+                      Centrar en la cara
+                    </button>
+                  ) : null}
                 </div>
                 <div className={styles.tipo} role="group" aria-label="Tipo de imagen">
                   {(['foto', 'cartel'] as const).map((t) => (
@@ -250,7 +273,7 @@ export function ArteDelEvento({ orgId }: { orgId: string }) {
                   <li key={i.url}>
                     <button type="button" aria-pressed={i.url === actual.url} aria-label={`${i.nombre}${mal ? ', por ajustar' : a ? '' : ', sin revisar'}`} onClick={() => setElegida(i.url)}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={i.url} alt="" loading="lazy" style={a ? { objectPosition: posicionDe(a) } : undefined} />
+                      <img src={i.url} alt="" width={320} height={240} loading="lazy" style={a ? { objectPosition: posicionDe(a) } : undefined} />
                       {mal || !a ? <span className={styles.marca} aria-hidden="true" /> : null}
                     </button>
                   </li>

@@ -5,6 +5,16 @@
   margin-bottom: 1.25rem;
 }
 
+.cargando {
+  min-height: 42rem;
+
+  p {
+    margin: 0;
+    color: var(--bl-text-secondary, #4d535d);
+    font-size: 0.875rem;
+  }
+}
+
 .cabeza {
   display: flex;
   flex-wrap: wrap;
@@ -14,12 +24,11 @@
 
   h2 {
     margin: 0;
-    font-size: 1.25rem;
-    font-weight: 750;
-    letter-spacing: -0.02em;
+    font-size: 1rem;
+    font-weight: 700;
   }
   p {
-    margin: 0.15rem 0 0;
+    margin: 0.25rem 0 0;
     color: var(--bl-text-secondary, #4d535d);
     font-size: 0.875rem;
   }
@@ -58,7 +67,7 @@
   border: 1.5px dashed var(--bl-border-strong, #c9ced6);
   border-radius: 16px;
   color: var(--bl-text-secondary, #4d535d);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   text-align: center;
 }
 
@@ -76,7 +85,7 @@
 .pantallas {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 1rem;
   min-width: 0;
 }
 
@@ -96,13 +105,32 @@
 
   > img {
     display: block;
+    // Las dos medidas en auto: con el ancho fijo del atributo, el tope de alto la aplastaba en tablet.
+    width: auto;
     max-width: 100%;
+    height: auto;
     max-height: 24rem;
     border-radius: 16px;
+    // Filo para que una foto oscura no se funda con el panel oscuro (ni una clara con el claro).
+    outline: 1px solid var(--bl-border-strong, #c9ced6);
+    outline-offset: -1px;
   }
   &[data-activo] {
+    border-radius: 16px;
     cursor: crosshair;
     touch-action: none;
+
+    &:hover .punto {
+      box-shadow: 0 0 0 6px rgba(216, 31, 60, 0.35);
+    }
+    &:active .punto {
+      transform: scale(1.25);
+      box-shadow: 0 0 0 8px rgba(216, 31, 60, 0.45);
+    }
+    &:focus-visible {
+      outline: 3px solid var(--bl-focus-ring, #3d8fd1);
+      outline-offset: 3px;
+    }
   }
 }
 
@@ -117,7 +145,7 @@
     position: absolute;
     bottom: calc(100% + 5px);
     left: -2.5px;
-    padding: 0.35rem 0.6rem;
+    padding: 0.25rem 0.5rem;
     border-radius: 8px;
     background: #5a34c9;
     color: #fff;
@@ -132,22 +160,15 @@
 
 .punto {
   position: absolute;
-  width: 44px;
-  height: 44px;
-  margin: -22px 0 0 -22px;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: radial-gradient(circle, #fff 0 5px, #d81f3c 5.5px 13px, #fff 13.5px 15px, transparent 15.5px);
-  cursor: grab;
-  touch-action: none;
-
-  &:active {
-    cursor: grabbing;
-  }
-  &:focus-visible {
-    outline: 3px solid var(--bl-focus-ring, #3d8fd1);
-  }
+  background: radial-gradient(circle, #fff 0 4px, #d81f3c 4.5px 10px, #fff 10.5px 12px, transparent 12.5px);
+  pointer-events: none;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 .dicho {
@@ -164,14 +185,14 @@
     font-size: 0.875rem;
   }
   button {
-    margin-top: 0.4rem;
+    margin-top: 0.5rem;
   }
 }
 
 .tipo {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
+  gap: 8px;
   padding: 4px;
   border-radius: 14px;
   background: var(--bl-surface-hover, #eef0f3);
@@ -186,7 +207,12 @@
     font-size: 0.875rem;
     font-weight: 650;
     cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease;
 
+    &:active {
+      background: var(--bl-border, #e1e4e9);
+      transform: scale(0.98);
+    }
     &[aria-pressed='true'] {
       background: var(--surface, #fff);
       color: var(--bl-text-primary, #0b0c0f);
@@ -206,7 +232,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
   margin: 0;
-  padding: 5px;
+  padding: 4px;
   list-style: none;
 
   button {
@@ -218,7 +244,11 @@
     border-radius: 12px;
     background: var(--bl-surface-hover, #eef0f3);
     cursor: pointer;
+    transition: transform 0.1s ease;
 
+    &:active {
+      transform: scale(0.97);
+    }
     &[aria-pressed='true'] {
       box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 0 5px #7c5cff;
     }
@@ -230,9 +260,12 @@
   img {
     display: block;
     width: 100%;
+    height: auto;
     aspect-ratio: 4 / 3;
     object-fit: cover;
     border-radius: 12px;
+    outline: 1px solid var(--bl-border-strong, #c9ced6);
+    outline-offset: -1px;
   }
 }
 
@@ -277,7 +310,7 @@
 
 .pantallas h3 {
   margin: 0;
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -298,16 +331,16 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 0.35rem 0.5rem;
-    margin-top: 0.65rem;
+    gap: 0.25rem 0.5rem;
+    margin-top: 0.75rem;
     font-size: 0.875rem;
     font-weight: 600;
     text-align: center;
 
     span {
-      padding: 0.2rem 0.55rem;
+      padding: 0.25rem 0.5rem;
       border-radius: 999px;
-      font-size: 0.8125rem;
+      font-size: 0.75rem;
       background: var(--bl-surface-hover, #eef0f3);
       color: var(--bl-text-secondary, #4d535d);
       &[data-tono='bien'] {
@@ -327,7 +360,16 @@
   container-type: inline-size;
   overflow: hidden;
   border-radius: 16px;
-  background: #14161b;
+  background: var(--bl-surface-hover, #eef0f3);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--bl-border-strong, #c9ced6);
+    border-radius: inherit;
+    pointer-events: none;
+  }
 
   img {
     position: absolute;
@@ -346,20 +388,26 @@
   inset: auto 0 0;
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
-  padding: 3.5rem max(0.7rem, 4cqw) max(0.7rem, 4cqw);
-  background: linear-gradient(transparent, rgba(5, 6, 10, 0.85) 62%);
+  gap: 0.25rem;
+  padding: 0.75rem;
+  background: rgba(8, 10, 16, 0.66);
+  backdrop-filter: blur(14px);
   color: #fff;
 
   b {
-    font-size: clamp(1rem, 7cqw, 2.1rem);
+    font-size: 1rem;
     font-weight: 800;
     line-height: 1.02;
     letter-spacing: -0.03em;
     text-wrap: balance;
   }
+  @container (min-width: 300px) {
+    b {
+      font-size: 1.625rem;
+    }
+  }
   small {
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -390,6 +438,17 @@
     width: 100%;
     > * {
       flex: 1 1 auto;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .punto,
+  .tipo button,
+  .tira button {
+    transition: none;
+    &:active {
+      transform: none;
     }
   }
 }
