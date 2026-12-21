@@ -426,3 +426,42 @@ $shell-wide: 1440px;
     color: var(--auto-ink);
   }
 }
+
+// «Conoce más»: las mismas tarjetas con foto, más bajas; toda la tarjeta es el enlace.
+.rutas li {
+  height: 200px;
+  @media (min-width: 760px) {
+    height: 240px;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 28px;
+    }
+    &:focus-visible::after {
+      outline: 3px solid currentColor;
+      outline-offset: -6px;
+    }
+  }
+  > img {
+    transition: transform 0.4s ease;
+  }
+  &:hover {
+    border-color: currentColor;
+    > img {
+      transform: scale(1.04);
+    }
+  }
+  &:active > img {
+    transform: scale(0.99);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    > img {
+      transition: none;
+    }
+  }
+}

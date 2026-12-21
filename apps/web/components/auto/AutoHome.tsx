@@ -290,7 +290,7 @@ export function AutoHome({
               return <Arrive key={s.id} s={s} sf={sf} image={img(s.image)} tone={tone} shot={arriveShot} />;
             case 'final':
               return [
-                <Explore key="explora" preview={preview} tone={tone} />,
+                <Explore key="explora" preview={preview} tone={tone} scene={scene} />,
                 (
                 <section key={s.id} id={s.id} className={`${styles.final} ${cierre ? arte.cierre : ''}`} aria-labelledby={`${s.id}-h`}>
                   {cierre ? (
@@ -408,12 +408,12 @@ function waveColor(prev: StorefrontPage['sections'][number] | undefined, i: numb
 }
 
 /** «Explora el sitio»: la portada lleva a cada ruta con una tarjeta (el sitio no es una sola página). */
-function Explore({ preview, tone }: { preview: string | null; tone: string }) {
+function Explore({ preview, tone, scene }: { preview: string | null; tone: string; scene: AutoScene }) {
   const q = preview ? `?preview=${encodeURIComponent(preview)}` : '';
   const items = [
-    { href: `/evento${q}`, icon: 'sparkle' as const, title: 'El evento', text: 'Qué se vive, programa y para quién es.' },
-    { href: `/como-llegar${q}`, icon: 'pin' as const, title: 'Cómo llegar', text: 'Sede, formas de llegar y reglas de acceso.' },
-    { href: `/preguntas${q}`, icon: 'info' as const, title: 'Preguntas', text: 'Respuestas sobre el evento y tu compra.' },
+    { href: `/evento${q}`, foto: bankShot(scene, 1), title: 'El evento', text: 'Qué se vive, programa y para quién es.' },
+    { href: `/como-llegar${q}`, foto: bankShot(scene, 2), title: 'Cómo llegar', text: 'Sede, formas de llegar y reglas de acceso.' },
+    { href: `/preguntas${q}`, foto: bankShot(scene, 4), title: 'Preguntas', text: 'Respuestas sobre el evento y tu compra.' },
   ];
   return (
     <section className={`${styles.block} ${tone}`} aria-labelledby="explora-h">
@@ -421,21 +421,17 @@ function Explore({ preview, tone }: { preview: string | null; tone: string }) {
         <h2 id="explora-h" className={styles.h2}>
           Conoce más
         </h2>
-        <ul className={styles.explore}>
+        <ul className={`${arte.tarjetas} ${arte.rutas}`} data-count={items.length}>
           {items.map((it) => (
             <li key={it.href}>
-              <Link href={it.href}>
-                <span className={styles.factIcon}>
-                  <AutoIcon3D name={it.icon} />
-                </span>
-                <span>
-                  <strong>{it.title}</strong>
-                  <small>{it.text}</small>
-                </span>
-                <span className={styles.exploreGo} aria-hidden="true">
-                  →
-                </span>
-              </Link>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img {...foto(it.foto.src)} sizes={SIZES.tile} alt={it.foto.alt} width={1600} height={1067} loading="lazy" decoding="async" />
+              <div>
+                <h3>
+                  <Link href={it.href}>{it.title}</Link>
+                </h3>
+                <p>{it.text}</p>
+              </div>
             </li>
           ))}
         </ul>
