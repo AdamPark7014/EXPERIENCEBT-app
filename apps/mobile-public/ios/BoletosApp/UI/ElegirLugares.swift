@@ -158,7 +158,7 @@ struct ElegirLugares: View {
         let subtotal: String = Formato.pesos(zona.precio * Double(n))
         return pila {
             VStack(alignment: .leading, spacing: 0) {
-                Text(titulo).font(Tipo.nota()).foregroundStyle(p.apagado)
+                Text(n == 0 ? titulo : "Subtotal · \(titulo)").font(Tipo.nota()).foregroundStyle(p.apagado)
                 Text(subtotal).font(Tipo.dato(22, relativeTo: .title3)).foregroundStyle(p.texto)
                     .contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.7)
             }

@@ -22,8 +22,9 @@ struct DetalleCompra: View {
             VStack(alignment: .leading, spacing: Medida.l) {
                 barra(orden)
                 if let orden {
-                    resumen(orden)
-                    boletos(orden)
+                    // Con letra gigante estas filas partían el folio y la fecha: crecen hasta donde aún se leen enteras.
+                    resumen(orden).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    boletos(orden).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     if orden.pagada { diaDelEvento(orden) }
                     if let d = orden.detalle {
                         total(orden, d)

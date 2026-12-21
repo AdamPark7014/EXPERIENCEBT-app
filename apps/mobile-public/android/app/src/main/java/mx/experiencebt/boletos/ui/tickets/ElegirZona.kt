@@ -152,6 +152,8 @@ fun ElegirZona(
     /** Con la venta abierta y el código de preventa listo, «Continuar» lleva a Pagar. */
     puedeContinuar: Boolean,
     continuar: () -> Unit,
+    /** Total con cargos e IVA que ya cotizó la API; null mientras llega (la barra muestra el subtotal). */
+    totalConCargos: Double?,
     /** Venta cerrada: en lugar del primario va «Avisarme». */
     sinVenta: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
@@ -334,7 +336,7 @@ fun ElegirZona(
 
         // Barra fija: la zona elegida, su total y el paso que sigue.
         val conLugares = butacas.isNotEmpty() && butacas.size == cantidad
-        val total = zona?.let { it.precio * cantidad }
+        val total = totalConCargos ?: zona?.let { it.precio * cantidad }
         BarraComprar(
             etiqueta = if (zona == null || cantidad == 0) "Sin zona elegida" else "${boletosTexto(cantidad)} · ${zona.nombre}",
             valor = total?.takeIf { cantidad > 0 }?.let { pesos(it) } ?: "—",

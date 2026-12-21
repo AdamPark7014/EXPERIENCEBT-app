@@ -297,6 +297,7 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
             modifier = if (hoja) Modifier.clearAndSetSemantics { } else Modifier,
             puedeContinuar = abierta && enCarrito > 0 && codigoListo,
             continuar = modelo::pedirPagar,
+            totalConCargos = desgloseCarrito?.total,
             sinVenta = sinVentaUi,
             avisos = {
                 AvisosDeVenta(modelo, listo, abierta, principal, pideCodigo)

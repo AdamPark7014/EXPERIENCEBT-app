@@ -239,8 +239,9 @@ fun ElegirLugares(
             BarraComprar(
                 etiqueta = when (elegidas.size) {
                     0 -> "Elige tus lugares"
-                    1 -> "1 lugar"
-                    else -> "${elegidas.size} lugares"
+                    // Subtotal: los cargos se suman en Zona y en Pagar.
+                    1 -> "Subtotal · 1 lugar"
+                    else -> "Subtotal · ${elegidas.size} lugares"
                 },
                 valor = pesos(zona.precio * elegidas.size),
                 descripcion = if (elegidas.isEmpty()) "Aún no eliges lugares" else "${elegidas.size} lugares, ${pesos(zona.precio * elegidas.size)}",

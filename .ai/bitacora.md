@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 21-12-2026 10:15–10:25 UTC (claude-code, PC de Adam): iPhone revisado con las capturas de GitHub
+
+- Corrida 50770270356 en verde. En iPhone 16 Pro y SE, Comprar y Mis boletos se ven como en Android. El 3D sí abre: el registro
+  marca «listo» entre 4 y 9 s en el simulador; antes la captura se tomaba demasiado pronto. Falta verlo en un iPhone real.
+- Corregido después de verlo: en iPhone claro el 3D llega hasta arriba, el folio del boleto es más grande y «Tu compra» no parte
+  el folio con letra gigante. En las dos apps «Lugares» dice «Subtotal»; en Android la zona ya muestra el total con cargos.
+- Pendiente: ver esos arreglos en las capturas de iPhone, Info y Cuenta (esperan el sí de Adam), calificación con capataz y TestFlight.
+
 ## 21-12-2026 08:35–09:20 UTC (claude-code, PC de Adam): Comprar y Mis boletos rehechos en las dos apps
 
 - Zona, Lugares, Pagar, lista de Mis boletos, boleto abierto y «Tu compra» según las maquetas aprobadas (07:42 UTC, «Va pues continúa

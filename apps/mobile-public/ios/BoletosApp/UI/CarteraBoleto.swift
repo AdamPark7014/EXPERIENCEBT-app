@@ -578,11 +578,11 @@ private struct CarteraPaseBoleto: View {
                 vivo(ahora: ctx.date)
             }
             HStack(alignment: .firstTextBaseline) {
-                Text("Folio \(pase.folio)").font(Tipo.dato(13, relativeTo: .caption)).foregroundStyle(papel.apagado)
+                Text("Folio \(pase.folio)").font(Tipo.dato(15, relativeTo: .footnote)).foregroundStyle(papel.apagado)
                 Spacer(minLength: Medida.s)
                 if !orden.recibida {
                     Text("Orden \(String(orden.publicId.prefix(10)).uppercased())")
-                        .font(Tipo.dato(13, relativeTo: .caption)).foregroundStyle(papel.apagado)
+                        .font(Tipo.dato(15, relativeTo: .footnote)).foregroundStyle(papel.apagado)
                 }
             }
             .lineLimit(1).minimumScaleFactor(0.7)

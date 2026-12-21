@@ -77,21 +77,20 @@ struct ElegirZona<Encabezado: View>: View {
     var body: some View {
         GeometryReader { geo in
             let arriba: CGFloat = max(geo.safeAreaInsets.top, Self.margenSuperior)
-            // En claro la barra de estado lleva tinta oscura: la escena (oscura) arranca debajo de ella. En oscuro llega arriba.
-            let banda: CGFloat = p.oscuro ? 0 : arriba
+            // La escena llega hasta arriba en claro y en oscuro; en claro, la barra de estado se esconde mientras hay 3D.
             let escenaAlto: CGFloat = altoEscena(total: geo.size.height, arriba: arriba)
             ZStack(alignment: .top) {
-                escena(alto: escenaAlto - banda, despeje: arriba - banda + 56)
-                    .padding(.top, banda)
+                escena(alto: escenaAlto, despeje: arriba + 56)
                 if !enPlano, !ampliada {
                     controles.padding(.top, escenaAlto - solape - 52)
                 }
-                cabecera(arriba: arriba, banda: banda)
+                cabecera(arriba: arriba)
                 hoja.padding(.top, escenaAlto - solape)
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
         }
         .background(p.fondo)
+        .statusBarHidden(!p.oscuro && !enPlano)
         .task(id: cartel) { arte = await ArteRecinto.datos(cartel) }
         .sensoryFeedback(.selection, trigger: elegida)
         .sensoryFeedback(.selection, trigger: seleccion.values.reduce(0, +))
@@ -171,12 +170,11 @@ struct ElegirZona<Encabezado: View>: View {
     }
 
     /// Atrás, nombre y fecha del evento, y el cambio 3D / plano. Encima de la escena.
-    private func cabecera(arriba: CGFloat, banda: CGFloat) -> some View {
+    private func cabecera(arriba: CGFloat) -> some View {
         ZStack(alignment: .top) {
             if !enPlano {
                 LinearGradient(colors: [Color.black.opacity(0.6), Color.black.opacity(0)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 76 + arriba - banda)
-                    .padding(.top, banda)
+                    .frame(height: 76 + arriba)
                     .allowsHitTesting(false)
             }
             HStack(spacing: Medida.s) {
