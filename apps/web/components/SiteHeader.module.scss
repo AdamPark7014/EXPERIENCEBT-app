@@ -247,6 +247,13 @@
   font-weight: 400;
   font-size: 1.25rem;
   letter-spacing: 0.18em;
+  line-height: 1.1;
+
+  // En el teléfono cabe en un renglón junto a los botones.
+  @media (max-width: 480px) {
+    font-size: 1.0625rem;
+    letter-spacing: 0.06em;
+  }
 }
 
 /* Nav */
@@ -391,6 +398,13 @@
   border-radius: 999px;
   text-decoration: none;
   transition: background 0.15s;
+
+  // Sin sesión es un botón («Entrar»), con la misma forma que «Comprar»; la píldora es para el avatar.
+  &:not(:has(.avatar)) {
+    justify-content: center;
+    padding: 0 0.875rem;
+    border-radius: 8px;
+  }
 
   &:hover {
     background: rgba(0, 0, 0, 0.08);

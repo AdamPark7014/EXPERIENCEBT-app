@@ -123,6 +123,7 @@
   color: var(--pz-candle);
 
   span {
+    white-space: nowrap;
     font-family: var(--font-body), sans-serif;
     font-size: var(--text-xs);
     letter-spacing: 0.08em;
@@ -193,6 +194,7 @@
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--pz-candle);
+  white-space: nowrap;
 }
 
 .soldOutTag {
@@ -243,7 +245,8 @@
     align-items: center;
     gap: 12px 16px;
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
+    border-top: 1px solid var(--pz-hairline);
+    box-shadow: 0 -4px 16px color-mix(in srgb, var(--pz-bone) 10%, transparent);
 
     h2,
     .summaryEmpty,

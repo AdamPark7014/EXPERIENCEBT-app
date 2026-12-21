@@ -106,7 +106,7 @@ export function shortDate(value: string | number | Date | null | undefined): str
 export function timeOfDay(value: string | number | Date | null | undefined): string {
   const d = toDate(value);
   if (!d) return '';
-  return `${dateFormatter({ hour: '2-digit', minute: '2-digit', hour12: false }).format(d)} h`;
+  return `${dateFormatter({ hour: '2-digit', minute: '2-digit', hour12: false }).format(d)}\u00a0h`;
 }
 
 /** `sáb 14 mar · 20:30 h` */

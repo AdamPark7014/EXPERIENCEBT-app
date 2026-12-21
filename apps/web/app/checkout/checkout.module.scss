@@ -52,7 +52,8 @@
 .formCol {
   background: var(--paper-0, #1c1417);
   border: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 14%, transparent);
-  padding: 1.2rem 1.25rem 1.35rem;
+  border-radius: 12px;
+  padding: 20px;
 }
 
 .formCol :global(ul[aria-label='Garantías de compra']) {
@@ -422,6 +423,7 @@
   padding: var(--space-4);
   background: var(--paper-0, #1c1417);
   border: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 14%, transparent);
+  border-radius: 12px;
 }
 
 .summaryKicker {
@@ -496,6 +498,7 @@
   padding: 0.85rem 1rem;
   background: var(--paper-0, #1c1417);
   border: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 14%, transparent);
+  border-radius: 12px;
   font-size: 0.875rem;
   color: var(--ink-500, #b3a89e);
   line-height: 1.4;

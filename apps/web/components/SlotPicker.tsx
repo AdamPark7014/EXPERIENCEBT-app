@@ -13,9 +13,11 @@ type Props = {
   events: readonly SlotEvent[];
   selectedId: string | null;
   onSelect: (event: SlotEvent) => void;
+  /** Casa del Terror: habla de «turno» y numera los pasos. */
+  haunt?: boolean;
 };
 
-export function SlotPicker({ events, selectedId, onSelect }: Props) {
+export function SlotPicker({ events, selectedId, onSelect, haunt = false }: Props) {
   const days = useMemo(() => groupEventsByDay(events), [events]);
   const selected = events.find((e) => e.id === selectedId) ?? null;
   const selectedDayKey = selected ? days.find((d) => d.slots.some((s) => s.id === selected.id))?.dateKey : null;
@@ -31,10 +33,10 @@ export function SlotPicker({ events, selectedId, onSelect }: Props) {
 
   return (
     <div className={styles.root}>
-      <p className={styles.kicker}>Elige tu turno</p>
+      {haunt ? <p className={styles.kicker}>Elige tu turno</p> : null}
 
       <p className={styles.groupLabel} id="slot-dates-label">
-        1 · Fecha
+        {haunt ? '1 · Fecha' : 'Fecha'}
       </p>
       <div
         className={styles.dates}
@@ -67,7 +69,7 @@ export function SlotPicker({ events, selectedId, onSelect }: Props) {
       </div>
 
       <p className={styles.groupLabel} id="slot-hours-label">
-        2 · Horario
+        {haunt ? '2 · Horario' : 'Horario'}
       </p>
       <div
         className={styles.hours}

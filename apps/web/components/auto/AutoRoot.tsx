@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { autoThemeTokens, inferScene, type AutoScene, type StorefrontPage } from '@boletera/shared';
 import type { PublicStorefront } from '@/lib/tenant-page';
+import { FONT_PAIR_VARS } from '@/lib/auto-brand-css';
 import { TrackingPixels } from '@/components/storefront/TrackingPixels';
 import { SceneGlyph } from './AutoScenes';
 import styles from './AutoHome.module.scss';
@@ -78,15 +79,7 @@ export function AutoRoot({
   const scene = autoScene(sf, page);
   // El pie y lo global usan --font-heading/--font-body: con otro par se cambian en <body> para que la
   // página entera use dos familias (regla `canon-familias`).
-  const pairVars = (
-    {
-      elegante: 'elegant',
-      moderna: 'modern',
-      urbana: 'urban',
-      editorial: 'editorial',
-      festiva: null,
-    } as const
-  )[page.theme.fontPair];
+  const pairVars = FONT_PAIR_VARS[page.theme.fontPair];
   const q = preview ? `?preview=${encodeURIComponent(preview)}` : '';
   const links = [
     ...AUTO_ROUTES.filter((r) => r.key !== 'inicio').map((r) => ({

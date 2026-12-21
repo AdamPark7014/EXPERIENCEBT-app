@@ -76,7 +76,7 @@ export function PriceBreakdown({
         ))}
       </ul>
       <p className={styles.note}>
-        Los cargos de servicio e impuestos se confirman antes de pagar. Sin sorpresas al cobro.
+        Es el total que vas a pagar: impuestos y cargos ya incluidos.
       </p>
     </div>
   );

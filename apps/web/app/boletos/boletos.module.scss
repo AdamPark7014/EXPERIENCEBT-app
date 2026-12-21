@@ -370,3 +370,30 @@
 :global(html[data-brand='auto']) .sub [aria-hidden='true'] {
   color: var(--bl-accent-text);
 }
+
+// Fecha elegida en eventos que no son de terror: una tira clara con la marca, sin sombra pesada ni mayúsculas.
+:global(html:not([data-brand='terror'])) .selectedSlot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 12px 16px;
+  border-color: color-mix(in srgb, var(--pz-bone) 14%, transparent);
+  background: var(--pz-panel);
+  box-shadow: none;
+  backdrop-filter: none;
+
+  p {
+    font-size: 0.875rem;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--pz-dim);
+  }
+
+  strong {
+    margin-top: 0;
+    font-size: 1rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}

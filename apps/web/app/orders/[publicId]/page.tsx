@@ -468,17 +468,11 @@ export default async function OrderPage({
             <h2>¿Necesitas ayuda?</h2>
             <ul>
               <li>
-                <strong>Tus pases:</strong> viven en esta página; el botón «Ver mis boletos» del
-                correo de confirmación te trae aquí. Si no llegó, consulta{' '}
-                <Link href="/ayuda">ayuda</Link>.
+                <strong>Tus boletos:</strong> el correo de confirmación te trae a esta página. Si no llegó,{' '}
+                <Link href="/recuperar">recupéralos aquí</Link>.
               </li>
               <li>
-                <strong>Transferir boletos:</strong> cede un boleto desde{' '}
-                <Link href="/cuenta?transfer=">Mi cuenta</Link>.
-              </li>
-              <li>
-                <strong>Soporte:</strong> dudas de acceso, pago o entrega en{' '}
-                <Link href="/ayuda">/ayuda</Link>.
+                <strong>Acceso, pago o entrega:</strong> escríbenos desde <Link href="/ayuda">Ayuda</Link>.
               </li>
             </ul>
           </section>
@@ -498,9 +492,12 @@ export default async function OrderPage({
           </Link>
         </div>
 
-        <div className={styles.trustWrap}>
-          <TrustRow items={trustItems} label="Garantías de tu compra" />
-        </div>
+        {/* Con la compra hecha ya no hay nada que garantizar: esas cuatro fichas solo alargaban la página. */}
+        {!completed && (
+          <div className={styles.trustWrap}>
+            <TrustRow items={trustItems} label="Garantías de tu compra" />
+          </div>
+        )}
       </main>
     </div>
   );

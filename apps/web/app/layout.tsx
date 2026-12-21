@@ -163,6 +163,7 @@ export default async function RootLayout({
       brandCss = autoBrandCss(
         { primary: sf.brand.primary, secondary: sf.brand.secondary, accent: sf.brand.accent },
         sf.page?.theme.surface ?? 'claro',
+        sf.page?.theme.fontPair,
       );
     }
   }

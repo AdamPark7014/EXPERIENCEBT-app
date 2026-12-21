@@ -571,7 +571,7 @@ export default function CuentaPage() {
                     </select>
                   </div>
                   <Input
-                    label="Email del destinatario"
+                    label="Correo del destinatario"
                     type="email"
                     value={transferForm.toEmail}
                     onChange={(e) =>
@@ -668,7 +668,7 @@ export default function CuentaPage() {
                     </dd>
                   </div>
                   <div>
-                    <dt>Email</dt>
+                    <dt>Correo</dt>
                     <dd>{user.email}</dd>
                   </div>
                   <div>

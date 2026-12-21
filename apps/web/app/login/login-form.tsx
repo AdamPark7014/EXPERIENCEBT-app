@@ -1,0 +1,429 @@
+'use client';
+
+import { FormEvent, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { SiteHeader } from '@/components/SiteHeader';
+import { api, API_BASE, errorMessage } from '@/lib/api';
+import { AuthUser, safeNextPath, saveSession } from '@/lib/auth';
+import styles from './login.module.scss';
+
+type AuthResponse = {
+  accessToken: string;
+  user: AuthUser;
+};
+
+type AuthMode = 'login' | 'register';
+type OauthProvider = 'google' | 'microsoft';
+
+function loginHref(nextPath: string | null): string {
+  return nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : '/login';
+}
+
+/** Accesos con las llaves puestas en el servidor (`google,microsoft`). Vacío: no se dibujan, porque darían error. */
+const OAUTH_PROVIDERS = (process.env.NEXT_PUBLIC_OAUTH_PROVIDERS ?? '')
+  .split(',')
+  .map((p) => p.trim())
+  .filter((p): p is OauthProvider => p === 'google' || p === 'microsoft');
+
+/** Lo que se ve junto al formulario en pantallas grandes: el evento de esta tienda. */
+export type LoginEvent = {
+  name: string;
+  tagline: string;
+  schedule: string;
+  photo: string | null;
+};
+
+type FieldId = 'first-name' | 'last-name' | 'email' | 'password';
+
+function LoginForm({ event }: { event: LoginEvent }) {
+  const router = useRouter();
+  const params = useSearchParams();
+  const nextPath = useMemo(() => safeNextPath(params.get('next')), [params]);
+  const guestHref = nextPath?.startsWith('/checkout') ? nextPath : '/cart';
+  const [mode, setMode] = useState<AuthMode>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [showPass, setShowPass] = useState(false);
+  const [error, setError] = useState('');
+  const [badField, setBadField] = useState<FieldId | null>(null);
+  const [loading, setLoading] = useState(false);
+  const submitLock = useRef(false);
+
+  const oauthProvider: OauthProvider | null =
+    params.get('provider') === 'microsoft'
+      ? 'microsoft'
+      : params.get('provider') === 'google'
+        ? 'google'
+        : null;
+
+  useEffect(() => {
+    const code = params.get('code');
+    const state = params.get('state');
+    if (!oauthProvider || !code || !state) return;
+
+    let active = true;
+    setLoading(true);
+    setError('');
+
+    const base = loginHref(nextPath);
+    const redirectUri = `${window.location.origin}${base}${base.includes('?') ? '&' : '?'}provider=${oauthProvider}`;
+
+    void api<AuthResponse>(`/auth/oauth/${oauthProvider}/callback`, {
+      method: 'POST',
+      credentials: 'include',
+      body: JSON.stringify({ code, state, redirect_uri: redirectUri }),
+    })
+      .then((data) => {
+        if (!active) return;
+        saveSession(data.accessToken, data.user);
+        router.replace(nextPath ?? '/cuenta');
+      })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        setError(errorMessage(cause, 'No pudimos completar el acceso con tu proveedor.'));
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [nextPath, oauthProvider, params, router]);
+
+  function changeMode(nextMode: AuthMode) {
+    if (loading) return;
+    setMode(nextMode);
+    setError('');
+    setBadField(null);
+  }
+
+  function validate(): { field: FieldId; message: string } | null {
+    if (mode === 'register' && !firstName.trim()) return { field: 'first-name', message: 'Escribe tu nombre.' };
+    if (mode === 'register' && !lastName.trim()) return { field: 'last-name', message: 'Escribe tu apellido.' };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return { field: 'email', message: 'Escribe un correo electrónico válido.' };
+    }
+    if (password.length < 8) {
+      return { field: 'password', message: 'La contraseña debe tener al menos 8 caracteres.' };
+    }
+    return null;
+  }
+
+  function invalid(field: FieldId) {
+    return badField === field
+      ? { 'aria-invalid': true as const, 'aria-describedby': 'auth-error' }
+      : {};
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (submitLock.current || loading) return;
+    setError('');
+    setBadField(null);
+    const problem = validate();
+    if (problem) {
+      setError(problem.message);
+      setBadField(problem.field);
+      document.getElementById(problem.field)?.focus();
+      return;
+    }
+
+    submitLock.current = true;
+    setLoading(true);
+    try {
+      const path = mode === 'login' ? '/auth/login' : '/auth/register';
+      const body =
+        mode === 'login'
+          ? { email: email.trim(), password }
+          : {
+              email: email.trim(),
+              password,
+              firstName: firstName.trim(),
+              lastName: lastName.trim(),
+            };
+      const data = await api<AuthResponse>(path, {
+        method: 'POST',
+        credentials: 'include',
+        body: JSON.stringify(body),
+      });
+      saveSession(data.accessToken, data.user);
+      router.replace(nextPath ?? '/cuenta');
+    } catch (cause: unknown) {
+      setError(
+        errorMessage(
+          cause,
+          mode === 'login'
+            ? 'No pudimos iniciar sesión. Revisa tus datos.'
+            : 'No pudimos crear tu cuenta.',
+        ),
+      );
+      submitLock.current = false;
+      setLoading(false);
+    }
+  }
+
+  function startOauth(provider: OauthProvider) {
+    if (loading) return;
+    setLoading(true);
+    setError('');
+    const base = loginHref(nextPath);
+    const redirect = `${window.location.origin}${base}${base.includes('?') ? '&' : '?'}provider=${provider}`;
+    window.location.assign(
+      `${API_BASE}/auth/oauth/${provider}/start?redirect_uri=${encodeURIComponent(redirect)}`,
+    );
+  }
+
+  const forgotHref = nextPath
+    ? `/login/forgot?next=${encodeURIComponent(nextPath)}`
+    : '/login/forgot';
+
+  const register = mode === 'register';
+
+  return (
+    <>
+      <SiteHeader theme="dark" />
+      <main className={styles.page}>
+        <div className={styles.glow} aria-hidden="true" />
+
+        <div className={event.photo ? styles.split : styles.right}>
+          {event.photo ? (
+            <aside className={styles.event} aria-label="El evento">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={event.photo} alt="" width={1440} height={810} />
+              <div className={styles.eventText}>
+                <p className={styles.eventName}>{event.name}</p>
+                <p>{event.tagline}</p>
+                <p className={styles.eventDate}>{event.schedule}</p>
+              </div>
+            </aside>
+          ) : null}
+
+          <section className={styles.card} aria-labelledby="titulo-acceso">
+            <header className={styles.cardHead}>
+              <h1 id="titulo-acceso">{register ? 'Crea tu cuenta' : 'Entra a tu cuenta'}</h1>
+              <p>
+                {register
+                  ? 'Guarda tus boletos y ábrelos en cualquier teléfono.'
+                  : 'Aquí están tus boletos y tus compras.'}
+              </p>
+            </header>
+
+            <form onSubmit={submit} className={styles.form} noValidate aria-busy={loading}>
+              {register && (
+                <div className={styles.row}>
+                  <div className={styles.field}>
+                    <label htmlFor="first-name">Nombre</label>
+                    <div className={styles.inputWrap}>
+                      <input
+                        id="first-name"
+                        autoComplete="given-name"
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        maxLength={100}
+                        disabled={loading}
+                        required
+                        {...invalid('first-name')}
+                      />
+                    </div>
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="last-name">Apellido</label>
+                    <div className={styles.inputWrap}>
+                      <input
+                        id="last-name"
+                        autoComplete="family-name"
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        maxLength={100}
+                        disabled={loading}
+                        required
+                        {...invalid('last-name')}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className={styles.field}>
+                <label htmlFor="email">Correo electrónico</label>
+                <div className={styles.inputWrap}>
+                  <input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    inputMode="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="tu@correo.com"
+                    maxLength={255}
+                    disabled={loading}
+                    required
+                    {...invalid('email')}
+                  />
+                </div>
+              </div>
+
+              <div className={styles.field}>
+                <div className={styles.labelRow}>
+                  <label htmlFor="password">Contraseña</label>
+                  <button
+                    type="button"
+                    className={styles.eyeBtn}
+                    onClick={() => setShowPass((v) => !v)}
+                    aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    aria-pressed={showPass}
+                    disabled={loading}
+                  >
+                    {showPass ? 'Ocultar' : 'Mostrar'}
+                  </button>
+                </div>
+                <div className={styles.inputWrap}>
+                  <input
+                    id="password"
+                    type={showPass ? 'text' : 'password'}
+                    autoComplete={register ? 'new-password' : 'current-password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    minLength={8}
+                    maxLength={128}
+                    disabled={loading}
+                    aria-describedby={register ? 'password-help' : undefined}
+                    required
+                    {...invalid('password')}
+                  />
+                </div>
+                {register ? (
+                  <span id="password-help" className={styles.fieldHint}>
+                    Usa al menos 8 caracteres.
+                  </span>
+                ) : (
+                  <Link className={styles.forgot} href={forgotHref}>
+                    ¿Olvidaste tu contraseña?
+                  </Link>
+                )}
+              </div>
+
+              <div
+                id="auth-error"
+                className={error ? styles.error : styles.srOnly}
+                role="alert"
+                aria-live="assertive"
+              >
+                {error}
+              </div>
+
+              <button type="submit" className={styles.submit} disabled={loading}>
+                {loading ? (
+                  <>
+                    <span className={styles.spinner} aria-hidden="true" />
+                    Un momento…
+                  </>
+                ) : register ? (
+                  'Crear mi cuenta'
+                ) : (
+                  'Entrar'
+                )}
+              </button>
+            </form>
+
+            {OAUTH_PROVIDERS.length > 0 && (
+              <div className={styles.socials}>
+                {OAUTH_PROVIDERS.map((provider) => (
+                  <button
+                    key={provider}
+                    type="button"
+                    className={styles.socialBtn}
+                    onClick={() => startOauth(provider)}
+                    disabled={loading}
+                  >
+                    {provider === 'google' ? <GoogleMark /> : <MicrosoftMark />}
+                    {provider === 'google' ? 'Continuar con Google' : 'Continuar con Microsoft'}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className={styles.others}>
+              <button
+                type="button"
+                className={styles.secondary}
+                onClick={() => changeMode(register ? 'login' : 'register')}
+                disabled={loading}
+              >
+                {register ? 'Ya tengo cuenta' : 'Crear cuenta'}
+              </button>
+              <Link className={styles.secondary} href={guestHref}>
+                {guestHref.startsWith('/checkout') ? 'Pagar sin cuenta' : 'Comprar sin cuenta'}
+              </Link>
+            </div>
+
+            {register && (
+              <p className={styles.terms}>
+                Al crear tu cuenta aceptas los <Link href="/terminos">Términos</Link> y la{' '}
+                <Link href="/privacidad">Política de privacidad</Link>.
+              </p>
+            )}
+          </section>
+        </div>
+      </main>
+    </>
+  );
+}
+
+function GoogleMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M22 12.2c0-.8-.1-1.4-.2-2H12v3.8h5.7c-.2 1.3-1 2.4-2.1 3.1v2.5h3.4c2-1.8 3-4.5 3-7.4Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 22c2.7 0 5-.9 6.7-2.4l-3.4-2.5c-.9.6-2 1-3.3 1-2.6 0-4.7-1.7-5.5-4H3v2.5C4.8 19.8 8.1 22 12 22Z"
+      />
+      <path
+        fill="#FBBC04"
+        d="M6.5 14.1A6 6 0 0 1 6.2 12c0-.7.1-1.4.3-2.1V7.4H3a10 10 0 0 0 0 9.1l3.5-2.4Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9C16.9 2.9 14.7 2 12 2 8.1 2 4.8 4.2 3 7.4l3.5 2.5C7.3 7.6 9.4 5.9 12 5.9Z"
+      />
+    </svg>
+  );
+}
+
+function MicrosoftMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#f35325" d="M2 2h9.5v9.5H2z" />
+      <path fill="#81bc06" d="M12.5 2H22v9.5h-9.5z" />
+      <path fill="#05a6f0" d="M2 12.5h9.5V22H2z" />
+      <path fill="#ffba08" d="M12.5 12.5H22V22h-9.5z" />
+    </svg>
+  );
+}
+
+function AuthFallback() {
+  return (
+    <>
+      <SiteHeader theme="dark" />
+      <main className={styles.page}>
+        <div className={styles.loadingCard} role="status">
+          <span className={styles.spinnerDark} aria-hidden="true" />
+          Preparando acceso…
+        </div>
+      </main>
+    </>
+  );
+}
+
+export function LoginScreen({ event }: { event: LoginEvent }) {
+  return (
+    <Suspense fallback={<AuthFallback />}>
+      <LoginForm event={event} />
+    </Suspense>
+  );
+}

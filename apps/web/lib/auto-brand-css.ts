@@ -1,4 +1,28 @@
-import { autoThemeTokens, type AutoSurface } from '@boletera/shared';
+import { autoThemeTokens, type AutoSurface, type StorefrontPage } from '@boletera/shared';
+
+/** Variables de letra de cada par (`app/layout.tsx`); «festiva» es la de siempre (Bebas + Space Grotesk). */
+export const FONT_PAIR_VARS = {
+  elegante: 'elegant',
+  moderna: 'modern',
+  urbana: 'urban',
+  editorial: 'editorial',
+  festiva: null,
+} as const satisfies Record<StorefrontPage['theme']['fontPair'], string | null>;
+
+/**
+ * Letra de la portada en toda la tienda (compra, pago, orden, cuenta y pie). Antes solo la portada usaba el
+ * par del cliente y al comprar los títulos cambiaban a otra letra en mayúsculas.
+ */
+function fontCss(pair: StorefrontPage['theme']['fontPair']): string {
+  const v = FONT_PAIR_VARS[pair];
+  if (!v) return '';
+  const weight = pair === 'urbana' ? 400 : 700;
+  const own = "html[data-brand='auto'] :is(h1,h2,h3):not([data-fonts] *)";
+  return (
+    `body:not(#ebt-auto){--font-heading:var(--font-${v}-heading);--font-body:var(--font-${v}-body)}` +
+    `${own}{text-transform:none;letter-spacing:-0.01em;line-height:1.15;font-weight:${weight}}`
+  );
+}
 
 /**
  * Colores de TODA la tienda de un evento armado por IA (compra, pago, orden,
@@ -14,6 +38,7 @@ import { autoThemeTokens, type AutoSurface } from '@boletera/shared';
 export function autoBrandCss(
   brand: { primary: string; secondary: string; accent: string | null },
   surface: AutoSurface,
+  fontPair: StorefrontPage['theme']['fontPair'] = 'festiva',
 ): string {
   const t = autoThemeTokens(brand, surface);
   const dark = surface === 'oscuro';
@@ -83,7 +108,8 @@ export function autoBrandCss(
   return (
     `html[data-brand='auto'],html[data-brand='auto'] *{${body}}` +
     `html[data-brand='auto'],html[data-brand='auto'] body{background:${bg};color:${ink}}` +
-    `html[data-brand='auto'] :focus-visible{outline-color:${action}}`
+    `html[data-brand='auto'] :focus-visible{outline-color:${action}}` +
+    fontCss(fontPair)
   );
 }
 

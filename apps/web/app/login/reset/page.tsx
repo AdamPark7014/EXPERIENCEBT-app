@@ -104,7 +104,19 @@ function ResetForm() {
               </div>
 
               <div className={styles.field}>
-                <label htmlFor="reset-password">Nueva contraseña</label>
+                <div className={styles.labelRow}>
+                  <label htmlFor="reset-password">Nueva contraseña</label>
+                  <button
+                    type="button"
+                    className={styles.eyeBtn}
+                    onClick={() => setShowPass((v) => !v)}
+                    aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    aria-pressed={showPass}
+                    disabled={loading}
+                  >
+                    {showPass ? 'Ocultar' : 'Mostrar'}
+                  </button>
+                </div>
                 <div className={styles.inputWrap}>
                   <input
                     id="reset-password"
@@ -120,16 +132,6 @@ function ResetForm() {
                     aria-describedby={error ? 'reset-error' : 'reset-help'}
                     required
                   />
-                  <button
-                    type="button"
-                    className={styles.eyeBtn}
-                    onClick={() => setShowPass((v) => !v)}
-                    aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                    aria-pressed={showPass}
-                    disabled={loading}
-                  >
-                    {showPass ? 'Ocultar' : 'Mostrar'}
-                  </button>
                 </div>
                 <span id="reset-help" className={styles.fieldHint}>
                   Usa al menos 8 caracteres.

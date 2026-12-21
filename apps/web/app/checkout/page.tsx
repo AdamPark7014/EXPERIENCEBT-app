@@ -13,8 +13,6 @@ import {
 } from 'react';
 import { Button, Input } from '@boletera/ui';
 import {
-  resolveSurfaceBrand,
-  resolveSurfaceBrandFromHost,
 } from '@boletera/shared';
 import { SiteHeader } from '@/components/SiteHeader';
 import { HoldCountdown } from '@/components/HoldCountdown';
@@ -72,9 +70,6 @@ function CheckoutForm() {
     [urlHoldIdsValue],
   );
   const [storedUser] = useState(() => getStoredUser());
-  const [brandName, setBrandName] = useState(
-    () => resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null).name,
-  );
   const rawCart = useCartStore((s) => s.items.find((i) => i.eventId === eventId));
   const cartItem = useMemo(
     () => (rawCart ? normalizeCartItem(rawCart) : null),
@@ -116,10 +111,6 @@ function CheckoutForm() {
   const submittingRef = useRef(false);
   const idempotencyRef = useRef<{ seed: string; key: string } | null>(null);
   const handleHoldExpire = useCallback(() => setHoldExpired(true), []);
-
-  useEffect(() => {
-    setBrandName(resolveSurfaceBrandFromHost(window.location.host).name);
-  }, []);
 
   // Datos por boleto que pide el evento. Si la consulta falla se sigue sin ellos:
   // el API revisa de nuevo y explica qué falta.
@@ -494,7 +485,7 @@ function CheckoutForm() {
               />
               <Input
                 id="checkout-email"
-                label="Email"
+                label="Correo"
                 type="email"
                 value={email}
                 onChange={(e) => {
@@ -598,10 +589,9 @@ function CheckoutForm() {
 
             <p className={styles.fine}>
               Al continuar aceptas los <Link href="/terminos">términos</Link> y el{' '}
-              <Link href="/privacidad">aviso de privacidad</Link>. No almacenamos datos de tarjeta
-              en {brandName}.
+              <Link href="/privacidad">aviso de privacidad</Link>. No guardamos los datos de tu tarjeta.
               {!storedUser
-                ? ' Puedes pagar como invitado; el email es suficiente para recibir tus boletos.'
+                ? ' Puedes pagar sin cuenta: tus boletos llegan a tu correo.'
                 : ''}
             </p>
           </form>

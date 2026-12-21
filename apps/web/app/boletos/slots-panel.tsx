@@ -102,6 +102,8 @@ export function SlotsPanel({ events, salesOpen, eventConfig }: Props) {
 
   return (
     <div>
+      {/* Los pasos numerados son de la Casa del Terror; en los demás eventos los títulos ya lo dicen. */}
+      {isTerror ? (
       <ol className={styles.steps} aria-label="Pasos de compra">
         <li className={hasSlot ? styles.stepDone : styles.stepActive}>
           <strong>1</strong> Fecha
@@ -110,19 +112,21 @@ export function SlotsPanel({ events, salesOpen, eventConfig }: Props) {
           <strong>2</strong> Horario
         </li>
         <li className={hasSlot ? styles.stepActive : undefined}>
-          <strong>3</strong> {isTerror ? 'Cantidad' : 'Cantidad y pago'}
+          <strong>3</strong> Cantidad
         </li>
       </ol>
+      ) : null}
 
       <SlotPicker
         events={slots}
         selectedId={selected?.id ?? null}
         onSelect={(slot) => setSelectedId(slot.id)}
+        haunt={isTerror}
       />
 
       {selected ? (
         <div className={styles.selectedSlot} aria-live="polite">
-          <p>{isTerror ? 'Tu turno' : 'Turno seleccionado'}</p>
+          <p>{isTerror ? 'Tu turno' : 'Tu fecha'}</p>
           <strong>{dateTime(selected.startsAt)}</strong>
         </div>
       ) : null}

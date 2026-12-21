@@ -37,12 +37,15 @@ ARG NEXT_PUBLIC_WEB_URL=http://localhost:3000
 # Único evento activo (Adam, 12-12-2026): el default del build es la Feria; antes «terror» pintaba Casa del Terror
 # en toda ruta que usara el nombre por omisión.
 ARG NEXT_PUBLIC_EVENT_SLUG=feriapuebla
+# Accesos con llave en el servidor (google,microsoft). Vacío: la tienda no los dibuja.
+ARG NEXT_PUBLIC_OAUTH_PROVIDERS=
 ENV CI=true \
     NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
     NEXT_PUBLIC_WEB_URL=${NEXT_PUBLIC_WEB_URL} \
-    NEXT_PUBLIC_EVENT_SLUG=${NEXT_PUBLIC_EVENT_SLUG}
+    NEXT_PUBLIC_EVENT_SLUG=${NEXT_PUBLIC_EVENT_SLUG} \
+    NEXT_PUBLIC_OAUTH_PROVIDERS=${NEXT_PUBLIC_OAUTH_PROVIDERS}
 COPY --from=deps /app/ .
 COPY --from=pruner /app/out/full/ .
 COPY turbo.json tsconfig.json tsconfig.packages.json ./

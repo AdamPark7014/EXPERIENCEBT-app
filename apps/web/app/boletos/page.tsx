@@ -152,7 +152,8 @@ export default async function BoletosPage({
   const showSlots =
     eventConfig.brand !== 'feria' &&
     (seriesEvents.length > 1 ||
-      (seriesEvents.length >= 1 && (timedHint || Boolean(event?.series))));
+      // Con una sola fecha no hay nada que elegir: directo a la cantidad.
+      (seriesEvents.length >= 1 && timedHint));
   const salesOpen = onlineSalesOpen(payConfig);
   const closedCopy = salesClosedCopy(payConfig, eventConfig.brand);
   const offers = (event?.offers ?? []).filter((o) => o.isAvailable !== false);
@@ -183,7 +184,7 @@ export default async function BoletosPage({
             {showSlots
               ? eventConfig.brand === 'terror'
                 ? 'Casa del Terror · Turnos'
-                : 'Turnos'
+                : 'Boletos oficiales'
               : eventConfig.brand === 'feria'
                 ? 'Boletos oficiales'
                 : 'Boletos oficiales'}
@@ -198,8 +199,12 @@ export default async function BoletosPage({
           <p className={styles.sub}>
             {showSlots ? (
               <>
-                <strong>Cupo por horario</strong>
-                <span aria-hidden="true">·</span>
+                {eventConfig.brand === 'terror' ? (
+                  <>
+                    <strong>Cupo por horario</strong>
+                    <span aria-hidden="true">·</span>
+                  </>
+                ) : null}
                 {seriesEvents[0]?.venue?.name ?? eventConfig.venue.name}
                 {eventConfig.brand === 'terror' ? (
                   <>
