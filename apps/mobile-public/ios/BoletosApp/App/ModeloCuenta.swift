@@ -17,6 +17,32 @@ extension Modelo {
         try await abrirSesion(try await apiCuenta.entrar(correo: correo, contrasena: contrasena))
     }
 
+    /// Accesos que el servidor puede atender; los demás no se dibujan.
+    func accesosExternos() async -> Set<String> {
+        if demoCliente || ProcessInfo.processInfo.arguments.contains("-demo") { return ["google", "apple"] }
+        return (try? await apiCuenta.accesos()) ?? []
+    }
+
+    func urlAcceso(_ proveedor: String, verificador: String) -> URL? {
+        var c = URLComponents()
+        c.scheme = "https"
+        c.host = cliente.host
+        c.path = "/api/v1/auth/oauth/\(proveedor)/start"
+        c.queryItems = [
+            URLQueryItem(name: "return_to", value: "\(AccesoExterno.esquema)://cuenta"),
+            URLQueryItem(name: "code_challenge", value: AccesoExterno.reto(verificador)),
+        ]
+        return c.url
+    }
+
+    func terminarAcceso(ticket: String, verificador: String) async throws {
+        try await abrirSesion(try await apiCuenta.canjearAcceso(ticket: ticket, verificador: verificador))
+    }
+
+    func entrarConApple(token: String, nonce: String, nombre: String?, apellido: String?) async throws {
+        try await abrirSesion(try await apiCuenta.entrarConApple(token: token, nonce: nonce, nombre: nombre, apellido: apellido))
+    }
+
     func registrarCuenta(nombre: String, apellido: String, correo: String, contrasena: String) async throws {
         try await abrirSesion(try await apiCuenta.registrar(nombre: nombre, apellido: apellido, correo: correo, contrasena: contrasena))
     }
@@ -33,8 +59,8 @@ extension Modelo {
         Task { try? await api.salirSesion(s.refresh) }
     }
 
-    /// Baja de la cuenta (pide la contraseña). Los boletos de este teléfono siguen abriendo.
-    func borrarCuenta(contrasena: String) async throws {
+    /// Baja de la cuenta (pide la contraseña si la cuenta tiene una). Los boletos de este teléfono siguen abriendo.
+    func borrarCuenta(contrasena: String?) async throws {
         guard let a = await accesoVigente() else { throw ApiError(status: 401, mensaje: "Tu sesión venció. Entra otra vez.") }
         try await apiCuenta.borrarCuenta(acceso: a, contrasena: contrasena)
         cerrarSesionLocal()
@@ -54,10 +80,13 @@ extension Modelo {
         defer { sincronizandoCuenta = false }
         guard let a = await accesoVigente() else { return }
         await ligarPendientes(a)
-        if let u = try? await apiCuenta.miCuenta(acceso: a), let v = u["emailVerified"] as? Bool, var s = cuenta, s.verificada != v {
-            s.verificada = v
-            BovedaSesion.guardar(s)
-            cuenta = s
+        if let u = try? await apiCuenta.miCuenta(acceso: a), var s = cuenta {
+            s.verificada = (u["emailVerified"] as? Bool) ?? s.verificada
+            s.conClave = (u["hasPassword"] as? Bool) ?? s.conClave
+            if s != cuenta {
+                BovedaSesion.guardar(s)
+                cuenta = s
+            }
         }
         guard let arr = try? await apiCuenta.comprasDeCuenta(acceso: a) else { return }
         var nuevas: [String] = []

@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Post, Query, Res, UseGuards, R
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request as ExpressRequest, Response } from 'express';
-import { ACCESS_TOKEN_TTL_SECONDS, AuthService } from './auth.service';
+import { ACCESS_TOKEN_TTL_SECONDS, AuthService, type OauthProvider } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import {
   assertCsrf,
@@ -10,13 +10,18 @@ import {
   issueAuthCookies,
   assertOauthState,
   issueOauthState,
+  issueOauthVerifier,
+  clearOauthVerifier,
+  OAUTH_VERIFIER_COOKIE,
   REFRESH_COOKIE,
 } from './cookie-security';
 import {
+  AppleLoginDto,
   DeleteAccountDto,
   ForgotPasswordDto,
   LoginDto,
   OauthCallbackDto,
+  OauthExchangeDto,
   RefreshDto,
   RegisterDto,
   ResetPasswordDto,
@@ -24,11 +29,15 @@ import {
 import { isNativeClient } from './native-client';
 import type { AuthenticatedUser, SessionContext } from './auth.types';
 import { randomBytes } from 'crypto';
+import { challengeOf, OauthFlowService } from './oauth-flow.service';
 
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private auth: AuthService) {}
+  constructor(
+    private auth: AuthService,
+    private oauth: OauthFlowService,
+  ) {}
 
   @Post('login')
   // 30/min por IP: en la sede varios cajeros comparten IP pública. Sigue
@@ -87,8 +96,61 @@ export class AuthController {
     return result;
   }
 
+  /** Accesos externos que de verdad funcionan en este servidor. */
+  @Get('oauth/providers')
+  oauthProviders() {
+    return this.oauth.providers();
+  }
+
+  /** Regreso único de los proveedores: manda a la tienda o a la app con un boleto de un solo uso. */
+  @Get('oauth/google/return')
+  googleReturn(@Query() query: Record<string, unknown>, @Res() res: Response) {
+    return this.providerReturn('google', query, res);
+  }
+
+  @Get('oauth/microsoft/return')
+  microsoftReturn(@Query() query: Record<string, unknown>, @Res() res: Response) {
+    return this.providerReturn('microsoft', query, res);
+  }
+
+  /** Cambia el boleto por la sesión. El navegador trae su `verifier` en la cookie; la app, en el cuerpo. */
+  @Post('oauth/exchange')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async oauthExchange(
+    @Body() body: OauthExchangeDto,
+    @Request() request: ExpressRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const verifier = body.verifier ?? request.cookies?.[OAUTH_VERIFIER_COOKIE];
+    clearOauthVerifier(response);
+    const result = await this.oauth.exchange(body.ticket, verifier, this.context(request));
+    issueAuthCookies(response, result.accessToken, result.refreshToken, result.csrfToken);
+    return this.publicResult(result, isNativeClient(request));
+  }
+
+  /** «Iniciar sesión con Apple» del iPhone. */
+  @Post('oauth/apple/native')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async appleNative(
+    @Body() body: AppleLoginDto,
+    @Request() request: ExpressRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.oauth.loginWithApple(body, this.context(request));
+    issueAuthCookies(response, result.accessToken, result.refreshToken, result.csrfToken);
+    return this.publicResult(result, isNativeClient(request));
+  }
+
   @Get('oauth/google/start')
-  googleStart(@Query('redirect_uri') redirectUri: string, @Res() res: Response) {
+  googleStart(
+    @Query('redirect_uri') redirectUri: string,
+    @Query('return_to') returnTo: string | undefined,
+    @Query('code_challenge') challenge: string | undefined,
+    @Res() res: Response,
+  ) {
+    if (returnTo) return this.startFlow('google', returnTo, challenge, res);
     const uri =
       redirectUri ||
       process.env.OAUTH_ADMIN_REDIRECT_URI ||
@@ -99,7 +161,13 @@ export class AuthController {
   }
 
   @Get('oauth/microsoft/start')
-  microsoftStart(@Query('redirect_uri') redirectUri: string, @Res() res: Response) {
+  microsoftStart(
+    @Query('redirect_uri') redirectUri: string,
+    @Query('return_to') returnTo: string | undefined,
+    @Query('code_challenge') challenge: string | undefined,
+    @Res() res: Response,
+  ) {
+    if (returnTo) return this.startFlow('microsoft', returnTo, challenge, res);
     const uri =
       redirectUri ||
       process.env.OAUTH_ADMIN_REDIRECT_URI ||
@@ -209,6 +277,40 @@ export class AuthController {
     const result = await this.auth.revokeAllSessions(request.user.sub, this.context(request));
     clearAuthCookies(response);
     return result;
+  }
+
+  /** La app manda su `code_challenge`; al navegador se le guarda el `verifier` en una cookie de su dominio. */
+  private async startFlow(
+    provider: OauthProvider,
+    returnTo: string,
+    challenge: string | undefined,
+    res: Response,
+  ) {
+    let proof = challenge;
+    if (!proof) {
+      const verifier = randomBytes(32).toString('base64url');
+      issueOauthVerifier(res, verifier);
+      proof = challengeOf(verifier);
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    return res.redirect(await this.oauth.start(provider, String(returnTo), String(proof)));
+  }
+
+  private async providerReturn(
+    provider: OauthProvider,
+    query: Record<string, unknown>,
+    res: Response,
+  ) {
+    const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    return res.redirect(
+      await this.oauth.finish(provider, {
+        code: text(query.code),
+        state: text(query.state),
+        error: text(query.error),
+      }),
+    );
   }
 
   private context(request: ExpressRequest): SessionContext {

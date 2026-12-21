@@ -125,6 +125,8 @@ fun AppBoletos(
     pantallaDemo: String? = null,
     /** Enlace `https://{host}/events/{slug}` (App Links): host y slug del evento por abrir. */
     abrirEventoEnlace: Pair<String, String>? = null,
+    /** Regreso de Google: la cuenta queda a la vista con el resultado. */
+    abrirCuenta: Boolean = false,
     alAbrirOrden: () -> Unit,
 ) {
     val p = LocalPaleta.current
@@ -223,6 +225,12 @@ fun AppBoletos(
     // Una pestaña escondida (Comprar en modo cartelera) nunca queda activa.
     LaunchedEffect(modoCartelera) {
         if (modoCartelera && pestana == Pestana.Boletos) pestana = Pestana.Inicio
+    }
+    LaunchedEffect(abrirCuenta) {
+        if (abrirCuenta) {
+            cuentaAbierta = true
+            alAbrirOrden()
+        }
     }
     LaunchedEffect(abrirOrden) {
         if (abrirOrden != null) {

@@ -571,6 +571,23 @@ struct Api {
         ], cabeceras: [:]))
     }
 
+    /// Accesos externos con sus llaves puestas en el servidor (`google`, `apple`).
+    func accesos() async throws -> Set<String> {
+        let o = try objeto(try await enviar("/auth/oauth/providers", metodo: "GET", cuerpo: nil, cabeceras: [:]))
+        return Set(o.filter { ($0.value as? Bool) == true }.keys)
+    }
+
+    func canjearAcceso(ticket: String, verificador: String) async throws -> [String: Any] {
+        try objeto(try await enviar("/auth/oauth/exchange", metodo: "POST", cuerpo: ["ticket": ticket, "verifier": verificador], cabeceras: [:]))
+    }
+
+    func entrarConApple(token: String, nonce: String, nombre: String?, apellido: String?) async throws -> [String: Any] {
+        var cuerpo: [String: Any] = ["identityToken": token, "nonce": nonce]
+        if let nombre, !nombre.isEmpty { cuerpo["firstName"] = nombre }
+        if let apellido, !apellido.isEmpty { cuerpo["lastName"] = apellido }
+        return try objeto(try await enviar("/auth/oauth/apple/native", metodo: "POST", cuerpo: cuerpo, cabeceras: [:]))
+    }
+
     /// Correo para elegir contraseña nueva. Al abrirlo, el correo queda verificado y salen todas sus compras.
     func olvideContrasena(correo: String) async throws {
         _ = try await enviar("/auth/forgot-password", metodo: "POST", cuerpo: [
@@ -590,8 +607,8 @@ struct Api {
         try objeto(try await enviar("/auth/me", metodo: "GET", cuerpo: nil, cabeceras: ["Authorization": "Bearer \(acceso)"]))
     }
 
-    func borrarCuenta(acceso: String, contrasena: String) async throws {
-        _ = try await enviar("/auth/me", metodo: "DELETE", cuerpo: ["password": contrasena], cabeceras: ["Authorization": "Bearer \(acceso)"])
+    func borrarCuenta(acceso: String, contrasena: String?) async throws {
+        _ = try await enviar("/auth/me", metodo: "DELETE", cuerpo: contrasena.map { ["password": $0] } ?? [:], cabeceras: ["Authorization": "Bearer \(acceso)"])
     }
 
     /// `GET /orders/mine`: compras de la cuenta en todos los clientes, cada una con su host y su llave.

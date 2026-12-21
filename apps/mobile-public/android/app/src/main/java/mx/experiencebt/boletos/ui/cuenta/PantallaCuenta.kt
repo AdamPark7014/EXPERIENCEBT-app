@@ -56,6 +56,21 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import mx.experiencebt.boletos.R
+import mx.experiencebt.boletos.ui.util.Acciones
 import mx.experiencebt.boletos.data.Sesion
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.EstadoCuenta
@@ -136,6 +151,14 @@ private fun SinSesion(modelo: AppModelo) {
         },
     )
 
+    val accesos by modelo.accesos.collectAsStateWithLifecycle()
+    val contexto = LocalContext.current
+    LaunchedEffect(Unit) { modelo.cargarAccesos() }
+    if ("google" in accesos && modo != Modo.Olvide) {
+        BotonGoogle(habilitado = !enviando) { Acciones.abrirWeb(contexto, modelo.prepararAcceso("google")) }
+        SeparadorCorreo()
+    }
+
     if (modo == Modo.Crear) {
         Campo(nombre, { nombre = it }, "Nombre", error = intento && !nombreOk, ayuda = "Escribe tu nombre", capitalizar = true)
         Spacer(Modifier.height(Medidas.s))
@@ -193,6 +216,33 @@ private fun SinSesion(modelo: AppModelo) {
     }
 }
 
+/** Botón de Google con su sello a color, como piden sus reglas de marca. */
+@Composable
+private fun BotonGoogle(habilitado: Boolean, onClick: () -> Unit) {
+    val p = LocalPaleta.current
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(CircleShape).background(p.superficie)
+            .border(1.dp, p.linea, CircleShape)
+            .clickable(enabled = habilitado, role = Role.Button, onClick = onClick)
+            .padding(horizontal = Medidas.l, vertical = Medidas.m),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_google), null, Modifier.size(20.dp), tint = Color.Unspecified)
+        Spacer(Modifier.width(Medidas.m))
+        Text("Continuar con Google", style = MaterialTheme.typography.titleMedium, color = p.texto)
+    }
+}
+
+@Composable
+private fun SeparadorCorreo() {
+    val p = LocalPaleta.current
+    Row(Modifier.fillMaxWidth().padding(vertical = Medidas.l), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f).height(1.dp).background(p.linea))
+        Text("o con tu correo", style = MaterialTheme.typography.bodyMedium, color = p.apagado, modifier = Modifier.padding(horizontal = Medidas.m))
+        Box(Modifier.weight(1f).height(1.dp).background(p.linea))
+    }
+}
+
 @Composable
 private fun ConSesion(modelo: AppModelo, s: Sesion, cerrar: () -> Unit) {
     val p = LocalPaleta.current
@@ -245,7 +295,7 @@ private fun ConSesion(modelo: AppModelo, s: Sesion, cerrar: () -> Unit) {
                         style = MaterialTheme.typography.bodyMedium, color = p.apagado,
                     )
                     Spacer(Modifier.height(Medidas.m))
-                    CampoClave(clave, { clave = it }, "Tu contraseña", error = false, alEnviar = {})
+                    if (s.conClave) CampoClave(clave, { clave = it }, "Tu contraseña", error = false, alEnviar = {})
                     (estado as? EstadoCuenta.Error)?.let {
                         Spacer(Modifier.height(Medidas.s))
                         Text(it.mensaje, color = p.error, style = MaterialTheme.typography.bodySmall)
@@ -253,7 +303,7 @@ private fun ConSesion(modelo: AppModelo, s: Sesion, cerrar: () -> Unit) {
                 }
             },
             confirmButton = {
-                TextButton(enabled = clave.length >= 8 && !enviando, onClick = { modelo.borrarCuenta(clave) { borrar = false; cerrar() } }) {
+                TextButton(enabled = (!s.conClave || clave.length >= 8) && !enviando, onClick = { modelo.borrarCuenta(clave.takeIf { s.conClave }) { borrar = false; cerrar() } }) {
                     Text(if (enviando) "Eliminando…" else "Eliminar", color = p.error)
                 }
             },

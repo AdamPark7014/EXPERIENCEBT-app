@@ -448,6 +448,19 @@ class Api(val host: String) {
         JSONObject(post("/auth/register", cuerpo, emptyMap()))
     }
 
+    /** Accesos externos con sus llaves puestas en el servidor (`google`). API vieja o sin red: ninguno. */
+    suspend fun accesos(): Set<String> = withContext(Dispatchers.IO) {
+        val o = JSONObject(ejecutar(Request.Builder().url("$apiBase/auth/oauth/providers").get()))
+        o.keys().asSequence().filter { o.optBoolean(it) }.toSet()
+    }
+
+    fun urlAcceso(proveedor: String, appId: String, verificador: String): String =
+        AccesoExterno.url(apiBase, proveedor, appId, verificador)
+
+    suspend fun canjearAcceso(ticket: String, verificador: String): JSONObject = withContext(Dispatchers.IO) {
+        JSONObject(post("/auth/oauth/exchange", JSONObject().put("ticket", ticket).put("verifier", verificador), emptyMap()))
+    }
+
     /** Correo para elegir contraseña nueva. Al abrirlo, el correo queda verificado y salen todas sus compras. */
     suspend fun olvideContrasena(correo: String) = withContext(Dispatchers.IO) {
         post("/auth/forgot-password", JSONObject().put("email", correo.trim().lowercase()), emptyMap())
@@ -467,8 +480,8 @@ class Api(val host: String) {
         JSONObject(ejecutar(Request.Builder().url("$apiBase/auth/me").get().header("Authorization", "Bearer $acceso")))
     }
 
-    suspend fun borrarCuenta(acceso: String, contrasena: String) = withContext(Dispatchers.IO) {
-        val cuerpo = JSONObject().put("password", contrasena).toString().toRequestBody(json)
+    suspend fun borrarCuenta(acceso: String, contrasena: String?) = withContext(Dispatchers.IO) {
+        val cuerpo = JSONObject().apply { if (contrasena != null) put("password", contrasena) }.toString().toRequestBody(json)
         ejecutar(Request.Builder().url("$apiBase/auth/me").delete(cuerpo).header("Authorization", "Bearer $acceso"))
         Unit
     }

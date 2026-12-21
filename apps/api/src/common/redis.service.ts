@@ -4,10 +4,18 @@ import { createClient, RedisClientType } from 'redis';
 @Injectable()
 export class RedisService implements OnModuleDestroy {
   private client: RedisClientType;
+  private lastErrorAt = 0;
 
   constructor() {
     this.client = createClient({
       url: process.env.REDIS_URL || 'redis://localhost:6379',
+    });
+    // Sin quien lo escuche, un corte de Redis lanza la excepción y apaga la API entera. El cliente reconecta solo.
+    this.client.on('error', (error: Error) => {
+      const now = Date.now();
+      if (now - this.lastErrorAt < 60_000) return;
+      this.lastErrorAt = now;
+      console.warn(`Redis: ${error.message || error.name}`);
     });
     void this.client.connect().catch(() => {
       console.warn('Redis not available — holds will use DB only');

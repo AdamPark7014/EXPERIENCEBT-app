@@ -59,6 +59,42 @@ export class OauthCallbackDto {
   state?: string;
 }
 
+export class OauthExchangeDto {
+  @IsString()
+  @MinLength(32)
+  @MaxLength(128)
+  ticket!: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(43)
+  @MaxLength(128)
+  verifier?: string;
+}
+
+/** Lo que entrega «Iniciar sesión con Apple» en el iPhone. El nombre solo llega la primera vez. */
+export class AppleLoginDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(8192)
+  identityToken!: string;
+
+  @IsString()
+  @MinLength(32)
+  @MaxLength(128)
+  nonce!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  firstName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  lastName?: string;
+}
+
 /**
  * Body opcional de `POST /auth/refresh`.
  *

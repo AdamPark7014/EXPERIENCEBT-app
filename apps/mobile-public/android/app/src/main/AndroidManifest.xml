@@ -77,6 +77,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="${applicationId}" android:host="orden" />
+                <!-- Regreso de «Continuar con Google» (AccesoExterno.kt). -->
+                <data android:host="cuenta" />
             </intent-filter>
         </activity>
 

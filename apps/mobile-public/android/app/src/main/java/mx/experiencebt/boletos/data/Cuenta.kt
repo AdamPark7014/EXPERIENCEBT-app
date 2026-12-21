@@ -17,13 +17,14 @@ import javax.crypto.spec.GCMParameterSpec
  * Cuenta del comprador (ola 3 §3.1): con ella sus compras aparecen en cualquier teléfono. Solo se guarda el refresh
  * (30 días, rota en cada uso); el access de 15 min vive en memoria.
  */
-data class Sesion(val correo: String, val nombre: String, val refresh: String, val verificada: Boolean = false) {
+data class Sesion(val correo: String, val nombre: String, val refresh: String, val verificada: Boolean = false, val conClave: Boolean = true) {
     fun aJson(): JSONObject = JSONObject().put("correo", correo).put("nombre", nombre).put("refresh", refresh).put("verificada", verificada)
+        .put("conClave", conClave)
 
     companion object {
         fun deJson(o: JSONObject): Sesion? {
             val refresh = o.optString("refresh").takeIf { it.isNotBlank() } ?: return null
-            return Sesion(o.optString("correo"), o.optString("nombre"), refresh, o.optBoolean("verificada", false))
+            return Sesion(o.optString("correo"), o.optString("nombre"), refresh, o.optBoolean("verificada", false), o.optBoolean("conClave", true))
         }
 
         /** Respuesta de `/auth/login|register|refresh` en modo nativo. */
@@ -34,7 +35,7 @@ data class Sesion(val correo: String, val nombre: String, val refresh: String, v
             val nombre = listOfNotNull(u?.optStringOrNull("firstName"), u?.optStringOrNull("lastName")?.takeIf { it != "-" })
                 .joinToString(" ").ifBlank { anterior?.nombre ?: "" }
             val verificada = if (u != null && u.has("emailVerified")) u.optBoolean("emailVerified") else anterior?.verificada ?: false
-            return Sesion(correo, nombre, refresh, verificada)
+            return Sesion(correo, nombre, refresh, verificada, anterior?.conClave ?: true)
         }
     }
 }

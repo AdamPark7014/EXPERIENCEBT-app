@@ -8,6 +8,8 @@ struct Sesion: Codable, Equatable {
     var nombre: String
     var refresh: String
     var verificada = false
+    /// `false`: entró con Google o Apple y no tiene contraseña. Las sesiones guardadas antes no lo traen.
+    var conClave: Bool?
 
     /// Respuesta de `/auth/login|register|refresh` en modo nativo. `/auth/refresh` puede no traer el usuario: se
     /// queda el de la sesión anterior con el refresh nuevo.
@@ -18,7 +20,8 @@ struct Sesion: Codable, Equatable {
         let apellido = (u?["lastName"] as? String).flatMap { $0 == "-" ? nil : $0 }
         let nombre = [u?["firstName"] as? String, apellido].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
         let verificada = (u?["emailVerified"] as? Bool) ?? anterior?.verificada ?? false
-        return Sesion(correo: correo, nombre: nombre.isEmpty ? (anterior?.nombre ?? "") : nombre, refresh: refresh, verificada: verificada)
+        return Sesion(correo: correo, nombre: nombre.isEmpty ? (anterior?.nombre ?? "") : nombre, refresh: refresh, verificada: verificada,
+                      conClave: anterior?.conClave)
     }
 }
 

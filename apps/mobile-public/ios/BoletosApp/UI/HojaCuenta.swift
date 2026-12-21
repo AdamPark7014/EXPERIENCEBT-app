@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 
 /// Cuenta del comprador (ola 3 §3.1): con sesión, las compras de este teléfono quedan en la cuenta y las de otros
@@ -31,6 +32,10 @@ private struct SinSesion: View {
     @State private var apellido = ""
     @State private var intento = false
     @State private var estado: Estado = .nada
+    @State private var accesos: Set<String> = []
+    /// El verificador de este intento con Google o el nonce de Apple.
+    @State private var secreto = ""
+    @Environment(\.webAuthenticationSession) private var ventana
 
     private var correoOk: Bool { correo.trimmingCharacters(in: .whitespaces).range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) != nil }
     private var claveOk: Bool { (8...128).contains(contrasena.count) }
@@ -39,9 +44,12 @@ private struct SinSesion: View {
     var body: some View {
         Text(titulo).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)
             .accessibilityAddTraits(.isHeader)
+            .task { accesos = await modelo.accesosExternos() }
         Text(subtitulo).font(Tipo.secundario()).foregroundStyle(p.apagado)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, Medida.xs)
+
+        if modo != .olvide, !accesos.isEmpty { externos }
 
         VStack(spacing: Medida.m) {
             if modo == .crear {
@@ -94,6 +102,94 @@ private struct SinSesion: View {
                       detalle: "Las de este teléfono se guardan en tu cuenta al entrar")
         }
         .padding(.top, Medida.xl)
+    }
+
+    /// Apple y Google con el mismo peso (App Store 4.8) y sus propias reglas de marca; debajo, el correo.
+    private var externos: some View {
+        VStack(spacing: Medida.m) {
+            if accesos.contains("apple") {
+                SignInWithAppleButton(.continue) { pedido in
+                    secreto = AccesoExterno.verificador()
+                    pedido.requestedScopes = [.fullName, .email]
+                    pedido.nonce = AccesoExterno.sha256Hex(secreto)
+                } onCompletion: { apple($0) }
+                    .signInWithAppleButtonStyle(p.oscuro ? .white : .black)
+                    .frame(height: Medida.boton)
+                    .clipShape(Capsule())
+            }
+            if accesos.contains("google") {
+                Button(action: google) {
+                    HStack(spacing: Medida.m) {
+                        Image("google").resizable().frame(width: 20, height: 20).accessibilityHidden(true)
+                        Text("Continuar con Google").lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .font(Tipo.boton()).foregroundStyle(p.texto)
+                    .frame(maxWidth: .infinity, minHeight: Medida.boton)
+                    .background(Capsule().fill(p.superficie))
+                    .overlay(Capsule().strokeBorder(p.linea, lineWidth: 1))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(Presionable())
+            }
+            HStack(spacing: Medida.m) {
+                Rectangle().fill(p.linea).frame(height: 1)
+                Text("o con tu correo").font(Tipo.secundario()).foregroundStyle(p.apagado).fixedSize()
+                Rectangle().fill(p.linea).frame(height: 1)
+            }
+            .padding(.top, Medida.xs)
+        }
+        .disabled(estado == .enviando)
+        .padding(.top, Medida.xl)
+    }
+
+    private func google() {
+        let v = AccesoExterno.verificador()
+        guard let url = modelo.urlAcceso("google", verificador: v) else { return }
+        estado = .nada
+        Task {
+            do {
+                let regreso = try await ventana.authenticate(using: url, callbackURLScheme: AccesoExterno.esquema)
+                switch AccesoExterno.leer(regreso) {
+                case let .boleto(t):
+                    estado = .enviando
+                    try await modelo.terminarAcceso(ticket: t, verificador: v)
+                    estado = .nada
+                case let .fallo(motivo):
+                    if let m = AccesoExterno.mensaje(motivo) { estado = .error(m) }
+                }
+            } catch let e as ASWebAuthenticationSessionError where e.code == .canceledLogin {
+                estado = .nada
+            } catch {
+                fallo(error)
+            }
+        }
+    }
+
+    private func apple(_ r: Result<ASAuthorization, Error>) {
+        switch r {
+        case let .success(a):
+            guard let c = a.credential as? ASAuthorizationAppleIDCredential, let d = c.identityToken,
+                  let token = String(data: d, encoding: .utf8) else { estado = .error(AccesoExterno.mensaje("") ?? ""); return }
+            estado = .enviando
+            Task {
+                do {
+                    try await modelo.entrarConApple(token: token, nonce: secreto, nombre: c.fullName?.givenName, apellido: c.fullName?.familyName)
+                    estado = .nada
+                } catch {
+                    fallo(error)
+                }
+            }
+        case let .failure(e):
+            // Cerrar la hoja de Apple no es un error.
+            if (e as? ASAuthorizationError)?.code != .canceled { estado = .error(AccesoExterno.mensaje("") ?? "") }
+        }
+    }
+
+    /// El 401 de estos accesos trae su propio motivo; el del correo dice «contraseña incorrecta».
+    private func fallo(_ e: Error) {
+        if let a = e as? ApiError, a.status == 401 { estado = .error(a.mensaje) }
+        else if e is ApiError { estado = .error(Modelo.mensajeCuenta(e)) }
+        else { estado = .error(AccesoExterno.mensaje("") ?? "") }
     }
 
     private var titulo: String {
@@ -199,7 +295,7 @@ private struct ConSesion: View {
         }
         .padding(.top, Medida.l)
         .alert("¿Eliminar tu cuenta?", isPresented: $borrar) {
-            SecureField("Tu contraseña", text: $clave).textContentType(.password)
+            if sesion.conClave != false { SecureField("Tu contraseña", text: $clave).textContentType(.password) }
             Button("Eliminar", role: .destructive) { eliminar() }
             Button("Cancelar", role: .cancel) { clave = "" }
         } message: {
@@ -216,13 +312,14 @@ private struct ConSesion: View {
     private func eliminar() {
         let c = clave
         clave = ""
-        guard c.count >= 8 else { errorBorrar = "Escribe tu contraseña para eliminar la cuenta."; return }
+        let pideClave = sesion.conClave != false
+        guard !pideClave || c.count >= 8 else { errorBorrar = "Escribe tu contraseña para eliminar la cuenta."; return }
         borrando = true
         errorBorrar = nil
         Task {
             defer { borrando = false }
             do {
-                try await modelo.borrarCuenta(contrasena: c)
+                try await modelo.borrarCuenta(contrasena: pideClave ? c : nil)
                 modelo.aviso = "Cuenta eliminada. Tus boletos siguen en este teléfono."
                 cerrar()
             } catch let e as ApiError where e.status == 401 || e.status == 403 {

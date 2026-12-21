@@ -26,6 +26,7 @@ import mx.experiencebt.boletos.data.AsistenteIa
 import mx.experiencebt.boletos.data.CamposCompra
 import mx.experiencebt.boletos.data.BovedaSesion
 import mx.experiencebt.boletos.data.Cartera
+import mx.experiencebt.boletos.data.AccesoExterno
 import mx.experiencebt.boletos.data.ComprasCuenta
 import mx.experiencebt.boletos.data.Sesion
 import mx.experiencebt.boletos.data.Catalogo
@@ -1333,7 +1334,45 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         apiCuenta.registrar(nombre, apellido, correo, contrasena)
     }
 
-    private fun abrirSesion(pedir: suspend () -> org.json.JSONObject) {
+    private val _accesos = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Accesos externos que el servidor puede atender; los demás no se dibujan. */
+    val accesos: StateFlow<Set<String>> = _accesos
+
+    fun cargarAccesos() {
+        if (BuildConfig.DEMO) { _accesos.value = setOf("google"); return }
+        viewModelScope.launch { runCatching { apiCuenta.accesos() }.onSuccess { _accesos.value = it } }
+    }
+
+    /**
+     * Página de Google para abrir en la pestaña del sistema. El verificador se guarda en el teléfono porque Android
+     * puede cerrar la app mientras la persona elige su cuenta.
+     */
+    fun prepararAcceso(proveedor: String): String {
+        val v = AccesoExterno.verificador()
+        prefsAcceso.edit().putString("verificador", v).apply()
+        _estadoCuenta.value = EstadoCuenta.Quieta
+        return apiCuenta.urlAcceso(proveedor, BuildConfig.APPLICATION_ID, v)
+    }
+
+    private val prefsAcceso get() = getApplication<android.app.Application>().getSharedPreferences("acceso", android.content.Context.MODE_PRIVATE)
+
+    /** Regreso de Google por el esquema de la app. Devuelve `true` si el enlace era de acceso. */
+    fun terminarAcceso(enlace: String): Boolean {
+        val r = AccesoExterno.leer(enlace, BuildConfig.APPLICATION_ID) ?: return false
+        val v = prefsAcceso.getString("verificador", null)
+        prefsAcceso.edit().remove("verificador").apply()
+        when (r) {
+            is AccesoExterno.Regreso.Boleto ->
+                if (v == null) _estadoCuenta.value = EstadoCuenta.Error(AccesoExterno.mensaje("")!!)
+                else abrirSesion(externo = true) { apiCuenta.canjearAcceso(r.ticket, v) }
+            is AccesoExterno.Regreso.Fallo ->
+                _estadoCuenta.value = AccesoExterno.mensaje(r.motivo)?.let { EstadoCuenta.Error(it) } ?: EstadoCuenta.Quieta
+        }
+        return true
+    }
+
+    private fun abrirSesion(externo: Boolean = false, pedir: suspend () -> org.json.JSONObject) {
         if (_estadoCuenta.value is EstadoCuenta.Enviando) return
         _estadoCuenta.value = EstadoCuenta.Enviando
         viewModelScope.launch {
@@ -1348,7 +1387,9 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiError) {
-                _estadoCuenta.value = EstadoCuenta.Error(mensajeCuenta(e))
+                _estadoCuenta.value = EstadoCuenta.Error(
+                    if (externo && e.status == 401) e.message ?: AccesoExterno.mensaje("")!! else mensajeCuenta(e),
+                )
             } catch (e: org.json.JSONException) {
                 _estadoCuenta.value = EstadoCuenta.Error("La respuesta del servidor no se pudo leer.")
             }
@@ -1375,8 +1416,8 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { runCatching { apiCuenta.salirSesion(s.refresh) } }
     }
 
-    /** Baja de la cuenta (pide la contraseña). Los boletos guardados en este teléfono siguen abriendo. */
-    fun borrarCuenta(contrasena: String, alTerminar: () -> Unit) {
+    /** Baja de la cuenta (pide la contraseña si la cuenta tiene una). Los boletos guardados en este teléfono siguen abriendo. */
+    fun borrarCuenta(contrasena: String?, alTerminar: () -> Unit) {
         if (_estadoCuenta.value is EstadoCuenta.Enviando) return
         _estadoCuenta.value = EstadoCuenta.Enviando
         viewModelScope.launch {
@@ -1417,7 +1458,8 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                 runCatching { apiCuenta.miCuenta(a) }.getOrNull()?.let { u ->
                     val s = _cuenta.value ?: return@let
                     val v = u.optBoolean("emailVerified", s.verificada)
-                    if (v != s.verificada) s.copy(verificada = v).also { boveda.guardar(it); _cuenta.value = it }
+                    val nueva = s.copy(verificada = v, conClave = u.optBoolean("hasPassword", s.conClave))
+                    if (nueva != s) { boveda.guardar(nueva); _cuenta.value = nueva }
                 }
                 val ahora = System.currentTimeMillis()
                 val nuevas = ComprasCuenta.leer(apiCuenta.comprasDeCuenta(a), ahora) { Catalogo.permitido(it) }

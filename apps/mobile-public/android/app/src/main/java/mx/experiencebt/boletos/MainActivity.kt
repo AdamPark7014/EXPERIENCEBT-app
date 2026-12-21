@@ -26,6 +26,7 @@ class BoletosApp : Application()
 
 class MainActivity : ComponentActivity() {
     private val modelo: AppModelo by viewModels()
+    private var cuentaPorAbrir by mutableStateOf(false)
     private var ordenPorAbrir by mutableStateOf<String?>(null)
     private var pestanaPorAbrir by mutableStateOf<Pestana?>(null)
     private var eventoPorAbrir by mutableStateOf<Pair<String, String>?>(null)
@@ -56,8 +57,8 @@ class MainActivity : ComponentActivity() {
                 AppBoletos(
                     modelo, ordenPorAbrir, pestanaPorAbrir,
                     pantallaDemo = if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.pantalla else null,
-                    abrirEventoEnlace = eventoPorAbrir,
-                ) { ordenPorAbrir = null; pestanaPorAbrir = null; eventoPorAbrir = null }
+                    abrirEventoEnlace = eventoPorAbrir, abrirCuenta = cuentaPorAbrir,
+                ) { ordenPorAbrir = null; pestanaPorAbrir = null; eventoPorAbrir = null; cuentaPorAbrir = false }
             }
         }
     }
@@ -97,6 +98,11 @@ class MainActivity : ComponentActivity() {
             "cartera", "boleto" -> pestanaPorAbrir = Pestana.Cartera
         }
         val datos = intent?.dataString ?: return
+        // Regreso de «Continuar con Google».
+        if (modelo.terminarAcceso(datos)) {
+            cuentaPorAbrir = true
+            return
+        }
         // `https://{host}/events/{slug}`: abre el detalle del evento (ronda 9 §1.9).
         Cartera.leerEnlaceEvento(datos)?.let {
             eventoPorAbrir = it

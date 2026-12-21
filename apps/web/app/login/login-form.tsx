@@ -14,17 +14,18 @@ type AuthResponse = {
 };
 
 type AuthMode = 'login' | 'register';
-type OauthProvider = 'google' | 'microsoft';
+export type OauthProvider = 'google' | 'microsoft';
 
 function loginHref(nextPath: string | null): string {
   return nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : '/login';
 }
 
-/** Accesos con las llaves puestas en el servidor (`google,microsoft`). Vacío: no se dibujan, porque darían error. */
-const OAUTH_PROVIDERS = (process.env.NEXT_PUBLIC_OAUTH_PROVIDERS ?? '')
-  .split(',')
-  .map((p) => p.trim())
-  .filter((p): p is OauthProvider => p === 'google' || p === 'microsoft');
+/** Por qué volvió sin sesión, en palabras de quien compra. */
+const OAUTH_ERRORS: Record<string, string> = {
+  no_disponible: 'Este acceso no está disponible ahora. Entra con tu correo.',
+  cancelado: 'No se completó el acceso. Puedes intentarlo otra vez o entrar con tu correo.',
+  fallo: 'No pudimos confirmar tu cuenta. Inténtalo otra vez o entra con tu correo.',
+};
 
 /** Lo que se ve junto al formulario en pantallas grandes: el evento de esta tienda. */
 export type LoginEvent = {
@@ -36,7 +37,7 @@ export type LoginEvent = {
 
 type FieldId = 'first-name' | 'last-name' | 'email' | 'password';
 
-function LoginForm({ event }: { event: LoginEvent }) {
+function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthProvider[] }) {
   const router = useRouter();
   const params = useSearchParams();
   const nextPath = useMemo(() => safeNextPath(params.get('next')), [params]);
@@ -52,45 +53,45 @@ function LoginForm({ event }: { event: LoginEvent }) {
   const [loading, setLoading] = useState(false);
   const submitLock = useRef(false);
 
-  const oauthProvider: OauthProvider | null =
-    params.get('provider') === 'microsoft'
-      ? 'microsoft'
-      : params.get('provider') === 'google'
-        ? 'google'
-        : null;
-
+  // Regreso de Google o Microsoft: un boleto de un solo uso, o el motivo por el que no se pudo.
+  const usedTicket = useRef<string | null>(null);
   useEffect(() => {
-    const code = params.get('code');
-    const state = params.get('state');
-    if (!oauthProvider || !code || !state) return;
-
-    let active = true;
+    const reason = params.get('error');
+    const ticket = params.get('ticket');
+    if (reason) {
+      setError(OAUTH_ERRORS[reason] ?? OAUTH_ERRORS.fallo!);
+      setLoading(false);
+      return;
+    }
+    if (!ticket || usedTicket.current === ticket) return;
+    usedTicket.current = ticket;
     setLoading(true);
     setError('');
-
-    const base = loginHref(nextPath);
-    const redirectUri = `${window.location.origin}${base}${base.includes('?') ? '&' : '?'}provider=${oauthProvider}`;
-
-    void api<AuthResponse>(`/auth/oauth/${oauthProvider}/callback`, {
+    void api<AuthResponse>('/auth/oauth/exchange', {
       method: 'POST',
       credentials: 'include',
-      body: JSON.stringify({ code, state, redirect_uri: redirectUri }),
+      body: JSON.stringify({ ticket }),
     })
       .then((data) => {
-        if (!active) return;
         saveSession(data.accessToken, data.user);
         router.replace(nextPath ?? '/cuenta');
       })
       .catch((cause: unknown) => {
-        if (!active) return;
-        setError(errorMessage(cause, 'No pudimos completar el acceso con tu proveedor.'));
+        setError(errorMessage(cause, OAUTH_ERRORS.fallo!));
         setLoading(false);
+        // El boleto ya se gastó: recargar la página no debe repetir el error.
+        window.history.replaceState(null, '', loginHref(nextPath));
       });
+  }, [nextPath, params, router]);
 
-    return () => {
-      active = false;
+  // «Atrás» desde la página de Google devuelve esta pantalla congelada con los botones apagados.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setLoading(false);
     };
-  }, [nextPath, oauthProvider, params, router]);
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
 
   function changeMode(nextMode: AuthMode) {
     if (loading) return;
@@ -168,10 +169,9 @@ function LoginForm({ event }: { event: LoginEvent }) {
     if (loading) return;
     setLoading(true);
     setError('');
-    const base = loginHref(nextPath);
-    const redirect = `${window.location.origin}${base}${base.includes('?') ? '&' : '?'}provider=${provider}`;
+    const returnTo = `${window.location.origin}${loginHref(nextPath)}`;
     window.location.assign(
-      `${API_BASE}/auth/oauth/${provider}/start?redirect_uri=${encodeURIComponent(redirect)}`,
+      `${API_BASE}/auth/oauth/${provider}/start?return_to=${encodeURIComponent(returnTo)}`,
     );
   }
 
@@ -328,9 +328,9 @@ function LoginForm({ event }: { event: LoginEvent }) {
               </button>
             </form>
 
-            {OAUTH_PROVIDERS.length > 0 && (
+            {providers.length > 0 && (
               <div className={styles.socials}>
-                {OAUTH_PROVIDERS.map((provider) => (
+                {providers.map((provider) => (
                   <button
                     key={provider}
                     type="button"
@@ -420,10 +420,17 @@ function AuthFallback() {
   );
 }
 
-export function LoginScreen({ event }: { event: LoginEvent }) {
+export function LoginScreen({
+  event,
+  providers,
+}: {
+  event: LoginEvent;
+  /** Accesos con sus llaves puestas en el servidor. Sin llaves no se dibujan. */
+  providers: OauthProvider[];
+}) {
   return (
     <Suspense fallback={<AuthFallback />}>
-      <LoginForm event={event} />
+      <LoginForm event={event} providers={providers} />
     </Suspense>
   );
 }

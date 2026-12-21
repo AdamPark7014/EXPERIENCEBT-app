@@ -29,6 +29,16 @@ const REFRESH_GRACE_MS = 30 * 1000;
  */
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 
+export type OauthProvider = 'google' | 'microsoft';
+/** Lo que un proveedor dice de una persona. `email` vacío: Apple no lo mandó (solo sirve una cuenta ya ligada). */
+export type OauthIdentity = {
+  sub: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  emailVerified: boolean;
+};
+
 type OauthProfile = { sub: string; email: string; emailVerified: boolean };
 type OauthCandidate = {
   role: UserRole;
@@ -38,16 +48,16 @@ type OauthCandidate = {
 } | null;
 
 /**
- * ¿Puede este inicio con Google o Microsoft entrar a la cuenta que tiene ese correo?
+ * ¿Puede este inicio con Google, Apple o Microsoft entrar a la cuenta que tiene ese correo?
  * - La cuenta ya ligada a esa misma identidad (proveedor + id) entra siempre.
  * - Una cuenta del personal (cualquier rol que no sea comprador) solo entra si ya estaba ligada:
  *   ligarla por primera vez se hace con su contraseña, nunca con un correo que diga otro sistema.
- * - Un comprador se liga solo con un correo verificado por el proveedor (Google). Microsoft deja
+ * - Un comprador se liga solo con un correo verificado por el proveedor (Google o Apple). Microsoft deja
  *   que el dueño de un inquilino escriba cualquier `mail`, así que nunca liga cuentas existentes.
  * - Un correo nuevo crea una cuenta de comprador.
  */
 export function oauthLinkDecision(
-  provider: 'google' | 'microsoft',
+  provider: OauthProvider | 'apple',
   profile: OauthProfile,
   user: OauthCandidate,
 ): 'create' | 'login' | 'reject' {
@@ -177,6 +187,7 @@ export class AuthService {
         lastName: true,
         role: true,
         organizationId: true,
+        password: true,
         accessPolicy: { select: { grants: true, revokes: true } },
         accessRole: { select: { permissions: true } },
       },
@@ -186,6 +197,8 @@ export class AuthService {
       id: user.id,
       email: user.email,
       emailVerified: user.emailVerified,
+      /** Sin contraseña (entró con Google o Apple) la baja de la cuenta no la pide. */
+      hasPassword: Boolean(user.password),
       firstName: user.firstName,
       lastName: user.lastName,
       role: user.role,
@@ -197,6 +210,11 @@ export class AuthService {
   /** OAuth providers — configure GOOGLE_* / MICROSOFT_* env vars. */
   getOauthStartUrl(provider: 'google' | 'microsoft', redirectUri: string, state: string) {
     this.assertAllowedRedirectUri(redirectUri);
+    return this.oauthAuthorizeUrl(provider, redirectUri, state);
+  }
+
+  /** Página del proveedor para elegir cuenta. La dirección de regreso la decide el servidor. */
+  oauthAuthorizeUrl(provider: OauthProvider, redirectUri: string, state: string): string {
     if (provider === 'google') {
       const clientId = process.env.GOOGLE_CLIENT_ID;
       if (!clientId) throw new UnauthorizedException('GOOGLE_CLIENT_ID not configured');
@@ -231,12 +249,33 @@ export class AuthService {
     context: SessionContext = {},
   ) {
     this.assertAllowedRedirectUri(redirectUri);
-    const profile =
-      provider === 'google'
-        ? await this.exchangeGoogle(code, redirectUri)
-        : await this.exchangeMicrosoft(code, redirectUri);
+    return this.loginWithIdentity(
+      provider,
+      await this.oauthIdentity(provider, code, redirectUri),
+      context,
+    );
+  }
 
-    let user = await this.prisma.user.findUnique({ where: { email: profile.email } });
+  oauthIdentity(provider: OauthProvider, code: string, redirectUri: string): Promise<OauthIdentity> {
+    return provider === 'google'
+      ? this.exchangeGoogle(code, redirectUri)
+      : this.exchangeMicrosoft(code, redirectUri);
+  }
+
+  /** Sesión para quien el proveedor ya identificó: entra a su cuenta, la liga o crea una de comprador. */
+  async loginWithIdentity(
+    provider: OauthProvider | 'apple',
+    profile: OauthIdentity,
+    context: SessionContext = {},
+  ) {
+    let user =
+      (await this.prisma.user.findFirst({ where: { provider, providerId: profile.sub } })) ??
+      (profile.email ? await this.prisma.user.findUnique({ where: { email: profile.email } }) : null);
+    if (!user && !profile.email) {
+      throw new UnauthorizedException(
+        'Tu proveedor no compartió tu correo. Entra con correo y contraseña.',
+      );
+    }
     const decision = oauthLinkDecision(provider, profile, user);
     if (decision === 'reject') {
       await this.audit.log({
@@ -261,7 +300,7 @@ export class AuthService {
           role: UserRole.CUSTOMER,
           provider,
           providerId: profile.sub,
-          // Microsoft no garantiza que `mail` sea del usuario: solo Google verifica el correo.
+          // Microsoft no garantiza que `mail` sea del usuario: solo Google y Apple verifican el correo.
           emailVerified: profile.emailVerified,
           emailVerifiedAt: profile.emailVerified ? new Date() : null,
           active: true,
@@ -270,12 +309,20 @@ export class AuthService {
     } else if (!user.active) {
       throw new UnauthorizedException('Invalid credentials');
     } else {
-      await this.prisma.user.update({
+      // Alguien pudo registrar este correo sin ser suyo. Al llegar su dueño verificado, la contraseña y las
+      // sesiones de antes dejan de servir.
+      const takeover =
+        profile.emailVerified && !user.emailVerified && user.providerId !== profile.sub;
+      if (takeover) await this.prisma.session.deleteMany({ where: { userId: user.id } });
+      user = await this.prisma.user.update({
         where: { id: user.id },
         data: {
           provider,
           providerId: profile.sub,
-          ...(profile.emailVerified ? { emailVerified: true } : {}),
+          ...(profile.emailVerified && user.email === profile.email
+            ? { emailVerified: true, emailVerifiedAt: user.emailVerifiedAt ?? new Date() }
+            : {}),
+          ...(takeover ? { password: null, passwordResetToken: null, passwordResetAt: null } : {}),
           lastLogin: new Date(),
         },
       });
@@ -309,6 +356,7 @@ export class AuthService {
       user: {
         id: user.id,
         email: user.email,
+        emailVerified: user.emailVerified,
         firstName: user.firstName,
         lastName: user.lastName,
         role: user.role,

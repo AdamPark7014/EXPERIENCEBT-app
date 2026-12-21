@@ -7,6 +7,7 @@ export const REFRESH_COOKIE = 'boletera_refresh';
 export const CSRF_COOKIE = 'boletera_csrf';
 export const CSRF_HEADER = 'x-csrf-token';
 export const OAUTH_STATE_COOKIE = 'boletera_oauth_state';
+export const OAUTH_VERIFIER_COOKIE = 'boletera_oauth_verifier';
 
 const production = () => process.env.NODE_ENV === 'production';
 
@@ -61,6 +62,25 @@ export function issueOauthState(response: Response, state: string): void {
     path: '/api/v1/auth/oauth',
     maxAge: 10 * 60 * 1000,
   });
+}
+
+const oauthVerifierOptions = (): CookieOptions => ({
+  httpOnly: true,
+  secure: production(),
+  sameSite: 'lax',
+  path: '/api/v1/auth/oauth',
+});
+
+/** Prueba de que quien vuelve del proveedor es el mismo navegador que salió. */
+export function issueOauthVerifier(response: Response, verifier: string): void {
+  response.cookie(OAUTH_VERIFIER_COOKIE, verifier, {
+    ...oauthVerifierOptions(),
+    maxAge: 15 * 60 * 1000,
+  });
+}
+
+export function clearOauthVerifier(response: Response): void {
+  response.clearCookie(OAUTH_VERIFIER_COOKIE, oauthVerifierOptions());
 }
 
 export function assertOauthState(request: Request, state: string | undefined): void {
