@@ -65,7 +65,8 @@ const m = await esbuild.build({
 const { generateEventMap } = await import(`data:text/javascript;base64,${Buffer.from(m.outputFiles[0].text).toString('base64')}`);
 const { mapData } = generateEventMap(
   {
-    shape: 'teatro',
+    shape: 'coliseo',
+    ficha: { centro: 'concierto', colores: ['#E6007E', '#5B2BFF'] },
     zones: [
       { zone: 'VIP', name: 'VIP', capacity: 120, seated: true, position: 'front', priceRank: 1 },
       { zone: 'G', name: 'General', capacity: 300, seated: true, position: 'center', priceRank: 3 },
@@ -76,3 +77,23 @@ const { mapData } = generateEventMap(
 );
 writeFileSync(join(destino, 'muestra.json'), JSON.stringify(mapData));
 console.log(`muestra.json ${(JSON.stringify(mapData).length / 1024).toFixed(0)} KB, ${mapData.sections.map((x) => `${x.slug}:${x.seats.length}`).join(' ')}`);
+
+// `--demo <archivo>`: el mismo recinto con sus controles en una página suelta, para revisarlo en un teléfono.
+const demo = process.argv[process.argv.indexOf('--demo') + 1];
+if (process.argv.includes('--demo') && demo) {
+  const d = await esbuild.build({ entryPoints: [join(aqui, 'demo.ts')], bundle: true, write: false, minify: true, format: 'iife', target: ['chrome100', 'safari17'], charset: 'utf8' });
+  const estilo = `
+header,footer{position:fixed;left:0;right:0;z-index:5;padding:12px;display:grid;gap:10px;font:600 15px/1.2 system-ui,-apple-system,sans-serif;color:#fff;pointer-events:none}
+header{top:0;padding-top:max(12px,env(safe-area-inset-top))}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(7,8,11,.88) 40%)}
+.fila{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;pointer-events:auto;max-width:720px;margin:auto;width:100%}
+button{flex:none;min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.16);border-radius:22px;background:rgba(16,18,24,.82);color:#fff;font:inherit;touch-action:manipulation}
+button[aria-pressed=true]{background:#fff;color:#0b0c10;border-color:#fff}button:focus-visible{outline:3px solid #7cc4ff;outline-offset:2px}
+#casos button{flex:1}#mando{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:5;display:grid;gap:8px}#mando button{width:48px;height:48px;padding:0;font-size:20px;border-radius:24px}
+#aviso{margin:0;text-align:center;font-weight:500;font-size:14px;color:#d5dae3}#espera{position:fixed;inset:0;z-index:4;display:grid;place-items:center;background:#07080b;color:#d5dae3;font:600 16px system-ui,sans-serif;padding:24px;text-align:center}#espera[hidden]{display:none}`;
+  const cuerpo = `<header><div class="fila" id="casos"></div></header><div id="espera" role="status">Armando el coliseo…</div>
+<div id="mando"><button id="izq" aria-label="Girar a la izquierda">⟲</button><button id="der" aria-label="Girar a la derecha">⟳</button><button id="mas" aria-label="Acercar">+</button><button id="menos" aria-label="Alejar">−</button></div>
+<footer><p id="aviso"></p><div class="fila" id="zonas"></div></footer>
+<script>${d.outputFiles[0].text.replaceAll('</script', '<\\/script')}</script><div id="raiz">`;
+  writeFileSync(demo, html.replace('</style>', () => `${estilo}</style>`).replace(/<meta http-equiv[^>]+>/, '').replace('<title>Recinto</title>', '<title>Coliseo en 3D</title><meta name="claude:search" content="Coliseo en 3D que se mueve con el dedo: arena de básquet, box o concierto con gradas llenas. Se gira, se acerca y se prueba la vista desde cada zona. Escena oscura a pantalla completa.">').replace('<div id="raiz">', () => cuerpo));
+  console.log('demo', demo);
+}

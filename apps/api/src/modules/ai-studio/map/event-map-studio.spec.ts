@@ -99,6 +99,30 @@ describe('mapa del evento', () => {
     expect((calls.event[0] as { data: { metadata: Record<string, unknown> } }).data.metadata.saleMode).toBe('map');
   });
 
+  it('coliseo: la IA solo llena la ficha corta y la plantilla pone lo demás', async () => {
+    const { svc } = makeService({
+      shape: 'coliseo',
+      centro: 'basquet',
+      colores: ['#1f4fd8', 'rojo', '#F2542D'],
+      zones: [{ zone: 'vip', seated: true, position: 'front' }, { zone: 'pista', seated: false, position: 'center' }, { zone: 'gradas', seated: true, position: 'balcony' }],
+    });
+    const r = await svc.generate('ev1', { role: 'SUPER_ADMIN' }, {});
+    expect(r.choice.ficha).toEqual({ centro: 'basquet', colores: ['#1f4fd8', '#F2542D'] });
+    expect(r.map.venue?.plantilla).toMatchObject({ id: 'coliseo', centro: 'basquet', colores: ['#1f4fd8', '#F2542D'] });
+    expect(r.check.ok).toBe(true);
+    expect(r.zones.map((z) => z.zone).sort()).toEqual(['gradas', 'pista', 'vip']);
+    // Lo que regresa el panel al publicar da la misma ficha.
+    expect(mergeChoice(r.choice, offers() as never, '').ficha).toEqual(r.choice.ficha);
+  });
+
+  it('coliseo sin IA: el centro sale de las palabras del evento y los colores, de la marca', async () => {
+    expect(heuristicPlacement(offers(), 'Función de box').ficha?.centro).toBe('box');
+    expect(heuristicPlacement(offers(), 'Final de básquetbol').shape).toBe('coliseo');
+    const { svc } = makeService(null);
+    const r = await svc.generate('ev1', { role: 'SUPER_ADMIN' }, { shape: 'coliseo' });
+    expect(r.map.venue?.plantilla).toMatchObject({ centro: 'concierto', colores: ['#e4572e', '#123456'] });
+  });
+
   it('otro cliente no puede tocar el mapa', async () => {
     const { svc } = makeService(null);
     await expect(svc.state('ev1', { role: 'ADMIN', organizationId: 'otra' })).rejects.toBeInstanceOf(ForbiddenException);

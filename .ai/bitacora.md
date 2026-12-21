@@ -10,6 +10,21 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 21-12-2026 06:56–07:45 UTC (claude-code, PC de Adam): íconos puestos y coliseo 3D en vivo
+
+- Adam: 06:56 «Exactamente, ahora comienza.» (íconos y coliseo). 07:36 «Si» a hacer los otros cinco recintos con ese
+  nivel: estadio, auditorio, explanada, feria y salón con mesas. Nada sube al servidor sin su «súbelo».
+- Íconos 3D: e7ff8af (Android y iPhone) y 8d9b481 (tienda, panel y taquilla). La corrida de iPhone sigue en GitHub.
+- Coliseo: la geometría vive en `packages/venue-engine/src/plantillas/coliseo.ts` y la usan el mapa que se vende y la
+  escena (`packages/venue-stage/src/coliseo/`). El mapa lleva `venue.plantilla` (la ficha); si falta, se abre el visor
+  de antes. Centros: básquet, box y concierto.
+- La IA (`ebt-mapa-evento`, Haiku) solo agrega `centro` y `colores`. Medido con 6 eventos inventados: 6 de 6 bien,
+  entre 1,467 y 1,879 tokens cada uno.
+- Página privada para moverlo en el teléfono: https://claude.ai/artifact/GNmZBKfWmFxUZC1zF23rYD. Se genera con
+  `node packages/venue-stage/embed/construir.mjs --demo <archivo.html>`.
+- Pruebas: humos del motor, tsc de motor, escena, panel y tienda, y jest del mapa (7/7) en verde; Android compila.
+  Falta verlo en un teléfono real y dentro de las apps. El emulador, sin tarjeta de video, no alcanza a pintarlo.
+
 ## 21-12-2026 06:25–06:55 UTC (claude-code, PC de Adam): íconos 3D y plantillas de recintos, por aprobar
 
 - Adam (06:29): «Mejora por muchísimo los iconos de todos los módulos… y el 3D aún más… súper automatizado con AI… sin

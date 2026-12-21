@@ -14,7 +14,23 @@ export interface SeatMapData {
   venue?: SeatMapVenueMeta;
 }
 
+/**
+ * Ficha de una plantilla de recinto: lo único que cambia entre eventos. La geometría (gradas, piezas, luces) vive en el
+ * motor y en la escena; por eso la IA solo escribe esto y el evento queda con su propio recinto en 3D.
+ */
+export interface FichaRecinto {
+  id: 'coliseo';
+  /** Qué hay al centro. */
+  centro: 'basquet' | 'box' | 'concierto';
+  /** Color principal (cancha, cinta de luz) y segundo color (barda, equipo visitante). Hex. */
+  colores: [string, string];
+  /** Qué tan lleno se dibuja el público (0 a 1). Es ambiente, no inventario. */
+  lleno: number;
+}
+
 export interface SeatMapVenueMeta {
+  /** Recinto hecho con una plantilla interna: la escena 3D usa la plantilla en vez del plano genérico. */
+  plantilla?: FichaRecinto;
   /** `open-air`: explanada o festival sin muros ni techo (el 3D dibuja cielo y piso de campo). */
   setting?: 'indoor' | 'open-air';
   stage?: SeatMapStage;

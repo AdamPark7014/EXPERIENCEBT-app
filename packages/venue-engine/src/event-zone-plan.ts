@@ -1,4 +1,5 @@
 import type { SeatMapData } from '@boletera/shared';
+import { fichaColiseo, mapaColiseo } from './plantillas/coliseo';
 import { generateFromPlan, type PlanBrief, type PlanZone } from './plan-venue';
 
 /**
@@ -12,7 +13,7 @@ import { generateFromPlan, type PlanBrief, type PlanZone } from './plan-venue';
  * lleva a su compra sin adivinar por nombre.
  */
 
-export type EventVenueShape = 'teatro' | 'arena' | 'palenque' | 'estadio' | 'foro' | 'explanada';
+export type EventVenueShape = 'teatro' | 'arena' | 'palenque' | 'estadio' | 'foro' | 'explanada' | 'coliseo';
 export type EventZonePosition = 'front' | 'center' | 'back' | 'balcony' | 'left' | 'right';
 
 export interface EventZoneInput {
@@ -30,9 +31,11 @@ export interface EventZoneInput {
 export interface EventZonePlanInput {
   shape: EventVenueShape;
   zones: EventZoneInput[];
+  /** Solo en recintos de plantilla (`coliseo`): lo que cambia de un evento a otro. */
+  ficha?: { centro?: string; colores?: string[]; lleno?: number };
 }
 
-export const EVENT_VENUE_SHAPES: EventVenueShape[] = ['teatro', 'arena', 'palenque', 'estadio', 'foro', 'explanada'];
+export const EVENT_VENUE_SHAPES: EventVenueShape[] = ['teatro', 'arena', 'palenque', 'estadio', 'foro', 'explanada', 'coliseo'];
 export const EVENT_ZONE_POSITIONS: EventZonePosition[] = ['front', 'center', 'back', 'balcony', 'left', 'right'];
 
 type Pt = [number, number];
@@ -378,8 +381,18 @@ export function eventZonePalette(accent: string | null | undefined, n: number): 
  */
 export function generateEventMap(
   input: EventZonePlanInput,
-  opts: { accent?: string | null; idPrefix?: string } = {},
+  opts: { accent?: string | null; second?: string | null; idPrefix?: string } = {},
 ): { mapData: SeatMapData; brief: PlanBrief } {
+  if (input.shape === 'coliseo') {
+    const ranked = [...input.zones].sort((a, b) => (a.priceRank ?? 9) - (b.priceRank ?? 9));
+    const ficha = fichaColiseo(input.ficha ?? {}, { acento: opts.accent, segundo: opts.second });
+    const palette = eventZonePalette(ficha.colores[0], ranked.length);
+    const colorOf = new Map(ranked.map((z, i) => [z.zone, palette[i]!]));
+    return {
+      mapData: mapaColiseo(input.zones, ficha, (z) => colorOf.get(z) ?? palette[0]!, opts.idPrefix ?? 'evento'),
+      brief: { capacity: input.zones.reduce((n, z) => n + z.capacity, 0), zones: [], levelNames: ['Piso', 'Anillo bajo', 'Anillo alto'] } as unknown as PlanBrief,
+    };
+  }
   // Recintos enormes: se dibuja a escala con tope de butacas; el cupo real queda en el boleto.
   const drawn = input.zones.reduce((n, z) => n + (z.seated ? z.capacity : 0), 0);
   const factor = drawn > EVENT_MAP_MAX_DRAWN ? EVENT_MAP_MAX_DRAWN / drawn : 1;

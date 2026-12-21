@@ -23,7 +23,7 @@
     "check-types": "tsc --noEmit",
     "smoke": "node scripts/run-smokes.cjs",
     "bench:render": "pnpm build && node scripts/bench-render.cjs",
-    "test": "tsc && node scripts/smoke-template-spacing.cjs && node scripts/smoke-event-zone-plan.cjs && node scripts/smoke-zone-ops.cjs"
+    "test": "tsc && node scripts/smoke-template-spacing.cjs && node scripts/smoke-event-zone-plan.cjs && node scripts/smoke-coliseo.cjs && node scripts/smoke-zone-ops.cjs"
   },
   "dependencies": {
     "@boletera/shared": "workspace:*"

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { configureTextBuilder } from 'troika-three-text';
@@ -71,7 +71,8 @@ const api = {
 function Recinto() {
   const [escena, setEscena] = useState<Escena | null>(null);
   const [vista, setVista] = useState<Vista>({ zona: null, asiento: null });
-  const ref = useRef<Venue3DCameraHandle | null>(null);
+  // El mando cambia de dueño al sentarse y al volver: se lee siempre el vigente.
+  const ref = camara;
   ponerEscena = (e) => setEscena(e);
   ponerVista = setVista;
 
@@ -83,7 +84,6 @@ function Recinto() {
     const tic = () => {
       if (!vivo) return;
       // El mando de la cámara aparece cuando la escena ya montó (letra y materiales listos).
-      camara.current = ref.current;
       if (!ref.current || ++cuadros < 4) return void requestAnimationFrame(tic);
       avisar({ t: 'listo' });
     };

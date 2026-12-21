@@ -11,7 +11,7 @@ import { useSession } from '@/lib/use-session';
 import styles from './SaleModePanel.module.scss';
 
 type Check = { ok: boolean; problems: string[]; warnings: string[] };
-type Choice = { shape: string; zones: Array<{ zone: string; seated: boolean; position: string }> };
+type Choice = { shape: string; ficha?: { centro: string; colores: string[] }; zones: Array<{ zone: string; seated: boolean; position: string }> };
 type StateView = {
   saleMode: 'general' | 'map';
   map: SeatMapData | null;
@@ -32,6 +32,7 @@ type Preview = {
 const SHAPES = [
   { value: '', label: 'Que decida la IA' },
   { value: 'teatro', label: 'Teatro o auditorio' },
+  { value: 'coliseo', label: 'Coliseo (básquet, box o concierto)' },
   { value: 'arena', label: 'Arena (pista y gradas)' },
   { value: 'palenque', label: 'Palenque (al centro)' },
   { value: 'estadio', label: 'Estadio (cancha)' },
@@ -40,6 +41,7 @@ const SHAPES = [
 ];
 const SHAPE_NAME: Record<string, string> = {
   teatro: 'teatro',
+  coliseo: 'coliseo',
   arena: 'arena',
   palenque: 'palenque',
   estadio: 'estadio',

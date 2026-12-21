@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useMemo, type CSSProperties, type MutableRefObject } from 'react';
-import type { SaleZone, SeatMapData } from '@boletera/shared';
+import { sectionZoneKey, type SaleZone, type SeatMapData } from '@boletera/shared';
 import { Venue3DViewer, type Seat3D, type Venue3DCameraHandle } from './Venue3DViewer';
 import type { GaZone3D } from './StandingCrowd';
 import { applyStageTheme } from './theme';
+import { Coliseo3D } from './coliseo/Coliseo3D';
 
 export interface EventZoneStageProps {
   map: SeatMapData;
@@ -39,7 +40,38 @@ export interface EventZoneStageProps {
  * butacas del color de cada zona. Cada toque devuelve la zona (no un asiento): la compra sigue en
  * `zone.href`. Las barras del visor se apagan; la tienda dibuja su propia leyenda accesible.
  */
-export function EventZoneStage({
+export function EventZoneStage(props: EventZoneStageProps) {
+  // Recinto de plantilla: escena propia. Los demás mapas siguen con el visor de siempre.
+  const ficha = props.map.venue?.plantilla;
+  return ficha?.id === 'coliseo' ? <EscenaColiseo {...props} /> : <EscenaPlano {...props} />;
+}
+
+function EscenaColiseo({ map, zones, accent, sign, cartel, height, className, onPickZone, cameraRef, onUserInteract, viewFrom, viewSeat }: EventZoneStageProps) {
+  const themeKey = applyStageTheme({ accent, sign });
+  const zoneOf = useMemo(() => {
+    const por = new Map(zones.map((z) => [z.zone.toLowerCase(), z]));
+    return (slug: string) => por.get(slug.toLowerCase()) ?? por.get(sectionZoneKey(slug).toLowerCase());
+  }, [zones]);
+  return (
+    <div className={className} style={{ height: height ?? '100%' }}>
+      <Coliseo3D
+        key={themeKey}
+        map={map}
+        ficha={map.venue!.plantilla!}
+        zones={zones}
+        zoneOf={zoneOf}
+        cartel={cartel}
+        onPickZone={onPickZone}
+        cameraRef={cameraRef}
+        onUserInteract={onUserInteract}
+        viewFrom={viewFrom}
+        viewSeat={viewSeat}
+      />
+    </div>
+  );
+}
+
+function EscenaPlano({
   map: mapaOriginal,
   zones: zonasOriginales,
   cartel = null,

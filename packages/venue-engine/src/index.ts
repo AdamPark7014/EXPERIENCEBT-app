@@ -15,3 +15,4 @@ export * from './real-venues';
 export * from './plan-venue';
 export * from './zone-ops';
 export * from './section-transform';
+export * from './plantillas/coliseo';
