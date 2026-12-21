@@ -10,6 +10,26 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 21-12-2026 06:25–06:55 UTC (claude-code, PC de Adam): íconos 3D y plantillas de recintos, por aprobar
+
+- Adam (06:29): «Mejora por muchísimo los iconos de todos los módulos… y el 3D aún más… súper automatizado con AI… sin
+  necesidad de muchos tokens… varias plantillas… internas del backend, que no se vean… jale como de esas plantillas y
+  empieza a generar la maqueta pero personalizada». Sigue en pie «enséñame antes de construir»: nada de esto está en
+  la app, la tienda ni la API.
+- Láminas: `.ai/maquetas/maqueta-4-iconos.jpg`, `maqueta-5-plantillas-3d.jpg`, `maqueta-6-ia-plantillas.jpg`, y en la
+  página privada de maquetas. Se generan con `.ai/maquetas/fuente/` (Blender 5.3):
+  `blender -b -P iconos.py -- <carpeta absoluta> claro,oscuro` y
+  `blender -b -P recintos.py -- <salida.png> par/<nombre>.json 1600 1000 56`. `arte.py` hace el arte de muestra; correr
+  un recinto a la vez (la tarjeta de video se queda sin memoria con dos).
+- Diseño propuesto: 24 íconos de una familia; seis plantillas (coliseo, auditorio, estadio, explanada, feria, salón). La
+  IA solo llena la ficha (plantilla, centro, colores, lleno, zonas, arte). Falta probar la versión ligera en teléfono:
+  primero el coliseo, antes de seguir con las demás.
+- Gasto medido en la Puerta IA (promedios): `ebt-mapa-evento` 1,467 tokens y 0.0003 USD (3 peticiones);
+  `ebt-mapa-plano` con Sonnet 4,523 tokens y 0.0129 USD (207). El mapa por indicaciones ya elige forma y zonas con Haiku.
+- iPhone: `TarjetaSede` estaba repetida y no compilaba; corregido en 3fd5d3a, compilando en GitHub. Android en verde.
+- Pendiente: que Adam apruebe o corrija íconos, plantillas y las maquetas de Comprar, Mis boletos y coliseo. Quedó una
+  carpeta mía `C:\ic` (24 imágenes de prueba) que el equipo no me dejó borrar.
+
 ## 21-12-2026 03:50–06:25 UTC (claude-code, PC de Adam): nueva vara, 3D, Inicio nuevo y maquetas
 
 - **Método nuevo (Adam, 06:13):** «enséñame antes de construir lo que construirás». Ningún módulo se construye sin maqueta
