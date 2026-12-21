@@ -74,7 +74,7 @@ import mx.experiencebt.boletos.ui.components.Etiqueta
 import mx.experiencebt.boletos.ui.components.Fila
 import mx.experiencebt.boletos.ui.components.Franja
 import mx.experiencebt.boletos.ui.components.Grupo
-import mx.experiencebt.boletos.ui.components.IconoCirculo
+import mx.experiencebt.boletos.ui.components.IconoFila
 import mx.experiencebt.boletos.ui.components.ImagenCliente
 import mx.experiencebt.boletos.ui.components.PastillaVidrio
 import mx.experiencebt.boletos.ui.components.Tarjeta
@@ -201,7 +201,7 @@ private fun SeccionDestacados(s: Seccion.Destacados, c: ContextoSecciones) {
                     }
                 } else {
                     Column(Modifier.padding(Medidas.l)) {
-                        IconoCirculo(IconoAuto.de(d.icono))
+                        IconoFila(IconoAuto.de(d.icono), lado = 48.dp)
                         Spacer(Modifier.height(Medidas.m))
                         Text(d.nombre, style = MaterialTheme.typography.titleMedium, color = p.texto)
                         Spacer(Modifier.height(Medidas.xs))
@@ -257,7 +257,7 @@ private fun SeccionTema(s: Seccion.Tema) {
             Text(titulo, style = MaterialTheme.typography.headlineSmall, color = p.texto, modifier = Modifier.semantics { heading() })
             s.datos.forEach { (icono, texto) ->
                 Row(Modifier.padding(top = Medidas.m), verticalAlignment = Alignment.CenterVertically) {
-                    IconoCirculo(IconoAuto.de(icono))
+                    IconoFila(IconoAuto.de(icono), lado = 40.dp)
                     Spacer(Modifier.width(Medidas.m))
                     Text(texto, style = MaterialTheme.typography.bodyLarge, color = p.texto)
                 }

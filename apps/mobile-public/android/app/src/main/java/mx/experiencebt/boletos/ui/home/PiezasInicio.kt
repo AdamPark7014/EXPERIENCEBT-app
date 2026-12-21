@@ -48,6 +48,8 @@ import mx.experiencebt.boletos.ui.components.superficie
 import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
+import mx.experiencebt.boletos.ui.components.Icono3D
+import mx.experiencebt.boletos.ui.components.Modulo
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -69,8 +71,7 @@ internal object ColorModulo {
 /** Un acceso del mosaico: siempre abre algo que ya existe en la app. */
 internal data class AccesoRapido(
     val titulo: String,
-    val icono: ImageVector,
-    val color: Color,
+    val modulo: Modulo,
     val globo: Int = 0,
     val accion: () -> Unit,
 )
@@ -216,11 +217,7 @@ private fun Losa(a: AccesoRapido, modifier: Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box {
-            Box(
-                Modifier.padding(horizontal = 6.dp).size(52.dp).clip(RoundedCornerShape(17.dp))
-                    .background(Brush.linearGradient(listOf(lerp(a.color, Color.White, 0.12f), a.color))),
-                contentAlignment = Alignment.Center,
-            ) { Icon(a.icono, null, Modifier.size(26.dp), tint = Color.White) }
+            Icono3D(a.modulo, Modifier.padding(horizontal = 4.dp), 58.dp)
             if (a.globo > 0) Globo(a.globo, Modifier.align(Alignment.TopEnd))
         }
         Spacer(Modifier.height(6.dp))

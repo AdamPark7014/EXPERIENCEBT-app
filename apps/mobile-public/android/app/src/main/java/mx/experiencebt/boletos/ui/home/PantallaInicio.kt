@@ -80,6 +80,7 @@ import mx.experiencebt.boletos.ui.components.TopeLetra
 import mx.experiencebt.boletos.ui.components.pesos
 import mx.experiencebt.boletos.ui.components.superficie
 import mx.experiencebt.boletos.ui.theme.Dato
+import mx.experiencebt.boletos.ui.components.Modulo
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
 import mx.experiencebt.boletos.ui.util.Acciones
@@ -162,27 +163,27 @@ fun PantallaInicio(
         }
     }
     val accesos = buildList {
-        add(AccesoRapido(if (abierta) "Comprar" else "Precios", Icons.Outlined.ConfirmationNumber, ColorModulo.Boleto, accion = irABoletos))
-        add(AccesoRapido("Mis boletos", Icons.Outlined.QrCode2, ColorModulo.Fecha, globo = porAceptar, accion = irACartera))
-        add(AccesoRapido("Cómo llegar", Icons.Outlined.Place, ColorModulo.Lugar, accion = abrirMapa))
+        add(AccesoRapido(if (abierta) "Comprar" else "Precios", Modulo.Comprar, accion = irABoletos))
+        add(AccesoRapido("Mis boletos", Modulo.Boletos, globo = porAceptar, accion = irACartera))
+        add(AccesoRapido("Cómo llegar", Modulo.Llegar, accion = abrirMapa))
         val fecha = apertura ?: inicia
         if (evento?.extra?.modoMapa == true) {
-            add(AccesoRapido("Mapa 3D", Icons.Outlined.ViewInAr, ColorModulo.Mapa, accion = irABoletos))
+            add(AccesoRapido("Mapa 3D", Modulo.Mapa3d, accion = irABoletos))
         } else if (fecha != null) {
             add(
-                AccesoRapido("Calendario", Icons.Outlined.CalendarMonth, ColorModulo.Mapa) {
+                AccesoRapido("Calendario", Modulo.Calendario) {
                     Acciones.agendar(ctx, if (apertura != null) "Abre la venta: ${c.titulo}" else c.titulo, fecha, c.web + "/boletos")
                 },
             )
         }
-        add(AccesoRapido("Asistente", Icons.Outlined.AutoAwesome, ColorModulo.Magia, accion = abrirAsistente))
-        add(AccesoRapido("Recuperar", Icons.Outlined.Restore, ColorModulo.Aviso, accion = abrirRecuperar))
+        add(AccesoRapido("Asistente", Modulo.Asistente, accion = abrirAsistente))
+        add(AccesoRapido("Recuperar", Modulo.Recuperar, accion = abrirRecuperar))
         add(
-            AccesoRapido("Compartir", Icons.Outlined.Share, ColorModulo.Persona) {
+            AccesoRapido("Compartir", Modulo.Compartir) {
                 Acciones.compartir(ctx, listOf(c.titulo, c.fechas).filter { it.isNotBlank() }.joinToString(" · ") + "\n" + c.web)
             },
         )
-        add(AccesoRapido("Preguntas", Icons.Outlined.QuestionAnswer, ColorModulo.Neutro, accion = irAInfo))
+        add(AccesoRapido("Preguntas", Modulo.Preguntas, accion = irAInfo))
     }
 
     PullToRefreshBox(

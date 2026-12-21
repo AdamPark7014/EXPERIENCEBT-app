@@ -16,8 +16,7 @@ enum ColorModulo {
 /// Un acceso del mosaico: siempre abre algo que ya existe en la app.
 struct AccesoRapido: Identifiable {
     let titulo: String
-    let icono: String
-    let color: Color
+    let modulo: String
     var globo = 0
     let accion: () -> Void
     var id: String { titulo }
@@ -181,17 +180,9 @@ struct MosaicoAccesos: View {
             ForEach(accesos) { a in
                 Button(action: a.accion) {
                     VStack(spacing: 6) {
-                        Image(systemName: a.icono).font(.system(size: 22, weight: .semibold)).foregroundStyle(.white)
-                            .frame(width: 52, height: 52)
-                            .background {
-                                RoundedRectangle(cornerRadius: 17, style: .continuous).fill(a.color)
-                                    .overlay {
-                                        RoundedRectangle(cornerRadius: 17, style: .continuous)
-                                            .fill(LinearGradient(colors: [.white.opacity(0.12), .clear], startPoint: .topLeading, endPoint: .bottomTrailing))
-                                    }
-                            }
+                        Icono3D(modulo: a.modulo, lado: 58)
                             .overlay(alignment: .topTrailing) {
-                                if a.globo > 0 { Globo(n: a.globo).offset(x: 9, y: -7) }
+                                if a.globo > 0 { Globo(n: a.globo).offset(x: 6, y: -4) }
                             }
                         Text(a.titulo).font(Tipo.nota()).foregroundStyle(p.texto)
                             .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85)

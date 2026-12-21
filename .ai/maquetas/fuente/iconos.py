@@ -143,6 +143,91 @@ def reportes(W, A, T):
     def d(g1, g2, r1, r2, ox=0, oy=0): return [(x + ox, y + oy) for x, y in arco(0, 0, r2, g1, g2) + arco(0, 0, r1, g2, g1)]
     forma(W, Z, .16, d(98, 352, .3, .5), b=.05, off=False); forma(A, Z + .04, .2, d(9, 81, .3, .52, .06, .06), b=.05, off=False)
 
+def musica(W, A, T):
+    tubo(W, Z + .06, .065, [(-.24, -.36), (-.24, .4), (.42, .54), (.42, -.22)]); forma(W, Z + .05, .15, red([(-.3, .24), (-.3, .46), (.48, .62), (.48, .4)], .03), b=.03)
+    forma(A, Z, .22, gira(circ(-.38, -.38, .2, ry=.155), 20, -.38, -.38), b=.07); forma(A, Z, .22, gira(circ(.28, -.24, .2, ry=.155), 20, .28, -.24), b=.07)
+def asiento(W, A, T):
+    forma(W, Z, .2, rect(0, .2, .74, .74, .2), b=.07); forma(A, Z + .1, .26, rect(0, -.24, .8, .26, .11), b=.07)
+    for x in (-.5, .5): forma(W, Z + .08, .26, rect(x, -.16, .17, .52, .08), b=.05)
+    for x in (-.3, .3): tubo(W, Z, .06, [(x, -.4), (x, -.58)])
+def reloj(W, A, T):
+    forma(W, Z, .17, circ(0, 0, .6), b=.06); 
+    for g in range(0, 360, 90): forma(T, Z + .15, .03, gira(rect(0, .44, .07, .13, .03), g), b=.008)
+    tubo(T, Z + .16, .045, [(0, 0), (0, .3)]); tubo(A, Z + .19, .05, [(0, 0), (.24, -.13)]); bola(A, 0, 0, Z + .23, .075)
+def camion(W, A, T):
+    forma(W, Z, .22, rect(0, .06, .86, 1.0, .16), b=.06); forma(T, Z + .2, .035, rect(0, .16, .68, .42, .08), b=.01); forma(A, Z + .19, .05, rect(0, .46, .46, .1, .04), b=.015)
+    for x in (-.27, .27): forma(A, Z + .19, .07, circ(x, -.23, .085), b=.025); forma(T, Z - .02, .2, rect(x, -.49, .2, .2, .07), b=.03)
+    for x in (-.52, .52): forma(W, Z + .04, .14, rect(x, .2, .1, .26, .045), b=.03)
+def carro(W, A, T):
+    forma(W, Z, .2, red([(-.4, .02), (-.27, .4), (.27, .4), (.4, .02)], [.04, .13, .13, .04]), b=.05); forma(T, Z + .18, .03, red([(-.27, .06), (-.19, .29), (.19, .29), (.27, .06)], .05), b=.008); forma(W, Z + .03, .25, rect(0, -.14, 1.16, .42, .17), b=.07)
+    for x in (-.4, .4): forma(A, Z + .26, .06, circ(x, -.11, .095), b=.02); forma(T, Z - .02, .2, rect(x, -.41, .22, .24, .07), b=.03)
+    forma(T, Z + .26, .03, rect(0, -.16, .34, .09, .04), b=.008)
+def estaciona(W, A, T): forma(W, Z, .17, rect(0, 0, 1.12, 1.12, .28), b=.06); texto(T, 'P', 0, -.0, 1.12, Z + .16, .07)
+def escudo(W, A, T): 
+    e = [(0, .64), (.5, .46), (.5, .02), (.34, -.34), (0, -.62), (-.34, -.34), (-.5, .02), (-.5, .46)][::-1]; forma(W, Z, .2, red(e, [.08, .16, .2, .1, .2, .16, .1, .1]), b=.06); tubo(A, Z + .18, .08, [(-.22, .02), (-.05, -.16), (.25, .2)])
+def estrella(W, A, T):
+    e = [((.62 if i % 2 == 0 else .3) * sin(pi * i / 5), (.62 if i % 2 == 0 else .3) * cos(pi * i / 5)) for i in range(10)][::-1]; forma(W, Z, .24, red(e, .09), b=.08); bola(A, .42, .46, Z + .1, .12)
+def comida(W, A, T):
+    forma(A, Z, .1, circ(0, 0, .6), circ(0, 0, .5)[::-1], b=.03); forma(A, Z, .05, circ(0, 0, .52), b=.015)
+    tubo(W, Z + .1, .06, [(-.2, -.46), (-.2, .1)]); forma(W, Z + .1, .13, rect(-.2, .12, .3, .14, .06), b=.035)
+    for x in (-.315, -.2, -.085): tubo(W, Z + .11, .038, [(x, .16), (x, .46)])
+    tubo(W, Z + .1, .06, [(.2, -.46), (.2, 0)]); forma(W, Z + .1, .13, red([(.12, -.06), (.27, -.06), (.36, .2), (.27, .52), (.12, .52)], [.03, .04, .12, .1, .05]), b=.035)
+def bebida(W, A, T):
+    forma(W, Z, .2, red([(-.38, .34), (-.27, -.58), (.27, -.58), (.38, .34)], [.05, .12, .12, .05]), b=.06); forma(A, Z + .17, .05, red([(-.33, .06), (-.27, -.4), (.27, -.4), (.33, .06)], .05), b=.015); forma(W, Z + .05, .2, rect(0, .36, .94, .15, .07), b=.05); tubo(A, Z + .06, .05, [(.05, .4), (.13, .62), (.34, .68)])
+def ninos(W, A, T):
+    for x, y, m in ((-.28, .16, W), (.3, .32, A)):
+        q = arco(x, y, .3, -78, 258); forma(m, Z + (.1 if m is W else 0), .24, red(q + [(x, y - .4)], [0] * len(q) + [.03]), b=.09)
+    for x, y in ((-.28, -.26), (.3, -.1)): forma(W, Z + .06, .1, red([(x - .07, y - .08), (x + .07, y - .08), (x, y + .05)], .02), b=.02)
+    tubo(W, Z + .02, .022, [(-.28, -.34), (-.22, -.46), (-.3, -.62)]); tubo(W, Z + .02, .022, [(.3, -.18), (.24, -.36), (.32, -.6)])
+def rueda(W, A, T):
+    tubo(W, Z, .06, [(-.32, -.62), (0, .08), (.32, -.62)]); tubo(W, Z + .1, .055, circ(0, .08, .45), True)
+    for g in range(0, 180, 45): tubo(W, Z + .11, .025, [(.45 * cos(radians(g)), .08 + .45 * sin(radians(g))), (-.45 * cos(radians(g)), .08 - .45 * sin(radians(g)))])
+    for g in range(0, 360, 45): bola(A if g % 90 == 0 else W, .45 * cos(radians(g)), .08 + .45 * sin(radians(g)), Z + .2, .11)
+    bola(A, 0, .08, Z + .2, .1)
+def fuego(W, A, T):
+    forma(W, Z, .22, red([(.06, .68), (-.2, .3), (-.46, -.06), (-.4, -.46), (0, -.64), (.4, -.46), (.46, -.02), (.3, .24), (.2, .1)], [.02, .3, .3, .3, .3, .3, .2, .03, .06])[::-1], b=.06); forma(A, Z + .17, .14, red([(.02, .08), (-.24, -.24), (-.18, -.48), (.02, -.54), (.22, -.44), (.22, -.2)], [.02, .12, .15, .12, .15, .1])[::-1], b=.045)
+def camara(W, A, T):
+    forma(W, Z, .16, red([(-.26, .3), (-.16, .52), (.16, .52), (.26, .3)][::-1], .07), b=.04); forma(W, Z, .22, rect(0, -.06, 1.2, .82, .2), b=.06); forma(T, Z + .2, .05, circ(0, -.06, .31), b=.015); forma(A, Z + .22, .09, circ(0, -.06, .22), b=.04); bola(W, .42, .2, Z + .2, .055)
+def regalo(W, A, T):
+    forma(W, Z, .2, rect(0, -.24, .96, .7, .1), b=.05); forma(W, Z + .04, .22, rect(0, .16, 1.12, .24, .08), b=.05); forma(A, Z + .18, .07, rect(0, -.24, .19, .7, .03), b=.02); forma(A, Z + .24, .07, rect(0, .16, .19, .25, .03), b=.02)
+    for s in (-1, 1): tubo(A, Z + .1, .06, [(s * (.22 + .2 * cos(t)), .42 + .13 * sin(t)) for t in [2 * pi * i / 30 for i in range(30)]], True)
+def corazon(W, A, T):
+    k = .33; c = arco(-.255, .16, k, 225, 45, 24) + arco(.255, .16, k, 135, -45, 24); c = [q for q in c if not (abs(q[0]) < .02 and q[1] > .4)]
+    forma(W, Z, .24, red(c + [(0, -.55)], [0] * len(c) + [.12]), b=.07); bola(A, .5, .52, Z + .1, .11)
+def trofeo(W, A, T):
+    tubo(A, Z, .05, [(-.3, .42), (-.56, .4), (-.52, .1), (-.26, 0)]); tubo(A, Z, .05, [(.3, .42), (.56, .4), (.52, .1), (.26, 0)]); forma(W, Z + .03, .24, red([(-.36, .58), (.36, .58), (.3, .04), (0, -.18), (-.3, .04)][::-1], [.05, .16, .2, .16, .05]), b=.07); forma(W, Z + .03, .14, rect(0, -.26, .14, .3, .03), b=.03); forma(W, Z, .2, rect(0, -.48, .64, .19, .08), b=.05); e = [((.17 if i % 2 == 0 else .08) * sin(pi * i / 5), .28 + (.17 if i % 2 == 0 else .08) * cos(pi * i / 5)) for i in range(10)]; forma(A, Z + .25, .06, e[::-1], b=.015)
+def mascara(W, A, T):
+    def cara(cx, cy, m, g, z, f):
+        c = gira(red([(cx - .36, cy + .38), (cx + .36, cy + .38), (cx + .34, cy - .12), (cx, cy - .5), (cx - .34, cy - .12)][::-1], [.05, .2, .2, .14, .14]), g, cx, cy); forma(m, z, .16, c, b=.05)
+        for s in (-1, 1): forma(T, z + .14, .04, gira(circ(cx + s * .15, cy + .12, .07, ry=.045), g, cx, cy), b=.01)
+        tubo(T, z + .13, .035, gira(arco(cx, cy - .08 - (0 if f else .18), .15, 200 if f else 20, 340 if f else 160, 14), g, cx, cy))
+    cara(.24, -.12, A, -14, Z, False); cara(-.22, .12, W, 10, Z + .2, True)
+def accesible(W, A, T):
+    bola(A, -.06, .5, Z + .12, .13); tubo(W, Z + .06, .07, [(-.06, .26), (-.06, -.12), (.26, -.12), (.42, -.46), (.56, -.42)]); tubo(W, Z + .06, .06, [(-.06, .1), (.26, .1)]); tubo(W, Z, .06, arco(-.08, -.24, .34, 125, 335))
+def info(W, A, T): forma(W, Z, .18, circ(0, 0, .6), b=.06); bola(A, 0, .29, Z + .2, .1); forma(T, Z + .16, .06, rect(0, -.13, .17, .48, .07), b=.02)
+def mascota(W, A, T):
+    forma(W, Z, .22, red([(-.36, -.44), (0, -.36), (.36, -.44), (.38, -.18), (.14, .1), (-.14, .1), (-.38, -.18)], [.14, .1, .14, .14, .14, .14, .14]), b=.08)
+    for x, y, g in ((-.46, .16, 24), (-.18, .42, 8), (.18, .42, -8), (.46, .16, -24)): forma(A, Z, .22, gira(circ(x, y, .125, ry=.17), g, x, y), b=.08)
+def hoja(W, A, T):
+    h = [(-.46 + 1.0 * t, -.42 + 1.0 * t) for t in (0, 1)]; f = red([(-.4, -.36), (-.46, .28), (.06, .56), (.56, .58), (.56, .06), (.26, -.44)], [.05, .3, .3, .06, .3, .3])[::-1]; forma(W, Z, .2, f, b=.07); tubo(A, Z + .15, .04, [(-.56, -.56), (.28, .3)]); tubo(A, Z + .15, .028, [(-.1, -.08), (-.1, .22)]); tubo(A, Z + .15, .028, [(-.02, 0), (.26, 0)])
+def inicio(W, A, T):
+    forma(W, Z, .19, red([(-.42, .1), (-.42, -.54), (.42, -.54), (.42, .1), (0, .46)], [.04, .12, .12, .04, .04]), b=.05); tubo(A, Z + .12, .085, [(-.56, .1), (0, .56), (.56, .1)]); forma(T, Z + .17, .04, red([(-.14, -.52), (.14, -.52), (.14, -.12), (-.14, -.12)], [.02, .02, .12, .12]), b=.01)
+def buscar(W, A, T): tubo(A, Z + .02, .1, [(.24, -.24), (.52, -.52)]); forma(A, Z + .02, .07, circ(-.12, .12, .38), b=.02); tubo(W, Z + .06, .085, circ(-.12, .12, .4), True); forma(W, Z + .09, .03, gira(rect(-.12, .32, .22, .07, .035), 38, -.12, .12), b=.008)
+def chat(W, A, T):
+    forma(A, Z, .13, red([(-.02, -.5), (.44, -.5), (.6, -.64), (.58, -.4), (.6, .02), (-.02, .02)], .09)); forma(W, Z + .13, .17, rect(-.09, .13, .98, .78, .24)); forma(W, Z + .13, .17, red([(-.42, -.16), (-.1, -.2), (-.46, -.5)], .05))
+    for x in (-.35, -.09, .17): bola(T, x, .13, Z + .3, .075)
+def pagina(W, A, T):
+    forma(W, Z, .15, rect(0, 0, 1.18, .96, .16), b=.05); forma(A, Z + .13, .05, rect(0, .33, 1.06, .2, .07), b=.015)
+    for i in range(3): bola(W, -.42 + i * .13, .33, Z + .18, .035)
+    forma(T, Z + .13, .05, rect(-.24, -.12, .52, .5, .07), b=.012); 
+    for y in (.06, -.1): forma(T, Z + .13, .04, rect(.28, y, .34, .08, .035), b=.01)
+    forma(A, Z + .13, .07, rect(.28, -.29, .34, .15, .06), b=.02)
+def imprimir(W, A, T):
+    forma(A, Z, .12, rect(0, .36, .6, .44, .06), b=.03); forma(W, Z + .05, .22, rect(0, -.02, 1.16, .56, .15), b=.06); bola(A, .4, .1, Z + .26, .05); forma(T, Z + .25, .03, rect(0, -.13, .72, .09, .04), b=.008); forma(W, Z + .22, .09, rect(0, -.36, .6, .46, .06), b=.025)
+    for y, w in ((-.3, .38), (-.45, .24)): forma(T, Z + .3, .02, rect((w - .38) / 2, y, w, .06, .028), b=.005)
+def entrega(W, A, T):
+    bola(W, -.16, .3, Z + .2, .25); c = arco(-.16, -.46, .47, 0, 180); forma(W, Z, .24, red(c + [(-.63, -.52), (.31, -.52)], [0] * len(c) + [.08, .08]), b=.08); forma(A, Z + .2, .16, circ(.36, -.28, .3), b=.05); tubo(T, Z + .33, .045, [(.23, -.29), (.33, -.39), (.5, -.18)])
+
 L = {  # nombre: (función, color arriba, color abajo, acento)
  'comprar': (comprar, '8b5cff', '5b2bd9', 'ffc24b'), 'boletos': (boletos, 'ff5c93', 'd11d5e', 'ffd3e2'), 'llegar': (llegar, '2fcf8b', '078a55', 'ff5a5a'), 'calendario': (calendario, 'ff7a5c', 'db3322', 'ff4d4d'),
  'asistente': (asistente, 'd05cff', '8420d6', 'ffd166'), 'mapa3d': (mapa3d, '27b8d6', '0a6f95', 'ffc24b'), 'enviar': (enviar, '4c9dff', '1457d9', 'bcd9ff'), 'compartir': (compartir, '38c5f0', '0b7cc4', 'ffe08a'),
@@ -150,6 +235,13 @@ L = {  # nombre: (función, color arriba, color abajo, acento)
  'pago': (pago, '34c3a5', '0b7f70', 'ffcf5c'), 'recibo': (recibo, '9a8cff', '5746d6', '7c5cff'), 'eventos': (eventos, 'ff5f7e', 'c71f4b', 'ffc24b'), 'ventas': (ventas, '3ecf8e', '0a8a5a', 'ffe066'),
  'taquilla': (taquilla, 'ff9b52', 'dd5312', 'ff5a3c'), 'accesos': (accesos, '2ec4d6', '0b7285', '7dffb0'), 'equipo': (equipo, '6c8cff', '3148c9', 'a9baff'), 'clientes': (clientes, 'b98a62', '7a4d2b', 'ffc24b'),
  'arte': (arte, 'f062d0', 'a821a8', 'ffd84d'), 'cortes': (cortes, '58c76a', '23833a', 'f2b01e'), 'reportes': (reportes, '4db5ff', '1770c9', 'ffb52e'), 'ajustes': (ajustes, '8d97a8', '4d5666', 'c9d2e0'),
+ 'musica': (musica, 'c65cff', '7a22d0', 'ffd166'), 'asiento': (asiento, 'ff5c7c', 'c41d49', 'ffc9d5'), 'reloj': (reloj, 'ff9d4d', 'dc5a10', 'ff5a3c'), 'camion': (camion, '3fc7a0', '0a7f66', 'ffc24b'),
+ 'carro': (carro, '4c9dff', '1457d9', 'ffd166'), 'estaciona': (estaciona, '4f8bff', '1f49cf', 'ffffff'), 'escudo': (escudo, '2ec4d6', '0b7285', '7dffb0'), 'estrella': (estrella, 'ffb52e', 'e87a00', 'fff0c9'),
+ 'comida': (comida, 'ff7f50', 'd9431f', 'ffd7a8'), 'bebida': (bebida, '2fb8e6', '0b72b0', 'ff9f43'), 'ninos': (ninos, 'ff6fae', 'd12f7d', 'ffd84d'), 'rueda': (rueda, '7b6cff', '4a35d4', 'ffc24b'),
+ 'fuego': (fuego, 'ff6a3d', 'd42a14', 'ffc933'), 'camara': (camara, '8a7bff', '5140d0', '7fd4ff'), 'regalo': (regalo, 'ff5f9e', 'c9246d', 'ffd84d'), 'corazon': (corazon, 'ff5c7c', 'cf1f4c', 'ffc9d5'),
+ 'trofeo': (trofeo, 'ffbf2e', 'e08600', 'ff7a3c'), 'mascara': (mascara, 'b45cff', '6f22c9', 'ffc24b'), 'accesible': (accesible, '3b8cff', '1550c8', 'ffd84d'), 'info': (info, '38a9f0', '0b68b8', 'ffb52e'),
+ 'mascota': (mascota, 'c08a5c', '7f5030', 'ffd9a8'), 'hoja': (hoja, '4fce7a', '1d8a45', 'd4ff9a'), 'inicio': (inicio, '4f8bff', '1f49cf', 'ff8a4c'), 'buscar': (buscar, '3aa0ff', '1159c9', 'bfe0ff'),
+ 'chat': (chat, '8b6cff', '5630d4', 'ffc24b'), 'pagina': (pagina, '22c3b5', '0a7d78', 'ff9f43'), 'imprimir': (imprimir, '7d8aa3', '45526b', '8fd6ff'), 'entrega': (entrega, '2fc7a8', '0a8070', 'ffd84d'),
 }
 cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = 2.36; co = bpy.data.objects.new('c', cam); S.collection.objects.link(co); co.location = (0, -2.2, 8); co.rotation_euler = (math.atan2(2.2, 8), 0, 0); S.camera = co
 def luz(x, y, z, e, tam, col=(1, 1, 1)):

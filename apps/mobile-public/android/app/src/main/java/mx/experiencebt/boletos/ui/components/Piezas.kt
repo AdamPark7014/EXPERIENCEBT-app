@@ -299,30 +299,9 @@ fun IconoCirculo(icono: ImageVector, modifier: Modifier = Modifier, lado: Dp = 3
     }
 }
 
-/** Color de un ícono según su tema (fechas, lugar, boleto, persona…); todos dan al menos 3:1 con el blanco. */
-private fun colorDe(icono: ImageVector): Color {
-    val n = icono.name.substringAfterLast('.').lowercase()
-    fun de(vararg claves: String) = claves.any { it in n }
-    return when {
-        de("calendar", "event", "today", "daterange") -> Color(0xFFD6336C)
-        de("schedule", "time", "hour", "door", "sun", "bright", "light", "fire") -> Color(0xFFD9480F)
-        de("place", "map", "directions", "location", "car", "bus", "park", "train", "near") -> Color(0xFF0B7A4B)
-        de("ticket", "confirmation", "qr", "receipt", "content", "paste", "copy", "tag", "description", "offer", "sell") -> Color(0xFF6741D9)
-        de("person", "phone", "mail", "email", "help", "chat", "group", "people", "badge", "account", "smart", "public") -> Color(0xFF1864AB)
-        de("card", "wifi", "lock", "shield", "verified", "currency", "undo", "payment", "security", "cloud") -> Color(0xFF0B7285)
-        de("music", "mic", "star", "celebration", "theater", "festival", "attraction", "auto") -> Color(0xFF9C36B5)
-        de("restaurant", "food", "bar", "cafe", "store", "shopping") -> Color(0xFFC2410C)
-        else -> Color(0xFF495057)
-    }
-}
-
-/** Ícono de una fila: blanco sobre el color de su tema, para encontrarlo de un vistazo. */
+/** Ícono de una fila: el 3D de su módulo, para encontrarlo de un vistazo. */
 @Composable
-fun IconoFila(icono: ImageVector, modifier: Modifier = Modifier) {
-    Box(modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(colorDe(icono)), contentAlignment = Alignment.Center) {
-        Icon(icono, null, tint = Color.White, modifier = Modifier.size(20.dp))
-    }
-}
+fun IconoFila(icono: ImageVector, modifier: Modifier = Modifier, lado: Dp = 38.dp) = Icono3D(Modulo.de(icono), modifier, lado)
 
 /**
  * Fila de lista agrupada: ícono con color, título, texto secundario, dato en mono a la derecha y chevrón si

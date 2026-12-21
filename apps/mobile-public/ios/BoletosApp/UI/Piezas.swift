@@ -229,44 +229,81 @@ struct DivisorFila: View {
     let sangria: CGFloat?
     init(sangria: CGFloat? = nil) { self.sangria = sangria }
     var body: some View {
-        let s = sangria ?? (Medida.l + IconoFila.ladoEscalado(32, escala: escala) + Medida.m)
+        let s = sangria ?? (Medida.l + IconoFila.ladoEscalado(34, escala: escala) + Medida.m)
         Rectangle().fill(p.linea).frame(height: 0.5).padding(.leading, s).accessibilityHidden(true)
     }
 }
 
-/// Ícono de fila: blanco sobre el color de su tema (fechas, lugar, boleto, persona…), para encontrarlo de un vistazo.
+/// Íconos 3D de los módulos: una sola familia, con versión clara y oscura (`Assets.xcassets/mod-*`, se hacen con
+/// `.ai/maquetas/fuente/iconos.py`).
+struct Icono3D: View {
+    let modulo: String
+    var lado: CGFloat = 36
+
+    var body: some View {
+        Image("mod-\(modulo)").resizable().interpolation(.high).frame(width: lado, height: lado).accessibilityHidden(true)
+    }
+
+    /// Módulo de un símbolo del sistema según su nombre; el orden importa («creditcard» es pago, no carro).
+    static func modulo(de sistema: String) -> String {
+        let claves: [(String, [String])] = [
+            ("asiento", ["eventseat", "seat", "chair"]),
+            ("trofeo", ["emojievents", "trophy"]),
+            ("avisos", ["notification", "bell"]),
+            ("regalo", ["gift"]),
+            ("equipo", ["figure.2"]),
+            ("pago", ["creditcard", "payment", "currency", "card"]),
+            ("calendario", ["calendar", "event", "today"]),
+            ("recuperar", ["restore", "undo", "counterclockwise", "uturn"]),
+            ("reloj", ["schedule", "clock", "timer", "hourglass", "door", "history", "lightmode", "sun"]),
+            ("camion", ["bus", "train", "tram"]),
+            ("estaciona", ["parking"]),
+            ("carro", ["directionscar", "car"]),
+            ("boletos", ["qrcode"]),
+            ("comprar", ["confirmation", "ticket", "tag", "offer", "sell"]),
+            ("recibo", ["receipt", "doc", "description", "content", "paste", "copy", "number", "wallet"]),
+            ("enviar", ["send", "paperplane", "swap"]),
+            ("compartir", ["share", "square.and.arrow.up"]),
+            ("escudo", ["shield", "lock", "verified", "privacy", "key", "seal", "security", "hand.raised"]),
+            ("preguntas", ["help", "question"]),
+            ("chat", ["chat", "message", "mail", "envelope"]),
+            ("ninos", ["child", "figure.and.child", "kid", "balloon"]),
+            ("equipo", ["groups", "people", "family", "person.2", "person.3", "figure.2"]),
+            ("accesible", ["accessible", "figure.roll", "wheelchair"]),
+            ("llegar", ["place", "map", "location", "directions", "figure.walk", "near"]),
+            ("cuenta", ["person", "account"]),
+            ("musica", ["musicnote", "music.note"]),
+            ("eventos", ["mic"]),
+            ("mascara", ["theater"]),
+            ("estrella", ["star"]),
+            ("asistente", ["sparkle", "auto", "celebration", "wand"]),
+            ("rueda", ["attraction", "ferris", "festival", "hexagongrid"]),
+            ("fuego", ["fire", "flame"]),
+            ("comida", ["restaurant", "soup", "food", "fork"]),
+            ("bebida", ["bar", "cup", "wineglass", "mug"]),
+            ("camara", ["camera", "photo"]),
+            ("corazon", ["favorite", "heart"]),
+            ("mascota", ["pets", "paw"]),
+            ("hoja", ["eco", "leaf"]),
+            ("taquilla", ["store", "shop", "bag"]),
+            ("mapa3d", ["viewinar", "cube"]),
+            ("inicio", ["explore", "home", "house"]),
+        ]
+        return claves.first { $0.1.contains { sistema.contains($0) } }?.0 ?? "info"
+    }
+}
+
+/// Ícono de fila: el 3D de su módulo, para encontrarlo de un vistazo.
 struct IconoFila: View {
     @ScaledMetric(relativeTo: .body) private var escala: CGFloat = 1
     let sistema: String
-    var lado: CGFloat = 32
+    var lado: CGFloat = 34
 
     /// Crece con la letra (como los íconos de Ajustes), con tope de 1.6× para no comerse el ancho del texto.
     static func ladoEscalado(_ base: CGFloat, escala: CGFloat) -> CGFloat { (base * min(max(escala, 1), 1.6)).rounded() }
 
     var body: some View {
-        let l = Self.ladoEscalado(lado, escala: escala)
-        Image(systemName: sistema)
-            .font(.system(size: l * 0.45, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: l, height: l)
-            .background(RoundedRectangle(cornerRadius: l * 0.28, style: .continuous).fill(Self.color(sistema)))
-            .accessibilityHidden(true)
-    }
-
-    /// Todos dan al menos 3:1 con el blanco del ícono.
-    static func color(_ sistema: String) -> Color {
-        let temas: [([String], UInt32)] = [
-            (["calendar"], 0xD6336C),
-            (["clock", "door", "hourglass", "timer", "sun", "flame"], 0xD9480F),
-            (["mappin", "map", "car", "bus", "tram", "location", "figure.walk", "parkingsign"], 0x0B7A4B),
-            (["ticket", "qrcode", "doc", "number", "seal", "wallet", "tag"], 0x6741D9),
-            (["person", "iphone", "envelope", "phone", "questionmark", "bubble", "message", "globe", "link"], 0x1864AB),
-            (["creditcard", "arrow.uturn", "banknote", "lock", "shield", "wifi"], 0x0B7285),
-            (["music", "mic", "guitar", "star", "sparkle", "theatermasks", "party"], 0x9C36B5),
-            (["fork", "cup", "wineglass", "cart", "bag"], 0xC2410C),
-        ]
-        for (claves, color) in temas where claves.contains(where: { sistema.contains($0) }) { return Color(hex: color) }
-        return Color(hex: 0x495057)
+        Icono3D(modulo: Icono3D.modulo(de: sistema), lado: Self.ladoEscalado(lado, escala: escala))
     }
 }
 

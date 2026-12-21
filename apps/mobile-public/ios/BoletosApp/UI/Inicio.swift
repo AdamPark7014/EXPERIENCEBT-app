@@ -78,6 +78,8 @@ struct Inicio: View {
             SelloEbt().padding(.bottom, Medida.l)
         }
         .defaultScrollAnchor(aMedias ? .center : nil)
+        // Al bajar, el contenido no se encima con la hora.
+        .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 0).background(p.fondo, ignoresSafeAreaEdges: .top) }
         .background(p.fondo)
         .refreshable { await modelo.recargar() }
         .sheet(isPresented: $asistente) {
@@ -138,24 +140,24 @@ struct Inicio: View {
 
     private func accesos(_ pr: Presentacion) -> [AccesoRapido] {
         var r = [
-            AccesoRapido(titulo: modelo.carga.ventaAbierta ? "Comprar" : "Precios", icono: "ticket.fill", color: ColorModulo.boleto) { modelo.pestana = .comprar },
-            AccesoRapido(titulo: "Mis boletos", icono: "qrcode", color: ColorModulo.fecha, globo: porAceptar) { modelo.pestana = .cartera },
+            AccesoRapido(titulo: modelo.carga.ventaAbierta ? "Comprar" : "Precios", modulo: "comprar") { modelo.pestana = .comprar },
+            AccesoRapido(titulo: "Mis boletos", modulo: "boletos", globo: porAceptar) { modelo.pestana = .cartera },
         ]
         if pr.mapa != nil {
-            r.append(AccesoRapido(titulo: "Cómo llegar", icono: "mappin.and.ellipse", color: ColorModulo.lugar) { abrirMapa() })
+            r.append(AccesoRapido(titulo: "Cómo llegar", modulo: "llegar") { abrirMapa() })
         }
         if modelo.carga.evento?.porMapa == true {
-            r.append(AccesoRapido(titulo: "Mapa 3D", icono: "cube.fill", color: ColorModulo.mapa) { modelo.pestana = .comprar })
+            r.append(AccesoRapido(titulo: "Mapa 3D", modulo: "mapa3d") { modelo.pestana = .comprar })
         } else if apertura ?? inicia != nil {
-            r.append(AccesoRapido(titulo: "Calendario", icono: "calendar.badge.plus", color: ColorModulo.mapa) { agendar = true })
+            r.append(AccesoRapido(titulo: "Calendario", modulo: "calendario") { agendar = true })
         }
-        r.append(AccesoRapido(titulo: "Asistente", icono: "sparkles", color: ColorModulo.magia) { asistente = true })
-        r.append(AccesoRapido(titulo: "Recuperar", icono: "arrow.counterclockwise", color: ColorModulo.aviso) {
+        r.append(AccesoRapido(titulo: "Asistente", modulo: "asistente") { asistente = true })
+        r.append(AccesoRapido(titulo: "Recuperar", modulo: "recuperar") {
             modelo.pestana = .cartera
             modelo.recuperarAbierto = true
         })
-        r.append(AccesoRapido(titulo: "Preguntas", icono: "questionmark.bubble.fill", color: ColorModulo.neutro) { modelo.pestana = .info })
-        r.append(AccesoRapido(titulo: "Mi cuenta", icono: "person.fill", color: ColorModulo.persona) { modelo.cuentaAbierta = true })
+        r.append(AccesoRapido(titulo: "Preguntas", modulo: "preguntas") { modelo.pestana = .info })
+        r.append(AccesoRapido(titulo: "Mi cuenta", modulo: "cuenta") { modelo.cuentaAbierta = true })
         return r
     }
 
