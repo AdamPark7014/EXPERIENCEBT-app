@@ -282,7 +282,7 @@ export function AutoHome({
             case 'marquee':
               return <Marquee key={s.id} s={s} />;
             case 'schedule':
-              return <Schedule key={s.id} s={s} facts={sf} tone={tone} />;
+              return <Schedule key={s.id} s={s} facts={sf} tone={tone} shot={hasMap ? bankShot('teatro', 1) : null} />;
             case 'tickets':
               // Con mapa, las zonas y sus precios ya están junto al recinto: repetirlos solo alarga la página.
               return hasMap ? null : <Tickets key={s.id} s={s} sf={sf} salesOpen={salesOpen} shot={ticketShot} />;
@@ -564,7 +564,7 @@ function AutoPoster({ sf, scene }: { sf: PublicStorefront; scene: AutoScene }) {
 const WEEKDAY = new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', weekday: 'short' });
 const MONTH = new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', month: 'long' });
 
-export function Schedule({ s, facts: sf, tone }: { s: ScheduleSection; facts: PublicStorefront; tone: string }) {
+export function Schedule({ s, facts: sf, tone, shot }: { s: ScheduleSection; facts: PublicStorefront; tone: string; shot?: { src: string; alt: string } | null }) {
   const days = eventDays(sf.facts.startsAt, sf.facts.endsAt);
   const labels = new Map(s.entries.map((e) => [e.date, e.label]));
   // Un solo día con varias funciones: una pieza por función (antes solo se veía la última).
@@ -573,11 +573,18 @@ export function Schedule({ s, facts: sf, tone }: { s: ScheduleSection; facts: Pu
       ? s.entries.map((e) => ({ iso: days[0], label: e.label as string | undefined }))
       : days.map((iso) => ({ iso, label: labels.get(iso) }));
   if (!days.length) return null;
+  const pocas = piezas.length <= 4 && piezas.every((x) => x.label);
   // En teléfono, con muchos días, solo se ven los que tienen rótulo (la página no pasa de 8 pantallas).
   const foldPlain = days.length > 7 && s.entries.some((e) => days.includes(e.date));
   return (
     <section id={s.id} className={`${styles.block} ${tone}`} aria-labelledby={`${s.id}-h`}>
-      <div className={styles.shell}>
+      <div className={`${styles.shell} ${pocas && shot ? styles.funciones : ''}`}>
+        {pocas && shot ? (
+          <figure className={styles.stagePhoto}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img {...foto(shot.src)} sizes={SIZES.full} alt={shot.alt} width={1600} height={900} loading="lazy" decoding="async" />
+          </figure>
+        ) : null}
         <h2 id={`${s.id}-h`} className={styles.h2}>
           {s.title}
         </h2>
@@ -589,7 +596,7 @@ export function Schedule({ s, facts: sf, tone }: { s: ScheduleSection; facts: Pu
             {s.note}
           </p>
         ) : null}
-        <ol className={styles.stripDays} data-pocas={piezas.length <= 4 && piezas.every((x) => x.label) ? '' : undefined} aria-label={s.title}>
+        <ol className={styles.stripDays} data-pocas={pocas ? '' : undefined} aria-label={s.title}>
           {piezas.map(({ iso, label }) => {
             const d = new Date(`${iso}T12:00:00Z`);
             return (

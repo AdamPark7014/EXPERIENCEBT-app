@@ -10,6 +10,21 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 21-12-2026 14:00–14:50 UTC (claude-code, PC de Adam): defectos reales de la tienda y butacas sin tapar
+
+- Tienda: en teléfono un botón tapaba las zonas del plano 2D (ya no sale con el plano); «Dos funciones» lleva foto y
+  horarios grandes; la frase llena su espacio; el título de la página siempre lleva el nombre del evento; en monitores
+  de más de 1920 px el cierre va enmarcado (a todo lo ancho la foto se estiraba).
+- Apps: «Ver toda la zona» tiene su propio renglón (77c6486). Android compila y pasa sus pruebas; iPhone, corrida 69.
+- Corrida 68 en verde. Capturas de Android revisadas en claro, oscuro, teléfono chico y letra al 200 %.
+- Calificación: Feria 10 automático. Eventos de prueba antes de esta ronda: 6.9, 8.4 y 8.5. Avisos `imagen-se-funde` a
+  430 y 844 px revisados con captura en 4 fotos: las corta la barra de compra o el encabezado, no la foto. El calificador no se
+  tocó; aceptar la excepción o ajustar la medición es decisión de Adam.
+- La sede de la Feria no tiene coordenadas en producción: por eso el mapa de Android enseña varios puntos. Con ellas sale
+  un solo pin. Es dato de producción: pedir el sí de Adam.
+- La PC se quedó sin memoria varias veces (servidores de otras sesiones de Black Ticket): si Chrome da
+  `ERR_INSUFFICIENT_RESOURCES`, esa calificación no vale; repetir.
+
 ## 21-12-2026 12:00–14:00 UTC (claude-code, PC de Adam): tienda, Tu día, Cuenta y arte con IA
 
 - Decisión de Adam: «Si adelante» (12:00 UTC) a las cuatro maquetas. Nada en el servidor ni en tiendas de apps.

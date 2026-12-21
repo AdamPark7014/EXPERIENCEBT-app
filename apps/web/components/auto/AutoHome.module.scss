@@ -942,6 +942,38 @@ $shell-wide: 1440px;
 }
 
 // ---------------------------------------------------------------- calendario
+// Pocas funciones en un recinto con lugares: la sala de un lado y los horarios del otro.
+.funciones {
+  @media (min-width: 760px) {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    grid-template-rows: 1fr auto auto auto 1fr;
+    column-gap: 56px;
+    > * {
+      grid-column: 2;
+    }
+    > h2 {
+      grid-row: 2;
+    }
+    > p {
+      grid-row: 3;
+    }
+    > ol {
+      grid-row: 4;
+    }
+    > figure {
+      grid-column: 1;
+      grid-row: 1 / -1;
+      align-self: center;
+    }
+  }
+  @media (max-width: 759px) {
+    > figure {
+      margin-bottom: 24px;
+    }
+  }
+}
+
 .stripNote {
   display: flex;
   align-items: center;

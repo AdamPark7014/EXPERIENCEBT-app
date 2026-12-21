@@ -35,10 +35,13 @@ export async function generateMetadata(): Promise<Metadata> {
     const sf = await loadTenantStorefront(slug as string);
     const seo = sf?.page?.seo;
     if (sf && seo?.title) {
+      // El nombre del evento siempre va en el título: es lo que se busca en Google y lo que dice la página de boletos.
+      const nombre = sf.facts.eventName;
+      const title = seo.title.toLocaleLowerCase('es-MX').includes(nombre.toLocaleLowerCase('es-MX')) ? seo.title : `${nombre} · ${seo.title}`;
       return {
-        title: { absolute: seo.title },
+        title: { absolute: title },
         description: seo.description,
-        openGraph: { title: seo.title, description: seo.description, type: 'website', locale: 'es_MX' },
+        openGraph: { title, description: seo.description, type: 'website', locale: 'es_MX' },
       };
     }
   }
