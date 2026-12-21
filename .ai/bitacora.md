@@ -10,6 +10,23 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 21-12-2026 12:00–14:00 UTC (claude-code, PC de Adam): tienda, Tu día, Cuenta y arte con IA
+
+- Decisión de Adam: «Si adelante» (12:00 UTC) a las cuatro maquetas. Nada en el servidor ni en tiendas de apps.
+- API: la IA lee cada imagen una sola vez (`apps/api/.../ai-studio/page/arte.ts`; caras, cartel o foto, punto central) y
+  el encuadre viaja en el fragmento de la URL (`packages/shared/src/encuadre.ts`). Eval 16/16, ≈US$0.00036 por imagen.
+- Panel «Arte del evento»: capataz 10/10 automático y a ojo (informe `ebt-panel-arte-1221\2026-12-21_0712`).
+- iPhone: corrida 67 de GitHub verde; capturas revisadas (16 Pro, SE, oscuro, letra 200 %). Android: 104 pruebas bien;
+  corrida 68 en curso. Sin probar: entrar con Google de verdad, aceptar un envío real y que llegue el aviso.
+- Tienda: portada a sangre, recinto 3D ancho y compra en teléfono. Feria y `/boletos` en 10 automático; los tres
+  eventos de prueba siguen abajo de 10 (ver el siguiente bloque o los informes `ebt-tienda-*`).
+- Falla corregida: «escenario» contiene «cena» y un concierto salía con fotos de gala; un festival familiar, de circo.
+  `inferScene` ahora busca palabras completas y pesa más el nombre (`scene.spec.ts`, 6 casos).
+- Para calificar la tienda local: `proxy-web3.mjs` (3998 → 3999) simula la venta de los eventos en borrador; con el puente
+  viejo `/boletos` da «No pudimos cargar» y salen bloqueos falsos.
+- Pendiente: llegar a 10 en los tres eventos de prueba, revisar Android de la corrida 68, TestFlight/Play a 10 y
+  desplegar solo con el «súbelo» de Adam.
+
 ## 21-12-2026 10:15–10:25 UTC (claude-code, PC de Adam): iPhone revisado con las capturas de GitHub
 
 - Corrida 50770270356 en verde. En iPhone 16 Pro y SE, Comprar y Mis boletos se ven como en Android. El 3D sí abre: el registro

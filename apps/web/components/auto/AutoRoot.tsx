@@ -40,9 +40,10 @@ export function autoWordmark(sf: PublicStorefront): string {
  * capataz marca `mayusculas-largas` arriba de 24 letras, y «TODO» en mayúsculas se
  * lee como nota de programador. Si uno no cabe, toda la página va en frase.
  */
-function titleCase(page: StorefrontPage): 'frase' | undefined {
+function titleCase(page: StorefrontPage, conMapa: boolean): 'frase' | undefined {
   const titles = page.sections.map((s) => ('title' in s ? s.title : '')).filter(Boolean);
-  return titles.some((t) => t.length > 24 || /(^|\s)todo(\s|$)/i.test(t)) ? 'frase' : undefined;
+  // El recinto trae su propio título («Elige desde dónde lo vives»), que tampoco cabe en mayúsculas.
+  return conMapa || titles.some((t) => t.length > 24 || /(^|\s)todo(\s|$)/i.test(t)) ? 'frase' : undefined;
 }
 
 /**
@@ -107,7 +108,7 @@ export function AutoRoot({
       className={styles.root}
       data-tienda=""
       data-fonts={page.theme.fontPair}
-      data-case={titleCase(page)}
+      data-case={titleCase(page, abreMapa)}
       data-surface={page.theme.surface}
       style={tokens as CSSProperties}
     >

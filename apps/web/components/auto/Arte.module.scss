@@ -9,7 +9,7 @@ $shell-wide: 1440px;
   position: relative;
   display: grid;
   align-items: end;
-  min-height: clamp(560px, 100svh, 900px);
+  min-height: clamp(560px, 100svh, 1200px);
   overflow: clip;
   border-bottom: 1px solid color-mix(in srgb, var(--auto-deep-ink) 22%, var(--auto-deep));
   background: var(--auto-deep);
@@ -21,13 +21,13 @@ $shell-wide: 1440px;
     inset: 0;
     z-index: 1;
     background:
-      linear-gradient(color-mix(in srgb, var(--auto-deep) 86%, transparent), color-mix(in srgb, var(--auto-deep) 62%, transparent) 10%, transparent 28%),
+      linear-gradient(color-mix(in srgb, var(--auto-deep) 58%, transparent), color-mix(in srgb, var(--auto-deep) 44%, transparent) 10%, transparent 28%),
       linear-gradient(transparent 38%, color-mix(in srgb, var(--auto-deep) 78%, transparent) 72%, var(--auto-deep) 97%);
   }
   @media (min-width: 1000px) {
     &::after {
       background:
-        linear-gradient(color-mix(in srgb, var(--auto-deep) 86%, transparent), color-mix(in srgb, var(--auto-deep) 62%, transparent) 10%, transparent 26%),
+        linear-gradient(color-mix(in srgb, var(--auto-deep) 58%, transparent), color-mix(in srgb, var(--auto-deep) 44%, transparent) 10%, transparent 26%),
         linear-gradient(90deg, color-mix(in srgb, var(--auto-deep) 66%, transparent), transparent 62%),
         linear-gradient(transparent 46%, color-mix(in srgb, var(--auto-deep) 76%, transparent) 78%, var(--auto-deep) 98%);
     }
@@ -38,9 +38,6 @@ $shell-wide: 1440px;
   }
   @media (max-height: 520px) and (orientation: landscape) {
     min-height: 100svh;
-  }
-  @media (min-width: 2200px) {
-    min-height: 1000px;
   }
 }
 
@@ -266,6 +263,7 @@ $shell-wide: 1440px;
 // Cierre: la última foto, a sangre y bajo el velo de la marca.
 .cierre {
   position: relative;
+  border-block: 1px solid color-mix(in srgb, var(--auto-deep-ink) 30%, var(--auto-deep));
   overflow: clip;
   isolation: isolate;
   padding-block: 120px;
@@ -274,7 +272,10 @@ $shell-wide: 1440px;
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: linear-gradient(color-mix(in srgb, var(--auto-deep) 58%, transparent), color-mix(in srgb, var(--auto-deep) 84%, transparent));
+    // Más oscuro justo detrás del texto; en las orillas la foto se sigue viendo viva.
+    background:
+      radial-gradient(farthest-side at 50% 50%, color-mix(in srgb, var(--auto-deep) 74%, transparent) 45%, transparent),
+      linear-gradient(color-mix(in srgb, var(--auto-deep) 40%, transparent), color-mix(in srgb, var(--auto-deep) 66%, transparent));
   }
   @media (max-width: 759px) {
     padding-block: 80px;
@@ -428,12 +429,24 @@ $shell-wide: 1440px;
 }
 
 // «Conoce más»: las mismas tarjetas con foto, más bajas; toda la tarjeta es el enlace.
+.tarjetas.rutas[data-count='3'] {
+  @media (min-width: 760px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    > :first-child {
+      grid-column: auto;
+    }
+  }
+}
+
 .rutas li {
   height: 200px;
   @media (min-width: 760px) {
     height: 240px;
   }
   a {
+    display: inline-flex;
+    align-items: end;
+    min-height: 44px;
     color: inherit;
     text-decoration: none;
     &::after {
