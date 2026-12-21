@@ -23,6 +23,42 @@ export type OrderPasses = {
   }[];
 };
 
+/** `GET /tickets/transfer/received-passes`: los boletos que otras personas pasaron a esta cuenta. */
+export type ReceivedPasses = Pick<OrderPasses, 'rotationSeconds' | 'serverTime' | 'algorithm'> & {
+  tickets: {
+    transferId: string;
+    event: { id: string; title: string; startsAt?: string; venue?: { name?: string | null; city?: string | null } | null };
+    pass: OrderPasses['passes'][number];
+  }[];
+};
+
+export type ReceivedGroup = { event: ReceivedPasses['tickets'][number]['event']; passes: OrderPasses };
+
+/** Un bloque por evento, del más próximo al más lejano. */
+export function groupReceived(data: ReceivedPasses): ReceivedGroup[] {
+  const byEvent = new Map<string, ReceivedGroup>();
+  for (const t of data.tickets ?? []) {
+    const g = byEvent.get(t.event.id);
+    if (g) g.passes.passes.push(t.pass);
+    else
+      byEvent.set(t.event.id, {
+        event: t.event,
+        passes: {
+          publicId: `TR-${t.transferId}`,
+          eventTitle: t.event.title,
+          startsAt: t.event.startsAt,
+          rotationSeconds: data.rotationSeconds,
+          serverTime: data.serverTime,
+          algorithm: data.algorithm,
+          passes: [t.pass],
+        },
+      });
+  }
+  return [...byEvent.values()].sort(
+    (a, b) => new Date(a.event.startsAt ?? 0).getTime() - new Date(b.event.startsAt ?? 0).getTime(),
+  );
+}
+
 const enc = new TextEncoder();
 const keyCache = new Map<string, Promise<CryptoKey>>();
 

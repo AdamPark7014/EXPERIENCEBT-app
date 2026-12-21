@@ -4,10 +4,12 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button, EmptyState, Input } from '@boletera/ui';
+import { OrderQrCards } from '@/components/OrderQrCards';
 import { SiteHeader } from '@/components/SiteHeader';
 import { TrustRow, TRUST_OFFICIAL, TRUST_QR, trustTransfer } from '@/components/storefront/TrustRow';
 import { API_BASE, errorMessage } from '@/lib/api';
 import { authHeaders, clearSession, getStoredUser, getToken, type AuthUser } from '@/lib/auth';
+import { groupReceived, type ReceivedGroup, type ReceivedPasses } from '@/lib/dynamic-qr';
 import {
   calendarParts,
   dateTime,
@@ -87,6 +89,7 @@ export default function CuentaPage() {
   const [orders, setOrders] = useState<OrderListItem[]>([]);
   const [sentTransfers, setSentTransfers] = useState<TicketTransfer[]>([]);
   const [receivedTransfers, setReceivedTransfers] = useState<TicketTransfer[]>([]);
+  const [received, setReceived] = useState<ReceivedGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tab, setTab] = useState<TabId>('boletos');
@@ -109,9 +112,11 @@ export default function CuentaPage() {
     setLoadError(null);
     try {
       const headers = authHeaders();
-      const [ordersRes, transfersRes] = await Promise.all([
+      const [ordersRes, transfersRes, passesRes] = await Promise.all([
         fetch(`${API_BASE}/orders/mine`, { headers, cache: 'no-store' }),
         fetch(`${API_BASE}/tickets/transfer/mine`, { headers, cache: 'no-store' }),
+        // Si falla, la cuenta abre igual con lo demás.
+        fetch(`${API_BASE}/tickets/transfer/received-passes`, { headers, cache: 'no-store' }).catch(() => null),
       ]);
 
       if (ordersRes.status === 401 || transfersRes.status === 401) {
@@ -126,6 +131,8 @@ export default function CuentaPage() {
 
       const ordersData = (await ordersRes.json()) as OrderListItem[];
       setOrders(Array.isArray(ordersData) ? ordersData : []);
+
+      setReceived(passesRes?.ok ? groupReceived((await passesRes.json()) as ReceivedPasses) : []);
 
       if (transfersRes.ok) {
         const inbox = (await transfersRes.json()) as TicketTransferInbox;
@@ -219,7 +226,7 @@ export default function CuentaPage() {
         return;
       }
       setTransferCode('');
-      showToast('ok', 'Transferencia aceptada. El boleto ya está en tu wallet.');
+      showToast('ok', 'Transferencia aceptada. El boleto ya está en tu cuenta.');
       await reload();
       setTab('boletos');
     } catch (err) {
@@ -383,11 +390,25 @@ export default function CuentaPage() {
 
             {loading ? (
               <p className={styles.loading} aria-live="polite">
-                Cargando tu wallet…
+                Cargando tus boletos…
               </p>
             ) : null}
 
-            {!loading && !loadError && upcoming.length === 0 ? (
+            {received.map((g) => (
+              <OrderQrCards
+                key={g.event.id}
+                publicId={g.passes.publicId}
+                received={g.passes}
+                event={{
+                  title: g.event.title,
+                  startsAt: g.event.startsAt,
+                  venueName: g.event.venue?.name,
+                  city: g.event.venue?.city,
+                }}
+              />
+            ))}
+
+            {!loading && !loadError && upcoming.length === 0 && received.length === 0 ? (
               <EmptyState
                 title="Sin boletos próximos"
                 description="Cuando compres, tus entradas aparecerán aquí listas para el evento."

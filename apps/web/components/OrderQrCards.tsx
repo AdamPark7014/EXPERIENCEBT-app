@@ -41,7 +41,16 @@ export type PassEvent = {
  * guarda en el teléfono para que abra sin señal en la puerta. La hora en vivo y la barra que corre muestran que no
  * es una foto.
  */
-export function OrderQrCards({ publicId, event }: { publicId: string; event?: PassEvent }) {
+export function OrderQrCards({
+  publicId,
+  event,
+  received,
+}: {
+  publicId: string;
+  event?: PassEvent;
+  /** Boletos que otra persona transfirió: ya vienen con su llave, sin orden que consultar ni enseñar. */
+  received?: OrderPasses;
+}) {
   const [data, setData] = useState<Stored | null>(null);
   const [state, setState] = useState<LoadState>('loading');
   const [offline, setOffline] = useState(false);
@@ -51,6 +60,12 @@ export function OrderQrCards({ publicId, event }: { publicId: string; event?: Pa
 
   // Carga: primero la copia del teléfono (abre sin señal), luego la API.
   useEffect(() => {
+    if (received) {
+      lastWindow.current = null;
+      setData({ ...received, offsetMs: received.serverTime - Date.now() });
+      setState(received.passes.length ? 'ready' : 'empty');
+      return;
+    }
     if (!publicId) return;
     const cached = readCachedPasses(publicId) as Stored | null;
     if (cached?.passes?.length) {
@@ -80,7 +95,7 @@ export function OrderQrCards({ publicId, event }: { publicId: string; event?: Pa
         else setState('error');
       });
     return () => controller.abort();
-  }, [publicId]);
+  }, [publicId, received]);
 
   // Reloj: cada segundo; el QR se redibuja solo cuando cambia la ventana.
   useEffect(() => {
@@ -141,7 +156,7 @@ export function OrderQrCards({ publicId, event }: { publicId: string; event?: Pa
           <h2>Tus pases</h2>
           <p className={styles.error} role="alert">
             {state === 'empty'
-              ? 'Aún no hay pases en esta orden. Si acabas de pagar, espera unos segundos y recarga.'
+              ? 'No hay pases en esta orden. Si los transferiste, ya los tiene la otra persona. Si acabas de pagar, espera unos segundos y recarga.'
               : 'No pudimos cargar tus pases. Revisa tu conexión y vuelve a abrir esta página.'}
           </p>
         </div>
@@ -166,10 +181,13 @@ export function OrderQrCards({ publicId, event }: { publicId: string; event?: Pa
   return (
     <section className={styles.passes} aria-label="Tus pases de acceso">
       <div className={styles.passesHead}>
-        <h2>Tus pases</h2>
+        <h2>{received ? 'Te transfirieron' : 'Tus pases'}</h2>
         <p className={styles.hint}>
           Un QR por persona. El código cambia cada {rotation} segundos: una captura de pantalla no sirve en la
-          puerta. Ábrelo antes de llegar; queda guardado en tu teléfono y funciona sin señal.
+          puerta.{' '}
+          {received
+            ? 'Para abrirlo sin señal, entra con esta cuenta en la app.'
+            : 'Ábrelo antes de llegar; queda guardado en tu teléfono y funciona sin señal.'}
         </p>
         {offline ? (
           <p className={styles.offline} role="status">
@@ -224,12 +242,14 @@ export function OrderQrCards({ publicId, event }: { publicId: string; event?: Pa
                       <dt>Acceso</dt>
                       <dd>{seat || 'Entrada general'}</dd>
                     </div>
-                    <div>
-                      <dt>Orden</dt>
-                      <dd>
-                        <code>{data.publicId.slice(0, 8).toUpperCase()}</code>
-                      </dd>
-                    </div>
+                    {received ? null : (
+                      <div>
+                        <dt>Orden</dt>
+                        <dd>
+                          <code>{data.publicId.slice(0, 8).toUpperCase()}</code>
+                        </dd>
+                      </div>
+                    )}
                   </dl>
                 </div>
               </article>
