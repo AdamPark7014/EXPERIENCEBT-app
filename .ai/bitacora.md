@@ -10,6 +10,25 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 21-12-2026 03:50–06:25 UTC (claude-code, PC de Adam): nueva vara, 3D, Inicio nuevo y maquetas
+
+- **Método nuevo (Adam, 06:13):** «enséñame antes de construir lo que construirás». Ningún módulo se construye sin maqueta
+  aprobada por él (claro y oscuro).
+- **Vara (Adam, 05:14–05:17):** todo está «como al 2 de 10»; superar a las apps de NEXARA y ARTA, 3D nítido y natural, y que la IA
+  deje el arte bien encuadrado por dispositivo desde el inicio. Basarse en los 4 eventos de ejemplo; no tocar el de Daniel
+  Boaventura (es de Black Ticket). «Por supuesto» a TestFlight y Play interno cuando las apps lleguen a 10.
+- `bb3b0a5`: recintos 3D rehechos, arte del evento por omisión en web, Android, iPhone y API; si la API no responde, la tienda ya
+  no enseña la página de otro evento (`SinFicha`). Sin desplegar.
+- `df9a5b9` y `a71381e`: Inicio nuevo de las apps (saludo, un cartel, mosaico, «Lo que sigue», barra flotante). Android visto en el
+  emulador `ebt_phone`; iPhone sin ver. Espera la opinión de Adam.
+- Maquetas enviadas a Adam 06:24: `docs/maquetas/2026-12-21/` (Comprar, Mis boletos, coliseo). Fuente en
+  `C:\dev\temporal\ebt-3d\maq\maq.mjs`. **Sin aprobar, sin construir.**
+- Producción: taquilla 5b00dd4 (vuelta atrás `rollback-20261221`), API 963bd96, tienda 9f73eb2, panel 623a051.
+- Diseño del encuadre por IA (sin construir): guardar por imagen si es foto o cartel y su punto de interés, y mandarlo pegado a la
+  dirección (`#foco=62,30&tipo=cartel`) para que tienda, panel y apps recorten igual, sin migración.
+- Pendiente: visto bueno de Adam; maquetas de Info, Cuenta, tienda web y estudio de arte; revisar capturas de iPhone; probar entrar
+  con Google y transferir de punta a punta; desplegar tienda y panel cuando lleguen a 10.
+
 ## 21-12-2026 03:10–03:50 UTC (claude-code, PC de Adam): llaves de Google y Apple, API nueva
 
 - Adam: «Crea las llaves y súbelas al servidor» (03:18) y «Si has ambas porfa a mi nombre y lo de la API» (03:41, política de
