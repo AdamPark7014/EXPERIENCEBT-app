@@ -16,11 +16,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
   iPhone (21 íconos, versión oscura porque la app es oscura). La correspondencia módulo → ícono está en `ModuleCatalog`.
 - **El iPhone del equipo nunca había compilado**: había nueve pantallas provisionales duplicadas (`FeatureStubs.swift`) y
   dos archivos `PosModels.swift`. Se quitaron, y se escribió lo que faltaba de la consola de plataforma: raíz con cinco
-  pestañas, Órdenes con detalle y reembolso, Liquidaciones, Reportes, Auditoría y Más. Falta el veredicto de `xcodebuild`.
+  pestañas, Órdenes con detalle y reembolso, Liquidaciones, Reportes, Auditoría y Más. Compila en GitHub (c34053d).
 - Transferencia de boletos probada contra la API local con base real desechable (`C:\dev\temporal\ebt-1221-logs\transfer.mjs`):
   19 comprobaciones bien. Quien no es dueño no envía, otra cuenta no acepta, el código viejo muere al aceptar, el QR
   nuevo solo lo ve quien recibió y una transferencia cancelada no se puede aceptar. No se probó en pantalla.
-- Pruebas unitarias de Android del equipo: pasaron antes de cambiar tres íconos; la repetición se cortó por falta de memoria.
+- GitHub en verde con c34053d: Android (pruebas y APK) e iPhone del equipo. Se quitó `setup-android@v3` y el revisor de Swift
+  ahora comprueba cada módulo dentro de su pantalla. Nadie ha abierto todavía esta app con sesión: falta mirarla en pantalla.
 - Sin cambios en el servidor ni en tiendas.
 
 ## 21-12-2026 14:00–14:50 UTC (claude-code, PC de Adam): defectos reales de la tienda y butacas sin tapar
