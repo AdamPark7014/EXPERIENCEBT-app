@@ -69,6 +69,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -400,10 +401,13 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
                         )
                     }
                     Spacer(Modifier.width(Medidas.m))
+                    // Con letra grande el botón dice solo «Pagar»: el total ya está a la izquierda y así no se corta.
+                    val letraGrande = LocalDensity.current.fontScale >= 1.5f
+                    val anchoPagar = if (letraGrande) 120.dp else 160.dp
                     when {
                         generico && abierta -> BotonPrimario(
-                            total?.let { "Pagar ${pesos(it.total)}" } ?: "Pagar", onClick = modelo::pedirPagar,
-                            habilitado = enCarrito > 0 && codigoListo, modifier = Modifier.widthIn(min = 160.dp),
+                            total?.takeIf { !letraGrande }?.let { "Pagar ${pesos(it.total)}" } ?: "Pagar", onClick = modelo::pedirPagar,
+                            habilitado = enCarrito > 0 && codigoListo, modifier = Modifier.widthIn(min = anchoPagar),
                         )
                         generico && !principal -> Text(
                             if (listo?.evento?.venta?.puedeComprar == true) "Venta en línea no disponible" else "Venta no disponible",
@@ -411,8 +415,8 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
                             modifier = Modifier.widthIn(max = 180.dp),
                         )
                         abierta && oferta != null -> BotonPrimario(
-                            desglose?.let { "Pagar ${pesos(it.total)}" } ?: "Pagar", onClick = modelo::pedirPagar,
-                            habilitado = codigoListo, modifier = Modifier.widthIn(min = 160.dp),
+                            desglose?.takeIf { !letraGrande }?.let { "Pagar ${pesos(it.total)}" } ?: "Pagar", onClick = modelo::pedirPagar,
+                            habilitado = codigoListo, modifier = Modifier.widthIn(min = anchoPagar),
                         )
                         abierta -> BotonTonal("Actualizar", onClick = modelo::recargar, modifier = Modifier.widthIn(min = 140.dp))
                         else -> ControlAviso(modelo, primario = true, compacto = true, modifier = Modifier.widthIn(min = 140.dp))

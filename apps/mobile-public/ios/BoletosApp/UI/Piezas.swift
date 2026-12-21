@@ -71,6 +71,7 @@ struct BotonTonal: View {
 /// Terciario: solo texto en tinta, con objetivo táctil de 48.
 struct BotonTexto: View {
     @Environment(\.paleta) private var p
+    @Environment(\.dynamicTypeSize) private var letra
     let texto: String
     var icono: String?
     let accion: () -> Void
@@ -79,7 +80,9 @@ struct BotonTexto: View {
         Button(action: accion) {
             HStack(spacing: 6) {
                 if let icono { Image(systemName: icono).accessibilityHidden(true) }
-                Text(texto).lineLimit(1).minimumScaleFactor(0.8)
+                // Con letra de accesibilidad pasa a dos renglones en vez de cortarse con «…».
+                Text(texto).lineLimit(letra.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.leading)
             }
             .font(Tipo.boton())
             .foregroundStyle(p.texto)

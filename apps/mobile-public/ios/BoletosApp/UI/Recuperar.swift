@@ -58,7 +58,7 @@ struct HojaRecuperar: View {
         Text("Pega el enlace «Ver mis boletos» de tu correo de compra.").font(Tipo.secundario()).foregroundStyle(p.apagado)
             .padding(.top, Medida.xs)
 
-        TextField("Enlace del correo", text: $texto, axis: .vertical)
+        TextField("Enlace del correo", text: $texto, prompt: Text("Enlace del correo").foregroundStyle(p.apagado), axis: .vertical)
             .font(Tipo.cuerpo()).foregroundStyle(p.texto).textInputAutocapitalization(.never).autocorrectionDisabled()
             .keyboardType(.URL)
             .padding(Medida.l)

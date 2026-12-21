@@ -186,6 +186,14 @@ fun AppBoletos(
             }
             "comprar-desglose", "fila-espera", "fila-turno" -> pestana = Pestana.Boletos
             "aviso-activo" -> pestana = Pestana.Inicio
+            "asistente" -> {
+                pestana = Pestana.Info
+                asistenteAbierto = true
+            }
+            "cuenta" -> {
+                pestana = Pestana.Cartera
+                cuentaAbierta = true
+            }
             // Ronda 9 (clientes de muestra, `-e cliente cartelera|marca`).
             "evento" -> eventoAbierto = true
             "comprar-varias", "datos-asistentes" -> if (modoCartelera) {

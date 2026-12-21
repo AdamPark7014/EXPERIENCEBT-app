@@ -293,7 +293,8 @@ private fun Cabecera(modelo: AppModelo, e: Evento, pagina: mx.experiencebt.bolet
             val t = e.termina
             if (t != null && Fechas.diaDe(t, esFin = true) != Fechas.diaDe(i)) Fechas.rango(i, t) else Fechas.diaYHora(i)
         }
-        if (fecha != null) Text(sinCortes(fecha), style = Dato.normal, color = p.texto, modifier = Modifier.padding(top = Medidas.s))
+        // Baja por el «·» si no cabe: con todo pegado, la letra grande partía la hora («20:3 / 0»).
+        if (fecha != null) Text(sinCortes(fecha).replace("\u00A0·\u00A0", " ·\u00A0"), style = Dato.normal, color = p.texto, modifier = Modifier.padding(top = Medidas.s))
         x.puertas?.let { Text("Puertas " + Fechas.hora(it), style = MaterialTheme.typography.bodyMedium, color = p.apagado) }
         val venta = ventaDe(e)
         val restantes = e.ofertas.sumOf { it.restantes.coerceAtLeast(0) }.takeIf { e.ofertas.isNotEmpty() }

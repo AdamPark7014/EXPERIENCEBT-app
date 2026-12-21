@@ -259,6 +259,11 @@ final class Modelo {
         case "recuperar":
             pestana = .cartera
             recuperarAbierto = true
+        case "asistente":
+            pestana = .info
+        case "cuenta":
+            pestana = .cartera
+            cuentaAbierta = true
         case "aviso-activo":
             pestana = .inicio
             avisoActivo = true

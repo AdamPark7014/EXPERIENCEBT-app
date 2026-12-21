@@ -163,7 +163,7 @@ jobs:
             tomar info-oscuro -pestana info -apariencia oscuro
             # Ronda 8 (funciones): fila virtual, recibo, recuperar, aviso de apertura, órdenes sin pagar y desglose.
             # `-pantalla` arma cada una en memoria, sin escribir la cartera (las capturas de arriba no cambian).
-            for P in fila-espera fila-turno detalle-compra recuperar aviso-activo orden-fallida orden-reembolsada comprar-desglose; do
+            for P in fila-espera fila-turno detalle-compra recuperar aviso-activo orden-fallida orden-reembolsada comprar-desglose asistente cuenta; do
               tomar "$P" -pantalla "$P"
             done
             tomar fila-espera-oscuro -pantalla fila-espera -apariencia oscuro

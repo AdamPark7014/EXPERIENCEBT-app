@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.SoupKitchen
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.WifiOff
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -197,8 +198,13 @@ internal fun TuAcceso(o: OrdenGuardada, foto: String?, abrir: () -> Unit) {
             ) {
                 // La foto del evento si es de este cliente; si no, la superficie de su marca.
                 Box(Modifier.matchParentSize().background(colorProfundo(o)))
-                if (foto != null) ImagenCliente(foto, null, Modifier.matchParentSize())
-                Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.25f)))
+                if (foto != null) {
+                    ImagenCliente(foto, null, Modifier.matchParentSize())
+                    Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.25f)))
+                } else {
+                    // Boleto de otro cliente: sin su foto, el ícono de boleto; antes quedaba un cuadro vacío.
+                    Icon(Icons.Outlined.ConfirmationNumber, null, Modifier.align(Alignment.Center).size(28.dp), tint = Color.White)
+                }
             }
             Spacer(Modifier.width(Medidas.m))
             Column(Modifier.weight(1f)) {
@@ -290,15 +296,17 @@ private fun HeroFeriaContenido(modelo: AppModelo, irABoletos: () -> Unit, tieneB
                 Modifier.matchParentSize().background(
                     Brush.verticalGradient(
                         0f to Color.Black.copy(alpha = 0.15f),
-                        0.3f to Color.Transparent,
-                        0.55f to Color.Black.copy(alpha = 0.7f),
+                        // La fecha cae cerca del 35 %: ahí ya va oscuro para que se lea sobre cualquier foto.
+                        0.15f to Color.Black.copy(alpha = 0.1f),
+                        0.34f to Color.Black.copy(alpha = 0.6f),
+                        0.55f to Color.Black.copy(alpha = 0.78f),
                         1f to Color.Black.copy(alpha = 0.94f),
                     ),
                 ),
             )
             Column(Modifier.matchParentSize().padding(Medidas.l)) {
                 Spacer(Modifier.weight(1f))
-                Text(fechaPase(c.fechas), style = Dato.etiqueta, color = Color.White.copy(alpha = 0.85f))
+                Text(fechaPase(c.fechas), style = Dato.etiqueta, color = Color.White)
                 Spacer(Modifier.height(Medidas.s))
                 Text(
                     c.titulo,

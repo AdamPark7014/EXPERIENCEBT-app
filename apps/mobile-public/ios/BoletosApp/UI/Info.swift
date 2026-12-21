@@ -7,7 +7,12 @@ struct Info: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
     @AppStorage("apariencia") private var apariencia: Apariencia = .claro
+    #if DEBUG
+    /// Capturas: `-pantalla asistente` abre la charla al entrar.
+    @State private var asistente = UserDefaults.standard.string(forKey: "pantalla") == "asistente"
+    #else
     @State private var asistente = false
+    #endif
 
     var body: some View {
         let pr = modelo.presentacion

@@ -252,8 +252,10 @@ struct HeroEvento: View {
                 .accessibilityHidden(true)
             LinearGradient(stops: [
                 .init(color: .black.opacity(0.15), location: 0),
-                .init(color: .clear, location: 0.25),
-                .init(color: .black.opacity(0.7), location: 0.6),
+                // La fecha cae cerca del 35 %: ahí ya va oscuro para que se lea sobre cualquier foto.
+                .init(color: .black.opacity(0.1), location: 0.15),
+                .init(color: .black.opacity(0.6), location: 0.34),
+                .init(color: .black.opacity(0.78), location: 0.55),
                 .init(color: .black.opacity(0.92), location: 1),
             ], startPoint: .top, endPoint: .bottom)
 
@@ -265,7 +267,7 @@ struct HeroEvento: View {
                 let linea = [pr.fechas, pr.lugarCorto].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
                 if !linea.isEmpty {
                     Text(linea.uppercased())
-                        .font(Tipo.dato(13, relativeTo: .caption)).foregroundStyle(.white.opacity(0.85))
+                        .font(Tipo.dato(13, relativeTo: .caption)).foregroundStyle(.white)
                         .lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Text(titulo)

@@ -30,7 +30,7 @@ cinco() {
 # `nuevas oscuro` toma las mismas en negro de sala con el sufijo -oscuro.
 nuevas() {
   ap=${1:-claro}; suf=""; [ "$ap" = oscuro ] && suf="-oscuro"
-  for p in fila-espera fila-turno detalle-compra recuperar aviso-activo orden-fallida orden-reembolsada; do
+  for p in fila-espera fila-turno detalle-compra recuperar aviso-activo orden-fallida orden-reembolsada asistente cuenta; do
     tomar "$p$suf" -e apariencia "$ap" -e pantalla "$p"
   done
   tomar "comprar-desglose$suf" -e apariencia "$ap" -e pestana comprar -e pantalla comprar-desglose
