@@ -42,6 +42,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.ContentScale
+import mx.experiencebt.boletos.ui.components.Tono
+import mx.experiencebt.boletos.ui.components.Pastilla
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
@@ -319,34 +322,53 @@ private fun CartelEvento(
     val conFoto = !c.portada.isNullOrBlank()
     val desde = (evento?.precioMin ?: config.hechos?.ofertas?.filter { it.disponible }?.minOfOrNull { it.precio })?.let { "desde ${pesos(it)}" }
 
-    Column(Modifier.padding(horizontal = Medidas.margen).fillMaxWidth().superficie(28.dp)) {
-        Box(Modifier.fillMaxWidth().heightIn(min = if (!conFoto) 180.dp else if (compacto) 220.dp else 300.dp).background(p.profundo)) {
-            if (conFoto) ImagenCliente(c.portada, null, Modifier.matchParentSize(), respaldo = {})
-            Box(
-                Modifier.matchParentSize().background(
-                    Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.30f), 0.35f to Color.Black.copy(alpha = 0.12f), 1f to Color.Black.copy(alpha = 0.88f),
-                    ),
-                ),
+    val estado = when {
+        boleto != null -> Icons.Outlined.CheckCircle to if (boleto.accesos > 1) "${boleto.accesos} boletos listos" else "Tu boleto está listo"
+        abierta -> Icons.Outlined.ConfirmationNumber to listOfNotNull("A la venta", desde).joinToString(" ")
+        else -> null
+    }
+    // Una foto va a sangre con el nombre encima; un cartel con letras se enseña entero y el nombre baja a la tarjeta.
+    val encima = !conFoto || c.portadaEsFoto
+    val nombre: @Composable (Color, Color, Modifier) -> Unit = { tinta, segunda, mod ->
+        Column(mod) {
+            Text(
+                c.titulo, style = MaterialTheme.typography.displaySmall.copy(fontSize = tam, lineHeight = tam * 1.08f),
+                color = tinta, modifier = Modifier.semantics { heading() },
             )
-            val estado = when {
-                boleto != null -> Icons.Outlined.CheckCircle to if (boleto.accesos > 1) "${boleto.accesos} boletos listos" else "Tu boleto está listo"
-                abierta -> Icons.Outlined.ConfirmationNumber to listOfNotNull("A la venta", desde).joinToString(" ")
-                else -> null
+            val linea = listOf(c.fechas, c.sede).filter { it.isNotBlank() }
+            if (linea.isNotEmpty()) {
+                Text(linea.joinToString("\n"), style = Dato.normal, color = segunda, modifier = Modifier.padding(top = 6.dp))
             }
-            if (estado != null) PastillaVidrio(estado.second, Modifier.align(Alignment.TopStart).padding(Medidas.l), estado.first)
-            Column(Modifier.align(Alignment.BottomStart).padding(start = Medidas.margen, end = Medidas.margen, top = 64.dp, bottom = Medidas.l)) {
-                Text(
-                    c.titulo, style = MaterialTheme.typography.displaySmall.copy(fontSize = tam, lineHeight = tam * 1.08f),
-                    color = Color.White, modifier = Modifier.semantics { heading() },
+        }
+    }
+
+    Column(Modifier.padding(horizontal = Medidas.margen).fillMaxWidth().superficie(28.dp)) {
+        if (encima) {
+            Box(Modifier.fillMaxWidth().heightIn(min = if (!conFoto) 180.dp else if (compacto) 220.dp else 300.dp).background(p.profundo)) {
+                if (conFoto) ImagenCliente(c.portada, null, Modifier.matchParentSize(), respaldo = {})
+                Box(
+                    Modifier.matchParentSize().background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.30f), 0.35f to Color.Black.copy(alpha = 0.12f), 1f to Color.Black.copy(alpha = 0.88f),
+                        ),
+                    ),
                 )
-                val linea = listOf(c.fechas, c.sede).filter { it.isNotBlank() }
-                if (linea.isNotEmpty()) {
-                    Text(
-                        linea.joinToString("\n"), style = Dato.normal, color = Color.White.copy(alpha = 0.92f),
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
+                if (estado != null) PastillaVidrio(estado.second, Modifier.align(Alignment.TopStart).padding(Medidas.l), estado.first)
+                nombre(
+                    Color.White, Color.White.copy(alpha = 0.92f),
+                    Modifier.align(Alignment.BottomStart).padding(start = Medidas.margen, end = Medidas.margen, top = 64.dp, bottom = Medidas.l),
+                )
+            }
+        } else {
+            Box(Modifier.fillMaxWidth().background(p.profundo), contentAlignment = Alignment.Center) {
+                ImagenCliente(
+                    c.portada, "Cartel de ${c.titulo}", Modifier.fillMaxWidth().heightIn(min = 150.dp, max = 420.dp),
+                    escala = ContentScale.FillWidth, respaldo = {},
+                )
+            }
+            Column(Modifier.padding(start = Medidas.l, end = Medidas.l, top = Medidas.l)) {
+                if (estado != null) Pastilla(estado.second, Modifier.padding(bottom = Medidas.m), icono = estado.first, tono = Tono.Exito)
+                nombre(p.texto, p.apagado, Modifier)
             }
         }
         Column(Modifier.fillMaxWidth().padding(Medidas.l)) {
@@ -361,7 +383,11 @@ private fun CartelEvento(
                     Spacer(Modifier.width(Medidas.l))
                     Column {
                         Text(
-                            if (meta == apertura) "La venta abre ${cuantoFalta(meta)}" else "El evento es ${cuantoFalta(meta)}",
+                            when {
+                                diasHasta(meta) == 0L -> if (meta == apertura) "La venta abre ${cuantoFalta(meta)}" else "El evento es hoy"
+                                meta == apertura -> "Para que abra la venta"
+                                else -> "Para el evento"
+                            },
                             style = MaterialTheme.typography.titleMedium, color = p.texto,
                         )
                         Text(Fechas.diaYHora(meta), style = MaterialTheme.typography.bodyMedium, color = p.apagado)

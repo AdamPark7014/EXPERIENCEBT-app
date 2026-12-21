@@ -144,6 +144,10 @@ struct ConfigCliente: Equatable {
     var wordmark: String? { tenant?.theme?.wordmark ?? publica?.brand?.wordmark }
     var logoUrl: String? { absoluta(tenant?.theme?.wordmarkLogoUrl ?? tenant?.theme?.logoUrl ?? publica?.brand?.logoUrl) }
     var portadaUrl: String? { absoluta(publica?.assets?["cover"] ?? tenant?.coverUrl) }
+    /// Fotografías de la ficha (`photo:N`), ya absolutas: lo que no es foto se trata como cartel con letras.
+    var fotos: Set<String> {
+        Set((publica?.assets ?? [:]).filter { $0.key.hasPrefix("photo:") }.compactMap { absoluta($0.value) })
+    }
     var soporteCorreo: String? { tenant?.theme?.supportEmail.flatMap { $0.contains("@") ? $0 : nil } }
     var pagina: PaginaIA? { publica?.page }
     var hechos: HechosEvento? { publica?.facts }

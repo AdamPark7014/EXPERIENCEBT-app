@@ -98,6 +98,13 @@ extension Modelo {
         return presentar(e, esPrincipal: esPrincipal)
     }
 
+    /// La portada es una fotografía (de la ficha o de la app): aguanta recorte y texto encima. Un cartel con letras, no.
+    func esFoto(_ ref: String?) -> Bool {
+        guard let ref, !ref.isEmpty else { return false }
+        if !ref.hasPrefix("https://") { return true }
+        return cliente.fotos.contains(ref)
+    }
+
     var nombreEventoEnCompra: String { presentacionCompra.titulo }
 
     func presentar(_ evento: Evento?, esPrincipal: Bool) -> Presentacion {

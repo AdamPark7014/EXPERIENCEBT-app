@@ -211,6 +211,8 @@ data class EventoCatalogo(
     val portada: String?,
     /** Foto de «Cómo llegar» (`arrive.image`), o la portada. */
     val fotoLlegar: String?,
+    /** La portada es una fotografía (de la ficha o de la app): aguanta recorte y texto encima. Un cartel con letras, no. */
+    val portadaEsFoto: Boolean = false,
 ) {
     val apiBase: String get() = "https://$host/api/v1"
     val web: String get() = "https://$host"
@@ -255,6 +257,9 @@ data class EventoCatalogo(
                 correoSoporte = c.correoSoporte,
                 cliente = c.nombre,
                 portada = heroe?.imagen?.url ?: c.imagenes["cover"] ?: c.portadaUrl ?: principal?.imagen,
+                portadaEsFoto = (heroe?.imagen?.url ?: c.imagenes["cover"] ?: c.portadaUrl ?: principal?.imagen).let { u ->
+                    u != null && (u.startsWith("res:") || c.imagenes.any { (k, v) -> k.startsWith("photo:") && v == u })
+                },
                 fotoLlegar = llegar?.imagen?.url ?: heroe?.imagen?.url ?: c.imagenes["cover"] ?: c.portadaUrl,
             )
         }

@@ -318,33 +318,35 @@ struct CartelEvento: View {
         let conFoto = !(pr.portada ?? "").isEmpty
         let cancelado = modelo.carga.evento?.cancelado ?? false
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(titulo)
-                    .font(Tipo.heroe(tam)).tracking(Tipo.apretado(tam)).foregroundStyle(.white)
-                    .lineLimit(3).minimumScaleFactor(0.7)
-                    .accessibilityAddTraits(.isHeader)
-                let datos = [pr.fechas, pr.sede ?? pr.lugarCorto].compactMap { $0 }.filter { !$0.isEmpty }
-                if !datos.isEmpty {
-                    Text(datos.joined(separator: "\n")).font(Tipo.fila()).foregroundStyle(.white.opacity(0.92))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(.horizontal, Medida.margen).padding(.bottom, Medida.l).padding(.top, 64)
-            .frame(maxWidth: .infinity, minHeight: conFoto ? (compacto ? 220 : 300) : 180, alignment: .bottomLeading)
-            .background {
-                p.profundo
-                    .overlay { if conFoto { ImagenCliente(ref: pr.portada) } }
-                    .overlay {
-                        LinearGradient(stops: [
-                            .init(color: .black.opacity(0.30), location: 0),
-                            .init(color: .black.opacity(0.12), location: 0.35),
-                            .init(color: .black.opacity(0.88), location: 1),
-                        ], startPoint: .top, endPoint: .bottom)
+            // Una foto va a sangre con el nombre encima; un cartel con letras se enseña entero y el nombre baja a la tarjeta.
+            if !conFoto || modelo.esFoto(pr.portada) {
+                nombre(pr, tinta: .white, segunda: .white.opacity(0.92))
+                    .padding(.horizontal, Medida.margen).padding(.bottom, Medida.l).padding(.top, 64)
+                    .frame(maxWidth: .infinity, minHeight: conFoto ? (compacto ? 220 : 300) : 180, alignment: .bottomLeading)
+                    .background {
+                        p.profundo
+                            .overlay { if conFoto { ImagenCliente(ref: pr.portada) } }
+                            .overlay {
+                                LinearGradient(stops: [
+                                    .init(color: .black.opacity(0.30), location: 0),
+                                    .init(color: .black.opacity(0.12), location: 0.35),
+                                    .init(color: .black.opacity(0.88), location: 1),
+                                ], startPoint: .top, endPoint: .bottom)
+                            }
+                            .clipped()
+                            .accessibilityHidden(true)
                     }
-                    .clipped()
-                    .accessibilityHidden(true)
+                    .overlay(alignment: .topLeading) { estado(cancelado, vidrio: true).padding(Medida.l) }
+            } else {
+                ImagenCliente(ref: pr.portada, alt: "Cartel de \(titulo)", ajuste: .fit)
+                    .frame(maxWidth: .infinity, minHeight: 150, maxHeight: 420)
+                    .background(p.profundo)
+                VStack(alignment: .leading, spacing: Medida.m) {
+                    estado(cancelado, vidrio: false)
+                    nombre(pr, tinta: p.texto, segunda: p.apagado)
+                }
+                .padding(.horizontal, Medida.l).padding(.top, Medida.l)
             }
-            .overlay(alignment: .topLeading) { estado(cancelado).padding(Medida.l) }
 
             VStack(alignment: .leading, spacing: Medida.l) {
                 // Con la venta cerrada se cuenta hacia la apertura (es lo que la persona espera); si no, hacia el evento.
@@ -352,7 +354,7 @@ struct CartelEvento: View {
                     HStack(spacing: Medida.l) {
                         AnilloDias(cuando: meta)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(boleto == nil && apertura != nil ? "La venta abre \(Falta.texto(meta))" : "El evento es \(Falta.texto(meta))")
+                            Text(cuenta(meta, venta: boleto == nil && apertura != nil))
                                 .font(Tipo.renglon()).foregroundStyle(p.texto)
                             Text(Formato.rangoFechas(meta, nil)).font(Tipo.secundario()).foregroundStyle(p.apagado)
                         }
@@ -373,21 +375,45 @@ struct CartelEvento: View {
         }
     }
 
-    @ViewBuilder private func estado(_ cancelado: Bool) -> some View {
+    private func cuenta(_ meta: Date, venta: Bool) -> String {
+        if Falta.dias(meta) == 0 { return venta ? "La venta abre \(Falta.texto(meta))" : "El evento es hoy" }
+        return venta ? "Para que abra la venta" : "Para el evento"
+    }
+
+    private func nombre(_ pr: Presentacion, tinta: Color, segunda: Color) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(titulo)
+                .font(Tipo.heroe(tam)).tracking(Tipo.apretado(tam)).foregroundStyle(tinta)
+                .lineLimit(3).minimumScaleFactor(0.7)
+                .accessibilityAddTraits(.isHeader)
+            let datos = [pr.fechas, pr.sede ?? pr.lugarCorto].compactMap { $0 }.filter { !$0.isEmpty }
+            if !datos.isEmpty {
+                Text(datos.joined(separator: "\n")).font(Tipo.fila()).foregroundStyle(segunda)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private func estado(_ cancelado: Bool, vidrio: Bool) -> some View {
         if cancelado {
-            vidrio("Evento cancelado", "xmark.circle")
+            sello("Evento cancelado", "xmark.circle", .error, vidrio)
         } else if let boleto {
-            vidrio(boleto.accesos > 1 ? "\(boleto.accesos) boletos listos" : "Tu boleto está listo", "checkmark.circle.fill")
+            sello(boleto.accesos > 1 ? "\(boleto.accesos) boletos listos" : "Tu boleto está listo", "checkmark.circle.fill", .exito, vidrio)
         } else if modelo.carga.ventaAbierta {
-            vidrio(modelo.carga.evento?.precioMin.map { "A la venta desde \(Formato.pesos($0))" } ?? "A la venta", "ticket")
+            sello(modelo.carga.evento?.precioMin.map { "A la venta desde \(Formato.pesos($0))" } ?? "A la venta", "ticket", .exito, vidrio)
         }
     }
 
-    private func vidrio(_ texto: String, _ icono: String) -> some View {
-        Label(texto, systemImage: icono).font(Tipo.nota()).foregroundStyle(.white)
-            .padding(.horizontal, 10).padding(.vertical, 6)
-            .background(Capsule().fill(.black.opacity(0.5)))
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    @ViewBuilder private func sello(_ texto: String, _ icono: String, _ tono: Chip.Tono, _ vidrio: Bool) -> some View {
+        if vidrio {
+            Label(texto, systemImage: icono).font(Tipo.nota()).foregroundStyle(.white)
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .background(Capsule().fill(.black.opacity(0.5)))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        } else {
+            Chip(texto: texto, icono: icono, tono: tono)
+        }
     }
 
     @ViewBuilder private var llamado: some View {

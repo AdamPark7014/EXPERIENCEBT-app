@@ -165,7 +165,10 @@ private fun BarraCapsula(pestanas: List<Pestana>, activa: Pestana, elegir: (Pest
                         }
                         if (n > 0) Globo(n, Modifier.align(Alignment.TopEnd))
                     }
-                    CompositionLocalProvider(LocalContentColor provides if (si) p.texto else p.apagado) { EtiquetaBarra(t.titulo) }
+                    // La barra no crece con la letra: así las cuatro etiquetas miden igual y ninguna se corta.
+                    TopeLetra(1f) {
+                        CompositionLocalProvider(LocalContentColor provides if (si) p.texto else p.apagado) { EtiquetaBarra(t.titulo) }
+                    }
                 }
             }
         }
