@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { QueueGate } from '@/components/QueueGate';
 import { TicketPicker } from '@/components/TicketPicker';
 import { resolveEventConfigForTenant } from '@/lib/tenant-page';
-import { api } from '@/lib/api';
+import { ApiError, api } from '@/lib/api';
 import { finalUnitPrices } from '@/lib/final-prices';
 import { fetchPaymentConfig, onlineSalesOpen, type PaymentConfig } from '@/lib/sales';
 import { isHauntTimedEntry } from '@/lib/slots';
@@ -127,12 +127,14 @@ export default async function BoletosPage({
   let event: EventHit | null = null;
   let payConfig: PaymentConfig | null = null;
   let loadError = false;
+  let sinPublicar = false;
   let seriesEvents: SeriesEventHit[] = [];
 
   try {
     event = await api<EventHit>(`/discovery/events/${eventConfig.slug}`);
-  } catch {
+  } catch (e) {
     loadError = true;
+    sinPublicar = e instanceof ApiError && e.status === 404;
   }
   payConfig = await fetchPaymentConfig();
 
@@ -252,11 +254,12 @@ export default async function BoletosPage({
             eventConfig={eventConfig}
           />
         ) : loadError || tiers.length === 0 ? (
-          <div className={styles.empty} role="alert">
-            <h2>No pudimos cargar los boletos</h2>
+          <div className={styles.empty} role={sinPublicar ? 'status' : 'alert'}>
+            <h2>{sinPublicar ? 'Muy pronto a la venta' : 'No pudimos cargar los boletos'}</h2>
             <p>
-              Vuelve a intentarlo en un momento. Si el problema sigue, escríbenos y te
-              ayudamos a completar tu compra.
+              {sinPublicar
+                ? 'Los boletos de este evento todavía no están disponibles. Vuelve pronto: aquí mismo podrás comprarlos.'
+                : 'Vuelve a intentarlo en un momento. Si el problema sigue, escríbenos y te ayudamos a completar tu compra.'}
             </p>
             <Link href="/" className={styles.emptyCta}>
               Volver al inicio

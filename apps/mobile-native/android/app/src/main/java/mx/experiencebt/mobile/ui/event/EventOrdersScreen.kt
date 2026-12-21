@@ -419,7 +419,7 @@ fun EventOrderDetailScreen(event: EventCard, orderId: String, padding: PaddingVa
                                     EbtChip(statusLabel(ps), statusTone(ps))
                                 },
                             )
-                            DataRow("Método", JsonMaps.str(payment, "method").ifBlank { JsonMaps.str(order, "paymentMethod").ifBlank { "—" } })
+                            DataRow("Método", mx.experiencebt.mobile.ui.util.paymentMethodLabel(JsonMaps.str(payment, "method").ifBlank { JsonMaps.str(order, "paymentMethod") }))
                             val brand = JsonMaps.str(payment, "brand")
                             val last4 = JsonMaps.str(payment, "lastFourDigits")
                             if (brand.isNotBlank() || last4.isNotBlank()) {

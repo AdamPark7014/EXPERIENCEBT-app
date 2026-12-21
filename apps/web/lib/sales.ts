@@ -1,4 +1,4 @@
-import { api } from '@/lib/api';
+import { ApiError, api } from '@/lib/api';
 
 export type PaymentConfig = {
   gateway?: string;
@@ -31,4 +31,20 @@ export async function fetchPaymentConfig(): Promise<PaymentConfig | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * ¿La tienda puede ofrecer «Comprar»? Hace falta pasarela lista Y un evento publicado con su venta abierta.
+ * En borrador la API responde 404: sin esto la tienda invitaba a comprar y /boletos daba error.
+ */
+export async function storeSalesOpen(eventSlug: string | null | undefined): Promise<boolean> {
+  const [cfg, puede] = await Promise.all([
+    fetchPaymentConfig(),
+    eventSlug
+      ? api<{ sale?: { canPurchase?: boolean } | null }>(`/discovery/events/${eventSlug}`)
+          .then((e) => e.sale?.canPurchase !== false)
+          .catch((e: unknown) => !(e instanceof ApiError && e.status === 404))
+      : Promise.resolve(true),
+  ]);
+  return puede && onlineSalesOpen(cfg);
 }

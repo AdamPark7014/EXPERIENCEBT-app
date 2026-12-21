@@ -137,7 +137,7 @@ fun EventSettingsScreen(
                         )
                         DataRow("Inicio", formatEventDate(JsonMaps.str(e, "startsAt")) ?: "Sin definir")
                         DataRow("Fin", formatEventDate(JsonMaps.str(e, "endsAt")) ?: "Sin definir")
-                        DataRow("Zona horaria", JsonMaps.str(e, "timezone").ifBlank { "Sin definir" })
+                        DataRow("Zona horaria", mx.experiencebt.mobile.ui.util.timeZoneLabel(JsonMaps.str(e, "timezone")))
                         val published = formatEventDate(JsonMaps.str(e, "publishedAt"))
                         if (published != null) DataRow("Publicado", published)
                         val cancelled = formatEventDate(JsonMaps.str(e, "cancelledAt"))

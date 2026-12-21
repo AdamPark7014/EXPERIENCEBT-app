@@ -199,7 +199,7 @@ func platformAuditActionLabel(_ action: String) -> String {
     case "ORDER_CANCELLED": return "Orden cancelada"
     case "PLATFORM_CLIENT_UPDATED": return "Cliente actualizado"
     case "PLATFORM_CLIENT_CREATED": return "Cliente creado"
-    default: return prettifyKey(action)
+    default: return EbtFormat.auditActionLabel(action)
     }
 }
 

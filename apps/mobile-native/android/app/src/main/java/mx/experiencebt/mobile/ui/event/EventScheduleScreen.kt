@@ -176,7 +176,7 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
                         DataRow("Apertura de puertas", formatEventDate(JsonMaps.str(eventMap, "doorsAt")) ?: "Sin definir")
                         val duration = JsonMaps.int(eventMap, "durationMinutes")
                         DataRow("Duración", if (duration != null) "$duration minutos" else "Sin definir")
-                        DataRow("Zona horaria", zone.id)
+                        DataRow("Zona horaria", mx.experiencebt.mobile.ui.util.timeZoneLabel(zone.id))
                         val rescheduledFrom = JsonMaps.str(eventMap, "rescheduledFrom")
                         if (rescheduledFrom.isNotBlank()) {
                             DataRow("Fecha anterior", formatEventDate(rescheduledFrom) ?: rescheduledFrom)

@@ -154,7 +154,7 @@ fun PlatformAuditScreen(onBack: () -> Unit, onHome: () -> Unit) {
                     items(state.entries, key = { it.id }) { entry ->
                         EbtRow(
                             title = auditActionLabel(entry.action),
-                            subtitle = listOfNotNull(entry.entityType, entry.entityId).joinToString(" · "),
+                            subtitle = listOfNotNull(mx.experiencebt.mobile.ui.util.auditEntityLabel(entry.entityType), entry.entityId).joinToString(" · "),
                             meta = listOfNotNull(formatEventDate(entry.createdAt), entry.userId?.let { "por $it" }, entry.ipAddress)
                                 .joinToString(" · "),
                         )
@@ -239,5 +239,5 @@ internal fun auditActionLabel(action: String): String = when (action.uppercase()
     "ORDER_CANCELLED" -> "Orden cancelada"
     "PLATFORM_CLIENT_UPDATED" -> "Cliente actualizado"
     "PLATFORM_CLIENT_CREATED" -> "Cliente creado"
-    else -> action.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+    else -> mx.experiencebt.mobile.ui.util.auditActionLabel(action)
 }

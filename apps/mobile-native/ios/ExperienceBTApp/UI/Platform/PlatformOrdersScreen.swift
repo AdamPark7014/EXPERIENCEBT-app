@@ -305,7 +305,7 @@ struct PlatformOrderDetailScreen: View {
         return EbtCard {
             EbtSectionHeader("Pago", subtitle: order.paymentGateway)
             PlatformField("Estado", EbtFormat.statusLabel(order.paymentStatus))
-            PlatformField("Método", order.paymentMethod)
+            PlatformField("Método", EbtFormat.paymentMethodLabel(order.paymentMethod))
             PlatformField("Tarjeta", card)
             PlatformField("Creada", EbtFormat.eventDate(order.createdAt))
             PlatformField("Completada", EbtFormat.eventDate(order.completedAt))

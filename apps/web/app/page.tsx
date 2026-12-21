@@ -7,7 +7,7 @@ import { HeroVideo } from '@/components/HeroVideo';
 import { AutoHome } from '@/components/auto/AutoHome';
 import { SinFicha } from '@/components/auto/SinFicha';
 import type { SeatMapSectionEvent } from '@/components/auto/SeatMapSection';
-import { api, apiCachedSafe } from '@/lib/api';
+import { ApiError, api, apiCachedSafe } from '@/lib/api';
 import { FeriaHome } from '@/components/feria/FeriaHome';
 import { fetchPaymentConfig, onlineSalesOpen } from '@/lib/sales';
 import {
@@ -91,14 +91,20 @@ export default async function Home({
     const preview = typeof params.preview === 'string' ? params.preview : null;
     const sf = await loadTenantStorefront(slug as string, preview);
     if (sf) {
-      const salesOpen = onlineSalesOpen(await fetchPaymentConfig());
+      const pagos = onlineSalesOpen(await fetchPaymentConfig());
+      let sinPublicar = false;
       // El mapa del recinto (si el evento vende por zonas); sin mapa o si falla, la portada sigue igual.
       // En vista previa el evento puede seguir en borrador: la API solo lo enseña con la misma liga (?preview=).
       const seatEvent = sf.facts.eventSlug
         ? await api<SeatMapSectionEvent>(
             `/discovery/events/${sf.facts.eventSlug}${sf.preview && preview ? `?preview=${encodeURIComponent(preview)}` : ''}`,
-          ).catch(() => null)
+          ).catch((e: unknown) => {
+            sinPublicar = e instanceof ApiError && e.status === 404;
+            return null;
+          })
         : null;
+      // Evento en borrador: sus boletos aún no existen para el público, así que la portada no ofrece «Comprar».
+      const salesOpen = pagos && !sinPublicar && seatEvent?.sale?.canPurchase !== false;
       const priced = await withFinalPrices(sf, seatEvent);
       return (
         <AutoHome

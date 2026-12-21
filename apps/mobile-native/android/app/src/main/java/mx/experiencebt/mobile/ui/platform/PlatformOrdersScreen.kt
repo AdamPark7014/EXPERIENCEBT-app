@@ -393,7 +393,7 @@ fun PlatformOrderDetailScreen(
                             EbtSectionHeader("Pago", order.paymentGateway)
                             Spacer(Modifier.height(EbtDimens.GapSmall))
                             PlatformField("Estado", statusLabel(order.paymentStatus))
-                            PlatformField("Método", order.paymentMethod)
+                            PlatformField("Método", mx.experiencebt.mobile.ui.util.paymentMethodLabel(order.paymentMethod))
                             PlatformField(
                                 "Tarjeta",
                                 listOfNotNull(order.paymentBrand, order.paymentLastFour?.let { "•••• $it" })

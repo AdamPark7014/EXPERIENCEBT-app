@@ -197,6 +197,73 @@ enum EbtFormat {
         }
     }
 
+    static func paymentMethodLabel(_ method: String?) -> String {
+        let raw = normalized(method)
+        switch raw {
+        case "": return "—"
+        case "CARD": return "Tarjeta"
+        case "CASH": return "Efectivo"
+        case "BANK_TRANSFER": return "Transferencia"
+        case "PAYPAL": return "PayPal"
+        case "APPLE_PAY": return "Apple Pay"
+        case "GOOGLE_PAY": return "Google Pay"
+        case "CLIP": return "Clip"
+        case "LOCAL_PAYMENT": return "Pago local"
+        case "CRYPTO": return "Criptomoneda"
+        default: return raw
+        }
+    }
+
+    static func timeZoneLabel(_ id: String?) -> String {
+        guard let id, !id.isEmpty else { return "Sin definir" }
+        switch id {
+        case "America/Mexico_City": return "Centro de México"
+        case "America/Cancun": return "Quintana Roo"
+        case "America/Tijuana": return "Baja California"
+        case "America/Hermosillo": return "Sonora"
+        case "America/Mazatlan": return "Pacífico"
+        default: return (id.components(separatedBy: "/").last ?? id).replacingOccurrences(of: "_", with: " ")
+        }
+    }
+
+    private static let auditNouns: [String: String] = [
+        "order": "Orden", "event": "Evento", "user": "Usuario", "role": "Rol", "ticket": "Boleto",
+        "payment": "Pago", "pos": "Taquilla", "session": "Turno", "terminal": "Terminal", "domains": "Dominio",
+        "domain": "Dominio", "access": "Acceso", "zone": "Zona", "layout": "Plano", "venue": "Recinto",
+        "inventory": "Inventario", "hold": "Apartado", "pricing": "Precios", "fraud": "Fraude", "flag": "Señal",
+        "platform": "Plataforma", "client": "Cliente", "organization": "Cliente", "organizer": "Organizador", "refund": "Reembolso",
+        "payout": "Liquidación", "gateway": "Pasarela", "offer": "Tipo de boleto", "venuelayout": "Plano", "eventlayout": "Plano",
+        "accesszone": "Zona", "possession": "Turno", "posterminal": "Terminal",
+    ]
+
+    private static let auditVerbs: [String: String] = [
+        "create": "alta", "created": "alta", "update": "cambio", "updated": "cambio", "delete": "baja",
+        "remove": "baja", "removed": "baja", "deleted": "baja", "publish": "publicación", "published": "publicación",
+        "login": "entrada", "logout": "salida", "refund": "reembolso", "cancel": "cancelación", "cancelled": "cancelación",
+        "completed": "completado", "failed": "falló", "reversed": "reversa", "start": "inicio", "end": "cierre",
+        "init": "alta", "save": "guardado", "saved": "guardado", "released": "liberado", "checkout": "venta",
+        "void": "anulación", "exchange": "cambio de boleto", "approved": "aprobado", "rejected": "rechazado", "register": "alta",
+        "resolved": "resuelto", "sync": "sincronización", "set": "asignado", "requested": "solicitado", "applied": "aplicado",
+        "generated": "generado", "handoff": "relevo", "fulfill": "entrega",
+    ]
+
+    /// «order.refund» → «Orden: reembolso». Lo que no conoce se enseña tal cual, sin esconderlo.
+    static func auditActionLabel(_ action: String) -> String {
+        let parts = action.lowercased().components(separatedBy: CharacterSet(charactersIn: "._ ")).filter { !$0.isEmpty }
+        guard let last = parts.last else { return "Acción" }
+        let verb = parts.count > 1 ? auditVerbs[last] : nil
+        let subjects = verb == nil ? parts : Array(parts.dropLast())
+        let names = subjects.map { auditNouns[$0] ?? $0 }
+        let what = ([capitalizedFirst(names[0])] + names.dropFirst().map { $0.lowercased() }).joined(separator: " · ")
+        guard let verb else { return what }
+        return what + ": " + verb
+    }
+
+    static func auditEntityLabel(_ type: String?) -> String? {
+        guard let type, !type.isEmpty else { return nil }
+        return auditNouns[type.lowercased().replacingOccurrences(of: "_", with: "")] ?? type
+    }
+
     private static func normalized(_ status: String?) -> String {
         (status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
     }

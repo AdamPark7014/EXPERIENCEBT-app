@@ -72,3 +72,50 @@ fun roleName(role: String?): String = when (role?.uppercase()) {
     null, "" -> "—"
     else -> role.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
 }
+
+fun paymentMethodLabel(method: String?): String = when (method?.uppercase()) {
+    "CARD" -> "Tarjeta"; "CASH" -> "Efectivo"; "BANK_TRANSFER" -> "Transferencia"; "SPEI" -> "SPEI"; "OXXO" -> "OXXO"
+    "PAYPAL" -> "PayPal"; "APPLE_PAY" -> "Apple Pay"; "GOOGLE_PAY" -> "Google Pay"; "CLIP" -> "Clip"; "LOCAL_PAYMENT" -> "Pago local"
+    "CRYPTO" -> "Criptomoneda"; null, "" -> "—"
+    else -> method
+}
+
+fun timeZoneLabel(id: String?): String = when (id) {
+    null, "" -> "Sin definir"
+    "America/Mexico_City" -> "Centro de México"; "America/Cancun" -> "Quintana Roo"; "America/Tijuana" -> "Baja California"
+    "America/Hermosillo" -> "Sonora"; "America/Mazatlan" -> "Pacífico"
+    else -> id.substringAfterLast('/').replace('_', ' ')
+}
+
+private val auditNouns = mapOf(
+    "order" to "Orden", "event" to "Evento", "user" to "Usuario", "role" to "Rol", "ticket" to "Boleto",
+    "payment" to "Pago", "pos" to "Taquilla", "session" to "Turno", "terminal" to "Terminal", "domains" to "Dominio",
+    "domain" to "Dominio", "access" to "Acceso", "zone" to "Zona", "layout" to "Plano", "venue" to "Recinto",
+    "inventory" to "Inventario", "hold" to "Apartado", "pricing" to "Precios", "fraud" to "Fraude", "flag" to "Señal",
+    "platform" to "Plataforma", "client" to "Cliente", "organization" to "Cliente", "organizer" to "Organizador", "refund" to "Reembolso",
+    "payout" to "Liquidación", "gateway" to "Pasarela", "offer" to "Tipo de boleto", "venuelayout" to "Plano", "eventlayout" to "Plano",
+    "accesszone" to "Zona", "possession" to "Turno", "posterminal" to "Terminal",
+)
+
+private val auditVerbs = mapOf(
+    "create" to "alta", "created" to "alta", "update" to "cambio", "updated" to "cambio", "delete" to "baja",
+    "remove" to "baja", "removed" to "baja", "deleted" to "baja", "publish" to "publicación", "published" to "publicación",
+    "login" to "entrada", "logout" to "salida", "refund" to "reembolso", "cancel" to "cancelación", "cancelled" to "cancelación",
+    "completed" to "completado", "failed" to "falló", "reversed" to "reversa", "start" to "inicio", "end" to "cierre",
+    "init" to "alta", "save" to "guardado", "saved" to "guardado", "released" to "liberado", "checkout" to "venta",
+    "void" to "anulación", "exchange" to "cambio de boleto", "approved" to "aprobado", "rejected" to "rechazado", "register" to "alta",
+    "resolved" to "resuelto", "sync" to "sincronización", "set" to "asignado", "requested" to "solicitado", "applied" to "aplicado",
+    "generated" to "generado", "handoff" to "relevo", "fulfill" to "entrega",
+)
+
+/** «order.refund» → «Orden: reembolso». Lo que no conoce se enseña tal cual, sin esconderlo. */
+fun auditActionLabel(action: String): String {
+    val partes = action.lowercase().split('.', '_', ' ').filter { it.isNotBlank() }
+    if (partes.isEmpty()) return "Acción"
+    val verbo = auditVerbs[partes.last()]
+    val sujetos = if (verbo != null && partes.size > 1) partes.dropLast(1) else partes
+    val que = sujetos.map { auditNouns[it] ?: it }.let { n -> n.first().replaceFirstChar { c -> c.uppercase() } + n.drop(1).joinToString("") { s -> " · " + s.lowercase() } }
+    return if (verbo != null && partes.size > 1) "$que: $verbo" else que
+}
+
+fun auditEntityLabel(type: String?): String? = type?.takeIf { it.isNotBlank() }?.let { auditNouns[it.lowercase().replace("_", "")] ?: it }

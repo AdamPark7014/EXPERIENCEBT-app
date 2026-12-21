@@ -113,7 +113,7 @@ struct EventSettingsScreen: View {
             DataRow("Recinto", venueName)
             DataRow("Inicio", EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "startsAt")) ?? "Sin definir")
             DataRow("Fin", EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "endsAt")) ?? "Sin definir")
-            DataRow("Zona horaria", JsonMaps.optionalStr(eventMap, "timezone") ?? "Sin definir")
+            DataRow("Zona horaria", EbtFormat.timeZoneLabel(JsonMaps.optionalStr(eventMap, "timezone")))
             if let published = EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "publishedAt")) {
                 DataRow("Publicado", published)
             }

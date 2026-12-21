@@ -118,7 +118,7 @@ struct EventAuditScreen: View {
                 } else {
                     ForEach(Array(visible.enumerated()), id: \.offset) { _, row in
                         EbtRow(
-                            title: auditActionLabel(JsonMaps.str(row, "action")),
+                            title: EbtFormat.auditActionLabel(JsonMaps.str(row, "action")),
                             subtitle: entityLine(row),
                             meta: metaLine(row)
                         )
@@ -160,7 +160,7 @@ struct EventAuditScreen: View {
     }
 
     private func entityLine(_ row: JsonObject) -> String {
-        let parts = [JsonMaps.optionalStr(row, "entityType"), JsonMaps.optionalStr(row, "entityId")]
+        let parts = [EbtFormat.auditEntityLabel(JsonMaps.optionalStr(row, "entityType")), JsonMaps.optionalStr(row, "entityId")]
             .compactMap { $0 }
         return parts.isEmpty ? "Sin entidad" : parts.joined(separator: " · ")
     }
@@ -174,15 +174,5 @@ struct EventAuditScreen: View {
             JsonMaps.optionalStr(row, "ipAddress"),
             keys.isEmpty ? nil : keys
         ].joinedNonEmpty()
-    }
-
-    private func auditActionLabel(_ action: String) -> String {
-        guard !action.isEmpty else { return "Acción" }
-        let clean = action
-            .replacingOccurrences(of: ".", with: " ")
-            .replacingOccurrences(of: "_", with: " ")
-            .lowercased()
-        guard let first = clean.first else { return clean }
-        return String(first).uppercased() + clean.dropFirst()
     }
 }

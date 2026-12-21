@@ -19,6 +19,7 @@ export interface SeatMapSectionEvent {
   metadata?: unknown;
   seatMap?: { snapshotData?: unknown } | null;
   offers?: SaleZoneOffer[] | null;
+  sale?: { canPurchase?: boolean } | null;
 }
 
 export interface SeatMapSectionProps {

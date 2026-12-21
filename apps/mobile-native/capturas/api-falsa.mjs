@@ -54,7 +54,7 @@ const ORDENES = NOMBRES.map((n, i) => {
     buyerName: n, buyerEmail: `comprador${i + 1}@ejemplo.test`, buyerPhone: null, subtotal, fees, discountAmount: 0, taxAmount: tax, totalAmount: subtotal + fees + tax,
     commissionAmount: Math.round(subtotal * 0.05), paymentMethod: i % 2 ? 'CASH' : 'CARD', ticketsCount: cantidad, createdAt: hace(7 + i * 43), completedAt: ESTADOS[i] === 'COMPLETED' ? hace(6 + i * 43) : null,
     refundedAt: ESTADOS[i] === 'REFUNDED' ? hace(20) : null, event: { id: e.id, slug: e.slug, title: e.title },
-    payment: { status: ESTADOS[i] === 'FAILED' ? 'FAILED' : 'SUCCEEDED', gateway: 'Prueba', method: 'CARD', brand: 'Visa', lastFourDigits: '0000', amount: subtotal + fees + tax, processedAt: hace(6 + i * 43), errorMessage: ESTADOS[i] === 'FAILED' ? 'El banco rechazó el cargo' : null },
+    payment: { status: ESTADOS[i] === 'FAILED' ? 'FAILED' : 'COMPLETED', gateway: 'Prueba', method: 'CARD', brand: 'Visa', lastFourDigits: '0000', amount: subtotal + fees + tax, processedAt: hace(6 + i * 43), errorMessage: ESTADOS[i] === 'FAILED' ? 'El banco rechazó el cargo' : null },
     items: [{ id: `it-${i}`, quantity: cantidad, unitPrice: precio, subtotal, tickets: Array.from({ length: cantidad }, (_, k) => ({ code: `BOL-${i + 1}${k + 1}`, status: 'ACTIVE', section: 'VIP', row: 'C', seatNumber: String(7 + k) })) }],
     refunds: ESTADOS[i] === 'REFUNDED' ? [{ id: `re-${i}`, amount: subtotal, status: 'COMPLETED', reason: 'No puede asistir', requestedBy: 'Mariana Torres', requestedAt: hace(40), processedAt: hace(20) }] : [],
     fraudFlags: [],
@@ -95,7 +95,7 @@ const ejecutivo = (e) => {
 const ritmo = () => ({
   events: EVENTOS.map((e, i) => ({
     eventId: e.id, title: e.title, status: e.status, startsAt: fecha(e.dias), daysUntilEvent: e.dias, totalCapacity: e.total, ticketsSold: e.sold, occupancyPercent: +((e.sold / e.total) * 100).toFixed(1),
-    remainingCapacity: e.total - e.sold, grossRevenue: [684200, 1630200, 0][i], actualPace: [0.62, 0.93, 0][i], expectedPace: [0.48, 0.81, 0.12][i], paceDelta: [0.14, 0.12, -0.12][i], riskLevel: ['healthy', 'healthy', 'watch'][i],
+    remainingCapacity: e.total - e.sold, grossRevenue: [684200, 1630200, 0][i], actualPace: [0.62, 0.93, 0][i], expectedPace: [0.48, 0.81, 0.12][i], paceDelta: [0.14, 0.12, -0.12][i], riskLevel: ['on_track', 'on_track', 'watch'][i],
   })),
 });
 const serie = (metrica) => {

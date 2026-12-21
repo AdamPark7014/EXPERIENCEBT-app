@@ -421,7 +421,7 @@ struct EventOrderDetailScreen: View {
                 }
                 DataRow(
                     "Método",
-                    JsonMaps.optionalStr(payment, "method") ?? JsonMaps.optionalStr(order, "paymentMethod") ?? "—"
+                    EbtFormat.paymentMethodLabel(JsonMaps.optionalStr(payment, "method") ?? JsonMaps.optionalStr(order, "paymentMethod"))
                 )
                 if let card = cardLine(payment) {
                     DataRow("Tarjeta", card)

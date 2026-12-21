@@ -28,6 +28,8 @@ import kotlinx.coroutines.launch
 import mx.experiencebt.mobile.core.model.EventCard
 import mx.experiencebt.mobile.core.net.JsonMaps
 import mx.experiencebt.mobile.core.net.toUserMessage
+import mx.experiencebt.mobile.ui.util.auditActionLabel
+import mx.experiencebt.mobile.ui.util.auditEntityLabel
 import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
 import mx.experiencebt.mobile.ui.components.EbtRow
@@ -184,7 +186,7 @@ fun EventAuditScreen(event: EventCard, padding: PaddingValues) {
                         EbtRow(
                             title = auditActionLabel(JsonMaps.str(row, "action")),
                             subtitle = listOf(
-                                JsonMaps.str(row, "entityType"),
+                                auditEntityLabel(JsonMaps.str(row, "entityType")).orEmpty(),
                                 JsonMaps.str(row, "entityId"),
                             ).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Sin entidad" },
                             meta = listOfNotNull(
@@ -220,13 +222,4 @@ fun EventAuditScreen(event: EventCard, padding: PaddingValues) {
             }
         }
     }
-}
-
-private fun auditActionLabel(action: String): String {
-    if (action.isBlank()) return "Acción"
-    return action
-        .replace('.', ' ')
-        .replace('_', ' ')
-        .lowercase()
-        .replaceFirstChar { it.uppercase() }
 }

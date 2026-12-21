@@ -76,7 +76,7 @@ struct PlatformAuditScreen: View {
         let who: String? = entry.userId.map { "por \($0)" }
         return EbtRow(
             title: platformAuditActionLabel(entry.action),
-            subtitle: [entry.entityType, entry.entityId].joinedNonEmpty(),
+            subtitle: [EbtFormat.auditEntityLabel(entry.entityType), entry.entityId].joinedNonEmpty(),
             meta: [EbtFormat.eventDate(entry.createdAt), who, entry.ipAddress].joinedNonEmpty()
         )
     }
