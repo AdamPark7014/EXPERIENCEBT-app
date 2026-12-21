@@ -181,12 +181,16 @@ jobs:
             tomar cliente-demo -cliente demo
             tomar transferir -boleto YES -transferir YES -pantalla transferir-sesion
             tomar cuenta-sesion -pantalla cuenta-sesion
+            tomar cuenta-sesion-oscuro -pantalla cuenta-sesion -apariencia oscuro
+            tomar cuenta-correo -pantalla cuenta-correo
             tomar buscar -cliente demo -inicio cartelera -busca foro
             tomar cliente-demo-cartelera -cliente demo -inicio cartelera
             tomar evento-demo -cliente demo -inicio cartelera -evento noche-de-jazz-2027
             tomar comprar-evento -cliente demo -inicio cartelera -evento noche-de-jazz-2027 -pantalla comprar-evento
             tomar cliente-demo-cartera -cliente demo -pestana cartera
             tomar cliente-demo-info -cliente demo -pestana info
+            tomar cliente-demo-info-oscuro -cliente demo -pestana info -apariencia oscuro
+            tomar dia-llevar -cliente demo -pestana info -pantalla dia-llevar
             tomar cliente-demo-amarilla -cliente demo -marca amarilla
             tomar cliente-demo-negra-oscuro -cliente demo -marca negra -apariencia oscuro
             # Recinto 3D, zona elegida y lugares numerados.
@@ -206,6 +210,7 @@ jobs:
                 pre="${T##*:}-"
                 tomar inicio; tomar comprar -pestana comprar; tomar cartera -pestana cartera; tomar boleto -boleto YES; tomar info -pestana info
                 tomar fila-espera -pantalla fila-espera; tomar detalle-compra -pantalla detalle-compra; tomar recuperar -pantalla recuperar
+                tomar cuenta -pantalla cuenta; tomar cuenta-sesion -pantalla cuenta-sesion; tomar cliente-demo-info -cliente demo -pestana info
               done
               xcrun simctl ui "$UDID" content_size large
               pre="sinred-"

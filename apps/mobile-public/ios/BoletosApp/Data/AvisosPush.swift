@@ -64,7 +64,8 @@ extension Modelo {
                   partes[1].range(of: #"^[a-z0-9-]{1,120}$"#, options: .regularExpression) != nil else { return nil }
             return partes[1]
         }.sorted()
-        let compras = ordenes
+        // Con «Avisos» apagado en Tu cuenta, el teléfono deja de registrar sus compras: no llega «Hoy es {evento}».
+        let compras = (AvisosEvento.encendido ? ordenes : [])
             .filter { $0.host.lowercased() == host && (16...600).contains($0.token.count) }
             .sorted { $0.guardadaEn > $1.guardadaEn }
             .prefix(20)

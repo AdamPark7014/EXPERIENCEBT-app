@@ -1,21 +1,21 @@
 import AuthenticationServices
 import SwiftUI
+import UIKit
 
-/// Cuenta del comprador (ola 3 §3.1): con sesión, las compras de este teléfono quedan en la cuenta y las de otros
-/// teléfonos llegan solas a «Mis boletos». Es opcional: comprar sigue sin registrarse.
+/// Tu cuenta, a pantalla completa. Sin sesión: la bienvenida con Apple, Google o correo. Con sesión: quién eres, tus
+/// boletos en números, lo que te enviaron y lo que se puede ajustar. Es opcional: comprar sigue sin registrarse.
 struct HojaCuenta: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if let s = modelo.cuenta { ConSesion(sesion: s) } else { SinSesion() }
-            }
-            .padding(.horizontal, Medida.margen).padding(.top, Medida.xxl).padding(.bottom, Medida.xl)
+        @Bindable var m = modelo
+        Group {
+            if let s = modelo.cuenta { ConSesion(sesion: s) } else { SinSesion() }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(p.superficie)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { p.fondo.ignoresSafeArea() }
+        .mensajeFlotante($m.aviso)
     }
 }
 
@@ -25,6 +25,14 @@ private struct SinSesion: View {
     enum Modo { case entrar, crear, olvide }
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
+    @Environment(\.dismiss) private var cerrar
+    @Environment(\.accessibilityReduceMotion) private var quieto
+    #if DEBUG
+    /// Capturas: `-pantalla cuenta-correo` abre el formulario.
+    @State private var conCorreo = UserDefaults.standard.string(forKey: "pantalla") == "cuenta-correo"
+    #else
+    @State private var conCorreo = false
+    #endif
     @State private var modo: Modo = .entrar
     @State private var correo = ""
     @State private var contrasena = ""
@@ -32,7 +40,8 @@ private struct SinSesion: View {
     @State private var apellido = ""
     @State private var intento = false
     @State private var estado: Estado = .nada
-    @State private var accesos: Set<String> = []
+    /// Accesos que el servidor atiende; `nil` mientras contesta.
+    @State private var accesos: Set<String>?
     /// El verificador de este intento con Google o el nonce de Apple.
     @State private var secreto = ""
     @Environment(\.webAuthenticationSession) private var ventana
@@ -42,15 +51,179 @@ private struct SinSesion: View {
     private var nombreOk: Bool { !nombre.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
-        Text(titulo).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)
-            .accessibilityAddTraits(.isHeader)
-            .task { accesos = await modelo.accesosExternos() }
-        Text(subtitulo).font(Tipo.secundario()).foregroundStyle(p.apagado)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, Medida.xs)
+        Group {
+            if conCorreo { formulario } else { bienvenida }
+        }
+        .task { accesos = await modelo.accesosExternos() }
+    }
 
-        if modo != .olvide, !accesos.isEmpty { externos }
+    // MARK: Bienvenida
 
+    private let alto: CGFloat = 54
+    private let gris = Color(hex: 0x22252D)
+
+    /// Foto a sangre y los accesos abajo. Siempre oscura, sin cambiar el esquema de la ventana (como el boleto).
+    private var bienvenida: some View {
+        GeometryReader { g in
+            ScrollView {
+                VStack(alignment: .leading, spacing: Medida.m) {
+                    Spacer(minLength: Medida.xxl)
+                    Text("Tus boletos,\nen cualquier teléfono")
+                        .font(Tipo.heroe(40)).tracking(Tipo.apretado(40)).foregroundStyle(Color.white)
+                        .minimumScaleFactor(0.7)
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Entra una vez y quedan guardados contigo.")
+                        .font(Tipo.cuerpo()).foregroundStyle(Color(hex: 0xD5D8DF))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, Medida.m)
+                    externos
+                    Button { cambiarVista(true) } label: {
+                        capsula(relleno: soloCorreo ? .white : .clear, borde: !soloCorreo) {
+                            Text("Usar mi correo").foregroundStyle(soloCorreo ? Color.black : Color.white)
+                        }
+                    }
+                    .buttonStyle(Presionable())
+                    if case let .error(m) = estado {
+                        Label(m, systemImage: "exclamationmark.circle").font(Tipo.secundario()).foregroundStyle(Color(hex: 0xFF8A80))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Button { cerrar() } label: {
+                        Text("Seguir sin cuenta").font(Tipo.renglon()).foregroundStyle(Color.white)
+                            .frame(maxWidth: .infinity, minHeight: Medida.toque).contentShape(Rectangle())
+                    }
+                    .buttonStyle(Presionable())
+                }
+                .padding(.horizontal, 22).padding(.bottom, Medida.s)
+                .frame(minHeight: g.size.height, alignment: .bottom)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .disabled(estado == .enviando)
+            .overlay { if estado == .enviando { ProgressView().controlSize(.large).tint(.white) } }
+        }
+        .background { fondoFoto }
+        .environment(\.colorScheme, .dark)
+        // Con la app en claro, las letras negras de la barra de estado quedarían sobre la foto oscura.
+        .statusBarHidden(!p.oscuro)
+    }
+
+    private var fondoFoto: some View {
+        GeometryReader { g in
+            Color.black
+                .overlay(alignment: .top) {
+                    Color.clear.frame(height: g.size.height * 0.64)
+                        .overlay { Image("entrar_gente").resizable().scaledToFill() }
+                        .clipped()
+                }
+                .overlay {
+                    LinearGradient(stops: [
+                        .init(color: .black.opacity(0.13), location: 0.1),
+                        .init(color: .black.opacity(0.8), location: 0.46),
+                        .init(color: .black, location: 0.63),
+                    ], startPoint: .top, endPoint: .bottom)
+                }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+
+    /// El servidor contestó y no atiende ni Apple ni Google: el correo es el acceso principal.
+    private var soloCorreo: Bool { accesos?.isEmpty ?? false }
+
+    private func capsula<C: View>(relleno: Color, borde: Bool = false, @ViewBuilder _ contenido: () -> C) -> some View {
+        contenido()
+            .font(Tipo.boton()).lineLimit(1).minimumScaleFactor(0.7)
+            .padding(.horizontal, Medida.l)
+            .frame(maxWidth: .infinity, minHeight: alto)
+            .background(Capsule().fill(relleno))
+            .overlay { if borde { Capsule().strokeBorder(Color.white.opacity(0.4), lineWidth: 1.5) } }
+            .contentShape(Capsule())
+    }
+
+    /// Apple y Google con el mismo peso (App Store 4.8) y sus propias reglas de marca; debajo, el correo.
+    @ViewBuilder private var externos: some View {
+        if let accesos {
+            if accesos.contains("apple") {
+                SignInWithAppleButton(.continue) { pedido in
+                    secreto = AccesoExterno.verificador()
+                    pedido.requestedScopes = [.fullName, .email]
+                    pedido.nonce = AccesoExterno.sha256Hex(secreto)
+                } onCompletion: { apple($0) }
+                    .signInWithAppleButtonStyle(.white)
+                    .frame(height: alto)
+                    .clipShape(Capsule())
+            }
+            if accesos.contains("google") {
+                Button(action: google) {
+                    capsula(relleno: gris) {
+                        HStack(spacing: Medida.m) {
+                            Image("google").resizable().frame(width: 20, height: 20).accessibilityHidden(true)
+                            Text("Continuar con Google").foregroundStyle(Color.white)
+                        }
+                    }
+                }
+                .buttonStyle(Presionable())
+            }
+        } else {
+            // Mientras contesta el servidor, su lugar: los botones no brincan al aparecer.
+            ForEach(0..<2, id: \.self) { _ in Capsule().fill(Color.white.opacity(0.1)).frame(height: alto) }
+                .accessibilityHidden(true)
+        }
+    }
+
+    // MARK: Con correo
+
+    private var formulario: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                CarteraCirculoBoton(icono: "chevron.left", etiqueta: "Atrás") { cambiarVista(false) }
+                    .padding(.leading, -2)
+                Text(titulo).font(Tipo.titulo()).tracking(Tipo.apretado(34)).foregroundStyle(p.texto)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, Medida.l)
+                Text(subtitulo).font(Tipo.cuerpo()).foregroundStyle(p.apagado)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Medida.xs)
+
+                campos.padding(.top, Medida.xl)
+                    .onChange(of: correo) { _, _ in if estado != .enviando { estado = .nada } }
+
+                BotonPrimario(texto: boton, cargando: estado == .enviando, accion: enviar)
+                    .padding(.top, Medida.xl)
+
+                switch estado {
+                case .correoEnviado:
+                    FranjaInfo(icono: "envelope.badge", titulo: "Revisa tu correo",
+                               detalle: "Si hay una cuenta con ese correo, te llegó el enlace. Búscalo también en Spam y Promociones.")
+                        .padding(.top, Medida.l)
+                case let .error(m):
+                    Label(m, systemImage: "exclamationmark.circle").font(Tipo.secundario()).foregroundStyle(p.error)
+                        .fixedSize(horizontal: false, vertical: true).padding(.top, Medida.m)
+                default:
+                    EmptyView()
+                }
+
+                VStack(alignment: .leading, spacing: 0) {
+                    switch modo {
+                    case .entrar:
+                        BotonTexto(texto: "Crear cuenta") { cambiar(.crear) }
+                        BotonTexto(texto: "Olvidé mi contraseña") { cambiar(.olvide) }
+                    default:
+                        BotonTexto(texto: "Ya tengo cuenta") { cambiar(.entrar) }
+                    }
+                }
+                .padding(.leading, -Medida.m)
+                .padding(.top, Medida.l)
+            }
+            .padding(.horizontal, Medida.margen).padding(.top, Medida.s).padding(.bottom, Medida.xl)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background { p.superficie.ignoresSafeArea() }
+    }
+
+    private var campos: some View {
         VStack(spacing: Medida.m) {
             if modo == .crear {
                 Campo(titulo: "Nombre", texto: $nombre, error: intento && !nombreOk ? "Escribe tu nombre" : nil)
@@ -68,78 +241,11 @@ private struct SinSesion: View {
                     .onSubmit(enviar)
             }
         }
-        .padding(.top, Medida.xl)
-        .onChange(of: correo) { _, _ in if estado != .enviando { estado = .nada } }
-
-        BotonPrimario(texto: boton, cargando: estado == .enviando, accion: enviar)
-            .padding(.top, Medida.xl)
-
-        switch estado {
-        case .correoEnviado:
-            FranjaInfo(icono: "envelope.badge", titulo: "Revisa tu correo",
-                       detalle: "Si hay una cuenta con ese correo, te llegó el enlace. Búscalo también en Spam y Promociones.")
-                .padding(.top, Medida.l)
-        case let .error(m):
-            Label(m, systemImage: "exclamationmark.circle").font(Tipo.secundario()).foregroundStyle(p.error).padding(.top, Medida.m)
-        default:
-            EmptyView()
-        }
-
-        VStack(alignment: .leading, spacing: 0) {
-            switch modo {
-            case .entrar:
-                BotonTexto(texto: "Crear cuenta") { cambiar(.crear) }
-                BotonTexto(texto: "Olvidé mi contraseña") { cambiar(.olvide) }
-            default:
-                BotonTexto(texto: "Ya tengo cuenta") { cambiar(.entrar) }
-            }
-        }
-        .padding(.leading, -Medida.m)
-        .padding(.top, Medida.l)
-
-        Grupo(pie: "Comprar no necesita cuenta. Tus boletos guardados abren sin señal con o sin sesión.") {
-            FilaGrupo(icono: "iphone.radiowaves.left.and.right", titulo: "Tus compras te siguen",
-                      detalle: "Las de este teléfono se guardan en tu cuenta al entrar")
-        }
-        .padding(.top, Medida.xl)
     }
 
-    /// Apple y Google con el mismo peso (App Store 4.8) y sus propias reglas de marca; debajo, el correo.
-    private var externos: some View {
-        VStack(spacing: Medida.m) {
-            if accesos.contains("apple") {
-                SignInWithAppleButton(.continue) { pedido in
-                    secreto = AccesoExterno.verificador()
-                    pedido.requestedScopes = [.fullName, .email]
-                    pedido.nonce = AccesoExterno.sha256Hex(secreto)
-                } onCompletion: { apple($0) }
-                    .signInWithAppleButtonStyle(p.oscuro ? .white : .black)
-                    .frame(height: Medida.boton)
-                    .clipShape(Capsule())
-            }
-            if accesos.contains("google") {
-                Button(action: google) {
-                    HStack(spacing: Medida.m) {
-                        Image("google").resizable().frame(width: 20, height: 20).accessibilityHidden(true)
-                        Text("Continuar con Google").lineLimit(1).minimumScaleFactor(0.7)
-                    }
-                    .font(Tipo.boton()).foregroundStyle(p.texto)
-                    .frame(maxWidth: .infinity, minHeight: Medida.boton)
-                    .background(Capsule().fill(p.superficie))
-                    .overlay(Capsule().strokeBorder(p.linea, lineWidth: 1))
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(Presionable())
-            }
-            HStack(spacing: Medida.m) {
-                Rectangle().fill(p.linea).frame(height: 1)
-                Text("o con tu correo").font(Tipo.secundario()).foregroundStyle(p.apagado).fixedSize()
-                Rectangle().fill(p.linea).frame(height: 1)
-            }
-            .padding(.top, Medida.xs)
-        }
-        .disabled(estado == .enviando)
-        .padding(.top, Medida.xl)
+    private func cambiarVista(_ alCorreo: Bool) {
+        cambiar(.entrar)
+        withAnimation(Movimiento.corto(quieto)) { conCorreo = alCorreo }
     }
 
     private func google() {
@@ -193,13 +299,15 @@ private struct SinSesion: View {
     }
 
     private var titulo: String {
-        switch modo { case .entrar: "Tu cuenta"; case .crear: "Crear cuenta"; case .olvide: "Elegir contraseña" }
+        switch modo { case .entrar: "Entra con tu correo"; case .crear: "Crea tu cuenta"; case .olvide: "Elige una contraseña" }
     }
 
     private var subtitulo: String {
-        modo == .olvide
-            ? "Te mandamos un enlace para elegir una contraseña nueva. Al abrirlo, tu correo queda confirmado y aparecen todas las compras hechas con él."
-            : "Tus boletos en cualquier teléfono. Si cambias o pierdes el tuyo, entras con tu correo y ahí están."
+        switch modo {
+        case .entrar: "Tus boletos te siguen a cualquier teléfono."
+        case .crear: "Comprar no la necesita: sirve para que tus boletos te sigan."
+        case .olvide: "Te mandamos un enlace para elegir una nueva. Al abrirlo, tu correo queda confirmado y aparecen tus compras."
+        }
     }
 
     private var boton: String {
@@ -238,76 +346,197 @@ private struct ConSesion: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
     @Environment(\.dismiss) private var cerrar
+    @Environment(\.openURL) private var abrir
+    @Environment(\.scenePhase) private var fase
     let sesion: Sesion
     @State private var correoEnviado = false
     @State private var borrar = false
     @State private var clave = ""
     @State private var borrando = false
     @State private var errorBorrar: String?
+    @State private var avisos = false
+    @State private var sinPermiso = false
+    @State private var verPrivacidad = false
+    @State private var verCodigo = false
+
+    private var porAceptar: [Transferencia] { modelo.buzon.recibidas.filter { $0.pendiente && $0.codigo != nil } }
 
     var body: some View {
-        Text(sesion.nombre.isEmpty ? "Tu cuenta" : sesion.nombre).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)
-            .accessibilityAddTraits(.isHeader)
-        Text(sesion.correo).font(Tipo.secundario()).foregroundStyle(p.apagado).padding(.top, Medida.xs)
+        ScrollView {
+            VStack(alignment: .leading, spacing: Medida.l) {
+                TituloPantalla("Tu cuenta") {
+                    Button { cerrar() } label: {
+                        Text("Listo").font(Tipo.renglon()).foregroundStyle(p.texto)
+                            .frame(minWidth: Medida.toque, minHeight: Medida.toque, alignment: .trailing).contentShape(Rectangle())
+                    }
+                    .buttonStyle(Presionable())
+                }
+                persona
+                CuentaNumeros(proximos: eventos(pasados: false), vividos: eventos(pasados: true), porAceptar: porAceptar.count)
+                ForEach(porAceptar) { t in CarteraAvisoRecibido(transferencia: t, modulo: "regalo", lado: 48) }
+                opciones
+                salir
+            }
+            .padding(.horizontal, Medida.margen).padding(.bottom, Medida.xl)
+        }
+        .task {
+            avisos = await modelo.avisosEventoActivos()
+            await modelo.cargarBuzon()
+        }
+        // De vuelta de Ajustes con el permiso ya dado.
+        .onChange(of: fase) { _, nueva in
+            if nueva == .active { Task { avisos = await modelo.avisosEventoActivos() } }
+        }
+        .sheet(isPresented: $verCodigo) {
+            HojaCodigo().presentationDetents([.medium, .large]).presentationDragIndicator(.visible).environment(\.paleta, p)
+        }
+        .sheet(isPresented: $verPrivacidad) {
+            SafariVista(url: modelo.cliente.web.appendingPathComponent("privacidad")).ignoresSafeArea()
+        }
+        .alert("Activa las notificaciones", isPresented: $sinPermiso) {
+            Button("Abrir Ajustes") {
+                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { abrir(url) }
+            }
+            Button("Ahora no", role: .cancel) {}
+        } message: {
+            Text("Están apagadas para esta app. Enciéndelas en Ajustes y te avisamos antes de tu evento.")
+        }
+    }
 
-        Grupo(pie: "Lo que compres con la app queda en tu cuenta. Entra con este correo en otro teléfono y tus boletos aparecen ahí.") {
-            Button { Task { await modelo.sincronizarCuenta() } } label: {
-                FilaGrupo(icono: "arrow.triangle.2.circlepath", titulo: modelo.sincronizandoCuenta ? "Actualizando…" : "Traer mis compras",
-                          detalle: "De otros teléfonos y de la web", accesorio: modelo.sincronizandoCuenta ? .ninguno : .flecha)
+    private var persona: some View {
+        HStack(spacing: Medida.l) {
+            Text(iniciales).font(Tipo.heroe(28)).foregroundStyle(Color.white)
+                .frame(width: 72, height: 72)
+                .background(Circle().fill(LinearGradient(colors: [Color(hex: 0x7B52FF), Color(hex: 0xD6223B)],
+                                                         startPoint: .topLeading, endPoint: .bottomTrailing)))
+                .dynamicTypeSize(...DynamicTypeSize.large)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                if !sesion.nombre.isEmpty {
+                    Text(sesion.nombre).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)
+                        .lineLimit(2).minimumScaleFactor(0.8)
+                }
+                Text(sesion.correo).font(Tipo.secundario()).foregroundStyle(p.apagado).lineLimit(2)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 0)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    /// «PP» de «Persona de Prueba»; sin nombre, la primera letra del correo.
+    private var iniciales: String {
+        let palabras = sesion.nombre.split(separator: " ").filter { $0.first?.isLetter ?? false }
+        var letras = ""
+        if let a = palabras.first?.first { letras.append(a) }
+        if palabras.count > 1, let b = palabras.last?.first { letras.append(b) }
+        return (letras.isEmpty ? String(sesion.correo.prefix(1)) : letras).uppercased()
+    }
+
+    /// Eventos distintos con boletos pagados (dos compras del mismo evento cuentan una vez).
+    private func eventos(pasados: Bool) -> Int {
+        Set(modelo.ordenes.filter { $0.pagada && $0.pasada() == pasados }.map(\.claveEvento)).count
+    }
+
+    private var opciones: some View {
+        VStack(spacing: 0) {
+            Button(action: traerCompras) {
+                CarteraFilaCompra(modulo: "boletos", titulo: modelo.sincronizandoCuenta ? "Actualizando…" : "Traer mis compras",
+                                  detalle: "De la web u otro teléfono") {
+                    if modelo.sincronizandoCuenta { ProgressView() } else { FlechaFila() }
+                }
             }
             .buttonStyle(PresionFila())
             .disabled(modelo.sincronizandoCuenta)
-        }
-        .padding(.top, Medida.xl)
-
-        if !sesion.verificada {
-            Grupo(titulo: "¿Compraste antes sin cuenta?",
-                  pie: "Te mandamos un enlace a \(sesion.correo). Al abrirlo eliges contraseña, tu correo queda confirmado y aparecen las compras hechas con él.") {
-                Button {
-                    Task {
-                        try? await modelo.olvideContrasena(sesion.correo)
-                        correoEnviado = true
+            DivisorFila(sangria: carteraSangriaFila)
+            if !sesion.verificada {
+                Button(action: confirmarCorreo) {
+                    CarteraFilaCompra(modulo: "chat", titulo: correoEnviado ? "Revisa tu correo" : "Confirmar mi correo",
+                                      detalle: correoEnviado ? "Abre el enlace que te enviamos" : "Aparecen las compras que hiciste sin cuenta") {
+                        if !correoEnviado { FlechaFila() }
                     }
-                } label: {
-                    FilaGrupo(icono: correoEnviado ? "envelope.badge" : "checkmark.seal",
-                              titulo: correoEnviado ? "Enlace enviado. Revisa tu correo" : "Confirmar mi correo",
-                              accesorio: correoEnviado ? .ninguno : .flecha)
                 }
                 .buttonStyle(PresionFila())
                 .disabled(correoEnviado)
+                DivisorFila(sangria: carteraSangriaFila)
             }
-            .padding(.top, Medida.l)
+            Button { verCodigo = true } label: {
+                CarteraFilaCompra(modulo: "regalo", titulo: "Recibir un boleto", detalle: "Con el código que te llegó por correo") { FlechaFila() }
+            }
+            .buttonStyle(PresionFila())
+            DivisorFila(sangria: carteraSangriaFila)
+            CarteraFilaCompra(modulo: "calendario", titulo: "Avisos", detalle: modelo.detalleAvisos) {
+                Toggle("Avisos", isOn: Binding(get: { avisos }, set: { cambiarAvisos($0) }))
+                    .labelsHidden().tint(Color(hex: 0x1F9D5B))
+            }
+            DivisorFila(sangria: carteraSangriaFila)
+            Button { verPrivacidad = true } label: {
+                CarteraFilaCompra(modulo: "escudo", titulo: "Privacidad y datos") { FlechaFila() }
+            }
+            .buttonStyle(PresionFila())
         }
+        .tarjeta(radio: Medida.radioPase)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
 
-        BoletosRecibidos().padding(.top, Medida.xl)
+    private func traerCompras() {
+        Task {
+            await modelo.sincronizarCuenta()
+            modelo.aviso = "Tus compras están al día"
+        }
+    }
 
-        Grupo {
+    private func confirmarCorreo() {
+        Task {
+            do {
+                try await modelo.olvideContrasena(sesion.correo)
+                correoEnviado = true
+            } catch {
+                modelo.aviso = "No pudimos enviar el enlace. Inténtalo en unos minutos."
+            }
+        }
+    }
+
+    private func cambiarAvisos(_ encender: Bool) {
+        avisos = encender
+        Task {
+            let quedo = await modelo.cambiarAvisosEvento(encender)
+            avisos = quedo
+            if encender && !quedo { sinPermiso = true }
+        }
+    }
+
+    private var salir: some View {
+        VStack(spacing: Medida.xs) {
             Button {
                 modelo.salirCuenta()
-                modelo.aviso = "Sesión cerrada"
+                modelo.aviso = "Sesión cerrada. Tus boletos siguen en este teléfono."
             } label: {
-                FilaGrupo(icono: "rectangle.portrait.and.arrow.right", titulo: "Cerrar sesión", detalle: "Tus boletos se quedan en este teléfono")
+                Text("Cerrar sesión").font(Tipo.renglon()).foregroundStyle(p.texto)
+                    .frame(maxWidth: .infinity, minHeight: 52).contentShape(Rectangle())
             }
             .buttonStyle(PresionFila())
-            DivisorFila()
+            .tarjeta(radio: Medida.radioPase)
             Button { borrar = true } label: {
-                FilaGrupo(icono: "trash", titulo: "Eliminar mi cuenta")
+                Group {
+                    if borrando { ProgressView() } else { Text("Eliminar mi cuenta") }
+                }
+                .font(Tipo.secundario()).fontWeight(.semibold).foregroundStyle(p.apagado)
+                .frame(maxWidth: .infinity, minHeight: Medida.toque).contentShape(Rectangle())
             }
-            .buttonStyle(PresionFila())
+            .buttonStyle(Presionable())
+            .disabled(borrando)
+            if let errorBorrar {
+                Label(errorBorrar, systemImage: "exclamationmark.circle").font(Tipo.secundario()).foregroundStyle(p.error)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .padding(.top, Medida.l)
         .alert("¿Eliminar tu cuenta?", isPresented: $borrar) {
             if sesion.conClave != false { SecureField("Tu contraseña", text: $clave).textContentType(.password) }
             Button("Eliminar", role: .destructive) { eliminar() }
             Button("Cancelar", role: .cancel) { clave = "" }
         } message: {
             Text("Se borran tu cuenta y tus datos. Tus compras siguen siendo válidas y los boletos de este teléfono siguen abriendo.")
-        }
-        if borrando {
-            ProgressView().frame(maxWidth: .infinity).padding(.top, Medida.l)
-        }
-        if let errorBorrar {
-            Label(errorBorrar, systemImage: "exclamationmark.circle").font(Tipo.secundario()).foregroundStyle(p.error).padding(.top, Medida.m)
         }
     }
 
@@ -330,6 +559,38 @@ private struct ConSesion: View {
                 errorBorrar = Modelo.mensajeCuenta(error)
             }
         }
+    }
+}
+
+/// Próximos, vividos y por aceptar: la cuenta en tres números.
+private struct CuentaNumeros: View {
+    @Environment(\.paleta) private var p
+    let proximos: Int
+    let vividos: Int
+    let porAceptar: Int
+
+    var body: some View {
+        HStack(spacing: 0) {
+            numero(proximos, "Próximos")
+            raya
+            numero(vividos, "Vividos")
+            raya
+            numero(porAceptar, "Por aceptar")
+        }
+        .padding(.vertical, Medida.l).padding(.horizontal, Medida.s)
+        .tarjeta(radio: Medida.radioPase)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    private var raya: some View { Rectangle().fill(p.linea).frame(width: 1, height: 40).accessibilityHidden(true) }
+
+    private func numero(_ n: Int, _ que: String) -> some View {
+        VStack(spacing: 0) {
+            Text("\(n)").font(Tipo.titulo()).tracking(Tipo.apretado(34)).foregroundStyle(p.texto)
+            Text(que).font(Tipo.secundario()).foregroundStyle(p.apagado).lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 }
 

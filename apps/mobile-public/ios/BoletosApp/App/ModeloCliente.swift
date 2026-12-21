@@ -101,8 +101,10 @@ extension Modelo {
     /// La portada es una fotografía (de la ficha o de la app): aguanta recorte y texto encima. Un cartel con letras, no.
     func esFoto(_ ref: String?) -> Bool {
         guard let ref, !ref.isEmpty else { return false }
+        let e = EncuadreImagen.leer(ref)
+        if e.conocido { return e.tipo == .foto }
         if !ref.hasPrefix("https://") { return true }
-        return cliente.fotos.contains(ref)
+        return cliente.fotos.contains(e.src)
     }
 
     var nombreEventoEnCompra: String { presentacionCompra.titulo }

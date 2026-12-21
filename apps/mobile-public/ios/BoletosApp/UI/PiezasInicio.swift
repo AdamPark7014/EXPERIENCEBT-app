@@ -175,7 +175,8 @@ struct MosaicoAccesos: View {
     let accesos: [AccesoRapido]
 
     var body: some View {
-        let columnas = letra.isAccessibilitySize ? 2 : (letra > .large ? 3 : 4)
+        // Con menos de cuatro accesos, se reparten el ancho: sin un hueco a la derecha.
+        let columnas = min(max(1, accesos.count), letra.isAccessibilitySize ? 2 : (letra > .large ? 3 : 4))
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2, alignment: .top), count: columnas), spacing: Medida.xs) {
             ForEach(accesos) { a in
                 Button(action: a.accion) {

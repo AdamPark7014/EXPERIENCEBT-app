@@ -41,6 +41,7 @@ enum IconoAuto {
 
 /// Imagen de un cliente: URL https (con caché del sistema), `asset:nombre` o un nombre del catálogo de la app.
 /// Sin imagen o si falla la descarga: la superficie fuerte del cliente (`profundo`), nunca un hueco.
+/// Respeta el encuadre que trae la URL (`EncuadreImagen`): una foto se recorta sin perder su foco y un cartel sale completo.
 struct ImagenCliente: View {
     @Environment(\.paleta) private var p
     let ref: String?
@@ -49,6 +50,10 @@ struct ImagenCliente: View {
     var ajuste: ContentMode = .fill
     /// Logo: mide lo que mide el dibujo, en oscuro lleva placa a su medida y mientras carga no pinta un bloque.
     var logo = false
+    /// Lleva texto encima o va borrosa de fondo: un cartel aquí es solo ambiente (cubre todo y sin que se lean sus letras).
+    var ambiente = false
+
+    private var encuadre: EncuadreImagen { EncuadreImagen.leer(ref ?? "") }
 
     var body: some View {
         Group {
@@ -70,6 +75,22 @@ struct ImagenCliente: View {
     }
 
     @ViewBuilder private func pintar(_ imagen: Image) -> some View {
+        let e = encuadre
+        if e.conocido, ajuste == .fill, !logo {
+            if e.tipo == .foto {
+                CapaFoco(x: e.x, y: e.y) { imagen.resizable().aspectRatio(contentMode: .fill) }
+            } else if ambiente {
+                CapaFoco(x: e.x, y: e.y) { imagen.resizable().aspectRatio(contentMode: .fill) }.blur(radius: 24, opaque: true)
+            } else {
+                (e.color.map { Color(hexTexto: $0) } ?? p.profundo)
+                    .overlay { imagen.resizable().aspectRatio(contentMode: .fit) }
+            }
+        } else {
+            simple(imagen)
+        }
+    }
+
+    @ViewBuilder private func simple(_ imagen: Image) -> some View {
         let base = imagen.resizable().aspectRatio(contentMode: ajuste)
         if logo, p.oscuro {
             base.padding(Medida.xs)
@@ -80,14 +101,36 @@ struct ImagenCliente: View {
     }
 
     private var local: String? {
-        guard let ref, !ref.isEmpty else { return nil }
+        let ref = encuadre.src
+        guard !ref.isEmpty else { return nil }
         if ref.hasPrefix("asset:") { return String(ref.dropFirst(6)) }
         return ref.contains("/") || ref.contains(":") ? nil : ref
     }
 
     private var remota: URL? {
-        guard let ref, ref.hasPrefix("https://") else { return nil }
+        let ref = encuadre.src
+        guard ref.hasPrefix("https://") else { return nil }
         return URL(string: ref)
+    }
+}
+
+/// Coloca una imagen que cubre la caja con su foco al centro de lo visible, sin salirse de sus orillas. No recorta: eso
+/// lo hace quien la usa (`clipped`, `clipShape`), como con cualquier `.fill`.
+private struct CapaFoco: Layout {
+    let x: Double
+    let y: Double
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let imagen = subviews.first else { return }
+        let caja = ProposedViewSize(bounds.size)
+        let t = imagen.sizeThatFits(caja)
+        let dx = EncuadreImagen.desplazamiento(foco: x, imagen: Double(t.width), caja: Double(bounds.width))
+        let dy = EncuadreImagen.desplazamiento(foco: y, imagen: Double(t.height), caja: Double(bounds.height))
+        imagen.place(at: CGPoint(x: bounds.minX - CGFloat(dx), y: bounds.minY - CGFloat(dy)), anchor: .topLeading, proposal: caja)
     }
 }
 
@@ -99,7 +142,7 @@ struct PortadaCliente: View {
 
     var body: some View {
         Color.clear.frame(maxWidth: .infinity).frame(height: alto)
-            .overlay { ImagenCliente(ref: ref) }
+            .overlay { ImagenCliente(ref: ref, ambiente: velo) }
             .clipped()
             .overlay {
                 if velo {

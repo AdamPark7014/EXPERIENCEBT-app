@@ -51,7 +51,7 @@ enum ClienteDemo {
         "transport":[{"title":"Transporte público","detail":"RUTA línea 2, parada Los Fuertes."},{"title":"Auto","detail":"Estacionamiento en la explanada, con costo."}],
         "rules":["No se permite introducir alimentos.","Prohibido fumar dentro del foro."],
         "faq":[{"q":"¿Puedo cambiar mi fecha?","a":"No, cada boleto es para la función que elegiste."},{"q":"¿Hay reembolsos?","a":"Solo si se cancela la función."},{"q":"¿Necesito imprimir mi boleto?","a":"No, muestra tu QR desde la app."}],
-        "stats":[],"host":"Foro Luna","services":[{"title":"Guardarropa","detail":"Junto a la puerta 2."}]},
+        "stats":[],"host":"Foro Luna","services":[{"title":"Guardarropa","detail":"Junto a la puerta 2."},{"title":"Barra y cocina","detail":"Coctelería, tapas y opciones sin alcohol."},{"title":"Accesibilidad","detail":"Rampa en la puerta 1 y lugares para silla de ruedas."}]},
       "seo":{"title":"Noche de Jazz","description":"Jazz en vivo"},"sources":[],"pending":[]},
      "preview":false,
      "facts":{"orgName":"Foro Luna","eventName":"Noche de Jazz en el Foro","eventSlug":"noche-de-jazz-2027","startsAt":"2027-03-12T02:30:00Z","endsAt":"2027-03-12T05:30:00Z","timezone":"America/Mexico_City","showtimes":["20:30"],

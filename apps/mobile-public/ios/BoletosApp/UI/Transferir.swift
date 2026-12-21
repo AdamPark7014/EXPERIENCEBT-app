@@ -54,7 +54,7 @@ struct HojaTransferir: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(p.superficie)
         .task(id: modelo.cuenta?.correo) { await modelo.cargarBuzon() }
-        .sheet(isPresented: $verCuenta) { HojaCuenta().presentationDragIndicator(.visible) }
+        .fullScreenCover(isPresented: $verCuenta) { HojaCuenta().environment(\.paleta, p) }
         .onChange(of: modelo.cuenta == nil) { _, sinSesion in
             if !sinSesion { verCuenta = false }
         }
@@ -130,58 +130,49 @@ struct HojaTransferir: View {
     }
 }
 
-/// En «Tu cuenta»: los boletos que otra persona envió a este correo y el campo para el código del correo.
-struct BoletosRecibidos: View {
+/// Recibir un boleto con el código (o el enlace) que llegó por correo.
+struct HojaCodigo: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
+    @Environment(\.dismiss) private var cerrar
     @State private var texto = ""
     @State private var trabajando = false
     @State private var error: String?
 
-    private var porAceptar: [Transferencia] { modelo.buzon.recibidas.filter { $0.pendiente && $0.codigo != nil } }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if !porAceptar.isEmpty {
-                Grupo(titulo: "Te enviaron") {
-                    ForEach(porAceptar) { t in
-                        if t.id != porAceptar.first?.id { DivisorFila() }
-                        Button { aceptar(t.codigo) } label: {
-                            FilaGrupo(icono: "ticket", titulo: t.evento, detalle: (t.lugar ?? "Entrada general") + " · Toca para aceptarlo", accesorio: .flecha)
-                        }
-                        .buttonStyle(PresionFila())
-                        .disabled(trabajando)
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: Medida.m) {
+                    Icono3D(modulo: "regalo", lado: 52)
+                    TituloBloque(texto: "Recibir un boleto")
                 }
-                .padding(.bottom, Medida.xl)
+                Text("Escribe el código del correo o pega su enlace.").font(Tipo.cuerpo()).foregroundStyle(p.apagado)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, Medida.m)
+                Campo(titulo: "Código del boleto", texto: $texto, error: error)
+                    .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                    .padding(.top, Medida.l)
+                    .onChange(of: texto) { _, _ in error = nil }
+                BotonPrimario(texto: "Recibir boleto", habilitado: !texto.isEmpty, cargando: trabajando, accion: aceptar)
+                    .padding(.top, Medida.l)
             }
-            Text("¿Te enviaron un boleto?").font(Tipo.fila()).foregroundStyle(p.texto)
-            Text("Escribe el código del correo o pega su enlace.").font(Tipo.secundario()).foregroundStyle(p.apagado).padding(.top, Medida.xs)
-            Campo(titulo: "Código del boleto", texto: $texto, error: error)
-                .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                .padding(.top, Medida.m)
-                .onChange(of: texto) { _, _ in error = nil }
-            if !texto.isEmpty {
-                BotonPrimario(texto: "Recibir boleto", cargando: trabajando) { aceptar(Transferencias.codigo(texto)) }
-                    .padding(.top, Medida.m)
-            }
+            .padding(.horizontal, Medida.margen).padding(.top, Medida.xxl).padding(.bottom, Medida.xl)
         }
-        .task { await modelo.cargarBuzon() }
+        .background(p.superficie)
     }
 
-    private func aceptar(_ codigo: String?) {
-        guard let codigo else { error = "El código empieza con TRF-. Cópialo del correo que te llegó."; return }
+    private func aceptar() {
+        guard let codigo = Transferencias.codigo(texto) else { error = "El código empieza con TRF-. Cópialo del correo que te llegó."; return }
         guard !trabajando else { return }
         trabajando = true
         Task {
             let fallo = await modelo.aceptarTransferencia(codigo)
             trabajando = false
-            if fallo == nil {
-                texto = ""
+            if let fallo {
+                error = fallo
+            } else {
                 modelo.aviso = "Boleto agregado a Mis boletos"
+                cerrar()
             }
-            // Después de limpiar el campo: al cambiar el texto se borra el error anterior.
-            error = fallo
         }
     }
 }

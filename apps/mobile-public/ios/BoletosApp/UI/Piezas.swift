@@ -68,6 +68,30 @@ struct BotonTonal: View {
     }
 }
 
+/// Primario chico, para la acción de una tarjeta («Aceptar», «Cómo llegar»).
+struct BotonCompacto: View {
+    @Environment(\.paleta) private var p
+    let texto: String
+    var cargando = false
+    let accion: () -> Void
+
+    var body: some View {
+        Button(action: accion) {
+            Group {
+                if cargando { ProgressView().tint(p.sobreAcento) } else { Text(texto).lineLimit(1) }
+            }
+            .font(Tipo.renglon()).foregroundStyle(p.sobreAcento)
+            .padding(.horizontal, Medida.l)
+            .frame(minWidth: 88, minHeight: 46)
+            .background(Capsule().fill(p.acento))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(Presionable())
+        .disabled(cargando)
+        .fixedSize()
+    }
+}
+
 /// Terciario: solo texto en tinta, con objetivo táctil de 48.
 struct BotonTexto: View {
     @Environment(\.paleta) private var p
@@ -168,6 +192,15 @@ struct PastillaVidrio: View {
         .padding(.horizontal, 12).padding(.vertical, 7)
         .background(.ultraThinMaterial, in: Capsule())
         .environment(\.colorScheme, .dark)
+    }
+}
+
+/// «›» de una fila que abre algo.
+struct FlechaFila: View {
+    @Environment(\.paleta) private var p
+    var body: some View {
+        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(p.apagado.opacity(0.7))
+            .accessibilityHidden(true)
     }
 }
 

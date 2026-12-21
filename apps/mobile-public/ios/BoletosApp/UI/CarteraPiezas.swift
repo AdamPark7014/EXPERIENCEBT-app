@@ -65,9 +65,13 @@ enum CarteraLugares {
 /// «Faltan 89 días» solo con una fecha real del evento.
 enum CarteraTiempo {
     static func etiqueta(_ orden: OrdenGuardada, ahora: Date = .now) -> String? {
-        guard let inicio = orden.iniciaEvento else { return nil }
+        etiqueta(inicio: orden.iniciaEvento, fin: orden.terminaEvento, ahora: ahora)
+    }
+
+    static func etiqueta(inicio: Date?, fin: Date?, ahora: Date = .now) -> String? {
+        guard let inicio else { return nil }
         if inicio <= ahora {
-            guard let fin = orden.terminaEvento, fin > ahora else { return nil }
+            guard let fin, fin > ahora else { return nil }
             return "En curso"
         }
         switch Falta.dias(inicio, desde: ahora) {
@@ -160,6 +164,8 @@ struct CarteraFoto: View {
     @Environment(Modelo.self) private var modelo
     let orden: OrdenGuardada
     var alto: CGFloat
+    /// Lleva el nombre del evento encima.
+    var conTexto = false
 
     var body: some View {
         Color.clear.frame(maxWidth: .infinity).frame(height: alto)
@@ -170,7 +176,7 @@ struct CarteraFoto: View {
 
     @ViewBuilder private var contenido: some View {
         if let ref = modelo.imagenPase(orden) {
-            ImagenCliente(ref: ref)
+            ImagenCliente(ref: ref, ambiente: conTexto)
         } else {
             (orden.marca.map { Color(hexTexto: $0.profundo) } ?? modelo.profundo)
         }
@@ -208,6 +214,8 @@ struct CarteraAvisoRecibido: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
     let transferencia: Transferencia
+    var modulo = "enviar"
+    var lado: CGFloat = 40
     @State private var trabajando = false
 
     private var detalle: String {
@@ -219,25 +227,14 @@ struct CarteraAvisoRecibido: View {
 
     var body: some View {
         HStack(spacing: Medida.m) {
-            Icono3D(modulo: "enviar", lado: 40)
+            Icono3D(modulo: modulo, lado: lado)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Te enviaron 1 boleto").font(Tipo.fila()).foregroundStyle(p.texto).multilineTextAlignment(.leading)
                 Text(detalle).font(Tipo.nota()).foregroundStyle(p.apagado).lineLimit(3).multilineTextAlignment(.leading)
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: Medida.s)
-            Button(action: aceptar) {
-                Group {
-                    if trabajando { ProgressView().tint(p.sobreAcento) } else { Text("Aceptar") }
-                }
-                .font(Tipo.boton()).foregroundStyle(p.sobreAcento)
-                .padding(.horizontal, Medida.l)
-                .frame(minWidth: 88, minHeight: 44)
-                .background(Capsule().fill(p.acento))
-                .contentShape(Capsule())
-            }
-            .buttonStyle(Presionable())
-            .disabled(trabajando)
+            BotonCompacto(texto: "Aceptar", cargando: trabajando, accion: aceptar)
             .accessibilityLabel("Aceptar el boleto de \(transferencia.evento)")
         }
         .padding(Medida.m)
@@ -363,7 +360,7 @@ struct CarteraTarjetaGrande: View {
     }
 
     private var foto: some View {
-        CarteraFoto(orden: orden, alto: 176)
+        CarteraFoto(orden: orden, alto: 176, conTexto: true)
             .overlay {
                 LinearGradient(stops: [
                     .init(color: .black.opacity(0.2), location: 0),

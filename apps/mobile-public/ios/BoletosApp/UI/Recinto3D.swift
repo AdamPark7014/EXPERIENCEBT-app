@@ -25,7 +25,7 @@ import WebKit
 /// Arte del evento listo para la escena: JPEG de 1280 px a lo más, como `data:`.
 enum ArteRecinto {
     static func datos(_ ref: String?) async -> String? {
-        guard let ref else { return nil }
+        guard let ref = ref.map({ EncuadreImagen.leer($0).src }) else { return nil }
         var imagen: UIImage?
         if ref.hasPrefix("asset:") {
             imagen = UIImage(named: String(ref.dropFirst(6)))

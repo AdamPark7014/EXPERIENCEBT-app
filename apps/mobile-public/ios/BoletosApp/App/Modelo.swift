@@ -184,6 +184,7 @@ final class Modelo {
         #if DEBUG
         assert(QrDinamico.autoprueba(), "La receta del QR dinámico no coincide con la del servidor")
         assert(MarcaCliente.autoprueba(), "El contraste automático de la marca no coincide con el de la web")
+        assert(EncuadreImagen.autoprueba(), "El encuadre de las imágenes no coincide con el de la web")
         let d = UserDefaults.standard
         // Cliente de muestra (marca y eventos falsos, sin red): `-cliente demo [-marca amarilla|negra|roja]`,
         // `-inicio cartelera` (varios eventos) y `-evento <slug>` (detalle abierto).
@@ -269,7 +270,7 @@ final class Modelo {
             recuperarAbierto = true
         case "asistente":
             pestana = .info
-        case "cuenta":
+        case "cuenta", "cuenta-correo":
             pestana = .cartera
             cuentaAbierta = true
         case "cuenta-sesion", "transferir-sesion":

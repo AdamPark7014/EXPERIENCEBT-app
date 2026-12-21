@@ -107,7 +107,7 @@ struct BoletoPantalla: View {
             Color(hex: 0x050506)
             if let orden {
                 if let ref = modelo.imagenPase(orden) {
-                    Color.clear.overlay { ImagenCliente(ref: ref) }
+                    Color.clear.overlay { ImagenCliente(ref: ref, ambiente: true) }
                         .clipped()
                         .blur(radius: 18)
                         .scaleEffect(1.15)
@@ -537,7 +537,7 @@ private struct CarteraPaseBoleto: View {
 
     private var superior: some View {
         VStack(spacing: 0) {
-            CarteraFoto(orden: orden, alto: compacto ? 84 : 120)
+            CarteraFoto(orden: orden, alto: compacto ? 84 : 120, conTexto: true)
                 .overlay {
                     LinearGradient(stops: [
                         .init(color: .black.opacity(0), location: 0.15),

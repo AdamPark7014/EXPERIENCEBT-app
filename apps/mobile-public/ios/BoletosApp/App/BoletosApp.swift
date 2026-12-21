@@ -108,6 +108,7 @@ struct Raiz: View {
         .task {
             await modelo.recargar()
             await modelo.registrarPush()
+            await modelo.programarAvisosEvento()
         }
         // Avisos push: token nuevo, guardados o compras distintos.
         .onReceive(NotificationCenter.default.publisher(for: AvisosPush.tokenCambio)) { _ in
@@ -117,15 +118,13 @@ struct Raiz: View {
         .onChange(of: modelo.ordenes.map(\.publicId)) {
             Task {
                 await modelo.registrarPush()
+                await modelo.programarAvisosEvento()
                 await modelo.ligarCompras()
             }
         }
         // Cuenta entre teléfonos (ola 3 §3.1): desde Info y Mis boletos.
-        .sheet(isPresented: $m.cuentaAbierta) {
-            HojaCuenta()
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-                .environment(\.paleta, p)
+        .fullScreenCover(isPresented: $m.cuentaAbierta) {
+            HojaCuenta().environment(\.paleta, p)
         }
         // De vuelta a primer plano: pases frescos en segundo plano (la copia guardada sigue abriendo sin señal) y la
         // marca y la ficha del cliente si su copia tiene más de 30 min.
