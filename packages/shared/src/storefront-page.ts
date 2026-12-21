@@ -95,10 +95,21 @@ const SCENE_WORDS: Array<[AutoScene, RegExp]> = [
   ['concierto', /concierto|festival|banda|rock|dj\b|reguet|cumbia|norteñ|electr|música|musica|tour\b|gira\b|rap\b|sonidero|baile/i],
 ];
 
-/** Escena según lo que dice el evento; «fiesta» si nada coincide. */
-export function inferScene(text: string): AutoScene {
-  for (const [scene, re] of SCENE_WORDS) if (re.test(text)) return scene;
-  return 'fiesta';
+// Solo palabras completas por la izquierda: «escenario» trae «cena» y mandaba los conciertos a la escena de gala.
+const SCENE_RES = SCENE_WORDS.map(([scene, re]) => [scene, new RegExp(`(?<!\\p{L})(?:${re.source})`, 'giu')] as const);
+
+/**
+ * Escena según lo que dice el evento; «fiesta» si nada coincide. El nombre pesa más que el texto de apoyo:
+ * un festival que además recibe niños sigue siendo un concierto, no un circo.
+ */
+export function inferScene(name: string, detail = ''): AutoScene {
+  let best: AutoScene = 'fiesta';
+  let top = 0;
+  for (const [scene, re] of SCENE_RES) {
+    const score = (name.match(re)?.length ?? 0) * 4 + (detail.match(re)?.length ?? 0);
+    if (score > top) [best, top] = [scene, score];
+  }
+  return best;
 }
 
 /** Variante de diseño de una sección (para que dos páginas no salgan iguales). */
@@ -900,8 +911,8 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
     scene: (AUTO_SCENES as readonly string[]).includes(themeRaw.scene as string)
       ? (themeRaw.scene as AutoScene)
       : inferScene(
+          typeof (src.seo as Record<string, unknown> | undefined)?.title === 'string' ? String((src.seo as Record<string, unknown>).title) : '',
           [
-            (src.seo as Record<string, unknown> | undefined)?.title,
             (src.hero as Record<string, unknown> | undefined)?.titleLight,
             (src.hero as Record<string, unknown> | undefined)?.titleBold,
             (src.hero as Record<string, unknown> | undefined)?.intro,
