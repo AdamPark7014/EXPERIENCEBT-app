@@ -83,9 +83,26 @@ enum ClienteDemo {
           "sale":{"state":"ON_SALE","canPurchase":true},"venue":{"name":"Teatro Principal","city":"Puebla"},
           "offers":[{"id":"of-teatro","name":"Luneta","basePrice":"300","remainingQuantity":6,"isAvailable":true}]},
          {"id":"demo-cancelado","slug":"gira-cancelada","title":"Gira de invierno","startsAt":"2027-03-30T03:00:00Z","status":"CANCELLED","category":"MUSIC","minPrice":600,
-          "sale":{"state":"CANCELLED","canPurchase":false},"venue":{"name":"Auditorio Metropolitano","city":"Puebla"},"offers":[]}]
+          "sale":{"state":"CANCELLED","canPurchase":false},"venue":{"name":"Auditorio Metropolitano","city":"Puebla"},"offers":[]},
+         {"id":"demo-gala","slug":"gala-de-primavera","title":"Gala de Primavera","image":"asset:foto_teatro","startsAt":"2027-04-25T02:30:00Z","status":"SCHEDULED","category":"MUSIC","minPrice":450,
+          "saleMode":"map","sale":{"state":"ON_SALE","canPurchase":true},"venue":{"name":"Auditorio Demo","city":"Puebla"},"storefront":{"maxPerOrder":6},
+          "offers":[{"id":"o-vip","name":"VIP","zone":"VIP","basePrice":"900","remainingQuantity":40,"isAvailable":true},
+                    {"id":"o-gen","name":"General","zone":"G","basePrice":"450","remainingQuantity":300,"isAvailable":true},
+                    {"id":"o-pal","name":"Palco","zone":"P","basePrice":"1500","remainingQuantity":0,"isAvailable":false}]}]
         """
         return (try? JsonApi.decodificador.decode([Evento].self, from: Data(json.utf8))) ?? []
+    }
+
+    /// Butacas de muestra: una de cada cuatro ocupada.
+    static func butacas(_ mapa: Data, ofertas: [Oferta], ofertaId: String) -> [Butaca] {
+        guard let zona = ofertas.first(where: { $0.id == ofertaId })?.zone,
+              let raiz = (try? JSONSerialization.jsonObject(with: mapa)) as? [String: Any],
+              let seccion = (raiz["sections"] as? [[String: Any]])?.first(where: { $0["slug"] as? String == zona }),
+              let asientos = seccion["seats"] as? [[String: Any]] else { return [] }
+        let boletos = asientos.enumerated().map { i, a in
+            BoletoLugar(offerId: ofertaId, seatId: a["id"] as? String, row: nil, seatNumber: nil, status: (i * 7 + i / 5) % 4 != 0 ? "AVAILABLE" : "SOLD")
+        }
+        return LectorButacas.leer(mapa, ofertas: ofertas, ofertaId: ofertaId, boletos: boletos)
     }
 
     static var categorias: [Facetas.Categoria] {

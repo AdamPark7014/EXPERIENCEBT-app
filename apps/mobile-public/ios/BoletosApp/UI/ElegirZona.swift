@@ -1,86 +1,205 @@
 import SwiftUI
 
-/// «Elige tu zona» (ronda 9, Ola 2 §2.1) para eventos con `saleMode = map`: plano 2D con el escenario arriba, cada
-/// zona rellena de su color al 85 % (agotada en gris rayado), pellizcar para acercar y arrastrar ya acercado; debajo,
-/// la lista sincronizada («VIP · $1,200 · Quedan 34»). Tocar una zona (en el plano o en la lista) abre la hoja con el
-/// precio final, la cantidad y «Continuar». Con lector de pantalla la lista es la vía principal y el plano es un
-/// resumen.
+/// «Elige tu zona» para eventos con `saleMode = map`: el recinto en 3D (el mismo de la tienda) o en plano, y debajo la
+/// lista, que es la vía principal de VoiceOver. Tocar una zona sienta la cámara ahí y abre su cantidad en el mismo
+/// renglón: sin hojas encima. Se paga con el botón fijo de abajo.
 struct ElegirZona: View {
+    @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
+    @Environment(\.accessibilityReduceMotion) private var quieto
     let plano: PlanoZonas
     let zonas: [ZonaVenta]
-    let abierta: Bool
+    let crudo: Data?
+    let ofertas: [Oferta]
+    let nombre: String?
     /// Tope de boletos por compra del evento.
     let maximo: Int
     @Binding var seleccion: Seleccion
-    let continuar: (Seleccion) -> Void
-    @State private var elegida: ZonaVenta?
+    @State private var recinto = ControlRecinto()
+    @State private var verPlano = false
+    /// Desde dónde está sentada la cámara (oferta); nil = la sala completa.
+    @State private var desde: String?
+    @State private var eligiendo: ZonaVenta?
+
+    private var elegida: String? { seleccion.first(where: { $0.value > 0 })?.key }
+    private var sin3d: Bool { crudo == nil || recinto.estado == .falla }
+    private var enPlano: Bool { verPlano || sin3d }
+    /// Las butacas elegidas de la zona, si cubren la cantidad.
+    private var butacas: [Butaca] { elegida.flatMap { modelo.butacasDe(seleccion)[$0] } ?? [] }
+    private var ordenadas: [ZonaVenta] {
+        zonas.sorted { a, b in a.agotada != b.agotada ? !a.agotada : a.precio > b.precio }
+    }
 
     var body: some View {
-        let resaltada: String? = elegida?.ofertaId ?? seleccion.first(where: { $0.value > 0 })?.key
         VStack(alignment: .leading, spacing: Medida.m) {
-            Text("Elige tu zona").font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)
-                .accessibilityAddTraits(.isHeader)
-            LienzoZonas(plano: plano, zonas: zonas, resaltada: resaltada) { z in elegida = z }
-                .frame(height: 300)
-                .tarjeta()
-            Grupo(pie: "Pellizca el plano para acercarlo. Precios por boleto, antes de cargos.") {
-                ForEach(Array(zonas.enumerated()), id: \.element.id) { i, z in
-                    if i > 0 { DivisorFila(sangria: Medida.l + 20 + Medida.m) }
-                    FilaZona(zona: z, elegida: z.ofertaId == resaltada) { elegida = z }
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    titulo.fixedSize()
+                    Spacer(minLength: Medida.m)
+                    selector
+                }
+                VStack(alignment: .leading, spacing: Medida.s) {
+                    titulo
+                    selector
+                }
+            }
+            escena
+            controles
+            Grupo(pie: "Precio por boleto. El total con cargos lo ves antes de pagar.") {
+                ForEach(Array(ordenadas.enumerated()), id: \.element.id) { i, z in
+                    if i > 0 { DivisorFila(sangria: Medida.l + 16 + Medida.m) }
+                    FilaZona(zona: z, elegida: z.ofertaId == elegida) { elegir(z) }
+                    if z.ofertaId == elegida, !z.agotada {
+                        DetalleZona(zona: z, cantidad: seleccion[z.ofertaId] ?? 0, tope: tope(z), butacas: butacas,
+                                    cambiar: { cambiar(z, $0) }, elegirLugares: z.sentada ? { eligiendo = z } : nil)
+                    }
                 }
             }
         }
-        .sensoryFeedback(.selection, trigger: elegida?.ofertaId)
-        .sheet(item: $elegida) { z in
-            HojaZona(zona: z, abierta: abierta, tope: min(maximo, z.maximo, z.quedan ?? Int.max),
-                     inicial: max(1, seleccion[z.ofertaId] ?? 1)) { n in
-                let nueva: Seleccion = [z.ofertaId: n]
-                elegida = nil
-                Task {
-                    // Deja cerrar esta hoja antes de abrir la de datos.
-                    try? await Task.sleep(for: .milliseconds(450))
-                    continuar(nueva)
-                }
+        .sensoryFeedback(.selection, trigger: elegida)
+        .sensoryFeedback(.selection, trigger: seleccion.values.reduce(0, +))
+        .onChange(of: recinto.estado) { _, _ in mirar() }
+        .onChange(of: desde) { _, _ in mirar() }
+        .onChange(of: butacas) { _, _ in mirar() }
+        .fullScreenCover(item: $eligiendo) { z in
+            ElegirLugares(zona: z, maximo: tope(z), iniciales: butacas) { l in
+                seleccion = [z.ofertaId: l.count]
+                modelo.butacas = [z.ofertaId: l]
+                desde = z.ofertaId
             }
-            .presentationDetents([.medium])
-            .presentationDragIndicator(.visible)
             .environment(\.paleta, p)
         }
+        #if DEBUG
+        .onAppear {
+            let pantalla = UserDefaults.standard.string(forKey: "pantalla")
+            guard modelo.demoCliente, pantalla == "comprar-zona" || pantalla == "comprar-lugares", let z = zonas.first else { return }
+            seleccion = [z.ofertaId: 2]
+            desde = z.ofertaId
+            if pantalla == "comprar-lugares" { eligiendo = z }
+        }
+        #endif
+    }
+
+    private var titulo: some View {
+        Text("Elige tu zona").font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder private var selector: some View {
+        if !sin3d {
+            Picker("Cómo ver el recinto", selection: $verPlano) {
+                Text("3D").tag(false)
+                Text("Plano").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .frame(width: 150)
+        }
+    }
+
+    @ViewBuilder private var escena: some View {
+        if enPlano {
+            LienzoZonas(plano: plano, zonas: zonas, resaltada: elegida) { elegir($0) }
+                .aspectRatio(0.96, contentMode: .fit)
+                .tarjeta()
+        } else if let crudo {
+            Recinto3D(mapa: crudo, ofertas: ofertas, acento: p.marca?.acento ?? "#E6007E", nombre: nombre, control: recinto) { id in
+                if let z = zonas.first(where: { $0.ofertaId == id && !$0.agotada }) { elegir(z) }
+            }
+            .aspectRatio(0.96, contentMode: .fit)
+            .background(Color(hex: 0x0B0B0C))
+            .overlay {
+                if recinto.estado == .cargando {
+                    VStack(spacing: Medida.m) {
+                        ProgressView().tint(.white)
+                        Text("Preparando el recinto").font(Tipo.secundario()).foregroundStyle(.white)
+                    }
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous))
+            .accessibilityHidden(true)
+        }
+    }
+
+    /// Van debajo de la escena, nunca encima.
+    private var controles: some View {
+        HStack(spacing: 0) {
+            Text(pista).font(Tipo.secundario()).foregroundStyle(p.apagado)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: Medida.s)
+            if !enPlano, desde != nil {
+                BotonTexto(texto: "Ver todo", icono: "arrow.up.left.and.arrow.down.right") { desde = nil }
+            } else if !enPlano {
+                mando("arrow.counterclockwise", "Girar a la izquierda") { recinto.girar(-1) }
+                mando("arrow.clockwise", "Girar a la derecha") { recinto.girar(1) }
+                mando("plus", "Acercar") { recinto.acercar(0.75) }
+                mando("minus", "Alejar") { recinto.acercar(1.35) }
+            }
+        }
+        .frame(minHeight: Medida.toque)
+    }
+
+    private var pista: String {
+        if enPlano { return "Pellizca para acercar" }
+        guard let desde else { return "Toca una zona para ver desde ahí" }
+        if desde == elegida, !butacas.isEmpty { return "Así se ve desde tu lugar" }
+        return "Así se ve desde \(zonas.first { $0.ofertaId == desde }?.nombre ?? "tu zona")"
+    }
+
+    private func mando(_ sistema: String, _ etiqueta: String, accion: @escaping () -> Void) -> some View {
+        Button(action: accion) {
+            Image(systemName: sistema).font(.system(size: 17, weight: .semibold)).foregroundStyle(p.texto)
+                .frame(width: Medida.toque - 2, height: Medida.toque).contentShape(Rectangle())
+        }
+        .buttonStyle(Presionable())
+        .accessibilityLabel(etiqueta)
+    }
+
+    private func mirar() {
+        guard recinto.estado == .listo else { return }
+        recinto.ver(desde, asiento: desde == elegida ? butacas.first?.mapaId : nil)
+    }
+
+    private func tope(_ z: ZonaVenta) -> Int { max(1, min(maximo, z.maximo, z.quedan ?? Int.max)) }
+
+    private func elegir(_ z: ZonaVenta) {
+        desde = z.ofertaId
+        if z.ofertaId != elegida { cambiar(z, 1) }
+    }
+
+    private func cambiar(_ z: ZonaVenta, _ n: Int) {
+        withAnimation(Movimiento.corto(quieto)) { seleccion = n > 0 ? [z.ofertaId: n] : [:] }
+        modelo.butacas = [:]
     }
 }
 
-/// Fila de la lista: muestra del color, «VIP», «$1,200 · Quedan 34» en mono. Agotada: tachada y sin acción.
+/// Fila de la lista: color, nombre, cupo si quedan pocos y precio. Agotada: gris y sin acción.
 private struct FilaZona: View {
     @Environment(\.paleta) private var p
     let zona: ZonaVenta
     let elegida: Bool
     let tocar: () -> Void
 
+    private var quedanPocos: Int? { zona.quedan.flatMap { !zona.agotada && $0 <= 50 ? $0 : nil } }
+
     var body: some View {
         Button(action: tocar) {
             HStack(spacing: Medida.m) {
-                Circle().fill(zona.agotada ? p.superficie2 : Color(hexTexto: zona.color).opacity(0.85))
-                    .overlay(Circle().strokeBorder(p.linea, lineWidth: 1))
-                    .frame(width: 20, height: 20)
-                    .accessibilityHidden(true)
+                Circle().fill(zona.agotada ? p.superficie2 : Color(hexTexto: zona.color)).frame(width: 16, height: 16)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(zona.nombre).font(Tipo.fila()).foregroundStyle(zona.agotada ? p.apagado : p.texto)
-                        .strikethrough(zona.agotada, color: p.apagado)
+                    Text(zona.nombre).font(Tipo.renglon()).foregroundStyle(zona.agotada ? p.apagado : p.texto)
                         .multilineTextAlignment(.leading)
-                    Text(detalle).font(Tipo.dato(13, relativeTo: .footnote)).foregroundStyle(p.apagado)
+                    if zona.agotada {
+                        Text("Agotado").font(Tipo.secundario()).foregroundStyle(p.apagado)
+                    } else if let q = quedanPocos {
+                        Text(q == 1 ? "Queda 1" : "Quedan \(q)").font(Tipo.secundario()).foregroundStyle(p.aviso)
+                    }
                 }
                 Spacer(minLength: Medida.s)
-                if elegida {
-                    Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(p.texto)
-                        .accessibilityHidden(true)
-                } else if !zona.agotada {
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(p.apagado.opacity(0.7))
-                        .accessibilityHidden(true)
-                }
+                Text(Formato.pesos(zona.precio)).font(Tipo.renglon()).foregroundStyle(zona.agotada ? p.apagado : p.texto)
+                if elegida { Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(p.texto) }
             }
             .padding(.horizontal, Medida.l).padding(.vertical, Medida.m)
-            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(PresionFila())
@@ -88,25 +207,62 @@ private struct FilaZona: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(lectura)
         .accessibilityAddTraits(elegida ? [.isButton, .isSelected] : .isButton)
-        .accessibilityHint(pista)
-    }
-
-    private var pista: String { zona.agotada ? "" : "Elige cuántos boletos" }
-
-    private var detalle: String {
-        if zona.agotada { return "Agotada" }
-        var partes = [Formato.pesos(zona.precio)]
-        if let q = zona.quedan { partes.append(q == 1 ? "Queda 1" : "Quedan \(q)") }
-        return partes.joined(separator: " · ")
     }
 
     private var lectura: String {
-        zona.agotada ? "\(zona.nombre), agotada" : "\(zona.nombre), \(detalle.replacingOccurrences(of: " · ", with: ", "))"
+        var t = "\(zona.nombre), \(Formato.pesos(zona.precio))"
+        if zona.agotada { t += ", agotado" } else if let q = quedanPocos { t += ", quedan \(q)" }
+        return t
+    }
+}
+
+/// Cantidad y lugares de la zona elegida, dentro de su renglón.
+private struct DetalleZona: View {
+    @Environment(\.paleta) private var p
+    let zona: ZonaVenta
+    let cantidad: Int
+    let tope: Int
+    let butacas: [Butaca]
+    let cambiar: (Int) -> Void
+    let elegirLugares: (() -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Medida.m) {
+            HStack(spacing: 0) {
+                Text("Boletos").font(Tipo.cuerpo()).foregroundStyle(p.texto)
+                Spacer(minLength: Medida.s)
+                paso("minus", "Quitar un boleto de \(zona.nombre)", cantidad > 0) { cambiar(cantidad - 1) }
+                Text("\(cantidad)").font(Tipo.seccion()).foregroundStyle(p.texto).frame(minWidth: 44)
+                    .contentTransition(.numericText())
+                    .accessibilityLabel(cantidad == 1 ? "1 boleto" : "\(cantidad) boletos")
+                paso("plus", "Agregar un boleto de \(zona.nombre)", cantidad < tope) { cambiar(cantidad + 1) }
+            }
+            if let elegirLugares {
+                Text(butacas.isEmpty ? "Te damos los mejores lugares juntos." : butacas.map(\.nombre).joined(separator: "   "))
+                    .font(Tipo.secundario()).foregroundStyle(butacas.isEmpty ? p.apagado : p.texto)
+                    .fixedSize(horizontal: false, vertical: true)
+                BotonTonal(texto: butacas.isEmpty ? "Elegir mis lugares" : "Cambiar lugares", icono: "chair", accion: elegirLugares)
+            }
+        }
+        .padding(.horizontal, Medida.l).padding(.bottom, Medida.l)
+    }
+
+    private func paso(_ sistema: String, _ etiqueta: String, _ activo: Bool, accion: @escaping () -> Void) -> some View {
+        Button(action: accion) {
+            Image(systemName: sistema).font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(activo ? p.texto : p.apagado.opacity(0.5))
+                .frame(width: Medida.toque, height: Medida.toque)
+                .background(Circle().fill(p.superficie2))
+                .contentShape(Circle())
+        }
+        .buttonStyle(Presionable())
+        .disabled(!activo)
+        .accessibilityLabel(etiqueta)
     }
 }
 
 /// Encuadre del mapa en la vista: ajusta los límites al tamaño, acerca alrededor del centro y desplaza.
-private struct Encuadre {
+struct Encuadre {
     let limites: CGRect
     let tamano: CGSize
     let zoom: CGFloat
@@ -278,85 +434,5 @@ private struct LienzoZonas: View {
             x += 8
         }
         return c
-    }
-}
-
-/// Hoja de la zona: nombre, cupo, precio por boleto, cantidad, total final de la API y «Continuar».
-private struct HojaZona: View {
-    @Environment(Modelo.self) private var modelo
-    @Environment(\.paleta) private var p
-    @Environment(\.accessibilityReduceMotion) private var quieto
-    let zona: ZonaVenta
-    let abierta: Bool
-    let tope: Int
-    let inicial: Int
-    let continuar: (Int) -> Void
-    @State private var cantidad = 1
-
-    var body: some View {
-        let sel: Seleccion = [zona.ofertaId: cantidad]
-        let exacto = modelo.totalExacto(sel)
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: Medida.m) {
-                Circle().fill(Color(hexTexto: zona.color).opacity(0.85)).frame(width: 16, height: 16).accessibilityHidden(true)
-                Text(zona.nombre).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            if let q = zona.quedan {
-                Text(q == 1 ? "Queda 1 boleto" : "Quedan \(q) boletos").font(Tipo.dato(13, relativeTo: .footnote))
-                    .foregroundStyle(p.apagado).padding(.top, Medida.xs)
-            }
-            HStack(spacing: Medida.m) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Cantidad").font(Tipo.fila()).foregroundStyle(p.texto)
-                    Text("\(Formato.pesos(zona.precio)) por boleto").font(Tipo.dato(13, relativeTo: .footnote)).foregroundStyle(p.apagado)
-                }
-                Spacer(minLength: 0)
-                paso("minus", activo: cantidad > 1, etiqueta: "Quitar un boleto") { cantidad -= 1 }
-                Text("\(cantidad)").font(Tipo.dato(22, relativeTo: .title2)).foregroundStyle(p.texto)
-                    .frame(minWidth: 32)
-                    .contentTransition(.numericText())
-                    .accessibilityLabel("\(cantidad) boletos")
-                paso("plus", activo: cantidad < tope, etiqueta: "Agregar un boleto") { cantidad += 1 }
-            }
-            .padding(.top, Medida.xl)
-            Rectangle().fill(p.linea).frame(height: 0.5).padding(.vertical, Medida.l).accessibilityHidden(true)
-            HStack(alignment: .firstTextBaseline) {
-                Text(exacto?.tieneDesglose == true ? "Total con cargos" : "Total").font(Tipo.renglon()).foregroundStyle(p.texto)
-                Spacer(minLength: Medida.s)
-                Text(exacto.map { Formato.pesos($0.total.valor) } ?? (modelo.totalCargando ? "—" : Formato.pesos(zona.precio * Double(cantidad))))
-                    .font(Tipo.dato(20, relativeTo: .headline)).foregroundStyle(p.texto)
-                    .contentTransition(.numericText())
-            }
-            .accessibilityElement(children: .combine)
-            Spacer(minLength: Medida.l)
-            BotonPrimario(texto: abierta ? "Continuar" : "La venta aún no abre", habilitado: abierta) { continuar(cantidad) }
-        }
-        .padding(.horizontal, Medida.margen).padding(.top, Medida.xxl).padding(.bottom, Medida.l)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(p.superficie)
-        .sensoryFeedback(.selection, trigger: cantidad)
-        .onAppear { cantidad = min(max(1, inicial), max(1, tope)) }
-        .task(id: Modelo.claveTotal(sel) + modelo.sufijoPromo) {
-            try? await Task.sleep(for: .milliseconds(300))
-            guard !Task.isCancelled else { return }
-            await modelo.calcularTotal(sel)
-        }
-    }
-
-    private func paso(_ sistema: String, activo: Bool, etiqueta: String, accion: @escaping () -> Void) -> some View {
-        Button {
-            withAnimation(Movimiento.corto(quieto)) { accion() }
-        } label: {
-            Image(systemName: sistema).font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(activo ? p.superficie : p.apagado.opacity(0.6))
-                .frame(width: Medida.toque - 4, height: Medida.toque - 4)
-                .background(Circle().fill(activo ? p.texto : p.superficie2))
-                .frame(width: Medida.toque, height: Medida.toque)
-                .contentShape(Circle())
-        }
-        .buttonStyle(Presionable())
-        .disabled(!activo)
-        .accessibilityLabel(etiqueta)
     }
 }

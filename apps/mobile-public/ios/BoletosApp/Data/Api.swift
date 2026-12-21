@@ -232,6 +232,12 @@ struct ApartadoApi {
         @Suave var section: String?
         @Suave var row: String?
         @Suave var seatNumber: String?
+
+        init(section: String?, row: String?, seatNumber: String?) {
+            _section = Suave(wrappedValue: section)
+            _row = Suave(wrappedValue: row)
+            _seatNumber = Suave(wrappedValue: seatNumber)
+        }
     }
 }
 
@@ -456,6 +462,34 @@ struct Api {
             throw ApiError(status: 409, mensaje: "Solo quedan \(ids.count) lugares. Ajusta la cantidad.")
         }
         return ApartadoApi(ids: ids, vence: r.expiresAt, lugares: r.seats ?? [])
+    }
+
+    /// Lugares exactos (`seatIds`). La respuesta no trae fila ni número: ya los sabemos.
+    func apartarLugares(eventId: String, butacas: [Butaca], seccion: String?, sesion: String, paseFila: String? = nil,
+                        codigo: String? = nil) async throws -> ApartadoApi {
+        struct Respuesta: Decodable {
+            struct H: Decodable { let id: String }
+            let holds: [H]?
+            let expiresAt: Date?
+        }
+        var cabeceras: [String: String] = [:]
+        if let paseFila, !paseFila.isEmpty { cabeceras["x-queue-pass"] = paseFila }
+        var cuerpo: [String: Any] = ["eventId": eventId, "sessionId": sesion, "seatIds": butacas.map(\.id)]
+        if let codigo, !codigo.isEmpty { cuerpo["saleCode"] = codigo }
+        let r: Respuesta = try await pedir("/inventory/holds", metodo: "POST", cuerpo: cuerpo, cabeceras: cabeceras)
+        let ids = (r.holds ?? []).map(\.id)
+        if ids.count < butacas.count {
+            await liberar(ids, sesion: sesion)
+            throw ApiError(status: 409, mensaje: Modelo.lugarOcupado)
+        }
+        return ApartadoApi(ids: ids, vence: r.expiresAt, lugares: butacas.map { ApartadoApi.Lugar(section: seccion, row: $0.fila, seatNumber: $0.numero) })
+    }
+
+    /// Qué lugares siguen libres (`GET /inventory/:eventId/availability`).
+    func disponibilidad(eventId: String) async throws -> [BoletoLugar] {
+        struct Respuesta: Decodable { let tickets: [BoletoLugar] }
+        let r: Respuesta = try await pedir("/inventory/\(Self.consulta(eventId))/availability")
+        return r.tickets
     }
 
     /// Mapa publicado del evento (`EventSeatMap.snapshotData`), crudo: lo lee `PlanoZonas.leer`.

@@ -79,11 +79,8 @@ struct Comprar: View {
                         }
                     }
                     if !zonas.isEmpty, let plano {
-                        ElegirZona(plano: plano, zonas: zonas, abierta: abierta, maximo: evento.maximoPorCompra,
-                                   seleccion: $seleccion, continuar: { elegida in
-                                       seleccion = elegida
-                                       pagar(elegida)
-                                   })
+                        ElegirZona(plano: plano, zonas: zonas, crudo: modelo.mapaCrudo, ofertas: evento.ofertas,
+                                   nombre: evento.title, maximo: evento.maximoPorCompra, seleccion: $seleccion)
                     } else if let unica {
                         TarjetaBoleto(oferta: unica, cantidad: $cantidad, abierta: abierta, beneficios: pr.beneficios,
                                       etiqueta: pr.etiquetaOferta, maximo: min(unica.maximo, evento.maximoPorCompra))
@@ -276,6 +273,7 @@ struct Comprar: View {
             plano = nil
             zonas = []
             modelo.ofertasSentadas = []
+            modelo.butacas = [:]
             return
         }
         guard let leido = await modelo.planoZonas(evento) else { return }

@@ -16,6 +16,10 @@ import kotlinx.coroutines.sync.withLock
 import mx.experiencebt.boletos.BuildConfig
 import mx.experiencebt.boletos.avisos.AvisosApertura
 import mx.experiencebt.boletos.avisos.AvisosPush
+import mx.experiencebt.boletos.data.Oferta
+import mx.experiencebt.boletos.data.LectorButacas
+import mx.experiencebt.boletos.data.Butaca
+import mx.experiencebt.boletos.data.BoletoLugar
 import mx.experiencebt.boletos.data.Api
 import mx.experiencebt.boletos.data.ApiError
 import mx.experiencebt.boletos.data.Apartado
@@ -292,6 +296,27 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     private val _mapa = MutableStateFlow<JSONObject?>(null)
     val mapa: StateFlow<JSONObject?> = _mapa
 
+    /** Lugares que la persona eligió en el plano, por oferta. Solo cuentan si son tantos como sus boletos. */
+    private val _butacas = MutableStateFlow<Map<String, List<Butaca>>>(emptyMap())
+    val butacas: StateFlow<Map<String, List<Butaca>>> = _butacas
+
+    fun elegirButacas(ofertaId: String, lugares: List<Butaca>) {
+        _butacas.value = if (lugares.isEmpty()) emptyMap() else mapOf(ofertaId to lugares)
+    }
+
+    /** Las butacas de una zona con su disponibilidad del momento. */
+    suspend fun cargarButacas(ofertaId: String): Result<List<Butaca>> {
+        val e = (_carga.value as? Carga.Listo)?.evento ?: return Result.failure(ApiError(0, "No pudimos cargar el evento."))
+        if (BuildConfig.DEMO && Demo.pantalla != null) return Result.success(Demo.butacas(_mapa.value, e.ofertas, ofertaId))
+        return try {
+            Result.success(LectorButacas.leer(_mapa.value, e.ofertas, ofertaId, api.disponibilidad(e.id)))
+        } catch (x: ApiError) {
+            Result.failure(x)
+        } catch (x: org.json.JSONException) {
+            Result.failure(ApiError(200, "No pudimos leer los lugares. Inténtalo otra vez."))
+        }
+    }
+
     private val _espera = MutableStateFlow<EstadoEspera>(EstadoEspera.Quieta)
     val espera: StateFlow<EstadoEspera> = _espera
     private var llaveEspera: String? = null
@@ -407,6 +432,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         codigoRechazado = false
         _promo.value = EstadoPromo()
         _mapa.value = null
+        _butacas.value = emptyMap()
         _espera.value = EstadoEspera.Quieta
         llaveEspera = null
         if (!(BuildConfig.DEMO && Demo.pantalla != null)) cargarLugar()
@@ -588,6 +614,8 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         val listo = _carga.value as? Carga.Listo ?: return
         val limpio = carrito.filterValues { it > 0 }
         if (limpio.isEmpty()) return
+        val propias = _butacas.value.filter { (id, l) -> l.isNotEmpty() && limpio[id] == l.size }
+        val idsPropios = propias.values.flatten().map { it.id }.toSet()
         // Capturas: apartado de muestra con su reloj, sin ir a la red.
         if (BuildConfig.DEMO && (Demo.cliente != null || Demo.pantalla != null)) {
             val ids = limpio.mapValues { (k, n) -> List(n) { "demo-$k-$it" } }
@@ -598,7 +626,9 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
             EstadoApartado.Pidiendo -> return
             is EstadoApartado.Listo -> {
                 val vivo = RelojApartado.restantes(actual.a.expira, Instant.now()) > MARGEN_APARTADO_S
-                if (vivo && actual.a.carrito == limpio && actual.a.codigoVenta == codigoVenta) return
+                if (vivo && actual.a.carrito == limpio && actual.a.codigoVenta == codigoVenta &&
+                    actual.a.elegidas == idsPropios
+                ) return
                 soltarApartado()
             }
             else -> Unit
@@ -617,7 +647,11 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
             val lugares = mutableListOf<mx.experiencebt.boletos.data.Lugar>()
             try {
                 for ((ofertaId, n) in limpio) {
-                    val r = if (ofertaId in numeradas) {
+                    val suyas = propias[ofertaId]
+                    val r = if (suyas != null) {
+                        val seccion = listo.evento.ofertas.firstOrNull { it.id == ofertaId }?.nombre
+                        a.apartarLugares(listo.evento.id, suyas, seccion, sesion, pase, codigo)
+                    } else if (ofertaId in numeradas) {
                         a.apartarMejores(listo.evento.id, ofertaId, n, sesion, pase, codigo)
                     } else {
                         a.apartar(listo.evento.id, ofertaId, n, sesion, pase, codigo)
@@ -626,7 +660,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                     vencen += r.expira
                     lugares += r.lugares
                 }
-                val ap = Apartado(lineas, sesion, RelojApartado.vencimiento(vencen, Instant.now()), codigo, lugares)
+                val ap = Apartado(lineas, sesion, RelojApartado.vencimiento(vencen, Instant.now()), codigo, lugares, idsPropios)
                 codigoRechazado = false
                 _apartado.value = EstadoApartado.Listo(ap)
                 vigilar(ap)
@@ -640,6 +674,11 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                     e.codigo in EstadoFila.PASE_GASTADO -> {
                         guardarLugar(null)
                         _fila.value = PasoFila.Vencida
+                    }
+                    // Otra persona se quedó con uno de los lugares elegidos: se vuelve a elegir.
+                    e.status == 409 && propias.isNotEmpty() -> {
+                        _butacas.value = emptyMap()
+                        _compra.value = Compra.Fallo("Uno de tus lugares se acaba de ocupar. Elige otros o deja que te demos los mejores.")
                     }
                     // Preventa: el código no abre ninguna fase (403 «Código de preventa inválido o expirado»).
                     codigo != null && e.status == 403 -> {
@@ -1573,6 +1612,9 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         }
         totales[clave] = c.desglose ?: return
     }
+    internal fun demoMapa() {
+        _mapa.value = JSONObject(getApplication<Application>().assets.open("muestra.json").bufferedReader().use { it.readText() })
+    }
     internal fun demoConfig(c: ConfigCliente) = aplicarConfig(c)
     internal fun demoCartelera(e: EstadoCartelera) { _cartelera.value = e }
     internal fun demoCarga(c: Carga) { _carga.value = c }
@@ -1642,6 +1684,22 @@ object Demo {
     const val ORDEN_FALLIDA = "EBT-3F8D1A"
     const val ORDEN_REEMBOLSADA = "EBT-9R4T6W"
 
+    /** Compra con recinto 3D: `comprar-mapa`, `comprar-zona` (una zona elegida) y `comprar-lugares` (butacas). */
+    val conMapa: Boolean get() = pantalla in setOf("comprar-mapa", "comprar-zona", "comprar-lugares")
+
+    /** Butacas de muestra: una de cada cuatro ocupada. */
+    fun butacas(mapa: JSONObject?, ofertas: List<Oferta>, ofertaId: String): List<Butaca> {
+        val s = mapa?.optJSONArray("sections") ?: return emptyList()
+        val oferta = ofertas.first { it.id == ofertaId }
+        val seccion = (0 until s.length()).map { s.getJSONObject(it) }.first { it.optString("slug") == oferta.zona }
+        val asientos = seccion.getJSONArray("seats")
+        val boletos = (0 until asientos.length()).map { i ->
+            val a = asientos.getJSONObject(i)
+            BoletoLugar(ofertaId, a.getString("id"), a.optString("row"), null, (i * 7 + i / 5) % 4 != 0)
+        }
+        return LectorButacas.leer(mapa, ofertas, ofertaId, boletos)
+    }
+
     /** La orden que abre la captura (`--ez boleto true` o una pantalla de orden). */
     val ordenPorAbrir: String?
         get() = when (pantalla) {
@@ -1662,9 +1720,10 @@ object Demo {
                 m.demoCartelera(DemoClientes.estadoCartelera(c))
                 m.demoEvento(
                     DemoClientes.HOST_CARTELERA, "demo-evento-0",
-                    Carga.Listo(DemoClientes.evento(DemoClientes.HOST_CARTELERA, "demo-evento-0", "Gala de Primavera"), DemoClientes.pago),
+                    Carga.Listo(DemoClientes.evento(DemoClientes.HOST_CARTELERA, "demo-evento-0", "Gala de Primavera", conMapa), DemoClientes.pago),
                     DemoClientes.campos,
                 )
+                if (conMapa) m.demoMapa()
             }
             "marca" -> {
                 val c = DemoClientes.marca()
@@ -1708,6 +1767,12 @@ object Demo {
                 Cotizacion(
                     3, Desglose(cantidad = 3, subtotal = 2_250.0, cargos = 180.0, iva = 28.8, descuento = 0.0, total = 2_458.8),
                     carrito = mapOf("o-vip" to 2, "o-gen" to 1),
+                ),
+            )
+            "comprar-zona", "comprar-lugares" -> m.demoCotizacion(
+                Cotizacion(
+                    2, Desglose(cantidad = 2, subtotal = 1_800.0, cargos = 144.0, iva = 23.04, descuento = 0.0, total = 1_967.04),
+                    carrito = mapOf("o-vip" to 2),
                 ),
             )
             "comprar-desglose" -> m.demoCotizacion(

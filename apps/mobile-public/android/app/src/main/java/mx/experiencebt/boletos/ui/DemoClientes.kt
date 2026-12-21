@@ -98,7 +98,7 @@ internal object DemoClientes {
     }
 
     /** Evento con tres ofertas (una agotada), tope 6 y políticas, para el detalle genérico y la compra de varias ofertas. */
-    fun evento(host: String, slug: String, titulo: String): Evento = Api.parseEvento(
+    fun evento(host: String, slug: String, titulo: String, conMapa: Boolean = false): Evento = Api.parseEvento(
         JSONObject(
             """{"id":"demo-ev","slug":"$slug","title":"$titulo","description":"Evento de muestra para las capturas del capataz. Los precios y lugares son inventados; nada aquí está a la venta.",
                "image":"res:foto_teatro","startsAt":"2027-04-25T02:30:00.000Z","doorsAt":"2027-04-25T01:30:00.000Z","status":"SCHEDULED","currency":"MXN","minPrice":"280",
@@ -108,7 +108,7 @@ internal object DemoClientes {
                "offers":[{"id":"o-vip","name":"VIP","zone":"VIP","basePrice":"900","remainingQuantity":40,"maxPerOrder":6,"isAvailable":true},
                          {"id":"o-gen","name":"General","zone":"G","basePrice":"450","remainingQuantity":300,"maxPerOrder":6,"isAvailable":true},
                          {"id":"o-pal","name":"Palco","zone":"P","basePrice":"1500","remainingQuantity":0,"maxPerOrder":4,"isAvailable":false}],
-               "sale":{"state":"ON_SALE","canPurchase":true},"queueEnabled":false}""",
+               "sale":{"state":"ON_SALE","canPurchase":true},"saleMode":"${if (conMapa) "map" else "general"}","queueEnabled":false}""",
         ),
         host,
     )

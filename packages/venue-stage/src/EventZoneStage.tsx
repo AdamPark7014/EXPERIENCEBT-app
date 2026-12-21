@@ -28,6 +28,8 @@ export interface EventZoneStageProps {
    * de los ojos. `null` = vista de la sala.
    */
   viewFrom?: string | null;
+  /** Butaca exacta desde la que se ve el escenario (id del mapa). Manda sobre `viewFrom`. */
+  viewSeat?: string | null;
 }
 
 /**
@@ -46,6 +48,7 @@ export function EventZoneStage({
   cameraRef,
   onUserInteract,
   viewFrom = null,
+  viewSeat = null,
 }: EventZoneStageProps) {
   const themeKey = applyStageTheme({ accent, sign });
 
@@ -140,6 +143,11 @@ export function EventZoneStage({
     [byZone, onPickZone],
   );
 
+  const eye = useMemo(() => {
+    const id = viewSeat && seatZone.has(viewSeat) ? viewSeat : viewFrom ? eyeSeat.get(viewFrom) : undefined;
+    return id ? [id] : EMPTY;
+  }, [viewSeat, viewFrom, seatZone, eyeSeat]);
+
   const style = {
     ['--stage-accent' as string]: accent || undefined,
     ...(height == null ? { height: '100%' } : {}),
@@ -152,8 +160,8 @@ export function EventZoneStage({
         chrome={false}
         opening="sala"
         zoneTint
-        mode={viewFrom && eyeSeat.has(viewFrom) ? 'seat' : 'orbit'}
-        selectedIds={viewFrom && eyeSeat.has(viewFrom) ? [eyeSeat.get(viewFrom)!] : EMPTY}
+        mode={eye.length ? 'seat' : 'orbit'}
+        selectedIds={eye}
         height={height ?? 520}
         fill={height == null}
         seats={seats}

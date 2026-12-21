@@ -200,7 +200,7 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
     val mapa = remember(mapaCrudo, listo?.evento?.ofertas) {
         if (listo?.evento?.extra?.modoMapa == true) LectorMapa.leer(mapaCrudo, listo.evento.ofertas) else null
     }
-    var zonaHoja by rememberSaveable { mutableStateOf<String?>(null) }
+    val butacas by modelo.butacas.collectAsStateWithLifecycle()
     // Preventa con código (§2.4): el código es el primer paso; sin él no se paga.
     val pideCodigo = listo?.evento?.pideCodigo == true
     val codigoListo = !pideCodigo || modelo.codigoVenta != null
@@ -344,10 +344,24 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
                     if (principal && c.beneficios.isNotEmpty()) Beneficios(c.beneficios)
                     if (mapa != null) {
                         val elegida = carrito.filterValues { it > 0 }.keys.singleOrNull()
-                        ElegirZona(mapa, elegida) { z ->
-                            carrito = mapOf(z.ofertaId to (carrito[z.ofertaId] ?: 0).coerceAtLeast(1))
-                            zonaHoja = z.ofertaId
-                        }
+                        ElegirZona(
+                            mapa = mapa, crudo = mapaCrudo, ofertas = listo.evento.ofertas, nombre = listo.evento.titulo,
+                            elegida = elegida, cantidad = elegida?.let { carrito[it] } ?: 0,
+                            maximo = { z ->
+                                val o = listo.evento.ofertas.first { it.id == z.ofertaId }
+                                minOf(tope, o.maxPorOrden.coerceAtLeast(1), if (o.restantes > 0) o.restantes else Int.MAX_VALUE)
+                            },
+                            butacas = elegida?.let { butacas[it] }.orEmpty().takeIf { it.size == carrito[elegida] }.orEmpty(),
+                            cambiar = { z, n ->
+                                carrito = if (n > 0) mapOf(z.ofertaId to n) else emptyMap()
+                                modelo.elegirButacas(z.ofertaId, emptyList())
+                            },
+                            cargarButacas = modelo::cargarButacas,
+                            elegirButacas = { z, l ->
+                                carrito = mapOf(z.ofertaId to l.size)
+                                modelo.elegirButacas(z.ofertaId, l)
+                            },
+                        )
                     } else {
                         OfertasEvento(listo.evento.ofertas, carrito, tope, abierta) { carrito = it }
                     }
@@ -424,23 +438,6 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
                 }
             }
         }
-    }
-
-    // Hoja de la zona del mapa: precio final, cantidad y «Continuar».
-    val zonaSel = mapa?.zonas?.firstOrNull { it.ofertaId == zonaHoja && !it.agotada }
-    val ofertaZona = listo?.evento?.ofertas?.firstOrNull { it.id == zonaSel?.ofertaId }
-    if (zonaSel != null && ofertaZona != null && !hoja) {
-        val n = (carrito[zonaSel.ofertaId] ?: 1).coerceAtLeast(1)
-        val maximo = minOf(tope, ofertaZona.maxPorOrden.coerceAtLeast(1), if (ofertaZona.restantes > 0) ofertaZona.restantes else Int.MAX_VALUE)
-        HojaZona(
-            zona = zonaSel, cantidad = n, maximo = maximo, desglose = desgloseCarrito, cargando = cotizacion.cargando,
-            cambiar = { carrito = mapOf(zonaSel.ofertaId to it.coerceIn(1, maximo)) },
-            continuar = {
-                zonaHoja = null
-                if (abierta && codigoListo) modelo.pedirPagar()
-            },
-            cerrar = { zonaHoja = null },
-        )
     }
 
     if (hoja && hojaLista) {

@@ -18,6 +18,8 @@ struct Apartado: Equatable {
     let vence: Date
     /// Butacas que tocaron en zonas numeradas (vacío en acceso general).
     var lugares: [ApartadoApi.Lugar] = []
+    /// Butacas que eligió la persona (ids del inventario); vacío si las eligió la API.
+    var elegidas: Set<String> = []
 
     /// «Sección B · Fila 4 · Asientos 11–12»; con varias filas, una por fila separadas por «; ».
     var resumenLugares: String? {
@@ -62,6 +64,25 @@ enum ResultadoApartado: Equatable {
 }
 
 extension Modelo {
+    static let lugarOcupado = "Uno de tus lugares se acaba de ocupar. Elige otros o deja que te demos los mejores."
+
+    /// Las butacas elegidas que de verdad cubren la selección.
+    func butacasDe(_ seleccion: Seleccion) -> [String: [Butaca]] {
+        butacas.filter { !$0.value.isEmpty && seleccion[$0.key] == $0.value.count }
+    }
+
+    /// Las butacas de una zona con su disponibilidad del momento.
+    func cargarButacas(_ ofertaId: String) async throws -> [Butaca] {
+        guard let evento = carga.evento, let mapaCrudo else { throw ApiError(status: 0, mensaje: "No pudimos cargar los lugares.") }
+        #if DEBUG
+        if demoCliente {
+            return LectorButacas.orientadas(ClienteDemo.butacas(mapaCrudo, ofertas: evento.ofertas, ofertaId: ofertaId), mapa: mapaCrudo)
+        }
+        #endif
+        let boletos = try await apiDe(hostCompra).disponibilidad(eventId: evento.id)
+        return LectorButacas.orientadas(LectorButacas.leer(mapaCrudo, ofertas: evento.ofertas, ofertaId: ofertaId, boletos: boletos), mapa: mapaCrudo)
+    }
+
     static let mensajeCodigoInvalido = "El código no es válido para esta preventa."
 
     /// La caché de totales separa los cálculos con y sin código de promoción.
@@ -76,7 +97,8 @@ extension Modelo {
     /// El apartado actual, si es de este evento y esta selección y aún le quedan más de 5 s.
     func apartadoVigente(evento: Evento, seleccion: Seleccion) -> Apartado? {
         guard let a = apartado, a.eventId == evento.id, a.host == hostCompra,
-              a.clave == Self.claveTotal(seleccion), a.vence.timeIntervalSinceNow > 5 else { return nil }
+              a.clave == Self.claveTotal(seleccion),
+              a.elegidas == Set(butacasDe(seleccion).values.joined().map(\.id)), a.vence.timeIntervalSinceNow > 5 else { return nil }
         return a
     }
 
@@ -117,13 +139,17 @@ extension Modelo {
         }
 
         let api = self.apiDe(host)
+        let propias = butacasDe(seleccion)
         var lineas: [Apartado.Linea] = []
         var lugares: [ApartadoApi.Lugar] = []
         var vence: Date?
         do {
             for (oferta, n) in elegidas {
                 let r: ApartadoApi
-                if ofertasSentadas.contains(oferta.id) {
+                if let suyas = propias[oferta.id] {
+                    r = try await api.apartarLugares(eventId: evento.id, butacas: suyas, seccion: oferta.name, sesion: sesion,
+                                                     paseFila: paseFila(evento.id), codigo: codigoParaApartar(evento))
+                } else if ofertasSentadas.contains(oferta.id) {
                     // Zona de butacas: los mejores lugares juntos.
                     r = try await api.apartarMejores(eventId: evento.id, ofertaId: oferta.id, cantidad: n, sesion: sesion,
                                                      paseFila: paseFila(evento.id), codigo: codigoParaApartar(evento))
@@ -149,6 +175,11 @@ extension Modelo {
             return .fila
         } catch {
             await api.liberar(lineas.flatMap(\.apartados), sesion: sesion)
+            // Otra persona se quedó con uno de los lugares elegidos: se vuelve a elegir.
+            if !propias.isEmpty, (error as? ApiError)?.status == 409 {
+                butacas = [:]
+                return .error(Self.lugarOcupado)
+            }
             let mensaje = mensajeApartado(error, evento: evento)
             if mensaje == Self.mensajeCodigoInvalido {
                 errorCodigo = mensaje
@@ -157,7 +188,8 @@ extension Modelo {
             return .error(mensaje)
         }
         apartado = Apartado(eventId: evento.id, host: host, sesion: sesion, clave: clave, lineas: lineas,
-                            vence: vence ?? Date.now.addingTimeInterval(15 * 60), lugares: lugares)
+                            vence: vence ?? Date.now.addingTimeInterval(15 * 60), lugares: lugares,
+                            elegidas: Set(propias.values.joined().map(\.id)))
         apartadoVencido = false
         return .listo
     }
@@ -167,6 +199,9 @@ extension Modelo {
     func buscarOtrosLugares(_ seleccion: Seleccion) async -> String? {
         guard let viejo = apartado else { return nil }
         apartado = nil
+        // «Buscar otros» deja de lado los que eligió a mano: la API propone los mejores que queden.
+        let propias = butacas
+        butacas = [:]
         let r = await apartarSeleccion(seleccion)
         switch r {
         case .listo:
@@ -177,6 +212,7 @@ extension Modelo {
             return nil
         case .codigo, .error:
             apartado = viejo
+            butacas = propias
             return "No hay otros lugares juntos disponibles. Te quedan los que ya tienes."
         }
     }
@@ -239,8 +275,17 @@ extension Carga {
 extension Modelo {
     /// Mapa del evento en compra, solo si vende por zonas y el mapa es usable. Sin red o sin mapa: nil (lista).
     func planoZonas(_ evento: Evento) async -> PlanoZonas? {
-        guard evento.porMapa, !demoCliente else { return nil }
+        mapaCrudo = nil
+        guard evento.porMapa else { return nil }
+        #if DEBUG
+        if demoCliente {
+            guard let url = Bundle.main.url(forResource: "muestra", withExtension: "json"), let datos = try? Data(contentsOf: url) else { return nil }
+            mapaCrudo = datos
+            return PlanoZonas.leer(datos)
+        }
+        #endif
         guard let datos = try? await api.mapa(eventId: evento.id) else { return nil }
+        mapaCrudo = datos
         return PlanoZonas.leer(datos)
     }
 

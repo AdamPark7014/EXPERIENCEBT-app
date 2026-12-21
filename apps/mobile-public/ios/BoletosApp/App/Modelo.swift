@@ -112,6 +112,10 @@ final class Modelo {
     var errorCodigo: String?
     /// Ofertas de zonas con butacas numeradas (mapa del evento): se apartan con «Mejores lugares disponibles».
     var ofertasSentadas: Set<String> = []
+    /// El mapa del evento tal cual llegó: lo pinta el recinto 3D y de ahí salen las butacas.
+    @ObservationIgnored var mapaCrudo: Data?
+    /// Lugares que la persona eligió en el plano, por oferta. Solo cuentan si son tantos como sus boletos.
+    var butacas: [String: [Butaca]] = [:]
 
     // MARK: Guardados (ronda 9, Ola 2 §2.6)
 

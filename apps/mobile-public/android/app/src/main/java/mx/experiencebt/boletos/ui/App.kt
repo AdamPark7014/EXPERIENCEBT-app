@@ -198,7 +198,7 @@ fun AppBoletos(
             }
             // Ronda 9 (clientes de muestra, `-e cliente cartelera|marca`).
             "evento" -> eventoAbierto = true
-            "comprar-varias", "datos-asistentes" -> if (modoCartelera) {
+            "comprar-varias", "datos-asistentes", "comprar-mapa", "comprar-zona", "comprar-lugares" -> if (modoCartelera) {
                 eventoAbierto = true
                 comprarAbierto = true
             } else {

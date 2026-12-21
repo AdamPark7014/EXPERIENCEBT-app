@@ -76,6 +76,12 @@ export function applyStageTheme(
   return `${THEME.accent}|${THEME.sign}|${THEME.signTag}`;
 }
 
+/** Letra de los rótulos fuera de la tienda (las apps la llevan dentro, sin red). Vale para todas las escenas. */
+export function setStageFont(font: string): void {
+  DEFAULTS.font = font;
+  THEME.font = font;
+}
+
 function clamp(n: number, min: number, max: number) {
   return Math.min(max, Math.max(min, n));
 }

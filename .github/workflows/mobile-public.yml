@@ -48,9 +48,14 @@ jobs:
           retention-days: 14
 
   android-capturas:
-    name: Android · capturas en el emulador
+    name: Android · capturas en el emulador (${{ matrix.parte }})
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 45
+    # Un emulador por parte: con todas las pantallas en uno solo se moría a los 20 minutos.
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [claro, oscuro, letra, chico]
     env:
       ANDROID_DIR: apps/mobile-public/android
     steps:
@@ -81,11 +86,11 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash ${{ env.ANDROID_DIR }}/capturas-ci.sh ${{ env.ANDROID_DIR }}
+          script: bash ${{ env.ANDROID_DIR }}/capturas-ci.sh ${{ env.ANDROID_DIR }} ${{ matrix.parte }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: boletos-android-capturas-${{ github.run_number }}
+          name: boletos-android-capturas-${{ matrix.parte }}-${{ github.run_number }}
           path: ${{ env.ANDROID_DIR }}/capturas/*.png
           if-no-files-found: error
           retention-days: 14
@@ -180,6 +185,11 @@ jobs:
             tomar cliente-demo-info -cliente demo -pestana info
             tomar cliente-demo-amarilla -cliente demo -marca amarilla
             tomar cliente-demo-negra-oscuro -cliente demo -marca negra -apariencia oscuro
+            # Recinto 3D, zona elegida y lugares numerados.
+            for P in comprar-mapa comprar-zona comprar-lugares; do
+              tomar "$P" -cliente demo -inicio cartelera -evento gala-de-primavera -pantalla "$P"
+            done
+            tomar comprar-zona-oscuro -cliente demo -inicio cartelera -evento gala-de-primavera -pantalla comprar-zona -apariencia oscuro
             tomar evento-demo-oscuro -cliente demo -inicio cartelera -evento noche-de-jazz-2027 -apariencia oscuro
             if [ "$EQUIPO" = "iPhone-16-Pro" ]; then
               # Letra grande (≈1.3 y ≈2.0), sin señal y vacío (matriz del capataz, §2g-bis).

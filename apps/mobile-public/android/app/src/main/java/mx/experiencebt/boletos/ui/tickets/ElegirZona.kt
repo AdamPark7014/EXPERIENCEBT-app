@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,14 +27,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,43 +65,241 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import mx.experiencebt.boletos.data.Desglose
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.automirrored.outlined.RotateLeft
+import androidx.compose.material.icons.automirrored.outlined.RotateRight
+import androidx.compose.material.icons.outlined.EventSeat
+import androidx.compose.material.icons.outlined.ZoomOutMap
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
+import org.json.JSONObject
+import mx.experiencebt.boletos.ui.components.BotonTonal
+import mx.experiencebt.boletos.ui.components.BotonTexto
+import mx.experiencebt.boletos.ui.Demo
+import mx.experiencebt.boletos.data.TipoZona
+import mx.experiencebt.boletos.data.Oferta
+import mx.experiencebt.boletos.data.Butaca
+import mx.experiencebt.boletos.BuildConfig
 import mx.experiencebt.boletos.data.Encuadre
 import mx.experiencebt.boletos.data.MapaZonas
 import mx.experiencebt.boletos.data.Punto
 import mx.experiencebt.boletos.data.ZonaVenta
-import mx.experiencebt.boletos.ui.components.BotonPrimario
 import mx.experiencebt.boletos.ui.components.Divisor
-import mx.experiencebt.boletos.ui.components.Etiqueta
 import mx.experiencebt.boletos.ui.components.Grupo
 import mx.experiencebt.boletos.ui.components.Hapticos
 import mx.experiencebt.boletos.ui.components.pesos
-import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
 import mx.experiencebt.boletos.ui.theme.Mono
 
 /**
- * «Elige tu zona» (ronda 9 §2.1): el plano 2D con las zonas en su color al 85 % (agotadas en gris rayado), escenario
- * arriba, pellizco y arrastre; debajo, la lista sincronizada que es la vía principal para el lector de pantalla.
+ * «Elige tu zona»: el recinto en 3D (el mismo de la tienda) o en plano, y debajo la lista, que es la vía principal del
+ * lector de pantalla. Tocar una zona sienta la cámara ahí y abre su cantidad en el mismo renglón: sin hojas encima.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ElegirZona(mapa: MapaZonas, elegida: String?, alElegir: (ZonaVenta) -> Unit) {
+fun ElegirZona(
+    mapa: MapaZonas,
+    crudo: JSONObject?,
+    ofertas: List<Oferta>,
+    nombre: String?,
+    elegida: String?,
+    cantidad: Int,
+    maximo: (ZonaVenta) -> Int,
+    butacas: List<Butaca>,
+    cambiar: (ZonaVenta, Int) -> Unit,
+    cargarButacas: suspend (String) -> Result<List<Butaca>>,
+    elegirButacas: (ZonaVenta, List<Butaca>) -> Unit,
+) {
     val p = LocalPaleta.current
-    Column {
-        Etiqueta("Elige tu zona", Modifier.padding(start = Medidas.l, end = Medidas.l, bottom = Medidas.s).semantics { heading() })
-        PlanoZonas(
-            mapa, elegida, alElegir,
-            Modifier.fillMaxWidth().aspectRatio(1.1f).clip(RoundedCornerShape(Medidas.radioTarjeta)).background(p.superficie),
-        )
-        Text(
-            "Pellizca para acercar. Toca una zona para elegirla.",
-            style = MaterialTheme.typography.bodyMedium, color = p.apagado,
-            modifier = Modifier.padding(start = Medidas.l, end = Medidas.l, top = Medidas.s).clearAndSetSemantics { },
-        )
-        Spacer(Modifier.height(Medidas.l))
-        ListaZonas(mapa.lista, elegida, alElegir)
+    val vista = LocalView.current
+    val control = remember { ControlRecinto() }
+    var plano by rememberSaveable { mutableStateOf(false) }
+    // Desde dónde está sentada la cámara (oferta); null = la sala completa.
+    var desde by rememberSaveable { mutableStateOf(elegida) }
+    var eligiendo by rememberSaveable { mutableStateOf(BuildConfig.DEMO && Demo.pantalla == "comprar-lugares") }
+    val sin3d = crudo == null || control.estado == ControlRecinto.Estado.FALLA
+    val enPlano = plano || sin3d
+    val zona = mapa.zonas.firstOrNull { it.ofertaId == elegida }
+    val lugar = butacas.firstOrNull()?.mapaId
+
+    LaunchedEffect(control.estado, desde, lugar, enPlano) {
+        if (control.estado == ControlRecinto.Estado.LISTO) control.ver(desde, lugar.takeIf { desde == elegida })
     }
+    val elegir: (ZonaVenta) -> Unit = { z ->
+        Hapticos.seleccion(vista)
+        desde = z.ofertaId
+        if (z.ofertaId != elegida) cambiar(z, 1)
+    }
+
+    Column {
+        FlowRow(
+            Modifier.fillMaxWidth().padding(bottom = Medidas.m),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(Medidas.s),
+        ) {
+            Text(
+                "Elige tu zona", style = MaterialTheme.typography.titleLarge, color = p.texto,
+                modifier = Modifier.align(Alignment.CenterVertically).semantics { heading() },
+            )
+            if (!sin3d) Selector3D(plano) { plano = it }
+        }
+        val marco = Modifier.fillMaxWidth().aspectRatio(0.96f).clip(RoundedCornerShape(Medidas.radioTarjeta))
+        if (enPlano) {
+            PlanoZonas(mapa, elegida, elegir, marco.background(p.superficie))
+        } else {
+            Box(marco.background(Color(0xFF0B0B0C)), contentAlignment = Alignment.Center) {
+                Recinto3D(
+                    crudo!!, ofertas, hexDe(p.acento), nombre, control,
+                    alZona = { id -> mapa.zonas.firstOrNull { it.ofertaId == id && !it.agotada }?.let(elegir) },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (control.estado == ControlRecinto.Estado.CARGANDO) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(color = Color.White, strokeWidth = 2.5.dp)
+                        Spacer(Modifier.height(Medidas.m))
+                        Text("Preparando el recinto", style = MaterialTheme.typography.bodyMedium, color = Color.White)
+                    }
+                }
+            }
+        }
+        // Los controles van debajo de la escena, nunca encima.
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+            val sentado = desde != null && !enPlano
+            Text(
+                when {
+                    enPlano -> "Pellizca para acercar"
+                    lugar != null && desde == elegida -> "Así se ve desde tu lugar"
+                    sentado -> "Así se ve desde ${mapa.zonas.firstOrNull { it.ofertaId == desde }?.nombre}"
+                    else -> "Toca una zona para ver desde ahí"
+                },
+                style = MaterialTheme.typography.bodyMedium, color = p.apagado,
+                modifier = Modifier.weight(1f).padding(end = Medidas.s).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            if (sentado) {
+                BotonTexto("Ver todo", onClick = { desde = null }, icono = Icons.Outlined.ZoomOutMap)
+            } else if (!enPlano) {
+                Mando(Icons.AutoMirrored.Outlined.RotateLeft, "Girar a la izquierda") { control.girar(-1) }
+                Mando(Icons.AutoMirrored.Outlined.RotateRight, "Girar a la derecha") { control.girar(1) }
+                Mando(Icons.Outlined.Add, "Acercar") { control.acercar(0.75) }
+                Mando(Icons.Outlined.Remove, "Alejar") { control.acercar(1.35) }
+            }
+        }
+        Spacer(Modifier.height(Medidas.s))
+        Grupo(pie = "Precio por boleto. El total con cargos lo ves antes de pagar.") {
+            mapa.lista.forEachIndexed { i, z ->
+                if (i > 0) Divisor(sangria = Medidas.l + 16.dp + Medidas.m)
+                RenglonZona(z, z.ofertaId == elegida) { elegir(z) }
+                if (z.ofertaId == elegida && !z.agotada) {
+                    DetalleZona(
+                        z, cantidad, maximo(z), butacas, cambiar = { cambiar(z, it) },
+                        elegirLugares = { eligiendo = true }.takeIf { z.tipo == TipoZona.SENTADO },
+                    )
+                }
+            }
+        }
+    }
+
+    if (eligiendo && zona != null) {
+        ElegirLugares(
+            zona, mapa, maximo(zona), butacas, cargar = { cargarButacas(zona.ofertaId) },
+            listo = { l ->
+                eligiendo = false
+                desde = zona.ofertaId
+                elegirButacas(zona, l)
+            },
+            cerrar = { eligiendo = false },
+        )
+    }
+}
+
+private fun hexDe(c: Color): String = "#%06X".format(c.toArgb() and 0xFFFFFF)
+
+@Composable
+private fun Mando(icono: ImageVector, etiqueta: String, accion: () -> Unit) {
+    IconButton(onClick = accion, modifier = Modifier.size(48.dp)) { Icon(icono, contentDescription = etiqueta, tint = LocalPaleta.current.texto) }
+}
+
+@Composable
+private fun Selector3D(plano: Boolean, elegir: (Boolean) -> Unit) {
+    val p = LocalPaleta.current
+    Row(Modifier.clip(CircleShape).background(p.superficie2).padding(4.dp)) {
+        listOf(false to "3D", true to "Plano").forEach { (v, t) ->
+            val activo = v == plano
+            Box(
+                Modifier.heightIn(min = 40.dp).widthIn(min = 64.dp).clip(CircleShape)
+                    .background(if (activo) p.superficie else Color.Transparent)
+                    .selectable(activo, role = Role.Tab) { elegir(v) }
+                    .padding(horizontal = Medidas.l),
+                contentAlignment = Alignment.Center,
+            ) { Text(t, style = MaterialTheme.typography.labelLarge, color = if (activo) p.texto else p.apagado) }
+        }
+    }
+}
+
+/** Cantidad y lugares de la zona elegida, dentro de su renglón. */
+@Composable
+private fun DetalleZona(
+    z: ZonaVenta,
+    cantidad: Int,
+    maximo: Int,
+    butacas: List<Butaca>,
+    cambiar: (Int) -> Unit,
+    elegirLugares: (() -> Unit)?,
+) {
+    val p = LocalPaleta.current
+    val vista = LocalView.current
+    Column(Modifier.fillMaxWidth().padding(start = Medidas.l, end = Medidas.l, bottom = Medidas.l)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Boletos", style = MaterialTheme.typography.bodyLarge, color = p.texto, modifier = Modifier.weight(1f))
+            Paso(Icons.Outlined.Remove, "Quitar un boleto de ${z.nombre}", cantidad > 0) {
+                Hapticos.seleccion(vista)
+                cambiar(cantidad - 1)
+            }
+            Text(
+                "$cantidad", style = MaterialTheme.typography.titleLarge, color = p.texto, textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(min = 44.dp).semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    contentDescription = if (cantidad == 1) "1 boleto" else "$cantidad boletos"
+                },
+            )
+            Paso(Icons.Outlined.Add, "Agregar un boleto de ${z.nombre}", cantidad < maximo) {
+                Hapticos.seleccion(vista)
+                cambiar(cantidad + 1)
+            }
+        }
+        if (elegirLugares != null) {
+            Spacer(Modifier.height(Medidas.m))
+            Text(
+                if (butacas.isEmpty()) "Te damos los mejores lugares juntos." else butacas.joinToString("   ") { it.nombre },
+                style = MaterialTheme.typography.bodyMedium, color = if (butacas.isEmpty()) p.apagado else p.texto,
+            )
+            Spacer(Modifier.height(Medidas.s))
+            BotonTonal(
+                if (butacas.isEmpty()) "Elegir mis lugares" else "Cambiar lugares", onClick = elegirLugares,
+                icono = Icons.Outlined.EventSeat, modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Paso(icono: ImageVector, etiqueta: String, activo: Boolean, accion: () -> Unit) {
+    val p = LocalPaleta.current
+    FilledIconButton(
+        onClick = accion, enabled = activo, modifier = Modifier.size(48.dp),
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = p.superficie2, contentColor = p.texto,
+            disabledContainerColor = p.superficie2, disabledContentColor = p.apagado.copy(alpha = 0.5f),
+        ),
+    ) { Icon(icono, contentDescription = etiqueta) }
 }
 
 /** Renglón de la lista: «VIP · $1,200 · Quedan 34». */
@@ -118,41 +312,33 @@ fun renglonZona(z: ZonaVenta): String = buildString {
 }
 
 @Composable
-private fun ListaZonas(zonas: List<ZonaVenta>, elegida: String?, alElegir: (ZonaVenta) -> Unit) {
+private fun RenglonZona(z: ZonaVenta, esta: Boolean, tocar: () -> Unit) {
     val p = LocalPaleta.current
-    Grupo(encabezado = "Zonas", pie = "Precio por boleto; el total final con cargos lo ves antes de pagar.") {
-        zonas.forEachIndexed { i, z ->
-            if (i > 0) Divisor(sangria = Medidas.l + 16.dp + Medidas.m)
-            val esta = z.ofertaId == elegida
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .then(if (!z.agotada) Modifier.clickable(role = Role.Button) { alElegir(z) } else Modifier)
-                    .padding(horizontal = Medidas.l, vertical = Medidas.m)
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = renglonZona(z).replace(" · ", ", ")
-                        selected = esta
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    Modifier.size(16.dp).clip(CircleShape)
-                        .background(if (z.agotada) p.superficie2 else Color(z.color).copy(alpha = 0.85f)),
-                )
-                Spacer(Modifier.width(Medidas.m))
-                Column(Modifier.weight(1f)) {
-                    Text(z.nombre, style = MaterialTheme.typography.titleMedium, color = if (z.agotada) p.apagado else p.texto)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(pesos(z.precio), style = Dato.chico, color = if (z.agotada) p.apagado else p.texto)
-                        when {
-                            z.agotada -> Text("  ·  Agotado", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
-                            z.quedanPocos -> Text("  ·  Quedan ${z.restantes}", style = MaterialTheme.typography.bodyMedium, color = p.aviso)
-                        }
-                    }
-                }
-                if (esta) Icon(Icons.Outlined.Check, null, tint = p.texto)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .then(if (!z.agotada) Modifier.clickable(role = Role.Button, onClick = tocar) else Modifier)
+            .padding(horizontal = Medidas.l, vertical = Medidas.m)
+            .semantics(mergeDescendants = true) {
+                contentDescription = renglonZona(z).replace(" · ", ", ")
+                selected = esta
+            },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(16.dp).clip(CircleShape).background(if (z.agotada) p.superficie2 else Color(z.color)))
+        Spacer(Modifier.width(Medidas.m))
+        Column(Modifier.weight(1f)) {
+            Text(z.nombre, style = MaterialTheme.typography.titleMedium, color = if (z.agotada) p.apagado else p.texto)
+            when {
+                z.agotada -> Text("Agotado", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+                z.quedanPocos -> Text("Quedan ${z.restantes}", style = MaterialTheme.typography.bodyMedium, color = p.aviso)
             }
+        }
+        Text(pesos(z.precio), style = MaterialTheme.typography.titleMedium, color = if (z.agotada) p.apagado else p.texto)
+        if (esta) {
+            Spacer(Modifier.width(Medidas.s))
+            Icon(Icons.Outlined.Check, null, tint = p.texto)
         }
     }
 }
@@ -263,90 +449,6 @@ private fun PlanoZonas(mapa: MapaZonas, elegida: String?, alTocar: (ZonaVenta) -
                     style = Stroke(width = if (esta) 3.dp.toPx() else 1.dp.toPx()),
                 )
             }
-        }
-    }
-}
-
-/**
- * Hoja de la zona: precio final de la API para la cantidad elegida, cantidad (botones de 48) y «Continuar», el único
- * primario de la hoja.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun HojaZona(
-    zona: ZonaVenta,
-    cantidad: Int,
-    maximo: Int,
-    desglose: Desglose?,
-    cargando: Boolean,
-    cambiar: (Int) -> Unit,
-    continuar: () -> Unit,
-    cerrar: () -> Unit,
-) {
-    val p = LocalPaleta.current
-    val vista = LocalView.current
-    ModalBottomSheet(
-        onDismissRequest = cerrar,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = p.superficie,
-    ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = Medidas.margen).navigationBarsPadding().padding(bottom = Medidas.l)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(16.dp).clip(CircleShape).background(Color(zona.color).copy(alpha = 0.85f)))
-                Spacer(Modifier.width(Medidas.m))
-                Text(zona.nombre, style = MaterialTheme.typography.headlineSmall, color = p.texto, modifier = Modifier.semantics { heading() })
-            }
-            Text(
-                buildString {
-                    append(pesos(zona.precio)).append(" por boleto")
-                    if (zona.quedanPocos) append(" · Quedan ${zona.restantes}")
-                },
-                style = MaterialTheme.typography.bodyMedium, color = p.apagado,
-                modifier = Modifier.padding(top = Medidas.xs),
-            )
-            Spacer(Modifier.height(Medidas.xl))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Cantidad", style = MaterialTheme.typography.titleMedium, color = p.texto, modifier = Modifier.weight(1f))
-                val colores = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = p.superficie2, contentColor = p.texto,
-                    disabledContainerColor = p.superficie2.copy(alpha = 0.5f), disabledContentColor = p.apagado.copy(alpha = 0.5f),
-                )
-                FilledIconButton(
-                    onClick = { Hapticos.seleccion(vista); cambiar(cantidad - 1) }, enabled = cantidad > 1, colors = colores,
-                    modifier = Modifier.size(48.dp).semantics { contentDescription = "Quitar un boleto" },
-                ) { Icon(Icons.Outlined.Remove, null) }
-                Text(
-                    "$cantidad", style = Dato.medio, color = p.texto, textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(min = 48.dp).semantics {
-                        contentDescription = if (cantidad == 1) "1 boleto" else "$cantidad boletos"
-                        liveRegion = LiveRegionMode.Polite
-                    },
-                )
-                FilledIconButton(
-                    onClick = { Hapticos.seleccion(vista); cambiar(cantidad + 1) }, enabled = cantidad < maximo, colors = colores,
-                    modifier = Modifier.size(48.dp).semantics { contentDescription = "Agregar un boleto" },
-                ) { Icon(Icons.Outlined.Add, null) }
-            }
-            Spacer(Modifier.height(Medidas.l))
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.radioFila)).background(p.superficie2).padding(Medidas.l)
-                    .semantics(mergeDescendants = true) { },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Precio final", style = MaterialTheme.typography.bodyLarge, color = p.texto)
-                    Text(
-                        if (desglose != null && desglose.conExtras) "Incluye cargos e IVA" else "Por $cantidad " + if (cantidad == 1) "boleto" else "boletos",
-                        style = MaterialTheme.typography.bodyMedium, color = p.apagado,
-                    )
-                }
-                Text(
-                    desglose?.let { pesos(it.total) } ?: if (cargando) "…" else pesos(zona.precio * cantidad),
-                    style = Dato.normal, color = p.texto,
-                )
-            }
-            Spacer(Modifier.height(Medidas.l))
-            BotonPrimario("Continuar", onClick = continuar, modifier = Modifier.fillMaxWidth())
         }
     }
 }

@@ -132,6 +132,9 @@ android {
         }
     }
 
+    // El recinto 3D es el mismo archivo en Android e iPhone (se hace con packages/venue-stage/embed/construir.mjs).
+    sourceSets["main"].assets.srcDir("../../recinto")
+
     buildFeatures {
         compose = true
         buildConfig = true

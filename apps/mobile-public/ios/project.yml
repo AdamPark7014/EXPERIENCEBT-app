@@ -42,6 +42,11 @@ targetTemplates:
       # como siempre.
       - path: Resources/Clientes
         buildPhase: resources
+      # El recinto 3D: el mismo archivo que Android (se hace con packages/venue-stage/embed/construir.mjs).
+      - path: ../recinto/recinto.html
+        buildPhase: resources
+      - path: ../recinto/muestra.json
+        buildPhase: resources
       # Manifiesto de privacidad (App Store lo exige desde 2024): UserDefaults CA92.1 y los datos del comprador.
       - path: Resources/PrivacyInfo.xcprivacy
         buildPhase: resources
@@ -61,6 +66,8 @@ targetTemplates:
       configs:
         Release:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: ""
+          # Recinto de muestra: solo para las capturas.
+          EXCLUDED_SOURCE_FILE_NAMES: muestra.json
           DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
           VALIDATE_PRODUCT: true
 

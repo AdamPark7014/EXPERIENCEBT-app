@@ -320,6 +320,21 @@ class Api(val host: String) {
         ValidacionCodigo.deApi(JSONObject(post("/campaigns/validate-code", body, emptyMap())))
     }
 
+    /** Lugares exactos (`POST /inventory/holds` con `seatIds`). La respuesta no trae fila ni número: ya los sabemos. */
+    suspend fun apartarLugares(
+        eventId: String, butacas: List<Butaca>, seccion: String?, sesion: String, pasoFila: String? = null, codigoVenta: String? = null,
+    ): ApartadoOferta = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("eventId", eventId).put("sessionId", sesion).put("seatIds", JSONArray(butacas.map { it.id }))
+        if (!codigoVenta.isNullOrBlank()) body.put("saleCode", codigoVenta)
+        val o = JSONObject(post("/inventory/holds", body, encabezadoFila(pasoFila)))
+        leerApartado(o, butacas.size).copy(lugares = butacas.map { Lugar(seccion, it.fila, it.numero) })
+    }
+
+    /** `GET /inventory/:eventId/availability`: qué lugares siguen libres. */
+    suspend fun disponibilidad(eventId: String): List<BoletoLugar> = withContext(Dispatchers.IO) {
+        LectorButacas.boletos(JSONObject(get("/inventory/${cod(eventId)}/availability")))
+    }
+
     /** `GET /inventory/:eventId/map`: el mapa publicado (`snapshotData`). 404 si el evento no tiene mapa. */
     suspend fun mapa(eventId: String): JSONObject = withContext(Dispatchers.IO) {
         JSONObject(get("/inventory/${cod(eventId)}/map"))

@@ -339,7 +339,8 @@ extension Modelo {
         }
         if conCliente { ordenes.insert(ClienteDemo.orden(host: cliente.host, marca: marcaGuardada(cliente.host)), at: 0) }
         if let slug = d.string(forKey: "evento") { rutas = [.evento(host: cliente.host, slug: slug)] }
-        if d.string(forKey: "pantalla") == "comprar-evento" { rutas.append(.comprar) }
+        let pantalla = d.string(forKey: "pantalla") ?? ""
+        if ["comprar-evento", "comprar-mapa", "comprar-zona", "comprar-lugares"].contains(pantalla) { rutas.append(.comprar) }
     }
     #endif
 }

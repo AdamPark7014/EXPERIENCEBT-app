@@ -52,6 +52,8 @@ data class Apartado(
     val codigoVenta: String? = null,
     /** Lugares numerados que tocaron («Mejores lugares disponibles»); vacío en acceso general. */
     val lugares: List<Lugar> = emptyList(),
+    /** Butacas que eligió la persona (ids del inventario); vacío si las eligió la API. */
+    val elegidas: Set<String> = emptySet(),
 ) {
     val ids: List<String> get() = lineas.values.flatten()
     val cantidad: Int get() = ids.size
