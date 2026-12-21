@@ -882,7 +882,7 @@ function VentaForm() {
         <div className={styles.pageSkeleton} role="status" aria-label="Cargando la venta" />
       ) : (
       <>
-      <form className={styles.grid3} onSubmit={onSubmitGuard} aria-busy={loading || holding} inert={sessionExpired}>
+      <form className={styles.grid3} data-seats={seatMode ? 'true' : undefined} onSubmit={onSubmitGuard} aria-busy={loading || holding} inert={sessionExpired}>
         <section className={styles.col} aria-label="Evento y zona">
           <h2>
             <span className={styles.stepNum} aria-hidden="true">
@@ -1290,8 +1290,8 @@ function VentaForm() {
       <div className={styles.mobileSticky} aria-hidden={false} inert={sessionExpired}>
         <div>
           <span>
-            ×{ticketCount}
-            {!online ? ' · OFFLINE' : ''}
+            {ticketCount} {ticketCount === 1 ? 'boleto' : 'boletos'}
+            {!online ? ' · Sin conexión' : ''}
             {holdExpiresAt && ttlLeft > 0 ? ` · apartado ${formatTtl(ttlLeft)}` : ''}
           </span>
           <strong>{method === 'COMP' ? money(0) : money(subtotal)}</strong>

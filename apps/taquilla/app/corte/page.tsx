@@ -412,7 +412,7 @@ export default function CortePage() {
     if (inFlightRef.current || loading || closed) return;
     const countedCentavos = parseMoneyInput(counted);
     if (!handoffCashier.trim()) {
-      showToast('Indica el ID/email del cajero entrante');
+      showToast('Indica el usuario o correo del cajero entrante');
       return;
     }
     if (countedCentavos === null || countedCentavos < 0n) {
@@ -789,6 +789,8 @@ export default function CortePage() {
               )}
             </section>
 
+            {/* Bitácora, relevo y cierre van en la misma columna: el arqueo es alto y antes dejaba media página vacía. */}
+            <div className={styles.stack}>
             <section className={styles.panel} aria-labelledby="audit-title">
               <header className={styles.panelHead}>
                 <div>
@@ -836,8 +838,6 @@ export default function CortePage() {
                 </label>
               )}
             </section>
-          </div>
-
 
           {!closed && (
             <section className={styles.panel} aria-labelledby="handoff-title">
@@ -959,6 +959,8 @@ export default function CortePage() {
               </>
             )}
           </section>
+            </div>
+          </div>
         </>
       )}
 

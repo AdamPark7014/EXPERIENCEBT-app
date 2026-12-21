@@ -6,7 +6,12 @@
   gap: 1rem;
 
   @media (min-width: 1100px) {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr) minmax(0, 0.9fr);
+    // Sin plano de asientos la cantidad es un solo control: no se lleva el centro vacío de la pantalla.
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0, 1.1fr);
+
+    &[data-seats='true'] {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr) minmax(0, 0.9fr);
+    }
   }
 }
 
@@ -258,7 +263,7 @@
     > div {
       display: flex;
       flex-direction: column;
-      gap: 0.1rem;
+      gap: 0.25rem;
 
       span {
         font-size: 0.875rem;
@@ -275,11 +280,11 @@
     button {
       min-height: var(--tap, 44px);
       min-width: 7.5rem;
-      padding: 0.75rem 1.1rem;
+      padding: 0.75rem 1rem;
       font-size: 1rem;
       font-weight: 700;
-      color: #141013;
-      background: #f0e9dd;
+      color: var(--cta-fg);
+      background: var(--cta-gradient);
       border: none;
       border-radius: 12px;
       cursor: pointer;
@@ -1055,6 +1060,11 @@
   cursor: pointer;
   touch-action: manipulation;
   transition: background 0.15s, transform 0.05s;
+
+  // En teléfono y tablet vertical cobra la barra fija de abajo: un solo «Cobrar» por pantalla.
+  @media (max-width: 1099px) {
+    display: none;
+  }
 
   &:hover:not(:disabled) {
     filter: brightness(1.05);

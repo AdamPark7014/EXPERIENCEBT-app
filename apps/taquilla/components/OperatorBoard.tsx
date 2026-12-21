@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { folioOf } from '@/lib/folio';
 import { formatMxn } from '@/lib/pos/money';
 import type { SessionSummary } from '@/lib/pos';
 import styles from './OperatorBoard.module.scss';
@@ -207,7 +208,7 @@ export function OperatorBoard({
                     <div className={styles.saleInfo}>
                       <strong>{sale.eventTitle}</strong>
                       <span>
-                        {sale.publicId} · {paymentLabel(sale.paymentMethod)} · ×{sale.quantity}
+                        {folioOf(sale.publicId)} · {paymentLabel(sale.paymentMethod)} · ×{sale.quantity}
                         {saleTime ? ` · ${saleTime}` : ''}
                       </span>
                     </div>

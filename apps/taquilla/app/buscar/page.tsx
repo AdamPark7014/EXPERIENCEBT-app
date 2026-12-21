@@ -211,7 +211,7 @@ export default function BuscarPage() {
           enterKeyHint="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Ej.: RCP-7311ACB7 o ana@correo.com"
+          placeholder="Código, nombre o folio"
         />
         <button type="submit" disabled={loading}>
           {loading ? '…' : 'Buscar'}

@@ -85,18 +85,24 @@ export default function WillcallPage() {
       )}
 
       <p className={styles.hint}>
-        Pide identificación, verifica nombre/email y marca “ID verificado” antes de entregar.
-        Desde cada orden puedes reimprimir o reenviar el correo de boletos.
+        Pide identificación y marca «ID verificado» antes de entregar.
       </p>
 
       <form onSubmit={(e) => void search(e)} className={styles.search}>
+        <label htmlFor="willcall-q" className="ebt-sr-only">
+          Nombre, correo o folio de la orden
+        </label>
         <input
           id="willcall-q"
           autoFocus
+          autoComplete="off"
+          inputMode="email"
+          autoCapitalize="off"
+          spellCheck={false}
+          enterKeyHint="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Nombre, email u orden…"
-          aria-label="Buscar will-call"
+          placeholder="Nombre o folio"
         />
         <kbd>F4</kbd>
         <button type="submit" disabled={loading}>
@@ -115,7 +121,7 @@ export default function WillcallPage() {
                 </span>
               </div>
               <span className={styles.meta}>
-                {folioOf(r.publicId)} · {r.buyerEmail || 'sin email'}
+                {folioOf(r.publicId)} · {r.buyerEmail || 'sin correo'}
               </span>
               <span className={styles.meta}>{r.eventTitle} · ${r.total.toFixed(2)}</span>
               <ul className={styles.ticketList}>
@@ -177,7 +183,7 @@ export default function WillcallPage() {
         <p className={styles.empty}>Sin resultados para “{q}”</p>
       )}
       {!searched && !loading && (
-        <p className={styles.empty}>Escribe un nombre, email o folio de orden para comenzar.</p>
+        <p className={styles.empty}>Aún no buscas a nadie. Escribe el nombre, el correo o el folio de la orden.</p>
       )}
     </PosShell>
   );

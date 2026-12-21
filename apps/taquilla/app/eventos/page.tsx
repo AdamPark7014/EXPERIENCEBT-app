@@ -83,11 +83,16 @@ export default function EventosTaquillaPage() {
           <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.8" />
           <path d="m20 20-3.5-3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
+        <label htmlFor="event-search" className="ebt-sr-only">
+          Buscar evento por nombre o recinto
+        </label>
         <input
           id="event-search"
           autoFocus
           type="search"
-          placeholder="Buscar por nombre o venue…"
+          autoComplete="off"
+          enterKeyHint="search"
+          placeholder="Buscar por nombre o recinto…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -100,7 +105,7 @@ export default function EventosTaquillaPage() {
         </div>
       ) : filtered.length === 0 ? (
         <div className={styles.empty}>
-          <p>{events.length === 0 ? 'No hay eventos activos.' : 'Sin coincidencias.'}</p>
+          <p>{events.length === 0 ? 'No hay eventos a la venta. Actívalos desde el panel.' : 'Ningún evento coincide. Prueba con otra palabra.'}</p>
         </div>
       ) : (
         <ul className={styles.list}>
@@ -113,6 +118,7 @@ export default function EventosTaquillaPage() {
                 <button
                   type="button"
                   className={styles.card}
+                  aria-expanded={open}
                   onClick={() => setExpanded(open ? null : e.id)}
                 >
                   <span className={styles.idx}>{String(i + 1).padStart(2, '0')}</span>
@@ -134,7 +140,7 @@ export default function EventosTaquillaPage() {
                 {open && (
                   <ul className={styles.offerList}>
                     {offers.length === 0 ? (
-                      <li className={styles.offerEmpty}>Sin ofertas disponibles</li>
+                      <li className={styles.offerEmpty}>Este evento no tiene zonas a la venta</li>
                     ) : (
                       offers.map((o) => {
                         const stock = o.remainingQuantity;
@@ -144,8 +150,8 @@ export default function EventosTaquillaPage() {
                               <div>
                                 <strong>{o.name || o.zone || 'General'}</strong>
                                 <span>
-                                  {o.zone && o.name ? o.zone : 'GA'}
-                                  {stock != null ? ` · ${stock} disp.` : ''}
+                                  {o.zone && o.name && o.zone !== o.name ? `${o.zone} · ` : ''}
+                                  {stock != null ? `${stock} disponibles` : 'Entrada general'}
                                 </span>
                               </div>
                               <em>{money(Number(o.basePrice))}</em>
