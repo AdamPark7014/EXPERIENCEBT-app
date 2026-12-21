@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
+  limpiarEncuadre,
   STOREFRONT_INFO_JSON_SCHEMA,
   STOREFRONT_PAGE_JSON_SCHEMA,
   eventDays,
@@ -25,6 +26,7 @@ import { safeFetchText } from '../brand/safe-fetch';
 import { LlmClientService, usageCostUsd, type LlmUsage } from '../llm/llm-client.service';
 import { PAGE_SYSTEM_PROMPT, RESEARCH_SYSTEM_PROMPT } from './page-prompt';
 import { planShows, saveShows } from '../../../common/show-plan';
+import { leerArte, medirArte } from './arte';
 import { EXTRACT_SCHEMA, EXTRACT_SYSTEM_PROMPT, parseMapsLink, planEventDraft, type ExtractedEvent, type MapsInfo } from './event-draft';
 
 export type GeneratePageInput = { instructions?: string; links?: string[]; research?: boolean };
@@ -124,6 +126,8 @@ export class PageStudioService {
       previewToken: state.previewToken,
       photos: state.photos,
       assets: pageAssets(bannerUrl, state),
+      cover: bannerUrl,
+      arte: state.arte,
       draft: state.draft,
       published: state.published,
       history: state.history.map(({ page: _page, ...rest }) => rest),
@@ -201,6 +205,56 @@ export class PageStudioService {
     const saved = await this.assets.save(orgId, 'photo', dataUrl);
     await this.pages.update(orgId, (s) => {
       if (!s.photos.some((p) => p.url === saved.url)) s.photos.push({ url: saved.url, addedAt: new Date().toISOString() });
+    });
+    // Si la IA no contesta, la foto queda subida igual y el panel deja reintentar la lectura.
+    await this.leerArteDe(orgId, saved.url).catch((e: Error) => this.logger.warn(`Arte ${orgId}: ${e.message}`));
+    return this.get(orgId);
+  }
+
+  /** Lee las imágenes que falten (portada y fotos), una sola vez cada una. */
+  async leerArteFaltante(orgId: string) {
+    const { state, bannerUrl } = await this.pages.state(orgId);
+    const urls = [...new Set([bannerUrl, ...state.photos.map((p) => p.url)])].filter((u): u is string => !!u && !state.arte[u]);
+    let error: Error | null = null;
+    // En serie: cada lectura guarda la ficha y dos a la vez se pisarían.
+    for (const url of urls) await this.leerArteDe(orgId, url).catch((e: Error) => void (error = e));
+    if (error && urls.length === 1) throw error;
+    return this.get(orgId);
+  }
+
+  private async leerArteDe(orgId: string, url: string) {
+    const { state } = await this.pages.state(orgId);
+    if (state.arte[url]) return;
+    const bytes = await this.bytesDe(orgId, url);
+    const leido = await leerArte(this.llm, bytes);
+    this.logger.log(`Arte ${orgId}: ${leido.tipo}, ${leido.caras.length} caras, US$${leido.usd}`);
+    await this.pages.update(orgId, (s) => {
+      // Alguien pudo mover el punto mientras la IA leía: gana la persona.
+      if (s.arte[url]?.por !== 'persona') s.arte[url] = leido;
+    });
+  }
+
+  private async bytesDe(orgId: string, url: string): Promise<Buffer> {
+    const m = /^\/api\/v1\/tenant\/assets\/([^/]+)\/([^/?#]+)$/.exec(url);
+    if (!m || m[1] !== orgId) throw new BadRequestException('Esa imagen no está guardada en el servidor: súbela de nuevo.');
+    return (await this.assets.read(orgId, m[2])).bytes;
+  }
+
+  /** Mueve el punto que nunca se corta o cambia foto/cartel. Funciona sin IA. */
+  async ajustarArte(orgId: string, input: { url: string; x: number; y: number; tipo: 'foto' | 'cartel' }) {
+    const { state, bannerUrl } = await this.pages.state(orgId);
+    const { url } = input;
+    if (url !== bannerUrl && !state.photos.some((p) => p.url === url)) throw new NotFoundException('Esa imagen no existe.');
+    const e = limpiarEncuadre(input);
+    if (!e) throw new BadRequestException('Punto inválido.');
+    let previo = state.arte[url];
+    if (!previo) {
+      const m = await medirArte(await this.bytesDe(orgId, url));
+      previo = { ...e, color: m.color, caras: [], ancho: m.ancho, alto: m.alto, usd: 0, por: 'persona' };
+    }
+    const base = previo;
+    await this.pages.update(orgId, (s) => {
+      s.arte[url] = { ...(s.arte[url] ?? base), x: e.x, y: e.y, tipo: e.tipo, por: 'persona' };
     });
     return this.get(orgId);
   }

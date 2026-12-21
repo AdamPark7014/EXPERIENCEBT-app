@@ -30,7 +30,7 @@ export async function heredarArte<T extends ConArte>(prisma: PrismaService, even
 /** Portada de la ficha publicada → portada de la marca → primera foto. Solo de una ficha publicada: un borrador no se filtra. */
 export function arteDeFicha(settings: unknown, bannerUrl: string | null): string | null {
   const state = readPageState(settings);
-  const assets = pageAssets(bannerUrl, { photos: state.published ? state.photos : [] });
+  const assets = pageAssets(bannerUrl, { photos: state.published ? state.photos : [], arte: state.arte });
   const hero = state.published?.page?.hero?.image?.asset;
   return (hero && assets[hero]) || assets.cover || assets['photo:0'] || null;
 }

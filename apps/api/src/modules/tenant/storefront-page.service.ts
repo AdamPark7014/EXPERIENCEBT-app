@@ -1,7 +1,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { publicSaleSettings, type PageIssue, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
+import { conEncuadre, limpiarEncuadre, publicSaleSettings, type ArteLeido, type PageIssue, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -45,6 +45,8 @@ export type PagePhoto = { url: string; addedAt: string };
 export type StorefrontPageState = {
   previewToken: string;
   photos: PagePhoto[];
+  /** Encuadre de cada imagen por su URL (el nombre del archivo es su contenido: nunca se lee dos veces). */
+  arte: Record<string, ArteLeido>;
   draft: PageVersion | null;
   published: (PageVersion & { publishedAt: string }) | null;
   history: PageVersion[];
@@ -64,6 +66,7 @@ export function emptyPageState(): StorefrontPageState {
   return {
     previewToken: randomBytes(18).toString('base64url'),
     photos: [],
+    arte: {},
     draft: null,
     published: null,
     history: [],
@@ -74,6 +77,24 @@ export function emptyPageState(): StorefrontPageState {
 
 function settingsObject(settings: unknown): Record<string, unknown> {
   return settings && typeof settings === 'object' && !Array.isArray(settings) ? (settings as Record<string, unknown>) : {};
+}
+
+function readArte(raw: unknown): Record<string, ArteLeido> {
+  const out: Record<string, ArteLeido> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [url, v] of Object.entries(raw as Record<string, Partial<ArteLeido>>)) {
+    const e = limpiarEncuadre(v);
+    if (!e || !(Number(v.ancho) > 0) || !(Number(v.alto) > 0)) continue;
+    out[url] = {
+      ...e,
+      caras: Array.isArray(v.caras) ? v.caras.slice(0, 4) : [],
+      ancho: Number(v.ancho),
+      alto: Number(v.alto),
+      usd: Number(v.usd) || 0,
+      por: v.por === 'persona' ? 'persona' : 'ia',
+    };
+  }
+  return out;
 }
 
 export function readPageState(settings: unknown): StorefrontPageState {
@@ -90,6 +111,7 @@ export function readPageState(settings: unknown): StorefrontPageState {
   return {
     previewToken: typeof s.previewToken === 'string' && s.previewToken.length >= 16 ? s.previewToken : base.previewToken,
     photos: Array.isArray(s.photos) ? s.photos.slice(0, PAGE_PHOTOS_MAX) : [],
+    arte: readArte(s.arte),
     draft: s.draft ?? null,
     published: s.published ?? null,
     history: Array.isArray(s.history) ? s.history.slice(0, PAGE_HISTORY_MAX) : [],
@@ -98,12 +120,13 @@ export function readPageState(settings: unknown): StorefrontPageState {
   };
 }
 
-/** Mapa de imágenes que la ficha puede usar: `cover` y `photo:N` → URL pública. */
-export function pageAssets(bannerUrl: string | null, state: Pick<StorefrontPageState, 'photos'>): Record<string, string> {
+/** Mapa de imágenes que la ficha puede usar: `cover` y `photo:N` → URL pública, con su encuadre en el fragmento. */
+export function pageAssets(bannerUrl: string | null, state: Pick<StorefrontPageState, 'photos'> & { arte?: StorefrontPageState['arte'] }): Record<string, string> {
   const out: Record<string, string> = {};
-  if (bannerUrl) out.cover = bannerUrl;
+  const con = (url: string) => conEncuadre(url, state.arte?.[url]);
+  if (bannerUrl) out.cover = con(bannerUrl);
   state.photos.forEach((p, i) => {
-    out[`photo:${i}`] = p.url;
+    out[`photo:${i}`] = con(p.url);
   });
   return out;
 }

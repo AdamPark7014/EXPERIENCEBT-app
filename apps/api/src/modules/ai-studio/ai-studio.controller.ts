@@ -9,6 +9,7 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { TenantScopeService } from '../tenant/tenant-scope.service';
 import {
+  AjustarArteDto,
   AnalyzeBrandDto,
   CustomDomainDto,
   DomainLifecycleDto,
@@ -146,6 +147,24 @@ export class AiStudioController {
   @ApiOperation({ summary: 'Sube una foto para la página (máximo 8)' })
   addPagePhoto(@Param('orgId') orgId: string, @Body() body: PagePhotoDto) {
     return this.pageStudio.addPhoto(orgId, body.dataUrl);
+  }
+
+  @Post('storefront/:orgId/arte/leer')
+  // Cada llamada gasta IA de pago: tope por persona e IP para que nadie la queme a ráfagas.
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Roles('SUPER_ADMIN')
+  @Permissions('tenant:manage')
+  @ApiOperation({ summary: 'La IA lee las imágenes que falten: caras, letras y punto que no se corta' })
+  leerArte(@Param('orgId') orgId: string) {
+    return this.pageStudio.leerArteFaltante(orgId);
+  }
+
+  @Put('storefront/:orgId/arte')
+  @Roles('SUPER_ADMIN')
+  @Permissions('tenant:manage')
+  @ApiOperation({ summary: 'Mueve el punto que nunca se corta de una imagen (no usa IA)' })
+  ajustarArte(@Param('orgId') orgId: string, @Body() body: AjustarArteDto) {
+    return this.pageStudio.ajustarArte(orgId, body);
   }
 
   @Delete('storefront/:orgId/photos/:index')

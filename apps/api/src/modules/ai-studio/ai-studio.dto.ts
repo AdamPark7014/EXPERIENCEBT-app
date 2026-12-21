@@ -171,3 +171,23 @@ export class PagePhotoDto {
   @Matches(/^data:image\/(png|jpeg|jpg|webp);base64,/)
   dataUrl!: string;
 }
+
+/** Punto que nunca se corta de una imagen, en % (21-12-2026). */
+export class AjustarArteDto {
+  @IsString()
+  @MaxLength(300)
+  url!: string;
+
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  x!: number;
+
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  y!: number;
+
+  @IsIn(['foto', 'cartel'])
+  tipo!: 'foto' | 'cartel';
+}
