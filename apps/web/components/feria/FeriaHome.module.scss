@@ -1140,7 +1140,7 @@ $body: var(--font-body), system-ui, sans-serif;
     display: flex;
     flex-wrap: wrap;
     gap: 8px 16px;
-    li:nth-child(n + 8) {
+    li:nth-child(n + 6) {
       display: none;
     }
     strong {
