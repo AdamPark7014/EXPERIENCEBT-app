@@ -585,7 +585,8 @@ private struct CarteraPaseBoleto: View {
                         .font(Tipo.dato(15, relativeTo: .footnote)).foregroundStyle(papel.apagado)
                 }
             }
-            .lineLimit(1).minimumScaleFactor(0.7)
+            // Alto propio: sin esto, cuando el boleto va justo de alto el folio se encogía a 10 pt.
+            .lineLimit(1).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, Medida.margen)
         }
         .padding(.top, Medida.xl).padding(.bottom, Medida.l)
