@@ -83,6 +83,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -100,6 +101,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -131,13 +135,20 @@ import mx.experiencebt.boletos.data.QrDinamico
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.data.Catalogo
 import mx.experiencebt.boletos.ui.components.ImagenCliente
+import mx.experiencebt.boletos.ui.components.fechaSinRomper
 import mx.experiencebt.boletos.ui.components.colorProfundo
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.material.icons.outlined.History
 import mx.experiencebt.boletos.ui.components.BotonPrimario
+import mx.experiencebt.boletos.ui.components.BotonRedondo
 import mx.experiencebt.boletos.ui.components.BotonTexto
 import mx.experiencebt.boletos.ui.components.BotonTonal
+import mx.experiencebt.boletos.ui.components.FormaPase
+import mx.experiencebt.boletos.ui.components.Icono3D
+import mx.experiencebt.boletos.ui.components.Modulo
+import mx.experiencebt.boletos.ui.components.VidrioFoto
+import mx.experiencebt.boletos.ui.components.sinCortes
 import mx.experiencebt.boletos.ui.components.Etiqueta
 import mx.experiencebt.boletos.ui.components.Fila
 import mx.experiencebt.boletos.ui.components.FilasContacto
@@ -164,7 +175,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /** Lo del cliente de esta app que pinta un pase sin red: su host, la foto de su evento principal y sus fechas. */
-data class ClienteApp(val host: String = "", val portada: String? = null, val fechas: String = "")
+data class ClienteApp(val host: String = "", val portada: String? = null, val fechas: String = "", val portadaEsFoto: Boolean = false)
 
 val LocalClienteApp = staticCompositionLocalOf { ClienteApp() }
 
@@ -190,7 +201,7 @@ internal fun FondoEvento(o: OrdenGuardada, modifier: Modifier = Modifier) {
 @Composable
 internal fun ConClienteApp(modelo: AppModelo, content: @Composable () -> Unit) {
     val c = modelo.catalogo
-    CompositionLocalProvider(LocalClienteApp provides ClienteApp(modelo.hostCliente, c.portada, c.fechas), content = content)
+    CompositionLocalProvider(LocalClienteApp provides ClienteApp(modelo.hostCliente, c.portada, c.fechas, c.portadaEsFoto), content = content)
 }
 
 /**
@@ -227,8 +238,11 @@ private fun PantallaCarteraContenido(
     val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
     val sesion by modelo.cuenta.collectAsStateWithLifecycle()
     var agregar by rememberSaveable { mutableStateOf(false) }
-    var verPasados by rememberSaveable { mutableStateOf(false) }
-    // Ronda 9 §1.8: «Próximos» agrupados por evento (el más cercano arriba) y «Pasados» plegado.
+    // 0 = Próximos, 1 = Pasados.
+    var lista by rememberSaveable { mutableIntStateOf(0) }
+    val buzon by modelo.buzon.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { modelo.cargarBuzon() }
+    // Ronda 9 §1.8: «Próximos» el más cercano primero y «Pasados» aparte.
     val ahora = remember(ordenes) { System.currentTimeMillis() }
     val (pasadas, proximas) = remember(ordenes, ahora) { ordenes.partition { it.pasada(ahora) } }
     val proximasOrdenadas = remember(proximas) {
@@ -236,28 +250,26 @@ private fun PantallaCarteraContenido(
             .sortedBy { g -> g.minOf { it.iniciaEn?.toEpochMilli() ?: Long.MAX_VALUE } }
             .flatten()
     }
+    val pasadasOrdenadas = remember(pasadas) { pasadas.sortedByDescending { it.iniciaEn?.toEpochMilli() ?: 0L } }
+    // El próximo evento pagado va en grande; los demás, en filas.
+    val destacada = proximasOrdenadas.firstOrNull { it.pagada }
+    val recibidas = remember(buzon) { buzon.recibidas.filter { it.pendiente(System.currentTimeMillis()) && it.codigo != null } }
+    val abrirFolio: (OrdenGuardada) -> Unit = { o ->
+        Acciones.copiar(ctx, "Folio", o.publicId)
+        modelo.avisar("Folio copiado")
+    }
 
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = Medidas.margen, end = Medidas.margen, bottom = Medidas.xl),
+        verticalArrangement = Arrangement.spacedBy(Medidas.m),
     ) {
         item {
             TituloGrande(
                 "Mis boletos",
                 Modifier.statusBarsPadding(),
                 accion = {
-                    if (ordenes.isNotEmpty()) {
-                        // Con letra grande o en teléfono de 360 dp, «+ Agregar» con texto empujaba el título a dos
-                        // renglones: ahí queda solo el «+» (48 dp) con su nombre para el lector de pantalla.
-                        val compacto = LocalDensity.current.fontScale > 1.15f || LocalConfiguration.current.screenWidthDp < 380
-                        if (compacto) {
-                            IconButton(onClick = { agregar = true }, modifier = Modifier.semantics { contentDescription = "Agregar boleto" }) {
-                                Icon(Icons.Outlined.Add, null, tint = p.texto)
-                            }
-                        } else {
-                            BotonTexto("Agregar", onClick = { agregar = true }, icono = Icons.Outlined.Add)
-                        }
-                    }
+                    if (ordenes.isNotEmpty()) BotonRedondo(Icons.Outlined.Add, "Agregar boleto", { agregar = true })
                 },
             )
         }
@@ -265,65 +277,62 @@ private fun PantallaCarteraContenido(
         if (ordenes.isEmpty()) {
             item { Vacio(irABoletos, agregar = { agregar = true }, recuperar = abrirRecuperar, cuenta = abrirCuenta.takeIf { sesion == null }) }
         } else {
-            if (pasadas.isNotEmpty() && proximasOrdenadas.isNotEmpty()) {
-                item { Etiqueta("Próximos", Modifier.padding(start = Medidas.l, bottom = Medidas.s).semantics { heading() }) }
-            }
-            items(proximasOrdenadas, key = { it.publicId }) { o ->
-                Box(Modifier.padding(bottom = Medidas.l)) {
-                    PaseOrden(o, abrir = { abrir(o.publicId) }, detalles = { abrirDetalle(o.publicId) }, copiarFolio = {
-                        Acciones.copiar(ctx, "Folio", o.publicId)
-                        modelo.avisar("Folio copiado")
-                    })
+            item { SegmentosBoletos(proximas.size, pasadas.size, lista, { lista = it }) }
+            if (lista == 0) {
+                items(recibidas, key = { "recibida-" + it.id }) { t -> AvisoRecibido(modelo, t) }
+                items(proximasOrdenadas, key = { it.publicId }) { o ->
+                    if (o == destacada) {
+                        TarjetaGrande(o, abrir = { abrir(o.publicId) }, detalles = { abrirDetalle(o.publicId) }, copiarFolio = { abrirFolio(o) })
+                    } else {
+                        FilaCompacta(o, abrir = { abrir(o.publicId) })
+                    }
                 }
-            }
-            if (pasadas.isNotEmpty()) {
-                item {
-                    Grupo(Modifier.padding(bottom = Medidas.l)) {
-                        Fila(
-                            "Pasados", icono = Icons.Outlined.History,
-                            subtitulo = if (pasadas.size == 1) "1 compra de un evento que ya pasó" else "${pasadas.size} compras de eventos que ya pasaron",
-                            chevron = true, onClick = { verPasados = !verPasados },
+                if (proximasOrdenadas.isEmpty() && recibidas.isEmpty()) {
+                    item {
+                        Text(
+                            "No tienes boletos de eventos próximos.", style = MaterialTheme.typography.bodyLarge, color = p.apagado,
+                            modifier = Modifier.padding(vertical = Medidas.l, horizontal = Medidas.xs),
                         )
                     }
                 }
-                if (verPasados) {
-                    items(pasadas.sortedByDescending { it.iniciaEn?.toEpochMilli() ?: 0L }, key = { it.publicId }) { o ->
-                        Box(Modifier.padding(bottom = Medidas.l)) {
-                            PaseOrden(o, abrir = { abrir(o.publicId) }, detalles = { abrirDetalle(o.publicId) }, copiarFolio = {
-                                Acciones.copiar(ctx, "Folio", o.publicId)
-                                modelo.avisar("Folio copiado")
-                            })
-                        }
+                item {
+                    Grupo(
+                        Modifier.padding(top = Medidas.m),
+                        encabezado = if (modelo.hostCliente == Catalogo.HOST_FERIA) "Para el día de la feria" else "Para el día del evento",
+                        pie = "Tus QR quedan guardados en este teléfono y se abren sin señal.",
+                    ) {
+                        val c = modelo.catalogo
+                        Fila("Cómo llegar", icono = Icons.Outlined.Place, subtitulo = c.sede, chevron = true, onClick = irAInfo)
+                        Fila(
+                            "Agregar otro boleto", icono = Icons.Outlined.ContentPaste, subtitulo = "Pega el enlace de tu correo",
+                            chevron = true, divisor = true, onClick = { agregar = true },
+                        )
+                        Fila(
+                            "Recuperar mis boletos", icono = Icons.Outlined.MarkEmailRead, subtitulo = "Te reenviamos los enlaces a tu correo",
+                            chevron = true, divisor = true, onClick = abrirRecuperar,
+                        )
+                        Fila(
+                            if (sesion == null) "Tus boletos en cualquier teléfono" else "Tu cuenta",
+                            icono = Icons.Outlined.PhonelinkRing,
+                            subtitulo = sesion?.correo ?: "Entra o crea tu cuenta",
+                            chevron = true, divisor = true, onClick = abrirCuenta,
+                        )
+                        Fila(
+                            "En la puerta", icono = Icons.Outlined.LightMode,
+                            subtitulo = "Abre tu boleto: el brillo sube solo para el lector", divisor = true,
+                        )
                     }
                 }
-            }
-            item {
-                Grupo(
-                    Modifier.padding(top = Medidas.l),
-                    encabezado = if (modelo.hostCliente == Catalogo.HOST_FERIA) "Para el día de la feria" else "Para el día del evento",
-                    pie = "Tus QR quedan guardados en este teléfono y se abren sin señal.",
-                ) {
-                    val c = modelo.catalogo
-                    Fila("Cómo llegar", icono = Icons.Outlined.Place, subtitulo = c.sede, chevron = true, onClick = irAInfo)
-                    Fila(
-                        "Agregar otro boleto", icono = Icons.Outlined.ContentPaste, subtitulo = "Pega el enlace de tu correo",
-                        chevron = true, divisor = true, onClick = { agregar = true },
-                    )
-                    Fila(
-                        "Recuperar mis boletos", icono = Icons.Outlined.MarkEmailRead, subtitulo = "Te reenviamos los enlaces a tu correo",
-                        chevron = true, divisor = true, onClick = abrirRecuperar,
-                    )
-                    Fila(
-                        if (sesion == null) "Tus boletos en cualquier teléfono" else "Tu cuenta",
-                        icono = Icons.Outlined.PhonelinkRing,
-                        subtitulo = sesion?.correo ?: "Entra o crea tu cuenta",
-                        chevron = true, divisor = true, onClick = abrirCuenta,
-                    )
-                    Fila(
-                        "En la puerta", icono = Icons.Outlined.LightMode,
-                        subtitulo = "Abre tu boleto: el brillo sube solo para el lector", divisor = true,
-                    )
+            } else {
+                if (pasadasOrdenadas.isEmpty()) {
+                    item {
+                        Text(
+                            "Aquí verás tus compras de eventos que ya pasaron.", style = MaterialTheme.typography.bodyLarge, color = p.apagado,
+                            modifier = Modifier.padding(vertical = Medidas.l, horizontal = Medidas.xs),
+                        )
+                    }
                 }
+                items(pasadasOrdenadas, key = { it.publicId }) { o -> FilaCompacta(o, abrir = { abrir(o.publicId) }) }
             }
         }
     }
@@ -360,73 +369,6 @@ private fun Vacio(irABoletos: () -> Unit, agregar: () -> Unit, recuperar: () -> 
         BotonTexto("Recuperar mis boletos por correo", onClick = recuperar, icono = Icons.Outlined.MarkEmailRead, modifier = Modifier.fillMaxWidth())
         // Teléfono nuevo: con la cuenta, las compras de antes llegan solas.
         if (cuenta != null) BotonTexto("Entrar a mi cuenta", onClick = cuenta, icono = Icons.Outlined.PhonelinkRing, modifier = Modifier.fillMaxWidth())
-    }
-}
-
-@Composable
-private fun PaseOrden(o: OrdenGuardada, abrir: () -> Unit, detalles: () -> Unit, copiarFolio: () -> Unit) =
-    TopeLetra(1.15f) { PaseOrdenContenido(o, abrir, detalles, copiarFolio) }
-
-/** El pase de la orden: foto y, debajo, nombre, fecha, boletos y el estado del QR. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PaseOrdenContenido(o: OrdenGuardada, abrir: () -> Unit, detalles: () -> Unit, copiarFolio: () -> Unit) {
-    val p = LocalPaleta.current
-    val forma = RoundedCornerShape(Medidas.radioPase)
-    var menu by remember { mutableStateOf(false) }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .shadow(if (p.oscuro) 0.dp else 12.dp, forma, spotColor = Color.Black.copy(alpha = 0.18f))
-            .clip(forma)
-            .background(p.superficie)
-            .clickable(onClickLabel = "Abrir el código QR", onClick = abrir),
-    ) {
-        FondoEvento(o, Modifier.fillMaxWidth().height(132.dp))
-        Column(Modifier.fillMaxWidth().padding(start = Medidas.l, end = Medidas.l, top = Medidas.l), verticalArrangement = Arrangement.spacedBy(Medidas.xs)) {
-            Text(o.titulo, style = MaterialTheme.typography.headlineSmall, color = p.texto)
-            fechasPase(o).takeIf { it.isNotBlank() }?.let { Text(it, style = Dato.chico, color = p.apagado) }
-        }
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = Medidas.l, vertical = Medidas.m),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Accesos y estado en un renglón que baja entero si no cabe (teléfono de 360 dp, letra grande), sin
-            // empujar el menú «…» fuera de la tarjeta.
-            FlowRow(
-                Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(Medidas.s),
-                verticalArrangement = Arrangement.spacedBy(Medidas.xs),
-            ) {
-                // Pagada pero sin pases descargados: accesos es 0; no se muestra la cuenta.
-                if (o.pagada && o.accesos > 0) {
-                    Text(
-                        if (o.accesos == 1) "1 boleto" else "${o.accesos} boletos",
-                        style = MaterialTheme.typography.titleMedium, color = p.texto,
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                    )
-                }
-                PastillaSituacion(o)
-            }
-            // Menú «…» de la tarjeta: detalle de la compra (recibo) y copiar folio.
-            if (!o.recibida) Box {
-                IconButton(onClick = { menu = true }, modifier = Modifier.semantics { contentDescription = "Más opciones de esta compra" }) {
-                    Icon(Icons.Outlined.MoreVert, null, tint = p.apagado)
-                }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = p.superficie) {
-                    DropdownMenuItem(
-                        text = { Text("Detalles de la compra", color = p.texto) },
-                        leadingIcon = { Icon(Icons.Outlined.Receipt, null, tint = p.texto) },
-                        onClick = { menu = false; detalles() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Copiar folio", color = p.texto) },
-                        leadingIcon = { Icon(Icons.Outlined.ContentCopy, null, tint = p.texto) },
-                        onClick = { menu = false; copiarFolio() },
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -512,6 +454,7 @@ private fun PantallaBoletoContenido(
     val datos = o.pases
     var confirmarQuitar by remember { mutableStateOf(false) }
     var transferir by rememberSaveable { mutableStateOf(BuildConfig.DEMO && Demo.pantalla?.startsWith("transferir") == true) }
+    var paginaActual by remember { mutableIntStateOf(0) }
     if (transferir) HojaTransferir(modelo, o, cerrar = { transferir = false }, abrirCuenta = abrirCuenta)
 
     Box(Modifier.fillMaxSize().background(p.fondo)) {
@@ -522,24 +465,27 @@ private fun PantallaBoletoContenido(
             val altoUtil = maxHeight
             val anchoUtil = maxWidth
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                Row(
-                    Modifier.fillMaxWidth().height(BarraBoleto).padding(horizontal = Medidas.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = cerrar, modifier = Modifier.semantics { contentDescription = "Cerrar boleto" }) {
-                        Icon(Icons.Outlined.Close, null, tint = p.texto)
-                    }
-                    Spacer(Modifier.weight(1f))
-                    if (o.qrListo) {
-                        BotonTexto("Transferir", onClick = { transferir = true }, icono = Icons.AutoMirrored.Outlined.Send)
-                    }
-                    if (!o.recibida) {
-                        IconButton(onClick = detalles, modifier = Modifier.semantics { contentDescription = "Detalles de la compra" }) {
-                            Icon(Icons.Outlined.Receipt, null, tint = p.texto)
+                val conPases = (o.situacion(System.currentTimeMillis()) == Situacion.PAGADA || o.situacion(System.currentTimeMillis()) == Situacion.REEMBOLSO_PARCIAL) &&
+                    datos != null && datos.pases.isNotEmpty()
+                val totalPases = datos?.pases?.size ?: 0
+                TopeLetra(1.3f) {
+                    Row(
+                        Modifier.fillMaxWidth().height(BarraBoleto).padding(horizontal = Medidas.margen),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BotonRedondo(Icons.Outlined.Close, "Cerrar boleto", cerrar, vidrio = true)
+                        Text(
+                            if (conPases && totalPases > 1) "Boleto ${paginaActual + 1} de $totalPases" else "Tu boleto",
+                            style = MaterialTheme.typography.titleMedium, color = Color.White, textAlign = TextAlign.Center, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(horizontal = Medidas.s).semantics { heading() },
+                        )
+                        // Sin QR (pago por confirmar, reembolso…) «Detalles» sigue aquí; con QR va en «Compra», abajo.
+                        if (!conPases && !o.recibida) {
+                            BotonRedondo(Icons.Outlined.Receipt, "Detalles de la compra", detalles, vidrio = true)
+                            Spacer(Modifier.width(Medidas.s))
                         }
-                    }
-                    IconButton(onClick = { confirmarQuitar = true }, modifier = Modifier.semantics { contentDescription = "Quitar de este teléfono" }) {
-                        Icon(Icons.Outlined.DeleteOutline, null, tint = p.apagado)
+                        BotonRedondo(Icons.Outlined.DeleteOutline, "Quitar de este teléfono", { confirmarQuitar = true }, vidrio = true)
                     }
                 }
 
@@ -609,10 +555,18 @@ private fun PantallaBoletoContenido(
                             primario = "Reintentar", alPrimario = { modelo.refrescarPases(o.publicId) }, cargando = trabajando,
                             iconoPrimario = Icons.Outlined.Refresh,
                         )
-                        else -> Pases(
-                            o, datos, sinSenal = fallo?.sinRed == true, altoUtil = altoUtil - BarraBoleto, anchoUtil = anchoUtil,
-                            vencido = if (o.enlaceVencido) vencido else null, recuperar = recuperar,
-                        )
+                        else -> {
+                            val c = modelo.catalogo
+                            val destino = c.mapsQuery.takeIf { o.host == modelo.hostCliente && it.isNotBlank() }
+                            Pases(
+                                o, datos, sinSenal = fallo?.sinRed == true, altoUtil = altoUtil - BarraBoleto, anchoUtil = anchoUtil,
+                                vencido = if (o.enlaceVencido) vencido else null, recuperar = recuperar,
+                                alCambiarPagina = { paginaActual = it },
+                                alEnviar = if (o.qrListo) ({ transferir = true }) else null,
+                                alLlegar = destino?.let { q -> { Acciones.abrirMapa(ctx, q) } },
+                                alCompra = if (!o.recibida) detalles else null,
+                            )
+                        }
                     }
                 }
             }
@@ -711,14 +665,17 @@ private fun EstadoBoleto(
     }
 }
 
-/** Alto de la barra de arriba del boleto (cerrar y quitar). */
-private val BarraBoleto = 56.dp
+/** Alto de la barra de arriba del boleto (cerrar, número de boleto y quitar). */
+private val BarraBoleto = 64.dp
 
 /**
- * Lo que ocupa el pase fuera del QR, con la letra topada a 1.15×: cabecera con foto, renglón de acceso, reloj, barra,
- * perforación y folio, con sus rellenos. Sirve para dar al QR todo el alto que sobra y que el pase quepa entero.
+ * Lo que ocupa el pase fuera del QR, con la letra topada a 1.15×: cabecera con foto, datos, reloj, perforación y folio,
+ * con sus rellenos. Sirve para dar al QR todo el alto que sobra y que el pase quepa entero.
  */
-private val PaseSinQr = 312.dp
+private val PaseSinQr = 330.dp
+
+/** Puntos, acciones y la línea de ayuda que van debajo del pase. */
+private val DebajoDelPase = 150.dp
 
 /** El QR nunca baja de aquí (canon: ≥ 240 dp; 232 deja aire en 360×640 sin perder lectura en el torniquete). */
 private val QrMinimo = 232.dp
@@ -733,6 +690,10 @@ private fun Pases(
     anchoUtil: Dp,
     vencido: String? = null,
     recuperar: () -> Unit = {},
+    alCambiarPagina: (Int) -> Unit = {},
+    alEnviar: (() -> Unit)? = null,
+    alLlegar: (() -> Unit)? = null,
+    alCompra: (() -> Unit)? = null,
 ) {
     val p = LocalPaleta.current
     var ahora by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -744,12 +705,13 @@ private fun Pases(
     }
     val total = datos.pases.size
     val pager = rememberPagerState { total }
+    LaunchedEffect(pager.currentPage) { alCambiarPagina(pager.currentPage) }
     // Cabecera más baja en pantallas cortas; el QR toma el resto del alto, sin pasar del ancho del pase.
     val corta = altoUtil < 640.dp
     val cabecera = if (corta) 40.dp else 72.dp
     val anchoPase = minOf(anchoUtil - Medidas.margen * 2, AnchoPase)
     val qrPorAncho = anchoPase - Medidas.margen * 2
-    val qrPorAlto = altoUtil - PaseSinQr - cabecera
+    val qrPorAlto = altoUtil - PaseSinQr - cabecera - DebajoDelPase
     val ladoQr = minOf(qrPorAncho, maxOf(QrMinimo, qrPorAlto))
     // En tableta el pase queda al centro de la pantalla, no pegado arriba con media pantalla vacía debajo.
     Column(
@@ -763,19 +725,32 @@ private fun Pases(
             }
         }
         if (total > 1) {
-            Row(Modifier.fillMaxWidth().padding(top = Medidas.l), horizontalArrangement = Arrangement.Center) {
+            Row(Modifier.fillMaxWidth().padding(top = Medidas.m), horizontalArrangement = Arrangement.Center) {
                 repeat(total) { i ->
                     val activa = i == pager.currentPage
                     Box(
                         Modifier.padding(Medidas.xs).size(if (activa) 20.dp else 8.dp, 8.dp).clip(CircleShape)
-                            .background(if (activa) p.texto else p.superficie2),
+                            .background(if (activa) p.texto else p.texto.copy(alpha = 0.3f)),
                     )
+                }
+            }
+        }
+        // Acciones del boleto: solo las que existen de verdad (Enviar con QR listo, Llegar con destino, Compra con recibo).
+        if (alEnviar != null || alLlegar != null || alCompra != null) {
+            TopeLetra(1.3f) {
+                Row(
+                    Modifier.widthIn(max = AnchoPase).fillMaxWidth().padding(horizontal = Medidas.margen).padding(top = Medidas.m),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    alEnviar?.let { AccionBoleto(Modulo.Enviar, "Enviar", it) }
+                    alLlegar?.let { AccionBoleto(Modulo.Llegar, "Llegar", it) }
+                    alCompra?.let { AccionBoleto(Modulo.Recibo, "Compra", it) }
                 }
             }
         }
         // Ayuda del mismo ancho que el pase y centrada: en tableta corría a todo lo ancho, desalineada del pase.
         Column(
-            Modifier.widthIn(max = AnchoPase).fillMaxWidth().padding(horizontal = Medidas.margen, vertical = Medidas.xl),
+            Modifier.widthIn(max = AnchoPase).fillMaxWidth().padding(horizontal = Medidas.margen, vertical = Medidas.m),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (vencido != null) {
@@ -791,10 +766,24 @@ private fun Pases(
                 Spacer(Modifier.height(Medidas.s))
             }
             Text(
-                "Funciona sin señal. No sirven capturas: el código cambia cada ${datos.rotacion} s.",
-                style = MaterialTheme.typography.bodyMedium, color = p.apagado, textAlign = TextAlign.Center,
+                "No sirven capturas: el código cambia cada ${datos.rotacion} s.",
+                style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.7f), textAlign = TextAlign.Center,
             )
         }
+    }
+}
+
+/** Una acción bajo el pase: ícono 3D de 56 dp y su nombre debajo. Toda la columna es el botón (≥ 48 dp). */
+@Composable
+private fun AccionBoleto(modulo: Modulo, texto: String, onClick: () -> Unit) {
+    Column(
+        Modifier.widthIn(min = 72.dp).clip(RoundedCornerShape(16.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .padding(horizontal = Medidas.s, vertical = Medidas.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icono3D(modulo, lado = 56.dp)
+        Spacer(Modifier.height(6.dp))
+        Text(texto, style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -812,7 +801,10 @@ private fun PaseQr(
     modifier: Modifier = Modifier,
 ) = TopeLetra(1.15f) { PaseQrContenido(o, datos, pase, n, total, ahora, ladoQr, cabecera, modifier) }
 
-/** El pase: foto, nombre y fecha, QR grande en placa blanca, reloj en vivo, folio y orden en mono. */
+/**
+ * El pase, como un boleto de papel: arriba la foto con el nombre y la fecha, zona, fila y lugar (solo lo que dicen los
+ * datos), una perforación con muescas y debajo el QR grande, negro sobre blanco, con su texto de renovación y el folio.
+ */
 @Composable
 private fun PaseQrContenido(
     o: OrdenGuardada, datos: PasesOrden, pase: Pase, n: Int, total: Int, ahora: Long, ladoQr: Dp, cabecera: Dp, modifier: Modifier,
@@ -823,35 +815,76 @@ private fun PaseQrContenido(
     val matriz = remember(pase.ticketId, pase.eventId, pase.key, ventana) {
         QrDinamico.payload(pase, ventana)?.let { runCatching { matrizQr(it) }.getOrNull() }
     }
-    val forma = RoundedCornerShape(Medidas.radioPase)
-    val lugar = pase.lugar ?: "Entrada general"
+    // Un cartel con letras no aguanta texto encima: el nombre baja a la placa blanca. Foto o color de marca, sí.
+    val cli = LocalClienteApp.current
+    val titularSobre = !(o.host == cli.host && cli.portada != null) || cli.portadaEsFoto
+    val titulo = datos.eventTitle ?: o.titulo
+    val fecha = fechaEventoDe(o, fechasPase(o))
+    val dens = LocalDensity.current
+    var altoArriba by remember { mutableIntStateOf(0) }
+    val forma = remember(altoArriba) { FormaPase(Medidas.radioPase, 12.dp, altoArriba.toFloat()) }
+    val grande = dens.fontScale >= 1.4f
     Column(modifier.fillMaxWidth().shadow(24.dp, forma).clip(forma).background(Color.White)) {
-        FondoEvento(o, Modifier.fillMaxWidth().height(cabecera))
-        Column(Modifier.fillMaxWidth().padding(Medidas.margen), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                datos.eventTitle ?: o.titulo, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.headlineSmall, color = TintaPase, modifier = Modifier.fillMaxWidth(),
-            )
-            fechasPase(o).takeIf { it.isNotBlank() }?.let {
-                Text(it, style = Dato.chico, color = TintaPaseSuave, modifier = Modifier.fillMaxWidth())
+        Column(Modifier.onSizeChanged { altoArriba = it.height - with(dens) { 1.dp.roundToPx() } }) {
+            Box(Modifier.fillMaxWidth().height(if (titularSobre) cabecera + 52.dp else cabecera)) {
+                FondoEvento(o, Modifier.matchParentSize())
+                if (titularSobre) {
+                    Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)))))
+                    Column(Modifier.align(Alignment.BottomStart).padding(start = Medidas.margen, end = Medidas.margen, bottom = Medidas.m)) {
+                        Text(titulo, style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (fecha.isNotBlank()) Text(fechaSinRomper(fecha), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.92f))
+                    }
+                }
+                EstadoPase(pase.usado, Modifier.align(Alignment.TopEnd).padding(10.dp))
             }
-            Spacer(Modifier.height(Medidas.m))
-            // Un solo renglón de encabezado, como el pase de Wallet: tipo y número de acceso a la izquierda, estado a
-            // la derecha (antes «Válido» iba en un renglón propio y empujaba el folio fuera de la pantalla).
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = Medidas.margen).padding(top = Medidas.m, bottom = Medidas.l)) {
+                if (!titularSobre) {
+                    Text(titulo, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge, color = TintaPase)
+                    if (fecha.isNotBlank()) Text(fechaSinRomper(fecha), style = Dato.chico, color = TintaPaseSuave)
+                    Spacer(Modifier.height(Medidas.m))
+                }
+                val campos = buildList {
+                    pase.section?.takeIf { it.isNotBlank() }?.let { add("Zona" to it) }
+                    pase.row?.takeIf { it.isNotBlank() }?.let { add("Fila" to it) }
+                    pase.seatNumber?.takeIf { it.isNotBlank() }?.let { add("Lugar" to it) }
+                }
+                if (campos.isEmpty()) {
                     Text(
-                        lugar, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        "Entrada general", maxLines = 1, overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleMedium.copy(textDecoration = if (pase.usado) TextDecoration.LineThrough else null),
                         color = TintaPase,
                     )
-                    Spacer(Modifier.height(2.dp))
-                    Text("Boleto $n de $total", style = Dato.chico, color = TintaPaseSuave, maxLines = 1)
+                } else if (grande) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        campos.forEach { (t, v) ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Etiqueta(t, Modifier.weight(1f), color = TintaPaseSuave)
+                                Text(v, style = MaterialTheme.typography.titleMedium, color = TintaPase, textAlign = TextAlign.End, modifier = Modifier.weight(1.4f))
+                            }
+                        }
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Medidas.m)) {
+                        campos.forEach { (t, v) ->
+                            Column(Modifier.weight(1f)) {
+                                Etiqueta(t, color = TintaPaseSuave)
+                                Text(
+                                    v, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.titleMedium.copy(textDecoration = if (pase.usado) TextDecoration.LineThrough else null),
+                                    color = TintaPase,
+                                )
+                            }
+                        }
+                    }
                 }
-                Spacer(Modifier.width(Medidas.s))
-                EstadoPase(pase.usado)
+                Spacer(Modifier.height(Medidas.m))
+                Perforacion(TintaPase.copy(alpha = 0.25f))
             }
-            Spacer(Modifier.height(Medidas.l))
+        }
+        Column(
+            Modifier.fillMaxWidth().padding(start = Medidas.margen, end = Medidas.margen, bottom = Medidas.margen),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Box(
                 Modifier
                     .size(ladoQr)
@@ -874,13 +907,11 @@ private fun PaseQrContenido(
                     )
                 }
             }
-            Spacer(Modifier.height(Medidas.l))
+            Spacer(Modifier.height(Medidas.m))
             if (!pase.usado) {
-                RelojVivo(servidor, rotacion)
-                Spacer(Modifier.height(Medidas.l))
+                RenovacionQr(servidor, rotacion)
+                Spacer(Modifier.height(Medidas.m))
             }
-            Perforacion(TintaPase.copy(alpha = 0.25f))
-            Spacer(Modifier.height(Medidas.l))
             Row(Modifier.fillMaxWidth()) {
                 DatoPase("Folio", pase.ticketId.takeLast(8).uppercase(), Modifier.weight(1f))
                 if (!o.recibida) DatoPase("Orden", o.publicId, Modifier.weight(1f), alFinal = true)
@@ -889,15 +920,15 @@ private fun PaseQrContenido(
     }
 }
 
-/** «Válido» en verde o «Usado» en rojo, sobre la placa blanca del pase. */
+/** «Válido» en verde o «Usado» en rojo, en una pastilla blanca que se lee sobre cualquier foto. */
 @Composable
-private fun EstadoPase(usado: Boolean) {
+private fun EstadoPase(usado: Boolean, modifier: Modifier = Modifier) {
     val color = if (usado) RojoPase else VerdePase
     Text(
         if (usado) "Usado" else "Válido",
         style = MaterialTheme.typography.labelMedium.copy(textDecoration = if (usado) TextDecoration.LineThrough else null),
         color = color,
-        modifier = Modifier.clip(CircleShape).background(color.copy(alpha = 0.10f)).padding(horizontal = 10.dp, vertical = 4.dp),
+        modifier = modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.94f)).padding(horizontal = 10.dp, vertical = 4.dp),
     )
 }
 
@@ -909,33 +940,36 @@ private fun DatoPase(etiqueta: String, valor: String, modifier: Modifier = Modif
     }
 }
 
-private val formatoHora: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
-
 /**
- * Reloj con segundos (hora del servidor) y la barra que se vacía hasta el próximo cambio: muestra que el QR está
- * vivo y que una captura no sirve.
+ * «Se renueva solo · funciona sin señal», con un anillo que se vacía hasta el próximo cambio y los segundos que faltan:
+ * muestra que el QR está vivo y que una captura no sirve.
  */
 @Composable
-private fun RelojVivo(servidor: Long, rotacion: Int) {
+private fun RenovacionQr(servidor: Long, rotacion: Int) {
     val rotMs = rotacion * 1000L
     val dentro = QrDinamico.dentroDeVentana(servidor, rotacion)
     val faltan = ((rotMs - dentro + 999) / 1000).coerceAtLeast(1)
     val avance = dentro.toFloat() / rotMs.toFloat()
-    val hora = Instant.ofEpochMilli(servidor).atZone(ZoneId.systemDefault()).format(formatoHora)
-    val quieto = movimientoReducido()
-    val pulso = rememberInfiniteTransition(label = "vivo")
-    val alfa by pulso.animateFloat(1f, 0.25f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse), label = "punto")
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).graphicsLayer { alpha = if (quieto) 1f else alfa }.clip(CircleShape).background(VerdePase))
-            Spacer(Modifier.width(Medidas.s))
-            Text(hora, style = Dato.medio, color = TintaPase, modifier = Modifier.weight(1f))
-            Text("Cambia en $faltan s", style = Dato.chico, color = TintaPaseSuave)
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = "Se renueva solo y funciona sin señal. Cambia en $faltan segundos" },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+    ) {
+        Canvas(Modifier.size(20.dp)) {
+            val trazo = 2.5.dp.toPx()
+            val lado = size.minDimension - trazo
+            drawCircle(TintaPase.copy(alpha = 0.12f), radius = lado / 2f, style = Stroke(trazo))
+            drawArc(
+                VerdePase, startAngle = -90f, sweepAngle = 360f * (1f - avance), useCenter = false,
+                topLeft = Offset(trazo / 2f, trazo / 2f), size = Size(lado, lado), style = Stroke(trazo, cap = StrokeCap.Round),
+            )
         }
-        Spacer(Modifier.height(Medidas.s))
-        Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(TintaPase.copy(alpha = 0.10f))) {
-            Box(Modifier.fillMaxWidth(1f - avance).height(4.dp).clip(CircleShape).background(TintaPase))
-        }
+        Spacer(Modifier.width(Medidas.s))
+        Text(
+            "Se renueva solo · funciona sin señal", style = Dato.chico, color = TintaPaseSuave,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Spacer(Modifier.width(Medidas.s))
+        Text("$faltan s", style = Dato.chico, color = TintaPase)
     }
 }
 

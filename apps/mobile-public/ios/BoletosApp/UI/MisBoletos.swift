@@ -1,10 +1,13 @@
 import SwiftUI
 
-/// Mis boletos: título grande con «Agregar» → un pase tipo Wallet por orden, agrupados por evento (próximos primero,
-/// los pasados plegados al final) → «Para el día de…». Con un solo evento no hay encabezados: la Feria se ve igual.
+/// Mis boletos: título con «+» → Próximos / Pasados → aviso de boletos que te enviaron → el próximo evento en tarjeta
+/// grande (foto, faltan N días, zona/fila/lugares y «Abrir QR») y los demás en fila compacta → «Para el día de…».
+/// El boleto abierto vive en `CarteraBoleto.swift` y el detalle de la compra en `DetalleCompra.swift`.
 struct MisBoletos: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
+    /// 0 = Próximos, 1 = Pasados.
+    @State private var vista = 0
 
     var body: some View {
         @Bindable var m = modelo
@@ -12,15 +15,15 @@ struct MisBoletos: View {
             VStack(alignment: .leading, spacing: Medida.l) {
                 TituloPantalla("Mis boletos") {
                     if !modelo.ordenes.isEmpty {
-                        BotonTexto(texto: "Agregar", icono: "plus") { modelo.recuperarAbierto = true }
+                        CarteraCirculoBoton(icono: "plus", etiqueta: "Agregar boleto") { modelo.recuperarAbierto = true }
                             .accessibilityHint("Pega el enlace de tu correo o recupera tus boletos")
                     }
                 }
                 if modelo.ordenes.isEmpty {
                     Vacio()
                 } else {
-                    ListaOrdenes()
-                    DiaDeLaFeria().padding(.top, Medida.s)
+                    CarteraLista(vista: $vista)
+                    if vista == 0 { DiaDeLaFeria().padding(.top, Medida.s) }
                 }
             }
             .padding(.horizontal, Medida.margen).padding(.bottom, Medida.xl)
@@ -31,6 +34,8 @@ struct MisBoletos: View {
             await modelo.sincronizarCuenta()
         }
         .onAppear { modelo.marcarVistas() }
+        // Los envíos pendientes de otras personas (el aviso «Te enviaron 1 boleto»).
+        .task { await modelo.cargarBuzon() }
         // Un boleto que se paga con la pestaña ya abierta: el punto rosa se apaga sin tener que salir y volver.
         .onChange(of: modelo.hayNuevo) { _, n in if n { modelo.marcarVistas() } }
         .sheet(isPresented: $m.recuperarAbierto) {
@@ -51,40 +56,39 @@ struct MisBoletos: View {
 /// Envoltura identificable de un `publicId` para presentar hojas.
 struct IdOrden: Identifiable { let id: String }
 
-/// Órdenes de todos los eventos y hosts, agrupadas por evento.
-private struct ListaOrdenes: View {
+/// Próximos / Pasados. Las órdenes de todos los eventos y hosts van juntas por evento, del más próximo al más lejano.
+private struct CarteraLista: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
-    @State private var verPasados = false
+    @Binding var vista: Int
 
-    private struct GrupoOrdenes: Identifiable {
+    private struct CarteraGrupoEvento: Identifiable {
         let id: String
-        let titulo: String
-        let fechas: String?
         let inicio: Date?
         var ordenes: [OrdenGuardada]
     }
 
-    /// Un grupo por evento, del más próximo al más lejano (sin fecha al final), conservando el orden de la cartera.
-    private func agrupar(_ ordenes: [OrdenGuardada]) -> [GrupoOrdenes] {
-        var grupos: [GrupoOrdenes] = []
+    /// Un grupo por evento (sus órdenes juntas), del más próximo al más lejano (sin fecha al final), conservando el
+    /// orden de la cartera.
+    private func ordenar(_ ordenes: [OrdenGuardada]) -> [OrdenGuardada] {
+        var grupos: [CarteraGrupoEvento] = []
         for o in ordenes {
             let k = clave(o)
             if let i = grupos.firstIndex(where: { $0.id == k }) {
                 grupos[i].ordenes.append(o)
             } else {
-                grupos.append(GrupoOrdenes(id: k, titulo: o.titulo, fechas: modelo.fechas(de: o),
-                                    inicio: o.iniciaEvento, ordenes: [o]))
+                grupos.append(CarteraGrupoEvento(id: k, inicio: o.iniciaEvento, ordenes: [o]))
             }
         }
-        return grupos.enumerated().sorted { a, b in
+        let ordenados = grupos.enumerated().sorted { a, b in
             switch (a.element.inicio, b.element.inicio) {
             case let (x?, y?) where x != y: return x < y
             case (.some, nil): return true
             case (nil, .some): return false
             default: return a.offset < b.offset
             }
-        }.map { $0.element }
+        }
+        return ordenados.flatMap { $0.element.ordenes }
     }
 
     /// Mismo host y mismo evento. Las órdenes de antes de la ronda 9 (sin slug) del host de la app son de su evento
@@ -95,98 +99,47 @@ private struct ListaOrdenes: View {
         return "\(o.host.lowercased())|\(principal)"
     }
 
+    private func cuenta(_ n: Int) -> String { n > 0 ? " · \(n)" : "" }
+
     var body: some View {
         let ahora = Date.now
-        let proximos = agrupar(modelo.ordenes.filter { !$0.pasada(ahora) })
+        let proximos = ordenar(modelo.ordenes.filter { !$0.pasada(ahora) })
         let pasados = modelo.ordenes.filter { $0.pasada(ahora) }
-        let encabezados = proximos.count > 1 || !pasados.isEmpty
-        ForEach(proximos) { g in
-            VStack(alignment: .leading, spacing: Medida.l) {
-                if encabezados { encabezado(g.titulo, g.fechas) }
-                ForEach(g.ordenes) { o in TarjetaOrden(orden: o) }
+            .sorted { ($0.iniciaEvento ?? .distantPast) > ($1.iniciaEvento ?? .distantPast) }
+        let recibidos = modelo.buzon.recibidas.filter { $0.pendiente && $0.codigo != nil }
+        VStack(alignment: .leading, spacing: Medida.l) {
+            CarteraSegmentos(
+                titulos: ["Próximos" + cuenta(proximos.count), "Pasados" + cuenta(pasados.count)],
+                seleccion: $vista
+            )
+            if vista == 0 {
+                proximosVista(proximos, recibidos)
+            } else {
+                pasadosVista(pasados)
             }
-        }
-        if !pasados.isEmpty {
-            VStack(alignment: .leading, spacing: Medida.m) {
-                Button {
-                    withAnimation(.snappy) { verPasados.toggle() }
-                } label: {
-                    HStack {
-                        Text("Pasados (\(pasados.count))").font(Tipo.renglon()).foregroundStyle(p.texto)
-                        Spacer(minLength: Medida.s)
-                        Image(systemName: "chevron.down").font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(p.apagado)
-                            .rotationEffect(.degrees(verPasados ? 180 : 0))
-                    }
-                    .frame(minHeight: Medida.toque)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityValue(verPasados ? "Abierto" : "Cerrado")
-                .accessibilityHint("Boletos de eventos que ya terminaron")
-                if verPasados {
-                    ForEach(pasados) { o in TarjetaOrden(orden: o).opacity(0.85) }
-                }
-            }
-            .padding(.top, Medida.s)
         }
     }
 
-    private func encabezado(_ titulo: String, _ fechas: String?) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(titulo).font(Tipo.renglon()).foregroundStyle(p.texto).lineLimit(2)
-            if let fechas { Text(fechas).font(Tipo.nota()).foregroundStyle(p.apagado) }
+    @ViewBuilder
+    private func proximosVista(_ proximos: [OrdenGuardada], _ recibidos: [Transferencia]) -> some View {
+        // La tarjeta grande es del próximo evento con boletos pagados; las demás órdenes van en fila compacta.
+        let destacada = proximos.first { $0.pagada }
+        ForEach(recibidos) { t in CarteraAvisoRecibido(transferencia: t) }
+        if let destacada { CarteraTarjetaGrande(orden: destacada) }
+        ForEach(proximos.filter { $0.publicId != destacada?.publicId }) { o in CarteraFilaCompacta(orden: o) }
+        if proximos.isEmpty && recibidos.isEmpty {
+            Text("No tienes boletos de eventos próximos.").font(Tipo.cuerpo()).foregroundStyle(p.apagado)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.top, Medida.s)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
     }
-}
 
-/// Un pase de la cartera con su menú «…».
-private struct TarjetaOrden: View {
-    @Environment(Modelo.self) private var modelo
-    let orden: OrdenGuardada
-
-    var body: some View {
-        Button { modelo.boletoAbierto = orden.publicId } label: { PaseOrden(orden: orden) }
-            .buttonStyle(Presionable())
-            // «…» fuera del botón del pase: detalle, copiar folio y quitar.
-            .overlay(alignment: .bottomTrailing) {
-                MenuOrden(orden: orden).padding(.trailing, Medida.xs).padding(.bottom, Medida.s)
-            }
-            .accessibilityAction(named: "Detalle de la compra") { modelo.detalleAbierto = orden.publicId }
-    }
-}
-
-/// Menú «…» de la tarjeta de una orden.
-private struct MenuOrden: View {
-    @Environment(Modelo.self) private var modelo
-    @Environment(\.paleta) private var p
-    let orden: OrdenGuardada
-    @State private var confirmarQuitar = false
-
-    var body: some View {
-        Menu {
-            if !orden.recibida {
-                Button("Detalle de la compra", systemImage: "doc.text.magnifyingglass") { modelo.detalleAbierto = orden.publicId }
-                Button("Copiar folio", systemImage: "doc.on.doc") {
-                    UIPasteboard.general.string = orden.publicId
-                    modelo.aviso = "Folio copiado"
-                }
-                Divider()
-            }
-            Button("Quitar de este teléfono", systemImage: "trash", role: .destructive) { confirmarQuitar = true }
-        } label: {
-            Image(systemName: "ellipsis").font(.system(size: 16, weight: .semibold)).foregroundStyle(p.apagado)
-                .frame(width: Medida.toque, height: Medida.toque)
-                .contentShape(Rectangle())
-        }
-        .accessibilityLabel("Más opciones de la compra \(orden.publicId)")
-        .confirmationDialog("¿Quitar de este teléfono?", isPresented: $confirmarQuitar, titleVisibility: .visible) {
-            Button("Quitar", role: .destructive) { modelo.quitar(orden.publicId) }
-        } message: {
-            Text("La compra sigue siendo tuya: puedes volver a agregarla con el enlace del correo.")
+    @ViewBuilder
+    private func pasadosVista(_ pasados: [OrdenGuardada]) -> some View {
+        if pasados.isEmpty {
+            Text("Aquí aparecen los boletos de los eventos que ya pasaron.").font(Tipo.cuerpo()).foregroundStyle(p.apagado)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            ForEach(pasados) { o in CarteraFilaCompacta(orden: o, atenuada: true) }
         }
     }
 }
@@ -265,532 +218,5 @@ private struct Vacio: View {
                     .padding(.top, Medida.s)
             }
         }
-    }
-}
-
-/// Pase al estilo Wallet: foto del evento y, debajo, nombre, fecha, boletos y el estado del QR.
-private struct PaseOrden: View {
-    @Environment(Modelo.self) private var modelo
-    @Environment(\.paleta) private var p
-    let orden: OrdenGuardada
-    private let forma = RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous)
-
-    var body: some View {
-        VStack(spacing: 0) {
-            CabeceraPase(orden: orden, alto: 132)
-            VStack(alignment: .leading, spacing: Medida.xs) {
-                Text(orden.titulo).font(Tipo.seccion()).tracking(Tipo.apretado(22))
-                    .foregroundStyle(p.texto).multilineTextAlignment(.leading).lineLimit(2)
-                Text(detalle).font(Tipo.dato(15)).foregroundStyle(p.apagado).multilineTextAlignment(.leading)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Medida.l).padding(.top, Medida.l)
-            .background(p.superficie)
-
-            HStack(spacing: Medida.m) {
-                ChipEstado(orden: orden, enCurso: modelo.pasesEnCurso.contains(orden.publicId))
-                Spacer(minLength: Medida.s)
-                // Lugar del menú «…» (va encima, fuera del botón del pase).
-                Color.clear.frame(width: Medida.toque - Medida.s, height: 1).accessibilityHidden(true)
-            }
-            .padding(.horizontal, Medida.l).padding(.vertical, Medida.m)
-            .frame(minHeight: 64)
-            .background(p.superficie)
-        }
-        .clipShape(forma)
-        .overlay { if p.oscuro { forma.strokeBorder(p.linea, lineWidth: 1) } }
-        .shadow(color: .black.opacity(p.oscuro ? 0 : 0.12), radius: 16, y: 8)
-        // Pase de diseño fijo (como Wallet): la letra crece hasta xLarge.
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(orden.pagada ? "Abre el código QR" : "Abre el estado de la compra")
-    }
-
-    private var detalle: String {
-        let n = orden.accesos
-        return [modelo.fechas(de: orden), n > 0 ? (n == 1 ? "1 boleto" : "\(n) boletos") : nil].compactMap { $0 }.joined(separator: " · ")
-    }
-}
-
-/// Cabecera de un pase: el cartel del evento con velo; sin cartel, el `deep` de la marca de la orden (o del cliente).
-private struct CabeceraPase: View {
-    @Environment(Modelo.self) private var modelo
-    @Environment(\.paleta) private var p
-    let orden: OrdenGuardada
-    let alto: CGFloat
-
-    var body: some View {
-        if let ref = modelo.imagenPase(orden) {
-            PortadaCliente(ref: ref, alto: alto, velo: false)
-        } else {
-            (orden.marca.map { Color(hexTexto: $0.profundo) } ?? modelo.profundo)
-                .frame(maxWidth: .infinity).frame(height: alto)
-                .overlay {
-                    LinearGradient(colors: [.clear, .black.opacity(0.35)], startPoint: .top, endPoint: .bottom)
-                }
-                .accessibilityHidden(true)
-        }
-    }
-}
-
-// MARK: - Boleto abierto (QR dinámico)
-
-/// El boleto a pantalla completa: fondo de sala, QR dinámico grande y brillo al máximo para el lector.
-struct BoletoPantalla: View {
-    @Environment(Modelo.self) private var modelo
-    @Environment(\.dismiss) private var cerrar
-    @Environment(\.scenePhase) private var fase
-    let publicId: String
-    @State private var brilloPrevio: CGFloat = 0.5
-    @State private var confirmarQuitar = false
-    @State private var pagina: Int? = 0
-    @State private var cache = CacheQr()
-    @State private var verDetalle = false
-    @State private var transferir = ProcessInfo.processInfo.arguments.contains("-transferir")
-    @State private var pago: URL?
-    @State private var mensaje: String?
-
-    private let gris = Color(hex: 0xA3AAB4)
-
-    var body: some View {
-        let orden = modelo.ordenes.first { $0.publicId == publicId }
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                barraSuperior(orden)
-
-                if let orden {
-                    contenido(orden)
-                }
-            }
-            .padding(.bottom, Medida.xl)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .background {
-            ZStack {
-                Color(hex: 0x050506)
-                if let ref = orden.flatMap({ modelo.imagenPase($0) }) {
-                    ImagenCliente(ref: ref).blur(radius: 40).opacity(0.4)
-                }
-                LinearGradient(colors: [.black.opacity(0.2), .black.opacity(0.9)], startPoint: .top, endPoint: .bottom)
-            }
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-        }
-        // Solo este boleto va en oscuro: `.preferredColorScheme` aquí volteaba toda la ventana (la app de abajo
-        // incluida). La paleta se fija en oscura aquí mismo: la que llega de `Raiz` depende del esquema de la app.
-        .environment(\.colorScheme, .dark)
-        .environment(\.paleta, modelo.paletaOscura)
-        // Sin barra de estado: con la app en claro sus letras negras quedaban sobre el boleto oscuro.
-        .statusBarHidden(true)
-        .onAppear {
-            brilloPrevio = UIScreen.main.brightness
-            UIScreen.main.brightness = 1
-            UIApplication.shared.isIdleTimerDisabled = true
-            modelo.marcarVistas()
-        }
-        .onDisappear {
-            UIScreen.main.brightness = brilloPrevio
-            UIApplication.shared.isIdleTimerDisabled = false
-        }
-        // Pases frescos en segundo plano al abrir (la copia guardada ya se está mostrando).
-        .task { await modelo.sincronizar(publicId) }
-        .onChange(of: fase) { _, nueva in
-            if nueva == .active { UIScreen.main.brightness = 1 }
-        }
-        .onChange(of: orden == nil) { _, sinOrden in
-            if sinOrden { cerrar() }
-        }
-        .confirmationDialog("¿Quitar de este teléfono?", isPresented: $confirmarQuitar, titleVisibility: .visible) {
-            Button("Quitar", role: .destructive) {
-                modelo.quitar(publicId)
-                cerrar()
-            }
-        } message: {
-            Text("El boleto sigue siendo tuyo: puedes volver a agregarlo con el enlace del correo.")
-        }
-        .sheet(isPresented: $transferir) {
-            HojaTransferir(publicId: publicId)
-                .environment(\.paleta, modelo.paletaOscura)
-                .environment(\.colorScheme, .dark)
-                .presentationDragIndicator(.visible)
-        }
-        .sheet(isPresented: $verDetalle) {
-            DetalleCompra(publicId: publicId)
-                .environment(\.paleta, modelo.paletaOscura)
-                .environment(\.colorScheme, .dark)
-                .presentationDragIndicator(.visible)
-        }
-        // «Continuar pago»: la misma página de cobro, mientras el apartado siga vivo.
-        .sheet(item: Binding(get: { pago.map { IdOrden(id: $0.absoluteString) } }, set: { pago = $0.flatMap { URL(string: $0.id) } }), onDismiss: {
-            Task { await modelo.sincronizar(publicId, forzar: true) }
-        }) { item in
-            if let url = URL(string: item.id) { SafariVista(url: url).ignoresSafeArea() }
-        }
-        .mensajeFlotante($mensaje)
-    }
-
-    /// Lo que va bajo la barra según el estado de la orden (`OrderStatus`). Nunca un QR que no entraría.
-    @ViewBuilder
-    private func contenido(_ orden: OrdenGuardada) -> some View {
-        let actualizando = modelo.pasesEnCurso.contains(publicId)
-        switch orden.situacion() {
-        case .pagada, .reembolsoParcial:
-            if orden.vencida {
-                BandaVencida { recuperar() }
-                    .padding(.horizontal, Medida.margen).padding(.top, Medida.m)
-            }
-            if orden.situacion() == .reembolsoParcial {
-                Label("Parte de esta compra se reembolsó: aquí solo salen los accesos que siguen vigentes.",
-                      systemImage: "arrow.uturn.backward.circle")
-                    .font(Tipo.secundario()).foregroundStyle(gris)
-                    .padding(.horizontal, Medida.margen).padding(.top, Medida.m)
-            }
-            if let datos = orden.pases, !datos.pases.isEmpty {
-                pases(orden: orden, datos: datos)
-            } else if orden.vencida {
-                EmptyView()
-            } else {
-                Aviso(icono: "antenna.radiowaves.left.and.right", titulo: "Conéctate una vez para activar tu QR", texto: textoSinPases) {
-                    BotonPrimario(texto: "Reintentar", icono: "arrow.clockwise", cargando: actualizando) { actualizar() }
-                }
-                .padding(Medida.margen)
-            }
-        case .confirmando:
-            Aviso(icono: "hourglass", titulo: "Confirmando tu pago",
-                  texto: orden.pagoVigente() != nil
-                    ? "Tu QR aparece aquí en cuanto se acredite el pago. Si cerraste la página de cobro, puedes continuar mientras tus accesos sigan apartados."
-                    : "Tu QR aparece aquí en cuanto se acredite el pago. Abre la app con señal para actualizar.") {
-                if let url = orden.pagoVigente() {
-                    BotonPrimario(texto: "Continuar pago", icono: "creditcard") { pago = url }
-                    BotonTonal(texto: "Actualizar", icono: "arrow.clockwise") { actualizar() }
-                } else {
-                    BotonPrimario(texto: "Actualizar", icono: "arrow.clockwise", cargando: actualizando) { actualizar() }
-                }
-            }
-            .padding(Medida.margen)
-        case .pendiente:
-            Aviso(icono: "clock", titulo: "Pago pendiente",
-                  texto: "Tu pago no se confirmó. Si se hizo un cargo, se refleja en minutos.") {
-                BotonPrimario(texto: "Actualizar", icono: "arrow.clockwise", cargando: actualizando) { actualizar() }
-                BotonTonal(texto: "Quitar de este teléfono", icono: "trash") { confirmarQuitar = true }
-            }
-            .padding(Medida.margen)
-        case .noCompletada:
-            Aviso(icono: "xmark.circle", titulo: "Pago no completado", texto: "No se completó el pago. No se hizo ningún cargo.") {
-                BotonPrimario(texto: "Comprar de nuevo", icono: "ticket") {
-                    modelo.pestana = .comprar
-                    cerrar()
-                }
-                BotonTonal(texto: "Quitar de este teléfono", icono: "trash") { confirmarQuitar = true }
-            }
-            .padding(Medida.margen)
-        case .atencion:
-            Aviso(icono: "exclamationmark.triangle", titulo: "Requiere atención",
-                  texto: "Tu pago llegó cuando ya no había lugar. Te contactaremos para devolverlo.") {
-                BotonTonal(texto: "Ver detalle de la compra", icono: "doc.text") { verDetalle = true }
-            }
-            .padding(Medida.margen)
-            GrupoAyudaCompra(folio: orden.publicId) { mensaje = "Folio copiado" }
-                .padding(.horizontal, Medida.margen)
-        case .reembolsada:
-            Aviso(icono: "arrow.uturn.backward.circle", titulo: "Compra reembolsada",
-                  texto: "Esta compra fue reembolsada; sus accesos ya no entran.") {
-                BotonTonal(texto: "Quitar de este teléfono", icono: "trash") { confirmarQuitar = true }
-            }
-            .padding(Medida.margen)
-        }
-    }
-
-    private func actualizar() {
-        Task { await modelo.sincronizar(publicId, forzar: true) }
-    }
-
-    /// Llave vencida: cierra el boleto y abre «Recuperar mis boletos» en la cartera.
-    private func recuperar() {
-        cerrar()
-        Task {
-            try? await Task.sleep(for: .milliseconds(450))
-            modelo.pestana = .cartera
-            modelo.recuperarAbierto = true
-        }
-    }
-
-    /// Texto del aviso «Conéctate una vez»: dice «No hubo señal» solo si el último intento falló por falta de red.
-    private var textoSinPases: String {
-        let base = "Con internet una sola vez, tu QR queda guardado y entra sin señal en la puerta."
-        switch modelo.pasesFallaron[publicId] {
-        case true?: return "No hubo señal. " + base
-        case false?: return "No pudimos descargar tu QR; inténtalo de nuevo en un momento. " + base
-        case nil: return base
-        }
-    }
-
-    private func barraSuperior(_ orden: OrdenGuardada?) -> some View {
-        HStack {
-            Button { cerrar() } label: {
-                Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .background(.ultraThinMaterial, in: Circle())
-            }
-            .buttonStyle(Presionable())
-            .accessibilityLabel("Cerrar boleto")
-            Spacer()
-            if let orden, orden.pagada, orden.qrListo {
-                Button { transferir = true } label: {
-                    Label("Transferir", systemImage: "paperplane").font(Tipo.nota()).foregroundStyle(.white)
-                        .padding(.horizontal, Medida.l)
-                        .frame(minHeight: 44)
-                        .background(.ultraThinMaterial, in: Capsule())
-                }
-                .buttonStyle(Presionable())
-            }
-            Menu {
-                if orden?.recibida == false {
-                    Button("Detalle de la compra", systemImage: "doc.text.magnifyingglass") { verDetalle = true }
-                    Button("Copiar folio", systemImage: "doc.on.doc") {
-                        UIPasteboard.general.string = publicId
-                        mensaje = "Folio copiado"
-                    }
-                    Divider()
-                }
-                Button("Quitar de este teléfono", systemImage: "trash", role: .destructive) { confirmarQuitar = true }
-            } label: {
-                Image(systemName: "ellipsis").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .background(.ultraThinMaterial, in: Circle())
-            }
-            .accessibilityLabel("Más opciones")
-        }
-        .padding(.horizontal, Medida.l).padding(.top, Medida.s)
-    }
-
-    @ViewBuilder
-    private func pases(orden: OrdenGuardada, datos: PasesGuardados) -> some View {
-        let total = datos.pases.count
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 0) {
-                ForEach(datos.pases.indices, id: \.self) { i in
-                    PaseQr(orden: orden, pase: datos.pases[i], n: i + 1, total: total, datos: datos, cache: cache)
-                        .padding(.horizontal, Medida.margen)
-                        .containerRelativeFrame(.horizontal)
-                }
-            }
-            .scrollTargetLayout()
-        }
-        .scrollTargetBehavior(.paging)
-        .scrollPosition(id: $pagina)
-        .padding(.top, Medida.m)
-
-        if total > 1 {
-            HStack(spacing: Medida.s) {
-                ForEach(0..<total, id: \.self) { i in
-                    Circle().fill(.white.opacity(i == (pagina ?? 0) ? 1 : 0.3)).frame(width: 7, height: 7)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.top, Medida.l)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Acceso \((pagina ?? 0) + 1) de \(total). Desliza para ver los demás.")
-        }
-
-        VStack(alignment: .leading, spacing: Medida.s) {
-            if let sinRed = modelo.pasesFallaron[publicId] {
-                if sinRed {
-                    Label("Sin conexión: usando tu copia guardada.", systemImage: "wifi.slash")
-                } else {
-                    Label("No pudimos actualizar tus pases. Usando tu copia guardada.", systemImage: "exclamationmark.triangle")
-                }
-            }
-            Label("Funciona sin señal. No sirven capturas: el código cambia cada \(datos.rotationSeconds) s.",
-                  systemImage: "checkmark.shield")
-        }
-        .font(Tipo.secundario())
-        .foregroundStyle(gris)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Medida.margen).padding(.top, Medida.xl)
-        // Ayuda, no el boleto: con letra 2.0 ocupaba media pantalla bajo el pase.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-    }
-}
-
-/// Aviso a pantalla del boleto (sin QR todavía o una orden sin pagar): nunca se muestra un código que no entraría.
-private struct Aviso<Acciones: View>: View {
-    let icono: String
-    let titulo: String
-    let texto: String
-    @ViewBuilder let acciones: Acciones
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Image(systemName: icono).font(.system(size: 26, weight: .semibold)).foregroundStyle(.white)
-                .frame(width: 56, height: 56).background(Circle().fill(.white.opacity(0.1)))
-                .accessibilityHidden(true)
-            Text(titulo).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(.white).padding(.top, Medida.l)
-                .accessibilityAddTraits(.isHeader)
-            Text(texto).font(Tipo.cuerpo()).foregroundStyle(Color(hex: 0xA3AAB4)).padding(.top, Medida.s)
-                .fixedSize(horizontal: false, vertical: true)
-            VStack(spacing: Medida.m) { acciones }
-                .padding(.top, Medida.xl)
-        }
-        .padding(Medida.xl)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous).fill(Color(hex: 0x15181D)))
-        .overlay(RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous).strokeBorder(.white.opacity(0.08)))
-    }
-}
-
-/// Llave de la orden vencida: el QR guardado sigue, pero pide abrir el enlace del correo para reactivarlo.
-private struct BandaVencida: View {
-    let recuperar: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Medida.s) {
-            Label("Enlace vencido", systemImage: "link").font(Tipo.renglon()).foregroundStyle(.white)
-            Text(TextoOrden.vencido).font(Tipo.secundario()).foregroundStyle(Color(hex: 0xA3AAB4))
-                .fixedSize(horizontal: false, vertical: true)
-            BotonTonal(texto: "Recuperar mis boletos", icono: "arrow.down.doc", accion: recuperar)
-                .padding(.top, Medida.xs)
-        }
-        .padding(Medida.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous).fill(Color(hex: 0x15181D)))
-        .overlay(RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous).strokeBorder(.white.opacity(0.08)))
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-    }
-}
-
-/// Un acceso: foto, nombre y fecha, QR dinámico sobre blanco (zona de silencio siempre blanca),
-/// reloj en vivo con segundos, «Cambia en N s» con su barra, folio y orden en mono. «Usado» si la API lo dice.
-private struct PaseQr: View {
-    @Environment(Modelo.self) private var modelo
-    @Environment(\.accessibilityReduceMotion) private var quieto
-    let orden: OrdenGuardada
-    let pase: Pase
-    let n: Int
-    let total: Int
-    let datos: PasesGuardados
-    let cache: CacheQr
-
-    private let tinta = Color(hex: 0x07080A)
-    private let tinta2 = Color(hex: 0x4A515B)
-    private let verde = Color(hex: 0x0B7A4B)
-    private let forma = RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous)
-    /// Teléfonos bajos (iPhone SE): cabecera y QR más justos para que el paginador y la ayuda queden a la vista.
-    /// El QR nunca baja de 240.
-    private let compacto = UIScreen.main.bounds.height < 700
-    private var altoCabecera: CGFloat { compacto ? 44 : 72 }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            CabeceraPase(orden: orden, alto: altoCabecera)
-
-            VStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(orden.titulo).font(Tipo.seccion()).tracking(Tipo.apretado(22))
-                        .foregroundStyle(tinta).lineLimit(1).minimumScaleFactor(0.7)
-                    if let f = modelo.fechas(de: orden) { Text(f).font(Tipo.dato(14)).foregroundStyle(tinta2) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.bottom, Medida.m)
-                HStack(alignment: .firstTextBaseline) {
-                    Text(pase.lugar ?? "Entrada general")
-                        .font(Tipo.renglon()).foregroundStyle(tinta)
-                        .strikethrough(pase.usado, color: tinta2)
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                    Spacer(minLength: Medida.s)
-                    Text("Boleto \(n) de \(total)").font(Tipo.dato(13, relativeTo: .caption)).foregroundStyle(tinta2)
-                }
-
-                TimelineView(.periodic(from: .now, by: quieto ? 1 : 0.1)) { ctx in
-                    vivo(ahora: ctx.date)
-                }
-                .padding(.top, Medida.m)
-
-                Perforacion(color: tinta.opacity(0.2)).padding(.vertical, Medida.l)
-
-                HStack(alignment: .top) {
-                    dato("Folio", pase.folio)
-                    Spacer(minLength: Medida.m)
-                    if !orden.recibida { dato("Orden", String(orden.publicId.prefix(10)).uppercased(), alineacion: .trailing) }
-                }
-            }
-            .padding(Medida.margen)
-            .background(Color.white)
-        }
-        .clipShape(forma)
-        .shadow(color: .black.opacity(0.5), radius: 30, y: 14)
-        // Pase de diseño fijo (como Wallet): la letra crece hasta xLarge; el QR nunca se encoge por la letra.
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .environment(\.colorScheme, .light)
-    }
-
-    /// QR de la ventana vigente + reloj con segundos + cuenta de la rotación.
-    @ViewBuilder
-    private func vivo(ahora: Date) -> some View {
-        let periodoMs = Double(datos.rotationSeconds * 1000)
-        let servidorMs = datos.ahoraServidorMs(ahora)
-        let dentro = servidorMs.truncatingRemainder(dividingBy: periodoMs)
-        let faltan = max(1, Int(((periodoMs - dentro) / 1000).rounded(.up)))
-        let ventana = datos.ventana(ahora)
-
-        VStack(spacing: Medida.m) {
-            ZStack {
-                if let qr = cache.imagen(pase, ventana: ventana) {
-                    Image(uiImage: qr).interpolation(.none).resizable().scaledToFit()
-                        .opacity(pase.usado ? 0.12 : 1)
-                        .accessibilityLabel(Text(pase.usado
-                            ? String(localized: "Código QR del acceso \(n), ya usado")
-                            : String(localized: "Código QR dinámico del acceso \(n) de \(total)")))
-                } else {
-                    RoundedRectangle(cornerRadius: Medida.radioFila).fill(tinta.opacity(0.06))
-                        .aspectRatio(1, contentMode: .fit)
-                }
-                if pase.usado {
-                    Text("USADO").font(Tipo.heroe(34)).tracking(2).foregroundStyle(tinta)
-                        .padding(.horizontal, Medida.xl).padding(.vertical, Medida.s)
-                        .overlay(Capsule().strokeBorder(tinta, lineWidth: 3))
-                        .rotationEffect(.degrees(-12))
-                        .accessibilityHidden(true)
-                }
-            }
-            .padding(Medida.m)
-            .frame(minWidth: 240, maxWidth: compacto ? 264 : 300, minHeight: 240)
-            .background(Color.white)
-
-            if pase.usado {
-                Label("Este acceso ya entró.", systemImage: "xmark.circle")
-                    .font(Tipo.fila()).foregroundStyle(tinta2)
-            } else {
-                HStack(spacing: Medida.s) {
-                    Circle().fill(verde).frame(width: 8, height: 8)
-                        .opacity(quieto || faltan % 2 == 0 ? 1 : 0.45)
-                        .accessibilityHidden(true)
-                    Text(Formato.hora(datos.horaServidor(ahora))).font(Tipo.dato(17, relativeTo: .headline)).foregroundStyle(tinta)
-                        .monospacedDigit()
-                    Spacer(minLength: Medida.s)
-                    Text("Cambia en \(faltan) s").font(Tipo.dato(13, relativeTo: .caption)).foregroundStyle(tinta2)
-                        .monospacedDigit()
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Código vivo. Cambia cada \(datos.rotationSeconds) segundos.")
-
-                GeometryReader { g in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(tinta.opacity(0.08))
-                        Capsule().fill(tinta).frame(width: g.size.width * CGFloat(min(1, max(0, dentro / periodoMs))))
-                    }
-                }
-                .frame(height: 4)
-                .accessibilityHidden(true)
-            }
-        }
-    }
-
-    private func dato(_ etiqueta: String, _ valor: String, alineacion: HorizontalAlignment = .leading) -> some View {
-        VStack(alignment: alineacion, spacing: 2) {
-            Text(etiqueta.uppercased()).font(Tipo.etiqueta()).tracking(0.78).foregroundStyle(tinta2)
-            Text(valor).font(Tipo.dato(15)).foregroundStyle(tinta).lineLimit(1).minimumScaleFactor(0.7)
-        }
-        .accessibilityElement(children: .combine)
     }
 }

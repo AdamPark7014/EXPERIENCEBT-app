@@ -630,7 +630,13 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         // Capturas: apartado de muestra con su reloj, sin ir a la red.
         if (BuildConfig.DEMO && (Demo.cliente != null || Demo.pantalla != null)) {
             val ids = limpio.mapValues { (k, n) -> List(n) { "demo-$k-$it" } }
-            _apartado.value = EstadoApartado.Listo(Apartado(ids, "demo", Instant.now().plusSeconds(14 * 60 + 32)))
+            // «comprar-pagar» enseña también fila y lugares, como lo devuelve una zona numerada.
+            val lugaresDemo = if (Demo.pantalla == "comprar-pagar") {
+                listOf(mx.experiencebt.boletos.data.Lugar("VIP", "C", "7"), mx.experiencebt.boletos.data.Lugar("VIP", "C", "8"))
+            } else {
+                emptyList()
+            }
+            _apartado.value = EstadoApartado.Listo(Apartado(ids, "demo", Instant.now().plusSeconds(14 * 60 + 32), lugares = lugaresDemo))
             return
         }
         when (val actual = _apartado.value) {
@@ -1788,7 +1794,7 @@ object Demo {
     const val ORDEN_REEMBOLSADA = "EBT-9R4T6W"
 
     /** Compra con recinto 3D: `comprar-mapa`, `comprar-zona` (una zona elegida) y `comprar-lugares` (butacas). */
-    val conMapa: Boolean get() = pantalla in setOf("comprar-mapa", "comprar-zona", "comprar-lugares")
+    val conMapa: Boolean get() = pantalla in setOf("comprar-mapa", "comprar-zona", "comprar-lugares", "comprar-pagar")
 
     /** Butacas de muestra: una de cada cuatro ocupada. */
     fun butacas(mapa: JSONObject?, ofertas: List<Oferta>, ofertaId: String): List<Butaca> {
@@ -1872,7 +1878,7 @@ object Demo {
                     carrito = mapOf("o-vip" to 2, "o-gen" to 1),
                 ),
             )
-            "comprar-zona", "comprar-lugares" -> m.demoCotizacion(
+            "comprar-zona", "comprar-lugares", "comprar-pagar" -> m.demoCotizacion(
                 Cotizacion(
                     2, Desglose(cantidad = 2, subtotal = 1_800.0, cargos = 144.0, iva = 23.04, descuento = 0.0, total = 1_967.04),
                     carrito = mapOf("o-vip" to 2),
@@ -1898,8 +1904,8 @@ object Demo {
             rotationSeconds = 15,
             algorithm = "qr-v2",
             pases = listOf(
-                Pase("demo-0001-feria", "demo-evento-feria", "demo-llave-solo-capturas-1", "SOLD"),
-                Pase("demo-0002-feria", "demo-evento-feria", "demo-llave-solo-capturas-2", "SOLD"),
+                Pase("demo-0001-feria", "demo-evento-feria", "demo-llave-solo-capturas-1", "SOLD", "VIP", "C", "7"),
+                Pase("demo-0002-feria", "demo-evento-feria", "demo-llave-solo-capturas-2", "SOLD", "VIP", "C", "8"),
             ),
             offsetMs = 0L,
             descargadoEn = ahora,

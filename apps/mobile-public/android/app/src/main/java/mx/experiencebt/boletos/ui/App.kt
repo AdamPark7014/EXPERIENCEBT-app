@@ -249,6 +249,7 @@ fun AppBoletos(
             }
             "comprar-desglose", "fila-espera", "fila-turno" -> pestana = Pestana.Boletos
             "aviso-activo" -> pestana = Pestana.Inicio
+            "cartera-sesion" -> pestana = Pestana.Cartera
             "asistente" -> {
                 pestana = Pestana.Info
                 asistenteAbierto = true
@@ -259,7 +260,7 @@ fun AppBoletos(
             }
             // Ronda 9 (clientes de muestra, `-e cliente cartelera|marca`).
             "evento" -> eventoAbierto = true
-            "comprar-varias", "datos-asistentes", "comprar-mapa", "comprar-zona", "comprar-lugares" -> if (modoCartelera) {
+            "comprar-varias", "datos-asistentes", "comprar-mapa", "comprar-zona", "comprar-lugares", "comprar-pagar" -> if (modoCartelera) {
                 eventoAbierto = true
                 comprarAbierto = true
             } else {
@@ -428,7 +429,7 @@ fun AppBoletos(
             enter = slideInVertically(tween(240)) { it / 6 } + fadeIn(tween(200)),
             exit = fadeOut(tween(140)),
         ) {
-            Box(Modifier.fillMaxSize().background(p.fondo).navigationBarsPadding(), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.fillMaxSize().background(p.fondo), contentAlignment = Alignment.TopCenter) {
                 Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
                     PantallaBoletos(
                         modelo,
@@ -490,7 +491,10 @@ fun AppBoletos(
         ) { id ->
             val orden = id?.let { abierto -> ordenes.firstOrNull { it.publicId == abierto } }
             if (orden != null) {
-                PantallaDetalle(modelo, orden, cerrar = { detalleAbierto = null }, recuperar = { recuperarAbierto = true })
+                PantallaDetalle(
+                    modelo, orden, cerrar = { detalleAbierto = null }, recuperar = { recuperarAbierto = true },
+                    abrirQr = { detalleAbierto = null; boletoAbierto = orden.publicId },
+                )
             }
         }
 

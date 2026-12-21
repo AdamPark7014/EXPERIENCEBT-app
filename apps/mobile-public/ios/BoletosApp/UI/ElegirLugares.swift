@@ -1,13 +1,18 @@
 import SwiftUI
 
-/// «Elige tus lugares»: la zona a pantalla completa con sus butacas. Se toca para elegir o soltar; si los lugares salen
-/// muy juntos para el dedo, el primer toque acerca.
+/// Paso «Lugares»: la zona a pantalla completa con sus butacas. Se toca para elegir o soltar; si los lugares salen muy
+/// juntos para el dedo, el primer toque acerca. Abajo: leyenda, «Así se ve desde…» (la escena 3D sentada en el último
+/// lugar elegido), los lugares como fichas que se quitan con una X, y la barra con el subtotal y «Continuar», que lleva
+/// directo a Pagar. Todo el espacio de abajo es fijo (elegir o quitar un lugar no mueve el plano).
 struct ElegirLugares: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
     @Environment(\.dismiss) private var cerrar
+    @Environment(\.dynamicTypeSize) private var letra
     let zona: ZonaVenta
     let maximo: Int
+    /// La escena del recinto para «Así se ve desde…»; nil = sin esa tarjeta (el 3D no sirve en este equipo).
+    let escena: ComprarEscena?
     let listo: ([Butaca]) -> Void
     @State private var butacas: [Butaca]?
     @State private var error: String?
@@ -15,35 +20,57 @@ struct ElegirLugares: View {
     @State private var tope = false
     @State private var intento = 0
 
-    init(zona: ZonaVenta, maximo: Int, iniciales: [Butaca], listo: @escaping ([Butaca]) -> Void) {
+    init(zona: ZonaVenta, maximo: Int, iniciales: [Butaca], escena: ComprarEscena? = nil, listo: @escaping ([Butaca]) -> Void) {
         self.zona = zona
         self.maximo = maximo
+        self.escena = escena
         self.listo = listo
         _elegidas = State(initialValue: iniciales)
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: Medida.s) {
-                Button { cerrar() } label: {
-                    Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).foregroundStyle(p.texto)
-                        .frame(width: Medida.toque, height: Medida.toque).contentShape(Rectangle())
+            cabecera
+            plano
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .top) {
+                    if tope {
+                        Text("Puedes elegir hasta \(maximo) lugares por compra.")
+                            .font(Tipo.nota()).foregroundStyle(p.texto)
+                            .padding(.horizontal, Medida.l).padding(.vertical, Medida.s)
+                            .background(Capsule().fill(p.superficie))
+                            .overlay(Capsule().strokeBorder(p.aviso, lineWidth: 1.5))
+                            .padding(.top, Medida.s)
+                    }
                 }
-                .buttonStyle(Presionable())
-                .accessibilityLabel("Cerrar")
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Elige tus lugares").font(Tipo.renglon()).foregroundStyle(p.texto).accessibilityAddTraits(.isHeader)
-                    Text("\(zona.nombre) · \(Formato.pesos(zona.precio)) cada uno").font(Tipo.secundario()).foregroundStyle(p.apagado)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, Medida.s).padding(.vertical, Medida.s)
-            plano.frame(maxWidth: .infinity, maxHeight: .infinity)
             pie
         }
         .background(p.fondo)
         .task(id: intento) { await cargar() }
         .sensoryFeedback(.selection, trigger: elegidas.count)
+    }
+
+    // MARK: Cabecera
+
+    private var cabecera: some View {
+        HStack(spacing: Medida.s) {
+            Button { cerrar() } label: {
+                Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).foregroundStyle(p.texto)
+                    .frame(width: Medida.toque, height: Medida.toque).contentShape(Rectangle())
+            }
+            .buttonStyle(Presionable())
+            .accessibilityLabel("Volver a las zonas")
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Elige tus lugares").font(Tipo.renglon()).foregroundStyle(p.texto).accessibilityAddTraits(.isHeader)
+                HStack(spacing: Medida.s) {
+                    Circle().fill(Color(hexTexto: zona.color)).frame(width: 10, height: 10).accessibilityHidden(true)
+                    Text("\(zona.nombre) · \(Formato.pesos(zona.precio)) cada uno").font(Tipo.secundario()).foregroundStyle(p.apagado)
+                        .lineLimit(2)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Medida.s).padding(.vertical, Medida.xs)
     }
 
     @ViewBuilder private var plano: some View {
@@ -63,6 +90,8 @@ struct ElegirLugares: View {
         }
     }
 
+    // MARK: Pie
+
     private var pie: some View {
         VStack(alignment: .leading, spacing: Medida.m) {
             HStack(spacing: Medida.l) {
@@ -71,23 +100,76 @@ struct ElegirLugares: View {
                 muestra("Ocupado", p.apagado.opacity(0.38))
             }
             .accessibilityHidden(true)
-            Text(resumen).font(Tipo.cuerpo()).foregroundStyle(tope ? p.aviso : p.texto)
+            if let escena, !letra.isAccessibilitySize {
+                ComprarVistaDesde(escena: escena, zona: zona, asiento: elegidas.last, alto: altoVista)
+            }
+            fichas
+            barra
+        }
+        .padding(.horizontal, Medida.margen).padding(.top, Medida.m).padding(.bottom, Medida.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(p.superficie.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Rectangle().fill(p.linea).frame(height: 0.5) }
+    }
+
+    /// En teléfonos chicos la tarjeta de la vista es más baja para que el plano conserve su lugar.
+    private var altoVista: CGFloat { UIScreen.main.bounds.height < 700 ? 96 : 132 }
+
+    /// Los lugares elegidos como fichas con X; sin lugares, la instrucción. El renglón mide lo mismo en los dos casos.
+    @ViewBuilder private var fichas: some View {
+        if elegidas.isEmpty {
+            Text("Toca los lugares que quieras. Arrastra para ver más.").font(Tipo.secundario()).foregroundStyle(p.apagado)
                 .fixedSize(horizontal: false, vertical: true)
-            BotonPrimario(texto: elegidas.isEmpty ? "Elige un lugar" : elegidas.count == 1 ? "Usar este lugar" : "Usar estos \(elegidas.count) lugares",
-                          habilitado: !elegidas.isEmpty) {
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Medida.s) {
+                    ForEach(elegidas) { b in ficha(b) }
+                }
+            }
+            .frame(minHeight: 44)
+        }
+    }
+
+    private func ficha(_ b: Butaca) -> some View {
+        Button {
+            quitar(b)
+        } label: {
+            HStack(spacing: 6) {
+                Text(b.nombre).font(Tipo.nota()).foregroundStyle(p.texto)
+                Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(p.apagado)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Medida.m).frame(minHeight: 36)
+            .background(Capsule().fill(p.superficie2))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(Presionable())
+        .accessibilityLabel("Quitar \(b.nombre)")
+    }
+
+    private var barra: some View {
+        let pila = letra.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Medida.m))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: Medida.l))
+        let n = elegidas.count
+        let titulo: String = n == 0 ? "Sin lugares" : n == 1 ? "1 lugar" : "\(n) lugares"
+        let subtotal: String = Formato.pesos(zona.precio * Double(n))
+        return pila {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(titulo).font(Tipo.nota()).foregroundStyle(p.apagado)
+                Text(subtotal).font(Tipo.dato(22, relativeTo: .title3)).foregroundStyle(p.texto)
+                    .contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(n == 0 ? "Aún no eliges lugares" : "\(titulo), subtotal \(subtotal)")
+            if !letra.isAccessibilitySize { Spacer(minLength: 0) }
+            BotonPrimario(texto: "Continuar", habilitado: n > 0, completo: letra.isAccessibilitySize) {
                 listo(elegidas)
                 cerrar()
             }
         }
-        .padding(.horizontal, Medida.margen).padding(.vertical, Medida.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(p.superficie.ignoresSafeArea(edges: .bottom))
-    }
-
-    private var resumen: String {
-        if tope { return "Puedes elegir hasta \(maximo) lugares por compra." }
-        if elegidas.isEmpty { return "Toca los lugares que quieras. Arrastra para ver más." }
-        return elegidas.map(\.nombre).joined(separator: "   ")
     }
 
     private func muestra(_ texto: String, _ color: Color) -> some View {
@@ -97,6 +179,8 @@ struct ElegirLugares: View {
         }
     }
 
+    // MARK: Acciones
+
     private func tocar(_ b: Butaca) {
         if let i = elegidas.firstIndex(where: { $0.id == b.id }) {
             elegidas.remove(at: i)
@@ -105,7 +189,13 @@ struct ElegirLugares: View {
             tope = true
         } else {
             elegidas.append(b)
+            tope = false
         }
+    }
+
+    private func quitar(_ b: Butaca) {
+        elegidas.removeAll { $0.id == b.id }
+        tope = false
     }
 
     private func cargar() async {
@@ -115,6 +205,13 @@ struct ElegirLugares: View {
             butacas = l
             // Un lugar que se vendió mientras tanto sale de la elección.
             elegidas = elegidas.filter { e in l.contains { $0.id == e.id && $0.libre } }
+            #if DEBUG
+            // Captura `comprar-lugares`: dos lugares juntos del centro, para que se vea la tarjeta «Así se ve desde…».
+            if modelo.demoCliente, UserDefaults.standard.string(forKey: "pantalla") == "comprar-lugares", elegidas.isEmpty {
+                let libres = l.filter(\.libre)
+                elegidas = Array(libres.dropFirst(libres.count / 2).prefix(2))
+            }
+            #endif
         } catch is CancellationError {
         } catch {
             self.error = (error as? ApiError)?.mensaje ?? "No pudimos cargar los lugares."
@@ -221,8 +318,15 @@ private struct LienzoButacas: View {
         let r = min(20, max(2, paso * e.escala * 0.42))
         let arriba = e.aVista(CGPoint(x: limites.midX, y: limites.minY + paso * 0.7))
         let ancho = limites.width * e.escala * 0.5
-        ctx.fill(Path(roundedRect: CGRect(x: arriba.x - ancho / 2, y: arriba.y - 3, width: ancho, height: 6), cornerRadius: 3),
-                 with: .color(p.texto.opacity(0.85)))
+        // El escenario como trapecio: más angosto hacia el fondo, ancho hacia la sala.
+        let medio = ancho / 2
+        var escenario = Path()
+        escenario.move(to: CGPoint(x: arriba.x - medio * 0.82, y: arriba.y - 7))
+        escenario.addLine(to: CGPoint(x: arriba.x + medio * 0.82, y: arriba.y - 7))
+        escenario.addLine(to: CGPoint(x: arriba.x + medio, y: arriba.y + 7))
+        escenario.addLine(to: CGPoint(x: arriba.x - medio, y: arriba.y + 7))
+        escenario.closeSubpath()
+        ctx.fill(escenario, with: .color(p.texto.opacity(0.85)))
         // El rótulo se queda a la vista aunque el escenario sea más ancho que la pantalla.
         ctx.draw(Text("Escenario").font(Tipo.nota()).foregroundStyle(p.texto),
                  at: CGPoint(x: min(max(arriba.x, 48), tam.width - 48), y: arriba.y - 18))

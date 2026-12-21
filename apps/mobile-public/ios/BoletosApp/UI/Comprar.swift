@@ -5,12 +5,17 @@ import SwiftUI
 /// lista agrupada. La barra fija de abajo lleva el total real (`POST /pricing/calculate-cart`) en mono y el único
 /// primario de la pantalla: «Pagar $N» con la venta abierta, «Avisarme» (notificación local) con la venta cerrada.
 ///
+/// Evento con mapa (`saleMode = map`): la compra son tres pasos a pantalla completa. «Zona» (`ElegirZona`: recinto 3D o
+/// plano y hoja de zonas; su barra la pinta `barraZona`), «Lugares» (`ElegirLugares`, solo zonas numeradas) y «Pagar»
+/// (`HojaDatos`: resumen, datos, código, desglose y método de pago). «Pagar» también cierra la compra de la lista.
+///
 /// Sirve para cualquier evento de cualquier cliente (ronda 9 §1.6): el de la pestaña (modo evento) o el que se abrió
 /// desde su detalle (`apilado`, modo cartelera). Todo va por el host del evento.
 struct Comprar: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
     @Environment(\.dynamicTypeSize) private var letra
+    @Environment(\.dismiss) private var cerrar
     /// Abierta desde el detalle de un evento (dentro de la pila del Inicio).
     var apilado = false
     /// Una sola oferta: la tarjeta del boleto con su cantidad (la Feria).
@@ -26,6 +31,8 @@ struct Comprar: View {
     /// Zonas del mapa del evento (`saleMode = map`); vacío = lista de ofertas.
     @State private var zonas: [ZonaVenta] = []
     @State private var plano: PlanoZonas?
+    /// Zona cuyo paso «Lugares» está abierto (lo abre «Elegir lugares» de la barra o de la tarjeta de la zona).
+    @State private var zonaLugares: ZonaVenta?
 
     var body: some View {
         let sel = seleccionVigente
@@ -34,7 +41,55 @@ struct Comprar: View {
         return conHojas(conCambios(conTareas(pantalla, sel: sel, boletos: boletos)), sel: sel)
     }
 
+    /// Con mapa (zonas ligadas a boletos) la compra es la pantalla completa de «Zona»; si no, la lista de siempre.
     @ViewBuilder private var pantalla: some View {
+        if !zonas.isEmpty, let plano, case let .listo(evento, _) = modelo.carga {
+            pantallaZona(evento: evento, plano: plano)
+        } else {
+            pantallaLista
+        }
+    }
+
+    /// Paso «Zona»: la escena a pantalla completa y la hoja de zonas (`ElegirZona`), con la barra fija de abajo.
+    private func pantallaZona(evento: Evento, plano: PlanoZonas) -> some View {
+        let pr = modelo.presentacionCompra
+        let conCodigo = modelo.carga.ventaConCodigo
+        let abierta = modelo.carga.ventaAbierta || conCodigo
+        let sel = seleccionActual(nil)
+        let exacto = modelo.totalExacto(sel)
+        let estimado = evento.ofertas.reduce(0.0) { $0 + $1.precio * Double(sel[$1.id] ?? 0) }
+        let boletos = sel.values.reduce(0, +)
+        let atras: (() -> Void)? = apilado ? { cerrar() } : nil
+        return ElegirZona(plano: plano, zonas: zonas, crudo: modelo.mapaCrudo, ofertas: evento.ofertas, nombre: evento.title,
+                          fecha: evento.startsAt.map { Formato.rangoFechas($0, evento.endsAt) },
+                          cartel: evento.imagenRef(host: modelo.hostCompra), maximo: evento.maximoPorCompra,
+                          alAtras: atras,
+                          seleccion: $seleccion, eligiendo: $zonaLugares, alContinuar: { pagar($0) }) {
+            if conCodigo {
+                // Preventa con código: el código es el primer paso.
+                SeccionCodigo(evento: evento, seleccion: sel, preventa: true)
+            }
+            if !abierta {
+                // La fecha real de apertura que manda la API; el texto de la build solo si no viene.
+                VStack(alignment: .leading, spacing: 0) {
+                    FranjaInfo(icono: "clock",
+                               titulo: evento.salesStartAt.map(Formato.aperturaVenta) ?? pr.aperturaTexto ?? "La venta aún no abre",
+                               detalle: pr.ventaCerradaTexto)
+                    // El calendario queda como respaldo del aviso (el primario «Avisarme» está en la barra).
+                    BotonTexto(texto: "Agregar al calendario", icono: "calendar.badge.plus") { agendar = true }
+                        .padding(.leading, -Medida.m + Medida.xs)
+                }
+            }
+        }
+        .ignoresSafeArea(edges: .top)
+        .background(p.fondo)
+        .toolbar(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            barraZona(abierta: abierta, boletos: boletos, exacto: exacto, estimado: estimado)
+        }
+    }
+
+    @ViewBuilder private var pantallaLista: some View {
         let pr = modelo.presentacionCompra
         let conCodigo = modelo.carga.ventaConCodigo
         let abierta = modelo.carga.ventaAbierta || conCodigo
@@ -78,10 +133,7 @@ struct Comprar: View {
                                 .padding(.leading, -Medida.m + Medida.xs)
                         }
                     }
-                    if !zonas.isEmpty, let plano {
-                        ElegirZona(plano: plano, zonas: zonas, crudo: modelo.mapaCrudo, ofertas: evento.ofertas,
-                                   nombre: evento.title, cartel: evento.imagenRef(host: modelo.hostCompra), maximo: evento.maximoPorCompra, seleccion: $seleccion)
-                    } else if let unica {
+                    if let unica {
                         TarjetaBoleto(oferta: unica, cantidad: $cantidad, abierta: abierta, beneficios: pr.beneficios,
                                       etiqueta: pr.etiquetaOferta, maximo: min(unica.maximo, evento.maximoPorCompra))
                     } else if !evento.ofertas.isEmpty, !disponibles.isEmpty {
@@ -90,9 +142,7 @@ struct Comprar: View {
                         FranjaInfo(icono: "ticket", titulo: "Sin accesos disponibles por ahora",
                                    detalle: "Vuelve en un rato: se liberan accesos de compras que no se pagaron.")
                     }
-                    if abierta, !conCodigo, boletos > 0 {
-                        SeccionCodigo(evento: evento, seleccion: sel, preventa: false)
-                    }
+                    // El código de promoción se escribe al pagar (paso «Pagar»); aquí solo el desglose si ya hay total.
                     if let exacto, exacto.tieneDesglose {
                         ResumenTotal(total: exacto, cantidad: boletos)
                     }
@@ -145,7 +195,23 @@ struct Comprar: View {
         .onChange(of: cupos) { _, _ in
             if let plano, let e = modelo.carga.evento { zonas = plano.zonas(ofertas: e.ofertas) }
         }
+        #if DEBUG
+        // Captura `comprar-pagar`: dos boletos de la primera zona con apartado de muestra y Pagar abierto.
+        .task(id: zonas.count) { await demoPagar() }
+        #endif
     }
+
+    #if DEBUG
+    private func demoPagar() async {
+        guard modelo.demoCliente, UserDefaults.standard.string(forKey: "pantalla") == "comprar-pagar",
+              !hojaDatos, let z = zonas.first(where: { !$0.agotada }) else { return }
+        let sel: Seleccion = [z.ofertaId: 2]
+        seleccion = sel
+        await modelo.calcularTotal(sel)
+        _ = await modelo.apartarSeleccion(sel)
+        hojaDatos = true
+    }
+    #endif
 
     private func conCambios<V: View>(_ vista: V) -> some View {
         let evento = modelo.carga.evento
@@ -193,14 +259,13 @@ struct Comprar: View {
         let pr = modelo.presentacionCompra
         let evento = modelo.carga.evento
         return vista
-        .sheet(isPresented: $hojaDatos, onDismiss: {
+        // Pagar es una pantalla completa (no una hoja a media altura): resumen, datos, método y la barra del pago.
+        .fullScreenCover(isPresented: $hojaDatos, onDismiss: {
             // Salió de la compra sin pagar: los boletos apartados se liberan.
             Task { await modelo.soltarApartado() }
         }) {
             if let evento {
                 HojaDatos(seleccion: sel, evento: evento)
-                    .presentationDetents([.medium, .large])
-                    .presentationDragIndicator(.visible)
                     .environment(\.paleta, p)
             }
         }
@@ -338,6 +403,57 @@ struct Comprar: View {
         .background(p.fondo)
         .overlay(alignment: .top) { Rectangle().fill(p.linea).frame(height: 0.5) }
         // Es una barra: con letra 2.0 se comía un tercio de la pantalla. Crece hasta accessibility1.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    /// Barra fija del paso «Zona»: la zona elegida y su total a la izquierda; a la derecha, el paso que sigue:
+    /// «Elegir lugares» (zona numerada sin lugares), «Continuar» (a Pagar) o, con la venta cerrada, «Avisarme».
+    private func barraZona(abierta: Bool, boletos: Int, exacto: TotalCarrito?, estimado: Double) -> some View {
+        let sel = seleccionActual(nil)
+        let zona: ZonaVenta? = zonas.first { (sel[$0.ofertaId] ?? 0) > 0 }
+        let faltanLugares: Bool = zona.map { $0.sentada && modelo.butacasDe(sel)[$0.ofertaId] == nil } ?? false
+        let pila = letra.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Medida.m))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: Medida.l))
+        let cifra: String = exacto.map { Formato.pesos($0.total.valor) } ?? (modelo.totalCargando ? "—" : Formato.pesos(estimado))
+        let cuantos: String = boletos == 1 ? "1 boleto" : "\(boletos) boletos"
+        let nombreZona: String = zona?.nombre ?? ""
+        let lecturaTotal: String = cifra == "—" ? "Calculando el total" : "\(nombreZona), \(cuantos), total \(cifra)"
+        return pila {
+            if zona != nil, boletos > 0 {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("\(nombreZona) · \(cuantos)").font(Tipo.nota()).foregroundStyle(p.apagado).lineLimit(1)
+                    Text(cifra).font(Tipo.dato(22, relativeTo: .title3)).foregroundStyle(p.texto)
+                        .contentTransition(.numericText())
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(lecturaTotal)
+            }
+            if !letra.isAccessibilitySize { Spacer(minLength: 0) }
+            if !abierta {
+                if modelo.avisoActivo {
+                    BotonTonal(texto: "Te avisaremos", icono: "bell.fill", completo: letra.isAccessibilitySize) { dejarAviso = true }
+                        .accessibilityLabel("Te avisaremos cuando abra la venta, \(Avisos.fechaCorta(modelo.aperturaVenta))")
+                        .accessibilityHint("Toca para dejar de recibir el aviso")
+                } else {
+                    BotonPrimario(texto: "Avisarme", icono: "bell", completo: letra.isAccessibilitySize) { avisar() }
+                        .accessibilityHint("Te mandamos una notificación cuando abra la venta")
+                }
+            } else if boletos > 0, modelo.carga.ventaConCodigo, modelo.codigoPreventa.trimmingCharacters(in: .whitespaces).isEmpty {
+                BotonPrimario(texto: "Escribe tu código", habilitado: false, completo: letra.isAccessibilitySize) {}
+            } else if boletos == 0 {
+                BotonPrimario(texto: "Elige una zona", habilitado: false, completo: letra.isAccessibilitySize) {}
+            } else if faltanLugares, let zona {
+                BotonPrimario(texto: "Elegir lugares", completo: letra.isAccessibilitySize) { zonaLugares = zona }
+            } else {
+                BotonPrimario(texto: "Continuar", cargando: apartando, completo: letra.isAccessibilitySize) { pagar() }
+            }
+        }
+        .padding(.horizontal, Medida.margen).padding(.vertical, Medida.m)
+        .frame(maxWidth: .infinity)
+        .background(p.fondo)
+        .overlay(alignment: .top) { Rectangle().fill(p.linea).frame(height: 0.5) }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
@@ -567,11 +683,14 @@ private struct TarjetaBoleto: View {
     }
 }
 
-/// Datos del comprador y, si el evento los pide (`GET /discovery/checkout-fields/:slug`), los de cada asistente en el
-/// orden de los boletos. Desglose por oferta y el total exacto.
+/// Paso «Pagar», a pantalla completa: resumen del evento con foto, datos del comprador y, si el evento los pide, los de
+/// cada asistente en el orden de los boletos; código de promoción, desglose con el total exacto y el método de pago.
+/// La barra fija de abajo lleva el total y «Pagar». El reloj del apartado solo existe con un apartado real.
 private struct HojaDatos: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
+    @Environment(\.dismiss) private var cerrar
+    @Environment(\.dynamicTypeSize) private var letra
     let seleccion: Seleccion
     let evento: Evento
     @State private var nombre = ""
@@ -596,6 +715,11 @@ private struct HojaDatos: View {
         }
     }
 
+    /// «2 × VIP» (o «2 × VIP, 1 × General»): lo que se compra, con los nombres de la API.
+    private var resumenBoletos: String {
+        lineas.map { "\($0.cantidad) × \($0.oferta.name)" }.joined(separator: ", ")
+    }
+
     /// Una etiqueta por boleto: «Boleto 1 · General».
     private var boletos: [String] {
         let nombres: [String] = lineas.flatMap { l -> [String] in Array(repeating: l.oferta.name, count: l.cantidad) }
@@ -610,6 +734,11 @@ private struct HojaDatos: View {
     private var asistentesOk: Bool {
         guard let campos else { return true }
         return asistentes.allSatisfy { FichaAsistente.completa($0, campos: campos) }
+    }
+
+    /// El código de promoción se ofrece con la venta abierta y sin preventa (la preventa pide su código al inicio).
+    private var ofreceCodigo: Bool {
+        modelo.carga.ventaAbierta && !modelo.carga.ventaConCodigo
     }
 
     /// Total nuevo que la API calculó al crear la orden, si cambió respecto al mostrado.
@@ -637,13 +766,17 @@ private struct HojaDatos: View {
     }
 
     var body: some View {
-        Group {
-            if modelo.apartadoVencido {
-                ApartadoLiberado(cargando: reapartando, error: errorReapartar, reintentar: reapartar)
-            } else {
-                formulario
+        VStack(spacing: 0) {
+            cabecera
+            Group {
+                if modelo.apartadoVencido {
+                    ApartadoLiberado(cargando: reapartando, error: errorReapartar, reintentar: reapartar)
+                } else {
+                    formulario
+                }
             }
         }
+        .background(p.fondo)
         // Reloj del apartado: aviso a 2 min (háptico y lector de pantalla) y, al vencer, «Se liberaron tus boletos».
         .task(id: modelo.apartado?.vence) {
             guard let vence = modelo.apartado?.vence else { return }
@@ -660,6 +793,31 @@ private struct HojaDatos: View {
             modelo.vencerApartado()
         }
         .sensoryFeedback(.warning, trigger: avisoDosMinutos)
+    }
+
+    /// Volver, «Pagar» y, con apartado real, su cuenta regresiva. Volver suelta el apartado (lo hace el `onDismiss`).
+    private var cabecera: some View {
+        HStack(spacing: Medida.s) {
+            Button { cerrar() } label: {
+                Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).foregroundStyle(p.texto)
+                    .frame(width: Medida.toque, height: Medida.toque).contentShape(Rectangle())
+            }
+            .buttonStyle(Presionable())
+            .disabled(modelo.compra == .apartando)
+            .accessibilityLabel("Volver")
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Pagar").font(Tipo.renglon()).foregroundStyle(p.texto).accessibilityAddTraits(.isHeader)
+                if modelo.apartado != nil, !modelo.apartadoVencido {
+                    Text("Tus boletos están apartados").font(Tipo.nota()).foregroundStyle(p.apagado)
+                }
+            }
+            Spacer(minLength: Medida.s)
+            if let apartado = modelo.apartado, !modelo.apartadoVencido {
+                ComprarRelojChip(vence: apartado.vence)
+            }
+        }
+        .padding(.horizontal, Medida.s).padding(.vertical, Medida.xs)
+        .overlay(alignment: .bottom) { Rectangle().fill(p.linea).frame(height: 0.5) }
     }
 
     /// «Buscar otros» lugares numerados.
@@ -691,50 +849,41 @@ private struct HojaDatos: View {
     private var formulario: some View {
         let exacto = modelo.totalExacto(seleccion)
         return ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if let apartado = modelo.apartado {
-                    BarraApartado(vence: apartado.vence).padding(.bottom, Medida.l)
-                    if let lugares = apartado.resumenLugares {
-                        TusLugares(resumen: lugares, buscando: buscandoOtros, error: errorOtros, buscarOtros: buscarOtros)
-                            .padding(.bottom, Medida.l)
-                    }
-                } else if case let .turno(vence) = modelo.fila {
-                    TurnoVigente(vence: vence).padding(.bottom, Medida.l)
+            VStack(alignment: .leading, spacing: Medida.l) {
+                if modelo.apartado == nil, case let .turno(vence) = modelo.fila {
+                    TurnoVigente(vence: vence)
                 }
-                Text("¿A nombre de quién?").font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)
-                    .accessibilityAddTraits(.isHeader)
-                Text("Te mandamos los QR a tu correo y quedan en Mis boletos.").font(Tipo.secundario()).foregroundStyle(p.apagado)
-                    .padding(.top, Medida.xs)
-                Campo(titulo: "Nombre completo", texto: $nombre, error: intento && !nombreOk ? "Escribe tu nombre" : nil)
-                    .textContentType(.name).textInputAutocapitalization(.words).padding(.top, Medida.xl)
-                Campo(titulo: "Correo electrónico", texto: $correo, error: intento && !correoOk ? "Revisa tu correo" : nil)
-                    .textContentType(.emailAddress).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .padding(.top, Medida.m)
-
+                ComprarResumenEvento(evento: evento, boletos: resumenBoletos)
+                if let lugares = modelo.apartado?.resumenLugares {
+                    TusLugares(resumen: lugares, buscando: buscandoOtros, error: errorOtros, buscarOtros: buscarOtros)
+                }
+                comprador
                 if let campos, asistentes.count == boletos.count {
                     DatosAsistentes(campos: campos, etiquetas: boletos, asistentes: $asistentes, intento: intento)
-                        .padding(.top, Medida.xl)
+                        .padding(Medida.l)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .tarjeta()
                 }
-
-                desglose(exacto)
-                    .padding(Medida.l)
-                    .background(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).fill(p.fondo))
-                    .padding(.top, Medida.l)
-
-                BotonPrimario(texto: exacto.map { "Pagar \(Formato.pesos($0.total.valor))" } ?? "Pagar",
-                              cargando: modelo.compra == .apartando) { pagar() }
-                    .padding(.top, Medida.xl)
-                // Bajo el primario, como piden las tiendas y la PROFECO en compras.
-                Text(terminos).font(Tipo.nota()).foregroundStyle(p.apagado).tint(p.texto)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, Medida.m)
+                if ofreceCodigo {
+                    SeccionCodigo(evento: evento, seleccion: seleccion, preventa: false)
+                }
+                VStack(alignment: .leading, spacing: Medida.m) {
+                    Etiqueta(texto: "Resumen").accessibilityAddTraits(.isHeader)
+                    desglose(exacto)
+                }
+                .padding(Medida.l)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .tarjeta()
+                VStack(alignment: .leading, spacing: Medida.s) {
+                    Etiqueta(texto: "Método de pago").padding(.horizontal, Medida.l).accessibilityAddTraits(.isHeader)
+                    ComprarMetodoPago()
+                }
             }
-            .padding(.horizontal, Medida.margen).padding(.top, Medida.xxl).padding(.bottom, Medida.xl)
+            .padding(.horizontal, Medida.margen).padding(.top, Medida.l).padding(.bottom, Medida.xl)
         }
         .scrollDismissesKeyboard(.interactively)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(p.superficie)
+        .safeAreaInset(edge: .bottom, spacing: 0) { barraPago(exacto) }
         .onAppear(perform: prepararAsistentes)
         .onChange(of: modelo.campos[evento.id]) { _, _ in prepararAsistentes() }
         .alert(tituloCambio, isPresented: Binding(get: { totalNuevo != nil }, set: { _ in })) {
@@ -747,6 +896,55 @@ private struct HojaDatos: View {
         } message: {
             Text("La tienda calculó cargos o impuestos al apartar tus accesos. Si cancelas, se liberan y no se cobra nada.")
         }
+    }
+
+    /// «¿A nombre de quién?»: nombre y correo de quien compra.
+    private var comprador: some View {
+        VStack(alignment: .leading, spacing: Medida.m) {
+            VStack(alignment: .leading, spacing: Medida.xs) {
+                Text("¿A nombre de quién?").font(Tipo.renglon()).foregroundStyle(p.texto)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Te mandamos los QR a tu correo y quedan en Mis boletos.").font(Tipo.secundario()).foregroundStyle(p.apagado)
+            }
+            Campo(titulo: "Nombre completo", texto: $nombre, error: intento && !nombreOk ? "Escribe tu nombre" : nil)
+                .textContentType(.name).textInputAutocapitalization(.words)
+            Campo(titulo: "Correo electrónico", texto: $correo, error: intento && !correoOk ? "Revisa tu correo" : nil)
+                .textContentType(.emailAddress).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+        }
+        .padding(Medida.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .tarjeta()
+    }
+
+    /// Barra fija: total a la izquierda, «Pagar» a la derecha y, debajo del primario, los términos (como piden las
+    /// tiendas y la PROFECO en compras).
+    private func barraPago(_ exacto: TotalCarrito?) -> some View {
+        let pila = letra.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Medida.m))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: Medida.l))
+        let cifra: String = exacto.map { Formato.pesos($0.total.valor) } ?? "—"
+        return VStack(alignment: .leading, spacing: Medida.s) {
+            pila {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Total").font(Tipo.nota()).foregroundStyle(p.apagado)
+                    Text(cifra).font(Tipo.dato(22, relativeTo: .title3)).foregroundStyle(p.texto)
+                        .contentTransition(.numericText())
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(cifra == "—" ? "Calculando el total" : "Total: \(cifra)")
+                if !letra.isAccessibilitySize { Spacer(minLength: 0) }
+                BotonPrimario(texto: "Pagar", cargando: modelo.compra == .apartando, completo: letra.isAccessibilitySize) { pagar() }
+            }
+            Text(terminos).font(Tipo.nota()).foregroundStyle(p.apagado).tint(p.texto)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, Medida.margen).padding(.vertical, Medida.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(p.fondo)
+        .overlay(alignment: .top) { Rectangle().fill(p.linea).frame(height: 0.5) }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     /// Una ficha por boleto, con una respuesta por pregunta. Conserva lo ya escrito si no cambió el número.

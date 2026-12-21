@@ -359,7 +359,7 @@ extension Modelo {
         if conCliente { ordenes.insert(ClienteDemo.orden(host: cliente.host, marca: marcaGuardada(cliente.host)), at: 0) }
         if let slug = d.string(forKey: "evento") { rutas = [.evento(host: cliente.host, slug: slug)] }
         let pantalla = d.string(forKey: "pantalla") ?? ""
-        if ["comprar-evento", "comprar-mapa", "comprar-zona", "comprar-lugares"].contains(pantalla) {
+        if ["comprar-evento", "comprar-mapa", "comprar-zona", "comprar-lugares", "comprar-pagar"].contains(pantalla) {
             // La compra es del evento pedido (como `prepararCompra`), no del principal: si no, la muestra salía sin mapa.
             if let slug = d.string(forKey: "evento"), let e = eventos.first(where: { $0.slug == slug }) {
                 carga = .listo(e, Self.pagoDemo)

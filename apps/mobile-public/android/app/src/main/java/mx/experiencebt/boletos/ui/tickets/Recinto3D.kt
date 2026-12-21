@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.graphics.Color as ColorAndroid
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.MotionEvent
 import android.view.ViewGroup
@@ -20,7 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -29,6 +30,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import mx.experiencebt.boletos.data.Oferta
 import mx.experiencebt.boletos.ui.components.Imagenes
@@ -36,13 +38,41 @@ import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.abs
 
-/** Mando de la escena para los botones de la app. */
+/**
+ * Mando de la escena para los botones de la app. También es dueño de la vista web: una sola escena 3D vive mientras
+ * dure la compra y pasa de un lugar a otro (la zona a pantalla completa, la tarjeta «Así se ve desde C-7» de Lugares)
+ * sin volver a cargarse. Quien crea el control debe llamar a [destruir] al salir de la compra.
+ */
 class ControlRecinto {
     enum class Estado { CARGANDO, LISTO, FALLA }
 
     var estado by mutableStateOf(Estado.CARGANDO)
         internal set
+
+    /** La página ya avisó que el puente está listo: se le puede mandar la escena. */
+    internal var puente by mutableStateOf(false)
     internal var vista: WebView? = null
+
+    /** Quién tiene hoy la vista en pantalla (para que un relevo no se la quite al que llegó después). */
+    internal var dueno: Any? = null
+
+    /** Lo último que se le mandó a la página, para no recargar la misma escena al cambiar de lugar. */
+    internal var cargado: String? = null
+    internal var alZona: (String) -> Unit = {}
+
+    /** Cuándo se abrió la escena (reloj del sistema), para el límite de espera; 0 = aún no se crea la vista. */
+    internal var abiertoEn: Long = 0L
+
+    /** Milisegundos esperados con la pantalla a la vista desde que abrió; llegan a [ESPERA_MAX_MS] y pasa a falla. */
+    internal var esperadoMs: Long = 0L
+
+    /** Pasa a falla (queda el plano) y suelta la escena: un «listo» tardío ya no la reabre. */
+    internal fun fallar(motivo: String) {
+        if (estado == Estado.FALLA) return
+        Log.w("Recinto", "falla: $motivo")
+        estado = Estado.FALLA
+        destruir()
+    }
 
     /** Sienta la cámara en la zona de [ofertaId] o en una butaca; null regresa a la sala. */
     fun ver(ofertaId: String?, asiento: String? = null) =
@@ -55,7 +85,20 @@ class ControlRecinto {
     internal fun js(llamada: String) {
         vista?.evaluateJavascript("window.recinto&&window.recinto.$llamada", null)
     }
+
+    /** Suelta la escena (al salir de la compra). */
+    fun destruir() {
+        vista?.let { v ->
+            (v.parent as? ViewGroup)?.removeView(v)
+            v.destroy()
+        }
+        vista = null
+        dueno = null
+    }
 }
+
+/** Lo más que se espera al «listo» de la escena antes de quedarse con el plano. */
+private const val ESPERA_MAX_MS = 25_000L
 
 /**
  * El recinto en 3D: la misma escena de la tienda, empaquetada en la app (`recinto/recinto.html`, sin red). Solo dibuja
@@ -74,14 +117,15 @@ fun Recinto3D(
     alZona: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val tocar by rememberUpdatedState(alZona)
-    var puente by remember { mutableStateOf(false) }
+    SideEffect { control.alZona = alZona }
     // La escena solo se rehace si cambia lo que se dibuja: qué zonas hay y cuáles se agotaron.
     val llave = ofertas.joinToString("|") { "${it.id}:${it.disponible && it.restantes > 0}" }
+    val firma = "${System.identityHashCode(mapa)}#$llave#$acento#$nombre#$cartel"
+    val token = remember { Any() }
 
     val ctx = LocalContext.current
-    LaunchedEffect(puente, mapa, llave, acento, nombre, cartel) {
-        if (!puente) return@LaunchedEffect
+    LaunchedEffect(control.puente, firma) {
+        if (!control.puente || control.cargado == firma) return@LaunchedEffect
         // La escena no tiene red: el arte del evento va dentro. Sin él, la pantalla lleva el nombre.
         val arte = cartel?.let { withTimeoutOrNull(4_000) { Imagenes.comoDatos(ctx, it) } }
         val entrada = JSONObject().put("mapa", mapa).put("acento", acento).put("nombre", nombre ?: JSONObject.NULL)
@@ -96,7 +140,23 @@ fun Recinto3D(
                 }
             },
         )
+        control.cargado = firma
         control.js("cargar($entrada)")
+    }
+
+    // Límite de espera: sin «listo» en 25 s desde que se abrió la escena, queda el plano. Se cancela al llegar «listo»
+    // o un error (cambia el estado) y al salir de la pantalla; si la escena pasa a otra pieza, sigue contando desde
+    // la apertura original.
+    val duenoEspera = LocalLifecycleOwner.current
+    LaunchedEffect(control, control.estado) {
+        if (control.estado != ControlRecinto.Estado.CARGANDO) return@LaunchedEffect
+        // Solo cuenta el tiempo con la pantalla a la vista: en segundo plano el WebView pausa el dibujo y eso no es una falla.
+        while (control.esperadoMs < ESPERA_MAX_MS) {
+            delay(500)
+            if (control.estado != ControlRecinto.Estado.CARGANDO) return@LaunchedEffect
+            if (duenoEspera.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) control.esperadoMs += 500
+        }
+        if (control.estado == ControlRecinto.Estado.CARGANDO) control.fallar("sin «listo» en ${ESPERA_MAX_MS / 1000} s")
     }
 
     val dueno = LocalLifecycleOwner.current
@@ -112,6 +172,13 @@ fun Recinto3D(
     AndroidView(
         modifier = modifier.clearAndSetSemantics { },
         factory = { ctx ->
+            // Ya hay una escena viva (la tenía otra pieza de la compra): se pasa aquí tal cual, sin recargarla.
+            val previa = control.vista
+            if (previa != null) {
+                (previa.parent as? ViewGroup)?.removeView(previa)
+                control.dueno = token
+                return@AndroidView previa
+            }
             val principal = Handler(Looper.getMainLooper())
             WebView(ctx).apply {
                 // Sin esto la vista «se ajusta al contenido» y la página mide 0 de alto: la escena nunca se dibuja.
@@ -133,9 +200,10 @@ fun Recinto3D(
                             val a = runCatching { JSONObject(texto) }.getOrNull() ?: return
                             principal.post {
                                 when (a.optString("t")) {
-                                    "puente" -> puente = true
-                                    "listo" -> control.estado = ControlRecinto.Estado.LISTO
-                                    "zona" -> tocar(a.optString("oferta"))
+                                    "puente" -> control.puente = true
+                                    // Un «listo» tardío (ya en falla) no reabre el 3D.
+                                    "listo" -> if (control.estado == ControlRecinto.Estado.CARGANDO) control.estado = ControlRecinto.Estado.LISTO
+                                    "zona" -> control.alZona(a.optString("oferta"))
                                     "error" -> {
                                         Log.w("Recinto", a.optString("motivo"))
                                         control.estado = ControlRecinto.Estado.FALLA
@@ -180,13 +248,21 @@ fun Recinto3D(
                     false
                 }
                 control.vista = this
+                control.dueno = token
+                control.abiertoEn = SystemClock.elapsedRealtime()
+                control.esperadoMs = 0L
                 control.estado = ControlRecinto.Estado.CARGANDO
+                control.puente = false
+                control.cargado = null
                 loadUrl("file:///android_asset/recinto.html")
             }
         },
+        // La escena no se destruye aquí: la compra entera es su dueña (otra pieza puede recibirla enseguida).
         onRelease = { v ->
-            if (control.vista === v) control.vista = null
-            v.destroy()
+            if (control.dueno === token) {
+                (v.parent as? ViewGroup)?.removeView(v)
+                control.dueno = null
+            }
         },
     )
 }

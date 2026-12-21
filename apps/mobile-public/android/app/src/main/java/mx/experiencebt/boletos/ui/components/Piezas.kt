@@ -86,6 +86,8 @@ fun BotonPrimario(
     cargando: Boolean = false,
     habilitado: Boolean = true,
     icono: ImageVector? = null,
+    /** Flecha o ícono al final del texto («Elegir lugares ›»). */
+    iconoFinal: ImageVector? = null,
 ) {
     val p = LocalPaleta.current
     val haptica = LocalHapticFeedback.current
@@ -108,7 +110,7 @@ fun BotonPrimario(
         if (cargando) {
             CircularProgressIndicator(Modifier.size(22.dp), color = p.sobreAcento, strokeWidth = 2.5.dp)
         } else {
-            ContenidoBoton(texto, icono, if (habilitado) p.sobreAcento else p.apagado)
+            ContenidoBoton(texto, icono, if (habilitado) p.sobreAcento else p.apagado, iconoFinal)
         }
     }
 }
@@ -171,13 +173,17 @@ fun BotonTexto(
 }
 
 @Composable
-private fun ContenidoBoton(texto: String, icono: ImageVector?, color: Color) {
+private fun ContenidoBoton(texto: String, icono: ImageVector?, color: Color, iconoFinal: ImageVector? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         if (icono != null) {
             Icon(icono, null, tint = color, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(texto, style = MaterialTheme.typography.labelLarge, color = color, textAlign = TextAlign.Center)
+        Text(texto, style = MaterialTheme.typography.labelLarge, color = color, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
+        if (iconoFinal != null) {
+            Spacer(Modifier.width(6.dp))
+            Icon(iconoFinal, null, tint = color, modifier = Modifier.size(20.dp))
+        }
     }
 }
 

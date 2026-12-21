@@ -45,6 +45,22 @@ enum ArteRecinto {
     }
 }
 
+/// Diagnóstico del 3D: solo en DEBUG, con el prefijo `recinto3d` para filtrar el log del simulador y de CI.
+private func traza(_ mensaje: @autoclosure () -> String) {
+    #if DEBUG
+    NSLog("recinto3d %@", mensaje())
+    #endif
+}
+
+/// Lo más que se espera al «listo» de la escena antes de quedarse con el plano. En DEBUG, más: no tapar el diagnóstico.
+private let esperaMaxima: Int = {
+    #if DEBUG
+    return 60
+    #else
+    return 25
+    #endif
+}()
+
 /// El recinto en 3D: la misma escena de la tienda, empaquetada en la app (`recinto.html`, sin red). Solo dibuja y
 /// avisa qué zona se tocó; precios, lugares y pago son nativos. Si el equipo no puede con el 3D, `falla` y queda el
 /// plano. Decorativo para VoiceOver: la lista de zonas es la vía principal.
@@ -75,8 +91,11 @@ struct Recinto3D: UIViewRepresentable {
         control.vista = v
         control.estado = .cargando
         if let url = Bundle.main.url(forResource: "recinto", withExtension: "html") {
+            traza("carga recinto.html")
+            context.coordinator.iniciarEspera()
             v.loadFileURL(url, allowingReadAccessTo: url)
         } else {
+            traza("recinto.html no está en el paquete")
             control.estado = .falla
         }
         return v
@@ -92,6 +111,7 @@ struct Recinto3D: UIViewRepresentable {
 
     static func dismantleUIView(_ v: WKWebView, coordinator: Puente) {
         // Sin esto el puente y la escena se quedan vivos al salir de Comprar.
+        coordinator.detener()
         v.configuration.userContentController.removeAllScriptMessageHandlers()
         v.stopLoading()
     }
@@ -116,8 +136,41 @@ struct Recinto3D: UIViewRepresentable {
         private var abierto = false
         private var llave = ""
         private var pendiente: (() -> String)?
+        /// Límite de espera al «listo»; se cancela con «listo», con un error y al desmontar la vista.
+        private var espera: Task<Void, Never>?
 
         init(_ control: ControlRecinto) { self.control = control }
+
+        /// Arranca el límite de espera al abrir la escena.
+        func iniciarEspera() {
+            espera?.cancel()
+            espera = Task { @MainActor [weak self] in
+                // Solo cuentan los segundos con la escena a la vista y la app activa: WebKit pausa el dibujo de una vista
+                // tapada (Pagar) o en segundo plano, y eso no es una falla del 3D.
+                var vistos = 0
+                while vistos < esperaMaxima {
+                    try? await Task.sleep(for: .seconds(1))
+                    guard !Task.isCancelled, let self, self.control.estado == .cargando else { return }
+                    if self.control.vista?.window != nil && UIApplication.shared.applicationState == .active { vistos += 1 }
+                }
+                guard let self, self.control.estado == .cargando else { return }
+                traza("sin listo tras el límite de espera -> falla")
+                self.control.estado = .falla
+                self.espera = nil
+            }
+        }
+
+        /// La vista se desmonta: sin temporizador ni mensajes pendientes.
+        func detener() {
+            espera?.cancel()
+            espera = nil
+            pendiente = nil
+        }
+
+        private func terminarEspera() {
+            espera?.cancel()
+            espera = nil
+        }
 
         func preparar(llave: String, _ entrada: @escaping () -> String) {
             guard llave != self.llave else { return }
@@ -129,18 +182,35 @@ struct Recinto3D: UIViewRepresentable {
         private func enviar() {
             guard abierto, let p = pendiente else { return }
             pendiente = nil
-            control.js(p())
+            let llamada = p()
+            traza("envío cargar (\(llamada.count) caracteres)")
+            control.js(llamada)
         }
 
         func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
-            guard let t = m.body as? String, let o = (try? JSONSerialization.jsonObject(with: Data(t.utf8))) as? [String: Any] else { return }
+            guard let t = m.body as? String, let o = (try? JSONSerialization.jsonObject(with: Data(t.utf8))) as? [String: Any] else {
+                traza("mensaje del puente ilegible")
+                return
+            }
             switch o["t"] as? String {
             case "puente":
+                traza("puente")
                 abierto = true
                 enviar()
-            case "listo": control.estado = .listo
+            case "listo":
+                // Un «listo» tardío (ya en falla) no reabre el 3D.
+                guard control.estado == .cargando else {
+                    traza("listo ignorado (estado \(control.estado))")
+                    return
+                }
+                traza("listo")
+                terminarEspera()
+                control.estado = .listo
             case "zona": if let id = o["oferta"] as? String { alZona(id) }
-            case "error": control.estado = .falla
+            case "error":
+                traza("error: \(o["motivo"] as? String ?? "sin motivo")")
+                terminarEspera()
+                control.estado = .falla
             default: break
             }
         }
@@ -150,7 +220,32 @@ struct Recinto3D: UIViewRepresentable {
             decisionHandler(a.request.url?.isFileURL == true ? .allow : .cancel)
         }
 
+        func webView(_ v: WKWebView, didFinish navigation: WKNavigation!) {
+            traza("página cargada (didFinish)")
+        }
+
+        func webView(_ v: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            falla("didFail", error)
+        }
+
+        func webView(_ v: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            falla("didFailProvisionalNavigation", error)
+        }
+
+        /// Una carga cancelada a propósito (la vista se desmonta) no es una falla de la escena.
+        private func falla(_ donde: String, _ error: Error) {
+            let e = error as NSError
+            traza("\(donde): \(e.domain) \(e.code) \(e.localizedDescription)")
+            guard e.code != NSURLErrorCancelled else { return }
+            terminarEspera()
+            control.estado = .falla
+        }
+
         /// Sin memoria para el 3D: queda el plano.
-        func webViewWebContentProcessDidTerminate(_ v: WKWebView) { control.estado = .falla }
+        func webViewWebContentProcessDidTerminate(_ v: WKWebView) {
+            traza("proceso web terminado")
+            terminarEspera()
+            control.estado = .falla
+        }
     }
 }

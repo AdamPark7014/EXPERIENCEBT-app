@@ -10,6 +10,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 21-12-2026 08:35–09:20 UTC (claude-code, PC de Adam): Comprar y Mis boletos rehechos en las dos apps
+
+- Zona, Lugares, Pagar, lista de Mis boletos, boleto abierto y «Tu compra» según las maquetas aprobadas (07:42 UTC, «Va pues continúa
+  implementando ya en código las cosas»). Android: compila, 95 pruebas pasan y se revisó en el emulador (claro, oscuro, 360×640 y letra
+  al 200 %). iPhone: solo revisado de sintaxis en la PC; falta que GitHub lo compile y ver sus capturas.
+- El recinto 3D pasa al plano si no abre en 25 s. Las capturas de iPhone le dan 40 s y guardan un registro `recinto3d.txt`.
+- No está en las apps porque la API no lo trae o no existe: puerta de entrada, hora de puertas, quién envió el boleto, Apple Pay.
+- Pendiente: miniatura oscura en «Tu compra», «Mis boletos» cortado en 360 dp, foto en el boleto y acercar las butacas al abrir.
+
 ## 21-12-2026 08:15–08:35 UTC (claude-code, PC de Adam): recintos en la tienda y maquetas por aprobar
 
 - Tienda (en main, sin desplegar): los recintos abren con la foto del evento en la pantalla del escenario. Al sentarse, la

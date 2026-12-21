@@ -134,8 +134,8 @@ struct SeccionCodigo: View {
                 Button {
                     withAnimation(.snappy(duration: 0.2)) { abierto.toggle() }
                 } label: {
-                    HStack(spacing: Medida.s) {
-                        Image(systemName: "tag").accessibilityHidden(true)
+                    HStack(spacing: Medida.m) {
+                        IconoFila(sistema: "tag", lado: 30)
                         Text("¿Tienes un código?").font(Tipo.fila())
                         Spacer(minLength: 0)
                         Image(systemName: abierto ? "chevron.up" : "chevron.down").font(.footnote.weight(.semibold))

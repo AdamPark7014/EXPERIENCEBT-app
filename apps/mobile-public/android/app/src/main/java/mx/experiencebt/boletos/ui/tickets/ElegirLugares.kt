@@ -1,17 +1,8 @@
 package mx.experiencebt.boletos.ui.tickets
 
-import mx.experiencebt.boletos.ui.theme.Paleta
-import androidx.core.view.WindowCompat
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.runtime.SideEffect
-import android.view.WindowManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -24,17 +15,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,34 +46,56 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import mx.experiencebt.boletos.BuildConfig
 import mx.experiencebt.boletos.data.Butaca
 import mx.experiencebt.boletos.data.Encuadre
 import mx.experiencebt.boletos.data.LectorButacas
 import mx.experiencebt.boletos.data.Limites
 import mx.experiencebt.boletos.data.MapaZonas
+import mx.experiencebt.boletos.data.Oferta
 import mx.experiencebt.boletos.data.Punto
 import mx.experiencebt.boletos.data.ZonaVenta
+import mx.experiencebt.boletos.ui.Demo
 import mx.experiencebt.boletos.ui.components.BotonPrimario
+import mx.experiencebt.boletos.ui.components.BotonRedondo
 import mx.experiencebt.boletos.ui.components.BotonTonal
 import mx.experiencebt.boletos.ui.components.Hapticos
+import mx.experiencebt.boletos.ui.components.PildoraVidrio
+import mx.experiencebt.boletos.ui.components.TopeLetra
 import mx.experiencebt.boletos.ui.components.pesos
+import mx.experiencebt.boletos.ui.components.superficie
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
+import mx.experiencebt.boletos.ui.theme.Paleta
+import org.json.JSONObject
 
 /**
- * «Elige tus lugares»: la zona a pantalla completa con sus butacas. Se toca para elegir o soltar; si los lugares salen
- * muy juntos para el dedo, el primer toque acerca. [cargar] devuelve las butacas frescas del inventario.
+ * Comprar, paso Lugares: la zona a pantalla completa con sus butacas (el escenario arriba, libres en el color de la
+ * zona, ocupados apagados, los tuyos con palomita), la tarjeta «Así se ve desde C-7» con el 3D real sentado en la
+ * última butaca tocada, los lugares como fichas que se quitan y la barra con el total y «Continuar». Se toca para
+ * elegir o soltar; si los lugares salen muy juntos para el dedo, el primer toque acerca. [cargar] devuelve las
+ * butacas frescas del inventario.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ElegirLugares(
     zona: ZonaVenta,
@@ -86,6 +103,12 @@ fun ElegirLugares(
     maximo: Int,
     iniciales: List<Butaca>,
     cargar: suspend () -> Result<List<Butaca>>,
+    control: ControlRecinto,
+    crudo: JSONObject?,
+    ofertas: List<Oferta>,
+    nombre: String?,
+    cartel: String?,
+    acento: String,
     listo: (List<Butaca>) -> Unit,
     cerrar: () -> Unit,
 ) {
@@ -96,6 +119,10 @@ fun ElegirLugares(
     var error by remember { mutableStateOf<String?>(null) }
     var elegidas by remember { mutableStateOf(iniciales) }
     var tope by remember { mutableStateOf(false) }
+    val letra = LocalDensity.current.fontScale
+    val alto = LocalConfiguration.current.screenHeightDp
+    val con3d = crudo != null && control.estado != ControlRecinto.Estado.FALLA && letra < 1.5f
+    val ultima = elegidas.lastOrNull()
 
     LaunchedEffect(intento) {
         error = null
@@ -103,24 +130,36 @@ fun ElegirLugares(
             butacas = l
             // Un lugar que se vendió mientras tanto sale de la elección.
             elegidas = elegidas.filter { e -> l.any { it.id == e.id && it.libre } }
+            // Capturas: dos lugares juntos del centro, como en la maqueta.
+            if (BuildConfig.DEMO && Demo.pantalla == "comprar-lugares" && elegidas.isEmpty()) {
+                val libres = l.filter { it.libre }.sortedBy { it.punto.y * 1000 + it.punto.x }
+                val medio = libres.getOrNull(libres.size / 3)
+                val vecino = medio?.let { m -> libres.filter { it.fila == m.fila && it.id != m.id }.minByOrNull { kotlin.math.abs(it.punto.x - m.punto.x) } }
+                elegidas = listOfNotNull(medio, vecino)
+            }
         }.onFailure { error = it.message ?: "No pudimos cargar los lugares." }
     }
+    // La cámara de la tarjeta se sienta en la última butaca tocada (o en la zona, si aún no hay ninguna).
+    LaunchedEffect(control.estado, ultima?.mapaId) {
+        if (control.estado == ControlRecinto.Estado.LISTO) control.ver(zona.ofertaId, ultima?.mapaId)
+    }
 
-    Dialog(onDismissRequest = cerrar, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        // Sin velo detrás: es una pantalla completa y la barra de estado quedaba en gris.
-        (LocalView.current.parent as? DialogWindowProvider)?.window?.let { w ->
-            SideEffect {
-                w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-                w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
-                WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightStatusBars = !p.oscuro
-            }
-        }
-        Column(Modifier.fillMaxSize().background(p.fondo).statusBarsPadding().navigationBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Medidas.s, vertical = Medidas.s), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = cerrar) { Icon(Icons.Outlined.Close, contentDescription = "Cerrar", tint = p.texto) }
-                Column(Modifier.weight(1f).padding(start = Medidas.xs)) {
-                    Text("Elige tus lugares", style = MaterialTheme.typography.titleLarge, color = p.texto, modifier = Modifier.semantics { heading() })
-                    Text("${zona.nombre} · ${pesos(zona.precio)} cada uno", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+    PantallaCompleta(cerrar) {
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            TopeLetra(1.3f) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BotonRedondo(Icons.AutoMirrored.Outlined.ArrowBack, "Volver a las zonas", cerrar)
+                    Column(Modifier.weight(1f).padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            zona.nombre, style = MaterialTheme.typography.titleMedium, color = p.texto, maxLines = 1,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                        Text(
+                            if (tope) "Puedes elegir hasta $maximo lugares por compra." else "Toca los lugares que quieras",
+                            style = MaterialTheme.typography.bodySmall, color = if (tope) p.aviso else p.apagado, textAlign = TextAlign.Center,
+                        )
+                    }
+                    Spacer(Modifier.size(48.dp))
                 }
             }
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
@@ -145,50 +184,119 @@ fun ElegirLugares(
                                 tope = false
                             }
                             elegidas.size >= maximo -> tope = true
-                            else -> elegidas = elegidas + b
+                            else -> {
+                                elegidas = elegidas + b
+                                tope = false
+                            }
                         }
                     }
                 }
             }
-            Column(
-                Modifier.fillMaxWidth().background(p.superficie).padding(horizontal = Medidas.margen, vertical = Medidas.l),
-                verticalArrangement = Arrangement.spacedBy(Medidas.m),
+            Leyenda(Color(zona.color))
+            Column(Modifier.fillMaxWidth().padding(horizontal = Medidas.l).padding(bottom = Medidas.m).superficie(24.dp)) {
+                if (con3d && crudo != null) {
+                    Box(Modifier.fillMaxWidth().height(if (alto < 700) 110.dp else 150.dp).background(Color(0xFF0B0B0C))) {
+                        Recinto3D(
+                            crudo, ofertas, acento, nombre, cartel, control, alZona = {}, modifier = Modifier.fillMaxSize(),
+                        )
+                        if (control.estado == ControlRecinto.Estado.CARGANDO) {
+                            CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp), color = Color.White, strokeWidth = 2.5.dp)
+                        }
+                        PildoraVidrio(
+                            if (ultima != null) "Así se ve desde ${etiquetaLugar(ultima)}" else "Así se ve desde ${zona.nombre}",
+                            icono = Icons.Outlined.Visibility,
+                            modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
+                        )
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(Medidas.s), verticalAlignment = Alignment.CenterVertically) {
+                    if (elegidas.isEmpty()) {
+                        Text(
+                            "Aún no eliges lugares", style = MaterialTheme.typography.bodyMedium, color = p.apagado,
+                            modifier = Modifier.padding(horizontal = Medidas.s, vertical = Medidas.m),
+                        )
+                    } else {
+                        FlowRow(
+                            Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            elegidas.forEach { b ->
+                                FichaLugar(etiquetaLugar(b)) {
+                                    Hapticos.seleccion(vista)
+                                    elegidas = elegidas.filter { it.id != b.id }
+                                    tope = false
+                                }
+                            }
+                        }
+                        if (juntos(elegidas)) {
+                            Text(
+                                "Juntos", style = MaterialTheme.typography.bodySmall, color = p.apagado,
+                                modifier = Modifier.padding(start = Medidas.s, end = Medidas.xs),
+                            )
+                        }
+                    }
+                }
+            }
+            BarraComprar(
+                etiqueta = when (elegidas.size) {
+                    0 -> "Elige tus lugares"
+                    1 -> "1 lugar"
+                    else -> "${elegidas.size} lugares"
+                },
+                valor = pesos(zona.precio * elegidas.size),
+                descripcion = if (elegidas.isEmpty()) "Aún no eliges lugares" else "${elegidas.size} lugares, ${pesos(zona.precio * elegidas.size)}",
             ) {
-                Leyenda(Color(zona.color))
-                Text(
-                    when {
-                        tope -> "Puedes elegir hasta $maximo lugares por compra."
-                        elegidas.isEmpty() -> "Toca los lugares que quieras. Arrastra para ver más."
-                        else -> elegidas.joinToString("   ") { it.nombre }
-                    },
-                    style = MaterialTheme.typography.bodyLarge, color = if (tope) p.aviso else p.texto,
-                )
                 BotonPrimario(
-                    when (elegidas.size) {
-                        0 -> "Elige un lugar"
-                        1 -> "Usar este lugar"
-                        else -> "Usar estos ${elegidas.size} lugares"
-                    },
-                    onClick = { listo(elegidas) }, habilitado = elegidas.isNotEmpty(), modifier = Modifier.fillMaxWidth(),
+                    "Continuar", onClick = { listo(elegidas) }, habilitado = elegidas.isNotEmpty(),
+                    iconoFinal = Icons.AutoMirrored.Outlined.KeyboardArrowRight, modifier = Modifier.widthIn(min = 160.dp),
                 )
             }
         }
     }
 }
 
-/** Gris que se distingue del fondo en claro y en oscuro: los ocupados casi no se veían. */
-private fun ocupado(p: Paleta) = p.apagado.copy(alpha = 0.38f)
+/** «C-7» (fila y número) o «Lugar 7» si la zona no tiene filas. */
+internal fun etiquetaLugar(b: Butaca): String = if (b.fila.isBlank()) "Lugar ${b.numero}" else "${b.fila}-${b.numero}"
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Los lugares elegidos son de la misma fila y con números seguidos. */
+internal fun juntos(l: List<Butaca>): Boolean {
+    if (l.size < 2) return false
+    if (l.map { it.fila }.distinct().size != 1) return false
+    val n = l.map { it.numero.toIntOrNull() ?: return false }.sorted()
+    return n.zipWithNext().all { (a, b) -> b == a + 1 }
+}
+
+@Composable
+private fun FichaLugar(texto: String, quitar: () -> Unit) {
+    val p = LocalPaleta.current
+    Row(
+        Modifier.heightIn(min = 44.dp).clip(CircleShape).background(p.superficie2)
+            .clickable(role = Role.Button, onClickLabel = "Quitar", onClick = quitar)
+            .padding(start = 14.dp, end = 10.dp)
+            .semantics(mergeDescendants = true) { contentDescription = "Lugar $texto, quitar" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(texto, style = MaterialTheme.typography.labelLarge, color = p.texto)
+        Spacer(Modifier.width(6.dp))
+        Icon(Icons.Outlined.Close, null, tint = p.apagado, modifier = Modifier.size(16.dp))
+    }
+}
+
+/** Gris que se distingue del fondo en claro y en oscuro: los ocupados casi no se veían. */
+private fun ocupado(p: Paleta) = p.apagado.copy(alpha = 0.30f)
+
 @Composable
 private fun Leyenda(color: Color) {
     val p = LocalPaleta.current
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Medidas.l), verticalArrangement = Arrangement.spacedBy(Medidas.xs)) {
-        listOf("Libre" to color, "Tuyo" to p.texto, "Ocupado" to ocupado(p)).forEach { (t, c) ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(14.dp).clip(CircleShape).background(c))
+    TopeLetra(1.3f) {
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = Medidas.s, horizontal = Medidas.l),
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf("Libre" to color, "Tuyo" to p.acento, "Ocupado" to ocupado(p)).forEachIndexed { i, (t, c) ->
+                if (i > 0) Spacer(Modifier.width(Medidas.l))
+                Box(Modifier.size(12.dp).clip(RoundedCornerShape(4.dp)).background(c))
                 Spacer(Modifier.width(6.dp))
-                Text(t, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+                Text(t, style = MaterialTheme.typography.bodySmall, color = p.apagado)
             }
         }
     }
@@ -276,29 +384,36 @@ private fun LienzoButacas(
     ) {
         val v = Encuadre.ajustar(limites, size.width.toDouble(), size.height.toDouble()).con(zoom, panX, panY)
         val r = (paso * v.escala * 0.42).toFloat().coerceIn(2.dp.toPx(), 20.dp.toPx())
-        // Hacia dónde queda el escenario.
+        // Hacia dónde queda el escenario: una banda curva con su rótulo, siempre arriba.
         val arriba = v.aPantalla(Punto((limites.minX + limites.maxX) / 2, limites.minY + paso * 0.7))
-        val ancho = (limites.ancho * v.escala * 0.5).toFloat()
-        drawRoundRect(
-            p.texto.copy(alpha = 0.85f), Offset(arriba.x.toFloat() - ancho / 2, arriba.y.toFloat() - 3.dp.toPx()),
-            Size(ancho, 6.dp.toPx()), CornerRadius(3.dp.toPx()),
-        )
-        // El rótulo se queda a la vista aunque el escenario sea más ancho que la pantalla.
-        val rotulo = medidor.measure("Escenario", letra.copy(color = p.texto))
-        drawText(
-            rotulo,
-            topLeft = Offset(
-                (arriba.x.toFloat() - rotulo.size.width / 2).coerceIn(8.dp.toPx(), (size.width - rotulo.size.width - 8.dp.toPx()).coerceAtLeast(8.dp.toPx())),
-                arriba.y.toFloat() - 10.dp.toPx() - rotulo.size.height,
-            ),
-        )
+        val ancho = ((limites.ancho * v.escala * 0.55).toFloat()).coerceAtMost(size.width - 32.dp.toPx())
+        val cx = arriba.x.toFloat()
+        val yb = arriba.y.toFloat() - 6.dp.toPx()
+        val banda = Path().apply {
+            moveTo(cx - ancho / 2, yb - 30.dp.toPx())
+            quadraticTo(cx, yb - 18.dp.toPx(), cx + ancho / 2, yb - 30.dp.toPx())
+            lineTo(cx + ancho / 2 - 12.dp.toPx(), yb)
+            quadraticTo(cx, yb + 14.dp.toPx(), cx - ancho / 2 + 12.dp.toPx(), yb)
+            close()
+        }
+        drawPath(banda, p.texto)
+        val rotulo = medidor.measure("Escenario", letra.copy(color = p.fondo))
+        drawText(rotulo, topLeft = Offset(cx - rotulo.size.width / 2, yb - 14.dp.toPx() - rotulo.size.height / 2 + 2.dp.toPx()))
         puntos.forEach { b ->
             val c = v.aPantalla(b.punto)
             val o = Offset(c.x.toFloat(), c.y.toFloat())
             if (o.x < -r || o.y < -r || o.x > size.width + r || o.y > size.height + r) return@forEach
             val suya = b.id in elegidas
-            drawCircle(if (suya) p.texto else if (b.libre) color else ocupado(p), r, o)
-            if (suya) drawCircle(color, r * 0.4f, o)
+            val relleno = if (suya) p.acento else if (b.libre) color else ocupado(p)
+            drawRoundRect(relleno, Offset(o.x - r, o.y - r), Size(r * 2, r * 2), CornerRadius(r * 0.6f))
+            if (suya && r >= 6.dp.toPx()) {
+                val check = Path().apply {
+                    moveTo(o.x - r * 0.45f, o.y + r * 0.02f)
+                    lineTo(o.x - r * 0.1f, o.y + r * 0.38f)
+                    lineTo(o.x + r * 0.5f, o.y - r * 0.34f)
+                }
+                drawPath(check, p.sobreAcento, style = Stroke(width = (r * 0.2f).coerceAtLeast(1.5.dp.toPx()), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
         }
     }
         if (cerca > 1.15) {
