@@ -144,7 +144,17 @@ struct TuAcceso: View {
         VStack(alignment: .leading, spacing: Medida.l) {
             HStack(spacing: Medida.m) {
                 Color.clear.frame(width: 56, height: 56)
-                    .overlay { ImagenCliente(ref: modelo.imagenPase(orden)) }
+                    .overlay {
+                        if let foto = modelo.imagenPase(orden), !foto.isEmpty {
+                            ImagenCliente(ref: foto)
+                        } else {
+                            // Sin foto: el ícono de boleto; antes quedaba un cuadro vacío.
+                            ZStack {
+                                p.profundo
+                                Image(systemName: "ticket").font(.system(size: 24)).foregroundStyle(.white)
+                            }
+                        }
+                    }
                     .clipShape(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous))
                 .accessibilityHidden(true)
                 // Con letra de accesibilidad la miniatura le robaba el ancho al texto (fechas partidas en 4 renglones).
