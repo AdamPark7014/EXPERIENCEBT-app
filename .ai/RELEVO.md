@@ -1,12 +1,20 @@
 # RELEVO
 
 - **Último turno:** claude-code
-- **Fecha:** 2026-12-18
+- **Fecha:** 2026-12-21
 - **Rama:** main
-- **HEAD:** (ver git log) — GoDaddy, service worker, barrido, Cloudflare y migración de DNS
-- **Tarea:** dominios automáticos con GoDaddy/Cloudflare, panel sin estilos y migración de DNS a Cloudflare.
+- **HEAD:** (ver git log)
+- **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 21-12-2026 05:00–15:05 UTC (claude-code, PC de Adam): tienda, apps, arte con IA e íconos 3D
 
+- En main, **sin desplegar**: tienda nueva, Tu día, Cuenta, Arte con IA, recintos 3D e íconos en las cuatro
+  superficies y en las dos apps. Producción sigue igual: api 963bd96, tienda 9f73eb2, panel 623a051, taquilla 5b00dd4.
+- Esperan a Adam: si el calificador puede ignorar las fotos que tapa la barra de compra (tienda Feria 10; eventos de
+  prueba 8.4–8.6), poner coordenadas al Centro Expositor en producción, y TestFlight antes del 10.
+- Clon de trabajo: `C:\dev\temporal\ebt-bitacora-1220-ola3`. No usar `C:\dev\apps\EXPERIENCEBT-app`.
+- Stack local: `docker start ebt-e2e-pg ebt-e2e-redis` y `C:\dev\temporal\ebt-1221-logs\api.sh` (4641).
+- Detalle en las entradas del 21-12 de la bitácora.
 
 ## 20-12-2026 06:54–07:15 UTC (claude-code, PC de Adam): API con «Recuperar mis boletos»
 
