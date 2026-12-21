@@ -3,7 +3,7 @@
   --muted: var(--bl-text-secondary, #52525b);
   --border: var(--bl-border, #e4e4e7);
   --border-strong: var(--bl-border-strong, #d4d4d8);
-  --surface: #ffffff;
+  --surface: var(--bl-elevated, #ffffff);
   --sunken: var(--bl-elevated-hover, #fafafa);
   --success: #16a34a;
   --danger: #dc2626;
@@ -91,8 +91,8 @@
   gap: 1rem;
   flex-wrap: wrap;
   padding: 0.875rem 1rem;
-  border: 1px solid #fecaca;
-  background: #fef2f2;
+  border: 1px solid var(--bl-danger-border);
+  background: var(--bl-danger-subtle);
   border-radius: var(--radius);
 
   strong {
@@ -103,14 +103,14 @@
   p {
     margin: 0.2rem 0 0;
     font-size: 0.875rem;
-    color: #7f1d1d;
+    color: var(--bl-danger-text);
   }
 }
 
 .successBanner {
   padding: 0.75rem 1rem;
-  border: 1px solid #bbf7d0;
-  background: #f0fdf4;
+  border: 1px solid var(--bl-success-border);
+  background: var(--bl-success-subtle);
   border-radius: var(--radius);
   color: #166534;
   font-size: 0.875rem;
@@ -349,7 +349,7 @@
 .fieldLabel {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #443a34;
+  color: var(--bl-text-secondary);
 }
 
 .input {
@@ -387,13 +387,13 @@
 }
 
 .totalOk {
-  color: #047857;
+  color: var(--bl-success-text);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .totalBad {
-  color: #b91c1c;
+  color: var(--bl-danger-text);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -407,10 +407,10 @@
 .callout {
   margin-top: 0.85rem;
   padding: 0.85rem;
-  border: 1px solid #c7d2fe;
+  border: 1px solid var(--bl-border-strong);
   border-radius: 12px;
-  background: #eef2ff;
-  color: #312e81;
+  background: var(--bl-surface-hover);
+  color: var(--bl-text-primary);
   font-size: 0.875rem;
   line-height: 1.45;
 }
@@ -443,7 +443,7 @@
 .alertAction {
   margin: 0;
   font-size: 0.875rem;
-  color: #443a34;
+  color: var(--bl-text-secondary);
   line-height: 1.45;
 }
 

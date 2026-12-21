@@ -32,9 +32,9 @@
 }
 
 .alertBanner {
-  border: 1px solid #fecaca;
-  background: #fef2f2;
-  color: #7f1d1d;
+  border: 1px solid var(--bl-danger-border);
+  background: var(--bl-danger-subtle);
+  color: var(--bl-danger-text);
 
   strong {
     display: block;
@@ -47,9 +47,9 @@
 }
 
 .permissionBanner {
-  border: 1px solid #fde68a;
-  background: #fffbeb;
-  color: #713f12;
+  border: 1px solid var(--bl-warning-border);
+  background: var(--bl-warning-subtle);
+  color: var(--bl-warning-text);
   align-items: center;
 }
 
@@ -77,15 +77,15 @@
 }
 
 .envDemo {
-  border-color: #fde68a;
-  background: #fffbeb;
-  color: #713f12;
+  border-color: var(--bl-warning-border);
+  background: var(--bl-warning-subtle);
+  color: var(--bl-warning-text);
 }
 
 .envLive {
-  border-color: #bbf7d0;
-  background: #f0fdf4;
-  color: #14532d;
+  border-color: var(--bl-success-border);
+  background: var(--bl-success-subtle);
+  color: var(--bl-success-text);
 }
 
 .grid {
@@ -163,7 +163,7 @@
 
 .methodReason {
   margin-top: 0.25rem !important;
-  color: #443a34 !important;
+  color: var(--bl-text-secondary) !important;
   font-weight: 550;
 }
 
@@ -271,7 +271,7 @@
   border: 1px solid var(--bl-border-strong, #d4d4d8);
   border-radius: 12px;
   background: var(--bl-elevated-hover, #fafafa);
-  color: #443a34;
+  color: var(--bl-text-secondary);
   font-size: 0.875rem;
   line-height: 1.45;
 }
@@ -292,7 +292,7 @@
   ul {
     margin: 0;
     padding-left: 1.1rem;
-    color: #443a34;
+    color: var(--bl-text-secondary);
     font-size: 0.875rem;
     line-height: 1.45;
   }
@@ -335,9 +335,9 @@
   margin: 0 0 0.75rem;
   padding: 0.65rem 0.75rem;
   border-radius: 12px;
-  border: 1px solid #fecaca;
-  background: #fef2f2;
-  color: #7f1d1d;
+  border: 1px solid var(--bl-danger-border);
+  background: var(--bl-danger-subtle);
+  color: var(--bl-danger-text);
   font-size: 0.75rem;
   line-height: 1.4;
 }

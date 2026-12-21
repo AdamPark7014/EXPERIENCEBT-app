@@ -206,7 +206,7 @@ $danger: #b91c1c;
 
 .draft {
   background: #f6f0e7;
-  color: #5b504a;
+  color: var(--bl-text-secondary);
 }
 
 .scheduled {
@@ -215,8 +215,8 @@ $danger: #b91c1c;
 }
 
 .live {
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--bl-success-subtle);
+  color: var(--bl-success-text);
 }
 
 .completed {
@@ -358,8 +358,8 @@ $danger: #b91c1c;
   padding: 0.35rem 0.75rem;
   border-radius: 999px;
   font-size: 0.75rem;
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--bl-success-subtle);
+  color: var(--bl-success-text);
   border: 1px solid #a7f3d0;
 }
 

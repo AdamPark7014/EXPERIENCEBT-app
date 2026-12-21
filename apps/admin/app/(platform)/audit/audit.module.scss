@@ -73,8 +73,8 @@
 }
 
 .anomalyWarning {
-  background: linear-gradient(145deg, #fff 0%, #fffbeb 100%);
-  border-color: #fde68a;
+  background: linear-gradient(145deg, #fff 0%, var(--bl-warning-subtle) 100%);
+  border-color: var(--bl-warning-border);
 }
 
 .anomalyTitle {

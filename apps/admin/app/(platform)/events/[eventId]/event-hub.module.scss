@@ -331,9 +331,9 @@
   gap: 1rem;
   flex-wrap: wrap;
   padding: 1rem 1rem;
-  border: 1px solid #fecaca;
+  border: 1px solid var(--bl-danger-border);
   border-radius: 12px;
-  background: #fef2f2;
+  background: var(--bl-danger-subtle);
 }
 
 .errorBanner strong {

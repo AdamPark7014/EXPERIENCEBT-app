@@ -73,7 +73,7 @@
 
 .alertWarning {
   border-color: #fcd34d;
-  background: #fffbeb;
+  background: var(--bl-warning-subtle);
   color: #92400e;
 }
 
@@ -212,7 +212,7 @@
 
 .formError {
   margin: 0;
-  color: #b91c1c;
+  color: var(--bl-danger-text);
   font-size: 0.875rem;
 }
 

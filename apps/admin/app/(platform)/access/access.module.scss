@@ -1,19 +1,19 @@
 /* Acceso en vivo — ops B/N/plata (demo + terror manager). */
 
 .wrap {
-  --ops-bg: #0a0a0a;
-  --ops-elevated: #121212;
-  --ops-sunken: #161616;
-  --ops-border: #2a2a2a;
-  --ops-border-strong: #3f3f46;
-  --ops-ink: #f4f4f5;
-  --ops-muted: #a1a1aa;
-  --ops-faint: #9b9ba4; /* 3.9:1 → 6.4:1 sobre #121212 (capataz 19-12) */
-  --ops-plata: #c0c0c0;
-  --ops-plata-bright: #e4e4e7;
-  --ops-success: #86efac;
-  --ops-danger: #fca5a5;
-  --ops-warning: #fcd34d;
+  --ops-bg: var(--bl-surface);
+  --ops-elevated: var(--bl-elevated);
+  --ops-sunken: var(--bl-surface-sunken);
+  --ops-border: var(--bl-border);
+  --ops-border-strong: var(--bl-border-strong);
+  --ops-ink: var(--bl-text-primary);
+  --ops-muted: var(--bl-text-secondary);
+  --ops-faint: var(--bl-text-secondary);
+  --ops-plata: var(--bl-text-secondary);
+  --ops-plata-bright: var(--bl-text-primary);
+  --ops-success: var(--bl-success-text);
+  --ops-danger: var(--bl-danger-text);
+  --ops-warning: var(--bl-warning-text);
   --ops-radius: 10px;
   --ops-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --bl-font-sans: var(--font-body), 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
@@ -186,7 +186,7 @@
   padding: 1rem 1rem;
   border-radius: var(--ops-radius);
   border: 1px solid var(--ops-border);
-  background: linear-gradient(165deg, #151515 0%, #0f0f0f 100%);
+  background: var(--ops-elevated);
   min-height: 5.5rem;
 }
 
@@ -333,21 +333,21 @@
 }
 
 .badgeEntry {
-  color: #052e16;
-  background: var(--ops-success);
-  border-color: #4ade80;
+  color: var(--bl-success-text);
+  background: var(--bl-success-subtle);
+  border-color: var(--bl-success-border);
 }
 
 .badgeExit {
-  color: #0a0a0a;
-  background: var(--ops-plata);
-  border-color: var(--ops-plata-bright);
+  color: var(--ops-ink);
+  background: var(--ops-sunken);
+  border-color: var(--ops-border-strong);
 }
 
 .badgeDeny {
-  color: #450a0a;
-  background: var(--ops-danger);
-  border-color: #f87171;
+  color: var(--bl-danger-text);
+  background: var(--bl-danger-subtle);
+  border-color: var(--bl-danger-border);
 }
 
 .feedMain {

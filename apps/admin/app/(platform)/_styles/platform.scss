@@ -183,15 +183,15 @@ $danger: #b91c1c;
 
   &.draft {
     background: #f6f0e7;
-    color: #5b504a;
+    color: var(--bl-text-secondary);
   }
   &.scheduled {
     background: #eef2ff;
     color: #4338ca;
   }
   &.live {
-    background: #ecfdf5;
-    color: #047857;
+    background: var(--bl-success-subtle);
+    color: var(--bl-success-text);
   }
   &.completed {
     background: #f6f0e7;

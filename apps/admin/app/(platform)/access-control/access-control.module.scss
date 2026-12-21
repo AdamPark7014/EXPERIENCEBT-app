@@ -124,7 +124,7 @@
   font-size: 1rem;
 }
 
-.deviceMeta span {
+.deviceMeta span:not(button *) {
   font-size: 0.875rem;
   color: var(--bl-text-secondary, #71717a);
 }
