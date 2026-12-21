@@ -111,6 +111,11 @@
   .scene {
     inset: 0 0 68px;
   }
+
+  // Sentado no hay mandos: la vista ocupa también su franja.
+  .scene[data-sentado] {
+    inset: 0;
+  }
 }
 
 // La escena recibe foco para manejarla con teclado.

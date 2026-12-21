@@ -9,17 +9,30 @@
 
 .stage {
   fill: var(--zm-stage, #d5dae1);
+
+  // La cancha ocupa el centro del plano: como bloque claro se comía a las zonas.
+  &[data-field] {
+    fill: #1f6b3f;
+  }
 }
 
 .stageLabel {
   fill: var(--zm-stage-ink, #0a0b0d);
   font-weight: 800;
   letter-spacing: 0.14em;
+
+  &[data-field] {
+    fill: #fff;
+  }
 }
 
 .zone {
   cursor: pointer;
-  transition: opacity 160ms ease;
+
+  polygon,
+  .seats {
+    transition: opacity 160ms ease;
+  }
 
   .seats circle {
     fill: color-mix(in srgb, var(--zone) 80%, transparent);
@@ -40,7 +53,7 @@
     fill: color-mix(in srgb, var(--zone) 72%, transparent);
     stroke: var(--zone);
     stroke-linejoin: round;
-    transition: fill 160ms ease;
+    transition: fill 160ms ease, opacity 160ms ease;
   }
 
   text {
@@ -59,7 +72,8 @@
     fill: var(--zone);
   }
 
-  &[data-dim] {
+  // Se atenúa el dibujo, no el nombre: tiene que leerse siempre.
+  &[data-dim] :is(polygon, .seats) {
     opacity: 0.45;
   }
 

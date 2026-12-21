@@ -205,7 +205,7 @@ export function saleZonesFromMap(
       offerId: offer.id,
       name: offer.name?.trim() || section.name,
       color: section.color,
-      kind: sectionKind(section),
+      kind: map.venue?.plantilla?.id === 'salon' && seatPts.length ? 'tables' : sectionKind(section),
       price: toNumber(offer.basePrice),
       remaining,
       soldOut: offer.isAvailable === false || remaining === 0,

@@ -40,7 +40,7 @@ export interface SeatMapSectionProps {
 const KIND: Record<SaleZone['kind'], string> = {
   seated: 'Butaca numerada',
   standing: 'De pie',
-  tables: 'Mesa',
+  tables: 'Lugar en mesa',
 };
 
 function money(n: number) {
@@ -194,6 +194,7 @@ export function SeatMapSection({
               {show3d && Stage ? (
                 <div
                   className={styles.scene}
+                  data-sentado={seatView || undefined}
                   tabIndex={0}
                   role="application"
                   aria-label="Recinto en 3D. Flechas izquierda y derecha giran, más y menos acercan y alejan, cero regresa a la vista inicial. Las zonas y sus precios están en la lista de al lado."

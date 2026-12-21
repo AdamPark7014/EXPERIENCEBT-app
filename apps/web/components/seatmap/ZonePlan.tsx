@@ -24,6 +24,8 @@ export function ZonePlan({
   const unit = Math.max(box.width, box.height) / 100;
   const font = Math.max(unit * 3.4, 10);
   const dot = seatRadius(map);
+  const midX = stage ? stage.x + stage.width / 2 : box.minX + box.width / 2;
+  const field = (stage as { kind?: string } | undefined)?.kind === 'field';
   const stageW = stage?.width ?? 0;
   const stageFont = Math.min(font, stageW / 7);
   return (
@@ -38,6 +40,7 @@ export function ZonePlan({
         <g aria-hidden="true">
           <rect
             className={styles.stage}
+            data-field={field || undefined}
             x={stage.x}
             y={stage.y}
             width={stage.width}
@@ -46,13 +49,14 @@ export function ZonePlan({
           />
           <text
             className={styles.stageLabel}
+            data-field={field || undefined}
             x={stage.x + stage.width / 2}
             y={stage.y + ((stage as { depth?: number }).depth ?? stage.width * 0.28) / 2}
             fontSize={stageFont}
             textAnchor="middle"
             dominantBaseline="central"
           >
-            {(stage as { kind?: string }).kind === 'field' ? 'CANCHA' : 'ESCENARIO'}
+            {field ? 'CANCHA' : 'ESCENARIO'}
           </text>
         </g>
       ) : null}
@@ -60,15 +64,15 @@ export function ZonePlan({
         const label = `${z.name}${z.soldOut ? ', agotado' : `, desde $${z.price.toLocaleString('es-MX')}`}`;
         const dim = activeZone && activeZone !== z.zone;
         // Tramos de la zona: butacas como puntos (dibujo fiel, aunque la zona sea un arco) o el
-        // contorno de una zona de pie. El rótulo va en el tramo más grande.
+        // contorno de una zona de pie. El rótulo va en el tramo más centrado (y más al frente de la
+        // hoja si empatan) y nunca se sale del dibujo.
         const parts = map.sections.filter(
           (sec) => sectionZoneKey(sec.slug) === z.zone || (sec.slug === z.zone),
         );
-        const biggest = parts.reduce<(typeof parts)[number] | null>(
-          (a, b) => (!a || b.seats.length > a.seats.length ? b : a),
-          null,
-        );
-        const labelAt = biggest ? centerOf(biggest) : z.center;
+        const lejos = (p: { x: number; y: number }) => Math.round((Math.abs(p.x - midX) * 12) / box.width) * 1e6 - p.y;
+        const labelAt = parts.map(centerOf).sort((a, b) => lejos(a) - lejos(b))[0] ?? z.center;
+        const half = z.name.length * font * 0.32;
+        const labelX = Math.min(Math.max(labelAt.x, box.minX + half), box.minX + box.width - half);
         const body = (
           <g
             className={styles.zone}
@@ -93,7 +97,7 @@ export function ZonePlan({
               ),
             )}
             <text
-              x={labelAt.x}
+              x={labelX}
               y={labelAt.y}
               fontSize={font}
               textAnchor="middle"
