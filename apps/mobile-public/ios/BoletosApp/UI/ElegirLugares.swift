@@ -250,38 +250,42 @@ private struct LienzoButacas: View {
 
     var body: some View {
         GeometryReader { geo in
-            let e = Encuadre(limites: limites, tamano: geo.size, zoom: zoom, desplazamiento: corrido)
-            let cerca = Self.cerca(limites, paso, geo.size)
-            Canvas { ctx, tam in dibujar(&ctx, e, tam) }
+            // El botón tiene su propio renglón: encima del plano tapaba butacas.
+            let conBoton = Self.cerca(limites, paso, geo.size) > 1.15
+            let tam = CGSize(width: geo.size.width, height: max(0, geo.size.height - (conBoton ? Medida.toque + Medida.s : 0)))
+            let e = Encuadre(limites: limites, tamano: tam, zoom: zoom, desplazamiento: corrido)
+            let cerca = Self.cerca(limites, paso, tam)
+            VStack(spacing: Medida.s) {
+            Canvas { ctx, lienzo in dibujar(&ctx, e, lienzo) }
+                .frame(width: tam.width, height: tam.height)
+                .clipped()
                 .contentShape(Rectangle())
-                .onTapGesture(coordinateSpace: .local) { punto in toque(punto, e, geo.size) }
+                .onTapGesture(coordinateSpace: .local) { punto in toque(punto, e, tam) }
                 .gesture(MagnifyGesture()
                     .onChanged { v in zoom = min(8, max(1, zoomBase * v.magnification)) }
                     .onEnded { _ in
-                        poner(zoom, corrido, geo.size)
+                        poner(zoom, corrido, tam)
                     })
                 .simultaneousGesture(DragGesture(minimumDistance: 6)
                     .onChanged { v in
                         guard zoom > 1.01 else { return }
                         corrido = CGSize(width: corridoBase.width + v.translation.width, height: corridoBase.height + v.translation.height)
                     }
-                    .onEnded { _ in withAnimation(Movimiento.corto(quieto)) { poner(zoom, corrido, geo.size) } })
+                    .onEnded { _ in withAnimation(Movimiento.corto(quieto)) { poner(zoom, corrido, tam) } })
                 // Abre ya cerca: con toda la zona a la vista los lugares salían del tamaño de un punto.
-                .task(id: geo.size) { poner(cerca, haciaFoco(cerca, geo.size), geo.size) }
-                .overlay(alignment: .bottom) {
-                    if cerca > 1.15 {
-                        let lejos = zoom < cerca * 0.98
-                        Button {
-                            withAnimation(Movimiento.corto(quieto)) { poner(lejos ? cerca : 1, lejos ? haciaFoco(cerca, geo.size) : .zero, geo.size) }
-                        } label: {
-                            Text(lejos ? "Acercar" : "Ver toda la zona").font(Tipo.fila()).foregroundStyle(p.texto)
-                                .padding(.horizontal, Medida.l).frame(minHeight: Medida.toque)
-                                .background(p.superficie2, in: Capsule())
-                        }
-                        .buttonStyle(Presionable())
-                        .padding(.bottom, Medida.m)
-                    }
+                .task(id: tam) { poner(cerca, haciaFoco(cerca, tam), tam) }
+            if conBoton {
+                let lejos = zoom < cerca * 0.98
+                Button {
+                    withAnimation(Movimiento.corto(quieto)) { poner(lejos ? cerca : 1, lejos ? haciaFoco(cerca, tam) : .zero, tam) }
+                } label: {
+                    Text(lejos ? "Acercar" : "Ver toda la zona").font(Tipo.fila()).foregroundStyle(p.texto)
+                        .padding(.horizontal, Medida.l).frame(minHeight: Medida.toque)
+                        .background(p.superficie2, in: Capsule())
                 }
+                .buttonStyle(Presionable())
+            }
+            }
         }
         .clipped()
         .accessibilityElement(children: .ignore)

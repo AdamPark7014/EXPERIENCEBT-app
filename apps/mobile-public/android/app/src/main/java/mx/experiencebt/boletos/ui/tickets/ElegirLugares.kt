@@ -353,10 +353,14 @@ private fun LienzoButacas(
         poner(cerca, tam.width / 2 - v.x, tam.height / 2 - v.y)
     }
     LaunchedEffect(limites, tam) { if (tam != IntSize.Zero) acercar() }
+    // El botón tiene su propio renglón: encima del plano tapaba butacas. Se decide con el alto completo para que
+    // aparecer o no aparecer no cambie la cuenta.
+    var todo by remember { mutableStateOf(IntSize.Zero) }
+    val conBoton = todo != IntSize.Zero && Encuadre.zoomInicial(limites, paso, todo.width.toDouble(), todo.height.toDouble(), dedo) > 1.15
 
-    Box(modifier) {
+    Column(modifier.onSizeChanged { todo = it }) {
     Canvas(
-        Modifier.fillMaxSize().onSizeChanged { tam = it }
+        Modifier.fillMaxWidth().weight(1f).onSizeChanged { tam = it }
             .clipToBounds()
             .clearAndSetSemantics {
                 contentDescription = "Plano de lugares: $libres libres de ${butacas.size}. Con lector de pantalla puedes " +
@@ -426,12 +430,12 @@ private fun LienzoButacas(
             }
         }
     }
-        if (cerca > 1.15) {
+        if (conBoton) {
             val lejos = zoom < cerca * 0.98
             BotonTonal(
                 if (lejos) "Acercar" else "Ver toda la zona",
                 onClick = { if (lejos) acercar() else centrar(1.0) },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Medidas.m),
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = Medidas.s),
             )
         }
     }
