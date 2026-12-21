@@ -21,7 +21,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
   no enseña la página de otro evento (`SinFicha`). Sin desplegar.
 - `df9a5b9` y `a71381e`: Inicio nuevo de las apps (saludo, un cartel, mosaico, «Lo que sigue», barra flotante). Android visto en el
   emulador `ebt_phone`; iPhone sin ver. Espera la opinión de Adam.
-- Maquetas enviadas a Adam 06:24: `docs/maquetas/2026-12-21/` (Comprar, Mis boletos, coliseo). Fuente en
+- Maquetas enviadas a Adam 06:24: `.ai/maquetas/` (Comprar, Mis boletos, coliseo). Fuente en
   `C:\dev\temporal\ebt-3d\maq\maq.mjs`. **Sin aprobar, sin construir.**
 - Producción: taquilla 5b00dd4 (vuelta atrás `rollback-20261221`), API 963bd96, tienda 9f73eb2, panel 623a051.
 - Diseño del encuadre por IA (sin construir): guardar por imagen si es foto o cartel y su punto de interés, y mandarlo pegado a la
