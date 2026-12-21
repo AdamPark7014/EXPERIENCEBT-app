@@ -110,11 +110,14 @@ function toSeriesHit(item: EventListItem | EventDetail): SeriesEventHit {
 export default async function BoletosPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ zona?: string | string[] }>;
+  searchParams?: Promise<{ zona?: string | string[]; cantidad?: string | string[] }>;
 }) {
   // El mapa del evento liga a /boletos?zona=<zona>: ese boleto llega elegido.
   // Los anillos en tramos mandan «zona~2»; el boleto es el de la zona.
-  const zonaRaw = (await searchParams)?.zona;
+  const query = await searchParams;
+  const zonaRaw = query?.zona;
+  const pedidos = Math.trunc(Number(Array.isArray(query?.cantidad) ? query.cantidad[0] : query?.cantidad));
+  const cantidad = Number.isFinite(pedidos) && pedidos > 0 ? pedidos : 1;
   const zona = (Array.isArray(zonaRaw) ? zonaRaw[0] : zonaRaw)?.split('~')[0]?.trim() || null;
   const tenantSlug = await tenantSlugFromRequest();
   const eventConfig = await resolveEventConfigForTenant(tenantSlug);
@@ -189,7 +192,8 @@ export default async function BoletosPage({
                 : 'Boletos oficiales'
               : eventConfig.brand === 'feria'
                 ? 'Boletos oficiales'
-                : 'Boletos oficiales'}
+                : // Quien llega directo a /boletos sabe qué evento compra.
+                  `Boletos · ${event?.title || eventConfig.name}`}
           </p>
           <h1 className={styles.title}>
             {showSlots
@@ -270,12 +274,13 @@ export default async function BoletosPage({
             venueCity={event!.venue?.city ?? eventConfig.venue.city}
             canPurchase={canPurchase}
             initialZone={zona}
+            initialQuantity={cantidad}
             zoneView={
               event!.seatMap
                 ? {
                     event: { metadata: event!.metadata, seatMap: event!.seatMap, offers: event!.offers ?? [] },
                     sign: event!.title ?? null,
-                    poster: event!.bannerImage || event!.image || null,
+                    poster: (event!.bannerImage || event!.image)?.split('#')[0] || null,
                   }
                 : null
             }

@@ -4,7 +4,9 @@ import { autoThemeTokens, inferScene, type AutoScene, type StorefrontPage } from
 import type { PublicStorefront } from '@/lib/tenant-page';
 import { FONT_PAIR_VARS } from '@/lib/auto-brand-css';
 import { TrackingPixels } from '@/components/storefront/TrackingPixels';
+import { formatPrice } from '@/lib/event-config';
 import { SceneGlyph } from './AutoScenes';
+import { BarraCompra, BarraSobreArte, MenuRutas } from './BarraRutas';
 import styles from './AutoHome.module.scss';
 
 /** Rutas del sitio de un evento armado desde el panel (Adam, 14-12-2026: sitio de varias rutas, no una landing). */
@@ -54,6 +56,9 @@ export function AutoRoot({
   active,
   preview = null,
   extraNav = [],
+  sobreArte = false,
+  abreMapa = false,
+  desde,
   children,
 }: {
   sf: PublicStorefront;
@@ -64,6 +69,12 @@ export function AutoRoot({
   preview?: string | null;
   /** Ligas propias de la ruta (p. ej. «Mapa» en la portada de un evento con zonas). */
   extraNav?: { href: string; label: string }[];
+  /** La portada llega hasta arriba y el menú va encima, transparente. */
+  sobreArte?: boolean;
+  /** El botón fijo del teléfono abre el recinto (portada con mapa) en vez de ir directo a la compra. */
+  abreMapa?: boolean;
+  /** Precio más bajo a la venta; sin él sale de los boletos del evento. */
+  desde?: number | null;
   children: ReactNode;
 }) {
   const { brand } = sf;
@@ -81,17 +92,20 @@ export function AutoRoot({
   // página entera use dos familias (regla `canon-familias`).
   const pairVars = FONT_PAIR_VARS[page.theme.fontPair];
   const q = preview ? `?preview=${encodeURIComponent(preview)}` : '';
+  const precios = desde != null ? [desde] : sf.facts.offers.filter((o) => o.available).map((o) => o.price);
   const links = [
+    ...extraNav.map((x) => ({ ...x, current: false })),
     ...AUTO_ROUTES.filter((r) => r.key !== 'inicio').map((r) => ({
       href: `${r.href}${q}`,
       label: r.label,
       current: r.key === active,
     })),
-    ...extraNav.map((x) => ({ ...x, current: false })),
+    { href: '/recuperar', label: 'Mis boletos', current: false },
   ];
   return (
     <div
       className={styles.root}
+      data-tienda=""
       data-fonts={page.theme.fontPair}
       data-case={titleCase(page)}
       data-surface={page.theme.surface}
@@ -107,11 +121,11 @@ export function AutoRoot({
           Vista previa: así se verá al publicar. Solo la ve quien tiene esta liga.
         </p>
       ) : null}
-      <a className={styles.skipLink} href={active === 'inicio' ? '#boletos' : '#contenido'}>
+      <a className={styles.skipLink} href={active === 'inicio' ? (abreMapa ? '#mapa' : '#boletos') : '#contenido'}>
         {active === 'inicio' ? 'Saltar a boletos' : 'Saltar al contenido'}
       </a>
 
-      <header className={styles.top}>
+      <BarraSobreArte className={styles.top} sobreArte={sobreArte}>
         <nav className={styles.nav} aria-label="Principal">
           <Link href={`/${q}`} className={styles.navBrand}>
             {brand.logoUrl ? (
@@ -140,20 +154,15 @@ export function AutoRoot({
           <Link href="/boletos" className={styles.navCta} data-quiet={active === 'inicio' ? '' : undefined}>
             {salesOpen ? 'Comprar boletos' : 'Boletos'}
           </Link>
+          <MenuRutas nombre={wordmark} links={[{ href: `/${q}`, label: 'Inicio', current: active === 'inicio' }, ...links]} />
         </nav>
-      </header>
-      {/* Teléfono y tableta: las rutas van en una tira bajo la barra (sin menú escondido: se ven todas). */}
-      <nav className={styles.navTabs} aria-label="Secciones del sitio" data-scroll-x>
-        <Link href={`/${q}`} aria-current={active === 'inicio' ? 'page' : undefined}>
-          Inicio
-        </Link>
-        {links.map((l) => (
-          <Link key={l.href} href={l.href} aria-current={l.current ? 'page' : undefined}>
-            {l.label}
-          </Link>
-        ))}
-      </nav>
+      </BarraSobreArte>
       {children}
+      <BarraCompra
+        desde={precios.length ? formatPrice(Math.min(...precios)) : null}
+        etiqueta={abreMapa ? 'Elegir lugar' : salesOpen ? 'Comprar' : 'Ver boletos'}
+        abreMapa={abreMapa}
+      />
     </div>
   );
 }

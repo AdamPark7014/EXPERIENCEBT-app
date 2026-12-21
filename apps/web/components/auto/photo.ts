@@ -5,6 +5,9 @@
 // calidad 75, la única que Next acepta sin configurar `qualities`). El optimizador necesita la URL absoluta
 // de la API (la ruta relativa no la sirve el servidor de la tienda); sin origen https queda la foto original.
 
+import type { CSSProperties } from 'react';
+import { leerEncuadre, posicionDe } from '@boletera/shared';
+
 const WIDTHS = [384, 640, 828, 1200, 1920] as const;
 
 const ASSET_ORIGIN = (() => {
@@ -17,7 +20,8 @@ const ASSET_ORIGIN = (() => {
 })();
 
 /** srcset de una foto subida (`/api/v1/tenant/assets/…`); `undefined` si no aplica. */
-export function photoSrcSet(src: string): string | undefined {
+export function photoSrcSet(url0: string): string | undefined {
+  const src = url0.split('#')[0];
   // Banco propio de ambientes (`public/auto-banco`, 1600 px): lo sirve la misma tienda.
   if (src.startsWith('/auto-banco/')) {
     return [384, 640, 828, 1200].map((w) => `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75 ${w}w`).join(', ') + `, ${src} 1600w`;
@@ -25,6 +29,31 @@ export function photoSrcSet(src: string): string | undefined {
   if (!ASSET_ORIGIN || !src.startsWith('/api/v1/tenant/assets/')) return undefined;
   const url = encodeURIComponent(`${ASSET_ORIGIN}${src}`);
   return WIDTHS.map((w) => `/_next/image?url=${url}&w=${w}&q=75 ${w}w`).join(', ');
+}
+
+/**
+ * `src`, `srcset` y encuadre de una imagen del evento (21-12-2026). El encuadre viaja en el fragmento de la URL
+ * (`leerEncuadre`): en una foto, el punto importante siempre queda dentro del recorte; un cartel se enseña completo
+ * sobre el color de su orilla. Sin encuadre guardado se ve como siempre (lo que diga el CSS de su sección).
+ */
+export function foto(url: string): { src: string; srcSet?: string; style?: CSSProperties; 'data-tipo'?: 'cartel' } {
+  const e = leerEncuadre(url);
+  const base = { src: e.src, srcSet: photoSrcSet(e.src) };
+  if (!e.conocido) return base;
+  if (e.tipo === 'cartel') {
+    return {
+      ...base,
+      'data-tipo': 'cartel',
+      style: { objectFit: 'contain', objectPosition: '50% 50%', backgroundColor: e.color ? `#${e.color}` : 'var(--auto-deep)' },
+    };
+  }
+  return { ...base, style: { objectPosition: posicionDe(e) } };
+}
+
+/** ¿La imagen trae letras (cartel)? Entonces no se recorta ni lleva texto encima. */
+export function esCartel(url: string): boolean {
+  const e = leerEncuadre(url);
+  return e.conocido && e.tipo === 'cartel';
 }
 
 /**

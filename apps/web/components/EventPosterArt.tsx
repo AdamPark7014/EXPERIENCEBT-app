@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import { calendarParts } from '@/lib/format';
 import styles from './EventPosterArt.module.scss';
+import { foto } from './auto/photo';
 
 export type PosterEvent = {
   id: string;
@@ -79,7 +80,10 @@ export function EventPosterArt({
   showDate?: boolean;
 }) {
   const colors = palette(event.category, event.slug || event.id);
-  const src = event.bannerImage || event.image;
+  const imagen = event.bannerImage || event.image;
+  // Foto: el punto importante queda dentro del recorte; cartel: completo.
+  const marco = imagen ? foto(imagen) : null;
+  const src = marco?.src;
   const parts = showDate ? calendarParts(event.startsAt) : null;
   const aspect = event.posterAspect || defaultAspect(event.category);
   const style = {
@@ -116,12 +120,13 @@ export function EventPosterArt({
             fill
             sizes={sizes}
             className={styles.photo}
+            style={marco?.style}
             priority={size === 'hero'}
           />
         ) : (
           // Rutas locales / data-URI: next/image exige config; caemos a img.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} alt="" className={styles.photo} />
+          <img src={src} alt="" className={styles.photo} style={marco?.style} />
         )
       ) : (
         <div className={styles.art}>

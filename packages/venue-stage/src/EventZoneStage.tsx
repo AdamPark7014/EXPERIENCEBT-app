@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, type CSSProperties, type MutableRefObject } from 'react';
-import { sectionZoneKey, type SaleZone, type SeatMapData } from '@boletera/shared';
+import { offerForSection, sectionZoneKey, type SaleZone, type SeatMapData } from '@boletera/shared';
 import { Venue3DViewer, type Seat3D, type Venue3DCameraHandle } from './Venue3DViewer';
 import type { GaZone3D } from './StandingCrowd';
 import { applyStageTheme } from './theme';
@@ -50,8 +50,13 @@ function EscenaRecinto({ map, zones, accent, sign, cartel, height, className, on
   const themeKey = applyStageTheme({ accent, sign });
   const zoneOf = useMemo(() => {
     const por = new Map(zones.map((z) => [z.zone.toLowerCase(), z]));
-    return (slug: string) => por.get(slug.toLowerCase()) ?? por.get(sectionZoneKey(slug).toLowerCase());
-  }, [zones]);
+    // Misma regla que arma las zonas de venta: el boleto puede llamarse «General de pie» y la sección «general».
+    const ofertas = zones.map((z) => ({ id: z.offerId, zone: z.zone, name: z.name, basePrice: z.price }));
+    const porSeccion = new Map(map.sections.map((s) => [s.slug, offerForSection(s, ofertas)?.id]));
+    const porOferta = new Map(zones.map((z) => [z.offerId, z]));
+    return (slug: string) =>
+      por.get(slug.toLowerCase()) ?? por.get(sectionZoneKey(slug).toLowerCase()) ?? porOferta.get(porSeccion.get(slug) ?? '');
+  }, [zones, map]);
   return (
     <div className={className} style={{ height: height ?? '100%' }}>
       <Recinto3D

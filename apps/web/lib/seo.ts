@@ -65,8 +65,10 @@ export function siteUrlForHost(host?: string | null): string {
 /** Convierte una ruta relativa en URL absoluta; deja pasar URLs completas. */
 export function absoluteUrl(path?: string | null, base: string = SITE_URL): string | undefined {
   if (!path) return undefined;
-  if (/^https?:\/\//i.test(path)) return path;
-  return `${base}${path.startsWith('/') ? path : `/${path}`}`;
+  // El encuadre de la imagen viaja en el fragmento y no es parte de la dirección pública.
+  const clean = path.split('#')[0];
+  if (/^https?:\/\//i.test(clean)) return clean;
+  return `${base}${clean.startsWith('/') ? clean : `/${clean}`}`;
 }
 
 export function canonical(path: string): string {

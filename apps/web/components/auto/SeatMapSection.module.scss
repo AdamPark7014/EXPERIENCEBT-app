@@ -1,9 +1,11 @@
 // «Elige tu zona». Solo variables de la marca del evento (--auto-*, de autoThemeTokens):
 // nada de colores fijos. Escala de 4 px; radios y letra como el resto de la página armada.
 
+// Maqueta aprobada el 21-12-2026: el recinto a sangre y, a la derecha, las zonas sobre el color de la marca.
+$lado: '(min-width: 1000px), (min-width: 760px) and (max-height: 520px)';
+
 .section {
   position: relative;
-  padding: var(--sec-pad, 96px) 0;
   background: var(--auto-deep, #0a0b0d);
   color: var(--auto-deep-ink, #f2f4f7);
   // Lo que usa el plano 2D (ZonePlan).
@@ -13,18 +15,62 @@
   --zm-ink: var(--auto-deep-ink, #f2f4f7);
 }
 
-.head {
-  max-width: 720px;
-  margin: 0 0 40px;
+.caja {
+  position: relative;
+  inset: auto;
+  display: block;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  @media #{$lado} {
+    display: flex;
+    align-items: center;
+    min-height: clamp(560px, calc(100svh - 72px), 820px);
+  }
+  @media (min-width: 760px) and (max-height: 520px) {
+    min-height: 390px;
+  }
 }
 
-.eyebrow {
-  margin: 0 0 8px;
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--auto-pop-ink, var(--auto-deep-ink));
+.lado {
+  @media (max-width: 999px) {
+    width: min(1200px, 100% - 40px);
+    margin-inline: auto;
+  }
+  @media #{$lado} {
+    position: relative;
+    z-index: 2;
+    width: min(1200px, 100% - 40px);
+    margin-inline: auto;
+    padding-block: 48px;
+    display: grid;
+    justify-items: end;
+    pointer-events: none;
+  }
+  @media (min-width: 760px) and (max-height: 520px) {
+    padding-block: 24px;
+  }
+  @media (min-width: 2200px) {
+    width: min(1440px, 100% - 64px);
+  }
+}
+
+.panel {
+  display: grid;
+  pointer-events: auto;
+  padding-block: 32px var(--sec-pad, 64px);
+  @media #{$lado} {
+    width: 408px;
+    padding: 0;
+  }
+  @media (min-width: 760px) and (max-height: 520px) {
+    width: 340px;
+  }
 }
 
 .title {
@@ -34,60 +80,73 @@
   font-weight: var(--auto-display-weight);
   text-transform: var(--auto-display-case);
   letter-spacing: var(--auto-display-track);
-  font-size: 28px;
-  line-height: 1.05;
-  @media (min-width: 820px) {
-    font-size: 40px;
+  font-size: 32px;
+  line-height: max(1.05, var(--auto-display-lh, 1));
+  @media (min-width: 1366px) and (min-height: 521px) {
+    font-size: 48px;
   }
+}
+
+[data-fonts='festiva'][data-case='frase'] .title {
+  font-family: var(--auto-hero-font);
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: -0.035em;
 }
 
 .intro {
-  margin: 0;
+  margin: 0 0 24px;
   font-size: 16px;
   line-height: 1.5;
-  opacity: 0.86;
   text-wrap: pretty;
-}
-
-.layout {
-  display: grid;
-  gap: 24px;
-  @media (min-width: 1000px) {
-    grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
-    gap: 32px;
-    align-items: start;
-  }
-}
-
-.stageCol {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
+  color: color-mix(in srgb, var(--auto-deep-ink, #fff) 84%, var(--auto-deep, #000));
 }
 
 // Caja de tamaño fijo desde el primer render: el plano 2D y la escena 3D ocupan lo mismo (CLS 0).
 .stageBox {
   position: relative;
-  aspect-ratio: 4 / 3;
   width: 100%;
+  aspect-ratio: 16 / 11;
   overflow: hidden;
-  border-radius: 24px;
   background: color-mix(in srgb, var(--auto-deep-ink, #fff) 6%, var(--auto-deep, #0a0b0d));
-  border: 1px solid color-mix(in srgb, var(--auto-deep-ink, #fff) 14%, transparent);
-  @media (min-width: 1000px) {
-    aspect-ratio: 16 / 11;
+  @media (max-width: 759px) {
+    width: calc(100% - 40px);
+    aspect-ratio: 4 / 3;
+    margin: 24px auto 0;
+    border-radius: 28px;
   }
-  @media (max-width: 599px) {
-    aspect-ratio: 1 / 1;
-    border-radius: 16px;
+  @media #{$lado} {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 72%;
+    aspect-ratio: auto;
+    // Teléfono horizontal: la escena acaba donde empieza el panel, para que girarla no toque una zona.
+    @media (max-height: 520px) {
+      width: calc(100% - 372px);
+    }
+    // El recinto se funde con la portada de arriba, la sección de abajo y el panel de zonas.
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(var(--auto-deep), transparent 14%, transparent 86%, var(--auto-deep)),
+        linear-gradient(270deg, var(--auto-deep), transparent 34%);
+    }
   }
 }
 
 .plan {
   position: absolute;
-  inset: 16px;
-  width: calc(100% - 32px);
-  height: calc(100% - 32px);
+  inset: 24px;
+  width: calc(100% - 48px);
+  height: calc(100% - 48px);
+  @media #{$lado} {
+    inset: 72px 22% 88px 48px;
+    width: calc(78% - 48px);
+    height: calc(100% - 160px);
+  }
 }
 
 .hidden {
@@ -100,20 +159,9 @@
 .sceneInner {
   position: absolute;
   inset: 0;
-}
-
-// En celular los mandos tienen su propia franja bajo el mapa: antes tapaban las etiquetas de las zonas.
-@media (max-width: 599px) {
-  .stageBox {
-    aspect-ratio: 1 / 1.16;
-  }
-
-  .scene {
-    inset: 0 0 68px;
-  }
-
-  // Sentado no hay mandos: la vista ocupa también su franja.
-  .scene[data-sentado] {
+  // El lienzo es el fondo de la sección: los mandos y las zonas van encima.
+  canvas {
+    position: absolute;
     inset: 0;
   }
 }
@@ -128,10 +176,19 @@
 // Mandos de la vista: abajo a la derecha, donde cae el pulgar. 44 px y 8 px entre sí.
 .controls {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
+  z-index: 2;
+  right: 20px;
+  bottom: 20px;
   display: flex;
   gap: 8px;
+  @media #{$lado} {
+    right: auto;
+    left: max(20px, calc((100vw - 1200px) / 2));
+    bottom: 40px;
+  }
+  @media (max-width: 759px) {
+    display: none;
+  }
 
   button {
     display: grid;
@@ -140,7 +197,7 @@
     height: 44px;
     padding: 0;
     border: 1px solid color-mix(in srgb, var(--auto-deep-ink, #fff) 28%, transparent);
-    border-radius: 12px;
+    border-radius: 999px;
     background: color-mix(in srgb, var(--auto-deep, #000) 78%, transparent);
     color: var(--auto-deep-ink, #fff);
     cursor: pointer;
@@ -182,8 +239,16 @@
 // «Vista inicial» aparece solo cuando la persona ya movió la cámara: es su camino de regreso.
 .home {
   position: absolute;
-  left: 12px;
-  bottom: 12px;
+  z-index: 2;
+  left: 20px;
+  bottom: 20px;
+  @media #{$lado} {
+    left: calc(max(20px, calc((100vw - 1200px) / 2)) + 224px);
+    bottom: 40px;
+  }
+  @media (max-width: 759px) {
+    display: none;
+  }
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -240,33 +305,53 @@
   }
 }
 
-// Zona elegida: qué es, cuánto cuesta, y dos salidas claras (comprar o cambiar).
-.pick {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto;
+// Cuántos y comprar: el pie de la lista (en el teléfono ampliado, la barra de abajo).
+.pie {
+  display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 12px 12px 16px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--auto-deep-ink, #fff) 12%, transparent);
-  border: 1px solid var(--auto-action);
-  animation: homeIn 180ms ease;
-
-  @media (max-width: 599px) {
-    grid-template-columns: 16px minmax(0, 1fr);
-  }
+  gap: 16px;
+  margin-top: 20px;
 }
 
-.pickActions {
+.cuantos {
   display: flex;
-  gap: 8px;
-
-  @media (max-width: 599px) {
-    grid-column: 1 / -1;
-
-    > * {
-      flex: 1;
+  align-items: center;
+  output {
+    min-width: 32px;
+    text-align: center;
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  button {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--auto-deep-ink, #fff) 14%, transparent);
+    color: inherit;
+    cursor: pointer;
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--auto-deep-ink, #fff) 24%, transparent);
     }
+    &:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+  }
+  svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
   }
 }
 
@@ -275,12 +360,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
+  min-height: 52px;
   padding: 0 20px;
   border-radius: 999px;
   font: inherit;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -296,16 +381,18 @@
 }
 
 .pickBack {
-  border: 1px solid color-mix(in srgb, var(--auto-deep-ink, #fff) 32%, transparent);
-  background: transparent;
+  margin-top: 12px;
+  border: 0;
+  background: color-mix(in srgb, var(--auto-deep-ink, #fff) 14%, transparent);
   color: inherit;
 
   &:hover {
-    background: color-mix(in srgb, var(--auto-deep-ink, #fff) 10%, transparent);
+    background: color-mix(in srgb, var(--auto-deep-ink, #fff) 24%, transparent);
   }
 }
 
 .pickGo {
+  flex: 1;
   border: 0;
   background: var(--auto-action);
   color: var(--auto-on-action);
@@ -322,8 +409,9 @@
 
 .loading {
   position: absolute;
-  left: 16px;
-  bottom: 12px;
+  z-index: 2;
+  left: 20px;
+  bottom: 20px;
   margin: 0;
   padding: 4px 12px;
   border-radius: 999px;
@@ -331,11 +419,24 @@
   background: color-mix(in srgb, var(--auto-deep, #000) 70%, transparent);
 }
 
+// 3D o plano: arriba, lejos de los mandos y del rótulo de la vista.
 .toggle {
+  position: absolute;
+  z-index: 2;
+  top: 20px;
+  right: 20px;
+  background: color-mix(in srgb, var(--auto-deep, #000) 78%, transparent);
   display: inline-flex;
-  justify-self: start;
+  @media #{$lado} {
+    right: auto;
+    top: 40px;
+    left: max(20px, calc((100vw - 1200px) / 2));
+  }
+  @media (max-width: 759px) {
+    display: none;
+  }
   padding: 4px;
-  gap: 4px;
+  gap: 0;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--auto-deep-ink, #fff) 22%, transparent);
 
@@ -364,57 +465,73 @@
   }
 }
 
-.hint {
-  margin: 0;
-  font-size: 14px;
-  opacity: 0.8;
-}
-
 .list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   gap: 12px;
+  // Con muchas zonas la lista baja sola y el botón de comprar se queda a la vista.
+  @media #{$lado} {
+    &[data-muchas] {
+      max-height: 324px;
+      margin: -4px;
+      padding: 4px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+  }
+  @media (min-width: 760px) and (max-width: 999px) and (min-height: 521px) {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .zoneRow {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto auto;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 12px 16px;
-  border-radius: 16px;
+  gap: 16px;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 20px;
+  // Vidrio, no un color propio: el único botón de color es el de comprar.
+  background: color-mix(in srgb, var(--auto-deep-ink, #fff) 9%, transparent);
   color: inherit;
-  text-decoration: none;
-  background: color-mix(in srgb, var(--auto-deep-ink, #fff) 7%, transparent);
-  border: 1px solid color-mix(in srgb, var(--auto-deep-ink, #fff) 14%, transparent);
-  transition:
-    background 160ms ease,
-    border-color 160ms ease;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 160ms ease;
 
-  &[data-soldout] {
-    grid-template-columns: 16px minmax(0, 1fr) auto;
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--auto-deep-ink, #fff) 14%, transparent);
+  }
+
+  &[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--auto-deep-ink, #fff) 18%, transparent);
+    box-shadow: 0 0 0 2px var(--auto-action);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.99);
+  }
+
+  &:disabled {
     opacity: 0.6;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--auto-action);
+    outline-offset: 2px;
   }
 }
 
-a.zoneRow:hover,
-a.zoneRow[data-active] {
-  background: color-mix(in srgb, var(--auto-deep-ink, #fff) 14%, transparent);
-  border-color: color-mix(in srgb, var(--auto-deep-ink, #fff) 32%, transparent);
-}
-
-a.zoneRow:focus-visible {
-  outline: 3px solid var(--auto-action);
-  outline-offset: 2px;
-}
-
 .swatch {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
 }
 
 .zoneText {
@@ -430,21 +547,16 @@ a.zoneRow:focus-visible {
 
   small {
     font-size: 14px;
-    opacity: 0.8;
+    line-height: 1.35;
+    color: color-mix(in srgb, var(--auto-deep-ink, #fff) 80%, var(--auto-deep, #000));
   }
 }
 
 .price {
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.arrow {
-  font-size: 20px;
-  line-height: 1;
-  opacity: 0.8;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -453,23 +565,202 @@ a.zoneRow:focus-visible {
     transition: none;
   }
 
-  .home,
-  .pick {
+  .home {
     animation: none;
   }
 }
 
-// Rótulo de la vista desde la zona elegida: arriba a la izquierda, sin tapar el escenario.
+// Rótulo de la vista desde la zona elegida: abajo a la izquierda, donde estaban los mandos.
 .seatBadge {
   position: absolute;
-  left: 12px;
-  top: 12px;
+  z-index: 2;
+  left: 20px;
+  bottom: 20px;
   margin: 0;
-  padding: 8px 14px;
+  padding: 12px 20px;
+  @media #{$lado} {
+    left: max(20px, calc((100vw - 1200px) / 2));
+    bottom: 40px;
+  }
+  @media (max-width: 759px) {
+    display: none;
+  }
   border-radius: 999px;
   background: color-mix(in srgb, var(--auto-deep, #000) 78%, transparent);
   color: var(--auto-deep-ink, #fff);
   font-size: 14px;
   font-weight: 700;
   pointer-events: none;
+}
+
+// ---------------------------------------------------------------- teléfono
+
+.abrirTarjeta {
+  display: none;
+  @media (max-width: 759px) {
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    padding: 16px;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    span {
+      padding: 12px 20px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--auto-deep, #000) 86%, transparent);
+      font-size: 16px;
+      font-weight: 700;
+    }
+    &:active {
+      background: color-mix(in srgb, var(--auto-deep-ink, #fff) 14%, transparent);
+      span {
+        transform: scale(0.97);
+      }
+    }
+    &:focus-visible {
+      outline: 3px solid var(--auto-action);
+      outline-offset: -3px;
+    }
+  }
+}
+
+.cerrar {
+  display: none;
+}
+
+@media (max-width: 759px) {
+  // En la página, el título va arriba de la tarjeta; el pie se queda para la pantalla completa (ahí está la barra fija).
+  .caja:not(:modal) {
+    display: flex;
+    flex-direction: column;
+    .lado {
+      display: contents;
+    }
+    .panel {
+      display: contents;
+    }
+    .title,
+    .intro {
+      order: -1;
+      margin-inline: 20px;
+    }
+    .title {
+      margin-top: 32px;
+    }
+    .intro {
+      margin-bottom: 0;
+    }
+    .list {
+      margin: 16px 20px var(--sec-pad, 48px);
+    }
+    .pie,
+    .pickBack {
+      display: none;
+    }
+  }
+
+  .caja:modal {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    background: var(--auto-deep, #0a0b0d);
+    overscroll-behavior: contain;
+    animation: homeIn 180ms ease;
+    .stageBox {
+      flex: 1 1 52%;
+      min-height: 220px;
+      width: 100%;
+      aspect-ratio: auto;
+      margin: 0;
+      border-radius: 0;
+      &::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 0;
+        height: 48px;
+        pointer-events: none;
+        background: linear-gradient(transparent, var(--auto-deep));
+      }
+    }
+    .lado {
+      flex: 0 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+    }
+    .panel {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      min-height: 0;
+      padding: 0;
+    }
+    .title,
+    .intro {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .list {
+      flex: 0 1 auto;
+      min-height: 84px;
+      padding: 4px 16px 16px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .pie {
+      margin: 0;
+      padding: 12px 20px max(16px, env(safe-area-inset-bottom));
+      border-radius: 28px 28px 0 0;
+      background: color-mix(in srgb, var(--auto-deep) 88%, #fff);
+    }
+    // «Ver todo el recinto» va sobre la escena, junto a «Cerrar».
+    .pickBack {
+      position: absolute;
+      z-index: 3;
+      top: max(12px, env(safe-area-inset-top));
+      right: 16px;
+      min-height: 44px;
+      max-width: calc(100% - 140px);
+      margin: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: color-mix(in srgb, var(--auto-deep, #000) 82%, transparent);
+    }
+    .cerrar {
+      position: absolute;
+      z-index: 3;
+      top: max(12px, env(safe-area-inset-top));
+      left: 16px;
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 20px;
+      border: 0;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--auto-deep, #000) 82%, transparent);
+      color: inherit;
+      font: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caja:modal {
+    animation: none;
+  }
 }

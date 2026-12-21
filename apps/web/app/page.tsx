@@ -16,7 +16,7 @@ import {
   type EventConfig,
 } from '@/lib/event-config';
 import { OG_IMAGE_SIZE, absoluteUrl, siteUrlForHost } from '@/lib/seo';
-import { basicPage, hasBuiltInHome, loadTenantStorefront, resolveEventConfigForTenant } from '@/lib/tenant-page';
+import { basicPage, hasBuiltInHome, loadTenantStorefront, resolveEventConfigForTenant, type PublicStorefront } from '@/lib/tenant-page';
 import styles from './page.module.scss';
 
 async function tenantSlug(): Promise<string | null> {
@@ -96,7 +96,16 @@ export default async function Home({
             `/discovery/events/${sf.facts.eventSlug}${sf.preview && preview ? `?preview=${encodeURIComponent(preview)}` : ''}`,
           ).catch(() => null)
         : null;
-      return <AutoHome sf={sf} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} seatEvent={seatEvent} preview={preview} />;
+      const priced = await withFinalPrices(sf, seatEvent);
+      return (
+        <AutoHome
+          sf={priced.sf}
+          page={sf.page ?? basicPage(sf)}
+          salesOpen={salesOpen}
+          seatEvent={priced.seatEvent}
+          preview={preview}
+        />
+      );
     }
   }
   const event = await tenantEvent();
@@ -436,6 +445,27 @@ function Check() {
       <path d="M20 6 9 17l-5-5" />
     </svg>
   );
+}
+
+/**
+ * Precio final (con cargo por servicio) desde la portada: el mismo número que en /boletos y en el pago. Si la API de
+ * precios no contesta, queda el precio base y el desglose sale en la compra, como antes.
+ */
+async function withFinalPrices(
+  sf: PublicStorefront,
+  seatEvent: SeatMapSectionEvent | null,
+): Promise<{ sf: PublicStorefront; seatEvent: SeatMapSectionEvent | null }> {
+  const offers = seatEvent?.offers ?? [];
+  const finals = await finalUnitPrices(
+    (seatEvent as { id?: string } | null)?.id,
+    offers.map((o) => o.id),
+  );
+  if (!seatEvent || !finals.size) return { sf, seatEvent };
+  const byZone = new Map(offers.map((o) => [o.zone, finals.get(o.id)?.total]));
+  return {
+    sf: { ...sf, facts: { ...sf.facts, offers: sf.facts.offers.map((o) => ({ ...o, price: byZone.get(o.zone) ?? o.price })) } },
+    seatEvent: { ...seatEvent, offers: offers.map((o) => ({ ...o, basePrice: finals.get(o.id)?.total ?? o.basePrice })) },
+  };
 }
 
 /** Cambia el precio de cada boleto de la portada por el de su zona en el API (por zona o por nombre). */

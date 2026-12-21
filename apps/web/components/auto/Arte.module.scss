@@ -1,0 +1,428 @@
+// Portada con el arte del evento a sangre y tarjetas de «lo que se vive» (maqueta aprobada el 21-12-2026).
+// Solo variables de la marca (`autoThemeTokens`): cada evento sale con sus colores.
+
+$shell: 1200px;
+$shell-wide: 1440px;
+
+// El texto va abajo, sobre un velo del color profundo de la marca, y la sección que sigue nace de ese mismo color.
+.arte {
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-height: clamp(560px, 100svh, 900px);
+  overflow: clip;
+  border-bottom: 1px solid color-mix(in srgb, var(--auto-deep-ink) 22%, var(--auto-deep));
+  background: var(--auto-deep);
+  color: var(--auto-deep-ink);
+  isolation: isolate;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+      linear-gradient(color-mix(in srgb, var(--auto-deep) 86%, transparent), color-mix(in srgb, var(--auto-deep) 62%, transparent) 10%, transparent 28%),
+      linear-gradient(transparent 38%, color-mix(in srgb, var(--auto-deep) 78%, transparent) 72%, var(--auto-deep) 97%);
+  }
+  @media (min-width: 1000px) {
+    &::after {
+      background:
+        linear-gradient(color-mix(in srgb, var(--auto-deep) 86%, transparent), color-mix(in srgb, var(--auto-deep) 62%, transparent) 10%, transparent 26%),
+        linear-gradient(90deg, color-mix(in srgb, var(--auto-deep) 66%, transparent), transparent 62%),
+        linear-gradient(transparent 46%, color-mix(in srgb, var(--auto-deep) 76%, transparent) 78%, var(--auto-deep) 98%);
+    }
+  }
+  // Teléfono: asoma lo que sigue (el recinto) arriba de la barra de compra.
+  @media (max-width: 759px) {
+    min-height: clamp(460px, 68svh, 620px);
+  }
+  @media (max-height: 520px) and (orientation: landscape) {
+    min-height: 100svh;
+  }
+  @media (min-width: 2200px) {
+    min-height: 1000px;
+  }
+}
+
+.arteFoto,
+.arteFondo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+// Monitores 2K y ultrawide: la foto no se estira más allá de su tamaño; las orillas se funden con el color de la marca.
+@media (min-width: 2100px) {
+  .arteFoto {
+    inset-inline: calc((100% - 1920px) / 2);
+    width: 1920px;
+    mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+  }
+}
+
+// Un cartel llena la pantalla con su propio arte, difuminado: nunca se estira ni se recorta.
+.arteFondo {
+  inset: -48px;
+  width: calc(100% + 96px);
+  height: calc(100% + 96px);
+  filter: blur(36px) saturate(1.2);
+}
+
+.arteCopy {
+  position: relative;
+  z-index: 2;
+  width: min($shell, 100% - 40px);
+  margin-inline: auto;
+  padding: 96px 0 24px;
+  @media (min-width: 760px) {
+    padding-bottom: 48px;
+  }
+  @media (max-height: 520px) and (orientation: landscape) {
+    padding: 72px 0 20px;
+  }
+  @media (min-width: 2200px) {
+    width: min($shell-wide, 100% - 64px);
+  }
+}
+
+.arteTitulo {
+  margin: 0;
+  font-family: var(--auto-display);
+  font-weight: var(--auto-display-weight);
+  text-transform: var(--auto-display-case);
+  letter-spacing: var(--auto-display-track);
+  font-size: var(--t-movil);
+  line-height: max(0.94, var(--auto-display-lh));
+  text-wrap: balance;
+  span {
+    display: block;
+  }
+  @media (min-width: 760px) {
+    font-size: var(--t-medio);
+  }
+  @media (min-width: 1200px) {
+    font-size: var(--t-amplio);
+  }
+  @media (max-height: 520px) and (orientation: landscape) {
+    font-size: min(var(--t-medio), 56px);
+  }
+}
+
+.artePie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 16px;
+  // Tableta: siempre en dos renglones; si dependía del ancho de la letra, la portada brincaba al cargar la fuente.
+  @media (min-width: 760px) and (max-width: 999px) and (min-height: 521px) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  @media (min-width: 760px) {
+    margin-top: 24px;
+  }
+}
+
+.arteDatos {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  strong {
+    font-weight: 700;
+  }
+  span {
+    color: color-mix(in srgb, var(--auto-deep-ink) 86%, var(--auto-deep));
+  }
+  @media (min-width: 1000px) {
+    font-size: 20px;
+  }
+}
+
+.arteCtas {
+  display: flex;
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  gap: 12px;
+  // En el teléfono la compra está en la barra fija.
+  @media (max-width: 759px) {
+    display: none;
+  }
+}
+
+.arteOtro {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 20%);
+  backdrop-filter: blur(12px);
+  color: var(--auto-deep-ink);
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 160ms ease;
+  &:hover,
+  &:active {
+    background: rgb(255 255 255 / 30%);
+  }
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+// Cartel completo a un lado y el texto al otro; «cartel» lo pone a la izquierda, las demás a la derecha.
+.arteDos {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 24px;
+  width: min($shell, 100% - 40px);
+  margin-inline: auto;
+  padding: 92px 0 24px;
+  align-items: end;
+  .arteCopy {
+    width: 100%;
+    padding: 0;
+  }
+  .artePie {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .arteCtas {
+    justify-content: flex-end;
+  }
+  .arteTitulo {
+    font-size: min(var(--t-movil), 48px);
+  }
+  @media (min-width: 760px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+    gap: 40px;
+    padding: 112px 0 56px;
+    align-items: center;
+    .arteCartel {
+      order: 1;
+    }
+    .arteTitulo {
+      font-size: min(var(--t-medio), 48px);
+    }
+  }
+  @media (min-width: 1200px) {
+    gap: 72px;
+    .arteTitulo {
+      font-size: min(var(--t-amplio), 80px);
+    }
+  }
+  @media (max-height: 520px) and (orientation: landscape) {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    padding: 76px 0 20px;
+  }
+  @media (min-width: 2200px) {
+    width: min($shell-wide, 100% - 64px);
+  }
+}
+
+.arte[data-cartel='cartel'] .arteDos {
+  @media (min-width: 760px) and (min-height: 521px) {
+    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    .arteCartel {
+      order: 0;
+    }
+  }
+}
+
+.arte[data-cartel]::after {
+  background: linear-gradient(
+    color-mix(in srgb, var(--auto-deep) 74%, transparent),
+    color-mix(in srgb, var(--auto-deep) 74%, transparent) 70%,
+    var(--auto-deep)
+  );
+}
+
+.arteCartel {
+  display: block;
+  justify-self: center;
+  width: auto;
+  max-width: 100%;
+  // Alto fijo: el cartel no trae sus medidas y sin esto el texto brincaba al llegar la imagen.
+  height: min(38svh, 340px);
+  object-fit: contain;
+  border-radius: 20px;
+  box-shadow: 0 32px 64px -24px rgb(0 0 0 / 70%);
+  @media (min-width: 760px) {
+    height: min(68svh, 560px);
+  }
+  @media (max-height: 520px) and (orientation: landscape) {
+    height: 270px;
+  }
+}
+
+// Cierre: la última foto, a sangre y bajo el velo de la marca.
+.cierre {
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+  padding-block: 120px;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(color-mix(in srgb, var(--auto-deep) 58%, transparent), color-mix(in srgb, var(--auto-deep) 84%, transparent));
+  }
+  @media (max-width: 759px) {
+    padding-block: 80px;
+  }
+}
+
+.cierreFoto {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  @media (min-width: 2100px) {
+    inset-inline: calc((100% - 1920px) / 2);
+    width: 1920px;
+    mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+  }
+}
+
+// ---------------------------------------------------------------- lo que se vive, en fotos
+
+.tarjetas {
+  display: grid;
+  gap: 16px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+  @media (min-width: 760px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    // Tres en tableta: la primera ocupa el renglón completo.
+    &[data-count='3'] > :first-child {
+      grid-column: span 2;
+    }
+  }
+  @media (min-width: 1000px) {
+    &[data-count='3'] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      > :first-child {
+        grid-column: auto;
+      }
+    }
+  }
+  li {
+    position: relative;
+    display: grid;
+    align-items: end;
+    height: 280px;
+    overflow: clip;
+    border: 1px solid color-mix(in srgb, var(--auto-deep-ink) 36%, var(--auto-deep));
+    border-radius: 28px;
+    background: var(--auto-deep);
+    color: var(--auto-deep-ink);
+    scroll-margin-top: 96px;
+    isolation: isolate;
+    @media (min-width: 760px) {
+      height: 360px;
+    }
+    @media (min-width: 1000px) {
+      height: 440px;
+    }
+    @media (max-height: 520px) and (orientation: landscape) {
+      height: 280px;
+    }
+    > img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -2;
+    }
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(
+        transparent 36%,
+        color-mix(in srgb, var(--auto-deep) 82%, transparent) 72%,
+        color-mix(in srgb, color-mix(in srgb, var(--auto-deep) 86%, var(--auto-deep-ink)) 94%, transparent)
+      );
+    }
+    // Un cartel ya trae letras: completo arriba y el texto debajo, sobre el color de la marca.
+    &[data-cartel] {
+      grid-template-rows: minmax(0, 1fr) auto;
+      > img {
+        position: static;
+        min-height: 0;
+      }
+      &::after {
+        content: none;
+      }
+    }
+  }
+  div {
+    padding: 24px;
+  }
+  h3 {
+    margin: 0;
+    font-family: var(--auto-display);
+    font-weight: var(--auto-display-weight);
+    text-transform: var(--auto-display-case);
+    letter-spacing: var(--auto-display-track);
+    font-size: 24px;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  p {
+    margin: 8px 0 0;
+    font-size: 16px;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+}
+
+// Par «festiva» con títulos en frase: las tarjetas llevan la misma letra que los títulos de sección.
+[data-fonts='festiva'][data-case='frase'] .tarjetas h3 {
+  font-family: var(--auto-hero-font);
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: -0.02em;
+}
+
+.resto {
+  display: grid;
+  gap: 24px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+  @media (min-width: 760px) {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  li {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    > span:last-child {
+      display: grid;
+      gap: 4px;
+      color: var(--auto-muted);
+      font-size: 16px;
+      line-height: 1.45;
+    }
+  }
+  strong {
+    color: var(--auto-ink);
+  }
+}

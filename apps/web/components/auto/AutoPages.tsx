@@ -11,7 +11,7 @@ import { AutoRoot, autoScene, type AutoRouteKey } from './AutoRoot';
 import { MapArt, SceneGlyph } from './AutoScenes';
 import base from './AutoHome.module.scss';
 import styles from './AutoPages.module.scss';
-import { bankShot, photoSrcSet, SIZES } from './photo';
+import { bankShot, foto, SIZES } from './photo';
 
 /**
  * Rutas interiores del sitio de un evento: «El evento», «Cómo llegar» y «Preguntas».
@@ -229,7 +229,7 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
                 {i === 0 ? (
                   <figure className={`${styles.aboutArt} ${styles.aboutArtPhone}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={photo.src} srcSet={photoSrcSet(photo.src)} sizes={SIZES.cover} alt={photo.alt} width={1440} height={960} loading="eager" decoding="async" />
+                    <img {...foto(photo.src)} sizes={SIZES.cover} alt={photo.alt} width={1440} height={960} loading="eager" decoding="async" />
                   </figure>
                 ) : null}
               </div>
@@ -250,7 +250,7 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
           </div>
           <figure className={`${styles.aboutArt} ${styles.aboutArtWide}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo.src} srcSet={photoSrcSet(photo.src)} sizes={SIZES.cover} alt={photo.alt} width={1440} height={960} loading="eager" decoding="async" />
+            <img {...foto(photo.src)} sizes={SIZES.cover} alt={photo.alt} width={1440} height={960} loading="eager" decoding="async" />
           </figure>
         </div>
       </section>
@@ -313,7 +313,7 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
               </ol>
               <figure className={styles.dayArt}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photo2.src} srcSet={photoSrcSet(photo2.src)} sizes={SIZES.cover} alt={photo2.alt} width={1440} height={960} loading="lazy" decoding="async" />
+                <img {...foto(photo2.src)} sizes={SIZES.cover} alt={photo2.alt} width={1440} height={960} loading="lazy" decoding="async" />
               </figure>
             </div>
           </div>
@@ -434,8 +434,7 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
             {photo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={photo.src}
-                srcSet={photoSrcSet(photo.src)}
+                {...foto(photo.src)}
                 sizes={SIZES.cover}
                 alt={photo.alt}
                 width={1440}
@@ -563,7 +562,7 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
             <p className={base.lead}>Lo que conviene saber para que la entrada sea rápida.</p>
             <figure className={styles.rulesArt}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={doorShot.src} srcSet={photoSrcSet(doorShot.src)} sizes={SIZES.cover} alt={doorShot.alt} width={1440} height={960} loading="lazy" decoding="async" />
+              <img {...foto(doorShot.src)} sizes={SIZES.cover} alt={doorShot.alt} width={1440} height={960} loading="lazy" decoding="async" />
             </figure>
           </div>
           <ul className={styles.rules}>

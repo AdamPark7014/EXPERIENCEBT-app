@@ -166,7 +166,7 @@ button {
 .skip-link {
   position: absolute;
   left: var(--space-3);
-  top: -100%;
+  top: -96px;
   z-index: var(--z-overlay);
   padding: var(--space-3) var(--space-4);
   background: var(--ink-950);
@@ -254,4 +254,17 @@ html[data-brand='feria'] {
   --accent-soft: #ffb000;
   --accent-tint: rgba(255, 63, 164, 0.14);
   --focus-ring: rgba(255, 176, 0, 0.5);
+}
+
+/* Tienda automática: con `hidden`, el body se vuelve caja de scroll y ni el menú ni la barra de compra se quedan fijos.
+   `clip` corta lo que se salga a los lados sin crear esa caja. */
+body:has([data-tienda]) {
+  overflow-x: clip;
+}
+
+/* Teléfono: el último renglón del pie queda arriba de la barra de compra. */
+@media (max-width: 759px) {
+  body:has([data-tienda]) footer {
+    padding-bottom: 48px;
+  }
 }

@@ -11,7 +11,7 @@ import {
 } from '@boletera/shared';
 import type { EventZoneStageProps, Venue3DCameraHandle } from '@boletera/venue-stage';
 import { ZonePlan } from '../seatmap/ZonePlan';
-import base from './AutoHome.module.scss';
+import { ELEGIR_LUGAR } from './BarraRutas';
 import styles from './SeatMapSection.module.scss';
 
 /** Lo que la sección lee del evento (`GET /discovery/events/:slug`). */
@@ -35,6 +35,8 @@ export interface SeatMapSectionProps {
   poster?: string | null;
   /** Ruta de compra (por omisión `/boletos`, que lee `?zona=`). */
   basePath?: string;
+  /** Qué trae cada zona, por nombre («VIP» → «Acceso rápido, barra y baños propios»). */
+  detalles?: Record<string, string>;
 }
 
 const KIND: Record<SaleZone['kind'], string> = {
@@ -56,20 +58,24 @@ function canWebGL(): boolean {
   }
 }
 
+const enTelefono = () => window.matchMedia('(max-width: 759px)').matches;
+
 /**
- * «Elige tu zona»: el recinto del evento en 3D (o en plano) y la lista de zonas con precio. Cada
- * zona lleva a la compra de su boleto. Si el evento vende solo por acceso general (la Feria) o no
- * tiene mapa, no dibuja nada.
+ * «Elige desde dónde lo vives» (maqueta aprobada el 21-12-2026): el recinto en 3D a todo el ancho con las zonas y su
+ * precio al lado. Tocar una zona te sienta ahí; la compra es otro toque. En el teléfono la página enseña el recinto
+ * en una tarjeta y al tocarlo (o «Elegir lugar») la misma sección pasa a pantalla completa, sin volver a cargar la
+ * escena. Si el evento vende solo por acceso general (la Feria) o no tiene mapa, no dibuja nada.
  */
 export function SeatMapSection({
   event,
   id = 'mapa',
-  title = 'Elige tu zona',
-  intro = 'Toca una zona para ver su precio; la compra empieza hasta que tú lo confirmas.',
+  title = 'Elige desde dónde lo vives',
+  intro = 'Toca una zona y siéntate ahí antes de comprar.',
   accent,
   sign,
   poster,
   basePath,
+  detalles,
 }: SeatMapSectionProps) {
   const router = useRouter();
   const map = useMemo(() => readSeatMap(event.seatMap?.snapshotData), [event.seatMap]);
@@ -91,8 +97,46 @@ export function SeatMapSection({
   const [picked, setPicked] = useState<string | null>(null);
   const [moved, setMoved] = useState(false);
   // Al elegir zona la cámara se sienta ahí: «así se ve desde tu lugar». Se puede volver a la sala.
-  const [fromZone, setFromZone] = useState(true);
+  const [fromZone, setFromZone] = useState(false);
   const [going, setGoing] = useState(false);
+  const [qty, setQty] = useState(1);
+  const [amplia, setAmplia] = useState(false);
+  const cajaRef = useRef<HTMLDialogElement>(null);
+  const [telefono, setTelefono] = useState(false);
+  useEffect(() => {
+    const medir = () => setTelefono(enTelefono());
+    medir();
+    window.addEventListener('resize', medir);
+    return () => window.removeEventListener('resize', medir);
+  }, []);
+
+  // La misma caja, en su lugar o a pantalla completa: `showModal` la sube sin desmontar la escena 3D.
+  const ampliar = () => {
+    const d = cajaRef.current;
+    if (!d || amplia) return;
+    d.removeAttribute('open');
+    d.showModal();
+    setAmplia(true);
+  };
+  useEffect(() => {
+    const abrir = () => {
+      if (enTelefono()) {
+        setFromZone(true);
+        ampliar();
+      } else boxRef.current?.scrollIntoView({ block: 'center' });
+    };
+    window.addEventListener(ELEGIR_LUGAR, abrir);
+    return () => window.removeEventListener(ELEGIR_LUGAR, abrir);
+  });
+  useEffect(() => {
+    if (!amplia) return;
+    const html = document.documentElement;
+    const antes = html.style.overflow;
+    html.style.overflow = 'hidden';
+    return () => {
+      html.style.overflow = antes;
+    };
+  }, [amplia]);
 
   // 3D solo si el navegador puede y la persona no pidió menos movimiento; si no, el plano.
   useEffect(() => {
@@ -100,6 +144,8 @@ export function SeatMapSection({
     setCan3d(ok);
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (ok && !calm) setView('3d');
+    // En el teléfono la tarjeta ya enseña cómo se ve sentado, no el recinto de lejos.
+    if (enTelefono()) setFromZone(true);
   }, []);
 
   // La escena pesa: se baja cuando la sección está por entrar a la pantalla.
@@ -130,19 +176,23 @@ export function SeatMapSection({
     };
   }, [view, near, Stage, failed]);
 
-  // Esc suelta la zona elegida, igual que tocar «Cambiar».
-  useEffect(() => {
-    if (!picked) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPicked(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [picked]);
-
   if (mode !== 'map' || !map || !zones.length) return null;
 
-  const pickedZone = picked ? zones.find((z) => z.zone === picked && !z.soldOut) ?? null : null;
+  const ordered = [...zones].sort((a, b) => b.price - a.price);
+  const libres = ordered.filter((z) => !z.soldOut);
+  const pickedZone = libres.find((z) => z.zone === picked) ?? libres[0] ?? null;
+  const tope = Math.max(1, Math.min(10, pickedZone?.remaining ?? 10));
+  const cuantos = Math.min(qty, tope);
+  const elegir = (zone: string) => {
+    setPicked(zone);
+    setFromZone(true);
+    if (enTelefono()) ampliar();
+  };
+  const detalleDe = (z: SaleZone) => {
+    const n = z.name.toLocaleLowerCase('es-MX');
+    const k = Object.keys(detalles ?? {}).find((d) => n === d || n.startsWith(`${d} `));
+    return (k && detalles![k]) || KIND[z.kind];
+  };
   const cam = (fn: (c: Venue3DCameraHandle) => void) => {
     if (cameraRef.current) fn(cameraRef.current);
   };
@@ -167,27 +217,38 @@ export function SeatMapSection({
   };
 
   const show3d = view === '3d' && can3d && !failed;
+  const vistaPrevia = telefono && !amplia;
   const seatView = Boolean(show3d && Stage && pickedZone && fromZone);
-  const ordered = [...zones].sort((a, b) => b.price - a.price);
 
   return (
     <section id={id} className={styles.section} aria-labelledby={`${id}-h`}>
-      <div className={base.shell}>
-        <header className={styles.head}>
-          <p className={styles.eyebrow}>Mapa del recinto</p>
-          <h2 id={`${id}-h`} className={styles.title}>
-            {title}
-          </h2>
-          <p className={styles.intro}>{intro}</p>
-        </header>
-
-        <div className={styles.layout}>
-          <div className={styles.stageCol}>
-            <div ref={boxRef} className={styles.stageBox}>
+      <dialog
+        ref={cajaRef}
+        open
+        aria-labelledby={`${id}-h`}
+        className={styles.caja}
+        onClose={() => {
+          cajaRef.current?.setAttribute('open', '');
+          setAmplia(false);
+          setFromZone(enTelefono());
+        }}
+      >
+            <div
+              ref={boxRef}
+              className={styles.stageBox}
+              onClickCapture={(e) => {
+                // En el plano cada zona es una liga (sin JavaScript compra directo); aquí un toque la elige.
+                const href = (e.target as Element).closest?.('a')?.getAttribute('href');
+                const z = href ? zones.find((x) => x.href === href) : null;
+                if (!z || e.metaKey || e.ctrlKey || e.shiftKey) return;
+                e.preventDefault();
+                elegir(z.zone);
+              }}
+            >
               <ZonePlan
                 map={map}
                 zones={zones}
-                activeZone={active ?? picked}
+                activeZone={active ?? pickedZone?.zone ?? null}
                 onHoverZone={setActive}
                 className={show3d && Stage ? styles.hidden : styles.plan}
               />
@@ -195,9 +256,10 @@ export function SeatMapSection({
                 <div
                   className={styles.scene}
                   data-sentado={seatView || undefined}
-                  tabIndex={0}
-                  role="application"
-                  aria-label="Recinto en 3D. Flechas izquierda y derecha giran, más y menos acercan y alejan, cero regresa a la vista inicial. Las zonas y sus precios están en la lista de al lado."
+                  // Tarjeta del teléfono: es una vista previa (imagen); se maneja a pantalla completa.
+                  tabIndex={vistaPrevia ? undefined : 0}
+                  role={vistaPrevia ? 'img' : 'application'}
+                  aria-label={vistaPrevia ? `Vista del escenario desde ${pickedZone?.name ?? 'tu lugar'}` : 'Recinto en 3D. Flechas izquierda y derecha giran, más y menos acercan y alejan, cero regresa a la vista inicial. Las zonas y sus precios están en la lista de al lado.'}
                   onKeyDown={onSceneKey}
                 >
                   <Stage
@@ -207,10 +269,7 @@ export function SeatMapSection({
                     sign={sign}
                     cartel={poster}
                     className={styles.sceneInner}
-                    onPickZone={(z) => {
-                      setPicked(z.zone);
-                      setFromZone(true);
-                    }}
+                    onPickZone={(z) => elegir(z.zone)}
                     viewFrom={seatView ? pickedZone!.zone : null}
                     cameraRef={cameraRef}
                     onUserInteract={() => setMoved(true)}
@@ -270,7 +329,6 @@ export function SeatMapSection({
                   Cargando el recinto en 3D…
                 </p>
               ) : null}
-            </div>
             {can3d ? (
               <div className={styles.toggle} role="group" aria-label="Vista del recinto">
                 <button type="button" aria-pressed={view === '3d'} onClick={() => setView('3d')}>
@@ -281,97 +339,93 @@ export function SeatMapSection({
                 </button>
               </div>
             ) : null}
-            {pickedZone ? (
-              <div className={styles.pick} role="status" aria-live="polite">
-                <span className={styles.swatch} style={{ background: pickedZone.color }} aria-hidden="true" />
-                <span className={styles.zoneText}>
-                  <strong>{pickedZone.name}</strong>
-                  <small>
-                    {KIND[pickedZone.kind]} · {money(pickedZone.price)}
-                    {pickedZone.remaining != null && pickedZone.remaining <= 50 ? ` · Quedan ${pickedZone.remaining}` : ''}
-                  </small>
-                </span>
-                <span className={styles.pickActions}>
-                  {show3d && Stage ? (
-                    <button type="button" className={styles.pickBack} onClick={() => setFromZone((v) => !v)}>
-                      {fromZone ? 'Ver la sala' : 'Ver desde aquí'}
-                    </button>
-                  ) : null}
-                  <button type="button" className={styles.pickBack} onClick={() => setPicked(null)}>
-                    Cambiar
-                  </button>
-                  <a
-                    className={styles.pickGo}
-                    href={pickedZone.href}
-                    aria-busy={going || undefined}
-                    onClick={(e) => {
-                      // Un doble toque no abre dos veces la compra.
-                      if (going) {
-                        e.preventDefault();
-                        return;
-                      }
-                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                      e.preventDefault();
-                      setGoing(true);
-                      router.push(pickedZone.href);
-                    }}
+            {!amplia ? (
+              // Teléfono: la tarjeta es un solo botón; así el dedo que baja la página no se atora en la escena.
+              <button type="button" className={styles.abrirTarjeta} onClick={() => elegir(pickedZone?.zone ?? ordered[0].zone)}>
+                <span>Siéntate y mira</span>
+              </button>
+            ) : null}
+            </div>
+            <button type="button" className={styles.cerrar} onClick={() => cajaRef.current?.close()}>
+              Cerrar
+            </button>
+
+        <div className={styles.lado}>
+          <div className={styles.panel}>
+            <h2 id={`${id}-h`} className={styles.title}>
+              {title}
+            </h2>
+            <p className={styles.intro}>{intro}</p>
+            <ul className={styles.list} aria-label="Zonas y precios" data-muchas={ordered.length > 4 ? '' : undefined}>
+              {ordered.map((z) => (
+                <li key={z.zone}>
+                  <button
+                    type="button"
+                    className={styles.zoneRow}
+                    disabled={z.soldOut}
+                    aria-pressed={!z.soldOut && pickedZone?.zone === z.zone}
+                    onClick={() => elegir(z.zone)}
+                    onMouseEnter={() => setActive(z.zone)}
+                    onMouseLeave={() => setActive(null)}
+                    onFocus={() => setActive(z.zone)}
+                    onBlur={() => setActive(null)}
                   >
-                    {going ? 'Abriendo…' : 'Comprar aquí'}
-                  </a>
-                </span>
+                    <span className={styles.swatch} style={{ background: z.color }} aria-hidden="true" />
+                    <span className={styles.zoneText}>
+                      <strong>{z.name}</strong>
+                      <small>
+                        {detalleDe(z)}
+                        {!z.soldOut && z.remaining != null && z.remaining <= 50 ? ` · Quedan ${z.remaining}` : ''}
+                      </small>
+                    </span>
+                    <span className={styles.price}>{z.soldOut ? 'Agotado' : money(z.price)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {pickedZone ? (
+              <div className={styles.pie}>
+                <div className={styles.cuantos} role="group" aria-label="Cuántos boletos">
+                  <button type="button" aria-label="Quitar un boleto" disabled={cuantos <= 1} onClick={() => setQty(cuantos - 1)}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 12h14" />
+                    </svg>
+                  </button>
+                  <output aria-live="polite">{cuantos}</output>
+                  <button type="button" aria-label="Agregar un boleto" disabled={cuantos >= tope} onClick={() => setQty(cuantos + 1)}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  </button>
+                </div>
+                <a
+                  className={styles.pickGo}
+                  href={cuantos > 1 ? `${pickedZone.href}&cantidad=${cuantos}` : pickedZone.href}
+                  aria-busy={going || undefined}
+                  onClick={(e) => {
+                    // Un doble toque no abre dos veces la compra.
+                    if (going) {
+                      e.preventDefault();
+                      return;
+                    }
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                    e.preventDefault();
+                    setGoing(true);
+                    router.push(e.currentTarget.getAttribute('href')!);
+                  }}
+                >
+                  {going ? 'Abriendo…' : `Comprar ${money(pickedZone.price * cuantos)}`}
+                </a>
               </div>
-            ) : show3d && Stage ? (
-              <p className={styles.hint}>Arrastra para girar y pellizca para acercar. Toca una zona para ver su precio.</p>
+            ) : null}
+            {pickedZone && show3d && Stage ? (
+              <button type="button" className={styles.pickBack} onClick={() => setFromZone((v) => !v)}>
+                {fromZone ? 'Ver todo el recinto' : `Ver desde ${pickedZone.name}`}
+              </button>
             ) : null}
           </div>
-
-          <ul className={styles.list} aria-label="Zonas y precios">
-            {ordered.map((z) => {
-              const inner = (
-                <>
-                  <span className={styles.swatch} style={{ background: z.color }} aria-hidden="true" />
-                  <span className={styles.zoneText}>
-                    <strong>{z.name}</strong>
-                    <small>
-                      {KIND[z.kind]}
-                      {z.soldOut
-                        ? ' · Agotado'
-                        : z.remaining != null && z.remaining <= 50
-                          ? ` · Quedan ${z.remaining}`
-                          : ''}
-                    </small>
-                  </span>
-                  <span className={styles.price}>{z.soldOut ? 'Agotado' : money(z.price)}</span>
-                </>
-              );
-              return (
-                <li key={z.zone}>
-                  {z.soldOut ? (
-                    <div className={styles.zoneRow} data-soldout>
-                      {inner}
-                    </div>
-                  ) : (
-                    <a
-                      className={styles.zoneRow}
-                      href={z.href}
-                      data-active={active === z.zone || picked === z.zone || undefined}
-                      onMouseEnter={() => setActive(z.zone)}
-                      onMouseLeave={() => setActive(null)}
-                      onFocus={() => setActive(z.zone)}
-                      onBlur={() => setActive(null)}
-                    >
-                      {inner}
-                      <span className={styles.arrow} aria-hidden="true">
-                        →
-                      </span>
-                    </a>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
         </div>
-      </div>
+      </dialog>
     </section>
   );
 }

@@ -12,7 +12,7 @@ import {
   type StorefrontPage,
   type TicketsSection,
 } from '@boletera/shared';
-import { eventSaleMode, readSeatMap, type AutoScene } from '@boletera/shared';
+import { eventSaleMode, readSeatMap, saleZonesFromMap, type AutoScene } from '@boletera/shared';
 import { EventCountdown } from '@/components/EventCountdown';
 import { formatPrice } from '@/lib/event-config';
 import { scheduleLabel, type PublicStorefront } from '@/lib/tenant-page';
@@ -22,7 +22,9 @@ import styles from './AutoHome.module.scss';
 import { AutoRoot, autoScene, autoWordmark } from './AutoRoot';
 import { MapArt, SceneArt } from './AutoScenes';
 import { SeatMapSection, type SeatMapSectionEvent } from './SeatMapSection';
-import { bankShot, photoSrcSet, SIZES } from './photo';
+import { bankShot, esCartel, foto, SIZES } from './photo';
+import { detallesDeZona, esFoto, fechaLarga, fotoTarjetas, medidaTitulo, type GrupoTarjetas } from './arte';
+import arte from './Arte.module.scss';
 
 /**
  * Portada de un evento armada desde el panel (ficha de la IA).
@@ -49,10 +51,8 @@ export function AutoHome({
 }) {
   const { facts, brand } = sf;
   const offers = facts.offers.filter((o) => o.available);
-  const main = offers[0] ?? null;
   const dateLabel = scheduleLabel(facts.startsAt, facts.endsAt, facts.showtimes);
   const place = facts.venue ? `${facts.venue.name}, ${facts.venue.city}` : '';
-  const buyLabel = main ? `${salesOpen ? 'Comprar' : 'Ver boletos'} · ${formatPrice(main.price)}` : 'Ver boletos';
   const future = facts.startsAt && new Date(facts.startsAt).getTime() > Date.now();
   // Mapa del recinto solo cuando el evento vende por zonas (la Feria y los de acceso general no).
   const hasMap = Boolean(
@@ -60,6 +60,13 @@ export function AutoHome({
       eventSaleMode({ metadata: seatEvent.metadata, seatMap: seatEvent.seatMap }) === 'map' &&
       readSeatMap(seatEvent.seatMap?.snapshotData),
   );
+  // Con mapa, «desde» es la zona más barata que se puede tocar en el recinto.
+  const mapa = hasMap ? readSeatMap(seatEvent!.seatMap?.snapshotData) : null;
+  const zonas = mapa ? saleZonesFromMap(mapa, seatEvent!.offers ?? []).filter((z) => !z.soldOut) : [];
+  const precios = zonas.length ? zonas.map((z) => z.price) : offers.map((o) => o.price);
+  const desde = precios.length ? Math.min(...precios) : null;
+  const buyLabel =
+    desde == null ? 'Ver boletos' : precios.length > 1 ? `Boletos desde ${formatPrice(desde)}` : `${salesOpen ? 'Comprar' : 'Ver boletos'} · ${formatPrice(desde)}`;
   const img = (ref: PageImageRef | null) => (ref && sf.assets[ref.asset] ? { src: sf.assets[ref.asset], ref } : null);
   const heroImg = img(page.hero.image);
   const wordmark = autoWordmark(sf);
@@ -89,9 +96,13 @@ export function AutoHome({
   // fácil de hacer»): con las fotos del cliente la tienda arma sola la portada inmersiva, el mosaico, la foto
   // del boleto y el cierre con fotos encimadas. La ficha de la IA solo trae textos y el orden.
   const shots = pagePhotos(page, sf.assets);
-  const heroPhoto = heroImg && heroImg.ref.asset.startsWith('photo:') && heroStyle !== 'cartel' ? heroImg : null;
+  // El arte a sangre (maqueta del 21-12-2026): una foto llena la primera pantalla; un cartel se ve completo sobre su
+  // propio arte difuminado, con el texto a un lado. Sin imagen queda el cartel dibujado de siempre.
+  const heroCartel = heroImg && (heroImg.ref.asset === 'cover' ? !esFoto(heroImg.src) : esCartel(heroImg.src)) ? heroImg : null;
+  const heroPhoto = heroImg && !heroCartel ? heroImg : null;
+  const tarjetas = fotoTarjetas(page, img);
   const hasGallery = page.sections.some((s) => s.type === 'gallery');
-  const autoGalleryAt = !hasGallery && shots.length >= AUTO_GALLERY_MIN ? autoGallerySlot(page) : -1;
+  const autoGalleryAt = !hasGallery && !tarjetas && shots.length >= AUTO_GALLERY_MIN ? autoGallerySlot(page) : -1;
   // Fotos que ninguna sección pidió: son las que la tienda acomoda sola. Con pocas fotos (menos de 4) solo
   // se usan esas, para que la misma foto no salga tres veces (respaldo de payasos, 14-12-2026).
   const usedAssets = new Set(
@@ -106,12 +117,47 @@ export function AutoHome({
   const arriveShot =
     free[1] ?? (plenty ? ([...shots].reverse().find((p) => p.asset !== heroImg?.ref.asset && p.asset !== ticketShot?.asset) ?? null) : null);
   const spare = free.slice(2);
-  const finalShots = spare.length >= 2 ? spare.slice(-3) : plenty ? shots.slice(-3) : [];
+  const finalShots = spare.length >= 2 ? spare.slice(-3) : plenty && !tarjetas ? shots.slice(-3) : [];
+  // Con tarjetas, la página cierra como abrió: con el evento a sangre. Primero una foto que aún no sale.
+  const cierre =
+    tarjetas && finalShots.length < 2
+      ? ((hasMap ? free[0] : null) ?? spare[0] ?? (heroPhoto ? { src: heroPhoto.src, alt: '' } : null))
+      : null;
   const secondaryOk =
     page.hero.secondaryLabel &&
     page.hero.secondaryTarget &&
     !/boleto|entrada|comprar/i.test(page.hero.secondaryLabel) &&
     page.sections.find((x) => x.id === page.hero.secondaryTarget)?.type !== 'tickets';
+  const titulo = [page.hero.titleLight, page.hero.titleBold].filter(Boolean);
+  const arteCopy = (
+    <div className={arte.arteCopy}>
+      <h1 className={arte.arteTitulo} style={medidaTitulo(titulo) as CSSProperties}>
+        {titulo.map((t) => (
+          <span key={t}>{t} </span>
+        ))}
+      </h1>
+      <div className={arte.artePie}>
+        <p className={arte.arteDatos}>
+          <strong>{fechaLarga(facts)}</strong>
+          {place ? <span>{place}</span> : null}
+        </p>
+        <div className={arte.arteCtas}>
+          <Link href="/boletos" className={styles.ctaPrimary}>
+            {buyLabel}
+          </Link>
+          {hasMap ? (
+            <a href="#mapa" className={arte.arteOtro}>
+              Ver el recinto en 3D
+            </a>
+          ) : secondaryOk ? (
+            <a href={`#${page.hero.secondaryTarget}`} className={arte.arteOtro}>
+              {page.hero.secondaryLabel}
+            </a>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
   const heroCopy = (
     <>
       <p className={styles.heroMeta}>
@@ -148,32 +194,28 @@ export function AutoHome({
   );
 
   return (
-    <AutoRoot sf={sf} page={page} salesOpen={salesOpen} active="inicio" preview={preview} extraNav={hasMap ? [{ href: '#mapa', label: 'Mapa' }] : []}>
+    <AutoRoot sf={sf} page={page} salesOpen={salesOpen} active="inicio" preview={preview} extraNav={hasMap ? [{ href: '#mapa', label: 'Lugares' }] : []} sobreArte={Boolean(heroImg)} abreMapa={hasMap} desde={desde}>
       {heroPhoto ? (
-        // Portada inmersiva (13-12-2026): con una foto real del evento, la foto domina la primera pantalla
-        // de orilla a orilla del lado derecho y los textos van al lado sobre el color de la marca. La regla
-        // de la riqueza pide que lo primero que se vea sea el evento, no un bloque de texto.
-        <section aria-label="Portada" className={styles.heroFoto}>
-          <figure className={styles.heroFotoArt}>
-            {motif === 'papel-picado' ? <PapelPicado className={styles.heroPapel} count={10} /> : null}
+        <section aria-label="Portada" className={arte.arte} data-arte="">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={arte.arteFoto} {...foto(heroPhoto.src)} sizes={SIZES.cover} alt={heroPhoto.ref.alt} width={1920} height={1280} fetchPriority="high" decoding="async" />
+          {arteCopy}
+        </section>
+      ) : heroCartel ? (
+        <section aria-label="Portada" className={arte.arte} data-arte="" data-cartel={heroStyle}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={arte.arteFondo} src={foto(heroCartel.src).src} alt="" aria-hidden="true" width={64} height={64} decoding="async" />
+          <div className={arte.arteDos}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={heroPhoto.src} srcSet={photoSrcSet(heroPhoto.src)} sizes={SIZES.full} alt={heroPhoto.ref.alt} width={1920} height={1280} fetchPriority="high" decoding="async" />
-          </figure>
-          <div className={`${styles.heroPanel} ${styles.heroFotoCard}`}>
-            {motif === 'confeti' || motif === 'estrellas' ? <Scatter motif={motif} seed={11} count={12} edges /> : null}
-            {heroCopy}
+            <img className={arte.arteCartel} src={foto(heroCartel.src).src} srcSet={foto(heroCartel.src).srcSet} sizes={SIZES.tile} alt={heroCartel.ref.alt} fetchPriority="high" decoding="async" />
+            {arteCopy}
           </div>
         </section>
       ) : heroStyle === 'cartel' ? (
         <section aria-label="Portada" className={styles.heroCartel}>
           <MotifLayer motif={motif === 'ninguno' ? 'rayos' : motif} seed={3} />
           <figure className={styles.heroCartelArt}>
-            {heroImg ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={heroImg.src} srcSet={photoSrcSet(heroImg.src)} sizes={SIZES.full} alt={heroImg.ref.alt} width={1200} height={800} fetchPriority="high" decoding="async" />
-            ) : (
-              <AutoPoster sf={sf} scene={scene} />
-            )}
+            <AutoPoster sf={sf} scene={scene} />
           </figure>
           <div className={`${styles.heroPanel} ${styles.heroCartelPanel}`}>
             {heroCopy}
@@ -181,15 +223,10 @@ export function AutoHome({
         </section>
       ) : (
         <section aria-label="Portada" className={styles.hero}>
-          <figure className={`${styles.heroArt} ${!heroImg || heroImg.ref.asset === 'cover' ? styles.heroPoster : ''}`}>
+          <figure className={`${styles.heroArt} ${styles.heroPoster}`}>
             {motif === 'rayos' ? <Rays className={styles.heroRays} /> : null}
             {motif === 'papel-picado' ? <PapelPicado className={styles.heroPapel} count={12} /> : null}
-            {heroImg ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={heroImg.src} srcSet={photoSrcSet(heroImg.src)} sizes={SIZES.full} alt={heroImg.ref.alt} width={1200} height={800} fetchPriority="high" decoding="async" />
-            ) : (
-              <AutoPoster sf={sf} scene={scene} />
-            )}
+            <AutoPoster sf={sf} scene={scene} />
           </figure>
           <div className={styles.heroPanel}>
             {motif === 'confeti' || motif === 'estrellas' ? <Scatter motif={motif} seed={11} count={14} edges /> : null}
@@ -199,10 +236,22 @@ export function AutoHome({
       )}
 
       <main>
+        {hasMap && seatEvent ? (
+          <SeatMapSection
+            event={seatEvent}
+            accent={brand.accent || brand.primary}
+            sign={wordmark}
+            poster={foto(heroImg?.src ?? bankBand(scene).src).src}
+            basePath="/boletos"
+            detalles={detallesDeZona(page)}
+          />
+        ) : null}
         {page.sections.flatMap((s, i) => [
+          tarjetas && i === tarjetas.en ? <Tarjetas key="tarjetas" t={tarjetas} /> : null,
           i === autoGalleryAt ? <AutoGallery key="asi-se-vive" shots={shots} eventName={facts.eventName} /> : null,
           (() => {
           const tone = i % 2 === 0 ? styles.toneSoft : styles.toneBase;
+          if (tarjetas?.ids.has(s.id)) return null;
           switch (s.type) {
             case 'stats':
               return <Stats key={s.id} s={s} />;
@@ -235,30 +284,23 @@ export function AutoHome({
             case 'schedule':
               return <Schedule key={s.id} s={s} facts={sf} tone={tone} />;
             case 'tickets':
-              return [
-                hasMap && seatEvent ? (
-                  <SeatMapSection
-                    key="mapa"
-                    event={seatEvent}
-                    accent={brand.accent || brand.primary}
-                    sign={wordmark}
-                    poster={heroImg?.src ?? bankBand(scene).src}
-                    basePath="/boletos"
-                  />
-                ) : null,
-                <Tickets key={s.id} s={s} sf={sf} salesOpen={salesOpen} shot={ticketShot} />,
-              ];
+              // Con mapa, las zonas y sus precios ya están junto al recinto: repetirlos solo alarga la página.
+              return hasMap ? null : <Tickets key={s.id} s={s} sf={sf} salesOpen={salesOpen} shot={ticketShot} />;
             case 'arrive':
               return <Arrive key={s.id} s={s} sf={sf} image={img(s.image)} tone={tone} shot={arriveShot} />;
             case 'final':
               return [
                 <Explore key="explora" preview={preview} tone={tone} />,
                 (
-                <section key={s.id} id={s.id} className={styles.final} aria-labelledby={`${s.id}-h`}>
-                  {motif === 'ondas' && waveColor(page.sections[i - 1], i - 1) ? (
+                <section key={s.id} id={s.id} className={`${styles.final} ${cierre ? arte.cierre : ''}`} aria-labelledby={`${s.id}-h`}>
+                  {cierre ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className={arte.cierreFoto} {...foto(cierre.src)} sizes={SIZES.cover} alt={cierre.alt} width={1920} height={1280} loading="lazy" decoding="async" />
+                  ) : null}
+                  {!cierre && motif === 'ondas' && waveColor(page.sections[i - 1], i - 1) ? (
                     <Wave color={waveColor(page.sections[i - 1], i - 1)!} />
                   ) : null}
-                  <MotifLayer motif={motif} seed={29} />
+                  {cierre ? null : <MotifLayer motif={motif} seed={29} />}
                   <div className={`${styles.shell} ${styles.finalInner}`}>
                     <h2 id={`${s.id}-h`} className={styles.finalTitle}>
                       {s.title}
@@ -273,7 +315,7 @@ export function AutoHome({
                         {finalShots.map((p) => (
                           <li key={p.asset}>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={p.src} srcSet={photoSrcSet(p.src)} sizes={SIZES.tile} alt={p.alt} width={1920} height={1280} loading="lazy" decoding="async" />
+                            <img {...foto(p.src)} sizes={SIZES.tile} alt={p.alt} width={1920} height={1280} loading="lazy" decoding="async" />
                           </li>
                         ))}
                       </ul>
@@ -292,6 +334,47 @@ export function AutoHome({
         ) : null}
       </main>
     </AutoRoot>
+  );
+}
+
+/** «Lo que se vive» en fotos: una tarjeta por foto y, debajo, el resto de las atracciones en una fila corta. */
+function Tarjetas({ t }: { t: GrupoTarjetas }) {
+  return (
+    <section className={`${styles.block} ${styles.toneBase}`} aria-labelledby="se-vive-h">
+      <div className={styles.shell}>
+        <h2 id="se-vive-h" className={styles.h2}>
+          {t.title}
+        </h2>
+        {t.lead ? <p className={styles.lead}>{t.lead}</p> : null}
+        <ul className={arte.tarjetas} data-count={t.tarjetas.length}>
+          {t.tarjetas.map((c) => (
+            <li key={c.id} id={c.id} data-cartel={esCartel(c.image.src) ? '' : undefined}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img {...foto(c.image.src)} sizes={SIZES.tile} alt={c.image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
+              <div>
+                <h3>{c.title}</h3>
+                {c.text ? <p>{c.text}</p> : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+        {t.resto.length ? (
+          <ul className={arte.resto}>
+            {t.resto.map((it) => (
+              <li key={it.name}>
+                <span className={styles.factIcon}>
+                  <AutoIcon3D name={it.icon} />
+                </span>
+                <span>
+                  <strong>{it.name}</strong>
+                  {it.blurb ? <span>{it.blurb}</span> : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </section>
   );
 }
 
@@ -420,7 +503,7 @@ export function Feature({
         {image ? (
           <figure className={styles.stagePhoto}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={image.src} srcSet={photoSrcSet(image.src)} sizes={SIZES.full} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
+            <img {...foto(image.src)} sizes={SIZES.full} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
           </figure>
         ) : (
           // Sin foto del cliente: el dibujo de la escena, nunca una franja de puro texto.
@@ -488,6 +571,11 @@ const MONTH = new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', month: 'long' 
 export function Schedule({ s, facts: sf, tone }: { s: ScheduleSection; facts: PublicStorefront; tone: string }) {
   const days = eventDays(sf.facts.startsAt, sf.facts.endsAt);
   const labels = new Map(s.entries.map((e) => [e.date, e.label]));
+  // Un solo día con varias funciones: una pieza por función (antes solo se veía la última).
+  const piezas =
+    days.length === 1 && s.entries.length > 1
+      ? s.entries.map((e) => ({ iso: days[0], label: e.label as string | undefined }))
+      : days.map((iso) => ({ iso, label: labels.get(iso) }));
   if (!days.length) return null;
   // En teléfono, con muchos días, solo se ven los que tienen rótulo (la página no pasa de 8 pantallas).
   const foldPlain = days.length > 7 && s.entries.some((e) => days.includes(e.date));
@@ -506,11 +594,10 @@ export function Schedule({ s, facts: sf, tone }: { s: ScheduleSection; facts: Pu
           </p>
         ) : null}
         <ol className={styles.stripDays} aria-label={s.title}>
-          {days.map((iso) => {
+          {piezas.map(({ iso, label }) => {
             const d = new Date(`${iso}T12:00:00Z`);
-            const label = labels.get(iso);
             return (
-              <li key={iso} className={foldPlain && !label ? styles.dayPlain : undefined}>
+              <li key={`${iso}-${label ?? ''}`} className={foldPlain && !label ? styles.dayPlain : undefined}>
                 <Link href="/boletos" className={`${styles.day} ${label ? styles.dayWithLabel : ''}`}>
                   <span className={styles.dayName}>{WEEKDAY.format(d).replace('.', '')}</span>
                   <span className={styles.dayNum}>{d.getUTCDate()}</span>
@@ -551,7 +638,7 @@ function Tickets({
               // El boleto lleva la foto del evento como un boleto impreso de verdad.
               <figure className={styles.stubPhoto}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={shot.src} srcSet={photoSrcSet(shot.src)} sizes={SIZES.full} alt={shot.alt} width={1920} height={1280} loading="lazy" decoding="async" />
+                <img {...foto(shot.src)} sizes={SIZES.full} alt={shot.alt} width={1920} height={1280} loading="lazy" decoding="async" />
                 <figcaption>{sf.facts.eventName}</figcaption>
               </figure>
             ) : null}
@@ -637,7 +724,9 @@ function Arrive({
   const v = sf.facts.venue;
   const mapQuery = v && v.name && !/por anunciar/i.test(v.name) ? [v.name, v.address, v.city, v.state].filter(Boolean).join(', ') : '';
   const mapHref = v?.mapsUrl || (mapQuery ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}` : '');
-  const cardPhoto = image ? { src: image.src, alt: image.ref.alt } : shot ? { src: shot.src, alt: shot.alt } : null;
+  // El rótulo del lugar va encima de la foto: un cartel (ya trae letras) no sirve ahí.
+  const conFoto = image && !esCartel(image.src) ? image : null;
+  const cardPhoto = conFoto ? { src: conFoto.src, alt: conFoto.ref.alt } : shot ? { src: shot.src, alt: shot.alt } : null;
   return (
     <section id={s.id} className={`${styles.block} ${tone}`} aria-labelledby={`${s.id}-h`}>
       <div className={`${styles.shell} ${s.faq.length || s.notice ? styles.arriveGrid : ''}`}>
@@ -682,7 +771,7 @@ function Arrive({
             <a className={`${styles.arriveMap} ${cardPhoto ? '' : styles.arriveMapDrawn}`} data-mapa="" href={mapHref} target="_blank" rel="noreferrer noopener">
               {cardPhoto ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={cardPhoto.src} srcSet={photoSrcSet(cardPhoto.src)} sizes={SIZES.full} alt={cardPhoto.alt} width={1920} height={1280} loading="lazy" decoding="async" />
+                <img {...foto(cardPhoto.src)} sizes={SIZES.full} alt={cardPhoto.alt} width={1920} height={1280} loading="lazy" decoding="async" />
               ) : (
                 // Sin foto del lugar: el plano dibujado con el alfiler, nunca solo un botón.
                 <MapArt />
@@ -702,7 +791,7 @@ function Arrive({
               {image ? (
                 <figure className={styles.arrivePhoto}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={image.src} srcSet={photoSrcSet(image.src)} sizes={SIZES.full} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
+                  <img {...foto(image.src)} sizes={SIZES.full} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
                 </figure>
               ) : null}
               {mapHref ? (
@@ -759,7 +848,7 @@ const AUTO_GALLERY_MIN = 4;
 function pagePhotos(page: StorefrontPage, assets: Record<string, string>): Shot[] {
   const out = new Map<string, Shot>();
   const add = (ref: PageImageRef | null | undefined, caption: string) => {
-    if (!ref || !ref.asset.startsWith('photo:') || !assets[ref.asset] || out.has(ref.asset)) return;
+    if (!ref || !ref.asset.startsWith('photo:') || !assets[ref.asset] || out.has(ref.asset) || esCartel(assets[ref.asset])) return;
     out.set(ref.asset, { asset: ref.asset, src: assets[ref.asset], alt: ref.alt, caption: shortCaption(caption) });
   };
   add(page.hero.image, page.hero.kicker);
@@ -803,8 +892,7 @@ function AutoGallery({ shots, eventName }: { shots: Shot[]; eventName: string })
             <li key={p.asset}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={p.src}
-                srcSet={photoSrcSet(p.src)}
+                {...foto(p.src)}
                 sizes={i === 0 ? SIZES.full : SIZES.tile}
                 alt={p.alt || `${eventName}, foto ${i + 1}`}
                 width={1920}

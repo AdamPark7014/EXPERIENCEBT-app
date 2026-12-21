@@ -1,4 +1,4 @@
-import { sectionZoneKey, shapePoints, type SaleZone, type SeatMapData } from '@boletera/shared';
+import { offerForSection, shapePoints, type SaleZone, type SeatMapData } from '@boletera/shared';
 import styles from './ZonePlan.module.scss';
 
 /**
@@ -20,6 +20,8 @@ export function ZonePlan({
   className?: string;
 }) {
   const box = planBox(map, zones);
+  // Misma regla que arma las zonas de venta: el boleto puede decir «VIP» y la sección del mapa «vip».
+  const ofertas = zones.map((z) => ({ id: z.offerId, zone: z.zone, name: z.name, basePrice: z.price }));
   const stage = map.venue?.stage;
   const unit = Math.max(box.width, box.height) / 100;
   const font = Math.max(unit * 3.4, 10);
@@ -67,7 +69,7 @@ export function ZonePlan({
         // contorno de una zona de pie. El rótulo va en el tramo más centrado (y más al frente de la
         // hoja si empatan) y nunca se sale del dibujo.
         const parts = map.sections.filter(
-          (sec) => sectionZoneKey(sec.slug) === z.zone || (sec.slug === z.zone),
+          (sec) => offerForSection(sec, ofertas)?.id === z.offerId,
         );
         const lejos = (p: { x: number; y: number }) => Math.round((Math.abs(p.x - midX) * 12) / box.width) * 1e6 - p.y;
         const labelAt = parts.map(centerOf).sort((a, b) => lejos(a) - lejos(b))[0] ?? z.center;

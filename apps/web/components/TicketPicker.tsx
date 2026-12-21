@@ -40,6 +40,8 @@ type Props = {
   tiers: PickerTier[];
   /** Zona elegida en el mapa del evento: ese boleto llega con 1 y a la vista. */
   initialZone?: string | null;
+  /** Cuántos boletos eligió en el recinto (1 si no lo dijo). */
+  initialQuantity?: number;
   eventTitle?: string;
   eventSlug?: string;
   /** Turno elegido: cambia el botón a «Reservar turno». */
@@ -70,6 +72,7 @@ export function TicketPicker({
   canPurchase,
   tiers,
   initialZone,
+  initialQuantity = 1,
   eventTitle,
   eventSlug,
   startsAt,
@@ -96,7 +99,9 @@ export function TicketPicker({
     );
   }, [initialZone, tiers]);
   const [qty, setQty] = useState<Record<string, number>>(() =>
-    preselected && canPurchase ? { [preselected.id]: 1 } : {},
+    preselected && canPurchase
+      ? { [preselected.id]: Math.max(1, Math.min(initialQuantity, preselected.maxPerOrder, preselected.remaining)) }
+      : {},
   );
 
   useEffect(() => {
