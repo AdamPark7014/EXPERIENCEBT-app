@@ -255,9 +255,17 @@ private fun HeroFeriaContenido(modelo: AppModelo, irABoletos: () -> Unit, tieneB
     val p = LocalPaleta.current
 
     Column(Modifier.padding(horizontal = Medidas.margen).fillMaxWidth().superficie(Medidas.radioPase)) {
-        // Foto de la ficha (`hero.image` > portada); sin foto, la superficie plana de la marca (`deep`).
-        Box(Modifier.fillMaxWidth().height(if (compacto) 180.dp else 220.dp).background(p.profundo)) {
-            ImagenCliente(c.portada, null, Modifier.matchParentSize(), respaldo = {})
+        // Foto de la ficha (`hero.image` > portada); sin foto, una franja baja de la marca con su ícono.
+        val conFoto = !c.portada.isNullOrBlank()
+        Box(
+            Modifier.fillMaxWidth().height(if (!conFoto) 88.dp else if (compacto) 180.dp else 220.dp).background(p.profundo),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (conFoto) {
+                ImagenCliente(c.portada, null, Modifier.matchParentSize(), respaldo = {})
+            } else {
+                Icon(Icons.Outlined.ConfirmationNumber, null, Modifier.size(36.dp), tint = Color.White)
+            }
         }
         Column(Modifier.fillMaxWidth().padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.margen, bottom = Medidas.m)) {
         Text(

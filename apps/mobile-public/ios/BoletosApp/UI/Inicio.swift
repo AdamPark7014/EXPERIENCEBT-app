@@ -218,8 +218,19 @@ struct HeroEvento: View {
         let abierta = modelo.carga.ventaAbierta
         let cancelado = modelo.carga.evento?.cancelado ?? false
         VStack(alignment: .leading, spacing: 0) {
-            Color.clear.frame(maxWidth: .infinity).frame(height: alto)
-                .overlay { ImagenCliente(ref: pr.portada) }
+            // Sin foto, una franja baja de la marca con su ícono en vez de un bloque vacío.
+            let conFoto = !(pr.portada ?? "").isEmpty
+            Color.clear.frame(maxWidth: .infinity).frame(height: conFoto ? alto : 88)
+                .overlay {
+                    if conFoto {
+                        ImagenCliente(ref: pr.portada)
+                    } else {
+                        ZStack {
+                            p.profundo
+                            Image(systemName: "ticket").font(.system(size: 32)).foregroundStyle(.white)
+                        }
+                    }
+                }
                 .clipped()
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Medida.l) {
