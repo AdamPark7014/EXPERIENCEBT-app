@@ -70,6 +70,7 @@ extension Modelo {
         BovedaSesion.borrar()
         accesoCuenta = nil
         cuenta = nil
+        buzon = BuzonTransferencias()
     }
 
     /// Liga a la cuenta lo que tiene el teléfono y baja lo que la cuenta tiene en otros teléfonos; las compras nuevas
@@ -88,6 +89,7 @@ extension Modelo {
                 cuenta = s
             }
         }
+        await sincronizarRecibidos(a)
         guard let arr = try? await apiCuenta.comprasDeCuenta(acceso: a) else { return }
         var nuevas: [String] = []
         for o in ComprasCuenta.leer(arr, permitido: { Build.permitido($0) }) {

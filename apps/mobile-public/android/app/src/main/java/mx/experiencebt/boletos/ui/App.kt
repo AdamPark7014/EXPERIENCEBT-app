@@ -428,6 +428,7 @@ fun AppBoletos(
                         modelo.avisar("Boleto quitado de este teléfono")
                     },
                     detalles = { detalleAbierto = orden.publicId },
+                    abrirCuenta = { cuentaAbierta = true },
                     comprarDeNuevo = {
                         boletoAbierto = null
                         // El evento de esa orden, si se sabe; si no, el principal.

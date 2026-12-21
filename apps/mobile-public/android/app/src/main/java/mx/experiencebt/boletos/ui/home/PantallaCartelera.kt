@@ -31,6 +31,8 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.outlined.WifiOff
@@ -103,6 +105,25 @@ fun PantallaCartelera(modelo: AppModelo, abrirEvento: (EventoResumen) -> Unit, a
     // «Guardados» (§2.6): filtro local de la cartelera cargada; el menú de toque largo guarda, comparte y agenda (§2.9).
     var soloGuardados by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf<EventoResumen?>(null) }
+    var busca by rememberSaveable { mutableStateOf(mx.experiencebt.boletos.ui.Demo.busca) }
+    val texto = busca.trim()
+    // null = buscando; el fallo se dice aparte.
+    var hallados by remember { mutableStateOf<List<EventoResumen>?>(null) }
+    var falloBusqueda by remember { mutableStateOf(false) }
+    // Espera a que deje de escribir; al teclear otra letra la búsqueda anterior se cancela.
+    LaunchedEffect(texto) {
+        hallados = null
+        falloBusqueda = false
+        if (texto.isEmpty()) return@LaunchedEffect
+        kotlinx.coroutines.delay(300)
+        try {
+            hallados = modelo.buscarEventos(texto)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            falloBusqueda = true
+        }
+    }
     fun guardado(e: EventoResumen) = AppModelo.llaveFavorito(e.host, e.slug) in favoritos
     val ahora = System.currentTimeMillis()
     val acceso = ordenes.filter { it.pagada && !it.pasada(ahora) }.minByOrNull { it.iniciaEn?.toEpochMilli() ?: Long.MAX_VALUE }
@@ -144,6 +165,26 @@ fun PantallaCartelera(modelo: AppModelo, abrirEvento: (EventoResumen) -> Unit, a
     ) {
         LazyColumn(Modifier.fillMaxSize(), state = lista, contentPadding = PaddingValues(bottom = Medidas.s)) {
             item { EncabezadoCliente(config, Modifier.statusBarsPadding().padding(horizontal = Medidas.margen)) }
+
+            item { CampoBuscar(busca, { busca = it }, Modifier.padding(start = Medidas.margen, end = Medidas.margen, bottom = Medidas.l)) }
+
+            if (texto.isNotEmpty()) {
+                val lista = hallados
+                when {
+                    falloBusqueda -> item {
+                        Franja(Icons.Outlined.WifiOff, "No pudimos buscar", Modifier.padding(horizontal = Medidas.margen), texto = "Revisa tu conexión y escribe de nuevo.")
+                    }
+                    lista == null -> items(2) { EsqueletoEvento() }
+                    lista.isEmpty() -> item {
+                        Column(Modifier.padding(horizontal = Medidas.margen, vertical = Medidas.m)) {
+                            Text("Nada con «$texto»", style = MaterialTheme.typography.titleMedium, color = p.texto)
+                            Text("Prueba con el nombre del evento, el lugar o la ciudad.", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+                        }
+                    }
+                    else -> items(lista, key = { "busca-" + it.id }) { e -> FilaEvento(e, guardado(e), menu = { menu = e }) { abrirEvento(e) } }
+                }
+                return@LazyColumn
+            }
 
             if (estado.sinRed) {
                 item {
@@ -265,6 +306,28 @@ fun PantallaCartelera(modelo: AppModelo, abrirEvento: (EventoResumen) -> Unit, a
     menu?.let { e -> MenuEvento(modelo, e, guardado(e)) { menu = null } }
 }
 
+@Composable
+private fun CampoBuscar(texto: String, cambiar: (String) -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalPaleta.current
+    val teclado = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    androidx.compose.material3.OutlinedTextField(
+        texto, cambiar, modifier.fillMaxWidth(),
+        placeholder = { Text("Evento, lugar o ciudad", style = MaterialTheme.typography.bodyLarge, color = p.apagado) },
+        textStyle = MaterialTheme.typography.bodyLarge,
+        leadingIcon = { Icon(Icons.Outlined.Search, null, tint = p.apagado) },
+        trailingIcon = if (texto.isEmpty()) null else {
+            { androidx.compose.material3.IconButton(onClick = { cambiar("") }) { Icon(Icons.Outlined.Close, "Borrar búsqueda", tint = p.apagado) } }
+        },
+        singleLine = true, shape = RoundedCornerShape(Medidas.radioFila),
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { teclado?.hide() }),
+        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = p.superficie, unfocusedContainerColor = p.superficie, focusedTextColor = p.texto,
+            unfocusedTextColor = p.texto, focusedBorderColor = p.texto, unfocusedBorderColor = p.linea, cursorColor = p.texto,
+        ),
+    )
+}
+
 /** Toque largo en un evento (§2.6 y §2.9): guardar, compartir y agregar al calendario. */
 @Composable
 private fun MenuEvento(modelo: AppModelo, e: EventoResumen, guardado: Boolean, cerrar: () -> Unit) {
@@ -319,7 +382,6 @@ internal fun EncabezadoCliente(c: ConfigCliente, modifier: Modifier = Modifier) 
             NombreCliente(c.wordmark ?: c.nombre)
         }
         Spacer(Modifier.weight(1f))
-        Text("Boletos", style = MaterialTheme.typography.labelLarge, color = p.apagado)
     }
 }
 
@@ -342,38 +404,26 @@ internal fun descripcionEvento(e: EventoResumen): String = listOfNotNull(
     Cartelera.pastilla(e.venta, e.restantes)?.texto,
 ).joinToString(", ")
 
-/** El destacado: foto grande con velo, título y fecha en blanco, pastilla de venta y «Desde $X». */
+/** El destacado: foto grande y, debajo, título, fecha y lugar, precio y estado de venta. */
 @Composable
 private fun Destacado(e: EventoResumen, abrir: () -> Unit) {
-    val forma = RoundedCornerShape(Medidas.radioPase)
-    Box(
+    val p = LocalPaleta.current
+    Column(
         Modifier
             .padding(horizontal = Medidas.margen)
             .fillMaxWidth()
-            .aspectRatio(4f / 3f)
-            .clip(forma)
-            .background(LocalPaleta.current.profundo)
+            .superficie(Medidas.radioPase)
             .clickable(role = Role.Button, onClick = abrir)
             .clearAndSetSemantics { contentDescription = "Destacado: " + descripcionEvento(e) },
     ) {
-        ImagenCliente(e.imagen, null, Modifier.matchParentSize())
-        Box(
-            Modifier.matchParentSize().background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    0f to Color.Transparent, 0.45f to Color.Black.copy(alpha = 0.15f), 1f to Color.Black.copy(alpha = 0.78f),
-                ),
-            ),
-        )
-        Column(Modifier.align(Alignment.BottomStart).padding(Medidas.l)) {
-            Cartelera.pastilla(e.venta, e.restantes)?.let { PastillaEvento(it, sobreFoto = true) }
-            Spacer(Modifier.height(Medidas.s))
-            Text(e.titulo, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(e.renglon, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.86f), maxLines = 1, modifier = Modifier.weight(1f, fill = false))
-                e.precioMin?.let {
-                    Spacer(Modifier.width(Medidas.s))
-                    Text("Desde " + pesos(it), style = Dato.chico, color = Color.White)
-                }
+        ImagenCliente(e.imagen, null, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+        Column(Modifier.fillMaxWidth().padding(Medidas.l), verticalArrangement = Arrangement.spacedBy(Medidas.xs)) {
+            Text(e.titulo, style = MaterialTheme.typography.headlineSmall, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(e.renglon, style = MaterialTheme.typography.bodyMedium, color = p.apagado, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.fillMaxWidth().padding(top = Medidas.xs), verticalAlignment = Alignment.CenterVertically) {
+                e.precioMin?.let { Text("Desde " + pesos(it), style = Dato.normal, color = p.texto) }
+                Spacer(Modifier.weight(1f))
+                Cartelera.pastilla(e.venta, e.restantes)?.let { PastillaEvento(it) }
             }
         }
     }

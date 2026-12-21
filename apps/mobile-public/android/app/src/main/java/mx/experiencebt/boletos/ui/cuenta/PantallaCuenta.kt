@@ -97,7 +97,7 @@ fun PantallaCuenta(modelo: AppModelo, cerrar: () -> Unit) {
     DisposableEffect(Unit) { onDispose { modelo.reiniciarCuenta() } }
 
     Box(Modifier.fillMaxSize().background(p.fondo)) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().imePadding()) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState())) {
             Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = Medidas.xs), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = cerrar, modifier = Modifier.semantics { contentDescription = "Volver" }) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, null, tint = p.texto)
@@ -274,6 +274,8 @@ private fun ConSesion(modelo: AppModelo, s: Sesion, cerrar: () -> Unit) {
         }
     }
 
+    mx.experiencebt.boletos.ui.wallet.BoletosRecibidos(modelo)
+
     Grupo(Modifier.padding(top = Medidas.l)) {
         Fila("Cerrar sesión", icono = Icons.AutoMirrored.Outlined.Logout, subtitulo = "Tus boletos se quedan en este teléfono", onClick = {
             modelo.salirCuenta()
@@ -316,7 +318,7 @@ private fun ConSesion(modelo: AppModelo, s: Sesion, cerrar: () -> Unit) {
 }
 
 @Composable
-private fun Campo(
+internal fun Campo(
     valor: String,
     cambiar: (String) -> Unit,
     etiqueta: String,

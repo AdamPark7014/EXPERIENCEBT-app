@@ -6,6 +6,11 @@ import SwiftUI
 struct Cartelera: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
+    @State private var busca = ""
+    @State private var hallados: [Evento]?
+    @State private var falloBusqueda = false
+
+    private var texto: String { busca.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
         let host = modelo.cliente.host
@@ -19,6 +24,8 @@ struct Cartelera: View {
                     .padding(.horizontal, Medida.margen).padding(.top, Medida.xs)
                 TituloPantalla("Eventos")
                     .padding(.horizontal, Medida.margen)
+                CampoBuscar(texto: $busca)
+                    .padding(.horizontal, Medida.margen).padding(.top, Medida.m)
 
                 if case let .lista(_, sinRed, actualizada) = modelo.cartelera, sinRed {
                     FranjaInfo(icono: "wifi.slash", titulo: "Sin conexión",
@@ -27,18 +34,60 @@ struct Cartelera: View {
                         .padding(.horizontal, Medida.margen).padding(.top, Medida.m)
                 }
 
-                if let acceso = modelo.pagadas.first {
+                if texto.isEmpty, let acceso = modelo.pagadas.first {
                     TuAcceso(orden: acceso, otras: modelo.pagadas.count - 1)
                         .padding(.horizontal, Medida.margen).padding(.top, Medida.l)
                 }
 
-                contenido(destacado: destacado, resto: resto)
-                SelloEbt()
+                if texto.isEmpty {
+                    contenido(destacado: destacado, resto: resto)
+                    SelloEbt()
+                } else {
+                    resultados.padding(.horizontal, Medida.margen).padding(.top, Medida.l)
+                }
             }
             .padding(.bottom, Medida.l)
         }
+        .scrollDismissesKeyboard(.immediately)
         .background(p.fondo)
+        #if DEBUG
+        .onAppear { if let b = UserDefaults.standard.string(forKey: "busca") { busca = b } }
+        #endif
+        // Espera a que deje de escribir; al teclear otra letra la búsqueda anterior se cancela.
+        .task(id: texto) {
+            hallados = nil
+            falloBusqueda = false
+            guard !texto.isEmpty else { return }
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            do {
+                let r = try await modelo.buscarEventos(texto)
+                if !Task.isCancelled { hallados = r }
+            } catch {
+                if !Task.isCancelled { falloBusqueda = true }
+            }
+        }
         .refreshable { await modelo.recargar() }
+    }
+
+    @ViewBuilder private var resultados: some View {
+        if falloBusqueda {
+            FranjaInfo(icono: "wifi.slash", titulo: "No pudimos buscar", detalle: "Revisa tu conexión y escribe de nuevo.")
+        } else if let hallados {
+            if hallados.isEmpty {
+                VStack(alignment: .leading, spacing: Medida.xs) {
+                    Text("Nada con «\(texto)»").font(Tipo.renglon()).foregroundStyle(p.texto)
+                    Text("Prueba con el nombre del evento, el lugar o la ciudad.").font(Tipo.secundario()).foregroundStyle(p.apagado)
+                }
+                .padding(.top, Medida.m)
+            } else {
+                ForEach(hallados) { e in
+                    BotonEvento(evento: e) { TarjetaEvento(evento: e) }.padding(.bottom, Medida.m)
+                }
+            }
+        } else {
+            ProgressView().frame(maxWidth: .infinity).padding(.top, Medida.xl)
+        }
     }
 
     @ViewBuilder
@@ -115,6 +164,37 @@ struct Cartelera: View {
                 }
             }
         }
+    }
+}
+
+private struct CampoBuscar: View {
+    @Environment(\.paleta) private var p
+    @Binding var texto: String
+    @FocusState private var enfocado: Bool
+
+    var body: some View {
+        HStack(spacing: Medida.s) {
+            Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .semibold)).foregroundStyle(p.apagado)
+                .accessibilityHidden(true)
+            TextField("", text: $texto, prompt: Text("Evento, lugar o ciudad").foregroundStyle(p.apagado))
+                .font(Tipo.cuerpo()).foregroundStyle(p.texto)
+                .autocorrectionDisabled().submitLabel(.search).focused($enfocado)
+                .accessibilityLabel("Buscar eventos")
+            if !texto.isEmpty {
+                Button { texto = "" } label: {
+                    Image(systemName: "xmark.circle.fill").font(.system(size: 17)).foregroundStyle(p.apagado)
+                        .frame(width: 44, height: Medida.toque).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Borrar búsqueda")
+            }
+        }
+        .padding(.leading, Medida.l).padding(.trailing, texto.isEmpty ? Medida.l : Medida.xs)
+        .frame(minHeight: Medida.toque)
+        .background(p.superficie, in: RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).strokeBorder(p.linea, lineWidth: 1))
+        .contentShape(Rectangle())
+        .onTapGesture { enfocado = true }
     }
 }
 
@@ -243,18 +323,11 @@ private struct TarjetaDestacado: View {
     var body: some View {
         BotonEvento(evento: evento) {
             VStack(alignment: .leading, spacing: 0) {
-                ZStack(alignment: .bottomLeading) {
-                    PortadaCliente(ref: evento.imagenRef(host: modelo.cliente.host), alto: 260)
+                PortadaCliente(ref: evento.imagenRef(host: modelo.cliente.host), alto: 200, velo: false)
+                HStack(alignment: .bottom, spacing: Medida.m) {
                     VStack(alignment: .leading, spacing: Medida.xs) {
-                        Etiqueta(texto: "Destacado", color: .white.opacity(0.85))
-                        Text(evento.title).font(Tipo.heroe(30)).tracking(Tipo.apretado(30)).foregroundStyle(.white)
+                        Text(evento.title).font(Tipo.heroe(26)).tracking(Tipo.apretado(26)).foregroundStyle(p.texto)
                             .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
-                    }
-                    .padding(Medida.l)
-                }
-                .frame(height: 260)
-                HStack(alignment: .center, spacing: Medida.m) {
-                    VStack(alignment: .leading, spacing: 2) {
                         if let d = evento.startsAt {
                             Text(Formato.rangoFechas(d, evento.endsAt)).font(Tipo.dato(14, relativeTo: .subheadline)).foregroundStyle(p.texto)
                         }
@@ -288,7 +361,7 @@ private struct TarjetaSemana: View {
                 .clipped()
             VStack(alignment: .leading, spacing: Medida.xs) {
                 if let d = evento.startsAt {
-                    Text(Formato.diaCorto(d).uppercased()).font(Tipo.dato(13, relativeTo: .caption)).foregroundStyle(p.apagado)
+                    Text(Formato.diaCorto(d)).font(Tipo.dato(13, relativeTo: .caption)).foregroundStyle(p.apagado)
                 }
                 Text(evento.title).font(Tipo.renglon()).foregroundStyle(p.texto)
                     .lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)

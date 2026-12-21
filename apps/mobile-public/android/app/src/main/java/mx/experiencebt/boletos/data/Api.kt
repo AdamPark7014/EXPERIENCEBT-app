@@ -512,6 +512,35 @@ class Api(val host: String) {
         JSONObject(post("/orders/claim", JSONObject().put("orders", arr), mapOf("Authorization" to "Bearer $acceso"))).optInt("claimed")
     }
 
+    // --- Transferir boletos ---------------------------------------------------------------------
+
+    private fun conAcceso(acceso: String) = mapOf("Authorization" to "Bearer $acceso")
+
+    suspend fun transferir(acceso: String, ticketId: String, correo: String, mensaje: String?) = withContext(Dispatchers.IO) {
+        val cuerpo = JSONObject().put("ticketId", ticketId).put("toEmail", correo)
+        if (!mensaje.isNullOrBlank()) cuerpo.put("message", mensaje)
+        post("/tickets/transfer", cuerpo, conAcceso(acceso))
+        Unit
+    }
+
+    suspend fun aceptarTransferencia(acceso: String, codigo: String) = withContext(Dispatchers.IO) {
+        post("/tickets/transfer/accept", JSONObject().put("transferCode", codigo), conAcceso(acceso))
+        Unit
+    }
+
+    suspend fun cancelarTransferencia(acceso: String, id: String) = withContext(Dispatchers.IO) {
+        post("/tickets/transfer/${cod(id)}/cancel", JSONObject(), conAcceso(acceso))
+        Unit
+    }
+
+    suspend fun transferencias(acceso: String): JSONObject = withContext(Dispatchers.IO) {
+        JSONObject(ejecutar(Request.Builder().url("$apiBase/tickets/transfer/mine").get().header("Authorization", "Bearer $acceso")))
+    }
+
+    suspend fun pasesRecibidos(acceso: String): JSONObject = withContext(Dispatchers.IO) {
+        JSONObject(ejecutar(Request.Builder().url("$apiBase/tickets/transfer/received-passes").get().header("Authorization", "Bearer $acceso")))
+    }
+
     suspend fun codigos(publicId: String, token: String): Pair<String, List<CodigoQr>> = withContext(Dispatchers.IO) {
         val o = JSONObject(get("/orders/$publicId/qrcodes?token=${cod(token)}"))
         val arr = o.optJSONArray("tickets") ?: JSONArray()

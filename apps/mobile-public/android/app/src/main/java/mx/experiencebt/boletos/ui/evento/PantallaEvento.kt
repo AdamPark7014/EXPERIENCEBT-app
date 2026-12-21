@@ -65,6 +65,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.experiencebt.boletos.data.Evento
 import mx.experiencebt.boletos.data.cliente.Cartelera
@@ -265,7 +266,7 @@ private fun Cartel(e: Evento) {
     val url = e.extra.banner ?: e.extra.imagen
     Box(Modifier.fillMaxWidth().padding(horizontal = Medidas.margen), contentAlignment = Alignment.Center) {
         val forma = RoundedCornerShape(Medidas.radioPase)
-        Box(Modifier.widthIn(max = 400.dp).fillMaxWidth().aspectRatio(if (url != null) 0.8f else 1.6f).clip(forma).background(p.profundo)) {
+        Box(Modifier.widthIn(max = 400.dp).fillMaxWidth().aspectRatio(if (url != null) 1.4f else 1.6f).clip(forma).background(p.profundo)) {
             if (url != null) {
                 ImagenCliente(url, e.titulo, Modifier.matchParentSize())
             } else {
@@ -286,7 +287,7 @@ private fun Cabecera(modelo: AppModelo, e: Evento, pagina: mx.experiencebt.bolet
         val kicker = pagina?.heroe?.kicker?.takeIf { it.isNotBlank() } ?: Cartelera.categoria(x.categoria)
         if (kicker != null) Etiqueta(kicker)
         Text(
-            e.titulo, style = MaterialTheme.typography.headlineMedium, color = p.texto,
+            e.titulo, style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp, lineHeight = 34.sp), color = p.texto,
             modifier = Modifier.padding(top = Medidas.xs).semantics { heading() },
         )
         val fecha = e.inicia?.let { i ->

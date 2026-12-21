@@ -54,4 +54,33 @@ describe('TicketTransferService', () => {
     const data = ticketUpdate.mock.calls[0][0].data;
     expect(data.code).toMatch(/^BLT-[0-9A-F]{16}$/);
   });
+
+  it('quien recibe obtiene el pase con la llave del código nuevo; el que ya volvió a transferir no', async () => {
+    process.env.TICKET_QR_SECRET = 'prueba-de-llave-de-qr-0123456789abcdef';
+    const event = { id: 'e1', title: 'Feria', slug: 'feria', startsAt: new Date(), endsAt: null, venue: null, organization: { slug: 'puebla', tenantTheme: { subdomain: 'feriapuebla' } } };
+    const fila = (id: string, toUserId: string) => ({
+      id, code: `BLT-${id}`, status: TicketStatus.SOLD, section: null, row: null, seatNumber: null, event,
+      transfers: [{ id: `tr-${id}`, toUserId, acceptedAt: new Date() }],
+    });
+    const svc = service({ ticket: { findMany: jest.fn().mockResolvedValue([fila('t1', 'b'), fila('t2', 'otro')]) } });
+    const res = await svc.receivedPasses('b');
+    expect(res.tickets.map((t) => t.pass.ticketId)).toEqual(['t1']);
+    expect(res.tickets[0].pass.key).toBeTruthy();
+    expect(res.tickets[0].host).toMatch(/^feriapuebla\./);
+    expect(JSON.stringify(res)).not.toContain('BLT-t1');
+  });
+
+  it.each([
+    [true, { OR: [{ toEmail: 'b@correo.mx' }, { toUserId: 'b' }] }],
+    [false, { toUserId: 'b' }],
+  ])('con correo comprobado=%s, las recibidas se buscan sin regalar códigos ajenos', async (emailVerified, where) => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const svc = service({
+      ticketTransfer: { findMany },
+      user: { findUnique: jest.fn().mockResolvedValue({ email: 'b@correo.mx', emailVerified }) },
+    });
+    await svc.listByUser({ userId: 'b', email: 'b@correo.mx' }, {});
+    expect(findMany.mock.calls[1][0].where).toEqual(where);
+    expect(findMany.mock.calls[0][0].select.ticket.select.code).toBeUndefined();
+  });
 });

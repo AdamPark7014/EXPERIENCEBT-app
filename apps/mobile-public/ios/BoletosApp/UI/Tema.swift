@@ -141,14 +141,12 @@ enum Medida {
 /// Tipografía (OFL, google/fonts), con Dynamic Type por `relativeTo:`.
 /// - Inter Tight 800: titulares.
 /// - Inter 400/500/600: todo el texto.
-/// - JetBrains Mono 500: datos (fechas cortas, folio, orden, cuenta regresiva, total, «cambia en 12 s»).
 /// Son instancias estáticas (no variables): el nombre PostScript elige el peso, sin depender de `.weight`.
 enum Tipo {
     private static let titular = "InterTight-ExtraBold"
     private static let regular = "Inter-Regular"
     private static let medio = "Inter-Medium"
     private static let semi = "Inter-SemiBold"
-    private static let mono = "JetBrainsMono-Medium"
 
     /// Título grande de pantalla (34).
     static func titulo() -> Font { .custom(titular, size: 34, relativeTo: .largeTitle) }
@@ -170,9 +168,9 @@ enum Tipo {
     static func nota() -> Font { .custom(medio, size: 13, relativeTo: .footnote) }
     /// Etiqueta en mayúsculas (13, +6 %).
     static func etiqueta() -> Font { .custom(semi, size: 13, relativeTo: .caption) }
-    /// Dato en mono: tamaño libre y su estilo de referencia para Dynamic Type.
+    /// Dato (fecha, precio, cuenta): la letra de la app con cifras de ancho fijo.
     static func dato(_ tam: CGFloat = 15, relativeTo estilo: Font.TextStyle = .subheadline) -> Font {
-        .custom(mono, size: tam, relativeTo: estilo)
+        .custom(tam > 15 ? semi : medio, size: tam, relativeTo: estilo).monospacedDigit()
     }
     /// Barra de pestañas (no crece: igual que la del sistema).
     static func pestana(_ activa: Bool) -> Font { .custom(activa ? semi : medio, size: 13, relativeTo: .caption2) }

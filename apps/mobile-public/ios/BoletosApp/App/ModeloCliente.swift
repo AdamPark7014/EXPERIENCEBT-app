@@ -272,6 +272,18 @@ extension Modelo {
         hayMasEventos = mas.count >= Self.pagina
     }
 
+    /// Busca por título, lugar, ciudad o género en toda la cartelera del cliente, no solo en lo ya cargado.
+    func buscarEventos(_ texto: String) async throws -> [Evento] {
+        #if DEBUG
+        if demoCliente {
+            return ClienteDemo.eventos(host: cliente.host).filter {
+                ($0.title + " " + ($0.venue?.name ?? "")).localizedStandardContains(texto)
+            }
+        }
+        #endif
+        return try await apiDe(cliente.host).eventos(limite: 40, busca: texto)
+    }
+
     /// Chip de categoría: vuelve a pedir la cartelera con ese filtro (sin cambiar el modo del Inicio).
     func filtrar(_ categoria: String) async {
         guard categoria != self.categoria else { return }

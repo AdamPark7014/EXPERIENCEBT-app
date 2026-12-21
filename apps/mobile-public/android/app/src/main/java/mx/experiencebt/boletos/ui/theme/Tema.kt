@@ -158,9 +158,6 @@ val Inter = FontFamily(
     Font(R.font.inter_semibold, FontWeight.SemiBold),
 )
 
-/** JetBrains Mono 500: datos (fechas cortas, folio, orden, cuenta regresiva, «cambia en 12 s», totales). */
-val Mono = FontFamily(Font(R.font.jetbrains_mono_medium, FontWeight.Medium))
-
 private val centrado = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 
 private fun titular(tam: Int, alto: Int) = TextStyle(
@@ -194,13 +191,14 @@ val Tipos = Typography(
     labelSmall = texto(13, 16, FontWeight.SemiBold, 0.06f),
 )
 
-/** Estilos de dato en JetBrains Mono. */
+/** Datos (fechas, precios, cuentas): la letra de la app con cifras de ancho fijo para que no bailen. */
 object Dato {
-    val grande = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 28.sp, lineHeight = 32.sp, letterSpacing = (-0.01).em)
-    val medio = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 22.sp, lineHeight = 28.sp)
-    val normal = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp)
-    val chico = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 18.sp)
-    val etiqueta = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 16.sp, letterSpacing = 0.04.em)
+    private fun dato(tam: Int, alto: Int, peso: FontWeight) = texto(tam, alto, peso).copy(fontFeatureSettings = "tnum")
+    val grande = dato(28, 32, FontWeight.SemiBold)
+    val medio = dato(22, 28, FontWeight.SemiBold)
+    val normal = dato(16, 22, FontWeight.SemiBold)
+    val chico = dato(14, 18, FontWeight.Medium)
+    val etiqueta = dato(13, 16, FontWeight.Medium)
 }
 
 val LocalPaleta = staticCompositionLocalOf { PaletaClara }

@@ -234,9 +234,8 @@ struct DivisorFila: View {
     }
 }
 
-/// Ícono de fila: tinta sobre círculo neutro (nunca a color).
+/// Ícono de fila: blanco sobre el color de su tema (fechas, lugar, boleto, persona…), para encontrarlo de un vistazo.
 struct IconoFila: View {
-    @Environment(\.paleta) private var p
     @ScaledMetric(relativeTo: .body) private var escala: CGFloat = 1
     let sistema: String
     var lado: CGFloat = 32
@@ -248,10 +247,26 @@ struct IconoFila: View {
         let l = Self.ladoEscalado(lado, escala: escala)
         Image(systemName: sistema)
             .font(.system(size: l * 0.45, weight: .semibold))
-            .foregroundStyle(p.texto)
+            .foregroundStyle(.white)
             .frame(width: l, height: l)
-            .background(Circle().fill(p.superficie2))
+            .background(RoundedRectangle(cornerRadius: l * 0.28, style: .continuous).fill(Self.color(sistema)))
             .accessibilityHidden(true)
+    }
+
+    /// Todos dan al menos 3:1 con el blanco del ícono.
+    static func color(_ sistema: String) -> Color {
+        let temas: [([String], UInt32)] = [
+            (["calendar"], 0xD6336C),
+            (["clock", "door", "hourglass", "timer", "sun", "flame"], 0xD9480F),
+            (["mappin", "map", "car", "bus", "tram", "location", "figure.walk", "parkingsign"], 0x0B7A4B),
+            (["ticket", "qrcode", "doc", "number", "seal", "wallet", "tag"], 0x6741D9),
+            (["person", "iphone", "envelope", "phone", "questionmark", "bubble", "message", "globe", "link"], 0x1864AB),
+            (["creditcard", "arrow.uturn", "banknote", "lock", "shield", "wifi"], 0x0B7285),
+            (["music", "mic", "guitar", "star", "sparkle", "theatermasks", "party"], 0x9C36B5),
+            (["fork", "cup", "wineglass", "cart", "bag"], 0xC2410C),
+        ]
+        for (claves, color) in temas where claves.contains(where: { sistema.contains($0) }) { return Color(hex: color) }
+        return Color(hex: 0x495057)
     }
 }
 
@@ -595,21 +610,18 @@ extension Pestana {
     var iconoActivo: String { icono + ".fill" }
 }
 
-/// Barra flotante monocroma: el activo en tinta sobre una píldora neutra, los demás apagados. Sin insignia numérica:
-/// un punto rosa solo cuando hay un boleto nuevo sin abrir.
-struct BarraFlotante: View {
+/// Barra de pestañas pegada abajo, opaca y de lado a lado, como la del sistema: nada del contenido pasa por detrás.
+/// Un punto con el color del cliente avisa que hay un boleto nuevo sin abrir.
+struct BarraPestanas: View {
     @Environment(\.paleta) private var p
     @Environment(\.accessibilityReduceMotion) private var quieto
     @Binding var pestana: Pestana
     /// En modo cartelera no hay Comprar (se compra desde el detalle de cada evento).
     var pestanas: [Pestana] = [.inicio, .comprar, .cartera, .info]
     let punto: Bool
-    @Namespace private var espacio
-    /// iPhone con botón de inicio (SE): sin franja del indicador, la barra necesita su propio aire abajo.
-    let sinIndicador = UIScreen.main.bounds.height < 700
 
     var body: some View {
-        HStack(spacing: Medida.xs) {
+        HStack(spacing: 0) {
             ForEach(pestanas, id: \.self) { t in
                 let activa = t == pestana
                 Button {
@@ -617,8 +629,8 @@ struct BarraFlotante: View {
                 } label: {
                     VStack(spacing: 2) {
                         Image(systemName: activa ? t.iconoActivo : t.icono)
-                            .font(.system(size: 19, weight: activa ? .semibold : .regular))
-                            .frame(height: 26)
+                            .font(.system(size: 20, weight: activa ? .semibold : .regular))
+                            .frame(height: 28)
                             .overlay(alignment: .topTrailing) {
                                 if t == .cartera && punto {
                                     Circle().fill(p.acento).frame(width: 9, height: 9).offset(x: 6, y: 0)
@@ -627,14 +639,8 @@ struct BarraFlotante: View {
                             }
                         Text(t.titulo).font(Tipo.pestana(activa)).lineLimit(1).minimumScaleFactor(0.85)
                     }
-                    .foregroundStyle(activa ? p.texto : p.apagado)
+                    .foregroundStyle(activa ? p.tintaAcento : p.apagado)
                     .frame(maxWidth: .infinity, minHeight: 52)
-                    .background {
-                        if activa {
-                            Capsule().fill(p.texto.opacity(p.oscuro ? 0.12 : 0.07))
-                                .matchedGeometryEffect(id: "activa", in: espacio)
-                        }
-                    }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -644,26 +650,11 @@ struct BarraFlotante: View {
                 .accessibilityAddTraits(activa ? [.isSelected, .isButton] : .isButton)
             }
         }
-        .padding(6)
+        .padding(.horizontal, Medida.s).padding(.top, 6).padding(.bottom, 2)
         .dynamicTypeSize(...DynamicTypeSize.large)
-        .background(.regularMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(p.linea, lineWidth: 0.5))
-        .shadow(color: .black.opacity(p.oscuro ? 0.5 : 0.10), radius: 20, y: 8)
-        .padding(.horizontal, Medida.margen)
-        .padding(.top, Medida.s)
-        .padding(.bottom, sinIndicador ? Medida.s : Medida.xs)
-        // Borde inferior de desplazamiento: el contenido se desvanece al llegar a la barra y nunca asoma por debajo
-        // (antes «Ver precios» o una pregunta quedaban a la vista entre la barra y el indicador de inicio).
-        .background {
-            LinearGradient(stops: [
-                .init(color: p.fondo.opacity(0), location: 0),
-                .init(color: p.fondo.opacity(0.92), location: 0.42),
-                .init(color: p.fondo, location: 0.62),
-            ], startPoint: .top, endPoint: .bottom)
-            .ignoresSafeArea(edges: .bottom)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-        }
+        .frame(maxWidth: .infinity)
+        .background(p.superficie.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Rectangle().fill(p.linea).frame(height: 0.5) }
         .sensoryFeedback(.selection, trigger: pestana)
     }
 }

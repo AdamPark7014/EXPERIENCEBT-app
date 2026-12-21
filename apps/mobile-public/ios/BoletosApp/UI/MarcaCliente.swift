@@ -138,7 +138,8 @@ enum MarcaCliente {
     private static func derivar(accion: String, oscuro: Bool, profundo: String, aclarar: Bool = true) -> Tokens {
         // En oscuro el mismo tono con más luz, hasta 4.5:1 sobre la superficie de sala.
         let color = oscuro && aclarar ? asegurarContraste(accion, referenciaOscura, 4.5) : accion.lowercased()
-        let sobre = contraste(color, "#ffffff") >= 4.5 ? "#ffffff" : "#111111"
+        // En claro, letra blanca si el color llega a 3:1 (se oscurece un poco); en oscuro 4.5, para no apagarlo.
+        let sobre = contraste(color, "#ffffff") >= (oscuro ? 4.5 : 3) ? "#ffffff" : "#111111"
         let boton = contraste(color, sobre) >= 4.5 ? color : asegurarContraste(color, sobre, 4.5)
         let superficie = oscuro ? superficieOscura : superficieClara
         let fondo = oscuro ? fondoOscuro : fondoClaro

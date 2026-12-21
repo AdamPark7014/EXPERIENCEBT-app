@@ -150,6 +150,8 @@ final class Modelo {
     var cuenta: Sesion? = BovedaSesion.leer()
     var cuentaAbierta = false
     var sincronizandoCuenta = false
+    /// Boletos enviados y recibidos por esta cuenta.
+    var buzon = BuzonTransferencias()
     @ObservationIgnored var accesoCuenta: (token: String, vence: Date)?
     @ObservationIgnored var ultimaSincroniaCuenta: Date?
     @ObservationIgnored var renovandoSesion: Task<String?, Never>?

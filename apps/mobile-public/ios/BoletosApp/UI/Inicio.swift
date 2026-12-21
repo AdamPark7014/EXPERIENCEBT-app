@@ -106,7 +106,7 @@ struct Inicio: View {
     }
 }
 
-/// Tarjeta de «Qué vivir»: foto 16:10, etiqueta de vidrio, título y una línea.
+/// Tarjeta de «Qué vivir»: foto 16:10 y, debajo, su tema, el título y una línea.
 private struct TarjetaVivencia: View {
     @Environment(\.paleta) private var p
     let vivencia: Editorial.Vivencia
@@ -116,9 +116,9 @@ private struct TarjetaVivencia: View {
             Color.clear.frame(width: 264, height: 165)
                 .overlay { ImagenCliente(ref: vivencia.foto) }
                 .clipped()
-                .overlay(alignment: .topLeading) { PastillaVidrio(texto: vivencia.etiqueta).padding(Medida.m) }
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Medida.xs) {
+                Text(vivencia.etiqueta).font(Tipo.nota()).foregroundStyle(p.apagado)
                 Text(vivencia.titulo).font(Tipo.renglon()).foregroundStyle(p.texto)
                 Text(vivencia.texto).font(Tipo.secundario()).foregroundStyle(p.apagado)
                     .lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
@@ -143,17 +143,9 @@ struct TuAcceso: View {
         let accesos = orden.accesos
         VStack(alignment: .leading, spacing: Medida.l) {
             HStack(spacing: Medida.m) {
-                // Pase en miniatura: foto con el filo de cromo y el boleto 3D encima.
-                ZStack {
-                    Color.clear.frame(width: 56, height: 56)
-                        .overlay { ImagenCliente(ref: modelo.imagenPase(orden)) }
-                        .clipped()
-                    LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
-                    Image("ebt_marca").resizable().scaledToFit().frame(width: 24, height: 24)
-                }
-                .frame(width: 56, height: 56)
-                .clipShape(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous))
-                .overlay(BordeCromo(forma: RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous), grosor: 1))
+                Color.clear.frame(width: 56, height: 56)
+                    .overlay { ImagenCliente(ref: modelo.imagenPase(orden)) }
+                    .clipShape(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous))
                 .accessibilityHidden(true)
                 // Con letra de accesibilidad la miniatura le robaba el ancho al texto (fechas partidas en 4 renglones).
                 .opacity(letra.isAccessibilitySize ? 0 : 1)
@@ -201,11 +193,10 @@ struct HeroEvento: View {
     var alSecundario: (String) -> Void = { _ in }
     @State private var agendar = false
     @State private var dejarAviso = false
-    private let forma = RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous)
     /// Teléfonos bajos (iPhone SE): portada y título más compactos para que el llamado quede a la vista.
     private let compacto = UIScreen.main.bounds.height < 700
-    private var alto: CGFloat { compacto ? 360 : 440 }
-    private var tamTitulo: CGFloat { compacto ? 36 : 42 }
+    private var alto: CGFloat { compacto ? 170 : 220 }
+    private var tamTitulo: CGFloat { compacto ? 30 : 34 }
 
     /// Apertura de la venta: la de la API (o la de la build si aún no carga).
     private var apertura: Date? {
@@ -226,10 +217,18 @@ struct HeroEvento: View {
         let pr = modelo.presentacion
         let abierta = modelo.carga.ventaAbierta
         let cancelado = modelo.carga.evento?.cancelado ?? false
-        VStack(alignment: .leading, spacing: Medida.m) {
-            cartel(pr, abierta: abierta, cancelado: cancelado)
-            if !cancelado { llamados(abierta: abierta) }
+        VStack(alignment: .leading, spacing: 0) {
+            Color.clear.frame(maxWidth: .infinity).frame(height: alto)
+                .overlay { ImagenCliente(ref: pr.portada) }
+                .clipped()
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Medida.l) {
+                texto(pr, abierta: abierta, cancelado: cancelado)
+                if !cancelado { VStack(spacing: Medida.xs) { llamados(abierta: abierta) } }
+            }
+            .padding(Medida.margen)
         }
+        .tarjeta(radio: Medida.radioPase)
         .sheet(isPresented: $agendar) {
             if let apertura {
                 AgendarEvento(titulo: "Abre la venta: \(pr.titulo)", inicio: apertura,
@@ -244,74 +243,46 @@ struct HeroEvento: View {
         }
     }
 
-    private func cartel(_ pr: Presentacion, abierta: Bool, cancelado: Bool) -> some View {
-        ZStack(alignment: .bottomLeading) {
-            Color.clear.frame(maxWidth: .infinity).frame(height: alto)
-                .overlay { ImagenCliente(ref: pr.portada) }
-                .clipped()
-                .accessibilityHidden(true)
-            LinearGradient(stops: [
-                .init(color: .black.opacity(0.15), location: 0),
-                // La fecha cae cerca del 35 %: ahí ya va oscuro para que se lea sobre cualquier foto.
-                .init(color: .black.opacity(0.1), location: 0.15),
-                .init(color: .black.opacity(0.6), location: 0.34),
-                .init(color: .black.opacity(0.78), location: 0.55),
-                .init(color: .black.opacity(0.92), location: 1),
-            ], startPoint: .top, endPoint: .bottom)
-
-            VStack(alignment: .leading, spacing: 0) {
-                Spacer(minLength: 0)
-                if modelo.cliente.editorial == nil, let k = modelo.cliente.pagina?.hero?.kicker, !k.isEmpty {
-                    PastillaVidrio(texto: k).padding(.bottom, Medida.m)
-                }
-                let linea = [pr.fechas, pr.lugarCorto].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-                if !linea.isEmpty {
-                    Text(linea.uppercased())
-                        .font(Tipo.dato(13, relativeTo: .caption)).foregroundStyle(.white)
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                }
-                Text(titulo)
-                    .font(Tipo.heroe(tamTitulo)).tracking(Tipo.apretado(tamTitulo))
-                    .foregroundStyle(.white)
-                    .lineLimit(2).minimumScaleFactor(0.7)
-                    .padding(.top, Medida.s)
-                    .accessibilityAddTraits(.isHeader)
-                if let lema = pr.lema, !lema.isEmpty {
-                    Text(lema).font(Tipo.secundario()).foregroundStyle(.white.opacity(0.8)).padding(.top, Medida.xs)
-                        .lineLimit(3)
-                }
-                estadoVenta(abierta: abierta, cancelado: cancelado)
+    private func texto(_ pr: Presentacion, abierta: Bool, cancelado: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if modelo.cliente.editorial == nil, let k = modelo.cliente.pagina?.hero?.kicker, !k.isEmpty {
+                Text(k).font(Tipo.nota()).foregroundStyle(p.tintaAcento).padding(.bottom, Medida.xs)
             }
-            .padding(Medida.margen)
+            Text(titulo)
+                .font(Tipo.heroe(tamTitulo)).tracking(Tipo.apretado(tamTitulo)).foregroundStyle(p.texto)
+                .lineLimit(3).minimumScaleFactor(0.7)
+                .accessibilityAddTraits(.isHeader)
+            let linea = [pr.fechas, pr.lugarCorto].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+            if !linea.isEmpty {
+                Text(linea).font(Tipo.fila()).foregroundStyle(p.texto).padding(.top, Medida.s)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let lema = pr.lema, !lema.isEmpty {
+                Text(lema).font(Tipo.secundario()).foregroundStyle(p.apagado).padding(.top, Medida.xs)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            estadoVenta(abierta: abierta, cancelado: cancelado)
         }
-        .frame(height: alto)
-        .clipShape(forma)
-        .shadow(color: .black.opacity(p.oscuro ? 0 : 0.14), radius: 20, y: 10)
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     @ViewBuilder private func estadoVenta(abierta: Bool, cancelado: Bool) -> some View {
         if cancelado {
-            PastillaVidrio(texto: "Evento cancelado", icono: "xmark.circle").padding(.top, Medida.l)
+            Chip(texto: "Evento cancelado", icono: "xmark.circle", tono: .error).padding(.top, Medida.m)
         } else if abierta {
-            HStack(spacing: Medida.s) {
-                Circle().fill(Paleta.oscura.exito).frame(width: 8, height: 8).accessibilityHidden(true)
-                Text(modelo.carga.evento?.precioMin.map { "Venta abierta · desde \(Formato.pesos($0))" } ?? "Venta abierta")
-            }
-            .font(Tipo.nota()).foregroundStyle(.white)
-            .padding(.horizontal, Medida.m).padding(.vertical, Medida.s)
-            .background(.ultraThinMaterial, in: Capsule())
-            .environment(\.colorScheme, .dark)
-            .padding(.top, Medida.l)
+            Chip(texto: modelo.carga.evento?.precioMin.map { "A la venta desde \(Formato.pesos($0))" } ?? "A la venta",
+                 icono: "checkmark.circle.fill", tono: .exito)
+                .padding(.top, Medida.m)
         } else if let apertura {
             // La cuenta dice a qué cuenta: la fecha de apertura va justo encima, dentro del cartel.
             Text(Formato.aperturaVenta(apertura))
-                .font(Tipo.nota()).foregroundStyle(.white.opacity(0.85))
+                .font(Tipo.fila()).foregroundStyle(p.texto)
                 .lineLimit(2)
                 .padding(.top, Medida.l)
-            CuentaRegresiva(apertura: apertura).padding(.top, Medida.s)
+            CuentaRegresiva(apertura: apertura).padding(.top, Medida.m)
         } else if let mensaje = modelo.carga.evento?.sale?.message, !mensaje.isEmpty {
-            Text(mensaje).font(Tipo.nota()).foregroundStyle(.white.opacity(0.85)).padding(.top, Medida.l)
+            Text(mensaje).font(Tipo.fila()).foregroundStyle(p.texto).padding(.top, Medida.l)
         }
     }
 
@@ -373,6 +344,7 @@ struct HeroEvento: View {
 
 /// Días · horas · minutos a la apertura de la venta, en mono sobre vidrio.
 private struct CuentaRegresiva: View {
+    @Environment(\.paleta) private var p
     let apertura: Date
 
     var body: some View {
@@ -386,26 +358,26 @@ private struct CuentaRegresiva: View {
                 Unidad(valor: (seg % 3_600) / 60, etiqueta: "min")
             }
             .padding(.vertical, Medida.m)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous))
-            .environment(\.colorScheme, .dark)
+            .background(p.superficie2, in: RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous))
             .accessibilityElement(children: .combine)
             .accessibilityLabel("La venta abre en \(seg / 86_400) días, \((seg % 86_400) / 3_600) horas y \((seg % 3_600) / 60) minutos")
         }
     }
 
     private var separador: some View {
-        Rectangle().fill(.white.opacity(0.18)).frame(width: 0.5, height: 32)
+        Rectangle().fill(p.linea).frame(width: 0.5, height: 32)
     }
 }
 
 private struct Unidad: View {
+    @Environment(\.paleta) private var p
     let valor: Int
     let etiqueta: String
     var body: some View {
         VStack(spacing: 2) {
-            Text(String(format: "%02d", valor)).font(Tipo.dato(28, relativeTo: .title)).monospacedDigit().foregroundStyle(.white)
+            Text(String(format: "%02d", valor)).font(Tipo.dato(28, relativeTo: .title)).foregroundStyle(p.texto)
                 .contentTransition(.numericText())
-            Text(etiqueta).font(Tipo.nota()).foregroundStyle(.white.opacity(0.7))
+            Text(etiqueta).font(Tipo.nota()).foregroundStyle(p.apagado)
         }
         .frame(maxWidth: .infinity)
     }

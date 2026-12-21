@@ -98,7 +98,7 @@ fun PantallaRecuperar(modelo: AppModelo, cerrar: () -> Unit) {
 
     Box(Modifier.fillMaxSize().background(p.fondo)) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().imePadding(),
+            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()),
         ) {
             Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = Medidas.xs), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = cerrar, modifier = Modifier.semantics { contentDescription = "Volver" }) {

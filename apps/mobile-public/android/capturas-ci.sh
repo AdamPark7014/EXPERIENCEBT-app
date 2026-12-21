@@ -40,6 +40,8 @@ nuevas() {
 ronda9() {
   ap=${1:-claro}; suf=""; [ "$ap" = oscuro ] && suf="-oscuro"
   tomar "cartelera$suf" -e apariencia "$ap" -e cliente cartelera
+  tomar "transferir$suf" -e apariencia "$ap" --ez boleto true -e pantalla transferir
+  tomar "buscar$suf" -e apariencia "$ap" -e cliente cartelera -e busca foro
   tomar "evento$suf" -e apariencia "$ap" -e cliente cartelera -e pantalla evento
   tomar "comprar-varias$suf" -e apariencia "$ap" -e cliente cartelera -e pantalla comprar-varias
   tomar "datos-asistentes$suf" -e apariencia "$ap" -e cliente cartelera -e pantalla datos-asistentes

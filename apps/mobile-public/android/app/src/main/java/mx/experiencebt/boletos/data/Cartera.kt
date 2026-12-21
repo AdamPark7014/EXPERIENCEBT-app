@@ -96,6 +96,9 @@ data class OrdenGuardada(
     /** Accesos de la orden: los pases si ya se descargaron, si no los códigos viejos (solo para contarlos). */
     val accesos: Int get() = pases?.pases?.size ?: codigos.size
     val qrListo: Boolean get() = pagada && !pases?.pases.isNullOrEmpty()
+
+    /** Llegó por transferencia: no hay compra que ver, solo el boleto. */
+    val recibida: Boolean get() = publicId.startsWith(Transferencias.PREFIJO)
 }
 
 class Cartera(context: Context) {

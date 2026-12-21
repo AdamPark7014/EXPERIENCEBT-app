@@ -52,6 +52,12 @@ export class TicketTransferController {
     );
   }
 
+  @Get('received-passes')
+  @ApiOperation({ summary: 'Dynamic QR passes of the tickets transferred to the current account' })
+  receivedPasses(@CurrentUser() user: AuthenticatedUser) {
+    return this.transferService.receivedPasses(user.sub);
+  }
+
   @Post(':id/cancel')
   @ApiOperation({ summary: 'Withdraw a transfer that has not been claimed yet' })
   cancel(@CurrentUser() user: AuthenticatedUser, @Param() params: TransferIdParamDto) {

@@ -98,7 +98,7 @@ import mx.experiencebt.boletos.ui.components.Hapticos
 import mx.experiencebt.boletos.ui.components.pesos
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
-import mx.experiencebt.boletos.ui.theme.Mono
+import mx.experiencebt.boletos.ui.theme.Inter
 
 /**
  * «Elige tu zona»: el recinto en 3D (el mismo de la tienda) o en plano, y debajo la lista, que es la vía principal del
@@ -352,7 +352,7 @@ private fun PlanoZonas(mapa: MapaZonas, elegida: String?, alTocar: (ZonaVenta) -
     var panX by remember(mapa.limites) { mutableStateOf(0.0) }
     var panY by remember(mapa.limites) { mutableStateOf(0.0) }
     val medidor = rememberTextMeasurer()
-    val estiloEscenario = TextStyle(fontFamily = Mono, fontSize = 11.sp, color = p.fondo, textAlign = TextAlign.Center)
+    val estiloEscenario = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = p.fondo, textAlign = TextAlign.Center)
     val disponibles = mapa.zonas.count { !it.agotada }
     val resumen = "Plano del recinto con ${mapa.zonas.size} zonas, $disponibles disponibles. Elige tu zona en la lista."
 

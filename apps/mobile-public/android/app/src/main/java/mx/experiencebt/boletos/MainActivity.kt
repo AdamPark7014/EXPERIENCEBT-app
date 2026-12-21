@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
         // Antes de crear el modelo: la pantalla de muestra decide qué datos de muestra se preparan.
         if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.pantalla = intent?.getStringExtra("pantalla")
         // `-e cliente cartelera|marca`: cliente de muestra de la ronda 9 (cartelera de varios eventos o marca propia).
+        if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.busca = intent?.getStringExtra("busca").orEmpty()
         if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.cliente = intent?.getStringExtra("cliente")
         mx.experiencebt.boletos.data.Api.version = BuildConfig.VERSION_NAME
         super.onCreate(savedInstanceState)

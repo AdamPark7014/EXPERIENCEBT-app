@@ -141,7 +141,7 @@ object TemaCliente {
         val primario = if (Contraste.valido(m.primario)) m.primario else Marca.PRIMARIO_OMISION
         val claro = boton(accion.lowercase())
         val oscuroBase = Contraste.asegurar(accion, SUPERFICIE_OSCURA, 4.5)
-        val oscuro = boton(oscuroBase)
+        val oscuro = boton(oscuroBase, minimoBlanco = 4.5)
         return TokensMarca(
             acento = claro.first,
             sobreAcento = claro.second,
@@ -153,9 +153,12 @@ object TemaCliente {
         )
     }
 
-    /** Botón ≥ 4.5:1 con su letra: blanco si alcanza; si no, tinta `#111111`; si ninguna, se ajusta el botón. */
-    fun boton(color: String): Pair<String, String> {
-        val sobre = if (Contraste.razon(color, "#ffffff") >= 4.5) "#ffffff" else "#111111"
+    /**
+     * Botón ≥ 4.5:1 con su letra: blanca si el color llega a [minimoBlanco] contra blanco; si no, `#111111`. En claro
+     * basta 3:1 (se oscurece un poco el botón); en oscuro 4.5, porque oscurecerlo lo apagaría contra el fondo.
+     */
+    fun boton(color: String, minimoBlanco: Double = 3.0): Pair<String, String> {
+        val sobre = if (Contraste.razon(color, "#ffffff") >= minimoBlanco) "#ffffff" else "#111111"
         val seguro = if (Contraste.razon(color, sobre) >= 4.5) color else Contraste.asegurar(color, sobre, 4.5)
         return seguro to sobre
     }

@@ -279,6 +279,8 @@ private struct ConSesion: View {
             .padding(.top, Medida.l)
         }
 
+        BoletosRecibidos().padding(.top, Medida.xl)
+
         Grupo {
             Button {
                 modelo.salirCuenta()

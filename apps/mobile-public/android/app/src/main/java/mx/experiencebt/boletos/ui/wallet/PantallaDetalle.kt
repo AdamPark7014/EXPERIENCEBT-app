@@ -76,7 +76,7 @@ fun PantallaDetalle(modelo: AppModelo, o: OrdenGuardada, cerrar: () -> Unit, rec
 
     Box(Modifier.fillMaxSize().background(p.fondo)) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding(),
+            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()),
         ) {
             Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = Medidas.xs), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = cerrar, modifier = Modifier.semantics { contentDescription = "Volver" }) {

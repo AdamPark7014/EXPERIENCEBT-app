@@ -16,6 +16,8 @@ import kotlinx.coroutines.sync.withLock
 import mx.experiencebt.boletos.BuildConfig
 import mx.experiencebt.boletos.avisos.AvisosApertura
 import mx.experiencebt.boletos.avisos.AvisosPush
+import mx.experiencebt.boletos.data.BuzonTransferencias
+import mx.experiencebt.boletos.data.Transferencias
 import mx.experiencebt.boletos.data.Oferta
 import mx.experiencebt.boletos.data.LectorButacas
 import mx.experiencebt.boletos.data.Butaca
@@ -476,6 +478,14 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                 cursor = Cartelera.cursorSiguiente(eventos, LIMITE_CARTELERA), actualizadaEn = System.currentTimeMillis(),
             )
         }
+    }
+
+    /** Busca por título, lugar, ciudad o género en toda la cartelera del cliente, no solo en lo ya cargado. */
+    suspend fun buscarEventos(texto: String): List<EventoResumen> {
+        if (BuildConfig.DEMO && Demo.cartelera) {
+            return _cartelera.value.eventos.filter { (it.titulo + " " + it.renglon).contains(texto, ignoreCase = true) }
+        }
+        return Cartelera.leerEventos(apiDe(hostCliente).cartelera(limite = 40, q = texto), hostCliente)
     }
 
     /** Siguiente página de «Próximos» (`cursor` = `id` del último). */
@@ -971,6 +981,10 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
      */
     fun refrescarPases(publicId: String) {
         val o = cartera.buscar(publicId) ?: return
+        if (o.recibida) {
+            sincronizarCuenta()
+            return
+        }
         if (o.token.isBlank()) return
         viewModelScope.launch {
             refrescarDetalle(publicId, forzar = false, vigencia = UNA_HORA)
@@ -1480,6 +1494,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         boveda.borrar()
         acceso = null
         _cuenta.value = null
+        _buzon.value = BuzonTransferencias()
         _estadoCuenta.value = EstadoCuenta.Quieta
     }
 
@@ -1513,6 +1528,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                         cartera.actualizar(o.publicId) { it.copy(token = o.token, enlaceVencido = false) }
                     }
                 }
+                sincronizarRecibidos(a)
                 ultimaSincronia = ahora
             } catch (e: CancellationException) {
                 throw e
@@ -1522,6 +1538,81 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                 _sincronizando.value = false
             }
         }
+    }
+
+    // --- Transferir boletos ---------------------------------------------------------------------
+
+    private val _buzon = MutableStateFlow(BuzonTransferencias())
+    val buzon: StateFlow<BuzonTransferencias> = _buzon
+
+    /**
+     * Los boletos que otras personas pasaron a esta cuenta, con su QR para abrir sin señal. Los que esta cuenta ya no
+     * tiene (los volvió a transferir o se reembolsaron) salen de la cartera; los de otra cuenta no se tocan.
+     */
+    private suspend fun sincronizarRecibidos(a: String) {
+        val r = try {
+            apiCuenta.pasesRecibidos(a)
+        } catch (_: ApiError) {
+            return
+        }
+        val vigentes = Transferencias.recibidos(r, System.currentTimeMillis()) { Catalogo.permitido(it) }
+        vigentes.forEach { n ->
+            if (cartera.buscar(n.publicId) == null) cartera.guardar(n) else cartera.actualizar(n.publicId) { it.copy(pases = n.pases, titulo = n.titulo) }
+        }
+        val ids = vigentes.map { it.publicId }.toSet()
+        val deEstaCuenta = boveda.ligadas
+        cartera.ordenes.value.filter { it.recibida && it.publicId in deEstaCuenta && it.publicId !in ids }.forEach { cartera.quitar(it.publicId) }
+        boveda.ligadas = deEstaCuenta + ids
+    }
+
+    fun cargarBuzon() {
+        if (_cuenta.value == null) { _buzon.value = BuzonTransferencias(); return }
+        viewModelScope.launch {
+            runCatching { accesoVigente()?.let { apiCuenta.transferencias(it) } }.getOrNull()?.let { _buzon.value = Transferencias.leer(it) }
+        }
+    }
+
+    /** Envía el boleto; null si salió bien o lo que hay que decirle a la persona. */
+    suspend fun transferir(ticketId: String, correo: String, mensaje: String): String? = operarTransferencia(
+        mapOf(
+            400 to "Este boleto no se puede transferir: el evento no lo permite o ya se usó.",
+            403 to "Este boleto no está a nombre de tu cuenta. Confirma tu correo en «Tu cuenta» e inténtalo de nuevo.",
+            409 to "Este boleto ya tiene un envío pendiente. Cancélalo para mandarlo a otra persona.",
+        ),
+    ) { a ->
+        // La compra de este teléfono pasa primero a la cuenta: solo su dueño puede transferirla.
+        ligarCon(a)
+        apiCuenta.transferir(a, ticketId, correo.trim().lowercase(), mensaje.trim().take(280))
+    }
+
+    suspend fun aceptarTransferencia(codigo: String): String? = operarTransferencia(
+        mapOf(
+            400 to "Ese envío venció. Pide que te lo manden otra vez.",
+            403 to "Ese boleto se envió a otro correo. Entra con la cuenta de ese correo.",
+            404 to "No encontramos ese código. Revísalo e inténtalo de nuevo.",
+            409 to "Ese boleto ya se aceptó o el envío se canceló.",
+        ),
+    ) { a ->
+        apiCuenta.aceptarTransferencia(a, codigo)
+        sincronizarRecibidos(a)
+    }
+
+    suspend fun cancelarTransferencia(id: String): String? = operarTransferencia(
+        mapOf(409 to "Ya lo aceptaron: el boleto es de la otra persona."),
+    ) { a -> apiCuenta.cancelarTransferencia(a, id) }
+
+    private suspend fun operarTransferencia(mensajes: Map<Int, String>, accion: suspend (String) -> Unit): String? {
+        val error = try {
+            val a = accesoVigente() ?: return if (_cuenta.value == null) "Entra otra vez a tu cuenta." else "Revisa tu señal e inténtalo de nuevo."
+            accion(a)
+            null
+        } catch (e: ApiError) {
+            mensajes[e.status] ?: if (e.sinRed) "Revisa tu señal e inténtalo de nuevo." else "No pudimos completar la operación. Inténtalo en un momento."
+        } catch (_: org.json.JSONException) {
+            "La respuesta del servidor no se pudo leer."
+        }
+        cargarBuzon()
+        return error
     }
 
     /** Compras nuevas del teléfono (recién pagadas o pegadas) se ligan solas si hay sesión. */
@@ -1657,6 +1748,9 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
  */
 object Demo {
     @Volatile var vacio = false
+
+    /** Texto ya escrito en la búsqueda de la cartelera (`-e busca foro`). */
+    @Volatile var busca = ""
 
     /** Las capturas nunca van a la red por la config del cliente: se quedan con la copia empaquetada. */
     const val sinRed = true

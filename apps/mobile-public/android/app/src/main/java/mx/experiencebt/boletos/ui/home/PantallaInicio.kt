@@ -86,7 +86,9 @@ import mx.experiencebt.boletos.ui.components.Etiqueta
 import mx.experiencebt.boletos.ui.components.Fila
 import mx.experiencebt.boletos.ui.components.Franja
 import mx.experiencebt.boletos.ui.components.Grupo
-import mx.experiencebt.boletos.ui.components.PastillaVidrio
+import mx.experiencebt.boletos.ui.components.Pastilla
+import mx.experiencebt.boletos.ui.components.Tono
+import androidx.compose.material.icons.outlined.CheckCircle
 import mx.experiencebt.boletos.ui.components.SelloEbt
 import mx.experiencebt.boletos.ui.components.Tarjeta
 import mx.experiencebt.boletos.ui.components.TituloSeccion
@@ -194,13 +196,12 @@ internal fun TuAcceso(o: OrdenGuardada, foto: String?, abrir: () -> Unit) {
     Tarjeta(Modifier.padding(start = Medidas.margen, end = Medidas.margen, bottom = Medidas.l).fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(56.dp).clip(RoundedCornerShape(Medidas.radioFila)).bordeCromo(Medidas.radioFila, 1.dp),
+                Modifier.size(56.dp).clip(RoundedCornerShape(Medidas.radioFila)),
             ) {
                 // La foto del evento si es de este cliente; si no, la superficie de su marca.
                 Box(Modifier.matchParentSize().background(colorProfundo(o)))
                 if (foto != null) {
                     ImagenCliente(foto, null, Modifier.matchParentSize())
-                    Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.25f)))
                 } else {
                     // Boleto de otro cliente: sin su foto, el ícono de boleto; antes quedaba un cuadro vacío.
                     Icon(Icons.Outlined.ConfirmationNumber, null, Modifier.align(Alignment.Center).size(28.dp), tint = Color.White)
@@ -213,7 +214,7 @@ internal fun TuAcceso(o: OrdenGuardada, foto: String?, abrir: () -> Unit) {
                 // Sin pases descargados todavía accesos es 0: mejor no mostrar «0 accesos».
                 if (o.accesos > 0) {
                     Text(
-                        if (o.accesos == 1) "1 acceso" else "${o.accesos} accesos",
+                        if (o.accesos == 1) "1 boleto" else "${o.accesos} boletos",
                         style = MaterialTheme.typography.bodyMedium, color = p.apagado,
                     )
                 }
@@ -224,30 +225,10 @@ internal fun TuAcceso(o: OrdenGuardada, foto: String?, abrir: () -> Unit) {
     }
 }
 
-/**
- * «A la venta» sobre la foto oscura: vidrio negro, punto en el verde de la paleta oscura y texto blanco
- * (blanco sobre negro al 60 % sobre el degradado ≥ 4.5:1; el verde claro de la paleta clara no se leía).
- */
-@Composable
-private fun PastillaALaVenta() {
-    Row(
-        Modifier
-            .clip(RoundedCornerShape(50))
-            .background(Color.Black.copy(alpha = 0.6f))
-            .border(1.dp, PaletaOscura.exito.copy(alpha = 0.6f), RoundedCornerShape(50))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(PaletaOscura.exito))
-        Spacer(Modifier.width(8.dp))
-        Text("A la venta", style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1)
-    }
-}
-
-/** Portada: foto nocturna, fecha en mono, «Feria de Puebla 2027» en un solo bloque y la cuenta regresiva en vidrio. */
+/** Portada: foto nocturna, fecha en mono, «Feria de Puebla 2027» en un solo bloque y la cuenta regresiva, debajo de la foto. */
 @Composable
 private fun HeroFeria(modelo: AppModelo, irABoletos: () -> Unit, tieneBoletos: Boolean) =
-    TopeLetra(1.15f) { HeroFeriaContenido(modelo, irABoletos, tieneBoletos) }
+    TopeLetra(1.5f) { HeroFeriaContenido(modelo, irABoletos, tieneBoletos) }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -267,68 +248,41 @@ private fun HeroFeriaContenido(modelo: AppModelo, irABoletos: () -> Unit, tieneB
     val apertura = listo?.evento?.ventaInicia ?: listo?.evento?.venta?.siguienteCambio ?: if (esFeria) AperturaVenta else null
     val falta = apertura?.let { Duration.between(Instant.ofEpochMilli(ahora), it) }
     val abierta = listo?.ventaAbierta == true
-    val forma = RoundedCornerShape(Medidas.radioPase)
     // Teléfonos chicos (360 dp de ancho o poca altura): portada y título más compactos.
     val conf = LocalConfiguration.current
     val compacto = conf.screenHeightDp < 760 || conf.screenWidthDp < 380
-    val tamTitulo = if (compacto) 34.sp else 42.sp
+    val tamTitulo = if (compacto) 30.sp else 34.sp
+    val p = LocalPaleta.current
 
-    Column(Modifier.padding(horizontal = Medidas.margen)) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                // Con «Tu acceso» arriba la portada cede altura: si no, el botón de debajo quedaba tapado por la barra.
-                .height(
-                    when {
-                        compacto && tieneBoletos -> 340.dp
-                        compacto -> 400.dp
-                        tieneBoletos -> 420.dp
-                        else -> 480.dp
-                    },
-                )
-                .superficie(Medidas.radioPase, Color.Black)
-                .clip(forma)
-                .background(LocalPaleta.current.profundo),
-        ) {
-            // Foto de la ficha (`hero.image` > portada); sin foto, la superficie plana de la marca (`deep`).
+    Column(Modifier.padding(horizontal = Medidas.margen).fillMaxWidth().superficie(Medidas.radioPase)) {
+        // Foto de la ficha (`hero.image` > portada); sin foto, la superficie plana de la marca (`deep`).
+        Box(Modifier.fillMaxWidth().height(if (compacto) 180.dp else 220.dp).background(p.profundo)) {
             ImagenCliente(c.portada, null, Modifier.matchParentSize(), respaldo = {})
-            Box(
-                Modifier.matchParentSize().background(
-                    Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.15f),
-                        // La fecha cae cerca del 35 %: ahí ya va oscuro para que se lea sobre cualquier foto.
-                        0.15f to Color.Black.copy(alpha = 0.1f),
-                        0.34f to Color.Black.copy(alpha = 0.6f),
-                        0.55f to Color.Black.copy(alpha = 0.78f),
-                        1f to Color.Black.copy(alpha = 0.94f),
-                    ),
-                ),
+        }
+        Column(Modifier.fillMaxWidth().padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.margen, bottom = Medidas.m)) {
+        Text(
+            c.titulo,
+            style = MaterialTheme.typography.displaySmall.copy(fontSize = tamTitulo, lineHeight = tamTitulo * 1.1f),
+            color = p.texto, modifier = Modifier.semantics { heading() },
+        )
+        if (c.fechas.isNotBlank()) {
+            Text(
+                mx.experiencebt.boletos.ui.components.datoSinCortes(c.fechas), style = Dato.normal, color = p.texto,
+                modifier = Modifier.padding(top = Medidas.s),
             )
-            Column(Modifier.matchParentSize().padding(Medidas.l)) {
-                Spacer(Modifier.weight(1f))
-                Text(fechaPase(c.fechas), style = Dato.etiqueta, color = Color.White)
-                Spacer(Modifier.height(Medidas.s))
-                Text(
-                    c.titulo,
-                    style = MaterialTheme.typography.displayLarge.copy(fontSize = tamTitulo, lineHeight = tamTitulo * 1.08f),
-                    color = Color.White,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Spacer(Modifier.height(Medidas.s))
-                // «Desde $50 · Teatro del Pueblo incluido»: el precio real y el primer beneficio de la ficha.
-                val desde = (listo?.evento?.precioMin ?: config.hechos?.ofertas?.filter { it.disponible }?.minOfOrNull { it.precio })
-                    ?.let { "Desde ${pesos(it)}" }
-                val linea = listOfNotNull(desde, c.beneficios.firstOrNull()).joinToString(" · ")
-                if (linea.isNotBlank()) {
-                    Text(linea, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
-                }
-                Spacer(Modifier.height(Medidas.l))
-                when {
-                    abierta -> PastillaALaVenta()
-                    falta != null -> CuentaRegresiva(falta)
-                    else -> PastillaVidrio(listo?.evento?.extra?.mensajeVenta ?: "Muy pronto")
-                }
-            }
+        }
+        // «Desde $50 · Teatro del Pueblo incluido»: el precio real y el primer beneficio de la ficha.
+        val desde = (listo?.evento?.precioMin ?: config.hechos?.ofertas?.filter { it.disponible }?.minOfOrNull { it.precio })
+            ?.let { "Desde ${pesos(it)}" }
+        val linea = listOfNotNull(desde, c.beneficios.firstOrNull()).joinToString(" · ")
+        if (linea.isNotBlank()) {
+            Text(linea, style = MaterialTheme.typography.bodyMedium, color = p.apagado, modifier = Modifier.padding(top = Medidas.xs))
+        }
+        Spacer(Modifier.height(Medidas.l))
+        when {
+            abierta -> Pastilla("A la venta", icono = Icons.Outlined.CheckCircle, tono = Tono.Exito)
+            falta != null -> CuentaRegresiva(falta)
+            else -> Pastilla(listo?.evento?.extra?.mensajeVenta ?: "Muy pronto")
         }
         Spacer(Modifier.height(Medidas.l))
         // Un primario por pantalla: si ya hay boletos, el primario es «Abrir QR» (arriba) y aquí va tonal.
@@ -348,31 +302,33 @@ private fun HeroFeriaContenido(modelo: AppModelo, irABoletos: () -> Unit, tieneB
                 BotonCalendario(modelo)
             }
         }
+        }
     }
 }
 
-/** Cuenta regresiva en mono sobre vidrio: días · horas · min. */
+/** Cuenta regresiva: días · horas · min. */
 @Composable
 private fun CuentaRegresiva(falta: Duration) {
     val dias = falta.toDays().coerceAtLeast(0)
     val horas = (falta.toHours() % 24).coerceAtLeast(0)
     val minutos = (falta.toMinutes() % 60).coerceAtLeast(0)
+    val p = LocalPaleta.current
     Column {
-        Etiqueta("La venta en línea abre en", color = Color.White.copy(alpha = 0.75f))
+        Text("La venta en línea abre en", style = MaterialTheme.typography.titleMedium, color = p.texto)
         Spacer(Modifier.height(Medidas.s))
         Row(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(Medidas.radioFila))
-                .background(Color.White.copy(alpha = 0.12f))
+                .background(p.superficie2)
                 .padding(vertical = Medidas.m)
                 .semantics(mergeDescendants = true) { contentDescription = "Faltan $dias días, $horas horas y $minutos minutos" },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Unidad(dias, "días", Modifier.weight(1f))
-            Box(Modifier.width(1.dp).height(32.dp).background(Color.White.copy(alpha = 0.2f)))
+            Box(Modifier.width(1.dp).height(32.dp).background(p.linea))
             Unidad(horas, "horas", Modifier.weight(1f))
-            Box(Modifier.width(1.dp).height(32.dp).background(Color.White.copy(alpha = 0.2f)))
+            Box(Modifier.width(1.dp).height(32.dp).background(p.linea))
             Unidad(minutos, "min", Modifier.weight(1f))
         }
     }
@@ -381,7 +337,7 @@ private fun CuentaRegresiva(falta: Duration) {
 @Composable
 private fun Unidad(valor: Long, etiqueta: String, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("%02d".format(valor), style = Dato.grande, color = Color.White, textAlign = TextAlign.Center)
-        Text(etiqueta, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.75f))
+        Text("%02d".format(valor), style = Dato.grande, color = LocalPaleta.current.texto, textAlign = TextAlign.Center)
+        Text(etiqueta, style = MaterialTheme.typography.bodySmall, color = LocalPaleta.current.apagado)
     }
 }

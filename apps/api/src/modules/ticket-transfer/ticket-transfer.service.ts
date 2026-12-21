@@ -1,4 +1,5 @@
-import { generateTicketCode } from '@boletera/crypto';
+import { ROTATION_SECONDS, generateTicketCode } from '@boletera/crypto';
+import { ticketQrKey } from '../access/ticket-qr-key';
 import { buyerOwnsOrder, type OrderOwnershipFacts } from '../orders/order-ownership';
 import {
   BadRequestException,
@@ -48,8 +49,8 @@ const listedTransferSelection = {
   ...transferSelection,
   ticket: {
     select: {
+      // Sin `code`: tras aceptar es el código nuevo, y quien envió el boleto no debe verlo.
       id: true,
-      code: true,
       section: true,
       row: true,
       seatNumber: true,
@@ -238,6 +239,14 @@ export class TicketTransferService {
     const skip = Math.max(page.offset ?? 0, 0);
     const email = actor.email.trim().toLowerCase();
 
+    // El código solo se enseña si el correo está comprobado: si no, cualquiera que se registre con un
+    // correo ajeno podría aceptar el boleto que iba para su dueño.
+    const account = await this.prisma.user.findUnique({
+      where: { id: actor.userId },
+      select: { email: true, emailVerified: true },
+    });
+    const ownsMailbox = Boolean(account?.emailVerified) && account!.email.trim().toLowerCase() === email;
+
     const [sent, received] = await Promise.all([
       this.prisma.ticketTransfer.findMany({
         where: { fromUserId: actor.userId },
@@ -247,7 +256,7 @@ export class TicketTransferService {
         skip,
       }),
       this.prisma.ticketTransfer.findMany({
-        where: { toEmail: email },
+        where: ownsMailbox ? { OR: [{ toEmail: email }, { toUserId: actor.userId }] } : { toUserId: actor.userId },
         select: listedTransferSelection,
         orderBy: { createdAt: 'desc' },
         take,
@@ -256,6 +265,75 @@ export class TicketTransferService {
     ]);
 
     return { sent, received };
+  }
+
+  /**
+   * Los boletos que esta cuenta recibió y sigue teniendo, con la misma forma que `GET /orders/:id/passes`. No salen
+   * los que volvió a transferir ni los reembolsados. La compra original no se enseña: es de otra persona.
+   */
+  async receivedPasses(userId: string) {
+    const tickets = await this.prisma.ticket.findMany({
+      where: {
+        status: { in: [TicketStatus.SOLD, TicketStatus.USED] },
+        transfers: { some: { status: TransferStatus.ACCEPTED, toUserId: userId } },
+      },
+      select: {
+        id: true,
+        code: true,
+        status: true,
+        section: true,
+        row: true,
+        seatNumber: true,
+        transfers: {
+          where: { status: TransferStatus.ACCEPTED },
+          orderBy: { acceptedAt: 'desc' },
+          take: 1,
+          select: { id: true, toUserId: true, acceptedAt: true },
+        },
+        event: {
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            startsAt: true,
+            endsAt: true,
+            venue: { select: { name: true, city: true } },
+            organization: { select: { slug: true, tenantTheme: { select: { subdomain: true } } } },
+          },
+        },
+      },
+      orderBy: { event: { startsAt: 'desc' } },
+      take: MAX_PAGE_SIZE,
+    });
+
+    const root = (process.env.EVENT_ROOT_DOMAIN || 'experiencebt.com.mx').trim();
+    return {
+      rotationSeconds: ROTATION_SECONDS,
+      serverTime: Date.now(),
+      algorithm: 'qr-v2',
+      tickets: tickets
+        .filter((t) => t.transfers[0]?.toUserId === userId)
+        .map((t) => {
+          const { organization, ...event } = t.event;
+          const sub = organization?.tenantTheme?.subdomain || organization?.slug;
+          return {
+            transferId: t.transfers[0].id,
+            acceptedAt: t.transfers[0].acceptedAt,
+            // Igual que en GET /orders/mine: la app abre cada boleto en la tienda de su cliente.
+            host: sub ? `${sub}.${root}` : null,
+            event,
+            pass: {
+              ticketId: t.id,
+              eventId: event.id,
+              key: ticketQrKey({ id: t.id, eventId: event.id, code: t.code }),
+              status: t.status,
+              section: t.section,
+              row: t.row,
+              seatNumber: t.seatNumber,
+            },
+          };
+        }),
+    };
   }
 
   async cancel(transferId: string, actor: TransferActor) {

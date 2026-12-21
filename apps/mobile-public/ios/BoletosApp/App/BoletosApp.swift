@@ -76,7 +76,7 @@ struct Raiz: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // En el detalle de un evento y en su compra manda la barra de «Comprar»: la de pestañas la tapaba.
             if !enDetalle {
-                BarraFlotante(pestana: $m.pestana, pestanas: pestanas, punto: modelo.hayNuevo && modelo.pestana != .cartera)
+                BarraPestanas(pestana: $m.pestana, pestanas: pestanas, punto: modelo.hayNuevo && modelo.pestana != .cartera)
             }
         }
         // «Folio copiado», «Te avisaremos…»: sobre la pantalla y la barra (bajo la paleta de la app).

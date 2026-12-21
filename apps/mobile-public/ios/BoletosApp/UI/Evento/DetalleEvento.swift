@@ -140,28 +140,25 @@ struct DetalleEvento: View {
     }
 }
 
-/// Cartel o portada a lo ancho (sin imagen: la superficie fuerte del cliente) con el título encima.
+/// Cartel o portada a lo ancho (sin imagen: la superficie fuerte del cliente) con el título debajo.
 private struct CabeceraDetalle: View {
+    @Environment(\.paleta) private var p
     let evento: Evento
     let host: String
 
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            PortadaCliente(ref: evento.imagenRef(host: host), alto: 300)
-            VStack(alignment: .leading, spacing: Medida.s) {
-                if let e = EstadoPastilla(evento: evento) {
-                    PastillaVidrio(texto: e.texto, icono: e.icono)
-                }
-                Text(evento.title).font(Tipo.heroe(34)).tracking(Tipo.apretado(34)).foregroundStyle(.white)
-                    .lineLimit(3).minimumScaleFactor(0.7)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            .padding(Medida.margen)
+        VStack(alignment: .leading, spacing: Medida.m) {
+            PortadaCliente(ref: evento.imagenRef(host: host), alto: 240, velo: false)
+                .clipShape(RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous))
+                .padding(.bottom, Medida.xs)
+            Text(evento.title).font(Tipo.heroe(32)).tracking(Tipo.apretado(32)).foregroundStyle(p.texto)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            EstadoPastilla(evento: evento)?.chip
         }
-        .frame(height: 300)
-        .clipShape(RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous))
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Medida.margen).padding(.top, Medida.s)
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 

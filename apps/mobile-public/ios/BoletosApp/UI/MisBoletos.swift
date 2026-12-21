@@ -26,7 +26,10 @@ struct MisBoletos: View {
             .padding(.horizontal, Medida.margen).padding(.bottom, Medida.xl)
         }
         .background(p.fondo)
-        .refreshable { await modelo.sincronizarTodo() }
+        .refreshable {
+            await modelo.sincronizarTodo()
+            await modelo.sincronizarCuenta()
+        }
         .onAppear { modelo.marcarVistas() }
         // Un boleto que se paga con la pestaña ya abierta: el punto rosa se apaga sin tener que salir y volver.
         .onChange(of: modelo.hayNuevo) { _, n in if n { modelo.marcarVistas() } }
@@ -165,12 +168,14 @@ private struct MenuOrden: View {
 
     var body: some View {
         Menu {
-            Button("Detalle de la compra", systemImage: "doc.text.magnifyingglass") { modelo.detalleAbierto = orden.publicId }
-            Button("Copiar folio", systemImage: "doc.on.doc") {
-                UIPasteboard.general.string = orden.publicId
-                modelo.aviso = "Folio copiado"
+            if !orden.recibida {
+                Button("Detalle de la compra", systemImage: "doc.text.magnifyingglass") { modelo.detalleAbierto = orden.publicId }
+                Button("Copiar folio", systemImage: "doc.on.doc") {
+                    UIPasteboard.general.string = orden.publicId
+                    modelo.aviso = "Folio copiado"
+                }
+                Divider()
             }
-            Divider()
             Button("Quitar de este teléfono", systemImage: "trash", role: .destructive) { confirmarQuitar = true }
         } label: {
             Image(systemName: "ellipsis").font(.system(size: 16, weight: .semibold)).foregroundStyle(p.apagado)
@@ -263,7 +268,7 @@ private struct Vacio: View {
     }
 }
 
-/// Pase al estilo Wallet: foto del evento, nombre en cromo, fecha en mono y el estado del QR dinámico.
+/// Pase al estilo Wallet: foto del evento y, debajo, nombre, fecha, boletos y el estado del QR.
 private struct PaseOrden: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
@@ -272,29 +277,19 @@ private struct PaseOrden: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ZStack(alignment: .bottomLeading) {
-                CabeceraPase(orden: orden, alto: 156)
-                HStack(alignment: .bottom, spacing: Medida.m) {
-                    VStack(alignment: .leading, spacing: Medida.xs) {
-                        Text((modelo.fechas(de: orden) ?? "Boleto").uppercased())
-                            .font(Tipo.dato(13, relativeTo: .caption)).foregroundStyle(.white.opacity(0.85))
-                        Text(orden.titulo).font(Tipo.seccion()).tracking(Tipo.apretado(22))
-                            .foregroundStyle(Cromo.degradado).multilineTextAlignment(.leading).lineLimit(2)
-                    }
-                    Spacer(minLength: 0)
-                    Image("ebt_marca").resizable().scaledToFit().frame(width: 28, height: 28).accessibilityHidden(true)
-                }
-                .padding(Medida.l)
+            CabeceraPase(orden: orden, alto: 132)
+            VStack(alignment: .leading, spacing: Medida.xs) {
+                Text(orden.titulo).font(Tipo.seccion()).tracking(Tipo.apretado(22))
+                    .foregroundStyle(p.texto).multilineTextAlignment(.leading).lineLimit(2)
+                Text(detalle).font(Tipo.dato(15)).foregroundStyle(p.apagado).multilineTextAlignment(.leading)
             }
-            .frame(height: 156)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Medida.l).padding(.top, Medida.l)
+            .background(p.superficie)
 
             HStack(spacing: Medida.m) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Etiqueta(texto: "Accesos")
-                    Text(orden.accesos > 0 ? String(orden.accesos) : "—").font(Tipo.dato(17, relativeTo: .headline)).foregroundStyle(p.texto)
-                }
-                Spacer(minLength: Medida.s)
                 ChipEstado(orden: orden, enCurso: modelo.pasesEnCurso.contains(orden.publicId))
+                Spacer(minLength: Medida.s)
                 // Lugar del menú «…» (va encima, fuera del botón del pase).
                 Color.clear.frame(width: Medida.toque - Medida.s, height: 1).accessibilityHidden(true)
             }
@@ -303,12 +298,17 @@ private struct PaseOrden: View {
             .background(p.superficie)
         }
         .clipShape(forma)
-        .overlay(BordeCromo(forma: forma, grosor: 1))
+        .overlay { if p.oscuro { forma.strokeBorder(p.linea, lineWidth: 1) } }
         .shadow(color: .black.opacity(p.oscuro ? 0 : 0.12), radius: 16, y: 8)
         // Pase de diseño fijo (como Wallet): la letra crece hasta xLarge.
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityElement(children: .combine)
         .accessibilityHint(orden.pagada ? "Abre el código QR" : "Abre el estado de la compra")
+    }
+
+    private var detalle: String {
+        let n = orden.accesos
+        return [modelo.fechas(de: orden), n > 0 ? (n == 1 ? "1 boleto" : "\(n) boletos") : nil].compactMap { $0 }.joined(separator: " · ")
     }
 }
 
@@ -321,7 +321,7 @@ private struct CabeceraPase: View {
 
     var body: some View {
         if let ref = modelo.imagenPase(orden) {
-            PortadaCliente(ref: ref, alto: alto)
+            PortadaCliente(ref: ref, alto: alto, velo: false)
         } else {
             (orden.marca.map { Color(hexTexto: $0.profundo) } ?? modelo.profundo)
                 .frame(maxWidth: .infinity).frame(height: alto)
@@ -346,6 +346,7 @@ struct BoletoPantalla: View {
     @State private var pagina: Int? = 0
     @State private var cache = CacheQr()
     @State private var verDetalle = false
+    @State private var transferir = ProcessInfo.processInfo.arguments.contains("-transferir")
     @State private var pago: URL?
     @State private var mensaje: String?
 
@@ -355,7 +356,7 @@ struct BoletoPantalla: View {
         let orden = modelo.ordenes.first { $0.publicId == publicId }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                barraSuperior
+                barraSuperior(orden)
 
                 if let orden {
                     contenido(orden)
@@ -406,6 +407,12 @@ struct BoletoPantalla: View {
             }
         } message: {
             Text("El boleto sigue siendo tuyo: puedes volver a agregarlo con el enlace del correo.")
+        }
+        .sheet(isPresented: $transferir) {
+            HojaTransferir(publicId: publicId)
+                .environment(\.paleta, modelo.paletaOscura)
+                .environment(\.colorScheme, .dark)
+                .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $verDetalle) {
             DetalleCompra(publicId: publicId)
@@ -518,7 +525,7 @@ struct BoletoPantalla: View {
         }
     }
 
-    private var barraSuperior: some View {
+    private func barraSuperior(_ orden: OrdenGuardada?) -> some View {
         HStack {
             Button { cerrar() } label: {
                 Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
@@ -528,21 +535,24 @@ struct BoletoPantalla: View {
             .buttonStyle(Presionable())
             .accessibilityLabel("Cerrar boleto")
             Spacer()
-            Button { verDetalle = true } label: {
-                Label("Detalles", systemImage: "doc.text").font(Tipo.nota()).foregroundStyle(.white)
-                    .padding(.horizontal, Medida.l)
-                    .frame(minHeight: 44)
-                    .background(.ultraThinMaterial, in: Capsule())
-            }
-            .buttonStyle(Presionable())
-            .accessibilityLabel("Detalle de la compra")
-            Menu {
-                Button("Detalle de la compra", systemImage: "doc.text.magnifyingglass") { verDetalle = true }
-                Button("Copiar folio", systemImage: "doc.on.doc") {
-                    UIPasteboard.general.string = publicId
-                    mensaje = "Folio copiado"
+            if let orden, orden.pagada, orden.qrListo {
+                Button { transferir = true } label: {
+                    Label("Transferir", systemImage: "paperplane").font(Tipo.nota()).foregroundStyle(.white)
+                        .padding(.horizontal, Medida.l)
+                        .frame(minHeight: 44)
+                        .background(.ultraThinMaterial, in: Capsule())
                 }
-                Divider()
+                .buttonStyle(Presionable())
+            }
+            Menu {
+                if orden?.recibida == false {
+                    Button("Detalle de la compra", systemImage: "doc.text.magnifyingglass") { verDetalle = true }
+                    Button("Copiar folio", systemImage: "doc.on.doc") {
+                        UIPasteboard.general.string = publicId
+                        mensaje = "Folio copiado"
+                    }
+                    Divider()
+                }
                 Button("Quitar de este teléfono", systemImage: "trash", role: .destructive) { confirmarQuitar = true }
             } label: {
                 Image(systemName: "ellipsis").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
@@ -649,7 +659,7 @@ private struct BandaVencida: View {
     }
 }
 
-/// Un acceso: cabecera con foto y nombre en cromo, QR dinámico sobre blanco (zona de silencio siempre blanca),
+/// Un acceso: foto, nombre y fecha, QR dinámico sobre blanco (zona de silencio siempre blanca),
 /// reloj en vivo con segundos, «Cambia en N s» con su barra, folio y orden en mono. «Usado» si la API lo dice.
 private struct PaseQr: View {
     @Environment(Modelo.self) private var modelo
@@ -668,34 +678,27 @@ private struct PaseQr: View {
     /// Teléfonos bajos (iPhone SE): cabecera y QR más justos para que el paginador y la ayuda queden a la vista.
     /// El QR nunca baja de 240.
     private let compacto = UIScreen.main.bounds.height < 700
-    private var altoCabecera: CGFloat { compacto ? 88 : 112 }
+    private var altoCabecera: CGFloat { compacto ? 44 : 72 }
 
     var body: some View {
         VStack(spacing: 0) {
-            ZStack(alignment: .bottomLeading) {
-                CabeceraPase(orden: orden, alto: altoCabecera)
-                HStack(alignment: .bottom, spacing: Medida.m) {
-                    VStack(alignment: .leading, spacing: Medida.xs) {
-                        Text((modelo.fechas(de: orden) ?? "").uppercased())
-                            .font(Tipo.dato(13, relativeTo: .caption)).foregroundStyle(.white.opacity(0.85))
-                        Text(orden.titulo).font(Tipo.seccion()).tracking(Tipo.apretado(22))
-                            .foregroundStyle(Cromo.degradado).lineLimit(1).minimumScaleFactor(0.7)
-                    }
-                    Spacer(minLength: 0)
-                    Image("ebt_marca").resizable().scaledToFit().frame(width: 26, height: 26).accessibilityHidden(true)
-                }
-                .padding(Medida.l)
-            }
-            .frame(height: altoCabecera)
+            CabeceraPase(orden: orden, alto: altoCabecera)
 
             VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(orden.titulo).font(Tipo.seccion()).tracking(Tipo.apretado(22))
+                        .foregroundStyle(tinta).lineLimit(1).minimumScaleFactor(0.7)
+                    if let f = modelo.fechas(de: orden) { Text(f).font(Tipo.dato(14)).foregroundStyle(tinta2) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, Medida.m)
                 HStack(alignment: .firstTextBaseline) {
-                    Text((pase.lugar ?? "Entrada general").uppercased())
-                        .font(Tipo.etiqueta()).tracking(0.78).foregroundStyle(tinta2)
+                    Text(pase.lugar ?? "Entrada general")
+                        .font(Tipo.renglon()).foregroundStyle(tinta)
                         .strikethrough(pase.usado, color: tinta2)
                         .lineLimit(1).minimumScaleFactor(0.8)
                     Spacer(minLength: Medida.s)
-                    Text("Acceso \(n) de \(total)").font(Tipo.dato(13, relativeTo: .caption)).foregroundStyle(tinta2)
+                    Text("Boleto \(n) de \(total)").font(Tipo.dato(13, relativeTo: .caption)).foregroundStyle(tinta2)
                 }
 
                 TimelineView(.periodic(from: .now, by: quieto ? 1 : 0.1)) { ctx in
@@ -708,7 +711,7 @@ private struct PaseQr: View {
                 HStack(alignment: .top) {
                     dato("Folio", pase.folio)
                     Spacer(minLength: Medida.m)
-                    dato("Orden", String(orden.publicId.prefix(10)).uppercased(), alineacion: .trailing)
+                    if !orden.recibida { dato("Orden", String(orden.publicId.prefix(10)).uppercased(), alineacion: .trailing) }
                 }
             }
             .padding(Medida.margen)

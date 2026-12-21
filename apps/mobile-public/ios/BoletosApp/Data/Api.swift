@@ -400,11 +400,13 @@ struct Api {
     }
 
     /// Cartelera del host. Sin `nextCursor`: si llegan `limite` filas, se pide otra página con `cursor = última.id`.
-    func eventos(limite: Int = 40, cursor: String? = nil, cuando: String? = nil, categoria: String? = nil) async throws -> [Evento] {
+    func eventos(limite: Int = 40, cursor: String? = nil, cuando: String? = nil, categoria: String? = nil,
+                 busca: String? = nil) async throws -> [Evento] {
         var q = ["limit=\(limite)"]
         if let cursor { q.append("cursor=\(Self.consulta(cursor))") }
         if let cuando { q.append("when=\(Self.consulta(cuando))") }
         if let categoria, categoria != "ALL" { q.append("category=\(Self.consulta(categoria))") }
+        if let busca, !busca.isEmpty { q.append("q=\(Self.consulta(busca))") }
         return try await pedir("/discovery/events?" + q.joined(separator: "&"))
     }
 
@@ -659,6 +661,30 @@ struct Api {
         _ = try await enviar("/orders/claim", metodo: "POST", cuerpo: [
             "orders": ordenes.prefix(50).map { ["publicId": $0.0, "token": $0.1] },
         ], cabeceras: ["Authorization": "Bearer \(acceso)"])
+    }
+
+    // MARK: Transferir boletos
+
+    func transferir(acceso: String, ticketId: String, correo: String, mensaje: String) async throws {
+        var cuerpo: [String: Any] = ["ticketId": ticketId, "toEmail": correo]
+        if !mensaje.isEmpty { cuerpo["message"] = mensaje }
+        _ = try await enviar("/tickets/transfer", metodo: "POST", cuerpo: cuerpo, cabeceras: ["Authorization": "Bearer \(acceso)"])
+    }
+
+    func aceptarTransferencia(acceso: String, codigo: String) async throws {
+        _ = try await enviar("/tickets/transfer/accept", metodo: "POST", cuerpo: ["transferCode": codigo], cabeceras: ["Authorization": "Bearer \(acceso)"])
+    }
+
+    func cancelarTransferencia(acceso: String, id: String) async throws {
+        _ = try await enviar("/tickets/transfer/\(Self.consulta(id))/cancel", metodo: "POST", cuerpo: [:], cabeceras: ["Authorization": "Bearer \(acceso)"])
+    }
+
+    func transferencias(acceso: String) async throws -> [String: Any] {
+        try objeto(try await enviar("/tickets/transfer/mine", metodo: "GET", cuerpo: nil, cabeceras: ["Authorization": "Bearer \(acceso)"]))
+    }
+
+    func pasesRecibidos(acceso: String) async throws -> [String: Any] {
+        try objeto(try await enviar("/tickets/transfer/received-passes", metodo: "GET", cuerpo: nil, cabeceras: ["Authorization": "Bearer \(acceso)"]))
     }
 
     private func objeto(_ datos: Data) throws -> [String: Any] {
