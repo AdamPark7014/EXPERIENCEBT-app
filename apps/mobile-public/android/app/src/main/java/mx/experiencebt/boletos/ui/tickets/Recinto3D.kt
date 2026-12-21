@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.MotionEvent
+import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
@@ -105,6 +106,8 @@ fun Recinto3D(
         factory = { ctx ->
             val principal = Handler(Looper.getMainLooper())
             WebView(ctx).apply {
+                // Sin esto la vista «se ajusta al contenido» y la página mide 0 de alto: la escena nunca se dibuja.
+                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 setBackgroundColor(ColorAndroid.rgb(11, 11, 12))
                 isVerticalScrollBarEnabled = false
                 isHorizontalScrollBarEnabled = false

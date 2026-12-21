@@ -10,6 +10,38 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 21-12-2026 00:11–03:00 UTC (claude-code, PC de Adam): API y panel en producción; apps rehechas (3D, lugares, búsqueda, transferir); Google/Apple en código
+
+**Adam:** «Si todo» (00:11, desplegar API y panel y arreglar Entrar) · «vamos en un 5, busca llegar a 10 en las 3 y en todas sus
+funcionalidades» (00:28) · «continúa igual, métele mucho a las apps… están horribles… todo encimado, sin mapas 3D… intenté entrar
+con Google y falló» (01:41) · «En la web y la de las apps igual debe funcionar» (01:44). Prioridad: **apps primero**, luego tienda,
+panel y taquilla.
+
+- **En producción:** API `experiencebt-api:63cb243` y panel `experiencebt-admin:623a051`; regreso con las etiquetas
+  `rollback-20261221`. Respaldo de la base antes de subir: `C:\dev\datos\respaldos-experiencebt\20261221-panel\`. La tienda sigue en
+  `9f73eb2` y la taquilla como estaba. **Lo de abajo está en main y NO desplegado.**
+- **Google fallaba** porque el servidor no tiene llaves de Google y el regreso no estaba registrado; con multicliente cada tienda
+  pedía su propio regreso. Rehecho (`7539706`): un solo regreso en `OAUTH_PUBLIC_API_URL` + `/auth/oauth/<proveedor>/return`,
+  estado firmado, boleto de un uso con PKCE; las apps vuelven por `<appId>://cuenta`; Apple nativo en iPhone.
+  **Faltan llaves** (Adam debe aprobarlo nombrándolas): cliente web de Google con regreso
+  `https://admin.experiencebt.com.mx/api/v1/auth/oauth/google/return`; variables `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+  `OAUTH_PUBLIC_API_URL`, `APPLE_AUDIENCES`; «Sign in with Apple» en los App ID y después el entitlement en `project.yml`.
+- **Mapa 3D en las apps** (`afaacc6`): la escena de la web empaquetada en un archivo. Se rehace con
+  `node packages/venue-stage/embed/construir.mjs`. En Android no se dibujaba: la vista sin `MATCH_PARENT` deja la página en 0 de alto.
+- **Lugares numerados:** abre acercado al tamaño del dedo, «Escenario» rotulado, ocupados visibles, «Ver toda la zona».
+- **Diseño** (`2d25897` y el siguiente): texto debajo de las fotos, no encima; una sola letra; íconos de color; tarjeta de
+  Comprar limpia (fuera el plateado con muescas); botones con letra blanca; todo termina antes de la barra de gestos.
+- **Buscar** en la cartelera y **transferir boletos** (enviar por correo, cancelar, aceptar con código, QR en la cartera).
+  Los recibidos se guardan como orden `TR-<id>` sin llave de compra. API nueva: `GET /tickets/transfer/received-passes`.
+  Dos huecos cerrados: la lista devolvía el código del boleto (quien lo envió podía ver el nuevo) y enseñaba recibidas a
+  correos sin comprobar. Falta en la web: quien recibe no ve su QR en `/cuenta`.
+- **Calificaciones:** apps 5/10 al empezar (sin nota nueva todavía); tienda Feria 10 automático en 4 anchos, cliente de prueba 5.2;
+  taquilla 9.7/5.3/9.3 por pantalla; panel 5.4, con pantallas en 0. Nada de esto sube a producción sin su 10.
+- **Pruebas:** Android unitarias y ensamble en verde; API de transferencias 5/5. iPhone solo se compila en GitHub.
+- **Emulador propio** `ebt_phone` (puerto 5584) para no usar el de otros proyectos.
+
+**Pendiente:** compilación de iPhone, rondas del capataz de las apps, TestFlight y Play interno, llaves, tienda, panel, taquilla.
+
 ## 20-12-2026 22:42–23:20 UTC (claude-code, PC de Adam): menú del teléfono rehecho y tienda 9f73eb2 en producción (capataz 10/10)
 
 - **Adam (tarjeta 22:41):** «Arreglar menú y luego subir»; antes (21:28) «si súbelas todo súbelo y continúa».

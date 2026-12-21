@@ -132,8 +132,22 @@ data class Encuadre(val escala: Double, val dx: Double, val dy: Double) {
     /** Encuadre base con el zoom del usuario ([zoom]) y su arrastre ([panX], [panY]) en pixeles. */
     fun con(zoom: Double, panX: Double, panY: Double): Encuadre = Encuadre(escala * zoom, dx * zoom + panX, dy * zoom + panY)
 
+    /** Cuánto hay que mover para que el plano no se pierda fuera de la vista: lleno si es más grande, dentro si cabe. */
+    fun sujetar(l: Limites, ancho: Double, alto: Double): Pair<Double, Double> {
+        val a = aPantalla(Punto(l.minX, l.minY))
+        fun eje(ini: Double, tam: Double, vista: Double) =
+            (if (tam >= vista) ini.coerceIn(vista - tam, 0.0) else (vista - tam) / 2) - ini
+        return eje(a.x, l.ancho * escala, ancho) to eje(a.y, l.alto * escala, alto)
+    }
+
     companion object {
         const val ZOOM_MIN = 1.0
+
+        /** Con cuánto zoom abre un plano de lugares: que quepan en el dedo ([minimo]) sin dejar de llenar el alto. */
+        fun zoomInicial(l: Limites, paso: Double, ancho: Double, alto: Double, minimo: Double): Double {
+            val e = ajustar(l, ancho, alto).escala
+            return minOf(minimo / (paso * e), alto / (l.alto * e), ZOOM_MAX).coerceAtLeast(ZOOM_MIN)
+        }
         const val ZOOM_MAX = 6.0
 
         fun ajustar(l: Limites, ancho: Double, alto: Double): Encuadre {

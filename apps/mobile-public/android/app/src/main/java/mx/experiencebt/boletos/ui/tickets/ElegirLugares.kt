@@ -1,5 +1,15 @@
 package mx.experiencebt.boletos.ui.tickets
 
+import mx.experiencebt.boletos.ui.theme.Paleta
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.SideEffect
+import android.view.WindowManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -97,6 +107,14 @@ fun ElegirLugares(
     }
 
     Dialog(onDismissRequest = cerrar, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        // Sin velo detrás: es una pantalla completa y la barra de estado quedaba en gris.
+        (LocalView.current.parent as? DialogWindowProvider)?.window?.let { w ->
+            SideEffect {
+                w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+                WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightStatusBars = !p.oscuro
+            }
+        }
         Column(Modifier.fillMaxSize().background(p.fondo).statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = Medidas.s, vertical = Medidas.s), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = cerrar) { Icon(Icons.Outlined.Close, contentDescription = "Cerrar", tint = p.texto) }
@@ -140,7 +158,7 @@ fun ElegirLugares(
                 Text(
                     when {
                         tope -> "Puedes elegir hasta $maximo lugares por compra."
-                        elegidas.isEmpty() -> "Toca los lugares que quieras."
+                        elegidas.isEmpty() -> "Toca los lugares que quieras. Arrastra para ver más."
                         else -> elegidas.joinToString("   ") { it.nombre }
                     },
                     style = MaterialTheme.typography.bodyLarge, color = if (tope) p.aviso else p.texto,
@@ -158,12 +176,15 @@ fun ElegirLugares(
     }
 }
 
+/** Gris que se distingue del fondo en claro y en oscuro: los ocupados casi no se veían. */
+private fun ocupado(p: Paleta) = p.apagado.copy(alpha = 0.38f)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Leyenda(color: Color) {
     val p = LocalPaleta.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Medidas.l), verticalArrangement = Arrangement.spacedBy(Medidas.xs)) {
-        listOf("Libre" to color, "Tuyo" to p.texto, "Ocupado" to p.superficie2).forEach { (t, c) ->
+        listOf("Libre" to color, "Tuyo" to p.texto, "Ocupado" to ocupado(p)).forEach { (t, c) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(14.dp).clip(CircleShape).background(c))
                 Spacer(Modifier.width(6.dp))
@@ -196,10 +217,28 @@ private fun LienzoButacas(
     var zoom by remember(limites) { mutableStateOf(1.0) }
     var panX by remember(limites) { mutableStateOf(0.0) }
     var panY by remember(limites) { mutableStateOf(0.0) }
+    var tam by remember { mutableStateOf(IntSize.Zero) }
     val libres = butacas.count { it.libre }
+    val medidor = rememberTextMeasurer()
+    val letra = MaterialTheme.typography.labelLarge
+    val dedo = with(LocalDensity.current) { 30.dp.toPx() }.toDouble()
 
+    fun poner(z: Double, x: Double, y: Double) {
+        val (dx, dy) = Encuadre.ajustar(limites, tam.width.toDouble(), tam.height.toDouble()).con(z, x, y)
+            .sujetar(limites, tam.width.toDouble(), tam.height.toDouble())
+        zoom = z
+        panX = x + dx
+        panY = y + dy
+    }
+
+    fun centrar(z: Double) = poner(z, -(z - 1) * tam.width / 2, -(z - 1) * tam.height / 2)
+    val cerca = if (tam == IntSize.Zero) 1.0 else Encuadre.zoomInicial(limites, paso, tam.width.toDouble(), tam.height.toDouble(), dedo)
+    // Abre ya cerca: con toda la zona a la vista los lugares salían del tamaño de un punto.
+    LaunchedEffect(limites, tam) { if (tam != IntSize.Zero) centrar(cerca) }
+
+    Box(modifier) {
     Canvas(
-        modifier
+        Modifier.fillMaxSize().onSizeChanged { tam = it }
             .clipToBounds()
             .clearAndSetSemantics {
                 contentDescription = "Plano de lugares: $libres libres de ${butacas.size}. Con lector de pantalla puedes " +
@@ -210,15 +249,13 @@ private fun LienzoButacas(
                     val (z, x, y) = Encuadre.gesto(
                         zoom, panX, panY, centro.x.toDouble(), centro.y.toDouble(), factor.toDouble(), mov.x.toDouble(), mov.y.toDouble(),
                     )
-                    zoom = z
-                    panX = x
-                    panY = y
+                    poner(z, x, y)
                 }
             }
             .pointerInput(puntos, elegidas) {
                 detectTapGestures { o ->
                     val v = Encuadre.ajustar(limites, size.width.toDouble(), size.height.toDouble()).con(zoom, panX, panY)
-                    val minimo = 26.dp.toPx().toDouble()
+                    val minimo = 22.dp.toPx().toDouble()
                     val lado = paso * v.escala
                     if (lado < minimo) {
                         // Muy juntos para el dedo: el toque acerca ahí mismo y el siguiente elige.
@@ -227,9 +264,7 @@ private fun LienzoButacas(
                             size.width / 2.0 - o.x, size.height / 2.0 - o.y,
                         )
                         if (z > zoom * 1.05) {
-                            zoom = z
-                            panX = x
-                            panY = y
+                            poner(z, x, y)
                             return@detectTapGestures
                         }
                     }
@@ -240,7 +275,7 @@ private fun LienzoButacas(
             },
     ) {
         val v = Encuadre.ajustar(limites, size.width.toDouble(), size.height.toDouble()).con(zoom, panX, panY)
-        val r = (paso * v.escala * 0.38).toFloat().coerceIn(2.dp.toPx(), 18.dp.toPx())
+        val r = (paso * v.escala * 0.42).toFloat().coerceIn(2.dp.toPx(), 20.dp.toPx())
         // Hacia dónde queda el escenario.
         val arriba = v.aPantalla(Punto((limites.minX + limites.maxX) / 2, limites.minY + paso * 0.7))
         val ancho = (limites.ancho * v.escala * 0.5).toFloat()
@@ -248,13 +283,31 @@ private fun LienzoButacas(
             p.texto.copy(alpha = 0.85f), Offset(arriba.x.toFloat() - ancho / 2, arriba.y.toFloat() - 3.dp.toPx()),
             Size(ancho, 6.dp.toPx()), CornerRadius(3.dp.toPx()),
         )
+        // El rótulo se queda a la vista aunque el escenario sea más ancho que la pantalla.
+        val rotulo = medidor.measure("Escenario", letra.copy(color = p.texto))
+        drawText(
+            rotulo,
+            topLeft = Offset(
+                (arriba.x.toFloat() - rotulo.size.width / 2).coerceIn(8.dp.toPx(), (size.width - rotulo.size.width - 8.dp.toPx()).coerceAtLeast(8.dp.toPx())),
+                arriba.y.toFloat() - 10.dp.toPx() - rotulo.size.height,
+            ),
+        )
         puntos.forEach { b ->
             val c = v.aPantalla(b.punto)
             val o = Offset(c.x.toFloat(), c.y.toFloat())
             if (o.x < -r || o.y < -r || o.x > size.width + r || o.y > size.height + r) return@forEach
             val suya = b.id in elegidas
-            drawCircle(if (suya) p.texto else if (b.libre) color else p.superficie2, r, o)
+            drawCircle(if (suya) p.texto else if (b.libre) color else ocupado(p), r, o)
             if (suya) drawCircle(color, r * 0.4f, o)
+        }
+    }
+        if (cerca > 1.15) {
+            val lejos = zoom < cerca * 0.98
+            BotonTonal(
+                if (lejos) "Acercar" else "Ver toda la zona",
+                onClick = { centrar(if (lejos) cerca else 1.0) },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Medidas.m),
+            )
         }
     }
 }

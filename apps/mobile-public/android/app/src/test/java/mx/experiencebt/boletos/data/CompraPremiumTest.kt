@@ -197,4 +197,15 @@ class CompraPremiumTest {
         assertEquals("palco", LectorMapa.llaveSeccion("palco~3"))
         assertEquals(0xFF9AA2ADL, LectorMapa.color("rgb(1,2,3)"))
     }
+
+    @Test fun elPlanoNoSePierdeAlArrastrarYAbreAlTamanoDelDedo() {
+        val l = Limites(0.0, 0.0, 100.0, 50.0)
+        // En 200×400 cabe a 2×; abre más cerca, hasta que el lugar mide 30.
+        assertEquals(3.0, Encuadre.zoomInicial(l, 5.0, 200.0, 400.0, 30.0), 1e-6)
+        val lejos = Encuadre.ajustar(l, 200.0, 400.0).con(3.0, 5000.0, -5000.0)
+        val (dx, dy) = lejos.sujetar(l, 200.0, 400.0)
+        val a = lejos.aPantalla(Punto(0.0, 0.0))
+        assertEquals(0.0, a.x + dx, 1e-6)
+        assertEquals((400.0 - 300.0) / 2, a.y + dy, 1e-6)
+    }
 }

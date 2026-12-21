@@ -281,6 +281,16 @@ struct Encuadre {
         return CGPoint(x: cx + (x0 - cx) * zoom + desplazamiento.width, y: cy + (y0 - cy) * zoom + desplazamiento.height)
     }
 
+    /// Arrastre corregido para que el plano no se pierda fuera de la vista: lleno si es más grande, centrado si cabe.
+    var sujeto: CGSize {
+        let o = origen
+        func eje(_ ini: CGFloat, _ tam: CGFloat, _ vista: CGFloat) -> CGFloat {
+            tam >= vista ? min(0, max(vista - tam, ini)) - ini : (vista - tam) / 2 - ini
+        }
+        return CGSize(width: desplazamiento.width + eje(o.x, limites.width * escala, tamano.width),
+                      height: desplazamiento.height + eje(o.y, limites.height * escala, tamano.height))
+    }
+
     func aVista(_ p: CGPoint) -> CGPoint {
         let o = origen
         return CGPoint(x: o.x + (p.x - limites.minX) * escala, y: o.y + (p.y - limites.minY) * escala)

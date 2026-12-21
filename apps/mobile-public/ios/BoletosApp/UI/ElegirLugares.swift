@@ -68,7 +68,7 @@ struct ElegirLugares: View {
             HStack(spacing: Medida.l) {
                 muestra("Libre", Color(hexTexto: zona.color))
                 muestra("Tuyo", p.texto)
-                muestra("Ocupado", p.superficie2)
+                muestra("Ocupado", p.apagado.opacity(0.38))
             }
             .accessibilityHidden(true)
             Text(resumen).font(Tipo.cuerpo()).foregroundStyle(tope ? p.aviso : p.texto)
@@ -86,7 +86,7 @@ struct ElegirLugares: View {
 
     private var resumen: String {
         if tope { return "Puedes elegir hasta \(maximo) lugares por compra." }
-        if elegidas.isEmpty { return "Toca los lugares que quieras." }
+        if elegidas.isEmpty { return "Toca los lugares que quieras. Arrastra para ver más." }
         return elegidas.map(\.nombre).joined(separator: "   ")
     }
 
@@ -154,60 +154,84 @@ private struct LienzoButacas: View {
     var body: some View {
         GeometryReader { geo in
             let e = Encuadre(limites: limites, tamano: geo.size, zoom: zoom, desplazamiento: corrido)
+            let cerca = Self.cerca(limites, paso, geo.size)
             Canvas { ctx, tam in dibujar(&ctx, e, tam) }
                 .contentShape(Rectangle())
                 .onTapGesture(coordinateSpace: .local) { punto in toque(punto, e, geo.size) }
                 .gesture(MagnifyGesture()
                     .onChanged { v in zoom = min(8, max(1, zoomBase * v.magnification)) }
                     .onEnded { _ in
-                        zoomBase = zoom
-                        if zoom <= 1.01 {
-                            corrido = .zero
-                            corridoBase = .zero
-                        }
+                        poner(zoom, corrido, geo.size)
                     })
                 .simultaneousGesture(DragGesture(minimumDistance: 6)
                     .onChanged { v in
                         guard zoom > 1.01 else { return }
                         corrido = CGSize(width: corridoBase.width + v.translation.width, height: corridoBase.height + v.translation.height)
                     }
-                    .onEnded { _ in corridoBase = corrido })
+                    .onEnded { _ in withAnimation(Movimiento.corto(quieto)) { poner(zoom, corrido, geo.size) } })
+                // Abre ya cerca: con toda la zona a la vista los lugares salían del tamaño de un punto.
+                .task(id: geo.size) { poner(cerca, .zero, geo.size) }
+                .overlay(alignment: .bottom) {
+                    if cerca > 1.15 {
+                        let lejos = zoom < cerca * 0.98
+                        Button {
+                            withAnimation(Movimiento.corto(quieto)) { poner(lejos ? cerca : 1, .zero, geo.size) }
+                        } label: {
+                            Text(lejos ? "Acercar" : "Ver toda la zona").font(Tipo.fila()).foregroundStyle(p.texto)
+                                .padding(.horizontal, Medida.l).frame(minHeight: Medida.toque)
+                                .background(p.superficie2, in: Capsule())
+                        }
+                        .buttonStyle(Presionable())
+                        .padding(.bottom, Medida.m)
+                    }
+                }
         }
         .clipped()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Plano de lugares: \(butacas.filter(\.libre).count) libres de \(butacas.count). Con VoiceOver puedes cerrar y comprar por cantidad: te damos los mejores lugares juntos.")
     }
 
+    private static func cerca(_ l: CGRect, _ paso: CGFloat, _ t: CGSize) -> CGFloat {
+        guard t.width > 0, t.height > 0, l.width > 0, l.height > 0, paso > 0 else { return 1 }
+        let base = min(t.width / l.width, t.height / l.height)
+        return max(1, min(8, 30 / (paso * base), t.height / (l.height * base)))
+    }
+
+    private func poner(_ z: CGFloat, _ d: CGSize, _ tam: CGSize) {
+        zoom = z
+        zoomBase = z
+        corrido = Encuadre(limites: limites, tamano: tam, zoom: z, desplazamiento: d).sujeto
+        corridoBase = corrido
+    }
+
     private func toque(_ v: CGPoint, _ e: Encuadre, _ tam: CGSize) {
         let lado = paso * e.escala
-        if lado < 26, zoom < 7.9 {
+        if lado < 22, zoom < 7.9 {
             // Muy juntos para el dedo: el toque acerca ahí mismo y el siguiente elige.
             let z = min(8, zoom * 36 / lado)
             let r = z / zoom
             let d = CGSize(width: -(v.x - tam.width / 2 - corrido.width) * r, height: -(v.y - tam.height / 2 - corrido.height) * r)
-            withAnimation(Movimiento.corto(quieto)) {
-                zoom = z
-                corrido = d
-            }
-            zoomBase = z
-            corridoBase = d
+            withAnimation(Movimiento.corto(quieto)) { poner(z, d, tam) }
             return
         }
         if let b = LectorButacas.cercana(butacas, a: e.aMapa(v), radio: 24 / e.escala), b.libre || elegidas.contains(b.id) { tocar(b) }
     }
 
     private func dibujar(_ ctx: inout GraphicsContext, _ e: Encuadre, _ tam: CGSize) {
-        let r = min(18, max(2, paso * e.escala * 0.38))
+        let r = min(20, max(2, paso * e.escala * 0.42))
         let arriba = e.aVista(CGPoint(x: limites.midX, y: limites.minY + paso * 0.7))
         let ancho = limites.width * e.escala * 0.5
         ctx.fill(Path(roundedRect: CGRect(x: arriba.x - ancho / 2, y: arriba.y - 3, width: ancho, height: 6), cornerRadius: 3),
                  with: .color(p.texto.opacity(0.85)))
+        // El rótulo se queda a la vista aunque el escenario sea más ancho que la pantalla.
+        ctx.draw(Text("Escenario").font(Tipo.nota()).foregroundStyle(p.texto),
+                 at: CGPoint(x: min(max(arriba.x, 48), tam.width - 48), y: arriba.y - 18))
         for b in butacas {
             let c = e.aVista(b.punto)
             guard c.x > -r, c.y > -r, c.x < tam.width + r, c.y < tam.height + r else { continue }
             let suya = elegidas.contains(b.id)
             ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)),
-                     with: .color(suya ? p.texto : b.libre ? color : p.superficie2))
+                     with: .color(suya ? p.texto : b.libre ? color : p.apagado.opacity(0.38)))
             if suya {
                 let q = r * 0.4
                 ctx.fill(Path(ellipseIn: CGRect(x: c.x - q, y: c.y - q, width: q * 2, height: q * 2)), with: .color(color))

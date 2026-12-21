@@ -492,8 +492,7 @@ extension Modelo {
     }
 }
 
-/// El producto: boleto en cromo sutil con texto en tinta, beneficios con palomitas y el selector de cantidad.
-/// Las muescas van en la misma fila que la perforación, así siempre coinciden aunque crezca la letra.
+/// El producto: qué es, cuánto cuesta, qué incluye y cuántos quieres.
 private struct TarjetaBoleto: View {
     @Environment(\.paleta) private var p
     @Environment(\.accessibilityReduceMotion) private var quieto
@@ -505,53 +504,37 @@ private struct TarjetaBoleto: View {
     let etiqueta: String
     /// Tope de la compra: el menor entre el de la oferta y el del evento.
     let maximo: Int
-    private let relleno: CGFloat = 20
-    /// En claro, cromo sutil con tinta; en oscuro, grafito con texto claro: una losa plateada en «negro de sala»
-    /// deslumbraba y se veía como de otra app.
-    private var tinta: Color { p.oscuro ? Color(hex: 0xF4F6F8) : Color(hex: 0x07080A) }
-    private var tinta2: Color { p.oscuro ? Color(hex: 0xA3AAB4) : Color(hex: 0x3A4048) }
-    private let forma = RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Etiqueta(texto: etiqueta, color: tinta2)
+            Etiqueta(texto: etiqueta)
             HStack(alignment: .firstTextBaseline, spacing: Medida.s) {
-                Text(oferta.name).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(tinta)
+                Text(oferta.name).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)
                 Spacer(minLength: Medida.s)
-                Text(Formato.pesos(oferta.precio)).font(Tipo.dato(22, relativeTo: .title2)).foregroundStyle(tinta)
+                Text(Formato.pesos(oferta.precio)).font(Tipo.dato(22, relativeTo: .title2)).foregroundStyle(p.texto)
             }
             .padding(.top, Medida.xs)
             VStack(alignment: .leading, spacing: Medida.s) {
                 ForEach(beneficios, id: \.self) { b in
                     HStack(alignment: .firstTextBaseline, spacing: Medida.m) {
-                        Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(tinta)
+                        Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(p.exito)
                             .accessibilityHidden(true)
-                        Text(b).font(Tipo.cuerpo()).foregroundStyle(tinta)
+                        Text(b).font(Tipo.cuerpo()).foregroundStyle(p.texto)
                     }
                 }
             }
             .padding(.top, Medida.l)
 
-            ZStack {
-                Perforacion(color: tinta.opacity(0.3))
-                HStack {
-                    Circle().fill(p.fondo).frame(width: 24, height: 24)
-                    Spacer()
-                    Circle().fill(p.fondo).frame(width: 24, height: 24)
-                }
-                .padding(.horizontal, -(relleno + 12))
-                .accessibilityHidden(true)
-            }
-            .padding(.vertical, Medida.l)
+            Rectangle().fill(p.linea).frame(height: 1).padding(.vertical, Medida.l).accessibilityHidden(true)
 
             HStack(spacing: Medida.m) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Cantidad").font(Tipo.fila()).foregroundStyle(tinta)
-                    Text("Máximo \(maximo) por compra").font(Tipo.nota()).foregroundStyle(tinta2)
+                    Text("Cantidad").font(Tipo.fila()).foregroundStyle(p.texto)
+                    Text("Máximo \(maximo) por compra").font(Tipo.nota()).foregroundStyle(p.apagado)
                 }
                 Spacer(minLength: 0)
                 paso("minus", activo: cantidad > 1, etiqueta: "Quitar un acceso") { cantidad -= 1 }
-                Text("\(cantidad)").font(Tipo.dato(22, relativeTo: .title2)).foregroundStyle(tinta)
+                Text("\(cantidad)").font(Tipo.dato(22, relativeTo: .title2)).foregroundStyle(p.texto)
                     .frame(minWidth: 32)
                     .contentTransition(.numericText())
                     .accessibilityLabel("\(cantidad) accesos")
@@ -559,16 +542,11 @@ private struct TarjetaBoleto: View {
             }
             if !abierta {
                 Text("Arma tu compra desde hoy; el pago se habilita al abrir la venta.")
-                    .font(Tipo.nota()).foregroundStyle(tinta2).padding(.top, Medida.m)
+                    .font(Tipo.nota()).foregroundStyle(p.apagado).padding(.top, Medida.m)
             }
         }
-        .padding(relleno)
-        .background {
-            ZStack {
-                forma.fill(p.oscuro ? Cromo.grafito : Cromo.sutil)
-                forma.strokeBorder(p.oscuro ? Color.white.opacity(0.12) : Color(hex: 0x8F97A2, alpha: 0.35), lineWidth: 1)
-            }
-        }
+        .padding(Medida.l)
+        .background(p.superficie, in: RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous))
         .sensoryFeedback(.selection, trigger: cantidad)
     }
 
@@ -577,9 +555,9 @@ private struct TarjetaBoleto: View {
             withAnimation(Movimiento.corto(quieto)) { accion() }
         } label: {
             Image(systemName: sistema).font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(activo ? (p.oscuro ? Color(hex: 0x07080A) : Color.white) : tinta.opacity(0.35))
+                .foregroundStyle(activo ? p.superficie : p.texto.opacity(0.35))
                 .frame(width: Medida.toque, height: Medida.toque)
-                .background(Circle().fill(activo ? tinta : tinta.opacity(0.1)))
+                .background(Circle().fill(activo ? p.texto : p.texto.opacity(0.1)))
                 .contentShape(Circle())
         }
         .buttonStyle(Presionable())

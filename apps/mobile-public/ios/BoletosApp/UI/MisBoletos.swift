@@ -718,7 +718,6 @@ private struct PaseQr: View {
             .background(Color.white)
         }
         .clipShape(forma)
-        .overlay(BordeCromo(forma: forma, grosor: 1.5))
         .shadow(color: .black.opacity(0.5), radius: 30, y: 14)
         // Pase de diseño fijo (como Wallet): la letra crece hasta xLarge; el QR nunca se encoge por la letra.
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
