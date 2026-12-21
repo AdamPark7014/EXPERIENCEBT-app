@@ -93,7 +93,7 @@ struct PlatformEventsScreen: View {
                             meta: event.organization.name,
                             action: { onOpenEvent(event.id) }
                         ) {
-                            EbtChip(EbtFormat.statusLabel(event.status), tone: EbtFormat.statusTone(event.status))
+                            EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))
                         }
                         EbtDivider()
                     }
@@ -122,7 +122,7 @@ struct PlatformEventsScreen: View {
                             status = (status == value) ? nil : value
                         } label: {
                             EbtChip(
-                                EbtFormat.statusLabel(value),
+                                EbtFormat.eventStatusLabel(value),
                                 tone: status == value ? .brand : EbtFormat.statusTone(value)
                             )
                             .contentShape(Capsule())

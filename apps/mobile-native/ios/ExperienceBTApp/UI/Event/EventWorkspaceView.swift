@@ -344,7 +344,7 @@ private struct ModulesList: View {
                     }
                 }
                 Spacer(minLength: EbtDimens.gapSmall)
-                EbtChip(EbtFormat.statusLabel(event.status), tone: EbtFormat.statusTone(event.status))
+                EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))
             }
             if canScan || canSell {
                 HStack(spacing: EbtDimens.gapSmall) {

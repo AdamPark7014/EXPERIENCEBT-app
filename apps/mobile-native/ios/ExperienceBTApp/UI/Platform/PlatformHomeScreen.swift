@@ -270,7 +270,7 @@ struct PlatformHomeScreen: View {
                     meta: event.organization.name,
                     action: { onOpenEvent(event.id) }
                 ) {
-                    EbtChip(EbtFormat.statusLabel(event.status), tone: EbtFormat.statusTone(event.status))
+                    EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))
                 }
                 EbtDivider()
             }

@@ -121,7 +121,7 @@ enum EbtFormat {
 
     static func statusTone(_ status: String?) -> EbtTone {
         switch normalized(status) {
-        case "PUBLISHED", "ON_SALE", "ACTIVE", "SOLD", "COMPLETED", "PAID":
+        case "PUBLISHED", "ON_SALE", "LIVE", "ACTIVE", "SOLD", "COMPLETED", "PAID":
             return .success
         case "DRAFT", "SCHEDULED", "PENDING", "HOLD":
             return .info
@@ -144,17 +144,56 @@ enum EbtFormat {
         case "SCHEDULED": return "Programado"
         case "SOLD_OUT": return "Agotado"
         case "CANCELLED", "CANCELED": return "Cancelado"
-        case "COMPLETED": return "Terminado"
+        case "COMPLETED": return "Completada"
         case "PAUSED": return "Pausado"
         case "PAID": return "Pagada"
         case "PENDING": return "Pendiente"
         case "REFUNDED": return "Reembolsada"
         case "FAILED": return "Fallida"
         case "VOID": return "Anulada"
+        case "PARTIALLY_REFUNDED": return "Reembolso parcial"
+        case "PROCESSING": return "En proceso"
+        case "DISPUTED", "DISPUTE": return "En disputa"
+        case "AVAILABLE": return "Disponible"
+        case "HELD": return "Apartado"
+        case "SOLD": return "Vendido"
+        case "USED": return "Usado"
+        case "TRANSFERRED": return "Transferido"
+        case "RESOLD": return "Revendido"
+        case "EXPIRED": return "Vencido"
+        case "ACTIVE": return "Activo"
+        case "RELEASED": return "Liberado"
+        case "CONVERTED": return "Convertido"
         default:
             // Un estado que la API añada después no puede salir en bruto ni
             // desaparecer: se enseña legible hasta que alguien lo traduzca.
             return capitalizedFirst(raw.lowercased().replacingOccurrences(of: "_", with: " "))
+        }
+    }
+
+    /// Estado de un EVENTO: comparte códigos con las órdenes, pero no las palabras.
+    static func eventStatusLabel(_ status: String?) -> String {
+        switch normalized(status) {
+        case "LIVE": return "A la venta"
+        case "COMPLETED": return "Terminado"
+        case "RESCHEDULED": return "Reprogramado"
+        default: return statusLabel(status)
+        }
+    }
+
+    static func roleName(_ role: String?) -> String {
+        let raw = normalized(role)
+        switch raw {
+        case "": return "—"
+        case "SUPER_ADMIN": return "Operación de plataforma"
+        case "ADMIN": return "Administración"
+        case "VENUE_MANAGER": return "Gerencia"
+        case "PROMOTER": return "Organizador"
+        case "TAQUILLA": return "Taquilla"
+        case "SCANNER": return "Control de acceso"
+        case "CUSTOMER": return "Cliente"
+        case "ARTIST": return "Artista"
+        default: return capitalizedFirst(raw.lowercased().replacingOccurrences(of: "_", with: " "))
         }
     }
 

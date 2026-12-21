@@ -50,7 +50,7 @@ import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.formatPercent
-import mx.experiencebt.mobile.ui.util.statusLabel
+import mx.experiencebt.mobile.ui.util.eventStatusLabel
 
 /** Rangos que ofrece la pantalla. `0` = el periodo que la API toma por defecto. */
 internal val REPORT_RANGES: List<Pair<Int, String>> = listOf(
@@ -281,7 +281,7 @@ private fun PaceRow(row: SalesPaceRow, onClick: () -> Unit) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 listOfNotNull(
-                    statusLabel(row.status),
+                    eventStatusLabel(row.status),
                     formatEventDate(row.startsAt),
                     row.daysUntilEvent?.let { if (it >= 0) "faltan $it días" else "ya ocurrió" },
                     row.paceDelta?.let { "ritmo ${formatPercent(it)}" },

@@ -19,7 +19,7 @@ enum class Surface(
     /** Control de acceso en puerta. */
     ACCESS("access", "Control de acceso", "Escanear, validar y ver aforo en vivo"),
     /** Taquilla. */
-    POS("pos", "Taquilla", "Vender, will call, corte de caja e impresora"),
+    POS("pos", "Taquilla", "Vender, entrega de boletos, corte de caja e impresora"),
 }
 
 /** Donde aterriza el usuario nada mas entrar. */

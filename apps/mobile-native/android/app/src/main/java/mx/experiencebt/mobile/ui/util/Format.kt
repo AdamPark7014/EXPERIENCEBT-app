@@ -41,7 +41,7 @@ fun formatInt(n: Int?): String = n?.let { NumberFormat.getIntegerInstance(mx).fo
 fun formatPercent(ratio: Double?): String = ratio?.let { String.format(mx, "%.0f %%", it * 100) } ?: "—"
 
 fun statusTone(status: String?): EbtTone = when (status?.uppercase()) {
-    "PUBLISHED", "ON_SALE", "ACTIVE", "SOLD", "COMPLETED", "PAID" -> EbtTone.Success
+    "PUBLISHED", "ON_SALE", "LIVE", "ACTIVE", "SOLD", "COMPLETED", "PAID" -> EbtTone.Success
     "DRAFT", "SCHEDULED", "PENDING", "HOLD" -> EbtTone.Info
     "PAUSED", "SOLD_OUT", "PARTIAL" -> EbtTone.Warning
     "CANCELLED", "CANCELED", "REFUNDED", "FAILED", "VOID" -> EbtTone.Danger
@@ -50,8 +50,25 @@ fun statusTone(status: String?): EbtTone = when (status?.uppercase()) {
 
 fun statusLabel(status: String?): String = when (status?.uppercase()) {
     "PUBLISHED" -> "Publicado"; "ON_SALE" -> "En venta"; "DRAFT" -> "Borrador"; "SCHEDULED" -> "Programado"
-    "SOLD_OUT" -> "Agotado"; "CANCELLED", "CANCELED" -> "Cancelado"; "COMPLETED" -> "Terminado"; "PAUSED" -> "Pausado"
+    "SOLD_OUT" -> "Agotado"; "CANCELLED", "CANCELED" -> "Cancelado"; "COMPLETED" -> "Completada"; "PAUSED" -> "Pausado"
     "PAID" -> "Pagada"; "PENDING" -> "Pendiente"; "REFUNDED" -> "Reembolsada"; "FAILED" -> "Fallida"; "VOID" -> "Anulada"
+    "PARTIALLY_REFUNDED" -> "Reembolso parcial"; "PROCESSING" -> "En proceso"; "DISPUTED", "DISPUTE" -> "En disputa"
+    "AVAILABLE" -> "Disponible"; "HELD" -> "Apartado"; "SOLD" -> "Vendido"; "USED" -> "Usado"; "TRANSFERRED" -> "Transferido"
+    "RESOLD" -> "Revendido"; "EXPIRED" -> "Vencido"; "ACTIVE" -> "Activo"; "RELEASED" -> "Liberado"; "CONVERTED" -> "Convertido"
     null, "" -> "—"
     else -> status.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+}
+
+/** Estado de un EVENTO: comparte códigos con las órdenes, pero no las palabras. */
+fun eventStatusLabel(status: String?): String = when (status?.uppercase()) {
+    "LIVE" -> "A la venta"; "COMPLETED" -> "Terminado"; "RESCHEDULED" -> "Reprogramado"
+    else -> statusLabel(status)
+}
+
+fun roleName(role: String?): String = when (role?.uppercase()) {
+    "SUPER_ADMIN" -> "Operación de plataforma"; "ADMIN" -> "Administración"; "VENUE_MANAGER" -> "Gerencia"
+    "PROMOTER" -> "Organizador"; "TAQUILLA" -> "Taquilla"; "SCANNER" -> "Control de acceso"
+    "CUSTOMER" -> "Cliente"; "ARTIST" -> "Artista"
+    null, "" -> "—"
+    else -> role.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
 }

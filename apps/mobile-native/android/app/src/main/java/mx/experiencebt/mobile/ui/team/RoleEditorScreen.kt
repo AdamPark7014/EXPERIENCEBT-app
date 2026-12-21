@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
@@ -224,7 +225,7 @@ fun RoleEditorScreen(roleId: String?, onBack: () -> Unit) {
         topExtra = { if (!online) EbtSyncBar("Sin conexión: solo lectura.", EbtTone.Warning) },
         bottomBar = {
             if (catalog != null && st.canWrite && !st.notFound) {
-                Column(Modifier.fillMaxWidth().padding(EbtDimens.Gutter)) {
+                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(EbtDimens.Gutter)) {
                     if (!st.actionError.isNullOrBlank()) {
                         Text(
                             st.actionError.orEmpty(),

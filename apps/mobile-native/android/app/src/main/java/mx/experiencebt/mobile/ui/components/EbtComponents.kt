@@ -43,6 +43,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -136,7 +140,18 @@ fun EbtKpi(label: String, value: String, modifier: Modifier = Modifier, hint: St
     EbtCard(modifier = modifier, padding = 14.dp) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = EbtColors.Muted)
         Spacer(Modifier.height(6.dp))
-        Text(value, style = MaterialTheme.typography.headlineSmall, color = EbtColors.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Una cifra cortada no sirve: si no cabe, se achica hasta que entre completa.
+        val base = MaterialTheme.typography.headlineSmall
+        var escala by remember(value) { mutableStateOf(1f) }
+        Text(
+            value,
+            style = base.copy(fontSize = base.fontSize * escala),
+            color = EbtColors.Paper,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (it.hasVisualOverflow && escala > 0.5f) escala -= 0.08f },
+        )
         if (!hint.isNullOrBlank()) {
             Spacer(Modifier.height(4.dp))
             Text(hint, style = MaterialTheme.typography.bodySmall, color = if (tone == EbtTone.Neutral) EbtColors.Faint else tone.fg())

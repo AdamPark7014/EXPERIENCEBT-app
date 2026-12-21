@@ -55,6 +55,7 @@ import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.parseInstant
+import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 import java.time.Instant
@@ -167,7 +168,7 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
                             "Horario del evento",
                             trailing = {
                                 val st = JsonMaps.str(eventMap, "status").ifBlank { event.status }
-                                EbtChip(statusLabel(st), statusTone(st))
+                                EbtChip(eventStatusLabel(st), statusTone(st))
                             },
                         )
                         DataRow("Inicio", formatEventDate(startsAt) ?: "Sin definir")

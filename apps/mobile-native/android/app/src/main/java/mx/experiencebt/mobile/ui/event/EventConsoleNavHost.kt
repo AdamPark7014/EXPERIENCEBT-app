@@ -54,7 +54,7 @@ import mx.experiencebt.mobile.ui.team.TeamScreen
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.util.formatEventDate
-import mx.experiencebt.mobile.ui.util.statusLabel
+import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.web.PublicPageScreen
 
@@ -161,11 +161,15 @@ fun EventConsoleNavHost(
     }
 
     // Un deep link (`experiencebt://evento/{id}/{modulo}`) entra directo al modulo.
-    var appliedInitial by rememberSaveable { mutableStateOf(false) }
+    // Se recuerda cuál se aplicó, no solo que hubo uno: con el evento abierto, un
+    // enlace a otro módulo también debe abrirlo.
+    var appliedInitial by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(initialModule, visibleKeys) {
-        if (appliedInitial) return@LaunchedEffect
-        appliedInitial = true
         val key = initialModule?.trim()?.lowercase().orEmpty()
+        if (key == appliedInitial) return@LaunchedEffect
+        val yaHabiaUno = appliedInitial != null
+        appliedInitial = key
+        if (yaHabiaUno) nav.popBackStack(Nav.Modules, inclusive = false)
         if (key.isNotEmpty()) openModule(key)
     }
 
@@ -409,7 +413,7 @@ private fun ModulesScreen(
                                 )
                             }
                         }
-                        EbtChip(statusLabel(event.status), statusTone(event.status))
+                        EbtChip(eventStatusLabel(event.status), statusTone(event.status))
                     }
                     if (canScan || canSell) {
                         Spacer(Modifier.height(EbtDimens.Gap))

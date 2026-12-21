@@ -73,7 +73,7 @@ data class PlatformClient(
         get() = listOfNotNull(
             storefront?.let { "Tienda" to it },
             boxoffice?.let { "Taquilla" to it },
-            manager?.let { "Manager" to it },
+            manager?.let { "Panel" to it },
             admin?.let { "Admin" to it },
             access?.let { "Acceso" to it },
         )

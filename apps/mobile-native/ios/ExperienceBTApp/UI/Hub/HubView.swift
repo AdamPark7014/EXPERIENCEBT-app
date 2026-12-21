@@ -142,7 +142,7 @@ struct HubView: View {
                 action: { onOpenEvent(event.id) },
                 showsChevron: true
             ) {
-                EbtChip(EbtFormat.statusLabel(event.status), tone: EbtFormat.statusTone(event.status))
+                EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))
             }
 
             if canScan || canSell {

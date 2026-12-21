@@ -50,7 +50,7 @@ import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatDay
 import mx.experiencebt.mobile.ui.util.formatEventDate
-import mx.experiencebt.mobile.ui.util.statusLabel
+import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 
 data class PlatformClientsUiState(
@@ -249,7 +249,7 @@ fun PlatformClientDetailScreen(
                     }
                     item {
                         EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                            EbtSectionHeader("Hosts", "Los dominios que sirven a este cliente")
+                            EbtSectionHeader("Dominios", "Las direcciones de este cliente")
                             Spacer(Modifier.height(EbtDimens.GapSmall))
                             val hosts = client.hostList
                             if (hosts.isEmpty()) {
@@ -281,7 +281,7 @@ fun PlatformClientDetailScreen(
                             EbtRow(
                                 title = ev.title,
                                 subtitle = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),
-                                trailing = { EbtChip(statusLabel(ev.status), statusTone(ev.status)) },
+                                trailing = { EbtChip(eventStatusLabel(ev.status), statusTone(ev.status)) },
                                 onClick = { onOpenEvent(ev.id) },
                             )
                         }

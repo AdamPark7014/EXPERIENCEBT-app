@@ -52,6 +52,7 @@ import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.formatPercent
 import mx.experiencebt.mobile.ui.util.parseInstant
+import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 import java.time.Instant
@@ -193,7 +194,7 @@ fun PlatformHomeScreen(
                                 title = ev.title,
                                 subtitle = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),
                                 meta = ev.organization.name,
-                                trailing = { EbtChip(statusLabel(ev.status), statusTone(ev.status)) },
+                                trailing = { EbtChip(eventStatusLabel(ev.status), statusTone(ev.status)) },
                                 onClick = { onOpenEvent(ev.id) },
                             )
                         }

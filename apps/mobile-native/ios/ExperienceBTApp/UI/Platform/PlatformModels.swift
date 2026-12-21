@@ -132,7 +132,7 @@ struct PlatformClient: Identifiable, Equatable, Sendable {
         var rows: [(String, String)] = []
         if let storefront { rows.append(("Tienda", storefront)) }
         if let boxoffice { rows.append(("Taquilla", boxoffice)) }
-        if let manager { rows.append(("Manager", manager)) }
+        if let manager { rows.append(("Panel", manager)) }
         if let admin { rows.append(("Admin", admin)) }
         if let access { rows.append(("Acceso", access)) }
         return rows

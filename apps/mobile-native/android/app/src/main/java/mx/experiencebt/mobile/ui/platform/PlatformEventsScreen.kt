@@ -39,7 +39,7 @@ import mx.experiencebt.mobile.ui.components.EbtTextField
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatEventDate
-import mx.experiencebt.mobile.ui.util.statusLabel
+import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 
 /**
@@ -126,7 +126,7 @@ fun PlatformEventsScreen(
                                     )
                                     statuses.forEach { s ->
                                         EbtChip(
-                                            statusLabel(s),
+                                            eventStatusLabel(s),
                                             if (status == s) EbtTone.Brand else statusTone(s),
                                             Modifier.clickable { status = if (status == s) null else s },
                                         )
@@ -170,7 +170,7 @@ fun PlatformEventsScreen(
                                 title = ev.title,
                                 subtitle = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),
                                 meta = ev.organization.name,
-                                trailing = { EbtChip(statusLabel(ev.status), statusTone(ev.status)) },
+                                trailing = { EbtChip(eventStatusLabel(ev.status), statusTone(ev.status)) },
                                 onClick = { onOpenEvent(ev.id) },
                             )
                         }

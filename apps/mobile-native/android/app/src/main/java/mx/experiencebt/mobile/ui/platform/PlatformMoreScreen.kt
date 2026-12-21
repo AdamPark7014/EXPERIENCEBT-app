@@ -95,7 +95,7 @@ fun PlatformMoreScreen(
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
                         EbtSectionHeader("Tu sesión", boot?.user?.email)
                         Spacer(Modifier.height(EbtDimens.GapSmall))
-                        PlatformField("Rol", boot?.user?.role)
+                        PlatformField("Rol", mx.experiencebt.mobile.ui.util.roleName(boot?.user?.role))
                         PlatformField("Organización", boot?.organization?.name ?: "Opera toda la plataforma")
                         PlatformField("Cliente activo", orgs.firstOrNull { it.id == orgId }?.name ?: "Todos")
                         PlatformField("Versión de la API", boot?.app?.apiVersion)

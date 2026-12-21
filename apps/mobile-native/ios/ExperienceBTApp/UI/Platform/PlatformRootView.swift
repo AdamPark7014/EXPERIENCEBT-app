@@ -201,7 +201,7 @@ struct PlatformMoreScreen: View {
     private var session: some View {
         EbtCard {
             EbtSectionHeader("Tu sesión", subtitle: auth.bootstrap?.user.email)
-            PlatformField("Rol", auth.bootstrap?.user.role)
+            PlatformField("Rol", EbtFormat.roleName(auth.bootstrap?.user.role))
             PlatformField("Organización", auth.bootstrap?.organization?.name ?? "Opera toda la plataforma")
             PlatformField("Cliente activo", scope.name(of: scope.selected) ?? "Todos")
             PlatformField("Versión de la API", auth.bootstrap?.app?.apiVersion)

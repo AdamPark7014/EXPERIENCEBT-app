@@ -46,7 +46,7 @@ import mx.experiencebt.mobile.ui.components.EbtSyncBar
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
-import mx.experiencebt.mobile.ui.util.statusLabel
+import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 
 /**
@@ -115,7 +115,7 @@ fun PublicPageScreen(
                     EbtSectionHeader(
                         eventTitle,
                         "Así se ve el evento para quien compra",
-                        trailing = { EbtChip(statusLabel(eventStatus), statusTone(eventStatus)) },
+                        trailing = { EbtChip(eventStatusLabel(eventStatus), statusTone(eventStatus)) },
                     )
                     Spacer(Modifier.height(EbtDimens.Gap))
                     Text(

@@ -167,7 +167,7 @@ struct EventOverviewScreen: View {
 
         return EbtCard {
             EbtSectionHeader(title.isEmpty ? event.title : title, subtitle: subtitle) {
-                EbtChip(EbtFormat.statusLabel(status), tone: EbtFormat.statusTone(status))
+                EbtChip(EbtFormat.eventStatusLabel(status), tone: EbtFormat.statusTone(status))
             }
         }
         .padding(.horizontal, EbtDimens.gutter)

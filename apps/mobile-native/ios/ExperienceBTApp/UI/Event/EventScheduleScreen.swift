@@ -142,7 +142,7 @@ struct EventScheduleScreen: View {
 
         return EbtCard {
             EbtSectionHeader("Fechas", subtitle: "Horario del evento") {
-                EbtChip(EbtFormat.statusLabel(status), tone: EbtFormat.statusTone(status))
+                EbtChip(EbtFormat.eventStatusLabel(status), tone: EbtFormat.statusTone(status))
             }
             DataRow("Inicio", EbtFormat.eventDate(startsAt) ?? "Sin definir")
             DataRow("Fin", EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "endsAt")) ?? "Sin definir")

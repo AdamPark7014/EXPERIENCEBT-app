@@ -49,6 +49,7 @@ import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.util.formatEventDate
+import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 
 /**
@@ -146,7 +147,7 @@ private fun EventHubRow(ev: EventCard, showOrg: Boolean, onOpen: () -> Unit, onA
             title = ev.title,
             subtitle = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),
             meta = if (showOrg) ev.organization.name else ev.station?.let { "Estación: $it" },
-            trailing = { EbtChip(ev.status.lowercase().replaceFirstChar { it.uppercase() }, statusTone(ev.status)) },
+            trailing = { EbtChip(eventStatusLabel(ev.status), statusTone(ev.status)) },
             onClick = onOpen,
         )
         if (onAccess != null || onPos != null) {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getOrgId, getTaquillaToken, getTaquillaUser, apiFetch } from '@/lib/auth';
 import { PosShell } from '@/components/PosShell';
@@ -76,10 +76,9 @@ export default function AjustesPage() {
   useEffect(() => setIsManager(['VENUE_MANAGER', 'PROMOTER', 'ADMIN', 'SUPER_ADMIN'].includes(getTaquillaUser()?.role ?? '')), []);
   const [msg, setMsg] = useState('');
   const [previewSrc, setPreviewSrc] = useState('');
-  const brand = useMemo(
-    () => marcaImpresa(),
-    [],
-  );
+  // Depende del dominio, que solo se conoce en el navegador: se pone al montar para no pintar otra marca en el primer dibujo.
+  const [marca, setMarca] = useState('');
+  useEffect(() => setMarca(marcaImpresa().printHeader), []);
 
   useEffect(() => {
     if (!getTaquillaToken()) router.replace('/login');
@@ -182,7 +181,7 @@ export default function AjustesPage() {
     setMsg('Enviando etiqueta de prueba…');
     const result = await printTestLabelViaBridge({
       title: 'EXPERIENCEBT · PRUEBA',
-      body: `Taquilla · ${new Date().toLocaleString('es-MX')}\nMarca: ${brand.printHeader}`,
+      body: `Taquilla · ${new Date().toLocaleString('es-MX')}\nMarca: ${marca}`,
       footer: 'Etiqueta de prueba',
       printerName: bridgePrinter || undefined,
     });
@@ -226,7 +225,7 @@ export default function AjustesPage() {
       <section className={styles.section}>
         <h2>Boleto de cartón 5 × 8</h2>
         <p>
-          Boleto de 5 × 8 pulgadas con la marca <strong>{brand.printHeader}</strong>, el QR y el nombre del
+          Boleto de 5 × 8 pulgadas con la marca <strong>{marca}</strong>, el QR y el nombre del
           comprador en una sola cara. Sirve para cartón o para guardarlo como PDF.
         </p>
         {previewSrc ? (

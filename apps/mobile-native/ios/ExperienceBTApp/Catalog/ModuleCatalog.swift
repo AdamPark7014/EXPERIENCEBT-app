@@ -95,17 +95,17 @@ enum ModuleCatalog {
             label: "Plataforma",
             modules: [
                 ModuleDef("home", "Inicio", "mod-inicio", "Todos los eventos, todos los clientes"),
-                ModuleDef("clients", "Clientes", "mod-clientes", "Organizaciones y sus hosts"),
+                ModuleDef("clients", "Clientes", "mod-clientes", "Organizaciones y sus dominios"),
                 ModuleDef("events", "Eventos", "mod-eventos", "Todos los eventos de la plataforma")
             ]
         ),
         ModuleGroup(
             id: "cross",
-            label: "Operación cross-cliente",
+            label: "Operación de todos los clientes",
             modules: [
                 ModuleDef("orders", "Órdenes", "mod-ventas", "Ventas globales"),
-                ModuleDef("payouts", "Liquidaciones", "mod-pago", "Settlement a promotores"),
-                ModuleDef("reports", "Reportes", "mod-reportes", "Analytics y cortes")
+                ModuleDef("payouts", "Liquidaciones", "mod-pago", "Pagos a organizadores"),
+                ModuleDef("reports", "Reportes", "mod-reportes", "Ventas, ocupación y cortes")
             ]
         ),
         ModuleGroup(

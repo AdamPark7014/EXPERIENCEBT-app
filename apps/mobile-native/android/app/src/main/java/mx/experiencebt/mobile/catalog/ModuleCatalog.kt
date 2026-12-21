@@ -75,16 +75,16 @@ object ModuleCatalog {
             "platform", "Plataforma",
             listOf(
                 ModuleDef("home", "Inicio", R.drawable.mod_inicio, "Todos los eventos, todos los clientes"),
-                ModuleDef("clients", "Clientes", R.drawable.mod_clientes, "Organizaciones y sus hosts"),
+                ModuleDef("clients", "Clientes", R.drawable.mod_clientes, "Organizaciones y sus dominios"),
                 ModuleDef("events", "Eventos", R.drawable.mod_eventos, "Todos los eventos de la plataforma"),
             ),
         ),
         ModuleGroup(
-            "cross", "Operación cross-cliente",
+            "cross", "Operación de todos los clientes",
             listOf(
                 ModuleDef("orders", "Órdenes", R.drawable.mod_ventas, "Ventas globales"),
-                ModuleDef("payouts", "Liquidaciones", R.drawable.mod_pago, "Settlement a promotores"),
-                ModuleDef("reports", "Reportes", R.drawable.mod_reportes, "Analytics y cortes"),
+                ModuleDef("payouts", "Liquidaciones", R.drawable.mod_pago, "Pagos a organizadores"),
+                ModuleDef("reports", "Reportes", R.drawable.mod_reportes, "Ventas, ocupación y cortes"),
             ),
         ),
         ModuleGroup(

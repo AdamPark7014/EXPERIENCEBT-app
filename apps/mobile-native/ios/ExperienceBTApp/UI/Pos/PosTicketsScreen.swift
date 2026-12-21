@@ -152,7 +152,7 @@ struct PosTicketsScreen: View {
     private var list: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: EbtDimens.gap) {
-                EbtSectionHeader("Will call", subtitle: "Entrega y reimpresión de boletos ya vendidos.")
+                EbtSectionHeader("Entregar boletos", subtitle: "Busca al comprador para entregar o reimprimir boletos ya vendidos.")
 
                 EbtTextField(
                     "Nombre, correo, folio o código",

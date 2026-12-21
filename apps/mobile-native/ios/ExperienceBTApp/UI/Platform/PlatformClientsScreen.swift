@@ -235,7 +235,7 @@ struct PlatformClientDetailScreen: View {
                 .padding(EbtDimens.gutter)
 
                 EbtCard {
-                    EbtSectionHeader("Hosts", subtitle: "Los dominios que sirven a este cliente")
+                    EbtSectionHeader("Dominios", subtitle: "Las direcciones de este cliente")
                     if client.hostList.isEmpty {
                         PlatformCardEmpty("La API no devolvió hosts para este cliente.")
                             .padding(.top, EbtDimens.gapSmall)
@@ -275,7 +275,7 @@ struct PlatformClientDetailScreen: View {
                             subtitle: [EbtFormat.eventDate(event.startsAt), event.venue?.name].joinedNonEmpty(),
                             action: { onOpenEvent(event.id) }
                         ) {
-                            EbtChip(EbtFormat.statusLabel(event.status), tone: EbtFormat.statusTone(event.status))
+                            EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))
                         }
                         EbtDivider()
                     }

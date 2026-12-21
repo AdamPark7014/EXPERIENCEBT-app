@@ -33,7 +33,7 @@ import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.formatMoney
-import mx.experiencebt.mobile.ui.util.statusLabel
+import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 
 /**
@@ -112,7 +112,7 @@ fun EventSettingsScreen(
                         EbtSectionHeader(
                             JsonMaps.str(e, "title").ifBlank { event.title },
                             JsonMaps.str(e, "slug").ifBlank { event.slug },
-                            trailing = { EbtChip(statusLabel(status), statusTone(status)) },
+                            trailing = { EbtChip(eventStatusLabel(status), statusTone(status)) },
                         )
                         val description = JsonMaps.str(e, "description")
                         if (description.isNotBlank()) DataRow("Descripción", description)

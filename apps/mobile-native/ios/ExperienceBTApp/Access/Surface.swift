@@ -29,7 +29,7 @@ enum Surface: String, CaseIterable, Identifiable, Sendable {
         case .platform: return "Clientes, eventos y operación de ExperienceBT"
         case .events: return "Ventas, fechas, canales, accesos y equipo"
         case .access: return "Escanear, validar y ver aforo en vivo"
-        case .pos: return "Vender, will call, corte de caja e impresora"
+        case .pos: return "Vender, entrega de boletos, corte de caja e impresora"
         }
     }
 

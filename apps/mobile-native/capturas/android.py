@@ -135,7 +135,7 @@ tocar('Clientes'); foto('plataforma-clientes')
 if tocar('Feria de Puebla'):
     foto('plataforma-cliente'); atras()
 tocar('Órdenes'); foto('plataforma-ordenes')
-if tocar('Lucía Hernández', bajar=1):
+if tocar('EBT-1179', bajar=1):
     foto('plataforma-orden'); atras()
 tocar('Más'); foto('plataforma-mas')
 for modulo, nombre in (('Liquidaciones', 'liquidaciones'), ('Reportes', 'reportes'), ('Auditoría', 'auditoria'), ('Operadores', 'operadores')):

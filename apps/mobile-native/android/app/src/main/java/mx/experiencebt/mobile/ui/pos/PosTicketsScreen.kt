@@ -202,7 +202,7 @@ fun PosTicketsScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
             .padding(EbtDimens.Gutter),
         verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
     ) {
-        EbtSectionHeader("Will call", "Entrega y reimpresión de boletos ya vendidos.")
+        EbtSectionHeader("Entregar boletos", "Busca al comprador para entregar o reimprimir boletos ya vendidos.")
 
         EbtTextField(
             value = state.query,

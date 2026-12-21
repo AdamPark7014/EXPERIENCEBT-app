@@ -97,7 +97,7 @@ struct PublicPageView: View {
             VStack(alignment: .leading, spacing: EbtDimens.gap) {
                 EbtCard {
                     EbtSectionHeader(eventTitle, subtitle: "Así se ve el evento para quien compra") {
-                        EbtChip(EbtFormat.statusLabel(eventStatus), tone: EbtFormat.statusTone(eventStatus))
+                        EbtChip(EbtFormat.eventStatusLabel(eventStatus), tone: EbtFormat.statusTone(eventStatus))
                     }
                     Text("Enlace")
                         .font(.caption.weight(.medium))

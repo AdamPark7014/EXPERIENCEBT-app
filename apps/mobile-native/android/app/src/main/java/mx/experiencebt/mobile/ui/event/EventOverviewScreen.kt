@@ -41,7 +41,7 @@ import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.formatPercent
-import mx.experiencebt.mobile.ui.util.statusLabel
+import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 
 /**
@@ -160,7 +160,7 @@ fun EventOverviewScreen(
                         EbtSectionHeader(
                             title = JsonMaps.str(eventMap, "title").ifBlank { event.title },
                             subtitle = subtitle,
-                            trailing = { EbtChip(statusLabel(status), statusTone(status)) },
+                            trailing = { EbtChip(eventStatusLabel(status), statusTone(status)) },
                         )
                     }
                 }
