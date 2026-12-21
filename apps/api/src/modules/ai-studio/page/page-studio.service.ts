@@ -328,6 +328,8 @@ export class PageStudioService {
     input: { instructions: string; links: string[]; research: boolean },
     userId: string | null,
   ): Promise<PageVersion> {
+    // Imágenes de antes sin encuadre (o portada recién puesta): se leen de paso. Si falla, la página sigue.
+    await this.leerArteFaltante(orgId).catch(() => undefined);
     const { state, bannerUrl } = await this.pages.state(orgId);
     const assets = pageAssets(bannerUrl, state);
     const usage: LlmUsage[] = [];

@@ -142,8 +142,11 @@ function service(llm: Record<string, jest.Mock>, pages = fakePages()) {
   return { svc, pages, assets, llmClient };
 }
 
-async function settle() {
-  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+/** Espera a que termine el trabajo en segundo plano (leer el arte abre la imagen de verdad), con tope de 4 s. */
+async function settle(pages: { current: { job: { status: string } | null } }) {
+  const tope = Date.now() + 4000;
+  do await new Promise((r) => setTimeout(r, 5));
+  while (pages.current.job?.status === 'running' && Date.now() < tope);
 }
 
 describe('estudio de páginas: utilidades', () => {
@@ -219,7 +222,7 @@ describe('estudio de páginas: flujo', () => {
     const jsonWithUsage = fakeAi(goodPage());
     const { svc, pages } = service({ jsonWithUsage, researchText: jest.fn() });
     await svc.startGenerate('org12345', { instructions: 'Familiar', links: [], research: false }, 'u1');
-    await settle();
+    await settle(pages);
     expect(pages.current.job?.status).toBe('done');
     expect(pages.current.draft?.page.hero.titleBold).toBe('de Puebla');
     expect(pages.current.draft?.page.info?.about).toHaveLength(2);
@@ -243,7 +246,7 @@ describe('estudio de páginas: flujo', () => {
     const jsonWithUsage = fakeAi(bad, goodPage());
     const { svc, pages } = service({ jsonWithUsage, researchText: jest.fn() });
     await svc.startGenerate('org12345', {}, null);
-    await settle();
+    await settle(pages);
     expect(jsonWithUsage).toHaveBeenCalledTimes(3);
     expect(jsonWithUsage.mock.calls[1][0].effort).toBe('low');
     expect(jsonWithUsage.mock.calls[1][0].user).toContain('precio-inventado');
@@ -257,7 +260,7 @@ describe('estudio de páginas: flujo', () => {
     });
     const { svc, pages } = service({ jsonWithUsage, researchText });
     await svc.startGenerate('org12345', { research: true }, null);
-    await settle();
+    await settle(pages);
     expect(researchText).toHaveBeenCalledTimes(1);
     expect(pages.current.job?.status).toBe('done');
     expect(pages.current.draft?.page.pending.join(' ')).toContain('Búsqueda en internet no disponible');
@@ -269,13 +272,13 @@ describe('estudio de páginas: flujo', () => {
     const jsonWithUsage = fakeAi(goodPage(), edited);
     const { svc, pages } = service({ jsonWithUsage, researchText: jest.fn() });
     await svc.startGenerate('org12345', {}, null);
-    await settle();
+    await settle(pages);
     const firstId = pages.current.draft!.id;
     await svc.publish('org12345', 'u1');
     expect(pages.current.published?.id).toBe(firstId);
 
     await svc.startEdit('org12345', 'Cambia el título', null);
-    await settle();
+    await settle(pages);
     const editCall = jsonWithUsage.mock.calls.find((c) => c[0].proceso === 'ebt-pagina-edita')![0] as { user: string; effort: string };
     expect(editCall.user).toContain('<ficha_actual>');
     expect(editCall.effort).toBe('medium');
@@ -299,13 +302,13 @@ describe('estudio de páginas: flujo', () => {
     });
     const { svc, pages } = service({ jsonWithUsage, researchText: jest.fn() });
     await svc.startGenerate('org12345', {}, null);
-    await settle();
+    await settle(pages);
     expect(pages.current.job?.status).toBe('error');
     expect(pages.current.job?.error).toContain('límite');
     // Se puede volver a intentar.
     jsonWithUsage.mockImplementation(async () => ({ data: goodPage(), usage: usage() }));
     await svc.startGenerate('org12345', {}, null);
-    await settle();
+    await settle(pages);
     expect(pages.current.job?.status).toBe('done');
   });
 

@@ -9,6 +9,7 @@ import { QueryError } from '@/components/QueryStates';
 import { ClientAvatar } from '@/components/gallery/ClientAvatar';
 import { EventGallery } from '@/components/gallery/EventGallery';
 import { ShellIcon } from '@/components/shell/icons';
+import { ArteDelEvento } from '@/components/storefront/ArteDelEvento';
 import { StorefrontPagePanel } from '@/components/storefront/StorefrontPagePanel';
 import { AccountsPanel } from '@/components/platform/AccountsPanel';
 import { LaunchPanel } from '@/components/platform/LaunchPanel';
@@ -250,6 +251,7 @@ export default function ClientDetailPage() {
       </div>
 
       <div id="panel-pagina" role="tabpanel" aria-labelledby="tab-pagina" hidden={tab !== 'pagina'} className={styles.tabPanel}>
+        <ArteDelEvento orgId={orgId} />
         <StorefrontPagePanel orgId={orgId} saleHost={saleHost} />
       </div>
 

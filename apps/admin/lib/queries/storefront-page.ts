@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { PageIssue, StorefrontEventFacts, StorefrontPage } from '@boletera/shared';
+import type { ArteLeido, PageIssue, StorefrontEventFacts, StorefrontPage } from '@boletera/shared';
 import { http } from '../http';
 
 /** Página de venta armada por IA (13-12-2026): `/ai-studio/storefront/:orgId`. */
@@ -29,6 +29,10 @@ export type StorefrontPageInfo = {
   previewToken: string;
   photos: Array<{ url: string; addedAt: string }>;
   assets: Record<string, string>;
+  /** Portada guardada en la marca del cliente. */
+  cover?: string | null;
+  /** Encuadre leído por la IA o ajustado a mano, por URL de imagen. */
+  arte?: Record<string, ArteLeido>;
   draft: (PageVersionInfo & { page: StorefrontPage }) | null;
   published: (PageVersionInfo & { page: StorefrontPage; publishedAt: string }) | null;
   history: PageVersionInfo[];
@@ -74,6 +78,12 @@ export function useStorefrontPageActions(orgId: string) {
     unpublish: useMutation({ mutationFn: () => post('/unpublish'), onSuccess: refresh }),
     restore: useMutation({ mutationFn: (versionId: string) => post('/restore', { versionId }), onSuccess: refresh }),
     addPhoto: useMutation({ mutationFn: (dataUrl: string) => post('/photos', { dataUrl }), onSuccess: refresh }),
+    leerArte: useMutation({ mutationFn: () => post('/arte/leer'), onSuccess: refresh }),
+    ajustarArte: useMutation({
+      mutationFn: (body: { url: string; x: number; y: number; tipo: 'foto' | 'cartel' }) =>
+        http<StorefrontPageInfo>(`${base}/arte`, { method: 'PUT', body }),
+      onSuccess: refresh,
+    }),
     removePhoto: useMutation({
       mutationFn: (index: number) => http<StorefrontPageInfo>(`${base}/photos/${index}`, { method: 'DELETE' }),
       onSuccess: refresh,

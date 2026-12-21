@@ -23,21 +23,6 @@ const WHEN = new Intl.DateTimeFormat('es-MX', {
 
 const usd = (n: number) => `US$${n < 0.01 && n > 0 ? '0.01' : n.toFixed(2)}`;
 
-/** Achica la foto en el navegador (lado mayor 1920 px, JPEG) para que suba en menos de 1 MB. */
-async function photoDataUrl(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  for (const q of [0.86, 0.78, 0.68, 0.58]) {
-    const url = canvas.toDataURL('image/jpeg', q);
-    if (url.length < 940_000) return url;
-  }
-  throw new Error('La foto pesa demasiado aun reducida. Prueba con otra.');
-}
-
 /**
  * Página de venta del subdominio armada por IA (13-12-2026). La IA llena una
  * ficha que la tienda dibuja con secciones que ya pasaron el capataz; precios,
@@ -54,7 +39,6 @@ export function StorefrontPagePanel({ orgId, saleHost }: { orgId: string; saleHo
   const [research, setResearch] = useState(false);
   const [change, setChange] = useState('');
   const loaded = useRef(false);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (data?.input && !loaded.current) {
@@ -134,18 +118,6 @@ export function StorefrontPagePanel({ orgId, saleHost }: { orgId: string; saleHo
     } catch (err) {
       fail(err, 'No se pudo quitar.');
     }
-  };
-
-  const addPhotos = async (files: FileList | null) => {
-    if (!files?.length) return;
-    for (const file of [...files].slice(0, 8 - data.photos.length)) {
-      try {
-        await act.addPhoto.mutateAsync(await photoDataUrl(file));
-      } catch (err) {
-        fail(err, `No se pudo subir ${file.name}.`);
-      }
-    }
-    if (fileRef.current) fileRef.current.value = '';
   };
 
   const status = published
@@ -231,42 +203,6 @@ export function StorefrontPagePanel({ orgId, saleHost }: { orgId: string; saleHo
               Buscar datos públicos en internet <small>(≈ US$0.05 más)</small>
             </span>
           </label>
-
-          <div className={styles.field}>
-            <b>Fotos del evento ({data.photos.length}/8)</b>
-            <small>La portada del evento se usa sola. Sube fotos reales: lugar, escenario, ambiente.</small>
-            <ul className={styles.photos}>
-              {data.photos.map((p, i) => (
-                <li key={p.url}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.url} alt={`Foto ${i + 1}`} width={320} height={240} loading="lazy" />
-                  <button
-                    type="button"
-                    className={styles.photoRemove}
-                    aria-label={`Quitar foto ${i + 1}`}
-                    disabled={act.removePhoto.isPending}
-                    onClick={() => act.removePhoto.mutate(i, { onError: (err) => fail(err, 'No se pudo quitar.') })}
-                  >
-                    Quitar
-                  </button>
-                </li>
-              ))}
-              {data.photos.length < 8 ? (
-                <li>
-                  <label className={styles.photoAdd}>
-                    <input
-                      ref={fileRef}
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      multiple
-                      onChange={(e) => void addPhotos(e.target.files)}
-                    />
-                    {act.addPhoto.isPending ? 'Subiendo…' : '+ Foto'}
-                  </label>
-                </li>
-              ) : null}
-            </ul>
-          </div>
 
           <div className={styles.actions}>
             <button

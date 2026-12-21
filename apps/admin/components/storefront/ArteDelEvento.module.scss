@@ -1,0 +1,395 @@
+// «Arte del evento» en la ficha del cliente (21-12-2026).
+
+.panel {
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+  }
+  p {
+    margin: 0.15rem 0 0;
+    color: var(--bl-text-secondary, #4d535d);
+    font-size: 0.875rem;
+  }
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.subir {
+  position: relative;
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  &:focus-within {
+    outline: 2px solid var(--bl-focus-ring, #3d8fd1);
+    outline-offset: 2px;
+  }
+  &[data-apagado] {
+    opacity: 0.55;
+    input {
+      cursor: not-allowed;
+    }
+  }
+}
+
+.vacio {
+  margin: 0;
+  padding: 2rem 1rem;
+  border: 1.5px dashed var(--bl-border-strong, #c9ced6);
+  border-radius: 16px;
+  color: var(--bl-text-secondary, #4d535d);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.mesa {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+  @media (min-width: 1000px) {
+    grid-template-columns: minmax(18rem, 25rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.origen,
+.pantallas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+// El lienzo mide lo que mide la imagen: los recuadros y el punto van en % de ella.
+.marco {
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--bl-surface-hover, #eef0f3);
+}
+
+.lienzo {
+  position: relative;
+  max-width: 100%;
+  line-height: 0;
+  user-select: none;
+
+  > img {
+    display: block;
+    max-width: 100%;
+    max-height: 24rem;
+    border-radius: 16px;
+  }
+  &[data-activo] {
+    cursor: crosshair;
+    touch-action: none;
+  }
+}
+
+.cara {
+  position: absolute;
+  border: 2.5px solid #7c5cff;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+
+  b {
+    position: absolute;
+    bottom: calc(100% + 5px);
+    left: -2.5px;
+    padding: 0.35rem 0.6rem;
+    border-radius: 8px;
+    background: #5a34c9;
+    color: #fff;
+    font-size: 0.75rem;
+    line-height: 1;
+  }
+  &[data-abajo] b {
+    top: calc(100% + 5px);
+    bottom: auto;
+  }
+}
+
+.punto {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 5px, #d81f3c 5.5px 13px, #fff 13.5px 15px, transparent 15.5px);
+  cursor: grab;
+  touch-action: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+  &:focus-visible {
+    outline: 3px solid var(--bl-focus-ring, #3d8fd1);
+  }
+}
+
+.dicho {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  b {
+    font-size: 1rem;
+  }
+  p {
+    margin: 0;
+    color: var(--bl-text-secondary, #4d535d);
+    font-size: 0.875rem;
+  }
+  button {
+    margin-top: 0.4rem;
+  }
+}
+
+.tipo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--bl-surface-hover, #eef0f3);
+
+  button {
+    min-height: 40px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--bl-text-secondary, #4d535d);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 650;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      background: var(--surface, #fff);
+      color: var(--bl-text-primary, #0b0c0f);
+      box-shadow: 0 1px 3px rgba(11, 12, 15, 0.16), inset 0 0 0 1.5px var(--bl-border-strong, #c9ced6);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--bl-focus-ring, #3d8fd1);
+    }
+    @media (pointer: coarse) {
+      min-height: 44px;
+    }
+  }
+}
+
+.tira {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+
+  button {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: var(--bl-surface-hover, #eef0f3);
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 0 5px #7c5cff;
+    }
+    &:focus-visible {
+      outline: 3px solid var(--bl-focus-ring, #3d8fd1);
+      outline-offset: 2px;
+    }
+  }
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 12px;
+  }
+}
+
+.marca {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #e08a00;
+}
+
+.quitar {
+  align-self: flex-start;
+  min-height: 40px;
+  margin-left: -0.5rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bl-danger, #b3261e);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover {
+    background: var(--bl-surface-hover, #eef0f3);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--bl-focus-ring, #3d8fd1);
+  }
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}
+
+:global(html[data-theme='dark']) .quitar {
+  color: #ff9a8f;
+}
+
+.pantallas h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+// Las tres cajas crecen según su proporción: así quedan de la misma altura.
+.cajas {
+  display: flex;
+  gap: 1rem;
+  min-width: 0;
+
+  figure {
+    flex-basis: 0;
+    min-width: 0;
+    margin: 0;
+  }
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem 0.5rem;
+    margin-top: 0.65rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-align: center;
+
+    span {
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.8125rem;
+      background: var(--bl-surface-hover, #eef0f3);
+      color: var(--bl-text-secondary, #4d535d);
+      &[data-tono='bien'] {
+        background: #dcf3e6;
+        color: #14532d;
+      }
+      &[data-tono='mal'] {
+        background: #fdf0d2;
+        color: #7a4a00;
+      }
+    }
+  }
+}
+
+.caja {
+  position: relative;
+  container-type: inline-size;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #14161b;
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  &[data-cartel] img {
+    object-fit: contain;
+  }
+}
+
+.rotulo {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 3.5rem max(0.7rem, 4cqw) max(0.7rem, 4cqw);
+  background: linear-gradient(transparent, rgba(5, 6, 10, 0.85) 62%);
+  color: #fff;
+
+  b {
+    font-size: clamp(1rem, 7cqw, 2.1rem);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  small {
+    font-size: 0.8125rem;
+  }
+}
+
+.nota {
+  margin: 0;
+  color: var(--bl-text-secondary, #4d535d);
+  font-size: 0.875rem;
+}
+
+// En teléfono la compu va a todo lo ancho, y teléfono y tablet comparten renglón.
+@media (max-width: 640px) {
+  .cajas {
+    flex-wrap: wrap;
+    figure[data-pantalla='telefono'] {
+      flex: 2 1 0;
+    }
+    figure[data-pantalla='tablet'] {
+      flex: 3 1 0;
+    }
+    figure[data-pantalla='compu'] {
+      flex: 1 1 100%;
+    }
+  }
+  .cajas figcaption {
+    flex-direction: column;
+  }
+  .acciones {
+    width: 100%;
+    > * {
+      flex: 1 1 auto;
+    }
+  }
+}
