@@ -52,12 +52,12 @@ struct PlatformRepository: Sendable {
         return OrdersPage(rows: rows, cursor: rows.last?.id, hasMore: rows.count >= limit)
     }
 
-    func order(orderId: String) async throws -> OrderDetailView? {
-        OrderDetailView(try await EventsApi.order(orderId: orderId))
+    func order(orderId: String, organizationId: String?) async throws -> OrderDetailView? {
+        OrderDetailView(try await EventsApi.order(orderId: orderId, organizationId: organizationId))
     }
 
-    func refund(orderId: String, reason: String) async throws {
-        _ = try await EventsApi.refund(orderId: orderId, body: ["reason": .string(reason)])
+    func refund(orderId: String, reason: String, organizationId: String?) async throws {
+        _ = try await EventsApi.refund(orderId: orderId, body: ["reason": .string(reason)], organizationId: organizationId)
     }
 
     // MARK: Liquidaciones

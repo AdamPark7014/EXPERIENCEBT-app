@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
+import mx.experiencebt.mobile.R
 import mx.experiencebt.mobile.core.session.AuthRepository
 import mx.experiencebt.mobile.ui.components.EbtBottomBar
 import mx.experiencebt.mobile.ui.components.EbtError
@@ -69,9 +70,9 @@ fun PosNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
 
     val tabs = remember {
         listOf(
-            EbtTab(PosTabs.Sell, "Venta", Icons.Outlined.PointOfSale),
-            EbtTab(PosTabs.Tickets, "Boletos", Icons.Outlined.ConfirmationNumber),
-            EbtTab(PosTabs.Cash, "Caja", Icons.Outlined.Payments),
+            EbtTab(PosTabs.Sell, "Venta", Icons.Outlined.PointOfSale, R.drawable.mod_taquilla),
+            EbtTab(PosTabs.Tickets, "Boletos", Icons.Outlined.ConfirmationNumber, R.drawable.mod_boletos),
+            EbtTab(PosTabs.Cash, "Caja", Icons.Outlined.Payments, R.drawable.mod_cortes),
             EbtTab(PosTabs.More, "Más", Icons.Outlined.MoreHoriz),
         )
     }

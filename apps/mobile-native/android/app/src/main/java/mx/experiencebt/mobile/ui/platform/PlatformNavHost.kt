@@ -18,6 +18,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import mx.experiencebt.mobile.R
 import mx.experiencebt.mobile.core.session.AuthRepository
 import mx.experiencebt.mobile.ui.components.EbtBottomBar
 import mx.experiencebt.mobile.ui.components.EbtNavStyle
@@ -80,10 +81,10 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
     }
 
     val tabs = listOf(
-        EbtTab(PlatformRoutes.Home, "Inicio", Icons.Outlined.Dashboard),
-        EbtTab(PlatformRoutes.Events, "Eventos", Icons.Outlined.Event),
-        EbtTab(PlatformRoutes.Clients, "Clientes", Icons.Outlined.Business),
-        EbtTab(PlatformRoutes.Orders, "Órdenes", Icons.Outlined.Receipt),
+        EbtTab(PlatformRoutes.Home, "Inicio", Icons.Outlined.Dashboard, R.drawable.mod_inicio),
+        EbtTab(PlatformRoutes.Events, "Eventos", Icons.Outlined.Event, R.drawable.mod_eventos),
+        EbtTab(PlatformRoutes.Clients, "Clientes", Icons.Outlined.Business, R.drawable.mod_clientes),
+        EbtTab(PlatformRoutes.Orders, "Órdenes", Icons.Outlined.Receipt, R.drawable.mod_ventas),
         EbtTab(PlatformRoutes.More, "Más", Icons.Outlined.MoreHoriz),
     )
 

@@ -179,6 +179,31 @@ struct EbtStatusDot: View {
     }
 }
 
+/// Icono 3D de un modulo (`mod-*`) o, para gestos como «Más», un simbolo del sistema.
+struct EbtModuleIcon: View {
+    private let name: String
+    private let size: CGFloat
+
+    init(_ name: String, size: CGFloat) {
+        self.name = name
+        self.size = size
+    }
+
+    var body: some View {
+        if name.hasPrefix("mod-") {
+            Image(name)
+                .resizable()
+                .scaledToFit()
+                .frame(width: size, height: size)
+                .accessibilityHidden(true)
+        } else {
+            Image(systemName: name)
+                .font(.system(size: 18))
+                .frame(width: size, height: size)
+        }
+    }
+}
+
 /// Fila de lista con titulo, subtitulo, meta y galon. Toca toda la fila.
 struct EbtRow<Trailing: View>: View {
     private let title: String
@@ -218,12 +243,16 @@ struct EbtRow<Trailing: View>: View {
     private var row: some View {
         HStack(spacing: EbtDimens.gap) {
             if let icon {
-                Image(systemName: icon)
-                    .font(.system(size: 18))
-                    .foregroundStyle(EbtColors.silver)
-                    .frame(width: 36, height: 36)
-                    .background(EbtColors.surfaceHigh)
-                    .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
+                if icon.hasPrefix("mod-") {
+                    EbtModuleIcon(icon, size: 44)
+                } else {
+                    Image(systemName: icon)
+                        .font(.system(size: 18))
+                        .foregroundStyle(EbtColors.silver)
+                        .frame(width: 36, height: 36)
+                        .background(EbtColors.surfaceHigh)
+                        .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
+                }
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)

@@ -31,6 +31,8 @@ struct EventWorkspaceView: View {
     @ObservedObject private var auth = AuthRepository.shared
 
     @State private var path: [EventRoute] = []
+    @State private var showTeam = false
+    @State private var showRoles = false
     @State private var load = LoadState(loading: false)
     @State private var appliedInitial = false
 
@@ -71,6 +73,13 @@ struct EventWorkspaceView: View {
                 .navigationDestination(for: EventRoute.self) { route in
                     destination(route)
                 }
+        }
+        // Equipo y roles traen su propia pila: van encima, no dentro de esta.
+        .fullScreenCover(isPresented: $showTeam) {
+            TeamListView(eventId: eventId, onOpenMember: { _ in }, onCreate: {}, onOpenRoles: {})
+        }
+        .fullScreenCover(isPresented: $showRoles) {
+            RolesView { _ in }
         }
         .task(id: eventId) {
             if auth.bootstrap == nil { await reloadBootstrap() }
@@ -179,10 +188,6 @@ struct EventWorkspaceView: View {
             page(title, event) { EventReportsScreen(event: event) }
         case "zones":
             page(title, event) { EventZonesScreen(event: event) }
-        case "team":
-            TeamListView(eventId: event.id, onOpenMember: { _ in }, onCreate: {}, onOpenRoles: {})
-        case "roles":
-            RolesView { _ in }
         case "audit":
             page(title, event) { EventAuditScreen(event: event) }
         case "public":
@@ -241,7 +246,11 @@ struct EventWorkspaceView: View {
             onOpenAccess()
         } else if key == "pos" {
             onOpenPos()
-        } else if visibleKeys.contains(key) || key == "roles" {
+        } else if key == "team", visibleKeys.contains(key) {
+            showTeam = true
+        } else if key == "roles" {
+            showRoles = true
+        } else if visibleKeys.contains(key) {
             path.append(.module(key))
         }
     }

@@ -8,9 +8,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Home
@@ -30,8 +33,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -119,7 +124,8 @@ fun EbtModuleScaffold(
     )
 }
 
-data class EbtTab(val route: String, val label: String, val icon: ImageVector)
+/** `art`: icono 3D del modulo. Sin el (la pestana «Más») queda el de linea. */
+data class EbtTab(val route: String, val label: String, val icon: ImageVector, @DrawableRes val art: Int? = null)
 
 @Composable
 fun EbtBottomBar(tabs: List<EbtTab>, isSelected: (String) -> Boolean, onSelect: (String) -> Unit) {
@@ -135,12 +141,19 @@ fun EbtBottomBar(tabs: List<EbtTab>, isSelected: (String) -> Boolean, onSelect: 
                         onSelect(tab.route)
                     }
                 },
-                icon = { Icon(tab.icon, contentDescription = tab.label) },
+                icon = {
+                    val art = tab.art
+                    if (art != null) {
+                        Image(painterResource(art), contentDescription = tab.label, modifier = Modifier.size(28.dp), alpha = if (selected) 1f else 0.62f)
+                    } else {
+                        Icon(tab.icon, contentDescription = tab.label)
+                    }
+                },
                 label = { Text(tab.label, style = MaterialTheme.typography.labelSmall) },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = EbtColors.Ink,
+                    selectedIconColor = EbtColors.Paper,
                     selectedTextColor = EbtColors.Paper,
-                    indicatorColor = EbtColors.Silver,
+                    indicatorColor = EbtColors.BorderStrong,
                     unselectedIconColor = EbtColors.Muted,
                     unselectedTextColor = EbtColors.Muted,
                 ),

@@ -126,7 +126,7 @@ struct EbtModuleScaffold<Content: View>: View {
 struct EbtTab: Identifiable, Hashable, Sendable {
     let route: String
     let label: String
-    /// Simbolo del sistema.
+    /// Icono 3D (`mod-*`) o simbolo del sistema.
     let icon: String
 
     var id: String { route }
@@ -162,11 +162,11 @@ struct EbtBottomBar: View {
                     onSelect(tab.route)
                 } label: {
                     VStack(spacing: 3) {
-                        Image(systemName: tab.icon)
-                            .font(.system(size: 18))
-                            .foregroundStyle(isSelected ? EbtColors.ink : EbtColors.muted)
-                            .frame(width: 44, height: 28)
-                            .background(isSelected ? EbtColors.silver : Color.clear)
+                        EbtModuleIcon(tab.icon, size: 28)
+                            .foregroundStyle(isSelected ? EbtColors.paper : EbtColors.muted)
+                            .opacity(isSelected || !tab.icon.hasPrefix("mod-") ? 1 : 0.62)
+                            .frame(width: 52, height: 32)
+                            .background(isSelected ? EbtColors.borderStrong : Color.clear)
                             .clipShape(Capsule())
                         Text(tab.label)
                             .font(.caption2)

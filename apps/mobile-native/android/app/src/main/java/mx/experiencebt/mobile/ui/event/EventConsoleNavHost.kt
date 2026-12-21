@@ -441,7 +441,7 @@ private fun ModulesScreen(
                     EbtRow(
                         title = module.label,
                         subtitle = module.blurb,
-                        icon = module.icon,
+                        art = module.icon,
                         meta = if (module.key in JumpOutModules) "Abre otra pantalla" else null,
                         onClick = { onOpenModule(module.key) },
                     )

@@ -38,9 +38,9 @@ struct PosRootView: View {
     }
 
     private static let tabs = [
-        EbtTab(route: PosTabs.sell, label: "Venta", icon: "creditcard"),
-        EbtTab(route: PosTabs.tickets, label: "Boletos", icon: "ticket"),
-        EbtTab(route: PosTabs.cash, label: "Caja", icon: "banknote"),
+        EbtTab(route: PosTabs.sell, label: "Venta", icon: "mod-taquilla"),
+        EbtTab(route: PosTabs.tickets, label: "Boletos", icon: "mod-boletos"),
+        EbtTab(route: PosTabs.cash, label: "Caja", icon: "mod-cortes"),
         EbtTab(route: PosTabs.more, label: "Más", icon: "ellipsis")
     ]
 

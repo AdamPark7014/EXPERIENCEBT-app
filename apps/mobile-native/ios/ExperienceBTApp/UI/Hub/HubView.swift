@@ -148,10 +148,10 @@ struct HubView: View {
             if canScan || canSell {
                 HStack(spacing: EbtDimens.gapSmall) {
                     if canScan {
-                        quickAction("Acceso", icon: "qrcode.viewfinder") { onOpenAccess(event.id) }
+                        quickAction("Acceso", icon: "mod-accesos") { onOpenAccess(event.id) }
                     }
                     if canSell {
-                        quickAction("Taquilla", icon: "creditcard") { onOpenPos(event.id) }
+                        quickAction("Taquilla", icon: "mod-taquilla") { onOpenPos(event.id) }
                     }
                 }
                 .padding(.horizontal, 12)
@@ -164,7 +164,7 @@ struct HubView: View {
     private func quickAction(_ label: String, icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Image(systemName: icon)
+                EbtModuleIcon(icon, size: 26)
                 Text(label)
             }
             .font(.subheadline.weight(.medium))

@@ -41,10 +41,10 @@ struct AccessRootView: View {
     }
 
     private static let tabs = [
-        EbtTab(route: AccessRoutes.scan, label: "Escanear", icon: "qrcode.viewfinder"),
-        EbtTab(route: AccessRoutes.activity, label: "Actividad", icon: "clock.arrow.circlepath"),
-        EbtTab(route: AccessRoutes.aforo, label: "Aforo", icon: "dot.radiowaves.left.and.right"),
-        EbtTab(route: AccessRoutes.settings, label: "Ajustes", icon: "gearshape")
+        EbtTab(route: AccessRoutes.scan, label: "Escanear", icon: "mod-accesos"),
+        EbtTab(route: AccessRoutes.activity, label: "Actividad", icon: "mod-reloj"),
+        EbtTab(route: AccessRoutes.aforo, label: "Aforo", icon: "mod-llegar"),
+        EbtTab(route: AccessRoutes.settings, label: "Ajustes", icon: "mod-ajustes")
     ]
 
     private var event: EventCard? {

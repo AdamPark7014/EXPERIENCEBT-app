@@ -27,6 +27,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.launch
+import mx.experiencebt.mobile.R
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.core.offline.OfflineQueue
 import mx.experiencebt.mobile.core.offline.SyncStatusBus
@@ -88,10 +89,10 @@ fun AccessNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
 
     val tabs = remember {
         listOf(
-            EbtTab(AccessRoutes.Scan, "Escanear", Icons.Outlined.QrCodeScanner),
-            EbtTab(AccessRoutes.Activity, "Actividad", Icons.Outlined.History),
-            EbtTab(AccessRoutes.Aforo, "Aforo", Icons.Outlined.Sensors),
-            EbtTab(AccessRoutes.Settings, "Ajustes", Icons.Outlined.Settings),
+            EbtTab(AccessRoutes.Scan, "Escanear", Icons.Outlined.QrCodeScanner, R.drawable.mod_accesos),
+            EbtTab(AccessRoutes.Activity, "Actividad", Icons.Outlined.History, R.drawable.mod_reloj),
+            EbtTab(AccessRoutes.Aforo, "Aforo", Icons.Outlined.Sensors, R.drawable.mod_llegar),
+            EbtTab(AccessRoutes.Settings, "Ajustes", Icons.Outlined.Settings, R.drawable.mod_ajustes),
         )
     }
 

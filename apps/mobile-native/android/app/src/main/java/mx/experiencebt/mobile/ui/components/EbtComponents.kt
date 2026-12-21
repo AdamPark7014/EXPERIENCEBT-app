@@ -1,5 +1,7 @@
 package mx.experiencebt.mobile.ui.components
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -166,6 +169,7 @@ fun EbtRow(
     subtitle: String? = null,
     meta: String? = null,
     icon: ImageVector? = null,
+    @DrawableRes art: Int? = null,
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -173,7 +177,10 @@ fun EbtRow(
     val base = modifier.fillMaxWidth().heightIn(min = EbtDimens.Touch)
     val m = if (onClick != null) base.clickable(onClick = onClick) else base
     Row(m.padding(horizontal = EbtDimens.Gutter, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (icon != null) {
+        if (art != null) {
+            Image(painterResource(art), contentDescription = null, modifier = Modifier.size(44.dp))
+            Spacer(Modifier.width(EbtDimens.Gap))
+        } else if (icon != null) {
             Box(
                 Modifier.size(36.dp).background(EbtColors.SurfaceHigh, RoundedCornerShape(EbtDimens.RadiusSmall)),
                 contentAlignment = Alignment.Center,
@@ -272,7 +279,7 @@ fun EbtPrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Mod
 }
 
 @Composable
-fun EbtSecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun EbtSecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, @DrawableRes art: Int? = null) {
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = EbtDimens.Touch),
@@ -280,7 +287,13 @@ fun EbtSecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = M
         shape = RoundedCornerShape(EbtDimens.RadiusSmall),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = EbtColors.Paper),
         border = androidx.compose.foundation.BorderStroke(1.dp, EbtColors.BorderStrong),
-    ) { Text(text, fontWeight = FontWeight.Medium) }
+    ) {
+        if (art != null) {
+            Image(painterResource(art), contentDescription = null, modifier = Modifier.size(26.dp))
+            Spacer(Modifier.width(EbtDimens.GapSmall))
+        }
+        Text(text, fontWeight = FontWeight.Medium)
+    }
 }
 
 @Composable

@@ -13,8 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Logout
-import androidx.compose.material.icons.outlined.PointOfSale
-import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import mx.experiencebt.mobile.R
 import mx.experiencebt.mobile.access.Surface
 import mx.experiencebt.mobile.access.SurfaceResolver
 import mx.experiencebt.mobile.core.model.EventCard
@@ -152,14 +151,9 @@ private fun EventHubRow(ev: EventCard, showOrg: Boolean, onOpen: () -> Unit, onA
         )
         if (onAccess != null || onPos != null) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (onAccess != null) QuickAction("Acceso", Icons.Outlined.QrCodeScanner, onAccess)
-                if (onPos != null) QuickAction("Taquilla", Icons.Outlined.PointOfSale, onPos)
+                if (onAccess != null) EbtSecondaryButton("Acceso", onAccess, Modifier.weight(1f), art = R.drawable.mod_accesos)
+                if (onPos != null) EbtSecondaryButton("Taquilla", onPos, Modifier.weight(1f), art = R.drawable.mod_taquilla)
             }
         }
     }
-}
-
-@Composable
-private fun QuickAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    EbtSecondaryButton(text = label, onClick = onClick)
 }

@@ -78,7 +78,7 @@ fun PlatformMoreScreen(
                         EbtRow(
                             title = module.label,
                             subtitle = module.blurb,
-                            icon = module.icon,
+                            art = module.icon,
                             onClick = {
                                 when (module.key) {
                                     "payouts" -> onOpenPayouts()
