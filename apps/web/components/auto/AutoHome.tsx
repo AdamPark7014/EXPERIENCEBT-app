@@ -242,6 +242,7 @@ export function AutoHome({
                     event={seatEvent}
                     accent={brand.accent || brand.primary}
                     sign={wordmark}
+                    poster={heroImg?.src ?? bankBand(scene).src}
                     basePath="/boletos"
                   />
                 ) : null,

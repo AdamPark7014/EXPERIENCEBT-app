@@ -71,6 +71,7 @@ function labelTexture(text: string): { tex: THREE.CanvasTexture; aspect: number;
  * texto 3D: cien rótulos no le cuestan cuadros al teléfono.
  */
 const _center = new THREE.Vector3();
+const _p = new THREE.Vector3();
 
 export function SectionNameLabels({
   seats,
@@ -105,13 +106,28 @@ export function SectionNameLabels({
       .filter(([, a]) => a.n >= 8)
       .sort((a, b) => b[1].n - a[1].n)
       .slice(0, max)
-      .map(([name, a]) => ({
-        key: name,
-        ...labelTexture(shortSectionName(name)),
-        x: a.x / a.n,
-        y: a.y + Math.max(0.25, seatSize * 3),
-        z: a.z / a.n,
-      }))
+      .map(([name, a]) => {
+        // El centro de una grada en anillo cae en medio del recinto: se usa su butaca más cercana a ese centro.
+        const cx = a.x / a.n;
+        const cz = a.z / a.n;
+        let mejor = { x: cx, y: a.y, z: cz };
+        let d = Infinity;
+        for (const s of seats) {
+          if (s.decorative || s.section !== name) continue;
+          const q = (s.px - cx) ** 2 + (s.pz - cz) ** 2;
+          if (q < d) {
+            d = q;
+            mejor = { x: s.px, y: s.py, z: s.pz };
+          }
+        }
+        return {
+          key: name,
+          ...labelTexture(shortSectionName(name)),
+          x: mejor.x,
+          y: mejor.y + Math.max(0.25, seatSize * 3),
+          z: mejor.z,
+        };
+      })
       .concat(
         extra.map((e) => ({
           key: `ga:${e.name}`,
@@ -136,6 +152,23 @@ export function SectionNameLabels({
       g.visible = camera.position.distanceTo(_center.set(cx, cy, cz)) > from;
     }
     const fov = (camera as THREE.PerspectiveCamera).fov ?? 40;
+    // Dos nombres nunca quedan encimados: gana el de la zona más grande.
+    if (g.visible) {
+      const puestos: Array<[number, number, number, number]> = [];
+      g.children.forEach((child, i) => {
+        const l = labels[i];
+        if (!l) return;
+        _p.copy(child.position).project(camera);
+        const alto = (size.width < 600 ? 18 : 22) * (l.lines === 1 ? 1 : 1.85) + 4;
+        const ancho = alto * l.aspect + 6;
+        const x = (_p.x * 0.5 + 0.5) * size.width;
+        const y = (0.5 - _p.y * 0.5) * size.height;
+        const libre =
+          _p.z < 1 && !puestos.some(([a, b, w, h]) => Math.abs(a - x) < (w + ancho) / 2 && Math.abs(b - y) < (h + alto) / 2);
+        child.visible = libre;
+        if (libre) puestos.push([x, y, ancho, alto]);
+      });
+    }
     const key = `${size.height}|${size.width}|${fov}|${g.children.length}`;
     if (key === last.current) return;
     last.current = key;

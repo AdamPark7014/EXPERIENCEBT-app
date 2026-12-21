@@ -12,6 +12,8 @@ struct ElegirZona: View {
     let crudo: Data?
     let ofertas: [Oferta]
     let nombre: String?
+    /// Arte del evento para la pantalla del escenario.
+    var cartel: String?
     /// Tope de boletos por compra del evento.
     let maximo: Int
     @Binding var seleccion: Seleccion
@@ -20,6 +22,7 @@ struct ElegirZona: View {
     /// Desde dónde está sentada la cámara (oferta); nil = la sala completa.
     @State private var desde: String?
     @State private var eligiendo: ZonaVenta?
+    @State private var arte: String?
 
     private var elegida: String? { seleccion.first(where: { $0.value > 0 })?.key }
     private var sin3d: Bool { crudo == nil || recinto.estado == .falla }
@@ -56,6 +59,7 @@ struct ElegirZona: View {
                 }
             }
         }
+        .task(id: cartel) { arte = await ArteRecinto.datos(cartel) }
         .sensoryFeedback(.selection, trigger: elegida)
         .sensoryFeedback(.selection, trigger: seleccion.values.reduce(0, +))
         .onChange(of: recinto.estado) { _, _ in mirar() }
@@ -108,7 +112,7 @@ struct ElegirZona: View {
                 .frame(height: altoEscena)
                 .tarjeta()
         } else if let crudo {
-            Recinto3D(mapa: crudo, ofertas: ofertas, acento: p.marca?.acento ?? "#E6007E", nombre: nombre, control: recinto) { id in
+            Recinto3D(mapa: crudo, ofertas: ofertas, acento: p.marca?.acento ?? "#E6007E", nombre: nombre, cartel: arte, control: recinto) { id in
                 if let z = zonas.first(where: { $0.ofertaId == id && !$0.agotada }) { elegir(z) }
             }
             .frame(height: altoEscena)

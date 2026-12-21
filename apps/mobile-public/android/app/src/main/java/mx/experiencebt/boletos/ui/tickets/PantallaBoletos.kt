@@ -339,6 +339,7 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
                         val elegida = carrito.filterValues { it > 0 }.keys.singleOrNull()
                         ElegirZona(
                             mapa = mapa, crudo = mapaCrudo, ofertas = listo.evento.ofertas, nombre = listo.evento.titulo,
+                            cartel = listo.evento.extra.banner ?: listo.evento.extra.imagen,
                             elegida = elegida, cantidad = elegida?.let { carrito[it] } ?: 0,
                             maximo = { z ->
                                 val o = listo.evento.ofertas.first { it.id == z.ofertaId }

@@ -13,6 +13,7 @@ export interface ZoneViewSheetProps {
   zone: string;
   accent?: string | null;
   sign?: string | null;
+  poster?: string | null;
   onClose: () => void;
 }
 
@@ -29,7 +30,7 @@ function canWebGL(): boolean {
  * «Así se ve desde tu zona»: hoja a pantalla completa (en el teléfono) con la cámara sentada a media
  * zona, mirando el escenario. Sin 3D, el plano con la zona marcada. Esc o «Cerrar» la quitan.
  */
-export function ZoneViewSheet({ event, zone, accent, sign, onClose }: ZoneViewSheetProps) {
+export function ZoneViewSheet({ event, zone, accent, sign, poster, onClose }: ZoneViewSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const map = useMemo(() => readSeatMap(event.seatMap?.snapshotData), [event.seatMap]);
   const zones = useMemo(() => (map ? saleZonesFromMap(map, event.offers ?? []) : []), [map, event.offers]);
@@ -84,6 +85,7 @@ export function ZoneViewSheet({ event, zone, accent, sign, onClose }: ZoneViewSh
               zones={zones}
               accent={accent}
               sign={sign}
+              cartel={poster}
               className={styles.stageInner}
               viewFrom={fromZone ? target.zone : null}
             />

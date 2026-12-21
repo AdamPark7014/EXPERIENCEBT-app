@@ -44,6 +44,8 @@ type EventHit = {
   title?: string;
   startsAt?: string | null;
   venue?: { name?: string | null; city?: string | null } | null;
+  image?: string | null;
+  bannerImage?: string | null;
   metadata?: unknown;
   seatMap?: { snapshotData?: unknown } | null;
   offers?: OfferHit[];
@@ -273,6 +275,7 @@ export default async function BoletosPage({
                 ? {
                     event: { metadata: event!.metadata, seatMap: event!.seatMap, offers: event!.offers ?? [] },
                     sign: event!.title ?? null,
+                    poster: event!.bannerImage || event!.image || null,
                   }
                 : null
             }

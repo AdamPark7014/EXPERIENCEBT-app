@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { StagePose } from './ConcertStage';
 import type { RenderQuality } from './quality';
+import { THEME } from './theme';
 
 /**
  * Cancha de básquetbol para los eventos deportivos (escenario `kind: 'field'`): duela de maple
@@ -81,7 +82,7 @@ function courtTexture(): THREE.CanvasTexture | null {
   g.font = `700 ${0.9 * m}px "Inter", "Segoe UI", sans-serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText('BLACK TICKET', 0, 0);
+  g.fillText(THEME.sign, 0, 0, 5.4 * m);
   g.restore();
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -129,7 +130,9 @@ export function SportsCourt({
   quality,
   animate,
   unit = 1,
+  metro = 0.5,
 }: {
+  metro?: number;
   pose: StagePose;
   quality: RenderQuality;
   animate: boolean;
@@ -153,8 +156,10 @@ export function SportsCourt({
     board.tex.needsUpdate = true;
   });
 
-  const w = pose.width;
-  const d = pose.depth;
+  // La cancha mide 15 × 28 m; el resto del ruedo es piso alrededor.
+  const real = Math.min(metro, pose.width / 15, pose.depth / 28);
+  const w = 15 * real;
+  const d = 28 * real;
   const u = Math.min(1, Math.max(0.12, unit));
   // Marcador central: a la altura de las gradas altas, nunca tapando la cancha desde abajo.
   const boardY = Math.max(5 * u, d * 0.5);
@@ -174,7 +179,7 @@ export function SportsCourt({
           map={court ?? undefined}
           emissive="#ffffff"
           emissiveMap={court ?? undefined}
-          emissiveIntensity={0.16}
+          emissiveIntensity={0.05}
           roughness={0.32}
           metalness={0.05}
         />
@@ -233,7 +238,7 @@ export function SportsCourt({
           <meshStandardMaterial
             color="#111216"
             emissive="#dfe4ea"
-            emissiveIntensity={0.35}
+            emissiveIntensity={0.04}
             metalness={0.6}
             roughness={0.4}
           />
@@ -255,7 +260,7 @@ export function SportsCourt({
         position={[0, boardY * 1.6, 0]}
         angle={0.9}
         penumbra={0.6}
-        intensity={8}
+        intensity={2.4}
         distance={boardY * 4}
         color="#fff3e2"
         castShadow={quality !== 'low'}

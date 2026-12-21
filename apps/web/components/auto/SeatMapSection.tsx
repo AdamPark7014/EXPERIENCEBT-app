@@ -31,6 +31,8 @@ export interface SeatMapSectionProps {
   accent?: string | null;
   /** Nombre corto del evento para la cinta LED del recinto. */
   sign?: string | null;
+  /** Arte del evento: sale en la pantalla del escenario. */
+  poster?: string | null;
   /** Ruta de compra (por omisión `/boletos`, que lee `?zona=`). */
   basePath?: string;
 }
@@ -66,6 +68,7 @@ export function SeatMapSection({
   intro = 'Toca una zona para ver su precio; la compra empieza hasta que tú lo confirmas.',
   accent,
   sign,
+  poster,
   basePath,
 }: SeatMapSectionProps) {
   const router = useRouter();
@@ -201,6 +204,7 @@ export function SeatMapSection({
                     zones={zones}
                     accent={accent}
                     sign={sign}
+                    cartel={poster}
                     className={styles.sceneInner}
                     onPickZone={(z) => {
                       setPicked(z.zone);

@@ -2,7 +2,9 @@ package mx.experiencebt.boletos.ui.components
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.Base64
 import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -16,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +31,7 @@ import mx.experiencebt.boletos.data.Api
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
@@ -89,6 +93,24 @@ object Imagenes {
 
     @SuppressLint("DiscouragedApi")
     fun recurso(ctx: Context, nombre: String): Int = ctx.resources.getIdentifier(nombre, "drawable", ctx.packageName)
+
+    /** La imagen como `data:` JPEG de 1280 px a lo más, para la escena 3D (que no tiene red). */
+    suspend fun comoDatos(ctx: Context, url: String): String? {
+        val mapa = withContext(Dispatchers.IO) {
+            if (url.startsWith("res:")) {
+                recurso(ctx, url.removePrefix("res:")).takeIf { it != 0 }?.let { BitmapFactory.decodeResource(ctx.resources, it) }
+            } else {
+                (enMemoria(url) ?: cargar(ctx, url))?.asAndroidBitmap()
+            }
+        } ?: return null
+        return withContext(Dispatchers.Default) {
+            val k = minOf(1f, 1280f / maxOf(mapa.width, mapa.height))
+            val chico = if (k < 1f) Bitmap.createScaledBitmap(mapa, (mapa.width * k).toInt(), (mapa.height * k).toInt(), true) else mapa
+            val salida = ByteArrayOutputStream()
+            chico.compress(Bitmap.CompressFormat.JPEG, 84, salida)
+            "data:image/jpeg;base64," + Base64.encodeToString(salida.toByteArray(), Base64.NO_WRAP)
+        }
+    }
 
     /** Baja y decodifica a lo más [LADO_MAX] px de lado; null si no hay red o no es imagen. */
     suspend fun cargar(ctx: Context, url: String): ImageBitmap? = withContext(Dispatchers.IO) {

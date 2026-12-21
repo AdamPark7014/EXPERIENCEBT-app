@@ -12,6 +12,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { isStaffRole } from '../auth/staff-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { parseQueueConfig } from '../virtual-queue/queue-config';
+import { heredarArte } from './event-art';
 import { matchesPreviewToken } from '../tenant/storefront-page.service';
 
 /** Sale-phase columns needed to derive the storefront sale state. */
@@ -45,6 +46,7 @@ type SaleWindowFields = {
  */
 export const PUBLIC_EVENT_SELECT = {
   id: true,
+  organizationId: true,
   slug: true,
   title: true,
   description: true,
@@ -253,7 +255,7 @@ export class DiscoveryService {
         .slice(0, take);
     }
 
-    return events.map((e) => this.toPublicRow(e));
+    return (await heredarArte(this.prisma, events)).map((e) => this.toPublicRow(e));
   }
 
   /** Fila pública de cartelera (mismo contrato que `GET /discovery/events`). */
@@ -309,7 +311,7 @@ export class DiscoveryService {
       },
       select: PUBLIC_EVENT_SELECT,
     });
-    const byId = new Map(events.map((e) => [e.id, e]));
+    const byId = new Map((await heredarArte(this.prisma, events)).map((e) => [e.id, e]));
     return ids
       .map((id) => byId.get(id))
       .filter((e): e is PublicEventRecord => Boolean(e))
@@ -378,7 +380,7 @@ export class DiscoveryService {
     }
     const saleMode = eventSaleMode(event);
     const hasSeatMap = Boolean(readSeatMap(event.seatMap?.snapshotData));
-    const { seatMap, ...rest } = event;
+    const { seatMap, ...rest } = (await heredarArte(this.prisma, [event]))[0]!;
     return {
       ...rest,
       ...(options.includeSeatMap === false ? {} : { seatMap }),

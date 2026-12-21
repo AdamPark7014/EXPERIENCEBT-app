@@ -5,6 +5,7 @@ import { headers } from 'next/headers';
 import { AttractionIcon } from '@/components/AttractionIcon';
 import { HeroVideo } from '@/components/HeroVideo';
 import { AutoHome } from '@/components/auto/AutoHome';
+import { SinFicha } from '@/components/auto/SinFicha';
 import type { SeatMapSectionEvent } from '@/components/auto/SeatMapSection';
 import { api, apiCachedSafe } from '@/lib/api';
 import { FeriaHome } from '@/components/feria/FeriaHome';
@@ -99,6 +100,7 @@ export default async function Home({
     }
   }
   const event = await tenantEvent();
+  if (event.brand === 'auto') return <SinFicha name={event.name} />;
   if (event.brand === 'feria') {
     const salesOpen = onlineSalesOpen(await fetchPaymentConfig());
     // El precio de la portada sale del inventario real (como en /boletos); el del código queda de respaldo.

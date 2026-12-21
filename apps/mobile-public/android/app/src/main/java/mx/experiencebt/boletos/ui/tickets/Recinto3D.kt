@@ -23,12 +23,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.withTimeoutOrNull
 import mx.experiencebt.boletos.data.Oferta
+import mx.experiencebt.boletos.ui.components.Imagenes
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.abs
@@ -66,6 +69,7 @@ fun Recinto3D(
     ofertas: List<Oferta>,
     acento: String,
     nombre: String?,
+    cartel: String?,
     control: ControlRecinto,
     alZona: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -75,9 +79,13 @@ fun Recinto3D(
     // La escena solo se rehace si cambia lo que se dibuja: qué zonas hay y cuáles se agotaron.
     val llave = ofertas.joinToString("|") { "${it.id}:${it.disponible && it.restantes > 0}" }
 
-    LaunchedEffect(puente, mapa, llave, acento, nombre) {
+    val ctx = LocalContext.current
+    LaunchedEffect(puente, mapa, llave, acento, nombre, cartel) {
         if (!puente) return@LaunchedEffect
-        val entrada = JSONObject().put("mapa", mapa).put("acento", acento).put("nombre", nombre ?: JSONObject.NULL).put(
+        // La escena no tiene red: el arte del evento va dentro. Sin él, la pantalla lleva el nombre.
+        val arte = cartel?.let { withTimeoutOrNull(4_000) { Imagenes.comoDatos(ctx, it) } }
+        val entrada = JSONObject().put("mapa", mapa).put("acento", acento).put("nombre", nombre ?: JSONObject.NULL)
+            .put("cartel", arte ?: JSONObject.NULL).put(
             "ofertas",
             JSONArray().apply {
                 ofertas.forEach { o ->

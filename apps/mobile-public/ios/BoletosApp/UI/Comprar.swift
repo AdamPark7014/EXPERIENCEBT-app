@@ -80,7 +80,7 @@ struct Comprar: View {
                     }
                     if !zonas.isEmpty, let plano {
                         ElegirZona(plano: plano, zonas: zonas, crudo: modelo.mapaCrudo, ofertas: evento.ofertas,
-                                   nombre: evento.title, maximo: evento.maximoPorCompra, seleccion: $seleccion)
+                                   nombre: evento.title, cartel: evento.imagenRef(host: modelo.hostCompra), maximo: evento.maximoPorCompra, seleccion: $seleccion)
                     } else if let unica {
                         TarjetaBoleto(oferta: unica, cantidad: $cantidad, abierta: abierta, beneficios: pr.beneficios,
                                       etiqueta: pr.etiquetaOferta, maximo: min(unica.maximo, evento.maximoPorCompra))

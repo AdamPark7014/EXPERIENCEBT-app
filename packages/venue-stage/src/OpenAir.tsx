@@ -5,6 +5,7 @@ import { Billboard, Stars, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import type { VenueBounds } from './VenueArchitecture';
 import { THEME, mixHex } from './theme';
+import { texturaArte } from './arte/texturas';
 
 /**
  * Explanada al aire libre (festival): sin muros ni techo. Piso de campo que se pierde en la noche,
@@ -37,12 +38,12 @@ export function OpenAirGround({ b, meter }: { b: VenueBounds; meter: number }) {
       {/* Campo: pasto pisado y tierra, oscuro; se funde con la niebla lejos. */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[b.cx, -0.03, b.cz]} receiveShadow>
         <circleGeometry args={[Math.max(b.rx, b.rz) * 4, 64]} />
-        <meshStandardMaterial color="#101310" roughness={0.97} metalness={0} />
+        <meshStandardMaterial map={texturaArte('pasto', 60, 60)} color="#a9b8b0" roughness={0.97} metalness={0} />
       </mesh>
-      {/* Pista del público: un tono más claro dentro de la valla. */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[b.cx, -0.025, b.cz]} scale={[b.rx, b.rz, 1]}>
-        <circleGeometry args={[1, 64]} />
-        <meshStandardMaterial color="#171a17" roughness={0.95} />
+      {/* Horizonte del parque: árboles, luces de la ciudad y el volcán al anochecer. */}
+      <mesh position={[b.cx, Math.max(b.rx, b.rz) * 0.44, b.cz]} rotation={[0, Math.PI, 0]}>
+        <cylinderGeometry args={[Math.max(b.rx, b.rz) * 3.6, Math.max(b.rx, b.rz) * 3.6, Math.max(b.rx, b.rz) * 0.92, 96, 1, true]} />
+        <meshBasicMaterial map={horizonte()} color={TINTE} side={THREE.BackSide} fog={false} />
       </mesh>
       {posts.map((p, i) => (
         <mesh key={i} position={[p.x, railY / 2, p.z]}>
@@ -54,6 +55,22 @@ export function OpenAirGround({ b, meter }: { b: VenueBounds; meter: number }) {
       <Rail points={fence} y={railY * 0.45} />
     </group>
   );
+}
+
+const TINTE = '#8f9bb8';
+/** El cielo de la panorámica, seguido hasta arriba sin que se note dónde termina la foto. */
+export const CIELO = `#${new THREE.Color('#1d4a7e').multiply(new THREE.Color(TINTE)).getHexString()}`;
+
+let _horizonte: THREE.Texture | null = null;
+/** La panorámica se refleja en cada vuelta para que no se note dónde se une. */
+function horizonte() {
+  if (_horizonte) return _horizonte;
+  const t = texturaArte('noche');
+  if (!t) return undefined;
+  t.wrapS = THREE.MirroredRepeatWrapping;
+  t.repeat.set(6, 1);
+  _horizonte = t;
+  return t;
 }
 
 function Rail({ points, y }: { points: THREE.Vector3[]; y: number }) {

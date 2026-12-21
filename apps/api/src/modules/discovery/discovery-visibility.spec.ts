@@ -35,7 +35,10 @@ function setup(event: Record<string, unknown> | null, orgSettings: unknown = {})
       findFirst: jest.fn().mockResolvedValue(event),
       findMany: jest.fn().mockResolvedValue([]),
     },
-    organization: { findUnique: jest.fn().mockResolvedValue({ settings: orgSettings }) },
+    organization: {
+      findUnique: jest.fn().mockResolvedValue({ settings: orgSettings }),
+      findMany: jest.fn().mockResolvedValue([{ id: 'org-a', settings: orgSettings, bannerUrl: null }]),
+    },
   };
   return { service: new DiscoveryService(prisma as never), prisma };
 }
@@ -192,5 +195,33 @@ describe('DiscoveryService.publicRowsByIds', () => {
     const { service, prisma } = setup(null);
     await expect(service.publicRowsByIds('org-a', [])).resolves.toEqual([]);
     expect(prisma.event.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('DiscoveryService: arte heredado de la ficha', () => {
+  const ficha = (publicada: boolean) => ({
+    storefrontPage: {
+      photos: [{ url: '/a/0.webp' }, { url: '/a/1.webp' }],
+      published: publicada ? { page: { hero: { image: { asset: 'photo:1', alt: '' } } } } : null,
+    },
+  });
+
+  it('evento sin cartel: usa la portada de la ficha publicada', async () => {
+    const { service } = setup(eventRow({ image: null, bannerImage: null }), ficha(true));
+    const out = await service.getBySlug('feria', ['org-a']);
+    expect(out.image).toBe('/a/1.webp');
+    expect(out.bannerImage).toBe('/a/1.webp');
+  });
+
+  it('evento con cartel propio: no se toca', async () => {
+    const { service, prisma } = setup(eventRow({ image: '/propio.webp', bannerImage: null }), ficha(true));
+    const out = await service.getBySlug('feria', ['org-a']);
+    expect(out.image).toBe('/propio.webp');
+    expect(prisma.organization.findMany).not.toHaveBeenCalled();
+  });
+
+  it('ficha en borrador: sus fotos no se publican', async () => {
+    const { service } = setup(eventRow({ image: null, bannerImage: null }), ficha(false));
+    expect((await service.getBySlug('feria', ['org-a'])).image).toBeNull();
   });
 });

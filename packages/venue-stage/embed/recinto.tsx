@@ -14,7 +14,7 @@ import font from './font';
  * aquí solo se dibuja y se avisa qué zona tocó la persona.
  */
 
-type Entrada = { mapa: unknown; ofertas: SaleZoneOffer[]; acento?: string | null; nombre?: string | null };
+type Entrada = { mapa: unknown; ofertas: SaleZoneOffer[]; acento?: string | null; nombre?: string | null; cartel?: string | null };
 type Aviso =
   | { t: 'puente' }
   | { t: 'listo' }
@@ -37,7 +37,7 @@ function avisar(a: Aviso) {
 // Sin hilos aparte: en la vista de la app no siempre se permiten y los rótulos son pocos.
 configureTextBuilder({ useWorker: false });
 
-type Escena = { map: SeatMapData; zones: SaleZone[]; acento: string | null; nombre: string | null };
+type Escena = { map: SeatMapData; zones: SaleZone[]; acento: string | null; nombre: string | null; cartel: string | null };
 type Vista = { zona: string | null; asiento: string | null };
 
 const camara: { current: Venue3DCameraHandle | null } = { current: null };
@@ -51,7 +51,7 @@ const api = {
       const map = readSeatMap(entrada.mapa);
       zonas = map ? saleZonesFromMap(map, entrada.ofertas ?? []) : [];
       if (!map || !zonas.length) return avisar({ t: 'error', motivo: 'sin-mapa' });
-      ponerEscena({ map, zones: zonas, acento: entrada.acento ?? null, nombre: entrada.nombre ?? null });
+      ponerEscena({ map, zones: zonas, acento: entrada.acento ?? null, nombre: entrada.nombre ?? null, cartel: entrada.cartel ?? null });
     } catch (e) {
       avisar({ t: 'error', motivo: String((e as Error)?.message ?? e).slice(0, 200) });
     }
@@ -64,11 +64,8 @@ const api = {
   acercar: (factor: number) => camara.current?.zoom(factor),
   inicio() {
     camara.current?.reset();
-    abrir();
   },
 };
-/** En el teléfono se abre un poco más lejos que en la web: así se ven todas las zonas con su nombre. */
-const abrir = () => camara.current?.zoom(1.55);
 (window as unknown as { recinto: typeof api }).recinto = api;
 
 function Recinto() {
@@ -88,7 +85,6 @@ function Recinto() {
       // El mando de la cámara aparece cuando la escena ya montó (letra y materiales listos).
       camara.current = ref.current;
       if (!ref.current || ++cuadros < 4) return void requestAnimationFrame(tic);
-      abrir();
       avisar({ t: 'listo' });
     };
     requestAnimationFrame(tic);
@@ -104,6 +100,7 @@ function Recinto() {
       zones={escena.zones}
       accent={escena.acento}
       sign={escena.nombre}
+      cartel={escena.cartel}
       className="escena"
       onPickZone={(z) => avisar({ t: 'zona', oferta: z.offerId })}
       viewFrom={vista.zona}

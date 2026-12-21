@@ -1,10 +1,10 @@
 'use client';
 
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PhoneLights, pickPhones } from './PhoneLights';
-import { personColors } from './InstancedSeats';
+import { Publico, type Persona } from './Publico';
+import { texturaArte } from './arte/texturas';
 
 /**
  * Público de pie en una zona de admisión general (pista, «GA»): no hay butacas que pintar, así
@@ -26,35 +26,6 @@ export type GaZone3D = {
 /** Paso del plano al mundo 3D (el mismo que usa la proyección de las butacas). */
 export type MapToWorld = { scale: number; cx: number; cy: number };
 
-let standingBody: THREE.BufferGeometry | null = null;
-let standingHead: THREE.BufferGeometry | null = null;
-
-function bodyGeometry() {
-  if (standingBody) return standingBody;
-  const legs = new THREE.CylinderGeometry(0.05, 0.045, 0.32, 8);
-  legs.scale(1.25, 1, 0.8);
-  legs.translate(0, 0.16, 0);
-  const torso = new THREE.CylinderGeometry(0.068, 0.058, 0.24, 10);
-  torso.translate(0, 0.44, 0);
-  const shoulders = new THREE.SphereGeometry(0.075, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
-  shoulders.scale(1.2, 0.45, 0.8);
-  shoulders.translate(0, 0.555, 0);
-  standingBody = mergeGeometries([
-    legs.toNonIndexed(),
-    torso.toNonIndexed(),
-    shoulders.toNonIndexed(),
-  ])!;
-  return standingBody;
-}
-
-function headGeometry() {
-  if (standingHead) return standingHead;
-  standingHead = new THREE.SphereGeometry(0.05, 12, 10);
-  standingHead.scale(0.9, 1.05, 0.95);
-  standingHead.translate(0, 0.64, 0.005);
-  return standingHead;
-}
-
 function inside(x: number, y: number, pts: [number, number][]) {
   let hit = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
@@ -74,27 +45,30 @@ function rng(seed: string) {
   };
 }
 
-const _dummy = new THREE.Object3D();
-const _color = new THREE.Color();
-const _head = new THREE.Color();
 const _floor = new THREE.Color();
 
 export function StandingCrowd({
   zones,
   toWorld,
-  unit,
   stage,
   maxPeople = 2600,
   occupancyColor,
   onPickZone,
   phones = false,
+  metro = 0.5,
+  contorno,
+  ojo = null,
 }: {
+  /** Un metro en unidades del mundo: la gente mide lo que mide la gente. */
+  metro?: number;
+  /** Color de la luz del escenario. */
+  contorno?: string;
+  /** Desde dónde se está viendo (parado en la zona): ahí no se encima nadie. */
+  ojo?: { x: number; z: number } | null;
   /** Tocar el piso de la zona la elige para comprar por cantidad. */
   onPickZone?: (zone: GaZone3D) => void;
   zones: GaZone3D[];
   toWorld: MapToWorld;
-  /** Escala de una persona (la misma `k` de las butacas). */
-  unit: number;
   /** Las personas miran hacia aquí (el escenario). */
   stage: { x: number; z: number };
   maxPeople?: number;
@@ -103,22 +77,10 @@ export function StandingCrowd({
   /** Teléfonos encendidos entre la gente de pie. */
   phones?: boolean;
 }) {
-  const body = useMemo(() => bodyGeometry(), []);
-  const head = useMemo(() => headGeometry(), []);
-  const bodyMesh = useRef<THREE.InstancedMesh>(null);
-  const headMesh = useRef<THREE.InstancedMesh>(null);
-
   const people = useMemo(() => {
     const totalSold = zones.reduce((n, z) => n + Math.max(0, z.sold), 0);
     const factor = totalSold > maxPeople ? maxPeople / totalSold : 1;
-    const out: {
-      x: number;
-      z: number;
-      rot: number;
-      tall: number;
-      r: number;
-      zone?: string;
-    }[] = [];
+    const out: Persona[] = [];
     for (const zone of zones) {
       const want = Math.round(Math.max(0, Math.min(zone.sold, zone.capacity)) * factor);
       if (!want || zone.points.length < 3) continue;
@@ -131,67 +93,51 @@ export function StandingCrowd({
       const rand = rng(zone.id);
       // Se llena de frente (cerca del escenario) hacia atrás, como entra la gente a una pista.
       const candidates: { x: number; y: number; d: number }[] = [];
+      // Nadie se encima: cada quien ocupa su medio metro.
+      const celda = 0.52 * metro;
+      const ocupadas = new Set<string>();
       let guard = 0;
-      while (candidates.length < want * 2.2 && guard++ < want * 30) {
+      while (candidates.length < want * 1.5 && guard++ < want * 24) {
         const x = minX + rand() * (maxX - minX);
         const y = minY + rand() * (maxY - minY);
         if (!inside(x, y, zone.points)) continue;
         const wx = (x - toWorld.cx) * toWorld.scale;
         const wz = (y - toWorld.cy) * toWorld.scale;
-        candidates.push({ x, y, d: Math.hypot(wx - stage.x, wz - stage.z) + rand() * 2.5 });
+        const k = `${Math.round(wx / celda)}|${Math.round(wz / celda)}`;
+        if (ocupadas.has(k)) continue;
+        ocupadas.add(k);
+        candidates.push({ x, y, d: Math.hypot(wx - stage.x, wz - stage.z) + rand() * 5 * metro });
       }
       candidates.sort((a, b) => a.d - b.d);
       for (const c of candidates.slice(0, want)) {
-        const wx = (c.x - toWorld.cx) * toWorld.scale;
-        const wz = (c.y - toWorld.cy) * toWorld.scale;
         out.push({
-          x: wx,
-          z: wz,
-          rot: Math.atan2(stage.x - wx, stage.z - wz) + (rand() - 0.5) * 0.7,
-          tall: 0.9 + rand() * 0.2,
-          r: Math.floor(rand() * 0xffffffff),
-          zone: zone.color,
+          x: (c.x - toWorld.cx) * toWorld.scale,
+          y: 0.012,
+          z: (c.y - toWorld.cy) * toWorld.scale,
+          alto: (1.58 + rand() * 0.26) * metro,
+          semilla: Math.floor(rand() * 0xffffffff),
         });
       }
     }
     return out;
-  }, [zones, toWorld, stage.x, stage.z, maxPeople]);
+  }, [zones, toWorld, stage.x, stage.z, maxPeople, metro]);
 
-  useLayoutEffect(() => {
-    const b = bodyMesh.current;
-    const h = headMesh.current;
-    if (!b || !h) return;
-    b.count = people.length;
-    h.count = people.length;
-    for (let i = 0; i < people.length; i++) {
-      const p = people[i]!;
-      _dummy.position.set(p.x, 0.02, p.z);
-      _dummy.rotation.set(0, p.rot, 0);
-      _dummy.scale.set(unit, unit * p.tall, unit);
-      _dummy.updateMatrix();
-      b.setMatrixAt(i, _dummy.matrix);
-      h.setMatrixAt(i, _dummy.matrix);
-      personColors(p.zone, p.r, _color, _head);
-      b.setColorAt(i, _color);
-      h.setColorAt(i, _head);
-    }
-    b.instanceMatrix.needsUpdate = true;
-    h.instanceMatrix.needsUpdate = true;
-    if (b.instanceColor) b.instanceColor.needsUpdate = true;
-    if (h.instanceColor) h.instanceColor.needsUpdate = true;
-  }, [people, unit]);
+  const visibles = useMemo(
+    () => (ojo ? people.filter((p) => Math.hypot(p.x - ojo.x, p.z - ojo.z) > 1.5 * metro) : people),
+    [people, ojo, metro],
+  );
 
   const phonePoints = useMemo(
     () =>
       phones
         ? pickPhones(
             people,
-            0.13,
-            (p, i) => (Math.imul(i + 1, 2654435761) >>> 0) ^ (p.r & 0xffff),
-            (p, seed) => ({ x: p.x, y: 0.86 * unit * p.tall, z: p.z, seed: seed >>> 10 })
+            0.05,
+            (p, i) => (Math.imul(i + 1, 2654435761) >>> 0) ^ (p.semilla & 0xffff),
+            (p, seed) => ({ x: p.x, y: p.alto * 1.08, z: p.z, seed: seed >>> 10 })
           )
         : [],
-    [people, phones, unit]
+    [people, phones]
   );
 
   const floors = useMemo(
@@ -211,6 +157,10 @@ export function StandingCrowd({
           const geo = new THREE.ShapeGeometry(shape);
           // El plano XY de la forma se acuesta sobre el piso (XZ).
           geo.rotateX(Math.PI / 2);
+          const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
+          for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / (3 * metro), uv.getY(i) / (3 * metro));
+          const n = geo.getAttribute('normal') as THREE.BufferAttribute;
+          for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, -1, 0);
           const ratio = z.capacity > 0 ? z.sold / z.capacity : 0;
           return {
             id: z.id,
@@ -221,14 +171,13 @@ export function StandingCrowd({
               : _floor
                   .set(z.color ?? '#6b7280')
                   // Piso de pista real: concreto oscuro bajo la gente; el tono de la zona apenas se insinúa.
-                  .lerp(new THREE.Color('#0e0d0f'), 0.9)
+                  .lerp(new THREE.Color('#8a8890'), 0.85)
                   .getStyle(),
           };
         }),
-    [zones, toWorld, occupancyColor]
+    [zones, toWorld, occupancyColor, metro]
   );
 
-  const cap = Math.max(1, people.length);
   return (
     <group>
       {floors.map((f) => (
@@ -264,6 +213,7 @@ export function StandingCrowd({
         >
           <meshStandardMaterial
             color={f.color}
+            map={occupancyColor ? null : texturaArte('pasto')}
             roughness={0.85}
             metalness={0.05}
             side={THREE.DoubleSide}
@@ -272,19 +222,8 @@ export function StandingCrowd({
           />
         </mesh>
       ))}
-      <instancedMesh
-        ref={bodyMesh}
-        args={[body, undefined, cap]}
-        castShadow
-        receiveShadow
-        frustumCulled={false}
-      >
-        <meshStandardMaterial roughness={0.9} metalness={0} />
-      </instancedMesh>
-      <instancedMesh ref={headMesh} args={[head, undefined, cap]} frustumCulled={false}>
-        <meshStandardMaterial roughness={0.7} metalness={0} />
-      </instancedMesh>
-      <PhoneLights points={phonePoints} size={0.045 * unit} />
+      <Publico personas={visibles} contorno={contorno} sala={0.5} animar={phones} />
+      <PhoneLights points={phonePoints} size={0.028 * metro} />
     </group>
   );
 }

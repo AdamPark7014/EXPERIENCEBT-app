@@ -507,7 +507,8 @@ export function layoutSeatsFromPublished(
       elevation: src?.elevation,
       visibility: p.visibility ?? src?.visibility,
       px: p.px,
-      py: p.py,
+      // El motor deja 0.16 fijos bajo cada butaca: en un recinto grande eso son 3 m y todo quedaba en un pedestal.
+      py: p.py - 0.15,
       pz: p.pz,
       rotY: p.rotY,
       rotX: p.rotX,

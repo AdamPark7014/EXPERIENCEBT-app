@@ -49,7 +49,7 @@ type Props = {
   venueName?: string;
   venueCity?: string;
   /** Mapa del evento: cada acceso con zona en el mapa ofrece «Ver desde aquí». */
-  zoneView?: { event: SeatMapSectionEvent; accent?: string | null; sign?: string | null } | null;
+  zoneView?: { event: SeatMapSectionEvent; accent?: string | null; sign?: string | null; poster?: string | null } | null;
 };
 
 type HoldApiResponse = HoldResponse & { message?: string };
@@ -316,6 +316,7 @@ export function TicketPicker({
           zone={viewing}
           accent={zoneView.accent}
           sign={zoneView.sign}
+          poster={zoneView.poster}
           onClose={() => setViewing(null)}
         />
       ) : null}

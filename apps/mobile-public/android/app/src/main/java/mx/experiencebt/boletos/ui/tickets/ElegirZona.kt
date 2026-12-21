@@ -111,6 +111,8 @@ fun ElegirZona(
     crudo: JSONObject?,
     ofertas: List<Oferta>,
     nombre: String?,
+    /** Arte del evento para la pantalla del escenario. */
+    cartel: String?,
     elegida: String?,
     cantidad: Int,
     maximo: (ZonaVenta) -> Int,
@@ -160,7 +162,7 @@ fun ElegirZona(
         } else {
             Box(marco.background(Color(0xFF0B0B0C)), contentAlignment = Alignment.Center) {
                 Recinto3D(
-                    crudo!!, ofertas, hexDe(p.acento), nombre, control,
+                    crudo!!, ofertas, hexDe(p.acento), nombre, cartel, control,
                     alZona = { id -> mapa.zonas.firstOrNull { it.ofertaId == id && !it.agotada }?.let(elegir) },
                     modifier = Modifier.fillMaxSize(),
                 )

@@ -1,0 +1,42 @@
+.root {
+  min-height: 100svh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 32px 20px;
+  text-align: center;
+  background: #f4f5f7;
+  color: #0b0d10;
+}
+
+.root h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 6vw, 2.75rem);
+  line-height: 1.1;
+}
+
+.root p {
+  margin: 0;
+  max-width: 36ch;
+  color: #4d545e;
+  line-height: 1.5;
+}
+
+.cta {
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: #0b0d10;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cta:focus-visible {
+  outline: 3px solid #1864ab;
+  outline-offset: 3px;
+}

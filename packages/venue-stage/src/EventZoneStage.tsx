@@ -28,6 +28,8 @@ export interface EventZoneStageProps {
    * de los ojos. `null` = vista de la sala.
    */
   viewFrom?: string | null;
+  /** Arte del evento para la pantalla del escenario (URL o data:). */
+  cartel?: string | null;
   /** Butaca exacta desde la que se ve el escenario (id del mapa). Manda sobre `viewFrom`. */
   viewSeat?: string | null;
 }
@@ -38,8 +40,9 @@ export interface EventZoneStageProps {
  * `zone.href`. Las barras del visor se apagan; la tienda dibuja su propia leyenda accesible.
  */
 export function EventZoneStage({
-  map,
-  zones,
+  map: mapaOriginal,
+  zones: zonasOriginales,
+  cartel = null,
   accent,
   sign,
   height,
@@ -52,6 +55,7 @@ export function EventZoneStage({
 }: EventZoneStageProps) {
   const themeKey = applyStageTheme({ accent, sign });
 
+  const { map, zones } = useMemo(() => deFrente(mapaOriginal, zonasOriginales), [mapaOriginal, zonasOriginales]);
   const byZone = useMemo(() => new Map(zones.map((z) => [z.zone, z])), [zones]);
 
   const { seats, gaZones, seatZone, eyeSeat } = useMemo(() => {
@@ -160,6 +164,7 @@ export function EventZoneStage({
         chrome={false}
         opening="sala"
         zoneTint
+        cartel={cartel}
         mode={eye.length ? 'seat' : 'orbit'}
         selectedIds={eye}
         height={height ?? 520}
@@ -176,6 +181,46 @@ export function EventZoneStage({
       />
     </div>
   );
+}
+
+/**
+ * La escena supone al público de frente al escenario (hacia +y del plano). Hay planos dibujados al revés, con el
+ * público arriba: ahí la cámara abría de espaldas a la gente. Se les da media vuelta; nada cambia de lugar entre sí.
+ */
+function deFrente(map: SeatMapData, zones: SaleZone[]): { map: SeatMapData; zones: SaleZone[] } {
+  const st = map.venue?.stage;
+  if (!st || st.kind === 'field') return { map, zones };
+  let suma = 0;
+  let n = 0;
+  for (const s of map.sections) for (const a of s.seats) (suma += a.y), n++;
+  for (const z of zones) if (z.kind === 'standing') for (const p of z.outline) (suma += p[1] * 20), (n += 20);
+  const centro = st.y + (st.depth ?? 0) / 2;
+  if (!n || suma / n >= centro) return { map, zones };
+  const giro = <T extends { x: number; y: number; rotation?: number }>(o: T): T => ({
+    ...o,
+    x: -o.x,
+    y: -o.y,
+    ...(o.rotation != null ? { rotation: o.rotation + 180 } : {}),
+  });
+  return {
+    zones: zones.map((z) => ({ ...z, outline: z.outline.map(([x, y]) => [-x, -y] as [number, number]) })),
+    map: {
+      ...map,
+      sections: map.sections.map((s) => ({
+        ...s,
+        seats: s.seats.map((a) => ({
+          ...giro(a),
+          position: a.position ? { ...a.position, x: -a.position.x, z: -(a.position.z ?? 0) } : a.position,
+          coord3d: a.coord3d ? { ...a.coord3d, x: -a.coord3d.x, z: -a.coord3d.z } : a.coord3d,
+        })),
+      })) as SeatMapData['sections'],
+      venue: {
+        ...map.venue!,
+        stage: { ...st, x: -(st.x + st.width), y: -(st.y + (st.depth ?? 0)) },
+        furniture: map.venue?.furniture?.map(giro),
+      },
+    },
+  };
 }
 
 /** Una zona de pie con menos de 3 puntos distintos se vuelve un cuadrito para tener piso. */
