@@ -59,7 +59,7 @@ struct Inicio: View {
 
                 if conEditorial, let sede = pr.sede, !sede.isEmpty {
                     TituloBloque(texto: "Cómo llegar").padding(.top, Medida.xl).padding(.bottom, Medida.m)
-                    TarjetaSede(sede: sede, direccion: pr.direccion,
+                    MapaSede(sede: sede, direccion: pr.direccion,
                                 consulta: pr.mapsQuery ?? [sede, pr.direccion].compactMap { $0 }.joined(separator: ", "),
                                 punto: punto, abrir: abrirMapa)
                 }

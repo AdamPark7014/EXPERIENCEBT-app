@@ -244,7 +244,7 @@ struct LoQueSigue: View {
 }
 
 /// La sede con su mapa real. Sin coordenadas en la API las busca Apple Mapas; si no las halla, queda solo el texto.
-struct TarjetaSede: View {
+struct MapaSede: View {
     @Environment(\.paleta) private var p
     let sede: String
     let direccion: String?
