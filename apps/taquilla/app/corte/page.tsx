@@ -597,7 +597,7 @@ export default function CortePage() {
         <div>
           <span>Ventas sin enviar</span>
           <strong className={pendingSales > 0 ? styles.valueWarn : styles.valueOk}>
-            {pendingSales > 0 ? `${pendingSales} pendientes` : 'Vacía'}
+            {pendingSales > 0 ? `${pendingSales} ${pendingSales === 1 ? 'pendiente' : 'pendientes'}` : 'Ninguna'}
           </strong>
         </div>
       </section>
@@ -644,7 +644,7 @@ export default function CortePage() {
               <p className={styles.eyebrow}>Total cobrado</p>
               <strong className={styles.heroTotal}>{formatMxn(report.totalRevenue)}</strong>
               <p className={styles.heroMeta}>
-                {report.totalTransactions} transacciones · inicio {formatDateTimeMx(report.startTime)}
+                {report.totalTransactions} {report.totalTransactions === 1 ? 'transacción' : 'transacciones'} · inicio {formatDateTimeMx(report.startTime)}
               </p>
             </div>
             <dl className={styles.heroStats}>

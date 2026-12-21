@@ -94,6 +94,9 @@ targets:
           - applinks:feriapuebla.experiencebt.com.mx
         # Avisos push (ola 3). El perfil de App Store trae la capacidad (scripts/mobile/asc_perfil_boletos.py).
         aps-environment: production
+        # Iniciar sesión con Apple: capacidad activa en el App ID desde el 21-12-2026.
+        com.apple.developer.applesignin:
+          - Default
 
   # App de marca blanca de la Feria. Bundle y cuenta pendientes de Adam (ver Clientes/Feria.xcconfig): solo compila.
   BoletosFeria:
