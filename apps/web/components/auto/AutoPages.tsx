@@ -292,7 +292,7 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
         }
       })}
 
-      {program.length ? (
+      {program.length > 1 ? (
         <section className={`${base.block} ${nextTone()}`} aria-labelledby="programa-h">
           <div className={base.shell}>
             <Kicker>Programa</Kicker>

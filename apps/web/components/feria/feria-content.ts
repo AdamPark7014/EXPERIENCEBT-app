@@ -7,6 +7,16 @@
  * (visitantes, pabellones), excelsior.com.mx (horarios, +300 artistas).
  */
 
+/** Fotos ilustrativas de las atracciones, por id de `EventConfig.attractions` (public/feria, 640 y 1280 px). */
+export const FERIA_FOTOS: Record<string, string> = {
+  teatro: 'Público con las manos arriba frente al escenario (imagen ilustrativa)',
+  palenque: 'Banda tocando en el redondel del palenque (imagen ilustrativa)',
+  juegos: 'Carrusel iluminado de noche (imagen ilustrativa)',
+  pabellones: 'Visitantes recorriendo un pabellón de artesanías (imagen ilustrativa)',
+  cocina: 'Mole, salsas y tacos en cazuelas de barro (imagen ilustrativa)',
+  ganadera: 'Ganado en la pista de la expo ganadera (imagen ilustrativa)',
+};
+
 export const FERIA_STATS = [
   { value: '+2 M', label: 'visitantes' },
   { value: '18', label: 'días de fiesta' },
@@ -36,11 +46,15 @@ export const FERIA_2026_LINEUP = [
 export const FERIA_UPCOMING = [
   {
     name: 'Palenque',
+    photo: 'palenque',
+    alt: 'Palenque lleno alrededor del redondel (imagen ilustrativa)',
     blurb: 'Boletos por fecha en VIP, Preferente y General. En 2026 fueron de $690 a $6,900.',
     tag: 'Con la cartelera',
   },
   {
     name: 'Terraza VIP · Teatro del Pueblo',
+    photo: 'terraza',
+    alt: 'Mesas de la terraza con vista al escenario de noche (imagen ilustrativa)',
     blurb: 'Vista de frente al escenario y acceso preferente. En 2026, de $1,000 a $3,500.',
     tag: 'Con la cartelera',
   },

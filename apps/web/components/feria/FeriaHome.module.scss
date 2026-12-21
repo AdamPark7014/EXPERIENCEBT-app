@@ -271,7 +271,7 @@ $body: var(--font-body), system-ui, sans-serif;
   }
   // Monitores anchos: el hero se centra con ancho máximo para que el texto no quede cargado a un lado.
   @media (min-width: 1720px) {
-    width: min(1680px, 100% - 64px);
+    width: min(1760px, 100% - 64px);
     margin: 32px auto 0;
     border-radius: 24px;
     overflow: clip;
@@ -377,7 +377,7 @@ $body: var(--font-body), system-ui, sans-serif;
   flex-direction: column;
   // Adam 20-12 (capataz): escala de tienda, hasta 34 px en el teléfono y 44 px en escritorio (antes 48/64/72).
   font-size: 34px;
-  @media (min-width: 960px) { font-size: 40px; }
+  @media (min-width: 720px) { font-size: 40px; }
   @media (min-width: 1366px) { font-size: 44px; }
   line-height: 0.95;
 }
@@ -485,7 +485,7 @@ $body: var(--font-body), system-ui, sans-serif;
     font-size: 14px;
   }
   .heroTitle {
-    font-size: 34px;
+    font-size: 40px;
   }
   .heroLight {
     font-size: 22px;
@@ -663,8 +663,14 @@ $body: var(--font-body), system-ui, sans-serif;
 }
 
 .confetti {
+  // Solo a la derecha del texto y donde hay lugar: una pieza detrás de una letra también estorba para leer.
+  display: none;
   position: absolute;
-  inset: 0;
+  inset: 0 0 0 664px;
+  overflow: clip;
+  @media (min-width: 1500px) {
+    display: block;
+  }
   pointer-events: none;
   i {
     position: absolute;
@@ -729,7 +735,8 @@ $body: var(--font-body), system-ui, sans-serif;
     font-family: $display;
     font-weight: 400;
     font-size: 56px;
-    @media (min-width: 1366px) { font-size: 88px; }
+    // El título de la portada manda: los de sección no lo doblan de tamaño (eran 88 px contra 44).
+  @media (min-width: 1366px) { font-size: 64px; }
     line-height: 1;
   }
   span {
@@ -794,38 +801,60 @@ $body: var(--font-body), system-ui, sans-serif;
 }
 
 .tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 8px;
-  min-height: 190px;
-  padding: 24px;
+  // Teléfono: foto a la izquierda y texto a la derecha (seis tarjetas altas hacían la página interminable).
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
   border-radius: 16px;
   background: $white;
   border: 1px solid $line;
   box-shadow: 0 12px 30px -24px rgba($navy, 0.45);
   overflow: hidden;
+  @media (min-width: 720px) {
+    display: flex;
+    flex-direction: column;
+  }
   h3 {
     margin: 0;
     font-size: 20px;
+    line-height: 1.2;
     color: $navy;
   }
   p {
     margin: 0;
     color: $muted;
     font-size: 16px;
-    line-height: 1.55;
+    line-height: 1.5;
+  }
+}
+
+.tilePhoto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  @media (min-width: 720px) {
+    flex: 1 1 200px;
+    height: 200px;
+  }
+}
+
+.tileBody {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  padding: 16px;
+  @media (min-width: 720px) {
+    padding: 20px 24px 24px;
   }
 }
 
 .tileIcon {
-  // En el flujo (no absoluto): arriba de la tarjeta y empuja el texto; nunca se encima con el título.
-  margin-bottom: auto;
   display: grid;
   place-items: center;
   width: 52px;
   height: 52px;
+  margin: 24px 0 0 24px;
   border-radius: 14px;
   background: rgba($yellow, 0.25);
   color: $purple;
@@ -838,29 +867,32 @@ $body: var(--font-body), system-ui, sans-serif;
 }
 
 .tile0 {
-  background:
-    radial-gradient(90% 80% at 50% 0%, rgba($pink, 0.6), transparent 70%),
-    repeating-conic-gradient(from 180deg at 50% -10%, rgba($white, 0.1) 0 4deg, transparent 4deg 12deg),
-    $purple;
+  display: flex;
+  flex-direction: column;
+  background: $purple;
   border-color: transparent;
-  min-height: 320px;
+  .tilePhoto {
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
   h3 {
     color: $white;
     font-family: $display;
     font-weight: 400;
-    font-size: 48px;
+    font-size: 40px;
     line-height: 0.95;
+    text-transform: uppercase;
   }
   p {
     color: rgba($white, 0.88);
   }
-  .tileIcon {
-    background: rgba($white, 0.16);
-    color: $yellow;
-  }
   @media (min-width: 1040px) {
     grid-column: span 2;
     grid-row: span 2;
+    .tilePhoto {
+      aspect-ratio: auto;
+      height: 0;
+    }
   }
 }
 
@@ -873,33 +905,13 @@ $body: var(--font-body), system-ui, sans-serif;
   p {
     color: rgba($white, 0.82);
   }
-  .tileIcon {
-    background: rgba($white, 0.12);
-    color: $yellow;
-  }
-  @media (min-width: 1040px) {
-    grid-column: span 2;
-  }
 }
 
-.tile2 {
-  border-top: 6px solid $pink;
-}
-.tile3 {
-  border-top: 6px solid $teal;
-}
-.tile4 {
-  border-top: 6px solid $yellow;
-}
-.tile5 {
-  border-top: 6px solid $green;
-}
-
+.tile1,
 .tile4,
 .tile5 {
   @media (min-width: 1040px) {
     grid-column: span 2;
-    min-height: 160px;
   }
 }
 
@@ -1119,6 +1131,38 @@ $body: var(--font-body), system-ui, sans-serif;
   font-size: 14px;
 }
 
+// En pantalla ancha es solo para lectores de pantalla (la marquesina ya la enseña); en el teléfono es lo que se ve.
+.recapList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  @media (max-width: 759px) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    li:nth-child(n + 8) {
+      display: none;
+    }
+    strong {
+      font-family: $display;
+      font-weight: 400;
+      font-size: 24px;
+    }
+    span {
+      font-size: 12px;
+      color: rgba($white, 0.8);
+    }
+  }
+  @media (min-width: 760px) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .marquee {
   overflow: clip;
   mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
@@ -1286,10 +1330,21 @@ $body: var(--font-body), system-ui, sans-serif;
   gap: 16px;
   li {
     display: grid;
-    grid-template-columns: 52px 1fr;
+    grid-template-columns: 124px minmax(0, 1fr);
     align-items: start;
-    gap: 8px 16px;
-    padding: 20px;
+    gap: 12px 16px;
+    padding: 16px;
+    > img {
+      grid-row: span 2;
+      width: 100%;
+      height: 100%;
+      min-height: 124px;
+      object-fit: cover;
+      border-radius: 12px;
+    }
+    @media (min-width: 640px) {
+      grid-template-columns: 176px minmax(0, 1fr);
+    }
     > :last-child {
       grid-column: 2;
       justify-self: start;
@@ -1435,6 +1490,34 @@ $body: var(--font-body), system-ui, sans-serif;
   }
 }
 
+.finalGrid {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+  @media (min-width: 960px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 56px;
+    text-align: left;
+    .lead {
+      margin-inline: 0;
+    }
+  }
+}
+
+.finalPhoto {
+  margin: 0;
+  overflow: clip;
+  border-radius: 20px;
+  border: 2px solid rgba($white, 0.7);
+  aspect-ratio: 16 / 9;
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
 .finalPicado {
   position: absolute;
   inset: 0 0 auto;
@@ -1445,9 +1528,9 @@ $body: var(--font-body), system-ui, sans-serif;
   text-wrap: balance;
   font-family: $display;
   font-weight: 400;
-  font-size: 56px;
-  @media (min-width: 820px) { font-size: 88px; }
-  @media (min-width: 1366px) { font-size: 96px; }
+  font-size: 48px;
+  @media (min-width: 820px) { font-size: 56px; }
+  @media (min-width: 1366px) { font-size: 64px; }
   line-height: 0.95;
   text-transform: uppercase;
 }
@@ -1480,15 +1563,103 @@ $body: var(--font-body), system-ui, sans-serif;
 
 // Teléfono: el mismo aire arriba y abajo de cada sección (ritmo parejo).
 @media (max-width: 759px) {
+  // Atracciones: cuatro fotos en cuadrícula. Teatro y Palenque ya tienen su foto abajo (sección y «Tu entrada»):
+  // repetirlos hacía la página interminable.
+  .palenque {
+    display: none;
+  }
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    p {
+      display: none;
+    }
+    .tilePhoto {
+      flex: none;
+      height: auto;
+      aspect-ratio: 4 / 3;
+    }
+    h3 {
+      font-size: 16px;
+    }
+  }
+  .tile0,
+  .tile1 {
+    display: none;
+  }
+  .tileBody {
+    padding: 12px;
+  }
+  // Sin cartelera todavía, 18 fechas iguales no dicen nada en el teléfono: queda el aviso.
+  .stripDays:not(:has(.dayArtist)) {
+    display: none;
+  }
+  .stripNote {
+    margin: 0;
+  }
+  // El logo en un renglón: «2027» debajo se leía como otra columna.
+  .wLine,
+  .wYear {
+    display: inline;
+    margin: 0;
+    font-size: inherit;
+    letter-spacing: 0;
+  }
+  .heroArt {
+    min-height: 330px;
+  }
+  .heroWheel {
+    width: 320px;
+    max-width: none;
+  }
+  .final .lead {
+    display: none;
+  }
+  // En el teléfono la lista se lee quieta en vez de pasar de lado.
+  .marquee {
+    display: none;
+  }
+  .stats {
+    padding: 40px 0 32px;
+  }
+  .statsNote {
+    margin: 16px auto 0;
+  }
+  .bento {
+    margin-top: 24px;
+    gap: 12px;
+  }
+  .strip,
+  .recap {
+    margin-top: 32px;
+  }
+  .facts,
+  .arriveList {
+    gap: 8px;
+  }
+  // Las 18 noches en tres renglones, no en seis.
+  .stripDays {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .day {
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-height: 56px;
+    padding: 8px 4px;
+  }
   .venues,
   .teatro,
   .palenque,
   .tickets,
   .arrive {
-    padding-block: 72px;
+    padding-block: 48px;
   }
   .final {
-    padding: 96px 0 72px;
+    padding: 72px 0 48px;
   }
 }
 

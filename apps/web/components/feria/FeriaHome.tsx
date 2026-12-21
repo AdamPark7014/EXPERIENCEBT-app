@@ -6,6 +6,7 @@ import {
   FERIA_2026_LINEUP,
   FERIA_2027_TEATRO,
   FERIA_FAQ,
+  FERIA_FOTOS,
   FERIA_STATS,
   FERIA_UPCOMING,
   feriaNights,
@@ -109,7 +110,7 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
             <Link href="/boletos" className={styles.ctaPrimary}>
               {entryCta}
             </Link>
-            <a href="#cartelera" className={styles.ctaGhost}>
+            <a href="#teatro" className={styles.ctaGhost}>
               Ver cartelera <span aria-hidden>→</span>
             </a>
           </div>
@@ -141,11 +142,27 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
             <ul className={styles.bento}>
               {event.attractions.map((a, i) => (
                 <li key={a.id} className={`${styles.tile} ${styles[`tile${i}`] ?? ''}`}>
-                  <span className={styles.tileIcon}>
-                    <AttractionIcon name={a.icon} />
-                  </span>
-                  <h3>{a.name}</h3>
-                  <p>{a.blurb}</p>
+                  {FERIA_FOTOS[a.id] ? (
+                    <img
+                      className={styles.tilePhoto}
+                      src={`/feria/atr-${a.id}-1280.webp`}
+                      srcSet={`/feria/atr-${a.id}-640.webp 640w, /feria/atr-${a.id}-1280.webp 1280w`}
+                      sizes={i === 0 ? '(min-width: 1040px) 1100px, (min-width: 720px) 600px, 300px' : '(min-width: 1900px) 800px, (min-width: 720px) 600px, 300px'}
+                      width={1280}
+                      height={i === 0 ? 1280 : 720}
+                      loading="lazy"
+                      decoding="async"
+                      alt={FERIA_FOTOS[a.id]}
+                    />
+                  ) : (
+                    <span className={styles.tileIcon}>
+                      <AttractionIcon name={a.icon} />
+                    </span>
+                  )}
+                  <div className={styles.tileBody}>
+                    <h3>{a.name}</h3>
+                    <p>{a.blurb}</p>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -206,10 +223,10 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
                 ))}
               </div>
             </div>
-            <ul className={styles.srOnly}>
+            <ul className={styles.recapList}>
               {FERIA_2026_LINEUP.map((row) => (
                 <li key={row.artist}>
-                  {row.date}: {row.artist}
+                  <strong>{row.artist}</strong> <span>{row.date}</span>
                 </li>
               ))}
             </ul>
@@ -290,7 +307,14 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
               <ul className={styles.upcoming}>
                 {FERIA_UPCOMING.map((u) => (
                   <li key={u.name}>
-                    <FactIcon name="ticket" />
+                    <img
+                      src={`/feria/atr-${u.photo}-640.webp`}
+                      width={640}
+                      height={360}
+                      loading="lazy"
+                      decoding="async"
+                      alt={u.alt}
+                    />
                     <div>
                       <h3>{u.name}</h3>
                       <p>{u.blurb}</p>
@@ -369,7 +393,8 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
 
         <section className={styles.final} aria-labelledby="final-h">
           <PapelPicado className={styles.finalPicado} />
-          <div className={styles.shell}>
+          <div className={`${styles.shell} ${styles.finalGrid}`}>
+            <div>
             <h2 id="final-h" className={styles.finalTitle}>
               Nos vemos en la feria
             </h2>
@@ -377,6 +402,19 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
             <Link href="/boletos" className={styles.ctaPrimary}>
               {entryCta}
             </Link>
+            </div>
+            <figure className={styles.finalPhoto}>
+              <img
+                src="/feria/atr-noche-1600.webp"
+                srcSet="/feria/atr-noche-640.webp 640w, /feria/atr-noche-1600.webp 1600w"
+                sizes="(min-width: 760px) 760px, calc(100vw - 40px)"
+                width={1280}
+                height={720}
+                loading="lazy"
+                decoding="async"
+                alt="Rueda de la fortuna iluminada sobre la gente en la feria (imagen ilustrativa)"
+              />
+            </figure>
           </div>
         </section>
       </main>
