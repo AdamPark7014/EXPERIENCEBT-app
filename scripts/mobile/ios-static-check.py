@@ -122,9 +122,9 @@ TIPOS_EXTERNOS = set()
 # alias en castellano porque el router puede nombrar el enum en cualquiera de
 # los dos idiomas y no vamos a atarle las manos a quien escriba Swift.
 PORTAL_DE_LISTA = {
-    'eventGroups': {'event', 'evento', 'eventConsole', 'consola', 'console'},
-    'eventModules': {'event', 'evento', 'eventConsole', 'consola', 'console'},
-    'event': {'event', 'evento', 'eventConsole', 'consola', 'console'},
+    'eventGroups': {'event', 'events', 'evento', 'eventConsole', 'consola', 'console'},
+    'eventModules': {'event', 'events', 'evento', 'eventConsole', 'consola', 'console'},
+    'event': {'event', 'events', 'evento', 'eventConsole', 'consola', 'console'},
     'platformGroups': {'platform', 'plataforma'},
     'platformModules': {'platform', 'plataforma'},
     'platform': {'platform', 'plataforma'},
@@ -139,6 +139,11 @@ ENTRADA_MODULO = re.compile(r'\bModule(?:Def|Entry|Item)\s*\(\s*(?:key:\s*)?"([^
 CASO_TUPLA = re.compile(r'\(\s*\.(\w+)\s*,\s*"([^"]+)"\s*\)')
 # `case (.evento, let clave)`: ese portal entero se delega a otro grafo.
 CASO_DELEGADO = re.compile(r'case\s*\(\s*\.(\w+)\s*,\s*let\s+\w+\s*\)')
+# `case (.events, _): EventWorkspaceView(`: el portal entero lo resuelve esa
+# pantalla. No se da por bueno: se busca cada clave dentro de su fichero.
+CASO_PANTALLA = re.compile(r'\(\s*\.(\w+)\s*,\s*_\s*\)\s*:\s*([A-Z]\w*)\s*\(')
+# Formas en que una pantalla atiende una clave: `key == "x"` o una pestana.
+CLAVE_ATENDIDA = re.compile(r'(?:\bkey\s*==\s*|\broute:\s*)"([^"]+)"')
 # `case "overview":` o `case "a", "b":` en un switch que solo mira la clave.
 CASO_CLAVE = re.compile(r'^\s*case\s+((?:"[^"]+"\s*,?\s*)+):', re.M)
 
@@ -305,6 +310,15 @@ def listas_del_catalogo(texto):
     return listas
 
 
+def buscar_fichero(nombre):
+    """Ruta de un fichero Swift por su nombre, o None."""
+    for carpeta, subcarpetas, ficheros in os.walk(ROOT):
+        subcarpetas[:] = [d for d in subcarpetas if d not in IGNORAR]
+        if nombre in ficheros:
+            return os.path.join(carpeta, nombre)
+    return None
+
+
 def modulos_huerfanos():
     """Claves del catalogo que el router no resuelve, y avisos informativos.
 
@@ -346,6 +360,18 @@ def modulos_huerfanos():
     claves_sueltas = set()
     for grupo in CASO_CLAVE.findall(rt):
         claves_sueltas.update(re.findall(r'"([^"]+)"', grupo))
+
+    # Lo que cada pantalla delegada atiende de verdad, leido de su fichero.
+    for portal, pantalla in CASO_PANTALLA.findall(rt):
+        ruta = buscar_fichero(pantalla + '.swift')
+        if ruta is None:
+            continue
+        with open(ruta, encoding='utf-8', errors='ignore') as fh:
+            fuente = fh.read()
+        atendidas = set(CLAVE_ATENDIDA.findall(fuente))
+        for grupo in CASO_CLAVE.findall(fuente):
+            atendidas.update(re.findall(r'"([^"]+)"', grupo))
+        casos.update((portal, clave) for clave in atendidas)
 
     if not casos and not delegados and not claves_sueltas:
         notas.append('%s no usa `case (.portal, "clave")` ni `case "clave"`: el guion no '
