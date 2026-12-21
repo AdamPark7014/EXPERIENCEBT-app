@@ -359,6 +359,13 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                 ligarPendientes()
             }
         }
+        // Avisos del evento: se rehacen si cambia qué compras hay, si ya se pagaron o cuándo empieza el evento.
+        viewModelScope.launch {
+            kotlinx.coroutines.yield()
+            cartera.ordenes.map { lista -> lista.map { Triple(it.publicId, it.estado, it.iniciaEn) } }.distinctUntilChanged().collect {
+                AvisosApertura.programarEventos(getApplication(), cartera.ordenes.value)
+            }
+        }
         if (_cuenta.value != null) sincronizarCuenta()
         if (!(BuildConfig.DEMO && Demo.sinRed) && RepositorioCliente.vencida(_config.value, System.currentTimeMillis(), primerPlano = false)) {
             refrescarCliente()
@@ -1689,6 +1696,16 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     fun desactivarAviso() {
         AvisosApertura.desactivar(getApplication())
         _avisoActivo.value = false
+    }
+
+    private val _avisosEventos = MutableStateFlow(AvisosApertura.eventosActivos(app) || (BuildConfig.DEMO && Demo.sesion != null))
+
+    /** Interruptor «Avisos» de Tu cuenta: un día antes y dos horas antes de cada evento con boleto. */
+    val avisosEventos: StateFlow<Boolean> = _avisosEventos
+
+    fun cambiarAvisosEventos(si: Boolean) {
+        AvisosApertura.activarEventos(getApplication(), si, cartera.ordenes.value)
+        _avisosEventos.value = si && AvisosApertura.eventosActivos(getApplication())
     }
 
     /** Hora de apertura para el botón «Te avisaremos · 15 ene, 10:00». */

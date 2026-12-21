@@ -255,7 +255,7 @@ fun AppBoletos(
                 pestana = Pestana.Info
                 asistenteAbierto = true
             }
-            "cuenta", "cuenta-sesion" -> {
+            "cuenta", "cuenta-correo", "cuenta-sesion" -> {
                 pestana = Pestana.Cartera
                 cuentaAbierta = true
             }
@@ -533,7 +533,15 @@ fun AppBoletos(
             enter = slideInHorizontally(tween(220)) { it / 4 } + fadeIn(tween(180)),
             exit = fadeOut(tween(140)),
         ) {
-            PantallaCuenta(modelo, cerrar = { cuentaAbierta = false })
+            PantallaCuenta(
+                modelo, cerrar = { cuentaAbierta = false },
+                irACartera = {
+                    cuentaAbierta = false
+                    boletoAbierto = null
+                    detalleAbierto = null
+                    pestana = Pestana.Cartera
+                },
+            )
         }
 
         // Fila virtual: pantalla completa, sin barra inferior, encima de todo.

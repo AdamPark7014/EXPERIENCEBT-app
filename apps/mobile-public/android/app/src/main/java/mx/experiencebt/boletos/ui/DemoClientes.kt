@@ -84,7 +84,7 @@ internal object DemoClientes {
                   "faq":[{"q":"¿Los niños pagan?","a":"Desde los 3 años. Datos de muestra."}],"notice":"Llega 30 minutos antes."},
                  {"type":"marquee","id":"cinta","words":["Acróbatas","Payasos","Malabares","Música"]},
                  {"type":"video","id":"nuevo"}],
-               "info":{"about":["Un circo de muestra para revisar la app."],"audience":"Toda la familia","faq":[{"q":"¿Hay estacionamiento?","a":"Sí, junto a la carpa."}],"transport":[{"title":"Autobús","detail":"Ruta 72"}],"rules":["Sin comida del exterior"]},
+               "info":{"about":["Un circo de muestra para revisar la app."],"audience":"Toda la familia","faq":[{"q":"¿Hay estacionamiento?","a":"Sí, junto a la carpa."}],"transport":[{"title":"Autobús","detail":"Ruta 72"},{"title":"Estacionamiento","detail":"Junto a la carpa, entrada por la calle lateral."}],"services":[{"title":"Zona de comida","detail":"Antojitos y bebidas dentro de la carpa."},{"title":"Accesibilidad","detail":"Rampa y lugares para silla de ruedas."}],"rules":["Sin comida del exterior","Bolsas chicas, menos de 30 cm"]},
                "seo":{"title":"","description":""},"sources":[],"pending":[]}""",
         )
         val pagina = JSONObject().put("page", page).put(

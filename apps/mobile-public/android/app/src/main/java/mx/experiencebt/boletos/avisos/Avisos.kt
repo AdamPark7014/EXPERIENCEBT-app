@@ -16,6 +16,9 @@ import androidx.core.content.ContextCompat
 import mx.experiencebt.boletos.MainActivity
 import mx.experiencebt.boletos.R
 import mx.experiencebt.boletos.data.Apertura
+import mx.experiencebt.boletos.data.AvisosEvento
+import mx.experiencebt.boletos.data.Cartera
+import mx.experiencebt.boletos.data.OrdenGuardada
 import java.time.Instant
 
 /**
@@ -26,6 +29,7 @@ import java.time.Instant
 object AvisosApertura {
     private const val PREFS = "avisos"
     private const val CANAL = "apertura"
+    private const val CANAL_EVENTOS = "eventos"
     const val EXTRA_ABRIR = "abrir"
 
     fun activo(ctx: Context): Boolean = prefs(ctx).getBoolean("activo", false)
@@ -104,31 +108,62 @@ object AvisosApertura {
         (1..3).forEach { id -> alarmas.cancel(pendiente(ctx, id, "", "")) }
     }
 
-    private fun pendiente(ctx: Context, id: Int, titulo: String, texto: String): PendingIntent {
+    // --- Avisos de los eventos con boleto (interruptor «Avisos» de Tu cuenta) ---
+
+    fun eventosActivos(ctx: Context): Boolean = prefs(ctx).getBoolean("eventos", false) && permitidas(ctx)
+
+    /** Enciende o apaga los avisos de los eventos con boleto y los (re)programa. */
+    fun activarEventos(ctx: Context, si: Boolean, ordenes: List<OrdenGuardada>) {
+        prefs(ctx).edit().putBoolean("eventos", si).apply()
+        programarEventos(ctx, ordenes)
+    }
+
+    /** Vuelve a programar según las compras de hoy; un boleto quitado o reembolsado deja de avisar. */
+    fun programarEventos(ctx: Context, ordenes: List<OrdenGuardada>) {
+        val alarmas = ctx.getSystemService(AlarmManager::class.java) ?: return
+        prefs(ctx).getStringSet("eventosIds", emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }
+            .forEach { alarmas.cancel(pendiente(ctx, it, "", "", "cartera")) }
+        val lista = if (prefs(ctx).getBoolean("eventos", false)) AvisosEvento.de(ordenes, Instant.now()) else emptyList()
+        lista.forEach { a ->
+            alarmas.setWindow(AlarmManager.RTC_WAKEUP, a.cuando.toEpochMilli(), 60_000L, pendiente(ctx, a.id, a.titulo, a.texto, "cartera"))
+        }
+        prefs(ctx).edit().putStringSet("eventosIds", lista.map { it.id.toString() }.toSet()).apply()
+    }
+
+    private fun pendiente(ctx: Context, id: Int, titulo: String, texto: String, abrir: String = "comprar"): PendingIntent {
         val i = Intent(ctx, ReceptorAviso::class.java)
             .setAction("mx.experiencebt.boletos.AVISO_$id")
             .putExtra("id", id)
             .putExtra("titulo", titulo)
             .putExtra("texto", texto)
+            .putExtra(EXTRA_ABRIR, abrir)
         return PendingIntent.getBroadcast(ctx, id, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
-    internal fun mostrar(ctx: Context, id: Int, titulo: String, texto: String) {
+    internal fun mostrar(ctx: Context, id: Int, titulo: String, texto: String, destino: String = "comprar") {
         // Tras el último aviso ya no queda nada programado: el botón vuelve a «Avisarme».
         if (id == 3) prefs(ctx).edit().putBoolean("activo", false).apply()
         if (!permitidas(ctx) || titulo.isBlank()) return
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+        val deEvento = destino == "cartera"
+        val canal = if (deEvento) CANAL_EVENTOS else CANAL
         nm.createNotificationChannel(
-            NotificationChannel(CANAL, "Apertura de la venta", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Te avisa un día antes, 10 minutos antes y cuando abre la venta."
+            if (deEvento) {
+                NotificationChannel(canal, "Tus eventos", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "Te avisa un día antes y dos horas antes de los eventos con boleto."
+                }
+            } else {
+                NotificationChannel(canal, "Apertura de la venta", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "Te avisa un día antes, 10 minutos antes y cuando abre la venta."
+                }
             },
         )
-        // Tocar el aviso abre la pestaña Comprar.
+        // Tocar el aviso abre Comprar, o Mis boletos si es de un evento con boleto.
         val abrir = Intent(ctx, MainActivity::class.java)
-            .putExtra(EXTRA_ABRIR, "comprar")
+            .putExtra(EXTRA_ABRIR, destino)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val tocar = PendingIntent.getActivity(ctx, 100 + id, abrir, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val n = NotificationCompat.Builder(ctx, CANAL)
+        val n = NotificationCompat.Builder(ctx, canal)
             .setSmallIcon(R.drawable.ic_aviso)
             .setContentTitle(titulo)
             .setContentText(texto)
@@ -162,6 +197,7 @@ class ReceptorAviso : BroadcastReceiver() {
             intent.getIntExtra("id", 0),
             intent.getStringExtra("titulo").orEmpty(),
             intent.getStringExtra("texto").orEmpty(),
+            intent.getStringExtra(AvisosApertura.EXTRA_ABRIR) ?: "comprar",
         )
     }
 }
@@ -170,7 +206,10 @@ class ReceptorAviso : BroadcastReceiver() {
 class ReceptorArranque : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> AvisosApertura.programar(context)
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
+                AvisosApertura.programar(context)
+                AvisosApertura.programarEventos(context, Cartera(context).ordenes.value)
+            }
         }
     }
 }

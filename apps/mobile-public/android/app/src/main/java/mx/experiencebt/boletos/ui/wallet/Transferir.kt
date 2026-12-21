@@ -14,7 +14,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Mail
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -165,13 +164,11 @@ fun HojaTransferir(modelo: AppModelo, o: OrdenGuardada, cerrar: () -> Unit, abri
     }
 }
 
-/** En «Tu cuenta»: los boletos que otra persona envió a este correo y el campo para escribir el código del correo. */
+/** En «Tu cuenta»: recibir un boleto con el código del correo (los que llegan solos salen con «Aceptar»). */
 @Composable
-internal fun BoletosRecibidos(modelo: AppModelo) {
+internal fun RecibirConCodigo(modelo: AppModelo, listo: () -> Unit) {
     val p = LocalPaleta.current
     val alcance = rememberCoroutineScope()
-    val buzon by modelo.buzon.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { modelo.cargarBuzon() }
     var texto by rememberSaveable { mutableStateOf("") }
     var trabajando by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -186,30 +183,23 @@ internal fun BoletosRecibidos(modelo: AppModelo) {
                 if (error == null) {
                     texto = ""
                     modelo.avisar("Boleto agregado a Mis boletos")
+                    listo()
                 }
             }
         }
     }
-    val porAceptar = buzon.recibidas.filter { it.pendiente(System.currentTimeMillis()) && it.codigo != null }
-
-    if (porAceptar.isNotEmpty()) {
-        Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Te enviaron") {
-            porAceptar.forEachIndexed { i, t ->
-                Fila(t.evento, icono = Icons.Outlined.ConfirmationNumber, subtitulo = (t.lugar ?: "Entrada general") + " · Toca para aceptarlo", chevron = true, divisor = i > 0, onClick = { aceptar(t.codigo) })
-            }
-        }
-    }
-    Column(Modifier.padding(top = Medidas.xl)) {
-        Text("¿Te enviaron un boleto?", style = MaterialTheme.typography.titleMedium, color = p.texto)
+    Column {
+        Text("¿Te enviaron un boleto?", style = MaterialTheme.typography.headlineSmall, color = p.texto)
         Text("Escribe el código del correo o pega su enlace.", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
         Spacer(Modifier.height(Medidas.s))
         Campo(texto, { texto = it; error = null }, "Código del boleto", accion = ImeAction.Send, alEnviar = { aceptar(Transferencias.codigo(texto)) })
         error?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = p.error, modifier = Modifier.padding(top = Medidas.s).semantics { liveRegion = LiveRegionMode.Polite })
         }
-        if (texto.isNotBlank()) {
-            Spacer(Modifier.height(Medidas.m))
-            BotonPrimario("Recibir boleto", onClick = { aceptar(Transferencias.codigo(texto)) }, cargando = trabajando, modifier = Modifier.fillMaxWidth())
-        }
+        Spacer(Modifier.height(Medidas.l))
+        BotonPrimario(
+            "Recibir boleto", onClick = { aceptar(Transferencias.codigo(texto)) }, cargando = trabajando, habilitado = texto.isNotBlank(),
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }

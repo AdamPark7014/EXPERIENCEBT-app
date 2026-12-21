@@ -258,7 +258,9 @@ data class EventoCatalogo(
                 cliente = c.nombre,
                 portada = heroe?.imagen?.url ?: c.imagenes["cover"] ?: c.portadaUrl ?: principal?.imagen,
                 portadaEsFoto = (heroe?.imagen?.url ?: c.imagenes["cover"] ?: c.portadaUrl ?: principal?.imagen).let { u ->
-                    u != null && (u.startsWith("res:") || c.imagenes.any { (k, v) -> k.startsWith("photo:") && v == u })
+                    val e = u?.let { Encuadre.leer(it) }
+                    // El encuadre dice si es cartel; sin él, solo las fotos de la ficha y las de la app son fotos seguras.
+                    if (e?.conocido == true) !e.cartel else u != null && (u.startsWith("res:") || c.imagenes.any { (k, v) -> k.startsWith("photo:") && v == u })
                 },
                 fotoLlegar = llegar?.imagen?.url ?: heroe?.imagen?.url ?: c.imagenes["cover"] ?: c.portadaUrl,
             )

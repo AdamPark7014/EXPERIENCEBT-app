@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -25,9 +26,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mx.experiencebt.boletos.data.Api
+import mx.experiencebt.boletos.data.cliente.Encuadre
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -52,9 +55,20 @@ fun ImagenCliente(
         respaldo()
         return
     }
-    if (url.startsWith("res:")) {
-        val id = remember(url) { Imagenes.recurso(ctx, url.removePrefix("res:")) }
-        if (id != 0) Image(painterResource(id), descripcion, contentScale = escala, modifier = modifier) else respaldo()
+    val e = remember(url) { Encuadre.leer(url) }
+    // Un cartel trae letras: completo y con su color a los lados. Una foto se recorta alrededor de su punto.
+    val completo = e.cartel && escala == ContentScale.Crop
+    val ajuste = if (completo) ContentScale.Fit else escala
+    // Compose pasa el tamaño ya escalado de la imagen y el de la caja: ahí se sabe cuánto cortar de cada lado.
+    val alineacion = remember(e) { Alignment { t, caja, _ -> IntOffset(-Encuadre.corte(e.x, t.width, caja.width), -Encuadre.corte(e.y, t.height, caja.height)) } }
+    val marco = if (completo) {
+        modifier.background(e.color?.let { Color(0xFF000000 or it.toLong()) } ?: mx.experiencebt.boletos.ui.theme.LocalPaleta.current.superficie2)
+    } else {
+        modifier
+    }
+    if (e.src.startsWith("res:")) {
+        val id = remember(url) { Imagenes.recurso(ctx, e.src.removePrefix("res:")) }
+        if (id != 0) Image(painterResource(id), descripcion, contentScale = ajuste, alignment = alineacion, modifier = marco) else respaldo()
         return
     }
     var bitmap by remember(url) { mutableStateOf(Imagenes.enMemoria(url)) }
@@ -67,7 +81,7 @@ fun ImagenCliente(
     }
     val b = bitmap
     when {
-        b != null -> Image(b, descripcion, contentScale = escala, modifier = modifier)
+        b != null -> Image(b, descripcion, contentScale = ajuste, alignment = alineacion, modifier = marco)
         fallo -> respaldo()
         else -> Box(
             modifier.background(Color.Gray.copy(alpha = 0.12f)).semantics { if (descripcion != null) contentDescription = descripcion },
@@ -89,7 +103,8 @@ object Imagenes {
             .build().also { cliente = it }
     }
 
-    fun enMemoria(url: String): ImageBitmap? = memoria.get(url)
+    /** La llave es la imagen sin su encuadre: la misma foto con otro punto no se baja dos veces. */
+    fun enMemoria(url: String): ImageBitmap? = memoria.get(url.substringBefore('#'))
 
     @SuppressLint("DiscouragedApi")
     fun recurso(ctx: Context, nombre: String): Int = ctx.resources.getIdentifier(nombre, "drawable", ctx.packageName)
@@ -98,7 +113,7 @@ object Imagenes {
     suspend fun comoDatos(ctx: Context, url: String): String? {
         val mapa = withContext(Dispatchers.IO) {
             if (url.startsWith("res:")) {
-                recurso(ctx, url.removePrefix("res:")).takeIf { it != 0 }?.let { BitmapFactory.decodeResource(ctx.resources, it) }
+                recurso(ctx, url.substringBefore('#').removePrefix("res:")).takeIf { it != 0 }?.let { BitmapFactory.decodeResource(ctx.resources, it) }
             } else {
                 (enMemoria(url) ?: cargar(ctx, url))?.asAndroidBitmap()
             }
@@ -116,7 +131,7 @@ object Imagenes {
     suspend fun cargar(ctx: Context, url: String): ImageBitmap? = withContext(Dispatchers.IO) {
         if (!url.startsWith("https://")) return@withContext null
         runCatching {
-            cliente(ctx).newCall(Request.Builder().url(url).header("Accept", "image/*").build()).execute().use { r ->
+            cliente(ctx).newCall(Request.Builder().url(url.substringBefore('#')).header("Accept", "image/*").build()).execute().use { r ->
                 if (!r.isSuccessful) return@use null
                 val bytes = r.body?.bytes() ?: return@use null
                 val limites = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -126,7 +141,7 @@ object Imagenes {
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = muestra })
                     ?.asImageBitmap()
             }
-        }.getOrNull()?.also { memoria.put(url, it) }
+        }.getOrNull()?.also { memoria.put(url.substringBefore('#'), it) }
     }
 }
 

@@ -175,12 +175,10 @@ internal fun AvisoRecibido(modelo: AppModelo, t: Transferencia, modifier: Modifi
     val grande = LocalDensity.current.fontScale >= 1.4f
     Column(modifier.fillMaxWidth().superficie(22.dp).padding(Medidas.m)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(p.superficie2), contentAlignment = Alignment.Center) {
-                Icono3D(Modulo.Enviar, lado = 40.dp)
-            }
+            Icono3D(Modulo.Regalo, lado = 48.dp)
             Spacer(Modifier.width(Medidas.m))
             Column(Modifier.weight(1f)) {
-                Text("Te enviaron 1 boleto", style = MaterialTheme.typography.titleMedium, color = p.texto, modifier = Modifier.semantics { heading() })
+                Text("Te enviaron un boleto", style = MaterialTheme.typography.titleMedium, color = p.texto, modifier = Modifier.semantics { heading() })
                 Text(detalle, style = MaterialTheme.typography.bodyMedium, color = p.apagado, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
             if (!grande) {
