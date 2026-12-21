@@ -1,6 +1,7 @@
 import { apiFetch } from '../auth';
 import {
   beginSaleAttempt,
+  clearPendingSale,
   createClientSaleId,
   markSaleConfirmed,
   markSaleFailed,
@@ -85,6 +86,7 @@ export async function posCheckout(params: {
     sessionId: params.sessionId,
   });
 
+  let rejected = false;
   try {
     const res = await apiFetch('/taquilla/checkout', {
       method: 'POST',
@@ -112,13 +114,18 @@ export async function posCheckout(params: {
         },
       }),
     });
-    if (!res.ok) throw new Error(await res.text());
+    if (!res.ok) {
+      // Rechazo claro del servidor (PIN, cupo, datos): no se vendió nada, así que no queda alerta de venta a medias.
+      // Con tarjeta sí queda: el cobro ya pudo pasar en la terminal del banco.
+      rejected = params.paymentMethod !== 'CARD' && [400, 403, 404, 422].includes(res.status);
+      throw new Error(await res.text());
+    }
     const result = (await res.json()) as PosCheckoutResult;
     markSaleConfirmed(result.orderId, result.publicId);
     return result;
   } catch (error) {
-    const message = apiErrorMessage(error, 'Error de checkout');
-    markSaleFailed(message);
+    if (rejected) clearPendingSale();
+    else markSaleFailed(apiErrorMessage(error, 'No se pudo registrar la venta'));
     throw error;
   }
 }

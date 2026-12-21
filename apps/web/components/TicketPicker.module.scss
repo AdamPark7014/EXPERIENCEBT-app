@@ -72,7 +72,7 @@
 
 .tierBlurb {
   margin: var(--space-2) 0 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   line-height: 1.55;
   color: var(--pz-dim);
   max-width: 46ch;
@@ -90,7 +90,7 @@
     display: flex;
     align-items: center;
     gap: 0.45rem;
-    font-size: var(--text-sm);
+    font-size: var(--text-base);
     color: var(--pz-bone);
 
     svg { color: var(--pz-moss); flex-shrink: 0; }
@@ -107,6 +107,7 @@
 
   @media (max-width: 560px) {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
   }
@@ -195,6 +196,12 @@
   font-weight: 600;
   color: var(--pz-candle);
   white-space: nowrap;
+
+  // En el teléfono va en su propio renglón: a un lado del contador se salía de la tarjeta.
+  @media (max-width: 560px) {
+    width: 100%;
+    text-align: right;
+  }
 }
 
 .soldOutTag {

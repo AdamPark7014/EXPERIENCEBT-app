@@ -55,7 +55,7 @@ export default function WillcallPage() {
       setRows(data as Row[]);
       setVerified({});
     } catch (err) {
-      setToast(apiErrorMessage(err, 'Error'));
+      setToast(apiErrorMessage(err, 'No se pudo buscar'));
       setRows([]);
     } finally {
       setLoading(false);
@@ -121,7 +121,7 @@ export default function WillcallPage() {
                 </span>
               </div>
               <span className={styles.meta}>
-                {folioOf(r.publicId)} · {r.buyerEmail || 'sin correo'}
+                {folioOf(r.publicId)} · {r.buyerEmail && !r.buyerEmail.endsWith('@pos.boletera.local') ? r.buyerEmail : 'sin correo'}
               </span>
               <span className={styles.meta}>{r.eventTitle} · ${r.total.toFixed(2)}</span>
               <ul className={styles.ticketList}>

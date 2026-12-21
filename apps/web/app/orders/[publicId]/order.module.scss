@@ -44,7 +44,15 @@
   margin: 0 0 var(--space-2);
   font-family: var(--font-heading), 'Bebas Neue', sans-serif;
   // Mismo tamaño de título que Boletos y las páginas del evento.
-  font-size: clamp(1.875rem, 1.4rem + 2.2vw, 2.75rem);
+  font-size: 2rem;
+
+  @media (min-width: 560px) {
+    font-size: 2.5rem;
+  }
+
+  @media (min-width: 1366px) {
+    font-size: 2.75rem;
+  }
   letter-spacing: 0.03em;
   line-height: 0.95;
 }
@@ -52,7 +60,7 @@
 .sub {
   margin: 0;
   color: var(--ink-500);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 
   code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -259,7 +267,7 @@
   gap: var(--space-2);
 
   strong {
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
     font-variant-numeric: tabular-nums;
   }
 
@@ -536,6 +544,15 @@
 }
 
 .passActions {
+  // En el teléfono los dos botones van a todo lo ancho, del mismo tamaño.
+  @media (max-width: 639px) {
+    flex-direction: column;
+
+    > * {
+      width: 100%;
+    }
+  }
+
   margin-top: var(--space-4);
   margin-bottom: var(--space-5);
 }

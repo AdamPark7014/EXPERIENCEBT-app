@@ -52,11 +52,11 @@ const INITIAL_VISIBLE = 24;
 const WHEN_KEYS = new Set(['ALL', 'WEEK', 'WEEKEND', 'MONTH']);
 
 const dateParts = {
-  day: new Intl.DateTimeFormat('es-MX', { day: '2-digit' }),
-  month: new Intl.DateTimeFormat('es-MX', { month: 'short' }),
-  weekday: new Intl.DateTimeFormat('es-MX', { weekday: 'short' }),
-  time: new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit' }),
-  full: new Intl.DateTimeFormat('es-MX', {
+  day: new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', day: '2-digit' }),
+  month: new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', month: 'short' }),
+  weekday: new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', weekday: 'short' }),
+  time: new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit' }),
+  full: new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City',
     weekday: 'long',
     day: 'numeric',
     month: 'long',

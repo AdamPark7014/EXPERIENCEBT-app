@@ -49,16 +49,28 @@ function looksLikeTicketCode(q: string): boolean {
   );
 }
 
+/** La API pone un correo interno a las ventas sin correo: al cajero se le dice que no hay. */
+function realEmail(email?: string | null): string {
+  return email && !email.endsWith('@pos.boletera.local') ? email : '';
+}
+
+/** «General, General, VIP» → «General × 2, VIP». */
+function groupSeats(tickets: { code: string; seatInfo: string }[]): string {
+  const count = new Map<string, number>();
+  for (const t of tickets) count.set(t.seatInfo || t.code, (count.get(t.seatInfo || t.code) ?? 0) + 1);
+  return [...count].map(([name, n]) => (n > 1 ? `${name} × ${n}` : name)).join(', ') || '—';
+}
+
 function rowToResult(row: WillcallRow): ScanResult {
   return {
     status: row.pickedUpAt ? 'ENTREGADO' : 'COMPLETADA',
     eventId: '',
     eventTitle: row.eventTitle,
-    seatInfo: row.tickets.map((t) => t.seatInfo || t.code).join(', ') || '—',
+    seatInfo: groupSeats(row.tickets),
     valid: !row.pickedUpAt,
     orderId: row.orderId,
     publicId: row.publicId,
-    buyerEmail: row.buyerEmail,
+    buyerEmail: realEmail(row.buyerEmail),
     total: row.total,
     tickets: row.tickets.map((t) => ({
       code: t.code,
@@ -127,7 +139,8 @@ export default function BuscarPage() {
       if (!isFolio && looksLikeTicketCode(code)) {
         try {
           const data = await scanTicket(code);
-          setResult(data as ScanResult);
+          const scan = data as ScanResult;
+          setResult({ ...scan, buyerEmail: realEmail(scan.buyerEmail) });
           return;
         } catch {
           /* cae a búsqueda por orden/nombre */
@@ -185,6 +198,9 @@ export default function BuscarPage() {
     }
   }
 
+  // Solo una venta completada se anula; a la anulada no se le pide PIN ni se le reimprime nada.
+  const voidable = Boolean(result?.orderId && (result.status === 'COMPLETED' || result.status === 'COMPLETADA'));
+
   return (
     <PosShell title="Buscar boleto u orden" eyebrow="Consulta · F3" backHref="/">
       {toast && (
@@ -232,7 +248,7 @@ export default function BuscarPage() {
                   setResult(rowToResult(row));
                 }}
               >
-                <strong>{folioOf(row.publicId)}</strong> · {row.buyerName || row.buyerEmail}
+                <strong>{folioOf(row.publicId)}</strong> · {row.buyerName || realEmail(row.buyerEmail) || 'Sin nombre'}
                 <br />
                 <small>
                   {row.eventTitle} · {money(row.total)}
@@ -260,12 +276,6 @@ export default function BuscarPage() {
                 <dd>{folioOf(result.publicId)}</dd>
               </div>
             )}
-            {result.buyerEmail && (
-              <div>
-                <dt>Correo</dt>
-                <dd>{result.buyerEmail}</dd>
-              </div>
-            )}
             {result.total != null && (
               <div>
                 <dt>Total</dt>
@@ -274,7 +284,7 @@ export default function BuscarPage() {
             )}
           </dl>
 
-          {result.orderId && (
+          {result.orderId && result.status !== 'ANULADA' && (
             <div className={styles.ticketActions}>
               <OrderTicketActions
                 orderId={result.orderId}
@@ -288,20 +298,20 @@ export default function BuscarPage() {
             </div>
           )}
 
-          <label className={styles.pinField}>
-            <small>PIN de gerente (solo para anular)</small>
-            <input
-              type="password"
-              value={managerPin}
-              onChange={(e) => setManagerPin(e.target.value)}
-              inputMode="numeric"
-              autoComplete="off"
-            />
-          </label>
+          {voidable && (
+            <>
+              <label className={styles.pinField}>
+                <small>PIN de gerente (solo para anular)</small>
+                <input
+                  type="password"
+                  value={managerPin}
+                  onChange={(e) => setManagerPin(e.target.value)}
+                  inputMode="numeric"
+                  autoComplete="off"
+                />
+              </label>
 
-          <div className={styles.actions}>
-            {result.orderId &&
-              (result.status === 'COMPLETED' || result.status === 'COMPLETADA') && (
+              <div className={styles.actions}>
                 <button
                   type="button"
                   className={styles.danger}
@@ -310,11 +320,12 @@ export default function BuscarPage() {
                 >
                   {voiding ? 'Anulando…' : 'Anular venta'}
                 </button>
-              )}
-          </div>
-          <p style={{ marginTop: '0.75rem', fontSize: '0.875rem', opacity: 0.75 }}>
-            Para cambiar boletos: anula esta venta y cobra de nuevo en Cobrar.
-          </p>
+              </div>
+              <p style={{ marginTop: '0.75rem', fontSize: '0.875rem', opacity: 0.75 }}>
+                Para cambiar boletos: anula esta venta y cobra de nuevo en Cobrar.
+              </p>
+            </>
+          )}
         </section>
       )}
     </PosShell>

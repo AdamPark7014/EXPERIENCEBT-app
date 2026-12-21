@@ -1046,7 +1046,7 @@ function VentaForm() {
                 </button>
                 <div className={styles.qtyDisplay}>
                   <strong>{qty}</strong>
-                  <span>boletos</span>
+                  <span>{qty === 1 ? 'boleto' : 'boletos'}</span>
                 </div>
                 <button
                   type="button"
@@ -1194,7 +1194,7 @@ function VentaForm() {
 
           {method === 'COMP' && (
             <div className={styles.buyerFields}>
-              <select value={compReason} onChange={(e) => setCompReason(e.target.value)}>
+              <select aria-label="Motivo de la cortesía" value={compReason} onChange={(e) => setCompReason(e.target.value)}>
                 <option value="house">Cortesía</option>
                 <option value="press">Prensa</option>
                 <option value="artist">Artista</option>
@@ -1277,7 +1277,7 @@ function VentaForm() {
             <div className={styles.receipt} role="status">
               <strong>✓ {receipt.receiptNumber}</strong>
               <p>
-                {money(receipt.total)} · {receipt.quantity} boletos
+                {money(receipt.total)} · {receipt.quantity} {receipt.quantity === 1 ? 'boleto' : 'boletos'}
               </p>
               <button type="button" onClick={() => void printReceipt(receipt, { reprint: true })}>
                 Reimprimir

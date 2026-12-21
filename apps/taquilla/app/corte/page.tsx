@@ -458,7 +458,7 @@ export default function CortePage() {
       showToast('Handoff listo — turno del nuevo cajero abierto');
       router.replace('/');
     } catch (e) {
-      showToast(apiErrorMessage(e, 'Error en handoff'));
+      showToast(apiErrorMessage(e, 'No se pudo entregar el turno'));
     } finally {
       inFlightRef.current = false;
       setLoading(false);

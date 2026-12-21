@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { getOrgId, getTaquillaToken, apiFetch } from '@/lib/auth';
+import { getOrgId, getTaquillaToken, getTaquillaUser, apiFetch } from '@/lib/auth';
 import { PosShell } from '@/components/PosShell';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import {
@@ -71,6 +71,9 @@ export default function AjustesPage() {
   const [bridgeState, setBridgeState] = useState<string | null>(null);
   const [pin, setPin] = useState('');
   const [currentPin, setCurrentPin] = useState('');
+  // El PIN lo pone el gerente: al cajero la API le contesta 403, así que solo se le explica.
+  const [isManager, setIsManager] = useState(false);
+  useEffect(() => setIsManager(['VENUE_MANAGER', 'PROMOTER', 'ADMIN', 'SUPER_ADMIN'].includes(getTaquillaUser()?.role ?? '')), []);
   const [msg, setMsg] = useState('');
   const [previewSrc, setPreviewSrc] = useState('');
   const brand = useMemo(
@@ -207,7 +210,7 @@ export default function AjustesPage() {
       method: 'POST',
       body: JSON.stringify({ organizationId: orgId, pin, currentPin: currentPin || undefined }),
     });
-    setMsg(res.ok ? 'PIN actualizado' : await res.text());
+    setMsg(res.ok ? 'PIN actualizado' : apiErrorMessage(await res.text(), 'No se pudo guardar el PIN'));
   }
 
   return (
@@ -309,29 +312,35 @@ export default function AjustesPage() {
       <section className={styles.section}>
         <h2>PIN de gerente</h2>
         <p>Requerido para anulaciones, cortesías y diferencias mayores a $50.</p>
-        <label className="ebt-field">
-          <span>PIN actual</span>
-          <input
-            type="password"
-            inputMode="numeric"
-            autoComplete="current-password"
-            value={currentPin}
-            onChange={(e) => setCurrentPin(e.target.value)}
-          />
-        </label>
-        <label className="ebt-field">
-          <span>PIN nuevo (4 a 8 dígitos)</span>
-          <input
-            type="password"
-            inputMode="numeric"
-            autoComplete="new-password"
-            value={pin}
-            onChange={(e) => setPin(e.target.value)}
-          />
-        </label>
-        <button type="button" onClick={() => void savePin()}>
-          Guardar PIN
-        </button>
+        {isManager ? (
+          <>
+            <label className="ebt-field">
+              <span>PIN actual</span>
+              <input
+                type="password"
+                inputMode="numeric"
+                autoComplete="current-password"
+                value={currentPin}
+                onChange={(e) => setCurrentPin(e.target.value)}
+              />
+            </label>
+            <label className="ebt-field">
+              <span>PIN nuevo (4 a 8 dígitos)</span>
+              <input
+                type="password"
+                inputMode="numeric"
+                autoComplete="new-password"
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+              />
+            </label>
+            <button type="button" onClick={() => void savePin()}>
+              Guardar PIN
+            </button>
+          </>
+        ) : (
+          <p>Lo crea o lo cambia el gerente, entrando aquí con su cuenta.</p>
+        )}
       </section>
     </PosShell>
   );

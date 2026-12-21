@@ -119,7 +119,8 @@ export function OrderTicketActions({
         <button
           type="button"
           className={styles.primary}
-          disabled={busy !== null}
+          disabled={busy !== null || !buyerEmail}
+          title={buyerEmail ? undefined : 'Agrega un correo para enviarlo'}
           onClick={() => void resend()}
         >
           {busy === 'mail' ? 'Enviando…' : 'Reenviar por correo'}
@@ -134,50 +135,49 @@ export function OrderTicketActions({
               setEditing(true);
             }}
           >
-            Editar correo
+            {buyerEmail ? 'Editar correo' : 'Agregar correo'}
           </button>
         )}
       </div>
 
-      {(buyerEmail || editing) && (
-        <div className={styles.emailBox}>
-          <span className={styles.emailLabel}>Correo del comprador</span>
-          {editing ? (
-            <div className={styles.emailRow}>
-              <input
-                className={styles.emailInput}
-                type="email"
-                autoFocus
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder="cliente@correo.com"
-                disabled={busy === 'email'}
-              />
-              <button
-                type="button"
-                className={styles.primary}
-                disabled={busy !== null}
-                onClick={() => void saveEmail()}
-              >
-                {busy === 'email' ? '…' : 'Guardar'}
-              </button>
-              <button
-                type="button"
-                className={styles.btn}
-                disabled={busy !== null}
-                onClick={() => {
-                  setEditing(false);
-                  setDraft(buyerEmail ?? '');
-                }}
-              >
-                Cancelar
-              </button>
-            </div>
-          ) : (
-            <p className={styles.emailMeta}>{buyerEmail || 'sin correo'}</p>
-          )}
-        </div>
-      )}
+
+      <div className={styles.emailBox}>
+        <span className={styles.emailLabel}>Correo del comprador</span>
+        {editing ? (
+          <div className={styles.emailRow}>
+            <input
+              className={styles.emailInput}
+              type="email"
+              autoFocus
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="cliente@correo.com"
+              disabled={busy === 'email'}
+            />
+            <button
+              type="button"
+              className={styles.primary}
+              disabled={busy !== null}
+              onClick={() => void saveEmail()}
+            >
+              {busy === 'email' ? '…' : 'Guardar'}
+            </button>
+            <button
+              type="button"
+              className={styles.btn}
+              disabled={busy !== null}
+              onClick={() => {
+                setEditing(false);
+                setDraft(buyerEmail ?? '');
+              }}
+            >
+              Cancelar
+            </button>
+          </div>
+        ) : (
+          <p className={styles.emailMeta}>{buyerEmail || 'Sin correo'}</p>
+        )}
+      </div>
     </div>
   );
 }

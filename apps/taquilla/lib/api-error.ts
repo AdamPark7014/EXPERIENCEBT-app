@@ -40,6 +40,7 @@ const RULES: Rule[] = [
   [/^(Completed order required|Order not completed)$/i, 'La orden todavía no está pagada.'],
   [/^Invalid drop amount$/i, 'Revisa el monto del retiro.'],
   [/^Invalid opening cash$/i, 'Revisa el fondo inicial de caja.'],
+  [/^Manager PIN is not configured/i, 'Falta crear el PIN de gerente. Pide al gerente que lo cree en Ajustes con su cuenta.'],
   [/^PIN must be 4.8 digits$/i, 'El PIN lleva de 4 a 8 dígitos.'],
   [/^toCashierId is required$/i, 'Elige a quién le entregas la caja.'],
   [/^Offer required for exchange$/i, 'Elige el boleto nuevo para el cambio.'],

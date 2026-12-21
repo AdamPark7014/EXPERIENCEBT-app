@@ -1,0 +1,43 @@
+.icon {
+  --mod: #64748b;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 0.25rem;
+  border-radius: 12px;
+  color: var(--mod);
+  background: color-mix(in srgb, var(--mod) 16%, transparent);
+
+  &[data-mod='venta'] {
+    // Sobre la ficha con color de marca: blanco, para que se lea.
+    color: #fff;
+    background: rgba(255, 255, 255, 0.18);
+  }
+  &[data-mod='buscar'] {
+    --mod: #3b82f6;
+  }
+  &[data-mod='entrega'] {
+    --mod: #14b8a6;
+  }
+  &[data-mod='cortesia'] {
+    --mod: #ec4899;
+  }
+  &[data-mod='corte'] {
+    --mod: #f59e0b;
+  }
+  &[data-mod='ajustes'] {
+    --mod: #8b5cf6;
+  }
+
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}

@@ -455,9 +455,9 @@
 .toast {
   margin: 0 0 0.75rem;
   padding: 0.75rem 1rem;
-  background: rgba(255, 106, 19, 0.16);
-  color: rgba(255, 106, 19, 0.22);
-  border: 1px solid rgba(255, 106, 19, 0.35);
+  background: rgba(var(--ink-rgb), 0.06);
+  color: var(--text);
+  border: 1px solid rgba(var(--ink-rgb), 0.14);
   border-radius: 8px;
   font-size: 0.875rem;
   font-weight: 600;
@@ -477,14 +477,14 @@
 
 .toast_warn {
   background: rgba(245, 158, 11, 0.14);
-  color: var(--muted);
+  color: var(--text);
   border-color: rgba(245, 158, 11, 0.35);
 }
 
 .toast_err {
-  background: rgba(255, 106, 19, 0.16);
-  color: rgba(255, 106, 19, 0.22);
-  border-color: rgba(255, 106, 19, 0.35);
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: var(--danger-border);
 }
 
 .offerGrid {
@@ -1089,8 +1089,8 @@
     font-size: 0.875rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    color: var(--ink-on-cream-muted, #52525b);
-    background: rgba(24, 24, 27, 0.06);
+    color: var(--cta-fg, #fff);
+    background: rgba(0, 0, 0, 0.24);
     border-radius: 8px;
 
     // En pantalla táctil no hay tecla Enter a la vista.

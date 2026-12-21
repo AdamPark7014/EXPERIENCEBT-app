@@ -30,6 +30,7 @@ import type { PendingSaleState } from '@/lib/pos/types';
 import { formatMxn } from '@/lib/pos/money';
 import { OperatorBoard, type EventRow } from '@/components/OperatorBoard';
 import { ShiftStatus } from '@/components/ShiftStatus';
+import { ActionIcon } from '../components/ActionIcon';
 import styles from './taquilla.module.scss';
 import { apiErrorMessage } from '@/lib/api-error';
 
@@ -404,7 +405,7 @@ export default function TaquillaHome() {
             }
           >
             <span className={styles.dot} />
-            {statusOffline ? 'Sin conexión' : degraded ? 'Operación degradada' : 'Operación normal'}
+            {statusOffline ? 'Sin conexión' : degraded ? 'Requiere atención' : 'Operación normal'}
           </span>
           <button type="button" className={styles.logoutBtn} onClick={logout} aria-label="Cerrar sesión">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -439,7 +440,7 @@ export default function TaquillaHome() {
           )}
           {pending > 0 && (
             <span className={styles.bannerInfo}>
-              <strong>{pending}</strong> pendientes de sync.
+              <strong>{pending}</strong> pendientes de enviar.
               <button type="button" className={styles.bannerBtn} onClick={retryOffline} disabled={syncing || !online}>
                 {syncing ? 'Sincronizando…' : 'Sincronizar ahora'}
               </button>
@@ -447,7 +448,7 @@ export default function TaquillaHome() {
           )}
           {failedSync.length > 0 && (
             <span className={styles.bannerWarn}>
-              <strong>{failedSync.length}</strong> sync fallidas.
+              <strong>{failedSync.length}</strong> sin enviar.
               <button type="button" className={styles.bannerBtn} onClick={retryOffline} disabled={syncing || !online}>
                 Reintentar
               </button>
@@ -474,7 +475,7 @@ export default function TaquillaHome() {
           <div className={styles.recoveryActions}>
             {pendingSaleUi.showRetry && (
               <button type="button" onClick={retryOffline} disabled={syncing || !online}>
-                {syncing ? 'Sincronizando…' : 'Reintentar sync'}
+                {syncing ? 'Sincronizando…' : 'Reintentar envío'}
               </button>
             )}
             {pendingSale.status === 'submitting' && (
@@ -511,27 +512,32 @@ export default function TaquillaHome() {
         <section className={styles.quickActions} aria-label="Acciones frecuentes">
           <Link href="/venta" className={`${styles.actionCard} ${styles.primary} ${styles.inBar}`}>
             <span className={styles.actionKey}>F1</span>
+            <ActionIcon mod="venta" />
             <strong>Nueva venta</strong>
             <span>Evento, lugares y cobro</span>
           </Link>
           {/* Sin ficha «Eventos»: la lista «Eventos de hoy y próximos» ya está en esta pantalla. F2 sigue abriendo el catálogo. */}
           <Link href="/buscar" className={`${styles.actionCard} ${styles.inBar}`}>
             <span className={styles.actionKey}>F3</span>
+            <ActionIcon mod="buscar" />
             <strong>Buscar</strong>
             <span>Código u orden</span>
           </Link>
           <Link href="/willcall" className={styles.actionCard}>
             <span className={styles.actionKey}>F4</span>
+            <ActionIcon mod="entrega" />
             <strong>Entregar boletos</strong>
             <span>Entrega en taquilla</span>
           </Link>
           <Link href="/eventos?comp=1" className={styles.actionCard}>
             <span className={styles.actionKey}>F5</span>
+            <ActionIcon mod="cortesia" />
             <strong>Cortesías</strong>
             <span>Boletos sin cobro</span>
           </Link>
           <button type="button" className={styles.actionCard} onClick={reprint} disabled={!lastReceipt}>
             <span className={styles.actionKey}>R</span>
+            <ActionIcon mod="reimprimir" />
             <strong>Reimprimir</strong>
             <span>
               {lastReceipt
@@ -541,10 +547,12 @@ export default function TaquillaHome() {
           </button>
           <Link href="/corte" className={`${styles.actionCard} ${styles.inBar}`}>
             <span className={styles.actionKey}>F12</span>
+            <ActionIcon mod="corte" />
             <strong>Corte de caja</strong>
             <span>Contar y cerrar el turno</span>
           </Link>
           <Link href="/ajustes" className={`${styles.actionCard} ${styles.inBar}`}>
+            <ActionIcon mod="ajustes" />
             <strong>Ajustes</strong>
             <span>Impresora, terminal y PIN</span>
           </Link>

@@ -136,11 +136,11 @@
   font-family: var(--auto-display);
   font-weight: var(--auto-display-weight);
   letter-spacing: var(--auto-display-track);
-  font-size: 40px;
+  font-size: 28px;
   line-height: 1;
   text-wrap: balance;
   @media (min-width: 820px) {
-    font-size: 48px;
+    font-size: 40px;
   }
 }
 
@@ -164,14 +164,14 @@
     font-weight: var(--auto-display-weight);
     text-transform: var(--auto-display-case);
     letter-spacing: var(--auto-display-track);
-    font-size: 40px;
+    font-size: 28px;
     line-height: 1;
     text-wrap: balance;
     @media (min-width: 560px) {
-      font-size: 48px;
+      font-size: 40px;
     }
     @media (min-width: 820px) {
-      font-size: 72px;
+      font-size: 40px;
     }
   }
   li:first-child strong {
@@ -198,7 +198,7 @@
     letter-spacing: var(--auto-display-track);
     font-size: 20px;
     @media (min-width: 820px) {
-      font-size: 32px;
+      font-size: 24px;
     }
   }
   small {
@@ -359,11 +359,11 @@
     font-family: var(--auto-display);
     font-weight: var(--auto-display-weight);
     letter-spacing: var(--auto-display-track);
-    font-size: 32px;
+    font-size: 28px;
     line-height: 1.05;
     text-wrap: balance;
     @media (min-width: 1180px) {
-      font-size: 48px;
+      font-size: 40px;
     }
   }
   p {
@@ -476,10 +476,10 @@
     font-weight: var(--auto-display-weight);
     text-transform: var(--auto-display-case);
     letter-spacing: var(--auto-display-track);
-    font-size: 32px;
+    font-size: 28px;
     line-height: 1.1;
     @media (min-width: 820px) {
-      font-size: 48px;
+      font-size: 40px;
     }
   }
   svg {

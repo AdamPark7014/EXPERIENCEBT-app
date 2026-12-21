@@ -34,16 +34,16 @@
   font-weight: var(--auto-display-weight);
   text-transform: var(--auto-display-case);
   letter-spacing: var(--auto-display-track);
-  font-size: 40px;
+  font-size: 28px;
   line-height: 1.05;
   @media (min-width: 820px) {
-    font-size: 56px;
+    font-size: 40px;
   }
 }
 
 .intro {
   margin: 0;
-  font-size: 18px;
+  font-size: 16px;
   line-height: 1.5;
   opacity: 0.86;
   text-wrap: pretty;
@@ -418,7 +418,7 @@ a.zoneRow:focus-visible {
   min-width: 0;
 
   strong {
-    font-size: 18px;
+    font-size: 16px;
     line-height: 1.25;
     overflow-wrap: anywhere;
   }
@@ -430,7 +430,7 @@ a.zoneRow:focus-visible {
 }
 
 .price {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

@@ -482,6 +482,7 @@
 }
 
 .actionCard {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -524,12 +525,14 @@
 }
 
 .actionKey {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 2rem;
   min-height: 1.5rem;
-  margin-bottom: 0.125rem;
   padding: 0 0.4375rem;
   font-size: 0.875rem;
   font-family: ui-monospace, monospace;
@@ -717,8 +720,18 @@
 // En celular los accesos son renglones de 56 px, no tarjetas de 108 px con media pantalla vacía.
 @media (max-width: 600px) {
   .actionCard {
-    min-height: 56px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.75rem;
+    row-gap: 0;
+    align-content: center;
+    align-items: center;
+    min-height: 60px;
     padding: 0.5rem 1rem;
-    justify-content: center;
+
+    > [data-action-icon] {
+      grid-row: span 2;
+      margin: 0;
+    }
   }
 }

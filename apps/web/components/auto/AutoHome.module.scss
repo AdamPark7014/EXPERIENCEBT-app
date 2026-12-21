@@ -457,20 +457,20 @@ $shell-wide: 1440px;
   flex-direction: column;
   font-family: var(--auto-hero-font);
   text-wrap: balance;
-  font-size: 48px;
-  @media (min-width: 560px) { font-size: 56px; }
-  @media (min-width: 960px) { font-size: 72px; }
-  @media (min-width: 1366px) { font-size: 88px; }
+  font-size: 32px;
+  @media (min-width: 560px) { font-size: 40px; }
+  @media (min-width: 960px) { font-size: 40px; }
+  @media (min-width: 1366px) { font-size: 44px; }
   line-height: 0.98;
   overflow-wrap: anywhere;
 }
 
 .heroLight {
   font-weight: 400;
-  font-size: 28px;
-  @media (min-width: 560px) { font-size: 32px; }
-  @media (min-width: 960px) { font-size: 40px; }
-  @media (min-width: 1366px) { font-size: 48px; }
+  font-size: 24px;
+  @media (min-width: 560px) { font-size: 24px; }
+  @media (min-width: 960px) { font-size: 32px; }
+  @media (min-width: 1366px) { font-size: 32px; }
   letter-spacing: -0.01em;
   margin-bottom: 4px;
 }
@@ -529,8 +529,8 @@ $shell-wide: 1440px;
     color: var(--auto-deep-ink);
     font-family: var(--auto-display);
     font-weight: var(--auto-display-weight);
-    font-size: 40px;
-    @media (min-width: 820px) { font-size: 48px; }
+    font-size: 32px;
+    @media (min-width: 820px) { font-size: 40px; }
   }
   [role='timer'] > div > span:last-child {
     margin: 0;
@@ -568,7 +568,7 @@ $shell-wide: 1440px;
     padding: 20px 24px;
   }
   .heroTitle {
-    font-size: 48px;
+    font-size: 40px;
   }
   .heroIntro,
   .heroCountdown,
@@ -598,9 +598,9 @@ $shell-wide: 1440px;
   font-weight: var(--auto-display-weight);
   text-transform: var(--auto-display-case);
   letter-spacing: var(--auto-display-track);
-  font-size: 40px;
-  @media (min-width: 820px) { font-size: 56px; }
-  @media (min-width: 1366px) { font-size: 72px; }
+  font-size: 28px;
+  @media (min-width: 820px) { font-size: 32px; }
+  @media (min-width: 1366px) { font-size: 40px; }
   line-height: var(--auto-display-lh);
   color: var(--auto-ink);
   em {
@@ -654,8 +654,8 @@ $shell-wide: 1440px;
     font-weight: var(--auto-display-weight);
     letter-spacing: var(--auto-display-track);
     font-variant-numeric: tabular-nums;
-    font-size: 48px;
-    @media (min-width: 1366px) { font-size: 72px; }
+    font-size: 32px;
+    @media (min-width: 1366px) { font-size: 40px; }
     line-height: 1;
     color: var(--auto-accent-ink);
   }
@@ -781,7 +781,7 @@ $shell-wide: 1440px;
     font-weight: var(--auto-display-weight);
     text-transform: var(--auto-display-case);
     letter-spacing: var(--auto-display-track);
-    font-size: 32px;
+    font-size: 24px;
     line-height: 1;
   }
   p {
@@ -1064,8 +1064,8 @@ $shell-wide: 1440px;
   font-family: var(--auto-display);
   font-weight: var(--auto-display-weight);
   font-variant-numeric: tabular-nums;
-  font-size: 56px;
-  @media (min-width: 820px) { font-size: 72px; }
+  font-size: 32px;
+  @media (min-width: 820px) { font-size: 40px; }
   line-height: 1;
   span {
     margin-left: 8px;
@@ -1081,7 +1081,7 @@ $shell-wide: 1440px;
   font-family: var(--auto-display);
   font-weight: var(--auto-display-weight);
   text-transform: var(--auto-display-case);
-  font-size: 40px;
+  font-size: 32px;
   line-height: 1;
 }
 
@@ -1302,9 +1302,9 @@ $shell-wide: 1440px;
   font-weight: var(--auto-display-weight);
   text-transform: var(--auto-display-case);
   letter-spacing: var(--auto-display-track);
-  font-size: 48px;
-  @media (min-width: 820px) { font-size: 72px; }
-  @media (min-width: 1366px) { font-size: 88px; }
+  font-size: 28px;
+  @media (min-width: 820px) { font-size: 40px; }
+  @media (min-width: 1366px) { font-size: 40px; }
   line-height: var(--auto-display-lh);
 }
 
@@ -1349,14 +1349,14 @@ $shell-wide: 1440px;
     line-height: 1.02;
   }
   .h2 {
-    font-size: 40px;
-    @media (min-width: 820px) { font-size: 48px; }
-    @media (min-width: 1366px) { font-size: 56px; }
+    font-size: 28px;
+    @media (min-width: 820px) { font-size: 32px; }
+    @media (min-width: 1366px) { font-size: 40px; }
   }
   .finalTitle {
-    font-size: 40px;
-    @media (min-width: 820px) { font-size: 56px; }
-    @media (min-width: 1366px) { font-size: 72px; }
+    font-size: 28px;
+    @media (min-width: 820px) { font-size: 40px; }
+    @media (min-width: 1366px) { font-size: 40px; }
   }
 }
 
@@ -1487,7 +1487,7 @@ $shell-wide: 1440px;
   strong {
     font-family: var(--auto-display);
     font-weight: 800;
-    font-size: 40px;
+    font-size: 32px;
     line-height: 1;
     @media (max-width: 559px) {
       font-size: 28px;
@@ -1531,9 +1531,9 @@ $shell-wide: 1440px;
 // Título largo (más de 18 letras): más chico para que quepa en dos renglones parejos y no deje una
 // palabra sola en el tercero (`titulo-con-viuda` con «Show de Payasos Chispitas»).
 .heroTitle[data-long] {
-  font-size: 36px;
-  @media (min-width: 560px) { font-size: 44px; }
-  @media (min-width: 960px) { font-size: 48px; }
+  font-size: 32px;
+  @media (min-width: 560px) { font-size: 40px; }
+  @media (min-width: 960px) { font-size: 40px; }
 }
 
 // ---------------------------------------------------------------- portadas «foto» y «cartel» (13-12-2026)
@@ -1753,10 +1753,10 @@ $shell-wide: 1440px;
   font-family: var(--auto-display);
   font-weight: var(--auto-display-weight);
   letter-spacing: var(--auto-display-track);
-  font-size: 32px;
+  font-size: 28px;
   line-height: 1.05;
   @media (min-width: 820px) {
-    font-size: 48px;
+    font-size: 40px;
   }
   em {
     font-style: normal;
@@ -2057,7 +2057,7 @@ $shell-wide: 1440px;
   }
   .stubPrice {
     margin: 6px 0 10px;
-    font-size: 44px;
+    font-size: 32px;
   }
   .stubBlurb {
     display: none;
@@ -2092,7 +2092,7 @@ $shell-wide: 1440px;
     padding-top: 24px;
   }
   .heroFotoCard .heroTitle {
-    font-size: 40px;
+    font-size: 32px;
   }
 }
 // Titular de la portada con foto (13-12-2026): la parte fuerte cabe en un renglón si puede, para que no quede
@@ -2102,7 +2102,7 @@ $shell-wide: 1440px;
     container-type: inline-size;
   }
   .heroFotoCard .heroBold {
-    font-size: clamp(48px, round(down, calc(100cqi / (var(--hero-len, 12) * 0.46)), 8px), 88px);
+    font-size: 44px;
   }
 }
 // Dibujo de la escena en el marco donde iría la foto.

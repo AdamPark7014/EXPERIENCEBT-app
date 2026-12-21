@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { EMPTY_PAGE_INFO, type AutoIcon as IconName, type PageImageRef, type PageInfo, type StorefrontPage } from '@boletera/shared';
 import { formatPrice } from '@/lib/event-config';
+import { isoDateAttr } from '@/lib/format';
 import { scheduleLabel, showtimesLabel, type PublicStorefront } from '@/lib/tenant-page';
 import { AutoIcon } from './AutoIcon';
 import { Gallery, Lineup, MotifLayer } from './AutoExtras';
@@ -130,7 +131,8 @@ function factStats(sf: PublicStorefront): { value: string; label: string }[] {
   const { facts } = sf;
   const out: { value: string; label: string }[] = [];
   if (facts.startsAt) {
-    const d = new Date(facts.startsAt);
+    // El día es el de México: a las 6 p. m. en UTC ya es mañana.
+    const d = new Date(`${isoDateAttr(facts.startsAt)}T12:00:00Z`);
     out.push({ value: `${d.getUTCDate()} ${MONTH.format(d).replace('.', '')}`, label: String(d.getUTCFullYear()) });
   }
   const times = facts.showtimes ?? [];

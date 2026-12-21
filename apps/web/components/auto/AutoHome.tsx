@@ -690,7 +690,9 @@ function Arrive({
                 <AutoIcon name="pin" />
                 <span>
                   <strong title={v?.name ?? undefined}>{v?.name ?? 'La sede'}</strong>
-                  Abrir en el mapa <span aria-hidden="true">→</span>
+                  <span>
+                    Abrir en el mapa <span aria-hidden="true">→</span>
+                  </span>
                 </span>
               </span>
             </a>
