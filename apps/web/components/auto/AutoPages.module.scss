@@ -169,7 +169,7 @@
   @media (min-width: 960px) {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     gap: 64px;
-    align-items: start;
+    align-items: stretch;
   }
 }
 
@@ -177,6 +177,15 @@
   @media (max-width: 959px) {
     order: -1;
     aspect-ratio: 16 / 9;
+  }
+  /* La foto mide lo que el programa: con pocos pasos dejaba un hueco de medio monitor debajo. */
+  @media (min-width: 960px) {
+    position: relative;
+    min-height: 280px;
+    img {
+      position: absolute;
+      inset: 0;
+    }
   }
 }
 
@@ -716,4 +725,8 @@
 .dayArt {
   aspect-ratio: 16 / 9;
   align-self: center;
+  @media (min-width: 960px) {
+    aspect-ratio: auto;
+    align-self: stretch;
+  }
 }
