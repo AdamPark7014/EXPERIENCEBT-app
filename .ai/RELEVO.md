@@ -6,6 +6,11 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 24-12-2026 14:14–14:27 UTC (claude-code, PC de Adam): pasada final del capataz sobre 2d918903, sin desplegar
+
+- Capataz final de 2d918903 en local: payasos 9.4 y noche 9.6, sin bloqueos ni graves (producción 7.8 y 8.5). Sin desplegar:
+  espera que Adam decida subirla con menos de 10. Detalle en la bitácora.
+
 ## 24-12-2026 13:58–14:13 UTC (claude-code, PC de Adam): nota real del pulido, en main sin desplegar
 
 - Capataz de 07551838: 6.9 y 6.9 por un bloqueo de una frase mía («¿Algo salió mal…?»), sin graves. Frase quitada después, sin

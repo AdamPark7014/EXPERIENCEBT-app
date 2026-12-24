@@ -10,6 +10,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 14:14–14:27 UTC (claude-code, PC de Adam): pasada final del capataz sobre 2d918903, sin desplegar
+
+- **Pedido:** nota del asistente del proyecto (no de Adam): última pasada, en local, sin cambiar nada después. Así se hizo.
+- **Capataz** (`ebt-rutas-{payasos,noche}/2026-12-24_0814`): payasos **9.4** (portada 9.7, evento 9.7, cómo llegar 9.7, preguntas 9.8;
+  producción 7.8) y noche **9.6** (9.7, 9.8, 9.8, 9.8; producción 8.5). Bloqueos 0, graves 0, menores 9 y 6 (producción: graves 3 y 4,
+  menores 20 y 10).
+- **Falta para 10:** fotos de 1920 y 3200 px en pantallas retina grandes; textos de la IA que se repiten; en payasos, tres secciones sin
+  foto en el teléfono y espacios de 97 a 269 px en /evento.
+- **Pendiente:** Adam decide si se sube con menos de 10. Web: en main, sin desplegar. API, Android e iOS: no aplica.
+
 ## 24-12-2026 13:58–14:13 UTC (claude-code, PC de Adam): nota real del pulido, en main sin desplegar
 
 - **Pedido:** nota del asistente del proyecto (no de Adam): una pasada más del capataz sobre 07551838, sin tocar el servidor, y
