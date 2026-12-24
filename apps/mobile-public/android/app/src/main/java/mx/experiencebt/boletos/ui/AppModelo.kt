@@ -59,6 +59,7 @@ import mx.experiencebt.boletos.ui.theme.AcentoApp
 import mx.experiencebt.boletos.ui.theme.acentoDe
 import mx.experiencebt.boletos.ui.wallet.ClienteApp
 import mx.experiencebt.boletos.data.cliente.Encuadre
+import mx.experiencebt.boletos.data.cliente.Fechas
 import mx.experiencebt.boletos.ui.theme.Apariencia
 import mx.experiencebt.boletos.ui.theme.TemaCliente
 import androidx.compose.runtime.getValue
