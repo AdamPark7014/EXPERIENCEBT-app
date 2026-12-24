@@ -6,6 +6,11 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 24-12-2026 14:28–14:29 UTC (claude-code, PC de Adam): tienda sin promesa de factura, en main sin desplegar
+
+- 4617cbea quita la promesa de factura de /preguntas y /ayuda; sobre 9685c8a entra con `cherry-pick`. Sin desplegar: espera a Adam.
+  Detalles de «Mi cuenta» por pulir en la bitácora.
+
 ## 24-12-2026 14:14–14:27 UTC (claude-code, PC de Adam): pasada final del capataz sobre 2d918903, sin desplegar
 
 - Capataz final de 2d918903 en local: payasos 9.4 y noche 9.6, sin bloqueos ni graves (producción 7.8 y 8.5). Sin desplegar:

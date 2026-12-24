@@ -10,6 +10,20 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 14:28–14:29 UTC (claude-code, PC de Adam): tienda sin promesa de factura, en main sin desplegar
+
+- **Pedido:** nota del asistente del proyecto (no de Adam): quitar la promesa de factura. Adam aún no contesta si se sube.
+- **Cambio** (4617cbea, solo dos archivos): fuera la pregunta «¿Me dan factura?», «facturas» en «Mis boletos» y «pedir factura» en
+  /ayuda. «Sobre tu compra» dice «Boletos, código QR y transferencias.». Privacidad no se tocó.
+- **Sobre 9685c8a:** `cherry-pick` simulado con `merge-tree`, sin conflictos y con el mismo cambio. `git apply` estricto no entra (cambió
+  una línea vecina): usar `cherry-pick`.
+- **Comprobado:** compilación, tipos, lint, web 2/2. En pantalla a 390 y 1366: /preguntas de los dos eventos y /ayuda, sin errores ni
+  desborde y sin la palabra factura. «Mi cuenta» con personas inventadas y la API interceptada: comprador, administrador y sin sesión
+  (manda a entrar). La lista con boletos comprados quedó SIN probar: el pedido inventado no apareció en «Próximos eventos».
+- **Notado, no tocado:** en «Mi cuenta» del equipo, el aviso queda pegado a los botones y el enlace al panel no se distingue del texto; el
+  título dice «Wallet»; /preguntas dice que con una captura del QR «entra quien llegue primero» y /ayuda que una captura no sirve.
+- Web: en main, sin desplegar ni volver a calificar. API, Android e iOS: no aplica. Referencias: ninguna aplica.
+
 ## 24-12-2026 14:14–14:27 UTC (claude-code, PC de Adam): pasada final del capataz sobre 2d918903, sin desplegar
 
 - **Pedido:** nota del asistente del proyecto (no de Adam): última pasada, en local, sin cambiar nada después. Así se hizo.
