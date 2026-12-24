@@ -187,11 +187,12 @@ internal fun AnilloDias(cuando: Instant, modifier: Modifier = Modifier) {
 @Composable
 internal fun MosaicoAccesos(accesos: List<AccesoRapido>, modifier: Modifier = Modifier) {
     val escala = LocalDensity.current.fontScale
+    // Con menos accesos que columnas se reparten el ancho: sin un hueco a la derecha.
     val columnas = when {
         escala >= 1.6f -> 2
         escala > 1.1f -> 3
         else -> 4
-    }
+    }.coerceAtMost(accesos.size.coerceAtLeast(1))
     Column(
         modifier.fillMaxWidth().superficie(Medidas.radioPase).padding(horizontal = Medidas.s, vertical = Medidas.m),
         verticalArrangement = Arrangement.spacedBy(Medidas.xs),

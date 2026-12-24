@@ -27,7 +27,7 @@ class ConfigClienteTest {
         assertEquals("Feria de Puebla", v.nombre)
         assertEquals("2027", v.edicion)
         assertEquals("Feria de Puebla 2027", v.titulo)
-        assertEquals("22 abr – 9 may, 2027", v.fechas)
+        assertEquals("22 abr – 9 may 2027", v.fechas)
         assertEquals("10:00 a. m. a 2:00 a. m.", v.horario)
         assertEquals("Centro Expositor de Puebla", v.sede)
         assertEquals("Zona histórica de Los Fuertes, Puebla, Pue.", v.direccion)

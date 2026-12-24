@@ -124,7 +124,8 @@ fun PantallaEvento(modelo: AppModelo, cerrar: () -> Unit, comprar: () -> Unit, i
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 112.dp)) {
             item {
                 Row(
-                    Modifier.statusBarsPadding().fillMaxWidth().padding(horizontal = Medidas.s, vertical = Medidas.xs),
+                    Modifier.statusBarsPadding().fillMaxWidth()
+                        .padding(start = if (modelo.marketplace) Medidas.margen else Medidas.s, end = Medidas.s, top = Medidas.xs, bottom = Medidas.s),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     // El evento lleva la marca de su cliente; la salida siempre dice en qué app se está.
@@ -281,7 +282,7 @@ private fun Cartel(e: Evento) {
     val url = e.extra.banner ?: e.extra.imagen
     Box(Modifier.fillMaxWidth().padding(horizontal = Medidas.margen), contentAlignment = Alignment.Center) {
         val forma = RoundedCornerShape(Medidas.radioPase)
-        Box(Modifier.widthIn(max = 400.dp).fillMaxWidth().aspectRatio(if (url != null) 1.4f else 1.6f).clip(forma).background(p.profundo)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(if (url != null) 1.4f else 1.6f).clip(forma).background(p.profundo)) {
             if (url != null) {
                 ImagenCliente(url, e.titulo, Modifier.matchParentSize())
             } else {

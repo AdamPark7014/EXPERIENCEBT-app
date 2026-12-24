@@ -318,7 +318,7 @@ internal fun FilaCartelera(e: EventoResumen, guardado: Boolean, menu: () -> Unit
         Column(Modifier.weight(1f)) {
             Text(e.titulo, style = MaterialTheme.typography.titleMedium, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(listOfNotNull(cuando, e.ciudad ?: e.sede).joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = p.apagado, maxLines = 2)
-            val precio = e.precioMin?.takeIf { it > 0 }?.let { "Desde " + pesos(it) }
+            val precio = e.precioMin?.takeIf { it > 0 }?.let { "desde " + pesos(it) }
             // «A la venta» es lo normal: solo se dice lo que cambia algo (últimos, preventa, muy pronto, agotado).
             val estado = pastilla?.texto?.takeIf { it != "A la venta" }
             if (precio != null || estado != null) {

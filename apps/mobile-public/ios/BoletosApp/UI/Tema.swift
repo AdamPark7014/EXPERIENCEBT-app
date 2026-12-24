@@ -185,7 +185,7 @@ enum Tipo {
     static func boton() -> Font { .custom(semi, size: 17, relativeTo: .body) }
     /// Nota corta (13), el mínimo de la app.
     static func nota() -> Font { .custom(medio, size: 13, relativeTo: .footnote) }
-    /// Etiqueta en mayúsculas (13, +6 %).
+    /// Etiqueta de un dato o de un grupo (13).
     static func etiqueta() -> Font { .custom(semi, size: 13, relativeTo: .caption) }
     /// Dato (fecha, precio, cuenta): la letra de la app con cifras de ancho fijo.
     static func dato(_ tam: CGFloat = 15, relativeTo estilo: Font.TextStyle = .subheadline) -> Font {

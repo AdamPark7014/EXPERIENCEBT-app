@@ -217,11 +217,11 @@ fun TituloGrande(
     }
 }
 
-/** Etiqueta en mayúsculas espaciadas (13, +6 %). */
+/** Etiqueta de un dato o de un grupo de filas (13). */
 @Composable
 fun Etiqueta(texto: String, modifier: Modifier = Modifier, color: Color = LocalPaleta.current.apagado) {
     Text(
-        texto.uppercase(), style = MaterialTheme.typography.labelSmall, color = color, modifier = modifier,
+        texto, style = MaterialTheme.typography.labelSmall, color = color, modifier = modifier,
         maxLines = 1, overflow = TextOverflow.Ellipsis,
     )
 }
@@ -499,8 +499,8 @@ fun Perforacion(color: Color, modifier: Modifier = Modifier) {
 }
 
 /**
- * Un dato («22 abr – 9 may, 2027», «10:00 a. m. a 2:00 a. m.») con espacios duros dentro de cada pedazo: si no cabe,
- * solo se parte en « – » o en « a », nunca entre «9 may,» y «2027» ni entre «a.» y «m.».
+ * Un dato («22 abr – 9 may 2027», «10:00 a. m. a 2:00 a. m.») con espacios duros dentro de cada pedazo: si no cabe,
+ * solo se parte en « – » o en « a », nunca entre «9 may» y «2027» ni entre «a.» y «m.».
  */
 fun datoSinCortes(dato: String): String =
     dato.replace(' ', '\u00A0').replace("\u00A0–\u00A0", " – ").replace("\u00A0a\u00A0", " a ")

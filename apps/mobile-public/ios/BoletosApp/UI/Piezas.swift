@@ -139,13 +139,13 @@ struct PresionFila: ButtonStyle {
 
 // MARK: - Texto pequeño
 
-/// Etiqueta en mayúsculas, 13 con +6 % de tracking.
+/// Etiqueta de un dato o de un grupo de filas.
 struct Etiqueta: View {
     @Environment(\.paleta) private var p
     let texto: String
     var color: Color?
     var body: some View {
-        Text(texto.uppercased()).font(Tipo.etiqueta()).tracking(0.78).foregroundStyle(color ?? p.apagado)
+        Text(texto).font(Tipo.etiqueta()).foregroundStyle(color ?? p.apagado)
     }
 }
 
@@ -356,7 +356,7 @@ struct FilaGrupo: View {
             if let icono { IconoFila(sistema: icono) }
             if let valor, detalle == nil, !letra.isAccessibilitySize {
                 // Título y dato en una línea solo si caben enteros; si no, el dato baja bajo el título.
-                // Así una fecha nunca se parte a media frase («22 abr – 9 / may, 2027»).
+                // Así una fecha nunca se parte a media frase («22 abr – 9 / may 2027»).
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: Medida.s) {
                         tituloTexto.fixedSize()
@@ -660,13 +660,13 @@ enum Formato {
     /// «vie 16 may» (tarjetas de la cartelera).
     static func diaCorto(_ fecha: Date) -> String { limpio(fDiaCorto.string(from: fecha)) }
 
-    /// «sáb 25 abr 2027 · 20:30»; si el evento dura varios días, «22 abr – 9 may, 2027».
+    /// «sáb 25 abr 2027 · 20:30»; si el evento dura varios días, «22 abr – 9 may 2027».
     static func rangoFechas(_ inicio: Date, _ fin: Date?) -> String {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = zonaSede
         // Un evento que termina de madrugada (antes de las 6) sigue siendo «del mismo día».
         if let fin, !cal.isDate(inicio, inSameDayAs: fin.addingTimeInterval(-6 * 3600)), fin > inicio {
-            return "\(limpio(fDiaMes.string(from: inicio))) – \(limpio(fDiaMes.string(from: fin))), \(fAnio.string(from: fin))"
+            return "\(limpio(fDiaMes.string(from: inicio))) – \(limpio(fDiaMes.string(from: fin))) \(fAnio.string(from: fin))"
         }
         return "\(limpio(fDiaAnio.string(from: inicio))) · \(horaSede(inicio))"
     }

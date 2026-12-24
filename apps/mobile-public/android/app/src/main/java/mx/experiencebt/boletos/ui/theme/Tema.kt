@@ -193,7 +193,7 @@ val Tipos = Typography(
     bodySmall = texto(13, 18, FontWeight.Normal),
     labelLarge = texto(16, 20, FontWeight.SemiBold),
     labelMedium = texto(14, 18, FontWeight.Medium),
-    labelSmall = texto(13, 16, FontWeight.SemiBold, 0.06f),
+    labelSmall = texto(13, 16, FontWeight.SemiBold),
 )
 
 /** Datos (fechas, precios, cuentas): la letra de la app con cifras de ancho fijo para que no bailen. */

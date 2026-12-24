@@ -55,7 +55,7 @@ data class OrdenGuardada(
     /** Inicio del evento: el guardado o el del recibo. */
     val iniciaEn: Instant? get() = inicia?.let { Instant.ofEpochMilli(it) } ?: detalle?.eventoInicia
 
-    /** «22 abr – 9 may, 2027» o vacío si no se sabe. */
+    /** «22 abr – 9 may 2027» o vacío si no se sabe. */
     val fechas: String get() = Fechas.rango(iniciaEn, termina?.let { Instant.ofEpochMilli(it) })
 
     /**

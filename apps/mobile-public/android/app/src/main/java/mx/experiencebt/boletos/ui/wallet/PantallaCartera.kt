@@ -179,14 +179,14 @@ data class ClienteApp(val host: String = "", val portada: String? = null, val fe
 /** Da lo del cliente de cada orden: Mis boletos junta los de todos. */
 val LocalClienteApp = staticCompositionLocalOf<(OrdenGuardada) -> ClienteApp> { { ClienteApp() } }
 
-/** «22 abr – 9 may, 2027»: las fechas guardadas con la orden o, si es del cliente de la app, las de su evento. */
+/** «22 abr – 9 may 2027»: las fechas guardadas con la orden o, si es del cliente de la app, las de su evento. */
 @Composable
 internal fun fechasPase(o: OrdenGuardada): String {
     val cli = LocalClienteApp.current(o)
     val propias = o.fechas
     if (o.host != cli.host) return propias
-    // Una orden vieja sin fecha de cierre diría «22 abr, 2027» en un evento de 18 días: mandan las del evento.
-    return if (propias.isBlank() || (o.termina == null && cli.fechas.startsWith(propias.substringBefore(",") + " –"))) cli.fechas else propias
+    // Una orden vieja sin fecha de cierre diría «22 abr 2027» en un evento de 18 días: mandan las del evento.
+    return if (propias.isBlank() || (o.termina == null && cli.fechas.startsWith(propias.replace(",", "").substringBeforeLast(" ") + " –"))) cli.fechas else propias
 }
 
 /** Cabecera del pase: la foto del evento si es del cliente de la app; si no, la superficie plana de su marca. */

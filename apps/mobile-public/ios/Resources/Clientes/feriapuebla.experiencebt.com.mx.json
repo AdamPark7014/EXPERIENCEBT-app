@@ -50,7 +50,7 @@
       "nombre": "Feria de Puebla",
       "edicion": "2027",
       "lema": "La fiesta más grande de Puebla",
-      "fechas": "22 abr – 9 may, 2027",
+      "fechas": "22 abr – 9 may 2027",
       "lugarCorto": "Los Fuertes",
       "horarioCorto": "10:00 – 02:00",
       "sede": "Centro Expositor de Puebla",
@@ -79,7 +79,7 @@
         { "nombre": "Expo ganadera", "texto": "La tradición agropecuaria del estado.", "icono": "leaf" }
       ],
       "filasHorario": [
-        { "icono": "calendar", "titulo": "Fechas", "valor": "22 abr – 9 may, 2027" },
+        { "icono": "calendar", "titulo": "Fechas", "valor": "22 abr – 9 may 2027" },
         { "icono": "clock", "titulo": "Horario", "valor": "10:00 – 02:00" },
         { "icono": "mic", "titulo": "Teatro del Pueblo", "valor": "21:00" }
       ],

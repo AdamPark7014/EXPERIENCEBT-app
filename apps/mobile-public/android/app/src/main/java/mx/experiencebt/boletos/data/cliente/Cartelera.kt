@@ -272,15 +272,15 @@ object Fechas {
         return if (esFin && z.hour < 6) z.toLocalDate().minusDays(1) else z.toLocalDate()
     }
 
-    /** «22 abr – 9 may, 2027» · «25 abr, 2027» · «28 dic, 2026 – 2 ene, 2027». */
+    /** «22 abr – 9 may 2027» · «25 abr 2027» · «28 dic 2026 – 2 ene 2027». */
     fun rango(inicia: Instant?, termina: Instant?): String {
         val a = inicia?.let { diaDe(it) } ?: return ""
         val b = termina?.let { diaDe(it, esFin = true) }?.takeIf { !it.isBefore(a) } ?: a
         fun dm(d: LocalDate) = "${d.dayOfMonth} ${MESES[d.monthValue - 1]}"
         return when {
-            a == b -> "${dm(a)}, ${a.year}"
-            a.year == b.year -> "${dm(a)} – ${dm(b)}, ${b.year}"
-            else -> "${dm(a)}, ${a.year} – ${dm(b)}, ${b.year}"
+            a == b -> "${dm(a)} ${a.year}"
+            a.year == b.year -> "${dm(a)} – ${dm(b)} ${b.year}"
+            else -> "${dm(a)} ${a.year} – ${dm(b)} ${b.year}"
         }
     }
 

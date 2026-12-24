@@ -77,9 +77,9 @@ class CarteleraTest {
     @Test fun rangosDeFechas() {
         fun i(s: String) = Instant.parse(s)
         // La Feria cierra el 10 may a las 2:00: su último día es el 9.
-        assertEquals("22 abr – 9 may, 2027", Fechas.rango(i("2027-04-22T16:00:00Z"), i("2027-05-10T08:00:00Z")))
-        assertEquals("25 abr, 2027", Fechas.rango(i("2027-04-26T02:30:00Z"), null))
-        assertEquals("28 dic, 2026 – 2 ene, 2027", Fechas.rango(i("2026-12-28T20:00:00Z"), i("2027-01-02T20:00:00Z")))
+        assertEquals("22 abr – 9 may 2027", Fechas.rango(i("2027-04-22T16:00:00Z"), i("2027-05-10T08:00:00Z")))
+        assertEquals("25 abr 2027", Fechas.rango(i("2027-04-26T02:30:00Z"), null))
+        assertEquals("28 dic 2026 – 2 ene 2027", Fechas.rango(i("2026-12-28T20:00:00Z"), i("2027-01-02T20:00:00Z")))
         assertEquals("", Fechas.rango(null, null))
         assertEquals("sáb 24 abr 2027 · 20:30", Fechas.diaYHora(i("2027-04-25T02:30:00Z")))
     }
