@@ -10,6 +10,35 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 07:00–09:15 UTC (claude-code, PC de Adam): rutas interiores y textos de las páginas con IA, en main sin desplegar
+
+- **Adam:** «continua donde te quedaste» (sobre el trabajo del 17-12). El encargo pidió no desplegar ni regenerar páginas:
+  falta su «súbelo». Clon: `C:\dev\temporal\ebt-rutas-ia-1224`.
+- **Del 17-12:** su copia `ebt-deploy-20261215` ya no existe; se recuperó de la conversación y se portó a mano solo lo que
+  seguía faltando, sin tocar la portada, el arte ni el encuadre del 20/21-12.
+- **Rutas (ee512de8):** `/evento`, `/como-llegar` y `/preguntas` abren con foto a sangre como la portada (la de su tarjeta de
+  «Conoce más» o una del cliente), atajos y pasos en tarjetas con foto, galería en `/evento` y cierre con foto. Banco: 40 fotos
+  de 3200 px (circo tiene 8). Las del banco llevan texto alternativo «imagen ilustrativa».
+- **Textos** (`packages/shared/src/ficha-limpia.ts`): horas del programa completas («Antes», no «Antes de tu»), fuera pasos y
+  preguntas sin dato, y cada boleto solo con sus beneficios. Se aplica al validar lo que escribe la IA, en la API al publicar la
+  página (también les llega a las apps) y en la tienda, así que las fichas guardadas salen limpias sin regenerarlas.
+- **Falla en producción encontrada:** las fotos del banco dan 404 en `/_next/image` (tarjetas de «Conoce más», banda y cierre).
+  El optimizador las pide por dentro sin dominio y `middleware.ts` respondía 404. Reproducido en local con `-H 0.0.0.0` y
+  corregido (`auto-banco/` fuera del matcher, con prueba). Para auditar en local, arrancar siempre con `-H 0.0.0.0`.
+- **Pruebas:** shared 94/94, ai-studio 117/117, tienda 2/2, tsc de shared y tienda limpio. En la API quedan 10 errores de tsc,
+  todos en `map-studio.spec.ts` y `page-studio.spec.ts`, que no se tocaron. Feria local contra producción: mismo alto y mismo
+  texto a 1366 y 390.
+- **Capataz** (portada y 3 rutas, 11 pantallas; tope de 3 rondas agotado): pruebapayasos 0 → 6.1 y prueba-noche 0 → 8.4. **No
+  llega a 10.** La nota de «antes» es de producción e incluye fallas de compra por ser borradores. Queda: texto a medias bajo la
+  barra fija de compra en `/como-llegar` a 390 y 430 (2 bloqueos), foto que se funde con el fondo en monitores de 2560 y 3440
+  (noche), un hueco de 7 px en la portada a 360, y fotos del cliente de 1920 px.
+- **Capturas:** `C:\dev\datos\capataz\ebt-rutas-ia-1224` (`antes`, `despues`, `feria`).
+- **Pendiente:** «súbelo» de Adam para api y tienda (worker si comparte imagen; sin migraciones de este cambio) y revisar antes el
+  disco del servidor (95 % el 21-12). Otra sesión tiene sin commit en `ebt-bitacora-1220-ola3` su propio banco a 2560 px y
+  cambios en `photo.ts`: chocan con esto; no se tocaron.
+- Web y API: hecho. Android e iOS: sin cambio de código; reciben los textos limpios por la API al desplegarla.
+- Referencias: ninguna aplica (se reutilizó la portada ya aprobada).
+
 ## 24-12-2026 08:15 UTC (claude-code, nube + PC de Adam): revisión de la pasarela, solo lectura
 
 - ExperienceBT: cobro real encendido, api sana, 0 errores de CentumPay en 24 h. Un pago completado (a7b5fd31, $1); ningún

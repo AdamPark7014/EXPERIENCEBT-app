@@ -1,10 +1,16 @@
 # RELEVO
 
 - **Último turno:** claude-code
-- **Fecha:** 2026-12-21
+- **Fecha:** 2026-12-24
 - **Rama:** main
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
+
+## 24-12-2026 07:00–09:15 UTC (claude-code, PC de Adam): rutas interiores y textos de páginas con IA
+
+- En main sin desplegar (ee512de8): `/evento`, `/como-llegar` y `/preguntas` con el estilo de la portada, textos limpios y arreglo
+  del 404 de las fotos del banco. Capataz local 6.1 (payasos) y 8.4 (noche), 3 rondas: falta para 10.
+- Espera el «súbelo» de Adam (api y tienda). Detalle en la bitácora.
 
 ## 21-12-2026 16:43–18:05 UTC (claude-code, PC de Adam): todo desplegado
 
