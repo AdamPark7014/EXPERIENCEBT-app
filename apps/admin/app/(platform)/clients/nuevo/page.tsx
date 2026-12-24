@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { isPlatformRole } from '@boletera/shared';
 import { Badge, Button, EmptyState, Input, PageHeader } from '@boletera/ui';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { DomainPurchase } from '@/components/ai-studio/DomainManager';
@@ -32,7 +33,6 @@ import { draftAge, useFormDraft } from '@/lib/use-form-draft';
  * (DNS en GoDaddy + ruta HTTPS en Traefik cuando el DNS ya resuelve).
  */
 
-const PLATFORM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 const DEFAULT_ROOT = 'experiencebt.com.mx';
 /** Login universal: todos entran por admin; la marca del evento sale de su sesión, ya dentro del panel. */
 const PANEL_HOST = 'admin.experiencebt.com.mx';
@@ -165,7 +165,7 @@ export default function NuevoClienteWizardPage() {
   const router = useRouter();
   const toast = useToast();
   const { role, can } = useSession();
-  const allowed = PLATFORM_ROLES.has((role ?? '').toUpperCase()) && can('tenant:manage');
+  const allowed = isPlatformRole(role) && can('tenant:manage');
   const createClient = useCreatePlatformClient();
   const status = useAiStudioStatus();
   const analyze = useAnalyzeBrand();

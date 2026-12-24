@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Fragment, useMemo, useState, type CSSProperties } from 'react';
+import { isPlatformRole } from '@boletera/shared';
 import { EmptyState, PageHeader, SearchInput, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
 import { ClientAvatar } from '@/components/gallery/ClientAvatar';
@@ -14,8 +15,6 @@ import { useServicePlans } from '@/lib/queries/platform-ops';
 import { useSession } from '@/lib/use-session';
 import page from '@/components/gallery/page.module.scss';
 import styles from './clients.module.scss';
-
-const PLATFORM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 
 /** Sin portada: franja teñida con los colores de la marca del cliente, no un gris igual para todos. */
 function brandTint(row: PlatformClientRow): CSSProperties | undefined {
@@ -96,15 +95,15 @@ function ClientCard({
 /** Clientes (13-12-2026): cada promotor con su arte; entras y ves sus eventos. */
 export default function PlatformClientsPage() {
   const { role, can } = useSession();
-  const allowed = PLATFORM_ROLES.has((role ?? '').toUpperCase()) && can('tenant:manage');
+  const allowed = isPlatformRole(role) && can('tenant:manage');
   const clientsQuery = usePlatformClients(allowed);
   const eventsQuery = useEvents();
-  const plansQuery = useServicePlans(allowed && (role ?? '').toUpperCase() === 'SUPER_ADMIN');
+  const plansQuery = useServicePlans(allowed);
   const planByOrg = useMemo(
     () => new Map((plansQuery.data ?? []).map((p) => [p.organizationId, p.summary])),
     [plansQuery.data],
   );
-  const launchQuery = useLaunchOverview(allowed && (role ?? '').toUpperCase() === 'SUPER_ADMIN');
+  const launchQuery = useLaunchOverview(allowed);
   const launchByOrg = useMemo(
     () => new Map((launchQuery.data ?? []).map((l) => [l.organizationId, l])),
     [launchQuery.data],

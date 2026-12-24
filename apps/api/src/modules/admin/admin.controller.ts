@@ -37,6 +37,7 @@ import {
   RefundOrderDto,
   RegisterTerminalDto,
   ResendOrderEmailDto,
+  SetMarketplaceListedDto,
   SetStorefrontOnlineDto,
   SuggestLayoutDto,
   TerminalIdParamDto,
@@ -383,6 +384,17 @@ export class AdminController {
     @Body() body: UpdatePlatformClientDto,
   ) {
     return this.admin.updatePlatformClient(params.orgId, body);
+  }
+
+  @Put('platform/clients/:orgId/marketplace')
+  @Roles('SUPER_ADMIN')
+  @Permissions('tenant:manage')
+  @ApiOperation({ summary: 'Muestra u oculta los eventos del cliente en la app ExperienceBT' })
+  setPlatformClientMarketplace(
+    @Param() params: PlatformClientOrgParamDto,
+    @Body() body: SetMarketplaceListedDto,
+  ) {
+    return this.admin.setMarketplaceListed(params.orgId, body.listed);
   }
 
   @Put('platform/clients/:orgId/storefront')

@@ -1,3 +1,4 @@
+import { marketplaceListed } from '../discovery/marketplace-listing';
 import { storefrontState } from './storefront-state';
 import {
   BadRequestException,
@@ -1697,7 +1698,11 @@ export class AdminService {
       throw new NotFoundException('Platform client not found');
     }
     const extra = await this.prisma.organization.findUnique({ where: { id: orgId }, select: { settings: true } });
-    return { ...this.toPlatformClientRow(organization), storefront: storefrontState(extra?.settings) };
+    return {
+      ...this.toPlatformClientRow(organization),
+      storefront: storefrontState(extra?.settings),
+      marketplace: { listed: marketplaceListed(extra?.settings) },
+    };
   }
 
   /**
@@ -1727,6 +1732,32 @@ export class AdminService {
       organizationId: orgId,
       userId: this.tenant.current().userId,
       metadata: storefront,
+    });
+    return this.getPlatformClient(orgId);
+  }
+
+  /** Enciende o apaga al cliente en la cartelera de la app ExperienceBT (`GET /marketplace/events`). */
+  async setMarketplaceListed(orgId: string, listed: boolean) {
+    const org = await this.prisma.organization.findUnique({
+      where: { id: orgId },
+      select: { settings: true, tenantTheme: { select: { id: true } } },
+    });
+    if (!org?.tenantTheme) throw new NotFoundException('Platform client not found');
+    const base =
+      org.settings && typeof org.settings === 'object' && !Array.isArray(org.settings)
+        ? (org.settings as Record<string, unknown>)
+        : {};
+    await this.prisma.organization.update({
+      where: { id: orgId },
+      data: { settings: { ...base, marketplace: { listed } } as Prisma.InputJsonValue },
+    });
+    await this.audit.log({
+      action: listed ? 'PLATFORM_MARKETPLACE_ON' : 'PLATFORM_MARKETPLACE_OFF',
+      entityType: 'Organization',
+      entityId: orgId,
+      organizationId: orgId,
+      userId: this.tenant.current().userId,
+      metadata: { listed },
     });
     return this.getPlatformClient(orgId);
   }

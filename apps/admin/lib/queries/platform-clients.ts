@@ -42,6 +42,8 @@ export type PlatformClientRow = {
   hosts: EventHosts;
   /** Solo en la ficha de un cliente: si su página de boletos está fuera de internet. */
   storefront?: { offline: boolean; changedAt: string | null };
+  /** Sus eventos salen en la app ExperienceBT. Solo viene en la ficha del cliente. */
+  marketplace?: { listed: boolean };
 };
 
 export type CreatePlatformClientInput = {
@@ -173,6 +175,18 @@ export function useSetStorefrontOnline(orgId: string) {
       http<PlatformClientRow>(`/admin/platform/clients/${encodeURIComponent(orgId)}/storefront`, {
         method: 'PUT',
         body: { online },
+      }),
+    onSettled: () => client.invalidateQueries({ queryKey: queryKeys.platformClients.all }),
+  });
+}
+
+export function useSetMarketplaceListed(orgId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (listed: boolean) =>
+      http<PlatformClientRow>(`/admin/platform/clients/${encodeURIComponent(orgId)}/marketplace`, {
+        method: 'PUT',
+        body: { listed },
       }),
     onSettled: () => client.invalidateQueries({ queryKey: queryKeys.platformClients.all }),
   });

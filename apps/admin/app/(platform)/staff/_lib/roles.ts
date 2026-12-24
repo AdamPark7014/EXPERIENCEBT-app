@@ -1,3 +1,4 @@
+import { accountRoleLabel } from '@boletera/shared';
 import type { BadgeTone } from '@boletera/ui';
 
 /** Roles invitables vía `POST /organization/:id/team`. */
@@ -22,38 +23,38 @@ export type RoleOption = {
 export const TEAM_ROLES: readonly RoleOption[] = [
   {
     value: 'ADMIN',
-    label: 'Admin',
+    label: accountRoleLabel('ADMIN'),
     summary: 'Configuración, equipo y finanzas',
     tone: 'accent',
-    permissions: ['Eventos', 'Inventario', 'Equipo', 'Facturación', 'Auditoría', 'Partners'],
+    permissions: ['Eventos', 'Inventario', 'Equipo', 'Facturación', 'Auditoría'],
   },
   {
     value: 'PROMOTER',
-    label: 'Promotor',
-    summary: 'Eventos, campañas e inventario',
+    label: accountRoleLabel('PROMOTER'),
+    summary: 'Consulta eventos, ventas y reportes',
     tone: 'info',
-    permissions: ['Eventos', 'Precios', 'Campañas', 'Reportes', 'Partners'],
+    permissions: ['Ver eventos', 'Ver órdenes', 'Ver pagos', 'Reportes'],
   },
   {
     value: 'VENUE_MANAGER',
-    label: 'Venue manager',
-    summary: 'Venues, mapas y operaciones',
+    label: accountRoleLabel('VENUE_MANAGER'),
+    summary: 'Recinto, aforo y puertas',
     tone: 'success',
-    permissions: ['Venues', 'Mapas', 'Aforo', 'Scanner'],
+    permissions: ['Recinto', 'Mapas', 'Aforo', 'Accesos'],
   },
   {
     value: 'TAQUILLA',
-    label: 'Taquilla',
-    summary: 'Ventas POS y atención',
+    label: accountRoleLabel('TAQUILLA'),
+    summary: 'Vende y entrega boletos',
     tone: 'warning',
-    permissions: ['POS', 'Órdenes', 'Clientes'],
+    permissions: ['Vender', 'Órdenes', 'Accesos'],
   },
   {
     value: 'SCANNER',
-    label: 'Scanner',
-    summary: 'Check-in y validación',
+    label: accountRoleLabel('SCANNER'),
+    summary: 'Escanea en la puerta',
     tone: 'neutral',
-    permissions: ['Acceso', 'Validación offline'],
+    permissions: ['Escanear boletos'],
   },
 ];
 
@@ -66,7 +67,7 @@ export function isTeamRole(value: string): value is TeamRole {
 }
 
 export function roleLabel(role: string): string {
-  return ROLE_BY_VALUE.get(role)?.label ?? role;
+  return accountRoleLabel(role);
 }
 
 export function roleTone(role: string): BadgeTone {

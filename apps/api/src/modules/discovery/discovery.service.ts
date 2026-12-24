@@ -104,6 +104,8 @@ type ListParams = {
   to?: string;
   limit?: number;
   cursor?: string;
+  /** Solo eventos que no han terminado (la app de ExperienceBT, que junta a todos los clientes). */
+  upcomingOnly?: boolean;
 };
 
 type PosterMetadata = { posterAspect?: string } | null;
@@ -144,6 +146,16 @@ export class DiscoveryService {
   /** Events scheduled to be announced later must stay out of the storefront. */
   private announcedFilter(now = new Date()): Prisma.EventWhereInput {
     return { OR: [{ announceAt: null }, { announceAt: { lte: now } }] };
+  }
+
+  /** Sin fecha de fin, el evento cuenta como vigente hasta 12 h después de empezar. */
+  private notEndedFilter(now = new Date()): Prisma.EventWhereInput {
+    return {
+      OR: [
+        { endsAt: { gte: now } },
+        { endsAt: null, startsAt: { gte: new Date(now.getTime() - 12 * 60 * 60 * 1000) } },
+      ],
+    };
   }
 
   private saleStateOf(event: SaleWindowFields & { metadata?: unknown }, now = new Date()) {
@@ -209,7 +221,7 @@ export class DiscoveryService {
     const where: Prisma.EventWhereInput = {
       organizationId: this.orgWhere(params.orgId),
       status: { in: PUBLIC_STATUSES },
-      AND: [this.announcedFilter()],
+      AND: [this.announcedFilter(), ...(params.upcomingOnly ? [this.notEndedFilter()] : [])],
       ...(params.city
         ? { venue: { city: { equals: params.city, mode: 'insensitive' } } }
         : {}),

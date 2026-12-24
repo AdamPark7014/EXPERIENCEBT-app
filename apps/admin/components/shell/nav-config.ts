@@ -419,25 +419,3 @@ export function isNavGroupActive(pathname: string, group: NavGroupDef): boolean 
   if (pathname === group.hubHref) return true;
   return group.items.some((item) => isNavItemActive(pathname, item));
 }
-
-export function roleLabel(role: string | null | undefined): string {
-  if (!role) return 'Usuario';
-  switch (role.toUpperCase()) {
-    case 'SUPER_ADMIN':
-      return 'Super admin';
-    case 'ADMIN':
-      return 'Administrador';
-    case 'OWNER':
-      return 'Propietario';
-    case 'MANAGER':
-      return 'Gerente';
-    case 'PROMOTER':
-      return 'Promotor';
-    case 'STAFF':
-      return 'Staff';
-    case 'SCANNER':
-      return 'Escáner';
-    default:
-      return role;
-  }
-}

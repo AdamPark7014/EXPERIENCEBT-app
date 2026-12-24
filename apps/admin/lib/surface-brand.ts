@@ -6,6 +6,7 @@ import {
   adminSubtitleForSurface,
   formatBrandFooter,
   hydrateSurfaceBrandFromTenantApi,
+  isPlatformRole,
   parseExperienceHost,
   resolveSurfaceBrandFromHost,
   resolveSurfaceBrandFromTenantCurrent,
@@ -19,8 +20,6 @@ export type { ThemeDrivenBrand as SurfaceBrand };
 
 const API =
   process.env.NEXT_PUBLIC_ADMIN_API_URL || 'http://127.0.0.1:4000/api/v1';
-
-const PLATFORM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 
 /**
  * Marcas de prueba que nunca fueron eventos reales (Adam, 12-12-2026): Casa del Terror, Pumpkin,
@@ -126,7 +125,7 @@ export function useSurfaceBrand(): ThemeDrivenBrand {
     }
     if (status === 'loading') return;
     const query =
-      status === 'authenticated' && !PLATFORM_ROLES.has(role) && orgId ? { org: orgId } : null;
+      status === 'authenticated' && !isPlatformRole(role) && orgId ? { org: orgId } : null;
     if (!query) {
       setEventBrand(null);
       return;

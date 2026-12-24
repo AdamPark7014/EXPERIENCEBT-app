@@ -1,3 +1,4 @@
+import { accountRoleLabel } from '@boletera/shared';
 import type { BadgeTone } from '@boletera/ui';
 
 /** Roles invitables vía `POST /organization/:id/team`. */
@@ -21,33 +22,33 @@ export type RoleOption = {
 export const TEAM_ROLES: readonly RoleOption[] = [
   {
     value: 'ADMIN',
-    label: 'Admin',
+    label: accountRoleLabel('ADMIN'),
     tone: 'accent',
-    permissions: ['Eventos', 'Inventario', 'Equipo', 'Facturación', 'Auditoría', 'Partners'],
+    permissions: ['Eventos', 'Inventario', 'Equipo', 'Facturación', 'Auditoría'],
   },
   {
     value: 'PROMOTER',
-    label: 'Promotor',
+    label: accountRoleLabel('PROMOTER'),
     tone: 'info',
-    permissions: ['Eventos', 'Precios', 'Campañas', 'Reportes', 'Partners'],
+    permissions: ['Ver eventos', 'Ver órdenes', 'Ver pagos', 'Reportes'],
   },
   {
     value: 'VENUE_MANAGER',
-    label: 'Venue manager',
+    label: accountRoleLabel('VENUE_MANAGER'),
     tone: 'success',
-    permissions: ['Venues', 'Mapas', 'Aforo', 'Scanner'],
+    permissions: ['Recinto', 'Mapas', 'Aforo', 'Accesos'],
   },
   {
     value: 'TAQUILLA',
-    label: 'Taquilla',
+    label: accountRoleLabel('TAQUILLA'),
     tone: 'warning',
-    permissions: ['POS', 'Órdenes', 'Clientes'],
+    permissions: ['Vender', 'Órdenes', 'Accesos'],
   },
   {
     value: 'SCANNER',
-    label: 'Scanner',
+    label: accountRoleLabel('SCANNER'),
     tone: 'neutral',
-    permissions: ['Acceso', 'Validación offline'],
+    permissions: ['Escanear boletos'],
   },
 ];
 
@@ -60,7 +61,7 @@ export function isTeamRole(value: string): value is TeamRole {
 }
 
 export function roleLabel(role: string): string {
-  return ROLE_BY_VALUE.get(role)?.label ?? role;
+  return accountRoleLabel(role);
 }
 
 export function roleTone(role: string): BadgeTone {

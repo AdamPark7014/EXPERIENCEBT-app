@@ -18,6 +18,7 @@ import {
   type SessionSnapshot,
   type SessionUser,
 } from './session';
+import { isPlatformRole } from '@boletera/shared';
 import { HttpError, http, logoutSession, revokeAllSessions } from './http';
 import { readCsrfToken } from './auth-cookies';
 
@@ -37,8 +38,6 @@ export type SessionContextValue = {
 };
 
 const SessionContext = createContext<SessionContextValue | null>(null);
-
-const ADMIN_ROLES = new Set(['ADMIN', 'SUPER_ADMIN', 'OWNER']);
 
 type MeResponse = {
   id: string;
@@ -160,7 +159,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const can = useCallback(
     (permission: Permission) => {
       if (!session) return false;
-      if (ADMIN_ROLES.has(session.user.role.toUpperCase())) return true;
+      // El resto usa los permisos que calculó la API: a un administrador de cliente se le pueden quitar.
+      if (isPlatformRole(session.user.role)) return true;
       return (
         session.user.permissions.includes(permission) ||
         session.user.permissions.includes('*')

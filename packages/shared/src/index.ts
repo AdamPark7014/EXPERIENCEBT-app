@@ -16,3 +16,4 @@ export * from './encuadre';
 export * from './event-seat-map';
 export * from './sale-settings';
 export * from './comp-list';
+export * from './roles';

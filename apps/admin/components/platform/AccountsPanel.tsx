@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { accountRoleLabel } from '@boletera/shared';
 import { Badge, Button, EmptyState, Input, Modal, Section, SegmentedControl, Skeleton } from '@boletera/ui';
 import { EmailText } from '@/components/EmailText';
 import { QueryError } from '@/components/QueryStates';
@@ -14,22 +15,15 @@ import {
 import { useSession } from '@/lib/use-session';
 import styles from './platform.module.scss';
 
-/** Roles que el equipo de ExperienceBT da dentro de un cliente. */
-const CLIENT_ROLES = [
-  { value: 'PROMOTER', label: 'Administrador', help: 'Ve y opera todo lo del cliente: eventos, ventas, reportes.' },
-  { value: 'VENUE_MANAGER', label: 'Operación', help: 'Recinto, accesos y día del evento.' },
-  { value: 'TAQUILLA', label: 'Taquilla', help: 'Vende y entrega boletos en taquilla.' },
-  { value: 'SCANNER', label: 'Acceso', help: 'Solo escanea boletos en la puerta.' },
-] as const;
-
-const ROLE_LABEL: Record<string, string> = {
-  SUPER_ADMIN: 'Equipo ExperienceBT',
-  ADMIN: 'Administrador',
-  PROMOTER: 'Administrador',
-  VENUE_MANAGER: 'Operación',
-  TAQUILLA: 'Taquilla',
-  SCANNER: 'Acceso',
-};
+/** Tipos de cuenta que el equipo de ExperienceBT da dentro de un cliente. */
+const CLIENT_ROLES = (
+  [
+    { value: 'PROMOTER', help: 'Consulta sus eventos, ventas, pagos y reportes. No cambia precios ni recinto.' },
+    { value: 'VENUE_MANAGER', help: 'Recinto, aforo y puertas el día del evento.' },
+    { value: 'TAQUILLA', help: 'Vende y entrega boletos en taquilla.' },
+    { value: 'SCANNER', help: 'Solo escanea boletos en la puerta.' },
+  ] as const
+).map((r) => ({ ...r, label: accountRoleLabel(r.value) }));
 
 const PANEL_ORIGIN = 'https://admin.experiencebt.com.mx';
 
@@ -107,7 +101,7 @@ export function AccountsPanel({ orgId, clientName }: Props) {
                   <small>{account.active ? lastSeen(account.lastLogin) : 'Desactivada'}</small>
                 </span>
                 <Badge tone={account.active ? 'neutral' : 'warning'} variant="soft">
-                  {ROLE_LABEL[account.role] ?? account.role}
+                  {accountRoleLabel(account.role)}
                 </Badge>
                 {self ? null : (
                   <Button

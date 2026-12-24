@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { accountRoleLabel } from '@boletera/shared';
 import { Button, EmptyState, Input } from '@boletera/ui';
 import { OrderQrCards } from '@/components/OrderQrCards';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -692,10 +693,12 @@ export default function CuentaPage() {
                     <dt>Correo</dt>
                     <dd>{user.email}</dd>
                   </div>
-                  <div>
-                    <dt>Rol</dt>
-                    <dd>{user.role}</dd>
-                  </div>
+                  {user.role === 'CUSTOMER' ? null : (
+                    <div>
+                      <dt>Tipo de cuenta</dt>
+                      <dd>{accountRoleLabel(user.role)}</dd>
+                    </div>
+                  )}
                 </dl>
               ) : (
                 <p className={styles.muted}>Sesión activa sin perfil guardado en este dispositivo.</p>

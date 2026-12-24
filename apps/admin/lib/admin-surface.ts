@@ -4,13 +4,11 @@ import { useEffect, useState } from 'react';
 import {
   isEventOrganizerSurface,
   isPlatformAdminSurface,
+  isPlatformRole,
   parseExperienceHost,
   type HostSurface,
 } from '@boletera/shared';
 import { useOptionalSession } from './use-session';
-
-/** Equipo de ExperienceBT: en admin.experiencebt.com.mx ve la consola de plataforma. */
-const PLATFORM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 
 export type AdminSurfaceMode = 'platform' | 'manager' | 'access';
 
@@ -74,9 +72,9 @@ export function useAdminSurface(): {
     typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(window.location.host);
   const forced = Boolean(process.env.NEXT_PUBLIC_ADMIN_SURFACE?.trim());
   const effective =
-    mode === 'platform' && session?.status === 'authenticated' && role && !PLATFORM_ROLES.has(role)
+    mode === 'platform' && session?.status === 'authenticated' && role && !isPlatformRole(role)
       ? 'manager'
-      : mode === 'manager' && localHost && !forced && session?.status === 'authenticated' && PLATFORM_ROLES.has(role)
+      : mode === 'manager' && localHost && !forced && session?.status === 'authenticated' && isPlatformRole(role)
         ? 'platform'
         : mode;
 

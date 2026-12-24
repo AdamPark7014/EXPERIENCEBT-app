@@ -6,7 +6,7 @@ import { memo, useCallback, useState } from 'react';
 import { Avatar, Popover } from '@boletera/ui';
 import { useSession } from '@/lib/use-session';
 import { ShellIcon } from './icons';
-import { roleLabel } from './nav-config';
+import { accountRoleLabel } from '@boletera/shared';
 import { useTheme } from './use-theme';
 import styles from '@/app/(platform)/shell.module.scss';
 import { EmailText } from '@/components/EmailText';
@@ -74,7 +74,7 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuPro
           <Avatar name={displayName} size="sm" decorative />
           <span className={styles.userTriggerMeta}>
             <strong title={displayName}>{shortName}</strong>
-            <span>{roleLabel(role)}</span>
+            <span>{accountRoleLabel(role)}</span>
           </span>
           <span className={styles.srOnly}> · Menú de cuenta</span>
           <ShellIcon name="chevronDown" size={14} />
@@ -86,7 +86,7 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuPro
           <Avatar name={displayName} size="md" decorative />
           <div className={styles.userMenuWho}>
             <strong title={displayName}><EmailText value={displayName} /></strong>
-            <span className={styles.userMenuRole}>{roleLabel(role)}</span>
+            <span className={styles.userMenuRole}>{accountRoleLabel(role)}</span>
           </div>
         </div>
 

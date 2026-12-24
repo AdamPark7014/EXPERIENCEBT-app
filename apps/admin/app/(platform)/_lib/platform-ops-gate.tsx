@@ -2,21 +2,20 @@
 
 /**
  * Shared gate for platform-only subdivisions.
- * Requires ADMIN/SUPER_ADMIN + tenant:manage (same as /clients).
+ * Requires SUPER_ADMIN + tenant:manage (same as /clients and the API).
  */
 
+import { isPlatformRole } from '@boletera/shared';
 import { EmptyState } from '@boletera/ui';
 import { useSession } from '@/lib/use-session';
 import styles from '../_styles/ops.module.scss';
-
-const PLATFORM_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 
 export function usePlatformOpsAccess(): {
   allowed: boolean;
   role: string | null | undefined;
 } {
   const { role, can } = useSession();
-  const allowed = PLATFORM_ROLES.has((role ?? '').toUpperCase()) && can('tenant:manage');
+  const allowed = isPlatformRole(role) && can('tenant:manage');
   return { allowed, role };
 }
 

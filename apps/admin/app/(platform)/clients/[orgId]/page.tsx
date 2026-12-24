@@ -17,7 +17,7 @@ import { ServicePlanPanel } from '@/components/platform/ServicePlanPanel';
 import { AssistantPanel } from '@/components/platform/AssistantPanel';
 import { eventArt, eventPhase } from '@/lib/event-art';
 import { useEvents } from '@/lib/queries/events';
-import { usePlatformClient, useSetStorefrontOnline, useUpdatePlatformClient } from '@/lib/queries/platform-clients';
+import { usePlatformClient, useSetMarketplaceListed, useSetStorefrontOnline, useUpdatePlatformClient } from '@/lib/queries/platform-clients';
 import { useStorefrontPage } from '@/lib/queries/storefront-page';
 import page from '@/components/gallery/page.module.scss';
 import styles from './client-detail.module.scss';
@@ -65,6 +65,7 @@ export default function ClientDetailPage() {
   const eventsQuery = useEvents();
   const update = useUpdatePlatformClient(orgId);
   const storefront = useSetStorefrontOnline(orgId);
+  const marketplace = useSetMarketplaceListed(orgId);
   const row = clientQuery.data;
   const theme = row?.organization.tenantTheme;
 
@@ -160,6 +161,16 @@ export default function ClientDetailPage() {
       toast.success(offline ? 'Página de boletos publicada otra vez.' : 'Página de boletos fuera de internet.');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudo cambiar la página de boletos.');
+    }
+  };
+
+  const listed = row.marketplace?.listed === true;
+  const toggleListed = async () => {
+    try {
+      await marketplace.mutateAsync(!listed);
+      toast.success(listed ? 'Sus eventos ya no salen en la app.' : 'Sus eventos ya salen en la app ExperienceBT.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo cambiar la app.');
     }
   };
 
@@ -370,6 +381,27 @@ export default function ClientDetailPage() {
                 </span>
               </li>
             ) : null}
+            <li>
+              <ShellIcon name="events" size={16} className={styles.hostIcon} data-tone="blue" />
+              <span>
+                <b>App ExperienceBT</b>
+                <small>
+                  {!listed
+                    ? 'Sus eventos no salen en la app'
+                    : offline
+                      ? 'Encendida, pero no salen mientras la página esté fuera de internet'
+                      : 'Sus eventos salen junto a los de los demás clientes'}
+                </small>
+              </span>
+              <button
+                type="button"
+                className={`${page.ghostButton} ${styles.hostAction}`}
+                disabled={marketplace.isPending}
+                onClick={() => void toggleListed()}
+              >
+                {marketplace.isPending ? 'Guardando…' : listed ? 'Quitar de la app' : 'Mostrar en la app'}
+              </button>
+            </li>
             <li>
               <ShellIcon name="home" size={16} className={styles.hostIcon} data-tone="blue" />
               <span>

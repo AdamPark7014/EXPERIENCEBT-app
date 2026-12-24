@@ -554,6 +554,11 @@ export class PlatformClientOrgParamDto {
 }
 
 /** Prender o apagar la página pública de boletos de un cliente (13-12-2026). */
+export class SetMarketplaceListedDto {
+  @IsBoolean()
+  listed!: boolean;
+}
+
 export class SetStorefrontOnlineDto {
   @ApiProperty({ description: 'false: la página de boletos sale de internet; el admin conserva todo.' })
   @IsBoolean()
