@@ -56,6 +56,7 @@ import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.LinkOff
 import androidx.compose.material.icons.outlined.MarkEmailRead
+import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material.icons.outlined.Schedule
@@ -318,7 +319,7 @@ private fun PantallaCarteraContenido(
                             chevron = true, divisor = true, onClick = { agregar = true },
                         )
                         Fila(
-                            "Recuperar mis boletos", icono = Icons.Outlined.MarkEmailRead, subtitulo = "Te reenviamos los enlaces a tu correo",
+                            "Recuperar mis boletos", icono = Icons.Outlined.Restore, subtitulo = "Te reenviamos los enlaces a tu correo",
                             chevron = true, divisor = true, onClick = abrirRecuperar,
                         )
                         // En la app ExperienceBT la cuenta tiene su pestaña.

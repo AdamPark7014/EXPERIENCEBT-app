@@ -214,8 +214,10 @@ private fun Credencial(s: Sesion, tipo: String, cifras: List<Pair<String, String
         if (cifras.isNotEmpty()) TopeLetra(1.3f) {
             Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(Medidas.l)) {
                 cifras.forEach { (n, que) ->
-                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) { }) {
-                        Text(n, style = Dato.medio, color = tinta, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    // El nombre del cliente es más largo que una cifra: lleva más ancho y letra de texto.
+                    val cifra = n.all(Char::isDigit)
+                    Column(Modifier.weight(if (cifra) 1f else 1.5f).semantics(mergeDescendants = true) { }) {
+                        Text(n, style = if (cifra) Dato.medio else MaterialTheme.typography.titleMedium, color = tinta, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(que, style = MaterialTheme.typography.bodySmall, color = segunda)
                     }
                 }
