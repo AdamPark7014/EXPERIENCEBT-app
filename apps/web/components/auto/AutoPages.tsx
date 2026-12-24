@@ -144,6 +144,35 @@ function Tarjetas({ items, ordered = false }: { items: { title: string; detail: 
   );
 }
 
+/** A dónde seguir desde una ruta interior: en el teléfono el menú está guardado y la página terminaba sin otra salida que comprar. */
+function SiguePorAqui({ items, shot, tone }: { items: { href: string; title: string; detail: string; icon: IconName }[]; shot: Shot | null; tone: string }) {
+  return (
+    <section className={`${base.block} ${tone}`} aria-labelledby="sigue-h">
+      <div className={base.shell}>
+        <h2 id="sigue-h" className={base.h2}>
+          Sigue por aquí
+        </h2>
+        <div className={shot ? styles.viaje : undefined}>
+          {shot ? <Foto shot={shot} className={styles.viajeFoto} /> : null}
+          <ul className={`${styles.cards} ${styles.enlaces}`} data-count={shot ? 1 : items.length}>
+            {items.map((it) => (
+              <li key={it.href}>
+                <span className={base.factIcon}>
+                  <AutoIcon3D name={it.icon} />
+                </span>
+                <h3>
+                  <Link href={it.href}>{it.title}</Link>
+                </h3>
+                <p>{it.detail}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /** Cierre común, igual que el de la portada: una foto a sangre, el botón de boletos y la liga a la ruta que sigue. */
 function PageCta({ sf, salesOpen, next, photo }: { sf: PublicStorefront; salesOpen: boolean; next: { href: string; label: string }; photo: Shot }) {
   const place = sf.facts.venue ? `${sf.facts.venue.name}, ${sf.facts.venue.city}` : '';
@@ -546,6 +575,8 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
     { title: '3. Llega con margen', detail: consejo || 'Calcula 30 minutos antes de la hora de inicio.' },
     { title: '4. Muestra tu QR', detail: 'Desde el celular, con el brillo arriba. Cada código entra una vez.' },
   ];
+  const pasos = steps.map((st, i) => ({ ...st, shot: fotos.otra() ?? bankShot(autoScene(sf, page), i + 1) }));
+  const fotoSigue = fotos.otra();
   const formas = (
     <div className={viaje ? styles.viaje : undefined}>
       {viaje ? <Foto shot={viaje} className={styles.viajeFoto} /> : null}
@@ -648,7 +679,7 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
           <h2 id="pasos-h" className={base.h2}>
             De la compra a la puerta
           </h2>
-          <Tarjetas ordered items={steps.map((st, i) => ({ ...st, shot: fotos.otra() ?? bankShot(autoScene(sf, page), i + 1) }))} />
+          <Tarjetas ordered items={pasos} />
         </div>
       </section>
 
@@ -705,6 +736,16 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
           </ul>
         </div>
       </section>
+
+      <SiguePorAqui
+        tone={otroTono()}
+        shot={fotoSigue}
+        items={[
+          { href: withPreview('/evento', preview), title: 'El evento', detail: 'De qué se trata, programa y precios.', icon: 'star' },
+          { href: withPreview('/preguntas', preview), title: 'Preguntas', detail: 'Lo que más nos preguntan antes de comprar.', icon: 'info' },
+          { href: '/cuenta', title: 'Mis boletos', detail: 'Ten tu código QR a la mano antes de salir.', icon: 'qr' },
+        ]}
+      />
 
       <PageCta
         sf={sf}

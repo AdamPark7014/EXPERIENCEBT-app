@@ -25,7 +25,7 @@ import {
   type StorefrontPageState,
 } from '../../tenant/storefront-page.service';
 import { safeFetchText } from '../brand/safe-fetch';
-import { LlmClientService, usageCostUsd, type LlmUsage } from '../llm/llm-client.service';
+import { LlmClientService, LlmIncompleteError, usageCostUsd, type LlmUsage } from '../llm/llm-client.service';
 import { PAGE_SYSTEM_PROMPT, RESEARCH_SYSTEM_PROMPT } from './page-prompt';
 import { planShows, saveShows } from '../../../common/show-plan';
 import { leerArte, medirArte } from './arte';
@@ -415,13 +415,13 @@ export class PageStudioService {
       .filter(Boolean)
       .join('\n');
 
-    const arma = (labeledImages: typeof images) =>
+    const arma = (labeledImages: typeof images, effort: 'high' | 'medium' = 'high') =>
       this.llm.jsonWithUsage<unknown>({
         proceso: 'ebt-pagina-arma',
         system: PAGE_SYSTEM_PROMPT,
         cacheSystem: true,
         model: pageModel(),
-        effort: 'high',
+        effort,
         user,
         labeledImages,
         schema: STOREFRONT_PAGE_JSON_SCHEMA,
@@ -431,9 +431,14 @@ export class PageStudioService {
     try {
       first = await arma(images);
     } catch (error) {
+      // Se quedó sin espacio (la Puerta IA corta en 16 mil tokens y pensar mucho se los come): otra vez, pensando menos.
+      if (error instanceof LlmIncompleteError) {
+        usage.push(error.usage);
+        first = await arma(images, 'medium');
+      }
       // Si la IA no pudo descargar las fotos por URL, se reintenta una vez con las que quepan en el cuerpo.
-      if (!images.some((i) => i.url)) throw error;
-      first = await arma(await this.loadImages(orgId, bannerUrl, state, true));
+      else if (images.some((i) => i.url)) first = await arma(await this.loadImages(orgId, bannerUrl, state, true));
+      else throw error;
     }
     usage.push(first.usage);
 

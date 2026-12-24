@@ -10,6 +10,35 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 18:10–19:15 UTC (claude-code, PC de Adam): páginas armadas por la IA real, calificadas; ninguna llega a 10, sin desplegar
+
+- Adam: «Revisa que las páginas suban de calificación pero se hayan hecho con el sistema de ia interior de la plataforma vale» y «Sí,
+  autorizo que el programa de prueba use el token de ExperienceBT solo para esta prueba, con tope de US$1.» El permiso termina con esta prueba.
+- Se armaron 4 eventos, 2 veces cada uno, con el generador real y sin editar ninguna ficha. Gasto total: US$0.16.
+
+| Evento | Antes | Corrida 1 | Corrida 2 | Costo por página (US$) |
+|---|---|---|---|---|
+| Payasos | 9.4 | 6.9 | 9.6 | 0.0160 / 0.0095 |
+| Noche de Rock | 9.6 | 9.4 | 9.6 | 0.0126 (más ~0.045 de intentos cortados) / 0.0196 |
+| Teatro inventado, sin fotos | — | 4.1 | 5.5 | 0.0085 / 0.0112 |
+| Torneo inventado, sin fotos | — | 4.4 | 5.5 | 0.0105 / 0.0101 |
+
+- Corregido en el generador: si la IA agota su espacio (la puerta corta en 16,000 tokens) repite con menos esfuerzo y se cobran las dos; el
+  calendario usa la hora de México (los eventos de noche perdían el primer día); «¿cuántos días dura?» ya no sale como pendiente.
+- Corregido en la plantilla: foto de «Quién lo presenta» con tope de 600 px y sin hueco; «Sigue por aquí» en /como-llegar.
+- **Qué impide el 10, generador y plantilla:** (1) sin fotos del cliente la portada usa cartel dibujado y varias secciones van sin foto: bloqueo
+  y graves en teatro y torneo; (2) letra blanca sobre el verde lima de la tarjeta principal en el teléfono, contraste 1.8–1.95: bloqueo de
+  Payasos 1; (3) aire desigual en /evento, de 49 a 142 px; (4) cierre sin foto; (5) «Elige tu zona» repite las atracciones en Noche 1;
+  (6) `programa-h` duplicado en /evento del torneo; (7) tercera función sola en su renglón en tableta y títulos con una palabra sola.
+- **Qué depende de las fotos:** `imagen-sin-2x`: las del cliente miden 1920 px y las del banco 3200; se piden hasta 3840. En Noche 2 es lo único
+  además del aire desigual. El banco de deporte solo trae futbol y atletismo: al torneo de voleibol le salen fotos de futbol.
+- Se paró tras la segunda tanda de arreglos, como pedía el encargo. No se tocó el calificador.
+- Pruebas: shared 138, API (página e inquilino) 38, tipos, lint y build de la web bien. Las 4 pruebas de planos siguen sin correr en este clon.
+  Feria local contra producción: mismo alto, mismo texto y 0 fotos rotas en 1366 y 390 (portada).
+- Láminas: `.ai/maquetas/ia-1224-payasos.jpg`, `ia-1224-noche.jpg`, `ia-1224-sin-fotos.jpg`. Informes: `C:\dev\datos\capataz\ebt-ia-<evento>-<corrida>`.
+- Capataz: de 4.1 a 9.6 (una ronda, 4 rutas × 11 anchos); por eso no se desplegó. Referencias: ninguna aplica (ajuste de reglas propias).
+  Web y API: en main, sin desplegar. Android e iOS: no aplica (la tienda generada es web).
+
 ## 24-12-2026 17:46–18:10 UTC (claude-code, PC de Adam): reglas generales del generador de páginas y de la plantilla, en main sin desplegar
 
 - Encargo: subir la nota de las páginas que arma la IA de la plataforma, sin arreglos a mano ni por slug. Todo sale de `page-prompt.ts`,

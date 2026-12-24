@@ -419,7 +419,14 @@
   grid-template-columns: minmax(0, 1fr);
   @media (min-width: 820px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: center;
+    // El texto baja con la foto: centrado dejaba un hueco grande antes de la sección que sigue.
+    align-items: end;
+  }
+  // En el teléfono, primero la foto: así el texto queda junto a lo que sigue.
+  .hostFoto {
+    @media (max-width: 819px) {
+      order: -1;
+    }
   }
 }
 
@@ -430,6 +437,10 @@
   overflow: clip;
   border-radius: 20px;
   aspect-ratio: 16 / 10;
+  // Suele ser un cartel o retrato de unos 900 px: más grande se ve borroso.
+  width: 100%;
+  max-width: 600px;
+  justify-self: end;
   background: var(--auto-deep);
   img {
     position: absolute;
@@ -446,6 +457,31 @@
   &[data-cartel] img:last-child {
     object-fit: contain !important; // el encuadre guardado puede pedir otra cosa; un cartel no se recorta
     background: none !important;
+  }
+}
+
+// Toda la tarjeta es el enlace.
+.enlaces li {
+  position: relative;
+  a {
+    color: inherit;
+    text-decoration: none;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+    }
+    &:focus-visible {
+      outline: 0;
+      &::after {
+        outline: 3px solid var(--auto-accent-ink);
+        outline-offset: 2px;
+      }
+    }
+  }
+  &:hover {
+    border-color: currentColor;
   }
 }
 

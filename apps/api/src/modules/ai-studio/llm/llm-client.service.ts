@@ -49,6 +49,13 @@ export type LlmUsage = {
   webSearches: number;
 };
 
+/** Se acabó el espacio de la respuesta. Lleva lo gastado para que el costo por página lo cuente. */
+export class LlmIncompleteError extends ServiceUnavailableException {
+  constructor(readonly usage: LlmUsage) {
+    super('La respuesta de la IA quedó incompleta.');
+  }
+}
+
 /** Precios por millón de tokens (US$), consultados el 13-12-2026 en platform.claude.com. */
 const PRICES: Record<string, { input: number; output: number }> = {
   'claude-opus-5-5': { input: 4, output: 20 },
@@ -203,7 +210,7 @@ export class LlmClientService {
       throw new ServiceUnavailableException('La IA no quiso procesar esta solicitud.');
     }
     if (response.stop_reason === 'max_tokens') {
-      throw new ServiceUnavailableException('La respuesta de la IA quedó incompleta.');
+      throw new LlmIncompleteError(toUsage(response.model || req.model || this.model(), response.usage));
     }
     const text = response.content
       .flatMap((b) => (b.type === 'text' ? [b.text] : []))

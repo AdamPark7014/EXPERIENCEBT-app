@@ -56,7 +56,8 @@ const TEMAS_CON_FUENTE: readonly RegExp[] = [
   /(?<!\p{L})(?:metro|metrob[úu]s|tren|l[íi]nea \d+)(?!\p{L})/iu,
   /lluvia|clima|aire libre|techad|bajo techo/iu,
   /numerad/iu,
-  /(?<!\p{L})dura(?:ci[óo]n)?(?!\p{L})|intermedio/iu,
+  // «Dura dos días» sale de las fechas; lo que falta es cuánto dura el show.
+  /(?<!\p{L})dura(?:ci[óo]n)?(?!\p{L})(?!.*(?<!\p{L})d[íi]as?(?!\p{L}))|intermedio/iu,
   /acompa[ñn]ad[oa]s?|menores de/iu,
 ];
 

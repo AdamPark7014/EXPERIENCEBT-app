@@ -1084,8 +1084,10 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
         return;
       }
       case 'schedule': {
-        const start = ctx.facts.startsAt ? ctx.facts.startsAt.slice(0, 10) : null;
-        const end = (ctx.facts.endsAt ?? ctx.facts.startsAt)?.slice(0, 10) ?? null;
+        // En hora de México: una función a las 20:00 ya es el día siguiente en UTC y perdía su primera fecha.
+        const dias = eventDays(ctx.facts.startsAt, ctx.facts.endsAt);
+        const start = dias[0] ?? null;
+        const end = dias.at(-1) ?? null;
         if (!start || !end) {
           fixed.push(`${p}: calendario quitado (el evento no tiene fechas en la base)`);
           return;

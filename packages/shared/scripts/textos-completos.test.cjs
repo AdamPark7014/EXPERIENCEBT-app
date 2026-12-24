@@ -128,3 +128,19 @@ describe('portada a todo lo ancho solo con una foto que aguante (24-12-2026)', (
     assert.ok(S.llenaPortada(S.leerEncuadre('/a.webp#foco=50,50&tipo=foto')), 'sin medidas, como antes');
   });
 });
+
+describe('fechas en hora de México (24-12-2026)', () => {
+  it('una función de noche conserva su primer día y no gana uno de más', () => {
+    const raw = ficha();
+    raw.sections.splice(1, 0, { type: 'schedule', id: 'dias', navLabel: '', title: 'Funciones', note: '', entries: ['2027-10-01', '2027-10-02', '2027-10-03', '2027-10-04'].map((date) => ({ date, label: 'Función' })) });
+    // Viernes 1 a las 20:00 y domingo 3 a las 20:00 en Puebla.
+    const facts = { startsAt: '2027-10-02T02:00:00.000Z', endsAt: '2027-10-04T02:00:00.000Z', offers: [] };
+    const { page } = S.validateStorefrontPage(raw, { assets: ['photo:0'], facts });
+    assert.deepEqual(page.sections.find((s) => s.type === 'schedule').entries.map((e) => e.date), ['2027-10-01', '2027-10-02', '2027-10-03']);
+  });
+
+  it('los días que dura salen de las fechas; cuánto dura el show, no', () => {
+    assert.ok(!S.sinFuente('¿Cuántos días dura el evento? Son dos días.', ''));
+    assert.ok(S.sinFuente('El show dura 90 minutos.', ''));
+  });
+});

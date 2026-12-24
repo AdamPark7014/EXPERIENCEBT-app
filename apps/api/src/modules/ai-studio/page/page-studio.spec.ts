@@ -1,5 +1,5 @@
 import { PAGE_LIMITS } from '@boletera/shared';
-import { usageCostUsd, type LlmUsage } from '../llm/llm-client.service';
+import { LlmIncompleteError, usageCostUsd, type LlmUsage } from '../llm/llm-client.service';
 import { PAGE_SYSTEM_PROMPT } from './page-prompt';
 import { PageStudioService, factsBrief, readableText } from './page-studio.service';
 import {
@@ -251,6 +251,24 @@ describe('estudio de páginas: flujo', () => {
     expect(jsonWithUsage.mock.calls[1][0].effort).toBe('low');
     expect(jsonWithUsage.mock.calls[1][0].user).toContain('precio-inventado');
     expect(pages.current.draft?.warnings).toEqual([]);
+  });
+
+  it('si la IA se queda sin espacio, repite pensando menos y cobra las dos', async () => {
+    const ok = fakeAi(goodPage());
+    let primera = true;
+    const jsonWithUsage = jest.fn(async (req: { proceso: string; effort?: string }) => {
+      if (primera) {
+        primera = false;
+        throw new LlmIncompleteError(usage({ inputTokens: 9000, outputTokens: 16000 }));
+      }
+      return ok(req);
+    });
+    const { svc, pages } = service({ jsonWithUsage, researchText: jest.fn() });
+    await svc.startGenerate('org12345', {}, null);
+    await settle(pages);
+    expect(jsonWithUsage.mock.calls.slice(0, 2).map(([r]) => r.effort)).toEqual(['high', 'medium']);
+    expect(pages.current.draft?.page.hero.titleBold).toBe('de Puebla');
+    expect(pages.current.draft?.usage?.outputTokens).toBe(16000 + 6000 + 1000);
   });
 
   it('la investigación web es opcional y si falla sigue con lo demás', async () => {

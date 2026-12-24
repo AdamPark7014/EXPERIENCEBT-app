@@ -6,6 +6,11 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 24-12-2026 18:10–19:15 UTC (claude-code, PC de Adam): páginas armadas por la IA real, calificadas; ninguna llega a 10, sin desplegar
+
+- Notas de la IA desde cero: Payasos 6.9 y 9.6, Noche 9.4 y 9.6, teatro sin fotos 4.1 y 5.5, torneo sin fotos 4.4 y 5.5. **No desplegar.**
+- Sigue: foto del banco en la portada y las secciones cuando el cliente no trae fotos, y contraste de la tarjeta principal. Detalle en la bitácora.
+
 ## 24-12-2026 17:46–18:10 UTC (claude-code, PC de Adam): reglas generales del generador de páginas y de la plantilla, en main sin desplegar
 
 - Generador y plantilla: textos completos, sin relleno ni reglas sin fuente, portada enmarcada si la foto no alcanza, sin repetir entre rutas.
