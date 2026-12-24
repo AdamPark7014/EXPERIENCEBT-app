@@ -142,9 +142,11 @@ export function SiteFooter() {
                 calculado en render desajusta la hidratación. */}
             © {ANIO} <span className={styles.copyBrand}>ExperienceBT</span>
           </p>
-          <p className={styles.note}>
-            Boletera · taquilla · control de acceso
-          </p>
+          <nav className={styles.legal} aria-label="Ayuda y legales">
+            <Link className={styles.link} href="/ayuda">Ayuda</Link>
+            <Link className={styles.link} href="/privacidad">Privacidad</Link>
+            <Link className={styles.link} href="/terminos">Términos</Link>
+          </nav>
         </div>
       </div>
     </footer>

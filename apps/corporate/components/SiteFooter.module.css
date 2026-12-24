@@ -247,10 +247,10 @@
   color: var(--ebt-silver-bright);
 }
 
-.note {
-  margin: 0;
-  color: var(--ebt-muted);
-  opacity: 0.85;
+.legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
 }
 
 .srOnly {
