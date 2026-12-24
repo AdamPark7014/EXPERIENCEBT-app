@@ -292,7 +292,7 @@ export default function CuentaPage() {
 
         <header className={styles.hero}>
           <p className={styles.eyebrow}>Mi cuenta</p>
-          <h1>Wallet</h1>
+          <h1>Mis boletos</h1>
           {user ? (
             <p className={styles.user}>
               Hola, {user.firstName || user.email}
@@ -437,7 +437,7 @@ export default function CuentaPage() {
 
             <TrustRow
               items={[TRUST_OFFICIAL, TRUST_QR, trustTransfer(true)]}
-              label="Garantías de tu wallet"
+              label="Garantías de tus boletos"
             />
           </section>
         ) : null}
@@ -451,7 +451,7 @@ export default function CuentaPage() {
           >
             <div className={styles.panelHead}>
               <h2>Historial de órdenes</h2>
-              <p className={styles.hint}>Compras anteriores y órdenes no activas en el wallet.</p>
+              <p className={styles.hint}>Compras anteriores y órdenes que ya no están activas.</p>
             </div>
 
             {loading ? (
@@ -463,7 +463,7 @@ export default function CuentaPage() {
             {!loading && history.length === 0 ? (
               <EmptyState
                 title="Sin historial"
-                description="Aún no tienes órdenes fuera del wallet de próximos eventos."
+                description="Aquí verás tus compras de eventos que ya pasaron."
                 action={
                   <Link href="/boletos" className={styles.primaryLink}>
                     Explorar eventos
@@ -665,7 +665,7 @@ export default function CuentaPage() {
                 <p className={styles.muted}>Sesión activa sin perfil guardado en este dispositivo.</p>
               )}
               {user && isWorkRole(user.role) ? (
-                <p className={styles.hint}>
+                <p className={styles.workNote}>
                   Aquí están los boletos que compras para ti. Lo de tu puesto se abre en{' '}
                   <a href="https://admin.experiencebt.com.mx">el panel de ExperienceBT</a>.
                 </p>

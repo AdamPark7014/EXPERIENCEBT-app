@@ -534,6 +534,20 @@
   }
 }
 
+.workNote {
+  margin: 0 0 var(--space-4);
+  font-size: 0.875rem;
+  color: var(--ink-500);
+  line-height: 1.45;
+
+  a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
 .profileActions {
   display: flex;
   flex-wrap: wrap;
