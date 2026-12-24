@@ -1,3 +1,4 @@
+import { PickType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
 import { AssistantOrderDto } from '../assistant/assistant.dto';
@@ -36,4 +37,25 @@ export class RegisterDeviceDto {
   @ValidateNested({ each: true })
   @Type(() => AssistantOrderDto)
   orders?: AssistantOrderDto[];
+}
+
+/** Evento guardado en la app ExperienceBT: de qué cliente es (subdominio) y su slug. */
+export class AppEventDto {
+  @IsString()
+  @Matches(/^[a-z0-9-]{1,63}$/)
+  tenant!: string;
+
+  @IsString()
+  @Matches(/^[a-z0-9-]{1,120}$/)
+  slug!: string;
+}
+
+/** `POST /devices/app`: el teléfono con eventos y compras de varios clientes. */
+export class RegisterAppDeviceDto extends PickType(RegisterDeviceDto, ['token', 'platform', 'orders'] as const) {
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => AppEventDto)
+  events?: AppEventDto[];
 }

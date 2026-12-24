@@ -50,14 +50,18 @@ export class OrderRecoveryService {
    * Arranca el reenvío sin hacer esperar la respuesta: así el tiempo de respuesta no
    * revela si el correo tiene compras.
    */
-  request(organizationId: string, rawEmail: string): void {
+  request(organizationId: string | null, rawEmail: string): void {
     void this.recover(organizationId, rawEmail).catch((error: unknown) => {
-      this.logger.error(`Recover failed for org ${organizationId}: ${errorTag(error)}`);
+      this.logger.error(`Recover failed for org ${organizationId ?? 'app'}: ${errorTag(error)}`);
     });
   }
 
-  /** Devuelve cuántas compras lleva el correo encolado (solo para pruebas y registro). */
-  async recover(organizationId: string, rawEmail: string): Promise<number> {
+  /**
+   * Devuelve cuántas compras lleva el correo encolado (solo para pruebas y registro). Sin organización (la app
+   * ExperienceBT) junta las compras de todos los clientes: el correo solo le llega a quien compró.
+   */
+  async recover(orgId: string | null, rawEmail: string): Promise<number> {
+    const organizationId = orgId ?? 'app';
     const email = rawEmail.trim().toLowerCase();
     if (!email || email.endsWith(POS_PLACEHOLDER_DOMAIN)) return 0;
 
@@ -73,7 +77,7 @@ export class OrderRecoveryService {
 
     const orders = await this.prisma.order.findMany({
       where: {
-        organizationId,
+        ...(orgId ? { organizationId: orgId } : {}),
         buyerEmail: { equals: email, mode: 'insensitive' },
         // Reembolso parcial: los boletos que quedan siguen entrando.
         status: { in: [OrderStatus.COMPLETED, OrderStatus.PARTIALLY_REFUNDED] },

@@ -3,7 +3,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { requestPublicHost, type PublicHostHeaders } from '../tenant/request-host';
 import { TenantService } from '../tenant/tenant.service';
-import { RegisterDeviceDto } from './push.dto';
+import { RegisterAppDeviceDto, RegisterDeviceDto } from './push.dto';
 import { PushService } from './push.service';
 
 @ApiTags('Avisos push')
@@ -21,6 +21,14 @@ export class PushController {
   async register(@Body() body: RegisterDeviceDto, @Headers() headers: PublicHostHeaders) {
     const tenant = await this.tenants.resolveByHost(requestPublicHost(headers));
     return this.push.register(tenant.id, body);
+  }
+
+  @Post('app')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Lo mismo desde la app ExperienceBT: eventos y compras de varios clientes' })
+  registerApp(@Body() body: RegisterAppDeviceDto) {
+    return this.push.registerApp(body);
   }
 
   @Delete(':token')

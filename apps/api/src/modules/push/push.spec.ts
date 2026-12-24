@@ -1,7 +1,7 @@
 import { generateKeyPairSync, createPublicKey, verify, createVerify } from 'crypto';
 import { issueOrderCapabilityToken } from '../auth/order-capability';
 import { apnsBody, apnsProviderToken, fcmBody, readServiceAccount, serviceAccountAssertion } from './push-sender';
-import { PushService, mexicoDay } from './push.service';
+import { APP_ORG, PushService, mexicoDay } from './push.service';
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'x'.repeat(64);
 
@@ -74,6 +74,21 @@ describe('PushService', () => {
     expect(prisma.event.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { organizationId: 'org1', OR: [{ slug: { in: ['noche-de-rock'] } }] } }),
     );
+  });
+
+  it('la app ExperienceBT registra eventos de varios clientes y solo compras con llave', async () => {
+    const { svc, prisma } = setup();
+    prisma.event.findMany.mockResolvedValue([{ id: 'e1' }, { id: 'e7' }]);
+    const token = issueOrderCapabilityToken({ id: 'o1', publicId: 'MIO12345' });
+    const r = await svc.registerApp({
+      token: 'h'.repeat(40), platform: 'android',
+      events: [{ tenant: 'feriapuebla', slug: 'feria-puebla-2027' }, { tenant: 'teatro', slug: 'gala' }],
+      orders: [{ publicId: 'MIO12345', token }, { publicId: 'AJENO123', token: 'x'.repeat(40) }],
+    });
+    expect(r).toEqual({ ok: true, eventIds: 2, orders: 1 });
+    // El slug solo cuenta junto con su cliente: dos clientes pueden usar el mismo.
+    expect(prisma.event.findMany.mock.calls[0][0].where.OR[0]).toMatchObject({ slug: 'feria-puebla-2027', organization: { OR: [{ slug: 'feriapuebla' }, {}] } });
+    expect(prisma.pushDevice.upsert.mock.calls[0][0].update).toMatchObject({ organizationId: APP_ORG, publicIds: ['MIO12345'] });
   });
 
   it('avisa la apertura y borra tokens muertos', async () => {

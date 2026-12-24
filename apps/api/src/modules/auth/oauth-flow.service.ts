@@ -12,7 +12,7 @@ const TICKET_TTL_SECONDS = 2 * 60;
 const APPLE_ISSUER = 'https://appleid.apple.com';
 const APPLE_KEYS_URL = 'https://appleid.apple.com/auth/keys';
 const APPLE_KEYS_TTL_MS = 60 * 60 * 1000;
-const DEFAULT_APP_IDS = ['mx.experiencebt.boletos', 'mx.experiencebt.app'];
+const DEFAULT_APP_IDS = ['mx.experiencebt.boletos', 'mx.experiencebt.app', 'mx.experiencebt.boletos.feria'];
 const TAKE_TICKET =
   "local v = redis.call('GET', KEYS[1]) if v then redis.call('DEL', KEYS[1]) end return v";
 

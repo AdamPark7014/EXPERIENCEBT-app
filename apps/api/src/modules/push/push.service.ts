@@ -2,13 +2,15 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../../common/redis.service';
 import { verifyOrderCapabilityToken } from '../auth/order-capability';
-import type { RegisterDeviceDto } from './push.dto';
+import type { RegisterAppDeviceDto, RegisterDeviceDto } from './push.dto';
 import { PushSender, type PushMessage } from './push-sender';
 
 const ZONA = 'America/Mexico_City';
 /** «Hoy es tu evento» sale desde las 9:00 de México y nunca después de las 21:00. */
 const HORA_AVISO = 9;
 const HORA_LIMITE = 21;
+/** Dueño de los teléfonos con la app ExperienceBT: siguen eventos de varios clientes, no de uno. */
+export const APP_ORG = 'experiencebt-app';
 
 /** Día y hora en México de un instante («2027-04-22», 9). */
 export function mexicoDay(d: Date): { day: string; hour: number } {
@@ -65,6 +67,27 @@ export class PushService {
     return { ok: true, eventIds: data.eventIds.length, orders: data.publicIds.length };
   }
 
+  /** App ExperienceBT: los ids de evento y las llaves de compra ya son únicos entre clientes. */
+  async registerApp(body: RegisterAppDeviceDto): Promise<{ ok: true; eventIds: number; orders: number }> {
+    const or = (body.events ?? []).map((e) => ({
+      slug: e.slug,
+      organization: { OR: [{ slug: e.tenant }, { tenantTheme: { is: { subdomain: e.tenant } } }] },
+    }));
+    const events = or.length ? await this.prisma.event.findMany({ where: { OR: or }, select: { id: true }, take: 50 }) : [];
+    const publicIds = [
+      ...new Set((body.orders ?? []).filter((o) => verifyOrderCapabilityToken(o.token, o.publicId)).map((o) => o.publicId)),
+    ];
+    const data = {
+      platform: body.platform,
+      organizationId: APP_ORG,
+      eventIds: events.map((e) => e.id),
+      publicIds,
+      lastSeenAt: new Date(),
+    };
+    await this.prisma.pushDevice.upsert({ where: { token: body.token }, create: { token: body.token, ...data }, update: data });
+    return { ok: true, eventIds: data.eventIds.length, orders: publicIds.length };
+  }
+
   async unregister(token: string): Promise<{ ok: true }> {
     await this.prisma.pushDevice.deleteMany({ where: { token } });
     return { ok: true };
@@ -75,18 +98,31 @@ export class PushService {
     if (!eventIds.length) return 0;
     const events = await this.prisma.event.findMany({
       where: { id: { in: eventIds } },
-      select: { id: true, slug: true, title: true, organizationId: true },
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        organizationId: true,
+        organization: { select: { slug: true, tenantTheme: { select: { subdomain: true } } } },
+      },
     });
+    const root = (process.env.EVENT_ROOT_DOMAIN || 'experiencebt.com.mx').trim();
     let sent = 0;
     for (const e of events) {
       const devices = await this.prisma.pushDevice.findMany({
-        where: { organizationId: e.organizationId, eventIds: { has: e.id } },
+        where: { organizationId: { in: [e.organizationId, APP_ORG] }, eventIds: { has: e.id } },
         select: { token: true, platform: true },
       });
       sent += await this.deliver(devices, {
         title: `${e.title} ya está a la venta`,
         body: 'Lo guardaste en tus eventos. Elige tus boletos antes de que se agoten.',
-        data: { tipo: 'venta', eventId: e.id, slug: e.slug },
+        data: {
+          tipo: 'venta',
+          eventId: e.id,
+          slug: e.slug,
+          // La app ExperienceBT abre el evento en la tienda de su cliente.
+          host: `${e.organization?.tenantTheme?.subdomain || e.organization?.slug || ''}.${root}`,
+        },
       });
     }
     return sent;
@@ -114,7 +150,7 @@ export class PushService {
       if (!paid.length) continue;
       const ids = paid.map((o) => o.publicId);
       const devices = await this.prisma.pushDevice.findMany({
-        where: { organizationId: e.organizationId, publicIds: { hasSome: ids } },
+        where: { organizationId: { in: [e.organizationId, APP_ORG] }, publicIds: { hasSome: ids } },
         select: { token: true, platform: true, publicIds: true },
       });
       const paidSet = new Set(ids);

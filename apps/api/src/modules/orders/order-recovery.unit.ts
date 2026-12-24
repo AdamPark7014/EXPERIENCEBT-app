@@ -69,6 +69,15 @@ describe('OrderRecoveryService', () => {
     expect(enqueueOrderConfirmation).not.toHaveBeenCalled();
   });
 
+  it('desde la app ExperienceBT junta las compras de todos los clientes', async () => {
+    const { service, findMany } = setup({ orders: [{ id: 'o1', buyerEmail: 'a@b.mx', buyerName: 'A' }] });
+    await expect(service.recover(null, 'a@b.mx')).resolves.toBe(1);
+    const [args] = findMany.mock.calls[0] as unknown as [{ where: Record<string, unknown> }];
+    expect(args.where).not.toHaveProperty('organizationId');
+    // La espera por correo también vale para la app.
+    await expect(service.recover(null, 'a@b.mx')).resolves.toBe(0);
+  });
+
   it('sin nombre en ninguna compra saluda a «Cliente»', async () => {
     const { service, enqueueOrderRecovery } = setup({
       orders: [{ id: 'o1', buyerEmail: 'a@b.mx', buyerName: '  ' }],

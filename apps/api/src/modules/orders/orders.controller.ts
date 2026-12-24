@@ -101,6 +101,15 @@ export class OrdersController {
     return { ok: true as const };
   }
 
+  @Post('recover/app')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Throttle({ default: { limit: 10, ttl: 15 * 60_000 } })
+  @ApiOperation({ summary: 'Lo mismo desde la app ExperienceBT: las compras del correo con todos los clientes' })
+  recoverFromApp(@Body() body: RecoverOrdersDto) {
+    this.recovery.request(null, body.email);
+    return { ok: true as const };
+  }
+
   @Post('claim')
   @HttpCode(HttpStatus.OK)
   // Boletos personales: cualquier cuenta compra para sí misma, también el personal de puerta o el organizador.
