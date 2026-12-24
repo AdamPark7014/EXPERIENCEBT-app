@@ -400,7 +400,8 @@ struct CarteraFilaCompacta: View {
     private var subtitulo: String {
         let n = orden.accesos
         let boletos: String? = n > 0 ? (n == 1 ? "1 boleto" : "\(n) boletos") : nil
-        return [modelo.fechas(de: orden), boletos].compactMap { $0 }.joined(separator: " · ")
+        // En dos renglones: juntos no caben y el punto separador quedaba suelto al final del primero.
+        return [modelo.fechas(de: orden), boletos].compactMap { $0 }.joined(separator: "\n")
     }
 
     /// El chip solo aparece si algo pide atención: pago por confirmar, enlace vencido, QR sin descargar…

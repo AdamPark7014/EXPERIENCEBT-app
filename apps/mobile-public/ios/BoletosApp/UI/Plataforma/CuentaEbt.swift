@@ -139,7 +139,7 @@ private struct Credencial: View {
                 HStack(alignment: .top, spacing: Medida.l) {
                     ForEach(Array(cifras.enumerated()), id: \.offset) { _, c in
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(c.0).font(Tipo.dato(20, relativeTo: .title3)).foregroundStyle(tinta).lineLimit(2).minimumScaleFactor(0.8)
+                            Text(c.0).font(c.0.allSatisfy(\.isNumber) ? Tipo.dato(20, relativeTo: .title3) : Tipo.renglon()).foregroundStyle(tinta).lineLimit(2).minimumScaleFactor(0.8)
                             Text(c.1).font(Tipo.nota()).foregroundStyle(segunda)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)

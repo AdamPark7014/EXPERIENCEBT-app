@@ -92,6 +92,22 @@ enum PlataformaDemo {
         return o
     }
 
+    static var detalleRock: DetalleOrden {
+        let creada = JsonApi.fecha("2027-01-15T16:03:00Z")
+        return DetalleOrden(
+            publicId: "EBT-R0CK01", status: "COMPLETED", createdAt: creada, completedAt: creada,
+            buyerName: "Ana Prueba", buyerEmail: "ana@ejemplo.com",
+            subtotal: Monto(1800), fees: Monto(180), discountAmount: nil, taxAmount: Monto(28.8), totalAmount: Monto(2008.8),
+            currency: "MXN", paymentMethod: "CARD", channel: "WEB",
+            items: [.init(quantity: 2, unitPrice: Monto(900), unitFees: Monto(90), subtotal: Monto(1800),
+                          offer: .init(name: "VIP", zone: nil))],
+            event: .init(title: "Noche de Rock", startsAt: JsonApi.fecha("2027-02-21T02:00:00Z"), endsAt: nil,
+                         venue: .init(name: "Arena Demo", city: "Monterrey", address: "Avenida de Muestra 100")),
+            payment: .init(status: "COMPLETED", method: "CARD", gateway: "CENTUMPAY", processedAt: creada),
+            posOps: nil, capabilityToken: nil
+        )
+    }
+
     static func sesion(_ p: Puesto) -> Sesion {
         let (correo, nombre): (String, String) = switch p {
         case .comprador: ("ana@ejemplo.com", "Ana Prueba")
@@ -167,7 +183,7 @@ extension Modelo {
             recuperarAbierto = true
         case "detalle-compra":
             pestana = .cartera
-            ordenes[0].detalle = Self.detalleDemo(ordenes[0].publicId, estado: "COMPLETED", total: 127.6)
+            ordenes[0].detalle = PlataformaDemo.detalleRock
             ordenes[0].detalleEn = .now
             detalleAbierto = ordenes[0].publicId
         case "evento":
