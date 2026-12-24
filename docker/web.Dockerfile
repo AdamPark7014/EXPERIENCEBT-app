@@ -74,7 +74,7 @@ COPY --from=builder --chown=boletera:boletera /deploy/ ./
 USER boletera
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD wget -qO- "http://127.0.0.1:${PORT:-3000}/" >/dev/null || exit 1
+  CMD wget -qO- "http://127.0.0.1:${PORT:-3000}/healthz" >/dev/null || exit 1
 ENTRYPOINT ["/sbin/tini", "--"]
 # Not standalone — `next start` requires production node_modules + .next
 CMD ["node", "node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0", "--port", "3000"]
