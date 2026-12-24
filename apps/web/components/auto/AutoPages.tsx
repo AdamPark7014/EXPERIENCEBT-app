@@ -696,14 +696,6 @@ const BUY_FAQ: { q: string; a: ReactNode }[] = [
     ),
   },
   {
-    q: '¿Me dan factura?',
-    a: (
-      <>
-        Sí. Pídela desde <Link href="/cuenta">tu cuenta</Link>, en la orden de tu compra.
-      </>
-    ),
-  },
-  {
     q: '¿No me llegó el correo?',
     a: (
       <>
@@ -715,7 +707,7 @@ const BUY_FAQ: { q: string; a: ReactNode }[] = [
 ];
 
 const HELP: { href: string; title: string; detail: string }[] = [
-  { href: '/cuenta', title: 'Mis boletos', detail: 'Tus códigos QR, facturas y transferencias.' },
+  { href: '/cuenta', title: 'Mis boletos', detail: 'Tus códigos QR y transferencias.' },
   { href: '/boletos', title: 'Comprar boletos', detail: 'Precios, zonas y funciones disponibles.' },
   { href: '/como-llegar', title: 'Cómo llegar', detail: 'Sede, transporte y reglas de entrada.' },
   { href: '/ayuda', title: 'Centro de ayuda', detail: 'Pagos, cambios y problemas con tu compra.' },
@@ -784,7 +776,7 @@ export function AutoFaqPage({ sf, page, salesOpen, preview = null }: Props) {
       {group(
         'compra',
         'Sobre tu compra',
-        'Boletos, código QR, cambios y factura.',
+        'Boletos, código QR y transferencias.',
         BUY_FAQ,
         eventFaq.length ? base.toneBase : base.toneSoft,
         fotoCompra,

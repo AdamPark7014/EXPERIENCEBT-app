@@ -32,7 +32,7 @@ export default function AyudaPage() {
             <Link href="/login/forgot">Recuperar contraseña</Link>
           </li>
           <li>
-            <Link href="/cuenta">Ver tus órdenes, transferir boletos y pedir factura</Link>
+            <Link href="/cuenta">Ver tus órdenes y transferir boletos</Link>
           </li>
         </ul>
 
