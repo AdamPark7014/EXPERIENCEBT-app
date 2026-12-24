@@ -38,7 +38,7 @@ export interface FichaRecinto {
 }
 export type PlantillaRecinto = 'coliseo' | 'estadio' | 'auditorio' | 'explanada' | 'feria' | 'salon' | 'ruedo' | 'foro';
 /** Lo que rodea al público: cambia el piso, los muros y el paisaje, no los lugares. */
-export type EntornoRecinto = 'parque' | 'plaza' | 'estacionamiento' | 'playa' | 'hacienda' | 'pista' | 'club' | 'nave';
+export type EntornoRecinto = 'parque' | 'plaza' | 'estacionamiento' | 'playa' | 'hacienda' | 'pista' | 'club' | 'nave' | 'azotea';
 /** Qué hay al centro o en el escenario. Cada plantilla admite solo algunos. */
 export type CentroRecinto = 'basquet' | 'box' | 'concierto' | 'futbol' | 'obra' | 'orquesta' | 'conferencia' | 'infantil' | 'feria' | 'banquete' | 'toros' | 'palenque' | 'exhibicion';
 

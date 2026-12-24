@@ -168,7 +168,7 @@ const FORMA: Record<string, string> = {
   feria: 'feria con juegos',
   salon: 'salón con mesas',
   palenque: 'ruedo con gradas',
-  foro: 'foro techado',
+  foro: 'foro',
 };
 const ENTORNO: Record<string, string> = {
   parque: 'rodeado de árboles',
@@ -178,6 +178,7 @@ const ENTORNO: Record<string, string> = {
   hacienda: 'en una hacienda con arcos',
   pista: 'en una pista aérea con hangares',
   club: 'tipo antro',
+  azotea: 'en una azotea con vista a la ciudad',
   nave: 'tipo centro de exposiciones',
 };
 

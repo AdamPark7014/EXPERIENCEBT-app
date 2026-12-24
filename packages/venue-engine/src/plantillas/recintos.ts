@@ -25,7 +25,7 @@ export const CENTROS_RECINTO: Record<PlantillaRecinto, readonly CentroRecinto[]>
 /** Entornos que admite cada plantilla; el primero es el de siempre. */
 export const ENTORNOS_RECINTO: Partial<Record<PlantillaRecinto, readonly EntornoRecinto[]>> = {
   explanada: ['parque', 'plaza', 'estacionamiento', 'playa', 'hacienda', 'pista'],
-  foro: ['club', 'nave'],
+  foro: ['club', 'nave', 'azotea'],
 };
 
 const entre = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -103,7 +103,7 @@ export function medidasAuditorio(lugares?: number): MedidasAuditorio {
   if (!lugares) return { niveles: [...NIVELES_AUDITORIO], ancho: 1, fondo: 26.5, techo: 16.4 };
   const ancho = entre(Math.sqrt(lugares / 1100), 0.8, 1.45);
   const filas = lugares / porFila(ancho);
-  const pisos = lugares <= 620 ? 1 : lugares <= 1000 ? 2 : 3;
+  const pisos = lugares <= 480 ? 1 : lugares <= 1000 ? 2 : 3;
   const parte = pisos === 1 ? [1] : pisos === 2 ? [0.72, 0.28] : [0.58, 0.23, 0.19];
   const [a, b, c] = NIVELES_AUDITORIO;
   const nL = Math.round(entre(filas * parte[0]!, 5, 28));
@@ -115,7 +115,8 @@ export function medidasAuditorio(lugares?: number): MedidasAuditorio {
   if (pisos > 2) niveles.push({ ...c, r0: niveles[1]!.r0 + 3, z0: niveles[1]!.z0 + Math.max(5.2, niveles[1]!.filas * b.alza + 2), filas: Math.round(entre(filas * parte[2]!, 4, 9)) });
   const fin = Math.max(...niveles.map((n) => n.r0 + n.filas * n.fondo));
   const alto = niveles.at(-1)!;
-  return { niveles, ancho, fondo: FOCO_AUDITORIO + fin + (pisos === 1 ? 2.2 : 0.6), techo: pisos === 1 ? 12.2 : Math.max(14, alto.z0 + alto.filas * alto.alza + 2.2) };
+  // Con pocas filas queda un pasillo ancho atrás: la sala no se siente encima del escenario.
+  return { niveles, ancho, fondo: Math.max(17.5, FOCO_AUDITORIO + fin + (pisos === 1 ? 2.2 : 0.6)), techo: pisos === 1 ? 12.2 : Math.max(14, alto.z0 + alto.filas * alto.alza + 2.2) };
 }
 
 export function butacasAuditorio(lugares?: number): ButacaRecinto[] {
@@ -162,7 +163,8 @@ export interface AreaPiso {
 /** Explanada según su aforo: de un jardín para 100 a un campo para 50,000. */
 export function medidasExplanada(lugares?: number): { area: AreaPiso; tarima: Tarima } {
   if (!lugares) return { area: AREA_EXPLANADA, tarima: TARIMA_EXPLANADA };
-  const m2 = entre(lugares / 2.4, 170, 13500);
+  // En lugares chicos la gente está menos apretada: hay pasillos y sillas.
+  const m2 = entre(lugares / (2.4 - 0.8 * Math.max(0, 1 - lugares / 1500)), 170, 13500);
   const x = entre(Math.sqrt(m2) * 0.52, 8, 60);
   const ancho = entre(8 + Math.sqrt(lugares) * 0.17, 9, 40);
   const fondo = ancho * 0.54;
@@ -193,7 +195,7 @@ export function repartirPiso(zonas: EventZoneInput[], area: { x: number; y0: num
   // Una silla ocupa más que alguien de pie. La raíz evita franjas de un metro junto a otras enormes.
   const peso = lista.map((f) => Math.sqrt(f.reduce((n, z) => n + z.capacity * (z.seated ? 1.6 : 1), 0) || 1));
   const total = peso.reduce((a, b) => a + b, 0);
-  const hueco = lista.length > 1 ? Math.min(1.8, 8 / lista.length) : 0;
+  const hueco = lista.length > 1 ? Math.min(1.8, 8 / lista.length, (area.y1 - area.y0) * 0.06) : 0;
   const largo = area.y1 - area.y0 - hueco * (lista.length - 1);
   const out: LugarRecinto[] = [];
   const lado: Record<string, number> = { left: 0, center: 1, right: 2 };
@@ -229,6 +231,8 @@ function sillasEn(l: LugarRecinto, n: number, plano = false): ButacaRecinto[] {
         numero++;
         const x = x0 + bw * (b + 0.5) + (i - (caben - 1) / 2) * 0.56;
         const y = l.y0 + 0.6 + f * fondo;
+        // Nunca más sillas que lugares.
+        if (out.length >= l.zona.capacity) return out;
         out.push({ key: `S${n}${letra(f)}-${numero}`, x, y, z: grada ? 0.4 + f * 0.36 : 0, giro: grada ? 0 : -Math.atan2(x, y + 12) * 0.6, fila: -1, letra: letra(f), numero, sector: b });
       }
     }

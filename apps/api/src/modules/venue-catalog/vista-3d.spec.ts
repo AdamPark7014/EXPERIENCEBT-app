@@ -61,4 +61,11 @@ describe('vista 3D del catálogo', () => {
     const m = mapa([['General', 600, 0]]);
     expect(dibuja3D({ name: 'Zócalo de Val’Quirico' }, m, { shape: 'castillo' }, 'v3').choice).toMatchObject({ shape: 'explanada', ficha: { entorno: 'plaza' } });
   });
+
+  it('el nombre de la zona corrige a la IA: los palcos van arriba y la terraza es azotea', () => {
+    const m = mapa([['Luneta', 400, 1], ['Palco 2do Nivel Derecha', 60, 1]]);
+    const { choice } = dibuja3D({ name: 'Teatro de prueba' }, m, { shape: 'teatro', centro: 'obra', zones: zonasPara3D(m).map((z) => ({ zone: z.zone, seated: true, position: 'right' })) }, 'v3');
+    expect(choice.zones.map((z) => z.position)).toEqual(['right', 'balcony']);
+    expect(dibuja3D({ name: 'Rooftop de prueba' }, mapa([['General', 300, 0]]), { shape: 'foro' }, 'v3').choice.ficha).toMatchObject({ entorno: 'azotea' });
+  });
 });

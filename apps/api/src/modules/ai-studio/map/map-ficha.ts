@@ -84,15 +84,19 @@ Devuelve SOLO el esquema JSON:
   palenque: ruedo de arena con gradas alrededor (plaza de toros, lienzo charro, palenque, circo).
   foro: bajo techo y sin gradas: antro, bar, club, rooftop, foro chico; o nave de exposiciones y centro de convenciones.
 - centro: lo que se ve en el escenario o al centro. coliseo: basquet, box o concierto. estadio: futbol o concierto.
-  teatro: obra, orquesta, conferencia, infantil o concierto (música, stand-up). feria: feria. salon: banquete.
+  teatro: obra, orquesta (sala de conciertos, centro cultural con filarmónica o casa de una orquesta), conferencia,
+  infantil o concierto (música, stand-up). feria: feria. salon: banquete.
   explanada: concierto, o exhibicion si es de autos, motos o aviones (patrocinadores como Porsche o Ferrari).
   palenque: toros (corrida, charrería, jaripeo), palenque (escenario redondo al centro, gradas completas) o concierto
   (escenario a un lado; úsalo si hay zonas en la arena, de pie o «ruedo»). foro: concierto o conferencia.
-- entorno: lo que rodea. explanada: parque (campo, jardín con árboles), plaza (centro histórico, zócalo, atrio, iglesia),
-  estacionamiento (centro comercial, terminal), playa (costa), hacienda (quinta, jardín de eventos con arcos) o pista
-  (aeropuerto, hangar, aviación). foro: club (antro, bar, rooftop) o nave (expo, convenciones). Los demás: ninguno.
-- colores: 2 colores hex (#rrggbb) si el evento nombra equipos o colores propios, o si solo viene el recinto (vivos, que le
-  queden: su equipo, su marca o su ambiente). En otro caso, lista vacía.
+- entorno: lo que rodea. explanada: parque (campo, deportivo, universidad, terreno abierto con árboles), plaza (centro
+  histórico: zócalo, atrio, iglesia o plaza pública de una ciudad), estacionamiento (centro comercial, terminal), playa
+  (puerto o ciudad de playa, junto al mar), hacienda (quinta, jardín de eventos con arcos) o pista (aeropuerto, hangar,
+  aviación). foro: club (antro, bar), azotea (rooftop, terraza al aire libre) o nave (expo, convenciones). Los demás: ninguno.
+- colores: 2 colores hex (#rrggbb) distintos. Si solo viene el recinto, SIEMPRE ponlos: los de su equipo, su marca o su
+  fachada, o dos que le queden a su ambiente (teatro clásico: vino y oro; expo de autos: rojo y grafito). Vivos, no casi
+  negros, y sin repetir el morado con azul de siempre. Si viene un evento, solo si nombra equipos o colores propios; si no,
+  lista vacía.
 - zones: un elemento por cada boleto, con su misma llave «zone» (no inventes ni repitas llaves).
   seated: false solo si es de pie (general, pista, «de pie», acceso general sin asiento). En teatro y salon, siempre true.
   position: front (lo más cerca del escenario: VIP, primera fila, pista VIP), center, back (lo más lejos o barato),
@@ -159,6 +163,7 @@ function entornoDe(validos: readonly EntornoRecinto[], text: string): EntornoRec
     [/estacionamiento|centro comercial|\bmall\b|terminal/, 'estacionamiento'],
     [/hacienda|quinta|jard[ií]n|finca|rancho/, 'hacienda'],
     [/z[oó]calo|plaza|atrio|catedral|centro hist/, 'plaza'],
+    [/rooftop|roof|azotea|terraza/, 'azotea'],
     [/expo|convenci|nave|bodega|\bwtc\b|world trade/, 'nave'],
   ];
   const t = text.toLowerCase();
@@ -199,7 +204,7 @@ const FORMAS: Array<[RegExp, EventVenueShape]> = [
   [/b[aá]squet|basket|voleibol|\bbox\b|boxeo|\blucha|coliseo|\bdomo\b/, 'coliseo'],
   [/estadio|futbol|fútbol|beisbol|béisbol|cancha/, 'estadio'],
   [/teatro|auditorio|conferencia|stand|obra|ópera|opera|butaca/, 'teatro'],
-  [/antro|\bclub\b|\bbar\b|rooftop|\bexpo\b|convenciones/, 'foro'],
+  [/antro|\bclub\b|\bbar\b|rooftop|azotea|\bexpo\b|convenciones/, 'foro'],
   [/pista|de pie|general/, 'arena'],
 ];
 
@@ -226,6 +231,14 @@ export function heuristicPlacement(offers: Acomodable[], context = ''): EventMap
   };
 }
 
+/** Lo que el nombre de la zona ya dice: un palco no va en planta baja ni una portería al centro. */
+function porNombre(shape: EventVenueShape, name: string, position: EventZonePosition): EventZonePosition {
+  const n = name.toLowerCase();
+  if (shape === 'teatro' && /\bpalcos?\b|balc[oó]n|mezz|galer[ií]a|\b(2|3)(do|er|ro)?\.? (nivel|piso)|(segundo|tercer) (nivel|piso)/.test(n)) return 'balcony';
+  if ((shape === 'estadio' || shape === 'coliseo') && /porter[ií]a|cabecera/.test(n)) return /izq/.test(n) ? 'left' : /der/.test(n) ? 'right' : position;
+  return position;
+}
+
 /** Une lo que dijo la IA con los boletos reales: nunca confía en llaves que no existen. */
 export function mergeChoice(raw: unknown, offers: Acomodable[], context: string): EventMapChoice {
   const fallback = heuristicPlacement(offers, context);
@@ -241,7 +254,7 @@ export function mergeChoice(raw: unknown, offers: Acomodable[], context: string)
       zone: z.zone,
       // Una zona numerada tiene butacas, diga lo que diga la IA.
       seated: of.hoy?.seated === true || z.seated !== false,
-      position: EVENT_ZONE_POSITIONS.includes(z.position) ? z.position : 'center',
+      position: porNombre(shape, of.name, EVENT_ZONE_POSITIONS.includes(z.position) ? z.position : 'center'),
     });
   }
   return {

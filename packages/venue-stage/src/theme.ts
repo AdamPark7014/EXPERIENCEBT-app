@@ -30,6 +30,8 @@ export const THEME = {
   bonePressed: '#E6E9EE',
   /** Texto de la cinta LED del recinto. */
   sign: 'ExperienceBT',
+  /** Nombre completo, para la pantalla del escenario y los rótulos. */
+  nombre: 'ExperienceBT',
   /**
    * Letra de los textos 3D (troika). Sin ella troika baja una letra de cdn.jsdelivr.net: aquí va
    * una .woff servida por la propia tienda (Barlow Semi Condensed, OFL, `apps/web/public/fonts/escena`).
@@ -71,9 +73,12 @@ export function applyStageTheme(
     THEME.accent = input.accent;
     THEME.accentDeep = mixHex(input.accent, THEME.ink, 0.45);
   }
-  if (input.sign?.trim()) THEME.sign = input.sign.trim().slice(0, 28);
+  if (input.sign?.trim()) {
+    THEME.sign = input.sign.trim().slice(0, 28);
+    THEME.nombre = input.sign.trim().slice(0, 70);
+  }
   if (input.signTag?.trim()) THEME.signTag = input.signTag.trim().slice(0, 24).toUpperCase();
-  return `${THEME.accent}|${THEME.sign}|${THEME.signTag}`;
+  return `${THEME.accent}|${THEME.nombre}|${THEME.signTag}`;
 }
 
 /** Letra de los rótulos fuera de la tienda (las apps la llevan dentro, sin red). Vale para todas las escenas. */

@@ -209,7 +209,7 @@ function Sala({ pl, ficha, asientos, pistas, arte, sentado, onPickZone }: { pl: 
   const camera = useThree((s) => s.camera);
   const ini = useRef(arte);
   ini.current = arte;
-  const nombre = THEME.sign;
+  const nombre = THEME.nombre;
   const sala = useMemo(() => armar(pl, gl, ficha, asientos, pistas, nombre, ini.current), [pl, gl, ficha, asientos, pistas, nombre]);
   useEffect(() => () => soltar(sala.raiz), [sala]);
   useEffect(() => {

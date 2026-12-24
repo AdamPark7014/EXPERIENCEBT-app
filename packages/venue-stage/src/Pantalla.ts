@@ -13,6 +13,15 @@ function lienzo(aspecto: number) {
   return c;
 }
 
+/** Un nombre largo va en dos renglones parejos. */
+function enRenglones(texto: string): string[] {
+  if (texto.length <= 18) return [texto];
+  const p = texto.split(/\s+/);
+  const cortes = p.slice(1).map((_, i) => [p.slice(0, i + 1).join(' '), p.slice(i + 1).join(' ')]);
+  const largo = (r: string[]) => Math.max(...r.map((t) => t.length));
+  return cortes.sort((a, b) => largo(a) - largo(b))[0] ?? [texto];
+}
+
 /** Sin cartel: fondo del color del evento con su nombre, como la pantalla de espera de un teatro. */
 function pintarEspera(c: HTMLCanvasElement) {
   const g = c.getContext('2d')!;
@@ -32,16 +41,16 @@ function pintarEspera(c: HTMLCanvasElement) {
   luz(W * 0.86, H * -0.05, W * 0.5, hex(mixHex(THEME.accent, '#3b2a7a', 0.6), 0.7));
   luz(W * 0.5, H * 0.5, W * 0.36, hex(mixHex(THEME.accent, '#ffffff', 0.25), 0.18));
   g.globalCompositeOperation = 'source-over';
-  const texto = THEME.sign;
-  let px = H * 0.24;
+  const renglones = enRenglones(THEME.nombre);
+  let px = H * (renglones.length > 1 ? 0.2 : 0.24);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   do {
     g.font = `700 ${px}px "Barlow Semi Condensed", "Segoe UI", Roboto, system-ui, sans-serif`;
     px *= 0.94;
-  } while (g.measureText(texto).width > W * 0.8 && px > 20);
+  } while (Math.max(...renglones.map((t) => g.measureText(t).width)) > W * 0.8 && px > 20);
   g.fillStyle = '#ffffff';
-  g.fillText(texto, W / 2, H * 0.5);
+  renglones.forEach((t, i) => g.fillText(t, W / 2, H * 0.5 + (i - (renglones.length - 1) / 2) * px * 1.25));
 }
 
 /** El cartel completo, sin deformar ni cortar caras: si no llena la pantalla, el fondo es el mismo cartel desenfocado. */
@@ -91,7 +100,7 @@ function textura(c: HTMLCanvasElement) {
 
 /** Lo que muestra la pantalla del escenario: el arte del evento (o su nombre) y el color de la luz que da. */
 export function usePantalla(cartel: string | null | undefined, aspecto: number): ArtePantalla | null {
-  const clave = `${THEME.accent}|${THEME.sign}`;
+  const clave = `${THEME.accent}|${THEME.nombre}`;
   const espera = useMemo<ArtePantalla | null>(() => {
     if (typeof document === 'undefined') return null;
     const c = lienzo(aspecto);

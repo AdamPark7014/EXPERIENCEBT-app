@@ -358,12 +358,15 @@ export function auditorio(ficha: FichaRecinto): Plantilla3D {
   const { niveles, ancho, fondo } = medidasAuditorio(ficha.lugares);
   // La cámara vuela sobre la luneta: en salas de un piso va más baja.
   const bajo = niveles.length === 1;
-  const h = bajo ? Math.min(6.4, 4.3 + fondo * 0.09) : 8.6 + Math.max(0, niveles[1]!.z0 - 5.6);
+  const b = niveles[1];
+  // Con un solo balcón la cámara va arriba de su última fila; con dos, entre ellos.
+  const h = !b ? Math.min(6.4, 4.3 + fondo * 0.09) : niveles.length === 2 ? b.z0 + b.filas * b.alza + 1.9 : 8.6 + Math.max(0, b.z0 - 5.6);
+  const atras = fondo - (bajo ? 0.6 : niveles.length === 2 ? 1.6 : 7.5);
   return {
     arma,
     luz,
     trozo: porCuadro(7),
-    vista: vistaFrente({ casa: { a: 0.2, k: 0.96, h }, llega: { a: -0.3, k: 1, h: h + 1 }, centro: [0, 2.7, -1], r: [7, Math.max(12, fondo - (bajo ? 0.6 : 7.5))], alto: [2.6, h + 1.4], giro: 0.62, ancho: 12 * ancho, horiz: 1.12 }),
+    vista: vistaFrente({ casa: { a: 0.2, k: 0.96, h }, llega: { a: -0.3, k: 1, h: h + 1 }, centro: [0, niveles.length === 2 ? 3 : 2.7, -1], r: [7, Math.max(12, atras)], alto: [2.6, h + 1.4], giro: 0.62, ancho: 12 * ancho, horiz: niveles.length === 2 ? 1.28 : 1.12 }),
     mira: [0, 3.3, -5],
     tipico: tipicoFrente,
     tapa: { y: T.alto + 3.6, z: T.y, w: 6, h: 3.4 },
