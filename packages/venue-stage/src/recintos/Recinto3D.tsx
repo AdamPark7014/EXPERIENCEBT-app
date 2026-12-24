@@ -70,15 +70,16 @@ const ojoPista = (p: Pista) => ({ x: (p.x0 + p.x1) / 2 + 0.6, z: p.z0 + (p.z1 - 
 
 interface Trozo {
   esfera: THREE.Sphere;
-  /** Por nivel de detalle: cerca, media distancia, lejos y al otro lado del recinto. */
+  /** Por nivel de detalle, de quien está a un paso a quien está al otro lado del recinto. */
   niveles: THREE.Object3D[][];
 }
 /** Hasta cuántos metros vale cada nivel de detalle. */
-const LEJOS = [2.5, 15, 42, Infinity];
-/** Personas de pie que se dibujan en todo el recinto. */
-const DE_PIE = 3000;
-/** En lugares enormes se dibuja más gente: de lejos cada una es solo una mota. */
-const dePie = (lugares = 0) => (lugares > 6000 ? Math.min(6500, 3000 + (lugares - 6000) * 0.2) : DE_PIE);
+const LEJOS = [4, 15, 40, 95, Infinity];
+/** Nivel con el que se calcula la sombra de cada persona y butaca. */
+const NIVEL_SOMBRA = 2;
+const esTelefono = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+/** Cuántas personas de pie se dibujan en todo el recinto: en lugares enormes, más, para que no se vea ralo. */
+const dePie = (lugares = 0) => (esTelefono() ? 0.62 : 1) * Math.min(9500, 5000 + Math.max(0, lugares - 5000) * 0.5);
 const trozoVacio = (): Trozo => ({ esfera: new THREE.Sphere(), niveles: LEJOS.map(() => []) });
 
 /** Arma todo el recinto una vez. */
@@ -97,9 +98,9 @@ function armar(
   const obra = pl.arma({ ficha, gl, gente, nombre, arte, r: azar(3), asientos, pistas });
   raiz.add(obra.grupo);
 
-  const NIVELES = [0, 1, 2, 3] as const;
-  const silla = NIVELES.map(pl.silla === 'suelta' ? sillaSuelta : butaca);
-  const sentada = [persona(SENTADA, true), persona(SENTADA, false), bulto(SENTADA), mota(SENTADA)];
+  const NIVELES = [0, 1, 2, 3, 3] as const;
+  const silla = NIVELES.map((n) => (pl.silla === 'suelta' ? sillaSuelta : butaca)(n));
+  const sentada = [persona(SENTADA, true), persona(SENTADA, false), bulto(SENTADA), bulto(SENTADA, 5), mota(SENTADA)];
   const matSilla = new THREE.MeshLambertMaterial({ vertexColors: true });
   const trozos: Trozo[] = [];
   // Dónde quedó cada persona, para levantar a la que estorba cuando alguien se sienta en su lugar.
@@ -136,8 +137,8 @@ function armar(
   }
 
   // Público de pie en la pista.
-  const parada = [persona(PARADA, true), persona(PARADA, false), bulto(PARADA), mota(PARADA)];
-  const festeja = [persona(FESTEJA, true), persona(FESTEJA, false), bulto(FESTEJA), mota(FESTEJA)];
+  const parada = [persona(PARADA, true), persona(PARADA, false), bulto(PARADA), bulto(PARADA, 5), mota(PARADA)];
+  const festeja = [persona(FESTEJA, true), persona(FESTEJA, false), bulto(FESTEJA), bulto(FESTEJA, 5), mota(FESTEJA)];
   const areaTotal = pistas.reduce((n, q) => n + (q.x1 - q.x0) * (q.z1 - q.z0), 0);
   for (const q of pistas) {
     const area = (q.x1 - q.x0) * (q.z1 - q.z0);
@@ -187,6 +188,69 @@ function armar(
   return { raiz, trozos, gente, donde, ...obra };
 }
 
+/** Plantillas a cielo abierto: de día el sol también proyecta la sombra de lo alto (escenario, árboles, fachadas). */
+const AL_AIRE = new Set<FichaRecinto['id']>(['explanada', 'feria', 'ruedo', 'estadio']);
+/** Bajo techo o de noche solo hacen sombra las cosas a ras de piso; si no, el techo taparía toda la luz. */
+const BAJITO = 4.6;
+
+/**
+ * La luz principal con su sombra, ajustada a lo que mide el recinto. Se calcula una sola vez: gente, butacas y obra no
+ * cambian de lugar, así que después no le cuesta nada al teléfono.
+ */
+function luzConSombra(pl: Plantilla3D, ficha: FichaRecinto, raiz: THREE.Group, asientos: Asiento[], pistas: Pista[]) {
+  const deDia = AL_AIRE.has(ficha.id) && ficha.momento === 'tarde';
+  raiz.updateMatrixWorld(true);
+  const caja = new THREE.Box3();
+  raiz.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    const mat = ([] as THREE.Material[]).concat(m.material)[0]!;
+    if (mat instanceof THREE.MeshBasicMaterial || mat instanceof THREE.ShaderMaterial) return;
+    m.receiveShadow = true;
+    if (mat.transparent || m.userData.sinSombra) return;
+    const i = m as THREE.InstancedMesh;
+    if (i.isInstancedMesh) {
+      i.computeBoundingBox();
+      caja.copy(i.boundingBox!);
+    } else {
+      m.geometry.computeBoundingBox();
+      caja.copy(m.geometry.boundingBox!);
+    }
+    caja.applyMatrix4(m.matrixWorld);
+    // Los pisos solo la reciben.
+    m.castShadow = caja.max.y - caja.min.y > 0.05 && (deDia || caja.max.y < BAJITO);
+  });
+
+  const todo = new THREE.Box3();
+  const p = new THREE.Vector3();
+  for (const a of asientos) todo.expandByPoint(p.set(a.x, a.y, a.z));
+  for (const q of pistas) todo.expandByPoint(p.set(q.x0, 0, q.z0)).expandByPoint(p.set(q.x1, 0, q.z1));
+  todo.expandByPoint(p.set(pl.mira[0], 0, pl.mira[2]));
+  todo.expandByVector(p.set(deDia ? 38 : 7, 0, deDia ? 38 : 7));
+  todo.max.y += deDia ? 16 : 3;
+  todo.min.y = -0.3;
+
+  const [de, fuerza, color] = pl.luces.sol;
+  const luz = new THREE.DirectionalLight(color, fuerza);
+  const centro = todo.getCenter(new THREE.Vector3());
+  const lejos = todo.getSize(p).length();
+  luz.position.set(...de).normalize().multiplyScalar(lejos).add(centro);
+  luz.target.position.copy(centro);
+  luz.castShadow = true;
+  const alReves = new THREE.Matrix4().lookAt(luz.position, centro, new THREE.Vector3(0, 1, 0)).setPosition(luz.position).invert();
+  const visto = todo.clone().applyMatrix4(alReves);
+  const c = luz.shadow.camera;
+  [c.left, c.right, c.bottom, c.top, c.near, c.far] = [visto.min.x, visto.max.x, visto.min.y, visto.max.y, Math.max(0.5, -visto.max.z - 30), -visto.min.z + 5];
+  c.updateProjectionMatrix();
+  const lado = esTelefono() ? 2048 : 4096;
+  luz.shadow.mapSize.set(lado, lado);
+  const grano = Math.max(c.right - c.left, c.top - c.bottom) / lado;
+  luz.shadow.bias = -0.0004;
+  luz.shadow.normalBias = 0.02 + grano * 1.2;
+  luz.shadow.radius = 1.6;
+  return luz;
+}
+
 function soltar(raiz: THREE.Object3D) {
   raiz.traverse((o) => {
     const m = o as THREE.Mesh;
@@ -204,13 +268,20 @@ function soltar(raiz: THREE.Object3D) {
 const quieto = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Recinto armado, su detalle según la distancia y el tacto. */
-function Sala({ pl, ficha, asientos, pistas, arte, sentado, onPickZone }: { pl: Plantilla3D; ficha: FichaRecinto; asientos: Asiento[]; pistas: Pista[]; arte: THREE.Texture | null; sentado: string | null; onPickZone?: (z: SaleZone) => void }) {
+function Sala({ pl, ficha, asientos, pistas, arte, sentado, onPickZone, detalle }: { detalle: MutableRefObject<number>; pl: Plantilla3D; ficha: FichaRecinto; asientos: Asiento[]; pistas: Pista[]; arte: THREE.Texture | null; sentado: string | null; onPickZone?: (z: SaleZone) => void }) {
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
   const ini = useRef(arte);
   ini.current = arte;
   const nombre = THEME.nombre;
   const sala = useMemo(() => armar(pl, gl, ficha, asientos, pistas, nombre, ini.current), [pl, gl, ficha, asientos, pistas, nombre]);
+  const luz = useMemo(() => luzConSombra(pl, ficha, sala.raiz, asientos, pistas), [pl, ficha, sala, asientos, pistas]);
+  const falta = useRef<THREE.DirectionalLight | null>(null);
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = false;
+    falta.current = luz;
+    return () => luz.dispose();
+  }, [gl, luz]);
   useEffect(() => () => soltar(sala.raiz), [sala]);
   useEffect(() => {
     for (const m of sala.pantallas) {
@@ -247,9 +318,15 @@ function Sala({ pl, ficha, asientos, pistas, arte, sentado, onPickZone }: { pl: 
       sala.gente.tiempo.value += paso;
       sala.anima?.(sala.gente.tiempo.value, paso);
     }
+    // La sombra se calcula en un solo cuadro, con todos a detalle medio.
+    const sombra = falta.current === luz;
+    if (sombra) {
+      falta.current = null;
+      gl.shadowMap.needsUpdate = true;
+    }
     for (const t of sala.trozos) {
-      const d = t.esfera.center.distanceTo(camera.position) - t.esfera.radius;
-      const nivel = LEJOS.findIndex((q) => d < q);
+      const d = (t.esfera.center.distanceTo(camera.position) - t.esfera.radius) / detalle.current;
+      const nivel = sombra ? NIVEL_SOMBRA : LEJOS.findIndex((q) => d < q);
       t.niveles.forEach((n, i) => n.forEach((o) => (o.visible = i === nivel)));
     }
   }, -1);
@@ -299,7 +376,13 @@ function Sala({ pl, ficha, asientos, pistas, arte, sentado, onPickZone }: { pl: 
     };
   }, [gl, camera, asientos, pistas, onPickZone]);
 
-  return <primitive object={sala.raiz} />;
+  return (
+    <>
+      <primitive object={sala.raiz} />
+      <primitive object={luz} />
+      <primitive object={luz.target} />
+    </>
+  );
 }
 
 /**
@@ -539,10 +622,13 @@ function Etiquetas({ asientos, pistas, zones, tapa, redondo }: { asientos: Asien
   );
 }
 
-/** Si el teléfono no alcanza, baja la resolución un escalón; nunca se traba. */
-function Ritmo() {
+/**
+ * Cuida el ritmo sin perder nitidez: primero baja un poco la resolución (nunca de 1.5), luego simplifica a la gente
+ * lejana y solo al final baja más la resolución.
+ */
+function Ritmo({ detalle }: { detalle: MutableRefObject<number> }) {
   const setDpr = useThree((s) => s.setDpr);
-  const v = useRef({ n: 0, t: 0, dpr: 0, espera: 1.5 }).current;
+  const v = useRef({ n: 0, t: 0, espera: 1.5 }).current;
   const gl = useThree((s) => s.gl);
   useFrame((_, dt) => {
     if (dt > 0.25) return;
@@ -552,13 +638,22 @@ function Ritmo() {
     if (v.n < 50) return;
     const fps = v.n / v.t;
     v.n = v.t = 0;
+    if (fps >= 38) return;
     const ahora = gl.getPixelRatio();
-    if (fps < 38 && ahora > 1.05) {
-      setDpr(Math.max(1, ahora * 0.8));
-      v.espera = 0.6;
-    }
+    const baja = Math.max(0.6, Math.min(0.88, Math.sqrt(fps / 55)));
+    if (ahora > 1.55) setDpr(Math.max(1.5, ahora * baja));
+    else if (detalle.current > 0.4) detalle.current *= 0.7;
+    else if (ahora > 1.05) setDpr(Math.max(1, ahora * baja));
+    v.espera = 0.6;
   });
   return null;
+}
+
+/** Resolución de dibujo: la de la pantalla, y el doble en monitores comunes para que las orillas salgan limpias. */
+function resolucion() {
+  if (typeof window === 'undefined') return 1.5;
+  const tope = Math.sqrt(9e6 / Math.max(1, window.innerWidth * window.innerHeight));
+  return Math.max(1, Math.min(3, tope, Math.max(2, window.devicePixelRatio || 1)));
 }
 
 /** Vista desde el lugar. En pantallas altas se abre el lente para que quepa lo de enfrente. */
@@ -597,22 +692,24 @@ export function Recinto3D({ map, ficha, zones, zoneOf, cartel = null, onPickZone
   }, [asientos, pistas, viewFrom, viewSeat, pl]);
   const mira = useMemo(() => ({ x: pl.mira[0], y: pl.mira[1], z: pl.mira[2] }), [pl]);
   const target = useMemo(() => (asiento ? { x: asiento.x, y: asiento.y + asiento.alza + 0.04, z: asiento.z } : null), [asiento]);
-  const [dpr] = useState(() => (typeof window === 'undefined' ? 1.5 : Math.min(2.5, window.devicePixelRatio || 1)));
-  const { cielo, sol, relleno } = pl.luces;
+  const [dpr] = useState(resolucion);
+  const [sombras] = useState(() => (esTelefono() ? 'percentage' : 'soft') as 'percentage' | 'soft');
+  const detalle = useRef(esTelefono() ? 0.65 : 1);
+  const { cielo, relleno } = pl.luces;
   const redondo = ficha.id === 'coliseo' || ficha.id === 'estadio' || ficha.id === 'ruedo';
 
   return (
     <Canvas
       dpr={dpr}
+      shadows={sombras}
       gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
       camera={{ fov: 50, near: 0.12, far: 420, position: [30, 14, 24] }}
       style={{ touchAction: 'none', background: pl.fondo }}
     >
       <color attach="background" args={[pl.fondo]} />
       <hemisphereLight args={cielo} />
-      <directionalLight position={sol[0]} intensity={sol[1]} color={sol[2]} />
       <directionalLight position={relleno[0]} intensity={relleno[1]} color={relleno[2]} />
-      <Sala pl={pl} ficha={ficha} asientos={asientos} pistas={pistas} arte={arte?.tex ?? null} sentado={asiento?.id ?? null} onPickZone={onPickZone} />
+      <Sala pl={pl} ficha={ficha} asientos={asientos} pistas={pistas} arte={arte?.tex ?? null} sentado={asiento?.id ?? null} onPickZone={onPickZone} detalle={detalle} />
       {target ? (
         <Lugar3D target={target} lookAt={mira} cameraRef={cameraRef} />
       ) : (
@@ -621,7 +718,7 @@ export function Recinto3D({ map, ficha, zones, zoneOf, cartel = null, onPickZone
           <Etiquetas asientos={asientos} pistas={pistas} zones={zones} tapa={pl.tapa} redondo={redondo} />
         </>
       )}
-      <Ritmo />
+      <Ritmo detalle={detalle} />
     </Canvas>
   );
 }

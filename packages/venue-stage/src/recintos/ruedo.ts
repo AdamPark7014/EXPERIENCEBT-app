@@ -86,7 +86,10 @@ function arma(c: Contexto) {
         telas.push({ p: [x * RA + 0.85, yf + 8.4, z * RA], s: [1.7, 1, 0.03], color: i % 2 ? uno : dos });
       }
     }
-    g.add(cajas(mate(noche ? '#c9ae82' : '#f0dcb4', noche ? 0.14 : 0), arcos, vano()), cajas(mate('#e8e4da'), astas), cajas(new THREE.MeshLambertMaterial(), telas));
+    g.add(cajas(mate(noche ? '#c9ae82' : '#f0dcb4', noche ? 0.14 : 0), arcos, vano()), cajas(mate('#e8e4da'), astas));
+    const banderas = cajas(new THREE.MeshLambertMaterial(), telas);
+    banderas.userData.sinSombra = true;
+    g.add(banderas);
     g.add(new THREE.Mesh(banda(rutaColiseo({ ...m, r: m.r }, RA + 4.2 - R), yf - 0.1, yf + 5), mate(noche ? '#7a3a28' : '#c66a45', noche ? 0.1 : 0)));
     // Techo inclinado de teja.
     const techo = new THREE.CylinderGeometry(RA - 0.6, RA + 4.8, 1.5, 90, 1, true);
@@ -160,7 +163,8 @@ function arma(c: Contexto) {
     const w = Math.min(20, R * 0.95);
     for (const s of concierto ? [1] : [-1, 1]) {
       const z = s * (RA - 0.9);
-      pon(g, new THREE.BoxGeometry(w + 0.5, w / 8 + 0.4, 0.3), mate('#e8cf9a', noche ? 0.2 : 0), [0, yf + 5.2, z]);
+      // Sin sombra: suelto en la arena, su cuadro parecería un error.
+      pon(g, new THREE.BoxGeometry(w + 0.5, w / 8 + 0.4, 0.3), mate('#e8cf9a', noche ? 0.2 : 0), [0, yf + 5.2, z]).userData.sinSombra = true;
       pon(g, new THREE.PlaneGeometry(w, w / 8), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), [0, yf + 5.2, z - s * 0.17], s > 0 ? Math.PI : 0);
     }
     // Torres de luz.
@@ -174,7 +178,9 @@ function arma(c: Contexto) {
       poste.push(barra([x, 0, z], [x, h, z], 0.5, '#7a828e'), { p: [x, h, z], s: [5, 2.6, 0.3], giro: Math.PI / 2 - t, color: '#3a404a' });
       for (let k = 0; k < 8; k++) foco.push([x - Math.sin(t) * ((k % 4) - 1.5) * 1.15 - Math.cos(t) * 0.3, h + (k < 4 ? 0.6 : -0.6) + r() * 0.01, z + Math.cos(t) * ((k % 4) - 1.5) * 1.15 - Math.sin(t) * 0.3]);
     }
-    g.add(cajas(new THREE.MeshLambertMaterial(), poste), focos(foco, '#fffaf0', 0.7, noche ? 7 : 1.2));
+    const torres = cajas(new THREE.MeshLambertMaterial(), poste);
+    torres.userData.sinSombra = true;
+    g.add(torres, focos(foco, '#fffaf0', 0.7, noche ? 7 : 1.2));
   }
   return { grupo: g, pantallas, anima };
 }

@@ -119,7 +119,8 @@ export function cancha(uno: string, dos: string, nombre: string): THREE.Texture 
 
 /** Cinta de luz entre los dos anillos: el nombre del evento repetido. */
 export function cinta(color: string, nombre: string, vueltas: number): THREE.Texture {
-  const { c, g } = lienzo(1024, 64);
+  const { c, g } = lienzo(2048, 128);
+  g.scale(2, 2);
   const d = g.createLinearGradient(0, 0, 1024, 0);
   d.addColorStop(0, color);
   d.addColorStop(0.5, mixHex(color, '#ffffff', 0.22));
@@ -170,7 +171,7 @@ export function etiqueta(nombre: string, color: string): { t: THREE.Texture; asp
   const { c, g } = lienzo(16, 16);
   const f = `700 44px ${LETRA}`;
   g.font = f;
-  const corto = nombre.length > 22 ? `${nombre.slice(0, 21).trim()}…` : nombre;
+  const corto = nombre.length > 30 ? `${nombre.slice(0, 29).trim()}…` : nombre;
   const w = Math.ceil(g.measureText(corto).width) + 100;
   c.width = w;
   c.height = 84;

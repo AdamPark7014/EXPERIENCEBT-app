@@ -10,6 +10,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-24 · Recintos 3D nítidos (motor nuevo)
+
+Pedido de Adam (19:43 UTC): «Deja todos los recintos que tenemos súper nítidos y renderizados perfectamente».
+- Sombras reales en todas las plantillas (`Recinto3D.tsx`, `luzConSombra`): se calculan una sola vez, en un cuadro. De día y al aire libre también dan sombra árboles, escenario y fachadas; bajo techo o de noche, solo lo que está a ras de piso. `userData.sinSombra` la quita.
+- Gente: cinco niveles de detalle (3272, ~1050, 238, ~120 y 34 triángulos), sin cuerpos facetados; hasta 9,500 de pie en compu y 5,900 en teléfono.
+- Resolución: la de la pantalla hasta 3x y 2x en monitores comunes (tope 9 MP). `Ritmo` baja primero a 1.5, luego el detalle de la gente lejana y solo al final más resolución.
+- Cielo con estrellas y cerros de geometría, pastos y arena de 2048, follaje con hojas, pantallas laterales fuera de las bocinas, muro del teatro sin parpadeo, candil junto a la cámara oculto, nombre completo en teatros y foros chicos.
+- Los 79 se volvieron a dibujar y se vieron uno por uno. Sin medir en teléfono real ni con tarjeta gráfica (la nube no tiene).
+- Es solo dibujo: no cambia datos, API ni costo de IA. La tienda y las apps lo toman en su siguiente versión.
+
 ## 24-12-2026 19:15–19:50 UTC (claude-code, PC de Adam): tercera ronda de las páginas con IA, fotos del banco que no contradicen; sin desplegar
 
 - Encargo: tercera ronda en el generador y la plantilla general, sin IA, sin token y sin desplegar, sobre las mismas 8 fichas guardadas. Parte del

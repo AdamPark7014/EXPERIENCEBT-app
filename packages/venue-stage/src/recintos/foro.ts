@@ -172,7 +172,8 @@ function arma(c: Contexto) {
   const mat = new THREE.MeshBasicMaterial({ map: arte, toneMapped: false });
   const ph = Math.min(H - T.alto - 1.5, (W * 0.72 * 9) / 16);
   const pw = (ph * 16) / 9;
-  const py = T.alto + 0.45 + ph / 2;
+  // Alta, para que el nombre quede arriba de quien está en la cabina.
+  const py = T.alto + 1.1 + ph / 2;
   pon(g, new THREE.BoxGeometry(pw + 0.25, ph + 0.25, 0.14), mate('#0b0c10'), [0, py, T.y + 0.1]);
   pon(g, new THREE.PlaneGeometry(pw, ph), mat, [0, py, T.y + 0.19]);
   // Paneles de luz a los lados de la pantalla.

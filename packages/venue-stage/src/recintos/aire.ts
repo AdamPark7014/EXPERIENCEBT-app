@@ -12,24 +12,27 @@ import { porCuadro, tipicoFrente, vistaFrente, type Contexto, type Plantilla3D }
 
 /** Suelo con manchas, para que no se vea como un plano liso. */
 export function suelo(base: string, claro: string, oscuro: string, lado: number, repite: number): THREE.Mesh {
-  const { c, g } = lienzo(1024, 1024);
+  const { c, g } = lienzo(2048, 2048);
   const r = azar(31);
   g.fillStyle = base;
-  g.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < 90; i++) {
-    const [x, y, q] = [r() * 1024, r() * 1024, 60 + r() * 150];
-    for (const [dx, dy] of [[0, 0], [1024, 0], [-1024, 0], [0, 1024], [0, -1024]] as const) {
+  g.fillRect(0, 0, 2048, 2048);
+  for (let i = 0; i < 80; i++) {
+    const [x, y, q] = [r() * 2048, r() * 2048, 90 + r() * 260];
+    for (const [dx, dy] of [[0, 0], [2048, 0], [-2048, 0], [0, 2048], [0, -2048]] as const) {
+      if (x + dx + q < 0 || x + dx - q > 2048 || y + dy + q < 0 || y + dy - q > 2048) continue;
       const d = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, q);
       const k = i % 2 ? claro : oscuro;
-      d.addColorStop(0, `${k}55`);
+      d.addColorStop(0, `${k}30`);
       d.addColorStop(1, `${k}00`);
       g.fillStyle = d;
-      g.fillRect(0, 0, 1024, 1024);
+      g.fillRect(x + dx - q, y + dy - q, q * 2, q * 2);
     }
   }
-  for (let i = 0; i < 26000; i++) {
-    g.fillStyle = `${r() < 0.5 ? claro : oscuro}44`;
-    g.fillRect(r() * 1024, r() * 1024, 1.6, 3);
+  // El grano fino (pasto, arena o tierra) es lo que da nitidez: matas y hebras de 2 a 9 cm.
+  for (let i = 0; i < 90000; i++) {
+    const k = r();
+    g.fillStyle = `${k < 0.5 ? claro : oscuro}${k < 0.08 || k > 0.92 ? 'aa' : '66'}`;
+    g.fillRect(r() * 2048, r() * 2048, 1.5 + r() * 2.5, 2 + r() * 6);
   }
   const t = tex(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -58,6 +61,20 @@ export function arboles(lugares: Array<[number, number, number]>, noche: boolean
     tinte.fill(Math.max(0.24, Math.min(1.25, 0.74 + v.y * 0.34 + h * 0.95)), i * 3, i * 3 + 3);
   }
   copa.setAttribute('color', new THREE.BufferAttribute(tinte, 3));
+  // Hojas: con ellas la copa se ve nítida de cerca y no como plastilina.
+  const { c: ch, g: gh } = lienzo(512, 512);
+  gh.fillStyle = '#c4c4c4';
+  gh.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 5200; i++) {
+    const v = Math.floor(120 + r() * 135);
+    gh.fillStyle = `rgb(${v},${v},${v})`;
+    gh.beginPath();
+    gh.ellipse(r() * 512, r() * 512, 3 + r() * 4, 1.6 + r() * 2, r() * 3.2, 0, 7);
+    gh.fill();
+  }
+  const follaje = tex(ch);
+  follaje.wrapS = follaje.wrapT = THREE.RepeatWrapping;
+  follaje.repeat.set(5, 3);
   const hojas: Caja[] = [];
   const troncos: Caja[] = [];
   for (const [x, z, s] of lugares) {
@@ -68,7 +85,7 @@ export function arboles(lugares: Array<[number, number, number]>, noche: boolean
       hojas.push({ p: [x + Math.cos(a) * q, (4.2 + r() * 1.9) * s, z + Math.sin(a) * q], s: [e, e * 0.86, e], giro: a, color: mixHex(noche ? '#234a30' : '#3a662c', noche ? '#38683f' : '#6f9440', r()) });
     }
   }
-  return [cajas(new THREE.MeshLambertMaterial(), troncos, new THREE.CylinderGeometry(0.34, 0.5, 1, 9)), cajas(new THREE.MeshLambertMaterial({ vertexColors: true }), hojas, copa)];
+  return [cajas(new THREE.MeshLambertMaterial(), troncos, new THREE.CylinderGeometry(0.34, 0.5, 1, 9)), cajas(new THREE.MeshLambertMaterial({ vertexColors: true, map: follaje }), hojas, copa)];
 }
 
 /** Carpa cónica a rayas, con faldón ondulado. */

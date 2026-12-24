@@ -16,7 +16,7 @@ const ZAPATO = 4;
 
 const HEX_PIEL = ['#e8b48c', '#d39a70', '#b87b52', '#8d5a3a', '#f0c8a4'];
 const HEX_PANT = ['#26324a', '#1a1c22', '#4a4238', '#5a6b86', '#2c2c30'];
-const HEX_PELO = ['#17110d', '#2a1a10', '#3b2415', '#0d0d0f'];
+const HEX_PELO = ['#2b211b', '#38251a', '#4a2f1d', '#1e1d21'];
 const HEX_ROPA = ['#b5473f', '#ece8df', '#34548f', '#c99a4a', '#23262d', '#4c7a68', '#3b3f4a', '#c98f9d', '#8fa9c4', '#b9b4a8', '#dcd6ca', '#5d4a40'];
 /** Tonos con nombre: los dos colores del evento, blanco y negro. */
 export const TONO = { uno: 12, dos: 13, blanco: 14, negro: 15, pantUno: 5, pantDos: 6, pantBlanco: 7 };
@@ -87,13 +87,13 @@ export const GUARDIA = parada([[-0.24, 1.16, -0.14], [0.24, 1.16, -0.1]], [[-0.1
 /** De calle, uniforme de equipo (sin mangas, calzón corto) o boxeador (torso desnudo y guantes). */
 export type Vestido = 'calle' | 'equipo' | 'box';
 
-/** Persona completa mirando a −z. `fino` para las cercanas. */
-export function persona(p: Postura, fino: boolean, vestido: Vestido = 'calle'): THREE.BufferGeometry {
+/** Persona completa mirando a −z. `cerca` trae cara y zapatos; sin eso, el mismo cuerpo redondo con menos vértices. */
+export function persona(p: Postura, cerca: boolean, vestido: Vestido = 'calle'): THREE.BufferGeometry {
   const guantes = vestido === 'box';
   const MANGA = vestido === 'calle' ? ROPA : PIEL;
   const ESPINILLA = vestido === 'calle' ? PANT : PIEL;
   const [cx, cy, cz] = p.cadera;
-  const n = fino ? 10 : 5;
+  const n = cerca ? 12 : 8;
   const sentado = cy < 0.7;
   const claro = (y: number, z: number) => {
     const alto = Math.min(1, Math.max(0, (y - (sentado ? 0.3 : 0.05)) / (sentado ? 0.75 : 1.2)));
@@ -101,10 +101,10 @@ export function persona(p: Postura, fino: boolean, vestido: Vestido = 'calle'): 
   };
   const G: THREE.BufferGeometry[] = [];
   // Torso: cintura, pecho, hombros caídos y cuello de la prenda.
-  const perfil: Array<[number, number]> = fino
-    ? [[0.001, -0.06], [0.135, -0.05], [0.142, 0.06], [0.135, 0.17], [0.158, 0.3], [0.18, 0.39], [0.168, 0.445], [0.11, 0.485], [0.055, 0.51]]
-    : [[0.13, -0.05], [0.138, 0.16], [0.178, 0.38], [0.055, 0.5]];
-  const torso = new THREE.LatheGeometry(perfil.map(([r, y]) => new THREE.Vector2(r, y)), fino ? 14 : 7);
+  const perfil: Array<[number, number]> = cerca
+    ? [[0.001, -0.115], [0.152, -0.11], [0.148, 0.04], [0.135, 0.17], [0.158, 0.3], [0.18, 0.39], [0.168, 0.445], [0.11, 0.485], [0.055, 0.51]]
+    : [[0.153, -0.11], [0.14, 0.14], [0.176, 0.37], [0.166, 0.445], [0.105, 0.487], [0.05, 0.51]];
+  const torso = new THREE.LatheGeometry(perfil.map(([r, y]) => new THREE.Vector2(r, y)), cerca ? 20 : 12);
   torso.scale(1.12, 1, 0.68);
   const tp = torso.getAttribute('position');
   for (let i = 0; i < tp.count; i++) tp.setZ(i, tp.getZ(i) + (p.echa * tp.getY(i)) / 0.5);
@@ -117,15 +117,15 @@ export function persona(p: Postura, fino: boolean, vestido: Vestido = 'calle'): 
   // Cuello, cabeza y pelo.
   G.push(pieza(hueso([cx, cy + 0.46, kz + 0.01], [cx, cy + 0.6, kz - 0.005], 0.052, 0.048, n), PIEL, () => 0.72));
   const cabeza: V3 = [cx, cy + 0.675, kz - 0.015];
-  G.push(pieza(bola(cabeza, [0.08, 0.115, 0.097], fino ? 20 : 7, fino ? 14 : 5), PIEL, (y) => (y < cabeza[1] - 0.06 ? 0.8 : 1)));
-  const pelo = bola([0, 0, 0], [1, 1, 1], fino ? 22 : 7, fino ? 12 : 4, 0, Math.PI * 0.58);
+  G.push(pieza(bola(cabeza, [0.08, 0.115, 0.097], cerca ? 20 : 11, cerca ? 14 : 8), PIEL, (y) => (y < cabeza[1] - 0.06 ? 0.8 : 1)));
+  const pelo = bola([0, 0, 0], [1, 1, 1], cerca ? 22 : 12, cerca ? 12 : 6, 0, Math.PI * 0.58);
   pelo.rotateX(0.74);
   // Un poco más grande que la cabeza por todos lados.
-  const crece = fino ? 1 : 1.07;
+  const crece = cerca ? 1 : 1.03;
   pelo.scale(0.089 * crece, 0.127 * crece, 0.108 * crece);
   pelo.translate(cabeza[0], cabeza[1] + 0.004, cabeza[2] + 0.004);
   G.push(pieza(pelo, PELO, () => 1));
-  if (fino) {
+  if (cerca) {
     G.push(pieza(bola([cx, cabeza[1] - 0.012, cabeza[2] - 0.1], [0.013, 0.02, 0.016], 6, 4), PIEL, () => 0.95));
     // Ojos y cejas: sin ellos, de frente parecen maniquíes.
     for (const s of [-1, 1]) {
@@ -141,55 +141,71 @@ export function persona(p: Postura, fino: boolean, vestido: Vestido = 'calle'): 
     const codo = p.codos[i];
     const mano = p.manos[i];
     const manga = hombro.map((v, k) => v + (codo[k]! - v) * 0.75) as V3;
-    if (fino) G.push(pieza(bola(hombro, [0.062, 0.062, 0.062], 9, 7), MANGA, claro));
+    const [u, v] = cerca ? [10, 7] : [7, 4];
+    G.push(pieza(bola(hombro, [0.062, 0.062, 0.062], u, v), MANGA, claro));
     G.push(pieza(hueso(hombro, manga, 0.06, 0.054, n), MANGA, claro));
-    if (fino) {
-      G.push(pieza(hueso(manga, codo, 0.043, 0.04, n), PIEL, claro));
-      G.push(pieza(bola(codo, [0.041, 0.041, 0.041], 8, 6), PIEL, claro));
-    }
-    G.push(pieza(hueso(fino ? codo : manga, mano, 0.04, 0.029, n), PIEL, claro));
+    G.push(pieza(hueso(manga, codo, 0.043, 0.04, n), PIEL, claro));
+    if (cerca) G.push(pieza(bola(codo, [0.041, 0.041, 0.041], 8, 6), PIEL, claro));
+    G.push(pieza(hueso(codo, mano, 0.04, 0.029, n), PIEL, claro));
     const gm = guantes ? 0.085 : 0.045;
-    if (fino) G.push(pieza(bola(mano, [gm * 0.85, gm, gm], 9, 7), guantes ? ROPA : PIEL, claro));
+    G.push(pieza(bola(mano, [gm * 0.85, gm, gm], u, v), guantes ? ROPA : PIEL, claro));
     const pie = p.pies[i];
     const rod = p.rodillas[i];
     const ing: V3 = [cx + s * 0.085, cy - 0.01, cz - 0.01];
-    if (fino) G.push(pieza(bola(rod, [0.066, 0.066, 0.066], 9, 7), ESPINILLA, claro));
-    G.push(pieza(hueso(ing, rod, 0.09, 0.066, n), PANT, claro));
+    if (cerca || sentado) G.push(pieza(bola(rod, [0.066, 0.066, 0.066], u, v), ESPINILLA, claro));
+    G.push(pieza(hueso(ing, rod, 0.082, 0.066, n), PANT, claro));
     G.push(pieza(hueso(rod, [pie[0], pie[1] + 0.03, pie[2]], 0.064, 0.045, n), ESPINILLA, claro));
-    if (fino) G.push(pieza(bola([pie[0], pie[1] - 0.015, pie[2] - 0.055], [0.048, 0.05, 0.125], 9, 6), ZAPATO, () => 0.6));
+    G.push(pieza(bola([pie[0], pie[1] - 0.015, pie[2] - 0.055], [0.048, 0.05, 0.125], u, v), ZAPATO, () => 0.6));
   }
   const g = mergeGeometries(G.map((x) => (x.index ? x.toNonIndexed() : x)))!;
   G.forEach((x) => x.dispose());
   return g;
 }
 
-/** Persona a lo lejos: torso, cabeza, pelo y piernas en unos 70 triángulos. A 25 m mide pocos pixeles. */
-export function bulto(p: Postura): THREE.BufferGeometry {
+/**
+ * Persona a lo lejos: hombros, cabeza redonda, pelo, brazos y dos piernas. `lados` son las caras de cada pieza: con 7 se
+ * ve redonda a media sala; con 5 alcanza para el otro lado de una explanada.
+ */
+export function bulto(p: Postura, lados: 5 | 7 = 7): THREE.BufferGeometry {
   const [cx, cy, cz] = p.cadera;
   const sentado = cy < 0.7;
   const claro = (y: number) => 0.34 + 0.66 * Math.min(1, Math.max(0, (y - (sentado ? 0.3 : 0.05)) / (sentado ? 0.75 : 1.2)));
-  const torso = hueso([cx, cy - 0.05, cz], [cx, cy + 0.48, cz + p.echa], 0.15, 0.17, 5);
-  torso.scale(1.15, 1, 0.8);
+  const torso = new THREE.LatheGeometry([[0.15, -0.1], [0.176, 0.37], [0.13, 0.475], [0.045, 0.53]].map(([r, y]) => new THREE.Vector2(r, y)), lados + 1);
+  torso.scale(1.14, 1, 0.72);
+  const tp = torso.getAttribute('position');
+  for (let i = 0; i < tp.count; i++) tp.setZ(i, tp.getZ(i) + (p.echa * tp.getY(i)) / 0.5);
+  torso.translate(cx, cy, cz);
+  torso.computeVertexNormals();
+  const cz2 = cz + p.echa * 1.1 - 0.03;
+  const pelo = bola([0, 0, 0], [0.094, 0.13, 0.112], lados + 1, 3, 0, Math.PI * 0.56).rotateX(0.7).translate(cx, cy + 0.68, cz2 + 0.004);
   const G = [
     pieza(torso, ROPA, claro),
-    pieza(bola([cx, cy + 0.66, cz + p.echa - 0.03], [0.09, 0.125, 0.1], 5, 3), PIEL, () => 0.95),
-    pieza(bola([cx, cy + 0.69, cz + p.echa + 0.005], [0.096, 0.118, 0.108], 5, 2, 0, Math.PI * 0.6), PELO, () => 1),
-    pieza(hueso([cx, cy, cz], [0, p.rodillas[0][1], p.rodillas[0][2]], 0.14, 0.12, 4), PANT, claro),
-    pieza(hueso([0, p.rodillas[0][1], p.rodillas[0][2]], [0, 0.03, p.pies[0][2]], 0.12, 0.09, 4), PANT, claro),
+    pieza(bola([cx, cy + 0.67, cz2], [0.083, 0.12, 0.1], lados, lados === 7 ? 6 : 4), PIEL, (y) => (y < cy + 0.61 ? 0.78 : 0.97)),
+    pieza(pelo, PELO, () => 1),
   ];
-  if (p.manos[0][1] > cy + 0.7) for (const i of [0, 1] as const) G.push(pieza(hueso([(i ? 1 : -1) * 0.18, cy + 0.42, cz], p.manos[i], 0.06, 0.045, 3), PIEL, claro));
+  for (const i of [0, 1] as const) {
+    const s = i ? 1 : -1;
+    const m = lados === 7 ? 5 : 3;
+    const hombro: V3 = [cx + s * 0.185, cy + 0.42, cz + p.echa * 0.88];
+    if (lados === 7) {
+      G.push(pieza(hueso(hombro, p.codos[i], 0.062, 0.046, m), ROPA, claro), pieza(hueso(p.codos[i], p.manos[i], 0.044, 0.036, m), PIEL, claro));
+    } else if (p.manos[0][1] > cy + 0.7) G.push(pieza(hueso(hombro, p.manos[i], 0.06, 0.045, 3), PIEL, claro));
+    const rod = p.rodillas[i];
+    G.push(pieza(hueso([cx + s * 0.085, cy, cz], rod, 0.095, 0.07, m), PANT, claro));
+    G.push(pieza(hueso(rod, [p.pies[i][0], 0.02, p.pies[i][2]], 0.07, 0.055, m), PANT, claro));
+  }
   return mergeGeometries(G.map((x) => (x.index ? x.toNonIndexed() : x)))!;
 }
 
-/** Persona al otro lado de un estadio: unos 20 triángulos, solo mancha de ropa, cara y pelo. */
+/** Persona al otro lado de un estadio: unos 40 triángulos, solo mancha de ropa, cara y pelo. */
 export function mota(p: Postura): THREE.BufferGeometry {
   const [cx, cy, cz] = p.cadera;
   const sentado = cy < 0.7;
-  const torso = new THREE.CylinderGeometry(0.17, 0.17, 0.56, 4, 1, true).translate(cx, cy + 0.24, cz + p.echa / 2);
-  const cara = new THREE.OctahedronGeometry(0.125).translate(cx, cy + 0.67, cz + p.echa - 0.02);
-  const pelo = new THREE.ConeGeometry(0.125, 0.13, 4, 1, true).translate(cx, cy + 0.75, cz + p.echa + 0.03);
+  const torso = new THREE.CylinderGeometry(0.12, 0.17, 0.56, 5, 1, true).translate(cx, cy + 0.24, cz + p.echa / 2);
+  const cara = new THREE.OctahedronGeometry(0.125).translate(cx, cy + 0.66, cz + p.echa - 0.03);
+  const pelo = new THREE.OctahedronGeometry(0.128).translate(cx, cy + 0.7, cz + p.echa + 0.02);
   const largo = sentado ? 0.4 : cy;
-  const pierna = new THREE.PlaneGeometry(0.3, largo).rotateY(Math.PI).translate(cx, cy - largo / 2, sentado ? p.rodillas[0][2] : cz - 0.1);
+  const pierna = new THREE.CylinderGeometry(0.14, 0.1, largo, 4, 1, true).translate(cx, cy - largo / 2, sentado ? p.rodillas[0][2] : cz);
   const G = [pieza(torso, ROPA, (y) => (y < cy ? 0.6 : 1)), pieza(cara, PIEL, () => 0.95), pieza(pelo, PELO, () => 1), pieza(pierna, PANT, () => 0.6)];
   return mergeGeometries(G.map((x) => (x.index ? x.toNonIndexed() : x)))!;
 }

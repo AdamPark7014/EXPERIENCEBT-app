@@ -178,7 +178,7 @@ function arma(c: Contexto) {
   const marco = mate(mixHex(nogal, '#d5a05f', 0.5));
   for (const s of [-1, 1]) {
     pon(g, new THREE.BoxGeometry(1, boca + 1, 1.2), marco, [s * (W + 0.5), (boca + 1) / 2, 0]);
-    pon(g, new THREE.BoxGeometry(6, TECHO, 0.5), liston(0.3), [s * (W + 4), TECHO / 2, -0.1]);
+    pon(g, new THREE.BoxGeometry(6, TECHO, 0.5), liston(0.3), [s * (W + 4), TECHO / 2, -0.16]);
     pon(g, new THREE.BoxGeometry(0.12, boca, 0.12), luzPlena('#ffd79a'), [s * (W - 0.02), boca / 2, 0.6]);
   }
   pon(g, new THREE.BoxGeometry(W * 2 + 2, 1.3, 1.2), marco, [0, boca + 0.65, 0]);
@@ -202,7 +202,7 @@ function arma(c: Contexto) {
   const mat = new THREE.MeshBasicMaterial({ map: arte, toneMapped: false });
   const chica = ficha.centro === 'obra' || ficha.centro === 'orquesta';
   const ph = chica ? 5 : 6.1;
-  const py = T.alto + ph / 2 + (chica ? 1.5 : 0.9);
+  const py = T.alto + ph / 2 + (chica ? 0.75 : 0.9);
   if (ficha.centro !== 'orquesta') pon(g, new THREE.PlaneGeometry((ph * 16) / 9, ph), mat, [0, py, T.y - 0.35]);
 
   const Y = T.alto;

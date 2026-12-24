@@ -117,8 +117,8 @@ function arma(c: Contexto) {
   pon(g, new THREE.PlaneGeometry(S.x * 2, largo).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ map: tc }), [0, S.alto, zm]);
   const vigas: Caja[] = [];
   for (let i = 0; i <= 5; i++) vigas.push({ p: [0, S.alto - 0.18, S.y0 + (largo * i) / 5], s: [S.x * 2, 0.36, 0.5] });
-  for (const x of [-S.x, -S.x / 3, S.x / 3, S.x]) vigas.push({ p: [x, S.alto - 0.18, zm], s: [0.5, 0.36, largo] });
-  g.add(cajas(mate('#e6d8c0'), vigas));
+  for (const x of [-S.x, -S.x / 3, S.x / 3, S.x]) vigas.push({ p: [x, S.alto - 0.17, zm], s: [0.5, 0.34, largo] });
+  g.add(cajas(mate('#e6d8c0', 0.28), vigas));
   const filo: Caja[] = [];
   for (let i = 0; i < 5; i++)
     for (const x of [-S.x * 0.667, 0, S.x * 0.667]) {
@@ -129,6 +129,14 @@ function arma(c: Contexto) {
 
   // Candiles: aros dorados con cristales y velas.
   const oro = mate('#dcb164', 0.3);
+  // El candil que queda junto a la cámara no se dibuja: sus cristales taparían la sala.
+  const aUnLado = <M extends THREE.Material>(m: M): M => {
+    m.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (gl_FragCoord.w > 0.16) discard;');
+    };
+    return m;
+  };
+  const aro = aUnLado(mate('#dcb164', 0.3));
   const cristal: Caja[] = [];
   const velas: V3[] = [];
   const cadena: Caja[] = [];
@@ -142,7 +150,7 @@ function arma(c: Contexto) {
       const y = S.alto - 1.9;
       cadena.push(barra([x, y + 0.3, z], [x, S.alto, z], 0.04));
       for (const [q, dy, n] of [[1.25, 0, 14], [0.8, 0.42, 9], [0.4, 0.78, 6]] as const) {
-        const o = pon(g, new THREE.TorusGeometry(q, 0.035, 8, 40).rotateX(Math.PI / 2), oro, [x, y + dy, z]);
+        const o = pon(g, new THREE.TorusGeometry(q, 0.035, 8, 40).rotateX(Math.PI / 2), aro, [x, y + dy, z]);
         o.renderOrder = 1;
         for (let i = 0; i < n; i++) {
           const a = (i / n) * Math.PI * 2;
@@ -151,7 +159,9 @@ function arma(c: Contexto) {
         }
       }
     }
-  g.add(cajas(oro, cadena), cajas(new THREE.MeshBasicMaterial({ color: '#fff0d6', transparent: true, opacity: 0.82 }), cristal, new THREE.OctahedronGeometry(0.6)), focos(velas, '#ffe2ae', 0.1, 0.8));
+  const flamas = focos(velas, '#ffe2ae', 0.1, 0.8);
+  flamas.children.forEach((o) => aUnLado((o as THREE.Mesh).material as THREE.Material));
+  g.add(cajas(aro, cadena), cajas(aUnLado(new THREE.MeshBasicMaterial({ color: '#fff0d6', transparent: true, opacity: 0.82 })), cristal, new THREE.OctahedronGeometry(0.6)), flamas);
 
   // Mesas: mantel con caída, platos, copas y centro de flores con vela.
   const mesas = mesasSalon(medidas);

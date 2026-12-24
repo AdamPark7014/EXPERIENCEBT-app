@@ -51,50 +51,72 @@ export const viendo = (x: number, z: number, tx: number, tz: number, y = 0, luz 
 
 /** Cielo de tarde o de noche, con horizonte, nubes finas y estrellas. */
 export function cielo(momento: 'tarde' | 'noche', radio = 260): THREE.Mesh {
-  const { c, g } = lienzo(2048, 1024);
+  const { c, g } = lienzo(4096, 1024);
+  g.scale(2, 1);
   const r = azar(21);
+  const tarde = momento === 'tarde';
   const d = g.createLinearGradient(0, 0, 0, 560);
-  const pasos: Array<[number, string]> =
-    momento === 'tarde'
-      ? [[0, '#3f6da8'], [0.45, '#86a9cf'], [0.72, '#e8b9a0'], [0.9, '#f6a56b'], [1, '#e98a5c']]
-      : [[0, '#040612'], [0.5, '#0a1230'], [0.82, '#1a2350'], [1, '#34305e']];
+  const pasos: Array<[number, string]> = tarde
+    ? [[0, '#3f6da8'], [0.45, '#86a9cf'], [0.72, '#e8b9a0'], [0.9, '#f6a56b'], [1, '#e98a5c']]
+    : [[0, '#040612'], [0.5, '#0a1230'], [0.82, '#1a2350'], [1, '#34305e']];
   for (const [p, k] of pasos) d.addColorStop(p, k);
   g.fillStyle = d;
   g.fillRect(0, 0, 2048, 1024);
-  if (momento === 'noche')
-    for (let i = 0; i < 620; i++) {
-      g.fillStyle = `rgba(255,255,255,${0.12 + r() * 0.5})`;
-      const s = r() < 0.04 ? 1.5 : 0.8;
-      g.fillRect(r() * 2048, r() * 430, s, s);
+  if (tarde)
+    for (let i = 0; i < 44; i++) {
+      // Nubes en racimos: muchos copos chicos con la panza plana y más luz arriba.
+      const [x, y, w] = [Math.floor(r() * 17) * 120 + r() * 110, 372 + Math.floor(r() * 5) * 24 + r() * 14, 30 + r() * 80];
+      for (let k = 0; k < 34; k++) {
+        const u = (r() + r() - 1) * w;
+        const q = (1 - Math.abs(u) / w) * (5 + r() * 9) + 1.5;
+        const v = y - r() * q * 0.8;
+        const n = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+        const luz = v < y - q * 0.35 ? '255,240,226' : '244,190,170';
+        n.addColorStop(0, `rgba(${luz},.3)`);
+        n.addColorStop(0.55, `rgba(${luz},.16)`);
+        n.addColorStop(1, `rgba(${luz},0)`);
+        g.save();
+        g.translate(x + u, v);
+        g.scale(q * 1.7, q * 0.62);
+        g.fillStyle = n;
+        g.fillRect(-1, -1, 2, 2);
+        g.restore();
+      }
     }
-  else
-    for (let i = 0; i < 150; i++) {
-      // Nubes en racimos, bajas y chicas.
-      const [x, y, w] = [Math.floor(r() * 17) * 120 + r() * 110, 395 + Math.floor(r() * 5) * 20 + r() * 12, 26 + r() * 70];
-      const n = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-      n.addColorStop(0, 'rgba(255,232,214,.34)');
-      n.addColorStop(1, 'rgba(255,226,206,0)');
-      g.save();
-      g.translate(x, y);
-      g.scale(w, 4 + r() * 7);
-      g.fillStyle = n;
-      g.fillRect(-1, -1, 2, 2);
-      g.restore();
-    }
-  // Cerros al fondo.
-  for (const [alto, k] of [[46, momento === 'tarde' ? '#8a6f80' : '#141a3a'], [26, momento === 'tarde' ? '#5e5266' : '#0b1026']] as const) {
-    g.fillStyle = k;
-    g.beginPath();
-    g.moveTo(0, 1024);
-    for (let x = 0; x <= 2048; x += 8) {
-      const t = (x / 2048) * Math.PI * 2;
-      g.lineTo(x, 520 - alto * (0.55 + 0.3 * Math.sin(t * 3 + alto) + 0.2 * Math.sin(t * 7 + 1) + 0.06 * Math.sin(t * 23)));
-    }
-    g.lineTo(2048, 1024);
-    g.fill();
-  }
   const m = new THREE.Mesh(new THREE.SphereGeometry(radio, 48, 32), new THREE.MeshBasicMaterial({ map: tex(c), side: THREE.BackSide, depthWrite: false, toneMapped: false }));
   m.renderOrder = -10;
+  // Estrellas y cerros son geometría, no pintura: su orilla sale nítida en cualquier pantalla.
+  if (!tarde)
+    for (const [cuantas, tam, luz] of [[420, 1.5, 0.45], [70, 2.6, 0.85]] as const) {
+      const p: number[] = [];
+      for (let i = 0; i < cuantas; i++) {
+        const [a, e] = [r() * Math.PI * 2, 0.2 + r() * 1.2];
+        p.push(Math.cos(a) * Math.cos(e) * radio * 0.98, Math.sin(e) * radio * 0.98, Math.sin(a) * Math.cos(e) * radio * 0.98);
+      }
+      const b = new THREE.BufferGeometry();
+      b.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      const o = new THREE.Points(b, new THREE.PointsMaterial({ color: '#e8eeff', size: tam, sizeAttenuation: false, transparent: true, opacity: luz, depthWrite: false, toneMapped: false }));
+      o.renderOrder = -9;
+      m.add(o);
+    }
+  [[46, tarde ? '#8a6f80' : '#141a3a'], [26, tarde ? '#5e5266' : '#0b1026']].forEach(([alto, k], capa) => {
+    const n = 360;
+    const p: number[] = [];
+    const q: number[] = [];
+    for (let i = 0; i <= n; i++) {
+      const t = (i / n) * Math.PI * 2;
+      const e = (((alto as number) * (0.55 + 0.3 * Math.sin(t * 3 + (alto as number)) + 0.2 * Math.sin(t * 7 + 1) + 0.06 * Math.sin(t * 23) + 0.025 * Math.sin(t * 61)) - 8) / 1024) * Math.PI;
+      const w = radio * (0.97 - capa * 0.01);
+      p.push(Math.cos(t) * w, -12, Math.sin(t) * w, Math.cos(t) * w, Math.tan(e) * w, Math.sin(t) * w);
+      if (i < n) q.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    }
+    const b = new THREE.BufferGeometry();
+    b.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    b.setIndex(q);
+    const o = new THREE.Mesh(b, new THREE.MeshBasicMaterial({ color: k as string, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }));
+    o.renderOrder = -8 + capa;
+    m.add(o);
+  });
   return m;
 }
 
@@ -149,7 +171,7 @@ export function rayos(g: THREE.Object3D, lista: Array<{ p: V3; largo: number; an
 
 /** Rótulo con el nombre del evento. */
 export function rotulo(texto: string, fondo: string, letra = '#ffffff', aspecto = 6, focosAlrededor = false): THREE.Texture {
-  const { c, g } = lienzo(1024, Math.round(1024 / aspecto));
+  const { c, g } = lienzo(2048, Math.round(2048 / aspecto));
   const [W, H] = [c.width, c.height];
   g.fillStyle = fondo;
   g.fillRect(0, 0, W, H);
@@ -164,9 +186,9 @@ export function rotulo(texto: string, fondo: string, letra = '#ffffff', aspecto 
   g.fillText(texto.toUpperCase(), W / 2, H * 0.54);
   if (focosAlrededor) {
     g.fillStyle = '#ffe9b0';
-    const paso = 26;
-    for (let x = paso / 2; x < W; x += paso) for (const y of [9, H - 9]) g.beginPath(), g.arc(x, y, 5, 0, 7), g.fill();
-    for (let y = paso / 2; y < H; y += paso) for (const x of [9, W - 9]) g.beginPath(), g.arc(x, y, 5, 0, 7), g.fill();
+    const paso = 52;
+    for (let x = paso / 2; x < W; x += paso) for (const y of [18, H - 18]) g.beginPath(), g.arc(x, y, 10, 0, 7), g.fill();
+    for (let y = paso / 2; y < H; y += paso) for (const x of [18, W - 18]) g.beginPath(), g.arc(x, y, 10, 0, 7), g.fill();
   }
   return tex(c);
 }
@@ -231,12 +253,12 @@ export function escenarioAbierto(c: Contexto, T: Tarima, noche: boolean, vacio =
   pon(g, new THREE.PlaneGeometry(pw, ph), mat, [0, T.alto + ph / 2 + alto * 0.17, T.y + 0.9]);
   const lw = W * 0.3;
   for (const s of [-1, 1]) {
-    const px = s * (x0 + lw / 2 + 1.6);
+    const px = s * (x0 + lw / 2 + 2.3);
     const py = T.alto + lw * 0.42 + 1.4;
-    pon(g, new THREE.BoxGeometry(lw + 0.4, (lw * 9) / 16 + 0.4, 0.4), negro, [px, py, zc + 1], -s * 0.16);
-    const o = pon(g, new THREE.PlaneGeometry(lw, (lw * 9) / 16), mat, [px, py, zc + 1.25], -s * 0.16);
+    pon(g, new THREE.BoxGeometry(lw + 0.4, (lw * 9) / 16 + 0.4, 0.4), negro, [px, py, frente + 0.9], -s * 0.16);
+    const o = pon(g, new THREE.PlaneGeometry(lw, (lw * 9) / 16), mat, [px, py, frente + 1.15], -s * 0.16);
     o.position.x -= Math.sin(s * 0.16) * 0.2;
-    for (const e of [-1, 1]) torre(tubos, px + e * (lw / 2 - 0.4), zc + 0.4, 0, py + lw * 0.32, 0.5, 0.07);
+    for (const e of [-1, 1]) torre(tubos, px + e * (lw / 2 - 0.4), frente + 0.3, 0, py + lw * 0.32, 0.5, 0.07);
   }
   // Audio colgado, monitores y equipo.
   const eq: Caja[] = [];
