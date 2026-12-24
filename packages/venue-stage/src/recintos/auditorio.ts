@@ -360,7 +360,7 @@ export function auditorio(ficha: FichaRecinto): Plantilla3D {
   const bajo = niveles.length === 1;
   const b = niveles[1];
   // Con un solo balcón la cámara va arriba de su última fila; con dos, entre ellos.
-  const h = !b ? Math.min(6.4, 4.3 + fondo * 0.09) : niveles.length === 2 ? b.z0 + b.filas * b.alza + 1.9 : 8.6 + Math.max(0, b.z0 - 5.6);
+  const h = !b ? Math.min(6.4, 4.3 + fondo * 0.09) : niveles.length === 2 ? b.z0 + b.filas * b.alza + 2 : 8.6 + Math.max(0, b.z0 - 5.6);
   const atras = fondo - (bajo ? 0.6 : niveles.length === 2 ? 1.6 : 7.5);
   return {
     arma,

@@ -6,6 +6,12 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 24-12-2026 08:24–09:25 UTC (claude, nube): los 79 recintos en 3D con una frase
+
+- En main sin desplegar: chat de «Recintos» con «hazme este mapa en 3D realista», plantillas ruedo y foro, paisajes y vista 3D en el
+  panel. Corrida real de los 79: US$0.0207, sin errores. Espera el «súbelo» de Adam (api y panel) y versión nueva de las apps.
+  Detalle en la bitácora.
+
 ## 24-12-2026 07:00–09:15 UTC (claude-code, PC de Adam): rutas interiores y textos de páginas con IA
 
 - En main sin desplegar (ee512de8): `/evento`, `/como-llegar` y `/preguntas` con el estilo de la portada, textos limpios y arreglo

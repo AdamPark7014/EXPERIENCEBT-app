@@ -103,7 +103,7 @@ export function medidasAuditorio(lugares?: number): MedidasAuditorio {
   if (!lugares) return { niveles: [...NIVELES_AUDITORIO], ancho: 1, fondo: 26.5, techo: 16.4 };
   const ancho = entre(Math.sqrt(lugares / 1100), 0.8, 1.45);
   const filas = lugares / porFila(ancho);
-  const pisos = lugares <= 480 ? 1 : lugares <= 1000 ? 2 : 3;
+  const pisos = lugares <= 560 ? 1 : lugares <= 1000 ? 2 : 3;
   const parte = pisos === 1 ? [1] : pisos === 2 ? [0.72, 0.28] : [0.58, 0.23, 0.19];
   const [a, b, c] = NIVELES_AUDITORIO;
   const nL = Math.round(entre(filas * parte[0]!, 5, 28));

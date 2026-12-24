@@ -112,6 +112,21 @@ export function zonasPara3D(map: SeatMapData): Zona3D[] {
   });
 }
 
+/** Colores por ambiente, para cuando la IA no los da. Cada lugar toma siempre el mismo par. */
+const PALETAS: Record<string, Array<[string, string]>> = {
+  teatro: [['#8b1e3f', '#d4a536'], ['#1f4e8c', '#e0b04a'], ['#0f6b5c', '#e8c26a'], ['#a63d2f', '#f0c987']],
+  salon: [['#1f6f78', '#e6c475'], ['#a8475f', '#f0cf9a'], ['#3b5b92', '#e4d3a8']],
+  noche: [['#ff3d6e', '#ffb300'], ['#00a6a6', '#ff6b35'], ['#e63946', '#3ec1d3'], ['#2b7fff', '#ff5e8a']],
+  autos: [['#d7261e', '#8a949e'], ['#0a6ebd', '#f2b705'], ['#e85d04', '#5b6770']],
+  abierto: [['#ff6b35', '#2ec4b6'], ['#e63946', '#ffc300'], ['#1e88e5', '#ffb300'], ['#2e9e5b', '#ff7f50']],
+};
+
+function coloresPara({ shape, ficha }: EventMapChoice, nombre: string): [string, string] {
+  const k = ficha?.centro === 'exhibicion' ? 'autos' : shape === 'teatro' || shape === 'salon' ? shape : shape === 'foro' || shape === 'coliseo' ? 'noche' : 'abierto';
+  const lista = PALETAS[k]!;
+  return lista[[...nombre].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) % lista.length]!;
+}
+
 /** Dibuja la vista con lo que ya decidió la IA; no gasta. */
 export function dibuja3D(lugar: Lugar3D, map: SeatMapData, raw: unknown, idPrefix: string): { choice: EventMapChoice; mapData: SeatMapData } {
   const zonas = zonasPara3D(map);
@@ -120,6 +135,7 @@ export function dibuja3D(lugar: Lugar3D, map: SeatMapData, raw: unknown, idPrefi
     zonas.map((z) => ({ zone: z.zone, name: z.name, basePrice: 0, hoy: z.hoy })),
     [lugar.name, lugar.address].filter(Boolean).join(' · '),
   );
+  if (choice.ficha && choice.ficha.colores.length < 2) choice.ficha.colores = coloresPara(choice, lugar.name);
   const rango: EventZonePosition[] = ['front', 'center', 'left', 'right', 'back', 'balcony'];
   const de = new Map(choice.zones.map((z) => [z.zone, z]));
   const precio = [...zonas].sort((a, b) => rango.indexOf(de.get(a.zone)!.position) - rango.indexOf(de.get(b.zone)!.position));

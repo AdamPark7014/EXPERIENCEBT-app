@@ -68,4 +68,12 @@ describe('vista 3D del catálogo', () => {
     expect(choice.zones.map((z) => z.position)).toEqual(['right', 'balcony']);
     expect(dibuja3D({ name: 'Rooftop de prueba' }, mapa([['General', 300, 0]]), { shape: 'foro' }, 'v3').choice.ficha).toMatchObject({ entorno: 'azotea' });
   });
+
+  it('sin colores de la IA pone los del ambiente, y con lugares en el ruedo es concierto', () => {
+    const m = mapa([['VIP', 500, 1], ['Dance Floor', 900, 0]]);
+    const { choice } = dibuja3D({ name: 'Plaza de Toros de prueba' }, m, { shape: 'palenque', centro: 'toros', colores: [], zones: zonasPara3D(m).map((z) => ({ zone: z.zone, seated: z.hoy.seated, position: 'back' })) }, 'v3');
+    expect(choice.ficha!.centro).toBe('concierto');
+    expect(choice.ficha!.colores).toHaveLength(2);
+    expect(choice.zones.find((z) => z.zone.startsWith('dance'))!.position).toBe('front');
+  });
 });

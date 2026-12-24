@@ -239,12 +239,18 @@ function porNombre(shape: EventVenueShape, name: string, position: EventZonePosi
   return position;
 }
 
+/** En un ruedo, si se venden lugares en la arena no puede haber toros ni escenario redondo: es concierto. */
+const EN_LA_ARENA = /\bruedo\b|\barena\b|\bpista\b|dance ?floor|de pie/;
+
 /** Une lo que dijo la IA con los boletos reales: nunca confía en llaves que no existen. */
 export function mergeChoice(raw: unknown, offers: Acomodable[], context: string): EventMapChoice {
   const fallback = heuristicPlacement(offers, context);
   // La IA manda la ficha plana; la vista previa del panel la regresa ya armada.
   const o = (raw ?? {}) as Partial<EventMapChoice> & { centro?: unknown; colores?: unknown; entorno?: unknown };
-  const shape = EVENT_VENUE_SHAPES.includes(o.shape as EventVenueShape) ? (o.shape as EventVenueShape) : fallback.shape;
+  let shape = EVENT_VENUE_SHAPES.includes(o.shape as EventVenueShape) ? (o.shape as EventVenueShape) : fallback.shape;
+  // Una arena donde nadie se sienta saldría con las gradas vacías: si el nombre no dice que es arena, es al aire libre.
+  const nadieSentado = Array.isArray(o.zones) && o.zones.length > 0 && o.zones.every((z) => z?.seated === false) && !offers.some((x) => x.hoy?.seated);
+  if (shape === 'coliseo' && nadieSentado && !/coliseo|arena|domo|palacio|gimnasio|c[ií]vico/i.test(context)) shape = 'explanada';
   const fromAi = new Map<string, EventMapChoice['zones'][number]>();
   for (const z of Array.isArray(o.zones) ? o.zones : []) {
     if (!z || typeof z.zone !== 'string' || fromAi.has(z.zone)) continue;
@@ -257,9 +263,11 @@ export function mergeChoice(raw: unknown, offers: Acomodable[], context: string)
       position: porNombre(shape, of.name, EVENT_ZONE_POSITIONS.includes(z.position) ? z.position : 'center'),
     });
   }
+  const arena = shape === 'palenque' ? offers.filter((of) => EN_LA_ARENA.test(of.name.toLowerCase())).map((of) => of.zone) : [];
+  for (const z of arena) if (fromAi.has(z)) fromAi.get(z)!.position = 'front';
   return {
     shape,
-    ...fichaDe(shape, { centro: o.ficha?.centro ?? o.centro, colores: o.ficha?.colores ?? o.colores, entorno: o.ficha?.entorno ?? o.entorno }, context),
+    ...fichaDe(shape, { centro: arena.length ? 'concierto' : (o.ficha?.centro ?? o.centro), colores: o.ficha?.colores ?? o.colores, entorno: o.ficha?.entorno ?? o.entorno }, context),
     zones: offers.map((of) => fromAi.get(of.zone) ?? fallback.zones.find((z) => z.zone === of.zone)!),
   };
 }

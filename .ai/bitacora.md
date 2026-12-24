@@ -10,6 +10,26 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 08:24–09:25 UTC (claude, nube): los 79 recintos del catálogo en 3D con una frase, en main sin desplegar
+
+- **Adam:** «hazlo con los 79 con la API y así dime cuántos gasta en cada uno y enséñame cómo quedó», con un pedido corto
+  («hazme este mapa en 3D realista») y que a cualquiera del sistema le salga igual de bien.
+- **Flujo:** el chat de «Recintos» del panel detecta el pedido (`venue-catalog/vista-3d.ts`), manda nombre, lugar, aforo y zonas
+  del plano a la IA (`ai-studio/map/map-ficha.ts`, Haiku 5.5) y el motor dibuja con la plantilla. Se guarda como plano apagado
+  «Vista 3D»; el panel la enseña en `Vista3D.tsx` con lo que gastó. Al cambiar el plano se vuelve a dibujar sin gastar.
+- **Plantillas nuevas:** `ruedo` y `foro` (antro, nave, azotea); explanada con parque, plaza, estacionamiento, playa, hacienda y
+  pista aérea. Todas toman el tamaño del aforo.
+- **Reglas sin IA** para lo que Haiku falla: colores por ambiente si no los da (11 de 79), palcos arriba, porterías a su lado,
+  concierto si se venden lugares en el ruedo, y al aire libre si es «arena» sin nadie sentado.
+- **Gasto real medido (segunda corrida, 79 de 79 sin error):** US$0.0207 en total, US$0.00026 por recinto (de 0.00007 a 0.00075),
+  con las instrucciones en caché. Un mapa suelto, sin caché: unos US$0.0005. Primera corrida: US$0.0204; pruebas: US$0.0026.
+- **Repetir:** `apps/api/src/cli/recintos-3d.ts`. En la PC: `C:\dev\temporal\mapas79\corrida` (`resultado2` es la buena).
+- **Pruebas:** motor (5 smokes), api venue-catalog y ai-studio 146/146, tsc de venue-stage y panel limpio. Se vieron los 79 dibujos.
+  No se pasó el capataz al panel.
+- **Falta:** «súbelo» de Adam (api y panel) y su visto bueno para guardar las 79 vistas en producción. Las apps instaladas no
+  conocen `ruedo`, `foro` ni los paisajes: necesitan versión nueva antes de publicar eventos con ellos. Aforo dudoso:
+  Universidad Interamericana (51,000).
+
 ## 24-12-2026 07:00–09:15 UTC (claude-code, PC de Adam): rutas interiores y textos de las páginas con IA, en main sin desplegar
 
 - **Adam:** «continua donde te quedaste» (sobre el trabajo del 17-12). El encargo pidió no desplegar ni regenerar páginas:
