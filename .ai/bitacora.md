@@ -10,7 +10,20 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
-## 24-12-2026 13:32–14:15 UTC (claude-code, PC de Adam): páginas con IA pulidas, en main sin desplegar
+## 24-12-2026 13:58–14:13 UTC (claude-code, PC de Adam): nota real del pulido, en main sin desplegar
+
+- **Pedido:** nota del asistente del proyecto (no de Adam): una pasada más del capataz sobre 07551838, sin tocar el servidor, y
+  regresar a producción solo lo que hubiera quedado peor.
+- **Capataz local** (`ebt-rutas-{payasos,noche}/2026-12-24_0758`): **6.9 en los dos eventos y en sus ocho páginas** (producción: 7.8 y
+  8.5). Un solo bloqueo pone el tope, `recorrido-roto`: la regla busca «algo salió mal» y yo había escrito «¿Algo salió mal con tu
+  compra?» en «Compra segura». La página abría bien (200). Graves: 0 (producción: 3 en payasos y 4 en noche). Menores: 9 y 6.
+- **Regresado a como está en producción:** ese punto, que producción no tiene. Nada más se movió. SIN volver a calificar.
+- **Comprobado después:** tipos, lint, web 2/2, compilación; /preguntas sin textos de error; 48 vistas de los eventos sin fallas y Feria
+  12/12 igual que producción.
+- **Falta para 10:** lo mismo de la entrada anterior. Los espacios de /evento de payasos van de 97 a 269 px (producción: 275).
+- Web: en main, sin desplegar. API, Android e iOS: no aplica. Referencias: ninguna aplica.
+
+## 24-12-2026 13:32–13:57 UTC (claude-code, PC de Adam): páginas con IA pulidas, en main sin desplegar
 
 - **Pedido:** nota del asistente del proyecto (no de Adam): seguir puliendo sin tocar el servidor. No se desplegó nada.
 - **Script de imágenes** (9685c8a, aparte): el dominio por omisión ya es `feriapuebla`, no `terror`.

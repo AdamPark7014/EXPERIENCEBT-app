@@ -809,14 +809,6 @@ export function AutoFaqPage({ sf, page, salesOpen, preview = null }: Props) {
                 </span>
                 <span>Tu boleto llega a tu correo en cuanto se confirma el pago y queda guardado en tu cuenta.</span>
               </li>
-              <li>
-                <span className={base.factIcon} aria-hidden="true">
-                  <AutoIcon3D name="family" />
-                </span>
-                <span>
-                  ¿Algo salió mal con tu compra? Te ayudamos en el <Link href="/ayuda">Centro de ayuda</Link>.
-                </span>
-              </li>
             </ul>
           </div>
           <p className={styles.legal}>

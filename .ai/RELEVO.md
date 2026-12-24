@@ -6,7 +6,12 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
-## 24-12-2026 13:32–14:15 UTC (claude-code, PC de Adam): páginas con IA pulidas, en main sin desplegar
+## 24-12-2026 13:58–14:13 UTC (claude-code, PC de Adam): nota real del pulido, en main sin desplegar
+
+- Capataz de 07551838: 6.9 y 6.9 por un bloqueo de una frase mía («¿Algo salió mal…?»), sin graves. Frase quitada después, sin
+  volver a calificar. Sin desplegar. Detalle en la bitácora.
+
+## 24-12-2026 13:32–13:57 UTC (claude-code, PC de Adam): páginas con IA pulidas, en main sin desplegar
 
 - Fotos nítidas, foto por sección sin repetir y espacios parejos en portada, /evento y /preguntas. Capataz local 6.5 y 7.9 en una
   pasada; lo que bajó (/preguntas y la galería) se corrigió después sin volver a calificar: falta esa pasada.
