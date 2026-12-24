@@ -24,6 +24,12 @@ export function isPlatformRole(role: string | null | undefined): boolean {
   return clave(role) === 'SUPER_ADMIN';
 }
 
+/** Cuenta con un puesto de trabajo: todas menos el comprador y el artista. */
+export function isWorkRole(role: string | null | undefined): boolean {
+  const k = clave(role);
+  return k in ROLE_LABELS && k !== 'CUSTOMER' && k !== 'ARTIST';
+}
+
 /** Nombre del tipo de cuenta para mostrar; nunca el código interno. */
 export function accountRoleLabel(role: string | null | undefined): string {
   return ROLE_LABELS[clave(role)] ?? 'Cuenta';

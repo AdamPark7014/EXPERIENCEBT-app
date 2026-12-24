@@ -2,11 +2,19 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { apiFetch, saveTaquillaSession, type TaquillaUser } from '@/lib/auth';
+import { accountRoleLabel, isWorkRole } from '@boletera/shared';
+import { apiFetch, clearTaquillaSession, saveTaquillaSession, type TaquillaUser } from '@/lib/auth';
 import { openShift } from '@/lib/pos';
 import { LogoMark, LogoWordmark } from '@/components/brand/EbtLogo';
 import styles from './login.module.scss';
 import { apiErrorMessage } from '@/lib/api-error';
+
+/** Qué decirle a una cuenta que entró bien, pero cuyo puesto no vende en taquilla. */
+function sinPermisoParaVender(role: string): string {
+  if (!isWorkRole(role)) return 'Esta cuenta es para comprar boletos. Para vender, pide a tu encargado una cuenta de Taquilla.';
+  if (role === 'SUPER_ADMIN') return 'La cuenta de ExperienceBT no abre turnos: entra con una cuenta de Taquilla del cliente.';
+  return `Tu cuenta es de ${accountRoleLabel(role)} y no puede vender. Entra con una cuenta de Taquilla o pide el permiso a quien administra tu equipo.`;
+}
 
 export default function TaquillaLoginPage() {
   const router = useRouter();
@@ -50,8 +58,8 @@ export default function TaquillaLoginPage() {
       if (!res.ok) throw new Error(data.message ?? 'Credenciales inválidas');
 
       const user = data.user as TaquillaUser;
-      if (!user?.organizationId) {
-        throw new Error('Usuario sin organización asignada');
+      if (!user?.organizationId || !isWorkRole(user.role)) {
+        throw new Error(sinPermisoParaVender(user?.role ?? ''));
       }
 
       saveTaquillaSession(data.accessToken, {
@@ -61,12 +69,19 @@ export default function TaquillaLoginPage() {
       });
 
       const float = Number(openingCash);
-      await openShift({
-        organizationId: user.organizationId,
-        cashierId: user.id,
-        openingCash: Number.isFinite(float) && float >= 0 ? float : 0,
-        forceNew: false,
-      });
+      try {
+        await openShift({
+          organizationId: user.organizationId,
+          cashierId: user.id,
+          openingCash: Number.isFinite(float) && float >= 0 ? float : 0,
+          forceNew: false,
+        });
+      } catch (err) {
+        if (!(err instanceof Error) || err.message !== 'Forbidden') throw err;
+        // La sesión se quita: si se quedara guardada, la cuenta entraría a una caja que no puede usar.
+        clearTaquillaSession();
+        throw new Error(sinPermisoParaVender(user.role));
+      }
 
       router.replace('/');
     } catch (err) {

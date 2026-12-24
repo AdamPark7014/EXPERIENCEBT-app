@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { accountRoleLabel } from '@boletera/shared';
+import { accountRoleLabel, isWorkRole } from '@boletera/shared';
 import { Button, EmptyState, Input } from '@boletera/ui';
 import { OrderQrCards } from '@/components/OrderQrCards';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -37,12 +37,6 @@ type OwnedTicket = OrderTicket & {
 };
 
 type Toast = { type: 'ok' | 'err'; text: string };
-
-type CfdiResponse = {
-  uuid?: string;
-  sandbox?: boolean;
-  message?: string;
-};
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'boletos', label: 'Boletos' },
@@ -99,9 +93,6 @@ export default function CuentaPage() {
   const [sendBusy, setSendBusy] = useState(false);
   const [acceptBusy, setAcceptBusy] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
-  const [cfdiOrderId, setCfdiOrderId] = useState('');
-  const [cfdiForm, setCfdiForm] = useState({ rfc: '', nombre: '' });
-  const [cfdiBusy, setCfdiBusy] = useState(false);
 
   const showToast = useCallback((type: Toast['type'], text: string) => {
     setToast({ type, text });
@@ -263,36 +254,6 @@ export default function CuentaPage() {
       showToast('err', errorMessage(err, 'No se pudo iniciar la transferencia'));
     } finally {
       setSendBusy(false);
-    }
-  }
-
-  async function requestCfdi(e: FormEvent) {
-    e.preventDefault();
-    if (!cfdiOrderId || cfdiBusy) return;
-    setCfdiBusy(true);
-    try {
-      const order = orders.find((o) => o.publicId === cfdiOrderId);
-      const res = await fetch(`${API_BASE}/orders/${cfdiOrderId}/cfdi`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders() },
-        body: JSON.stringify({
-          receptorRfc: cfdiForm.rfc.trim().toUpperCase(),
-          receptorNombre: cfdiForm.nombre.trim(),
-          orderId: order?.id,
-        }),
-      });
-      const data = (await res.json().catch(() => ({}))) as CfdiResponse;
-      if (!res.ok) {
-        showToast('err', data.message || 'No se pudo solicitar CFDI (sandbox)');
-        return;
-      }
-      const uuid = data.uuid ?? 'sin UUID';
-      showToast('ok', data.sandbox ? `CFDI sandbox: ${uuid}` : `CFDI: ${uuid}`);
-      setCfdiForm({ rfc: '', nombre: '' });
-    } catch (err) {
-      showToast('err', errorMessage(err, 'No se pudo solicitar CFDI (sandbox)'));
-    } finally {
-      setCfdiBusy(false);
     }
   }
 
@@ -676,7 +637,7 @@ export default function CuentaPage() {
           >
             <div className={styles.panelHead}>
               <h2>Perfil y preferencias</h2>
-              <p className={styles.hint}>Datos de tu sesión y herramientas de facturación.</p>
+              <p className={styles.hint}>Tus datos y tu sesión.</p>
             </div>
 
             <div className={styles.card}>
@@ -703,6 +664,12 @@ export default function CuentaPage() {
               ) : (
                 <p className={styles.muted}>Sesión activa sin perfil guardado en este dispositivo.</p>
               )}
+              {user && isWorkRole(user.role) ? (
+                <p className={styles.hint}>
+                  Aquí están los boletos que compras para ti. Lo de tu puesto se abre en{' '}
+                  <a href="https://admin.experiencebt.com.mx">el panel de ExperienceBT</a>.
+                </p>
+              ) : null}
               <div className={styles.profileActions}>
                 <Link href="/boletos" className={styles.primaryLink}>
                   Explorar eventos
@@ -711,56 +678,6 @@ export default function CuentaPage() {
                   Cerrar sesión
                 </Button>
               </div>
-            </div>
-
-            <div className={styles.card}>
-              <h3 className={styles.cardTitle}>Factura CFDI (sandbox)</h3>
-              <p className={styles.hint}>
-                Solicita timbrado de prueba para una orden confirmada. Entorno sandbox.
-              </p>
-              {completedOrders.length === 0 ? (
-                <p className={styles.muted}>Necesitas una orden confirmada para solicitar CFDI.</p>
-              ) : (
-                <form onSubmit={requestCfdi} className={styles.formStack}>
-                  <div className={styles.field}>
-                    <label htmlFor="cfdi-order">Orden confirmada</label>
-                    <select
-                      id="cfdi-order"
-                      value={cfdiOrderId}
-                      onChange={(e) => setCfdiOrderId(e.target.value)}
-                      required
-                    >
-                      <option value="">Selecciona orden</option>
-                      {completedOrders.map((o) => (
-                        <option key={o.publicId} value={o.publicId}>
-                          {o.event.title} · {o.publicId} ·{' '}
-                          {money(o.totalAmount, o.currency ?? 'MXN')}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <Input
-                    label="RFC receptor"
-                    value={cfdiForm.rfc}
-                    onChange={(e) => setCfdiForm({ ...cfdiForm, rfc: e.target.value })}
-                    required
-                    minLength={12}
-                    maxLength={13}
-                    autoComplete="off"
-                    spellCheck={false}
-                  />
-                  <Input
-                    label="Razón social / nombre"
-                    value={cfdiForm.nombre}
-                    onChange={(e) => setCfdiForm({ ...cfdiForm, nombre: e.target.value })}
-                    required
-                    autoComplete="organization"
-                  />
-                  <Button type="submit" size="md" disabled={cfdiBusy}>
-                    {cfdiBusy ? 'Timbrando…' : 'Solicitar CFDI'}
-                  </Button>
-                </form>
-              )}
             </div>
           </section>
         ) : null}

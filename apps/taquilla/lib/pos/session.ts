@@ -62,7 +62,7 @@ export async function ensurePosSession(
         terminalName: `POS-${typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 12) : 'term'}`,
       }),
     });
-    if (!res.ok) throw new Error('No se pudo inicializar terminal');
+    if (!res.ok) throw new Error(res.status === 403 ? 'Forbidden' : 'No se pudo inicializar terminal');
     const terminal = (await res.json()) as { id: string };
     terminalId = terminal.id;
     localStorage.setItem(TERMINAL_KEY, terminalId);
@@ -74,7 +74,7 @@ export async function ensurePosSession(
       method: 'POST',
       body: JSON.stringify({ terminalId, cashierId, openingCash }),
     });
-    if (!res.ok) throw new Error('No se pudo abrir sesión');
+    if (!res.ok) throw new Error(res.status === 403 ? 'Forbidden' : 'No se pudo abrir sesión');
     const session = (await res.json()) as { sessionId: string; openingCash?: number | string };
     sessionId = session.sessionId;
     localStorage.setItem(SESSION_KEY, sessionId);
