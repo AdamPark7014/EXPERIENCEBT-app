@@ -6,6 +6,10 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 24-12-2026 16:49–16:58 UTC (claude-code, PC de Adam): tienda 45c0fb8 en producción
+
+- En vivo 16:50 UTC, regreso `experiencebt-feria-web:rollback-20261224` (d27f1d5-tienda). 0 fotos rotas; disco 5.8 GB libres.
+
 ## 24-12-2026 16:24–16:38 UTC (claude-code, PC de Adam): cola sin señal en el panel y en las apps del equipo, en main sin publicar
 
 - cc48210d (panel) y fb7142d2 (app del equipo): la cola sin señal no pierde lecturas y manda la hora de lectura. **No publicar la app del

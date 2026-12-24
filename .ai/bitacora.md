@@ -10,6 +10,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 16:49–16:58 UTC (claude-code, PC de Adam): tienda 45c0fb8 en producción
+
+- **Adam** (tarjeta, 16:48 UTC): «Borrar esa versión y subir».
+- Borrada solo `experiencebt-feria-web:fd93fde` (= `rollback-20261224-tienda`), sin contenedores que la usaran y sin prune.
+  Regreso ahora: `experiencebt-feria-web:rollback-20261224` (= `d27f1d5-tienda`, `7ee6b380b724`).
+- Tienda `experiencebt-feria-web:45c0fb8` (`b923968f0dac`) en vivo desde las 16:50 UTC, sana. Incluye el pulido de las páginas con
+  IA y la factura corregida; no lleva `628722b`. Disco del servidor: 5.8 GB libres (93 %).
+- **Comprobado en vivo:** 0 fotos rotas en 39 vistas (Feria `/`, `/boletos`, `/cuenta`; pruebapayasos y prueba-noche `/`,
+  `/evento`, `/como-llegar`, `/preguntas`, `/boletos`) a 390, 768 y 1024 px. Script: `C:\dev\scripts\capataz\_ebt-rotas-vivo-1224.cjs`.
+- **Regresar:** `docker tag experiencebt-feria-web:rollback-20261224 experiencebt-feria-web:latest` y
+  `bash scripts/remote-recreate.sh web`.
+
 ## 24-12-2026 16:24–16:38 UTC (claude-code, PC de Adam): cola sin señal en el panel y en las apps del equipo, en main sin publicar
 
 - **Pedido:** nota del asistente del proyecto (no de Adam): arreglar `flushQueue` y llevar la hora de lectura a Android e iPhone.
